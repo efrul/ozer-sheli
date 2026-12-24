@@ -51,7 +51,9 @@ class IntentSend(private val context: Context, private val screens: Screens = Sc
             BuiltinResult.fail(ToolInvoker.NO_HANDLER)
         } catch (e: SecurityException) {
             val call = intent.action == Intent.ACTION_CALL
-            BuiltinResult.fail(if (call) MissingAccess.reason(Manifest.permission.CALL_PHONE) else "closed: ${e.message}")
+            BuiltinResult.fail(
+                if (call) MissingAccess.reason(Manifest.permission.CALL_PHONE) else "closed: ${e.message}",
+            )
         } catch (e: IllegalArgumentException) {
             // A service has to be named, by its app at least.
             BuiltinResult.fail("bad intent: ${e.message}")

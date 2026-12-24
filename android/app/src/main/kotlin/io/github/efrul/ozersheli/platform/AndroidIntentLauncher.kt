@@ -19,10 +19,8 @@ import kotlinx.coroutines.withContext
  * flags, checks that something handles it, and starts it, a screen through [screens]. No handler →
  * [LaunchResult.NoHandler], so the engine can try the tool's `fallback`.
  */
-class AndroidIntentLauncher(
-    private val context: Context,
-    private val screens: Screens = Screens(context),
-) : IntentLauncher {
+class AndroidIntentLauncher(private val context: Context, private val screens: Screens = Screens(context)) :
+    IntentLauncher {
     override suspend fun launch(intent: ResolvedIntent): LaunchResult = withContext(Dispatchers.Main.immediate) {
         val android = runCatching { toAndroidIntent(intent, context.packageName) }.getOrElse {
             return@withContext LaunchResult.Failed("bad intent: ${it.message}")

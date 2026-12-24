@@ -325,8 +325,12 @@ private fun AppIcon(picks: AppPicks, app: AppEntry, offer: AppOffer? = null) {
     }
     val loaded = icon
     when {
-        loaded == null -> Box(Modifier.size(ICON).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape))
+        loaded == null -> Box(
+            Modifier.size(ICON).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+        )
+
         loaded.image == null -> RowIcon(OzerIcons.Apps, size = ICON)
+
         else -> Image(loaded.image, contentDescription = null, modifier = Modifier.size(ICON))
     }
 }

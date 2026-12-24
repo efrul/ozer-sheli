@@ -42,7 +42,10 @@ class IntentDraftTest {
         assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or 0x10, intent.flags)
         assertEquals("a link alone is viewed", Intent.ACTION_VIEW, IntentDraft(data = "geo:0,0").intent()!!.action)
         assertEquals("com.app.sync", IntentDraft(action = "com.app.sync").intent()!!.action)
-        assertEquals("com.app/com.app.Sync", IntentDraft(part = "com.app/.Sync").intent()!!.component!!.flattenToString())
+        assertEquals(
+            "com.app/com.app.Sync",
+            IntentDraft(part = "com.app/.Sync").intent()!!.component!!.flattenToString(),
+        )
     }
 
     @Test

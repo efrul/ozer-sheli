@@ -51,12 +51,7 @@ import io.github.efrul.ozersheli.ui.common.OzerMenu
  * [failed] is why the last try did not work.
  */
 @Composable
-internal fun ColumnScope.IntentForm(
-    given: PlanCall?,
-    picks: AppPicks,
-    failed: String?,
-    onMade: (PlanCall?) -> Unit,
-) {
+internal fun ColumnScope.IntentForm(given: PlanCall?, picks: AppPicks, failed: String?, onMade: (PlanCall?) -> Unit) {
     val start = remember { given?.let(IntentDraft::of) ?: IntentDraft() }
     var draft by remember { mutableStateOf(start) }
     var more by remember { mutableStateOf(listOf(start.type, start.categories, start.flags).any(String::isNotEmpty)) }

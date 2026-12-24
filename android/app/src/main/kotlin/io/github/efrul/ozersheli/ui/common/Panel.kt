@@ -70,7 +70,9 @@ fun Panel(
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
-                .then(if (scrolls) Modifier else Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp)),
+                .then(
+                    if (scrolls) Modifier else Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp),
+                ),
             content = content,
         )
         footer?.invoke(this)

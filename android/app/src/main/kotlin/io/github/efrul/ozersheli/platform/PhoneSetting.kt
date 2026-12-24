@@ -42,7 +42,12 @@ enum class PhoneSetting(
         ),
         listOf(Settings.ACTION_WIRELESS_SETTINGS),
     ),
-    DATA_USAGE("data_usage", R.string.phone_data_usage, OzerIcons.DataUsage, listOf(Settings.ACTION_DATA_USAGE_SETTINGS)),
+    DATA_USAGE(
+        "data_usage",
+        R.string.phone_data_usage,
+        OzerIcons.DataUsage,
+        listOf(Settings.ACTION_DATA_USAGE_SETTINGS),
+    ),
     AIRPLANE("airplane", R.string.phone_airplane, OzerIcons.Flight, listOf(Settings.ACTION_AIRPLANE_MODE_SETTINGS)),
 
     // Tethering has no public action; the settings app of AOSP and of most phones answers this one.

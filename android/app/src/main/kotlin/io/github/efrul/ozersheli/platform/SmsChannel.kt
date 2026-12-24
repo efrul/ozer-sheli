@@ -43,10 +43,7 @@ interface SmsChannel {
  * `smsto:` opened an empty screen (docs/research/app-integrations.md §10). A message an app that is not the SMS app
  * sends is written to the messages by the system, so it shows in the conversation.
  */
-class AndroidSms(
-    private val context: Context,
-    private val screens: Screens = Screens(context),
-) : SmsChannel {
+class AndroidSms(private val context: Context, private val screens: Screens = Screens(context)) : SmsChannel {
     override fun canSend(): Boolean =
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING) &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) ==

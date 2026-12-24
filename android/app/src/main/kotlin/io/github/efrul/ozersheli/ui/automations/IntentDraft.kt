@@ -86,7 +86,8 @@ data class IntentDraft(
 
     private val flagsValue: Int?
         get() = words(flags).fold(0 as Int?) { all, word ->
-            val flag = AndroidIntentLauncher.flagValue(word) ?: runCatching { java.lang.Long.decode(word).toInt() }.getOrNull()
+            val flag =
+                AndroidIntentLauncher.flagValue(word) ?: runCatching { java.lang.Long.decode(word).toInt() }.getOrNull()
             if (all == null || flag == null) null else all or flag
         }
 
@@ -94,7 +95,17 @@ data class IntentDraft(
     fun intent(): Intent? {
         if (problem != null) return null
         val uri = data.trim().ifEmpty { null }?.let(Uri::parse)
-        val intent = Intent(full(action, ACTION).ifEmpty { if (uri != null) Intent.ACTION_VIEW else Intent.ACTION_MAIN })
+        val intent = Intent(
+            full(action, ACTION).ifEmpty {
+                if (uri !=
+                    null
+                ) {
+                    Intent.ACTION_VIEW
+                } else {
+                    Intent.ACTION_MAIN
+                }
+            },
+        )
         val mime = type.trim().ifEmpty { null }
         when {
             uri != null && mime != null -> intent.setDataAndType(uri, mime)

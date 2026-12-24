@@ -285,8 +285,7 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
         }
 
         /** The screen of the phone's settings that a step of [AppSteps.SETTING] opens. */
-        private fun setting(args: Map<String, JsonElement>): PhoneSetting? =
-            args.text("setting")?.let(PhoneSetting::of)
+        private fun setting(args: Map<String, JsonElement>): PhoneSetting? = args.text("setting")?.let(PhoneSetting::of)
 
         @DrawableRes
         fun stepIcon(step: PlanStep): Int = when {

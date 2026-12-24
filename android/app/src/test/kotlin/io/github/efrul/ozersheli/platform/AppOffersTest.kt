@@ -99,6 +99,7 @@ class AppOffersTest {
     fun `an app that is gone has nothing, and an answer to a screen that is closed is not taken`() = runTest {
         assertEquals(Offered(), offers.of(AppEntry("com.gone", "com.gone.Main", "איננה", emptyList())))
         val nowhere = Intent(Intent.ACTION_VIEW, Uri.parse("nowhere:1"))
+
         @Suppress("DEPRECATION")
         val answer = Intent().putExtra(Intent.EXTRA_SHORTCUT_INTENT, nowhere)
         assertNull(offers.made(answer))
