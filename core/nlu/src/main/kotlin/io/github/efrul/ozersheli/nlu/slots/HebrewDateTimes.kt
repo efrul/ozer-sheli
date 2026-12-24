@@ -66,6 +66,8 @@ object HebrewDateTimes {
             return said(date, time, base, prefer)
         }
         for (k in 1 until n) {
+            // "בשמונה בערב | שבת": after an hour, "בערב" is the hour's, and starts no "ערב שבת".
+            if (SlotWords.key(words[k]) in HolyDayEve.WORDS) continue
             val time = timeOf(words, 0, k) ?: continue
             val date = HebrewDates.parseWords(words.subList(k, n), today) ?: continue
             return said(date, time, base, prefer)

@@ -58,9 +58,6 @@ object HebrewWeekdays {
         "כל", "בכל", "ימי", "בימי", "ימים", "בימים", "שבתות", "בשבתות", "ושבתות", "ערבי", "בערבי",
     )
 
-    /** "ערב שבת" is Friday, the day whose evening Shabbat comes in. */
-    private val eve = SlotWords.keys("ערב", "בערב", "וערב", "ערבי", "בערבי")
-    private val shabbat = SlotWords.key("שבת")
     private val leading =
         SlotWords.keys("כל", "בכל", "ימי", "בימי", "יום", "ביום", "ימים", "בימים", "של", "ב", "שבוע", "בשבוע")
     private val until = SlotWords.keys("עד", "ועד")
@@ -70,7 +67,7 @@ object HebrewWeekdays {
 
     /** Keys of every weekday word (for the lattice's "known stem" check). */
     val vocabulary: Set<String> =
-        names.keys + phrases.flatMap { it.first } + leading + until + repeating + eve
+        names.keys + phrases.flatMap { it.first } + leading + until + repeating + HolyDayEve.WORDS
 
     /**
      * Parses [text] as a set of weekdays, or null. With [oneDay], one day is a set too: [text] answers "באילו ימים?",
@@ -94,10 +91,12 @@ object HebrewWeekdays {
                 k in until -> rangeFrom = result.lastOrNull() ?: return null
 
                 else -> {
-                    val next = keys.getOrNull(i + 1)
                     val day = when {
                         letterDay != null -> letterDay
-                        k in eve && next == shabbat -> DayOfWeek.FRIDAY.also { i++ }
+
+                        // The day whose evening Shabbat comes in.
+                        HolyDayEve.isOfShabbat(words, i) -> DayOfWeek.FRIDAY.also { i++ }
+
                         else -> dayOf(k) ?: return null
                     }
                     val from = rangeFrom

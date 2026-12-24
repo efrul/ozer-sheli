@@ -315,6 +315,50 @@ class RequestContextTest {
     }
 
     @Test
+    fun `the eve of a holy day is a day, and no evening`() {
+        val repeat = IntentSpec(
+            "reminders.repeat",
+            sentences = listOf("~remind [<me>] {days} {at} [ש]{text}", "~remind [<me>] {days} [ש]{text}"),
+            slots = mapOf(
+                "days" to spec(SlotType.WEEKDAYS),
+                "at" to SlotSpec(SlotType.TIME, true, null, TimePreference.DAYTIME),
+                "text" to spec(SlotType.TEXT),
+            ),
+        )
+        val recognizer = RuleRecognizer(Fixtures.intents + repeat, Fixtures.global)
+        fun read(text: String) = recognizer.recognize(text, Fixtures.context).first()
+        fun days(reading: Interpretation) = (reading.params["days"] as? SlotValue.Weekdays)?.days
+
+        val shabbat = read("תזכיר לי כל ערב שבת להדליק את הפלטה")
+        assertEquals("reminders.repeat", shabbat.toolId)
+        assertEquals(setOf(DayOfWeek.FRIDAY), days(shabbat))
+        assertEquals("להדליק את הפלטה", render(shabbat.params.getValue("text")))
+        assertEquals(listOf("at"), shabbat.missing)
+
+        // Which days these are only the Hebrew calendar knows. It is asked when, and nothing is set for every evening.
+        for (eve in listOf("חג", "פסח", "ראש חודש", "יום כיפור", "שבת וחג", "שישי")) {
+            val asked = read("תזכיר לי כל ערב $eve להדליק את הפלטה")
+            assertEquals("reminders.create", asked.toolId, eve)
+            assertEquals(listOf("when"), asked.missing, eve)
+            assertEquals("כל ערב $eve להדליק את הפלטה", render(asked.params.getValue("text")), eve)
+        }
+
+        val evening = read("תזכיר לי כל ערב לקחת כדור")
+        assertEquals(DayOfWeek.entries.toSet(), days(evening))
+        assertEquals("19:00", render(evening.params.getValue("at")))
+    }
+
+    @Test
+    fun `one eve of a holy day is no evening either`() {
+        val shabbat = read("תזכיר לי בערב שבת להדליק נרות", "reminders.create")
+        assertEquals("2026-12-18T09:00", render(shabbat!!.params.getValue("when")), "Friday, and not Saturday evening")
+        assertEquals("להדליק נרות", render(shabbat.params.getValue("text")))
+        val holiday = read("תזכיר לי בערב חג להדליק נרות", "reminders.create")
+        assertEquals(listOf("when"), holiday!!.missing)
+        assertEquals("בערב חג להדליק נרות", render(holiday.params.getValue("text")))
+    }
+
+    @Test
     fun `a number does not start in the middle of the number before it`() {
         val number = spec(SlotType.INTEGER)
         val line = IntentSpec("bus.line", sentences = listOf("קו {line}"), slots = mapOf("line" to number))

@@ -82,6 +82,14 @@ class SaidWhenTest {
     }
 
     @Test
+    fun `the eve of a holy day is no evening`() {
+        assertEquals(SaidWhen("הדלקת נרות", day(12, 25)), of("הדלקת נרות בערב שבת"))
+        assertEquals(SaidWhen("ערב שבת אצל סבתא", day(12, 25)), of("ערב שבת אצל סבתא"))
+        assertEquals(SaidWhen("ארוחה בערב חג"), of("ארוחה בערב חג"))
+        assertEquals(SaidWhen("ארוחה בערב ראש השנה"), of("ארוחה בערב ראש השנה"))
+    }
+
+    @Test
     fun `parts of the day place the hour, also apart from it`() {
         val party = SaidWhen("מסיבה", day(12, 22), time = at(21))
         assertEquals(party, of("מסיבה הערב בתשע"))

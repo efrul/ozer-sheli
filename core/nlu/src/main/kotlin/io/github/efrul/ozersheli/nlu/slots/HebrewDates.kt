@@ -22,7 +22,7 @@ internal data class DateMatch(
  *
  * Examples: "היום", "מחר", "מחרתיים", "ביום שלישי", "שלישי הבא", "בשבת הקרובה", "יום ג׳", "בעוד שלושה ימים", "בעוד שבוע",
  * "15 בינואר", "ה-15 בינואר", "בחמישה עשר בינואר", "15/1", "15.1.2027", "ב-20 לחודש", "בעשירי לחודש", "הראשון בינואר",
- * "בסופ״ש", "בשבוע הבא".
+ * "בסופ״ש", "בשבוע הבא", "בערב שבת" (Friday).
  *
  * Policy: a bare weekday or "הקרוב" is the nearest one (today counts); "הבא" skips today; "בשבוע הבא" is that day in
  * the next Sunday-based week. A day and month without a year is the next time that date comes, and a day of the month
@@ -202,7 +202,10 @@ object HebrewDates {
         var p = start
         var dayFound: DayOfWeek? = null
         val first = SlotWords.key(words[p])
-        if (first in dayWord && p + 1 < n) {
+        if (HolyDayEve.isOfShabbat(words, p)) {
+            dayFound = DayOfWeek.FRIDAY
+            p += 2
+        } else if (first in dayWord && p + 1 < n) {
             val k = SlotWords.key(words[p + 1])
             dayFound = weekdays[k] ?: weekdayLetters[k]
             if (dayFound != null) p += 2

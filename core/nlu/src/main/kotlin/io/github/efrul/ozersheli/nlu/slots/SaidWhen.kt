@@ -265,10 +265,17 @@ private class WhenReader(
         val first = keys[from]
         val before = keys.getOrNull(from - 1)
         return when {
+            // "ערב שבת אצל סבתא" is a name, whose "שבת" says the day.
+            first == EVENING -> false
+
             first in FOR_DAY -> true
+
             words[from].startsWith("ל") || first in OF || before in OF || isCount(to) -> false
+
             first == TODAY && keys.getOrNull(to) in FIRST_DAY -> false
+
             to - from > 1 || first.removePrefix("ו") !in WEEKDAYS || first == SABBATH -> true
+
             else -> before in CONSTRUCT || isHour(to) || isHour(from - 1)
         }
     }
@@ -308,7 +315,8 @@ private class WhenReader(
     /** "הערב", "בצהריים": by itself, or apart from the hour ("הערב מסיבה בתשע"). "ערב" alone is of a name. */
     private fun partOfDay() {
         if (dayHasHour) return
-        longest({ keys[it] !in NAMED_PARTS }) { from, to ->
+        // "בערב חג" is a day, and which one is not known here.
+        longest({ keys[it] !in NAMED_PARTS && !HolyDayEve.isAt(keys, it) }) { from, to ->
             val said = SlotWords.words(text(from, to))
             if (HebrewTimes.periodAt(said, 0)?.second == said.size) {
                 part = text(from, to)
@@ -431,7 +439,8 @@ private class WhenReader(
         val CONSTRUCT = SlotWords.keys(
             "ארוחת", "סעודת", "מסיבת", "ישיבת", "חתונת", "תפילת", "אסיפת", "פגישת", "הרצאת", "מוצאי",
         )
-        val EVE = SlotWords.keys("קבלת", "ליל", "ערב")
+        val EVENING = SlotWords.key("ערב")
+        val EVE = SlotWords.keys("קבלת", "ליל") + EVENING
         val FASTS = SlotWords.keys("צום", "תענית")
 
         /** Days that are called by their date. */

@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.nlu.lattice.UnitKind
 import io.github.efrul.ozersheli.nlu.slots.HebrewCalendarDates
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
+import io.github.efrul.ozersheli.nlu.slots.HolyDayEve
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.ParsedSlot
 import io.github.efrul.ozersheli.nlu.slots.QuestionWords
@@ -103,9 +104,10 @@ internal class MatchContext(
         if (cached != null) return cached as? ParsedSlot
         val words = lattice.spanWords(start, end)
         val parsed = parse(scope, spec, words, lattice.spanRaw(start, end))
-            ?.takeUnless { spec.type == SlotType.WEEKDAYS && loneEvery(words) && !beforePartOfDay(end) }
+            ?.takeUnless { spec.type == SlotType.WEEKDAYS && !saysAllDays(words, end) }
             ?.takeUnless { spec.type in NUMBERS && continuesNumber(start, words) }
             ?.takeUnless { spec.type in HOURS && startsWithNumberOfName(start, words) }
+            ?.takeUnless { spec.type in WHEN && (tokenBefore(end) in eves || tokenBefore(start) in eves) }
             ?.takeUnless { (spec.type in NUMBERS || spec.type in HOURS) && lattice.tokenOf(start) in inPlaceName }
             ?.takeUnless { spec.type == SlotType.ENUM && !isWholeKnownName(start, end) }
         typedCache[key] = parsed ?: NONE
@@ -133,18 +135,30 @@ internal class MatchContext(
     }
 
     /**
+     * Whether [words], up to [end], are all that says which days: not "כל" of "כל הכבוד" or of "כל ערב חג", nor "כל ערב
+     * שבת" of "כל ערב שבת וחג".
+     */
+    private fun saysAllDays(words: List<String>, end: Int): Boolean =
+        (!loneEvery(words) || beforePartOfDay(end)) && nextWord(end) !in moreHolyDays
+
+    /**
      * Whether [words] are "כל" or "בכל" alone. As a set of weekdays that is every day only before a part of day ("כל
      * ערב בתשע"): "כל הכבוד" is no reminder.
      */
     private fun loneEvery(words: List<String>): Boolean = words.size == 1 && HebrewNormalizer.key(words[0]) in EVERY
 
-    /** Whether the word at [node] is a part of the day ("ערב", "בוקר"). */
+    /** Whether the word at [node] is a part of the day ("ערב", "בוקר"), and not of one day only ("ערב חג", "ערב שישי"). */
     private fun beforePartOfDay(node: Int): Boolean {
-        val tokens = lattice.tokens
-        var k = lattice.tokenOf(node)
-        while (k < tokens.size && tokens[k].type == TokenType.PUNCT) k++
-        return k < tokens.size && HebrewNormalizer.key(tokens[k].text) in PARTS_OF_DAY
+        val part = nextWord(node)?.takeIf { keyOf(it) in PARTS_OF_DAY && it !in eves } ?: return false
+        val next = nextWord(lattice.boundaryNode(part + 1))
+        return next == null || keyOf(next) !in ONE_EVENING
     }
+
+    /** The tokens of an "ערב" that is a day, the eve of a holy one, and no part of a day ([HolyDayEve]). */
+    private val eves: Set<Int> by lazy { ofWords(HolyDayEve::isAt) }
+
+    /** The tokens that go on from the days before them to one more holy day: "וחג" of "כל ערב שבת וחג". */
+    private val moreHolyDays: Set<Int> by lazy { ofWords(HolyDayEve::goesOnAt) }
 
     /**
      * The start of tomorrow when the request says "מחר" (or "מחרתיים"), else null. A time of day in such a request is
@@ -725,6 +739,9 @@ internal class MatchContext(
         /** Slots of an hour, which is not the number of a name ([MatchContext.parseTyped]). */
         val HOURS: Set<SlotType> = setOf(SlotType.TIME, SlotType.DATETIME)
 
+        /** Slots of a day or an hour, which are not cut inside "ערב שבת" ([MatchContext.parseTyped]). */
+        val WHEN: Set<SlotType> = HOURS + SlotType.DATE
+
         /** After it a word with מ says which one it is: "הבית של סבתא מירושלים". */
         val OF: String = HebrewNormalizer.key("של")
         val FROM_HOME_OR_HERE: Set<String> = SlotWords.keys("מהבית", "מכאן", "מפה")
@@ -788,6 +805,9 @@ internal class MatchContext(
 
         /** The most words a repeat of weekdays has at the start of a capture: "בכל יום ראשון ושלישי". */
         const val MAX_REPEAT_WORDS = 5
+
+        /** Days that make "ערב" one evening of the week: "כל ערב שישי". "שני" is also two of something. */
+        val ONE_EVENING: Set<String> = SlotWords.keys("ראשון", "שלישי", "רביעי", "חמישי", "שישי", "ששי")
 
         /** Parts of the day that repeat after "כל": "כל ערב", "כל בוקר". */
         val PARTS_OF_DAY: Set<String> = setOf("בוקר", "צהריים", "צהרים", "ערב", "לילה")

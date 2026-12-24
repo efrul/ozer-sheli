@@ -260,6 +260,14 @@ class HebrewDatesTest {
         for (t in listOf("שלום", "בשמונה")) assertNull(HebrewDates.parse(t, today), t)
     }
 
+    @Test
+    fun `the eve of shabbat is friday`() {
+        for (t in listOf("ערב שבת", "בערב שבת", "בערב שבת הקרוב", "ערב שבת הקרובה")) {
+            assertEquals("2026-12-18", HebrewDates.parse(t, today).toString(), t)
+        }
+        for (t in listOf("ערב חג", "בערב פסח")) assertNull(HebrewDates.parse(t, today), t)
+    }
+
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource(
         delimiter = '|',
@@ -294,6 +302,10 @@ class SaidDateTimeTest {
             "כו טבת בשמונה בערב|2027-01-05T20:00 HEBREW",
             "ב-5 בינואר|2027-01-05T09:00 day GREGORIAN",
             "ב-5 בינואר בשלוש|2027-01-05T15:00 GREGORIAN",
+            // The eve of Shabbat is a day. After an hour, "בערב" is the hour's.
+            "בערב שבת|2026-12-18T09:00 day",
+            "ערב שבת בשתיים|2026-12-18T14:00",
+            "בשמונה בערב שבת|2026-12-19T20:00",
             // A part of a day is a time, and so is a while from now.
             "הערב|2026-12-16T19:00",
             "בעוד שעתיים|2026-12-16T16:00",
