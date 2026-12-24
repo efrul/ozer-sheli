@@ -4,6 +4,7 @@ import android.Manifest
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.platform.SmsChannel
 import io.github.efrul.ozersheli.platform.SmsOutcome
 
@@ -26,11 +27,11 @@ class SmsSend(private val sms: SmsChannel) : Builtin {
         val to = hebrewPrefix("ל", Args.string(args, "name") ?: CallLines.number(number))
         if (context.dryRun) return result(sent = true, opened = false, "שלחתי $to: $text")
         if (!sms.canSend()) {
-            return if (sms.compose(number, text)) {
-                result(sent = false, opened = true, "פתחתי את ההודעה $to באפליקציית ההודעות. כדי לשלוח, לוחצים שליחה.")
-            } else {
-                BuiltinResult.fail("cannot send and no app takes a ready message")
-            }
+            return opened(
+                sms.compose(number, text),
+                "פתחתי את ההודעה $to באפליקציית ההודעות. כדי לשלוח, לוחצים שליחה.",
+                failure = "cannot send and no app takes a ready message",
+            )
         }
         return when (sms.send(number, text)) {
             SmsOutcome.SENT -> result(sent = true, opened = false, "שלחתי $to: $text")
@@ -41,12 +42,18 @@ class SmsSend(private val sms: SmsChannel) : Builtin {
                 "העברתי את ההודעה $to לשליחה, ועוד אין אישור שיצאה.",
             )
 
-            SmsOutcome.FAILED -> if (sms.compose(number, text)) {
-                result(sent = false, opened = true, "השליחה $to לא הצליחה, ולכן פתחתי את ההודעה באפליקציית ההודעות.")
-            } else {
-                BuiltinResult.fail("sending failed")
-            }
+            SmsOutcome.FAILED -> opened(
+                sms.compose(number, text),
+                "השליחה $to לא הצליחה, ולכן פתחתי את ההודעה באפליקציית ההודעות.",
+                failure = "sending failed",
+            )
         }
+    }
+
+    private fun opened(opened: Screens.Opened, text: String, failure: String): BuiltinResult = when (opened) {
+        Screens.Opened.NOW -> result(sent = false, opened = true, text)
+        Screens.Opened.BY_TAP -> result(sent = false, opened = true, text).copy(waiting = true)
+        Screens.Opened.NO -> BuiltinResult.fail(failure)
     }
 
     private fun result(sent: Boolean, opened: Boolean, text: String) =

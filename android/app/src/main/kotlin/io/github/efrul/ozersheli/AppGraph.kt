@@ -93,6 +93,7 @@ import io.github.efrul.ozersheli.platform.PositionSource
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
 import io.github.efrul.ozersheli.platform.ScreenContent
+import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.platform.SuShell
 import io.github.efrul.ozersheli.platform.SwitchStates
@@ -327,7 +328,10 @@ open class AppGraph(
     /** Whether the phone is locked, and which requests wait for it to be unlocked. */
     val lockedPhone: LockedPhone by lazy { LockedPhone(context) { settings.assistant.first().privateWhileLocked } }
     val headsetButton: HeadsetButton by lazy { HeadsetButton(context) }
-    val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context) }
+
+    /** Opens other apps' screens for the tools; [OzerApp] lets it know which of ours are seen. */
+    val screens: Screens by lazy { Screens(context, capabilities) }
+    val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context, screens) }
 
     /** The phone's position, for "איפה אני" and zmanim "לפי המיקום". */
     val location: LocationReader by lazy { LocationReader(context) }

@@ -25,6 +25,12 @@ data class BuiltinSpec(
      * a `restore` (the torch, the volume), so an automation can return it "בסיום" (docs/platform/automation.md §3.1).
      */
     val restorable: Boolean = false,
+    /**
+     * Whether it opens a screen of another app or of the phone, which Android does not let an automation do while
+     * nobody looks at the assistant (docs/platform/automation.md §6). One that opens a screen only when it cannot do
+     * without (`device.toggle`, `sms.send`) does not count.
+     */
+    val opensScreen: Boolean = false,
     val pure: Boolean = false,
     /** Confirmation when the builtin is called directly from a plan; null = the default of [kind]. */
     val confirm: ConfirmPolicy? = null,

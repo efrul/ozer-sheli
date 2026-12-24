@@ -23,6 +23,9 @@ import java.io.IOException
 /** A launchable app with the names people use for it. */
 data class AppEntry(val packageName: String, val activity: String, val label: String, val aliases: List<String>) {
     val component: ComponentName get() = ComponentName(packageName, activity)
+
+    /** One app may have several icons in the launcher, each a screen of its own ("טלפון", "אנשי קשר"). */
+    val id: String get() = component.flattenToShortString()
 }
 
 data class AppMatch(val app: AppEntry, val score: Double)
@@ -98,10 +101,12 @@ class AppIndex(private val context: Context, private val io: CoroutineDispatcher
             .take(limit)
     }
 
-    /** The app for a package name, or the best label match. */
+    /** The app for a package name, or for one of its launcher screens ([AppEntry.id]), or the best label match. */
     suspend fun resolve(query: String): AppEntry? {
         val trimmed = query.trim()
-        all().firstOrNull { it.packageName == trimmed }?.let { return it }
+        val apps = all()
+        apps.firstOrNull { it.id == trimmed }?.let { return it }
+        apps.firstOrNull { it.packageName == trimmed.substringBefore('/') }?.let { return it }
         return find(trimmed, limit = 1).firstOrNull()?.app
     }
 

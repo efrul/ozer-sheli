@@ -61,6 +61,11 @@ data class BuiltinResult(
      * the volume, the ringer) give it; null for the rest, and for a dry run.
      */
     val restore: Restore? = null,
+    /**
+     * The screen it opens waits for a tap on a notification ([LaunchResult.Waiting]). It is said in place of the
+     * tool's own `say`, which would tell of a screen that is not there yet.
+     */
+    val waiting: Boolean = false,
 ) {
     companion object {
         fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)
@@ -99,6 +104,12 @@ data class ResolvedIntent(
 
 sealed interface LaunchResult {
     data object Launched : LaunchResult
+
+    /**
+     * The screen waits for a tap on a notification: Android does not let an app that nobody is looking at open one,
+     * which is where an automation often runs (docs/platform/automation.md §6).
+     */
+    data object Waiting : LaunchResult
 
     /** No installed app handles the intent: the runner tries the tool's `fallback`. */
     data object NoHandler : LaunchResult

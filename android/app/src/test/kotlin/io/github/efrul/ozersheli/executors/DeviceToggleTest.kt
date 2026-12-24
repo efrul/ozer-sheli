@@ -3,10 +3,12 @@ package io.github.efrul.ozersheli.executors
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
+import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.platform.SecureWriter
 import io.github.efrul.ozersheli.platform.ShellResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +50,7 @@ class DeviceToggleTest {
     private val secure = Secure()
     private var rootOn = false
     private val panels = mutableListOf<String>()
+    private var opened = Screens.Opened.NOW
     private val current = mutableMapOf<String, Boolean>()
     private val toggle = DeviceToggle(
         root,
@@ -55,7 +58,7 @@ class DeviceToggleTest {
         rootEnabled = { rootOn },
         openPanel = {
             panels += it
-            true
+            opened
         },
         states = { current[it] },
     )
@@ -122,6 +125,19 @@ class DeviceToggleTest {
         assertEquals("nothing guesses a direction", "panel", bluetooth.data["via"])
         assertEquals(listOf("bluetooth"), panels)
         assertEquals(2, root.commands.size)
+    }
+
+    @Test
+    fun `a panel that an automation may not open waits for a tap`() = runTest {
+        opened = Screens.Opened.BY_TAP
+        assertTrue(run("wifi", "on").waiting)
+        opened = Screens.Opened.NO
+        assertEquals("device.toggle: no_panel", run("wifi", "on").error)
+        opened = Screens.Opened.NOW
+        assertFalse(run("wifi", "on").waiting)
+        rootOn = true
+        opened = Screens.Opened.BY_TAP
+        assertFalse("with root nothing opens", run("wifi", "on").waiting)
     }
 
     @Test

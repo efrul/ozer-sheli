@@ -32,6 +32,9 @@ class ExecutionTest {
         capabilities,
     )
 
+    private fun step(id: String, call: String, arg: Pair<String, String>) =
+        PlanStep(id, call, mapOf(arg.first to JsonPrimitive(arg.second)))
+
     private fun encode(text: String): String = URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20")
 
     @Test
@@ -150,6 +153,43 @@ class ExecutionTest {
         assertEquals(ToolInvoker.NO_HANDLER, failed.error)
         assertEquals("לא מצאתי אפליקציית ניווט.", failed.say)
         assertEquals(listOf("https", "google.navigation", "geo"), tried)
+    }
+
+    @Test
+    fun `a screen that waits for a tap is told as one, and once`() = runTest {
+        val launcher = object : IntentLauncher {
+            override suspend fun launch(intent: ResolvedIntent): LaunchResult = LaunchResult.Waiting
+        }
+        val destination = mapOf("destination" to mapOf("query" to "דיזנגוף סנטר"))
+        val waze = invoker(launcher).invoke("navigate.to", destination, context)
+        assertTrue(waze.ok)
+        assertTrue(waze.waiting)
+        assertEquals("navigate.to", waze.ranToolId, "it was handled, so no fallback is tried")
+        assertEquals(ToolInvoker.WAITS, waze.say, "the tool's own words tell of a screen that is open")
+
+        // A builtin that leaves its screen waiting, inside a tool that is made of steps.
+        val dialer = FakeBuiltin("phone.dial") { BuiltinResult(waiting = true) }
+        val invoker = ToolInvoker(
+            registry,
+            listOf(torch, contacts, dialer).associateBy { it.id },
+            launcher,
+            AllCapabilities,
+        )
+        val call = invoker.invoke("phone.call", mapOf("contact" to mapOf("query" to "אמא")), context)
+        assertTrue(call.waiting)
+        assertEquals(ToolInvoker.WAITS, call.say)
+
+        // Two screens and the torch: what waits is said once, and the rest in its own words.
+        val plan = Plan(
+            steps = listOf(
+                step("a", "navigate.to", "destination" to "חיפה"),
+                step("b", "torch.set", "state" to "on"),
+                step("c", "navigate.to", "destination" to "עכו"),
+            ),
+        )
+        val report = PlanRunner(invoker).run(plan, context)
+        assertEquals(listOf(true, false, true), report.steps.map { it.waiting })
+        assertEquals("${ToolInvoker.WAITS} הפנס on.", report.say)
     }
 
     @Test

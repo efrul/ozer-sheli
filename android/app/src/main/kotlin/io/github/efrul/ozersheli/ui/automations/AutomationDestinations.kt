@@ -133,6 +133,7 @@ fun AutomationPageDestination(
                 onPin = vm::pin.takeIf { vm.canPin },
                 onDelete = vm::delete,
                 preview = vm::preview,
+                picks = graph.appPicks(),
             )
         },
         messages = vm.messages,

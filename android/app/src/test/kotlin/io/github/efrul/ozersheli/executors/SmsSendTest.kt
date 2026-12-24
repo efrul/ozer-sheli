@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.platform.SmsChannel
 import io.github.efrul.ozersheli.platform.SmsOutcome
 import kotlinx.coroutines.test.runTest
@@ -14,7 +15,7 @@ class SmsSendTest {
     private class FakeSms(
         private val allowed: Boolean,
         private val outcome: SmsOutcome = SmsOutcome.SENT,
-        private val composes: Boolean = true,
+        private val composes: Screens.Opened = Screens.Opened.NOW,
     ) : SmsChannel {
         val sent = mutableListOf<Pair<String, String>>()
         val composed = mutableListOf<Pair<String, String>>()
@@ -26,7 +27,7 @@ class SmsSendTest {
             return outcome
         }
 
-        override suspend fun compose(number: String, text: String): Boolean {
+        override suspend fun compose(number: String, text: String): Screens.Opened {
             composed += number to text
             return composes
         }
@@ -56,6 +57,13 @@ class SmsSendTest {
     }
 
     @Test
+    fun `a ready message that may not come up by itself waits for a tap`() = runTest {
+        val sms = FakeSms(allowed = false, composes = Screens.Opened.BY_TAP)
+        assertTrue(SmsSend(sms).invoke(args, context).waiting)
+        assertFalse(SmsSend(FakeSms(allowed = true)).invoke(args, context).waiting)
+    }
+
+    @Test
     fun `a failed send falls back to the ready message, and no answer is said as such`() = runTest {
         val failing = FakeSms(allowed = true, outcome = SmsOutcome.FAILED)
         val failed = SmsSend(failing).invoke(args, context)
@@ -65,7 +73,7 @@ class SmsSendTest {
         val pending = SmsSend(FakeSms(allowed = true, outcome = SmsOutcome.PENDING)).invoke(args, context)
         assertEquals("העברתי את ההודעה לאמא לשליחה, ועוד אין אישור שיצאה.", pending.data["text"])
 
-        val nowhere = SmsSend(FakeSms(allowed = false, composes = false)).invoke(args, context)
+        val nowhere = SmsSend(FakeSms(allowed = false, composes = Screens.Opened.NO)).invoke(args, context)
         assertFalse(nowhere.ok)
     }
 

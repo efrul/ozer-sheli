@@ -42,7 +42,8 @@ import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 /**
  * A panel that comes up from the bottom over a screen, to pick or to review something (docs/design/README.md, "גיליונות"):
  * across the whole width, half the screen at first when it is long, dragged up to all of it and down to close.
- * [footer] stays at the bottom while the content scrolls, and [onBack] goes back from its second step to the first.
+ * [footer] stays at the bottom while the content scrolls, and [onBack] goes back from its second step to the first. A
+ * content with a lazy list of its own does the scrolling itself, and says so by [scrolls].
  */
 @Composable
 fun Panel(
@@ -53,6 +54,7 @@ fun Panel(
     full: Boolean = false,
     onBack: (() -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
+    scrolls: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -68,8 +70,7 @@ fun Panel(
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 20.dp),
+                .then(if (scrolls) Modifier else Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp)),
             content = content,
         )
         footer?.invoke(this)
@@ -119,7 +120,8 @@ fun PanelTitle(title: String, detail: String? = null, modifier: Modifier = Modif
 
 /**
  * The two buttons at the bottom of a [Panel]: a way back first, and what it is for last, side by side. [inset] keeps
- * the screen's margins around them, for where nothing else does.
+ * the screen's margins around them, for where nothing else does. The first can be something else that is done here, with
+ * a [canDismiss] of its own.
  */
 @Composable
 fun PanelButtons(
@@ -130,6 +132,7 @@ fun PanelButtons(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     inset: Boolean = true,
+    canDismiss: Boolean = true,
 ) {
     Row(
         modifier = modifier
@@ -146,7 +149,9 @@ fun PanelButtons(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (dismiss != null) {
-            FilledTonalButton(onClick = onDismiss, modifier = Modifier.panelButton(this)) { ButtonText(dismiss) }
+            FilledTonalButton(onClick = onDismiss, enabled = canDismiss, modifier = Modifier.panelButton(this)) {
+                ButtonText(dismiss)
+            }
         }
         if (confirm != null) {
             Button(onClick = onConfirm, enabled = enabled, modifier = Modifier.panelButton(this)) {

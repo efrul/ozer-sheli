@@ -100,6 +100,7 @@ object BuiltinCatalog {
         permissions: Set<String> = emptySet(),
         undoable: Boolean = false,
         restorable: Boolean = false,
+        opensScreen: Boolean = false,
         pure: Boolean = false,
         description: String = "",
         since: String = BuiltinSpec.FIRST_VERSION,
@@ -114,6 +115,7 @@ object BuiltinCatalog {
         permissions = permissions,
         undoable = undoable,
         restorable = restorable,
+        opensScreen = opensScreen,
         pure = pure,
         confirm = confirm,
         since = since,
@@ -650,9 +652,30 @@ object BuiltinCatalog {
             ToolKind.QUERY,
         ),
         spec("storage.status", "אחסון", emptyMap(), kind = ToolKind.QUERY),
-        spec("settings.open", "הגדרות", mapOf("panel" to p(ParamType.TEXT, true))),
+        spec("settings.open", "הגדרות", mapOf("panel" to p(ParamType.TEXT, true)), opensScreen = true),
         spec("media.control", "שליטה במדיה", mapOf("command" to p(ParamType.TEXT, true))),
-        spec("apps.open", "פתיחת אפליקציה", mapOf("app" to p(ParamType.APP, true)), r("package" to ValueType.TEXT)),
+        spec(
+            "apps.open",
+            "פתיחת אפליקציה",
+            mapOf("app" to p(ParamType.APP, true)),
+            r("package" to ValueType.TEXT),
+            opensScreen = true,
+        ),
+        spec(
+            "intent.send",
+            "אינטנט",
+            mapOf(
+                "uri" to p(ParamType.TEXT, true),
+                "how" to p(ParamType.TEXT),
+                "label" to p(ParamType.TEXT),
+            ),
+            r("label" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            opensScreen = true,
+            description = "Sends an intent, written as Android's own intent URI (Intent.toUri): opens a screen or a " +
+                "shortcut of another app, or, with how = broadcast or service, sends it to a receiver or starts a " +
+                "service. label is what it is called.",
+            since = "0.5",
+        ),
         spec(
             "apps.find",
             "חיפוש אפליקציה",
@@ -698,6 +721,7 @@ object BuiltinCatalog {
                 "action" to ValueType.TEXT,
                 TEXT to ValueType.TEXT,
             ),
+            opensScreen = true,
             description =
             "Opens the dialer on a number, or calls right away when direct is true or the \"חיוג ישיר\" " +
                 "setting is on (needs CALL_PHONE). direct: false always opens the dialer. Since 0.5, text says " +
@@ -1043,6 +1067,7 @@ object BuiltinCatalog {
                 "direct" to ValueType.BOOLEAN,
                 "action" to ValueType.TEXT,
             ),
+            opensScreen = true,
             description = "The lines' call-center number for a stop and its lines (one, several or all), from " +
                 "Moovidos: opens the dialer, or calls right away when direct is true or the \"חיוג ישיר\" setting " +
                 "is on (needs CALL_PHONE).",

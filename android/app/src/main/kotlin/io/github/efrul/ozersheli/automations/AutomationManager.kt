@@ -23,9 +23,12 @@ import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.Restore
 import io.github.efrul.ozersheli.engine.RunReport
 import io.github.efrul.ozersheli.engine.StepReport
+import io.github.efrul.ozersheli.engine.StepStatus
 import io.github.efrul.ozersheli.engine.Values
+import io.github.efrul.ozersheli.platform.Unattended
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -160,7 +163,10 @@ class AutomationManager(
         val now = clock.instant()
         val armed = saved.nextData?.let(::data).orEmpty()
         val trigger = if (event != null) armed + event else armed
-        val fired = runner.fire(plan.automation(saved), ZonedDateTime.ofInstant(now, zone()), trigger, paused())
+        // Nobody may be looking at the assistant now, so a screen that a step opens may have to wait for a tap.
+        val fired = withContext(Unattended(saved.name ?: saved.whenText ?: saved.title)) {
+            runner.fire(plan.automation(saved), ZonedDateTime.ofInstant(now, zone()), trigger, paused())
+        }
         val state = fired.automation
         val run = fired.run
         // The next time is after the one this alarm was for, even when the alarm came a moment early.
@@ -174,8 +180,9 @@ class AutomationManager(
             alarms.cancel(id)
         } else {
             if (saved.onEnd == SavedAutomation.END_RESTORE) keepRestores(id, armed, run)
-            // Whoever asked not to hear of every run still hears of one that failed.
-            val told = run.outcome != FireOutcome.RAN || saved.notifyAfterRun
+            // Whoever asked not to hear of every run still hears of one that failed. A run that only left a screen
+            // waiting for a tap has its notification already.
+            val told = run.outcome != FireOutcome.RAN || (saved.notifyAfterRun && !run.onlyWaits())
             if (told && run.outcome in NOTIFIED) notifier.ran(recorded, run)
         }
         return run
@@ -347,6 +354,9 @@ class AutomationManager(
         } catch (_: PlanFormatException) {
             null
         }
+
+        private fun AutomationRun.onlyWaits(): Boolean =
+            steps.filter { it.status == StepStatus.OK }.let { ran -> ran.isNotEmpty() && ran.all { it.waiting } }
 
         private fun Plan.automation(saved: SavedAutomation) =
             Automation(saved.id, this, saved.enabled, saved.runs, saved.lastRunAt?.let(Instant::ofEpochMilli))

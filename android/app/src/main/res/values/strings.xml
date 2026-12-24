@@ -835,6 +835,7 @@
     <string name="access_do_not_disturb">נא לא להפריע</string>
     <string name="access_write_settings">שינוי הגדרות הטלפון</string>
     <string name="access_read_notifications">קריאת התראות</string>
+    <string name="access_overlay">הצגה מעל אפליקציות אחרות</string>
     <string name="packs_search">חיפוש בחבילות</string>
     <string name="packs_filter_missing">חסרה הרשאה</string>
     <string name="packs_added">נוספו מקובץ</string>

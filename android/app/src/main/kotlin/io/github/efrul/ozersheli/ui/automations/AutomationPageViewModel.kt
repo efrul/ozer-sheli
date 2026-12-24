@@ -119,6 +119,8 @@ data class AutomationPage(
     val steps: List<DoRow> = emptyList(),
     /** What was said after the words of a new command, and was not understood as something to do. */
     val unclear: String? = null,
+    /** It opens a screen, and Android would not let it: a notification will wait for a tap in its place. */
+    val waitsForTap: Boolean = false,
     /** Null when the trigger has no end, or nothing here can be put back. */
     val end: EndRow? = null,
     /** A notification tells of every run of the automation, not only of one that failed. */
@@ -172,6 +174,7 @@ class AutomationPageViewModel(
         val conditions: List<IfRow> = emptyList(),
         val steps: List<DoRow> = emptyList(),
         val end: EndRow? = null,
+        val waitsForTap: Boolean = false,
     )
 
     private val strings = automationStrings(graph.context)
@@ -278,6 +281,7 @@ class AutomationPageViewModel(
             wasAutomation = command && !wasCommand,
             conditions = rows.conditions,
             steps = rows.steps,
+            waitsForTap = rows.waitsForTap,
             end = rows.end,
             notify = draft.how.notifyAfterRun,
             askFirst = draft.how.askFirst,
@@ -412,7 +416,20 @@ class AutomationPageViewModel(
             val holds = runCatching { graph.engine.holds(Plan(steps = emptyList(), conditions = node)) }.getOrNull()
             ifRow(node, holds) { said[it].orEmpty() }
         }
-        return Rows(trigger, conditions, steps, end(draft, steps))
+        return Rows(trigger, conditions, steps, end(draft, steps), waitsForTap(draft))
+    }
+
+    /**
+     * Whether a screen that [draft] opens would wait in a notification
+     * ([io.github.efrul.ozersheli.platform.Screens]). A command runs while the assistant is seen, and opens it at once.
+     */
+    private suspend fun waitsForTap(draft: Draft): Boolean {
+        if (draft.isCommand || draft.steps.isEmpty() || graph.screens.always()) return false
+        val kept = graph.settings.keptAnswers.first()
+        return runCatching {
+            val phone = graph.availability()
+            draft.steps.any { phone.opensScreen(it.step.call, kept, it.step.args) }
+        }.getOrDefault(false)
     }
 
     private fun ifRow(node: ConditionNode, holds: Boolean?, said: (PlanCall) -> String): IfRow {

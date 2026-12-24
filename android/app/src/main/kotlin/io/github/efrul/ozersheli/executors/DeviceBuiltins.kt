@@ -6,7 +6,6 @@ import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -17,6 +16,8 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.Restore
 import io.github.efrul.ozersheli.platform.DeviceInfo
+import io.github.efrul.ozersheli.platform.PhoneSetting
+import io.github.efrul.ozersheli.platform.Screens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -219,88 +220,41 @@ class BatteryStatusBuiltin(private val device: DeviceInfo) : Builtin {
 }
 
 /**
- * `settings.open`: `panel` (`wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`,
- * `notifications`, `apps`, `sound`, `airplane`, `date`; anything else opens the main settings) → `panel`. Wi-Fi,
- * NFC, internet and volume open as a panel on Android 10+ (apps may not toggle them directly).
+ * `settings.open`: `panel`, the id of a [PhoneSetting] (`wifi`, `bluetooth`, `battery`, `vpn`…; anything else opens the
+ * main settings) → `panel`. Wi-Fi, NFC, internet and volume open as a panel on Android 10+ (apps may not toggle them
+ * directly).
  */
-class SettingsOpen(private val context: Context) : Builtin {
+class SettingsOpen(private val context: Context, private val screens: Screens = Screens(context)) : Builtin {
     override val id = "settings.open"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val panel = Args.string(args, "panel")?.lowercase() ?: "settings"
-        val candidates = intentsFor(panel)
+        val panel = Args.string(args, "panel")?.lowercase() ?: PhoneSetting.ALL.id
         if (context.dryRun) return BuiltinResult(data = mapOf("panel" to panel))
-        val intent = candidates.firstOrNull { it.resolveActivity(this.context.packageManager) != null }
-            ?: Intent(Settings.ACTION_SETTINGS)
         return try {
-            withContext(Dispatchers.Main) {
-                this@SettingsOpen.context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-            BuiltinResult(data = mapOf("panel" to panel))
+            screens.open(intentFor(this.context, panel), labelOf(this.context, panel), mapOf("panel" to panel))
         } catch (e: Exception) {
             BuiltinResult.fail("cannot open settings: ${e.message}")
         }
     }
 
     companion object {
-        /** Opens [panel] as `settings.open` does; false when no settings screen could start. */
-        suspend fun open(context: Context, panel: String): Boolean {
-            val intent = intentsFor(panel).firstOrNull { it.resolveActivity(context.packageManager) != null }
+        /** Opens [panel] as `settings.open` does; [Screens.Opened.NO] when no settings screen could start. */
+        suspend fun open(context: Context, screens: Screens, panel: String): Screens.Opened = try {
+            screens.open(intentFor(context, panel), labelOf(context, panel))
+        } catch (_: Exception) {
+            Screens.Opened.NO
+        }
+
+        private fun labelOf(context: Context, panel: String): String =
+            (PhoneSetting.of(panel) ?: PhoneSetting.ALL).title(context)
+
+        private fun intentFor(context: Context, panel: String): Intent =
+            intentsFor(panel).firstOrNull { it.resolveActivity(context.packageManager) != null }
                 ?: Intent(Settings.ACTION_SETTINGS)
-            return try {
-                withContext(Dispatchers.Main) { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                true
-            } catch (_: Exception) {
-                false
-            }
-        }
 
-        fun intentsFor(panel: String): List<Intent> {
-            val q = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-            val actions = when (panel) {
-                "wifi" -> listOfNotNull(if (q) Settings.Panel.ACTION_WIFI else null, Settings.ACTION_WIFI_SETTINGS)
-
-                "bluetooth" -> listOf(Settings.ACTION_BLUETOOTH_SETTINGS)
-
-                "nfc" -> listOfNotNull(if (q) Settings.Panel.ACTION_NFC else null, Settings.ACTION_NFC_SETTINGS)
-
-                "internet", "data", "mobile_data" -> listOfNotNull(
-                    if (q) Settings.Panel.ACTION_INTERNET_CONNECTIVITY else null,
-                    Settings.ACTION_DATA_ROAMING_SETTINGS,
-                    Settings.ACTION_WIRELESS_SETTINGS,
-                )
-
-                "volume" -> listOfNotNull(if (q) Settings.Panel.ACTION_VOLUME else null, Settings.ACTION_SOUND_SETTINGS)
-
-                "sound" -> listOf(Settings.ACTION_SOUND_SETTINGS)
-
-                "display", "brightness", "dark_mode", "night_light" -> listOf(Settings.ACTION_DISPLAY_SETTINGS)
-
-                "battery" -> listOf(Intent.ACTION_POWER_USAGE_SUMMARY, Settings.ACTION_BATTERY_SAVER_SETTINGS)
-
-                "battery_saver" -> listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY)
-
-                "location" -> listOf(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-
-                "notifications" -> listOf("android.settings.NOTIFICATION_SETTINGS")
-
-                "apps" -> listOf(Settings.ACTION_APPLICATION_SETTINGS)
-
-                "airplane" -> listOf(Settings.ACTION_AIRPLANE_MODE_SETTINGS)
-
-                // Tethering has no public action; the settings app of AOSP and of most phones answers this one.
-                "hotspot" -> listOf(TETHER_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)
-
-                "date", "time" -> listOf(Settings.ACTION_DATE_SETTINGS)
-
-                "accessibility" -> listOf(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-
-                else -> listOf(Settings.ACTION_SETTINGS)
-            }
-            return actions.map { Intent(it) }
-        }
-
-        private const val TETHER_SETTINGS = "android.settings.TETHER_SETTINGS"
+        /** The screens to try for [panel], the best first. */
+        fun intentsFor(panel: String): List<Intent> =
+            (PhoneSetting.of(panel) ?: PhoneSetting.ALL).let { it.own + it.near }.map(::Intent)
     }
 }
 

@@ -119,6 +119,8 @@ class AutomationActions(
     val onPin: ((ShortcutIcon) -> Unit)? = null,
     val onDelete: () -> Unit = {},
     val preview: Preview = { null },
+    /** What a step can open in other apps. */
+    val picks: AppPicks = AppPicks(),
 )
 
 /** The panel that is open over the page: what is picked, which part it changes, and the words it starts from. */
@@ -324,6 +326,15 @@ private fun ColumnScope.PageParts(
                 plainIcon = OzerIcons.Report,
                 tone = RowTone.ERROR,
                 onClick = { onPick(Picking(Picking.What.DO, start = words)) },
+            )
+        }
+        if (state.waitsForTap) {
+            GroupRow(
+                title = stringResource(R.string.automation_screen_waits),
+                detail = stringResource(R.string.automation_screen_waits_how),
+                plainIcon = OzerIcons.OpenInNew,
+                trailingIcon = OzerIcons.Forward,
+                onClick = { actions.onGrant(Access.OVERLAY) },
             )
         }
         // One accent on the page: first when it comes, and then what it does.
@@ -596,6 +607,8 @@ private fun PagePanel(
             onWords = { actions.onWords(index, it) },
             onDismiss = onDismiss,
             start = open.start,
+            current = index?.let { state.steps.getOrNull(it)?.step }?.let { PlanCall(it.call, it.args) },
+            picks = actions.picks,
         )
 
         Picking.What.STEP -> PartMenu(

@@ -31,6 +31,7 @@ internal fun Application.install(name: String, label: String, vararg filters: In
             this.name = screen.className
             applicationInfo = info
             nonLocalizedLabel = label
+            exported = true
         },
     )
     val launcher = IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) }

@@ -225,6 +225,17 @@ class AvailabilityTest {
     }
 
     @Test
+    fun `a tool opens a screen when its intent, its builtin or a step that surely runs does`() {
+        val both = on("test.waze", "test.gmaps")
+        assertTrue(both.opensScreen("nav.to"), "its step opens Waze")
+        assertTrue(both.opensScreen("timer.phone"), "an intent")
+        assertFalse(both.opensScreen("timer.set"), "the assistant's own timer")
+        assertTrue(both.opensScreen("timer.set", params = mapOf("app" to JsonPrimitive("phone"))), "the clock app")
+        assertFalse(both.opensScreen("torch.set"))
+        assertFalse(both.opensScreen("no.such.tool"))
+    }
+
+    @Test
     fun `a condition on what a step will answer is open, unless it is false anyway`() {
         val scope = Scope(mapOf("app" to "waze"))
         fun test(text: String) = Expression.parse(text).test(scope, setOf("c", "result"))

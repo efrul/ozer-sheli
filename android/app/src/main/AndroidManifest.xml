@@ -74,6 +74,9 @@
     <uses-permission
         android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- A screen that an automation opens comes up by itself, without a tap on a notification: only for whoever allowed
+         "display over other apps" from the automation's page. Nothing is ever drawn over another app (Screens). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Alarm and timer intents of the clock packs (AlarmClock.ACTION_SET_ALARM / ACTION_SET_TIMER). -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!--
@@ -106,6 +109,10 @@
         <!-- The engine that reads answers aloud (docs/platform/speech.md §8): without this, Android 11 and up hide it. -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <!-- What other apps make shortcuts of, to choose a step of an automation from (AppOffers). -->
+        <intent>
+            <action android:name="android.intent.action.CREATE_SHORTCUT" />
         </intent>
         <!-- Intents launched by builtins and packs. -->
         <intent>
