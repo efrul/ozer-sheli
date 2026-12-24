@@ -60,7 +60,7 @@ jobs:
               rows = [json.loads(line) for line in (data / name).read_text(encoding="utf-8").splitlines() if line.strip()]
               source_rows.extend((name, row) for row in rows)
               texts.extend(row["text"] for row in rows)
-          payload = "".join(t.replace("\\n", " ") + "\\n" for t in texts)
+          payload = "".join(t.replace("\n", " ") + "\n" for t in texts)
           started = time.perf_counter()
           proc = subprocess.run(["java", "-jar", str(jar), "predict", str(model)],
                                 input=payload, text=True, capture_output=True, check=True)
@@ -73,7 +73,7 @@ jobs:
                   f.write(json.dumps({"source": source, "id": row["id"], "text": row["text"],
                                       "expected_tool": row.get("tool"), "old_intent": pred["intent"],
                                       "confidence": pred["conf"], "normalized": pred.get("norm")},
-                                     ensure_ascii=False) + "\\n")
+                                     ensure_ascii=False) + "\n")
           summary = {
               "requests": len(source_rows),
               "sources": {"old-corpus.jsonl": sum(s == "old-corpus.jsonl" for s, _ in source_rows),
