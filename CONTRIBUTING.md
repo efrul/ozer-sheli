@@ -12,10 +12,12 @@
 
 1. ענף חדש מ-`main`: `feat/…`, `fix/…`, `docs/…` או `chore/…`.
 2. commits קטנים ב-[Conventional Commits](docs/dev/github.md#conventional-commits), באנגלית: `feat(nlu): parse hebrew durations`.
+   דוחפים אחרי כל שלב.
 3. בדיקות: `./gradlew check`, ואם נגעתם בכישורים או בהבנה, גם `ozer test skills/` ו-`ozer bench`. ראו [testing.md](docs/dev/testing.md).
-4. תיעוד באותו PR: `CHANGELOG.md`, המסמך הרלוונטי, ו-`docs/PROJECT_MAP.md` אם המבנה השתנה. אם ה-PR מכניס סעיף
+4. תיעוד יחד עם השינוי: `CHANGELOG.md`, המסמך הרלוונטי, ו-`docs/PROJECT_MAP.md` אם המבנה השתנה. אם השינוי מכניס סעיף
    מ[מפת הדרכים](docs/roadmap.md), מסמנים אותו בבלוק "מצב" של הגרסה.
-5. PR עם כותרת בפורמט Conventional Commits, ותבנית ה-PR ממולאת.
+5. PR אחד בסוף, כשהכול מוכן ובדוק, עם כותרת בפורמט Conventional Commits ותבנית PR ממולאת. בלי PR באמצע, גם לא טיוטה.
+   סשן של כלי AI פותח אותו רק אחרי אישור של בעל המאגר ([סדר העבודה](docs/dev/agent-sessions.md#1-סדר-העבודה)).
 
 ## להוסיף כישור (בלי לגעת בקוד)
 
