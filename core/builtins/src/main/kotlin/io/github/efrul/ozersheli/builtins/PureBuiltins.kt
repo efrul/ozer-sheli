@@ -884,7 +884,7 @@ object BuiltinCatalog {
         spec(
             "calllog.last",
             "השיחה האחרונה",
-            mapOf("type" to p(ParamType.TEXT)),
+            mapOf("type" to p(ParamType.TEXT), "many" to p(ParamType.BOOLEAN)),
             r(
                 "found" to ValueType.BOOLEAN,
                 "name" to ValueType.TEXT,
@@ -894,6 +894,7 @@ object BuiltinCatalog {
                 "day" to ValueType.TEXT,
                 "count" to ValueType.INTEGER,
                 "items" to ValueType.LIST,
+                "rows" to ValueType.LIST,
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,

@@ -13,12 +13,13 @@ import io.github.efrul.ozersheli.platform.MissingAccess
 import java.time.LocalDate
 
 /**
- * `calllog.last`: `type` (`any` by default, `missed`, `incoming`, `outgoing`) → `found`, `name` (the contact, else the
- * number), `number`, `callback` (what to call back: the contact, else the number; none when withheld) and `callTo`
- * ("לאמא"), `kind`, `time`,
- * `day`, `count`, `items` and `text`. For `missed`, the missed calls of the last week, up to 3, a line each ("2 שיחות
- * שלא נענו.", "מאמא, היום ב-14:32."); otherwise the last call of that kind ("השיחה האחרונה הייתה מאמא, היום ב-14:32
- * (3 דקות)."). Without `READ_CALL_LOG` it fails with `permission android.permission.READ_CALL_LOG`.
+ * `calllog.last`: `type` (`any` by default, `missed`, `incoming`, answered or not, `outgoing`) and `many` ("השיחות
+ * האחרונות") → `found`, `name` (the contact, else the number), `number`, `callback` (what to call back: the contact,
+ * else the number; none when withheld) and `callTo` ("לאמא"), `kind`, `time`, `day`, `count`, `items`, `rows` and
+ * `text`. For `missed`, the missed calls of the last week, up to 3, a line each ("2 שיחות שלא נענו.", "מאמא, היום
+ * ב-14:32."); with `many` the last ten of that kind; otherwise the last one ("השיחה האחרונה הייתה מאמא, היום ב-14:32 (3
+ * דקות)."). `rows` are the calls when there may be several, as `calllog.find` gives them. Without `READ_CALL_LOG` it
+ * fails with `permission android.permission.READ_CALL_LOG`.
  */
 class CallLogLast(private val calls: CallHistory) : Builtin {
     override val id = "calllog.last"
@@ -28,6 +29,7 @@ class CallLogLast(private val calls: CallHistory) : Builtin {
         val type = Args.string(args, "type")?.lowercase() ?: "any"
         if (type !in TYPES) return BuiltinResult.fail("unknown type: $type")
         if (!calls.canRead()) return BuiltinResult.fail(MissingAccess.reason(Manifest.permission.READ_CALL_LOG))
+        val many = Args.bool(args, "many") == true
         val today = context.now.toLocalDate()
         val recent = calls.recent(SCAN)
         if (type == "missed") {
@@ -35,17 +37,32 @@ class CallLogLast(private val calls: CallHistory) : Builtin {
             val missed = recent.filter { it.kind == CallKind.MISSED && !it.at.toLocalDate().isBefore(weekAgo) }
             val shown = missed.take(MAX_MISSED)
             val text = CallLines.missed(missed.size, shown, today)
-            return BuiltinResult(data = data(shown.firstOrNull(), missed.size, shown, today, text))
+            val data = data(shown.firstOrNull(), missed.size, shown, today, text)
+            return BuiltinResult(data = data + ("rows" to rows(missed.take(MAX_ROWS), "missed", today)))
         }
-        val wanted = when (type) {
-            "incoming" -> setOf(CallKind.INCOMING)
-            "outgoing" -> setOf(CallKind.OUTGOING)
-            else -> CallKind.entries.toSet()
+        val found = recent.filter { it.kind in kinds(type) }
+        val last = found.firstOrNull()
+        if (many && found.size > 1) {
+            val shown = found.take(MAX_ROWS)
+            val text = CallFindLines.recent(shown.map { Shown(it, 1) }, FIND_TYPES.getValue(type), today)
+            val data = data(last, shown.size, shown, today, text)
+            return BuiltinResult(data = data + ("rows" to rows(shown, FIND_TYPES.getValue(type), today)))
         }
-        val last = recent.firstOrNull { it.kind in wanted }
         val text = CallLines.last(last, type, today)
         return BuiltinResult(data = data(last, if (last == null) 0 else 1, listOfNotNull(last), today, text))
     }
+
+    private fun kinds(type: String): Set<CallKind> = when (type) {
+        // Who called last is also who was not answered.
+        "incoming" -> setOf(CallKind.INCOMING, CallKind.MISSED, CallKind.REJECTED)
+
+        "outgoing" -> setOf(CallKind.OUTGOING)
+
+        else -> CallKind.entries.toSet()
+    }
+
+    private fun rows(calls: List<CallEntry>, type: String, today: LocalDate) =
+        calls.map { CallFindLines.row(Shown(it, 1), type, withDay = true, today) }
 
     private fun data(
         call: CallEntry?,
@@ -67,6 +84,7 @@ class CallLogLast(private val calls: CallHistory) : Builtin {
         "items" to items.map {
             mapOf("name" to CallLines.who(it), "number" to it.number, "kind" to it.kind.name.lowercase())
         },
+        "rows" to emptyList<Any>(),
         "text" to text,
     )
 
@@ -76,6 +94,10 @@ class CallLogLast(private val calls: CallHistory) : Builtin {
         /** Enough of the log to find a week of missed calls among the others. */
         const val SCAN = 50
         const val MAX_MISSED = 3
+        const val MAX_ROWS = 10
+
+        /** The types by the names that `calllog.find` has for them. */
+        val FIND_TYPES = mapOf("any" to "any", "incoming" to "from", "outgoing" to "to")
     }
 }
 
@@ -208,24 +230,7 @@ class CallLogFind(private val calls: CallHistory) : Builtin {
                 "kind" to first?.kind?.name?.lowercase(),
                 "time" to first?.let { HebrewDates.time(it.at.toLocalTime()) },
                 "day" to first?.let { Agenda.dayLabel(it.at.toLocalDate(), today) },
-                "items" to shown.take(MAX_ITEMS).map { shownCall ->
-                    val (call, times) = shownCall
-                    mapOf(
-                        "name" to CallLines.who(call),
-                        "number" to call.number,
-                        "kind" to call.kind.name.lowercase(),
-                        "time" to HebrewDates.time(call.at.toLocalTime()),
-                        "day" to Agenda.dayLabel(call.at.toLocalDate(), today),
-                        "calls" to times,
-                        "callTo" to call.takeIf { it.name != null || it.number != null }?.let(CallLines::to),
-                        // The row under the name (pack-format.md §5.10): "היום ב-14:32 · לא נענתה".
-                        "detail" to CallFindLines.detail(shownCall, type, withDay = day == null, today),
-                        // For a row that calls back when tapped (since 0.5).
-                        "icon" to "call",
-                        "request" to call.takeIf { it.name != null || it.number != null }
-                            ?.let { "להתקשר " + CallLines.to(it) },
-                    )
-                },
+                "items" to shown.take(MAX_ITEMS).map { CallFindLines.row(it, type, withDay = day == null, today) },
                 "text" to text,
             ),
         )
@@ -342,6 +347,37 @@ internal object CallFindLines {
         }.orEmpty()
         val counted = if (count == 1) "$calls אחת" else "$count $calls"
         return listOfNotNull(dayLabel, counted + who).joinToString(" ") + ":"
+    }
+
+    /** "השיחות האחרונות:" and the first of them, without how many there are: the log has no end. */
+    fun recent(shown: List<Shown>, type: String, today: LocalDate): String {
+        val head = when (type) {
+            "from" -> "השיחות הנכנסות האחרונות:"
+            "to" -> "השיחות היוצאות האחרונות:"
+            else -> "השיחות האחרונות:"
+        }
+        val lines = shown.take(MAX_LINES).map { line(it, type, withName = true, withDay = true, today) }
+        return (listOf(head) + lines).joinToString("\n")
+    }
+
+    /** What an answer's row has of a call ([detail] under the name), and what a tap on it asks: to call back. */
+    fun row(shown: Shown, type: String, withDay: Boolean, today: LocalDate): Map<String, Any?> {
+        val (call, times) = shown
+        val callTo = call.takeIf { it.name != null || it.number != null }?.let(CallLines::to)
+        return mapOf(
+            "name" to CallLines.who(call),
+            "number" to call.number,
+            "kind" to call.kind.name.lowercase(),
+            "time" to HebrewDates.time(call.at.toLocalTime()),
+            "day" to Agenda.dayLabel(call.at.toLocalDate(), today),
+            "calls" to times,
+            "callTo" to callTo,
+            // The row under the name (pack-format.md §5.10): "היום ב-14:32 · לא נענתה".
+            "detail" to detail(shown, type, withDay, today),
+            // For a row that calls back when tapped (since 0.5).
+            "icon" to "call",
+            "request" to callTo?.let { "להתקשר $it" },
+        )
     }
 
     /** "יעל כהן, היום ב-14:32, לא נענתה." The direction only when the question did not already say it. */
