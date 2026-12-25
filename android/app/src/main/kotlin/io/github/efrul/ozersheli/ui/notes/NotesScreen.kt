@@ -316,6 +316,7 @@ private fun NotesTopBar(
             onQuery = onQueryChange,
             keepTrailing = listening,
             placeholder = stringResource(if (listening) R.string.notes_search_listening else R.string.notes_search),
+            label = stringResource(if (listening) R.string.notes_search_listening else R.string.notes_search_label),
             clearLabel = stringResource(R.string.notes_search_clear),
             modifier = Modifier.weight(1f),
             trailing = {

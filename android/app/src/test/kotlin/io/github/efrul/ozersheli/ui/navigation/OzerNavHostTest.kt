@@ -72,7 +72,7 @@ class OzerNavHostTest {
     private val dashboard get() = compose.onNodeWithText("מה לעשות?")
 
     // The top of these screens is their search (docs/design/screens.md §12).
-    private val notes get() = compose.onNodeWithContentDescription("פתקים ורשימות")
+    private val notes get() = compose.onNodeWithContentDescription("חיפוש בפתקים וברשימות")
     private val packs get() = compose.onNodeWithContentDescription("חיפוש בחבילות")
 
     @After

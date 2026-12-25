@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -269,7 +270,7 @@ class NotesScreenTest {
     fun `a new list is asked for at once when that is what was opened`() {
         open(NotesFilter.Lists, home = NotesFilter.Lists, creating = true)
         compose.onNodeWithText("אין עדיין רשימות").assertExists()
-        compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("קניות")
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).assertIsFocused().performTextInput("קניות")
         compose.onNodeWithText("שמירה").performClick()
         assertEquals(listOf("new list קניות"), calls)
     }

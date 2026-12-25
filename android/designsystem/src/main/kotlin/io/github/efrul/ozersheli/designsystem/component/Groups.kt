@@ -514,6 +514,8 @@ fun SearchPill(
     placeholder: String,
     clearLabel: String,
     modifier: Modifier = Modifier,
+    /** What TalkBack calls it, when the [placeholder] is shortened to fit beside the buttons of a small screen. */
+    label: String = placeholder,
     height: Dp = 52.dp,
     keepTrailing: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
@@ -528,7 +530,7 @@ fun SearchPill(
         cursorBrush = SolidColor(colors.primary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-        modifier = modifier.semantics { contentDescription = placeholder },
+        modifier = modifier.semantics { contentDescription = label },
         decorationBox = { field ->
             Row(
                 modifier = Modifier

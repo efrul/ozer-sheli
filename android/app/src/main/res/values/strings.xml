@@ -297,7 +297,9 @@
     <string name="notes_empty_body">אפשר ליצור כאן, או לבקש מהעוזר: „פתק: לקנות פרחים”, „להוסיף חלב לקניות”.</string>
     <string name="notes_no_results">אין תוצאות</string>
     <string name="notes_no_results_body">לא מצאתי פתק או רשימה עם הטקסט הזה.</string>
-    <string name="notes_search">פתקים ורשימות</string>
+    <!-- Beside three buttons: on a small phone with large letters there is room for one word. -->
+    <string name="notes_search">חיפוש</string>
+    <string name="notes_search_label">חיפוש בפתקים וברשימות</string>
     <string name="notes_search_clear">ניקוי החיפוש</string>
     <string name="note_new_title">פתק חדש</string>
     <string name="note_saved">נשמר</string>
