@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Repeat
+import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.slots.QuestionWords
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import io.github.efrul.ozersheli.nlu.text.NormalizedText
@@ -61,7 +62,9 @@ import kotlin.math.abs
  * A sequence, or a trigger clause without a marker, wins over the single reading when that one is weak, when the
  * compound scores higher, or when every part is strong and every cut is a clear one (connector, "ו" + a command verb).
  * This keeps "תזכיר לי לקנות חלב וגם ביצים" a single reminder, and "תזכיר לי כל יום בשמונה לקחת כדור" a single
- * repeating reminder.
+ * repeating reminder. An item of a list takes any words, and the name of the list the rest of them, so "תוסיף חלב ותתקשר
+ * לאמא" scores high as the item "חלב ותתקשר" of the list "אמא" ([Interpretation.mayBeSeveral]). There it is enough that
+ * the part after the item is strong, and that its command is one: "תוסיף מחברת וספר לרשימת הקניות" stays one item.
  */
 internal class CompoundRecognizer(
     lexicon: Lexicon,
@@ -178,8 +181,11 @@ internal class CompoundRecognizer(
         if (!usesMarker) {
             // A plain sequence, or a trigger clause without a marker, must beat the single reading, unless every part
             // and every cut is clear. The cut of a clause without a marker never is.
-            val strong = plan.segments.all { it.interpretation.score >= config.executeThreshold } &&
-                plan.cuts.all { it.hard }
+            val swallowed = single?.mayBeSeveral == true
+            // An item that holds a command reads well whatever comes in it: what comes after it is what has to be clear.
+            val judged = if (swallowed) plan.segments.drop(1) else plan.segments
+            val strong = judged.all { it.interpretation.score >= config.executeThreshold } &&
+                plan.cuts.all { it.hard } && !(swallowed && judged.any { isNoCommand(tokens, it) })
             if (!strong && single != null && plan.score <= single.score) return null
         }
         return build(plan, analysis.repeat, tokens)
@@ -311,6 +317,14 @@ internal class CompoundRecognizer(
     }
 
     private fun startsCommand(key: String): Boolean = key in commandForms || key in startWords
+
+    /** Whether the word that [segment] starts with is one more item, and no command: "ספר" of "ספר לרשימת הקניות". */
+    private fun isNoCommand(tokens: List<Token>, segment: Segment): Boolean {
+        val first = HebrewNormalizer.key(tokens[segment.start.token].text.substring(segment.start.offset))
+        return segment.interpretation.params.values.any { value ->
+            value is SlotValue.Text && Tokenizer.tokenize(value.value).firstOrNull()?.key == first
+        }
+    }
 
     /** Where the marker's content starts when [m] matches at token [i], or null. A leading ו is allowed. */
     private fun matchAt(tokens: List<Token>, i: Int, m: Marker): Pos? {

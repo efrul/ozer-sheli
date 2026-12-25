@@ -530,6 +530,51 @@ class EngineTest {
     }
 
     @Test
+    fun `a clear reading that holds the next request gives way to the two of them`() = runTest {
+        val text = "תרשום חלב ותדליק את הפנס"
+        val one = interpretation("notes.create", "text" to SlotValue.Text("חלב ותדליק את הפנס"))
+        val two = CompoundInterpretation(
+            kind = CompoundKind.IMMEDIATE,
+            steps = listOf(
+                interpretation("notes.create", "text" to SlotValue.Text("חלב")),
+                interpretation("torch.set", "state" to on),
+            ),
+            score = 0.9,
+        )
+        suspend fun handle(reading: Interpretation, parts: CompoundInterpretation?): Response {
+            notes.calls.clear()
+            torch.calls.clear()
+            val compounds = if (parts == null) emptyMap() else mapOf(text to parts)
+            return engine(recognizer = TableRecognizer(mapOf(text to listOf(reading)), compounds)).handle(request(text))
+        }
+
+        assertInstanceOf(Response.Done::class.java, handle(one.copy(mayBeSeveral = true), two))
+        assertEquals("חלב", notes.calls.single()["text"])
+        assertEquals("on", torch.calls.single()["state"])
+
+        // One part is not sure ("תוסיף חלב" does not say to what): both are asked about, and none is done.
+        assertInstanceOf(
+            Response.NeedsConfirmation::class.java,
+            handle(one.copy(mayBeSeveral = true), two.copy(score = 0.78)),
+        )
+        assertTrue(notes.calls.isEmpty() && torch.calls.isEmpty())
+
+        // The second one lacks a value: that is said, and the whole is not written as one note.
+        val lacking = interpretation("reminders.create", "text" to milk).copy(missing = listOf("when"))
+        assertInstanceOf(
+            Response.NotUnderstood::class.java,
+            handle(one.copy(mayBeSeveral = true), two.copy(steps = listOf(two.steps[0], lacking))),
+        )
+        assertTrue(notes.calls.isEmpty())
+
+        // No parts were found ("תוסיף מחברת וספר לקניות"), or the reading holds no command: it is what was said.
+        for ((reading, parts) in listOf(one.copy(mayBeSeveral = true) to null, one to two)) {
+            assertInstanceOf(Response.Done::class.java, handle(reading, parts))
+            assertEquals("חלב ותדליק את הפנס", notes.calls.single()["text"])
+        }
+    }
+
+    @Test
     fun `a step whose time the trigger says lacks nothing`() = runTest {
         // "בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד": the clause alone is read too, weakly and whole.
         val text = "בהגעה הביתה תזכיר לי לקנות חלב"

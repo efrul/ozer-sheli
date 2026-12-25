@@ -595,7 +595,7 @@ class DefaultAssistantEngine(
         val best = readings.filter { it.rank != null }.maxByOrNull { it.rank!! } ?: readings.first()
         val top = best.results.firstOrNull()
         val commandAsked = top?.toolId == NEW_COMMAND
-        if (top == null || top.score < config.executeThreshold || commandAsked) {
+        if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral) {
             val compound = recognizeCompound(best.text, context)
             val beatsTop = when {
                 top == null -> true
@@ -603,6 +603,10 @@ class DefaultAssistantEngine(
                 // "כשאני אומר לילה טוב תכבו את הפנס" says the whole command: it is offered for saving, and the tool that
                 // opens a new one to be written by hand is for a request that is not understood to its end.
                 commandAsked -> compound?.let(::saysCommand) == true
+
+                // "תוסיף חלב ותתקשר לאמא": the item took the next request with it, and the recognizer found the two. When
+                // one of them lacks a value it says so, and does not do what was not asked.
+                top.mayBeSeveral && top.score >= config.executeThreshold && compound?.marked == false -> true
 
                 // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
                 // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.

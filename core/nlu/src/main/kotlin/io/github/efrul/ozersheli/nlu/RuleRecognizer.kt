@@ -376,8 +376,14 @@ class RuleRecognizer @JvmOverloads constructor(
                 listItems = listItems(m),
                 whole = m.whole,
             ),
+            mayBeSeveral = intent.slots.values.any { it.type == SlotType.LIST } &&
+                params.values.any { it is SlotValue.Text && holdsCommand(it.value) },
         )
     }
+
+    /** Whether a command comes in the middle of [text], what goes into a list: "חלב ותתקשר", "תדליק את הפנס ותוסיף חלב". */
+    private fun holdsCommand(text: String): Boolean =
+        keysOf(text).drop(1).any { it in commandForms || (it.startsWith("ו") && it.substring(1) in commandForms) }
 
     /**
      * A range of two times with a part of day said once, at its end ("בין שבע לתשע בערב"): the part of day is the

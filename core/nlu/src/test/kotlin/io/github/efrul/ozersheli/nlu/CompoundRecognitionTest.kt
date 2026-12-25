@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.nlu.Fixtures.context
 import io.github.efrul.ozersheli.nlu.Fixtures.recognizer
 import io.github.efrul.ozersheli.nlu.RuleRecognizerTest.Companion.render
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -434,6 +435,42 @@ class CompoundRecognitionTest {
         assertNull(recognizer.recognizeCompound("תוסיף חלב ולחם לרשימת הקניות", context))
         // "ולהתקשר" is a soft cut: two strong parts do not beat the one reminder that holds both.
         assertNull(recognizer.recognizeCompound("תזכיר לי לקנות חלב ולהתקשר לאמא", context))
+    }
+
+    @Test
+    fun `an item of a list ends where another request starts`() {
+        val requests = mapOf(
+            "תוסיף חלב ותתקשר לאמא" to listOf("lists.add", "phone.call"),
+            "תוסיף חלב, ותתקשר לאמא" to listOf("lists.add", "phone.call"),
+            "תוסיף לחם וחלב ותכוון טיימר לעשר דקות" to listOf("lists.add", "timer.set"),
+            "תוסיף חלב לקניות ותזכיר לי בחמש ללכת לסופר" to listOf("lists.add", "reminders.create"),
+            "תוסיף חלב לקניות ואז תתקשר לאמא" to listOf("lists.add", "phone.call"),
+            // The item can take the request before it too.
+            "תדליק את הפנס ותוסיף חלב לרשימת הקניות" to listOf("torch.set", "lists.add"),
+        )
+        for ((text, tools) in requests) {
+            assertTrue(recognizer.recognize(text, context).first().mayBeSeveral, text)
+            val c = compound(text)
+            assertEquals(CompoundKind.IMMEDIATE, c.kind, text)
+            assertEquals(tools, c.steps.map { it.toolId }, text)
+        }
+        val milk = compound("תוסיף חלב ותתקשר לאמא")
+        assertEquals("חלב", render(milk.steps[0].params.getValue("item")))
+        assertEquals("אמא", render(milk.steps[1].params.getValue("contact")))
+        assertTrue(milk.score < NluConfig().executeThreshold, "no list was said, so it is asked about")
+    }
+
+    @Test
+    fun `an item that only sounds like a command stays one item`() {
+        // "ספר" is a book and also "tell". What comes after it is no request of its own.
+        for (text in listOf("תוסיף מחברת וספר לרשימת הקניות", "תוסיף לתקן את הברז ולהתקשר לשרברב לרשימת המטלות")) {
+            assertEquals("lists.add", recognizer.recognize(text, context).first().toolId, text)
+            assertNull(recognizer.recognizeCompound(text, context), text)
+        }
+        // What is written or said to somebody holds any words.
+        val note = recognizer.recognize("תרשום פתק לקנות חלב ותתקשר לאמא", context).first()
+        assertEquals("notes.create", note.toolId)
+        assertFalse(note.mayBeSeveral)
     }
 
     @Test
