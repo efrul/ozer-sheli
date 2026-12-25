@@ -288,9 +288,14 @@ fun SettingsScreen(
         val shown = topic
         if (shown != null && shown == initialTopic) onBack() else topic = shown?.parent
     }
-    BackHandler(enabled = topic != null || query.isNotEmpty()) {
-        if (query.isNotEmpty()) query = "" else up()
+    val back = {
+        when {
+            query.isNotEmpty() -> query = ""
+            topic != null -> up()
+            else -> onBack()
+        }
     }
+    BackHandler(enabled = topic != null || query.isNotEmpty(), onBack = back)
     var explainStop by remember { mutableStateOf(false) }
     var pickEngine by remember { mutableStateOf(false) }
     var pickApp by remember { mutableStateOf<DefaultAppKind?>(null) }
@@ -318,9 +323,9 @@ fun SettingsScreen(
         topBar = {
             val shown = topic
             if (shown == null) {
-                OzerTopBar(title = stringResource(R.string.home_settings), onBack = onBack)
+                OzerTopBar(title = stringResource(R.string.home_settings), onBack = back)
             } else {
-                OzerTopBar(title = stringResource(shown.title), onBack = ::up)
+                OzerTopBar(title = stringResource(shown.title), onBack = back)
             }
         },
     ) { padding ->

@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.ui.notes
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
@@ -46,10 +47,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
@@ -127,7 +125,8 @@ interface NoteEditorActions {
  * check that stands in place of the arrow, ends the writing and stays in the note ([Typing]). In the top bar "ביטול" and
  * "החזרה" stand in place of the pin and the reminder as long as it goes on.
  *
- * [labelsInUse] are all labels there are. [listening] and [heard] are the dictation's state.
+ * [labelsInUse] are all labels there are. While it is dictated into, [heard] is what was heard so far, and [level] how
+ * loud the voice is.
  */
 @Composable
 fun NoteEditorScreen(
@@ -137,8 +136,8 @@ fun NoteEditorScreen(
     zone: ZoneId,
     modifier: Modifier = Modifier,
     labelsInUse: List<String> = emptyList(),
-    listening: Boolean = false,
-    heard: String = "",
+    heard: String? = null,
+    level: () -> Float = { 0f },
     canDictate: Boolean = true,
 ) {
     val tint = OzerTheme.noteTint(draft.color)
@@ -147,6 +146,7 @@ fun NoteEditorScreen(
     val floating = if (draft.color == null) screenTools else remember(tint) { OzerColors.floatingOver(tint) }
     var sheet by rememberSaveable { mutableStateOf(NoteSheet.NONE) }
     var palette by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = palette) { palette = false }
     val typing = rememberTyping(onEnd = actions::save)
     val keyboard = WindowInsets.isImeVisible
     val fields = remember { NoteFields() }
@@ -169,17 +169,7 @@ fun NoteEditorScreen(
                         // The last line can be scrolled above the tools.
                         .padding(start = 16.dp, end = 16.dp, bottom = if (keyboard) 12.dp else TOOLS_ROOM),
                 ) {
-                    NoteText(draft, actions, paper, fields, scroll)
-                    if (listening) {
-                        Text(
-                            text = heard.ifEmpty { stringResource(R.string.note_dictating) },
-                            style = noteBodyStyle,
-                            color = tint.content.copy(alpha = 0.7f),
-                            modifier = Modifier
-                                .padding(horizontal = 6.dp, vertical = 8.dp)
-                                .semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                    }
+                    NoteText(draft, actions, paper, fields, scroll, heard, level)
                     NoteChips(draft, actions, now, zone, paper, onSheet = { sheet = it })
                 }
             }
@@ -209,7 +199,7 @@ fun NoteEditorScreen(
                         draft = draft,
                         colors = floating,
                         palette = palette,
-                        listening = listening,
+                        listening = heard != null,
                         canDictate = canDictate,
                         onChecklist = { actions.change { it.asChecklist(!it.checklist) } },
                         onPalette = { palette = !palette },

@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.designsystem.component.ListeningIndicator
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -39,9 +41,9 @@ import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 /**
  * The row at the end of a list that adds to it: the next one is typed right after it, and what is in it when the writing
  * ends is added too, so that it is not lost with the screen. While nothing is typed, [end] is at its end (a microphone),
- * and while [heard] is not null what is heard is in it instead of what is typed. In a list that is not lazy, [after] is
- * how many rows stand before it, and it stays in sight as they are added. [onBackspace] is "delete" while nothing is
- * typed, and says whether it did something.
+ * and while [heard] is not null what is heard is in it instead of what is typed, beside bars that follow the voice
+ * ([level]). In a list that is not lazy, [after] is how many rows stand before it, and it stays in sight as they are
+ * added. [onBackspace] is "delete" while nothing is typed, and says whether it did something.
  */
 @Composable
 internal fun AddRow(
@@ -52,6 +54,7 @@ internal fun AddRow(
     shape: Shape = RoundedCornerShape(OzerTheme.shapes.segmentInner),
     hint: String = stringResource(R.string.note_item_new),
     heard: String? = null,
+    level: () -> Float = { 0f },
     after: Int? = null,
     onBackspace: () -> Boolean = { false },
     end: (@Composable () -> Unit)? = null,
@@ -73,7 +76,11 @@ internal fun AddRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Icon(painterResource(OzerIcons.Add), contentDescription = null, modifier = Modifier.size(22.dp))
+            if (heard == null) {
+                Icon(painterResource(OzerIcons.Add), contentDescription = null, modifier = Modifier.size(22.dp))
+            } else {
+                ListeningIndicator(level, Modifier.size(26.dp, 18.dp), LocalContentColor.current)
+            }
         }
         BackspaceAtStart(atStart = { text.isEmpty() }, onBackspace = onBackspace, modifier = Modifier.weight(1f)) {
             PlainField(

@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.ui.automations
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -303,8 +304,10 @@ private fun PickList(state: LazyListState = rememberLazyListState(), content: La
 
 private fun LazyListScope.title(text: Int) = item(text) { GroupTitle(stringResource(text), inset = false) }
 
+/** "Back" from a search shows everything again, and only the next one closes the panel. */
 @Composable
 private fun Search(query: String, onQuery: (String) -> Unit, label: String) {
+    BackHandler(enabled = query.isNotEmpty()) { onQuery("") }
     SearchPill(
         query = query,
         onQuery = onQuery,

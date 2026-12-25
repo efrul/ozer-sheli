@@ -94,7 +94,10 @@ fun NoteEditorDestination(graph: AppGraph, noteId: Long, onBack: () -> Unit, onO
 
             override fun save() = vm.saveNow()
 
-            override fun back() = leave()
+            override fun back() {
+                dictation.state.keep()
+                leave()
+            }
 
             private fun one(said: Int) = resources.getQuantityString(said, 1, 1)
 
@@ -109,8 +112,8 @@ fun NoteEditorDestination(graph: AppGraph, noteId: Long, onBack: () -> Unit, onO
         now = LocalDateTime.now(graph.clock),
         zone = graph.clock.zone,
         labelsInUse = labels,
-        listening = dictation.state.listening,
-        heard = dictation.state.heard,
+        heard = dictation.state.heard.takeIf { dictation.state.listening },
+        level = { dictation.state.level },
         canDictate = dictation.state.available,
     )
 }

@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.ui.notes
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -98,6 +99,8 @@ private object NoNotesActions : NotesActions
  * their end. A long press chooses notes, and the tools for them float at the bottom ([ChosenNotesTools]).
  *
  * [allLabels] are the labels that can be put on the chosen ones.
+ *
+ * "Back" goes from what a search or a pill left of the notes to all of them, and only from there out of the screen.
  */
 @Composable
 fun NotesScreen(
@@ -112,6 +115,7 @@ fun NotesScreen(
     onFilter: (NotesFilter) -> Unit = {},
     onToggleLayout: () -> Unit = {},
     listening: Boolean = false,
+    onStopListening: () -> Unit = {},
     onMic: () -> Unit = {},
     @StringRes voiceError: Int? = null,
     onVoiceErrorShown: () -> Unit = {},
@@ -126,6 +130,16 @@ fun NotesScreen(
             onVoiceErrorShown()
         }
     }
+    val some = listening || state.query.isNotEmpty() || state.filter != NotesFilter.All
+    val back = {
+        when {
+            listening -> onStopListening()
+            state.query.isNotEmpty() -> onQueryChange("")
+            state.filter != NotesFilter.All -> onFilter(NotesFilter.All)
+            else -> onBack()
+        }
+    }
+    BackHandler(enabled = some, onBack = back)
     val trash = state.filter == NotesFilter.Trash
     val selection = rememberSelection(state.filter.toString())
     val shown = state.notes + state.foundInArchive
@@ -145,7 +159,7 @@ fun NotesScreen(
                 NotesTopBar(
                     query = state.query,
                     onQueryChange = onQueryChange,
-                    onBack = onBack,
+                    onBack = back,
                     asList = state.asList,
                     onToggleLayout = onToggleLayout,
                     listening = listening,
@@ -220,9 +234,9 @@ private fun NotesTopBar(
     ) {
         ActionIcon(OzerIcons.Back, stringResource(R.string.nav_back), onBack)
         SearchPill(
-            // What is heard is written in the search when it ends.
-            query = if (listening) "" else query,
+            query = query,
             onQuery = onQueryChange,
+            keepTrailing = listening,
             placeholder = stringResource(if (listening) R.string.notes_search_listening else R.string.notes_search),
             clearLabel = stringResource(R.string.notes_search_clear),
             modifier = Modifier.weight(1f),
@@ -391,6 +405,7 @@ private fun ChosenNotesTools(
     var labels by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
     val any = chosen.isNotEmpty()
+    BackHandler(enabled = palette) { palette = false }
     fun does(what: () -> Unit) {
         what()
         onDone()

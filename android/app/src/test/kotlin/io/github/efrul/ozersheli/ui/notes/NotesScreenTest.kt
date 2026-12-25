@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.ui.notes
 
 import android.app.Application
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -42,6 +44,9 @@ class NotesScreenTest {
 
     private val calls = mutableListOf<String>()
     private var filter by mutableStateOf<NotesFilter>(NotesFilter.All)
+    private var query by mutableStateOf("")
+    private var listening by mutableStateOf(false)
+    private lateinit var back: OnBackPressedDispatcher
 
     private val actions = object : NotesActions {
         private fun List<Note>.titles() = joinToString("+") { it.title }
@@ -85,29 +90,80 @@ class NotesScreenTest {
         filter = shown
         val notes = listOf(note(1, "קוד לשער"), note(2, "רעיונות"), note(3, "חניה"))
         compose.setContent {
+            back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
                 NotesScreen(
                     state = NotesUiState.build(
                         notes = notes,
-                        query = "",
+                        query = query,
                         filter = filter,
                         asList = false,
                         labels = mapOf(1L to listOf("בית")),
                         archived = listOf(note(7, "חשבון החשמל").copy(archivedAt = 1)),
                         trashed = listOf(note(8, "חשבון המים").copy(deletedAt = 1)),
                     ),
-                    onQueryChange = {},
+                    onQueryChange = { query = it },
                     onOpen = { calls += "open ${it.title}" },
                     onNew = {},
                     onBack = { calls += "back" },
                     actions = actions,
                     allLabels = listOf("בית", "עבודה"),
                     onFilter = { filter = it },
+                    listening = listening,
+                    onStopListening = {
+                        listening = false
+                        query = ""
+                    },
                     now = LocalDateTime.of(2026, 12, 16, 8, 30),
                     zone = ZoneId.of("Asia/Jerusalem"),
                 )
             }
         }
+    }
+
+    private fun goBack() {
+        compose.runOnIdle { back.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    /** From the trial of 2026-12-25: "back" while the search listened left the notes altogether. */
+    @Test
+    fun `back goes from a search and from a pill to all the notes, and only then out`() {
+        open()
+        listening = true
+        query = "קוד"
+        compose.waitForIdle()
+        // What is heard is written in the search, and the microphone can be stopped.
+        compose.onNodeWithText("קוד").assertExists()
+        tool("עצירת ההאזנה").assertExists()
+        goBack()
+        assertEquals(false to "", listening to query)
+
+        query = "רעיונות"
+        compose.waitForIdle()
+        compose.onNodeWithText("חניה").assertDoesNotExist()
+        goBack()
+        compose.onNodeWithText("חניה").assertExists()
+
+        filter = NotesFilter.Trash
+        compose.waitForIdle()
+        tool("חזרה").performClick()
+        assertEquals(NotesFilter.All, filter)
+        assertEquals(emptyList<String>(), calls)
+        tool("חזרה").performClick()
+        assertEquals(listOf("back"), calls)
+    }
+
+    @Test
+    fun `back closes the colors before the choice of notes`() {
+        open()
+        choose("קוד לשער")
+        tool("צבע").performClick()
+        compose.waitForIdle()
+        tool("צבע: צהוב").assertExists()
+        goBack()
+        tool("צבע: צהוב").assertDoesNotExist()
+        compose.onNodeWithText("אחד נבחר").assertExists()
     }
 
     private fun choose(first: String, vararg more: String) {

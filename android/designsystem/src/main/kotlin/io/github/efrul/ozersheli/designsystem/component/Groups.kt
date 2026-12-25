@@ -505,7 +505,7 @@ private suspend fun LazyListState.animateToMiddle(index: Int) {
 
 /**
  * The search of a screen: a pill to type in, with a button that clears it, and [trailing] in its place while there is
- * nothing to clear (a microphone).
+ * nothing to clear (a microphone). With [keepTrailing] it stays there as the search is written, by the microphone itself.
  */
 @Composable
 fun SearchPill(
@@ -515,6 +515,7 @@ fun SearchPill(
     clearLabel: String,
     modifier: Modifier = Modifier,
     height: Dp = 52.dp,
+    keepTrailing: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -552,7 +553,7 @@ fun SearchPill(
                     }
                     field()
                 }
-                if (query.isNotEmpty()) {
+                if (query.isNotEmpty() && !keepTrailing) {
                     IconButton(onClick = { onQuery("") }) {
                         Icon(painterResource(OzerIcons.Close), contentDescription = clearLabel)
                     }

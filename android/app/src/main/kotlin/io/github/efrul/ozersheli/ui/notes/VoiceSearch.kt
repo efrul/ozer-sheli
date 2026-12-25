@@ -25,6 +25,14 @@ class VoiceSearch(private val speech: SpeechPort?, private val onText: (String) 
         if (listening) speech?.stop() else listen()
     }
 
+    /** "Back" while it listens: as if it never did, and the search is empty. */
+    fun cancel() {
+        if (!listening) return
+        speech?.cancel()
+        listening = false
+        onText("")
+    }
+
     /** Listens for a search; the host has made sure of the microphone permission. */
     fun listen() {
         val speech = speech ?: return

@@ -122,9 +122,11 @@ fun ListsScreen(
     val does = rememberUndoableActions(actions, snackbar)
     val rows = remember(does) { RowActions(onRemove = { does.onRemove(listOf(it)) }, onEdit = { editing = it.id }) }
     val current = state.current
-    BackHandler(enabled = state.fromCard, onBack = actions.onBackToCards)
-    val typing = rememberTyping()
+    // While it is dictated into, "back" ends the dictation and stays in the list.
+    BackHandler(enabled = state.fromCard && dictation?.state?.listening != true, onBack = actions.onBackToCards)
     val ui = rememberOpenList(current?.list?.id.takeIf { !state.asCards })
+    BackHandler(enabled = ui.counting && !ui.selection.on) { ui.counting = false }
+    val typing = rememberTyping()
     val chosen = current?.sortedItems.orEmpty().filter { it.id in ui.selection }
     Scaffold(
         modifier = modifier,

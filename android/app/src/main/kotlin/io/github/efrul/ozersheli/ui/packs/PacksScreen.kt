@@ -3,6 +3,7 @@
 package io.github.efrul.ozersheli.ui.packs
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -68,6 +69,7 @@ fun PacksScreen(state: PacksUiState, actions: PacksActions, modifier: Modifier =
     var onlyMissing by rememberSaveable { mutableStateOf(false) }
     // The last missing access may be given while its filter is on: there is nothing left to filter by.
     val filtered = onlyMissing && state.missing > 0
+    BackHandler(enabled = filtered) { onlyMissing = false }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -75,7 +77,7 @@ fun PacksScreen(state: PacksUiState, actions: PacksActions, modifier: Modifier =
                 query = query,
                 onQuery = { query = it },
                 placeholder = stringResource(R.string.packs_search),
-                onBack = actions.onBack,
+                onBack = { if (filtered) onlyMissing = false else actions.onBack() },
             )
         },
         floatingActionButton = {
@@ -202,9 +204,13 @@ private fun UpdatesRow(state: PacksUiState, onUpdate: () -> Unit) {
     Spacer(Modifier.height(4.dp))
 }
 
-/** A header that is a search: back, and the pill to type in ([SearchPill]). */
+/**
+ * A header that is a search: back, and the pill to type in ([SearchPill]). "Back" from a search shows everything again,
+ * and only the next one leaves.
+ */
 @Composable
 fun SearchTopBar(query: String, onQuery: (String) -> Unit, placeholder: String, onBack: () -> Unit) {
+    BackHandler(enabled = query.isNotEmpty()) { onQuery("") }
     TopAppBar(
         title = {
             SearchPill(
@@ -219,7 +225,7 @@ fun SearchTopBar(query: String, onQuery: (String) -> Unit, placeholder: String, 
             )
         },
         navigationIcon = {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = { if (query.isNotEmpty()) onQuery("") else onBack() }) {
                 Icon(painterResource(OzerIcons.Back), contentDescription = stringResource(R.string.nav_back))
             }
         },

@@ -53,9 +53,12 @@ import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.ui.common.AddRow
 import io.github.efrul.ozersheli.ui.common.BackspaceAtStart
+import io.github.efrul.ozersheli.ui.common.DictatedText
 import io.github.efrul.ozersheli.ui.common.DoneHeader
 import io.github.efrul.ozersheli.ui.common.DragHandle
 import io.github.efrul.ozersheli.ui.common.PlainField
+import io.github.efrul.ozersheli.ui.common.TOOLS_ROOM
+import io.github.efrul.ozersheli.ui.common.inSightWhile
 import io.github.efrul.ozersheli.ui.common.lifted
 import io.github.efrul.ozersheli.ui.common.rememberReorder
 import io.github.efrul.ozersheli.ui.common.reorderActions
@@ -81,7 +84,10 @@ internal val noteBodyStyle: TextStyle
         textDirection = TextDirection.Content,
     )
 
-/** The title, and under it the text or the checklist. In the trash they can only be read. */
+/**
+ * The title, and under it the text or the checklist. In the trash they can only be read. While it is dictated into,
+ * [heard] is not null, and the words are written where they will stay, at the end of the text or in the row that adds.
+ */
 @Composable
 internal fun NoteText(
     draft: NoteDraft,
@@ -89,6 +95,8 @@ internal fun NoteText(
     paper: Color,
     fields: NoteFields,
     scroll: ScrollState,
+    heard: String?,
+    level: () -> Float,
 ) {
     if (!draft.trashed || draft.title.isNotBlank()) {
         PlainField(
@@ -123,14 +131,24 @@ internal fun NoteText(
         )
     }
     val body = if (draft.checklist || draft.trashed) draft.body.isNotEmpty() else true
-    if (body) {
+    if (heard != null && !draft.checklist) {
+        DictatedText(
+            written = draft.body,
+            heard = heard,
+            level = level,
+            style = noteBodyStyle,
+            minLines = TEXT_LINES,
+            room = TOOLS_ROOM,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+        )
+    } else if (body) {
         PlainField(
             value = draft.body,
             onValue = { v -> actions.change { it.copy(body = v) } },
             hint = stringResource(R.string.note_body_hint),
             style = noteBodyStyle,
             enabled = !draft.trashed,
-            minLines = if (draft.checklist) 1 else 5,
+            minLines = if (draft.checklist) 1 else TEXT_LINES,
             inSight = true,
             cursor = draft.cursorIn(NoteField.Body),
             onCursor = actions::cursorTaken,
@@ -139,8 +157,11 @@ internal fun NoteText(
                 .focusRequester(fields.of(NoteField.Body)),
         )
     }
-    if (draft.checklist) Checklist(draft, actions, paper, fields, scroll)
+    if (draft.checklist) Checklist(draft, actions, paper, fields, scroll, heard, level)
 }
+
+/** An empty note has room for these many lines, to be tapped anywhere in them. */
+private const val TEXT_LINES = 5
 
 private fun NoteDraft.cursorIn(field: NoteField): Int? = writeIn?.takeIf { it.field == field }?.at
 
@@ -157,6 +178,8 @@ private fun Checklist(
     paper: Color,
     fields: NoteFields,
     scroll: ScrollState,
+    heard: String?,
+    level: () -> Float,
 ) {
     val content = LocalContentColor.current
     val container = content.copy(alpha = 0.07f).compositeOver(paper)
@@ -215,7 +238,10 @@ private fun Checklist(
                 focus = fields.of(NoteField.Add),
                 onAdd = { text -> actions.change { it.addRow(text) } },
                 shape = rowShape(order.size, order.size + 1),
+                heard = heard,
+                level = level,
                 after = order.size,
+                modifier = Modifier.inSightWhile(heard, TOOLS_ROOM),
                 onBackspace = {
                     order.lastOrNull()?.let { last -> actions.change { it.writeAfter(last) } } != null
                 },

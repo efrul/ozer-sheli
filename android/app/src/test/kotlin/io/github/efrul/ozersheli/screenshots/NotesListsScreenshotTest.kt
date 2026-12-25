@@ -261,6 +261,35 @@ class NotesListsScreenshotTest {
         )
     }
 
+    /** While it is dictated into: the words are in the note itself, marked, with the bars of the voice after them. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNoteEditorDictating() = compose.capture("note_editor_dictating") {
+        val note = SampleData.notes[1]
+        NoteEditorScreen(
+            draft = NoteDraft(note.id, note.title, note.body, note.color, note.pinned, loaded = true),
+            actions = NoEditorActions,
+            now = SampleData.now,
+            zone = SampleData.zone,
+            heard = "ולבדוק גם מה עם השלט של",
+            level = { 0.7f },
+        )
+    }
+
+    /** A new note, before the first word. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNoteEditorListening() = compose.capture("note_editor_listening") {
+        NoteEditorScreen(
+            draft = NoteDraft(loaded = true),
+            actions = NoEditorActions,
+            now = SampleData.now,
+            zone = SampleData.zone,
+            heard = "",
+            level = { 0.3f },
+        )
+    }
+
     /** A checklist with a reminder and two labels (docs/design/screens.md §4). */
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

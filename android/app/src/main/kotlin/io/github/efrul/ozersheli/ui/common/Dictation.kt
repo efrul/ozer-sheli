@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.ui.common
 import android.Manifest
 import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -10,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -34,6 +36,13 @@ class Dictation(private val speech: SpeechPort?, private val onText: (String) ->
     var heard by mutableStateOf("")
         private set
 
+    /** How loud the voice is now, 0 to 1. */
+    var level by mutableFloatStateOf(0f)
+        private set
+
+    /** It was told to stop, and the last words are on their way. */
+    private var ending = false
+
     @get:StringRes
     var error by mutableStateOf<Int?>(null)
         private set
@@ -42,33 +51,59 @@ class Dictation(private val speech: SpeechPort?, private val onText: (String) ->
 
     /** The microphone button: listens, or stops and keeps what was heard. */
     fun toggle() {
-        if (listening) speech?.stop() else listen()
+        if (listening) stop() else listen()
+    }
+
+    private fun stop() {
+        ending = true
+        speech?.stop()
+    }
+
+    /** "Back" while it listens stops it and stays on the screen. A second one does not wait for the last words. */
+    fun back() {
+        if (ending) keep() else stop()
+    }
+
+    /** Ends at once, and what was heard so far is kept: the screen is being left. */
+    fun keep() {
+        if (!listening) return
+        val words = heard.trim()
+        speech?.cancel()
+        end()
+        if (words.isNotEmpty()) onText(words)
+    }
+
+    private fun end() {
+        listening = false
+        ending = false
+        heard = ""
+        level = 0f
     }
 
     /** Listens; the host has made sure of the microphone permission. */
     fun listen() {
         val speech = speech ?: return
+        end()
         listening = true
-        heard = ""
         error = null
         speech.start(emptyList()) { event ->
             when (event) {
                 is SpeechEvent.Partial -> heard = event.text
 
+                is SpeechEvent.Level -> level = event.value
+
                 is SpeechEvent.Final -> {
-                    listening = false
-                    heard = ""
+                    end()
                     val best = event.hypotheses.firstOrNull { it.isNotBlank() }
                     if (best != null) onText(best.trim()) else error = SpeechError.NO_MATCH.message
                 }
 
                 is SpeechEvent.Error -> {
-                    listening = false
-                    heard = ""
+                    end()
                     error = event.error.message
                 }
 
-                SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended, is SpeechEvent.Level -> Unit
+                SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended -> Unit
             }
         }
     }
@@ -82,6 +117,7 @@ class Dictation(private val speech: SpeechPort?, private val onText: (String) ->
     }
 
     fun release() {
+        keep()
         speech?.release()
     }
 }
@@ -92,7 +128,10 @@ class DictationHost(val state: Dictation, val toggle: () -> Unit)
 /** Makes the speech input of a field that is dictated into; null, as outside the app, where nothing listens. */
 val LocalSpeechInput = staticCompositionLocalOf<() -> SpeechPort?> { { null } }
 
-/** A dictation through [LocalSpeechInput] for as long as the screen is there; it tells its own errors. */
+/**
+ * A dictation through [LocalSpeechInput] for as long as the screen is there; it tells its own errors, and one "back"
+ * while it listens only ends it.
+ */
 @Composable
 fun rememberDictation(onText: (String) -> Unit): DictationHost {
     val context = LocalContext.current
@@ -100,6 +139,7 @@ fun rememberDictation(onText: (String) -> Unit): DictationHost {
     val said by rememberUpdatedState(onText)
     val dictation = remember { Dictation(speech()) { said(it) } }
     DisposableEffect(dictation) { onDispose { dictation.release() } }
+    BackHandler(enabled = dictation.listening, onBack = dictation::back)
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) dictation.listen() else dictation.denied()
     }

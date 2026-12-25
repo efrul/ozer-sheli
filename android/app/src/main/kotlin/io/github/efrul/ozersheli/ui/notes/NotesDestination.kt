@@ -46,6 +46,7 @@ fun NotesDestination(graph: AppGraph, onOpen: (Note) -> Unit, onNew: () -> Unit,
         onFilter = vm::setFilter,
         onToggleLayout = { vm.setAsList(!state.asList) },
         listening = voice.listening,
+        onStopListening = voice::cancel,
         onMic = {
             val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED

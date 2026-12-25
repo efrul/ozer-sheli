@@ -272,6 +272,7 @@ private fun ListAddRow(
         onAdd = onAdd,
         shape = rowShape(if (first) 0 else 1, if (first) 1 else 2),
         heard = said?.takeIf { it.listening }?.heard,
+        level = { said?.level ?: 0f },
         end = said?.let { { MicButton(it.listening, dictation.toggle) } },
         modifier = modifier
             .padding(horizontal = OzerTheme.spacing.screen, vertical = GroupGap / 2)
