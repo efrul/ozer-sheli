@@ -23,6 +23,8 @@ lexicon:
       # "שעון עצר" stays a timer: "שעון עצר לחמש דקות" counts down. "סטופר" is the stopwatch.
       timer_word: "(טיימר|שעון עצר)"
       stopwatch_word: "(סטופר|הסטופר|סטופווטש|stopwatch)"
+      # Must be said (<named!>): the days of "שעון מעורר לשבע בימים ראשון עד חמישי" are no name of the alarm.
+      named: "(כותרת|שם|תווית)"
 
 lists:
   # Whose timers they are, chosen in the assistant's settings ("ברירות מחדל"): the assistant's own, or the clock app's.
@@ -64,7 +66,7 @@ tools:
     sentences:
       he:
         - "~set [לי|לנו] <alarm_word> [ל|ב]{time}"
-        - "~set [לי|לנו] <alarm_word> [ל|ב]{time} [עם] (כותרת|שם|תווית) {label}"
+        - "~set [לי|לנו] <alarm_word> [ל|ב]{time} [עם] <named!> {label}"
         - "~wake [אותי|אותנו] [מחר] [ב]{time}"
         - "<alarm_word> [ל|ב]{time}"
         - "<alarm_word> [מחר] [ב]{time}"
@@ -104,6 +106,9 @@ tools:
         params: { time: "22:00" }
       - text: "ישן מעורר לשש"
         params: { time: "06:00" }
+      # The days are not read, and are asked about; they are no name of the alarm.
+      - text: "שעון מעורר לשבע בימים ראשון עד חמישי"
+        params: { time: "07:00" }
     negatives:
       - "תכוון טיימר לעשר דקות"
       - "תזכיר לי מחר בשבע להתקשר לאמא"

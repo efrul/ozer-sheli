@@ -355,6 +355,23 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `days that a tool does not take are told, as one thing however many words say them`() {
+        val requests = mapOf(
+            "תכוון שעון מעורר לשבע בימים ראשון עד חמישי" to "בימים ראשון עד חמישי",
+            "תכוון שעון מעורר לשש וחצי בימי שישי" to "בימי שישי",
+            "תעיר אותי כל יום בשבע" to "כל יום",
+            "תעיר אותי בשבע כל בוקר" to "כל בוקר",
+            "תעיר אותי בשבע מראשון עד חמישי" to "מראשון עד חמישי",
+        )
+        for ((request, days) in requests) {
+            val top = recognizer.recognize(request, context).first()
+            assertEquals("alarm.set", top.toolId, request)
+            assertEquals(listOf(days), top.unparsed, request)
+            assertTrue(top.score >= NluConfig().suggestThreshold, "$request: ${top.score}")
+        }
+    }
+
+    @Test
     fun `a part of day said at the end of a range is the start's too`() {
         fun range(text: String): Pair<String, String> {
             val top = recognizer.recognize(text, context.copy(kinds = setOf(IntentKind.CONDITION))).first()

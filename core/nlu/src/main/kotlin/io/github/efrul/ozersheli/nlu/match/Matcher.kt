@@ -441,6 +441,17 @@ internal class MatchContext(
         }
     }
 
+    /** Where words end that start at token [first] and say which days something repeats on: "בימים ראשון עד חמישי". */
+    fun repeatsFrom(first: Int): List<Int> = repeats.getOrPut(first) {
+        val tokens = lattice.tokens
+        if (first >= tokens.size || tokens[first].type == TokenType.PUNCT) return@getOrPut emptyList()
+        (first + 2..minOf(first + WhenWords.MAX_WORDS, tokens.size)).filter { last ->
+            tokens[last - 1].type != TokenType.PUNCT && MeaningfulWords.isRepeat(words(first, last))
+        }
+    }
+
+    private val repeats = HashMap<Int, List<Int>>()
+
     private fun words(first: Int, last: Int): List<String> =
         lattice.tokens.subList(first, last).filter { it.type != TokenType.PUNCT }.map { it.text }
 
@@ -1005,6 +1016,11 @@ internal class Matcher(private val ctx: MatchContext) {
                     },
                 )
         }
+        // "בימים ראשון עד חמישי" is one thing that is left out, and its four words cost as one.
+        if (lattice.isBoundary(l)) {
+            val first = lattice.tokenOf(l)
+            for (last in ctx.repeatsFrom(first)) best = better(best, leavingOut(t, first, last))
+        }
         return best
     }
 
@@ -1161,23 +1177,26 @@ internal class Matcher(private val ctx: MatchContext) {
      * as one word. What they say is still told ([TemplateMatch.skipped]).
      */
     private fun pastWhen(node: Int, type: SlotType, first: Int): Best? {
-        val tokens = lattice.tokens
-        if (first >= tokens.size) return null
+        if (first >= lattice.tokens.size) return null
         var best: Best? = null
-        for (last in ctx.whenFrom(type, first)) {
-            var step = solve(node, lattice.boundaryNode(last)) ?: continue
-            for (k in last - 1 downTo first) {
-                if (tokens[k].type == TokenType.PUNCT) continue
-                val to = lattice.boundaryNode(k + 1)
-                // The "ב" of "ב-20 לחודש" is a token of its own, and no word.
-                val word = lattice.unitsFrom[lattice.boundaryNode(k)]
-                    .firstOrNull { it.to == to && (it.kind == UnitKind.WORD || it.kind == UnitKind.PROCLITIC) }
-                    ?: return best
-                step = extend(step, uT = if (k == first) WORD_WEIGHT else 0.0, skipped = word)
-            }
-            best = better(best, step)
-        }
+        for (last in ctx.whenFrom(type, first)) best = better(best, leavingOut(node, first, last))
         return best
+    }
+
+    /** The path from [node] on, past the tokens from [first] to [last], which cost as one word. */
+    private fun leavingOut(node: Int, first: Int, last: Int): Best? {
+        val tokens = lattice.tokens
+        var step = solve(node, lattice.boundaryNode(last)) ?: return null
+        for (k in last - 1 downTo first) {
+            if (tokens[k].type == TokenType.PUNCT) continue
+            val to = lattice.boundaryNode(k + 1)
+            // The "ב" of "ב-20 לחודש" is a token of its own, and no word.
+            val word = lattice.unitsFrom[lattice.boundaryNode(k)]
+                .firstOrNull { it.to == to && (it.kind == UnitKind.WORD || it.kind == UnitKind.PROCLITIC) }
+                ?: return null
+            step = extend(step, uT = if (k == first) WORD_WEIGHT else 0.0, skipped = word)
+        }
+        return step
     }
 
     /**

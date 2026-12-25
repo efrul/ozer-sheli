@@ -19,6 +19,7 @@ internal object MeaningfulWords {
     )
 
     private val today = SlotWords.key("היום")
+    private val every = SlotWords.keys("כל", "בכל")
 
     /** Whether [words] say no value of [type] alone. "היום" is a date where a date is looked for. */
     fun isWeak(words: List<String>, type: SlotType? = null): Boolean {
@@ -28,6 +29,13 @@ internal object MeaningfulWords {
 
     /** Any fixed moment: only whether the words read as a value matters, not which. */
     private val NOW: LocalDateTime = LocalDateTime.of(2026, 1, 1, 12, 0)
+
+    /** Whether [words] say on which days something comes again and again: "בימי שישי", "כל יום", "כל בוקר". */
+    fun isRepeat(words: List<String>): Boolean = words.size > 1 &&
+        (
+            HebrewWeekdays.parseWords(words) != null ||
+                (SlotWords.key(words[0]) in every && WhenWords.isPartOfDay(words.drop(1)))
+            )
 
     fun isValue(text: String, now: LocalDateTime = NOW): Boolean {
         val words = SlotWords.words(text)

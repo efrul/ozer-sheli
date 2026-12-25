@@ -410,15 +410,17 @@ class RuleRecognizer @JvmOverloads constructor(
 
     /**
      * The part of a skipped run of words that carries a value (U12): a duration, a time, a date or a number
-     * ("לעשרים דקות", "בשמונה", "לפני שמונה", "ביום ראשון", "3"), or where a trip starts ("מתל אביב"), as said. Null when
-     * the run is only words with no value.
+     * ("לעשרים דקות", "בשמונה", "לפני שמונה", "ביום ראשון", "3"), days that repeat ("בימי שישי"), or where a trip starts
+     * ("מתל אביב"), as said. Null when the run is only words with no value.
      */
     private fun meaningful(run: List<String>): String? {
         for (len in run.size downTo 1) {
             for (from in 0..run.size - len) {
                 val words = run.subList(from, from + len)
                 val text = words.joinToString(" ")
-                if (MeaningfulWords.isValue(text) || (len > 1 && WhenWords.say(words))) return text
+                val told = MeaningfulWords.isValue(text) || MeaningfulWords.isRepeat(words) ||
+                    (len > 1 && WhenWords.say(words))
+                if (told) return text
             }
         }
         val keys = run.map { HebrewNormalizer.key(it) }
