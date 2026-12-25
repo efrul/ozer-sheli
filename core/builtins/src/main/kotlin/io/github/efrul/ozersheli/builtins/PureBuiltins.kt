@@ -994,6 +994,7 @@ object BuiltinCatalog {
                 "lat" to ValueType.NUMBER,
                 "lon" to ValueType.NUMBER,
                 "dial" to ValueType.TEXT,
+                "call" to ValueType.TEXT,
                 "count" to ValueType.INTEGER,
                 "next" to ValueType.TEXT,
                 TEXT to ValueType.TEXT,

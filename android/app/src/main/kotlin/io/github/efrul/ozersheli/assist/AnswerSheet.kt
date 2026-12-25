@@ -138,7 +138,12 @@ internal fun AnswerContent(
                 onEvent(AssistantEvent.Option(remind(trip, at)))
             })
 
-            stop != null -> StopView(stop)
+            stop != null -> StopView(
+                stop,
+                onRequest = { label, request ->
+                    onEvent(AssistantEvent.Chip(ChipItem(label, key = ChipKeys.row(request))))
+                },
+            )
 
             agenda != null -> {
                 // That there is nothing is said in words, and so is what is told beside it ("בוקר טוב!").
@@ -298,30 +303,32 @@ private fun headlineStyle(headline: Headline): TextStyle {
 private const val SHORT = 28
 private const val SENTENCE = 90
 
-/** A tap sends the row's request, and its answer comes in the same sheet, with a button back to this one (§18). */
+/**
+ * A tap sends the row's request, and its answer comes in the same sheet, with a button back to this one (§18). A row with
+ * a call has a button for it.
+ */
 @Composable
 private fun AnswerRow(row: ResultRow, next: Boolean, onEvent: (AssistantEvent) -> Unit) {
-    val request = row.request
     val badge = row.badge
+    fun send(request: String) = onEvent(AssistantEvent.Chip(ChipItem(label = row.title, key = ChipKeys.row(request))))
     GroupRow(
         title = row.title,
         detail = row.detail,
         leading = if (badge != null) ({ LineBadge(badge, 0, large = true) }) else null,
         icon = row.icon?.let { OzerIcons.byName(it) },
         tone = if (next) RowTone.HIGHLIGHT else RowTone.PLAIN,
-        trailing = row.value?.let { value ->
-            {
+        trailing = {
+            row.value?.let { value ->
                 Text(
                     value,
                     style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                 )
             }
+            row.call?.let { call ->
+                CallButton(stringResource(R.string.row_call, row.title), onClick = { send(call) })
+            }
         },
-        onClick = if (request == null) {
-            null
-        } else {
-            { onEvent(AssistantEvent.Chip(ChipItem(label = row.title, key = ChipKeys.row(request)))) }
-        },
+        onClick = row.request?.let { request -> { send(request) } },
     )
 }
 

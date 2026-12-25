@@ -98,6 +98,9 @@
     <string name="answer_message_to">הודעה אל %1$s</string>
     <string name="rows_then">ואז %1$s</string>
     <string name="stop_code">תחנה %1$s · לפי לוח הזמנים</string>
+    <string name="stop_call_all">שיחה למוקד על כל הקווים בתחנה</string>
+    <string name="stop_call_line">שיחה למוקד על קו %1$s</string>
+    <string name="row_call">שיחה למוקד: %1$s</string>
     <string name="trip_minutes">%1$d דק׳</string>
     <string name="trip_from_stop">%1$s מתחנת %2$s</string>
     <string name="trip_arrive">מגיעים %1$s</string>

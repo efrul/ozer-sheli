@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -434,26 +436,42 @@ private fun DrawScope.bar(color: Color, hole: Color, top: Boolean, bottom: Boole
     drawCircle(hole, 5.dp.toPx(), Offset(x, 21.dp.toPx()))
 }
 
-/** A stop: its name, and a row for each line and direction with its next departures. */
+/**
+ * A stop: its name, and a row for each line and direction with its next departures. A tap on a line sends what
+ * [onRequest] gets, to see it alone, and the button at its end calls the lines' centre about it; the one beside the name
+ * calls about all of them.
+ */
 @Composable
-internal fun StopView(stop: StopAnswer, modifier: Modifier = Modifier) {
+internal fun StopView(
+    stop: StopAnswer,
+    onRequest: (label: String, request: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val lines = remember(stop) { stop.lines.map { it.line }.distinct() }
     Column(modifier) {
-        Text(
-            text = stop.name,
-            fontSize = 18.sp,
-            lineHeight = 23.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier
-                .padding(horizontal = 22.dp)
-                .semantics { heading() },
-        )
-        Text(
-            text = stringResource(R.string.stop_code, stop.code),
-            style = rowDetailStyle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 10.dp),
-        )
+        Row(
+            modifier = Modifier.padding(start = 22.dp, end = 30.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stop.name,
+                    fontSize = 18.sp,
+                    lineHeight = 23.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = stringResource(R.string.stop_code, stop.code),
+                    style = rowDetailStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // With one line it is the button of its row.
+            if (stop.call != null && lines.size > 1) {
+                CallButton(stringResource(R.string.stop_call_all), onClick = { onRequest(stop.name, stop.call) })
+            }
+        }
         RowGroup {
             stop.lines.forEach { line ->
                 val spoken = stringResource(R.string.trip_line, line.line)
@@ -468,11 +486,32 @@ internal fun StopView(stop: StopAnswer, modifier: Modifier = Modifier) {
                             modifier = Modifier.semantics { contentDescription = spoken },
                         )
                     },
-                    trailing = { Text(line.first, style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold)) },
-                    modifier = Modifier.semantics(mergeDescendants = true) {},
+                    trailing = {
+                        Text(line.first, style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold))
+                        if (line.call != null) {
+                            CallButton(
+                                stringResource(R.string.stop_call_line, line.line),
+                                onClick = { onRequest(spoken, line.call) },
+                            )
+                        }
+                    },
+                    onClick = line.request?.let { request -> { onRequest(spoken, request) } },
+                    modifier = if (line.request == null) Modifier.semantics(mergeDescendants = true) {} else Modifier,
                 )
             }
         }
+    }
+}
+
+/** At the end of a row, a call that is not what a tap on the row does. */
+@Composable
+internal fun CallButton(description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.offset(x = 6.dp)) {
+        Icon(
+            painterResource(OzerIcons.Call),
+            contentDescription = description,
+            tint = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

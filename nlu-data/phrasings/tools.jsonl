@@ -1032,14 +1032,14 @@
 {"tool": "moovidos.line", "text": "מסלול קו 40", "values": {"line": "40"}}
 {"tool": "moovidos.line", "text": "כיוונים של 418", "values": {"line": "418"}}
 {"tool": "moovidos.line", "text": "קו ארבעים ושתיים", "values": {"line": "ארבעים ושתיים"}}
-{"tool": "moovidos.line", "text": "תחנות קו 13", "values": {"line": "13"}}
+{"tool": "moovidos.line_stops", "text": "תחנות קו 13", "values": {"line": "13"}}
 {"tool": "moovidos.line", "text": "מה עם 960", "values": {"line": "960"}}
 {"tool": "moovidos.line", "text": "יעדים של קו 28", "values": {"line": "28"}}
 {"tool": "moovidos.line", "text": "תגיד לי לאן מגיע קו 24", "values": {"line": "24"}}
 {"tool": "moovidos.line", "text": "תבדקי מה המסלול של 112", "values": {"line": "112"}}
 {"tool": "moovidos.line", "text": "ספר לי על קו 77", "values": {"line": "77"}}
 {"tool": "moovidos.line", "text": "תראו לי את הדרך של קו 9", "values": {"line": "9"}}
-{"tool": "moovidos.line", "text": "להציג את התחנות של קו 370", "values": {"line": "370"}}
+{"tool": "moovidos.line_stops", "text": "להציג את התחנות של קו 370", "values": {"line": "370"}}
 {"tool": "moovidos.line", "text": "בדוק את הכיוונים של אוטובוס 15", "values": {"line": "15"}}
 {"tool": "moovidos.line", "text": "תחפשי את קו 631", "values": {"line": "631"}}
 {"tool": "moovidos.line", "text": "פרטים על קו 66 בבקשה", "values": {"line": "66"}}
@@ -1047,7 +1047,7 @@
 {"tool": "moovidos.line", "text": "אפשר לברר איפה עובר 353?", "values": {"line": "353"}}
 {"tool": "moovidos.line", "text": "יש מצב שתגיד לי מה המסלול של 4", "values": {"line": "4"}}
 {"tool": "moovidos.line", "text": "אתה יודע לאן קו 842 מגיע?", "values": {"line": "842"}}
-{"tool": "moovidos.line", "text": "מעניין אותי באילו תחנות עוצר 19", "values": {"line": "19"}}
+{"tool": "moovidos.line_stops", "text": "מעניין אותי באילו תחנות עוצר 19", "values": {"line": "19"}}
 {"tool": "moovidos.line", "text": "תוכלי לבדוק לאן האוטובוס מספר 56 נוסע?", "values": {"line": "56"}}
 {"tool": "moovidos.line", "text": "עומד פה אוטובוס 35 ואין לי מושג לאן הוא הולך", "values": {"line": "35"}}
 {"tool": "moovidos.line", "text": "ראיתי 502 עובר ליד הבית, לאיפה זה בכלל", "values": {"line": "502"}}
@@ -1066,11 +1066,23 @@
 {"tool": "moovidos.line", "text": "מסלול של 947", "values": {"line": "947"}}
 {"tool": "moovidos.line", "text": "אוטובוס 405", "values": {"line": "405"}}
 {"tool": "moovidos.line", "text": "מה זה 32", "values": {"line": "32"}}
-{"tool": "moovidos.line", "text": "תחנות של 189", "values": {"line": "189"}}
+{"tool": "moovidos.line_stops", "text": "תחנות של 189", "values": {"line": "189"}}
 {"tool": "moovidos.line", "text": "קו 71 נוסע", "values": {"line": "71"}}
 {"tool": "moovidos.line", "text": "כיוונים קו 12", "values": {"line": "12"}}
 {"tool": "moovidos.line", "text": "קןו 21", "values": {"line": "21"}}
 {"tool": "moovidos.line", "text": "איפה נוסע 960", "values": {"line": "960"}}
+{"tool": "moovidos.line_stops", "text": "תחנות 71", "values": {"line": "71"}}
+{"tool": "moovidos.line_stops", "text": "איפה תופסים את 25", "values": {"line": "25"}}
+{"tool": "moovidos.line_stops", "text": "איפה התחנה של קו 480 פה", "values": {"line": "480"}}
+{"tool": "moovidos.line_stops", "text": "רשימת התחנות של קו 66", "values": {"line": "66"}}
+{"tool": "moovidos.line_stops", "text": "קו 7 איפה הוא עוצר", "values": {"line": "7"}}
+{"tool": "moovidos.line_stops", "text": "איפה אפשר לחכות לקו 32", "values": {"line": "32"}}
+{"tool": "moovidos.line_stops", "text": "אני רוצה לראות תחנות של אוטובוס 18", "values": {"line": "18"}}
+{"tool": "moovidos.line_stops", "text": "מאיזו תחנה עולים על 4", "values": {"line": "4"}}
+{"tool": "moovidos.line_stops", "text": "היכן עוצר קו 947", "values": {"line": "947"}}
+{"tool": "moovidos.line_stops", "text": "תחנות עצירה של קו 100", "values": {"line": "100"}}
+{"tool": "moovidos.line_stops", "text": "לאיזו תחנה ללכת בשביל קו 21", "values": {"line": "21"}}
+{"tool": "moovidos.line_stops", "text": "יש פה תחנה של קו 12", "values": {"line": "12"}}
 {"tool": "moovidos.open_line", "text": "מובידוס קו 189", "values": {"line": "189"}}
 {"tool": "moovidos.open_line", "text": "40 במובידוס", "values": {"line": "40"}}
 {"tool": "moovidos.open_line", "text": "קו 5 מובידוס", "values": {"line": "5"}}

@@ -1620,6 +1620,77 @@ tools:
       - "תחנה 2186"
       - "תפתח את מובידוס"
 
+  - id: moovidos.line_stops
+    kind: query
+    name: { he: "תחנות של קו" }
+    description:
+      he: >-
+        אומר באילו תחנות עוצר קו, לפי המספר שלו: מבין עשר התחנות הקרובות למיקום הנוכחי, או למקום שנאמר, עם המרחק.
+        נגיעה בתחנה אומרת מתי הוא יוצא ממנה, והכפתור שלידה מתקשר למוקד הקווים. את כל התחנות לפי הסדר מראה מובידוס:
+        moovidos.open_line. לאן הקו נוסע: moovidos.line.
+    params:
+      line: { type: integer, required: true, ask: { he: "איזה קו?" } }
+      place: { type: place, required: false }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      steps:
+        - call: location.here
+          as: h
+          if: "!place"
+        - call: transit.nearby
+          args: { lat: "{h.lat}", lon: "{h.lon}", place: "{place.query}", line: "{line}", limit: 10 }
+          as: n
+    confirm: never
+    say:
+      he: "{n.text}"
+      he.fail: "לא מצאתי תחנה של קו {line} בין עשר התחנות הקרובות. כדי לראות את כולן אפשר לומר \"תפתח את קו {line} במובידוס\"."
+    followups:
+      - label: { he: "כל התחנות במובידוס" }
+        request: { he: "לפתוח במובידוס את קו {line}" }
+      - label: { he: "לאן נוסע קו {line}" }
+        request: { he: "לאן נוסע קו {line}" }
+    rows:
+      each: n.items
+      icon: navigation
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    sentences:
+      he:
+        - "[<look>] [ה]<stops_word> [<close_word>] [של|ל] <line_word> {line} [<from_here>|ליד {place}]"
+        - "(איזה|אילו|מה|מהן|איפה|היכן) [יש] [ה]<stops_word> [יש] [<close_word>] (ל|ב|של) <line_word> {line} [<from_here>|ליד {place}]"
+        - "[ב] (איזה|אילו) <stops_word> (עוצר|עובר|יש) <line_word> {line} [<from_here>|ליד {place}]"
+        - "(איפה|היכן) (עוצר|עולים על|עולים ל|אפשר לעלות על|תופסים את|לוקחים את|מחכים ל) <line_word> {line} [<from_here>|ליד {place}]"
+        - "<line_word> {line} [איפה] (תחנות|התחנות|תחנות קרובות|התחנות שלו)"
+    examples:
+      - text: "תחנות קו 71"
+        params: { line: 71 }
+      - text: "תחנות של קו 1"
+        params: { line: 1 }
+      - text: "איזה תחנות יש לקו 5"
+        params: { line: 5 }
+      - text: "איפה עוצר קו 32"
+        params: { line: 32 }
+      - "מה התחנות של קו 18"
+      - "תראה לי את התחנות של קו 74"
+      - "באילו תחנות עוצר קו 6"
+      - "איפה עולים על קו 25"
+      - "איפה התחנה הקרובה של קו 480"
+      - "התחנות של אוטובוס 7"
+      - text: "תחנות קו 71 ליד כיכר השעון"
+        params: { line: 71, place: "כיכר השעון" }
+      - "איפה עוצר קו 12 ליד בית החולים"
+      - text: "קו 71 תחנות"
+        params: { line: 71 }
+    negatives:
+      - "קו 71"
+      - "לאן נוסע קו 6"
+      - "תחנות קרובות"
+      - "איזה תחנות יש ליד בית ישראל"
+      - "קו 71 בתחנה 2186"
+      - "תחנות של קו 820 לכיוון טבריה"
+
   - id: moovidos.line
     kind: query
     name: { he: "קו וכיווניו" }
@@ -1637,6 +1708,8 @@ tools:
       he: "{result.text}"
       he.fail: "לא קיבלתי ממובידוס את קו {line}. אם מובידוס שאלה אם לאשר את העוזר, צריך לאשר ולבקש שוב."
     followups:
+      - label: { he: "התחנות הקרובות שלו" }
+        request: { he: "תחנות של קו {line}" }
       - label: { he: "לפתוח במובידוס" }
         request: { he: "לפתוח במובידוס את קו {line}" }
     rows:
@@ -1649,8 +1722,7 @@ tools:
       he:
         - "<line_word> {line}"
         - "(~show|~check|~find) [לי] [את] <line_word> {line}"
-        - "(מסלול|תחנות|כיוונים|לוח זמנים|זמנים) [של] <line_word> {line}"
-        - "(איזה|אילו) תחנות [יש] (ל|ב|של) <line_word> {line}"
+        - "(מסלול|כיוונים|לוח זמנים|זמנים) [של] <line_word> {line}"
         - "(איפה|לאן|מאיפה) (עובר|נוסע|יוצא|מגיע) <line_word> {line}"
         - "(איפה|לאן|מאיפה) <line_word> {line} [עובר|נוסע|יוצא|מגיע]"
         - "<line_word> {line} [עד] (לאן|איפה|מאיפה) [הוא|היא] [עובר|נוסע|יוצא|מגיע]"
@@ -1663,7 +1735,7 @@ tools:
       - text: "לאן נוסע קו 6"
         params: { line: 6 }
       - "המסלול של קו 74"
-      - "תחנות של קו 1"
+      - "הכיוונים של קו 1"
       - "איפה עובר קו 32"
       - "לאן מגיע קו 25"
       - "תבדוק לי את קו 405"
@@ -1672,10 +1744,9 @@ tools:
       - "מאיפה יוצא קו 480"
       - text: "קו 350 לאן"
         params: { line: 350 }
-      - text: "איזה תחנות יש לקו 5"
-        params: { line: 5 }
       - "קו 1 עד איפה מגיע"
     negatives:
+      - "תחנות של קו 1"
       - "מתי יוצא קו 71"
       - "קו 71 לגילה"
       - "תחנה 2186"

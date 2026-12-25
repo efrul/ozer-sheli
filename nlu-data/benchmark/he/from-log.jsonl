@@ -7,7 +7,7 @@
 {"id": "log-0007", "text": "תחייג לקו 40 בתחנה הדקל", "tool": "moovidos.call_named", "params": {"line": 40, "stop": "הדקל"}, "tags": ["masc", "digits"]}
 {"id": "log-0008", "text": "תתקשרי למוקד של כל הקווים בתחנת הגפן", "tool": "moovidos.call_named", "params": {"stop": "הגפן"}, "tags": ["fem"]}
 {"id": "log-0009", "text": "אני צריכה להגיע לרחובות באוטובוס", "tool": "moovidos.route", "params": {"destination": "רחובות"}, "tags": ["first-person"]}
-{"id": "log-0010", "text": "מה התחנות של קו 18", "tool": "moovidos.line", "params": {"line": 18}, "tags": ["digits"]}
+{"id": "log-0010", "text": "מה התחנות של קו 18", "tool": "moovidos.line_stops", "params": {"line": 18}, "tags": ["digits"]}
 {"id": "log-0011", "text": "אני צריך להגיע לרחובות", "tool": "navigate.to", "params": {"destination": "רחובות"}, "tags": ["first-person"]}
 {"id": "log-0012", "text": "אני צריכה להגיע הביתה", "tool": "navigate.home", "tags": ["first-person"]}
 {"id": "log-0013", "text": "הליכה מכאן לפארק הירקון", "tool": "navigate.mode", "params": {"destination": "פארק הירקון", "mode": "walking"}, "tags": ["short"]}

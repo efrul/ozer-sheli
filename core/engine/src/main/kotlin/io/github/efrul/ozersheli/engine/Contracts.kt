@@ -178,7 +178,8 @@ data class FollowUp(
 
 /**
  * One row of an answer (pack-format.md §5.10, docs/design/screens.md §18): a [badge] (a line number on a tile) or an
- * [icon], a [title], a [detail] under it and a [value] at its end. A tap sends [request], when there is one.
+ * [icon], a [title], a [detail] under it and a [value] at its end. A tap sends [request], when there is one. An item that
+ * the builtin gave a `call` has a button of its own, which sends [call]: the centre of a bus line at its stop.
  */
 data class ResultRow(
     val title: String,
@@ -187,6 +188,7 @@ data class ResultRow(
     val badge: String? = null,
     val icon: String? = null,
     val request: String? = null,
+    val call: String? = null,
 )
 
 sealed interface Response {

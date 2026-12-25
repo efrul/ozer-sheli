@@ -172,6 +172,38 @@ class AssistantScreenshotTest {
         ),
     )
 
+    /** "תחנות קו 71": each stop with how far it is, and at its end a button that calls the lines' centre about it. */
+    @Test
+    fun resultLineStops() = overlay(
+        "assistant_result_line_stops",
+        AssistantUiState(
+            phase = AssistantPhase.RESULT,
+            heard = "תחנות קו 71",
+            heardByVoice = true,
+            result = Response.Done(
+                say = "התחנות הקרובות של קו 71:\nסילבר/הדקל, 120 מ׳\nהגפן/הרימון, 350 מ׳\nכיכר השעון, 1.2 ק״מ",
+                card = ResultCard(title = "תחנות של קו", toolId = "moovidos.line_stops", icon = "navigation"),
+                rows = listOf(
+                    lineStop("סילבר/הדקל", "120 מ׳ · קווים 12, 71 ו-480", 2186),
+                    lineStop("הגפן/הרימון", "350 מ׳ · קווים 71 ו-74", 2190),
+                    lineStop("כיכר השעון", "1.2 ק״מ · קו 71", 3519),
+                ),
+                followUps = listOf(
+                    FollowUp("כל התחנות במובידוס", "לפתוח במובידוס את קו 71", toolId = "moovidos.open_line"),
+                    FollowUp("לאן נוסע קו 71", "לאן נוסע קו 71", toolId = "moovidos.line"),
+                ),
+            ).toResultUi(OTHER),
+        ),
+    )
+
+    private fun lineStop(name: String, detail: String, code: Int) = ResultRow(
+        title = name,
+        detail = detail,
+        icon = "navigation",
+        request = "קו 71 תחנה $code",
+        call = "להתקשר למוקד הקווים של קו 71 בתחנה $code",
+    )
+
     /**
      * A stop's departures in rows (screens.md §18, the sketch transit-stop), as app.moovidos gives them: "זמנים", a row
      * for each departure with the line on a tile, its direction and how soon at the end, and "קווים" by line and
@@ -194,6 +226,7 @@ class AssistantScreenshotTest {
                     data = mapOf(
                         "code" to "2186",
                         "name" to "סילבר/הדקל",
+                        "call" to "להתקשר למוקד הקווים של תחנה 2186",
                         "departures" to emptyList<Any>(),
                         "items" to listOf(
                             departure("71", "גילה", "4 דק׳", "לפי הלוח · ואז 08:19"),
@@ -560,8 +593,14 @@ class AssistantScreenshotTest {
 
     // What `transit.departures` and `transit.route` find, as the sheet reads it (Transit.kt).
 
-    private fun departure(line: String, headsign: String, eta: String, detail: String = "לפי הלוח") =
-        mapOf("line" to line, "headsign" to headsign, "eta" to eta, "detail" to detail)
+    private fun departure(line: String, headsign: String, eta: String, detail: String = "לפי הלוח") = mapOf(
+        "line" to line,
+        "headsign" to headsign,
+        "eta" to eta,
+        "detail" to detail,
+        "request" to "קו $line תחנה 2186",
+        "call" to "להתקשר למוקד הקווים של קו $line בתחנה 2186",
+    )
 
     private fun way(departure: String, arrival: String, minutes: Int, rides: List<Map<String, Any?>>) = mapOf(
         "departure" to departure,

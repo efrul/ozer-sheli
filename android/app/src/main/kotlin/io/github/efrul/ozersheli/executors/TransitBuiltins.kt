@@ -33,12 +33,19 @@ class TransitDepartures(private val api: TransitApi) : Builtin {
         val stop = Args.string(args, "stop") ?: return BuiltinResult.fail("missing stop")
         val line = Args.string(args, "line")?.filterNot(Char::isWhitespace)
         val code = Transit.stopCode(api, stop, line) ?: return BuiltinResult.fail(Transit.failure("not_found"))
-        val query = JSONObject().put("type", "stop").put("code", code).put("departures", 2)
+        val query = JSONObject().put("type", "stop").put("code", code)
+            .put("departures", if (line == null) NEXT_OF_ALL else NEXT_OF_ONE)
         val data = when (val answer = api.query(query)) {
             is TransitAnswer.Failed -> return BuiltinResult.fail(Transit.failure(answer.error))
             is TransitAnswer.Ok -> answer.data
         }
         return BuiltinResult(data = TransitText.departures(data, context.now, line))
+    }
+
+    private companion object {
+        /** How many departures of each line are asked for: of all the lines at the stop, and of the one that is asked about. */
+        const val NEXT_OF_ALL = 2
+        const val NEXT_OF_ONE = 5
     }
 }
 
@@ -62,7 +69,7 @@ class TransitNearby(private val api: TransitApi) : Builtin {
         }
         val stops = TransitText.stopsOf(data, line)
         if (stops.isEmpty()) return BuiltinResult.fail(Transit.failure(if (line == null) "not_found" else "no_line"))
-        return BuiltinResult(data = TransitText.nearby(stops.take(limit)))
+        return BuiltinResult(data = TransitText.nearby(stops.take(limit), line))
     }
 
     private companion object {
@@ -197,6 +204,10 @@ internal object Transit {
         return stops.optJSONObject(0)?.optString("code")?.takeIf { it.isNotBlank() }
     }
 
+    /** The request that calls the lines' centre of the stop [code], for [line] or for all of them. */
+    fun callFor(code: String, line: String? = null): String =
+        "להתקשר למוקד הקווים של " + if (line == null) "תחנה $code" else "קו $line בתחנה $code"
+
     /** The line numbers in [text] ("71", "71 ו-74", "קווים 4א ו-18"); empty for none, which means all the lines. */
     fun lines(text: String?): List<String> =
         Regex("""\d+[א-ת]?""").findAll(text.orEmpty()).map { it.value }.distinct().toList()
@@ -276,13 +287,17 @@ internal object TransitText {
                 "קו ${row.line} ${hebrewPrefix("ל", row.headsign)}: ${whenLeaves(row.first, minutesLeft)}$then"
             }
         }
+        val code = data.optString("code")
+        val dial = data.optJSONObject("dial")?.optString("uri")
         return mapOf(
-            "code" to data.optString("code"),
+            "code" to code,
             "name" to name,
             "address" to data.optString("address"),
             "lat" to data.optDouble("lat").takeUnless { it.isNaN() },
             "lon" to data.optDouble("lon").takeUnless { it.isNaN() },
-            "dial" to data.optJSONObject("dial")?.optString("uri"),
+            "dial" to dial,
+            // To call the lines' centre for all of the stop; a train station has none.
+            "call" to code.takeIf { dial != null }?.let { Transit.callFor(it) },
             "count" to rows.size,
             "next" to rows.firstOrNull()?.first?.time,
             // A row for each line and direction (docs/design/screens.md §18): Moovidos has the timetable only.
@@ -292,7 +307,10 @@ internal object TransitText {
                     "headsign" to row.headsign,
                     "to" to hebrewPrefix("ל", row.headsign),
                     "eta" to eta(row.first, minutesLeft),
-                    "detail" to listOfNotNull("לפי הלוח", row.next?.let { "ואז ${it.time}" }).joinToString(" · "),
+                    "detail" to listOfNotNull("לפי הלוח", later(row.all)).joinToString(" · "),
+                    // What is asked by a tap, when it is one of several, and by its call button.
+                    "request" to "קו ${row.line} תחנה $code".takeIf { line == null },
+                    "call" to code.takeIf { dial != null }?.let { Transit.callFor(it, row.line) },
                 )
             },
             // A row for each departure, the soonest first: the "זמנים" of a stop (screens.md §18, transit-stop). The
@@ -313,6 +331,10 @@ internal object TransitText {
             "text" to text,
         )
     }
+
+    /** "ואז 08:19", or for one line "ואז 08:19, 08:34, 08:49". */
+    private fun later(departures: List<Departure>): String? =
+        departures.drop(1).takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "ואז ") { it.time }
 
     private const val DEPARTURES_PER_DIRECTION = 3
 
@@ -342,11 +364,13 @@ internal object TransitText {
         }
     }
 
-    /** The nearest stops, at least one: a title, then a line per stop with its distance and lines. */
-    fun nearby(list: List<JSONObject>): Map<String, Any?> {
+    /** The nearest stops, at least one, of [line] or of any: a title, then a line per stop with its distance and lines. */
+    fun nearby(list: List<JSONObject>, line: String? = null): Map<String, Any?> {
         val first = list.first()
-        val text = "התחנות הקרובות:\n" + list.joinToString("\n") { stop ->
-            val lines = lines(stop.optJSONArray("lines"))
+        val head = if (line == null) "התחנות הקרובות" else "התחנות הקרובות של קו $line"
+        val text = "$head:\n" + list.joinToString("\n") { stop ->
+            // Of one line its stops are asked for, and not what else comes there.
+            val lines = if (line == null) lines(stop.optJSONArray("lines")) else ""
             "${stop.optString("name")}, ${distance(stop.optInt("distance_m"))}" +
                 (if (lines.isEmpty()) "" else ": $lines")
         }
@@ -357,12 +381,15 @@ internal object TransitText {
             "distance" to first.optInt("distance_m"),
             "count" to list.size,
             "items" to list.map { stop ->
+                val code = stop.optString("code")
                 val lines = lines(stop.optJSONArray("lines"))
                 mapOf(
-                    "code" to stop.optString("code"),
+                    "code" to code,
                     "name" to stop.optString("name"),
                     "detail" to listOf(distance(stop.optInt("distance_m")), lines).filter { it.isNotBlank() }
                         .joinToString(" · "),
+                    "request" to if (line == null) "תחנה $code" else "קו $line תחנה $code",
+                    "call" to code.takeIf { it.isNotBlank() }?.let { Transit.callFor(it, line) },
                 )
             },
             "text" to text,

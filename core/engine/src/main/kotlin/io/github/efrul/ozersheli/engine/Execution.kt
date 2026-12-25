@@ -219,6 +219,7 @@ class SayRenderer(private val filters: TemplateFilters = TemplateFilters.STANDAR
                 badge = spec.badge?.let { complete(it, at) },
                 icon = spec.icon?.let { complete(it, at) },
                 request = spec.request?.he?.let { complete(it, at) },
+                call = (item as? Map<*, *>)?.get("call")?.toString()?.ifBlank { null },
             )
         }.take(MAX_ROWS).toList()
     }

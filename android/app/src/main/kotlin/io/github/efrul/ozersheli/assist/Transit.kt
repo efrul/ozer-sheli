@@ -84,12 +84,22 @@ data class TripAnswer(val from: String?, val to: String?, val trips: List<Trip>)
 
 /** The next departures at a stop, a row for each line and direction, the soonest first (`transit.departures`). */
 @Immutable
-data class StopAnswer(val name: String, val code: String, val lines: List<Line>) {
-    /** [first] is "4 דק׳" or "09:52", and [then] the time of the one after it. */
-    data class Line(val line: String, val headsign: String, val first: String, val then: String?)
+data class StopAnswer(val name: String, val code: String, val lines: List<Line>, val call: String? = null) {
+    /**
+     * [first] is "4 דק׳" or "09:52", and [then] the times after it. [request] asks about this line alone, and [call]
+     * calls the lines' centre about it.
+     */
+    data class Line(
+        val line: String,
+        val headsign: String,
+        val first: String,
+        val then: String?,
+        val request: String? = null,
+        val call: String? = null,
+    )
 
     companion object {
-        private val THEN = Regex("""\d{1,2}:\d{2}""")
+        private val THEN = Regex("""\d{1,2}:\d{2}(, \d{1,2}:\d{2})*""")
 
         fun of(data: Map<String, Any?>): StopAnswer? {
             // Only departures have "departures"; nearby stops have a code and items too.
@@ -100,10 +110,12 @@ data class StopAnswer(val name: String, val code: String, val lines: List<Line>)
                     headsign = item.text("headsign").orEmpty(),
                     first = item.text("eta") ?: return@mapNotNull null,
                     then = item.text("detail")?.let { THEN.find(it)?.value },
+                    request = item.text("request"),
+                    call = item.text("call"),
                 )
             }
             if (lines.isEmpty()) return null
-            return StopAnswer(data.text("name") ?: return null, data.text("code").orEmpty(), lines)
+            return StopAnswer(data.text("name") ?: return null, data.text("code").orEmpty(), lines, data.text("call"))
         }
     }
 }
