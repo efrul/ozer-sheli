@@ -44,6 +44,9 @@ tests:
     plan: { kind: automation, trigger: trigger.place.arrive, steps: [reminders.create] }
   - text: "תתקשר לאמא כשאני יוצא מהעבודה"
     plan: { kind: automation, trigger: trigger.place.leave, steps: [phone.call] }
+  # In half an hour, and not now to somebody called "אמא בעוד חצי שעה".
+  - text: "תתקשר לאמא בעוד חצי שעה"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [phone.call] }
   # "ערב שבת" is one day, and is not cut into every evening.
   - text: "כל ערב שבת תזכיר לי להדליק את הפלטה"
     tool: reminders.repeat
