@@ -67,7 +67,9 @@ import io.github.efrul.ozersheli.platform.ShortcutMaker
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.LoadingPage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The installed apps with what each opens for others, and the screens of the phone's settings, to pick a step from. */
 @Immutable
@@ -78,8 +80,8 @@ class AppPicks(
     val icon: suspend (AppEntry, AppOffer?, Int) -> Bitmap? = { _, _, _ -> null },
     /** What an app answered after a choice in it; null when no other app can open that. */
     val made: (Intent?) -> AppOffer? = { null },
-    /** The screens of the settings that this phone has. */
-    val settings: List<PhoneSetting> = PhoneSetting.entries,
+    /** The screens of the settings that this phone has. It is asked about each of them, so not before they are shown. */
+    val settings: suspend () -> List<PhoneSetting> = { PhoneSetting.entries },
     /** The name of the screen that an intent opens, or null when none does. */
     val opens: suspend (Intent) -> String? = { null },
     /** Does a step now; why it did not work, or null when it did. */
@@ -94,7 +96,9 @@ fun AppGraph.appPicks(): AppPicks {
         offered = offers::of,
         icon = { app, offer, size -> if (offer == null) offers.icon(app, size) else offers.icon(app, offer, size) },
         made = offers::made,
-        settings = PhoneSetting.entries.filter { it.screen(context) != null },
+        settings = {
+            withContext(Dispatchers.IO) { PhoneSetting.entries.filter { it.screen(context) != null } }
+        },
         opens = offers::nameOf,
         onTry = { call ->
             val step = PlanStep(id = "s1", call = call.call, args = call.args)
@@ -256,10 +260,16 @@ internal fun AppPage(app: AppEntry, picks: AppPicks, onPick: (PlanCall) -> Unit)
 @Composable
 internal fun SettingList(picks: AppPicks, onPick: (PlanCall) -> Unit) {
     val context = LocalContext.current
-    val named = remember(picks) { picks.settings.map { it to context.getString(it.label) } }
+    val named by produceState<List<Pair<PhoneSetting, String>>?>(null, picks) {
+        value = picks.settings().map { it to context.getString(it.label) }
+    }
     var query by rememberSaveable { mutableStateOf("") }
-    val shown = remember(named, query) { named.filter { it.second.contains(query.trim(), ignoreCase = true) } }
+    val shown = remember(named, query) { named?.filter { it.second.contains(query.trim(), ignoreCase = true) } }
     Search(query, { query = it }, stringResource(R.string.pick_setting_search))
+    if (shown == null) {
+        LoadingPage(Modifier.height(LOADING_HEIGHT))
+        return
+    }
     if (shown.isEmpty()) Quiet(stringResource(R.string.pick_setting_none))
     PickList {
         itemsIndexed(shown, key = { _, (setting, _) -> setting.id }) { index, (setting, name) ->
