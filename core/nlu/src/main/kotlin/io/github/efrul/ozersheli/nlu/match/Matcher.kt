@@ -383,6 +383,15 @@ internal class MatchContext(
 
     private fun keyOf(token: Int): String = HebrewNormalizer.key(lattice.tokens[token].text)
 
+    /**
+     * Whether what starts at [node] is asked about: a question word, or "אם", comes between it and the verb of the
+     * request ("תגיד לי איפה אפשר | לקנות חלב"). One before that verb asks nothing of it ("מה נשמע, תקבע | פגישה").
+     */
+    fun isAsked(node: Int): Boolean {
+        val before = (lattice.tokenOf(node) - 1 downTo 0).map(::keyOf).takeWhile { it !in commandForms }
+        return before.any { QuestionWords.asks(it) || it == WHETHER }
+    }
+
     /** "שתיים" and "6" are no place. Two numbers may be one: "32.08, 34.78" is a point on the map. */
     private fun isWholeNumber(words: List<String>): Boolean = HebrewNumbers.parseWords(words)?.let { it % 1.0 } == 0.0
 
@@ -781,6 +790,9 @@ internal class MatchContext(
         /** "תמיד" after a weekday makes it repeat ("ביום שני תמיד"). */
         val ALWAYS: String = HebrewNormalizer.key("תמיד")
 
+        /** "אם" between "תגיד לי" and the rest: what is said after it is asked about. */
+        val WHETHER: String = HebrewNormalizer.key("אם")
+
         /** The day of "כל יום". */
         val DAY: Set<String> = setOf("יום").mapTo(HashSet()) { HebrewNormalizer.key(it) }
         val TIME_UNITS: Set<String> = setOf("דקות", "דקה", "שניות", "שנייה", "שניה", "שעות", "דק׳", "דק")
@@ -1105,7 +1117,7 @@ internal class Matcher(private val ctx: MatchContext) {
     /**
      * A text that starts with one of the words of [node] ("פגישה עם דני" of "{title:event_noun}"). That word is weighed
      * like the template's own, and stays in the text; what comes after it is free. After ש it is a sentence and no name
-     * ("תרשום שהפגישה עברה ליום חמישי").
+     * ("תרשום שהפגישה עברה ליום חמישי"), and after a question word a part of the question ("תגיד לי איך | להכין פסטה").
      */
     private fun textFrom(node: TemplateNode, l: Int): Best? {
         val spec = node.slot ?: return null
@@ -1117,6 +1129,7 @@ internal class Matcher(private val ctx: MatchContext) {
         for (u in lattice.unitsFrom[l]) {
             if (u.kind != UnitKind.WORD) continue
             val penalty = wordPenalty(u, node) ?: continue
+            if (ctx.isAsked(l)) return null
             var words = 0
             for (k in lattice.tokenOf(l) + 1..tokens.size) {
                 if (tokens[k - 1].type == TokenType.PUNCT) continue

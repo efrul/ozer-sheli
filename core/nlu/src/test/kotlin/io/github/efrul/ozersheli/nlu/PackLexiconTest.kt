@@ -79,6 +79,39 @@ class PackLexiconTest {
     }
 
     @Test
+    fun `a text that starts with a given word is no part of a question`() {
+        val lexicon = Lexicon(
+            verbs = mapOf("tell" to VerbForms(fut = listOf("תגיד", "תגידי"))),
+            rules = mapOf("tell_me" to "~tell (לי|לנו)", "to_do" to "(לקחת|לקנות|להכין)"),
+        )
+        val recognizer = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "reminders.create",
+                    sentences = listOf("<tell_me!> {text:to_do!}"),
+                    slots = mapOf("text" to SlotSpec(SlotType.TEXT)),
+                    lexicon = lexicon,
+                ),
+            ),
+            Fixtures.global,
+        )
+
+        fun text(request: String) =
+            (recognizer.recognize(request, context).firstOrNull()?.params?.get("text") as? SlotValue.Text)?.value
+
+        assertEquals("לקחת כדור", text("תגיד לי לקחת כדור"))
+        // What is asked in front of the request itself asks nothing of it.
+        assertEquals("לקנות חלב", text("מה נשמע, תגידי לי לקנות חלב"))
+        val questions = listOf(
+            "תגיד לי איך להכין פסטה",
+            "תגיד לי איפה אפשר לקנות חלב",
+            "תגיד לי אם צריך לקחת מטריה",
+            "תגיד לי מה השעה",
+        )
+        for (question in questions) assertEquals(null, text(question), question)
+    }
+
+    @Test
     fun `pack fillers are skipped only for that pack`() {
         val frog = top("בחייאת תקפוץ על צפרדע")!!
         assertEquals("frogs.jump", frog.toolId)
