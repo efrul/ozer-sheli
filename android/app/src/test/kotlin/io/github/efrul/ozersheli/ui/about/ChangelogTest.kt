@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,7 +106,10 @@ class ChangelogTest {
             assertFalse(said, "**" in said || "](" in said || '`' in said || "  " in said)
         }
         assertEquals("ids", changes.size, changes.distinctBy { it.id }.size)
-        assertNull(releases.first().version.takeIf { "Unreleased" in headings.first() })
+        // What is not out yet comes first. Right after a version there is none, and the version does.
+        val waiting = text.substringAfter("## [Unreleased]", "").substringBefore("\n## [").lines()
+            .any { it.startsWith("- ") }
+        assertEquals("not out yet", waiting, releases.first().version == null)
     }
 
     private companion object {
