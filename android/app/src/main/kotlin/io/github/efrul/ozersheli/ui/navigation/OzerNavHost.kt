@@ -293,10 +293,11 @@ fun OzerNavHost(
     // drawn. NavHost sets the controller up in the same way, but only then could the screen be opened, from a dashboard
     // that is already shown.
     val viewModels = checkNotNull(LocalViewModelStoreOwner.current) { "OzerNavHost needs an activity" }.viewModelStore
-    remember(nav) {
+    val destinations = remember(nav) {
         nav.setViewModelStore(viewModels)
         nav.graph = nav.createGraph(startDestination = HomeRoute, builder = screens)
         links.start()?.let(nav::openOverDashboard)
+        nav.graph
     }
     DisposableEffect(links, nav, trying) {
         links.attach { route ->
@@ -338,7 +339,7 @@ fun OzerNavHost(
             ) { HomeDestination(graph, assistant, nav) }
             NavHost(
                 navController = nav,
-                graph = nav.graph,
+                graph = destinations,
                 enterTransition = { if (targetState.id == fromOutside) EnterTransition.None else screenFadeIn },
                 exitTransition = { if (targetState.id == fromOutside) ExitTransition.None else screenFadeOut },
                 popEnterTransition = { screenFadeIn },

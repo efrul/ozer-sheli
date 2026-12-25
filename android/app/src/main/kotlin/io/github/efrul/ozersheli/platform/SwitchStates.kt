@@ -54,8 +54,8 @@ class AndroidSwitchStates(private val context: Context) : SwitchStates {
 
             "internet" -> context.getSystemService(TelephonyManager::class.java)?.let { phone ->
                 val sim = SubscriptionManager.getDefaultDataSubscriptionId()
-                (if (SubscriptionManager.isUsableSubscriptionId(sim)) phone.createForSubscriptionId(sim) else phone)
-                    .isDataEnabled
+                // Below 0 there is none, and the largest is "whichever it is": isUsableSubscriptionId, from Android 10.
+                (if (sim in 0 until Int.MAX_VALUE) phone.createForSubscriptionId(sim) else phone).isDataEnabled
             }
 
             "nfc" -> NfcAdapter.getDefaultAdapter(context)?.isEnabled

@@ -55,7 +55,8 @@ class DeviceToggle(
         val via = when {
             asked == null -> if (panel()) PANEL else return noPanel()
 
-            action != null && now == asked -> NONE
+            // A dry run asks how it is switched, whatever it is now: an automation will find it some other way.
+            action != null && now == asked && !context.dryRun -> NONE
 
             secureName != null -> {
                 if (!context.dryRun && !secure.putSecureInt(secureName, if (on) 1 else 0)) {

@@ -157,6 +157,16 @@ class DeviceToggleTest {
     }
 
     @Test
+    fun `a dry run says how it is switched, also when it is already so`() = runTest {
+        current["wifi"] = true
+        suspend fun via() =
+            toggle.invoke(mapOf("setting" to "wifi", "on" to "on"), context.copy(dryRun = true)).data["via"]
+        assertEquals("panel", via())
+        rootOn = true
+        assertEquals("root", via())
+    }
+
+    @Test
     fun `dark mode that was by the hours says that it no longer is`() = runTest {
         rootOn = true
         scheduled = true
