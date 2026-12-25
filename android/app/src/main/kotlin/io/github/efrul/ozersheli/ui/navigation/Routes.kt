@@ -9,9 +9,9 @@ data object HomeRoute
 @Serializable
 data object NotesRoute
 
-/** A note in the editor; id 0 is a new note. */
+/** A note in the editor; id 0 is a new note. With [dictate] it listens at once, for the words to write in it. */
 @Serializable
-data class NoteRoute(val id: Long = 0L)
+data class NoteRoute(val id: Long = 0L, val dictate: Boolean = false)
 
 /** The reminders; with [create] a new one, on [date] (ISO, "" for the next hour), or the one with [id] in its editor. */
 @Serializable
@@ -20,8 +20,9 @@ data class RemindersRoute(val create: Boolean = false, val id: Long = 0L, val da
 @Serializable
 data class ListsRoute(val create: Boolean = false)
 
+/** One list, ready to add to it by the keyboard ([focusAdd]) or by voice ([dictate]). */
 @Serializable
-data class ListRoute(val id: Long, val focusAdd: Boolean = false)
+data class ListRoute(val id: Long, val focusAdd: Boolean = false, val dictate: Boolean = false)
 
 @Serializable
 data object CustomizeRoute

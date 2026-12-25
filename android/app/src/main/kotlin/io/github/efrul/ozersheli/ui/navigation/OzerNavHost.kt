@@ -192,11 +192,13 @@ fun OzerNavHost(
             )
         }
         composable<NoteRoute> { entry ->
+            val route = entry.toRoute<NoteRoute>()
             NoteEditorDestination(
                 graph,
-                entry.toRoute<NoteRoute>().id,
+                route.id,
                 onBack = { nav.navigateUp() },
                 onOpen = { nav.navigate(NoteRoute(it)) },
+                dictate = route.dictate,
             )
         }
         composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute(), nav) }
@@ -205,7 +207,13 @@ fun OzerNavHost(
         }
         composable<ListRoute> { entry ->
             val route = entry.toRoute<ListRoute>()
-            ListsDestination(graph, onBack = { nav.navigateUp() }, start = route.id, focusAdd = route.focusAdd)
+            ListsDestination(
+                graph,
+                onBack = { nav.navigateUp() },
+                start = route.id,
+                focusAdd = route.focusAdd,
+                dictate = route.dictate,
+            )
         }
         composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
         composable<HomeSetupRoute> { HomeSetupDestination(graph, nav) }

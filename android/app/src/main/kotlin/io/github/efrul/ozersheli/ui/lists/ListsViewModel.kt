@@ -7,6 +7,8 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.executors.ItemSplitter
+import io.github.efrul.ozersheli.surfaces.DictationPlace
+import io.github.efrul.ozersheli.surfaces.DictationShortcuts
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -158,7 +160,10 @@ class ListsViewModel(private val graph: AppGraph, private val start: Long? = nul
 
     fun rename(list: Long, name: String) {
         if (name.isBlank()) return
-        viewModelScope.launch { graph.lists.renameList(list, name) }
+        viewModelScope.launch {
+            graph.lists.renameList(list, name)
+            DictationShortcuts.rename(graph.context, DictationPlace(DictationPlace.Kind.LIST, list, name))
+        }
     }
 
     fun setPinned(list: Long, pinned: Boolean) {
@@ -167,6 +172,9 @@ class ListsViewModel(private val graph: AppGraph, private val start: Long? = nul
 
     fun delete(list: Long) {
         if (state.value.fromCard) backToCards()
-        viewModelScope.launch { graph.lists.deleteList(list) }
+        viewModelScope.launch {
+            graph.lists.deleteList(list)
+            DictationShortcuts.disable(graph.context, DictationPlace(DictationPlace.Kind.LIST, list, ""))
+        }
     }
 }

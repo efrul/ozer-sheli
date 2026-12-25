@@ -10,6 +10,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.surfaces.DictationPlace
+import io.github.efrul.ozersheli.surfaces.DictationShortcuts
+import io.github.efrul.ozersheli.ui.common.DictateAtOnce
 import io.github.efrul.ozersheli.ui.common.LocalMessages
 import io.github.efrul.ozersheli.ui.common.rememberDictation
 import io.github.efrul.ozersheli.ui.common.shareText
@@ -19,14 +22,22 @@ import java.time.LocalDateTime
 
 /**
  * The note editor in the app: its view model, dictation and back. A note that is put away or thrown out closes it, and
- * the screen under it says so, with "ביטול". [onOpen] opens another note, a copy that was made of this one.
+ * the screen under it says so, with "ביטול". [onOpen] opens another note, a copy that was made of this one. With
+ * [dictate] it listens at once.
  */
 @Composable
-fun NoteEditorDestination(graph: AppGraph, noteId: Long, onBack: () -> Unit, onOpen: (Long) -> Unit) {
+fun NoteEditorDestination(
+    graph: AppGraph,
+    noteId: Long,
+    onBack: () -> Unit,
+    onOpen: (Long) -> Unit,
+    dictate: Boolean = false,
+) {
     val vm = viewModel { NoteEditorViewModel(graph, noteId) }
     val draft by vm.draft.collectAsStateWithLifecycle()
     val labels by vm.allLabels.collectAsStateWithLifecycle()
     val dictation = rememberDictation(vm::append)
+    DictateAtOnce(dictation, dictate, ready = draft.loaded && !draft.trashed)
     val messages = LocalMessages.current
     val resources = LocalResources.current
     val context = LocalContext.current
@@ -67,6 +78,14 @@ fun NoteEditorDestination(graph: AppGraph, noteId: Long, onBack: () -> Unit, onO
                     action = resources.getString(R.string.note_copy_open),
                     onAction = { open(copy) },
                 )
+            }
+
+            override fun dictationIcon() {
+                val note = vm.draft.value
+                val place = DictationPlace.of(note.id, note.title, note.body, note.items.map { it.text })
+                if (!DictationShortcuts.pin(context, place)) {
+                    messages?.show(resources.getString(R.string.phone_icons_failed))
+                }
             }
 
             override fun archive(on: Boolean) = vm.archive(on) { before ->

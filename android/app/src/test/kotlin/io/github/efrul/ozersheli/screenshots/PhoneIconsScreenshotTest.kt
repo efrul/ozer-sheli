@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.surfaces.DictationPlace
 import io.github.efrul.ozersheli.surfaces.IconGuess
 import io.github.efrul.ozersheli.surfaces.PhoneIconChoice
 import io.github.efrul.ozersheli.ui.icons.OwnIcon
@@ -51,11 +52,23 @@ class PhoneIconsScreenshotTest {
         OwnIcon.OfAutomation(automation, checkNotNull(IconGuess.of(it)))
     }
 
+    private val places = listOf("קניות", "משימות לבית").mapIndexed { i, name ->
+        DictationPlace(DictationPlace.Kind.LIST, i + 1L, name)
+    } + listOf("קוד לשער", "רעיונות לסוף השבוע", "לבדוק את הביטוח של הרכב").mapIndexed { i, name ->
+        DictationPlace(DictationPlace.Kind.NOTE, i + 1L, name)
+    }
+
     @Test
     fun phoneIcons() {
-        compose.setThemed { PhoneIconsScreen(PhoneIconsUiState(own = own, loading = false), PhoneIconsActions()) }
+        compose.setThemed {
+            PhoneIconsScreen(PhoneIconsUiState(own = own, places = places, loading = false), PhoneIconsActions())
+        }
         compose.captureRoot("phone_icons")
         val list = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
+        list.performScrollToNode(hasText("הכתבה לרשימה או לפתק"))
+        compose.onNodeWithText("הכתבה לרשימה או לפתק").performClick()
+        compose.captureScreen("phone_icons_dictate")
+        compose.onNodeWithText("משימות לבית").performClick()
         list.performScrollToNode(hasText("פעולה חדשה"))
         compose.captureRoot("phone_icons_own")
         compose.onNodeWithText("לילה טוב").performClick()
@@ -70,7 +83,7 @@ class PhoneIconsScreenshotTest {
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             )
-            PhoneIconChoice(own = own, onIcon = {}, onOwn = {}, onDismiss = {})
+            PhoneIconChoice(own = own, onIcon = {}, onOwn = {}, onDismiss = {}, places = places)
         }
         compose.captureScreen("phone_icon_choice")
     }

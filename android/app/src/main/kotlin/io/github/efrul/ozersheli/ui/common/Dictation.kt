@@ -15,10 +15,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
@@ -124,6 +127,22 @@ class Dictation(private val speech: SpeechPort?, private val onText: (String) ->
 
 /** The [state] of a screen's dictation, and its microphone button, which asks for the permission first. */
 class DictationHost(val state: Dictation, val toggle: () -> Unit)
+
+/**
+ * Listens as the screen opens, once, when it was opened for that ([asked]) and it is [ready]: what is dictated into was
+ * read, and the phone is unlocked.
+ */
+@Composable
+fun DictateAtOnce(dictation: DictationHost, asked: Boolean, ready: Boolean) {
+    var waiting by rememberSaveable { mutableStateOf(asked) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(waiting && ready) {
+        if (!waiting || !ready) return@LaunchedEffect
+        lifecycle.withResumed { }
+        waiting = false
+        if (!dictation.state.listening) dictation.toggle()
+    }
+}
 
 /** Makes the speech input of a field that is dictated into; null, as outside the app, where nothing listens. */
 val LocalSpeechInput = staticCompositionLocalOf<() -> SpeechPort?> { { null } }

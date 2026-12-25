@@ -8,7 +8,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -18,9 +21,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
+import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.ui.common.Panel
+import io.github.efrul.ozersheli.ui.icons.DictationPlaces
+import io.github.efrul.ozersheli.ui.icons.DictationRow
 import io.github.efrul.ozersheli.ui.icons.IconGrid
 import io.github.efrul.ozersheli.ui.icons.NamedIcon
 import io.github.efrul.ozersheli.ui.icons.OwnIcon
@@ -52,12 +58,15 @@ class AssistantShortcutActivity : ComponentActivity() {
         setContent {
             val appearance by graph.appearance.collectAsStateWithLifecycle()
             val own by remember { graph.ownIcons() }.collectAsStateWithLifecycle(emptyList())
+            val places by remember { graph.dictationPlaces() }.collectAsStateWithLifecycle(emptyList())
             OzerAppTheme(appearance) {
                 PhoneIconChoice(
                     own = own,
                     onIcon = { answer(it.shortcut(this)) },
                     onOwn = { answer(it.shortcut(this)) },
                     onDismiss = ::finish,
+                    places = places,
+                    onDictate = { answer(DictationShortcuts.shortcut(this, it)) },
                 )
             }
         }
@@ -69,11 +78,35 @@ class AssistantShortcutActivity : ComponentActivity() {
     }
 }
 
-/** "איזה אייקון להוסיף?": every icon of the app, and those of what the user made. */
+/**
+ * "איזה אייקון להוסיף?": every icon of the app, those of what the user made, and one that dictates into a list or a note
+ * of [places], which is chosen in the same panel.
+ */
 @Composable
-fun PhoneIconChoice(own: List<OwnIcon>, onIcon: (PhoneIcon) -> Unit, onOwn: (OwnIcon) -> Unit, onDismiss: () -> Unit) {
+fun PhoneIconChoice(
+    own: List<OwnIcon>,
+    onIcon: (PhoneIcon) -> Unit,
+    onOwn: (OwnIcon) -> Unit,
+    onDismiss: () -> Unit,
+    places: List<DictationPlace> = emptyList(),
+    onDictate: (DictationPlace) -> Unit = {},
+) {
+    var dictating by rememberSaveable { mutableStateOf(false) }
+    if (dictating) {
+        Panel(
+            onDismiss = onDismiss,
+            title = stringResource(R.string.dictation_choose),
+            onBack = { dictating = false },
+            full = true,
+            scrolls = true,
+        ) { DictationPlaces(places, onDictate) }
+        return
+    }
     Panel(onDismiss = onDismiss, title = stringResource(R.string.phone_icons_choose), full = true) {
         IconGrid(PhoneIcon.entries.map { NamedIcon(it.icon, stringResource(it.label)) { onIcon(it) } })
+        if (places.isNotEmpty()) {
+            RowGroup(Modifier.padding(top = 6.dp)) { DictationRow(onClick = { dictating = true }) }
+        }
         if (own.isNotEmpty()) {
             GroupTitle(stringResource(R.string.phone_icons_own), Modifier.padding(top = 6.dp))
             IconGrid(own.map { NamedIcon(it.icon, it.label) { onOwn(it) } })

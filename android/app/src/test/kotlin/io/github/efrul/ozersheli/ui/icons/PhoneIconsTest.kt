@@ -27,6 +27,7 @@ import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.screenshots.WidgetShots
+import io.github.efrul.ozersheli.surfaces.DictationPlace
 import io.github.efrul.ozersheli.surfaces.PhoneIcon
 import io.github.efrul.ozersheli.widgets.config.WidgetKind
 import kotlinx.coroutines.runBlocking
@@ -91,6 +92,23 @@ class PhoneIconsTest {
         list.performScrollToNode(hasText("החודש כמו בלוח השנה", substring = true))
         compose.onNodeWithText("החודש כמו בלוח השנה", substring = true).performClick()
         assertEquals(listOf(PhoneIcon.NOTE, home to ShortcutIcon.STAR, WidgetKind.MONTH), done)
+    }
+
+    @Test
+    fun `an icon to dictate asks into which list or note`() {
+        val shopping = DictationPlace(DictationPlace.Kind.LIST, 3, "קניות לשבת")
+        val note = DictationPlace(DictationPlace.Kind.NOTE, 8, "רעיונות")
+        val done = mutableListOf<Any>()
+        show(
+            PhoneIconsUiState(places = listOf(shopping, note), loading = false),
+            PhoneIconsActions(onDictate = { done += it }),
+        )
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("הכתבה לרשימה או לפתק"))
+        compose.onNodeWithText("הכתבה לרשימה או לפתק").performClick()
+        compose.onNodeWithText("קניות לשבת").assertExists()
+        compose.onNodeWithText("רעיונות").performClick()
+        assertEquals(listOf(note), done)
+        compose.onNodeWithText("לאן להכתיב?").assertDoesNotExist()
     }
 
     @Test

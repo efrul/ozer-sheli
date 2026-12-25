@@ -41,6 +41,9 @@ object WidgetIntents {
     const val EXTRA_EVENT_ID = "io.github.efrul.ozersheli.extra.EVENT_ID"
     const val EXTRA_REMINDER_ID = "io.github.efrul.ozersheli.extra.REMINDER_ID"
 
+    /** With [ACTION_OPEN_NOTE] or [ACTION_OPEN_LIST]: it listens at once, and what is said goes into it. */
+    const val EXTRA_DICTATE = "io.github.efrul.ozersheli.extra.DICTATE"
+
     /** A day, ISO (2026-12-16): the day of the calendar to open ([ACTION_OPEN_CALENDAR]). */
     const val EXTRA_DATE = "io.github.efrul.ozersheli.extra.DATE"
 
@@ -116,17 +119,21 @@ object WidgetIntents {
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         .explicit(context)
 
-    fun openList(context: Context, listId: Long?, focusAdd: Boolean = false): Intent = Intent(ACTION_OPEN_LIST)
-        .setPackage(context.packageName)
-        .apply { if (listId != null) putExtra(EXTRA_LIST_ID, listId) }
-        .putExtra(EXTRA_FOCUS_ADD, focusAdd)
-        .toScreen()
-        .explicit(context)
+    /** Opens a list, ready to add to it by the keyboard ([focusAdd]) or by voice ([dictate]). */
+    fun openList(context: Context, listId: Long?, focusAdd: Boolean = false, dictate: Boolean = false): Intent =
+        Intent(ACTION_OPEN_LIST)
+            .setPackage(context.packageName)
+            .apply { if (listId != null) putExtra(EXTRA_LIST_ID, listId) }
+            .putExtra(EXTRA_FOCUS_ADD, focusAdd)
+            .apply { if (dictate) putExtra(EXTRA_DICTATE, true) }
+            .toScreen()
+            .explicit(context)
 
-    /** Opens a note, or a new note when [noteId] is null. */
-    fun openNote(context: Context, noteId: Long?): Intent = Intent(ACTION_OPEN_NOTE)
+    /** Opens a note, or a new note when [noteId] is null; with [dictate] it listens for what to write in it. */
+    fun openNote(context: Context, noteId: Long?, dictate: Boolean = false): Intent = Intent(ACTION_OPEN_NOTE)
         .setPackage(context.packageName)
         .apply { if (noteId != null) putExtra(EXTRA_NOTE_ID, noteId) }
+        .apply { if (dictate) putExtra(EXTRA_DICTATE, true) }
         .toScreen()
         .explicit(context)
 

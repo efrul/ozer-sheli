@@ -94,6 +94,9 @@ interface NoteEditorActions {
     /** The microphone: dictation into the body, or as a row in checklist mode. */
     fun dictate() = Unit
 
+    /** An icon on the phone's home screen that opens the note to dictate into it. */
+    fun dictationIcon() = Unit
+
     fun share() = Unit
 
     fun copy() = Unit
@@ -313,6 +316,7 @@ private fun EditorMenu(draft: NoteDraft, actions: NoteEditorActions, typing: Typ
                 }
             }
             if (!draft.isEmpty) {
+                if (draft.id != 0L) item(R.string.dictation_icon, OzerIcons.Dictate, actions::dictationIcon)
                 item(R.string.note_share, OzerIcons.Share, actions::share)
                 item(R.string.note_copy, OzerIcons.Copy, actions::copy)
                 if (draft.archived) {

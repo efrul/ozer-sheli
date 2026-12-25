@@ -97,6 +97,8 @@ class ListsActions(
     val onReorder: (Long, List<Long>) -> Unit = { _, _ -> },
     val onRename: (Long, String) -> Unit = { _, _ -> },
     val onPin: (Long, Boolean) -> Unit = { _, _ -> },
+    /** An icon on the phone's home screen that opens the list to dictate into it. */
+    val onDictationIcon: (TaskList) -> Unit = {},
     val onDelete: (Long) -> Unit = {},
     val onBack: () -> Unit = {},
 )
@@ -439,6 +441,10 @@ private fun ListMenu(list: TaskListWithItems, actions: ListsActions) {
             ) {
                 menu = false
                 actions.onPin(id, !list.list.pinned)
+            }
+            MenuItem(stringResource(R.string.dictation_icon), OzerIcons.Dictate) {
+                menu = false
+                actions.onDictationIcon(list.list)
             }
             MenuItem(stringResource(R.string.list_delete), OzerIcons.Delete) {
                 menu = false

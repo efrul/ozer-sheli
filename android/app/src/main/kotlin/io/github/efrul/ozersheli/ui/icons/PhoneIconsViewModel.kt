@@ -14,8 +14,11 @@ import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.executors.AutomationNames
+import io.github.efrul.ozersheli.surfaces.DictationPlace
+import io.github.efrul.ozersheli.surfaces.DictationShortcuts
 import io.github.efrul.ozersheli.surfaces.IconGuess
 import io.github.efrul.ozersheli.surfaces.PhoneIcon
+import io.github.efrul.ozersheli.surfaces.dictationPlaces
 import io.github.efrul.ozersheli.surfaces.pinShortcut
 import io.github.efrul.ozersheli.widgets.config.WidgetKind
 import kotlinx.coroutines.flow.Flow
@@ -25,7 +28,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -59,6 +61,8 @@ fun OwnIcon.shortcut(context: Context): ShortcutInfoCompat = when (this) {
 @Immutable
 data class PhoneIconsUiState(
     val own: List<OwnIcon> = emptyList(),
+    /** The lists and the notes that an icon can dictate into. */
+    val places: List<DictationPlace> = emptyList(),
     /** Whether the launcher takes icons and widgets from apps; most do. */
     val canPin: Boolean = true,
     val canPinWidgets: Boolean = true,
@@ -69,9 +73,10 @@ data class PhoneIconsUiState(
 class PhoneIconsViewModel(private val graph: AppGraph) : ViewModel() {
     private val context get() = graph.context
 
-    val state: StateFlow<PhoneIconsUiState> = graph.ownIcons().map { own ->
+    val state: StateFlow<PhoneIconsUiState> = combine(graph.ownIcons(), graph.dictationPlaces()) { own, places ->
         PhoneIconsUiState(
             own = own,
+            places = places,
             canPin = ShortcutManagerCompat.isRequestPinShortcutSupported(context),
             canPinWidgets = AppWidgetManager.getInstance(context)?.isRequestPinAppWidgetSupported == true,
             loading = false,
@@ -84,6 +89,8 @@ class PhoneIconsViewModel(private val graph: AppGraph) : ViewModel() {
     val failed: SharedFlow<Unit> = failures.asSharedFlow()
 
     fun pin(icon: PhoneIcon) = pin(icon.shortcut(context))
+
+    fun pin(place: DictationPlace) = pin(DictationShortcuts.shortcut(context, place))
 
     /** Gives [own] the icon [icon] and puts it on the home screen. An action keeps it, wherever it is shown. */
     fun pin(own: OwnIcon, icon: ShortcutIcon) {

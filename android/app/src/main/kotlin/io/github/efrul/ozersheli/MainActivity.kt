@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val graph = (application as OzerApp).graph
         if (savedInstanceState == null) {
+            wakeForDictation(intent)
             routeFor(intent)?.let(links::open)
             pendingImport = importUriFor(intent)
             takeAnswer()
@@ -98,14 +99,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * A key of the phone may open a note to dictate into it while the screen is off: the screen turns on, for the phone to
+     * be unlocked, and then it listens.
+     */
+    private fun wakeForDictation(intent: Intent) {
+        if (!intent.getBooleanExtra(WidgetIntents.EXTRA_DICTATE, false)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) setTurnScreenOn(true)
+    }
+
     override fun onResume() {
         super.onResume()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) setTurnScreenOn(false)
         // The default assistant may have changed in the system settings meanwhile.
         (application as OzerApp).graph.backgroundListening.refresh()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        wakeForDictation(intent)
         routeFor(intent)?.let(links::open)
         if (links.arriving) holdDrawing()
         importUriFor(intent)?.let { pendingImport = it }
@@ -193,7 +205,7 @@ class MainActivity : ComponentActivity() {
             // A note from a widget; without an id, a new note.
             WidgetIntents.ACTION_OPEN_NOTE -> {
                 val id = intent.getLongExtra(WidgetIntents.EXTRA_NOTE_ID, 0L)
-                NoteRoute(id.coerceAtLeast(0L))
+                NoteRoute(id.coerceAtLeast(0L), dictate = intent.getBooleanExtra(WidgetIntents.EXTRA_DICTATE, false))
             }
 
             // With EXTRA_CREATE, the new-list dialog ("רשימה" in the "+" menu of the assistant window).
@@ -244,7 +256,8 @@ class MainActivity : ComponentActivity() {
             WidgetIntents.ACTION_OPEN_LIST -> {
                 val id = intent.getLongExtra(WidgetIntents.EXTRA_LIST_ID, -1)
                 val focusAdd = intent.getBooleanExtra(WidgetIntents.EXTRA_FOCUS_ADD, false)
-                if (id > 0) ListRoute(id, focusAdd) else ListsRoute(create = focusAdd)
+                val dictate = intent.getBooleanExtra(WidgetIntents.EXTRA_DICTATE, false)
+                if (id > 0) ListRoute(id, focusAdd, dictate) else ListsRoute(create = focusAdd)
             }
 
             else -> null
