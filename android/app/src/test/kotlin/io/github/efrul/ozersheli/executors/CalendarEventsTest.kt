@@ -205,7 +205,10 @@ class CalendarEventsTest {
             both["text"],
         )
         assertEquals(listOf("היום", "מחר"), both.days().map { it["label"] })
-        val none = tool(FakeCalendar(readable = true, byDay = emptyMap())).text("range" to "two_days", "date" to "2026-12-20")
+        val none = tool(FakeCalendar(readable = true, byDay = emptyMap())).text(
+            "range" to "two_days",
+            "date" to "2026-12-20",
+        )
         assertEquals("ביום ראשון וביום שני אין אירועים ואין תזכורות.", none)
     }
 
