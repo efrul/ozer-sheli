@@ -84,7 +84,7 @@ class ChangelogScreenshotTest {
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneChangelogFresh() {
         show(fresh = 2)
-        compose.captureRoot("miniPhoneChangelogFresh")
+        compose.captureRoot("changelog_fresh")
         compose.onNodeWithText("ארכיון ואשפה בפתקים").assertDoesNotExist()
         compose.onNodeWithText("אייקונים במסך הבית של הטלפון").assertIsDisplayed()
         compose.onNodeWithText("הכול").performClick()

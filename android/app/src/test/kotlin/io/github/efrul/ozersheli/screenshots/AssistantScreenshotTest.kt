@@ -84,7 +84,7 @@ class AssistantScreenshotTest {
         AssistantUiState(),
         suggestions = listOf(
             ChipItem("שמירה כפתק", OzerIcons.Note, "say:לשמור את מה שעל המסך כפתק"),
-            ChipItem("תזכורת על זה", OzerIcons.Alarm, "say:להזכיר לי על זה"),
+            ChipItem("תזכורת על זה", OzerIcons.Reminder, "say:להזכיר לי על זה"),
             ChipItem("ניווט לרחוב הרצל 12, רמת גן", OzerIcons.Navigation, "say:לנווט לרחוב הרצל 12, רמת גן"),
             ChipItem("להקריא את המסך", OzerIcons.Voice, "say:להקריא את המסך"),
         ),
@@ -105,7 +105,7 @@ class AssistantScreenshotTest {
             heard = "תזכיר לי מחר בשמונה לקנות חלב",
             heardByVoice = true,
             result = Response.Done(
-                say = "כיוונתי תזכורת למחר ב־08:00.",
+                say = "כיוונתי תזכורת למחר ב-08:00.",
                 card = ResultCard(
                     title = "תזכורת · מחר 08:00",
                     body = "לקנות חלב",

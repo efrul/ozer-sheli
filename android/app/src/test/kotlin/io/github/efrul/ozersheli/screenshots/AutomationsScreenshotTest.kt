@@ -161,7 +161,7 @@ class AutomationsScreenshotTest {
         steps = listOf(
             step("s1", OzerIcons.Wifi, "להדליק וויפי").copy(opensPanel = true),
             step("s2", OzerIcons.DoNotDisturb, "לעבור למצב שקט", Access.DO_NOT_DISTURB),
-            step("s3", OzerIcons.Alarm, "תזכורת: לקחת כביסה"),
+            step("s3", OzerIcons.Reminder, "תזכורת: לקחת כביסה"),
         ),
         end = EndRow("כשיוצאים מהבית", stays = listOf("תזכורת: לקחת כביסה"), restore = true),
         runs = runs,
