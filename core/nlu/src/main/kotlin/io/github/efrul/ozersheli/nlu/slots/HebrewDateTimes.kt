@@ -144,7 +144,8 @@ object HebrewDateTimes {
                             HebrewTimes.resolve(clock, prefer, from)
                         }
 
-                        else -> LocalTime.of(HebrewTimes.daytimeHour(clock.hour), clock.minute)
+                        else -> usualToday(clock, now).takeIf { date.date == today }
+                            ?: LocalTime.of(HebrewTimes.daytimeHour(clock.hour), clock.minute)
                     }
                     date.date.atTime(t)
                 }
@@ -162,6 +163,16 @@ object HebrewDateTimes {
             }
         }
         return if (date != null && date.weekdayToday && !result.isAfter(now)) result.plusWeeks(1) else result
+    }
+
+    /**
+     * "היום בעשר", for what is usually in the day: an hour of the day that has passed is the one of the evening, when that
+     * is still to come. Said at seven in the evening it is 22:00, and in the morning 10:00.
+     */
+    private fun usualToday(clock: ClockTime, now: LocalDateTime): LocalTime? {
+        val usual = LocalTime.of(HebrewTimes.daytimeHour(clock.hour), clock.minute)
+        if (usual.isAfter(now.toLocalTime())) return usual
+        return HebrewTimes.candidates(clock).firstOrNull { it.isAfter(now.toLocalTime()) }
     }
 
     private fun nextOccurrence(clock: ClockTime, now: LocalDateTime, prefer: TimePreference): LocalDateTime {

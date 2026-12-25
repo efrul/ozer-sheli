@@ -449,6 +449,8 @@ enum class Repeat { ONCE, ALWAYS }
  *
  * [marked]: a word says when the steps are done or whether they are ("כשאגיע הביתה", "אם הסוללה חלשה"). Without one it is
  * only read that way: that "תדליק את הפנס בשבע" waits for an hour, or that a "ו" starts another request.
+ *
+ * [said]: the words of each of [steps], when they are known.
  */
 data class CompoundInterpretation(
     val kind: CompoundKind,
@@ -458,6 +460,7 @@ data class CompoundInterpretation(
     val repeat: Repeat = Repeat.ONCE,
     val score: Double,
     val marked: Boolean = false,
+    val said: List<String> = emptyList(),
 )
 
 data class NluConfig(

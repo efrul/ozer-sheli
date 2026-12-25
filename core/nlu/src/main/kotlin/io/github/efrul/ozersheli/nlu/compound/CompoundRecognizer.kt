@@ -212,7 +212,7 @@ internal class CompoundRecognizer(
                 plan.cuts.all { it.hard } && !(swallowed && judged.any { isNoCommand(tokens, it) })
             if (!strong && single != null && plan.score <= single.score && !fills(plan, single)) return null
         }
-        return build(plan, analysis.repeat, tokens)
+        return build(plan, analysis.repeat, tokens, normalized)
     }
 
     /**
@@ -264,6 +264,7 @@ internal class CompoundRecognizer(
                 repeat = if (again) Repeat.ALWAYS else Repeat.ONCE,
                 score = (trigger.score + step.score) / 2 - config.splitPenalty,
                 marked = marker != null,
+                said = listOf(action),
             )
         }
         return null
@@ -760,7 +761,8 @@ internal class CompoundRecognizer(
      */
     private fun saysWhen(tokens: List<Token>, first: Int, end: Int, reading: Interpretation): Boolean {
         val words = (first until end).filter { tokens[it].type != TokenType.PUNCT }.map { tokens[it].text }
-        val before = tokens.getOrNull(first - 1)?.takeIf { it.type != TokenType.PUNCT }?.text
+        val before = (first - 1 downTo maxOf(0, first - 2)).takeWhile { tokens[it].type != TokenType.PUNCT }
+            .map { tokens[it].text }.reversed()
         return !leavesOutItem(reading) && UnmarkedClause.saysWhen(words, before, reading)
     }
 
@@ -810,7 +812,12 @@ internal class CompoundRecognizer(
         return last.type == CutType.TRIGGER || last.type == CutType.CONDITION || last.type == CutType.LEAD
     }
 
-    private fun build(plan: Plan, repeat: Boolean, tokens: List<Token>): CompoundInterpretation {
+    private fun build(
+        plan: Plan,
+        repeat: Boolean,
+        tokens: List<Token>,
+        normalized: NormalizedText,
+    ): CompoundInterpretation {
         var trigger: Interpretation? = null
         val conditions = ArrayList<Interpretation>()
         val steps = ArrayList<Interpretation>()
@@ -840,6 +847,9 @@ internal class CompoundRecognizer(
             repeat = if (recurs && automation) Repeat.ALWAYS else Repeat.ONCE,
             score = plan.score,
             marked = repeat || plan.segments.any { it.role != Role.ACTION && it.role != Role.UNMARKED },
+            said = plan.segments.filter { it.role == Role.ACTION }.map { s ->
+                normalized.originalSpan(tokens[s.start.token].startOf(s.start.offset), tokens[s.end - 1].end)
+            },
         )
     }
 

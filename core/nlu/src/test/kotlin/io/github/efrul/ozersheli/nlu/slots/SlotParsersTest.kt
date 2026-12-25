@@ -294,6 +294,15 @@ class HebrewDatesTest {
     }
 
     @Test
+    fun `the next one of a day that is tomorrow is a week later`() {
+        // Today is a Wednesday, and tomorrow is said by its name.
+        assertEquals("2026-12-17", HebrewDates.parse("ביום חמישי", today).toString())
+        assertEquals("2026-12-17", HebrewDates.parse("חמישי הקרוב", today).toString())
+        assertEquals("2026-12-24", HebrewDates.parse("ביום חמישי הבא", today).toString())
+        assertEquals("2026-12-18", HebrewDates.parse("שישי הבא", today).toString())
+    }
+
+    @Test
     fun `an ordinal without the month is still a weekday`() {
         assertEquals("2026-12-20", HebrewDates.parse("בראשון", today).toString())
         assertEquals("2026-12-20", HebrewDates.parse("ראשון הבא", today).toString())
@@ -355,6 +364,24 @@ class HebrewDateTimesTest {
     )
     fun `parses date and time together`(text: String, expected: String) {
         assertEquals(expected, HebrewDateTimes.parse(text, NOW).toString())
+    }
+
+    @Test
+    fun `an hour of today that passed is the one of the evening`() {
+        // Said at 19:13, and the calendar's hours are of the day: "מחר בעשר" is 10:00.
+        val evening = NOW.withHour(19).withMinute(13)
+        for ((text, expected) in listOf(
+            "היום בעשר" to "2026-12-16T22:00",
+            "היום בשעה שמונה" to "2026-12-16T20:00",
+            "בעשר היום" to "2026-12-16T22:00",
+            "היום בשלוש" to "2026-12-16T15:00", // passed in both readings: as it was said
+            "היום בעשר בבוקר" to "2026-12-16T10:00",
+            "מחר בעשר" to "2026-12-17T10:00",
+        )) {
+            assertEquals(expected, HebrewDateTimes.parse(text, evening, TimePreference.DAYTIME).toString(), text)
+        }
+        val morning = NOW.withHour(8)
+        assertEquals("2026-12-16T10:00", HebrewDateTimes.parse("היום בעשר", morning, TimePreference.DAYTIME).toString())
     }
 
     @Test

@@ -34,6 +34,17 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `the words of each step are kept`() {
+        for ((text, said) in listOf(
+            "תכוון טיימר לעשר דקות ואז תדליק את הפנס" to listOf("תכוון טיימר לעשר דקות", "תדליק את הפנס"),
+            "כל יום בשבע תדליק את הפנס" to listOf("תדליק את הפנס"),
+            "תדליק את הפנס כל יום בשבע" to listOf("תדליק את הפנס"),
+        )) {
+            assertEquals(said, compound(text).said, text)
+        }
+    }
+
+    @Test
     fun `a later part refers back to what the previous one acted on`() {
         val texts = listOf(
             "תדליק את הפנס ואז תכבי אותו",

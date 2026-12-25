@@ -16,13 +16,13 @@ import io.github.efrul.ozersheli.nlu.slots.WhenWords
  */
 internal object UnmarkedClause {
     /**
-     * Whether [words], the clause that a trigger tool read as [reading], say when to act. [before] is the word right
-     * before the clause, null at the start of the request or after punctuation.
+     * Whether [words], the clause that a trigger tool read as [reading], say when to act. [before] are the words right
+     * before the clause, none at the start of the request or after punctuation.
      */
-    fun saysWhen(words: List<String>, before: String?, reading: Interpretation): Boolean {
+    fun saysWhen(words: List<String>, before: List<String>, reading: Interpretation): Boolean {
         val first = words.firstOrNull() ?: return false
         if (isOnlyNumber(words, reading) || saysUntilOrFor(first)) return false
-        return before == null || !isCutShort(before, words)
+        return before.isEmpty() || !isCutShort(before, words)
     }
 
     /**
@@ -56,13 +56,25 @@ internal object UnmarkedClause {
      * on ("עד | שבע בערב", "לפני | שבע"), between a day and its hour ("מחר | בשמונה"), or between an hour and its part
      * of the day ("לשבע | בבוקר").
      */
-    private fun isCutShort(before: String, words: List<String>): Boolean {
-        val key = SlotWords.key(before)
-        if (key in LEADS_ON || WhenWords.isDay(before) || HebrewTimes.periodAt(listOf(before), 0) != null) return true
-        val hour = HebrewTimes.parseClock(before)
+    private fun isCutShort(before: List<String>, words: List<String>): Boolean {
+        val last = before.last()
+        if (SlotWords.key(last) in LEADS_ON || WhenWords.isDay(last)) return true
+        if (HebrewTimes.periodAt(listOf(last), 0) != null && !isName(before)) return true
+        val hour = HebrewTimes.parseClock(last)
         return hour != null && hour.hour <= LAST_HOUR_OF_HALF_A_DAY && HebrewTimes.periodAt(words, 0) != null
     }
 
+    /**
+     * Whether the part of the day at the end of [before] is in the name of something: "מצב לילה", "אור לילה", "ארוחת
+     * ערב". When it says when, a letter or a word does ("בלילה", "כל לילה"), or a day or an hour before it ("מחר בוקר").
+     */
+    private fun isName(before: List<String>): Boolean {
+        if (SlotWords.key(before.last()) !in BARE_PARTS) return false
+        val owner = before.getOrNull(before.size - 2) ?: return false
+        return SlotWords.key(owner) !in LEADS_ON && !WhenWords.isDay(owner) && HebrewTimes.parseClock(owner) == null
+    }
+
+    private val BARE_PARTS = SlotWords.keys("לילה", "בוקר", "ערב", "צהריים")
     private val HOUR = SlotWords.keys("שעה", "השעה", "בשעה")
     private val UNTIL_OR_FOR = SlotWords.keys("עד", "ל", "על")
     private val AFTER = SlotWords.key("לאחר")

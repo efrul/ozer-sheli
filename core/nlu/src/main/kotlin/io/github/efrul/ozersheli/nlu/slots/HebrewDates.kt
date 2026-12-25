@@ -24,10 +24,10 @@ internal data class DateMatch(
  * "15 בינואר", "ה-15 בינואר", "בחמישה עשר בינואר", "15/1", "15.1.2027", "ב-20 לחודש", "בעשירי לחודש", "הראשון בינואר",
  * "בסופ״ש", "בשבוע הבא", "בערב שבת" (Friday).
  *
- * Policy: a bare weekday or "הקרוב" is the nearest one (today counts); "הבא" skips today; "בשבוע הבא" is that day in
- * the next Sunday-based week. A day and month without a year is the next time that date comes, and a day of the month
- * ("ב-20 לחודש") the next time that day comes. An ordinal followed by "לחודש" or a month is a day of the month, even
- * when it names a weekday too: "בראשון לחודש" is the 1st, "בראשון" alone is Sunday.
+ * Policy: a bare weekday or "הקרוב" is the nearest one (today counts); "הבא" skips today and tomorrow; "בשבוע הבא" is
+ * that day in the next Sunday-based week. A day and month without a year is the next time that date comes, and a day of
+ * the month ("ב-20 לחודש") the next time that day comes. An ordinal followed by "לחודש" or a month is a day of the month,
+ * even when it names a weekday too: "בראשון לחודש" is the 1st, "בראשון" alone is Sunday.
  */
 object HebrewDates {
     private val relativeDays: Map<String, Long> = mapOf(
@@ -252,7 +252,10 @@ object HebrewDates {
         val delta = (target - todayIdx + 7) % 7
         return when (modifier) {
             Modifier.NEAREST -> DateMatch(today.plusDays(delta.toLong()), weekdayToday = delta == 0)
-            Modifier.NEXT -> DateMatch(today.plusDays(if (delta == 0) 7L else delta.toLong()))
+
+            // Tomorrow is said by its name: on Thursday, "ביום שישי הבא" is the one after it.
+            Modifier.NEXT -> DateMatch(today.plusDays(if (delta <= 1) delta + 7L else delta.toLong()))
+
             Modifier.NEXT_WEEK -> DateMatch(today.plusDays((7 - todayIdx + target).toLong()))
         }
     }
