@@ -38,11 +38,6 @@ fillers:
   - וואו
   - יו
   - יא
-  # Calling the assistant
-  - שמע
-  - שמעי
-  - תשמע
-  - תשמעי
   # Indirect requests
   - אפשר
   - אפשר בבקשה
@@ -95,7 +90,11 @@ leading_fillers:
   - טוב אז
   - אז ככה
   - יאללה
-  # Calling the assistant
+  # Calling the assistant ("שמע" only here: "לקרוא שמע" is a thing to do)
+  - שמע
+  - שמעי
+  - תשמע
+  - תשמעי
   - היי
   - הי
   - הלו
