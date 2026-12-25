@@ -29,8 +29,12 @@ internal class SentencesHere(
     /** The first of [examples] that can be asked as it is; else the first that can with a name from here; else null. */
     suspend fun of(toolId: String, examples: List<Example>): String? {
         if (examples.isEmpty() || !runs(toolId)) return null
-        val gone = examples.map { it to gone(toolId, it) }
-        gone.firstOrNull { (_, names) -> names.isEmpty() }?.let { (example, _) -> return example.text }
+        val gone = ArrayList<Pair<Example, List<Gone>>>()
+        for (example in examples) {
+            val names = gone(toolId, example)
+            if (names.isEmpty()) return example.text
+            gone += example to names
+        }
         return gone.firstNotNullOfOrNull { (example, names) ->
             names.fold(example.text as String?) { text, name -> text?.let { name.replaced(it) } }
         }

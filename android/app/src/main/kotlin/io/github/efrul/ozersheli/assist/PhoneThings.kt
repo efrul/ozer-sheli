@@ -7,6 +7,8 @@ import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.stt.SpeechHints
 import kotlinx.coroutines.flow.first
+import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
 
 /** The kinds of things that a request calls by a name of the user's, and that this phone may not have. */
 enum class Thing { CONTACT, APP, LIST, ITEM, NOTE, AUTOMATION, PLACE, REMINDER }
@@ -25,11 +27,17 @@ interface PhoneThings {
 
     /** A [thing] that is here, by a name that is good to say in an example; null when there is none. */
     suspend fun one(thing: Thing, within: String? = null): String?
+
+    /** What is here now, looked for once and not again, for whoever asks about many things in a row. */
+    fun asNow(): PhoneThings = this
 }
 
 /** [PhoneThings] of this phone: the app's own data, the installed apps, and the contacts it was allowed to read. */
-class ThingsHere(private val graph: AppGraph) : PhoneThings {
-    private val contacts by lazy { ContactsDirectory(graph.context) }
+class ThingsHere(
+    private val graph: AppGraph,
+    private val contacts: ContactsDirectory = ContactsDirectory(graph.context),
+) : PhoneThings {
+    override fun asNow(): PhoneThings = ThingsOnce(ThingsHere(graph, contacts.asNow()))
 
     override suspend fun has(thing: Thing, said: String, within: String?): Boolean = when (thing) {
         Thing.CONTACT -> said.isBlank() || !contacts.canRead() || contacts.find(said, limit = 1).isNotEmpty()
@@ -101,6 +109,18 @@ class ThingsHere(private val graph: AppGraph) : PhoneThings {
     }
 
     private fun isHebrew(name: String): Boolean = name.firstOrNull()?.let { it in 'א'..'ת' } == true
+
+    /** [things], each asked about once: the sentences of a screen name the same few again and again. */
+    private class ThingsOnce(private val things: PhoneThings) : PhoneThings {
+        private val there = ConcurrentHashMap<Triple<Thing, String, String?>, Boolean>()
+        private val names = ConcurrentHashMap<Pair<Thing, String?>, Optional<String>>()
+
+        override suspend fun has(thing: Thing, said: String, within: String?): Boolean =
+            there.getOrPut(Triple(thing, said, within)) { things.has(thing, said, within) }
+
+        override suspend fun one(thing: Thing, within: String?): String? =
+            names.getOrPut(thing to within) { Optional.ofNullable(things.one(thing, within)) }.orElse(null)
+    }
 
     private companion object {
         val KNOWN_APPS = AppIndex.ALIASES.keys.toList()

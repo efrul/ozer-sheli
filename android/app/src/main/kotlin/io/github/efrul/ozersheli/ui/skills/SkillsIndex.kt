@@ -49,6 +49,10 @@ class SkillsIndex(
     private val mutex = Mutex()
     private var loaded: Loaded? = null
 
+    /** What [here] gave last, and the revision of the packs it was of. */
+    @Volatile
+    private var shown: Pair<Int, SkillsCatalog>? = null
+
     /** The packs as they are read, without the sentences that wait for a test ([catalog]). */
     suspend fun outline(): SkillsCatalog = load().outline
 
@@ -56,13 +60,16 @@ class SkillsIndex(
     suspend fun catalog(): SkillsCatalog = load().let { withContext(Dispatchers.Default) { it.catalog } }
 
     /**
-     * What can be asked on this phone as it is now ([SentencesHere]): the packs whose sentences are known at once, and
-     * then again when those of the other packs were tested.
+     * What can be asked on this phone as it is now ([SentencesHere]): what it was the last time, at once, and then as it
+     * is. The first time it is the packs whose sentences are known, and then again when those of the other packs were
+     * tested.
      */
     fun here(): Flow<SkillsCatalog> = flow {
         val loaded = load()
-        emit(loaded.here(loaded.outline))
-        if (!loaded.tested) emit(loaded.here(loaded.catalog))
+        val last = shown?.takeIf { (revision, _) -> revision == loaded.revision }?.second
+        if (last != null) emit(last)
+        if (last == null && !loaded.tested) emit(loaded.here(loaded.outline))
+        emit(loaded.here(loaded.catalog).also { shown = loaded.revision to it })
     }.flowOn(Dispatchers.Default)
 
     /** [skill] with only the sentences that can be asked on this phone, and whether it can do anything here at all. */
@@ -119,7 +126,7 @@ class SkillsIndex(
                 runs = apps to it
             }
             val availability = graph.availability()
-            return SentencesHere(registry, availability, things, graph.settings.keptAnswers.first()) { tool ->
+            return SentencesHere(registry, availability, things.asNow(), graph.settings.keptAnswers.first()) { tool ->
                 known.getOrPut(tool) { availability.runs(tool) }
             }
         }

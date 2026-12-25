@@ -5,17 +5,24 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.assist.ThingsHere
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.RuleRecognizer
+import io.github.efrul.ozersheli.platform.ContactChoices
+import io.github.efrul.ozersheli.platform.ContactPhone
+import io.github.efrul.ozersheli.platform.ContactSource
+import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.skills.PackTester
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,6 +86,37 @@ class SkillsIndexTest {
             val sentences = shown.skill(pack.id)?.allSentences.orEmpty().associate { it.toolId to it.text }
             assertEquals(pack.id, SkillsCatalog.verified(pack, tester, plural), sentences)
         }
+    }
+
+    /** From the trial of 2026-12-25: with many contacts the screen took long, for each sentence read all of them. */
+    @Test
+    fun `the contacts are read once for all the sentences, and the last list is there at once`() = runTest {
+        var reads = 0
+        val source = object : ContactSource {
+            override fun canRead() = true
+
+            override fun phones(): List<ContactPhone> {
+                reads++
+                return listOf(ContactPhone(1, "רינה", "0521112222", primary = true))
+            }
+
+            override fun nicknames(): Map<Long, List<String>> = emptyMap()
+        }
+        val choices = object : ContactChoices {
+            override fun picked(key: String): Long? = null
+
+            override fun pick(key: String, contactId: Long) = Unit
+        }
+        val skills = SkillsIndex(graph, things = ThingsHere(graph, ContactsDirectory(source, choices)))
+        val first = skills.here().toList().single()
+        assertTrue(first.skills.isNotEmpty())
+        assertEquals(1, reads)
+        // Opened again: what it was, and then what it is now.
+        val again = skills.here().toList()
+        assertSame(first, again.first())
+        assertEquals(first.skills.map { it.allSentences }, again.last().skills.map { it.allSentences })
+        assertEquals(2, again.size)
+        assertEquals(2, reads)
     }
 
     /** The rows of "מה אתם יודעים לעשות" are written in the pack, and every one of them has to be a request that runs. */

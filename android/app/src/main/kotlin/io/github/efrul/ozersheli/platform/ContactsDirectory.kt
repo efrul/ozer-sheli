@@ -41,28 +41,51 @@ data class ContactMatch(val phone: ContactPhone, val score: Double, val remember
  * Looks up contacts for `contacts.find` (`READ_CONTACTS`): by display name, nickname, first name, and family
  * words ("אמא" also finds "Mom" and "אמא שלי"). The full name said exactly wins over a nickname, and a nickname over
  * the first word of a longer name, so "נועם" calls "נועם" and not "נועם ומיכל" ([rank]).
+ *
+ * Every look reads all the contacts, as they may have changed. [asNow] reads them once, for many looks in a row.
  */
-class ContactsDirectory(private val source: ContactSource, private val choices: ContactChoices) {
+class ContactsDirectory private constructor(
+    private val source: ContactSource,
+    private val choices: ContactChoices,
+    private val once: Boolean,
+) {
+    constructor(source: ContactSource, choices: ContactChoices) : this(source, choices, once = false)
+
     constructor(context: Context) : this(ProviderContacts(context), PrefsContactChoices(context))
 
+    /** A phone, with its contact's names normalized. */
+    private class Named(val phone: ContactPhone, val full: String, val nicknames: List<String>)
+
+    private val kept by lazy { read() }
+
     fun canRead(): Boolean = source.canRead()
+
+    /** The contacts as they are now, read once and not again. */
+    fun asNow(): ContactsDirectory = ContactsDirectory(source, choices, once = true)
+
+    private fun read(): List<Named> {
+        val nicknames = source.nicknames()
+        return source.phones().groupBy { it.contactId to it.name }.flatMap { (contact, phones) ->
+            val full = normalize(contact.second)
+            val nicks = nicknames[contact.first].orEmpty().map(::normalize).filter { it.isNotEmpty() }
+            phones.map { Named(it, full, nicks) }
+        }
+    }
 
     suspend fun find(query: String, limit: Int = 5): List<ContactMatch> = withContext(Dispatchers.IO) {
         if (!canRead()) return@withContext emptyList()
         val key = normalize(query)
         if (key.isEmpty()) return@withContext emptyList()
-        val nicknames = source.nicknames()
         val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
         // The contact picked before for this very name, after "לאיזה נועם?" (U7), comes first, but only while the name
         // still fits it: a contact id can name someone else, such as on a new phone that the choice came to in a
         // backup, and then the assistant would call them without asking.
         val picked = choices.picked(key)
-        source.phones()
-            .map { phone ->
-                val nicks = nicknames[phone.contactId].orEmpty()
-                val score = keys.maxOf { rank(it, phone.name, nicks) }
-                val remembered = phone.contactId == picked && score >= FIRST_WORD
-                ContactMatch(phone, if (remembered) FULL_NAME else score, remembered)
+        (if (once) kept else read())
+            .map { named ->
+                val score = keys.maxOf { rankOf(it, named.full, named.nicknames) }
+                val remembered = named.phone.contactId == picked && score >= FIRST_WORD
+                ContactMatch(named.phone, if (remembered) FULL_NAME else score, remembered)
             }
             .filter { it.score >= MIN_SCORE }
             .sortedWith(
@@ -107,9 +130,11 @@ class ContactsDirectory(private val source: ContactSource, private val choices: 
          * How well [key] (normalized) names a contact called [name] with [nicknames], 0..1: [FULL_NAME] for the whole
          * display name, then [NICKNAME], then [FIRST_WORD] of a longer name, and below them [Fuzzy.score].
          */
-        fun rank(key: String, name: String, nicknames: List<String> = emptyList()): Double {
-            val full = normalize(name)
-            val nicks = nicknames.map(::normalize).filter { it.isNotEmpty() }
+        fun rank(key: String, name: String, nicknames: List<String> = emptyList()): Double =
+            rankOf(key, normalize(name), nicknames.map(::normalize).filter { it.isNotEmpty() })
+
+        /** [rank] of names that are normalized already. */
+        private fun rankOf(key: String, full: String, nicks: List<String>): Double {
             val first = full.substringBefore(' ')
             return when {
                 key.isEmpty() -> 0.0
