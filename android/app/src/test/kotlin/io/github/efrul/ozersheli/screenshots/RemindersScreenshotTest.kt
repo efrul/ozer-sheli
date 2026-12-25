@@ -3,14 +3,27 @@ package io.github.efrul.ozersheli.screenshots
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
@@ -19,17 +32,18 @@ import io.github.efrul.ozersheli.ui.reminders.ReminderTab
 import io.github.efrul.ozersheli.ui.reminders.RemindersScreen
 import io.github.efrul.ozersheli.ui.reminders.RemindersUiState
 import io.github.efrul.ozersheli.ui.reminders.RemindersViewModel
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalDateTime
+import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * Reminders (docs/design/screens.md §5) on the mini phone: the list, the dialog that creates and edits one, and the
- * pickers that it opens.
+ * Reminders (docs/design/screens.md §5) on the mini phone: the list and its tabs, the dialog that creates and edits
+ * one, and the pickers that it opens.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -42,26 +56,60 @@ class RemindersScreenshotTest {
     val compose = createComposeRule()
 
     private val state = RemindersUiState(
-        groups = RemindersViewModel.group(
-            ReminderTab.TODAY,
-            pending = SampleData.reminders,
-            done = emptyList(),
-            now = SampleData.now,
-            zone = SampleData.zone,
-            tomorrow = "מחר",
-        ),
+        groups = ReminderTab.entries.associateWith { tab ->
+            RemindersViewModel.group(
+                tab,
+                pending = SampleData.reminders,
+                done = emptyList(),
+                now = SampleData.now,
+                zone = SampleData.zone,
+                tomorrow = "מחר",
+            )
+        },
         loading = false,
     )
 
     @Test
     fun reminders() = compose.capture("reminders") { Reminders() }
 
-    /** Editing a reminder that repeats: the dialog is taller than the screen, so its end is reached by scrolling. */
+    /** The tabs are side by side: a swipe goes between them, as does a tap on one. */
+    @Test
+    fun aSwipeGoesBetweenTheTabs() {
+        compose.setThemed { Reminders() }
+        compose.onNodeWithText("להתקשר לסבתא").assertIsDisplayed()
+        compose.onRoot().performTouchInput { swipeRight() }
+        compose.onNodeWithText("מתוכננות").assertIsSelected()
+        compose.onNodeWithText("לשלם את חשבון החשמל").assertIsDisplayed()
+        compose.onNodeWithText("להתקשר לסבתא").assertIsNotDisplayed()
+        compose.captureRoot("reminders_planned")
+
+        compose.onNodeWithText("בוצעו").performClick()
+        compose.onNodeWithText("אין עדיין תזכורות שבוצעו").assertIsDisplayed()
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.onNodeWithText("מתוכננות").assertIsSelected()
+    }
+
+    /** Editing a reminder that repeats, over the whole screen; its end is reached by scrolling. */
     @Test
     fun editor() {
         edit()
         compose.captureScreen("reminder_editor")
-        compose.onNodeWithText("כל חודש").performScrollTo().assertIsDisplayed()
+        compose.onNode(editorList()).performScrollToNode(hasText("גבוהה"))
+        compose.onNodeWithText("גבוהה").assertIsDisplayed()
+    }
+
+    /** "איך להתריע": the way of the settings first, and then the four ways. */
+    @Test
+    fun editorAlertStyle() {
+        val saved = mutableListOf<ReminderDraft>()
+        edit(onSave = saved::add)
+        compose.onNode(editorList()).performScrollToNode(hasText("כמו בהגדרות: עם צליל"))
+        compose.onNodeWithText("כמו בהגדרות: עם צליל").performScrollTo().performClick()
+        compose.captureScreen("reminder_editor_alert")
+        compose.onNodeWithText("במסך מלא, עם צלצול").performClick()
+        compose.onNodeWithText("במסך מלא, עם צלצול").assertIsDisplayed()
+        compose.onNodeWithText("שמירה").performClick()
+        assertEquals(AlertStyle.FULL, saved.single().alertStyle)
     }
 
     @Test
@@ -74,10 +122,18 @@ class RemindersScreenshotTest {
 
     @Test
     fun editorDate() {
-        // The calendar marks the real today, so it is opened on a month that is over.
-        edit(now = SampleData.now.minusYears(1))
-        compose.onNodeWithText("תאריך אחר").performClick()
+        val saved = mutableListOf<ReminderDraft>()
+        edit(onSave = saved::add)
+        // By the Hebrew calendar first, as the settings say from the start.
+        compose.onNodeWithText("יום רביעי, ו׳ בטבת תשפ״ז").performClick()
         compose.captureScreen("reminder_editor_date")
+        // The time is asked for right after the day.
+        compose.onNodeWithContentDescription("20 בדצמבר", substring = true).performClick()
+        compose.onNodeWithText("אישור").performClick()
+        compose.onNodeWithText("באיזו שעה?").assertIsDisplayed()
+        compose.onNodeWithText("אישור").performClick()
+        compose.onNodeWithText("שמירה").performClick()
+        assertEquals(LocalDate.of(2026, 12, 20), saved.single().date)
     }
 
     /**
@@ -111,7 +167,11 @@ class RemindersScreenshotTest {
         compose.captureScreen("reminder_editor_hebrew")
     }
 
-    private fun edit(now: LocalDateTime = SampleData.now) = compose.setThemed {
+    /** The list of the editor, and not of the screen under it. */
+    private fun editorList() = hasScrollToNodeAction() and hasAnyAncestor(isDialog())
+
+    private fun edit(onSave: (ReminderDraft) -> Unit = {}) = compose.setThemed {
+        val now = SampleData.now
         Reminders()
         ReminderEditorDialog(
             initial = ReminderDraft(
@@ -122,7 +182,7 @@ class RemindersScreenshotTest {
                 repeat = ReminderRepeat.WEEKLY,
             ),
             now = now,
-            onSave = {},
+            onSave = onSave,
             onDismiss = {},
         )
     }
@@ -130,7 +190,6 @@ class RemindersScreenshotTest {
     @Composable
     private fun Reminders() = RemindersScreen(
         state = state,
-        onTab = {},
         onToggle = {},
         onEdit = {},
         onDelete = {},

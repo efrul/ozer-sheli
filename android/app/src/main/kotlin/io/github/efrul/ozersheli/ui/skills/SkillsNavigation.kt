@@ -1,116 +1,140 @@
 package io.github.efrul.ozersheli.ui.skills
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import io.github.efrul.ozersheli.AppGraph
-import io.github.efrul.ozersheli.assist.AssistantController
+import io.github.efrul.ozersheli.ui.common.rememberAccessRequest
+import io.github.efrul.ozersheli.ui.navigation.AssistantTry
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
-import io.github.efrul.ozersheli.ui.navigation.HomeRoute
+import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
+import io.github.efrul.ozersheli.ui.navigation.PacksRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
-import io.github.efrul.ozersheli.ui.settings.SettingsTopic
-import io.github.efrul.ozersheli.ui.settings.SettingsTopicRoute
+import io.github.efrul.ozersheli.ui.packs.PackImportSheet
+import io.github.efrul.ozersheli.ui.packs.PacksActions
+import io.github.efrul.ozersheli.ui.packs.PacksScreen
+import io.github.efrul.ozersheli.ui.packs.PacksViewModel
+import io.github.efrul.ozersheli.ui.packs.rememberPackPicker
+import io.github.efrul.ozersheli.ui.settings.openSettings
 import kotlinx.serialization.Serializable
 
-/** The skills screen (docs/design/screens.md §8). */
+/** "מה אפשר לבקש" (docs/design/screens.md §8). */
 @Serializable
 data object SkillsRoute
 
-/** A skill's page, by pack id. */
+/** A skill's page, which is also its pack's, by pack id. */
 @Serializable
 data class SkillRoute(val id: String)
 
-/** A list of the skills screen in full: [list] is "featured", "untried" or "topic", with the topic's [topic] id. */
-@Serializable
-data class SkillsListRoute(val list: String, val topic: String? = null) {
-    val value: SkillsList
-        get() = when (list) {
-            FEATURED -> SkillsList.Featured
-            UNTRIED -> SkillsList.Untried
-            else -> SkillsList.Topic(topic.orEmpty())
-        }
-
-    companion object {
-        private const val FEATURED = "featured"
-        private const val UNTRIED = "untried"
-        private const val TOPIC = "topic"
-
-        fun of(list: SkillsList): SkillsListRoute = when (list) {
-            SkillsList.Featured -> SkillsListRoute(FEATURED)
-            SkillsList.Untried -> SkillsListRoute(UNTRIED)
-            is SkillsList.Topic -> SkillsListRoute(TOPIC, list.id)
-        }
-    }
-}
-
 /**
- * The skills screens. A sentence is tried in the assistant on the dashboard, as a request from history is (one that
- * changes something was confirmed here first).
+ * The skills screens and the packs. A sentence is tried in the assistant over them ([trying]), as a request from history
+ * is over it (one that changes something was confirmed here first). [pendingImport] is a pack file that was opened with
+ * the app: the packs screen reads it.
  */
-fun NavGraphBuilder.skillsScreens(graph: AppGraph, assistant: AssistantController, nav: NavController) {
-    fun tryOut(sentence: SkillSentence) {
-        if (!nav.popBackStack(HomeRoute, inclusive = false)) nav.navigate(HomeRoute)
-        assistant.submitText(sentence.text)
-    }
-    val actions = SkillsActions(
-        onBack = { nav.navigateUp() },
-        onOpenSkill = { nav.navigate(SkillRoute(it.id)) },
-        onTry = ::tryOut,
-        onShowAll = { nav.navigate(SkillsListRoute.of(it)) },
-    )
-    composable<SkillsRoute> { SkillsDestination(graph, actions) }
-    composable<SkillsListRoute> { entry ->
-        SkillsListDestination(graph, entry.toRoute<SkillsListRoute>().value, actions)
-    }
-    composable<SkillRoute> { entry ->
-        val id = entry.toRoute<SkillRoute>().id
-        val vm = viewModel(key = "skill-$id") { SkillDetailViewModel(graph, id) }
+fun NavGraphBuilder.skillsScreens(
+    graph: AppGraph,
+    trying: AssistantTry,
+    nav: NavController,
+    pendingImport: () -> Uri?,
+    onImportHandled: () -> Unit,
+) {
+    fun tryOut(sentence: SkillSentence) = trying.start { submitText(sentence.text) }
+    composable<SkillsRoute> {
+        val vm = viewModel { SkillsViewModel(graph) }
         val state by vm.state.collectAsStateWithLifecycle()
-        SkillDetailScreen(
+        SkillsScreen(
             state = state,
-            actions = SkillDetailActions(
+            actions = SkillsActions(
                 onBack = { nav.navigateUp() },
+                onOpenSkill = { nav.navigate(SkillRoute(it.id)) },
                 onTry = ::tryOut,
-                onOpenScreen = { screen ->
-                    nav.navigate(
-                        when (screen) {
-                            SkillScreen.NOTES -> NotesRoute
-                            SkillScreen.REMINDERS -> RemindersRoute()
-                            SkillScreen.LISTS -> ListsRoute()
-                            SkillScreen.AUTOMATIONS -> AutomationsRoute
-                        },
-                    )
-                },
-                onManage = { nav.navigate(SettingsTopicRoute(SettingsTopic.SKILLS.name)) },
-                onTune = { topic -> nav.navigate(SettingsTopicRoute(topic.name)) },
             ),
         )
+    }
+    composable<PacksRoute> { entry -> PacksDestination(graph, nav, entry, pendingImport(), onImportHandled) }
+    composable<SkillRoute> { entry ->
+        SkillDestination(graph, entry.toRoute<SkillRoute>().id, nav, ::tryOut)
     }
 }
 
 @Composable
-private fun SkillsDestination(graph: AppGraph, actions: SkillsActions) {
-    val vm = viewModel { SkillsViewModel(graph) }
+private fun PacksDestination(
+    graph: AppGraph,
+    nav: NavController,
+    entry: NavBackStackEntry,
+    pendingImport: Uri?,
+    onImportHandled: () -> Unit,
+) {
+    val vm = viewModel { PacksViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
-    // Back from a sentence that was tried, it may no longer be "עוד לא נוסו".
+    val import by vm.installer.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingImport) {
+        val uri = pendingImport ?: return@LaunchedEffect
+        // A packs screen that is fading out leaves the file to the one that opens for it.
+        if (entry.id != nav.currentBackStackEntry?.id) return@LaunchedEffect
+        vm.read(uri)
+        onImportHandled()
+    }
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose { }
     }
-    SkillsScreen(state = state, actions = actions)
+    PacksScreen(
+        state = state,
+        actions = PacksActions(
+            onBack = { nav.navigateUp() },
+            onOpen = { nav.navigate(SkillRoute(it.id)) },
+            onUpdateAll = vm::updateAll,
+            onAdd = rememberPackPicker(vm::read),
+        ),
+    )
+    import?.let { PackImportSheet(it, onInstall = vm.installer::install, onDismiss = vm.installer::dismiss) }
 }
 
 @Composable
-private fun SkillsListDestination(graph: AppGraph, list: SkillsList, actions: SkillsActions) {
-    val vm = viewModel { SkillsViewModel(graph) }
+private fun SkillDestination(graph: AppGraph, id: String, nav: NavController, onTry: (SkillSentence) -> Unit) {
+    val vm = viewModel(key = "skill-$id") { SkillDetailViewModel(graph, id) }
     val state by vm.state.collectAsStateWithLifecycle()
-    SkillsListScreen(title = titleOf(list, state.catalog), list = list, state = state, actions = actions)
+    val import by vm.installer.ui.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        vm.refresh()
+        onPauseOrDispose { }
+    }
+    // A pack that was removed has no page any more.
+    LaunchedEffect(state.missing) { if (state.missing) nav.navigateUp() }
+    SkillDetailScreen(
+        state = state,
+        actions = SkillDetailActions(
+            onBack = { nav.navigateUp() },
+            onTry = onTry,
+            onOpenScreen = { screen ->
+                nav.navigate(
+                    when (screen) {
+                        SkillScreen.NOTES -> NotesRoute
+                        SkillScreen.REMINDERS -> RemindersRoute()
+                        SkillScreen.LISTS -> ListsRoute()
+                        SkillScreen.AUTOMATIONS -> AutomationsRoute
+                        SkillScreen.CALENDAR -> CalendarRoute()
+                    },
+                )
+            },
+            onTune = { topic -> nav.openSettings(topic) },
+            onGrant = rememberAccessRequest(vm::refresh),
+            onUpdate = { vm.installer.update(listOf(id)) },
+            onRemove = { vm.installer.remove(id) },
+            onRollback = { vm.installer.rollback(id) },
+        ),
+    )
+    import?.let { PackImportSheet(it, onInstall = vm.installer::install, onDismiss = vm.installer::dismiss) }
 }

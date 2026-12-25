@@ -38,6 +38,8 @@ data class ToolSummary(
     val providers: List<String> = emptyList(),
     /** The `<package>/<class>` its intent goes to, when it names one (`run.intent.component`). */
     val component: String? = null,
+    /** Its first example: a sentence to say. A trigger's or a condition's is part of an automation, and not one. */
+    val example: String? = null,
 )
 
 /** What the import review shows (docs/design/screens.md §8): what the pack adds and what it may do. */
@@ -264,6 +266,7 @@ class PackReader(private val verifier: PackVerifier) {
                     queries = argsOf(run, "app.query", "app"),
                     providers = argsOf(run, "content.query", "uri").mapNotNull(PackPatterns::contentAuthority),
                     component = (run?.get("intent") as? JsonObject)?.string("component"),
+                    example = tool.firstExample(),
                 )
             }
             if (tools.isEmpty()) throw bad("no tools")
@@ -278,6 +281,18 @@ class PackReader(private val verifier: PackVerifier) {
                 overrides = root.strings("overrides"),
             )
         }
+
+        /** An example is a sentence, or a map with the sentence as its `text`. */
+        private fun JsonObject.firstExample(): String? {
+            if (string("kind") in NOT_REQUESTS) return null
+            return when (val first = (this["examples"] as? JsonArray)?.firstOrNull()) {
+                is JsonPrimitive -> first.contentOrNull?.trim()
+                is JsonObject -> first.string("text")
+                else -> null
+            }?.takeIf { it.isNotEmpty() }
+        }
+
+        private val NOT_REQUESTS = setOf("trigger", "condition")
 
         private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull?.trim()
 

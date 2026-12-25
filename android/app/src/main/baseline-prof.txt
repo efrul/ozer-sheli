@@ -1,0 +1,23 @@
+# Baseline profile: what Android compiles before it runs, instead of interpreting it (docs/dev/release.md §3).
+#
+# Written as wildcards and not as a recorded list, so a change in the code does not make it out of date. The release build
+# expands them over the code that R8 leaves, and packs the result as assets/dexopt/baseline.prof. The flags: H, used a
+# lot; S, at the start; P, after it. A line without a method is of the classes, which are loaded together at the start.
+
+# The app: the start, building the engine, the requests and the screens.
+HSPLio/github/efrul/ozersheli/**->**(**)**
+Lio/github/efrul/ozersheli/**;
+
+# What the start uses in libraries that bring no profile of their own: the colors of the theme, the shapes of the icons,
+# the prepared packs, the Hebrew calendar, and Kotlin itself.
+HSPLcom/materialkolor/**->**(**)**
+HSPLandroidx/graphics/shapes/**->**(**)**
+HSPLkotlinx/serialization/**->**(**)**
+HSPLcom/kosherjava/**->**(**)**
+HSPLkotlin/**->**(**)**
+HSPLkotlinx/coroutines/**->**(**)**
+
+# Compose and navigation bring profiles, but these leave out most of what opening a screen and going back run: Material's
+# lists, chips, bars and fields, the transitions, and the navigation itself.
+HSPLandroidx/compose/**->**(**)**
+HSPLandroidx/navigation/**->**(**)**

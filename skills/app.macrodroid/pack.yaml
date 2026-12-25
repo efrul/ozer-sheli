@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: app.macrodroid
-version: 0.1.1
+version: 0.1.2
 engine: ">=0.5.0"
 name: { he: "MacroDroid", en: "MacroDroid" }
 description: { he: "הפעלת מאקרו של MacroDroid לפי השם שלו. כך אפשר לבקש מהעוזר כל מה שמאקרו יודע לעשות." }
@@ -22,6 +22,7 @@ lexicon:
     rules:
       # Two words written as one match only together: "את המאקרו" is one match, and "את" alone is none.
       macro_word: "(מאקרו|המאקרו|אתהמאקרו|מקרו|המקרו|אתהמקרו|macro)"
+      droid: "(מאקרודרויד|מאקרו דרויד|מאקרו דרואיד|מקרודרויד|מקרו דרויד|מקרו דרואיד|macrodroid)"
 
 tools:
   - id: macro.run
@@ -43,12 +44,15 @@ tools:
       he.fail: "לא הצלחתי לפנות ל-MacroDroid."
     sentences:
       he:
-        - "~run_macro <macro_word> [של|בשם] {macro}"
-        - "~run_macro [ב] (מאקרודרויד|מאקרו דרויד|macrodroid) [<macro_word>] {macro}"
-        - "<macro_word> [בשם] {macro}"
-        - "~run_macro {macro} (ב|עם) (מאקרודרויד|מאקרו דרויד|macrodroid)"
+        # A macro or MacroDroid has to be named: "תפעיל את עידן רייכל" is a song.
+        - "~run_macro <macro_word!> [של|בשם] {macro}"
+        - "~run_macro [ב] <droid!> [<macro_word>] {macro}"
+        - "<macro_word!> [בשם] {macro}"
+        - "~run_macro {macro} (ב|עם) <droid!>"
         - "~run_macro <macro_word>"
     examples:
+      # The app cannot see the names of the macros, so what it offers to say is a request without one: it asks which.
+      - "תריץ מאקרו"
       - text: "תפעיל את המאקרו שינה"
         params: { macro: "שינה" }
       - text: "תריצי מאקרו בוקר"
@@ -57,11 +61,13 @@ tools:
       - "הפעל את המאקרו גיבוי תמונות"
       - "תפעילו את המקרו מצב נהיגה"
       - "להריץ את המאקרו דוח יומי"
-      - "תריץ מאקרו"
       - "תבצעי את המאקרו סגירת יום"
       - "תפעיל במאקרודרויד את מצב לימוד"
       - "אפשר להפעיל את המאקרו נעילת מסך"
     negatives:
+      - "מאקרו דרואיד"
+      - "תפעיל את עידן רייכל"
+      - "מקרו דרויד"
       - "תפתח את מאקרודרויד"
       - "תפעיל את הפנס"
       - "תפעיל את ספוטיפיי"

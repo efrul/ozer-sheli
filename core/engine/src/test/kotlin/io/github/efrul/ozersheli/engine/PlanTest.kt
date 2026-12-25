@@ -71,6 +71,21 @@ class PlanTest {
     }
 
     @Test
+    fun `the conditions of a plan are rows, and rows are a tree again`() {
+        val conditions = PlanJson.parse(automation).conditions
+        val rows = conditions.parts()
+        assertEquals(2, rows.size)
+        assertEquals(conditions, rows.together())
+        // One condition is not wrapped, and "one or another" is one row.
+        assertEquals(rows.first(), rows.take(1).together())
+        assertEquals(listOf(rows.first()), rows.first().parts())
+        val either = ConditionNode.AnyOf(rows)
+        assertEquals(listOf(either), either.parts())
+        assertEquals(null, emptyList<ConditionNode>().together())
+        assertEquals(emptyList<ConditionNode>(), null.parts())
+    }
+
+    @Test
     fun `the plan-ir examples parse`() {
         val sequence =
             """{ "ir": "ozer-plan/1", "kind": "immediate", "steps": [
@@ -169,6 +184,11 @@ class PlanTest {
                   { "id": "s1", "call": "torch.set", "args": { "state": "blink" } } ] }""",
             ),
         )
+        // A time may be in words, which have to say one.
+        fun reminding(said: String) = """{ "ir": "ozer-plan/1", "steps": [ { "id": "s1", "call": "reminders.create",
+              "args": { "text": "חלב", "when": { "said": "$said" } } } ] }"""
+        assertEquals(emptyList<Any>(), rules(reminding("בעוד שעה")))
+        assertEquals(listOf("plan-args" to "$.steps[0].args.when"), rules(reminding("מתישהו")))
         assertEquals(
             listOf("plan-expression" to "$.steps[0].if", "plan-template" to "$.steps[0].args.text"),
             rules(

@@ -1,26 +1,31 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-21",
+    "date": "2026-12-22",
     "data": "nlu-data/benchmark/he",
     "lines": {
-        "core": 582,
-        "outOfScope": 111,
+        "core": 588,
+        "outOfScope": 105,
         "compound": 54,
         "noisy": 0
     },
     "metrics": {
-        "intent": 97.9,
-        "slotF1": 95.9,
-        "exact": 95.4,
-        "rejection": 96.4,
+        "intent": 98.0,
+        "slotF1": 96.0,
+        "exact": 95.6,
+        "rejection": 96.2,
         "plans": 89.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 10.47,
-        "latencyP95Ms": 32.94
+        "latencyP50Ms": 10.41,
+        "latencyP95Ms": 39.18
     },
     "intents": {
+        "action.create": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "alarm.dismiss": {
             "lines": 7,
             "accuracy": 100.0,
@@ -61,6 +66,11 @@
             "accuracy": 84.6,
             "exact": 84.6
         },
+        "assistant.hello": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "assistant.help": {
             "lines": 8,
             "accuracy": 100.0,
@@ -77,6 +87,11 @@
             "exact": 100.0
         },
         "assistant.repeat": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "assistant.thanks": {
             "lines": 1,
             "accuracy": 100.0,
             "exact": 100.0
@@ -282,7 +297,7 @@
             "exact": 100.0
         },
         "moovidos.route": {
-            "lines": 1,
+            "lines": 2,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -319,7 +334,7 @@
         "navigate.maps": {
             "lines": 7,
             "accuracy": 85.7,
-            "exact": 71.4
+            "exact": 85.7
         },
         "navigate.mode": {
             "lines": 2,
@@ -418,6 +433,11 @@
         },
         "ringer.set": {
             "lines": 9,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "screen.capture": {
+            "lines": 1,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -572,8 +592,8 @@
             "exact": 100.0
         },
         "(out-of-scope)": {
-            "lines": 111,
-            "accuracy": 96.4
+            "lines": 105,
+            "accuracy": 96.2
         }
     },
     "tags": {
@@ -604,7 +624,7 @@
         "english-mix": {
             "lines": 77,
             "intent": 91.5,
-            "exact": 79.7,
+            "exact": 81.4,
             "rejection": 66.7,
             "plans": 73.3
         },
@@ -654,18 +674,18 @@
         "masc": {
             "lines": 214,
             "intent": 99.4,
-            "exact": 98.1,
-            "rejection": 87.5,
+            "exact": 98.7,
+            "rejection": 87.0,
             "plans": 87.5
         },
         "near-miss": {
             "lines": 89,
             "intent": 100.0,
             "exact": 100.0,
-            "rejection": 95.3
+            "rejection": 95.2
         },
         "out-of-scope": {
-            "lines": 38,
+            "lines": 33,
             "intent": 100.0,
             "exact": 100.0,
             "rejection": 100.0
@@ -679,9 +699,8 @@
         },
         "polite": {
             "lines": 12,
-            "intent": 90.9,
-            "exact": 90.9,
-            "rejection": 100.0
+            "intent": 91.7,
+            "exact": 91.7
         },
         "relative-time": {
             "lines": 28,
@@ -702,8 +721,8 @@
         },
         "slang": {
             "lines": 52,
-            "intent": 93.3,
-            "exact": 93.3,
+            "intent": 93.5,
+            "exact": 93.5,
             "rejection": 100.0,
             "plans": 50.0
         },
@@ -877,13 +896,6 @@
             "reason": "param 'text': expected \"הגעתי\", got \"בסמס: הגעתי\""
         },
         {
-            "id": "nav-0023",
-            "text": "נווט עם גוגל מאפס לים המלח",
-            "expected": "navigate.maps",
-            "got": "navigate.maps 0.72",
-            "reason": "param 'destination': expected \"ים המלח\", got nothing"
-        },
-        {
             "id": "rem-0034",
             "text": "remind me בעוד חמש דקות לבדוק את האורז",
             "expected": "reminders.create",
@@ -1006,7 +1018,7 @@
             "id": "log-0085",
             "text": "כל יום שלישי להשקות את העציצים",
             "expected": "reminders.repeat",
-            "got": "zmanim.day 0.56 {\"date\":\"2026-12-22\"}",
+            "got": "moovidos.last_to 0.59 {\"destination\":{\"query\":\"השקות את העציצים\"}}",
             "reason": "nothing scored 0.6 or more"
         }
     ]

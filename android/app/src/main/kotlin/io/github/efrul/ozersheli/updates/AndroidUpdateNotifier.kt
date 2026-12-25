@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
+import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 
 /**
  * The updater's notifications, on their own channel ("עדכונים"). They carry the tag [TAG], so their ids never clash
@@ -87,7 +88,7 @@ class AndroidUpdateNotifier(private val context: Context) : UpdateNotifier {
         action.hashCode(),
         Intent(context, MainActivity::class.java)
             .setAction(action)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            .toScreen(),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

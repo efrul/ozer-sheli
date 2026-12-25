@@ -62,6 +62,32 @@ class PlaceTriggersTest {
     }
 
     @Test
+    fun `a place the user added is said by its name`() = runTest {
+        val gym = TriggerPlace(
+            object : SavedPlaces {
+                override suspend fun position(place: String) = home.takeIf { place == "3fa9c1" }
+
+                override suspend fun words(place: String) = Places.named("חדר כושר").takeIf { place == "3fa9c1" }
+            },
+        )
+        val arrive = gym.answer("place" to "3fa9c1")
+        assertEquals("כשמגיעים לחדר כושר", arrive.data["text"])
+        assertEquals("כשיוצאים מחדר כושר", (arrive.data["end"] as Map<*, *>)["text"])
+        assertEquals("3fa9c1", arrive.data["place"])
+        // After it was removed, or for a name in place of its id.
+        assertEquals("unknown place 'חדר כושר'", gym.answer("place" to "חדר כושר").error)
+        assertEquals(Places.Words("הסופר", "אל הסופר", "מהסופר"), Places.named("הסופר"))
+        assertEquals(Places.Words("IKEA", "ל-IKEA", "מ-IKEA"), Places.named("IKEA"))
+    }
+
+    @Test
+    fun `home and work have other names`() {
+        for (name in listOf("הבית", "בית", "הבית שלי", "הדירה שלנו")) assertEquals("home", Places.idOf(name), name)
+        for (name in listOf("העבודה", "משרד", "המשרד שלי", "מקום העבודה")) assertEquals("work", Places.idOf(name), name)
+        for (name in listOf("בית שמש", "סבתא", "העבודה של אבא", "")) assertNull(Places.idOf(name), name)
+    }
+
+    @Test
     fun `a place with no position saved cannot be watched`() = runTest {
         val work = trigger.answer("place" to "work")
         assertFalse(work.ok)
@@ -72,7 +98,7 @@ class PlaceTriggersTest {
     @Test
     fun `a place, a state or a radius it does not know is an error`() = runTest {
         assertEquals("'place' is missing", trigger.answer().error)
-        assertEquals("unknown place 'gym' (home, work)", trigger.answer("place" to "gym").error)
+        assertEquals("unknown place 'gym'", trigger.answer("place" to "gym").error)
         assertEquals(
             "'state' is arrive or leave, not 'connected'",
             trigger.answer(

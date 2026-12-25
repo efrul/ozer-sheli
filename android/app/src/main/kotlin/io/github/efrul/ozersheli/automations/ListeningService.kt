@@ -15,6 +15,7 @@ import androidx.core.app.ServiceCompat
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.DeviceEvents
+import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 
 /**
  * Keeps the process alive, and with it [PhoneEventWatcher]'s listeners, while an automation waits for an event that
@@ -95,7 +96,7 @@ class ListeningService : Service() {
                 context,
                 0,
                 Intent(context, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                    .toScreen(),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             return NotificationCompat.Builder(context, CHANNEL)

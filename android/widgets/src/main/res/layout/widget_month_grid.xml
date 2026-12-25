@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The days of "חודש" (MonthGrid.kt): the names of the days over up to six weeks, and behind them the column of Shabbat. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="rtl">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="6" />
+
+        <ImageView
+            android:id="@+id/month_shabbat"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:contentDescription="@null"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_day" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/month_weekday_0"
+                style="@style/WidgetMonthWeekday" />
+
+            <TextView
+                android:id="@+id/month_weekday_1"
+                style="@style/WidgetMonthWeekday" />
+
+            <TextView
+                android:id="@+id/month_weekday_2"
+                style="@style/WidgetMonthWeekday" />
+
+            <TextView
+                android:id="@+id/month_weekday_3"
+                style="@style/WidgetMonthWeekday" />
+
+            <TextView
+                android:id="@+id/month_weekday_4"
+                style="@style/WidgetMonthWeekday" />
+
+            <TextView
+                android:id="@+id/month_weekday_5"
+                style="@style/WidgetMonthWeekday" />
+
+            <TextView
+                android:id="@+id/month_weekday_6"
+                style="@style/WidgetMonthWeekday" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/month_week_0"
+            style="@style/WidgetMonthWeek" />
+
+        <LinearLayout
+            android:id="@+id/month_week_1"
+            style="@style/WidgetMonthWeek" />
+
+        <LinearLayout
+            android:id="@+id/month_week_2"
+            style="@style/WidgetMonthWeek" />
+
+        <LinearLayout
+            android:id="@+id/month_week_3"
+            style="@style/WidgetMonthWeek" />
+
+        <LinearLayout
+            android:id="@+id/month_week_4"
+            style="@style/WidgetMonthWeek" />
+
+        <LinearLayout
+            android:id="@+id/month_week_5"
+            style="@style/WidgetMonthWeek" />
+    </LinearLayout>
+</FrameLayout>

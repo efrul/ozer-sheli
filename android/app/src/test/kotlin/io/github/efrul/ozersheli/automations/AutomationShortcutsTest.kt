@@ -6,6 +6,7 @@ import android.content.pm.ShortcutManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -35,7 +36,7 @@ class AutomationShortcutsTest {
     fun `the shortcut is named as the automation and runs it without opening the app`() {
         shadowOf(shortcuts).setIsRequestPinShortcutSupported(true)
         assertTrue(AutomationShortcuts.canPin(app))
-        assertTrue(AutomationShortcuts.pin(app, morning))
+        assertTrue(AutomationShortcuts.pin(app, morning, ShortcutIcon.SUN))
 
         val pinned = shortcuts.pinnedShortcuts.single()
         assertEquals("automation:a1", pinned.id)
@@ -58,7 +59,7 @@ class AutomationShortcutsTest {
     fun `without pinned shortcuts in the launcher, none is offered`() {
         shadowOf(shortcuts).setIsRequestPinShortcutSupported(false)
         assertFalse(AutomationShortcuts.canPin(app))
-        assertFalse(AutomationShortcuts.pin(app, morning))
+        assertFalse(AutomationShortcuts.pin(app, morning, ShortcutIcon.SUN))
     }
 
     @Test

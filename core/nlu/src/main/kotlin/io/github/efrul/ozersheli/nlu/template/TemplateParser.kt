@@ -15,8 +15,16 @@ internal data class GroupElement(
     override val pos: Int,
 ) : Element
 
-/** `{name}`, or `{name!}` when the value must be said ([said]). */
-internal data class SlotElement(val name: String, override val pos: Int, val said: Boolean = false) : Element
+/**
+ * `{name}`; `{name!}` when the value must be said ([said]); `{name:rule}` for a text whose first word is one of the words
+ * of the rule [head].
+ */
+internal data class SlotElement(
+    val name: String,
+    override val pos: Int,
+    val said: Boolean = false,
+    val head: String? = null,
+) : Element
 
 /** `<name>`, or `<name!>` when the rule's words must be said ([said]). */
 internal data class RuleElement(val name: String, override val pos: Int, val said: Boolean = false) : Element
@@ -35,8 +43,8 @@ internal class SequenceElement(val elements: List<Element>, val glued: BooleanAr
 
 /**
  * Parser for `ozer-sentences/1` templates (docs/nlu/stage1-rules.md §2): literals, `(a|b)`, `[a|b]`, `{slot}`,
- * `<rule>` and `~verb`, and `{slot!}` and `<rule!>` for what must be said. Produces a syntax tree; [TemplateCompiler]
- * turns it into a matching graph.
+ * `{slot:rule}`, `<rule>` and `~verb`, and `{slot!}` and `<rule!>` for what must be said. Produces a syntax tree;
+ * [TemplateCompiler] turns it into a matching graph.
  */
 internal class TemplateParser private constructor(private val src: String) {
     private var i = 0
@@ -65,8 +73,8 @@ internal class TemplateParser private constructor(private val src: String) {
             val element = when (c) {
                 '(' -> parseGroup(')', optional = false)
                 '[' -> parseGroup(']', optional = true)
-                '{' -> parseReference('{', '}', "slot") { name, said -> SlotElement(name, i, said) }
-                '<' -> parseReference('<', '>', "rule") { name, said -> RuleElement(name, i, said) }
+                '{' -> parseReference('{', '}', "slot", ::slot)
+                '<' -> parseReference('<', '>', "rule") { name, said, _ -> RuleElement(name, i, said) }
                 '~' -> parseVerb()
                 '}', '>' -> fail("unexpected '$c'")
                 else -> parseText()
@@ -103,13 +111,22 @@ internal class TemplateParser private constructor(private val src: String) {
         open: Char,
         close: Char,
         what: String,
-        element: (name: String, said: Boolean) -> Element,
+        element: (name: String, said: Boolean, start: Int) -> Element,
     ): Element {
         val start = i
         val written = parseName(open, close, what)
         val name = written.removeSuffix(SAID)
         if (name.isEmpty()) fail("empty $what name", start)
-        return element(name, name != written)
+        return element(name, name != written, start)
+    }
+
+    /** `name` or `name:rule`, which were written in braces from [start]. */
+    private fun slot(written: String, said: Boolean, start: Int): SlotElement {
+        if (':' !in written) return SlotElement(written, i, said)
+        val (name, head) = written.split(':', limit = 2)
+        if (name.isEmpty()) fail("empty slot name", start)
+        if (head.isEmpty() || ':' in head) fail("invalid rule '$head' of the slot '$name'", start)
+        return SlotElement(name, i, said, head)
     }
 
     private fun parseName(open: Char, close: Char, what: String): String {

@@ -41,6 +41,8 @@ class WidgetUpdater(private val context: Context, private val deps: WidgetDepend
             }
         }
         launch { refreshOn(deps.notes.notes) { refresh(WidgetKind.NOTE, WidgetKind.NOTES) } }
+        // A note chosen for a widget stays in it when it is archived.
+        launch { refreshOn(deps.notes.archived) { refresh(WidgetKind.NOTE) } }
         launch { refreshOn(deps.reminders.pending) { refresh(WidgetKind.NEXT_UP) } }
         launch {
             val shown = deps.suggestions.observe(ticks = every(SUGGESTIONS_PERIOD_MS))
@@ -49,7 +51,7 @@ class WidgetUpdater(private val context: Context, private val deps: WidgetDepend
             refreshOn(shown) { refresh(WidgetKind.SUGGESTIONS) }
         }
         launch { refreshOn(deps.settings.appearance) { refresh(*WidgetKind.entries.toTypedArray()) } }
-        launch { refreshOn(deps.settings.zmanimCity) { refresh(WidgetKind.HEBREW_DATE, WidgetKind.ZMANIM) } }
+        launch { refreshOn(deps.settings.zmanim) { refresh(WidgetKind.HEBREW_DATE, WidgetKind.ZMANIM) } }
         // A switch turned over from the app, the widget or a request: "הפעולות שלי" says its new state.
         launch { refreshOn(deps.switchStates()) { refresh(WidgetKind.MY_ACTIONS) } }
         launch { refreshOn(deps.actions) { refresh(WidgetKind.MY_ACTIONS) } }
@@ -57,6 +59,8 @@ class WidgetUpdater(private val context: Context, private val deps: WidgetDepend
         // The month's dots: our events, and the reminders (the phone's calendar is read when it is drawn).
         launch { refreshOn(deps.calendarChanges) { refresh(WidgetKind.MONTH) } }
         launch { refreshOn(deps.reminders.pending) { refresh(WidgetKind.MONTH) } }
+        // Which dates it shows, and whether reminders and the phone's events are among its marks.
+        launch { refreshOn(deps.settings.calendar) { refresh(WidgetKind.MONTH) } }
     }
 
     /** Runs [action] after each change of [source], skipping the value it starts with. */

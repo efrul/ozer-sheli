@@ -28,6 +28,9 @@
 - **App Actions** (ניסיוני, 0.3): `shortcuts.xml` נקרא דרך `getResourcesForApplication` ו-`XmlResourceParser`.
   כל `<capability>` הופך לכלי מוצע עם פרמטרים, והמשתמש מאשר אותו לפני שהוא נכנס לשימוש.
 
+**בעמוד של אוטומציה** (0.5) בוחרים גם קיצור דרך קבוע של אפליקציה, משהו שבוחרים בתוכה (`CREATE_SHORTCUT`), או מסך שהיא מייצאת,
+בלי חבילה ובלי להכיר את האינטנט ([automation.md §10](../platform/automation.md#10-אפליקציות-מסכים-ואינטנטים-כצעד)).
+
 **לא ניתן:** קיצורי דרך דינמיים ומוצמדים של אפליקציות אחרות (`LauncherApps.getShortcuts` דורש להיות המשגר), ו-AppFunctions
 (שמור לתפקידי מערכת). כותבי חבילות יכולים בכל זאת למצוא קיצור דרך ב-`adb shell dumpsys shortcut`, עם ה-Intent שלו. כשהיעד
 מיוצא, אפשר לפנות אליו בשמו, אחרי שיהיה שדה `component` ([הצעה](integrations.md#31-שדה-component-ב-runintent)).

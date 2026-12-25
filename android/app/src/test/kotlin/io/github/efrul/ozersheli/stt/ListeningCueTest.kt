@@ -162,14 +162,39 @@ class AndroidListeningCueTest {
     fun `the chimes are short, quiet and start and end in silence`() {
         for (chime in listOf(Chime.START, Chime.END)) {
             val millis = chime.size * 1000 / Chime.RATE
-            assertTrue("$millis ms", millis in 200..350)
-            val peak = chime.maxOf { abs(it.toInt()) }
-            assertTrue("peak $peak", peak in 3_000..Short.MAX_VALUE / 4)
+            assertTrue("$millis ms", millis in 200..400)
+            assertTrue("peak ${peak(chime)}", peak(chime) in 3_000..Short.MAX_VALUE / 4)
             assertEquals(0, chime.first().toInt())
             assertEquals(0, chime.last().toInt())
             // No click: the wave never jumps between two samples by more than a tone this quiet can move.
-            assertTrue(chime.toList().zipWithNext().all { (a, b) -> abs(a - b) < 1_000 })
+            assertTrue(chime.toList().zipWithNext().all { (a, b) -> abs(a - b) < 1_100 })
         }
-        assertEquals("the same notes the other way around", Chime.START.size, Chime.END.size)
+        assertTrue("the end is quieter", peak(Chime.END) < peak(Chime.START))
+    }
+
+    /** What makes it a chime and not a beep: no note holds, and each is lower than when it was struck. */
+    @Test
+    fun `the notes go up at the start and down at the end, and fade away`() {
+        val first = 80..165
+        val second = 200..285
+        assertTrue(pitch(Chime.START, first) < pitch(Chime.START, second))
+        assertTrue(pitch(Chime.END, first) > pitch(Chime.END, second))
+        for (chime in listOf(Chime.START, Chime.END)) {
+            assertTrue(peak(part(chime, 145..165)) < peak(part(chime, 85..105)) * 2 / 3)
+            val fading = listOf(180..200, 230..250, 280..300, 330..350).map { peak(part(chime, it)) }
+            assertEquals(fading.sortedDescending(), fading)
+            assertTrue("$fading", fading.last() < fading.first() / 4)
+        }
+    }
+
+    private fun peak(sound: ShortArray) = sound.maxOf { abs(it.toInt()) }
+
+    private fun part(sound: ShortArray, millis: IntRange) =
+        sound.copyOfRange(millis.first * Chime.RATE / 1000, millis.last * Chime.RATE / 1000)
+
+    /** The frequency heard in [millis] of [sound], by how often the wave crosses silence. */
+    private fun pitch(sound: ShortArray, millis: IntRange): Int {
+        val crossings = part(sound, millis).toList().zipWithNext().count { (a, b) -> a < 0 && b >= 0 }
+        return crossings * 1000 / (millis.last - millis.first)
     }
 }

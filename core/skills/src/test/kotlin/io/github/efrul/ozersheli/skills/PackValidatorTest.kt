@@ -337,6 +337,142 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `an item of a list may stand for the names the device knows`() {
+        fun issues(item: String, engine: String = ">=0.5.0"): List<String> {
+            val loaded = TestEnv.parse(
+                """
+                format: ozer-pack/1
+                id: test.places
+                version: 1.0.0
+                engine: "$engine"
+                name: { he: "א" }
+                category: tools
+                lists:
+                  place:
+                    - { id: home, he: [הביתה] }
+                    - $item
+                tools:
+                  - id: test.places.go
+                    name: { he: "כלי" }
+                    params:
+                      place: { type: enum, list: place, required: true }
+                    run: { builtin: test.echo }
+                    examples:
+                      - { text: "לסבתא", params: { place: סבתא } }
+                """.trimIndent(),
+            )
+            return (loaded.issues + (loaded.pack?.let { validator.validate(loaded).issues }.orEmpty()))
+                .filter { it.rule in setOf("engine-feature", "list", "schema") || "is not in list" in it.message }
+                .map { it.rule }.distinct()
+        }
+
+        assertEquals(emptyList<String>(), issues("""{ known: places, he: ["ל{name}", "אל {name}"] }"""))
+        // Engine 0.4 does not know the field, and would refuse the pack.
+        val old = issues("""{ known: places, he: ["ל{name}"] }""", engine = ">=0.4.0")
+        assertEquals(listOf("engine-feature"), old)
+        // Where the name is said is written once in every form, and the names bring their own ids.
+        assertEquals(listOf("list"), issues("""{ known: places, he: ["ל{name}", סבתא] }"""))
+        assertEquals(listOf("list"), issues("""{ id: other, known: places, he: ["ל{name}"] }"""))
+        assertEquals(listOf("list"), issues("{ he: [סבתא] }"))
+        // Automations are names of a text param, not of a list.
+        assertEquals(listOf("schema"), issues("""{ known: automations, he: ["{name}"] }"""))
+    }
+
+    @Test
+    fun `a value as it was said needs engine 0_5 and a datetime or a text param`() {
+        fun issues(engine: String, type: String = "datetime") = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.said
+                    version: 1.0.0
+                    engine: "$engine"
+                    name: { he: "א" }
+                    category: tools
+                    tools:
+                      - id: test.said.run
+                        name: { he: "כלי" }
+                        params:
+                          when: { type: $type, required: true, as_said: true }
+                        run: { builtin: test.echo }
+                    """.trimIndent(),
+                ),
+            )
+            .issues.filter { it.rule == "engine-feature" || it.rule == "param" }.map { it.rule }
+
+        assertEquals(emptyList<String>(), issues(">=0.5.0"))
+        assertEquals(emptyList<String>(), issues(">=0.5.0", type = "text"))
+        assertEquals(listOf("engine-feature"), issues(">=0.4.0"))
+        assertEquals(listOf("param"), issues(">=0.5.0", type = "date"))
+    }
+
+    @Test
+    fun `a text that starts with given words needs engine 0_5, a rule and a text param`() {
+        fun issues(engine: String, type: String = "text", rule: String = "noun") = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.head
+                    version: 1.0.0
+                    engine: "$engine"
+                    name: { he: "א" }
+                    category: tools
+                    lexicon: { he: { rules: { noun: "(פגישה|ישיבה)" } } }
+                    tools:
+                      - id: test.head.run
+                        name: { he: "כלי" }
+                        params:
+                          title: { type: $type, required: true }
+                        run: { builtin: test.echo }
+                        sentences: { he: ["{title:$rule}"] }
+                    """.trimIndent(),
+                ),
+            )
+            .issues.filter { it.severity == Severity.ERROR && it.rule != "examples-min" }.map { it.rule }
+
+        // Its word is one of the sentence's: "{title:noun}" alone does not catch anything, as "{title}" would.
+        assertEquals(emptyList<String>(), issues(">=0.5.0"))
+        assertEquals(listOf("engine-feature"), issues(">=0.4.0"))
+        assertEquals(listOf("sentence-slot"), issues(">=0.5.0", type = "contact"))
+        assertEquals(1, issues(">=0.5.0", rule = "nope").size)
+    }
+
+    @Test
+    fun `phrasings need engine 0_6 and a tool with sentences, and there are at most 200`() {
+        fun issues(engine: String, phrasings: Int = 1, sentences: String = """sentences: { he: ["תגיד שלום"] }""") =
+            validator
+                .validate(
+                    TestEnv.parse(
+                        """
+                        format: ozer-pack/1
+                        id: test.phrasings
+                        version: 1.0.0
+                        engine: "$engine"
+                        name: { he: "א" }
+                        category: tools
+                        tools:
+                          - id: test.phrasings.say
+                            name: { he: "כלי" }
+                            run: { builtin: test.echo }
+                            $sentences
+                            phrasings: [${List(phrasings) { "\"בא לי שלום $it\"" }.joinToString()}]
+                        """.trimIndent(),
+                    ),
+                )
+                .issues.filter { it.rule == "engine-feature" || it.rule == "phrasings" }.map { it.severity to it.rule }
+
+        assertEquals(emptyList<Any>(), issues(">=0.6.0"))
+        assertEquals(emptyList<Any>(), issues(">=0.6.0", phrasings = 200))
+        assertEquals(listOf(Severity.ERROR to "phrasings"), issues(">=0.6.0", phrasings = 201))
+        // Engine 0.5 does not know the field, and would refuse the pack.
+        assertEquals(listOf(Severity.ERROR to "engine-feature"), issues(">=0.5.0"))
+        // Nobody asks for a tool that has no sentences.
+        assertEquals(listOf(Severity.WARNING to "phrasings"), issues(">=0.6.0", sentences = "tags: [say]"))
+    }
+
+    @Test
     fun `a template that is only an app slot needs engine 0_4`() {
         fun errors(engine: String, template: String = "{app}", type: String = "app") = validator
             .validate(

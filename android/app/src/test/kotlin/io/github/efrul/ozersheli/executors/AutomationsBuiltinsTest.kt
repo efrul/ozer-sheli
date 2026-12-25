@@ -1,10 +1,16 @@
 package io.github.efrul.ozersheli.executors
 
+import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.engine.AutomationRun
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.FireOutcome
+import io.github.efrul.ozersheli.engine.Plan
+import io.github.efrul.ozersheli.engine.PlanJson
+import io.github.efrul.ozersheli.engine.PlanKind
+import io.github.efrul.ozersheli.engine.PlanStep
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -137,6 +143,48 @@ class AutomationsBuiltinsTest {
             AutomationNames.summary(seven, paused = false),
         )
         assertTrue(AutomationNames.summary(seven.take(6), paused = false).endsWith("; ועוד אחת."))
+    }
+
+    /** A command of the user's own: an automation that waits for [phrases] to be said. */
+    private fun command(id: String, vararg phrases: String, enabled: Boolean = true) =
+        automation(id, "כשאומרים \"${phrases.first()}\": פנס: תכבה", enabled = enabled).copy(
+            triggerTool = SaidCommands.TOOL,
+            plan = PlanJson.encode(
+                Plan(
+                    steps = listOf(PlanStep("s1", "torch.set", mapOf("state" to JsonPrimitive("off")))),
+                    kind = PlanKind.AUTOMATION,
+                    trigger = SaidCommands.trigger(phrases.toList()),
+                ),
+            ),
+        )
+
+    @Test
+    fun `the user's own commands are listed apart, by the words that run them, and are never paused`() = runTest {
+        val list = AutomationsList({ saved.toList() }, { paused })
+        val commands = mapOf("commands" to true)
+        assertEquals(
+            "אין עדיין פקודות. אפשר לומר למשל: \"כשאני אומר לילה טוב תכבו את הפנס\".",
+            list.invoke(commands, context).data["text"],
+        )
+
+        saved += command("c1", "לילה טוב", "הולכים לישון")
+        saved += command("c2", "אנחנו יוצאים", enabled = false)
+        paused = true
+        val result = list.invoke(commands, context)
+        assertEquals(listOf("לילה טוב", "אנחנו יוצאים"), result.data["items"])
+        assertEquals(false, result.data["paused"])
+        assertEquals("יש שתי פקודות, אחת מהן פעילה: לילה טוב; אנחנו יוצאים.", result.data["text"])
+        assertEquals("and are no automations", 3L, list.invoke(emptyMap(), context).data["count"])
+    }
+
+    @Test
+    fun `a command runs by any of its words, and is called a command`() = runTest {
+        saved += command("c1", "לילה טוב", "הולכים לישון")
+        for (query in listOf("הפקודה לילה טוב", "הולכים לישון")) {
+            val result = run.invoke(mapOf("name" to query), context)
+            assertEquals(query, "הרצתי את הפקודה \"לילה טוב\". הדלקתי את הפנס.", result.data["text"])
+        }
+        assertEquals(listOf("c1", "c1"), runs)
     }
 
     @Test

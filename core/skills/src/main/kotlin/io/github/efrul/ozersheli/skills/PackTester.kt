@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.nlu.Zmanim
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import java.time.LocalDateTime
@@ -83,6 +84,8 @@ class PackTester(
     private val apps: InstalledApps = InstalledApps.NONE,
     /** Other names the imagined phone knows, by kind: the saved automations (U64). */
     private val known: Map<String, InstalledApps> = emptyMap(),
+    /** When the zmanim are at the imagined phone: a time may be said by one ("לפני השקיעה"). */
+    private val zmanim: Zmanim? = null,
 ) {
     fun test(packs: List<LoadedPack>): PackTestReport = PackTestReport(packs.flatMap { test(it).results })
 
@@ -140,11 +143,14 @@ class PackTester(
     private fun recognize(text: String, context: RecognitionContext): Result<List<Interpretation>> =
         runCatching { recognizer.recognize(text, context).sortedByDescending { it.score } }
 
+    private fun context(now: LocalDateTime, tool: Tool) =
+        RecognitionContext(now = now, kinds = kindsOf(tool), apps = apps, known = known, zmanim = zmanim)
+
     private fun example(pack: Pack, tool: Tool, example: Example): TestCaseResult {
         val now = parseNow(example.now)
         val base = TestCaseResult(pack.id, TestCaseKind.EXAMPLE, tool.id, "", example.text, passed = false)
         val found =
-            recognize(example.text, RecognitionContext(now = now, kinds = kindsOf(tool), apps = apps, known = known))
+            recognize(example.text, context(now, tool))
         return checkSingle(base, tool, example.params, found, now)
     }
 
@@ -152,7 +158,7 @@ class PackTester(
         val now = parseNow(negative.now)
         val base = TestCaseResult(pack.id, TestCaseKind.NEGATIVE, tool.id, "", negative.text, passed = false)
         val found =
-            recognize(negative.text, RecognitionContext(now = now, kinds = kindsOf(tool), apps = apps, known = known))
+            recognize(negative.text, context(now, tool))
         found.exceptionOrNull()?.let {
             return base.copy(message = "recognizer error: ${it.message ?: it::class.simpleName}")
         }
@@ -166,7 +172,13 @@ class PackTester(
 
     private fun testCase(pack: Pack, case: PackTestCase): TestCaseResult {
         val now = parseNow(case.now)
-        val context = RecognitionContext(now = now, lastToolId = case.context?.previousTool, apps = apps, known = known)
+        val context = RecognitionContext(
+            now = now,
+            lastToolId = case.context?.previousTool,
+            apps = apps,
+            known = known,
+            zmanim = zmanim,
+        )
         val base =
             TestCaseResult(
                 pack.id,

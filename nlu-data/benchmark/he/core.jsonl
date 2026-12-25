@@ -286,7 +286,7 @@
 {"id": "tmr-0012", "text": "תפסיקו את הטיימר", "tool": "timer.dismiss", "tags": ["plural", "short"]}
 {"id": "tmr-0013", "text": "כמה זמן נשאר בטיימר?", "tool": "timers.show", "tags": ["indirect"]}
 {"id": "tmr-0014", "text": "תראה לי את הטיימרים", "tool": "timers.show", "tags": ["masc"]}
-{"id": "tmr-0015", "text": "תפתחי את מסך הטיימר", "tool": "timers.show", "tags": ["fem"]}
+{"id": "tmr-0015", "text": "תפתחי את מסך הטיימר", "tool": "screens.open", "params": {"screen": "timers"}, "tags": ["fem"]}
 {"id": "tmr-0016", "text": "עוד כמה דקות נשארו לטיימר של הפסטה", "tool": "timers.show", "tags": ["indirect", "slang"]}
 {"id": "tmr-0017", "text": "טיימרים", "tool": "timers.show", "tags": ["short"]}
 {"id": "tmr-0018", "text": "אפשר לראות את הטיימר שרץ?", "tool": "timers.show", "tags": ["indirect", "infinitive"]}
@@ -423,6 +423,7 @@
 {"id": "cnt-0002", "text": "תוסיפי איש קשר", "tool": "contacts.new", "tags": ["fem", "short"]}
 {"id": "mac-0001", "text": "תריצי את המאקרו לילה טוב", "tool": "macro.run", "tags": ["fem"]}
 {"id": "mac-0002", "text": "תפעיל מאקרו בוקר", "tool": "macro.run", "params": {"macro": "בוקר"}, "tags": ["masc"]}
+{"id": "oos-0043", "text": "מתי יוצאת הרכבת לחיפה", "tool": "moovidos.route", "params": {"destination": "חיפה"}, "tags": ["near-miss"]}
 {"id": "oos-0054", "text": "כמה שווה יורו היום", "tool": "web.rates", "params": {"currency": "eur"}, "tags": ["near-miss"]}
 {"id": "oos-0055", "text": "מה מזג האוויר בסוף השבוע", "tool": "web.weather", "tags": ["near-miss"]}
 {"id": "oos-0090", "text": "מה החדשות היום", "tool": "web.news", "tags": ["out-of-scope", "short"]}

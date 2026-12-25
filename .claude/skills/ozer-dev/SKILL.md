@@ -26,12 +26,12 @@ The short version:
 | Path | What | Hard rule |
 |---|---|---|
 | `core/{nlu,skills,engine,builtins}` | Pure Kotlin/JVM core | No `android.*` imports (ADR-0003). No network. |
-| `tools/cli` | The `ozer` CLI: `validate`, `test`, `run`, `pack`, `bench` | Runs the same core code as the app |
+| `tools/cli` | The `ozer` CLI: `validate`, `test`, `run`, `pack`, `bench`, `learn` | Runs the same core code as the app |
 | `android/{designsystem,data,widgets,app}` | Compose M3 Expressive app, Room, Glance widgets | `INTERNET` only for the updater |
 | `skills/<pack-id>/` | Skill packs (`pack.yaml`) and `categories.yaml` | Capabilities are data first (ADR-0004) |
 | `schemas/` | JSON Schemas for every format | Formats are contracts |
-| `nlu-data/` | Hebrew lexicon (`he/`) and the NLU benchmark (`benchmark/he/`) | Benchmark is written blind to the templates |
-| `docs/` | All documentation, in Hebrew, plus ADRs | Updated in the same PR as the change |
+| `nlu-data/` | Hebrew lexicon (`he/`), what the learned layer learns from (`phrasings/`) and the NLU benchmark (`benchmark/he/`) | Benchmark is written blind to the templates |
+| `docs/` | All documentation, in Hebrew, plus ADRs | Updated next to the change, on the same branch |
 | `design/` | HTML design sketches and screenshots | |
 
 When the task is a new capability ("make the assistant do X"), first ask whether it can be a pack: an existing builtin,
@@ -58,7 +58,7 @@ hit two or three rows; do every part in the same branch, because the PR checklis
 | New dependency | `gradle/libs.versions.toml` only, and its license in `THIRD_PARTY_NOTICES.md` | – |
 | Build, test or release step | `docs/dev/` | – |
 | Bug fix | – | A regression test that fails before the fix |
-| Implements an item of `docs/roadmap.md` (or part of one), or a design-review decision (`D7`, …) | `docs/roadmap.md`: tick the item in the current version's **מצב** block with the PR number, or say what is in and what is left. The review in `docs/design/review-*.md`: a row in "מה כבר נכנס", and take the decision out of "עוד לא נכנס" | – |
+| Implements an item of `docs/roadmap.md` (or part of one), or a design-review decision (`D7`, …) | `docs/roadmap.md`: tick the item in the current version's **מצב** block, or say what is in and what is left, with the branch's name until the PR has a number. The review in `docs/design/review-*.md`: a row in "מה כבר נכנס", and take the decision out of "עוד לא נכנס" | – |
 
 The full policy is `docs/dev/documentation.md`; read it if a case is not covered here.
 
@@ -97,10 +97,12 @@ python3 tools/docs-check/check_docs.py           # links, anchors, PROJECT_MAP c
 ```
 
 If a command can't run in your environment (no Android SDK, no emulator), say so in the PR description rather than
-claiming it passed. An improvement in `ozer bench` updates `nlu-data/benchmark/baseline.json` in the same PR.
+claiming it passed. An improvement in `ozer bench` updates `nlu-data/benchmark/baseline.json` next to the change; a
+drop is never written into it without the owner's approval.
 
-Run what the change touches: the module's tests, the pack and NLU gates when packs or NLU changed, screenshots when the
-UI changed. CI runs the whole matrix on every PR, so a full local `./gradlew check` is only needed when CI can't run.
+While working, run what the change touches: the module's tests, the pack and NLU gates when packs or NLU changed,
+screenshots when the UI changed. CI does not run on a branch without a PR (§6), so before the phone trial and the PR run
+once everything that `ci.yml` runs: the commands are in `docs/dev/testing.md` §6.
 Never run `recordRoborazziDebug` in the same Gradle invocation as `verifyRoborazziDebug` or `check`.
 Numbers quoted in docs (benchmark results and the like) are as of the change; don't chase them later
 (`docs/dev/documentation.md`, "מספרים").
@@ -126,22 +128,30 @@ Good: `feat(nlu): parse Hebrew ordinal dates`, `fix(skills): accept "תדליק�
 `docs(adr): record choice of ONNX Runtime for stage 2`.
 Bad: `update stuff`, `Fixed bug.`, `feat: nlu + widgets + docs` (three changes in one commit).
 
-Docs that belong to a change go in the same commit as the change, or in a commit right next to it in the same PR.
+Docs that belong to a change go in the same commit as the change, or in a commit right next to it on the same branch.
 
-## 6. Pull request
+## 6. One branch, one pull request
 
-- Branch per topic: `feat/…`, `fix/…`, `docs/…`, `chore/…`. Never push to `main`; never force-push a shared branch.
-- Small and focused: if the description needs "and also", it is probably two PRs.
+The owner's decision (2026-12-24), in `docs/dev/agent-sessions.md` §1:
+
+- One branch for all the work of the session, in small commits, pushed after every step: a session can be closed in the
+  middle, and what was not pushed is lost. Never push to `main` or to another session's branch; never force-push a
+  shared branch.
+- No PR in the middle, not even a draft. One PR for everything, at the end, and only after the owner approved it in the
+  conversation. Before it: everything that `ci.yml` runs passed in the session, and the owner tried the APK on the phone
+  (`docs/dev/release.md` §7). What the trial finds is fixed on the same branch.
 - Title in Conventional Commits form (it becomes the squash commit). Description may be in Hebrew.
 - Fill in `.github/pull_request_template.md`: what and why, how it was tested, the documentation checklist, screenshots
   for UI changes, `ozer bench` numbers for NLU changes.
-- Open it early (a draft is fine) so its number is known, and record progress in it (§2): most feature PRs tick an
-  item in the roadmap's **מצב** block, and many add a row to the design review. The next session and the repo owner learn what is done from those two documents, not
-  from the PR list.
+- Record progress with each change (§2): most features tick an item in the roadmap's **מצב** block, and many add a row to
+  the design review. The next session and the repo owner learn what is done from those two documents, not from the PR
+  list. They name the branch until the PR is opened, and then its number.
 - Labels: add `breaking` or `skip-changelog` (only for changes no user can notice) when they apply.
 - A change users can see or feel: run the app with `tools/apk-run/run.sh` (skill `ozer-run-app`) and attach screenshots.
 - Cloud sessions (only `gh api` works, no tag pushes, Maven Central 429s, the design tools): `docs/dev/agent-sessions.md`.
-- Squash merge by default. A large PR with deliberately organized commits may be rebase-merged.
+- Squash merge, when CI is green, and then check that `main` is green too.
+- Before you stop: write in `docs/dev/agent-sessions.md` what was done, what is left, what was not checked and the next
+  step, and push.
 
 ## 7. Releases
 

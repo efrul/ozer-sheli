@@ -38,6 +38,9 @@ class ScreenContent {
         /** The most text kept from one screen: enough to read aloud, not a whole document. */
         const val MAX_CHARS = 2_000
 
+        /** Built once: [join] uses it for every line of the screen, on the main thread, as the window opens. */
+        private val SPACES = Regex("\\s+")
+
         /** The visible text of [structure], line by line in view order, each line once. */
         fun textOf(structure: AssistStructure): String {
             val lines = ArrayList<String>()
@@ -57,7 +60,7 @@ class ScreenContent {
         fun join(lines: List<String>): String {
             val seen = LinkedHashSet<String>()
             for (line in lines) {
-                val clean = line.replace(Regex("\\s+"), " ").trim()
+                val clean = line.replace(SPACES, " ").trim()
                 if (clean.isNotEmpty()) seen += clean
             }
             val all = seen.joinToString("\n")
@@ -84,7 +87,7 @@ class ScreenContent {
          * that starts with a street word, so that "קו 71" or "בעוד 5 דקות" is not one.
          */
         fun addresses(text: String, limit: Int = 2): List<String> = ADDRESS.findAll(text)
-            .map { it.groupValues[1].replace(Regex("\\s+"), " ").trim().trimEnd(',') }
+            .map { it.groupValues[1].replace(SPACES, " ").trim().trimEnd(',') }
             .distinct()
             .take(limit)
             .toList()

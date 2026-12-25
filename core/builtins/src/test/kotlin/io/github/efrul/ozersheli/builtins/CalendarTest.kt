@@ -69,7 +69,7 @@ class CalendarTest {
         val given = ZmanimGet().invoke(mapOf("which" to "sof_tefila"), BuiltinContext(wednesday.atTime(5, 0))).data
         assertEquals(given["mga"], tefila.times[0].time.toString())
         assertEquals(given["gra"], tefila.times[1].time.toString())
-        assertEquals("16:37", day.single { it.id == "sunset" }.first.toString())
+        assertEquals("16:41", day.single { it.id == "sunset" }.first.toString())
         // A Friday has candle lighting, before sunset.
         val friday = DayZmanim.day(LocalDate.of(2026, 12, 18)).map { it.id }
         assertTrue(friday.indexOf("candle_lighting") in 0 until friday.indexOf("sunset"), "$friday")
@@ -79,9 +79,9 @@ class CalendarTest {
     fun `the Hebrew day begins at sunset`() = runTest {
         val wednesday = LocalDate.of(2026, 12, 16)
         // Sunset in Jerusalem, rounded down as zmanim.get gives it.
-        val sunset = LocalTime.of(16, 37)
+        val sunset = LocalTime.of(16, 41)
         val given = ZmanimGet().invoke(mapOf("which" to "sunset"), BuiltinContext(wednesday.atTime(8, 0))).data
-        assertEquals("16:37", given["time"])
+        assertEquals("16:41", given["time"])
         assertEquals(wednesday, DayZmanim.hebrewDay(wednesday.atTime(sunset.minusMinutes(1))))
         assertEquals(wednesday.plusDays(1), DayZmanim.hebrewDay(wednesday.atTime(sunset)))
         assertEquals(wednesday.atTime(sunset), DayZmanim.nextSunset(wednesday.atTime(8, 30)))
@@ -236,7 +236,7 @@ class CalendarTest {
         suspend fun zman(which: String, vararg more: Pair<String, Any?>, context: BuiltinContext = wednesday) =
             ZmanimGet().invoke(mapOf("which" to which) + more, context)
 
-        // Friday 18.12.2026: sea-level sunset 16:37:57, candle lighting 40 minutes before.
+        // Friday 18.12.2026: the sunset of a plain 16:37:57, candle lighting 40 minutes before it.
         val candles = zman("candle_lighting")
         assertEquals("15:57", candles.data["time"])
         assertEquals("2026-12-18", candles.data["date"])
@@ -247,8 +247,9 @@ class CalendarTest {
         assertEquals("17:19", havdalah.data["time"])
         assertEquals("צאת השבת", havdalah.data["label"])
         assertEquals("2026-12-19", havdalah.data["date"])
-        assertEquals("06:34", zman("sunrise", "date" to "2026-12-18").data["time"])
-        assertEquals("16:37", zman("sunset", "date" to "2026-12-18").data["time"])
+        // From the height of Jerusalem: 06:28:33, rounded up, and 16:42:37, rounded down.
+        assertEquals("06:29", zman("sunrise", "date" to "2026-12-18").data["time"])
+        assertEquals("16:42", zman("sunset", "date" to "2026-12-18").data["time"])
         assertEquals("זריחה מחר", zman("sunrise", "date" to "2026-12-17").data["label"])
         assertEquals("שקיעה", zman("sunset").data["label"])
         assertFalse(zman("midnight").ok)
@@ -265,7 +266,7 @@ class CalendarTest {
         assertEquals("05:38", zman("misheyakir")["time"]) // 11.5°: 05:37:09
         val shma = zman("sof_shma")
         assertEquals("08:24", shma["mga"]) // dawn to 16.1° in the evening: 08:24:25, rounded down
-        assertEquals("09:03", shma["gra"]) // sunrise to sunset: 09:03:18
+        assertEquals("09:03", shma["gra"]) // sunrise to sunset, as on a plain: 09:03:18
         assertEquals("08:24", shma["time"])
         assertEquals("סוף זמן קריאת שמע לפי המג״א: 08:24, ולפי הגר״א: 09:03", shma["text"])
         val tefila = zman("sof_tefila")
@@ -275,10 +276,54 @@ class CalendarTest {
         assertEquals("12:05", zman("mincha_gedola")["time"])
         assertEquals("14:32", zman("mincha_ketana")["time"]) // 14:31:06, rounded up
         assertEquals("15:34", zman("plag")["time"]) // 15:34:08, rounded to the nearest minute
-        assertEquals("17:50", zman("tzeit_rt")["time"]) // 72 minutes after sunset (16:37:11)
+        assertEquals("17:54", zman("tzeit_rt")["time"]) // 72 minutes after sunset (16:41:50)
         assertEquals("23:35", zman("chatzot_layla")["time"]) // 23:34:52
-        assertEquals("שקיעה ב-16:37", zman("sunset")["text"])
+        assertEquals("שקיעה ב-16:41", zman("sunset")["text"])
         assertEquals("משיכיר ב-05:38", zman("misheyakir")["text"])
+    }
+
+    @Test
+    fun `sunrise and sunset are by the height of the place, or as on a plain`() = runTest {
+        val wednesday = LocalDate.of(2026, 12, 16)
+        fun day(place: ZmanimPlace): Map<String, List<String>> =
+            DayZmanim.day(wednesday, place).associate { zman -> zman.id to zman.times.map { it.time.toString() } }
+        val high = day(ZmanimPlaces.JERUSALEM)
+        val plain = day(ZmanimPlaces.JERUSALEM.copy(byElevation = false))
+        // 06:27:21 and 16:41:50 from 754 meters; 06:32:01 and 16:37:11 on a plain.
+        assertEquals(listOf("06:28"), high["sunrise"])
+        assertEquals(listOf("06:33"), plain["sunrise"])
+        assertEquals(listOf("16:41"), high["sunset"])
+        assertEquals(listOf("16:37"), plain["sunset"])
+        assertEquals(listOf("17:54"), high["tzeit_rt"])
+        assertEquals(listOf("17:50"), plain["tzeit_rt"])
+        // Nothing else follows the height, and candle lighting does not either.
+        val moved = setOf("sunrise", "sunset", "tzeit_rt")
+        assertEquals(plain - moved, high - moved)
+        val friday = wednesday.plusDays(2)
+        assertEquals(LocalTime.of(15, 57), DayZmanim.candleLighting(friday))
+        // A height of the user's own: Haifa on the Carmel, 300 meters above the sea.
+        val haifa = ZmanimPlaces.find("חיפה")!!
+        assertEquals(LocalTime.of(16, 37), DayZmanim.sunset(wednesday, haifa))
+        assertEquals(LocalTime.of(16, 38), DayZmanim.sunset(wednesday, haifa.copy(elevation = 300.0)))
+
+        // Another city that a request names has a height of its own, and the user's choice.
+        val args = mapOf("which" to "sunset", "city" to "צפת")
+        val context = BuiltinContext(wednesday.atTime(8, 0))
+        assertEquals("16:38", ZmanimGet().invoke(args, context).data["time"]) // 16:38:02
+        val onPlain = ZmanimGet { ZmanimPlaces.JERUSALEM.copy(byElevation = false) }
+        assertEquals("16:33", onPlain.invoke(args, context).data["time"]) // 16:33:14
+    }
+
+    @Test
+    fun `every place on the list has all its zmanim`() {
+        // Tiberias, below the sea, had none.
+        for (place in ZmanimPlaces.ALL) {
+            assertEquals(13, DayZmanim.day(LocalDate.of(2026, 12, 16), place).size, place.name)
+        }
+        val tiberias = ZmanimPlaces.find("טבריה")!!
+        assertTrue(tiberias.elevation < 0)
+        // 16:33:31, as at the sea.
+        assertEquals(LocalTime.of(16, 33), DayZmanim.sunset(LocalDate.of(2026, 12, 16), tiberias))
     }
 
     @Test
@@ -314,7 +359,7 @@ class CalendarTest {
         val end = zman("fast_end", LocalDate.of(2026, 12, 20))
         assertEquals("17:09", end["time"])
         assertEquals("סוף צום עשרה בטבת ב-17:09", end["text"])
-        // Tisha B'Av, Thursday 12.8.2027: from sunset the evening before (19:27:08).
+        // Tisha B'Av, Thursday 12.8.2027: from sunset the evening before, the earlier one, of a plain (19:27:08).
         val av = zman("fast_start", LocalDate.of(2027, 8, 1))
         assertEquals("19:27", av["time"])
         assertEquals("2027-08-11", av["date"])
@@ -334,9 +379,26 @@ class CalendarTest {
         val friday = LocalDate.of(2026, 12, 18)
         assertEquals(LocalTime.of(15, 57), DayZmanim.candleLighting(friday))
         assertNull(DayZmanim.candleLighting(friday.minusDays(2)), "no candles on a Wednesday")
-        assertEquals(NamedTime("זריחה", friday.atTime(6, 34)), DayZmanim.next(friday.atTime(5, 0)))
-        assertEquals(NamedTime("שקיעה", friday.atTime(16, 37)), DayZmanim.next(friday.atTime(14, 0)))
-        assertNull(DayZmanim.next(friday.atTime(23, 0)), "nothing left after nightfall")
+        assertEquals(NamedTime("זריחה", friday.atTime(6, 29)), DayZmanim.next(friday.atTime(6, 0)))
+        assertEquals(NamedTime("שקיעה", friday.atTime(16, 42)), DayZmanim.next(friday.atTime(16, 0)))
+        assertNull(DayZmanim.next(friday.atTime(23, 58)), "nothing left after midnight's zman")
+    }
+
+    /** From the trial of 2026-12-25: only sunrise, midday, sunset and nightfall came up in the home screen's chip. */
+    @Test
+    fun `the next zman goes over all of the day's, by both opinions`() {
+        val friday = LocalDate.of(2026, 12, 18)
+        val next = generateSequence(DayZmanim.next(friday.atStartOfDay())) { DayZmanim.next(it.at) }.toList()
+        assertEquals(
+            listOf(
+                "עלות השחר", "משיכיר", "זריחה", "סוף שמע מג״א", "סוף שמע גר״א", "סוף תפילה מג״א", "סוף תפילה גר״א",
+                "חצות היום", "מנחה גדולה", "מנחה קטנה", "פלג המנחה", "הדלקת נרות", "שקיעה", "צאת הכוכבים",
+                "צאת לרבנו תם", "חצות הלילה",
+            ),
+            next.map { it.name },
+        )
+        val listed = DayZmanim.day(friday).flatMap { zman -> zman.times.map { it.time } }.sorted()
+        assertEquals(listed, next.map { it.at.toLocalTime() })
     }
 
     @Test

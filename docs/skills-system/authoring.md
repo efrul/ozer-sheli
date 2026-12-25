@@ -26,7 +26,7 @@ flowchart TD
   מופרדים בנקודה (`core.notes`, `app.moovit`), והוא גם שם התיקייה ב-`skills/`. חבילות `core.*` שמורות לפרויקט.
 - **שורה אחת לחבילה** (`summary`, עד 80 תווים): מה אפשר לעשות איתה, למי שעוד לא מכיר אותה ("לחפש ולנגן סרטונים
   ביוטיוב"). ניטרלית, בלי מין. מסך הכישורים מציג אותה מתחת לשם ([הפורמט §2](pack-format.md#2-מניפסט)).
-- **קטגוריה** אחת מתוך [`skills/categories.yaml`](../../skills/categories.yaml). קטגוריה חדשה נוספת שם, ב-PR נפרד.
+- **קטגוריה** אחת מתוך [`skills/categories.yaml`](../../skills/categories.yaml). קטגוריה חדשה נוספת שם, ב-commit נפרד.
 - **תגיות:** חופשיות, באנגלית, מעט ובעקביות (`hands-free`, `needs-contact`, `shabbat`).
 
 ## 3. כתיבת הכלי
@@ -69,7 +69,9 @@ ozer bench --pack <pack-id>               # האם הכלי החדש פגע בכ
 ## 6. PR
 
 - כותרת: `feat(skills): add moovit transit directions` או `fix(skills): …`.
-- תווית `area:skills`. ה-CI מריץ `ozer validate`, `ozer test` ו-`ozer bench` על כל החבילות.
+- אחד, בסוף, כשהכול מוכן ([איך תורמים](../../CONTRIBUTING.md#איך-תורמים)).
+- תווית `area:skills`. ה-CI מריץ `ozer validate`, `ozer test` ו-`ozer bench` על כל החבילות, אבל רק מרגע שיש PR. לפניו
+  מריצים אותם מקומית.
 
 ## 7. ייבוא ושיתוף בלי PR
 

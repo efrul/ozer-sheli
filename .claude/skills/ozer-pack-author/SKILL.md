@@ -16,7 +16,7 @@ runs the tool's `run`: a **builtin** (code in the app), an **Android intent** (a
 for the optional understanding model, so their quality matters as much as the templates.
 
 This skill works in two settings:
-- **Inside the ozer-sheli repo** (you can run `ozer`): follow the workflow below and finish with a PR.
+- **Inside the ozer-sheli repo** (you can run `ozer`): follow the workflow below, and deliver as in step 10.
 - **Elsewhere** (a chat with an AI tool, the user uploaded this skill as a zip): produce `pack.yaml`, `README.md` and
   `CHANGELOG.md` in a folder named after the pack id, and check it with `scripts/check_pack.py`. The user imports the
   result on the phone (Skills → Import) or sends it as a PR.
@@ -155,6 +155,10 @@ and blunt, digits and number words, an English app name, a typo or a speech-reco
 `params` on at least two or three, so slot boundaries are tested. Negatives are the near misses from neighboring tools,
 not random sentences: they are what keeps two tools from fighting over the same request.
 
+From engine 0.6 a tool may also have `phrasings`: requests that the sentences do not match, which only the learned layer
+learns from, so that it can offer the tool ("התכוונתם ל…?"). Forty requests in the words of forty different people help a
+lot (`references/format.md` §10). They need `engine: ">=0.6.0"`. In this repo write them in `nlu-data/phrasings` instead.
+
 ### 8. Validate and test
 
 Inside the repo:
@@ -199,8 +203,9 @@ and say in your answer that `ozer test` has not been run.
 
 ### 10. Deliver
 
-- **Repo:** a branch, Conventional Commits (`feat(skills): add YouTube search pack`, `fix(skills): …`), and a PR that
-  fills in the template and pastes the `ozer test` summary. CI runs validate, test and bench on every pack.
+- **Repo:** a branch, Conventional Commits (`feat(skills): add YouTube search pack`, `fix(skills): …`), and one PR at the
+  end, after the owner approved it (`AGENTS.md`, rule 4), that fills in the template and pastes the `ozer test` summary.
+  CI runs validate, test and bench on every pack, but only once there is a PR: until then run them yourself.
 - **Without a PR:** `ozer pack skills/<pack-id>` produces `<pack-id>-<version>.ozpack`. A single `pack.yaml` can also be
   imported directly: on the phone, Skills → Import. The review screen shows the permissions and tools before anything
   is enabled, and the pack is marked as imported.

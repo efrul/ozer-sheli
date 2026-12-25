@@ -61,7 +61,7 @@ class LocalitiesTest {
 
     @Test
     fun `parse skips comments and broken lines`() {
-        val parsed = Localities.parse("# header\nא\t31.5\t35.1\t100\nשבור\nב\t31.6\t35.2\n")
-        assertEquals(listOf(Locality("א", 31.5, 35.1, 100), Locality("ב", 31.6, 35.2, 0)), parsed)
+        val parsed = Localities.parse("# header\nא\t31.5\t35.1\t100\t-39\nשבור\nב\t31.6\t35.2\n")
+        assertEquals(listOf(Locality("א", 31.5, 35.1, 100, elevation = -39), Locality("ב", 31.6, 35.2, 0)), parsed)
     }
 }

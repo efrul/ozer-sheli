@@ -56,6 +56,7 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "automations.run",
             "automations.resume",
             "macro.run",
+            "intent.send",
         )
     }
 }

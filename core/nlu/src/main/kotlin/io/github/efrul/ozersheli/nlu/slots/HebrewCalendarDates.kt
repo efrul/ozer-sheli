@@ -1,13 +1,14 @@
 package io.github.efrul.ozersheli.nlu.slots
 
 import com.kosherjava.zmanim.hebrewcalendar.JewishDate
+import io.github.efrul.ozersheli.nlu.SaidCalendar
 import java.time.LocalDate
 
 /**
  * Dates of the Hebrew calendar, read by the `date` slot (docs/nlu/stage1-rules.md §4, U24).
  *
  * Examples: "כ״ו בטבת", "כו טבת", "בכ״ו בטבת", "ט״ו בשבט", "ה׳ באדר ב׳", "20 בכסלו", "עשרים ושישה בטבת",
- * "הראשון בניסן", "כ״ו בטבת תשפ״ז", "ז׳ באדר ה׳תשפ״ז", "י״ב בחודש ניסן".
+ * "הראשון בניסן", "כ״ו בטבת תשפ״ז", "ז׳ באדר ה׳תשפ״ז", "י״ב בחודש ניסן", "כף טבת", "יוד גימל בשבט".
  *
  * The day can be written in letters with gershayim or a geresh, or without them, the way speech recognition writes
  * it ("כו", "טו"): without marks it counts only when a Hebrew month follows. A date without a year is the next time it
@@ -66,6 +67,12 @@ internal object HebrewCalendarDates {
         "קרשת".forEachIndexed { i, c -> put(c, (i + 1) * 100) }
     }
 
+    /** The letters of a day by their names, as speech recognition writes them: "כף טבת" is כ׳ בטבת. */
+    private val letterNames: Map<String, Char> = mapOf(
+        'א' to "אלף", 'ב' to "בית", 'ג' to "גימל", 'ד' to "דלת", 'ה' to "הא", 'ו' to "וו|ואו", 'ז' to "זין",
+        'ח' to "חית", 'ט' to "טית|טת", 'י' to "יוד", 'כ' to "כף", 'ל' to "למד",
+    ).flatMap { (letter, names) -> names.split('|').map { SlotWords.key(it) to letter } }.toMap()
+
     /** Keys of the month words (for the lattice's "known stem" check). */
     val vocabulary: Set<String> = months.keys + monthPrefixes + monthWord + yearWord
 
@@ -94,9 +101,9 @@ internal object HebrewCalendarDates {
         if (p >= n) return null
         for ((day, afterDay) in days(words, p)) {
             val (month, afterMonth) = month(words, afterDay) ?: continue
-            if (afterMonth == n) return next(day, month, today)?.let { DateMatch(it, calendar = true) }
+            if (afterMonth == n) return next(day, month, today)?.let { DateMatch(it, said = SaidCalendar.HEBREW) }
             val year = year(words, afterMonth) ?: continue
-            return of(day, month, year)?.let { DateMatch(it, calendar = true) }
+            return of(day, month, year)?.let { DateMatch(it, said = SaidCalendar.HEBREW) }
         }
         return null
     }
@@ -110,6 +117,7 @@ internal object HebrewCalendarDates {
             val unit = words[p + 1].singleOrNull()?.let { letterValues[it] }
             if (unit != null && unit < 10) out += (letterValues.getValue(w[0]) + unit) to p + 2
         }
+        named(words, p)?.let { out += it }
         letters(w)?.let { out += it to p + 1 }
         // A proclitic on the letters: "בכ״ו", "לטו", "עד כו" is two words and needs none.
         if (w.length >= 2 && w[0] in "בלמו" && (w.any { it in MARKS } || SlotWords.key(w) !in commonWords)) {
@@ -121,6 +129,15 @@ internal object HebrewCalendarDates {
             if (!m.isFraction && m.value == Math.floor(m.value)) out += m.value.toInt() to m.end
         }
         return out.filter { it.first in 1..30 }.distinct()
+    }
+
+    /** A day at [p] whose letters are said by their names, one or two of them: "כף", "בכף", "יוד גימל". */
+    private fun named(words: List<String>, p: Int): Pair<Int, Int>? {
+        val k = SlotWords.key(words[p])
+        val letter = letterNames[k] ?: k.takeIf { it.length > 2 && it[0] in "בל" }?.let { letterNames[it.substring(1)] }
+        val first = letterValues[letter ?: return null] ?: return null
+        val unit = words.getOrNull(p + 1)?.let { letterNames[SlotWords.key(it)] }?.let { letterValues[it] }
+        return if (letter in "יכ" && unit != null && unit < 10) first + unit to p + 2 else first to p + 1
     }
 
     /**

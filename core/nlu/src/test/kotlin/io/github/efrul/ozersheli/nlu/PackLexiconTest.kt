@@ -47,6 +47,70 @@ class PackLexiconTest {
         assertTrue(zooOnly.score < 1.0, "zoo saw the frogs alternative of <me>")
     }
 
+    /** `{title:event_noun}` (docs/nlu/stage1-rules.md §2.6): the word that says what it is stays in the text. */
+    @Test
+    fun `a text that starts with a given word keeps it, and needs it`() {
+        val slots = mapOf("title" to SlotSpec(SlotType.TEXT), "when" to SlotSpec(SlotType.DATETIME))
+        val recognizer = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "calendar.add",
+                    sentences = listOf("תקבע [לי] {title:meeting} {when}", "תקבע [לי] {when} {title:meeting}"),
+                    slots = slots,
+                    lexicon = Lexicon(rules = mapOf("meeting" to "(פגישה|ישיבה|ישיבת)")),
+                ),
+            ),
+            Fixtures.global,
+        )
+
+        fun read(text: String) = recognizer.recognize(text, context).firstOrNull()
+
+        fun title(text: String) = (read(text)?.params?.get("title") as? SlotValue.Text)?.value
+
+        assertEquals("פגישה עם דני", title("תקבע לי פגישה עם דני מחר בשתיים"))
+        assertEquals("ישיבת ועד", title("תקבע מחר בשתיים ישיבת ועד"))
+        assertEquals("פגישה", title("תקבע את הפגישה מחר בשתיים"))
+        assertTrue(read("תקבע לי פגישה עם דני מחר בשתיים")!!.score > 0.95)
+        // "שהפגישה עברה" is a sentence, and no name of a meeting.
+        assertTrue((read("תקבע שהפגישה עברה מחר בשתיים")?.score ?: 0.0) < 0.85)
+        // What comes after its word is free, and another word does not start it.
+        val other = read("תקבע לי שעון מעורר מחר בשתיים")
+        assertTrue(other == null || other.score < 0.85, "$other")
+    }
+
+    @Test
+    fun `a text that starts with a given word is no part of a question`() {
+        val lexicon = Lexicon(
+            verbs = mapOf("tell" to VerbForms(fut = listOf("תגיד", "תגידי"))),
+            rules = mapOf("tell_me" to "~tell (לי|לנו)", "to_do" to "(לקחת|לקנות|להכין)"),
+        )
+        val recognizer = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "reminders.create",
+                    sentences = listOf("<tell_me!> {text:to_do!}"),
+                    slots = mapOf("text" to SlotSpec(SlotType.TEXT)),
+                    lexicon = lexicon,
+                ),
+            ),
+            Fixtures.global,
+        )
+
+        fun text(request: String) =
+            (recognizer.recognize(request, context).firstOrNull()?.params?.get("text") as? SlotValue.Text)?.value
+
+        assertEquals("לקחת כדור", text("תגיד לי לקחת כדור"))
+        // What is asked in front of the request itself asks nothing of it.
+        assertEquals("לקנות חלב", text("מה נשמע, תגידי לי לקנות חלב"))
+        val questions = listOf(
+            "תגיד לי איך להכין פסטה",
+            "תגיד לי איפה אפשר לקנות חלב",
+            "תגיד לי אם צריך לקחת מטריה",
+            "תגיד לי מה השעה",
+        )
+        for (question in questions) assertEquals(null, text(question), question)
+    }
+
     @Test
     fun `pack fillers are skipped only for that pack`() {
         val frog = top("בחייאת תקפוץ על צפרדע")!!
@@ -80,6 +144,43 @@ class PackLexiconTest {
         assertEquals("fire.on", r.recognize("תדליק את האש", context).first().toolId)
         val lamp = r.recognize("תבעיר את המנורה", context).firstOrNull { it.toolId == "lamp.on" }
         assertTrue(lamp == null || lamp.score < 0.85, "lamp saw the fire verb: $lamp")
+    }
+
+    @Test
+    fun `each pack reads the same words as values of its own`() {
+        fun intent(pack: String, on: String) = IntentSpec(
+            "$pack.set",
+            sentences = listOf("צבע {color}", "מצב {state}"),
+            slots = mapOf("color" to SlotSpec(SlotType.ENUM, list = "color"), "state" to SlotSpec(SlotType.BOOLEAN)),
+            lexicon = Lexicon(
+                verbs = mapOf("turn_on" to VerbForms(imp = listOf(on))),
+                lists = mapOf("color" to listOf(ListEntry(pack, listOf("ורוד")))),
+            ),
+        )
+        val r = RuleRecognizer(listOf(intent("frogs", "הבער"), intent("zoo", "האר")), Fixtures.global)
+        fun values(text: String, slot: String) =
+            r.recognize(text, context).filter { slot in it.params }.associate { it.toolId to it.params.getValue(slot) }
+
+        val colors = values("צבע ורוד", "color").mapValues { (it.value as SlotValue.Enum).id }
+        assertEquals(mapOf("frogs.set" to "frogs", "zoo.set" to "zoo"), colors)
+        assertEquals(setOf("frogs.set"), values("מצב הבער", "state").keys)
+        assertEquals(setOf("zoo.set"), values("מצב האר", "state").keys)
+    }
+
+    @Test
+    fun `only the pack that asks is told how a day was said`() {
+        fun intent(pack: String, asSaid: Boolean) = IntentSpec(
+            "$pack.add",
+            sentences = listOf("קבע ל{when}"),
+            slots = mapOf("when" to SlotSpec(SlotType.DATETIME, asSaid = asSaid)),
+        )
+        val both = listOf(intent("reminders", asSaid = false), intent("calendar", asSaid = true))
+        // In both orders: what the first one read must not be what the second one gets.
+        for (intents in listOf(both, both.reversed())) {
+            val read = RuleRecognizer(intents, Fixtures.global).recognize("קבע לכ״ו בטבת", context)
+                .associate { it.toolId to (it.params.getValue("when") as SlotValue.DateTime).dayOnly }
+            assertEquals(mapOf("reminders.add" to false, "calendar.add" to true), read)
+        }
     }
 
     @Test

@@ -1,0 +1,16 @@
+# Cross-tool tests for core.lists: an item takes any words, but not the next request, nor the one before.
+tests:
+  - text: "תוסיף חלב ותתקשר לאמא"
+    plan: { steps: [lists.add, phone.call] }
+  - text: "תוסיפי לחם, ותתקשרי לסבתא"
+    plan: { steps: [lists.add, phone.call] }
+  - text: "תוסיף חלב לקניות ותזכיר לי בחמש ללכת לסופר"
+    now: "2026-12-16T10:00"
+    plan: { steps: [lists.add, reminders.create] }
+  - text: "תוסיף חלב לקניות ותדליק את הפנס"
+    plan: { steps: [lists.add, torch.set] }
+  - text: "תדליק את הפנס ותוסיף חלב לרשימת הקניות"
+    plan: { steps: [torch.set, lists.add] }
+  - text: "תוסיף מחברת וספר לרשימת הקניות"
+    tool: lists.add
+    params: { item: "מחברת וספר" }

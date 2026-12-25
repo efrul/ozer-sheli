@@ -1,7 +1,7 @@
 # מבחן ההבנה והערכה
 
-> מסמך תכנון. עודכן: 2026-12-20
-> קשור: [שלב 1](stage1-rules.md) · [שלב 2](stage2-model.md) · [בדיקות](../dev/testing.md)
+> מסמך תכנון. עודכן: 2026-12-22
+> קשור: [שלב 1](stage1-rules.md) · [השכבה הלומדת](learned-layer.md) · [שלב 2](stage2-model.md) · [בדיקות](../dev/testing.md)
 
 ## 1. שלוש רמות בדיקה
 
@@ -32,6 +32,8 @@
 | `compound.jsonl` | בקשות מורכבות: רצף, תנאי, טריגר | 200 |
 | `oos.jsonl` | מחוץ לתחום וכוונות קרובות ("כמה זה 100 דולר בשקלים" מול "כמה זה 100 כפול 3") | 300 |
 | `massive/massive-he-test.jsonl` | MASSIVE he-IL, חלק המבחן, שמופה לכלים שלנו (CC BY 4.0), מבחן נפרד ([README](../../nlu-data/benchmark/massive/README.md)) | 2,566 |
+| `transit/*.jsonl` | אוטובוסים, רכבות וניווט, מבחן נפרד: 170 בקשות כתובות ו-60 של אנשים ([README](../../nlu-data/benchmark/transit/README.md)) | 230 |
+| `added/asked.jsonl` | בקשות של אנשים ל-18 כישורים שאין באפליקציה, ושמתווספים לשכבה הלומדת ([README](../../nlu-data/benchmark/added/README.md)) | 1,728 |
 | `from-log.jsonl` | בקשות בסוגים שעלו ביומן של בעל המאגר, בניסוח כללי, בלי פרטים אישיים ובלי ציטוט | 105, בשני סבבים |
 | `blind/old-*.jsonl` | מבחן עיוור נפרד: הבקשות של העוזר הקודם, 2,569 הטיות, 651 בקשות מהמאגר הראשי ו-40 מורכבות ([README](../../nlu-data/benchmark/blind/README.md)) | מהמאגרים |
 
@@ -64,6 +66,11 @@
   להשוות בין גרסאות. קובץ כזה משמש גם כבסיס: `--baseline FILE`, וברירת המחדל היא `nlu-data/benchmark/baseline.json`
   אם הוא קיים. תיקייה אחרת ב-`--data` היא מבחן אחר, ולכן היא מושווית ל-`baseline.json` שבתוכה (אם יש), למשל המבחן
   העיוור ב-`nlu-data/benchmark/blind`.
+- `--rows FILE` כותב שורת JSON לכל שורה במבחן (חוץ מהמורכבות), עם כל מה שהכללים קראו בה: הכלי, הביטחון, הערכים, מה חסר
+  ואילו חלקים לא נכנסו לשום משבצת, ואם הבקשה הייתה מבוצעת. כך מודדים מה מודל מוסיף לכללים (§5).
+- `--learned DIR` מוסיף טבלה של מה שהעוזר עושה בלי [השכבה הלומדת](learned-layer.md) ואיתה: מבצע את הנכון, מציע אותו, מבצע אחר, מציע
+  רק אחרים או לא מבין. `DIR` הוא מה ש-`ozer learn` כתב. הטבלה לא נכנסת להשוואה מול הבסיס: המדדים האחרים הם של הכללים לבדם.
+- `--added DIR` מודד משהו אחר, במקום כל זה: כמה פעמים מוצע כישור שנוסף לרשת של `--learned`, למשל ב-`nlu-data/benchmark/added`.
 - ירידה של יותר מנקודה אחת מול הבסיס, במדד כלשהו (חוץ מזמן) או בכוונה כלשהי, מחזירה קוד יציאה 1.
 - שורות `compound` עם התגית `future` מדווחות בנפרד, ולא נספרות בציון התוכניות ולא בהשוואה.
 - משבצות נבדקות רק לפי המפתחות שבשורה: ערך שגוי נספר גם כ-FP וגם כ-FN, ומשבצת חסרה כ-FN.
@@ -91,3 +98,39 @@ python3 -I tools/nlu-eval/compare_encoders.py --model e5-small=models/e5-small -
 `--ozer` מסמן בעזרת הכללים אילו מה-`negatives` הן בקשות של כלי אחר. התוצאות של 2026-12-20:
 [שלב 2, §2.1](stage2-model.md#21-השוואת-שלושת-המקודדים). `weights_overlap.py` בודק אם מודל נבנה ממשקלים של מודל אחר
 (שם: harrier ו-Gemma 3).
+
+כדי למדוד את **הכללים והמודל יחד**, כמו שהאפליקציה תשתמש בהם, יש `rules_and_model.py`. הוא מריץ את `ozer bench --rows` על
+שלושת המבחנים, מאמן שכבת סיווג, ומשווה כמה מדיניויות: מודל שרק מציע, שגם מרסן את הכללים, או שגם מבצע. `trim_vocab.py`
+חותך את אוצר המילים של e5-small לעברית ולאנגלית, `to_litert.py` ממיר אותו ל-LiteRT ב-int8 ונכשל אם הדיוק ירד ביותר
+מנקודה, ו-`find_values.py` מודד חילוץ של טקסט חופשי, ומשווה מקודדים בקשה מול בקשה:
+
+```bash
+./gradlew :tools:cli:installDist
+python3 -I tools/nlu-eval/trim_vocab.py models/e5-small models/e5-small-he-en --check nlu-data/benchmark/he
+python3 -I tools/nlu-eval/rules_and_model.py --model e5-small-he-en=models/e5-small-he-en --massive data/he-IL.jsonl
+```
+
+התוצאות של 2026-12-21: [שלב 2, §2.2](stage2-model.md#22-לפני-הבנייה-מה-המודל-מוסיף-לכללים).
+
+`phrasings.py` עונה על שתי שאלות: מה מוסיפים [הניסוחים הכתובים](../../nlu-data/phrasings/README.md), ומה קורה לכישור שמתווסף
+כשכל האחרים כבר נלמדו. `learn` משווה שכבות לפי מה שהן למדו ממנו, ומראה מה יוצא מכל התנהגות של העוזר (רק מציע, שואל במקום לבצע,
+מציע חיפוש ברשת). `added` מוציא רבע מהכלים ומוסיף אותם אחר כך, כמו בהתקנה של חבילה. ליד הווקטור של המודל השכבה קוראת גם את
+האותיות של הבקשה (`--letters`). `cut_dicta.py` חותך את DictaBERT לשכבות הראשונות ולמילים השכיחות, ומכווץ אותו ל-int8:
+
+```bash
+python3 -I tools/nlu-eval/cut_dicta.py models/dictabert models/dictabert-4 --layers 4
+python3 -I tools/nlu-eval/phrasings.py learn --model e5-small-he-en=models/e5-small-he-en \
+    --model dictabert-4=models/dictabert-4 --massive data/he-IL.jsonl --cache cache
+python3 -I tools/nlu-eval/phrasings.py added --model e5-small-he-en=models/e5-small-he-en --massive data/he-IL.jsonl --cache cache
+python3 -I tools/nlu-eval/phrasings.py rules --massive data/he-IL.jsonl   # בלי מודל: איפה הכללים מבצעים פעולה אחרת
+```
+
+**המדד "קיבל את הפעולה הנכונה"** נמדד על 1,633 בקשות שאנשים ניסחו וצריכות פעולה: באיזה חלק מהן פעולה מתאימה בוצעה או הוצעה.
+המתאימות הן אלה שב-[`accepted.tsv`](../../nlu-data/benchmark/massive/README.md#acceptedtsv-כל-הפעולות-שמתאימות), ולא התווית היחידה
+של MASSIVE. אפשר תמיד להעלות את המדד הזה אם מציעים יותר, ולכן לידו נמדדים גם **ההצעות המיותרות** (כמה מ-387 הבקשות שאף פעולה
+לא מתאימה להן קיבלו הצעה) ו**הביצועים הלא נכונים**.
+
+אותו מדד נמדד גם על 336 מתוך 500 [בקשות חדשות](../../nlu-data/benchmark/massive/README.md#freshtsv-500-בקשות-שלא-שימשו-לשום-החלטה),
+שתויגו אחרי שההחלטות התקבלו. לא מכוונים לפיהן שום דבר: הן בודקות שהתוצאה לא הותאמה למבחן.
+
+התוצאות: [שלב 2, §2.3](stage2-model.md#23-ניסוחים-דיקטה-וכישור-שמתווסף).

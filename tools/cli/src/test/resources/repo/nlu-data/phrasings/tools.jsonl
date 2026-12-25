@@ -1,0 +1,4 @@
+{"tool": "sample.calc", "text": "כמה יוצא 6 כפול 7"}
+{"tool": "sample.calc", "text": "תעשה לי 20 פחות 8"}
+{"tool": "sample.note", "text": "שים לי בצד: לקנות חלב"}
+{"tool": "sample.note", "text": "שלא אשכח להתקשר לרופא", "values": {"text": "להתקשר לרופא"}}

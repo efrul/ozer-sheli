@@ -58,6 +58,7 @@ object PureBuiltins {
         TriggerHeadphones(),
         TriggerBluetooth(),
         TriggerWifi(),
+        TriggerSaid(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionIsShabbat(place),
@@ -69,9 +70,18 @@ object PureBuiltins {
     /** Value fields with Hebrew dates (`{d.hebrew}`, `{d.hebdate}`). */
     fun fields(zone: ZoneId = ZoneId.systemDefault()): ValueFields = ValueFields(hebrewDates, zone)
 
-    /** [base] with the `hebdate` filter and Hebrew date fields. */
-    fun engineOptions(base: EngineOptions = EngineOptions()): EngineOptions =
-        base.copy(filters = filters(base.filters), fields = base.fields.withHebrewDates(hebrewDates))
+    /**
+     * [base] with the `hebdate` filter and Hebrew date fields, and with the zmanim of [place], so that a time may be said
+     * by one ("מחר עשרים דקות לפני השקיעה"), on the clock of the device.
+     */
+    fun engineOptions(
+        base: EngineOptions = EngineOptions(),
+        place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
+    ): EngineOptions = base.copy(
+        filters = filters(base.filters),
+        fields = base.fields.withHebrewDates(hebrewDates),
+        zmanim = { PlaceZmanim(place(), base.fields.zone) },
+    )
 
     /** Specs of the pure builtins. */
     val specs: List<BuiltinSpec> = BuiltinCatalog.PURE
@@ -99,6 +109,7 @@ object BuiltinCatalog {
         permissions: Set<String> = emptySet(),
         undoable: Boolean = false,
         restorable: Boolean = false,
+        opensScreen: Boolean = false,
         pure: Boolean = false,
         description: String = "",
         since: String = BuiltinSpec.FIRST_VERSION,
@@ -113,6 +124,7 @@ object BuiltinCatalog {
         permissions = permissions,
         undoable = undoable,
         restorable = restorable,
+        opensScreen = opensScreen,
         pure = pure,
         confirm = confirm,
         since = since,
@@ -315,6 +327,7 @@ object BuiltinCatalog {
                     "before" to p(ParamType.DURATION),
                     "after" to p(ParamType.DURATION),
                     "days" to p(ParamType.WEEKDAYS),
+                    "date" to p(ParamType.DATE),
                     "city" to p(ParamType.TEXT),
                     "opinion" to p(ParamType.TEXT),
                 ),
@@ -388,6 +401,16 @@ object BuiltinCatalog {
                     "Android gives only with location permission.",
             ),
             spec(
+                "trigger.said",
+                "כשאומרים",
+                mapOf("phrase" to p(ParamType.TEXT, true), "also" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("phrases" to ValueType.ARRAY),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "A command: its steps run when phrase, or a line of also, is said to the assistant.",
+            ),
+            spec(
                 "condition.time.between",
                 "בין השעות",
                 mapOf("from" to p(ParamType.TIME), "to" to p(ParamType.TIME), "period" to p(ParamType.TEXT)),
@@ -444,7 +467,6 @@ object BuiltinCatalog {
             "fast_start, fast_end). Jerusalem by default."
 
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
-    private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
     private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
     private const val SEND_SMS = "android.permission.SEND_SMS"
     private const val BLUETOOTH_CONNECT = DeviceEvents.BLUETOOTH_CONNECT
@@ -523,6 +545,7 @@ object BuiltinCatalog {
                 "days" to p(ParamType.WEEKDAYS),
                 "day" to p(ParamType.INTEGER),
                 "date" to p(ParamType.DATE),
+                "style" to p(ParamType.TEXT),
             ),
             r("id" to ValueType.TEXT),
             undoable = true,
@@ -531,7 +554,12 @@ object BuiltinCatalog {
             "reminders.list",
             "תזכורות",
             mapOf("range" to p(ParamType.TEXT)),
-            r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
+            r(
+                "count" to ValueType.INTEGER,
+                "items" to ValueType.LIST,
+                "days" to ValueType.LIST,
+                "summary" to ValueType.TEXT,
+            ),
             ToolKind.QUERY,
         ),
         spec("reminders.complete", "סימון תזכורת", null, undoable = true),
@@ -573,7 +601,7 @@ object BuiltinCatalog {
         spec(
             "assistant.help",
             "עזרה",
-            emptyMap(),
+            mapOf("examples" to p(ParamType.TEXT)),
             r("examples" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),
@@ -634,9 +662,30 @@ object BuiltinCatalog {
             ToolKind.QUERY,
         ),
         spec("storage.status", "אחסון", emptyMap(), kind = ToolKind.QUERY),
-        spec("settings.open", "הגדרות", mapOf("panel" to p(ParamType.TEXT, true))),
+        spec("settings.open", "הגדרות", mapOf("panel" to p(ParamType.TEXT, true)), opensScreen = true),
         spec("media.control", "שליטה במדיה", mapOf("command" to p(ParamType.TEXT, true))),
-        spec("apps.open", "פתיחת אפליקציה", mapOf("app" to p(ParamType.APP, true)), r("package" to ValueType.TEXT)),
+        spec(
+            "apps.open",
+            "פתיחת אפליקציה",
+            mapOf("app" to p(ParamType.APP, true)),
+            r("package" to ValueType.TEXT),
+            opensScreen = true,
+        ),
+        spec(
+            "intent.send",
+            "אינטנט",
+            mapOf(
+                "uri" to p(ParamType.TEXT, true),
+                "how" to p(ParamType.TEXT),
+                "label" to p(ParamType.TEXT),
+            ),
+            r("label" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            opensScreen = true,
+            description = "Sends an intent, written as Android's own intent URI (Intent.toUri): opens a screen or a " +
+                "shortcut of another app, or, with how = broadcast or service, sends it to a receiver or starts a " +
+                "service. label is what it is called.",
+            since = "0.5",
+        ),
         spec(
             "apps.find",
             "חיפוש אפליקציה",
@@ -682,25 +731,58 @@ object BuiltinCatalog {
                 "action" to ValueType.TEXT,
                 TEXT to ValueType.TEXT,
             ),
+            opensScreen = true,
             description =
             "Opens the dialer on a number, or calls right away when direct is true or the \"חיוג ישיר\" " +
                 "setting is on (needs CALL_PHONE). direct: false always opens the dialer. Since 0.5, text says " +
                 "what was done, to name when given.",
         ),
         spec(
+            "events.add",
+            "אירוע חדש ביומן של העוזר",
+            mapOf(
+                "title" to p(ParamType.TEXT, true),
+                "when" to p(ParamType.DATETIME),
+                "repeat" to p(ParamType.TEXT),
+                "days" to p(ParamType.WEEKDAYS),
+                "time" to p(ParamType.TIME),
+            ),
+            r(
+                "id" to ValueType.TEXT,
+                "title" to ValueType.TEXT,
+                "date" to ValueType.DATE,
+                "time" to ValueType.TIME,
+                "allDay" to ValueType.BOOLEAN,
+                "hebrew" to ValueType.BOOLEAN,
+                "when" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            description = "A new event in the assistant's own calendar, with no calendar app, account or permission. " +
+                "A day without an hour (an as_said param) is an event of the whole day, and one said by its Hebrew " +
+                "date is kept and repeats by it. repeat: yearly, monthly, weekly or daily; or days with an optional " +
+                "time, for an event of every week.",
+            since = "0.5",
+        ),
+        spec(
             "calendar.events",
             "אירועים ביומן",
-            mapOf("date" to p(ParamType.DATE)),
+            mapOf("date" to p(ParamType.DATE), "range" to p(ParamType.TEXT)),
             r(
                 "count" to ValueType.INTEGER,
+                "reminders" to ValueType.INTEGER,
                 "items" to ValueType.LIST,
+                "days" to ValueType.LIST,
                 "date" to ValueType.DATE,
                 "day" to ValueType.TEXT,
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
-            permissions = setOf(READ_CALENDAR),
-            description = "The events of one day in the phone's calendars (today by default), all-day ones first.",
+            description =
+            "What there is on one day (today by default), all-day things first: the events of the assistant's own " +
+                "calendar, those of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the " +
+                "settings), and since 0.5 the reminders. range: week is the seven days from it, two_days it and the " +
+                "day after it, and next the first event after now.",
             since = "0.3",
         ),
         spec(
@@ -802,7 +884,7 @@ object BuiltinCatalog {
         spec(
             "calllog.last",
             "השיחה האחרונה",
-            mapOf("type" to p(ParamType.TEXT)),
+            mapOf("type" to p(ParamType.TEXT), "many" to p(ParamType.BOOLEAN)),
             r(
                 "found" to ValueType.BOOLEAN,
                 "name" to ValueType.TEXT,
@@ -812,6 +894,7 @@ object BuiltinCatalog {
                 "day" to ValueType.TEXT,
                 "count" to ValueType.INTEGER,
                 "items" to ValueType.LIST,
+                "rows" to ValueType.LIST,
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
@@ -911,6 +994,7 @@ object BuiltinCatalog {
                 "lat" to ValueType.NUMBER,
                 "lon" to ValueType.NUMBER,
                 "dial" to ValueType.TEXT,
+                "call" to ValueType.TEXT,
                 "count" to ValueType.INTEGER,
                 "next" to ValueType.TEXT,
                 TEXT to ValueType.TEXT,
@@ -927,6 +1011,7 @@ object BuiltinCatalog {
                 "lat" to p(ParamType.NUMBER),
                 "lon" to p(ParamType.NUMBER),
                 "place" to p(ParamType.TEXT),
+                "line" to p(ParamType.TEXT),
                 "limit" to p(ParamType.INTEGER),
             ),
             r(
@@ -938,7 +1023,9 @@ object BuiltinCatalog {
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
-            description = "The stops nearest a point or a named place, with their lines, from Moovidos.",
+            description =
+            "The stops nearest a point or a named place, with their lines, from Moovidos; with line, only " +
+                "the stops it goes through.",
             since = "0.3",
         ),
         spec(
@@ -992,6 +1079,7 @@ object BuiltinCatalog {
                 "direct" to ValueType.BOOLEAN,
                 "action" to ValueType.TEXT,
             ),
+            opensScreen = true,
             description = "The lines' call-center number for a stop and its lines (one, several or all), from " +
                 "Moovidos: opens the dialer, or calls right away when direct is true or the \"חיוג ישיר\" setting " +
                 "is on (needs CALL_PHONE).",
@@ -1061,6 +1149,41 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             since = "0.3",
         ),
+        spec(
+            "timers.start",
+            "הפעלת טיימר של העוזר",
+            mapOf("duration" to p(ParamType.DURATION, true), "label" to p(ParamType.TEXT)),
+            r(
+                "id" to ValueType.TEXT,
+                "seconds" to ValueType.INTEGER,
+                "until" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            description = "The assistant's own timer: needs no clock app, several at once, rings until it is stopped.",
+            since = "0.5",
+        ),
+        spec(
+            "timers.stop",
+            "עצירת טיימר של העוזר",
+            mapOf(
+                "label" to p(ParamType.TEXT),
+                "duration" to p(ParamType.DURATION),
+                "which" to p(ParamType.TEXT),
+            ),
+            r("stopped" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "The one that rings, or the one that runs; by name or length; `which: all` for every one.",
+            since = "0.5",
+        ),
+        spec(
+            "timers.left",
+            "כמה זמן נשאר בטיימר של העוזר",
+            mapOf("label" to p(ParamType.TEXT), "duration" to p(ParamType.DURATION)),
+            r("count" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            since = "0.5",
+        ),
     ) + DEVICE_CONDITIONS + PLACE_TRIGGERS + AUTOMATION_CONTROLS
 
     /**
@@ -1091,7 +1214,7 @@ object BuiltinCatalog {
             spec(
                 "automations.list",
                 "האוטומציות השמורות",
-                emptyMap(),
+                mapOf("commands" to p(ParamType.BOOLEAN)),
                 r(
                     "count" to ValueType.INTEGER,
                     "active" to ValueType.INTEGER,
@@ -1102,7 +1225,8 @@ object BuiltinCatalog {
                 ToolKind.QUERY,
                 since = AUTOMATIONS,
                 description = "The saved automations: how many, how many are on, whether all are paused, and each " +
-                    "one's name or when it runs (items, up to 5 in text).",
+                    "one's name or when it runs (items, up to 5 in text). commands: the user's own commands instead, " +
+                    "by the words that run them.",
             ),
             spec(
                 "automations.run",

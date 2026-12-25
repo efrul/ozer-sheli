@@ -1,0 +1,170 @@
+{"id": "transit-001", "text": "אוטובוס לסורוקה", "tool": "moovidos.route", "params": {"destination": "סורוקה"}}
+{"id": "transit-002", "text": "איך מגיעים ברכבת לחיפה", "tool": "moovidos.route", "params": {"destination": "חיפה"}}
+{"id": "transit-003", "text": "תחבורה ציבורית לקניון עזריאלי", "tool": "moovidos.route", "params": {"destination": "קניון עזריאלי"}}
+{"id": "transit-004", "text": "אני צריכה להגיע לאוניברסיטת בר אילן באוטובוס, מה הכי כדאי", "tool": "moovidos.route", "params": {"destination": "אוניברסיטת בר אילן"}}
+{"id": "transit-005", "text": "יש לי תור בהדסה עין כרם ואין לי אוטו איזה אוטובוסים לוקחים אותי לשם", "tool": "moovidos.route", "params": {"destination": "הדסה עין כרם"}}
+{"id": "transit-006", "text": "מה הדרך הכי טובה להגיע מפה לנמל התעופה בן גוריון ברכבת", "tool": "moovidos.route", "params": {"destination": "נמל התעופה בן גוריון"}}
+{"id": "transit-007", "text": "איזה קו נוסע לשוק מחנה יהודה", "tool": "moovidos.route", "params": {"destination": "שוק מחנה יהודה"}}
+{"id": "transit-008", "text": "סבתא רוצה להגיע לבית חולים מאיר בכפר סבא באוטובוס איך עושים את זה", "tool": "moovidos.route", "params": {"destination": "בית חולים מאיר בכפר סבא"}}
+{"id": "transit-009", "text": "בוס לדיזנגוף סנטר", "tool": "moovidos.route", "params": {"destination": "דיזנגוף סנטר"}}
+{"id": "transit-010", "text": "איך אני מגיע מכאן לרחוב ויצמן ברחובות בתחבורה ציבורית", "tool": "moovidos.route", "params": {"destination": "רחוב ויצמן ברחובות"}}
+{"id": "transit-011", "text": "תפתח לי במובידוס מסלול לטכניון", "tool": "moovidos.open_route", "params": {"destination": "טכניון"}}
+{"id": "transit-012", "text": "נווט אותי במובידוס אל הכותל", "tool": "moovidos.open_route", "params": {"destination": "הכותל"}}
+{"id": "transit-013", "text": "מובידוס מסלול לגרנד קניון באר שבע", "tool": "moovidos.route", "params": {"destination": "גרנד קניון באר שבע"}}
+{"id": "transit-014", "text": "אוטובוס מטבריה לצפת", "tool": "moovidos.route_from", "params": {"origin": "טבריה", "destination": "צפת"}}
+{"id": "transit-015", "text": "איך נוסעים ברכבת מנתניה לבאר שבע", "tool": "moovidos.route_from", "params": {"origin": "נתניה", "destination": "באר שבע"}}
+{"id": "transit-016", "text": "אני בתחנה המרכזית בירושלים ורוצה להגיע לגבעת שאול באוטובוס", "tool": "moovidos.route_from", "params": {"origin": "התחנה המרכזית בירושלים", "destination": "גבעת שאול"}}
+{"id": "transit-017", "text": "מחר בשבע בבוקר צריך לצאת מאשדוד לתל השומר, איזה אוטובוס", "tool": "moovidos.route_from", "params": {"origin": "אשדוד", "destination": "תל השומר"}}
+{"id": "transit-018", "text": "מרעננה להרצליה פיתוח בתחבורה ציבורית עד 8:45", "tool": "moovidos.route_from", "params": {"origin": "רעננה", "destination": "הרצליה פיתוח"}}
+{"id": "transit-019", "text": "יש אוטובוס מקריית שמונה לראש פינה?", "tool": "moovidos.route_from", "params": {"origin": "קריית שמונה", "destination": "ראש פינה"}}
+{"id": "transit-020", "text": "אנחנו תיירים במלון ליד הטיילת באילת ורוצים להגיע למצפה התת ימי באוטובוס", "tool": "moovidos.route_from", "params": {"origin": "הטיילת באילת", "destination": "המצפה התת ימי"}}
+{"id": "transit-021", "text": "רכבת מעכו לתל אביב ביום ראשון בשש", "tool": "moovidos.route_from", "params": {"origin": "עכו", "destination": "תל אביב"}}
+{"id": "transit-022", "text": "אוטובוס לעפולה בארבע וחצי", "tool": "moovidos.route_at", "params": {"destination": "עפולה"}}
+{"id": "transit-023", "text": "אני יוצאת ב-14:00, איזה אוטובוס לקחת לקניון איילון", "tool": "moovidos.route_at", "params": {"destination": "קניון איילון"}}
+{"id": "transit-024", "text": "מחר בצהריים אני נוסע לבקר את אח שלי במודיעין, תבדוק לי רכבת", "tool": "moovidos.route_at", "params": {"destination": "מודיעין"}}
+{"id": "transit-025", "text": "איך מגיעים ביום חמישי בשבע בערב להיכל התרבות בתל אביב באוטובוס", "tool": "moovidos.route_at", "params": {"destination": "היכל התרבות בתל אביב"}}
+{"id": "transit-026", "text": "תחבורה ציבורית לזכרון יעקב עוד שעה", "tool": "moovidos.route_at", "params": {"destination": "זכרון יעקב"}}
+{"id": "transit-027", "text": "אני חייב להיות בבסיס תל השומר עד תשע, איזה אוטובוס", "tool": "moovidos.route_by", "params": {"destination": "בסיס תל השומר"}}
+{"id": "transit-028", "text": "יש לי מבחן באוניברסיטה העברית בהר הצופים בעשר איך אני מגיעה בזמן באוטובוס", "tool": "moovidos.route_by", "params": {"destination": "האוניברסיטה העברית בהר הצופים"}}
+{"id": "transit-029", "text": "רכבת שמגיעה לסבידור לפני שמונה וחצי", "tool": "moovidos.route_by", "params": {"destination": "סבידור"}}
+{"id": "transit-030", "text": "יש לי ראיון עבודה בהייטק פארק בבאר שבע מחר ב11 מה לקחת בתחבורה ציבורית כדי לא לאחר", "tool": "moovidos.route_by", "params": {"destination": "הייטק פארק בבאר שבע"}}
+{"id": "transit-031", "text": "צריכה להגיע לגן של הילד ברחוב הרצל בחדרה עד רבע לארבע באוטובוס", "tool": "moovidos.route_by", "params": {"destination": "גן של הילד ברחוב הרצל בחדרה"}}
+{"id": "transit-032", "text": "אוטובוס מהבית לקניון מלחה", "tool": "moovidos.route_from_saved", "params": {"from": "home", "destination": "קניון מלחה"}}
+{"id": "transit-033", "text": "איך אני מגיע מהעבודה לאצטדיון בלומפילד באוטובוס", "tool": "moovidos.route_from_saved", "params": {"from": "work", "destination": "אצטדיון בלומפילד"}}
+{"id": "transit-034", "text": "מחר בבוקר אני יוצאת מהבית לבית חולים רמב\"ם, איזה קווים יש", "tool": "moovidos.route_from_saved", "params": {"from": "home", "destination": "בית חולים רמב\"ם"}}
+{"id": "transit-035", "text": "רכבת מהעבודה לכרמיאל", "tool": "moovidos.route_from_saved", "params": {"from": "work", "destination": "כרמיאל"}}
+{"id": "transit-036", "text": "מהבית לסמינר בבני ברק עד שמונה בתחבורה ציבורית", "tool": "moovidos.route_from_saved", "params": {"from": "home", "destination": "סמינר בבני ברק"}}
+{"id": "transit-037", "text": "אוטובוס הביתה", "tool": "moovidos.route_to_saved", "params": {"to": "home"}}
+{"id": "transit-038", "text": "יום שישי ואני תקוע בבסיס איך חוזרים הביתה ברכבת", "tool": "moovidos.route_to_saved", "params": {"to": "home"}}
+{"id": "transit-039", "text": "איזה אוטובוס לוקח אותי לעבודה", "tool": "moovidos.route_to_saved", "params": {"to": "work"}}
+{"id": "transit-040", "text": "אני צריך להגיע לעבודה עד תשע באוטובוס", "tool": "moovidos.route_to_saved", "params": {"to": "work"}}
+{"id": "transit-041", "text": "סיימתי משמרת, תמצאי לי דרך הביתה בתחבורה ציבורית ביציאה באחת עשרה בלילה", "tool": "moovidos.route_to_saved", "params": {"to": "home"}}
+{"id": "transit-042", "text": "איך מגיעים עם קו 480 הביתה", "tool": "moovidos.line_to_saved", "params": {"line": 480, "to": "home"}}
+{"id": "transit-043", "text": "קו 5 לעבודה", "tool": "moovidos.line_to_saved", "params": {"line": 5, "to": "work"}}
+{"id": "transit-044", "text": "תראה לי את קו 189 בכיוון הבית", "tool": "moovidos.line_to_saved", "params": {"line": 189, "to": "home"}}
+{"id": "transit-045", "text": "מה יוצא מתחנה 21473", "tool": "moovidos.stop", "params": {"code": 21473}}
+{"id": "transit-046", "text": "תחנה 32905 מתי יוצאים", "tool": "moovidos.stop", "params": {"code": 32905}}
+{"id": "transit-047", "text": "אני עומדת בתחנה וכתוב על השלט 10482 אילו אוטובוסים באים עכשיו", "tool": "moovidos.stop", "params": {"code": 10482}}
+{"id": "transit-048", "text": "מתי קו 66 בתחנה 40117", "tool": "moovidos.stop_line", "params": {"line": 66, "code": 40117}}
+{"id": "transit-049", "text": "בעוד כמה זמן יוצא ה-142 מתחנה מספר 25630", "tool": "moovidos.stop_line", "params": {"line": 142, "code": 25630}}
+{"id": "transit-050", "text": "26214 קו 18", "tool": "moovidos.stop_line", "params": {"line": 18, "code": 26214}}
+{"id": "transit-051", "text": "מה יוצא עכשיו מתחנת צומת גולני", "tool": "moovidos.stop_named", "params": {"stop": "צומת גולני"}}
+{"id": "transit-052", "text": "זמנים בתחנת כיכר ציון", "tool": "moovidos.stop_named", "params": {"stop": "כיכר ציון"}}
+{"id": "transit-053", "text": "אילו אוטובוסים יוצאים בקרוב מהתחנה של מגדל המים", "tool": "moovidos.stop_named", "params": {"stop": "מגדל המים"}}
+{"id": "transit-054", "text": "קו 63 בתחנת הזית", "tool": "moovidos.stop_line_named", "params": {"line": 63, "stop": "הזית"}}
+{"id": "transit-055", "text": "מתי ה-947 יוצא מצומת להבים", "tool": "moovidos.stop_line_named", "params": {"line": 947, "stop": "צומת להבים"}}
+{"id": "transit-056", "text": "הבן שלי מחכה לקו שלוש בתחנת בית העם תגידי לו מתי הוא מגיע", "tool": "moovidos.stop_line_named", "params": {"line": 3, "stop": "בית העם"}}
+{"id": "transit-057", "text": "מתי האוטובוס הבא", "tool": "moovidos.next_here"}
+{"id": "transit-058", "text": "מה מגיע לתחנה שלידי", "tool": "moovidos.next_here"}
+{"id": "transit-059", "text": "נו כבר איזה אוטובוס יוצא מפה בדקות הקרובות", "tool": "moovidos.next_here"}
+{"id": "transit-060", "text": "אני מחכה פה כבר חצי שעה תגיד לי מה אמור להגיע בקרוב לתחנה הזאת", "tool": "moovidos.next_here"}
+{"id": "transit-061", "text": "מתי 72", "tool": "moovidos.next_line_here", "params": {"line": 72}}
+{"id": "transit-062", "text": "עוד כמה זמן מגיע קו 5", "tool": "moovidos.next_line_here", "params": {"line": 5}}
+{"id": "transit-063", "text": "קו אחת מתי הוא מגיע לכאן", "tool": "moovidos.next_line_here", "params": {"line": 1}}
+{"id": "transit-064", "text": "יש 61 בקרוב או שכדאי לי ללכת ברגל", "tool": "moovidos.next_line_here", "params": {"line": 61}}
+{"id": "transit-065", "text": "מתי הקו שלושים ושתיים עובר פה", "tool": "moovidos.next_line_here", "params": {"line": 32}}
+{"id": "transit-066", "text": "מתי האחרון של קו 405", "tool": "moovidos.last", "params": {"line": 405}}
+{"id": "transit-067", "text": "עד איזה שעה נוסע קו 24 בלילה", "tool": "moovidos.last", "params": {"line": 24}}
+{"id": "transit-068", "text": "אני בבר ולא רוצה להיתקע, מה השעה של האוטובוס האחרון בקו 15", "tool": "moovidos.last", "params": {"line": 15}}
+{"id": "transit-069", "text": "רכבת אחרונה לבאר שבע", "tool": "moovidos.last_to", "params": {"destination": "באר שבע"}}
+{"id": "transit-070", "text": "מתי יוצא האוטובוס הראשון בבוקר לאילת", "tool": "moovidos.last_to", "params": {"destination": "אילת"}}
+{"id": "transit-071", "text": "עד מתי יש אוטובוסים לאריאל ביום חמישי", "tool": "moovidos.last_to", "params": {"destination": "אריאל"}}
+{"id": "transit-072", "text": "אחרי ההופעה בקיסריה יהיה עוד אוטובוס לנתניה או שפספסנו את האחרון", "tool": "moovidos.last_to", "params": {"destination": "נתניה"}}
+{"id": "transit-073", "text": "תתקשר למוקד של תחנה 13862", "tool": "moovidos.call", "params": {"code": 13862}}
+{"id": "transit-074", "text": "חייג לקווים 71 ו74 בתחנה 57290", "tool": "moovidos.call", "params": {"code": 57290}}
+{"id": "transit-075", "text": "אני לא רואה טוב את המסך תתקשרי בבקשה לשמוע מתי מגיע קו 9 בתחנה 30771", "tool": "moovidos.call", "params": {"code": 30771, "line": 9}}
+{"id": "transit-076", "text": "תחייג לקו 40 בתחנת הדואר", "tool": "moovidos.call_named", "params": {"stop": "הדואר", "line": 40}}
+{"id": "transit-077", "text": "שיחה למוקד הקווים של תחנת קניון הנגב", "tool": "moovidos.call_named", "params": {"stop": "קניון הנגב"}}
+{"id": "transit-078", "text": "תפתח בחייגן את המוקד לתחנה 44018", "tool": "moovidos.dial", "params": {"code": 44018}}
+{"id": "transit-079", "text": "שים לי בחייגן את המספר של קו 33 בתחנה 20995 בלי להתקשר", "tool": "moovidos.dial", "params": {"code": 20995, "line": 33}}
+{"id": "transit-080", "text": "תפתח במובידוס את תחנה 61204", "tool": "moovidos.open_stop", "params": {"code": 61204}}
+{"id": "transit-081", "text": "מובידוס תחנה 38831", "tool": "moovidos.search"}
+{"id": "transit-082", "text": "לאן נוסע קו 318", "tool": "moovidos.line", "params": {"line": 318}}
+{"id": "transit-083", "text": "מה המסלול של קו 7", "tool": "moovidos.line", "params": {"line": 7}}
+{"id": "transit-084", "text": "קיבלתי הוראה לעלות על 126 אבל לאיזה כיוונים הוא בכלל נוסע", "tool": "moovidos.line", "params": {"line": 126}}
+{"id": "transit-085", "text": "תראו לי את קו 56 במובידוס", "tool": "moovidos.open_line", "params": {"line": 56}}
+{"id": "transit-086", "text": "קו 71 לגילה", "tool": "moovidos.line_to", "params": {"line": 71, "toward": "גילה"}}
+{"id": "transit-087", "text": "תחנות של קו 820 לכיוון טבריה", "tool": "moovidos.line_to", "params": {"line": 820, "toward": "טבריה"}}
+{"id": "transit-088", "text": "אני רוצה לראות איפה עוצר ה-4 כשהוא נוסע לכיוון הנמל", "tool": "moovidos.line_to", "params": {"line": 4, "toward": "הנמל"}}
+{"id": "transit-089", "text": "תחנות ליד קניון הזהב", "tool": "moovidos.nearby", "params": {"place": "קניון הזהב"}}
+{"id": "transit-090", "text": "איפה יש תחנת אוטובוס קרובה לרחוב סוקולוב בחולון", "tool": "moovidos.nearby", "params": {"place": "רחוב סוקולוב בחולון"}}
+{"id": "transit-091", "text": "אנחנו מגיעים מחר לשכונת רמות ואני רוצה לדעת אילו קווים עוברים שם", "tool": "moovidos.nearby", "params": {"place": "שכונת רמות"}}
+{"id": "transit-092", "text": "תחנת רכבת ליד אוניברסיטת תל אביב", "tool": "moovidos.nearby", "params": {"place": "אוניברסיטת תל אביב"}}
+{"id": "transit-093", "text": "איפה התחנה הכי קרובה", "tool": "moovidos.nearby_here"}
+{"id": "transit-094", "text": "תחנות לידי", "tool": "moovidos.nearby_here"}
+{"id": "transit-095", "text": "ירדתי במקום לא מוכר ואין לי מושג איפה עולים על אוטובוס, יש תחנה בסביבה?", "tool": "moovidos.nearby_here"}
+{"id": "transit-096", "text": "תפתח במובידוס את התחנות ליד איכילוב", "tool": "moovidos.open_nearby", "params": {"place": "איכילוב"}}
+{"id": "transit-097", "text": "מובידוס תחנות ליד שוק הכרמל", "tool": "moovidos.nearby", "params": {"place": "שוק הכרמל"}}
+{"id": "transit-098", "text": "תחפש במובידוס רחוב ביאליק", "tool": "moovidos.search", "params": {"query": "רחוב ביאליק"}}
+{"id": "transit-099", "text": "מובידוס חיפוש מסוף עתידים", "tool": "moovidos.search", "params": {"query": "מסוף עתידים"}}
+{"id": "transit-100", "text": "תפתח מובידוס", "tool": "moovidos.home"}
+{"id": "transit-101", "text": "מובידוס בבקשה", "tool": "moovidos.home"}
+{"id": "transit-102", "text": "איזה אוטובס מגיע לקניון רננים", "tool": "moovidos.route", "params": {"destination": "קניון רננים"}}
+{"id": "transit-103", "text": "מתי הרקבת האחרונה לנהריה", "tool": "moovidos.last_to", "params": {"destination": "נהריה"}}
+{"id": "transit-104", "text": "רכבת קלה להר הרצל", "tool": "moovidos.route", "params": {"destination": "הר הרצל"}}
+{"id": "transit-105", "text": "מה עם קו 1 ברכבת הקלה בתחנת אלנבי", "tool": "moovidos.stop_line_named", "params": {"line": 1, "stop": "אלנבי"}}
+{"id": "transit-106", "text": "אני רוצה לנסוע לים בבת ים בלי רכב איך", "tool": "moovidos.route", "params": {"destination": "ים בבת ים"}}
+{"id": "transit-107", "text": "תגיד יש איזה משהו ישיר מפתח תקווה לאוניברסיטת אריאל או שצריך להחליף", "tool": "moovidos.route_from", "params": {"origin": "פתח תקווה", "destination": "אוניברסיטת אריאל"}}
+{"id": "transit-108", "text": "אמא שואלת איך להגיע אלינו מהתחנה המרכזית בחיפה באוטובוס, אנחנו ברחוב הנרקיס בטירת כרמל", "tool": "moovidos.route_from", "params": {"origin": "התחנה המרכזית בחיפה", "destination": "רחוב הנרקיס בטירת כרמל"}}
+{"id": "transit-109", "text": "קחי אותי הביתה", "tool": "navigate.home", "params": {"place": "home"}}
+{"id": "transit-110", "text": "נווט לעבודה", "tool": "navigate.home", "params": {"place": "work"}}
+{"id": "transit-111", "text": "סע לקניון שבעת הכוכבים", "tool": "navigate.to", "params": {"destination": "קניון שבעת הכוכבים"}}
+{"id": "transit-112", "text": "ווייז לרחוב אחד העם 20 ראשון לציון", "tool": "navigate.to", "params": {"destination": "רחוב אחד העם 20 ראשון לציון"}}
+{"id": "transit-113", "text": "איך מגיעים לקיבוץ עין גדי", "tool": "navigate.to", "params": {"destination": "קיבוץ עין גדי"}}
+{"id": "transit-114", "text": "אני צריך להגיע דחוף למיון בשערי צדק תפעיל ניווט", "tool": "navigate.to", "params": {"destination": "מיון בשערי צדק"}}
+{"id": "transit-115", "text": "תנווט אותי בגוגל מפות למצפה רמון", "tool": "navigate.maps", "params": {"destination": "מצפה רמון"}}
+{"id": "transit-116", "text": "איך הולכים ברגל מפה לגן הבוטני", "tool": "navigate.mode", "params": {"destination": "הגן הבוטני"}}
+{"id": "transit-117", "text": "מסלול באופניים לפארק הירקון", "tool": "navigate.mode", "params": {"destination": "פארק הירקון"}}
+{"id": "transit-118", "text": "מהעבודה לנמל יפו ברגל", "tool": "navigate.route_saved", "params": {"from": "work", "destination": "נמל יפו"}}
+{"id": "transit-119", "text": "תראה לי במפות את הדרך מהבית לאצטדיון טדי", "tool": "navigate.route_saved", "params": {"from": "home", "destination": "אצטדיון טדי"}}
+{"id": "transit-120", "text": "מסלול נסיעה מקיסריה לעין הוד", "tool": "navigate.route", "params": {"origin": "קיסריה", "destination": "עין הוד"}}
+{"id": "transit-121", "text": "איך הולכים משער יפו לכותל", "tool": "navigate.route", "params": {"origin": "שער יפו", "destination": "כותל"}}
+{"id": "transit-122", "text": "תפתח אורגניק מפות ותחפש נחל עמוד", "tool": "navigate.organic", "params": {"destination": "נחל עמוד"}}
+{"id": "transit-123", "text": "אין לי קליטה, תחפש את מעיין עין לבן באוסמאנד", "tool": "navigate.osmand", "params": {"destination": "מעיין עין לבן"}}
+{"id": "transit-124", "text": "איפה אני", "tool": "location.here"}
+{"id": "transit-125", "text": "באיזה יישוב אנחנו נמצאים עכשיו", "tool": "location.here"}
+{"id": "transit-126", "text": "תראי לי על המפה איפה אני עומד", "tool": "location.map"}
+{"id": "transit-127", "text": "תזכרי שזה הבית שלנו", "tool": "places.remember", "params": {"place": "home"}}
+{"id": "transit-128", "text": "אני במשרד החדש, תשמור את המקום הזה כעבודה", "tool": "places.remember", "params": {"place": "work"}}
+{"id": "transit-129", "text": "איפה זה יקנעם", "tool": "map.show", "params": {"destination": "יקנעם"}}
+{"id": "transit-130", "text": "תציג לי על המפה את רחוב הנביאים בירושלים בלי להתחיל לנסוע", "tool": "map.show", "params": {"destination": "רחוב הנביאים בירושלים"}}
+{"id": "transit-131", "text": "בית מרקחת קרוב", "tool": "map.nearby", "params": {"what": "בית מרקחת"}}
+{"id": "transit-132", "text": "אנחנו רעבים תמצא מסעדות בראש פינה", "tool": "map.nearby", "params": {"what": "מסעדות", "near": "ראש פינה"}}
+{"id": "transit-133", "text": "נגמר לי הדלק", "tool": "map.fuel"}
+{"id": "transit-134", "text": "איפה התחנת דלק הכי קרובה, המנורה כבר דולקת חצי שעה", "tool": "map.fuel"}
+{"id": "transit-135", "text": "כמה זמן נסיעה לאשקלון", "tool": "map.eta", "params": {"destination": "אשקלון"}}
+{"id": "transit-136", "text": "כמה זמן לוקח לנסוע מגדרה לזיכרון", "tool": "map.eta_between", "params": {"origin": "גדרה", "destination": "זיכרון"}}
+{"id": "transit-137", "text": "מה המרחק בין ערד לדימונה", "tool": "map.eta_between", "params": {"origin": "ערד", "destination": "דימונה"}}
+{"id": "transit-138", "text": "תוך כמה זמן אגיע הביתה", "tool": "map.eta_saved", "params": {"place": "home"}}
+{"id": "transit-139", "text": "יש פקקים בדרך", "tool": "map.traffic"}
+{"id": "transit-140", "text": "מה קורה עכשיו בכביש 6", "tool": "map.traffic"}
+{"id": "transit-141", "text": "תשלח לאבא את המיקום שלי", "tool": "map.send"}
+{"id": "transit-142", "text": "אני רוצה לשתף בוואטסאפ את המקום שבו אני נמצאת", "tool": "map.share"}
+{"id": "transit-143", "text": "תזכור איפה חניתי", "tool": "parking.save"}
+{"id": "transit-144", "text": "איפה שמתי את האוטו אני מסתובב כבר רבע שעה בחניון", "tool": "parking.find"}
+{"id": "transit-145", "text": "תשמור את הנקודה הזאת בשם חוף סודי", "tool": "place.save", "params": {"name": "חוף סודי"}}
+{"id": "transit-146", "text": "קח אותי למקום ששמרתי בשם הבוסתן של סבא", "tool": "place.find", "params": {"name": "הבוסתן של סבא"}}
+{"id": "transit-147", "text": "נסיעה לטבריה בלי כביש 6 ובלי אגרה", "tool": "navigate.avoid", "params": {"destination": "טבריה"}}
+{"id": "transit-148", "text": "תתחיל להקליט את הטיול שלנו על המפה", "tool": "track.start"}
+{"id": "transit-149", "text": "סיימנו ללכת תעצור את הקלטת המסלול", "tool": "track.stop"}
+{"id": "transit-150", "text": "תתקשר למסעדה הזאת שפתוחה לי במפה", "tool": "map.call"}
+{"id": "transit-151", "text": "כמה עולה כרטיס רכבת מחיפה לתל אביב", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-152", "text": "האם הרכבת לירושלים מאחרת עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-153", "text": "שכחתי תיק באוטובוס של קו 480 למי פונים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-154", "text": "תטעין לי חמישים שקל ברב קו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-155", "text": "תזמין לי מונית לנתב\"ג", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-156", "text": "כמה כסף נשאר לי ברב קו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-157", "text": "יש הנחה לסטודנטים בחופשי חודשי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-158", "text": "האוטובוס היה מלא ולא עצר לי, איפה מגישים תלונה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-159", "text": "תקנה לי כרטיס לרכבת הקלה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-160", "text": "מה זה אומר לפספס את הרכבת בחלום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-161", "text": "ספר לי בדיחה על נהג אוטובוס", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-162", "text": "תזמין לי טיסה לאילת ביום שלישי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-163", "text": "יש מקום לעגלה ברכבת של שבע בבוקר או שהיא עמוסה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-164", "text": "איפה אפשר לשלם על החניה בכחול לבן", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-165", "text": "תנגן את השיר על התחנה הבאה", "tool": "music.play"}
+{"id": "transit-166", "text": "חייל פה צריך להגיע מצומת גוש עציון לפתח תקווה מה עולים", "tool": "moovidos.route_from", "params": {"origin": "צומת גוש עציון", "destination": "פתח תקווה"}}
+{"id": "transit-167", "text": "יש לנו חתונה באולם בקיבוץ שפיים ואין רכב איך מגיעים לשם בתחבורה ציבורית", "tool": "moovidos.route", "params": {"destination": "אולם בקיבוץ שפיים"}}
+{"id": "transit-168", "text": "איחרתי לשיעור תגיד מהר איזה אוטובוס למכללת ספיר", "tool": "moovidos.route", "params": {"destination": "מכללת ספיר"}}
+{"id": "transit-169", "text": "ביום שלישי ב7 וחצי בבוקר אוטובוס לבית ספר אורט בקריית ביאליק", "tool": "moovidos.route_at", "params": {"destination": "בית ספר אורט בקריית ביאליק"}}
+{"id": "transit-170", "text": "מתי יוצא קו 370 מתחנת ארלוזורוב", "tool": "moovidos.stop_line_named", "params": {"line": 370, "stop": "ארלוזורוב"}}

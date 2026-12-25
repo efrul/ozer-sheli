@@ -3,9 +3,11 @@ package io.github.efrul.ozersheli.automations
 import android.database.SQLException
 import io.github.efrul.ozersheli.builtins.DeviceEvents
 import io.github.efrul.ozersheli.data.model.Arming
+import io.github.efrul.ozersheli.data.model.AutomationOptions
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.AutomationWords
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.model.options
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.engine.Automation
 import io.github.efrul.ozersheli.engine.AutomationEnd
@@ -19,10 +21,14 @@ import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanFormatException
 import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.Restore
+import io.github.efrul.ozersheli.engine.RunReport
 import io.github.efrul.ozersheli.engine.StepReport
+import io.github.efrul.ozersheli.engine.StepStatus
 import io.github.efrul.ozersheli.engine.Values
+import io.github.efrul.ozersheli.platform.Unattended
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -59,6 +65,7 @@ fun interface AutomationNotifier {
  *   under its repeat, out of its cooldown), records the run together with what it is armed for next, and tells the user
  *   when steps ran.
  * - [runNow] runs an automation's steps by hand, whatever its trigger, conditions and state, and records the run.
+ * - [said] records a command's run (§3.2), which [SaidCommands] runs as the request that said it.
  * - "בסיום" (§3.1): when an automation set to [SavedAutomation.END_RESTORE] runs on a trigger that has an end, what its
  *   steps changed is kept in Room ([AutomationsRepository.keepRestores]) with that end, and when the end comes, [fire]
  *   puts it back and records it. [end] tells the editor whether a trigger has an end, and [setOnEnd] keeps the choice.
@@ -86,23 +93,38 @@ class AutomationManager(
         save(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool))
 
     private suspend fun save(plan: Plan, words: AutomationWords): Boolean =
-        add(plan, words, SavedAutomation.END_KEEP) != null
+        add(plan, words, AutomationOptions()) != null
 
     /**
-     * Saves a confirmed automation from the editor with what happens when its trigger ends ([onEnd]:
-     * [SavedAutomation.END_KEEP] or [SavedAutomation.END_RESTORE], "בסיום"), and arms it. Returns it as saved, or null
-     * when the database refused it.
+     * Saves a confirmed automation from the editor with how it runs ([options]: "בסיום" and the rest of its page's
+     * choices), and arms it. Returns it as saved, or null when the database refused it.
      */
-    suspend fun save(plan: Plan, text: AutomationText, onEnd: String): SavedAutomation? =
-        add(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool), onEnd)
+    suspend fun save(plan: Plan, text: AutomationText, options: AutomationOptions): SavedAutomation? =
+        add(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool), options)
 
-    private suspend fun add(plan: Plan, words: AutomationWords, onEnd: String): SavedAutomation? {
+    /**
+     * Changes automation [id] to what the editor made of it, and arms it anew. Returns it as it is now, or null when it
+     * is gone or the database refused the change.
+     */
+    suspend fun change(id: String, plan: Plan, text: AutomationText, options: AutomationOptions): SavedAutomation? {
+        val words = AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool)
+        val changed = try {
+            lock.withLock {
+                repository.change(id, PlanJson.encode(plan), words)?.also { repository.setOptions(id) { options } }
+            }
+        } catch (_: SQLException) {
+            null
+        }
+        return changed?.let { arm(id) }
+    }
+
+    private suspend fun add(plan: Plan, words: AutomationWords, options: AutomationOptions): SavedAutomation? {
         val saved = try {
             repository.add(PlanJson.encode(plan), words)
         } catch (_: SQLException) {
             return null
         }
-        if (onEnd != SavedAutomation.END_KEEP) repository.setOnEnd(saved.id, onEnd)
+        if (options != saved.options) repository.setOptions(saved.id) { options }
         return arm(saved.id)
     }
 
@@ -141,7 +163,10 @@ class AutomationManager(
         val now = clock.instant()
         val armed = saved.nextData?.let(::data).orEmpty()
         val trigger = if (event != null) armed + event else armed
-        val fired = runner.fire(plan.automation(saved), ZonedDateTime.ofInstant(now, zone()), trigger, paused())
+        // Nobody may be looking at the assistant now, so a screen that a step opens may have to wait for a tap.
+        val fired = withContext(Unattended(saved.name ?: saved.whenText ?: saved.title)) {
+            runner.fire(plan.automation(saved), ZonedDateTime.ofInstant(now, zone()), trigger, paused())
+        }
         val state = fired.automation
         val run = fired.run
         // The next time is after the one this alarm was for, even when the alarm came a moment early.
@@ -155,7 +180,10 @@ class AutomationManager(
             alarms.cancel(id)
         } else {
             if (saved.onEnd == SavedAutomation.END_RESTORE) keepRestores(id, armed, run)
-            if (run.outcome in NOTIFIED) notifier.ran(recorded, run)
+            // Whoever asked not to hear of every run still hears of one that failed. A run that only left a screen
+            // waiting for a tap has its notification already.
+            val told = run.outcome != FireOutcome.RAN || (saved.notifyAfterRun && !run.onlyWaits())
+            if (told && run.outcome in NOTIFIED) notifier.ran(recorded, run)
         }
         return run
     }
@@ -264,6 +292,18 @@ class AutomationManager(
         return run
     }
 
+    /**
+     * Counts and records a run of the command [id] ([SaidCommands]), whose steps ran with [report] in the place of the
+     * request that said it. Nobody is notified: the answer is on screen. It goes on waiting for its words.
+     */
+    suspend fun said(id: String, report: RunReport) = lock.withLock {
+        val saved = repository.get(id) ?: return@withLock
+        val automation = plan(saved)?.automation(saved) ?: return@withLock
+        val (state, run) = AutomationRunner.fired(automation, clock.instant(), emptyMap(), report)
+        val armed = Arming(saved.nextAt, saved.nextText, saved.nextData)
+        repository.fired(id, state.runs, state.lastRun?.toEpochMilli(), state.enabled, run.entry(), armed)
+    }
+
     /** Names automation [id] ("מצב לילה"); a blank [name] takes its name away. */
     suspend fun rename(id: String, name: String?): SavedAutomation? = repository.rename(id, name)
 
@@ -298,12 +338,6 @@ class AutomationManager(
         if (at != null) alarms.set(saved.id, Instant.ofEpochMilli(at)) else alarms.cancel(saved.id)
     }
 
-    private fun plan(saved: SavedAutomation): Plan? = try {
-        PlanJson.parse(saved.plan)
-    } catch (_: PlanFormatException) {
-        null
-    }
-
     companion object {
         /** How long the run history is kept. */
         const val RUNS_KEPT_DAYS = 90L
@@ -313,6 +347,16 @@ class AutomationManager(
          * automation from running until it is fixed (a permission taken away).
          */
         private val NOTIFIED = setOf(FireOutcome.RAN, FireOutcome.FAILED, FireOutcome.CONDITIONS_FAILED)
+
+        /** What [saved] does, or null when its plan does not read. */
+        internal fun plan(saved: SavedAutomation): Plan? = try {
+            PlanJson.parse(saved.plan)
+        } catch (_: PlanFormatException) {
+            null
+        }
+
+        private fun AutomationRun.onlyWaits(): Boolean =
+            steps.filter { it.status == StepStatus.OK }.let { ran -> ran.isNotEmpty() && ran.all { it.waiting } }
 
         private fun Plan.automation(saved: SavedAutomation) =
             Automation(saved.id, this, saved.enabled, saved.runs, saved.lastRunAt?.let(Instant::ofEpochMilli))

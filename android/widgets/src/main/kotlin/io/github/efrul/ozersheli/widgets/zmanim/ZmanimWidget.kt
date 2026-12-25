@@ -10,13 +10,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
@@ -49,11 +47,14 @@ import io.github.efrul.ozersheli.widgets.WidgetDates
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.style.ItemSurface
+import io.github.efrul.ozersheli.widgets.style.TextRoom
 import io.github.efrul.ozersheli.widgets.style.Tone
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
+import io.github.efrul.ozersheli.widgets.style.WidgetHeader
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
-import io.github.efrul.ozersheli.widgets.style.largeText
+import io.github.efrul.ozersheli.widgets.style.largestText
+import io.github.efrul.ozersheli.widgets.style.rememberTextRoom
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
@@ -83,31 +84,32 @@ internal data class ZmanimDay(
 )
 
 /**
- * "זמני היום" (U34, docs/design/widgets.md; sketch `widgets-cal`): at 4×2 and 5×2 the day's zmanim in two columns,
- * at 2×2 the next and the three after it. The next is marked, and what passed is in the secondary color. It redraws
+ * "זמני היום" (U34, docs/design/widgets.md; sketch `widgets-cal`): the day's zmanim, a line for each, as many and as
+ * large as the widget has room for ([ZmanimPlan]). When the whole day does not fit it starts from the next one, and one
+ * row of cells has the next ones side by side. The next is marked, and what passed is in the secondary color. It redraws
  * when the next one passes, and when the clock, the time zone or the city for zmanim changes.
  */
 class ZmanimWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(SQUARE, WIDE))
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val deps = context.widgetDependencies()
         val initialLook = deps.settings.appearance.first()
-        val initialCity = deps.settings.zmanimCity.first()
+        val initialPlace = deps.settings.zmanim.first()
         provideContent {
             val settings = WidgetSettings.from(currentState())
             val appearance by deps.settings.appearance.collectAsState(initialLook)
-            val city by deps.settings.zmanimCity.collectAsState(initialCity)
+            val place by deps.settings.zmanim.collectAsState(initialPlace)
             // Read on every redraw, so what passed and what is next follow the clock.
             val now = LocalDateTime.now(deps.clock)
-            val day = remember(now.truncatedTo(ChronoUnit.MINUTES), city) {
+            val day = remember(now.truncatedTo(ChronoUnit.MINUTES), place) {
                 zmanimDay(now) { date ->
                     ZmanimDay(
                         date = date,
-                        place = deps.zmanimPlaceName(city),
-                        hebrewDate = deps.hebrewDay(date.atTime(NOON), city).dayAndMonth,
-                        zmanim = deps.dayZmanim(date, city).filter { it.id in ZmanimWidget.SHOWN },
+                        place = deps.zmanimPlaceName(place),
+                        hebrewDate = deps.hebrewDay(date.atTime(NOON), place).dayAndMonth,
+                        zmanim = deps.dayZmanim(date, place).filter { it.id in ZmanimWidget.SHOWN },
                     )
                 }
             }
@@ -130,9 +132,6 @@ class ZmanimWidget : GlanceAppWidget() {
     }
 
     internal companion object {
-        val SQUARE = DpSize(110.dp, 110.dp)
-        val WIDE = DpSize(250.dp, 110.dp)
-
         /**
          * The zmanim it shows, of all the day's (`DayZmanim.day`, as on the zmanim screen): the ten of the sketch
          * `widgets-cal`, from dawn to nightfall, and candle lighting on its days.
@@ -141,13 +140,6 @@ class ZmanimWidget : GlanceAppWidget() {
             "alot", "sunrise", "sof_shma", "sof_tefila", "chatzot",
             "mincha_gedola", "mincha_ketana", "plag", "sunset", "tzeit", "candle_lighting",
         )
-
-        /** What 2×2 shows: the next zman and the three after it; with large text two after it, each name over its time. */
-        const val SQUARE_ROWS = 4
-        const val SQUARE_LARGE_ROWS = 3
-
-        /** What 4×2 shows with large text: the next zman and the four after it, in one column. */
-        const val WIDE_LARGE_ROWS = 5
 
         private val NOON = LocalTime.NOON
         private val SAMPLE_NOW = LocalTime.of(9, 30)
@@ -211,142 +203,157 @@ internal fun WidgetZman.shortName(context: Context): String = when (id) {
 private fun ZmanimContent(day: ZmanimDay, next: WidgetZman?, now: LocalDateTime) {
     val context = LocalContext.current
     val size = LocalSize.current
+    val room = rememberTextRoom()
     // The zmanim screen (U23), through the catalog's action for it, by its id only.
     val open = actionStartActivity(WidgetIntents.runAction(context, ActionCatalog.ZMANIM))
-    WidgetFrame(
-        GlanceModifier.tapTarget(open, context.getString(R.string.widget_zmanim_label))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-    ) {
+    val frame = GlanceModifier.tapTarget(open, context.getString(R.string.widget_zmanim_label))
+    val from = next?.let(day.zmanim::indexOf)?.coerceAtLeast(0) ?: 0
+    if (size.height < STRIP) {
+        WidgetFrame(frame.padding(horizontal = 8.dp, vertical = 6.dp)) {
+            ZmanimStrip(day.zmanim, from, next, DpSize(size.width - 16.dp, size.height - 12.dp), room)
+        }
+        return
+    }
+    WidgetFrame(frame.padding(horizontal = 10.dp, vertical = 8.dp)) {
         Column(GlanceModifier.fillMaxSize()) {
-            val wide = size.width >= ZmanimWidget.WIDE.width
-            val large = largeText()
-            Header(day, wide)
+            val width = size.width - 20.dp
+            val title = if (size.height >= TALL && size.width >= WIDE) 17 else 15
+            WidgetHeader(
+                icon = OzerIcons.byName("zmanim"),
+                title = context.getString(R.string.widget_zmanim_label),
+                onClick = open,
+                room = width,
+                size = title,
+                // "ירושלים · ו׳ בטבת", or the date alone.
+                details = listOf(listOfNotNull(day.place, day.hebrewDate).joinToString(" · "), day.hebrewDate),
+            )
             Spacer(GlanceModifier.height(4.dp))
-            val from = next?.let(day.zmanim::indexOf)?.coerceAtLeast(0) ?: 0
-            when {
-                // With large text, what passed makes room first: the next ones, in one column.
-                wide && large -> ZmanimColumn(
-                    day.zmanim.drop(from).take(ZmanimWidget.WIDE_LARGE_ROWS),
-                    next,
-                    now,
-                    GlanceModifier.fillMaxWidth().defaultWeight(),
+            val names = day.zmanim.map { it.shortName(context) }
+            val height = size.height - 16.dp - 4.dp - room.line(title.sp, FontWeight.Bold)
+            val plan = ZmanimPlan.of(day.zmanim.size, width, height) { text ->
+                ZmanRoom(
+                    name = names.maxOfOrNull { room.width(it, text.sp) } ?: 0.dp,
+                    time = room.width(WIDEST_TIME, text.sp, FontWeight.Bold),
+                    line = room.line(text.sp, FontWeight.Bold),
                 )
-
-                wide -> {
-                    val half = (day.zmanim.size + 1) / 2
-                    Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                        ZmanimColumn(day.zmanim.take(half), next, now, GlanceModifier.defaultWeight().fillMaxHeight())
-                        Spacer(GlanceModifier.width(8.dp))
-                        ZmanimColumn(day.zmanim.drop(half), next, now, GlanceModifier.defaultWeight().fillMaxHeight())
-                    }
+            }
+            // What passed makes room first; the last ones of the day keep the widget full.
+            val shown = day.zmanim.drop(from.coerceAtMost((day.zmanim.size - plan.cells).coerceAtLeast(0)))
+                .take(plan.cells)
+            Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                shown.chunked(plan.rows).forEachIndexed { index, column ->
+                    if (index > 0) Spacer(GlanceModifier.width(ZmanimPlan.COLUMN_GAP))
+                    ZmanimColumn(column, next, now, plan, GlanceModifier.defaultWeight().fillMaxHeight())
                 }
-
-                else -> ZmanimColumn(
-                    day.zmanim.drop(from).take(if (large) ZmanimWidget.SQUARE_LARGE_ROWS else ZmanimWidget.SQUARE_ROWS),
-                    next,
-                    now,
-                    GlanceModifier.fillMaxWidth().defaultWeight(),
-                    stacked = large,
-                )
             }
         }
     }
 }
 
 /**
- * The widget's title, with the place and the Hebrew date at its end when it is wide ("ירושלים · ו׳ בטבת"), and the
- * weekday when it is tomorrow's. With large text the icon makes room first.
+ * One row of cells: the zmanim side by side [from] the next one, each name over its time, as many as have room for their
+ * names. At the end of the day the last ones keep it full.
  */
 @Composable
-private fun Header(day: ZmanimDay, wide: Boolean) {
+private fun ZmanimStrip(zmanim: List<WidgetZman>, from: Int, next: WidgetZman?, size: DpSize, room: TextRoom) {
+    if (zmanim.isEmpty()) return
     val context = LocalContext.current
     val palette = widgetPalette
-    val large = largeText()
-    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (!large) {
-            Image(
-                provider = ImageProvider(OzerIcons.byName("zmanim")),
-                contentDescription = null,
-                modifier = GlanceModifier.size(18.dp),
-                colorFilter = ColorFilter.tint(palette.content),
-            )
-            Spacer(GlanceModifier.width(6.dp))
-        }
-        Text(
-            text = context.getString(R.string.widget_zmanim_label),
-            style = WidgetText.title(palette.content, 15.sp),
-            maxLines = 1,
-        )
-        if (wide) {
-            Spacer(GlanceModifier.defaultWeight())
-            Text(
-                text = listOfNotNull(day.place, day.hebrewDate).joinToString(" · "),
-                style = WidgetText.label(palette.contentVariant, 12.sp),
-                maxLines = 1,
-            )
+    fun shown(count: Int) = zmanim.drop(from.coerceAtMost(zmanim.size - count)).take(count)
+    fun across(name: TextUnit, count: Int) =
+        (shown(count).maxOf { room.width(it.shortName(context), name) } + STRIP_SIDES) * count
+    val count = (zmanim.size.coerceAtMost(STRIP_MOST) downTo 1).firstOrNull { across(12.sp, it) <= size.width } ?: 1
+    val name = largestText(12, 16) { across(it, count) <= size.width && room.line(it) * 2.4f <= size.height }
+    val time = largestText(12, 26) {
+        room.line(it, FontWeight.Bold) + room.line(name) <= size.height &&
+            (room.width(WIDEST_TIME, it, FontWeight.Bold) + STRIP_SIDES) * count <= size.width
+    }
+    Row(GlanceModifier.fillMaxSize()) {
+        shown(count).forEach { zman ->
+            val color = if (zman == next && count > 1) palette.highlight.content else palette.content
+            ItemSurface(
+                modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+                tone = if (zman == next && count > 1) palette.highlight.tone else Tone(palette.accent, alpha = 0f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = zman.shortName(context), style = WidgetText.body(color, name), maxLines = 1)
+                    Text(
+                        text = WidgetDates.time(zman.at.toLocalTime()),
+                        style = WidgetText.title(color, time),
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
 
 /**
- * Zmanim one under the other, the name at the start and the time at the end, or [stacked], the time under the name;
- * the [next] one on the accent.
+ * One column of the [plan]: the zmanim under each other, the [next] one highlighted, as in the app. A Column of Glance
+ * takes ten children, so eleven zmanim (a day with candle lighting) are in two halves of six places.
  */
 @Composable
 private fun ZmanimColumn(
     zmanim: List<WidgetZman>,
     next: WidgetZman?,
     now: LocalDateTime,
+    plan: ZmanimPlan,
     modifier: GlanceModifier,
-    stacked: Boolean = false,
 ) {
+    val parts = (plan.rows + MOST_CHILDREN - 1) / MOST_CHILDREN
+    val places = (plan.rows + parts - 1) / parts
     Column(modifier) {
-        zmanim.forEach { zman ->
-            val row = GlanceModifier.fillMaxWidth().defaultWeight()
-            ZmanRow(zman, zman == next, !zman.at.isAfter(now), row, stacked)
+        (zmanim + List(parts * places - zmanim.size) { null }).chunked(places).forEach { part ->
+            Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                part.forEach { zman ->
+                    val row = GlanceModifier.fillMaxWidth().defaultWeight()
+                    if (zman == null) Spacer(row) else ZmanRow(zman, zman == next, !zman.at.isAfter(now), plan, row)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ZmanRow(zman: WidgetZman, next: Boolean, past: Boolean, modifier: GlanceModifier, stacked: Boolean) {
-    val context = LocalContext.current
+private fun ZmanRow(zman: WidgetZman, next: Boolean, past: Boolean, plan: ZmanimPlan, modifier: GlanceModifier) {
     val palette = widgetPalette
     val color = when {
-        next -> palette.onAccent
+        next -> palette.highlight.content
         past -> palette.contentVariant
         else -> palette.content
     }
-    val size = if (largeText()) 12.sp else 13.sp
+    val name = zman.shortName(LocalContext.current)
+    val time = WidgetDates.time(zman.at.toLocalTime())
+    val style = WidgetText.body(color, plan.text.sp)
     ItemSurface(
         modifier = modifier,
         pill = true,
-        tone = if (next) Tone(palette.accent) else Tone(palette.accent, alpha = 0f),
+        tone = if (next) palette.highlight.tone else Tone(palette.accent, alpha = 0f),
     ) {
-        val name = zman.shortName(context)
-        val time = WidgetDates.time(zman.at.toLocalTime())
-        val bold = WidgetText.body(color, size).copy(fontWeight = FontWeight.Bold)
-        if (stacked) {
-            Column(GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                Text(text = name, style = WidgetText.body(color, size), maxLines = 1)
-                Text(text = time, style = bold, maxLines = 1)
+        val sides = GlanceModifier.fillMaxWidth().padding(horizontal = ZmanimPlan.SIDES / 2)
+        if (plan.stacked) {
+            Column(sides) {
+                Text(text = name, style = style, maxLines = 1)
+                Text(text = time, style = style.copy(fontWeight = FontWeight.Bold), maxLines = 1)
             }
         } else {
-            Row(
-                GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = name,
-                    style = WidgetText.body(color, size),
-                    maxLines = 1,
-                    modifier = GlanceModifier.defaultWeight(),
-                )
-                Text(text = time, style = bold, maxLines = 1)
+            Row(sides, verticalAlignment = Alignment.CenterVertically) {
+                Text(text = name, style = style, maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                Text(text = time, style = style.copy(fontWeight = FontWeight.Bold), maxLines = 1)
             }
         }
     }
 }
+
+/** Lower than this there is one row of cells, with no room for a title over the zmanim. */
+private val STRIP = 100.dp
+private val TALL = 260.dp
+private val WIDE = 240.dp
+private val STRIP_SIDES = 10.dp
+private const val STRIP_MOST = 6
+private const val MOST_CHILDREN = 10
+private const val WIDEST_TIME = "20:00"
 
 /** The picker preview's day: Wednesday of the sketches in Jerusalem, rounded as the sketch shows it. */
 private fun sampleDay(context: Context): ZmanimDay {

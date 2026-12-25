@@ -27,7 +27,6 @@ import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.lifecycle.lifecycleScope
-import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -97,18 +96,30 @@ class WidgetConfigActivity : ComponentActivity() {
                 )
             }.getOrDefault(WidgetSettings())
             val appearance = deps.settings.appearance.first()
+            // As in the widgets: the rows are there when the screen opens, with the chosen one among them.
+            val initialLists = deps.lists.summaries.first()
+            val initialNotes = deps.notes.notes.first()
+            val initialArchive = deps.notes.archived.first()
+            val initialActions = deps.actions.first()
+            val initialQuick = deps.settings.quickActions.first()
             draft = stored
             setContent {
                 val look by deps.settings.appearance.collectAsState(appearance)
-                val lists by deps.lists.summaries.collectAsState(emptyList())
-                val notes by deps.notes.notes.collectAsState(emptyList())
-                val actions by deps.actions.collectAsState(emptyList())
-                val quick by deps.settings.quickActions.collectAsState(ActionCatalog.QUICK_DEFAULT)
+                val lists by deps.lists.summaries.collectAsState(initialLists)
+                val notes by deps.notes.notes.collectAsState(initialNotes)
+                val archive by deps.notes.archived.collectAsState(initialArchive)
+                val actions by deps.actions.collectAsState(initialActions)
+                val quick by deps.settings.quickActions.collectAsState(initialQuick)
                 AppStyleTheme(look) {
                     WidgetConfigScreen(
                         kind = kind,
                         settings = draft,
-                        choices = ContentChoices(lists = lists, notes = notes, actions = actions, quickActions = quick),
+                        choices = ContentChoices(
+                            lists = lists,
+                            notes = notes + archive.filter { it.id == draft.noteId },
+                            actions = actions,
+                            quickActions = quick,
+                        ),
                         opacityFloor = floor,
                         onChange = { draft = it },
                         onSave = { save(kind, glanceId, draft) },

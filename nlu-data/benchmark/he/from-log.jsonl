@@ -7,7 +7,7 @@
 {"id": "log-0007", "text": "תחייג לקו 40 בתחנה הדקל", "tool": "moovidos.call_named", "params": {"line": 40, "stop": "הדקל"}, "tags": ["masc", "digits"]}
 {"id": "log-0008", "text": "תתקשרי למוקד של כל הקווים בתחנת הגפן", "tool": "moovidos.call_named", "params": {"stop": "הגפן"}, "tags": ["fem"]}
 {"id": "log-0009", "text": "אני צריכה להגיע לרחובות באוטובוס", "tool": "moovidos.route", "params": {"destination": "רחובות"}, "tags": ["first-person"]}
-{"id": "log-0010", "text": "מה התחנות של קו 18", "tool": "moovidos.line", "params": {"line": 18}, "tags": ["digits"]}
+{"id": "log-0010", "text": "מה התחנות של קו 18", "tool": "moovidos.line_stops", "params": {"line": 18}, "tags": ["digits"]}
 {"id": "log-0011", "text": "אני צריך להגיע לרחובות", "tool": "navigate.to", "params": {"destination": "רחובות"}, "tags": ["first-person"]}
 {"id": "log-0012", "text": "אני צריכה להגיע הביתה", "tool": "navigate.home", "tags": ["first-person"]}
 {"id": "log-0013", "text": "הליכה מכאן לפארק הירקון", "tool": "navigate.mode", "params": {"destination": "פארק הירקון", "mode": "walking"}, "tags": ["short"]}
@@ -43,8 +43,8 @@
 {"id": "log-0043", "text": "איש קשר חדש", "tool": "contacts.new", "tags": ["short"]}
 {"id": "log-0044", "text": "תקריא את מה שכתוב על המסך", "tool": "screen.read", "tags": ["masc"]}
 {"id": "log-0045", "text": "כשאני אומר בית תנווט הביתה", "tool": "action.create", "tags": ["near-miss", "first-person"]}
-{"id": "log-0046", "text": "פקודה חדשה", "tool": null, "tags": ["out-of-scope", "short"]}
-{"id": "log-0047", "text": "הפקודות שלי", "tool": null, "tags": ["out-of-scope", "short"]}
+{"id": "log-0046", "text": "פקודה חדשה", "tool": "action.create", "tags": ["short"]}
+{"id": "log-0047", "text": "הפקודות שלי", "tool": "commands.list", "tags": ["short"]}
 {"id": "log-0048", "text": "מה זמני היום מחר", "tool": "zmanim.day", "params": {"date": "2026-12-17"}, "now": "2026-12-16T18:00", "tags": ["relative-time"]}
 {"id": "log-0049", "text": "תראי לי את כל הזמנים של היום", "tool": "zmanim.day", "tags": ["fem"]}
 {"id": "log-0050", "text": "זמני היום של שבת", "tool": "zmanim.day", "params": {"date": "2026-12-19"}, "now": "2026-12-16T18:00", "tags": ["short"]}
@@ -94,7 +94,7 @@
 {"id": "log-0094", "text": "כמה ימים נשארו עד כ״ג בשבט", "tool": "hebcal.until", "tags": []}
 {"id": "log-0095", "text": "עוד כמה זמן לג׳ בתמוז", "tool": "hebcal.until", "tags": []}
 {"id": "log-0096", "text": "מתי יוצא ז׳ באדר השנה", "tool": "hebcal.until", "tags": ["indirect"]}
-{"id": "log-0097", "text": "סדר היום שלי", "tool": "reminders.list", "params": {"range": "today"}, "tags": ["short"]}
+{"id": "log-0097", "text": "סדר היום שלי", "tool": "calendar.events", "params": {"date": "2026-12-16"}, "tags": ["short"], "now": "2026-12-16T10:00"}
 {"id": "log-0098", "text": "תפתחי את ההגדרות של הנקודה החמה", "tool": "settings.open", "params": {"setting": "hotspot"}, "tags": ["fem"]}
 {"id": "log-0099", "text": "תדליק נקודה חמה", "tool": "setting.switch", "params": {"setting": "hotspot", "state": "on"}, "tags": ["masc", "short"]}
 {"id": "log-0100", "text": "תתקשר לסבתא. מה?", "tool": "phone.call", "params": {"contact": "סבתא"}, "tags": ["masc", "asr"]}

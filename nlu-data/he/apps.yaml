@@ -13,6 +13,10 @@ apps:
     packages: [com.ichi2.anki]
     he: [אנקי, אנקידרויד, אנקי דרויד]
     en: [anki, ankidroid]
+  - id: macrodroid
+    packages: [com.arlosoft.macrodroid]
+    he: [מאקרודרויד, מאקרו דרויד, מאקרו דרואיד, מקרודרויד, מקרו דרויד, מקרו דרואיד]
+    en: [macrodroid, macro droid]
   - id: waze
     packages: [com.waze]
     he: [וייז, ווייז, וויז, ויז]

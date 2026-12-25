@@ -1,101 +1,135 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-
 package io.github.efrul.ozersheli.ui.notes
 
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldColors
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.theme.OzerColors
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.common.ActionIcon
-import io.github.efrul.ozersheli.ui.common.OzerTopBar
+import io.github.efrul.ozersheli.ui.common.MenuItem
+import io.github.efrul.ozersheli.ui.common.OzerMenu
+import io.github.efrul.ozersheli.ui.common.TOOLS_ROOM
+import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
+import io.github.efrul.ozersheli.ui.common.Typing
+import io.github.efrul.ozersheli.ui.common.rememberTyping
+import io.github.efrul.ozersheli.ui.common.screenTools
+import io.github.efrul.ozersheli.ui.common.typingArea
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
-import io.github.efrul.ozersheli.ui.reminders.ReminderEditorDialog
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** What the note editor does besides typing; each goes to [NoteEditorViewModel]. */
+/** What the note editor does; each goes to [NoteEditorViewModel]. */
 interface NoteEditorActions {
     fun change(transform: (NoteDraft) -> NoteDraft)
 
-    fun setChecklist(on: Boolean)
+    /** A change to several rows at once: the app says [said], with a "ביטול" that does [back]. */
+    fun changeRows(said: String, back: (NoteDraft) -> NoteDraft, transform: (NoteDraft) -> NoteDraft) =
+        change(transform)
 
-    fun addItem(text: String)
+    /** Takes back the last change to what is written. While [writing], it goes on where the change was. */
+    fun undo(writing: Boolean) = Unit
 
-    fun updateItem(item: NoteItem)
+    fun redo(writing: Boolean) = Unit
 
-    fun deleteItem(item: NoteItem)
+    fun setLabel(label: String, on: Boolean) = Unit
 
-    fun addLabel(label: String)
-
-    fun removeLabel(label: String)
+    /** Calls a label by another name, or without one deletes it, in every note that has it. */
+    fun changeLabel(from: String, to: String?) = Unit
 
     /** The reminder dialog's draft, as it was saved (with its priority and the rule of a yearly Hebrew repeat). */
-    fun setReminder(draft: ReminderDraft)
+    fun setReminder(draft: ReminderDraft) = Unit
 
-    fun removeReminder()
+    fun removeReminder() = Unit
 
     /** The microphone: dictation into the body, or as a row in checklist mode. */
-    fun dictate()
+    fun dictate() = Unit
 
-    fun delete()
+    /** An icon on the phone's home screen that opens the note to dictate into it. */
+    fun dictationIcon() = Unit
 
-    fun back()
+    fun share() = Unit
+
+    fun copy() = Unit
+
+    /** Puts the note away in the archive, or takes it back out. */
+    fun archive(on: Boolean) = Unit
+
+    /** Throws the note in the trash. */
+    fun delete() = Unit
+
+    /** Takes the note out of the trash. */
+    fun takeOut() = Unit
+
+    fun deleteForever() = Unit
+
+    /** Writing has ended: it is kept now, without waiting. */
+    fun save() = Unit
+
+    fun back() = Unit
 }
 
 /**
- * The note editor (docs/design/screens.md §4): title and body, or a checklist with its rows; a reminder on the note;
- * labels, which the notes screen filters by; dictation; color and pin. It saves by itself.
+ * The note editor (docs/design/screens.md §4): the whole screen is the note, in its color. A title and text, or a
+ * checklist; under them the note's reminder and labels. Its tools float in one bar at the bottom: checklist, color,
+ * labels and dictation. It saves by itself, and the top bar says so. A note in the trash can only be read here, taken
+ * out, or deleted for good.
  *
- * [labelsInUse] are offered when adding a label. [listening] and [heard] are the dictation's state.
+ * While the keyboard is up the tools are away, since the little room that is left is for the text. One "back", or the
+ * check that stands in place of the arrow, ends the writing and stays in the note ([Typing]). In the top bar "ביטול" and
+ * "החזרה" stand in place of the pin and the reminder as long as it goes on.
+ *
+ * [labelsInUse] are all labels there are. While it is dictated into, [heard] is what was heard so far, and [level] how
+ * loud the voice is.
  */
 @Composable
 fun NoteEditorScreen(
@@ -105,314 +139,277 @@ fun NoteEditorScreen(
     zone: ZoneId,
     modifier: Modifier = Modifier,
     labelsInUse: List<String> = emptyList(),
-    listening: Boolean = false,
-    heard: String = "",
+    heard: String? = null,
+    level: () -> Float = { 0f },
     canDictate: Boolean = true,
 ) {
     val tint = OzerTheme.noteTint(draft.color)
-    var confirmDelete by remember { mutableStateOf(false) }
-    var addingLabel by remember { mutableStateOf(false) }
-    var editingReminder by remember { mutableStateOf<ReminderDraft?>(null) }
-    val tomorrow = stringResource(R.string.time_tomorrow)
-    Scaffold(
-        modifier = modifier,
-        containerColor = tint.container,
-        contentColor = tint.content,
-        topBar = {
-            OzerTopBar(
-                title = stringResource(if (draft.id == 0L) R.string.note_new_title else R.string.note_edit_title),
-                onBack = actions::back,
-                actions = {
-                    ActionIcon(
-                        icon = OzerIcons.Checklist,
-                        description = stringResource(
-                            if (draft.checklist) R.string.note_checklist_off else R.string.note_checklist_on,
-                        ),
-                        onClick = { actions.setChecklist(!draft.checklist) },
-                    )
-                    ActionIcon(
-                        icon = if (draft.pinned) OzerIcons.PinFilled else OzerIcons.Pin,
-                        description = stringResource(if (draft.pinned) R.string.note_unpin else R.string.note_pin),
-                        onClick = { actions.change { it.copy(pinned = !it.pinned) } },
-                    )
-                    ActionIcon(OzerIcons.Delete, stringResource(R.string.note_delete), { confirmDelete = true })
-                },
-            )
-        },
-        bottomBar = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .imePadding(),
+    // A note without a color is written on the screen itself.
+    val paper = if (draft.color == null) MaterialTheme.colorScheme.surface else tint.container
+    val floating = if (draft.color == null) screenTools else remember(tint) { OzerColors.floatingOver(tint) }
+    var sheet by rememberSaveable { mutableStateOf(NoteSheet.NONE) }
+    var palette by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = palette) { palette = false }
+    val typing = rememberTyping(onEnd = actions::save)
+    val keyboard = WindowInsets.isImeVisible
+    val fields = remember { NoteFields() }
+    val scroll = rememberScrollState()
+    CompositionLocalProvider(LocalContentColor provides tint.content) {
+        Box(
+            modifier
+                .fillMaxSize()
+                .background(paper)
+                // Without the keyboard: the tools stay where they are, under it, and are never seen over what was tapped.
+                .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
+        ) {
+            Column(Modifier.fillMaxSize().imePadding().typingArea(typing)) {
+                EditorTopBar(draft, actions, typing, fields, onSheet = { sheet = it })
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(scroll)
+                        // The last line can be scrolled above the tools.
+                        .padding(start = 16.dp, end = 16.dp, bottom = if (keyboard) 12.dp else TOOLS_ROOM),
+                ) {
+                    NoteText(draft, actions, paper, fields, scroll, heard, level)
+                    NoteChips(draft, actions, now, zone, paper, onSheet = { sheet = it })
+                }
+            }
+            AnimatedVisibility(
+                visible = !keyboard,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(),
+                exit = ExitTransition.None,
             ) {
-                if (canDictate) {
-                    IconButton(onClick = actions::dictate, modifier = Modifier.padding(start = 8.dp)) {
-                        Icon(
-                            painterResource(if (listening) OzerIcons.Stop else OzerIcons.Mic),
-                            contentDescription = stringResource(
-                                if (listening) R.string.note_dictate_stop else R.string.note_dictate,
-                            ),
+                Column(
+                    Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (draft.trashed) {
+                        TrashedNoteTools(floating, actions::takeOut, onDelete = { sheet = NoteSheet.DELETE_FOREVER })
+                        return@Column
+                    }
+                    if (palette) {
+                        ColorTray(
+                            selected = listOf(draft.color),
+                            colors = floating,
+                            onSelect = { id -> actions.change { it.copy(color = id) } },
                         )
                     }
+                    NoteTools(
+                        draft = draft,
+                        colors = floating,
+                        palette = palette,
+                        listening = heard != null,
+                        canDictate = canDictate,
+                        onChecklist = { actions.change { it.asChecklist(!it.checklist) } },
+                        onPalette = { palette = !palette },
+                        onLabel = { sheet = NoteSheet.LABELS },
+                        onDictate = actions::dictate,
+                    )
                 }
-                ColorRow(
-                    selected = draft.color,
-                    onSelect = { color -> actions.change { it.copy(color = color) } },
-                    modifier = Modifier.weight(1f),
-                )
             }
-        },
-    ) { padding ->
-        val fieldColors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            focusedTextColor = tint.content,
-            unfocusedTextColor = tint.content,
-        )
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 4.dp),
-        ) {
-            TextField(
-                value = draft.title,
-                onValueChange = { v -> actions.change { it.copy(title = v) } },
-                placeholder = {
-                    Text(stringResource(R.string.note_title_hint), style = MaterialTheme.typography.headlineSmall)
+        }
+    }
+    NoteSheets(sheet, draft, actions, now, zone, labelsInUse, onSheet = { sheet = it })
+}
+
+@Composable
+private fun EditorTopBar(
+    draft: NoteDraft,
+    actions: NoteEditorActions,
+    typing: Typing,
+    fields: NoteFields,
+    onSheet: (NoteSheet) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = TOP_BAR_HEIGHT)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (typing.on) {
+            ActionIcon(OzerIcons.Check, stringResource(R.string.note_done), typing::end)
+        } else {
+            ActionIcon(OzerIcons.Back, stringResource(R.string.nav_back), actions::back)
+        }
+        Text(
+            text = stringResource(
+                when {
+                    draft.trashed -> R.string.note_trashed
+                    draft.isEmpty -> R.string.note_new_title
+                    draft.archived -> R.string.note_archived
+                    draft.saved -> R.string.note_saved
+                    else -> R.string.note_saving
                 },
-                textStyle = MaterialTheme.typography.headlineSmall.copy(textDirection = TextDirection.Content),
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (!draft.checklist || draft.body.isNotEmpty()) {
-                TextField(
-                    value = draft.body,
-                    onValueChange = { v -> actions.change { it.copy(body = v) } },
-                    placeholder = { Text(stringResource(R.string.note_body_hint)) },
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-                    colors = fieldColors,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = if (draft.checklist) 0.dp else 160.dp),
-                )
-            }
-            if (draft.checklist) {
-                draft.items.forEach { item ->
-                    ItemRow(item, fieldColors, actions)
-                }
-                NewItemRow(fieldColors, onAdd = actions::addItem)
-            }
-            if (listening) {
-                Text(
-                    text = heard.ifEmpty { stringResource(R.string.note_dictating) },
-                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-                    color = tint.content.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                val reminder = draft.reminder
-                if (reminder != null) {
-                    val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(reminder.triggerAt), zone)
-                    InputChip(
-                        selected = true,
-                        onClick = {
-                            editingReminder = ReminderDraft(
-                                id = reminder.id,
-                                text = reminder.text,
-                                date = at.toLocalDate(),
-                                time = at.toLocalTime(),
-                                repeat = reminder.repeat,
-                                priority = reminder.priority,
-                                hebrewRule = reminder.hebrewRule,
-                                hebrewDay = reminder.hebrewDay,
-                                hebrewMonth = reminder.hebrewMonth,
-                            )
-                        },
-                        label = { Text(HebrewDates.relative(at, now, tomorrow), maxLines = 1) },
-                        leadingIcon = { Icon(painterResource(OzerIcons.Alarm), null, Modifier.size(18.dp)) },
-                        trailingIcon = {
-                            IconButton(onClick = actions::removeReminder, modifier = Modifier.size(24.dp)) {
-                                Icon(
-                                    painterResource(OzerIcons.Close),
-                                    contentDescription = stringResource(R.string.note_reminder_remove),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        },
-                    )
-                } else {
-                    AssistChip(
-                        onClick = {
-                            editingReminder = ReminderDraft.new(now).copy(text = reminderText(draft))
-                        },
-                        label = { Text(stringResource(R.string.note_reminder_add)) },
-                        leadingIcon = { Icon(painterResource(OzerIcons.Alarm), null, Modifier.size(18.dp)) },
-                    )
-                }
-                draft.labels.forEach { label ->
-                    InputChip(
-                        selected = false,
-                        onClick = { actions.removeLabel(label) },
-                        label = { Text(label, maxLines = 1) },
-                        leadingIcon = { Icon(painterResource(OzerIcons.Label), null, Modifier.size(18.dp)) },
-                        trailingIcon = {
-                            Icon(
-                                painterResource(OzerIcons.Close),
-                                contentDescription = stringResource(R.string.note_label_remove, label),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                    )
-                }
-                AssistChip(
-                    onClick = { addingLabel = true },
-                    label = { Text(stringResource(R.string.note_label_add)) },
-                    leadingIcon = { Icon(painterResource(OzerIcons.Add), null, Modifier.size(18.dp)) },
-                )
-            }
-        }
-    }
-    if (addingLabel) {
-        LabelDialog(
-            suggestions = labelsInUse - draft.labels.toSet(),
-            onAdd = {
-                addingLabel = false
-                actions.addLabel(it)
-            },
-            onDismiss = { addingLabel = false },
-        )
-    }
-    editingReminder?.let { initial ->
-        ReminderEditorDialog(
-            initial = initial,
-            now = now,
-            onSave = {
-                editingReminder = null
-                actions.setReminder(it)
-            },
-            onDismiss = { editingReminder = null },
-        )
-    }
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.note_delete_title)) },
-            text = { Text(stringResource(R.string.note_delete_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    actions.delete()
-                }) { Text(stringResource(R.string.action_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
-}
-
-/** A reminder on a note says the note: its title, or its first line or row. */
-internal fun reminderText(draft: NoteDraft): String = draft.title.ifBlank {
-    draft.body.lineSequence().firstOrNull { it.isNotBlank() } ?: draft.items.firstOrNull()?.text.orEmpty()
-}.trim()
-
-@Composable
-private fun ItemRow(item: NoteItem, colors: TextFieldColors, actions: NoteEditorActions) {
-    val tint = OzerTheme.noteTint(null)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(
-            checked = item.done,
-            onCheckedChange = { actions.updateItem(item.copy(done = it)) },
-            colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary),
-        )
-        TextField(
-            value = item.text,
-            onValueChange = { v -> actions.updateItem(item.copy(text = v)) },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                textDirection = TextDirection.Content,
-                textDecoration = if (item.done) TextDecoration.LineThrough else null,
             ),
-            colors = colors,
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalContentColor.current.copy(alpha = 0.75f),
+            maxLines = 1,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = { actions.deleteItem(item) }) {
-            Icon(
-                painterResource(OzerIcons.Close),
-                contentDescription = stringResource(R.string.note_item_delete, item.text),
-                tint = tint.content,
+        when {
+            draft.trashed -> Unit
+
+            typing.on -> {
+                // The writing goes to where the change was before a row that it was in goes away, or the keyboard would
+                // close.
+                fun go(to: Written?, step: (Boolean) -> Unit) {
+                    to?.changeFrom(draft.written)?.let { fields.goTo(it.field) }
+                    step(true)
+                }
+                ActionIcon(
+                    icon = OzerIcons.Undo,
+                    description = stringResource(R.string.note_undo),
+                    onClick = { go(draft.before, actions::undo) },
+                    enabled = draft.before != null,
+                )
+                ActionIcon(
+                    icon = OzerIcons.Redo,
+                    description = stringResource(R.string.note_redo),
+                    onClick = { go(draft.after, actions::redo) },
+                    enabled = draft.after != null,
+                )
+            }
+
+            else -> {
+                ActionIcon(
+                    icon = if (draft.pinned) OzerIcons.PinFilled else OzerIcons.Pin,
+                    description = stringResource(if (draft.pinned) R.string.note_unpin else R.string.note_pin),
+                    onClick = { actions.change { it.copy(pinned = !it.pinned) } },
+                )
+                ActionIcon(
+                    icon = OzerIcons.ReminderAdd,
+                    description = stringResource(R.string.note_reminder_add),
+                    onClick = { onSheet(NoteSheet.REMINDER) },
+                )
+            }
+        }
+        if (!draft.trashed) EditorMenu(draft, actions, typing)
+    }
+}
+
+/** What is done to the whole note. "ביטול" is here when it is not in the bar. */
+@Composable
+private fun EditorMenu(draft: NoteDraft, actions: NoteEditorActions, typing: Typing) {
+    var menu by remember { mutableStateOf(false) }
+    val done = draft.done
+    val unchecked = pluralStringResource(R.plurals.note_unchecked, done.size, done.size)
+    Box {
+        ActionIcon(OzerIcons.More, stringResource(R.string.list_more), { menu = true })
+        OzerMenu(open = menu, onDismiss = { menu = false }) {
+            @Composable
+            fun item(label: Int, @DrawableRes icon: Int, does: () -> Unit) = MenuItem(stringResource(label), icon) {
+                menu = false
+                does()
+            }
+            if (draft.before != null && !typing.on) {
+                item(R.string.note_undo, OzerIcons.Undo) { actions.undo(writing = false) }
+            }
+            if (done.isNotEmpty()) {
+                item(R.string.note_uncheck_all, OzerIcons.ClearDone) {
+                    val ids = done.mapTo(HashSet()) { it.id }
+                    actions.changeRows(unchecked, { it.check(ids) }) { it.uncheckAll() }
+                }
+            }
+            if (!draft.isEmpty) {
+                if (draft.id != 0L) item(R.string.dictation_icon, OzerIcons.Dictate, actions::dictationIcon)
+                item(R.string.note_share, OzerIcons.Share, actions::share)
+                item(R.string.note_copy, OzerIcons.Copy, actions::copy)
+                if (draft.archived) {
+                    item(R.string.notes_unarchive, OzerIcons.Unarchive) { actions.archive(false) }
+                } else {
+                    item(R.string.notes_archive, OzerIcons.Archive) { actions.archive(true) }
+                }
+            }
+            item(R.string.note_delete, OzerIcons.Delete, actions::delete)
+        }
+    }
+}
+
+/** The reminder and the labels of the note, each opened by a tap and removed by its "×"; in the trash only shown. */
+@Composable
+private fun NoteChips(
+    draft: NoteDraft,
+    actions: NoteEditorActions,
+    now: LocalDateTime,
+    zone: ZoneId,
+    paper: Color,
+    onSheet: (NoteSheet) -> Unit,
+) {
+    val reminder = draft.reminder
+    if (reminder == null && draft.labels.isEmpty()) return
+    val container = LocalContentColor.current.copy(alpha = 0.09f).compositeOver(paper)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(vertical = 12.dp),
+    ) {
+        if (reminder != null) {
+            NoteChip(
+                icon = OzerIcons.Reminder,
+                text = HebrewDates.relative(reminder.at(zone), now, stringResource(R.string.time_tomorrow)),
+                container = container,
+                removeLabel = stringResource(R.string.note_reminder_remove),
+                enabled = !draft.trashed,
+                onClick = { onSheet(NoteSheet.REMINDER) },
+                onRemove = actions::removeReminder,
+            )
+        }
+        draft.labels.forEach { label ->
+            NoteChip(
+                icon = OzerIcons.Label,
+                text = label,
+                container = container,
+                removeLabel = stringResource(R.string.note_label_remove, label),
+                enabled = !draft.trashed,
+                onClick = { onSheet(NoteSheet.LABELS) },
+                onRemove = { actions.setLabel(label, false) },
             )
         }
     }
 }
 
 @Composable
-private fun NewItemRow(colors: TextFieldColors, onAdd: (String) -> Unit) {
-    var text by remember { mutableStateOf("") }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            painterResource(OzerIcons.Add),
-            contentDescription = null,
-            modifier = Modifier.padding(horizontal = 12.dp),
-        )
-        TextField(
-            value = text,
-            onValueChange = { text = it },
-            placeholder = { Text(stringResource(R.string.note_item_new)) },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            keyboardActions = KeyboardActions(onNext = {
-                onAdd(text)
-                text = ""
-            }),
-            colors = colors,
-            modifier = Modifier.weight(1f),
-        )
+private fun NoteChip(
+    @DrawableRes icon: Int,
+    text: String,
+    container: Color,
+    removeLabel: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(container)
+            .heightIn(min = 44.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
+                .heightIn(min = 44.dp)
+                .padding(start = 14.dp, end = if (enabled) 4.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(19.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (enabled) {
+            IconButton(onClick = onRemove, modifier = Modifier.size(44.dp)) {
+                Icon(
+                    painterResource(OzerIcons.Close),
+                    contentDescription = removeLabel,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+        }
     }
 }
-
-@Composable
-private fun LabelDialog(suggestions: List<String>, onAdd: (String) -> Unit, onDismiss: () -> Unit) {
-    var text by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.note_label_add)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it.take(LABEL_MAX) },
-                    label = { Text(stringResource(R.string.note_label_name)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (text.isNotBlank()) onAdd(text) }),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (suggestions.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        suggestions.forEach { label ->
-                            SuggestionChip(onClick = { onAdd(label) }, label = { Text(label) })
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onAdd(text) }, enabled = text.isNotBlank()) {
-                Text(stringResource(R.string.note_label_save))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
-}
-
-private const val LABEL_MAX = 30

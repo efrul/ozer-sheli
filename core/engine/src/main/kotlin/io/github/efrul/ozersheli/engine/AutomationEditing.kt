@@ -44,12 +44,26 @@ data class AutomationDraftParts(
     val trigger: PlanCall?,
     val conditions: List<PlanCall>,
     val steps: List<AutomationStep>,
+    /** The conditions as the plan holds them: which are negated, and which are one or another. */
+    val condition: ConditionNode? = null,
+    /** Once, or every time the trigger comes ("כל יום"). */
+    val repeat: RepeatOption = RepeatOption.Once,
 )
+
+/**
+ * What a trigger, a condition or a step answers in a dry run ([AssistantEngine.preview]): whether it works as it is, its
+ * answer ([data]: when a trigger fires next, the `permissions` it needs), and why it does not in Hebrew ([say]).
+ */
+data class CallPreview(val ok: Boolean, val data: Map<String, Any?> = emptyMap(), val say: String? = null)
 
 /** Whether an automation built by hand can be saved ([AssistantEngine.check]). */
 sealed interface AutomationCheck {
-    /** It can: [plan] as it is saved (an event repeats), and [text] as its card says it. */
-    data class Ok(val plan: Plan, val text: AutomationText) : AutomationCheck
+    /**
+     * It can: [plan] as it is saved (an event repeats), and [text] as its card says it. [permissions] are those its
+     * trigger and conditions need and the phone has not given: until then it does not fire.
+     */
+    data class Ok(val plan: Plan, val text: AutomationText, val permissions: List<String> = emptyList()) :
+        AutomationCheck
 
     /** It cannot, as [say] says ("צריך לשמור קודם איפה הבית"). */
     data class Failed(val say: String) : AutomationCheck

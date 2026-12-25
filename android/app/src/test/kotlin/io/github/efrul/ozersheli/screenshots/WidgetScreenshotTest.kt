@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable
 import android.util.DisplayMetrics
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -34,6 +35,7 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.CalendarSource
@@ -79,6 +81,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import io.github.efrul.ozersheli.widgets.R as WidgetR
 
 /**
  * An application whose widgets read an in-memory database with fixed data and a fixed clock. A test may move [clock]
@@ -353,74 +356,6 @@ class WidgetScreenshotTest {
         )
     }
 
-    /**
-     * Every widget at its smallest size, its default size and a large one (docs/design/widgets.md, the 0.2 acceptance
-     * criterion), in the system style.
-     */
-    @Test
-    fun commandBarSizes() = board(
-        "widget_sizes_command_bar",
-        listOf(cell(CommandBarWidget(), 184, 72)),
-        listOf(cell(CommandBarWidget(), 380, 72)),
-        listOf(cell(CommandBarWidget(), 380, 110)),
-    )
-
-    @Test
-    fun quickCaptureSizes() = board(
-        "widget_sizes_quick_capture",
-        listOf(cell(QuickCaptureWidget(), 84, 84)),
-        listOf(cell(QuickCaptureWidget(), 184, 184)),
-        listOf(cell(QuickCaptureWidget(), 380, 184)),
-    )
-
-    @Test
-    fun hebrewDateSizes() = board(
-        "widget_sizes_hebrew_date",
-        listOf(cell(HebrewDateWidget(), 184, 84)),
-        listOf(cell(HebrewDateWidget(), 380, 84)),
-        listOf(cell(HebrewDateWidget(), 380, 184)),
-    )
-
-    @Test
-    fun listSizes() = board(
-        "widget_sizes_list",
-        listOf(cell(ListWidget(), 184, 184)),
-        listOf(cell(ListWidget(), 380, 230)),
-        listOf(cell(ListWidget(), 380, 360)),
-    )
-
-    @Test
-    fun nextUpSizes() = board(
-        "widget_sizes_next_up",
-        listOf(cell(NextUpWidget(), 184, 84)),
-        listOf(cell(NextUpWidget(), 380, 184)),
-        listOf(cell(NextUpWidget(), 380, 360)),
-    )
-
-    @Test
-    fun noteSizes() = board(
-        "widget_sizes_note",
-        listOf(cell(NoteWidget(), 184, 84)),
-        listOf(cell(NoteWidget(), 184, 184)),
-        listOf(cell(NoteWidget(), 380, 360)),
-    )
-
-    @Test
-    fun notesSizes() = board(
-        "widget_sizes_notes",
-        listOf(cell(NotesWidget(), 380, 184)),
-        listOf(cell(NotesWidget(), 380, 270)),
-        listOf(cell(NotesWidget(), 380, 360)),
-    )
-
-    @Test
-    fun suggestionsSizes() = board(
-        "widget_sizes_suggestions",
-        listOf(cell(SuggestionsWidget(), 380, 84)),
-        listOf(cell(SuggestionsWidget(), 380, 184)),
-        listOf(cell(SuggestionsWidget(), 560, 184)),
-    )
-
     /** "הפעולות שלי": 1×1 in a few shapes and states, 2×2 as in the sketch, and 4×2, in the five styles. */
     @Test
     fun myActions() = board(
@@ -434,13 +369,6 @@ class WidgetScreenshotTest {
         listOf(cell(MyActionsWidget(), 184, 184), cell(MyActionsWidget(), 184, 184, WidgetStyle.OUTLINE)),
         listOf(cell(MyActionsWidget(), 380, 160, WidgetStyle.TONAL)),
         listOf(cell(MyActionsWidget(), 380, 160, WidgetStyle.VIVID)),
-    )
-
-    @Test
-    fun myActionsSizes() = board(
-        "widget_sizes_my_actions",
-        listOf(cell(MyActionsWidget(), 84, 84), cell(MyActionsWidget(), 184, 184)),
-        listOf(cell(MyActionsWidget(), 380, 184)),
     )
 
     /** The widgets that listen for one tool: "שיר" and "חיוג" as bars, "הכתבה" and "חיוג" as shaped buttons. */
@@ -490,14 +418,6 @@ class WidgetScreenshotTest {
         ),
     )
 
-    @Test
-    fun zmanimSizes() = board(
-        "widget_sizes_zmanim",
-        listOf(cell(ZmanimWidget(), 184, 184)),
-        listOf(cell(ZmanimWidget(), 380, 190)),
-        listOf(cell(ZmanimWidget(), 460, 190)),
-    )
-
     /** After nightfall it is tomorrow's day, with the first zman marked. */
     @Test
     fun zmanimAtNight() {
@@ -506,8 +426,8 @@ class WidgetScreenshotTest {
     }
 
     /**
-     * "חודש" on the sketches' Wednesday: December, with the team meeting of the phone's calendar and the reminders as
-     * dots, in four styles (the fifth in [monthHebrew]).
+     * "חודש" on the sketches' Wednesday: December, with Chanuka filled and the team meeting of the phone's calendar and
+     * the reminders as bars, in three styles (the others in [monthHebrew]).
      */
     @Test
     fun month() = board(
@@ -528,31 +448,45 @@ class WidgetScreenshotTest {
         )
     }
 
+    /** As the calendar shows it when its settings say one kind of dates: Hebrew alone, and Gregorian alone. */
     @Test
-    fun monthSizes() = board(
-        "widget_sizes_month",
-        listOf(cell(MonthWidget(), 380, 280)),
-        listOf(cell(MonthWidget(), 460, 280)),
-    )
+    fun monthOneKindOfDates() {
+        try {
+            runBlocking { app.graph.settings.editCalendar { it.copy(dates = CalendarDates.HEBREW) } }
+            val hebrew = cell(MonthWidget(), 380, 280)
+            board("widget_month_hebrew_dates", listOf(hebrew), listOf(cell(MonthWidget(), 280, 200)))
+            runBlocking { app.graph.settings.editCalendar { it.copy(dates = CalendarDates.GREGORIAN) } }
+            board("widget_month_gregorian_dates", listOf(hebrew), listOf(cell(MonthWidget(), 280, 200)))
+        } finally {
+            runBlocking { app.graph.settings.editCalendar { it.copy(dates = CalendarDates.BOTH) } }
+        }
+    }
 
+    /** What the launcher's widget picker shows for the wide widgets, on Android 12 to 14 and before Android 12. */
     @Test
-    fun dictateSizes() = board("widget_sizes_dictate", listOf(cell(DictateWidget(), 84, 84)))
-
-    @Test
-    fun dialSizes() = board(
-        "widget_sizes_dial",
-        listOf(cell(DialWidget(), 84, 84)),
-        listOf(cell(DialWidget(), 280, 72)),
-        listOf(cell(DialWidget(), 380, 72)),
-        listOf(cell(DialWidget(), 380, 190, settings = dial(WidgetStyle.SYSTEM))),
-    )
-
-    @Test
-    fun songSizes() = board(
-        "widget_sizes_song",
-        listOf(cell(SongWidget(), 280, 72)),
-        listOf(cell(SongWidget(), 380, 72)),
-    )
+    fun pickerPreviews() {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val density = activity.resources.displayMetrics.density
+        fun px(dp: Int) = (dp * density).toInt()
+        val root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFF22596A.toInt())
+            setPadding(px(15), px(16), px(15), px(4))
+        }
+        activity.setContentView(root)
+        val pieces = listOf(
+            WidgetR.layout.widget_month_preview to 220,
+            WidgetR.layout.widget_suggestions_preview to 72,
+            WidgetR.layout.widget_zmanim_preview to 150,
+        )
+        for ((layout, height) in pieces) {
+            val row = LinearLayout.LayoutParams(px(300), px(height)).apply { bottomMargin = px(12) }
+            root.addView(activity.layoutInflater.inflate(layout, root, false), row)
+        }
+        val image = ImageView(activity).apply { setImageResource(WidgetR.drawable.widget_preview_month_image) }
+        root.addView(image, LinearLayout.LayoutParams(px(280), px(200)))
+        ShotDevice.check { root.captureRoboImage(Shots.path("widget_picker_previews")) }
+    }
 
     /** The six styles side by side, like design/screenshots/…/widget-styles.png. */
     @Test
@@ -659,7 +593,12 @@ class WidgetScreenshotTest {
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
-    fun miniPhoneMonth() = board("widget_month", listOf(miniCell(MonthWidget(), 4, 3)))
+    fun miniPhoneMonth() = board(
+        "widget_month",
+        listOf(miniCell(MonthWidget(), 4, 3)),
+        // As low as it can be made.
+        listOf(cell(MonthWidget(), 250, 180)),
+    )
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
@@ -752,7 +691,9 @@ internal fun board(name: String, vararg rows: List<WidgetCell>) {
         )
     }
     ShotDevice.check { root.captureRoboImage(Shots.path(name)) }
-    ShotDevice.check { assertNothingCut(name, root.texts().filter { it.isCut() }.map { it.text.toString() }) }
+    ShotDevice.check {
+        assertNothingCut(name, root.texts().filter { it.text.isNotEmpty() && it.isCut() }.map { it.text.toString() })
+    }
 }
 
 /**

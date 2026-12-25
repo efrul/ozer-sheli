@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
@@ -14,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -22,6 +24,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlarmManager
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -54,6 +57,21 @@ class ReminderSchedulerTest {
 
     @After
     fun tearDown() = db.close()
+
+    @Test
+    fun `one that comes over the whole screen is an alarm clock to Android too`() = runTest {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val scheduler = scheduler()
+        scheduler.schedule(reminders.create("כביסה", ten + Duration.ofHours(1)))
+        assertNull(alarmManager.nextAlarmClock)
+
+        val wake = reminders.create("שעון מעורר", ten + Duration.ofHours(2), alertStyle = AlertStyle.FULL)
+        scheduler.schedule(wake)
+        assertEquals(wake.triggerAt, alarmManager.nextAlarmClock.triggerTime)
+        assertEquals(context.packageName, alarmManager.nextAlarmClock.showIntent.creatorPackage)
+        scheduler.cancel(wake.id)
+        assertNull(alarmManager.nextAlarmClock)
+    }
 
     @Test
     fun `what was missed rings once, late, and what already rang is left alone`() = runTest {

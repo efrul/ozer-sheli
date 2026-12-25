@@ -81,6 +81,9 @@ class AlarmRestorerTest {
         override suspend fun runNow(id: String) = Unit
     }
 
+    /** How many times the alerts of events were set again. */
+    private var eventAlerts = 0
+
     private val shown = mutableListOf<Long>()
     private val store = object : StopwatchStore {
         override var state = StopwatchState.OFF
@@ -129,6 +132,7 @@ class AlarmRestorerTest {
         store.state = StopwatchState(runningSince = 5_000)
         restorer { false }.onProcessStart()
         assertEquals(1, reminderAlarms())
+        assertEquals("the alerts of events", 1, eventAlerts)
         assertEquals(mapOf("evening" to now + Duration.ofHours(10)), alarms.set)
         assertEquals(listOf(5_000L), shown)
         assertEquals(0, queue.rearmed)
@@ -201,6 +205,7 @@ class AlarmRestorerTest {
             queue,
             Stopwatch(store, clock, display),
             timers,
+            events = { eventAlerts++ },
             wasForceStopped,
         )
     }

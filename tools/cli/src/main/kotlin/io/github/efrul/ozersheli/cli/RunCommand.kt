@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.builtins.PlaceZmanim
 import io.github.efrul.ozersheli.builtins.PureBuiltins
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.engine.DefaultAssistantEngine
 import io.github.efrul.ozersheli.engine.EngineOptions
 import io.github.efrul.ozersheli.engine.ExtraValue
@@ -12,6 +14,7 @@ import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.Values
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
+import io.github.efrul.ozersheli.nlu.Guess
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
@@ -57,9 +60,11 @@ class RunCommand(private val env: CommandEnv) {
 
         val apps = project.installedApps()
         val known = project.knownNames()
-        val context = RecognitionContext(now, maxResults = MAX_RESULTS, apps = apps, known = known)
+        val zmanim = PlaceZmanim(ZmanimPlaces.JERUSALEM, ZoneId.systemDefault())
+        val context = RecognitionContext(now, maxResults = MAX_RESULTS, apps = apps, known = known, zmanim = zmanim)
         val interpretations = recognizer.recognize(text, context).sortedByDescending { it.score }
         val compound = recognizer.recognizeCompound(text, context)
+        val learned = project.learned()
 
         val recorder = DryRun.Recorder()
         val zone = ZoneId.systemDefault()
@@ -78,6 +83,7 @@ class RunCommand(private val env: CommandEnv) {
                     entities = DryRun.entities,
                     apps = { apps },
                     known = { known },
+                    guesser = learned,
                 ),
             ),
         )
@@ -91,7 +97,7 @@ class RunCommand(private val env: CommandEnv) {
             val next = replies.map { reply -> Turn(reply, say(Request(reply, now = now))) }
             listOf(Turn(text, first)) + next
         }
-        val run = Outcome(text, now, alternatives, interpretations, compound, recorder, turns)
+        val run = Outcome(text, now, alternatives, interpretations, compound, learned?.guess(text), recorder, turns)
         if (env.args.flag("json")) {
             console.out.println(PRETTY.encodeToString(JsonElement.serializer(), run.toJson()))
         } else {
@@ -122,6 +128,7 @@ class RunCommand(private val env: CommandEnv) {
         if (run.interpretations.isEmpty()) out.println("  nothing")
         run.interpretations.forEachIndexed { i, it -> out.println("  ${i + 1}. ${describe(it)}") }
         run.compound?.let { out.println("  compound: ${describe(it)}") }
+        run.guess?.let { out.println("  learned layer: ${describe(it)}") }
         run.recorder.plans.forEach { plan ->
             out.println()
             out.println("Plan:")
@@ -164,6 +171,7 @@ class RunCommand(private val env: CommandEnv) {
         val alternatives: List<String>,
         val interpretations: List<Interpretation>,
         val compound: CompoundInterpretation?,
+        val guess: Guess?,
         val recorder: DryRun.Recorder,
         val turns: List<Turn>,
     ) {
@@ -173,6 +181,7 @@ class RunCommand(private val env: CommandEnv) {
             put("alternatives", JsonArray(alternatives.map(::JsonPrimitive)))
             put("interpretations", JsonArray(interpretations.map(::interpretationJson)))
             put("compound", compound?.let(::compoundJson) ?: JsonNull)
+            guess?.let { put("guess", guessJson(it)) }
             put("plans", JsonArray(recorder.plans.map(PlanJson::toJson)))
             put(
                 "calls",
@@ -205,6 +214,7 @@ class RunCommand(private val env: CommandEnv) {
 
     companion object {
         private const val MAX_RESULTS = 5
+        private const val GUESSES = 3
         private val NOON = java.time.LocalTime.NOON
         private val PRETTY = Json { prettyPrint = true }
 
@@ -233,6 +243,10 @@ class RunCommand(private val env: CommandEnv) {
             compound.steps.forEach { append(", then ").append(describe(it)) }
             append(" (").append(String.format(Locale.ROOT, "%.2f", compound.score)).append(')')
         }
+
+        fun describe(guess: Guess): String =
+            (guess.tools.take(GUESSES).map { it.toolId to it.probability } + ("no tool" to guess.none))
+                .joinToString { (tool, probability) -> "$tool ${String.format(Locale.ROOT, "%.2f", probability)}" }
 
         fun describe(intent: ResolvedIntent): String = buildString {
             append(intent.action)
@@ -314,6 +328,21 @@ class RunCommand(private val env: CommandEnv) {
             put("steps", JsonArray(compound.steps.map(::interpretationJson)))
             put("repeat", compound.repeat.name.lowercase())
             put("score", compound.score)
+        }
+
+        fun guessJson(guess: Guess): JsonObject = buildJsonObject {
+            put(
+                "tools",
+                JsonArray(
+                    guess.tools.take(GUESSES).map {
+                        buildJsonObject {
+                            put("tool", it.toolId)
+                            put("probability", it.probability)
+                        }
+                    },
+                ),
+            )
+            put("none", guess.none)
         }
 
         fun intentJson(toolId: String, intent: ResolvedIntent): JsonObject = buildJsonObject {

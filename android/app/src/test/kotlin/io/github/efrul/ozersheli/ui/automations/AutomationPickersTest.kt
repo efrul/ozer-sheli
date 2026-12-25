@@ -1,0 +1,143 @@
+package io.github.efrul.ozersheli.ui.automations
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
+import io.github.efrul.ozersheli.data.prefs.SavedPosition
+import io.github.efrul.ozersheli.engine.AutomationTool
+import io.github.efrul.ozersheli.engine.CallPreview
+import io.github.efrul.ozersheli.engine.PlanCall
+import io.github.efrul.ozersheli.screenshots.Shots
+import io.github.efrul.ozersheli.screenshots.setThemed
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/**
+ * A picker that is opened right after the app started, before the packs were read (seen on a slow phone: the page has its
+ * words at once, and "מתי?" came up empty and stayed on the tiles, also for a time that was already chosen), and the places
+ * to arrive at or to leave.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.MINI_PHONE, application = Application::class)
+class AutomationPickersTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val loaded = listOf(
+        "trigger.time.at",
+        "trigger.zmanim",
+        "trigger.headphones",
+        "trigger.charging",
+        "trigger.place.arrive",
+        "trigger.place.leave",
+    ).map {
+        AutomationTool(
+            it,
+            AutomationTool.Kind.TRIGGER,
+            name = it,
+            icon = null,
+            tags = emptyList(),
+            params = emptyList(),
+        )
+    }
+    private val beforeCandles = PlanCall(
+        "trigger.zmanim",
+        mapOf("event" to JsonPrimitive("candle_lighting"), "before" to JsonPrimitive(3_600)),
+    )
+
+    private var tools by mutableStateOf<List<AutomationTool>?>(null)
+    private var picked: PlanCall? = null
+    private val places = listOf(
+        SavedPlace(SavedPlace.HOME, address = "הרצל 10, ירושלים", position = SavedPosition(31.78, 35.21)),
+        SavedPlace(SavedPlace.WORK),
+        SavedPlace("1", "סבתא", address = "הנביאים 5, חיפה"),
+    )
+
+    private fun open(current: PlanCall?) = compose.setThemed {
+        WhenPanel(
+            tools = tools,
+            current = current,
+            preview = { CallPreview(ok = true, data = mapOf("text" to "שעה לפני הדלקת הנרות")) },
+            onPick = { picked = it },
+            onDismiss = {},
+            places = PlacePicks(places, add = { it.copy(id = "new") }),
+        )
+    }
+
+    private fun place(tool: String, id: String) = PlanCall(tool, mapOf("place" to JsonPrimitive(id)))
+
+    private fun waiting() = compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+
+    @Test
+    fun thePanelSaysThatTheTilesAreOnTheirWay() {
+        open(current = null)
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("מתי?").assertIsDisplayed()
+        waiting().assertIsDisplayed()
+        tools = loaded
+        waiting().assertDoesNotExist()
+        listOf("שעה קבועה", "זמני היום", "אוזניות", "מטען").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun theOneBeingChangedOpensOnceTheTilesAreThere() {
+        open(current = beforeCandles)
+        compose.mainClock.advanceTimeBy(1_000)
+        waiting().assertIsDisplayed()
+        tools = loaded
+        compose.onNodeWithText("הדלקת נרות").assertIsDisplayed()
+        compose.onNodeWithText("שעה לפני").assertIsSelected()
+        compose.onNodeWithText("חצי שעה לפני").performClick()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(beforeCandles.args + ("before" to JsonPrimitive(1_800)), picked?.args)
+    }
+
+    @Test
+    fun everySavedPlaceMayBeArrivedAtAndLeft() {
+        tools = loaded
+        open(current = null)
+        compose.onNodeWithText("מגיעים").performScrollTo().performClick()
+        compose.onNodeWithText("הביתה").assertIsDisplayed()
+        // One that nobody knows where it is may be chosen: the page then says so, and offers to save it.
+        compose.onNodeWithText("לסבתא").performClick()
+        assertEquals(place("trigger.place.arrive", "1"), picked)
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        compose.onNodeWithText("יוצאים").performScrollTo().performClick()
+        compose.onNodeWithText("מהעבודה").performClick()
+        assertEquals(place("trigger.place.leave", SavedPlace.WORK), picked)
+    }
+
+    @Test
+    fun aPlaceIsAddedOnTheWay() {
+        tools = loaded
+        open(current = null)
+        compose.onNodeWithText("מגיעים").performScrollTo().performClick()
+        compose.onNodeWithText("מקום חדש").assertIsDisplayed()
+        // The name's field keeps a cursor ticking.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("מקום חדש").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithContentDescription("שם המקום").performTextReplacement("הסטודיו")
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("שמירה").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(place("trigger.place.arrive", "new"), picked)
+    }
+}

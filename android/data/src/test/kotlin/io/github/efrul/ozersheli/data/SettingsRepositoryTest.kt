@@ -2,22 +2,31 @@ package io.github.efrul.ozersheli.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.ShowWhen
+import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.data.prefs.AddedPlaces
 import io.github.efrul.ozersheli.data.prefs.AddressForm
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.HomeStat
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
 import io.github.efrul.ozersheli.data.prefs.UpdateSettings
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
+import io.github.efrul.ozersheli.data.prefs.ZmanimSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -25,6 +34,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsRepositoryTest {
@@ -54,7 +64,7 @@ class SettingsRepositoryTest {
             tmp.newFile("voice.preferences_pb")
         }
         val repo = SettingsRepository(store)
-        assertEquals(VoiceReplies.ALWAYS, repo.assistant.first().voiceReplies)
+        assertEquals(VoiceReplies.SPOKEN, repo.assistant.first().voiceReplies)
 
         // The switch of 0.4, turned off: "never".
         repo.setSpeakReplies(false)
@@ -75,12 +85,44 @@ class SettingsRepositoryTest {
         val car = VoiceReplies.bluetoothKey("00:00:00:00:00:01")
         val buds = VoiceReplies.bluetoothKey("00:00:00:00:00:02")
         val chosen = setOf(car, VoiceReplies.WIRED)
-        assertFalse("the phone's own speaker", VoiceReplies.DEVICES.speaks(chosen, emptySet()))
-        assertFalse("headphones that were not chosen", VoiceReplies.DEVICES.speaks(chosen, setOf(buds)))
-        assertTrue(VoiceReplies.DEVICES.speaks(chosen, setOf(buds, car)))
-        assertTrue(VoiceReplies.DEVICES.speaks(chosen, setOf(VoiceReplies.WIRED)))
-        assertTrue(VoiceReplies.ALWAYS.speaks(emptySet(), emptySet()))
-        assertFalse(VoiceReplies.NEVER.speaks(chosen, setOf(car)))
+        assertFalse("the phone's own speaker", VoiceReplies.DEVICES.speaks(true, chosen, emptySet()))
+        assertFalse("headphones that were not chosen", VoiceReplies.DEVICES.speaks(true, chosen, setOf(buds)))
+        assertTrue(VoiceReplies.DEVICES.speaks(true, chosen, setOf(buds, car)))
+        assertTrue(VoiceReplies.DEVICES.speaks(true, chosen, setOf(VoiceReplies.WIRED)))
+        assertFalse("a typed request", VoiceReplies.DEVICES.speaks(false, chosen, setOf(car)))
+        assertFalse(VoiceReplies.NEVER.speaks(true, chosen, setOf(car)))
+    }
+
+    @Test
+    fun alwaysAnswersATypedRequestAloudToo() {
+        assertTrue(VoiceReplies.ALWAYS.speaks(spoken = false))
+        assertTrue(VoiceReplies.ALWAYS.speaks(spoken = true))
+        assertFalse(VoiceReplies.SPOKEN.speaks(spoken = false))
+        assertTrue(VoiceReplies.SPOKEN.speaks(spoken = true))
+    }
+
+    @Test
+    fun theCalendarStartsWithBothDatesAndTheHebrewOneFirst() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("calendar.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(CalendarSettings(), repo.calendar.first())
+        assertTrue(repo.calendar.first().pickHebrew)
+
+        val changed =
+            CalendarSettings(
+                CalendarDates.HEBREW,
+                pickHebrew = false,
+                deviceEvents = false,
+                reminders = false,
+                alert = null,
+            )
+        repo.editCalendar { changed }
+        assertEquals("no alert is a choice too, and not the default", changed, repo.calendar.first())
+        repo.editCalendar { it.copy(alert = 10) }
+        assertEquals(10, repo.calendar.first().alert)
     }
 
     @Test
@@ -137,11 +179,32 @@ class SettingsRepositoryTest {
         repo.setUpdateChannel(UpdateChannel.BETA)
         assertEquals(UpdateChannel.BETA, repo.updateChannel.first())
 
-        assertNull("Jerusalem by default", repo.zmanimCity.first())
+        assertEquals("Jerusalem by default, by its height", ZmanimSettings(), repo.zmanim.first())
         repo.setZmanimCity("tel_aviv")
-        assertEquals("tel_aviv", repo.zmanimCity.first())
+        assertEquals("tel_aviv", repo.zmanim.first().city)
         repo.setZmanimCity(null)
-        assertNull(repo.zmanimCity.first())
+        assertNull(repo.zmanim.first().city)
+    }
+
+    @Test
+    fun theHeightThatWasWrittenIsOfItsCity() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("height.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        repo.setZmanimCity("haifa")
+        repo.setZmanimElevation(300)
+        repo.setZmanimByElevation(false)
+        // The same city again changes nothing.
+        repo.setZmanimCity("haifa")
+        assertEquals(ZmanimSettings("haifa", byElevation = false, elevation = 300), repo.zmanim.first())
+        // Another one has a height of its own, and the choice of a plain stays.
+        repo.setZmanimCity("safed")
+        assertEquals(ZmanimSettings("safed", byElevation = false), repo.zmanim.first())
+        repo.setZmanimElevation(850)
+        repo.setZmanimElevation(null)
+        assertNull(repo.zmanim.first().elevation)
     }
 
     @Test
@@ -263,9 +326,15 @@ class SettingsRepositoryTest {
         }
         val repo = SettingsRepository(store)
         assertEquals(HomeStat.DEFAULT, repo.homeStats.first())
-        val chosen = listOf(HomeStat.DAF_YOMI, HomeStat.BATTERY, HomeStat.MISSED_CALLS, HomeStat.LIST_ITEMS)
-        repo.setHomeStats(chosen + HomeStat.NOTES)
-        assertEquals("at most four, in order", chosen, repo.homeStats.first())
+        val chosen = listOf(
+            HomeStat.DAF_YOMI,
+            HomeStat.BATTERY,
+            HomeStat.MISSED_CALLS,
+            HomeStat.LIST_ITEMS,
+            HomeStat.NOTES,
+        )
+        repo.setHomeStats(chosen)
+        assertEquals("as many as were chosen, in order", chosen, repo.homeStats.first())
         assertEquals(listOf(HomeStat.NOTES), HomeStat.parse("GONE,NOTES,NOTES"))
         assertEquals(HomeStat.DEFAULT, HomeStat.parse("GONE"))
     }
@@ -325,6 +394,14 @@ class SettingsRepositoryTest {
         assertEquals(setOf("battery", "torch"), repo.hiddenSuggestions.first())
         repo.showSuggestion("battery")
         assertEquals("להחזיר", setOf("torch"), repo.hiddenSuggestions.first())
+
+        val evening = ShowWhen.Hours(LocalTime.of(19, 0), LocalTime.of(23, 0))
+        val battery = ShowWhen.of("condition.battery.below", buildJsonObject { put("percent", 20) })
+        repo.setSuggestionRule("battery", battery)
+        repo.setSuggestionRule("torch", evening)
+        assertEquals(mapOf("battery" to battery, "torch" to evening), repo.suggestionRules.first())
+        repo.setSuggestionRule("battery", ShowWhen.Always)
+        assertEquals("back to the habits", mapOf("torch" to evening), repo.suggestionRules.first())
     }
 
     @Test
@@ -380,27 +457,60 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun placePositionsAreKeptApartFromTheAddresses() = runTest(UnconfinedTestDispatcher()) {
+    fun homeAndWorkAreAlwaysThereAndOthersAreAdded() = runTest(UnconfinedTestDispatcher()) {
         val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
         val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
             tmp.newFile("places.preferences_pb")
         }
         val repo = SettingsRepository(store)
-        assertEquals(emptyMap<String, SavedPosition>(), repo.placePositions.first())
+        assertEquals(listOf(SavedPlace("home"), SavedPlace("work")), repo.places.first())
+        assertFalse(repo.places.first().any { it.isKnown || it.isAdded })
 
-        val home = SavedPosition(31.778012345, 35.235398765)
-        repo.setPlaceAddress("home", "הרצל 10, ירושלים")
-        repo.setPlacePosition("home", home)
-        repo.setPlacePosition("work", SavedPosition(32.0853, 34.781768))
-        assertEquals(home, repo.placePositions.first()["home"])
-        assertEquals(SavedPosition(32.0853, 34.781768), repo.placePositions.first()["work"])
-        assertEquals("the address stays as it was", "הרצל 10, ירושלים", repo.assistant.first().homeAddress)
+        val home =
+            SavedPlace("home", address = "הרצל 10, ירושלים", position = SavedPosition(31.778012345, 35.235398765))
+        repo.savePlace(home)
+        repo.savePlace(SavedPlace("work", address = "  "))
+        assertEquals("a blank address is none", listOf(home, SavedPlace("work")), repo.places.first())
 
-        repo.setPlacePosition("work", null)
-        assertEquals(setOf("home"), repo.placePositions.first().keys)
-        assertNull(SettingsRepository.position("31.7,"))
-        assertNull(SettingsRepository.position("91,35"))
-        assertEquals(SavedPosition(-33.9, 151.2), SettingsRepository.position("-33.9, 151.2"))
+        val gym = repo.savePlace(SavedPlace("", name = " חדר כושר ", address = "יפו 3"))
+        val spring = repo.savePlace(SavedPlace("", name = "המעיין", position = SavedPosition(31.7, 35.1)))
+        assertEquals("חדר כושר", gym.name)
+        assertTrue(gym.isAdded && gym.id != spring.id)
+        assertEquals(listOf(home, SavedPlace("work"), gym, spring), repo.places.first())
+
+        // Another name keeps the id, which automations and the order know it by.
+        val renamed = repo.savePlace(gym.copy(name = "הסטודיו", position = SavedPosition(32.0, 34.8)))
+        assertEquals(gym.id, renamed.id)
+        assertEquals(listOf("", "", "הסטודיו", "המעיין"), repo.places.first().map { it.name })
+        assertEquals("יפו 3", repo.places.first()[2].address)
+
+        repo.removePlace(gym.id)
+        repo.removePlace("home")
+        assertEquals(listOf(SavedPlace("home"), SavedPlace("work"), spring), repo.places.first())
+    }
+
+    @Test
+    fun aPositionReadsAsMapAppsCopyIt() {
+        assertNull(SavedPosition.parse("31.7,"))
+        assertNull(SavedPosition.parse("91,35"))
+        assertNull(SavedPosition.parse("הרצל 10, ירושלים"))
+        assertEquals(SavedPosition(-33.9, 151.2), SavedPosition.parse("-33.9, 151.2"))
+        assertEquals("31.778012345,35.235398765", SavedPosition(31.778012345, 35.235398765).toString())
+        assertEquals("what cannot be read is left out", emptyList<SavedPlace>(), AddedPlaces.read("[{\"id\":\"a\"}, 3"))
+    }
+
+    @Test
+    fun alertsComeWithASoundUntilAnotherWayIsChosen() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("alerts.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(AlertStyle.SOUND, repo.alertStyle.first())
+        for (style in AlertStyle.entries) {
+            repo.setAlertStyle(style)
+            assertEquals(style, repo.alertStyle.first())
+        }
     }
 
     @Test

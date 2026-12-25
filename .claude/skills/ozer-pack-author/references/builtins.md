@@ -48,13 +48,14 @@ as a `weekdays` param gives them.
 | Id | Args | Returns | Since |
 |---|---|---|---|
 | `trigger.time.at` | `time`, `days` (none: every day), `date` (once, on that date) | `at` (ISO-8601 with the offset), `next`, `text` ("בימי חול ב-07:00"), `nextText` ("מחר ב-07:00"); fails when it never fires again | 0.4 |
-| `trigger.zmanim` | `event` (a `zmanim.get` id), `offset` (seconds or ISO-8601, negative is before) or `before` / `after` (a duration, as a `duration` param gives it), `days`, `city`, `opinion` (`mga` or `gra`) | as `trigger.time.at`, plus `time` and `date` of the zman itself, `name`, `event`, `city` | 0.4 |
+| `trigger.zmanim` | `event` (a `zmanim.get` id), `offset` (seconds or ISO-8601, negative is before) or `before` / `after` (a duration, as a `duration` param gives it), `days`, `date` (since 0.5: the zman of that date, once), `city`, `opinion` (`mga` or `gra`) | as `trigger.time.at`, plus `time` and `date` of the zman itself, `name`, `event`, `city` | 0.4 |
 | `trigger.battery.below` | `percent` (1–99, default 15) | `watch: battery_low`, `percent`, `text` ("כשהסוללה יורדת ל-20%"); fires once each time the level falls to `percent` or below | 0.4 |
 | `trigger.charging` | `state`: `connected` (default), `disconnected`, `full` | `watch: power`, `state`, `text` ("כשמחברים את הטלפון לטעינה") | 0.4 |
 | `trigger.headphones` | `state`: `connected` (default) or `disconnected` | `watch: headphones`, `state`, `text` ("כשמחברים אוזניות"); wired, USB or Bluetooth | 0.4 |
 | `trigger.bluetooth` | `state`, `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the device's name; wins over `kind`) | `watch: bluetooth`, `state`, `kind`, `device`, `text`, `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
 | `trigger.wifi` | `state`, `network` (the network's name) | `watch: wifi`, `state`, `network`, `text`; with `network` also `permissions` (fine and background location) | 0.4 |
-| `trigger.place` | `place` (`home` or `work`, with a position saved by `places.remember`), `state`: `arrive` (default) or `leave`, `radius` (whole meters 50–10,000, default 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions` (fine and background location); fails with `no position saved for home` | 0.4 |
+| `trigger.said` | `phrase` (what is said), `also` (other ways to say it, one on a line) | `watch: said`, `phrases` (all of them), `text` (`כשאומרים "לילה טוב"`): the automation is a command, which runs when a request is one of these; fails when `phrase` has no words | 0.5 |
+| `trigger.place` | `place` (`home`, `work` or the id of a place the user added, with a position saved in the settings or by `places.remember`), `state`: `arrive` (default) or `leave`, `radius` (whole meters 50–10,000, default 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions` (fine and background location); fails with `no position saved for home` | 0.4 |
 | `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
 | `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |
@@ -86,17 +87,17 @@ negation holds, no step runs, and the user is told.
 
 | Id | Args | Returns | Undo | Since |
 |---|---|---|---|---|
-| `notes.create` | `text` | `id` | yes | 0.1 |
+| `notes.create` | `text` (the words before a colon become the title: "קוד הכניסה: 4821"), or `title` and `body` | `id`, `title`, `text` | yes | 0.1 |
 | `notes.search` | `query`; without it (0.3): every note, the latest first, and a `summary` that counts them | `count`, `items[]`, `summary` | – | 0.1 |
 | `screen.read` | – (experimental: the screen the assistant was opened over, when "use text from screen" is on) | `text`, `numbers[]`; since 0.5 `addresses[]`, `address`, `gist` (the last line that says something) | – | 0.3 |
 | `screen.capture` | – (the screenshot of the screen the assistant was opened over, when "use screenshot" is on; saved to Pictures/Screenshots) | `name`, `uri`, `text` | – | 0.5 |
-| `reminders.create` | `text`, `when` (datetime, or `HH:mm` for its next occurrence); to repeat, `days` (a `weekdays` value: all seven daily, Sunday–Thursday on weekdays, any other set weekly per day) or `repeat` (`daily`, `weekdays`, `weekly`, `monthly`); `day` (1–31) puts the first one on that day of the month at the time of `when` (next month once it has passed, the last day of a shorter month), so `day` with `repeat: monthly` is "on the 10th of every month" (it keeps the day: "31" is Feb 28th, then Mar 31st) | `id` | yes | 0.1 |
-| `reminders.list` | `range`: `today`, `tomorrow`, `week` (default: today and the next 7 days) or `all` | `count`, `items[]`, `summary` (none when there are no reminders) | – | 0.1 |
-| `reminders.complete` | `id` or `text` (part of the reminder); neither: the next one due | `id`, `text` | yes | 0.1 |
+| `reminders.create` | `text`, `when` (datetime, or `HH:mm` for its next occurrence); `style` (0.5: `quiet`, `sound`, `ring` or `full`, over the whole screen; default: as the settings say); to repeat, `days` (a `weekdays` value: all seven daily, Sunday–Thursday on weekdays, any other set weekly per day) or `repeat` (`daily`, `weekdays`, `weekly`, `monthly`); `day` (1–31) puts the first one on that day of the month at the time of `when` (next month once it has passed, the last day of a shorter month), so `day` with `repeat: monthly` is "on the 10th of every month" (it keeps the day: "31" is Feb 28th, then Mar 31st) | `id` | yes | 0.1 |
+| `reminders.list` | `range`: `today`, `tomorrow`, `week` (default: today and the next 7 days) or `all` | `count`, `items[]`, `summary` (none when there are no reminders), and since 0.5 `days[]`, by which the card shows them | – | 0.1 |
+| `reminders.complete` | `id` or `text` (part of the reminder), `at` (0.5, `HH:mm`: only one of that hour); none of them: the next one due | `id`, `text` | yes | 0.1 |
 | `lists.add` | `list` (default "קניות"), `items` ("חלב, לחם וביצים" is split into items; a quantity such as "2 חלב" or "קילו עגבניות" is kept apart from its item and shown at the side of the row) | `added[]` | yes | 0.1 |
 | `lists.remove` | `list`, `item` | `removed` | yes | 0.1 |
 | `lists.show` | `list` | `items[]`, `summary` | – | 0.1 |
-| `assistant.help` | – | – | – | 0.1 |
+| `assistant.help` | `examples` (0.5: a list of `{ text, icon }`, the sentences the answer shows; without it, one sentence of each category) | `examples[]`, `summary` | – | 0.1 |
 | `assistant.undo` | – | – | – | 0.1 |
 | `assistant.repeat` | – | `text`: what the assistant last said or asked; fails when there is nothing yet | – | 0.3 |
 
@@ -111,9 +112,10 @@ negation holds, no step runs, and the user is told.
 | `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
 | `battery.status` | – | `percent`, `charging` | – | 0.1 |
-| `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps` | – | – | 0.1 |
+| `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`; since 0.5 about 40 screens (`accessibility`, `keyboard`, `language`, `vpn`, `sim`, `storage`, `developer`…), as in the list `settings_screen` of `core.device` | `panel` | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |
 | `apps.open` | `app`: name or nickname as spoken | `package` | – | 0.1 |
+| `intent.send` | `uri`: an intent as Android writes it (`intent:#Intent;…;end`) or a link; `how`: `screen` (default) \| `broadcast` \| `service`; `label`: what it is called. For steps that the app builds; a pack writes `run: { intent: … }` | `label`, `text` | – | 0.5 |
 | `apps.actions` | `app` (experimental: what the app declares in its `shortcuts.xml`) | `app`, `capabilities[]` (spoken), `shortcuts[]`, `text` | – | 0.3 |
 
 Android 10+ doesn't let apps switch Wi-Fi, NFC or Bluetooth directly; `settings.open` shows the panel instead.
@@ -129,8 +131,8 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `sms.send` | `number`, `text`, `name` (for the answer). Opens the message in the SMS app when it cannot send. `confirm: always` | `sent`, `opened`, `text` | `android.permission.SEND_SMS` | 0.3 |
 | `calllog.last` | `type`: `any` (default), `missed`, `incoming`, `outgoing` | `found`, `name`, `number`, `callTo` ("לאמא"), `time`, `day`, `count`, `items`, `text` | `android.permission.READ_CALL_LOG` | 0.3 |
 | `calllog.find` | `contact` (optional, a name); `type`: `any` (default), `from`, `to`, `missed`, `unreturned` (numbers whose latest call of the last week was missed); `day`: `any` (default), `today`, `yesterday` | `found`, `count`, `name`, `number`, `callTo`, `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`, and for a row `detail`, `icon`, `request`), `text` | `android.permission.READ_CALL_LOG` | 0.4 |
-| `calendar.events` | `date` (optional; today without it) | `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `day`, `text` | `android.permission.READ_CALENDAR` | 0.3 |
-
+| `calendar.events` | `date` (optional; today without it), and since 0.5 `range` (optional: `week`, seven days from the date, `two_days`, the date and the day after it, or `next`, the next event). The assistant's own calendar, and the phone's when it may be read; since 0.5 the reminders of those days too | `count` (events), `reminders`, `items` (`kind`: event, phone or reminder, `title`, `time`, `end`, `allDay`, `location`), `days`, `day`, `text` | optional: `android.permission.READ_CALENDAR`, for the phone's calendar (since 0.5; needed before) | 0.3 |
+| `events.add` | A new event in the assistant's own calendar: `title`; `when`, a datetime, or a day alone for a whole-day event (use an `as_said` param, so that a Hebrew date is kept by the Hebrew calendar); `repeat`: `yearly`, `monthly`, `weekly`, `daily`. Instead of `when`: `days` (a `weekdays` param) and an optional `time`, for an event of every week | `id`, `title`, `date`, `time`, `allDay`, `hebrew`, `when` ("מחר ב-10:00"), `text` ("רשמתי ביומן, מחר ב-10:00: פגישה עם רונית.") | – | 0.5 |
 | `notifications.read` | `app`, `from` (who wrote: part of the title or text), `limit` (5, at most 10) | `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" and a line each) | notification access (a special access the user gives in the system settings; nothing to declare) | 0.3 |
 | `notifications.reply` | `from`, `text`, `app` | `to`, `app`, `text`; `confirm: always` (it sends a message) | notification access | 0.3 |
 
@@ -142,8 +144,11 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 | Id | Args | Returns | Permission | Since |
 |---|---|---|---|---|
 | `stopwatch.start`, `stopwatch.stop`, `stopwatch.status` | – | `seconds`, `clock` ("05:12"), `text`; `started`, `stopped`, `running` | none (the ongoing notification needs `POST_NOTIFICATIONS`) | 0.3 |
-| `places.saved` | `place`: `home` or `work` | `address` (as saved in the settings, "מקומות"), `label` ("הבית"), `to` ("הביתה"), `geo`; fails with `places.saved: none` without an address | none | 0.3 |
-| `places.remember` | `place`: `home` or `work` | saves the phone's position now as the place's, for `trigger.place`: `place`, `label`, `latitude`, `longitude`, `accuracy` (meters), `text` ("שמרתי את המיקום הנוכחי בתור הבית."); fails with `no fresh position` (older than 2 minutes) or `position not precise: <meters>` (over 500); undo puts back the position before | `android.permission.ACCESS_FINE_LOCATION` | 0.4 |
+| `timers.start` | `duration` (seconds), `label` | `id`, `seconds`, `until` ("14:10"), `text`; undo cancels it | none (ringing needs `POST_NOTIFICATIONS`) | 0.5 |
+| `timers.stop` | `label`, `duration` (the length it was started with), `which`: `all`; none of them: the one that rings, else the only one | `stopped`, `text`; when several run and none was named, `stopped` is 0 and `items[]` (`name`, `detail`, `left`, `stop`: the request that cancels it); undo puts back what had not ended | none | 0.5 |
+| `timers.left` | `label`, `duration` | `count`, `text` ("הטיימר יצלצל בעוד 4 דקות, ב-14:10."), `items[]` when there are several | none | 0.5 |
+| `places.saved` | `place`: `home`, `work`, or the id or the name of a place the user added | what is saved for it in the settings ("מקומות"): `place` (its id), `address` (as written, or "lat,lon" without one), `label` ("הבית"), `to` ("הביתה", "לסבתא"), `geo`, `point` ("lat,lon(name)", or the address), `latitude` and `longitude` when its position was saved; fails with `places.saved: none` when nothing was, and `places.saved: unknown place '…'` | none | 0.3 |
+| `places.remember` | `place`: as in `places.saved`; another name is a new place | saves the phone's position now as the place's, for `trigger.place`: `place`, `label`, `added` (true for a new one), `latitude`, `longitude`, `accuracy` (meters), `text` ("שמרתי את המיקום הנוכחי בתור הבית."); fails with `no fresh position` (older than 2 minutes) or `position not precise: <meters>` (over 500); undo puts back the position before | `android.permission.ACCESS_FINE_LOCATION` | 0.4 |
 | `media.session` | `command` (`play`, `pause`, `next`, `previous`, `stop`), `app` | without `command`: `playing`, `title`, `artist`, `app`, `text` ("מתנגן עכשיו ב-…"); with it: `done`, `app` | notification access | 0.3 |
 | `device.toggle` | `setting` (`wifi`, `internet`, `bluetooth`, `airplane`, `location`, `dark_mode`, `battery_saver`, `nfc`, `night_light`), `on` (`on`/`off`, or `toggle` from 0.4: reads the current state and switches it over; opens the panel when it can't be read) | `via` (`secure`, `root` or `panel`), `label`, `text`. Switches it with secure settings or root when the user allowed them; otherwise opens its panel | none to declare | 0.3 |
 | `alarm.next` | – | `found`, `time`, `date`, `day` ("מחר"), `in` (within a day), `package`, `app`, `text` ("אין שעון מעורר מכוון." when none; not a failure) | none | 0.3 |
@@ -157,8 +162,8 @@ From the Moovidos app's data on the phone, through its query interface. Only for
 | Id | Args | Returns | Since |
 |---|---|---|---|
 | `transit.departures` | `stop` (code or name), `line` (optional) | `code`, `name`, `count`, `next`, `items` (per line and direction), `departures` (per departure: `line`, `to`, `eta`, `time`, `detail`), `text` (a line per line and direction) | 0.3 |
-| `transit.nearby` | `lat`, `lon` (from `location.here`) or `place`; `limit` (3) | `code`, `name`, `distance`, `count`, `text` | 0.3 |
-| `transit.route` | `to`; `from` or `lat`, `lon`; `time`, `date`, `arrive_by` | `departure`, `arrival`, `minutes`, `transfers`, `items` (per ride), `steps` (the time line: `kind`, `time`, `title`, `line`), `text` | 0.3 |
+| `transit.nearby` | `lat`, `lon` (from `location.here`) or `place`; `limit` (3); since 0.5 `line`: only stops it goes through, among the ten nearest (else it fails with `moovidos: no_line`) | `code`, `name`, `distance`, `count`, `text` | 0.3 |
+| `transit.route` | `to`; `from` or `lat`, `lon`; `time`, `date`, `arrive_by` | `departure`, `arrival`, `minutes`, `transfers`, `items` (per ride), `steps` (the time line: `kind`, `time`, `title`, `line`), since 0.5 `trips` (every way found, the recommended first: `departure`, `arrival`, `minutes`, `day`, `legs`), `text` | 0.3 |
 | `transit.line` | `line` | `line`, `agency`, `count`, `text` | 0.3 |
 | `transit.dial` | `stop`, `line` (one, several or none for all), `direct` | `code`, `name`, `number`, `lines`, `action`; `android.permission.CALL_PHONE` for `direct` | 0.3 |
 

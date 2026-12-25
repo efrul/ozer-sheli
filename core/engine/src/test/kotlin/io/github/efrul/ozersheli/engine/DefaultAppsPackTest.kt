@@ -22,6 +22,9 @@ class DefaultAppsPackTest {
     private val sms = FakeBuiltin("sms.send") { args ->
         BuiltinResult(data = mapOf("sent" to true, "text" to "שלחתי ל${args["name"]}: ${args["text"]}"))
     }
+    private val own = FakeBuiltin("events.add") { args ->
+        BuiltinResult(data = mapOf("text" to "רשמתי ביומן: ${args["title"]}.", "date" to "2026-12-22"))
+    }
     private val launcher = RecordingLauncher()
 
     private val invoker = ToolInvoker(
@@ -29,7 +32,7 @@ class DefaultAppsPackTest {
             listOf("core.messages", "core.navigation", "core.calendar")
                 .map { InstalledPack(PackLoader.load(Path.of("../../skills", it)).pack!!) },
         ),
-        builtins = listOf(contacts, sms).associateBy { it.id },
+        builtins = listOf(contacts, sms, own).associateBy { it.id },
         launcher = launcher,
         capabilities = Apps(setOf("com.whatsapp", "com.waze", "com.google.android.apps.maps", "app.organicmaps")),
     )
@@ -64,11 +67,21 @@ class DefaultAppsPackTest {
     }
 
     @Test
-    fun `a new event opens in the chosen calendar, or in Android's`() = runTest {
-        val event = arrayOf("title" to "פגישה", "when" to "2026-12-22T10:00")
-        assertTrue(run("calendar.add", *event).ok)
+    fun `a new event is written in our own calendar, or opens in the chosen one`() = runTest {
+        // Its date was said by the Hebrew calendar, which an app of another calendar has no use for.
+        val event = arrayOf("title" to "פגישה", "when" to "2026-12-22T10:00[u-ca=hebrew]")
+        val ours = run("calendar.add", *event)
+        assertTrue(ours.ok, ours.error)
+        assertEquals("רשמתי ביומן: פגישה.", ours.say)
+        assertEquals("2026-12-22T10:00[u-ca=hebrew]", own.calls.single()["when"].toString())
+        assertTrue(launcher.launched.isEmpty())
+
+        val phone = run("calendar.add", *event, "app" to "phone")
+        assertTrue(phone.ok, phone.error)
         assertEquals(null, launcher.launched.last().packageName)
+        assertEquals("פתחתי אירוע חדש ביומן. כדי לשמור אותו, לוחצים שמירה.", phone.say)
         assertTrue(run("calendar.add", *event, "app" to "com.samsung.android.calendar").ok)
         assertEquals("com.samsung.android.calendar", launcher.launched.last().packageName)
+        assertEquals(1, own.calls.size, "not in ours as well")
     }
 }

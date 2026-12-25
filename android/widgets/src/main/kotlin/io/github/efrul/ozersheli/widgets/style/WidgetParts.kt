@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.widgets.style
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +38,7 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.R
 import io.github.efrul.ozersheli.widgets.config.WidgetShape
 
@@ -132,30 +134,15 @@ internal fun ItemSurface(
     )
 }
 
-/** The M3E shapes that icon containers cycle through (docs/design/README.md §4). */
-private val containerShapes = listOf(
-    R.drawable.widget_shape_cookie,
-    R.drawable.widget_shape_sunny,
-    R.drawable.widget_shape_arch,
-    R.drawable.widget_shape_clover,
-)
-
-/** An icon in an M3E shape; [index] picks the shape and the container color, so neighbors differ. */
+/** An icon in a circle, as everywhere in the app; [index] picks the color of the circle. */
 @Composable
-internal fun ShapedIcon(
-    @DrawableRes icon: Int,
-    index: Int,
-    size: Dp,
-    modifier: GlanceModifier = GlanceModifier,
-    description: String? = null,
-    @DrawableRes shape: Int = containerShapes[Math.floorMod(index, containerShapes.size)],
-) {
+internal fun RoundIcon(@DrawableRes icon: Int, index: Int, size: Dp, modifier: GlanceModifier = GlanceModifier) {
     val (tone, onTone) = widgetPalette.container(index)
     Box(
         modifier = modifier
             .size(size)
             .background(
-                imageProvider = ImageProvider(shape),
+                imageProvider = ImageProvider(R.drawable.widget_shape_circle),
                 alpha = tone.alpha,
                 contentScale = ContentScale.Fit,
                 colorFilter = ColorFilter.tint(tone.color),
@@ -164,14 +151,44 @@ internal fun ShapedIcon(
     ) {
         Image(
             provider = ImageProvider(icon),
-            contentDescription = description,
+            contentDescription = null,
             modifier = GlanceModifier.size(size * ICON_RATIO),
             colorFilter = ColorFilter.tint(onTone),
         )
     }
 }
 
-/** A filled circle button in the style's accent ("+", the mic). */
+/** "+", which writes something new: a rounded square, as the app's floating button. */
+@Composable
+internal fun AddButton(
+    description: String,
+    onClick: Action,
+    modifier: GlanceModifier = GlanceModifier,
+    size: Dp = 44.dp,
+) {
+    val (tone, onTone) = widgetPalette.highlight
+    Box(
+        modifier = modifier
+            .size(size)
+            .background(
+                imageProvider = ImageProvider(R.drawable.widget_add),
+                alpha = tone.alpha,
+                colorFilter = ColorFilter.tint(tone.color),
+            )
+            .cornerRadius(ADD_RADIUS)
+            .tapTarget(onClick, description),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            provider = ImageProvider(OzerIcons.Add),
+            contentDescription = null,
+            modifier = GlanceModifier.size(24.dp),
+            colorFilter = ColorFilter.tint(onTone),
+        )
+    }
+}
+
+/** A filled circle button in the style's accent (the mic). */
 @Composable
 internal fun AccentButton(
     @DrawableRes icon: Int,
@@ -211,59 +228,98 @@ internal fun PlainIconButton(
 }
 
 /**
- * A widget's title row: its icon and name, opening [onClick]; [trailing] sits at the end ("+", a date).
+ * A widget's title row in [room]: its icon and name, opening [onClick], then [details] (a date, how much is done; the
+ * first of them that fits) and [trailing] at the end ("+"), which takes [button]. The icon is the first to make room,
+ * then the details, and the name is as large as fits, up to [size].
  */
 @Composable
 internal fun WidgetHeader(
     @DrawableRes icon: Int,
     title: String,
     onClick: Action,
+    room: Dp,
     modifier: GlanceModifier = GlanceModifier,
+    size: Int = 17,
+    details: List<String> = emptyList(),
+    button: Dp = 0.dp,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val palette = widgetPalette
+    val text = rememberTextRoom()
+    val left = room - button
+    val name = largestText(SMALLEST_TITLE, size) { text.width(title, it, FontWeight.Bold) <= left }
+    val small = (size - 4).coerceAtLeast(12).sp
+    val beside = left - text.width(title, name, FontWeight.Bold)
+    val detail = details.firstOrNull { text.width(it, small, FontWeight.Medium) + DETAIL_GAP * 2 <= beside }
+    val taken = detail?.let { text.width(it, small, FontWeight.Medium) + DETAIL_GAP * 2 } ?: 0.dp
+    val picture = (size + 5).dp
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
             modifier = GlanceModifier.defaultWeight().tapTarget(onClick, title),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                provider = ImageProvider(icon),
-                contentDescription = null,
-                modifier = GlanceModifier.size(22.dp),
-                colorFilter = ColorFilter.tint(palette.content),
+            if (picture + TITLE_GAP <= beside - taken) {
+                Image(
+                    provider = ImageProvider(icon),
+                    contentDescription = null,
+                    modifier = GlanceModifier.size(picture),
+                    colorFilter = ColorFilter.tint(palette.content),
+                )
+                Spacer(GlanceModifier.width(TITLE_GAP))
+            }
+            Text(text = title, style = WidgetText.title(palette.content, name), maxLines = 1)
+        }
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = WidgetText.label(palette.contentVariant, small),
+                maxLines = 1,
+                modifier = GlanceModifier.padding(horizontal = DETAIL_GAP),
             )
-            Spacer(GlanceModifier.width(8.dp))
-            Text(text = title, style = WidgetText.title(palette.content, 17.sp), maxLines = 1)
         }
         trailing?.invoke()
     }
 }
 
-/** What a widget shows when it has nothing to show: an icon, a line and a hint; the whole area opens [onClick]. */
+/**
+ * What a widget shows when it has nothing to show, in [room]: an icon and a hint, which make room in a small one, and a
+ * line; the whole area opens [onClick].
+ */
 @Composable
 internal fun EmptyState(
     @DrawableRes icon: Int,
     title: String,
     hint: String,
     onClick: Action,
+    room: DpSize,
     modifier: GlanceModifier = GlanceModifier,
 ) {
     val palette = widgetPalette
+    val text = rememberTextRoom()
+    val width = room.width - EMPTY_SIDES * 2
+    val left = room.height - EMPTY_SIDES * 2 - text.height(title, EMPTY_TITLE, width = width)
+    val hinted = left - text.height(hint, EMPTY_HINT, FontWeight.Medium, width)
     Column(
-        modifier = modifier.fillMaxSize().padding(12.dp).tapTarget(onClick, hint),
+        modifier = modifier.fillMaxSize().padding(EMPTY_SIDES).tapTarget(onClick, hint),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(
-            provider = ImageProvider(icon),
-            contentDescription = null,
-            modifier = GlanceModifier.size(28.dp),
-            colorFilter = ColorFilter.tint(palette.content),
-        )
-        Spacer(GlanceModifier.height(6.dp))
-        Text(text = title, style = WidgetText.body(palette.content).copy(textAlign = TextAlign.Center))
-        Text(text = hint, style = WidgetText.label(palette.contentVariant).copy(textAlign = TextAlign.Center))
+        if (hinted >= EMPTY_ICON + TITLE_GAP) {
+            Image(
+                provider = ImageProvider(icon),
+                contentDescription = null,
+                modifier = GlanceModifier.size(EMPTY_ICON),
+                colorFilter = ColorFilter.tint(palette.content),
+            )
+            Spacer(GlanceModifier.height(TITLE_GAP))
+        }
+        Text(text = title, style = WidgetText.body(palette.content, EMPTY_TITLE).copy(textAlign = TextAlign.Center))
+        if (hinted >= 0.dp) {
+            Text(
+                text = hint,
+                style = WidgetText.label(palette.contentVariant, EMPTY_HINT).copy(textAlign = TextAlign.Center),
+            )
+        }
     }
 }
 
@@ -297,5 +353,16 @@ internal object WidgetText {
 }
 
 private val PILL_RADIUS = 100.dp
+
+private val TITLE_GAP = 6.dp
+private val DETAIL_GAP = 6.dp
+private const val SMALLEST_TITLE = 13
+private val EMPTY_SIDES = 8.dp
+private val EMPTY_ICON = 28.dp
+private val EMPTY_TITLE = 14.sp
+private val EMPTY_HINT = 12.sp
+
+/** As `drawable/widget_add`: from Android 12 the touch's ripple is round too. */
+private val ADD_RADIUS = 14.dp
 private const val ICON_RATIO = 0.5f
 private const val LARGE_TEXT = 1.2f

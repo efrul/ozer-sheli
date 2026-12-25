@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.stopwatch
 
 import android.content.Context
+import io.github.efrul.ozersheli.engine.HebrewText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,7 +11,8 @@ import java.util.UUID
 /**
  * One of the assistant's own timers (docs/design/screens.md §16). [totalMillis] is how long it was set for, with every
  * "עוד דקה". While it runs it ends at [endsAt] (epoch millis); while paused [endsAt] is null and [leftMillis] is what is
- * left. [ringing] once it has ended, until it is stopped. [label] is its name ("פסטה"), null without one.
+ * left. [ringing] once it has ended, until it is stopped, and [endsAt] is then when it began to ring. [label] is its
+ * name ("פסטה"), null without one.
  */
 data class AppTimer(
     val id: String,
@@ -22,6 +24,9 @@ data class AppTimer(
     val createdAt: Long,
 ) {
     val running: Boolean get() = endsAt != null && !ringing
+
+    /** How long it was set for, in words: "10 דקות", "חצי שעה". */
+    val length: String get() = HebrewText.duration(totalMillis / 1000)
 
     /** What is left at [now], never below zero. */
     fun left(now: Long): Long = if (ringing) 0L else endsAt?.let { (it - now).coerceAtLeast(0L) } ?: leftMillis
@@ -96,7 +101,8 @@ interface TimerDisplay {
 
 /**
  * The assistant's own timers, several at once, each with a name and its own notification (docs/design/screens.md §16).
- * A timer set in the clock app stays there; which of them gets "טיימר ל-10 דקות" is a default (§12).
+ * A timer set in the clock app stays there; which of them gets "טיימר ל-10 דקות" is a default (§12): the assistant's,
+ * which need no clock app on the phone, unless the clock app was chosen.
  */
 class Timers(
     private val store: TimerStore,
@@ -162,15 +168,26 @@ class Timers(
         display.hide(id)
     }
 
+    /** [timer], which [cancel] ended, comes back as it was ("ביטול"). One whose time came meanwhile rings. */
+    @Synchronized
+    fun putBack(timer: AppTimer) {
+        if (current.value.any { it.id == timer.id }) return
+        val back = timer.ended(clock.millis())
+        save((current.value + back).sortedBy { it.createdAt })
+        if (back.running) alarms.arm(back.id, back.endsAt!!)
+        display.show(back)
+    }
+
     /** Its alarm went off: it rings until it is stopped. An alarm late or early by a second still counts. */
     @Synchronized
     fun ring(id: String) = change(id) { t ->
-        val end = t.endsAt ?: return@change t
-        if (end - clock.millis() > EARLY_MILLIS) {
+        val end = t.endsAt?.takeUnless { t.ringing } ?: return@change t
+        val now = clock.millis()
+        if (end - now > EARLY_MILLIS) {
             alarms.arm(id, end)
             t
         } else {
-            t.copy(ringing = true)
+            t.copy(ringing = true, endsAt = now)
         }
     }
 
@@ -181,16 +198,17 @@ class Timers(
     @Synchronized
     fun restore() {
         val now = clock.millis()
-        val restored = store.timers.map { t ->
-            val end = t.endsAt
-            if (!t.ringing && end != null && end <= now) t.copy(ringing = true) else t
-        }
+        val restored = store.timers.map { it.ended(now) }
         save(restored)
         restored.forEach { t ->
             if (t.running) alarms.arm(t.id, t.endsAt!!)
             display.show(t)
         }
     }
+
+    /** It rings from [now], when its end passed with nothing to ring it. */
+    private fun AppTimer.ended(now: Long): AppTimer =
+        if (running && endsAt!! <= now) copy(ringing = true, endsAt = now) else this
 
     private fun change(id: String, update: (AppTimer) -> AppTimer) {
         val timer = current.value.firstOrNull { it.id == id } ?: return

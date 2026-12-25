@@ -120,24 +120,27 @@ object Tokenizer {
     }
 
     private fun core(s: String, a: Int, b: Int, out: MutableList<Token>) {
-        val c = s.substring(a, b)
-        if (URL_RE.matches(c)) {
-            out += range(s, a, b, TokenType.URL)
-            return
-        }
         // Proclitic glued to digits, Latin, + or * ("ב-10", "ל-whatsapp", "ל-054…").
         var k = a
         while (k < b && HebrewLetters.isHebrewLetter(s[k])) k++
-        if (k > a && k < b) {
-            var n = k
-            if (s[n] == '-') n++
-            if (n < b && isProcliticTarget(s[n]) && HebrewLetters.isProcliticStack(s.substring(a, k))) {
-                out += range(s, a, k, TokenType.PROCLITIC)
-                core(s, n, b, out)
-                return
+        if (k > a) {
+            if (k < b) {
+                var n = k
+                if (s[n] == '-') n++
+                if (n < b && isProcliticTarget(s[n]) && HebrewLetters.isProcliticStack(s.substring(a, k))) {
+                    out += range(s, a, k, TokenType.PROCLITIC)
+                    core(s, n, b, out)
+                    return
+                }
             }
+            // None of the patterns below starts with a Hebrew letter: a Hebrew word does not try them.
+            scan(s, a, b, out)
+            return
         }
+        val c = s.substring(a, b)
         when {
+            URL_RE.matches(c) -> out += range(s, a, b, TokenType.URL)
+
             STAR_CODE_RE.matches(c) -> out += range(s, a, b, TokenType.PHONE)
 
             PHONE_RE.matches(c) && isPhoneLike(c) -> out += range(s, a, b, TokenType.PHONE)

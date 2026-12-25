@@ -8,7 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -27,7 +29,6 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.components.CircleIconButton
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.itemsIndexed
 import androidx.glance.appwidget.provideContent
@@ -37,7 +38,6 @@ import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
-import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -48,7 +48,9 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.unit.ColorProvider
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -57,16 +59,20 @@ import io.github.efrul.ozersheli.widgets.WidgetDates
 import io.github.efrul.ozersheli.widgets.WidgetEvent
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
-import io.github.efrul.ozersheli.widgets.style.AccentButton
+import io.github.efrul.ozersheli.widgets.config.WidgetStyle
+import io.github.efrul.ozersheli.widgets.style.AddButton
 import io.github.efrul.ozersheli.widgets.style.EmptyState
 import io.github.efrul.ozersheli.widgets.style.ItemPosition
 import io.github.efrul.ozersheli.widgets.style.ItemSurface
-import io.github.efrul.ozersheli.widgets.style.ShapedIcon
+import io.github.efrul.ozersheli.widgets.style.PlainIconButton
+import io.github.efrul.ozersheli.widgets.style.RoundIcon
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
 import io.github.efrul.ozersheli.widgets.style.WidgetHeader
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
 import io.github.efrul.ozersheli.widgets.style.largeText
+import io.github.efrul.ozersheli.widgets.style.largestText
+import io.github.efrul.ozersheli.widgets.style.rememberTextRoom
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
@@ -83,12 +89,13 @@ import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
 /**
- * The next up widget (2×1, 4×1, 4×2; docs/design/widgets.md): pending reminders, the calendar's coming events (when
- * the app may read the calendar) and the clock app's next alarm, soonest first, with "done" on reminders.
+ * The next up widget (docs/design/widgets.md): pending reminders, the calendar's coming events (when the app may read the
+ * calendar) and the clock app's next alarm, soonest first, with "done" on reminders. From two rows of cells it is a list,
+ * and in one row the first of them.
  */
 class NextUpWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(NARROW, WIDE, LARGE))
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val deps = context.widgetDependencies()
@@ -105,24 +112,19 @@ class NextUpWidget : GlanceAppWidget() {
             val minute = now.toLocalDateTime().truncatedTo(ChronoUnit.MINUTES)
             val events by produceState(initialEvents, minute) { value = deps.upcomingEvents(minute) }
             val items = nextUpItems(reminders, deps.nextAlarm(), events)
-            WidgetTheme(settings, appearance) { NextUpContent(items, now.toLocalDate(), now.zone) }
+            WidgetTheme(settings, appearance) { NextUpContent(items, now) }
         }
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.of(2026, 12, 16)
+        val now = today.atTime(8, 30).atZone(zone)
         val texts = context.resources.getStringArray(R.array.widget_sample_reminders)
         val items = texts.mapIndexed { index, text ->
             NextUpItem.Task(index + 1L, text, today.atTime(17 + 3 * index, 0).atZone(zone).toInstant())
         } + NextUpItem.Alarm(today.plusDays(1).atTime(6, 30).atZone(zone).toInstant())
-        provideContent { WidgetTheme(WidgetSettings(), AppearanceSettings()) { NextUpContent(items, today, zone) } }
-    }
-
-    internal companion object {
-        val NARROW = DpSize(110.dp, 40.dp)
-        val WIDE = DpSize(250.dp, 40.dp)
-        val LARGE = DpSize(250.dp, 110.dp)
+        provideContent { WidgetTheme(WidgetSettings(), AppearanceSettings()) { NextUpContent(items, now) } }
     }
 }
 
@@ -178,13 +180,17 @@ internal sealed interface NextUpItem {
         override val key: Long get() = -1L
     }
 
-    /** A calendar event from [at] to [end]: it opens in the calendar app. [key] counts down from -2, by its place. */
+    /**
+     * A calendar event from [at] to [end]: one of the assistant's own calendar ([own]) opens there, and another in the
+     * phone's calendar app. [key] counts down from -2, by its place.
+     */
     data class Event(
         val eventId: Long,
         val title: String,
         override val at: Instant,
         val end: Instant,
         override val key: Long,
+        val own: Boolean = false,
     ) : NextUpItem
 }
 
@@ -199,65 +205,96 @@ internal fun nextUpItems(
     limit: Int = MAX_ITEMS,
 ): List<NextUpItem> {
     val tasks = reminders.map { NextUpItem.Task(it.id, it.text, Instant.ofEpochMilli(it.triggerAt)) }
-    val meetings = events.mapIndexed { i, e -> NextUpItem.Event(e.id, e.title, e.begin, e.end, key = -2L - i) }
+    val meetings = events.mapIndexed { i, e ->
+        NextUpItem.Event(e.id, e.title, e.begin, e.end, key = -2L - i, own = e.own)
+    }
     return (tasks + meetings + listOfNotNull(alarm?.let { NextUpItem.Alarm(it) })).sortedBy { it.at }.take(limit)
 }
 
 private const val MAX_ITEMS = 12
 
 @Composable
-private fun NextUpContent(items: List<NextUpItem>, today: LocalDate, zone: ZoneId) {
+private fun NextUpContent(items: List<NextUpItem>, now: ZonedDateTime) {
     val size = LocalSize.current
     when {
-        size.height >= NextUpWidget.LARGE.height -> WidgetFrame(
+        size.height >= LIST -> WidgetFrame(
             GlanceModifier.padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 8.dp),
-        ) { NextUpList(items, today, zone) }
+        ) { NextUpList(items, now, DpSize(size.width - 20.dp, size.height - 18.dp)) }
 
-        size.width >= NextUpWidget.WIDE.width -> WidgetFrame(
+        size.width >= LINE -> WidgetFrame(
             GlanceModifier.padding(horizontal = 10.dp),
             contentAlignment = Alignment.CenterStart,
-        ) { NextUpLine(items.firstOrNull(), today, zone) }
+        ) { NextUpLine(items.firstOrNull(), now, DpSize(size.width - 20.dp, size.height - 8.dp)) }
 
         else -> WidgetFrame(
             GlanceModifier.padding(start = 14.dp, end = 6.dp),
             contentAlignment = Alignment.CenterStart,
-        ) { NextUpFirst(items.firstOrNull(), zone) }
+        ) { NextUpFirst(items.firstOrNull(), now, DpSize(size.width - 20.dp, size.height - 8.dp)) }
     }
 }
 
-/** 4×2: a header with today's date, then the items as a segmented list. */
+/** How the rows of the list are written: in full, or with less beside the text where the widget is narrow. */
+private enum class RowForm {
+    /** The time, the text over what it is, and the button. */
+    WIDE,
+
+    /** The time and what it is over the text, and the button beside them. */
+    COMPACT,
+
+    /** The time and the button over the text, which has the row's whole width. */
+    NARROW,
+}
+
+/** From two rows of cells: a header with today's date, then the items as a segmented list. */
 @Composable
-private fun NextUpList(items: List<NextUpItem>, today: LocalDate, zone: ZoneId) {
+private fun NextUpList(items: List<NextUpItem>, now: ZonedDateTime, size: DpSize) {
     val context = LocalContext.current
     val palette = widgetPalette
+    val today = now.toLocalDate()
+    val room = rememberTextRoom()
     Column(GlanceModifier.fillMaxSize()) {
         WidgetHeader(
             icon = OzerIcons.Event,
             title = context.getString(R.string.widget_next_up_label),
             onClick = actionStartActivity(WidgetIntents.openReminders(context)),
-        ) {
-            Text(
-                text = "${WidgetDates.shortWeekday(today)} ${WidgetDates.numeric(today)}",
-                style = WidgetText.label(palette.contentVariant, 13.sp),
-                modifier = GlanceModifier.padding(end = 6.dp),
-            )
-        }
+            room = size.width,
+            details = listOf(
+                "${WidgetDates.shortWeekday(today)} ${WidgetDates.numeric(today)}",
+                WidgetDates.numeric(today),
+            ),
+        )
         Spacer(GlanceModifier.height(8.dp))
+        val left = size.height - room.line(17.sp, FontWeight.Bold) - 8.dp
         if (items.isEmpty()) {
             EmptyState(
-                icon = OzerIcons.Alarm,
+                icon = OzerIcons.Reminder,
                 title = context.getString(R.string.widget_next_up_none),
                 hint = context.getString(R.string.widget_next_up_create),
                 onClick = actionStartActivity(WidgetIntents.openReminders(context, create = true)),
+                room = DpSize(size.width, left),
             )
         } else {
+            val beside = size.width - ROW_SIDES - BUTTON
+            val form = when {
+                beside - room.width(WIDEST_TIME, 16.sp, FontWeight.Bold) - 18.dp >= WIDE_TEXT -> RowForm.WIDE
+                beside >= COMPACT_TEXT -> RowForm.COMPACT
+                else -> RowForm.NARROW
+            }
+            // The rows of a short list are as large as the widget has room for.
+            val text = largestText(15, 18) { text ->
+                val row = maxOf(room.line(text) + room.line(12.sp), BUTTON) + rowGap(text) * 2 + 2.dp
+                row * items.size <= left
+            }
             LazyColumn(GlanceModifier.fillMaxSize()) {
                 itemsIndexed(items, itemId = { _, item -> item.key }) { index, item ->
                     Column(GlanceModifier.fillMaxWidth()) {
                         ItemSurface(
                             modifier = GlanceModifier.fillMaxWidth().padding(end = 4.dp),
                             position = ItemPosition.of(index, items.size),
-                        ) { NextUpRow(item, today, zone) }
+                            tone = if (index == 0) palette.highlight.tone else null,
+                        ) {
+                            NextUpRow(item, first = index == 0, now = now, form = form, size = text, width = size.width)
+                        }
                         Spacer(GlanceModifier.height(2.dp))
                     }
                 }
@@ -266,91 +303,169 @@ private fun NextUpList(items: List<NextUpItem>, today: LocalDate, zone: ZoneId) 
     }
 }
 
-/** A row: the time, what it is and when, and "done" (reminders) or an alarm icon. */
+/** Over and under a row of the list, more when its text is larger. */
+private fun rowGap(text: TextUnit): Dp = (6 + (text.value - 15) * 1.5f).dp
+
+/**
+ * A row, as on the app's home: the time, red once a reminder's has passed, what it is and when, and "done" (reminders)
+ * or the icon of what it is. The [first] one, the soonest, stands out.
+ */
 @Composable
-private fun NextUpRow(item: NextUpItem, today: LocalDate, zone: ZoneId) {
+private fun NextUpRow(item: NextUpItem, first: Boolean, now: ZonedDateTime, form: RowForm, size: TextUnit, width: Dp) {
     val context = LocalContext.current
     val palette = widgetPalette
-    val at = item.at.atZone(zone)
+    val today = now.toLocalDate()
+    val at = item.at.atZone(now.zone)
+    val color = if (first) palette.highlight.content else palette.onItem
+    val variant = if (first) palette.highlight.content else palette.onItemVariant
+    val room = rememberTextRoom()
+    val large = if (form == RowForm.NARROW) {
+        largestText(12, 16) { room.width(WIDEST_TIME, it, FontWeight.Bold) <= width - NARROW_SIDES - SMALL_BUTTON }
+    } else {
+        (size.value + 1).sp
+    }
+    val time = @Composable { modifier: GlanceModifier ->
+        Text(
+            text = WidgetDates.time(at.toLocalTime()),
+            style = WidgetText.title(
+                color = when {
+                    item.overdue(now) -> palette.urgent
+                    first -> color
+                    else -> palette.onItemAccent
+                },
+                size = large,
+            ),
+            maxLines = 1,
+            modifier = modifier,
+        )
+    }
+    val title = @Composable { lines: Int ->
+        Text(text = item.title(context), style = WidgetText.body(color, size), maxLines = lines)
+    }
+    val subtitle = @Composable { text: String ->
+        Text(text = text, style = WidgetText.label(variant), maxLines = 1)
+    }
+    val button = @Composable { side: Dp ->
+        when (item) {
+            is NextUpItem.Task -> DoneButton(item.id, variant, side)
+            is NextUpItem.Alarm -> Mark(OzerIcons.Alarm, variant, side)
+            is NextUpItem.Event -> Mark(OzerIcons.Event, variant, side)
+        }
+    }
+    val gap = rowGap(size)
+    val tap = GlanceModifier.fillMaxWidth().tapTarget(item.open(context, at.toLocalDate()), item.title(context))
+    if (form == RowForm.NARROW) {
+        Column(tap.padding(start = 10.dp, end = 6.dp, top = 2.dp, bottom = gap)) {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                time(GlanceModifier.defaultWeight())
+                button(SMALL_BUTTON)
+            }
+            title(2)
+            item.day(context, at.toLocalDate(), today)?.let { subtitle(it) }
+        }
+        return
+    }
     Row(
-        modifier = GlanceModifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
-            .tapTarget(item.open(context), item.title(context)),
+        modifier = tap.padding(start = 12.dp, end = 6.dp, top = gap, bottom = gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = WidgetDates.time(at.toLocalTime()), style = WidgetText.title(palette.onItem, 16.sp), maxLines = 1)
-        Spacer(GlanceModifier.width(12.dp))
-        Column(GlanceModifier.defaultWeight()) {
-            Text(text = item.title(context), style = WidgetText.body(palette.onItem, 15.sp), maxLines = 1)
-            Text(
-                text = item.subtitle(context, at.toLocalDate(), today),
-                style = WidgetText.label(palette.onItemVariant),
-                maxLines = 1,
-            )
+        if (form == RowForm.WIDE) {
+            time(GlanceModifier)
+            Spacer(GlanceModifier.width(12.dp))
+            Column(GlanceModifier.defaultWeight()) {
+                title(1)
+                subtitle(item.subtitle(context, at.toLocalDate(), today))
+            }
+        } else {
+            Column(GlanceModifier.defaultWeight()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    time(GlanceModifier)
+                    // What it is, or at least which day it is on.
+                    val left =
+                        width - ROW_SIDES - BUTTON - 4.dp - room.width(WIDEST_TIME, large, FontWeight.Bold) - 8.dp
+                    listOfNotNull(
+                        item.subtitle(context, at.toLocalDate(), today),
+                        item.day(context, at.toLocalDate(), today),
+                    )
+                        .firstOrNull { room.width(it, 12.sp, FontWeight.Medium) <= left }
+                        ?.let {
+                            Spacer(GlanceModifier.width(8.dp))
+                            subtitle(it)
+                        }
+                }
+                title(2)
+            }
         }
         Spacer(GlanceModifier.width(6.dp))
-        when (item) {
-            is NextUpItem.Task -> DoneButton(item.id, filled = false)
-            is NextUpItem.Alarm -> Mark(OzerIcons.Alarm, tone = 1)
-            is NextUpItem.Event -> Mark(OzerIcons.Event, tone = 2)
-        }
+        button(BUTTON)
     }
 }
 
-/** 4×1: the first item on one line, or an empty line with "+". */
+/** One row of three or more cells: the first item on one line, or an empty line with "+". */
 @Composable
-private fun NextUpLine(item: NextUpItem?, today: LocalDate, zone: ZoneId) {
+private fun NextUpLine(item: NextUpItem?, now: ZonedDateTime, size: DpSize) {
     val context = LocalContext.current
     val palette = widgetPalette
+    val room = rememberTextRoom()
+    // The line under the text says what it is, so the text gets the icon's room where it is tight.
+    val icon = size.width >= ICON_LINE && !largeText()
     Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        if (largeText()) {
-            // The line under the text says what it is, so the text gets the icon's room.
-            Spacer(GlanceModifier.width(6.dp))
-        } else {
-            val icon = if (item is NextUpItem.Alarm) OzerIcons.Alarm else OzerIcons.Event
-            ShapedIcon(icon = icon, index = 0, size = 40.dp)
+        if (icon) {
+            RoundIcon(if (item is NextUpItem.Alarm) OzerIcons.Alarm else OzerIcons.Event, index = 0, size = 44.dp)
             Spacer(GlanceModifier.width(10.dp))
+        } else {
+            Spacer(GlanceModifier.width(6.dp))
         }
         if (item == null) {
             Text(
                 text = context.getString(R.string.widget_next_up_none),
                 style = WidgetText.body(palette.content, 15.sp),
-                maxLines = 1,
+                maxLines = 2,
                 modifier = GlanceModifier.defaultWeight(),
             )
             NewReminderButton()
         } else {
-            val at = item.at.atZone(zone)
+            val at = item.at.atZone(now.zone)
+            val title = item.title(context)
+            val time = largestText(18, 30) { room.width(WIDEST_TIME, it, FontWeight.Bold) <= size.width * TIME_SHARE }
+            val width = size.width - (if (icon) 54.dp else 6.dp) - room.width(WIDEST_TIME, time, FontWeight.Bold) -
+                12.dp - (if (item is NextUpItem.Task) BUTTON else 0.dp)
+            val left = size.height - room.line(12.sp, FontWeight.Medium)
+            val text = largestText(15, 19) { room.width(title, it) <= width && room.line(it) <= left }
             Row(
-                modifier = GlanceModifier.defaultWeight().tapTarget(item.open(context), item.title(context)),
+                modifier = GlanceModifier.defaultWeight().tapTarget(item.open(context, at.toLocalDate()), title),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = WidgetDates.time(at.toLocalTime()),
-                    style = WidgetText.display(palette.content, 20.sp),
+                    style = WidgetText.display(item.timeColor(now), time),
                     maxLines = 1,
                 )
-                Spacer(GlanceModifier.width(10.dp))
+                Spacer(GlanceModifier.width(12.dp))
                 Column(GlanceModifier.defaultWeight()) {
-                    Text(text = item.title(context), style = WidgetText.body(palette.content, 15.sp), maxLines = 1)
                     Text(
-                        text = item.subtitle(context, at.toLocalDate(), today),
+                        text = title,
+                        style = WidgetText.body(palette.content, text),
+                        maxLines = if (room.line(text) * 2 <= left) 2 else 1,
+                    )
+                    Text(
+                        text = item.subtitle(context, at.toLocalDate(), now.toLocalDate()),
                         style = WidgetText.label(palette.contentVariant),
                         maxLines = 1,
                     )
                 }
             }
-            if (item is NextUpItem.Task) DoneButton(item.id, filled = true)
+            if (item is NextUpItem.Task) DoneButton(item.id, palette.content)
         }
     }
 }
 
-/** 2×1: the first item's time in large type over its text, and "done". */
+/** One row of two cells: the first item's time in large type over its text, and "done". */
 @Composable
-private fun NextUpFirst(item: NextUpItem?, zone: ZoneId) {
+private fun NextUpFirst(item: NextUpItem?, now: ZonedDateTime, size: DpSize) {
     val context = LocalContext.current
     val palette = widgetPalette
+    val room = rememberTextRoom()
     Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         if (item == null) {
             Text(
@@ -361,54 +476,54 @@ private fun NextUpFirst(item: NextUpItem?, zone: ZoneId) {
             )
             NewReminderButton()
         } else {
-            Column(GlanceModifier.defaultWeight().tapTarget(item.open(context), item.title(context))) {
+            val at = item.at.atZone(now.zone)
+            val title = item.title(context)
+            val width = size.width - if (item is NextUpItem.Task) BUTTON else 0.dp
+            val lines = room.lines(title, 13.sp, width = width).coerceAtMost(2)
+            val time = largestText(18, 30) {
+                room.width(WIDEST_TIME, it, FontWeight.Bold) <= width &&
+                    room.line(it, FontWeight.Bold) + room.line(13.sp) * lines <= size.height
+            }
+            val left = size.height - room.line(time, FontWeight.Bold)
+            val text = largestText(13, 17) {
+                room.height(title, it, width = width) <= left && room.lines(title, it, width = width) <= lines
+            }
+            Column(GlanceModifier.defaultWeight().tapTarget(item.open(context, at.toLocalDate()), title)) {
                 Text(
-                    text = WidgetDates.time(item.at.atZone(zone).toLocalTime()),
-                    style = WidgetText.display(palette.content, if (largeText()) 18.sp else 22.sp),
+                    text = WidgetDates.time(at.toLocalTime()),
+                    style = WidgetText.display(item.timeColor(now), time),
                     maxLines = 1,
                 )
-                Text(text = item.title(context), style = WidgetText.body(palette.content, 13.sp), maxLines = 2)
+                Text(text = title, style = WidgetText.body(palette.content, text), maxLines = lines)
             }
-            if (item is NextUpItem.Task) DoneButton(item.id, filled = true)
+            if (item is NextUpItem.Task) DoneButton(item.id, palette.content)
         }
     }
 }
 
-/** "Done" on a reminder: a circle with a check, [filled] with the accent where it stands alone. */
+/** "Done" on a reminder: a check in a circle, as on the app's home. */
 @Composable
-private fun DoneButton(id: Long, filled: Boolean) {
-    val palette = widgetPalette
-    val (container, onContainer) = palette.container(0)
-    CircleIconButton(
-        imageProvider = ImageProvider(OzerIcons.Check),
-        contentDescription = LocalContext.current.getString(R.string.widget_next_up_done),
+private fun DoneButton(id: Long, color: ColorProvider, side: Dp = BUTTON) {
+    PlainIconButton(
+        icon = OzerIcons.CheckCircle,
+        description = LocalContext.current.getString(R.string.widget_next_up_done),
         onClick = actionRunCallback<CompleteReminderAction>(
             actionParametersOf(CompleteReminderAction.ReminderIdKey to id),
         ),
-        modifier = GlanceModifier.size(40.dp),
-        backgroundColor = if (filled) palette.accent else container.color,
-        contentColor = if (filled) palette.onAccent else onContainer,
+        modifier = GlanceModifier.size(side),
+        color = color,
     )
 }
 
-/** The mark at the end of the alarm's row and of an event's, in the colors of the palette's container [tone]. */
+/** The icon at the end of the alarm's row and of an event's. */
 @Composable
-private fun Mark(icon: Int, tone: Int) {
-    val (container, onContainer) = widgetPalette.container(tone)
-    Box(
-        modifier = GlanceModifier.size(40.dp).background(
-            imageProvider = ImageProvider(R.drawable.widget_shape_circle),
-            alpha = container.alpha,
-            contentScale = ContentScale.Fit,
-            colorFilter = ColorFilter.tint(container.color),
-        ),
-        contentAlignment = Alignment.Center,
-    ) {
+private fun Mark(icon: Int, color: ColorProvider, side: Dp) {
+    Box(GlanceModifier.size(side), contentAlignment = Alignment.Center) {
         Image(
             provider = ImageProvider(icon),
             contentDescription = null,
-            modifier = GlanceModifier.size(20.dp),
-            colorFilter = ColorFilter.tint(onContainer),
+            modifier = GlanceModifier.size(if (side < BUTTON) 20.dp else 24.dp),
+            colorFilter = ColorFilter.tint(color),
         )
     }
 }
@@ -416,12 +531,20 @@ private fun Mark(icon: Int, tone: Int) {
 @Composable
 private fun NewReminderButton() {
     val context = LocalContext.current
-    AccentButton(
-        icon = OzerIcons.Add,
+    AddButton(
         description = context.getString(R.string.widget_next_up_new),
         onClick = actionStartActivity(WidgetIntents.openReminders(context, create = true)),
         size = 40.dp,
     )
+}
+
+/** A reminder whose time has passed and that is still not done. */
+private fun NextUpItem.overdue(now: ZonedDateTime): Boolean = this is NextUpItem.Task && at.isBefore(now.toInstant())
+
+/** The time where it stands on the widget itself. The vivid style's background takes no red. */
+@Composable
+private fun NextUpItem.timeColor(now: ZonedDateTime): ColorProvider = with(widgetPalette) {
+    if (overdue(now) && style != WidgetStyle.VIVID) urgent else content
 }
 
 private fun NextUpItem.title(context: Context): String = when (this) {
@@ -430,14 +553,17 @@ private fun NextUpItem.title(context: Context): String = when (this) {
     is NextUpItem.Event -> title.ifBlank { context.getString(R.string.widget_next_up_event) }
 }
 
+/** "מחר", "יום שישי"; null for today. */
+private fun NextUpItem.day(context: Context, date: LocalDate, today: LocalDate): String? = WidgetDates.day(
+    date = date,
+    today = today,
+    tomorrow = context.getString(R.string.widget_tomorrow),
+    yesterday = context.getString(R.string.widget_yesterday),
+)
+
 /** "תזכורת", "תזכורת · מחר", "יומן · מחר"; for the alarm, its day ("היום", "מחר"). */
 private fun NextUpItem.subtitle(context: Context, date: LocalDate, today: LocalDate): String {
-    val day = WidgetDates.day(
-        date = date,
-        today = today,
-        tomorrow = context.getString(R.string.widget_tomorrow),
-        yesterday = context.getString(R.string.widget_yesterday),
-    )
+    val day = day(context, date, today)
     return when (this) {
         is NextUpItem.Task -> listOfNotNull(context.getString(R.string.widget_next_up_reminder), day)
             .joinToString(" · ")
@@ -451,13 +577,18 @@ private fun NextUpItem.subtitle(context: Context, date: LocalDate, today: LocalD
 
 /**
  * A reminder opens the reminders screen; the alarm opens the clock app's alarms, or the app when no clock app shows
- * them (the tap would do nothing otherwise); an event opens in the calendar app.
+ * them (the tap would do nothing otherwise); an event opens in the phone's calendar app, and one of ours in our calendar,
+ * on its day.
  */
-private fun NextUpItem.open(context: Context): Action = when (this) {
+private fun NextUpItem.open(context: Context, date: LocalDate): Action = when (this) {
     is NextUpItem.Task -> actionStartActivity(WidgetIntents.openReminders(context))
 
     is NextUpItem.Event -> actionStartActivity(
-        WidgetIntents.openCalendarEvent(context, eventId, at.toEpochMilli(), end.toEpochMilli()),
+        if (own) {
+            WidgetIntents.openCalendar(context, date)
+        } else {
+            WidgetIntents.openCalendarEvent(context, eventId, at.toEpochMilli(), end.toEpochMilli())
+        },
     )
 
     is NextUpItem.Alarm -> {
@@ -466,3 +597,22 @@ private fun NextUpItem.open(context: Context): Action = when (this) {
         actionStartActivity(if (clock) alarms else WidgetIntents.openApp(context))
     }
 }
+
+/** From this height the widget is a list, and from this width one row of cells says what the item is too. */
+private val LIST = 130.dp
+private val LINE = 200.dp
+private val ICON_LINE = 280.dp
+
+/** The room of a title that is read at a glance, beside the time and under it. */
+private val WIDE_TEXT = 140.dp
+private val COMPACT_TEXT = 100.dp
+
+/** What the two sides of a row take, with the gap before its button. */
+private val ROW_SIDES = 28.dp
+private val BUTTON = 40.dp
+
+/** The same in a narrow row, whose button is smaller. */
+private val NARROW_SIDES = 22.dp
+private val SMALL_BUTTON = 32.dp
+private const val TIME_SHARE = 0.3f
+private const val WIDEST_TIME = "20:00"

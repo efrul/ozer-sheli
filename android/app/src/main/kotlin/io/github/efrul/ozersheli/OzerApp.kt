@@ -1,16 +1,19 @@
 package io.github.efrul.ozersheli
 
 import android.app.Application
+import io.github.efrul.ozersheli.alerts.Alerts
 import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.ListeningService
-import io.github.efrul.ozersheli.reminders.Notifications
+import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
 import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
 import io.github.efrul.ozersheli.widgets.WidgetPreviews
 import io.github.efrul.ozersheli.widgets.WidgetUpdater
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** The application: owns the [AppGraph] (ADR-0008) and starts the few things that run for the whole process. */
@@ -25,27 +28,36 @@ class OzerApp :
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
+        // Read before the first window needs it.
+        graph.appearance
+        graph.screens.follow(this)
         graph.startEngine()
         // The installed apps' names, so that a name alone opens its app; installing or removing one reloads them.
         graph.appIndex.start(graph.appScope)
-        Notifications.createChannels(this)
+        Alerts.createChannels(this)
         AutomationNotifications.createChannel(this)
+        Screens.createChannel(this)
         ListeningService.createChannel(this)
         StopwatchNotifier.createChannel(this)
         AndroidUpdateNotifier.createChannel(this)
         // The alarms and the stopwatch's notification go when the phone force-stops the app: set again at every start.
         graph.appScope.launch { graph.alarmRestorer.onProcessStart() }
+        // Notes that have been in the trash long enough.
+        graph.appScope.launch { graph.notes.purge() }
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }
         }
-        // A zmanim trigger without a city fires at the city in settings: choosing another one moves it.
-        graph.appScope.launch { graph.settings.zmanimCity.drop(1).collect { graph.automationQueue.rearmAll() } }
+        // A zmanim trigger without a city fires at the city in settings: choosing another one, or its height, moves it.
+        graph.appScope.launch { graph.settings.zmanim.drop(1).collect { graph.automationQueue.rearmAll() } }
         // The battery, the charger, headphones, Wi-Fi and Bluetooth, for the automations that wait for them.
         graph.phoneEvents.start(graph.appScope)
         // The saved places they wait for: proximity alerts, set again here since a reboot clears them.
         graph.placeAlerts.start(graph.appScope)
         // A place saved somewhere else moves the circle its automations wait for.
-        graph.appScope.launch { graph.settings.placePositions.drop(1).collect { graph.automationQueue.rearmAll() } }
+        graph.appScope.launch {
+            graph.settings.places.map { places -> places.associate { it.id to it.position } }.distinctUntilChanged()
+                .drop(1).collect { graph.automationQueue.rearmAll() }
+        }
         // Without the assistant role, a foreground service keeps that listening while the app is closed.
         graph.backgroundListening.start(graph.appScope)
         WidgetUpdater(this, graph).start(graph.appScope)

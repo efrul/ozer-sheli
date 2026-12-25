@@ -76,7 +76,28 @@ data class SlotSpec(
      * docs/nlu/stage1-rules.md §2.3). An [SlotType.APP] slot is [Known.APPS] without saying so.
      */
     val known: String? = null,
+    /**
+     * For [SlotType.DATETIME]: the value also says how it was said, [SlotValue.DateTime.dayOnly] and
+     * [SlotValue.DateTime.calendar]. For what differs without a time, like an event of a calendar. For [SlotType.TEXT]:
+     * the value is every word of it, with the fillers at its edges that a text otherwise goes without ("שלום" of
+     * "כשאני אומר שלום בית"). For words that are kept to be said again.
+     */
+    val asSaid: Boolean = false,
+    /**
+     * Whether the tool has a question for the value. A [required] one without a question has to be in the request: a
+     * reading that lacks it ranks lower ("רכבת מחיפה" is no trip home, though "רכבת מחיפה הביתה" is).
+     */
+    val asked: Boolean = true,
+    /**
+     * Whether the value may be said by a zman ("שעה לפני הזריחה", [Zmanim]). The recognizer sets it itself: for every
+     * [SlotType.DATETIME], and for the [SlotType.TIME] of a tool that does its thing once. In one that repeats, today's
+     * sunset would be the hour of every day.
+     */
+    val byZmanim: Boolean = false,
 )
+
+/** The calendar a day of a month was said by: "כ״ו בטבת" or "5 בינואר". */
+enum class SaidCalendar { HEBREW, GREGORIAN }
 
 /** Kinds of names the device knows, for [SlotSpec.known]. */
 object Known {
@@ -85,6 +106,9 @@ object Known {
 
     /** The names of the saved automations. */
     const val AUTOMATIONS = "automations"
+
+    /** The names of the places the user saved, besides home and work. */
+    const val PLACES = "places"
 }
 
 /** One tool as the recognizer sees it. */
@@ -162,6 +186,16 @@ data class Lexicon(
      * בשבע"), "בכל" ("בכל ערב שבת"), "בימי" ("בימי חול").
      */
     val recurringWords: List<String> = emptyList(),
+    /**
+     * Words that people say. One of them is what it is, and not a misspelling of a word it resembles: "קניון" is not
+     * "קנינו". Global only. See docs/nlu/stage1-rules.md §3.1.
+     */
+    val words: Set<String> = emptySet(),
+    /**
+     * Names of places that people go to and leave from: "תל אביב", "גילה", "חוף הכרמל". They tell where the name of a
+     * place ends, "ליבנה | מאשקלון", and are not all the places there are. Global only. See docs/nlu/stage1-rules.md §3.
+     */
+    val places: Set<String> = emptySet(),
 ) {
     /**
      * The lexicon one pack's templates see: this (global) lexicon plus [pack]'s entries. A pack adds and never replaces:
@@ -211,6 +245,8 @@ data class Lexicon(
         confusions = confusions + other.confusions,
         repeatMarkers = (repeatMarkers + other.repeatMarkers).distinct(),
         recurringWords = (recurringWords + other.recurringWords).distinct(),
+        words = words + other.words,
+        places = places + other.places,
     )
 }
 
@@ -223,7 +259,18 @@ sealed interface SlotValue {
     data class Duration(val seconds: Long, override val raw: String) : SlotValue
     data class Time(val time: LocalTime, override val raw: String) : SlotValue
     data class Date(val date: LocalDate, override val raw: String) : SlotValue
-    data class DateTime(val dateTime: LocalDateTime, override val raw: String) : SlotValue
+
+    /**
+     * With [SlotSpec.asSaid], [dayOnly] is a day said without a time, whose hour in [dateTime] nobody asked for, and
+     * [calendar] is the one its date was said by, or null for a day said otherwise ("מחר", "ביום שלישי").
+     */
+    data class DateTime(
+        val dateTime: LocalDateTime,
+        override val raw: String,
+        val dayOnly: Boolean = false,
+        val calendar: SaidCalendar? = null,
+    ) : SlotValue
+
     data class Weekdays(val days: Set<DayOfWeek>, override val raw: String) : SlotValue
     data class Bool(val value: Boolean, override val raw: String) : SlotValue
     data class Enum(val id: String, override val raw: String) : SlotValue
@@ -257,6 +304,12 @@ data class Interpretation(
      * Only the conditions of a [CompoundInterpretation] are negated.
      */
     val negated: Boolean = false,
+    /**
+     * What goes into a list holds the command of another request: "חלב ותתקשר" of "תוסיף חלב ותתקשר לאמא". A list takes
+     * any words, so this reading is as clear as that of one item, and the parts of the request are to be looked for as
+     * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5).
+     */
+    val mayBeSeveral: Boolean = false,
 )
 
 /**
@@ -270,6 +323,8 @@ data class Specificity(
     val literalWords: Int = 0,
     /** Typed values that are items of a closed list ("שבת", "ט״ו בשבט" of the holidays), among [typedSlots]. */
     val listItems: Int = 0,
+    /** All of the tool's sentence was said: no word, letter or value that it must have is missing. */
+    val whole: Boolean = false,
 ) {
     /** Words the template accounts for itself: as template words or as typed values. */
     val anchored: Int get() = typedSlots + literalWords
@@ -305,6 +360,8 @@ data class RecognitionContext(
      * kind with no names is known to have none.
      */
     val known: Map<String, InstalledApps> = emptyMap(),
+    /** When the zmanim are where the user is, for a request that says a time by one ("לפני השקיעה"); null: not known. */
+    val zmanim: Zmanim? = null,
 )
 
 /**
@@ -387,7 +444,14 @@ enum class CompoundKind { IMMEDIATE, AUTOMATION }
 
 enum class Repeat { ONCE, ALWAYS }
 
-/** A request with several parts: sequence, immediate condition or trigger. See docs/nlu/stage1-rules.md §5. */
+/**
+ * A request with several parts: sequence, immediate condition or trigger. See docs/nlu/stage1-rules.md §5.
+ *
+ * [marked]: a word says when the steps are done or whether they are ("כשאגיע הביתה", "אם הסוללה חלשה"). Without one it is
+ * only read that way: that "תדליק את הפנס בשבע" waits for an hour, or that a "ו" starts another request.
+ *
+ * [said]: the words of each of [steps], when they are known.
+ */
 data class CompoundInterpretation(
     val kind: CompoundKind,
     val trigger: Interpretation? = null,
@@ -395,16 +459,25 @@ data class CompoundInterpretation(
     val steps: List<Interpretation>,
     val repeat: Repeat = Repeat.ONCE,
     val score: Double,
+    val marked: Boolean = false,
+    val said: List<String> = emptyList(),
 )
 
 data class NluConfig(
     val executeThreshold: Double = 0.85,
     val marginThreshold: Double = 0.08,
     val suggestThreshold: Double = 0.60,
-    val maxSegments: Int = 3,
+    /** The most parts of a compound request: a trigger, conditions and steps ([CompoundInterpretation]). */
+    val maxSegments: Int = 6,
     val splitPenalty: Double = 0.05,
     /** [Recognizer.recognize] drops interpretations that score below this. */
     val minScore: Double = 0.5,
+    /** The tools of a [Guess] are offered when the first of them is at least this likely ([offers]). */
+    val offerThreshold: Double = 0.20,
+    /** Any other tool is offered only when a [Guess] that knows it finds it at least this likely. */
+    val alsoOfferThreshold: Double = 0.02,
+    /** When a [Guess] is this sure that the reading that would run is not what was meant, the assistant asks ([doubts]). */
+    val askThreshold: Double = 0.90,
 ) {
     /**
      * True when [top] can run without asking "did you mean" (docs/nlu/stage1-rules.md §3.2). It must score at least
@@ -412,7 +485,9 @@ data class NluConfig(
      * at least as high and be more specific ([Specificity.dominates]): a generic tool that swallows the same words as
      * free text ("תפתח את {app}" for "תפתח את יומן השיחות") does not make a specific match ambiguous. A complete
      * reading also beats one that lacks a required value, when it accounts for the same words ([Specificity.covers]):
-     * "מה התאריך העברי" is today's date, not a conversion still waiting for its date.
+     * "מה התאריך העברי" is today's date, not a conversion still waiting for its date. When both lack one, so does the
+     * reading whose sentence was said in full ([Specificity.whole]): "מתי הרכבת" is the sentence that asks at which
+     * station, and only a part of "מתי הרכבת הביתה".
      */
     fun isClearWinner(top: Interpretation, runnerUp: Interpretation?): Boolean {
         if (top.score < executeThreshold) return false
@@ -424,7 +499,46 @@ data class NluConfig(
         val mine = top.specificity ?: return false
         val theirs = runnerUp.specificity ?: return false
         if (mine.dominates(theirs)) return true
-        return top.missing.isEmpty() && runnerUp.missing.isNotEmpty() && mine.covers(theirs)
+        if (runnerUp.missing.isEmpty() || !mine.covers(theirs)) return false
+        return top.missing.isEmpty() || (mine.whole && !theirs.whole)
+    }
+
+    /**
+     * The tools to ask about ("התכוונתם ל…?") when no reading runs, best first, at most [MAX_OFFERS]
+     * (docs/nlu/learned-layer.md §4). [read] are the tools that the rules would offer, best first.
+     *
+     * The first tool of the [guess] and the first of [read] lead; the rest are the guess's and then the rules', without
+     * those that the guess finds unlikely. A guess that is not sure of anything offers nothing of its own, and what it
+     * finds unlikely is then not offered at all: "ספר לי בדיחה" is like "ספר לי מה בחדשות" to the rules alone. What the
+     * guess does not know stays: a tool of a pack that was just installed, and [named], tools that were read because the
+     * request says a name of this device.
+     */
+    fun offers(read: List<String>, guess: Guess?, named: Set<String> = emptySet()): List<String> {
+        val known = guess?.tools.orEmpty().associate { it.toolId to it.probability }
+        fun mayBe(toolId: String) = toolId in named || (known[toolId] ?: 1.0) >= alsoOfferThreshold
+        val likely = guess?.tools?.takeIf { it.isNotEmpty() && it.first().probability >= offerThreshold }
+            ?: return read.filter(::mayBe).take(MAX_OFFERS)
+        val guessed = likely.take(MAX_OFFERS).map { it.toolId }
+        val leading = guessed.take(1) + read.take(1)
+        return (leading + (guessed.drop(1) + read.drop(1)).filter(::mayBe)).distinct().take(MAX_OFFERS)
+    }
+
+    /**
+     * Whether [guess] is sure that a request is about another tool than [toolId], which the rules are about to run, or
+     * about none: "הוסף אירוע לאפליקציית היומן" reads as a list named "אפליקציית היומן", and "תעשה לי כוס קפה" as
+     * skipping to the next song. The assistant then asks. That no tool fits is believed only of a guess that knows
+     * [toolId]: a pack that was just installed is still being learned.
+     */
+    fun doubts(toolId: String, guess: Guess?): Boolean {
+        if (guess == null) return false
+        val other = guess.tools.firstOrNull { it.toolId != toolId }?.probability ?: 0.0
+        val none = if (guess.tools.any { it.toolId == toolId }) guess.none else 0.0
+        return other + none >= askThreshold
+    }
+
+    companion object {
+        /** How many tools are offered together. */
+        const val MAX_OFFERS = 3
     }
 }
 
@@ -434,4 +548,36 @@ interface Recognizer {
 
     /** Multi-part reading of [text], or null when the request has a single part. */
     fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation?
+
+    /**
+     * [text] as a request for [toolId], a tool that was guessed ([ToolGuesser]) and whose sentences do not read it: the
+     * values it says in words of their own kind, wherever they stand (a time, a number, an item of a list), and in
+     * [Interpretation.missing] what is left to ask for. A text, a contact or a place is not looked for. The score is 0:
+     * no sentence was matched. Null when the tool is not known.
+     */
+    fun readAs(toolId: String, text: String, context: RecognitionContext): Interpretation? = null
 }
+
+/**
+ * Guesses which tool a request is about, from requests that it learned (docs/nlu/learned-layer.md). Unlike a
+ * [Recognizer] it reads no values, so its tools are only offered: they never run without being asked about.
+ */
+fun interface ToolGuesser {
+    fun guess(text: String): Guess
+}
+
+/**
+ * What a [ToolGuesser] makes of a request.
+ *
+ * @property tools every tool that it knows, the likeliest first. Some may not be installed.
+ * @property none how likely it is that no tool answers the request.
+ */
+data class Guess(val tools: List<LikelyTool>, val none: Double) {
+    companion object {
+        /** Of a request without words. */
+        val NOTHING = Guess(emptyList(), none = 1.0)
+    }
+}
+
+/** A tool and how likely it is, from 0 to 1. */
+data class LikelyTool(val toolId: String, val probability: Double)

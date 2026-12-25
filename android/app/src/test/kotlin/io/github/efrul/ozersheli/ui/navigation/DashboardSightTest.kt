@@ -41,7 +41,7 @@ class DashboardSightTest {
     private val graph = AppGraph(app, WidgetShots.clock, OzerDatabase::inMemory)
     private val scope = CoroutineScope(Dispatchers.Main)
     private val assistant = graph.newAssistantController(app, scope, withSpeech = false)
-    private var deepLink by mutableStateOf<Any?>(null)
+    private val links = ScreenLinks()
     private lateinit var back: OnBackPressedDispatcher
 
     @After
@@ -55,11 +55,11 @@ class DashboardSightTest {
         compose.setContent {
             back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
-                OzerNavHost(graph, assistant, deepLink, onDeepLinkHandled = { deepLink = null })
+                OzerNavHost(graph, assistant, links)
             }
         }
         compose.runOnIdle { assertTrue(assistant.inSight) }
-        compose.runOnIdle { deepLink = NotesRoute }
+        compose.runOnIdle { links.open(NotesRoute) }
         compose.runOnIdle { assertFalse("the notes cover it", assistant.inSight) }
         compose.runOnIdle { back.onBackPressed() }
         compose.runOnIdle { assertTrue("back on the dashboard", assistant.inSight) }

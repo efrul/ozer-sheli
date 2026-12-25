@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.engine.AutomationRun
 import io.github.efrul.ozersheli.engine.FireOutcome
+import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 
 /**
  * A quiet notification after an automation's steps ran (docs/platform/automation.md §1): what they said ("הדלקתי את
@@ -45,7 +46,7 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
             Intent(context, MainActivity::class.java)
                 .setAction(MainActivity.ACTION_OPEN_AUTOMATIONS)
                 .putExtra(MainActivity.EXTRA_AUTOMATION_ID, automation.id)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                .toScreen(),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)

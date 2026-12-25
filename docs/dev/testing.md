@@ -1,6 +1,6 @@
 # בדיקות
 
-> עודכן: 2026-12-21
+> עודכן: 2026-12-24
 
 ## 1. השכבות
 
@@ -20,7 +20,7 @@
 - **כלי חדש = דוגמאות:** לפחות 10 `examples` ו-3 `negatives`. פחות מ-3 דוגמאות היא שגיאה תמיד; פחות מ-10 דוגמאות
   או מ-3 שליליות היא אזהרה, וה-CI מריץ `ozer validate --strict` שהופך אזהרות לשגיאות. כלי פנימי (בלי `sentences`) פטור.
 - **שינוי בהבנה = מבחן:** ירידה של יותר מנקודת אחוז בכוונה כלשהי במבחן חוסמת את ה-PR. שיפור מעדכן את קובץ הבסיס
-  (`nlu-data/benchmark/baseline.json`) באותו PR.
+  (`nlu-data/benchmark/baseline.json`) יחד עם השינוי. את הבסיס מורידים רק באישור של בעל המאגר.
 - **שינוי עיצוב = צילומים:** מריצים `recordRoborazzi`, ומצרפים לפני/אחרי לתיאור ה-PR.
 - בדיקות לא תלויות בשעון אמיתי, באזור זמן או ברשת: `Clock` מוזרק, אזור הזמן קבוע (`Asia/Jerusalem`).
 
@@ -40,7 +40,7 @@
 - **שפה:** עברית, RTL. **ערכות:** בהיר, כהה. **סגנונות:** דינמי (צבע מקור קבוע), אקספרסיבי, ניגודיות גבוהה.
 - **גודל גופן:** 100% ו-130%.
 - קבצי הייחוס נשמרים ב-`android/<module>/src/test/screenshots/`. ב-CI מורץ `verify`, ודוח ההשוואה עולה כ-artifact.
-- **צילום מחדש בלי לבנות במחשב:** דוחפים את הענף, ובסוף ה-CI מורידים את `roborazzi-report`
+- **צילום מחדש בלי לבנות במחשב,** כשיש כבר PR פתוח (בלעדיו ה-CI לא רץ): דוחפים את הענף, ובסוף ה-CI מורידים את `roborazzi-report`
   (`gh run download <id> -n roborazzi-report`). `<name>_actual.png` הוא הצילום החדש, והוא נכנס לקבצי הייחוס בשם
   `<name>.png`. כך הצילום בא מאותה סביבה שבודקת אותו.
 
@@ -55,7 +55,8 @@ tools/apk-run/run.sh --release                        # גרסת השחרור, �
 tools/apk-run/run.sh --apk path/to/app.apk --scenarios my.json
 ```
 
-- **מה רץ:** חמש בקשות שמוקלדות בסרגל הפקודה (רשימה, תזכורת, פתק, חישוב ואוטומציה), וכל אחת נבדקת לפי התשובה. בבקשה
+- **מה רץ:** שבע בקשות שמוקלדות בסרגל הפקודה (רשימה, תזכורת, תזכורת שנתית בתאריך עברי, פתק, חישוב, ניסוח שרק
+  [השכבה הלומדת](../nlu/learned-layer.md) מכירה, ואוטומציה), וכל אחת נבדקת לפי התשובה. בבקשה
   לרשימה נבדק גם שהרשימה החדשה מופיעה בלוח הבית ("0 מתוך 2"), ובאוטומציה השאלה "לשמור אוטומציה?" והאישור שלה. כל
   תרחיש מתחיל כשהאפליקציה סגורה. קוד יציאה 0 אומר שכולן עברו.
 - **התוצאות:** `report.txt` וצילומי `screens/*.png` בתיקיית הדוח של הכלי. הנתיב מודפס בסוף ההרצה.
@@ -67,8 +68,9 @@ tools/apk-run/run.sh --apk path/to/app.apk --scenarios my.json
   - שירותי המערכת (רשת, מיקום, טלפון) עונים תשובות מדומות, וקוד נייטיב לא רץ.
   - אין בה אפליקציית שעון. לכן תרחיש השעון המעורר נמצא בקובץ נפרד, `tools/apk-run/emulator-only.json`, לאמולטור או
     לטלפון.
-  - לוח הבית מתעדכן בה רק בתרחיש הראשון של כל הרצה, ורק אחרי צילום מסך. לכן תרחיש הרשימה ראשון בקובץ, ומצלם לפני שהוא
-    בודק את הלוח.
+  - כל התרחישים של הרצה חולקים תהליך אחד, ובכולם שורת הבקשה מדברת עם העוזר של התרחיש הראשון. לכן תרחיש שמוסיף כישור, או
+    שבודק את לוח הבית, צריך להיות ראשון או בקובץ משלו.
+  - לוח הבית מתעדכן בה רק אחרי צילום מסך. לכן תרחיש הרשימה מצלם לפני שהוא בודק את הלוח.
   - אנימציה שלא נגמרת תוקעת אותה. כך התגלה שהגל בכרטיס הרשימה נע בלי סוף.
 - **אמולטור אמיתי:** הכלי יודע להריץ גם אמולטור (`apkrun android`), אבל בלי האצת חומרה הוא איטי מאוד. הבדיקה באמולטור
   של GitHub Actions הוסרה ב-2026-12-19: היא נכשלה בכל גרסה, כי `uiautomator` אף פעם לא קיבל את לוח הבית במנוחה, ולכן
@@ -80,9 +82,12 @@ tools/apk-run/run.sh --apk path/to/app.apk --scenarios my.json
 ozer bench                               # כל המבחן, מול baseline.json
 ozer bench --pack notes --noise          # חבילה אחת, עם רעש
 ozer bench --report build/bench.md       # דוח Markdown (ה-CI מצרף אותו לסיכום העבודה)
+ozer learn -o build/learned && ozer bench --learned build/learned   # גם מה השכבה הלומדת מוסיפה
 ```
 
-הפורמט, המדדים והיעדים: [nlu/evaluation.md](../nlu/evaluation.md).
+הפורמט, המדדים והיעדים: [nlu/evaluation.md](../nlu/evaluation.md). שינוי ב-`nlu-data/phrasings` או בקוד הלמידה מודדים ב-`--learned`, גם על
+`--data nlu-data/benchmark/blind` ו-`--data nlu-data/benchmark/massive`, ומשווים לטבלאות ב-[learned-layer.md §6](../nlu/learned-layer.md#6-מה-נמדד).
+כמה טוב מובן כישור שמישהו מוסיף מודדים ב-`ozer bench --added nlu-data/benchmark/added --learned build/learned`.
 
 ## 6. ב-CI
 
@@ -92,6 +97,31 @@ ozer bench --report build/bench.md       # דוח Markdown (ה-CI מצרף או�
 | `release.yml` | תגית `v*`, או Run workflow עם גרסה | בנייה חתומה, `update.json`, `catalog.json`, חבילות, Release |
 
 תוצאות JUnit מוצגות בסיכום העבודה (Job Summary), ודוחות Roborazzi ומבחן ההבנה עולים כ-artifacts.
+
+### בלי PR: אותן בדיקות בסשן
+
+ה-CI לא רץ על ענף בלי PR, וה-PR נפתח רק בסוף ([סדר העבודה](agent-sessions.md#1-סדר-העבודה)). לכן לפני הניסיון בטלפון הסשן
+מריץ פעם אחת את כל מה ש-`ci.yml` מריץ, לפי ארבע העבודות שלו. מי שמשנה את `ci.yml` מעדכן גם כאן.
+
+```bash
+# תיעוד
+python3 tools/docs-check/check_docs.py --changelog-base origin/main
+pip install "jsonschema==4.26.0"
+for dir in tools/docs-check tools/release tools/github; do python3 -m unittest discover -s "$dir"; done
+# ליבה
+./gradlew --continue :core:nlu:test :core:skills:test :core:engine:test :core:builtins:test :tools:cli:test ktlintCheck
+# חבילות ומבחני ההבנה
+./gradlew :tools:cli:installDist && export PATH="$PWD/tools/cli/build/install/ozer/bin:$PATH"
+ozer validate --strict skills/ && ozer test skills/
+ozer bench --baseline nlu-data/benchmark/baseline.json
+ozer bench --data nlu-data/benchmark/blind
+# אנדרואיד
+./gradlew --continue :android:app:assembleDebug :android:app:testDebugUnitTest :android:app:verifyRoborazziDebug \
+  :android:data:testDebugUnitTest :android:widgets:testDebugUnitTest :android:designsystem:testDebugUnitTest \
+  :android:app:lintDebug :android:app:assembleRelease
+```
+
+צילום מחדש (`recordRoborazziDebug`) הוא הרצה נפרדת, לפני כן. מה שלא רץ, או לא היה אפשר להריץ, נכתב בהעברה וב-PR.
 
 **הורדות מ-Maven Central:** כשהרבה ריצות מורידות בבת אחת, Maven Central עונה 429 (Too Many Requests). Gradle מנסה שוב
 אחרי 429, אבל כברירת מחדל שלוש פעמים בתוך כשלוש שניות, ואז העבודה נכשלת. ב-CI הפעולה `.github/actions/setup-build`

@@ -23,21 +23,14 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
     private val onWords: Set<String> = verbKeys("turn_on")
     private val offWords: Set<String> = verbKeys("turn_off")
 
-    /** Keys of every word some typed parser understands (numbers, units, dates, enum synonyms…). */
-    val vocabulary: Set<String> by lazy {
-        val out = HashSet<String>()
-        out += HebrewNumbers.vocabulary
-        out += HebrewDurations.vocabulary
-        out += HebrewTimes.vocabulary
-        out += HebrewDates.vocabulary
-        out += HebrewDateTimes.vocabulary
-        out += HebrewWeekdays.vocabulary
-        out += HebrewBooleans.vocabulary
-        out += HebrewExpressions.vocabulary
+    /**
+     * Adds to [out] the keys of the words the typed parsers understand because of this lexicon (enum synonyms, "on" and
+     * "off" verbs), besides [VOCABULARY].
+     */
+    fun addVocabulary(out: MutableSet<String>) {
         out += onWords
         out += offWords
         for (name in lexicon.lists.keys) enumMatcher(name)?.let { out += it.vocabulary }
-        out
     }
 
     /** The enum matcher for list [name], or null when the lexicon has no such list. */
@@ -70,6 +63,7 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
             SlotType.PERCENT -> HebrewNumbers.parsePercentWords(words)?.let { ParsedSlot(SlotValue.Number(it, raw)) }
 
             SlotType.DURATION -> HebrewDurations.parseWords(words)?.let { ParsedSlot(SlotValue.Duration(it, raw)) }
+                ?: HebrewDurations.minutesAlone(words)?.let { ParsedSlot(SlotValue.Duration(it, raw), NO_UNIT) }
 
             SlotType.TIME -> HebrewTimes.parseWords(words, now, spec.prefer)
                 ?.let { ParsedSlot(SlotValue.Time(it, raw)) }
@@ -78,8 +72,8 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
                 ?.takeIf { it.calendar || spec.prefer != TimePreference.CALENDAR }
                 ?.let { ParsedSlot(SlotValue.Date(it.date, raw)) }
 
-            SlotType.DATETIME -> HebrewDateTimes.parseWords(words, now, spec.prefer)
-                ?.let { ParsedSlot(SlotValue.DateTime(it, raw)) }
+            SlotType.DATETIME -> HebrewDateTimes.saidWords(words, now, spec.prefer)
+                ?.let { ParsedSlot(it.value(raw, spec.asSaid)) }
 
             SlotType.WEEKDAYS -> HebrewWeekdays.parseWords(words)?.let { ParsedSlot(SlotValue.Weekdays(it, raw)) }
 
@@ -104,6 +98,26 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
         lexicon.verbs[name]?.all?.mapTo(HashSet()) { SlotWords.key(it) } ?: emptySet()
 
     companion object {
+        /** Keys of the words the typed parsers understand with any lexicon (numbers, units, dates…). */
+        val VOCABULARY: Set<String> by lazy {
+            val out = HashSet<String>()
+            out += HebrewNumbers.vocabulary
+            out += HebrewDurations.vocabulary
+            out += HebrewTimes.vocabulary
+            out += HebrewDates.vocabulary
+            out += HebrewDateTimes.vocabulary
+            out += HebrewWeekdays.vocabulary
+            out += HebrewBooleans.vocabulary
+            out += HebrewExpressions.vocabulary
+            out
+        }
+
+        /** The penalty of a length of time without its unit ("טיימר 15"): any reading that knows the unit is better. */
+        private const val NO_UNIT = 0.1
+
+        /** True for the typed slots whose values depend on the lexicon of the pack; the others read the same in all of them. */
+        fun usesLexicon(type: SlotType): Boolean = type == SlotType.ENUM || type == SlotType.BOOLEAN
+
         /** True for slot types whose value is captured as text rather than parsed. */
         fun isFreeText(type: SlotType): Boolean = type == SlotType.TEXT || type.isEntity
 

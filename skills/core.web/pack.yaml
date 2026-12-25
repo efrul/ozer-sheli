@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.web
-version: 0.2.0
+version: 0.2.1
 engine: ">=0.5.0"
 name: { he: "חיפוש ברשת", en: "Web search" }
 description: { he: "פותח חיפוש ברשת בדפדפן או באפליקציית החיפוש. העוזר עצמו לא ניגש לרשת." }
@@ -13,8 +13,15 @@ permissions: []
 
 lexicon:
   he:
+    verbs:
+      google_it:                        # "תגגלי"; pack-local, so a specific name
+        fut: [תגגל, תגגלי, תגגלו]
+        imp: [גגל, גגלי, גגלו]
+        inf: [לגגל]
     rules:
       web_place: "(בגוגל|ברשת|באינטרנט|בגוגל כרום|בדפדפן)"
+      # "מה אתה יודע" without it asks what the assistant can do (assistant.help).
+      about: "על"
       # Questions whose answer is on the internet only: "מה מזג האוויר", "מה שער היורו", "מה החדשות" (U74).
       ask_now: "[~tell] [לי|לנו] [(מה|איך|כמה)] [(יהיה|יהיו|היה|הוא|זה)]"
 
@@ -23,7 +30,7 @@ lists:
   # פייסבוק" read as rates. The ids are what the search for the rate says.
   currency:
     - { id: usd, he: [דולר, הדולר, דולר אמריקאי, הדולר האמריקאי, דולרים] }
-    - { id: eur, he: [יורו, היורו] }
+    - { id: eur, he: [יורו, היורו, אירו, האירו] }
     - { id: gbp, he: [ליש״ט, הליש״ט, לירה שטרלינג, הלירה שטרלינג, פאונד, הפאונד] }
     - { id: jpy, he: [ין, הין, ין יפני, הין היפני] }
     - { id: chf, he: [פרנק, הפרנק, פרנק שווייצרי, הפרנק השווייצרי, פרנק שוויצרי, הפרנק השוויצרי] }
@@ -60,7 +67,7 @@ tools:
       he:
         - "~search <web_place> [על|את] {query}"
         - "~search [לי] [את] {query} <web_place>"
-        - "(תגגל|תגגלי|גגל|גגלי|לגגל) [לי] [את] {query}"
+        - "~google_it [לי] [את] {query}"
         - "~search ב(גוגל|יוטיוב) {query}"
         - "~do [לי] (חיפוש|סרץ'|סרץ|סרצ') [<web_place>] [על|של|ל] {query}"
         # "מי זה אלון?" is a contact (contacts.show): a name goes to the web only when asked to (U55). With "מי זה" here
@@ -68,7 +75,7 @@ tools:
         - "(מה זה|מה זאת|מהו|מהי|מי היה|מי הייתה|מי היו) {query}"
         - "(מה|מהו|מהי) (פירוש המילה|הפירוש של המילה|המשמעות של|ההגדרה של) {query}"
         - "(~tell|~explain) [לי|לנו] (על|מה זה|מי היה) {query}"
-        - "מה (אתה יודע|את יודעת) על {query}"
+        - "מה (אתה יודע|את יודעת) <about!> {query}"
         - "~search [לי|לנו] [<web_place>] (מידע|פרטים|עוד מידע|עוד פרטים|כתבות|מאמרים) (על|לגבי|בנושא|של) {query} [<web_place>]"
         # "תחפשי" alone: the search that asks what to look for.
         - "~search [לי|לנו]"

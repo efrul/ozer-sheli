@@ -24,6 +24,7 @@ import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
+import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import java.time.LocalDateTime
 
 /**
@@ -79,11 +80,13 @@ suspend fun AppGraph.tryAction(action: Action): String? = when (val does = actio
 }
 
 /**
- * A personal action whose name is [request]'s words (U17: "שלום בית"), run in its place, with its answer; null when no
- * action has that name, or when it listens or types, which only the window can do. A screen opens over everything.
+ * What the user made and [request]'s words name, run in its place, with its answer: a command ("כשאני אומר לילה טוב…",
+ * [SaidCommands][io.github.efrul.ozersheli.automations.SaidCommands]), and then a personal action by its name (U17:
+ * "שלום בית"). Null when nothing is called so, or when the action listens or types, which only the window can do. A
+ * screen opens over everything.
  */
 suspend fun AppGraph.runByName(context: Context, request: Request): Response? {
-    lastRequestText = request.text
+    saidCommands.run(request)?.let { answer -> return answer.also { actionStates.changed() } }
     val action = personalActions.named(request.text) ?: return null
     return when (val does = action.does) {
         is ActionDoes.Toggle -> {
@@ -118,7 +121,7 @@ suspend fun AppGraph.routeOf(context: Context, screen: AppScreen): Any = when (s
     AppScreen.HISTORY -> HistoryRoute
     AppScreen.STOPWATCH -> StopwatchRoute(tab = 0)
     AppScreen.TIMERS -> StopwatchRoute(tab = 1)
-    AppScreen.ZMANIM -> ZmanimRoute
+    AppScreen.ZMANIM -> ZmanimRoute()
     AppScreen.CALENDAR -> CalendarRoute()
 }
 
@@ -143,4 +146,4 @@ private suspend fun AppGraph.shoppingListId(context: Context): Long =
 
 private fun main(context: Context, action: String): Intent = Intent(action)
     .setClass(context, MainActivity::class.java)
-    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    .toScreen()

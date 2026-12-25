@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.cli
 
 import io.github.efrul.ozersheli.nlu.NluConfig
+import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.skills.PackTester
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -20,6 +21,7 @@ class BenchCommand(private val env: CommandEnv) {
     private val workspace = env.workspace
 
     fun run(): Int {
+        env.args.value("added")?.let { return AddedBench(env, workspace.path(it)).run() }
         val defaultData = workspace.defaultPath(Workspace.BENCHMARK)
         val dataDir = env.args.value("data")?.let(workspace::path) ?: defaultData
         // Another data folder is another test: it is compared with its own baseline.json, if it has one.
@@ -64,17 +66,20 @@ class BenchCommand(private val env: CommandEnv) {
                 cases + cases.filter { it.group == BenchGroup.CORE }.mapNotNull(Noise::apply)
         }
         val recognizer = project.recognizer(registry, config)
-        val results = BenchRunner(
+        val learned = project.learned()
+        val runner = BenchRunner(
             recognizer,
             registry,
             config,
             project.installedApps(),
             project.knownNames(),
-        ).run(cases)
+        )
+        val results = runner.run(cases)
         val summary = BenchResults.of(results, env.wiring.engineName, LocalDate.now(), workspace.display(dataDir))
         val regressions = baseline?.let { summary.regressions(it, metrics = packId == null) }.orEmpty()
 
         printSummary(summary, baseline, baselineFile, regressions)
+        learned?.let { printDecisions(runner, results, it) }
         env.args.value("report")?.let {
             write(workspace.path(it), BenchMarkdown.render(summary, baseline, regressions))
         }
@@ -84,7 +89,20 @@ class BenchCommand(private val env: CommandEnv) {
                 PRETTY.encodeToString(JsonObject.serializer(), summary.toJson()) + "\n",
             )
         }
+        env.args.value("rows")?.let { write(workspace.path(it), BenchRows.render(results)) }
         return if (regressions.isEmpty()) ExitCode.OK else ExitCode.FAILURE
+    }
+
+    /** What the assistant does with the single requests, without the learned layer and with it ([DecisionShares]). */
+    private fun printDecisions(runner: BenchRunner, results: List<CaseResult>, learned: ToolGuesser) {
+        console.out.println("What the assistant does, without the learned layer → with it:")
+        for (group in listOf(BenchGroup.CORE, BenchGroup.NOISY, BenchGroup.OUT_OF_SCOPE)) {
+            val lines = results.filter { it.case.group == group }
+            val without = DecisionShares.of(runner.decide(lines, null)) ?: continue
+            val with = DecisionShares.of(runner.decide(lines, learned)) ?: continue
+            console.out.println("  ${BenchMarkdown.groupName(group)} ${lines.size}:")
+            DecisionShares.describe(without, with).forEach { console.out.println("    $it") }
+        }
     }
 
     private fun readBaseline(file: Path): BenchResults {

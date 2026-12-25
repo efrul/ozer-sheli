@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu.slots
 
+import kotlin.math.floor
 import kotlin.math.roundToLong
 
 /** A duration found at the start of a word range. */
@@ -15,7 +16,9 @@ internal data class DurationMatch(
  * Hebrew durations in seconds (docs/nlu/stage1-rules.md §4).
  *
  * Examples: "רבע שעה" → 900, "חצי שעה" → 1800, "שעתיים" → 7200, "שעה וחצי" → 5400, "שעה ועשר דקות" → 4200,
- * "שלוש וחצי דקות" → 210, "דקה" → 60, "30 שניות" → 30, "שעה ועשרים" → 4800, "יומיים" → 172800.
+ * "שלוש וחצי דקות" → 210, "דקה" → 60, "30 שניות" → 30, "שעה ועשרים" → 4800, "יומיים" → 172800. Two units said by their
+ * words alone are one length only with "ו": "יום ושעה", and not "כל יום שעה לפני הנץ". "שעה שעתיים" is an hour or two, read
+ * as an hour.
  */
 object HebrewDurations {
     const val MINUTE: Long = 60
@@ -24,6 +27,9 @@ object HebrewDurations {
     const val WEEK: Long = 7 * DAY
     const val MONTH: Long = 30 * DAY
     const val YEAR: Long = 365 * DAY
+
+    /** The most minutes that a number alone says: "טיימר 2026" is no length of time. */
+    private const val MOST_MINUTES = 180
 
     private class Unit(val seconds: Long, val singular: Boolean)
 
@@ -74,6 +80,16 @@ object HebrewDurations {
         return if (m.end == words.size) m.seconds else null
     }
 
+    /**
+     * A length of time said by its number alone is that many minutes ("טיימר 15", "לעשרים"), up to [MOST_MINUTES].
+     * Null when [words] are not one whole number.
+     */
+    internal fun minutesAlone(words: List<String>): Long? {
+        val n = HebrewNumbers.parsePrefix(words, 0, allowProclitic = true) ?: return null
+        if (n.end != words.size || n.isFraction || n.value != floor(n.value)) return null
+        return n.value.takeIf { it >= 1 && it <= MOST_MINUTES }?.let { it.toLong() * MINUTE }
+    }
+
     /** True when [word] is a duration unit or dual ("דקות", "שעתיים"). */
     internal fun isUnitWord(word: String): Boolean = SlotWords.key(word).let { it in units || it in duals }
 
@@ -82,36 +98,41 @@ object HebrewDurations {
         var p = start
         var total = 0.0
         var largest = 0L
-        var last = 0L
-        var any = false
+        var last: Component? = null
         while (p < words.size) {
-            val c = component(words, p, first = !any, previousUnit = last) ?: break
+            val c = component(words, p, last) ?: break
             total += c.seconds
             p = c.end
-            last = c.unit
+            last = c
             if (c.unit > largest) largest = c.unit
-            any = true
         }
-        if (!any) return null
+        if (last == null) return null
         return DurationMatch(total.roundToLong(), p, largest)
     }
 
-    private class Component(val seconds: Double, val end: Int, val unit: Long)
+    /** One part of a length; [alone] when it is said by its unit alone: "יום", "שעה". */
+    private class Component(val seconds: Double, val end: Int, val unit: Long, val alone: Boolean = false)
 
-    private fun component(words: List<String>, at: Int, first: Boolean, previousUnit: Long): Component? {
+    private fun component(words: List<String>, at: Int, previous: Component?): Component? {
         var p = at
+        val first = previous == null
         val and = !first
         // A standalone "ו" between parts ("שעה ו 10 דקות").
-        if (and && SlotWords.key(words[p]) == "ו" && p + 1 < words.size) p++
+        if (and && SlotWords.key(words[p]) == AND && p + 1 < words.size) p++
         val word = words[p]
+        val joined = first || p > at || SlotWords.key(word).startsWith(AND)
+        // Every day, and not a day and an hour: "כל יום | שעה לפני הנץ".
+        if (!joined && previous.alone && previous.unit >= DAY) return null
         val candidates = buildList {
             add(SlotWords.key(word))
-            if (and && word.length > 1 && SlotWords.key(word)[0] == 'ו') add(SlotWords.key(word).substring(1))
+            if (and && word.length > 1 && SlotWords.key(word).startsWith(AND)) add(SlotWords.key(word).substring(1))
             if (first) addAll(SlotWords.strippedReadings(word))
         }
         // Dual: "שעתיים" [וחצי].
         for (k in candidates) {
             val base = duals[k] ?: continue
+            // "שעה שעתיים" is an hour or two: the first of them.
+            if (!joined) return Component(0.0, p + 1, base).takeIf { previous.alone && previous.unit == base }
             return withFraction(words, p + 1, 2.0 * base, base)
         }
         // Number + unit: "עשר דקות", "חצי שעה", "שלוש וחצי שעות", "שלושת רבעי שעה".
@@ -120,7 +141,7 @@ object HebrewDurations {
             val unit = unitAt(words, n.end)
             if (unit != null) return withFraction(words, n.end + 1, n.value * unit.seconds, unit.seconds)
             // A bare number after a unit: "שעה ועשרים" = 1:20, "דקה ושלושים" = 1:30.
-            val implied = when (previousUnit) {
+            val implied = when (previous?.unit) {
                 HOUR -> MINUTE
                 MINUTE -> 1L
                 else -> 0L
@@ -130,8 +151,8 @@ object HebrewDurations {
         // A singular unit alone: "שעה", "דקה" [וחצי|ורבע].
         for (k in candidates) {
             val unit = units[k] ?: continue
-            if (!unit.singular) continue
-            return withFraction(words, p + 1, unit.seconds.toDouble(), unit.seconds)
+            if (!unit.singular || !joined) continue
+            return withFraction(words, p + 1, unit.seconds.toDouble(), unit.seconds, alone = true)
         }
         return null
     }
@@ -144,13 +165,21 @@ object HebrewDurations {
         null
     }
 
-    private fun withFraction(words: List<String>, next: Int, seconds: Double, unit: Long): Component {
+    private fun withFraction(
+        words: List<String>,
+        next: Int,
+        seconds: Double,
+        unit: Long,
+        alone: Boolean = false,
+    ): Component {
         if (next < words.size) {
             when (SlotWords.key(words[next])) {
                 half -> return Component(seconds + unit / 2.0, next + 1, unit)
                 quarter -> return Component(seconds + unit / 4.0, next + 1, unit)
             }
         }
-        return Component(seconds, next, unit)
+        return Component(seconds, next, unit, alone)
     }
+
+    private const val AND = "ו"
 }

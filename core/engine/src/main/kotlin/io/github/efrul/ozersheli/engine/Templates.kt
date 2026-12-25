@@ -36,16 +36,23 @@ class Template private constructor(val text: String, private val parts: List<Par
     /**
      * The text with every placeholder replaced by its value as text. In [prose] (replies), a prefix letter written with
      * a maqaf before a placeholder keeps the maqaf only before digits and other non-Hebrew text, as Hebrew is written:
-     * "ל-{duration}" renders "ל-10 דקות" and "לרבע שעה".
+     * "ל-{duration}" renders "ל-10 דקות" and "לרבע שעה"; and an empty value leaves no space of its own, so that
+     * "פתחתי ניווט {p.to|default:}." is "פתחתי ניווט." without one.
      */
     fun render(scope: Scope, filters: TemplateFilters = TemplateFilters.STANDARD, prose: Boolean = false): String =
         buildString {
+            var gap = false
             for (part in parts) {
                 when (part) {
-                    is Literal -> append(part.text)
+                    is Literal -> {
+                        if (prose && gap && lastOrNull() == ' ' && part.text.first() in AFTER_GAP) setLength(length - 1)
+                        gap = false
+                        append(part.text)
+                    }
 
                     is Placeholder -> {
                         val text = Values.text(value(part, scope, filters))
+                        gap = text.isEmpty()
                         if (prose && text.firstOrNull()?.let(::isHebrewLetter) == true && endsWithPrefixMaqaf()) {
                             setLength(length - 1)
                         }
@@ -125,6 +132,13 @@ class Template private constructor(val text: String, private val parts: List<Par
         } catch (e: TemplateException) {
             e
         }
+
+        /** [text] as a template that says just that, braces and all: for a value the app itself puts into a plan. */
+        fun literal(text: String): String = text.replace("{", "{{").replace("}", "}}")
+
+        /** What the template [text] says without anything to fill in; null when it has placeholders or is broken. */
+        fun plain(text: String): String? = runCatching { parse(text) }.getOrNull()
+            ?.takeIf { it.placeholders.isEmpty() }?.parts?.joinToString("") { (it as Literal).text }
 
         /** True when [text] has no placeholders, so rendering would return it unchanged (braces aside). */
         fun isPlain(text: String): Boolean = '{' !in text && '}' !in text
@@ -294,6 +308,9 @@ class TemplateFilters(private val filters: Map<String, TemplateFilter>) {
 }
 
 private const val PREFIX_LETTERS = "בכלמהוש"
+
+/** What takes the space before an empty value away: another space, or the end of the sentence or of its part. */
+private const val AFTER_GAP = " .,!?:;"
 
 private fun isHebrewLetter(c: Char): Boolean = c in '\u05D0'..'\u05EA'
 

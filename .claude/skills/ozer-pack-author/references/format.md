@@ -96,6 +96,21 @@ lists:
 
 The registry qualifies list names as `<pack-id>/<name>`, so two packs can each have a list called `sort`.
 
+An item with `known: places` in place of an `id` stands for the places the user saved in the settings besides home and
+work (engine 0.5). On the phone it becomes an item for each of them: its `id` is the place's, and `{name}`, written once
+in every form, is what the user calls it. After ב, כ or ל a name is also said without its ה ("הסופר" → "לסופר").
+
+```yaml
+lists:
+  saved_place:
+    - { id: home, he: [הביתה, לבית] }
+    - { id: work, he: [לעבודה, למשרד] }
+    - { known: places, he: ["ל{name}", "אל {name}"] }
+```
+
+`places.saved` gives the address or the position of the item's `id`. A tool that is only told where to go does not need
+it: a `place` param finds a saved place by itself (§5).
+
 ## 5. Tool fields
 
 ```yaml
@@ -118,6 +133,7 @@ tools:
     sentences: { he: [ ... ] }       # required for tools that are spoken; see sentences.md
     examples: [ ... ]                # §10
     negatives: [ ... ]               # §10
+    phrasings: [ ... ]               # §10, optional, engine 0.6: more requests, for the learned layer only
 ```
 
 A tool without `sentences` is **internal**: it is only called from another tool's `steps` or `fallback`, and needs no
@@ -144,6 +160,10 @@ params:
     type: text
     known: automations           # engine 0.5: the value is one of the names the phone knows (saved automations); a known
                                  # name ranks above an equal reading ("תפעילו את בוקר טוב"), an unknown one a little lower
+  when:
+    type: datetime
+    as_said: true                # engine 0.5: a day said without a time stays a day, and the value names the calendar
+                                 # its date was said by; see below
   label:
     type: text
     required: false
@@ -155,18 +175,18 @@ params:
 
 | Type | Value in `run` | Fields for templates |
 |---|---|---|
-| `text` | string | (free text; anchor it with literal words) |
+| `text` | string | (free text; anchor it with literal words). Without the fillers at its edges, and with `as_said` every word that was said |
 | `number`, `integer`, `percent` | number | |
 | `duration` | seconds | `{d.minutes}`, `{d.seconds}`, `{d.human}` |
 | `time` | `HH:mm` | `{t.hour}`, `{t.minute}` |
 | `date` | `yyyy-MM-dd` | `{d.weekday}`, `{d.hebrew}`. Also said as a Hebrew date ("כ״ו בטבת", "כו טבת") or "יום חמישי עוד שבועיים" |
-| `datetime` | ISO-8601 | `{w.epochMillis}`, `{w.time}`, `{w.date}` |
+| `datetime` | ISO-8601 | `{w.epochMillis}`, `{w.time}`, `{w.date}`. A day without a time is 09:00, and with `as_said` it stays a day |
 | `weekdays` | list of days 1–7 | Sunday = 1. Days that repeat: "כל יום ראשון", "בימי חול", "כל"; one day alone ("ביום חמישי") is a date |
 | `boolean` | `true` / `false` | |
 | `enum` | the list item's `id` | |
 | `contact` | contact object | `{c.query}` as spoken; after `contacts.find`: `{c.name}`, `{c.phone}`, `{c.phoneDigits}`, `{c.intl}` |
 | `app` | app object | `{a.query}`, `{a.package}`, `{a.label}` |
-| `place` | place object | `{p.query}`, `{p.lat}`, `{p.lon}`, `{p.saved}` |
+| `place` | place object | `{p.query}` is what a map app looks for: the name as spoken, or the address (else the position) of a place saved in the settings. `{p}` alone is always the spoken name. For a saved place also `{p.saved}`, `{p.lat}`, `{p.lon}`; `{p.point}` ("lat,lon") has a value only when the position is all there is |
 | `list` | user list | `{l.query}`, `{l.id}`, `{l.name}` |
 | `phone`, `url` | string | |
 | `expression` | string | Arithmetic: numbers joined by operators ("15 כפול 4", "שורש של 81"). Only arithmetic fills it, so it may stand alone in a template; percentages are not included |
@@ -174,6 +194,22 @@ params:
 Entity params (`contact`, `app`, `place`, `list`) are captured as the spoken text and resolved at run time. A
 placeholder without a field (`{contact}`) renders that text; for anything else name the field, e.g.
 `{destination.query|url}`.
+
+**A date as it was said** (`as_said: true` on a `datetime` param, engine 0.5, after 0.5.0-beta.1). A day said without a
+time reaches `run` as a day (`2027-07-22`) instead of 09:00, and a day of a month also says which calendar it was said
+by, in the notation of RFC 9557: `2027-07-22[u-ca=hebrew]` ("י״ז בתמוז"), `2027-01-05T15:00[u-ca=gregory]` ("ב-5 בינואר
+בשלוש"). "מחר" and "ביום שלישי" carry no mark. Every filter and field works on them; `{w.dayOnly}` says whether it is a
+day alone, and then `{w.epochMillis}` is its noon. In examples write the day alone (`when: "2027-07-22"`), without the
+mark. For an event of a calendar: without a time it takes the whole day, and one on a Hebrew date repeats by it.
+
+**A text as it was said** (`as_said: true` on a `text` param, engine 0.5, after 0.5.0-beta.1). The value is every word
+that was said, with the fillers at its start and end: "שלום" of "כשאני אומר שלום בית". Without the field they are left
+out, for in most requests they are not part of what was asked. For words that are kept to be said again.
+
+**A required param with no `ask` and no `default`** has to be said in the request, for the assistant has nothing to ask.
+A request without it scores lower (engine 0.6): it does not run, and another tool that fits comes first. Write a value
+this way when without it the request is another one, like "הביתה" of "אוטובוס הביתה". For a sentence that must not match
+at all without the value, write `{param!}` in it (sentences.md §5).
 
 **Answers to `ask`.** When a required param is missing, the assistant asks its `ask` question and shows the `suggest`
 chips. The reply is first understood together with the request ("תזכיר לי לקנות חלב", then "מחר בשמונה"); when that
@@ -192,6 +228,12 @@ optional one, when the request does not say it, and wins over the `default`: the
 app's "ברירות מחדל" settings. The value "ask" (`*ask` in the engine, never a list id) asks the param's `ask` each time;
 with no `ask` the default stays. A tool called from `steps` gets the `default`, not the choice. Older engines always take
 the `default`.
+
+**Only what can be done here** (engine 0.5). The question's chips and the settings offer only the entries of a list that
+can run on this phone, with nothing to write for it: an `id` that is a package name needs that app; any other is judged by
+the step it chooses with `if` (`app == 'waze'`), by its `requires` and by whether an app takes its intent. A `default`
+that is not installed becomes the first entry that is, and the only one installed is taken without asking. A pack that
+passes the value on as an intent's `package` (`"{app|default:}"`) also gets apps it does not list.
 
 ## 7. `run`
 
@@ -232,6 +274,9 @@ run:
 Extra types: `string` (default), `int`, `long`, `bool`, `double`, `stringList`, `intList`. If the app is not
 installed, or no activity resolves the intent, the engine moves to `fallback`. When several apps can handle it and
 there is no `package`, the user's preferred app is used, otherwise a chooser.
+
+The home screen of an app is `action: android.intent.action.MAIN` with `categories: [android.intent.category.LAUNCHER]`
+and its `package`; the assistant fills in the name of the screen.
 
 `component` targets one exported component by name, even when its filter does not declare the action (a shortcut's
 target, a screen with no public action). Write it out, without placeholders, in the same package as `package`; find it
@@ -286,6 +331,8 @@ Filters: `|url`, `|digits`, `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בד�
 
 Write a prefix letter before a placeholder with a maqaf: `ל-{duration}`. In replies the engine keeps the maqaf only
 before digits and non-Hebrew text, as Hebrew is written: "ל-10 דקות", but "לרבע שעה".
+An empty value leaves no space of its own in a reply (engine 0.5): "פתחתי ניווט {p.to|default:}." is "פתחתי ניווט." without
+one.
 
 The assistant speaks in first-person past ("כיוונתי", "רשמתי", "פתחתי") and stays gender-neutral toward the user.
 
@@ -362,6 +409,30 @@ negatives:
   - "מה השעה"                                    # must not match this tool
 ```
 
+A tool's **first three** examples are also what the phone offers to say under "מה אפשר לבקש", in the plural ("תעירו אותי
+בשש וחצי"), the first one when it can: make them short, clear and ones that need no "did you mean". What they name (a
+contact, an app, a list, a note, an automation, a reminder) is written in their `params` too: the app shows an example
+only when all that it names is on the phone, or with a name from the phone in its place ("תתקשרו לאמא" → "תתקשרו לדני").
+
+`phrasings` (optional, engine 0.6) are more requests that people say when they mean this tool, and that the sentences do
+not have to match. Only the learned layer reads them: it learns them when the pack is installed, and such a request then
+reaches the user as an offer ("התכוונתם ל…?"), never as a run. `ozer test` does not check them. A request that the
+sentences match belongs in `examples`.
+
+```yaml
+phrasings:
+  - "אל תתנו לי לישון אחרי שבע"
+  - "יש לי טיסה בחמש, חייבים שאקום"
+  - "השכמה בשש"
+```
+
+Write them as if different people asked, each in their own words: a question, a wish, a reason and then the request, one
+word. Changing only a value or an opening word adds nothing. 40 of them give most of the gain; 200 is the most a tool may
+have, because the phone learns them itself.
+
+The layer already knows how people ask for some things that no tool did yet (coffee, email, a taxi, jokes, games, takeaway,
+a smart plug). It recognizes such a tool by its first 10 `examples`, so make those the most ordinary requests.
+
 Expected param formats: datetime `"YYYY-MM-DDTHH:MM"`, time `"HH:MM"`, date `"YYYY-MM-DD"`, duration in seconds,
 numbers as numbers, enums as their `id`, entities as the spoken text.
 
@@ -395,13 +466,15 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 | `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
 | A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
-| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary`, `known` and the `!` of a sentence 0.5.0 (`engine-feature`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary`, `known`, `as_said`, `{param:rule}` in a sentence and the `!` of a sentence 0.5.0, `phrasings` 0.6.0 (`engine-feature`) | error |
 | `summary` longer than 80 characters (`summary`) | warning |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |
 | At most 3 `followups` per tool; their templates and conditions are valid | error |
 | A `prefill` follow-up without a `request` | warning |
 | All examples match and no negative matches (`ozer test`) | error |
+| At most 200 `phrasings` per tool, none of them a negative of the tool (`phrasings`) | error |
+| `phrasings` of a tool without `sentences`, or one that is written twice or is already an example (`phrasings`) | warning |
 | `README.md` exists and mentions every tool | warning |
 
 `ozer validate --strict` (what CI runs) turns every warning into an error.
@@ -418,7 +491,9 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 - `format: ozer-pack/1` changes only when the format itself breaks.
 - A pack that uses `followups` or the `|day` filter needs `engine: ">=0.3.0"`: older engines refuse the unknown field.
   The same for `rows`, from `engine: ">=0.5.0"`.
-- A pack with a `summary` needs `engine: ">=0.5.0"`: older engines refuse the unknown field.
+- A pack with a `summary` needs `engine: ">=0.5.0"`: older engines refuse the unknown field. The same for `phrasings`,
+  from `engine: ">=0.6.0"`.
+- A list item with `known: places` needs `engine: ">=0.5.0"`: in an older engine every item must have an `id`.
 - A pack whose sentences use `{param!}` or `<rule!>` (sentences.md §5) needs `engine: ">=0.5.0"`: older engines, and
   0.5.0-beta.1, read the `!` as a part of the name and refuse the pack.
 - Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A

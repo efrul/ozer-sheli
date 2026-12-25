@@ -48,6 +48,7 @@ class UpdatesScreenshotTest {
     fun available() = compose.capture("updates") {
         UpdatesScreen(
             state = UpdatesUiState(
+                loaded = true,
                 version = "0.1.0",
                 settings = UpdateSettings(channel = UpdateChannel.BETA),
                 updates = UpdatesState(
@@ -77,6 +78,7 @@ class UpdatesScreenshotTest {
     fun noFeedInChannel() = compose.capture("updates_no_feed") {
         UpdatesScreen(
             state = UpdatesUiState(
+                loaded = true,
                 version = "0.1.0",
                 updates = UpdatesState(
                     lastCheckAt = checkedAt,
@@ -93,6 +95,7 @@ class UpdatesScreenshotTest {
     fun obtainiumDark() = compose.capture("updates_obtainium_dark", StylePresets.Calm, dark = true) {
         UpdatesScreen(
             state = UpdatesUiState(
+                loaded = true,
                 version = "0.1.0",
                 settings = UpdateSettings(mode = UpdateMode.ASK),
                 updates = UpdatesState(

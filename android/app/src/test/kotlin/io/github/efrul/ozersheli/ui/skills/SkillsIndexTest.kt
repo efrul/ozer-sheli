@@ -4,17 +4,32 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.assist.ThingsHere
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.nlu.NluConfig
+import io.github.efrul.ozersheli.nlu.RecognitionContext
+import io.github.efrul.ozersheli.nlu.RuleRecognizer
+import io.github.efrul.ozersheli.platform.ContactChoices
+import io.github.efrul.ozersheli.platform.ContactPhone
+import io.github.efrul.ozersheli.platform.ContactSource
+import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.skills.PackTester
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** The skills screen's catalog, from the packs the APK carries (docs/design/screens.md §8). */
@@ -44,11 +59,8 @@ class SkillsIndexTest {
     }
 
     @Test
-    fun `a sentence that only reads is offered to try, and has its answer`() = runTest {
+    fun `a sentence that only reads has its answer`() = runTest {
         val catalog = graph.skills.catalog()
-        val featured = catalog.featured
-        assertTrue(featured.isNotEmpty())
-        assertTrue(featured.all { it.sentence.effect == SentenceEffect.ANSWER })
         val hebcal = graph.skills.withAnswers(catalog.skill("core.hebcal")!!)
         val answered = hebcal.sentences.filter { it.answer != null }
         assertTrue(hebcal.sentences.toString(), answered.isNotEmpty())
@@ -59,22 +71,78 @@ class SkillsIndexTest {
         assertEquals(null, create.answer)
     }
 
+    /**
+     * A phone takes most of a minute to test them all, so the sentences of the packs in the app are shown without that:
+     * this is where they are tested. When one fails here, another example has to be the first of its tool.
+     */
     @Test
-    fun `a skill that history used is no longer untried`() = runTest {
-        assertTrue(graph.skills.catalog().untried.any { it.id == "core.calc" })
-        graph.history.record("כמה זה 2 ועוד 2", "typed", "done", toolId = "calc.evaluate")
-        val catalog = graph.skills.catalog()
-        assertTrue(catalog.skill("core.calc")!!.tried)
-        assertFalse(catalog.untried.any { it.id == "core.calc" })
-        // Those not tried come first among the sentences to try.
-        assertTrue(catalog.featured.first().skill.id != "core.calc")
+    fun `the first example of every tool in the app passes, in the plural`() = runTest {
+        val registry = EngineFactory(app.assets, graph.packStore, NluConfig()).loadRegistry().registry
+        val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
+        val tester = PackTester(recognizer, toolLookup = { registry.tool(it)?.tool })
+        val plural = PluralSentences(registry)
+        val shown = graph.skills.outline()
+        for (pack in registry.packs.map { it.pack }) {
+            val sentences = shown.skill(pack.id)?.allSentences.orEmpty().associate { it.toolId to it.text }
+            assertEquals(pack.id, SkillsCatalog.verified(pack, tester, plural), sentences)
+        }
     }
 
-    /** "אפשר גם לומר" in settings and on the skills screen: every tool named there has a sentence that passes. */
+    /** From the trial of 2026-12-25: with many contacts the screen took long, for each sentence read all of them. */
+    @Test
+    fun `the contacts are read once for all the sentences, and the last list is there at once`() = runTest {
+        var reads = 0
+        val source = object : ContactSource {
+            override fun canRead() = true
+
+            override fun phones(): List<ContactPhone> {
+                reads++
+                return listOf(ContactPhone(1, "רינה", "0521112222", primary = true))
+            }
+
+            override fun nicknames(): Map<Long, List<String>> = emptyMap()
+        }
+        val choices = object : ContactChoices {
+            override fun picked(key: String): Long? = null
+
+            override fun pick(key: String, contactId: Long) = Unit
+        }
+        val skills = SkillsIndex(graph, things = ThingsHere(graph, ContactsDirectory(source, choices)))
+        val first = skills.here().toList().single()
+        assertTrue(first.skills.isNotEmpty())
+        assertEquals(1, reads)
+        // Opened again: what it was, and then what it is now.
+        val again = skills.here().toList()
+        assertSame(first, again.first())
+        assertEquals(first.skills.map { it.allSentences }, again.last().skills.map { it.allSentences })
+        assertEquals(2, again.size)
+        assertEquals(2, reads)
+    }
+
+    /** The rows of "מה אתם יודעים לעשות" are written in the pack, and every one of them has to be a request that runs. */
+    @Test
+    fun `the examples that help gives are understood`() = runTest {
+        val registry = EngineFactory(app.assets, graph.packStore, NluConfig()).loadRegistry().registry
+        val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
+        for (tool in listOf("assistant.help", "assistant.hello", "assistant.thanks")) {
+            val examples = registry.tool(tool)?.tool?.run?.args?.get("examples")?.jsonArray.orEmpty()
+            assertEquals(tool, 5, examples.size)
+            for (example in examples) {
+                val text = example.jsonObject.getValue("text").jsonPrimitive.content
+                val best = recognizer.recognize(text, RecognitionContext(LocalDateTime.now(graph.clock))).first()
+                assertTrue("$text: $best", best.score >= NluConfig().executeThreshold && best.missing.isEmpty())
+            }
+        }
+    }
+
+    /**
+     * "אפשר גם לומר" in settings and on the skills screen: every tool named there has a sentence that passes. Whether it
+     * can be asked on this phone is another matter (SentencesHereTest).
+     */
     @Test
     fun `every screen's also-say tool has a sentence`() = runTest {
         for (tool in AlsoSayTools.SETTINGS.values + AlsoSayTools.SKILLS) {
-            val sentence = graph.skills.sentenceFor(tool)
+            val sentence = graph.skills.catalog().sentenceFor(tool)
             assertNotNull("no sentence of $tool passes", sentence)
         }
     }

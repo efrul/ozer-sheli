@@ -3,11 +3,19 @@ package io.github.efrul.ozersheli.data
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Arming
+import io.github.efrul.ozersheli.data.model.AutomationOptions
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.AutomationWords
+import io.github.efrul.ozersheli.data.model.CalendarEvent
+import io.github.efrul.ozersheli.data.model.EventRepeat
+import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.model.options
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
+import io.github.efrul.ozersheli.data.repo.EventsRepository
 import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
@@ -18,6 +26,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -27,6 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.time.Clock
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -107,6 +117,56 @@ class RepositoriesTest {
         assertEquals(added.map { it.text to it.quantity }, stored.map { it.text to it.quantity })
         assertEquals(listOf(added[0].id), repo.findItems(list.id, "2 חלב").map { it.id })
         assertEquals(listOf(added[1].id), repo.findItems(list.id, "עגבניות").map { it.id })
+    }
+
+    @Test
+    fun lists_severalAreCheckedAndUncheckedAtOnce() = runTest {
+        val repo = ListsRepository(db, clock)
+        val list = repo.createList("קניות")
+        val (milk, bread, _) = repo.addItems(list.id, listOf("חלב", "לחם", "ביצים"))
+        repo.setDone(listOf(milk, bread), true)
+        assertEquals(listOf("חלב", "לחם"), repo.get(list.id)!!.items.filter { it.done }.map { it.text })
+        repo.setDone(listOf(milk, bread), false)
+        assertEquals(emptyList<String>(), repo.get(list.id)!!.items.filter { it.done }.map { it.text })
+    }
+
+    @Test
+    fun lists_eachStepOfAQuantityCounts() = runTest {
+        // Two quick taps on "+": the second is one more of what the first made, not of what the screen showed.
+        val repo = ListsRepository(db, clock)
+        val list = repo.createList("קניות")
+        val (milk) = repo.addItems(list.id, listOf("חלב"))
+        repeat(2) { repo.stepQuantity(milk.id, up = true) }
+        assertEquals("×3", repo.get(list.id)!!.items.single().quantity)
+        repeat(2) { repo.stepQuantity(milk.id, up = false) }
+        assertEquals(null, repo.get(list.id)!!.items.single().quantity)
+    }
+
+    @Test
+    fun lists_aNewQuantityTellsTheWidgets() = runTest {
+        // The widget shows "×2" too, so a change of only that has to redraw it.
+        val repo = ListsRepository(db, clock)
+        val list = repo.createList("קניות")
+        val (milk) = repo.addItems(list.id, listOf("חלב"))
+        val before = repo.itemChanges.first()
+        repo.updateItem(milk.copy(quantity = "×2"))
+        assertNotEquals(before, repo.itemChanges.first())
+    }
+
+    @Test
+    fun lists_movedItemsGoToTheEndOfTheOtherList_andBackToTheirPlace() = runTest {
+        val repo = ListsRepository(db, clock)
+        val shopping = repo.createList("קניות")
+        val home = repo.createList("בית")
+        val (milk, bulb, tape) = repo.addItems(shopping.id, listOf("חלב", "נורה", "3 דבק"))
+        repo.addItems(home.id, listOf("וילון"))
+        repo.moveItems(listOf(bulb, tape), home.id)
+        assertEquals(listOf("חלב"), repo.get(shopping.id)!!.sortedItems.map { it.text })
+        assertEquals(listOf("וילון", "נורה", "דבק"), repo.get(home.id)!!.sortedItems.map { it.text })
+        assertEquals("×3", repo.get(home.id)!!.sortedItems.last().quantity)
+        repo.putBack(listOf(bulb, tape))
+        assertEquals(listOf(milk, bulb, tape).map { it.id }, repo.get(shopping.id)!!.sortedItems.map { it.id })
+        assertEquals(listOf("וילון"), repo.get(home.id)!!.sortedItems.map { it.text })
     }
 
     @Test
@@ -245,6 +305,46 @@ class RepositoriesTest {
         assertNull(repo.edit(-1, "x", at(2027, 3, 15, 9, 0), ReminderRepeat.NONE))
     }
 
+    /** How a reminder alerts is its own: kept when it is changed, and when it comes again later. */
+    @Test
+    fun reminders_keepTheirWayToAlert() = runTest {
+        val repo = RemindersRepository(db.reminders(), clock)
+        val at = at(2027, 3, 1, 9, 0)
+        assertNull("as the settings say", repo.create("רגילה", at, ReminderRepeat.NONE).alertStyle)
+
+        val pill = repo.create("כדור", at, ReminderRepeat.DAILY, alertStyle = AlertStyle.FULL)
+        val again = repo.remindAgain(pill.id, at.plusSeconds(600)).first()
+        assertNotEquals("the daily one stays, and one more comes today", pill.id, again.id)
+        assertEquals(AlertStyle.FULL, again.alertStyle)
+
+        val changed = repo.edit(pill.id, "כדור", at, ReminderRepeat.DAILY, alertStyle = AlertStyle.RING)!!
+        assertEquals(AlertStyle.RING, changed.alertStyle)
+        assertEquals(AlertStyle.RING, repo.get(pill.id)!!.alertStyle)
+        assertNull(repo.edit(pill.id, "כדור", at, ReminderRepeat.DAILY)!!.alertStyle)
+    }
+
+    /** Which events have an alert to wait for: those that start from now on, and every one that repeats. */
+    @Test
+    fun events_withAlerts() = runTest {
+        val repo = EventsRepository(db.events(), clock)
+        fun event(title: String, at: Instant, reminders: String?, repeat: EventRepeat = EventRepeat.NONE) =
+            CalendarEvent(
+                title = title,
+                startAt = at.toEpochMilli(),
+                repeat = repeat,
+                reminders = reminders,
+                createdAt = 0,
+                updatedAt = 0,
+            )
+        repo.save(event("עבר", at(2027, 1, 1, 9, 0), "30"))
+        repo.save(event("בלי", at(2027, 3, 1, 9, 0), null))
+        repo.save(event("יש", at(2027, 3, 1, 9, 0), "1440, 30,30"))
+        repo.save(event("שבועי", at(2027, 1, 1, 9, 0), "0", EventRepeat.WEEKLY))
+        val found = repo.withAlerts(at(2027, 2, 1, 0, 0))
+        assertEquals(setOf("יש", "שבועי"), found.map { it.title }.toSet())
+        assertEquals("the earliest first, each once", listOf(1440, 30), found.single { it.title == "יש" }.alerts)
+    }
+
     @Test
     fun reminders_weekdaysSkipFridayAndSaturday() = runTest {
         val repo = RemindersRepository(db.reminders(), clock)
@@ -335,6 +435,21 @@ class RepositoriesTest {
     }
 
     @Test
+    fun automations_howOneRunsIsChosenApartFromWhatItDoes() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        val saved = repo.add("{}", "כשאומרים \"לילה טוב\": פנס: תכבה", id = "a1")
+        assertEquals(AutomationOptions(), saved.options)
+
+        val quiet = repo.setOptions("a1") { it.copy(notifyAfterRun = false, askFirst = true) }
+        assertEquals(AutomationOptions(notifyAfterRun = false, askFirst = true), quiet?.options)
+        assertEquals(quiet, repo.get("a1"))
+        assertEquals("the other choices stay", true, repo.setOnEnd("a1", SavedAutomation.END_RESTORE)?.askFirst)
+        assertEquals(SavedAutomation.END_RESTORE, repo.get("a1")?.onEnd)
+        assertNull(repo.setOptions("gone") { it.copy(askFirst = true) })
+        assertTrue(runCatching { repo.setOnEnd("a1", "later") }.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
     fun automations_oldRunsArePruned() = runTest {
         val repo = AutomationsRepository(db, clock)
         repo.add("{}", "אוטומציה", id = "a1")
@@ -390,18 +505,24 @@ class RepositoriesTest {
     fun notes_checklistLabelsAndReminder() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         val reminders = RemindersRepository(db.reminders(), clock)
-        val note = notes.create("שקשוקה", "6 עגבניות\n- 4 ביצים\n\n  בצל ושום ")
-
-        // Each line of the body becomes a row; the body is emptied.
-        notes.setChecklist(note.id, true)
+        val note = notes.create("שקשוקה", "", rows = rows("6 עגבניות", "4 ביצים", "בצל ושום"))
+        assertTrue(note.checklist)
         assertEquals(listOf("6 עגבניות", "4 ביצים", "בצל ושום"), notes.items(note.id).map { it.text })
-        assertEquals("", notes.get(note.id)!!.body)
-        assertTrue(notes.get(note.id)!!.checklist)
-        val pepper = notes.addItem(note.id, " פלפל אדום ")!!
-        assertNull("a blank row is not added", notes.addItem(note.id, "  "))
-        notes.updateItem(pepper.copy(done = true))
-        assertEquals("done rows go last", "פלפל אדום", notes.items(note.id).last().text)
-        assertEquals(4, notes.items.first()[note.id]!!.size)
+
+        // The rows are kept as the editor has them: in their order, new ones among them, without those that are gone.
+        val (tomatoes, eggs, onion) = notes.items(note.id)
+        val pepper = NoteItem(id = -1, noteId = 0, text = "פלפל אדום", done = true)
+        val written = notes.write(note.id, "שקשוקה", "", "red", false, listOf(onion, pepper, tomatoes))
+        assertEquals("red", written?.color)
+        val rows = notes.items.first()[note.id]!!.sortedBy { it.position }
+        assertEquals(listOf("בצל ושום", "פלפל אדום", "6 עגבניות"), rows.map { it.text })
+        assertEquals(
+            "the rows that were there are the same rows",
+            listOf(onion.id, tomatoes.id),
+            rows.map { it.id } - rows[1].id,
+        )
+        assertTrue(rows[1].done && rows[1].id > 0)
+        assertTrue(eggs.id !in rows.map { it.id })
 
         notes.setLabels(note.id, listOf("מתכונים", " מתכונים ", "", "ארוחת ערב"))
         assertEquals(listOf("ארוחת ערב", "מתכונים"), notes.labels(note.id))
@@ -413,14 +534,145 @@ class RepositoriesTest {
         reminders.delete(reminder.id)
         assertNull("deleting the reminder leaves the note without one", notes.get(note.id)!!.reminderId)
 
-        // Off again: the rows go back to the body, one per line.
-        notes.setChecklist(note.id, false)
-        assertEquals("6 עגבניות\n4 ביצים\nבצל ושום\nפלפל אדום", notes.get(note.id)!!.body)
+        // Not a checklist any more: the editor has put the rows in the body.
+        notes.write(note.id, "שקשוקה", "בצל ושום\nפלפל אדום", null, false, rows = null)
+        assertEquals(false, notes.get(note.id)!!.checklist)
         assertTrue(notes.items(note.id).isEmpty())
 
         notes.delete(note.id)
         assertTrue(notes.labels.first().isEmpty())
     }
+
+    @Test
+    fun notes_aRowIsCheckedAndTheNoteStaysInItsPlaceAmongTheOthers() = runTest {
+        val note = NotesRepository(db.notes(), clock).create("לחופשה", "", rows = rows("מגבת", "קרם הגנה"))
+        // Later, so that a note that was written again would be known by its time.
+        val notes = NotesRepository(db.notes(), Clock.offset(clock, Duration.ofHours(1)))
+        val towel = notes.items(note.id).first()
+        notes.setDone(towel.id, true)
+        assertEquals(listOf("קרם הגנה" to false, "מגבת" to true), notes.items(note.id).map { it.text to it.done })
+        assertEquals(note, notes.get(note.id))
+        notes.setDone(towel.id, false)
+        assertEquals(listOf("מגבת" to false, "קרם הגנה" to false), notes.items(note.id).map { it.text to it.done })
+    }
+
+    @Test
+    fun notes_aLineAddedToAChecklistIsARow() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val note = notes.create("לחופשה", "", rows = rows("מגבת"))
+        assertEquals("", notes.append(note.id, " קרם הגנה ")?.body)
+        assertEquals(listOf("מגבת", "קרם הגנה"), notes.items(note.id).map { it.text })
+    }
+
+    @Test
+    fun notes_aCopySaysTheSameAndIsANoteOfItsOwn() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val note = notes.create(
+            "לחופשה",
+            "",
+            "blue",
+            pinned = true,
+            rows = rows("מגבת", "כובע"),
+            labels = listOf("טיולים"),
+        )
+        val copy = notes.copy(note.id)!!
+        assertTrue(copy.id != note.id)
+        assertEquals(listOf("לחופשה", "blue", false), listOf(copy.title, copy.color, copy.pinned))
+        assertEquals(listOf("מגבת", "כובע"), notes.items(copy.id).map { it.text })
+        assertEquals(listOf("טיולים"), notes.labels(copy.id))
+        assertEquals(2, notes.items(note.id).size)
+        assertNull(notes.copy(999))
+    }
+
+    @Test
+    fun notes_thoseThatWerePutAwayAreOnlyFoundByASearch() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val old = notes.create("מתכון לעוגה", "קמח", pinned = true)
+        val new = notes.create("מתכון לשקשוקה", "ביצים")
+        notes.archive(listOf(old.id))
+        assertEquals(listOf(new.id), notes.notes.first().map { it.id })
+        assertEquals(listOf(old.id), notes.archived.first().map { it.id })
+        assertEquals("a note that is put away is not pinned", false, notes.get(old.id)?.pinned)
+        assertEquals("and comes last", listOf(new.id, old.id), notes.search("מתכון").map { it.id })
+        assertEquals(listOf(new.id), notes.search("").map { it.id })
+        assertEquals(new.id, notes.latest()?.id)
+
+        // Undo puts it back as it was.
+        notes.putBack(listOf(old))
+        assertEquals(old, notes.get(old.id))
+        notes.archive(listOf(old.id))
+        notes.unarchive(listOf(old.id))
+        assertEquals(setOf(old.id, new.id), notes.notes.first().map { it.id }.toSet())
+    }
+
+    @Test
+    fun notes_theTrashIsWhereNothingFindsThemForThirtyDays() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val note = notes.create("קוד לשער", "4521", rows = rows("אחורי"))
+        val other = notes.create("אחר", "")
+        notes.throwOut(listOf(note.id))
+        assertEquals(listOf(other.id), notes.notes.first().map { it.id })
+        assertEquals(listOf(note.id), notes.trashed.first().map { it.id })
+        assertTrue(notes.search("קוד").isEmpty())
+        assertNull(notes.findByTitle("קוד לשער"))
+
+        notes.takeOut(listOf(note.id))
+        assertEquals(note, notes.get(note.id))
+        assertEquals("its rows stayed", 1, notes.items(note.id).size)
+
+        notes.throwOut(listOf(note.id))
+        NotesRepository(db.notes(), Clock.offset(clock, Duration.ofDays(29))).purge()
+        assertEquals(1, notes.trashed.first().size)
+        NotesRepository(db.notes(), Clock.offset(clock, Duration.ofDays(31))).purge()
+        assertTrue(notes.trashed.first().isEmpty())
+        assertNull(notes.get(note.id))
+
+        notes.throwOut(listOf(other.id))
+        notes.emptyTrash()
+        assertNull(notes.get(other.id))
+    }
+
+    @Test
+    fun notes_severalAreChangedAtOnce() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val (one, two, three) = listOf("א", "ב", "ג").map { notes.create(it, "") }
+        val ids = listOf(one.id, two.id)
+        val before = notes.get(ids)
+        notes.setPinned(ids, true)
+        notes.setColor(ids, "green")
+        assertEquals(listOf(true, true, false), listOf(one, two, three).map { notes.get(it.id)!!.pinned })
+        assertEquals(listOf("green", "green", null), listOf(one, two, three).map { notes.get(it.id)!!.color })
+        notes.putBack(before)
+        assertEquals(before, notes.get(ids))
+    }
+
+    @Test
+    fun notes_labelsAreRenamedAndDeletedOnEveryNote() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val (one, two) = listOf("א", "ב").map { notes.create(it, "") }
+        notes.label(listOf(one.id, two.id), " עבודה ", on = true)
+        notes.label(listOf(two.id), "דחוף", on = true)
+        assertEquals(listOf("דחוף", "עבודה"), notes.labels(two.id).sorted())
+
+        // To a name that a note has already: it has it once.
+        notes.renameLabel("עבודה", "דחוף")
+        assertEquals(mapOf(one.id to listOf("דחוף"), two.id to listOf("דחוף")), notes.labels.first())
+        notes.label(listOf(one.id), "דחוף", on = false)
+        assertEquals(mapOf(two.id to listOf("דחוף")), notes.labels.first())
+        notes.deleteLabel("דחוף")
+        assertTrue(notes.labels.first().isEmpty())
+        assertEquals(2, notes.notes.first().size)
+    }
+
+    @Test
+    fun notes_searchFindsWhatIsInTheRowsOfAChecklist() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val note = notes.create("לחופשה", "", rows = rows("קרם הגנה", "כובע רחב"))
+        assertEquals(listOf(note.id), notes.search("קרם").map { it.id })
+        assertEquals(listOf(note.id), notes.search("הכובע הרחב").map { it.id })
+    }
+
+    private fun rows(vararg texts: String) = texts.map { NoteItem(noteId = 0, text = it) }
 
     @Test
     fun hebrewText_listKeys() {

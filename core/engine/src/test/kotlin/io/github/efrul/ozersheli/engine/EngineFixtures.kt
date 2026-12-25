@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.engine
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
+import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotValue
@@ -259,6 +260,19 @@ object EngineFixtures {
             params:
               days: { type: weekdays, required: true }
             run: { builtin: condition.weekday }
+          - id: trigger.said
+            kind: trigger
+            name: { he: "כשאומרים" }
+            params:
+              phrase: { type: text, required: true }
+            run: { builtin: trigger.said }
+          - id: action.create
+            name: { he: "פקודה חדשה" }
+            params:
+              phrase: { type: text, required: true, ask: { he: "מה תאמרו, ומה אעשה אז?" } }
+            run: { builtin: test.new_command, args: { text: "{phrase}" } }
+            confirm: never
+            say: { he: "פתחתי פקודה חדשה: {phrase}" }
           - id: reminders.cancel
             name: { he: "ביטול תזכורת" }
             params:
@@ -278,9 +292,11 @@ object EngineFixtures {
         BuiltinSpec("contacts.find", params = mapOf("query" to ParamSpec(ParamType.TEXT, required = true))),
         BuiltinSpec("phone.dial", params = mapOf("number" to ParamSpec(ParamType.PHONE, required = true))),
         BuiltinSpec("battery.status", params = emptyMap()),
+        BuiltinSpec("test.new_command", params = mapOf("text" to ParamSpec(ParamType.TEXT, required = true))),
     ).associateBy { it.id }
 
-    fun registry(): SkillRegistry = SkillRegistry.build(listOf(InstalledPack(pack)), builtins = specs)
+    fun registry(lexicon: Lexicon = Lexicon()): SkillRegistry =
+        SkillRegistry.build(listOf(InstalledPack(pack)), globalLexicon = lexicon, builtins = specs)
 
     fun interpretation(toolId: String, vararg params: Pair<String, SlotValue>, score: Double = 0.95) =
         Interpretation(toolId, params.toMap(), score)
@@ -330,12 +346,14 @@ class Apps(private val installed: Set<String>) : CapabilityChecker {
 
 /**
  * A recognizer that answers from tables: exact text → interpretations, and compound readings. Like the real one, it
- * leaves out interpretations whose kind ([kinds], `action` when absent) the context does not ask for.
+ * leaves out interpretations whose kind ([kinds], `action` when absent) the context does not ask for. [guessed] are the
+ * readings of a text as tools that no sentence reads it as.
  */
 class TableRecognizer(
     private val single: Map<String, List<Interpretation>> = emptyMap(),
     private val compound: Map<String, CompoundInterpretation> = emptyMap(),
     private val kinds: Map<String, IntentKind> = emptyMap(),
+    private val guessed: Map<String, List<Interpretation>> = emptyMap(),
 ) : Recognizer {
     val contexts = mutableListOf<RecognitionContext>()
 
@@ -346,4 +364,7 @@ class TableRecognizer(
     }
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? = compound[text]
+
+    override fun readAs(toolId: String, text: String, context: RecognitionContext): Interpretation? =
+        guessed[text]?.firstOrNull { it.toolId == toolId }
 }

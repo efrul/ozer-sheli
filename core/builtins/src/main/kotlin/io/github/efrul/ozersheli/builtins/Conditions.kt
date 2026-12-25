@@ -109,9 +109,7 @@ class ConditionIsShabbat(private val place: suspend () -> ZmanimPlace = { Zmanim
     override val id: String = "condition.is_shabbat"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
-        val where =
-            Args.text(args, "city")?.let { ZmanimPlaces.find(it) ?: throw ArgumentException("unknown city '$it'") }
-                ?: place()
+        val where = ZmanimPlaces.named(Args.text(args, "city"), place)
         val there = context.zoned.withZoneSameInstant(where.zone).toLocalDateTime()
         val end = DayZmanim.havdalah(there, where)
         BuiltinResult(

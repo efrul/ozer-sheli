@@ -1,9 +1,9 @@
 format: ozer-pack/1
 id: core.time.alarms
-version: 0.3.2
+version: 0.4.0
 engine: ">=0.5.0"
 name: { he: "שעונים מעוררים וטיימרים", en: "Alarms & timers" }
-description: { he: "כיוון וביטול של שעון מעורר, כיוון ועצירה של טיימר באפליקציית השעון, מעבר לרשימת השעונים, מתי השעון המעורר הבא, וסטופר של העוזר עצמו." }
+description: { he: "כיוון וביטול של שעון מעורר, מתי הוא מצלצל, טיימרים וסטופר של העוזר עצמו, ומעבר לרשימת השעונים. הטיימרים עובדים גם בלי אפליקציית שעון, ואפשר לבחור שיהיו באפליקציית השעון." }
 summary: { he: "לכוון שעון מעורר וטיימר, ולהפעיל סטופר" }
 category: time/alarms
 tags: [alarm, timer]
@@ -13,12 +13,26 @@ permissions: [com.android.alarm.permission.SET_ALARM]
 
 lexicon:
   he:
+    verbs:
+      see_to:                           # "תדאג שאקום בשש"; pack-local, so a specific name
+        fut: [תדאג, תדאגי, תדאגו]
+        inf: [לדאוג]
     rules:
       # "שאול מעורר" and "ישן מעורר" are how speech recognition hears "שעון מעורר".
       alarm_word: "(שעון [מעורר]|השכמה|אזעקה|אלרם|אלארם|מעורר|המעורר|שאול מעורר|ישן מעורר|alarm)"
       # "שעון עצר" stays a timer: "שעון עצר לחמש דקות" counts down. "סטופר" is the stopwatch.
       timer_word: "(טיימר|שעון עצר)"
       stopwatch_word: "(סטופר|הסטופר|סטופווטש|stopwatch)"
+      # Must be said (<named!>): the days of "שעון מעורר לשבע בימים ראשון עד חמישי" are no name of the alarm.
+      named: "(כותרת|שם|תווית)"
+
+lists:
+  # Whose timers they are, chosen in the assistant's settings ("ברירות מחדל"): the assistant's own, or the clock app's.
+  clock_app:
+    - { id: own, he: [בעוזר, העוזר] }
+    - { id: phone, he: [באפליקציית השעון, אפליקציית השעון] }
+  timer_which:
+    - { id: all, he: [כל הטיימרים, כל הטיימרים שלי, כל הטיימרים שרצים] }
 
 tools:
   - id: alarm.set
@@ -47,17 +61,18 @@ tools:
     say:
       he: "כיוונתי שעון מעורר ל-{time}"
       he.variants: ["השעון מכוון ל-{time}"]
-      he.fail: "לא הצלחתי לכוון שעון. אולי אין אפליקציית שעון?"
+      he.fail: "לא הצלחתי לכוון שעון מעורר."
+    fallback: [alarm.set_own]
     sentences:
       he:
         - "~set [לי|לנו] <alarm_word> [ל|ב]{time}"
-        - "~set [לי|לנו] <alarm_word> [ל|ב]{time} [עם] (כותרת|שם|תווית) {label}"
+        - "~set [לי|לנו] <alarm_word> [ל|ב]{time} [עם] <named!> {label}"
         - "~wake [אותי|אותנו] [מחר] [ב]{time}"
         - "<alarm_word> [ל|ב]{time}"
         - "<alarm_word> [מחר] [ב]{time}"
         - "~do [לי|לנו] <alarm_word> (ל|ב){time}"
         - "(לקום|שאקום|שנקום) [מחר] [ב]{time}"
-        - "(תדאג|תדאגי|תדאגו) (שאקום|שנקום|להעיר אותי) [מחר] [ב]{time}"
+        - "~see_to (שאקום|שנקום|להעיר אותי) [מחר] [ב]{time}"
         - "[ל|ב]{time} <alarm_word> [מחר]"
     examples:
       - text: "תעיר אותי בשש וחצי"
@@ -91,6 +106,12 @@ tools:
         params: { time: "22:00" }
       - text: "ישן מעורר לשש"
         params: { time: "06:00" }
+      - text: "תעיר אותי מחר חצי שעה לפני הנץ"
+        now: "2026-12-16T22:00"
+        params: { time: "05:58" }
+      # The days are not read, and are asked about; they are no name of the alarm.
+      - text: "שעון מעורר לשבע בימים ראשון עד חמישי"
+        params: { time: "07:00" }
     negatives:
       - "תכוון טיימר לעשר דקות"
       - "תזכיר לי מחר בשבע להתקשר לאמא"
@@ -98,6 +119,23 @@ tools:
       - "תראה לי את השעונים"
       - "תבטל את השעון של שבע"
       - "לא צריך להעיר אותי מחר בשש"
+
+  # On a phone without a clock app: a reminder that rings over the whole screen until it is stopped.
+  - id: alarm.set_own
+    kind: action
+    name: { he: "שעון מעורר של העוזר" }
+    description: { he: "פנימי: מכוון שעון מעורר כתזכורת שמצלצלת על כל המסך, בטלפון שאין בו אפליקציית שעון." }
+    tags: [wake]
+    params:
+      time: { type: time, required: true, prefer: morning }
+      label: { type: text, required: false, default: "" }
+    run:
+      builtin: reminders.create
+      args: { text: "שעון מעורר {label}", when: "{time}", style: full }
+    confirm: never
+    say:
+      he: "כיוונתי שעון מעורר ל-{time}. אין בטלפון אפליקציית שעון, ולכן הוא נשמר בתזכורות."
+      he.fail: "לא הצלחתי לכוון שעון מעורר."
 
   - id: alarm.dismiss
     kind: action
@@ -116,11 +154,12 @@ tools:
     say:
       he: "ביטלתי את השעון המעורר הקרוב."
       he.fail: "לא הצלחתי לבטל את השעון. אפשר לבטל אותו באפליקציית השעון."
+    fallback: [alarm.dismiss_own]
     sentences:
       he:
         - "(~cancel|~turn_off|~stop|~delete) [את] <alarm_word> [הבא|הקרוב|שלי] [של|ל] [מחר|הבוקר]"
-        - "(אין צורך|לא צריך) [ב]<alarm_word> [מחר|הבוקר]"
-        - "(אין צורך|לא צריך) [ל]~wake [אותי|אותנו] [מחר|הבוקר]"
+        - "(איןצורך|לאצריך|לאצריכה|לאצריכים|לאצריכות) [ב]<alarm_word> [מחר|הבוקר]"
+        - "(איןצורך|לאצריך|לאצריכה|לאצריכים|לאצריכות) [ל]~wake [אותי|אותנו] [מחר|הבוקר]"
         - "~mute [את] <alarm_word>"
         - "(סטופ|stop) <alarm_word>"
     examples:
@@ -131,6 +170,7 @@ tools:
       - "תכבה את השעון"
       - "תפסיק את השעון המעורר"
       - "לא צריך להעיר אותי מחר"
+      - "אנחנו לא צריכים שתעיר אותנו מחר"
       - "אין צורך בשעון מעורר מחר"
       - "תבטלו את השעון המעורר הבא"
       - "תמחק את ההשכמה"
@@ -141,6 +181,7 @@ tools:
       - "תראה לי את השעונים"
       - "תבטל את השעון של שבע"
       - "תכבה את הטיימר"
+      - "לא צריך חלב"
 
   - id: alarm.dismiss_at
     kind: action
@@ -166,11 +207,12 @@ tools:
     say:
       he: "ביטלתי את השעון המעורר של {time}"
       he.fail: "לא הצלחתי לבטל את השעון. אפשר לבטל אותו באפליקציית השעון."
+    fallback: [alarm.dismiss_own]
     sentences:
       he:
         - "(~cancel|~turn_off|~stop|~delete) [את] <alarm_word> [של|ל] [מחר|הבוקר] [ב|ל]{time}"
-        - "(אין צורך|לא צריך) [ב]<alarm_word> [של] [מחר] [ב]{time}"
-        - "(אין צורך|לא צריך) [ל]~wake [אותי|אותנו] [מחר] [ב]{time}"
+        - "(איןצורך|לאצריך|לאצריכה|לאצריכים|לאצריכות) [ב]<alarm_word> [של] [מחר] [ב]{time}"
+        - "(איןצורך|לאצריך|לאצריכה|לאצריכים|לאצריכות) [ל]~wake [אותי|אותנו] [מחר] [ב]{time}"
     examples:
       - text: "תבטל את השעון של שבע"
         params: { time: "07:00" }
@@ -192,25 +234,46 @@ tools:
       - "תבטל את התזכורת של שבע"
       - "תעיר אותי מחר בשבע"
 
+  # What Android itself has no clock app for: the alarms of alarm.set_own.
+  - id: alarm.dismiss_own
+    kind: action
+    name: { he: "ביטול שעון מעורר של העוזר" }
+    description: { he: "פנימי: מבטל שעון מעורר שנשמר בתזכורות, הקרוב או זה של שעה מסוימת." }
+    tags: [wake]
+    params:
+      time: { type: time, required: false, prefer: morning }
+    run:
+      builtin: reminders.complete
+      args: { text: "שעון מעורר", at: "{time}" }
+    confirm: never
+    say:
+      he: "ביטלתי את השעון המעורר."
+      he.fail: "לא מצאתי שעון מעורר לבטל."
+
   - id: timer.set
     kind: action
     name: { he: "טיימר" }
-    description: { he: "מפעיל טיימר לפרק זמן (דקות, שניות, שעות)." }
+    description:
+      he: "מפעיל טיימר לפרק זמן (דקות, שניות, שעות), גם עם שם. זה טיימר של העוזר, ולכן הוא עובד גם בלי אפליקציית שעון; אפשר לבחור באפליקציית השעון בהגדרות, ב'ברירות מחדל'."
     params:
       duration: { type: duration, required: true, ask: { he: "לכמה זמן?" }, suggest: ["5 דקות", "10 דקות", "חצי שעה"] }
       label: { type: text, required: false, default: "" }
+      # Never said: what was chosen in "ברירות מחדל" (docs/skills-system/pack-format.md §5.1).
+      app: { type: enum, list: clock_app, required: false, default: own }
     run:
-      intent:
-        action: android.intent.action.SET_TIMER
-        extras:
-          android.intent.extra.alarm.LENGTH: { int: "{duration}" }
-          android.intent.extra.alarm.MESSAGE: "{label}"
-          android.intent.extra.alarm.SKIP_UI: { bool: "true" }
-        flags: [NEW_TASK]
+      steps:
+        - { call: timers.start, args: { duration: "{duration}", label: "{label}" }, if: "app == 'own'" }
+        - { call: timer.set_phone, args: { duration: "{duration}", label: "{label}" }, if: "app == 'phone'" }
     confirm: never
     say:
-      he: "הפעלתי טיימר ל-{duration.human}"
+      he: "{result.text|default:הפעלתי טיימר באפליקציית השעון.}"
       he.fail: "לא הצלחתי להפעיל טיימר."
+    followups:
+      - label: { he: "כמה זמן נשאר" }
+        request: { he: "כמה זמן נשאר בטיימר" }
+      - label: { he: "לפתוח את הטיימרים" }
+        request: { he: "לפתוח את מסך הטיימרים" }
+        if: "app == 'own'"
     sentences:
       he:
         - "~set [לי|לנו] <timer_word> [ל|של]{duration}"
@@ -220,6 +283,8 @@ tools:
         - "{duration} <timer_word>"
         - "ספירה לאחור (של|ל){duration}"
         - "(~set|~start) [לי|לנו] <timer_word> [ל|של]{duration} (בשם|עם השם|עם הכותרת) {label}"
+        - "[(~set|~start|~put)] [לי|לנו] <timer_word> [ל|של]{duration} (ל|עבור|בשביל){label}"
+        - "[(~set|~start|~put)] [לי|לנו] <timer_word> (ל|עבור|בשביל){label} (ל|של){duration}"
         - "(~set|~start|~put) [לי|לנו] <stopwatch_word> (ל|של){duration}"
         - "<stopwatch_word> (ל|של){duration}"
         - "(~set|~start|~put) [לי|לנו] <timer_word>"
@@ -240,36 +305,82 @@ tools:
       - "בבקשה טיימר לשתי דקות"
       - text: "תשים טיימר לעשר דקות בשם פסטה"
         params: { duration: 600, label: "פסטה" }
+      - text: "תשימו טיימר של 10 דקות לפסטה"
+        params: { duration: 600, label: "פסטה" }
+      - text: "טיימר לביצים לשבע דקות"
+        params: { duration: 420, label: "ביצים" }
       - text: "תפעילו סטופר לחמש דקות"
         params: { duration: 300 }
       - text: "סטופר של רבע שעה"
         params: { duration: 900 }
       - "תכווני לי טיימר"
+      # A number alone is minutes, as in the answer to "לכמה זמן?".
+      - text: "טיימר 15"
+        params: { duration: 900 }
+      - text: "תפעילו טיימר לעשרים"
+        params: { duration: 1200 }
+      - text: "טיימר ל-40 שניןת"
+        params: { duration: 40 }
     negatives:
       - "תעיר אותי בשש"
       - "תזכיר לי בעוד עשר דקות להוציא את העוגה"
       - "כמה זמן נשאר בטיימר"
       - "תכבה את הטיימר"
 
-  - id: timer.dismiss
+  # The clock app's timer, for whoever chose it. Without a clock app it is the assistant's after all.
+  - id: timer.set_phone
     kind: action
-    name: { he: "עצירת טיימר שמצלצל" }
-    description:
-      he: "עוצר באפליקציית השעון טיימר שהסתיים ומצלצל. טיימר שעוד רץ נשאר: אותו מבטלים במסך הטיימרים."
-    tags: [hands-free]
-    params: {}
-    requires: { minSdk: 28 }
+    name: { he: "טיימר באפליקציית השעון" }
+    description: { he: "פנימי: מפעיל טיימר באפליקציית השעון." }
+    params:
+      duration: { type: duration, required: true }
+      label: { type: text, required: false, default: "" }
     run:
       intent:
-        action: android.intent.action.DISMISS_TIMER
+        action: android.intent.action.SET_TIMER
+        extras:
+          android.intent.extra.alarm.LENGTH: { int: "{duration}" }
+          android.intent.extra.alarm.MESSAGE: "{label}"
+          android.intent.extra.alarm.SKIP_UI: { bool: "true" }
         flags: [NEW_TASK]
     confirm: never
+    fallback: [timers.start]
+
+  - id: timer.dismiss
+    kind: action
+    name: { he: "עצירת טיימר" }
+    description:
+      he: "עוצר את הטיימר שמצלצל, ואם אף אחד לא מצלצל, מבטל את זה שרץ. כשיש כמה, לפי השם או הזמן שלו, או את כולם. באפליקציית השעון אפשר לעצור רק טיימר שמצלצל."
+    tags: [hands-free]
+    params:
+      label: { type: text, required: false }
+      duration: { type: duration, required: false }
+      which: { type: enum, list: timer_which, required: false }
+      app: { type: enum, list: clock_app, required: false, default: own }
+    run:
+      steps:
+        - call: timers.stop
+          args: { label: "{label}", duration: "{duration}", which: "{which}" }
+          if: "app == 'own'"
+        - { call: timer.dismiss_phone, if: "app == 'phone'" }
+    confirm: never
     say:
-      he: "עצרתי את הטיימר."
+      he: "{result.text|default:עצרתי את הטיימר.}"
       he.fail: "לא הצלחתי לעצור את הטיימר. אפשר לעצור אותו באפליקציית השעון."
+    # Which one, when several run and none was named.
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      value: { he: "{item.left}" }
+      icon: timer
+      request: { he: "{item.stop}" }
     sentences:
       he:
-        - "(~cancel|~turn_off|~stop|~delete) [את] <timer_word> [שמצלצל|שלי]"
+        - "(~cancel|~turn_off|~stop|~delete) [את] <timer_word> [שמצלצל|שלי|שרץ]"
+        - "(~cancel|~turn_off|~stop|~delete) [את] <timer_word> (של|ל|עבור|בשם){label}"
+        - "(~cancel|~turn_off|~stop|~delete) [את] <timer_word> (של|ל){duration}"
+        - "(~cancel|~turn_off|~stop|~delete) [את] {which}"
         - "(די|מספיק) [עם] <timer_word>"
         - "~mute [את] <timer_word>"
         - "(סטופ|stop) <timer_word>"
@@ -285,12 +396,33 @@ tools:
       - "תעצור את שעון העצר"
       - "להפסיק את הטיימר"
       - "בבקשה תכבה את הטיימר"
+      - text: "תבטלו את הטיימר של הפסטה"
+        params: { label: "הפסטה" }
+      - text: "לבטל את הטיימר בשם ביצים"
+        params: { label: "ביצים" }
+      - text: "תבטלי את הטיימר של עשר דקות"
+        params: { duration: 600 }
+      - text: "תעצור את כל הטיימרים"
+        params: { which: all }
     negatives:
       - "תכוון טיימר לעשר דקות"
       - "כמה זמן נשאר בטיימר"
       - "תכבה את השעון המעורר"
       - "תבטל את התזכורת"
       - "תכבי את הסטופר"
+
+  - id: timer.dismiss_phone
+    kind: action
+    name: { he: "עצירת טיימר באפליקציית השעון" }
+    description: { he: "פנימי: עוצר באפליקציית השעון טיימר שמצלצל." }
+    params: {}
+    requires: { minSdk: 28 }
+    run:
+      intent:
+        action: android.intent.action.DISMISS_TIMER
+        flags: [NEW_TASK]
+    confirm: never
+    fallback: [timers.stop]
 
   - id: alarms.show
     kind: action
@@ -305,6 +437,7 @@ tools:
     say:
       he: "פתחתי את השעונים."
       he.fail: "לא הצלחתי לפתוח את רשימת השעונים. אפשר לפתוח את אפליקציית השעון."
+    fallback: [alarms.show_own]
     sentences:
       he:
         - "~show [לי] [את] [כל] (שעונים|שעונים המעוררים|השכמות)"
@@ -336,6 +469,20 @@ tools:
       - "תפתח את וייז"
       - "תראה לי את הטיימרים"
       - "לאיזו שעה כיוונתי את השעון המעורר?"
+
+  - id: alarms.show_own
+    kind: action
+    name: { he: "השעונים המעוררים של העוזר" }
+    description: { he: "פנימי: פותח את התזכורות, שבהן השעונים המעוררים בטלפון שאין בו אפליקציית שעון." }
+    params: {}
+    run:
+      intent:
+        action: io.github.efrul.ozersheli.action.OPEN_REMINDERS
+        package: io.github.efrul.ozersheli
+        flags: [NEW_TASK, CLEAR_TOP]
+    confirm: never
+    say:
+      he: "פתחתי את התזכורות. אין בטלפון אפליקציית שעון, ולכן השעונים המעוררים שמורים שם."
 
   - id: alarm.next
     kind: query
@@ -379,40 +526,77 @@ tools:
       - "מתי הזריחה מחר"
 
   - id: timers.show
+    kind: query
+    name: { he: "כמה זמן נשאר בטיימר" }
+    description:
+      he: "אומר כמה זמן נשאר בטיימר ומתי הוא יצלצל, וכשיש כמה, מראה את כולם. מי שבחר באפליקציית השעון מקבל את מסך הטיימרים שלה. את מסך הטיימרים של העוזר פותחים ב'תפתחו את הטיימרים'."
+    params:
+      label: { type: text, required: false }
+      app: { type: enum, list: clock_app, required: false, default: own }
+    run:
+      steps:
+        - { call: timers.left, args: { label: "{label}" }, if: "app == 'own'" }
+        - { call: timers.show_phone, if: "app == 'phone'" }
+    say:
+      he: "{result.text|default:פתחתי את הטיימרים.}"
+      he.fail: "לא הצלחתי לבדוק את הטיימרים."
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      value: { he: "{item.left}" }
+      icon: timer
+      request: { he: "לפתוח את מסך הטיימרים" }
+    followups:
+      - label: { he: "לבטל את הטיימר" }
+        request: { he: "לבטל את הטיימר" }
+        if: "app == 'own' && result.count == 1"
+      - label: { he: "לפתוח את הטיימרים" }
+        request: { he: "לפתוח את מסך הטיימרים" }
+        if: "app == 'own'"
+    sentences:
+      he:
+        - "כמה (זמן|דקות|שניות) (נשאר|נשארו|עוד) (ל|ב)<timer_word>"
+        - "[עוד] כמה (זמן|דקות|שניות) (נשאר|נשארו|עוד) (ל|ב)<timer_word> (של|ל|עבור){label}"
+        - "~show [לי|לנו] [את] (<timer_word>|טיימרים)"
+        - "(טיימרים|הטיימרים) [שלי|שלנו]"
+        - "מה (עם|קורה עם|המצב של) <timer_word>"
+        - "(מתי|עוד כמה זמן) <timer_word> (נגמר|מצלצל|מסתיים)"
+        - "(מתי|עוד כמה זמן) <timer_word> (של|ל|עבור){label} (נגמר|מצלצל|מסתיים)"
+        - "(יש|יש לי|יש לנו) (<timer_word>|טיימרים) [פעיל|פעילים|שרץ|שרצים] [עכשיו]"
+    examples:
+      - "כמה זמן נשאר לטיימר"
+      - "תראה לי את הטיימר"
+      - "מה עם הטיימר"
+      - "כמה דקות נשארו בטיימר"
+      - "מתי הטיימר נגמר"
+      - "עוד כמה זמן הטיימר מצלצל"
+      - "תראי לי את הטיימרים"
+      - "מה קורה עם הטיימר"
+      - "הטיימרים שלי"
+      - "יש לי טיימר שרץ?"
+      - text: "כמה זמן נשאר בטיימר של הפסטה"
+        params: { label: "הפסטה" }
+      - text: "מתי הטיימר של העוגה מצלצל"
+        params: { label: "העוגה" }
+    negatives:
+      - "תשים טיימר לעשר דקות"
+      - "תפתח את השעון המעורר"
+      - "כמה זמן נשאר לשבת"
+      - "תפתח את הטיימרים"
+      - "כמה זמן עבר בסטופר"
+
+  - id: timers.show_phone
     kind: action
-    name: { he: "הטיימרים" }
-    description: { he: "פותח את מסך הטיימרים באפליקציית השעון, כדי לראות כמה זמן נשאר." }
+    name: { he: "הטיימרים באפליקציית השעון" }
+    description: { he: "פנימי: פותח את מסך הטיימרים באפליקציית השעון." }
     params: {}
     run:
       intent:
         action: android.intent.action.SHOW_TIMERS
         flags: [NEW_TASK]
     confirm: never
-    say:
-      he: "פתחתי את הטיימרים."
-      he.fail: "לא הצלחתי לפתוח את הטיימרים."
-    sentences:
-      he:
-        - "כמה (זמן|דקות|שניות) (נשאר|נשארו|עוד) (ל|ב)<timer_word>"
-        - "(~show|~open) [לי|לנו] [את] (<timer_word>|טיימרים)"
-        - "מה (עם|קורה עם|המצב של) <timer_word>"
-        - "(מתי|עוד כמה זמן) <timer_word> (נגמר|מצלצל|מסתיים)"
-        - "~open [את] (מסך|המסך של) (<timer_word>|הטיימרים)"
-    examples:
-      - "כמה זמן נשאר לטיימר"
-      - "תראה לי את הטיימר"
-      - "תפתחי את הטיימרים"
-      - "מה עם הטיימר"
-      - "כמה דקות נשארו בטיימר"
-      - "מתי הטיימר נגמר"
-      - "תפתח את הטיימר"
-      - "עוד כמה זמן הטיימר מצלצל"
-      - "תראי לי את הטיימרים"
-      - "מה קורה עם הטיימר"
-    negatives:
-      - "תשים טיימר לעשר דקות"
-      - "תפתח את השעון המעורר"
-      - "כמה זמן נשאר לשבת"
+    fallback: [timers.left]
 
   - id: stopwatch.start
     kind: action

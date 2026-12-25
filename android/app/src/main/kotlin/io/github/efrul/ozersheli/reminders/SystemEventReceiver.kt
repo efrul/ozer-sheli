@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.automations.AutomationQueue
+import io.github.efrul.ozersheli.surfaces.PhoneIcon
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,7 +15,7 @@ import kotlinx.coroutines.launch
  * Re-arms reminders and automations after boot, an app update, or a time / time-zone change (alarms do not survive
  * a reboot, and an automation's next time depends on the clock and the zone). What is stored is set again right here
  * ([AlarmRestorer]), also when the process was running already; arming each automation anew needs the engine, and is
- * left to WorkManager ([AutomationQueue.rearmAll]).
+ * left to WorkManager ([AutomationQueue.rearmAll]). After an update the icons on the phone's home screen are updated too.
  */
 class SystemEventReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -25,6 +26,7 @@ class SystemEventReceiver : BroadcastReceiver() {
             try {
                 graph.alarmRestorer.restore()
                 graph.automationQueue.rearmAll()
+                if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) PhoneIcon.update(context)
             } finally {
                 pending.finish()
             }

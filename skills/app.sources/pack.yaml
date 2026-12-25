@@ -20,6 +20,8 @@ lexicon:
       sefaria: "(ספריא|ספרייה|ספריה|sefaria)"
       pardes: "(פרדס|הפרדס|אפליקציית פרדס|pardes)"
       in_pardes: "(ב|עם) <pardes>"
+      # Said also without the letter: "פרדס קצות החושן".
+      at_pardes: "[ב|עם] <pardes>"
       # Where the rest says enough by itself, the verb counts too, or "תפתח" with any words (apps.open) would win.
       open_word: "(~open|~show|~read|~find)"
 
@@ -79,6 +81,38 @@ lists:
     - { id: kuzari, he: [הכוזרי, ספר הכוזרי, כוזרי] }
     - { id: moreh_nevuchim, he: [מורה נבוכים] }
     - { id: haggadah, he: [הגדה של פסח, ההגדה של פסח] }
+    - { id: ketzot, he: [קצות החושן] }
+    - { id: netivot, he: [נתיבות המשפט] }
+    - { id: igrot_moshe, he: [אגרות משה] }
+    - { id: noda_biyehuda, he: [נודע ביהודה] }
+    - { id: minchat_chinuch, he: [מנחת חינוך] }
+    - { id: pnei_yehoshua, he: [פני יהושע] }
+  # Of these, the names that nothing else has: such a name alone is a request to open the book. "רמב״ם" is also a
+  # hospital, and "חפץ חיים" and "אבן עזרא" are streets.
+  book_title:
+    - { id: shulchan_aruch, he: [שולחן ערוך] }
+    - { id: mishna_berura, he: [משנה ברורה] }
+    - { id: kitzur, he: [קיצור שולחן ערוך] }
+    - { id: aruch_hashulchan, he: [ערוך השולחן] }
+    - { id: yalkut_shimoni, he: [ילקוט שמעוני] }
+    - { id: tanchuma, he: [מדרש תנחומא] }
+    - { id: midrash_rabbah, he: [מדרש רבה] }
+    - { id: yerushalmi, he: [תלמוד ירושלמי] }
+    - { id: avot, he: [פרקי אבות] }
+    - { id: likutei_moharan, he: [ליקוטי מוהר״ן] }
+    - { id: mesilat_yesharim, he: [מסילת ישרים] }
+    - { id: derech_hashem, he: [דרך השם, דרך ה׳] }
+    - { id: chovot_halevavot, he: [חובות הלבבות] }
+    - { id: shaarei_teshuva, he: [שערי תשובה] }
+    - { id: orchot_tzadikim, he: [אורחות צדיקים] }
+    - { id: sefer_hachinuch, he: [ספר החינוך] }
+    - { id: moreh_nevuchim, he: [מורה נבוכים] }
+    - { id: ketzot, he: [קצות החושן] }
+    - { id: netivot, he: [נתיבות המשפט] }
+    - { id: igrot_moshe, he: [אגרות משה] }
+    - { id: noda_biyehuda, he: [נודע ביהודה] }
+    - { id: minchat_chinuch, he: [מנחת חינוך] }
+    - { id: pnei_yehoshua, he: [פני יהושע] }
   # Names that are also a person ("זוהר כהן") or an ordinary word: these need "תפתח".
   common_work:
     - { id: zohar, he: [הזוהר] }
@@ -242,6 +276,31 @@ lists:
       { id: "172", he: [קעב] }, { id: "173", he: [קעג] }, { id: "174", he: [קעד] }, { id: "175", he: [קעה] },
       { id: "176", he: [קעו] }
     ]
+  # Three letters that are a number and no word ("קכד", and not "קמא"): these may come alone after the name of any
+  # tractate, "שבת" too.
+  long_daf:
+    [
+      { id: "111", he: [קיא] }, { id: "112", he: [קיב] }, { id: "113", he: [קיג] }, { id: "114", he: [קיד] },
+      { id: "115", he: [קטו] }, { id: "116", he: [קטז] }, { id: "117", he: [קיז] }, { id: "118", he: [קיח] },
+      { id: "119", he: [קיט] }, { id: "121", he: [קכא] }, { id: "122", he: [קכב] }, { id: "123", he: [קכג] },
+      { id: "124", he: [קכד] }, { id: "125", he: [קכה] }, { id: "126", he: [קכו] }, { id: "127", he: [קכז] },
+      { id: "128", he: [קכח] }, { id: "129", he: [קכט] }, { id: "131", he: [קלא] }, { id: "132", he: [קלב] },
+      { id: "133", he: [קלג] }, { id: "134", he: [קלד] }, { id: "136", he: [קלו] }, { id: "137", he: [קלז] },
+      { id: "138", he: [קלח] }, { id: "139", he: [קלט] }, { id: "142", he: [קמב] }, { id: "143", he: [קמג] },
+      { id: "144", he: [קמד] }, { id: "146", he: [קמו] }, { id: "147", he: [קמז] }, { id: "148", he: [קמח] },
+      { id: "149", he: [קמט] }, { id: "152", he: [קנב] }, { id: "153", he: [קנג] }, { id: "154", he: [קנד] },
+      { id: "156", he: [קנו] }, { id: "157", he: [קנז] }, { id: "158", he: [קנח] }, { id: "159", he: [קנט] },
+      { id: "161", he: [קסא] }, { id: "162", he: [קסב] }, { id: "163", he: [קסג] }, { id: "164", he: [קסד] },
+      { id: "165", he: [קסה] }, { id: "166", he: [קסו] }, { id: "167", he: [קסז] }, { id: "168", he: [קסח] },
+      { id: "169", he: [קסט] }, { id: "171", he: [קעא] }, { id: "172", he: [קעב] }, { id: "173", he: [קעג] },
+      { id: "174", he: [קעד] }, { id: "175", he: [קעה] }, { id: "176", he: [קעו] },
+    ]
+  # The numbers that are written as a letter which is also a prefix ("ל", "ב"): alone, only right after a name.
+  one_letter:
+    [
+      { id: "2", he: [ב] }, { id: "5", he: [ה] }, { id: "6", he: [ו] }, { id: "20", he: [כ] }, { id: "30", he: [ל] },
+      { id: "40", he: [מ] },
+    ]
   lone_daf:
     - { id: "2", he: [דף ב] }
     - { id: "5", he: [דף ה] }
@@ -283,30 +342,34 @@ tools:
       # The same two, said in letters.
       chapter_letters: { type: enum, list: letters, required: false }
       chapter_said: { type: enum, list: lone_chapter, required: false }
+      chapter_letter: { type: enum, list: one_letter, required: false }
       verse_letters: { type: enum, list: letters, required: false }
       verse_said: { type: enum, list: lone_verse, required: false }
     run:
       steps:
-        # One of the three has the number, and the other two are empty.
+        # One of them has the number, and the others are empty.
         - call: source.open
-          args: { app: "{app}", ref: "{book}.{chapter}{chapter_letters}{chapter_said}.{verse}{verse_letters}{verse_said}" }
-          if: "(chapter || chapter_letters || chapter_said) && (verse || verse_letters || verse_said)"
+          args: { app: "{app}", ref: "{book}.{chapter}{chapter_letters}{chapter_said}{chapter_letter}.{verse}{verse_letters}{verse_said}" }
+          if: "(chapter || chapter_letters || chapter_said || chapter_letter) && (verse || verse_letters || verse_said)"
         - call: source.open
-          args: { app: "{app}", ref: "{book}.{chapter}{chapter_letters}{chapter_said}" }
-          if: "(chapter || chapter_letters || chapter_said) && !verse && !verse_letters && !verse_said"
+          args: { app: "{app}", ref: "{book}.{chapter}{chapter_letters}{chapter_said}{chapter_letter}" }
+          if: "(chapter || chapter_letters || chapter_said || chapter_letter) && !verse && !verse_letters && !verse_said"
         - call: source.open
           args: { app: "{app}", ref: "{book}" }
-          if: "!chapter && !chapter_letters && !chapter_said"
+          if: "!chapter && !chapter_letters && !chapter_said && !chapter_letter"
     confirm: never
     say:
       he: "פתחתי את המקור."
       he.fail: "לא הצלחתי לפתוח את המקור. בפרדס זה דורש גרסה שפותחת מקור לפי השם שלו."
     sentences:
       he:
-        # A book's name is enough only with a number: "תמצא את רות" and "תראה לי את דניאל" are people.
-        - "[ספר|חומש] {book} [פרק|מזמור] ({chapter}|{chapter_letters}) [[פסוק] ({verse}|{verse_letters})|{verse_said}] [{app}]"
+        # A book's name is enough only with a number: "תמצא את רות" and "תראה לי את דניאל" are people. Numbers without a
+        # book are none of it: "333 541" is a line and a stop.
+        - "[ספר|חומש] {book!} [פרק|מזמור] ({chapter}|{chapter_letters}) [[פסוק] ({verse}|{verse_letters})|{verse_said}] [{app}]"
+        - "[<open_word>] {book!} {chapter_letter!} [{app}]"
         - "[ספר|חומש] {book} {chapter_said} [[פסוק] ({verse}|{verse_letters})|{verse_said}] [{app}]"
-        - "{app} [ספר|חומש] {book} ([פרק|מזמור] ({chapter}|{chapter_letters})|{chapter_said}) [[פסוק] ({verse}|{verse_letters})|{verse_said}]"
+        # With the verb, so a chapter beats the same words as the name of any book ("תפתח בפרדס בראשית כג", pardes.book).
+        - "[<open_word>] {app!} [את] [ספר|חומש] {book} ([פרק|מזמור] ({chapter}|{chapter_letters})|{chapter_said}) [[פסוק] ({verse}|{verse_letters})|{verse_said}]"
         - "((פרק|מזמור) ({chapter}|{chapter_letters})|{chapter_said}) (ב|בספר) {book} [{app}]"
         - "[<open_word>] (ספר|חומש|מגילת) {book} [{app}]"
         - "[<open_word>] {app} [את] (ספר|חומש|מגילת) {book}"
@@ -342,8 +405,12 @@ tools:
         params: { book: I_Kings, chapter: 18 }
       - text: "תפתחו בפרדס שמואל ב פרק ז"
         params: { book: II_Samuel, chapter_letters: "7", app: pardes }
+      - text: "תפתח בפרדס בראשית כג"
+        params: { book: Genesis, chapter_letters: "23", app: pardes }
       - text: "איוב עשרים ושמונה"
         params: { book: Job, chapter: 28 }
+      - text: "תפתחי תהילים ל"
+        params: { book: Psalms, chapter_letter: "30" }
     negatives:
       - "תפתח סנהדרין דף לז"
       - "מה פרשת השבוע"
@@ -370,16 +437,18 @@ tools:
       daf: { type: integer, required: false }
       daf_letters: { type: enum, list: letters, required: false }
       daf_said: { type: enum, list: lone_daf, required: false }
+      daf_letter: { type: enum, list: one_letter, required: false }
+      daf_long: { type: enum, list: long_daf, required: false }
       amud: { type: enum, list: amud, required: false }
     run:
       steps:
-        # One of the three has the page, and the other two are empty. So is one of the two tractates.
+        # One of the five has the page, and the others are empty. So is one of the two tractates.
         - call: source.open
-          args: { app: "{app}", ref: "{tractate}{known_tractate}.{daf}{daf_letters}{daf_said}{amud|default:a}" }
-          if: "(tractate || known_tractate) && (daf || daf_letters || daf_said)"
+          args: { app: "{app}", ref: "{tractate}{known_tractate}.{daf}{daf_letters}{daf_said}{daf_letter}{daf_long}{amud|default:a}" }
+          if: "(tractate || known_tractate) && (daf || daf_letters || daf_said || daf_letter || daf_long)"
         - call: source.open
           args: { app: "{app}", ref: "{tractate}{known_tractate}" }
-          if: "(tractate || known_tractate) && !daf && !daf_letters && !daf_said"
+          if: "(tractate || known_tractate) && !daf && !daf_letters && !daf_said && !daf_letter && !daf_long"
     confirm: never
     say:
       he: "פתחתי את הדף."
@@ -389,14 +458,15 @@ tools:
         # Only the names in `known_tractate` may come with a number alone. The others need "דף", "מסכת" or the app:
         # "שבת בשמונה" answers "מתי?", and "חלון" looks like "חולין".
         - "[מסכת|גמרא|גמרא מסכת] {tractate!} (דף ({daf}|{daf_letters})|{daf_said}) [{amud}] [{app}]"
-        - "{known_tractate!} ({daf}|{daf_letters}) [{amud}] [{app}]"
+        - "{known_tractate!} ({daf}|{daf_letters}|{daf_letter}) [{amud}] [{app}]"
+        - "{tractate!} {daf_long!} [{amud}] [{app}]"
         # With the verb, so a tractate beats opening an app of that name ("תפתח בבא מציעא נט", U66).
-        - "<open_word> [את] [מסכת|גמרא] {known_tractate!} ({daf}|{daf_letters}) [{amud}] [{app}]"
+        - "<open_word> [את] [מסכת|גמרא] {known_tractate!} ({daf}|{daf_letters}|{daf_letter}) [{amud}] [{app}]"
         - "<open_word> [את] [מסכת|גמרא] {tractate!} דף ({daf}|{daf_letters}) [{amud}] [{app}]"
         - "<open_word> [את] [מסכת|גמרא] {known_tractate!}"
         - "(מסכת|גמרא|גמרא מסכת) {tractate!} ({daf}|{daf_letters}) [{amud}] [{app}]"
         - "{tractate!} ({daf}|{daf_letters}) [{amud}] {app}"
-        - "{app} [מסכת|גמרא|גמרא מסכת] {tractate!} ([דף] ({daf}|{daf_letters})|{daf_said}) [{amud}]"
+        - "[<open_word>] {app!} [את] [מסכת|גמרא|גמרא מסכת] {tractate!} ([דף] ({daf}|{daf_letters})|{daf_said}) [{amud}]"
         - "(דף ({daf}|{daf_letters})|{daf_said}) [{amud}] (ב|במסכת) {tractate!} [{app}]"
         - "[<open_word>] (מסכת|גמרא|גמרא מסכת) {tractate!} [{app}]"
     examples:
@@ -430,7 +500,20 @@ tools:
       - text: "תפתח בבא מציעא נט"
         params: { known_tractate: Bava_Metzia, daf_letters: "59" }
       - "תפתחי את סנהדרין לז בספריא"
+      - text: "תפתחי בפרדס ברכות דף ה"
+        params: { tractate: Berakhot, daf_said: "5", app: pardes }
       - "תפתח את בבא קמא"
+      - text: "בבא קמא ל"
+        params: { known_tractate: Bava_Kamma, daf_letter: "30" }
+      - text: "תפתחי גיטין מ עמוד ב"
+        params: { known_tractate: Gittin, daf_letter: "40", amud: b }
+      # As speech recognition writes "בבא מציעא".
+      - text: "תפתח בבבא מציאה ס״ו"
+        params: { known_tractate: Bava_Metzia, daf: 66 }
+      - text: "שבת קכד"
+        params: { tractate: "Shabbat", daf_long: "124" }
+      - text: "שבת קנג עמוד ב בספריא"
+        params: { tractate: "Shabbat", daf_long: "153", amud: "b", app: "sefaria" }
     negatives:
       # No tractate.
       - "דף לא"
@@ -446,9 +529,10 @@ tools:
     name: { he: "ספר לפי השם" }
     description: { he: "פותח בפרדס ספר מוכר לפי השם ואת המקום שאומרים בו: \"רמב״ם הלכות שבת פרק ב\", \"משנה ברורה סימן שכח\". ספר אחר: pardes.book. פרק בתנ״ך: source.book. דף גמרא: source.daf." }
     params:
-      # One of the two, by the list the name is in.
+      # One of the three, by the list the name is in.
       work: { type: enum, list: work, required: false }
       common_work: { type: enum, list: common_work, required: false }
+      title: { type: enum, list: book_title, required: false }
       # As it was said: Pardes knows what each book is divided into.
       place: { type: text, required: false }
     requires:
@@ -456,10 +540,10 @@ tools:
     run:
       steps:
         - { call: pardes.book, args: { source: "רמב״ם {place}" }, if: "work == 'rambam'" }
-        - { call: pardes.book, args: { source: "שולחן ערוך {place}" }, if: "work == 'shulchan_aruch'" }
-        - { call: pardes.book, args: { source: "משנה ברורה {place}" }, if: "work == 'mishna_berura'" }
-        - { call: pardes.book, args: { source: "קיצור שולחן ערוך {place}" }, if: "work == 'kitzur'" }
-        - { call: pardes.book, args: { source: "ערוך השולחן {place}" }, if: "work == 'aruch_hashulchan'" }
+        - { call: pardes.book, args: { source: "שולחן ערוך {place}" }, if: "work == 'shulchan_aruch' || title == 'shulchan_aruch'" }
+        - { call: pardes.book, args: { source: "משנה ברורה {place}" }, if: "work == 'mishna_berura' || title == 'mishna_berura'" }
+        - { call: pardes.book, args: { source: "קיצור שולחן ערוך {place}" }, if: "work == 'kitzur' || title == 'kitzur'" }
+        - { call: pardes.book, args: { source: "ערוך השולחן {place}" }, if: "work == 'aruch_hashulchan' || title == 'aruch_hashulchan'" }
         - { call: pardes.book, args: { source: "חיי אדם {place}" }, if: "work == 'chayei_adam'" }
         - { call: pardes.book, args: { source: "בן איש חי {place}" }, if: "work == 'ben_ish_chai'" }
         - { call: pardes.book, args: { source: "רש״י {place}" }, if: "work == 'rashi'" }
@@ -470,28 +554,34 @@ tools:
         - { call: pardes.book, args: { source: "אור החיים {place}" }, if: "work == 'or_hachaim'" }
         - { call: pardes.book, args: { source: "כלי יקר {place}" }, if: "work == 'kli_yakar'" }
         - { call: pardes.book, args: { source: "בעל הטורים {place}" }, if: "work == 'baal_haturim'" }
-        - { call: pardes.book, args: { source: "ילקוט שמעוני {place}" }, if: "work == 'yalkut_shimoni'" }
-        - { call: pardes.book, args: { source: "מדרש תנחומא {place}" }, if: "work == 'tanchuma'" }
-        - { call: pardes.book, args: { source: "מדרש רבה {place}" }, if: "work == 'midrash_rabbah'" }
-        - { call: pardes.book, args: { source: "תלמוד ירושלמי {place}" }, if: "work == 'yerushalmi'" }
+        - { call: pardes.book, args: { source: "ילקוט שמעוני {place}" }, if: "work == 'yalkut_shimoni' || title == 'yalkut_shimoni'" }
+        - { call: pardes.book, args: { source: "מדרש תנחומא {place}" }, if: "work == 'tanchuma' || title == 'tanchuma'" }
+        - { call: pardes.book, args: { source: "מדרש רבה {place}" }, if: "work == 'midrash_rabbah' || title == 'midrash_rabbah'" }
+        - { call: pardes.book, args: { source: "תלמוד ירושלמי {place}" }, if: "work == 'yerushalmi' || title == 'yerushalmi'" }
         - { call: pardes.book, args: { source: "משנה {place}" }, if: "work == 'mishnayot' || common_work == 'mishna'" }
-        - { call: pardes.book, args: { source: "פרקי אבות {place}" }, if: "work == 'avot'" }
+        - { call: pardes.book, args: { source: "פרקי אבות {place}" }, if: "work == 'avot' || title == 'avot'" }
         - { call: pardes.book, args: { source: "עין יעקב {place}" }, if: "work == 'ein_yaakov'" }
         - { call: pardes.book, args: { source: "הזוהר {place}" }, if: "work == 'zohar' || common_work == 'zohar'" }
         - { call: pardes.book, args: { source: "תניא {place}" }, if: "work == 'tanya'" }
-        - { call: pardes.book, args: { source: "ליקוטי מוהר״ן {place}" }, if: "work == 'likutei_moharan'" }
-        - { call: pardes.book, args: { source: "מסילת ישרים {place}" }, if: "work == 'mesilat_yesharim'" }
-        - { call: pardes.book, args: { source: "דרך השם {place}" }, if: "work == 'derech_hashem'" }
-        - { call: pardes.book, args: { source: "חובות הלבבות {place}" }, if: "work == 'chovot_halevavot'" }
-        - { call: pardes.book, args: { source: "שערי תשובה {place}" }, if: "work == 'shaarei_teshuva'" }
-        - { call: pardes.book, args: { source: "אורחות צדיקים {place}" }, if: "work == 'orchot_tzadikim'" }
+        - { call: pardes.book, args: { source: "ליקוטי מוהר״ן {place}" }, if: "work == 'likutei_moharan' || title == 'likutei_moharan'" }
+        - { call: pardes.book, args: { source: "מסילת ישרים {place}" }, if: "work == 'mesilat_yesharim' || title == 'mesilat_yesharim'" }
+        - { call: pardes.book, args: { source: "דרך השם {place}" }, if: "work == 'derech_hashem' || title == 'derech_hashem'" }
+        - { call: pardes.book, args: { source: "חובות הלבבות {place}" }, if: "work == 'chovot_halevavot' || title == 'chovot_halevavot'" }
+        - { call: pardes.book, args: { source: "שערי תשובה {place}" }, if: "work == 'shaarei_teshuva' || title == 'shaarei_teshuva'" }
+        - { call: pardes.book, args: { source: "אורחות צדיקים {place}" }, if: "work == 'orchot_tzadikim' || title == 'orchot_tzadikim'" }
         - { call: pardes.book, args: { source: "נפש החיים {place}" }, if: "work == 'nefesh_hachaim'" }
         - { call: pardes.book, args: { source: "חפץ חיים {place}" }, if: "work == 'chafetz_chaim'" }
         - { call: pardes.book, args: { source: "שמירת הלשון {place}" }, if: "work == 'shmirat_halashon'" }
-        - { call: pardes.book, args: { source: "ספר החינוך {place}" }, if: "work == 'sefer_hachinuch'" }
+        - { call: pardes.book, args: { source: "ספר החינוך {place}" }, if: "work == 'sefer_hachinuch' || title == 'sefer_hachinuch'" }
         - { call: pardes.book, args: { source: "הכוזרי {place}" }, if: "work == 'kuzari'" }
-        - { call: pardes.book, args: { source: "מורה נבוכים {place}" }, if: "work == 'moreh_nevuchim'" }
+        - { call: pardes.book, args: { source: "מורה נבוכים {place}" }, if: "work == 'moreh_nevuchim' || title == 'moreh_nevuchim'" }
         - { call: pardes.book, args: { source: "הגדה של פסח {place}" }, if: "work == 'haggadah'" }
+        - { call: pardes.book, args: { source: "קצות החושן {place}" }, if: "work == 'ketzot' || title == 'ketzot'" }
+        - { call: pardes.book, args: { source: "נתיבות המשפט {place}" }, if: "work == 'netivot' || title == 'netivot'" }
+        - { call: pardes.book, args: { source: "אגרות משה {place}" }, if: "work == 'igrot_moshe' || title == 'igrot_moshe'" }
+        - { call: pardes.book, args: { source: "נודע ביהודה {place}" }, if: "work == 'noda_biyehuda' || title == 'noda_biyehuda'" }
+        - { call: pardes.book, args: { source: "מנחת חינוך {place}" }, if: "work == 'minchat_chinuch' || title == 'minchat_chinuch'" }
+        - { call: pardes.book, args: { source: "פני יהושע {place}" }, if: "work == 'pnei_yehoshua' || title == 'pnei_yehoshua'" }
         - { call: pardes.book, args: { source: "תוספות {place}" }, if: "common_work == 'tosafot'" }
         - { call: pardes.book, args: { source: "טור {place}" }, if: "common_work == 'tur'" }
         - { call: pardes.book, args: { source: "בית יוסף {place}" }, if: "common_work == 'beit_yosef'" }
@@ -503,11 +593,12 @@ tools:
       he:
         # The name must be said, or any words after "תפתח" would be a place in some book. A name alone needs the verb or
         # the app: "רמב״ם" is also a street and a hospital.
-        - "{work!} [על] [מסכת] {place} [<in_pardes>]"
-        - "<open_word> [את] [ספר|הספר] {work!} [[על] [מסכת] {place}] [<in_pardes>]"
-        - "<open_word> <in_pardes> [את] ({work!}|{common_work!}) [[על] [מסכת] {place}]"
+        - "{work!} [על] [מסכת] {place} [<at_pardes>]"
+        - "<open_word> [את] [ספר|הספר] {work!} [[על] [מסכת] {place}] [<at_pardes>]"
+        - "[<open_word>] <at_pardes> [את] ({work!}|{common_work!}) [[על] [מסכת] {place}]"
         - "(~open|~read) [את] {common_work!} [[על] [מסכת] {place}] [<in_pardes>]"
-        - "{work!} <in_pardes!>"
+        - "{work!} <at_pardes!>"
+        - "{title!}"
     examples:
       - text: "רמב״ם הלכות שבת פרק ב"
         params: { work: rambam, place: "הלכות שבת פרק ב" }
@@ -539,6 +630,16 @@ tools:
       - "תקרא לי ליקוטי מוהר״ן תורה א"
       - text: "הרמב״ם בפרדס"
         params: { work: rambam }
+      - text: "מסילת ישרים"
+        params: { title: mesilat_yesharim }
+      - text: "קצות החושן סימן ג"
+        params: { work: ketzot, place: "סימן ג" }
+      - text: "תפתח בפרדס אגרות משה אורח חיים חלק א סימן א"
+        params: { work: igrot_moshe, place: "אורח חיים חלק א סימן א" }
+      - text: "נודע ביהודה פרדס"
+        params: { work: noda_biyehuda }
+      - text: "פרדס מנחת חינוך מצווה א"
+        params: { work: minchat_chinuch, place: "מצווה א" }
     negatives:
       - "בראשית כג"
       - "שבת דף לא עמוד ב"
@@ -553,6 +654,9 @@ tools:
       - "תפתח ספר טלפונים"
       - "תפתח את הדלת"
       - "תקרא לי סיפור לפני השינה"
+      # Words that only look like one: "תניא", "דרך ה׳".
+      - "תמצא לי את תנאי מזג האוויר הנוכחי"
+      - "תמצא דרכי הגעה לתל אביב"
       - "תחפש בפרדס הלכות שבת"
 
   - id: pardes.book
@@ -580,14 +684,17 @@ tools:
         - "(~open|~show|~read) <in_pardes!> [את] [ספר|הספר] {source}"
         - "(~open|~show|~read) [את] [ספר|הספר] {source} <in_pardes!>"
         - "{source} <in_pardes!>"
+        # "פרדס נודע ביהודה", "נודע ביהודה פרדס".
+        - "<pardes!> [את] [ספר|הספר] {source}"
+        - "{source} <pardes!>"
     examples:
-      - text: "תפתח בפרדס אגרות משה אורח חיים חלק א סימן א"
-        params: { source: "אגרות משה אורח חיים חלק א סימן א" }
-      - text: "נודע ביהודה בפרדס"
-        params: { source: "נודע ביהודה" }
+      - text: "תפתח בפרדס יביע אומר אורח חיים חלק א סימן א"
+        params: { source: "יביע אומר אורח חיים חלק א סימן א" }
+      - text: "ציץ אליעזר בפרדס"
+        params: { source: "ציץ אליעזר" }
       - text: "תפתחי לי את שפת אמת בפרדס"
         params: { source: "שפת אמת" }
-      - "תראו לי בפרדס את מנחת חינוך מצווה א"
+      - "תראו לי בפרדס את מנחת אשר סימן א"
       - text: "אפשר לפתוח בפרדס את פלא יועץ"
         params: { source: "פלא יועץ" }
       - "פתחו עם פרדס בני יששכר"
@@ -599,7 +706,15 @@ tools:
       - "תציג לי מהרש״א על ברכות בפרדס"
       - text: "תפתח את הספר תומר דבורה בפרדס"
         params: { source: "תומר דבורה" }
+      - text: "פרדס כתב סופר"
+        params: { source: "כתב סופר" }
+      - text: "כתב סופר פרדס"
+        params: { source: "כתב סופר" }
     negatives:
+      - "פרדס חנה"
+      - "תתקשר לדוד פרדס"
+      - "תנווט לרחוב פרדס"
+      - "תוסיף פרדס לרשימה"
       - "תפתח את פרדס"
       - "תחפש בפרדס הלכות שבת"
       - "איפה מופיע פיקוח נפש בפרדס"
@@ -634,6 +749,7 @@ tools:
         - "(~search|~find) [את|על] {query} (ב|עם) <pardes>"
         - "~do חיפוש (ב|עם) <pardes> [על|של] {query}"
         - "(איפה|היכן) [כתוב|מופיע|מופיעה|מוזכר|מוזכרת] {query} (ב|עם) <pardes>"
+        - "<pardes!> (~search|~find) [את|על] {query}"
     examples:
       - text: "תחפש בפרדס הלכות שבת"
         params: { query: "הלכות שבת" }

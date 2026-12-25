@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The icons of the phone's home screen (docs/design/README.md §4): a hue for each kind of thing, in two tones. The
+  container is one flat colour, and the symbol on it is drawn in the content's.
+-->
+<resources>
+    <color name="icon_assistant_container">#D4E3FE</color>
+    <color name="icon_assistant_content">#214488</color>
+    <color name="icon_notes_container">#FEDEB1</color>
+    <color name="icon_notes_content">#624001</color>
+    <color name="icon_lists_container">#BAEFC4</color>
+    <color name="icon_lists_content">#005322</color>
+    <color name="icon_calendar_container">#CBE6FE</color>
+    <color name="icon_calendar_content">#004A78</color>
+    <color name="icon_sky_container">#FFDCC5</color>
+    <color name="icon_sky_content">#713700</color>
+    <color name="icon_reminders_container">#FEDAD7</color>
+    <color name="icon_reminders_content">#7F2927</color>
+    <color name="icon_time_container">#B2EDEC</color>
+    <color name="icon_time_content">#014F50</color>
+    <color name="icon_automation_container">#E8DDFF</color>
+    <color name="icon_automation_content">#553780</color>
+    <color name="icon_light_container">#F3E2A5</color>
+    <color name="icon_light_content">#554600</color>
+    <color name="icon_music_container">#FFD8E9</color>
+    <color name="icon_music_content">#782954</color>
+    <color name="icon_phone_container">#B8EAFE</color>
+    <color name="icon_phone_content">#004D63</color>
+</resources>

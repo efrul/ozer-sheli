@@ -23,6 +23,9 @@ import java.io.IOException
 /** A launchable app with the names people use for it. */
 data class AppEntry(val packageName: String, val activity: String, val label: String, val aliases: List<String>) {
     val component: ComponentName get() = ComponentName(packageName, activity)
+
+    /** One app may have several icons in the launcher, each a screen of its own ("טלפון", "אנשי קשר"). */
+    val id: String get() = component.flattenToShortString()
 }
 
 data class AppMatch(val app: AppEntry, val score: Double)
@@ -30,7 +33,7 @@ data class AppMatch(val app: AppEntry, val score: Double)
 /**
  * Index of launcher apps for `apps.open` / `apps.find` (docs/skills-system/builtins.md). Matches labels and Hebrew
  * aliases ("וואטסאפ", "מפות"), ignoring niqqud, punctuation and case, with a small typo tolerance. The aliases are
- * [ALIASES] and the names in the APK's `nlu/he/apps.yaml`, the same names `ozer test` treats as installed.
+ * [ALIASES] and the names in the APK's `nlu/he/apps.json`, the same names `ozer test` treats as installed.
  *
  * It also gives the recognizer the names of the installed apps ([installedApps]): a request that is only one of them
  * opens the app (docs/nlu/stage1-rules.md §2.3).
@@ -42,6 +45,10 @@ class AppIndex(private val context: Context, private val io: CoroutineDispatcher
     /** The names of [cache], for the recognizer: none until the index first loads. */
     @Volatile
     private var names: InstalledApps = InstalledApps.NONE
+
+    /** Whether there is a player, by the [names] that were there when it was asked. */
+    @Volatile
+    private var players: Pair<InstalledApps, Boolean>? = null
 
     suspend fun all(refresh: Boolean = false): List<AppEntry> = mutex.withLock {
         if (refresh || cache == null) {
@@ -94,11 +101,36 @@ class AppIndex(private val context: Context, private val io: CoroutineDispatcher
             .take(limit)
     }
 
-    /** The app for a package name, or the best label match. */
+    /** The app for a package name, or for one of its launcher screens ([AppEntry.id]), or the best label match. */
     suspend fun resolve(query: String): AppEntry? {
         val trimmed = query.trim()
-        all().firstOrNull { it.packageName == trimmed }?.let { return it }
+        val apps = all()
+        apps.firstOrNull { it.id == trimmed }?.let { return it }
+        apps.firstOrNull { it.packageName == trimmed.substringBefore('/') }?.let { return it }
         return find(trimmed, limit = 1).firstOrNull()?.app
+    }
+
+    /** The apps that take [intent], such as every maps app for a place; this one is not among them. */
+    suspend fun taking(intent: Intent): List<AppEntry> {
+        val packages = withContext(io) {
+            context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                .mapTo(HashSet()) { it.activityInfo.packageName }
+        }
+        return all().filter { it.packageName in packages }.distinctBy { it.packageName }
+    }
+
+    /** Whether an app of the phone can be told to play: it has a media service, or takes the keys of headphones. */
+    suspend fun hasPlayer(): Boolean {
+        val known = players
+        val apps = installedApps()
+        if (known?.first === apps) return known.second
+        return withContext(io) {
+            val pm = context.packageManager
+            val services = pm.queryIntentServices(Intent(MEDIA_SERVICE), 0).map { it.serviceInfo.packageName }
+            val receivers = pm.queryBroadcastReceivers(Intent(Intent.ACTION_MEDIA_BUTTON), 0)
+                .map { it.activityInfo.packageName }
+            (services + receivers).any { it != context.packageName }
+        }.also { players = apps to it }
     }
 
     fun launchIntent(app: AppEntry): Intent = Intent(Intent.ACTION_MAIN)
@@ -125,9 +157,9 @@ class AppIndex(private val context: Context, private val io: CoroutineDispatcher
             .sortedBy { it.label }
     }
 
-    /** The names in the APK's `apps.yaml` ([AppAliases]) by package; none when the file cannot be read. */
+    /** The names in the APK's `apps.json` ([AppAliases]) by package; none when the file cannot be read. */
     private fun spokenNames(): Map<String, List<String>> = try {
-        val text = context.assets.open(APPS_YAML).use { it.readBytes().decodeToString() }
+        val text = context.assets.open(APPS).use { it.readBytes().decodeToString() }
         spokenByPackage(AppAliases.parse(text))
     } catch (_: IOException) {
         emptyMap()
@@ -138,8 +170,11 @@ class AppIndex(private val context: Context, private val io: CoroutineDispatcher
     companion object {
         private const val MIN_SCORE = 0.6
 
+        /** The action of a player's service (`MediaBrowserService`). */
+        private const val MEDIA_SERVICE = "android.media.browse.MediaBrowserService"
+
         /** The spoken names of common apps, as the APK has `nlu-data/he/apps.yaml`. */
-        private const val APPS_YAML = "nlu/he/apps.yaml"
+        private const val APPS = "nlu/he/apps.json"
 
         /** Each package of [aliases] with the names of its app. */
         internal fun spokenByPackage(aliases: List<AppAlias>): Map<String, List<String>> {

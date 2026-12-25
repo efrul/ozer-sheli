@@ -14,13 +14,28 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 
 private fun Note.toData(): Map<String, Any?> = mapOf("id" to id, "title" to title, "text" to body, "pinned" to pinned)
 
-/** `notes.create`: `text` (or `title` + `body`), optional `color`, `pinned` → `id`, `title`, `text`. Undo deletes it. */
+/**
+ * What was said for a note, as its title and its text: the words before a colon are the title ("קוד הכניסה: 4821"). A
+ * time ("ב-08:30") is not one, nor is a long sentence that has a colon in it.
+ */
+internal fun titled(text: String): Pair<String, String> {
+    val match = TITLED.matchEntire(text.trim()) ?: return "" to text
+    return match.groupValues[1].trim() to match.groupValues[2].trim()
+}
+
+private val TITLED = Regex("""([^:\n]{2,30}):\s+(\S.*)""", RegexOption.DOT_MATCHES_ALL)
+
+/**
+ * `notes.create`: `text` (or `title` + `body`), optional `color`, `pinned` → `id`, `title`, `text`. Without a title, the
+ * words before a colon are it. Undo deletes the note.
+ */
 class NotesCreate(private val notes: NotesRepository) : Builtin {
     override val id = "notes.create"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val title = Args.string(args, "title").orEmpty()
-        val body = Args.string(args, "body") ?: Args.string(args, "text").orEmpty()
+        val text = Args.string(args, "body") ?: Args.string(args, "text").orEmpty()
+        val given = Args.string(args, "title").orEmpty()
+        val (title, body) = if (given.isEmpty()) titled(text) else given to text
         if (title.isEmpty() && body.isEmpty()) return BuiltinResult.fail("missing text")
         if (context.dryRun) return BuiltinResult(data = mapOf("title" to title, "text" to body))
         val note = notes.create(
@@ -48,8 +63,13 @@ class NotesAppend(private val notes: NotesRepository) : Builtin {
             ?: if (args["note"] == null && args["title"] == null) notes.search("").firstOrNull() else null
         target ?: return BuiltinResult.fail("note not found")
         if (context.dryRun) return BuiltinResult(data = target.toData())
+        val rows = notes.items(target.id).sortedBy { it.position }
         val updated = notes.append(target.id, text) ?: return BuiltinResult.fail("note not found")
-        return BuiltinResult(data = updated.toData(), undo = { notes.restore(target) })
+        return BuiltinResult(data = updated.toData(), undo = {
+            // A checklist got a row, and not a line of its text.
+            if (target.checklist) with(target) { notes.write(id, title, body, color, pinned, rows) }
+            notes.restore(target)
+        })
     }
 }
 
@@ -63,10 +83,10 @@ private val LAST_WORDS = setOf("האחרון", "האחרונה", "אחרון", "
 
 /**
  * `notes.delete`: the note — `id`, or `note` (its title or words from it, "החניה", or "האחרון" for the one written
- * last) → `id`, `title`, `text` of the note it deleted. Undo puts it back. Fails when no note matches, rather than
- * deleting another.
+ * last) → `id`, `title`, `text` of the note it deleted. It goes to the trash, from where it can be taken out, and its
+ * reminder is deleted. Undo puts both back. Fails when no note matches, rather than deleting another.
  */
-class NotesDelete(private val notes: NotesRepository) : Builtin {
+class NotesDelete(private val notes: NotesRepository, private val trash: NoteTrash) : Builtin {
     override val id = "notes.delete"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
@@ -76,13 +96,8 @@ class NotesDelete(private val notes: NotesRepository) : Builtin {
             ?: note?.let { notes.findByTitle(it) ?: notes.search(it).firstOrNull() }
             ?: return BuiltinResult.fail("note not found")
         if (context.dryRun) return BuiltinResult(data = target.toData())
-        // The rows and labels go with the note (CASCADE), so undo puts back a snapshot of all of it.
-        val snapshot = notes.snapshot(target.id)
-        notes.delete(target.id)
-        return BuiltinResult(data = target.toData(), undo = {
-            snapshot?.let { notes.restore(it) }
-                ?: notes.restore(target)
-        })
+        val thrown = trash.throwOut(listOf(target.id))
+        return BuiltinResult(data = target.toData(), undo = { trash.takeBack(thrown) })
     }
 }
 
@@ -98,7 +113,7 @@ class NotesSearch(private val notes: NotesRepository) : Builtin {
         val query = Args.string(args, "query")
         val found = notes.search(query.orEmpty())
         val data = mutableMapOf<String, Any?>("count" to found.size, "items" to found.map { it.toData() })
-        val names = found.take(3).map { note -> note.title.ifBlank { note.body.lineSequence().first().take(40) } }
+        val names = found.take(3).map { nameOf(it) }
         data["summary"] = when {
             query == null -> when (found.size) {
                 0 -> "אין עדיין פתקים."
@@ -114,5 +129,19 @@ class NotesSearch(private val notes: NotesRepository) : Builtin {
             else -> "מצאתי ${found.size} פתקים: ${hebrewJoin(names)}"
         }
         return BuiltinResult(data = data.filterValues { it != null })
+    }
+
+    /** What to call [note]: its title, or else its first line, which in a checklist is the first row. */
+    private suspend fun nameOf(note: Note): String {
+        if (note.title.isNotBlank()) return note.title
+        val line = note.body.lineSequence().firstOrNull { it.isNotBlank() }
+            ?: notes.items(note.id).firstOrNull { it.text.isNotBlank() }?.text
+            ?: return "פתק ריק"
+        return line.trim().let { if (it.length <= MAX_NAME) it else it.take(MAX_NAME).substringBeforeLast(' ') + "…" }
+    }
+
+    private companion object {
+        /** A longer first line stops at the end of a word, with "…". */
+        const val MAX_NAME = 40
     }
 }

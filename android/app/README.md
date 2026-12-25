@@ -11,7 +11,7 @@
 |---|---|
 | `AppGraph`, `OzerApp` | DI ידני (ADR-0008): מסד הנתונים, ההגדרות, הדיבור, החבילות, העדכונים. `createEngine()` הוא המקום היחיד שיוצר מנוע |
 | `MainActivity` | edge-to-edge, חזרה חזויה, עברית ו-RTL; קישורים מהווידג'טים, מההתראות ומהאריח; חבילות ב"פתיחה באמצעות" ובשיתוף |
-| `ui/` | בית, פתקים, תזכורות, רשימות, מראה, הגדרות ועדכונים. ניווט type-safe ב-`ui/navigation` |
+| `ui/` | בית, פתקים, תזכורות, רשימות, מראה, הגדרות, עדכונים, "מה חדש" (`ui/about/Changelog*`, מתוך `CHANGELOG.md`) ורישיונות (`ui/about`, עם הנוסחים ב-`assets/licenses/`). ניווט type-safe ב-`ui/navigation` |
 | `assist/` | `AssistantService` (VIS), `AssistantSessionService` ו-`AssistantSession` (חלון הסשן), `AssistActivity`, `AssistantController` (זרימה של בקשה אחת), כרטיסי התוצאה, ובניית המנוע (`EngineFactory`, `DeferredAssistantEngine`) |
 | `stt/` | `SpeechInput` (‏`SpeechRecognizer`), `RecognitionProxyService`, שגיאות דיבור ([speech.md](../../docs/platform/speech.md)) |
 | `executors/` | ה-builtins של הפלטפורמה. `platformBuiltins(graph)` מחזיר את כולם |
@@ -38,8 +38,12 @@
 לבנות את המנוע ברקע כשהאפליקציה עולה, ובקשה שמגיעה לפני שהוא מוכן מחכה לו. אחרי התקנה או הסרה של חבילה
 (`PackStore.revision`) המנוע נבנה מחדש, והחבילה פועלת מיד.
 
-המשימה `copyOzerAssets` מעתיקה בכל בנייה את `skills/<id>/pack.yaml` ואת `skills/categories.yaml` אל `assets/packs/`, ואת
-`nlu-data/he/` אל `assets/nlu/he/`. תיקייה חסרה לא מפילה את הבנייה.
+המשימה `prepareOzerAssets` קוראת ובודקת בבנייה את `skills/<id>/pack.yaml`, את `skills/categories.yaml` ואת `nlu-data/he/`,
+וכותבת אותם כ-JSON אל `assets/packs/` ו-`assets/nlu/he/`, שנקרא מהר יותר בכל הפעלה
+([ADR-0022](../../docs/adr/0022-packs-prepared-at-build-time.md)). חבילה שלא נטענת עוצרת את הבנייה, עם שם הקובץ והמקום בו.
+
+המשימה `bundleChangelog` מעתיקה את `CHANGELOG.md` אל `assets/changelog.md`, למסך "מה חדש". אחרי עדכון `WhatsNew` משווה את
+השינויים של הגרסה האחרונה לאלה שהיו קודם, וההודעה "התעדכנתי" בלוח הבית אומרת מה נוסף.
 
 ## builtins של הפלטפורמה
 
@@ -49,9 +53,9 @@
 | מזהה | פרמטרים | מחזיר | הערות |
 |---|---|---|---|
 | `notes.create` | `text` (או `title` + `body`), `color`, `pinned` | `id`, `title`, `text` | undo מוחק |
-| `notes.append` | `text`, ו-`id` או `note` (כותרת או מילים מתוכו); בלעדיהם הפתק האחרון | `id`, `title`, `text` | undo מחזיר את הטקסט הקודם |
+| `notes.append` | `text`, ו-`id` או `note` (כותרת או מילים מתוכו); בלעדיהם הפתק האחרון | `id`, `title`, `text` | ברשימת סימון נוספת שורה. undo מחזיר את מה שהיה |
 | `notes.search` | `query` (בלי: כל הפתקים, האחרון קודם) | `count`, `items`, `summary` | |
-| `notes.delete` | `id`, או `note` (כותרת או מילים מתוכו) | `id`, `title`, `text` | מוחק פתק אחד, ונכשל כשאף פתק לא מתאים. undo מחזיר אותו |
+| `notes.delete` | `id`, או `note` (כותרת או מילים מתוכו) | `id`, `title`, `text` | מעביר פתק אחד לאשפה, ונכשל כשאף פתק לא מתאים. undo מחזיר אותו |
 | `screen.read` | – | `text`, `numbers` | המסך שמעליו נפתח העוזר, מ-`onHandleAssist`; רק בזיכרון, עד שהחלון נסגר |
 | `reminders.create` | `text`, `when` (ISO-8601, ‏`HH:mm` או מילישניות), `repeat` (`none`, `daily`, `weekdays`, `weekly`, `monthly`) | `id`, `text`, `epochMillis`, `time`, `date` | נכשל לזמן שעבר. undo מוחק גם את ההתראה |
 | `reminders.list` | `range` (`today`, `tomorrow`, `week`, `all`) | `count`, `items`, `summary` | |
@@ -66,9 +70,10 @@
 | `volume.set` | `level` (0–100), `stream` (`media`, `ring`, `alarm`, `notification`) | `level` | |
 | `volume.adjust` | `direction` (`up`, `down`, `mute`, `unmute`), `steps`, `stream` | `level` | |
 | `battery.status` | – | `percent`, `charging`, `summary` | |
-| `settings.open` | `panel` (`wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`, `sound`, `airplane`, `date`) | `panel` | וויפי, NFC, אינטרנט ועוצמה נפתחים כלוח באנדרואיד 10 ומעלה |
+| `settings.open` | `panel`: מזהה של `PhoneSetting` (`wifi`, `bluetooth`, `battery`, `accessibility`, `vpn` ועוד כ-35); כל דבר אחר פותח את ההגדרות הראשיות | `panel` | וויפי, NFC, אינטרנט ועוצמה נפתחים כלוח באנדרואיד 10 ומעלה |
 | `media.control` | `command` (`play`, `pause`, `toggle`, `next`, `previous`, `stop`) | `command` | |
 | `apps.open` | `app` (אובייקט עם `package`, שם חבילה או שם מדובר) | `package`, `label` | |
+| `intent.send` | `uri` (אינטנט כטקסט, או קישור), `how` (`screen`, `broadcast`, `service`), `label` | `label`, `text` | לא לחלקים פנימיים של העוזר ([automation.md §10](../../docs/platform/automation.md#10-אפליקציות-מסכים-ואינטנטים-כצעד)) |
 | `apps.find` | `query`, `limit` | `count`, `apps`, `best` | |
 | `apps.actions` | `app` | `app`, `package`, `capabilities`, `shortcuts`, `text` | ניסיוני: מ-`shortcuts.xml` של האפליקציה |
 | `phone.dial` | `number`, `direct` | `number` | `ACTION_DIAL` בלי הרשאה; `direct` עם `CALL_PHONE` מחייג מיד |
@@ -113,6 +118,7 @@
 | `versionCode` | `MAJOR·1,000,000 + MINOR·10,000 + PATCH·100 +` (‏alpha N, beta 30+N, rc 60+N, סופית 99). סיומת לא חוקית עוצרת את הבנייה |
 | חתימת `release` | כשכל ארבעת המאפיינים `ozer.signing.storeFile`, `ozer.signing.storePassword`, `ozer.signing.keyAlias`, `ozer.signing.keyPassword` קיימים. בלי אף אחד מהם ה-APK לא חתום; חלק מהם עוצר את הבנייה |
 | R8 ב-`release` | מסיר קוד ומשאבים שלא בשימוש ומייעל, בלי לשנות שמות (`-dontobfuscate`, [ADR-0013](../../docs/adr/0013-r8-without-obfuscation.md)). הכללים ב-`proguard-rules.pro`: מחלקה שנוצרת רק לפי שם צריכה שם כלל |
+| פרופיל בסיס | `src/main/baseline-prof.txt`: הקוד שאנדרואיד מהדר מראש, בתבניות כלליות. מתי הוא עובד ואיך בודקים שהוא ב-APK: [release.md](../../docs/dev/release.md#פרופיל-הבסיס) |
 | פלט | APK אחד בדיוק לכל סוג בנייה (בלי פיצול לפי ABI או צפיפות) |
 
 ```bash

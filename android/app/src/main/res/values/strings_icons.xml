@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The names of the app's icons on the phone's home screen (PhoneIcon), and in the launcher's list of them. -->
+    <string name="phone_icon_skills">מה אפשר לבקש</string>
+    <string name="phone_icon_notes">פתקים</string>
+    <string name="phone_icon_note">פתק חדש</string>
+    <string name="phone_icon_dictate">הכתבה</string>
+    <string name="phone_icon_lists">רשימות</string>
+    <string name="phone_icon_shopping">קניות</string>
+    <string name="phone_icon_calendar">לוח שנה</string>
+    <string name="phone_icon_event">אירוע חדש</string>
+    <string name="phone_icon_agenda">סדר היום</string>
+    <string name="phone_icon_zmanim">זמני היום</string>
+    <string name="phone_icon_reminders">תזכורות</string>
+    <string name="phone_icon_reminder">תזכורת חדשה</string>
+    <string name="phone_icon_alarm">שעון מעורר</string>
+    <string name="phone_icon_timer">טיימר</string>
+    <string name="phone_icon_stopwatch">סטופר</string>
+    <string name="phone_icon_torch">פנס</string>
+    <string name="phone_icon_dial">חיוג</string>
+    <string name="phone_icon_song">שיר</string>
+    <string name="phone_icon_automations">אוטומציות</string>
+    <string name="phone_icon_history">היסטוריה</string>
+    <string name="phone_icon_media">מוזיקה</string>
+    <string name="phone_icon_wifi">וויפי</string>
+    <string name="phone_icon_bluetooth">בלוטות׳</string>
+    <string name="phone_icon_airplane">מצב טיסה</string>
+    <string name="phone_icon_battery">סוללה</string>
+
+    <!-- "ווידג'טים ואייקונים" in the settings, and the question that the launcher's "עוזר שלי" asks. -->
+    <string name="phone_icons_icons">אייקונים</string>
+    <string name="phone_icons_hint">נגיעה מוסיפה למסך הבית של הטלפון.</string>
+    <string name="phone_icons_own">פעולות ואוטומציות שלי</string>
+    <string name="phone_icons_none">פעולות ואוטומציות ששומרים מופיעות גם כאן, וכל אחת מקבלת אייקון.</string>
+    <string name="phone_icons_widgets">ווידג\'טים</string>
+    <string name="phone_icons_cannot">מסך הבית שבטלפון לא מקבל אייקונים מאפליקציות.</string>
+    <string name="phone_icons_failed">לא הצלחתי להוסיף למסך הבית.</string>
+    <string name="phone_icons_choose">איזה אייקון להוסיף?</string>
+    <!-- An icon that opens a list or a note and listens for what to write in it. -->
+    <string name="dictation_icon">אייקון להכתבה, למסך הבית</string>
+    <string name="dictation_icons">הכתבה לרשימה או לפתק</string>
+    <string name="dictation_icons_detail">אייקון שפותח אחד מהם ומקשיב</string>
+    <string name="dictation_choose">לאן להכתיב?</string>
+    <string name="dictation_into">הכתבה: %1$s</string>
+    <string name="dictation_gone">הרשימה נמחקה</string>
+    <string name="icon_pick_title">איזה אייקון?</string>
+    <string name="action_edit_icon">אייקון: %1$s. החלפה</string>
+</resources>

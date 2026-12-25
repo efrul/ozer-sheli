@@ -24,8 +24,11 @@ class DeferredAssistantEngineTest {
     }
 
     // Not backgroundScope: it would report the failed build of the last test as a test failure.
-    private fun TestScope.deferred(create: () -> AssistantEngine) =
-        DeferredAssistantEngine(CoroutineScope(SupervisorJob()), StandardTestDispatcher(testScheduler), create)
+    private fun TestScope.deferred(create: () -> AssistantEngine) = DeferredAssistantEngine(
+        CoroutineScope(SupervisorJob()),
+        StandardTestDispatcher(testScheduler),
+        create = create,
+    )
 
     @Test
     fun `builds the engine once, on first use or at warm-up`() = runTest {
@@ -54,6 +57,26 @@ class DeferredAssistantEngineTest {
         engine.reload()
         assertEquals(Response.Done("engine 2"), engine.handle(Request("שלום")))
         assertEquals(Response.Done("engine 2 confirm"), engine.confirm("token"))
+    }
+
+    /** "לא קיבלתי מסלול" for a location that is off says nothing: the reason's own text takes its place. */
+    @Test
+    fun `a failure with a known reason is said in its own words`() = runTest {
+        val failing = object : AssistantEngine {
+            override suspend fun handle(request: Request): Response = Response.Failed("לא הצלחתי.", request.text)
+
+            override suspend fun confirm(token: String): Response = Response.Failed("לא הצלחתי.", token)
+
+            override suspend fun undo(): Response = Response.Done("")
+        }
+        val engine = DeferredAssistantEngine(
+            CoroutineScope(SupervisorJob()),
+            StandardTestDispatcher(testScheduler),
+            explain = { if (it == "location off") "המיקום כבוי." else null },
+        ) { failing }
+        assertEquals(Response.Failed("המיקום כבוי.", "location off"), engine.handle(Request("location off")))
+        assertEquals(Response.Failed("המיקום כבוי.", "location off"), engine.confirm("location off"))
+        assertEquals(Response.Failed("לא הצלחתי.", "http 500"), engine.handle(Request("http 500")))
     }
 
     @Test

@@ -102,6 +102,35 @@ class TimersTest {
     }
 
     @Test
+    fun `one that was cancelled goes on as if it was not, and one whose time came meanwhile rings`() {
+        val pasta = timers.start(10 * Timers.MINUTE, "פסטה")
+        val eggs = timers.start(3 * Timers.MINUTE, "ביצים")
+        clock.millis += Timers.MINUTE
+        timers.cancel(pasta.id)
+        timers.cancel(eggs.id)
+
+        clock.millis += 3 * Timers.MINUTE
+        timers.putBack(eggs)
+        timers.putBack(pasta)
+        timers.putBack(pasta)
+        assertEquals(listOf(pasta, eggs).map { it.id }.toSet(), timers.timers.value.map { it.id }.toSet())
+        assertEquals(mapOf(pasta.id to pasta.endsAt), out.armed)
+        assertTrue(out.shown.getValue(eggs.id).ringing)
+        assertEquals("it rings from now", clock.millis, out.shown.getValue(eggs.id).endsAt)
+    }
+
+    @Test
+    fun `one that rings already does not start to ring again`() {
+        val t = timers.start(Timers.MINUTE)
+        clock.millis += Timers.MINUTE
+        timers.ring(t.id)
+        val ringing = timers.timers.value.single()
+        clock.millis += 30_000
+        timers.ring(t.id)
+        assertEquals(ringing, timers.timers.value.single())
+    }
+
+    @Test
     fun `an alarm that comes early arms again instead of ringing`() {
         val t = timers.start(Timers.MINUTE)
         clock.millis += 30_000

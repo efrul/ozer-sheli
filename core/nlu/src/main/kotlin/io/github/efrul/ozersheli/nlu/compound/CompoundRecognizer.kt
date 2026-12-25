@@ -8,11 +8,20 @@ import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Repeat
+import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
+import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
+import io.github.efrul.ozersheli.nlu.slots.HolyDayEve
+import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
+import io.github.efrul.ozersheli.nlu.slots.QuestionWords
+import io.github.efrul.ozersheli.nlu.slots.SlotWords
+import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import io.github.efrul.ozersheli.nlu.text.NormalizedText
 import io.github.efrul.ozersheli.nlu.text.Token
 import io.github.efrul.ozersheli.nlu.text.TokenType
 import io.github.efrul.ozersheli.nlu.text.Tokenizer
+import kotlin.math.abs
 
 /**
  * Multi-part requests (docs/nlu/stage1-rules.md §5): sequences ("ואז", "ו" + a command verb, a comma), immediate
@@ -24,9 +33,19 @@ import io.github.efrul.ozersheli.nlu.text.Tokenizer
  * part against trigger and condition tools, the others against actions and queries), every part must reach
  * [NluConfig.suggestThreshold], and the score is the mean minus [NluConfig.splitPenalty] per cut.
  *
+ * A clause can end with a free text ("כשאני אומר לילה טוב תכבה את הפנס"), which would take the words of the action too.
+ * It is read as ending before the first command after its first word, unless the parts are then read worse by more than
+ * [COMMAND_IN_TEXT]; and among readings that are as good, the one with the shortest text wins ([Plan.isBetterThan]).
+ *
  * A trigger clause can also come without a marker, at the start or at the end of the request ("כל יום בשבע תעביר
  * לשקט", "תעביר לשקט כל לילה באחת עשרה"). Such a clause is recognized against trigger tools only and must reach
  * [NluConfig.executeThreshold]. A recurring word in the trigger's clause ("כל", "בכל", "בימי") makes it repeat.
+ *
+ * Without a marker it is a guess that the clause is one, so its words must say when to act ([UnmarkedClause]: not the
+ * number of "כביש 6", nor "עד שבע") and name what happens (not only "הרמקולים"), and the rest must be a whole request
+ * without them. An hour that a step lacks is the step's ("תעיר אותי ביום שני בשש"), and the hour of a question is part
+ * of the question ("מה מזג האוויר בשבע בערב") unless it is said to come again ("כל יום בשבע"), or comes first and then
+ * the assistant is told what to do ("בשבע בבוקר תגיד לי…").
  *
  * The marker says what its clause is. After a trigger marker something happens, and the clause is the trigger when any
  * trigger reads it: "כשהסוללה מתחת ל-20" is the moment the battery goes below 20, though a condition reads the same
@@ -48,8 +67,12 @@ import io.github.efrul.ozersheli.nlu.text.Tokenizer
  *
  * A sequence, or a trigger clause without a marker, wins over the single reading when that one is weak, when the
  * compound scores higher, or when every part is strong and every cut is a clear one (connector, "ו" + a command verb).
+ * A trigger clause may also stand inside the request ([inside]), and one without a marker wins over a single reading
+ * that lacks what the clause says ([fills]).
  * This keeps "תזכיר לי לקנות חלב וגם ביצים" a single reminder, and "תזכיר לי כל יום בשמונה לקחת כדור" a single
- * repeating reminder.
+ * repeating reminder. An item of a list takes any words, and the name of the list the rest of them, so "תוסיף חלב ותתקשר
+ * לאמא" scores high as the item "חלב ותתקשר" of the list "אמא" ([Interpretation.mayBeSeveral]). There it is enough that
+ * the part after the item is strong, and that its command is one: "תוסיף מחברת וספר לרשימת הקניות" stays one item.
  */
 internal class CompoundRecognizer(
     lexicon: Lexicon,
@@ -66,6 +89,13 @@ internal class CompoundRecognizer(
      * such a template and without any param ("אם היום…" by "[היום] {days}") skipped its slot, and is no condition.
      */
     private val needsSlot: (Interpretation) -> Boolean = { false },
+    /**
+     * Whether a reading left out an item of a list that every way through its template passes: the {state} of "{state}
+     * את {kind}" in "את הרמקולים". It names a thing, and not what happens to it.
+     */
+    private val leavesOutItem: (Interpretation) -> Boolean = { false },
+    /** Whether a reading has every value it needs, but for a date and time: those the trigger says. */
+    private val isWhole: (Interpretation) -> Boolean = { true },
     private val recognizeSpan: (String, RecognitionContext) -> List<Interpretation>,
     /** False when no tool is a trigger: then no clause without a marker is tried. */
     private val hasTriggers: Boolean = true,
@@ -106,6 +136,9 @@ internal class CompoundRecognizer(
         .flatMap { word -> Tokenizer.tokenize(word).filter { it.type != TokenType.PUNCT }.map { it.key } }
         .toSet()
 
+    /** Keys of the words between the verb of a request and what it is about ("תזכיר לי", "תעיר אותי"). */
+    private val forMe: Set<String> = FOR_ME.map(HebrewNormalizer::key).toSet()
+
     /** Keys of the object pronouns a later part refers back with ("אותו", "אותה", "אותם", "אותן"). */
     private val pronouns: Set<String> = PRONOUNS.map(HebrewNormalizer::key).toSet()
 
@@ -131,26 +164,183 @@ internal class CompoundRecognizer(
 
     private class Segment(val start: Pos, val end: Int, val role: Role, val interpretation: Interpretation)
 
-    private class Plan(val segments: List<Segment>, val cuts: List<Cut>, val score: Double)
+    /** [score] is what the reading is worth, and [rank] how it compares with the other ways to cut the request. */
+    private class Plan(val segments: List<Segment>, val cuts: List<Cut>, val score: Double, val rank: Double) {
+        private val commands = cuts.count { it.hard }
+        private val freeWords = segments.filter { it.role != Role.ACTION }
+            .sumOf { it.interpretation.specificity?.freeWords ?: 0 }
+
+        /** A better [rank]; and as good, fewer parts, more of them starting with a command, less left to free text. */
+        fun isBetterThan(other: Plan): Boolean = when {
+            abs(rank - other.rank) > TIE -> rank > other.rank
+            segments.size != other.segments.size -> segments.size < other.segments.size
+            freeWords == other.freeWords -> false
+            commands != other.commands -> commands > other.commands
+            else -> freeWords < other.freeWords
+        }
+    }
 
     /** The compound reading of [text], or null when a single-tool reading ([single]) is better. */
     fun recognize(text: String, context: RecognitionContext, single: Interpretation?): CompoundInterpretation? {
         val normalized = HebrewNormalizer.normalize(text)
         val tokens = Tokenizer.tokenize(normalized)
         if (tokens.size < 2) return null
+        val inOrder = inOrder(normalized, tokens, context, single)
+        // "תזכיר לי | כשנכנסת שבת | לכבות את הדוד" in its order is a reminder of nothing, and then another action.
+        val clear = inOrder != null && inOrder.steps.all(isWhole) &&
+            (listOfNotNull(inOrder.trigger) + inOrder.conditions + inOrder.steps)
+                .all { it.score >= config.executeThreshold }
+        return inOrder.takeIf { clear } ?: inside(normalized, tokens, context, single) ?: inOrder
+    }
+
+    /** The parts of the request one after the other, or null when [single] is a better reading. */
+    private fun inOrder(
+        normalized: NormalizedText,
+        tokens: List<Token>,
+        context: RecognitionContext,
+        single: Interpretation?,
+    ): CompoundInterpretation? {
         val analysis = analyze(tokens)
         if (analysis.cuts.isEmpty()) return null
-        val plan = bestPlan(normalized, tokens, analysis, context) ?: return null
+        val plan = bestPlan(normalized, tokens, analysis, context)?.takeUnless(::repeatsOnce) ?: return null
         val usesMarker = plan.segments.any { it.role != Role.ACTION && it.role != Role.UNMARKED }
         if (!usesMarker) {
             // A plain sequence, or a trigger clause without a marker, must beat the single reading, unless every part
             // and every cut is clear. The cut of a clause without a marker never is.
-            val strong = plan.segments.all { it.interpretation.score >= config.executeThreshold } &&
-                plan.cuts.all { it.hard }
-            if (!strong && single != null && plan.score <= single.score) return null
+            val swallowed = single?.mayBeSeveral == true
+            // An item that holds a command reads well whatever comes in it: what comes after it is what has to be clear.
+            val judged = if (swallowed) plan.segments.drop(1) else plan.segments
+            val strong = judged.all { it.interpretation.score >= config.executeThreshold } &&
+                plan.cuts.all { it.hard } && !(swallowed && judged.any { isNoCommand(tokens, it) })
+            if (!strong && single != null && plan.score <= single.score && !fills(plan, single)) return null
         }
-        return build(plan, analysis.repeat, tokens)
+        return build(plan, analysis.repeat, tokens, normalized)
     }
+
+    /**
+     * Whether [plan] is once to start what repeats: of "תזכיר לי כל ערב להתפלל | עשרים דקות לפני השקיעה" the clause says
+     * when it is every evening, and not when to set a reminder of every evening.
+     */
+    private fun repeatsOnce(plan: Plan): Boolean = plan.segments.any { it.role == Role.UNMARKED } &&
+        plan.segments.any { s ->
+            s.role == Role.ACTION && s.interpretation.params.values.any { it is SlotValue.Weekdays }
+        }
+
+    /**
+     * Whether the trigger clause of [plan], which has no marker, says what [single] lacks or left out: as one request
+     * "תזכיר לי להתפלל כל יום עשרים דקות לפני השקיעה" is a reminder without a time.
+     */
+    private fun fills(plan: Plan, single: Interpretation): Boolean = lacks(single) &&
+        plan.segments.any { it.role == Role.UNMARKED && it.interpretation.missing.isEmpty() }
+
+    private fun lacks(single: Interpretation?): Boolean =
+        single != null && (single.missing.isNotEmpty() || single.unparsed.isNotEmpty())
+
+    /**
+     * A request with its trigger inside, right after its verb: "תזכיר לי | כל יום עשרים דקות לפני השקיעה | להתפלל",
+     * "תזכיר לי | כשנכנסת שבת | לכבות את הדוד". What is to be done is the rest without the clause. It is looked for only
+     * when [single], the whole as one request, lacks a value or left one out: "תזכיר לי כל יום בשמונה לקחת כדור" has a tool
+     * of its own. The clause and the rest have to be clear, and lack nothing but a time, which the trigger says.
+     */
+    private fun inside(
+        normalized: NormalizedText,
+        tokens: List<Token>,
+        context: RecognitionContext,
+        single: Interpretation?,
+    ): CompoundInterpretation? {
+        if (!hasTriggers || !lacks(single) || context.kinds?.contains(IntentKind.TRIGGER) == false) return null
+        val verb = tokens.indices.take(MAX_WORDS_BEFORE_VERB + 1).firstOrNull { isCommand(tokens[it]) } ?: return null
+        var from = verb + 1
+        while (from < tokens.size && tokens[from].key in forMe) from++
+        if (from >= tokens.size - 1) return null
+        val marker = markers.filter { it.type == MarkerType.TRIGGER }.firstNotNullOfOrNull { matchAt(tokens, from, it) }
+        val start = marker ?: Pos(from, 0)
+        val whole = insideWhole(tokens)
+        val clauses = (start.token + 1 until tokens.size).mapNotNull { end ->
+            if (end in whole || tokens[end - 1].type == TokenType.PUNCT) return@mapNotNull null
+            clause(normalized, tokens, start, end, marked = marker != null, context)?.let { it to end }
+        }
+        for ((trigger, end) in clauses.sortedWith(compareBy({ -it.first.score }, { -it.second }))) {
+            val head = normalized.originalSpan(tokens[0].start, tokens[from - 1].end)
+            val rest = (end until tokens.size).firstOrNull { tokens[it].type != TokenType.PUNCT } ?: continue
+            val action = "$head ${normalized.originalSpan(tokens[rest].start, tokens.last().end)}"
+            val kinds = setOf(IntentKind.ACTION, IntentKind.QUERY)
+            val step = recognizeSpan(action, context.copy(kinds = kinds, maxResults = 1)).firstOrNull() ?: continue
+            if (step.score < config.executeThreshold || step.unparsed.isNotEmpty() || !isWhole(step)) continue
+            if (saysOnlyPartOfDay(trigger) &&
+                step.params.values.any { it is SlotValue.DateTime && !it.dayOnly }
+            ) {
+                continue
+            }
+            val again = (from until end).any { tokens[it].key in recurring }
+            return CompoundInterpretation(
+                kind = CompoundKind.AUTOMATION,
+                trigger = trigger,
+                steps = listOf(step),
+                repeat = if (again) Repeat.ALWAYS else Repeat.ONCE,
+                score = (trigger.score + step.score) / 2 - config.splitPenalty,
+                marked = marker != null,
+                said = listOf(action),
+            )
+        }
+        return null
+    }
+
+    /**
+     * Whether [trigger] is at the usual hour of a part of the day, which is no hour when another is said: of "תזכיר לי כל
+     * ערב להתפלל עשרים דקות לפני השקיעה", "כל ערב" says only how often.
+     */
+    private fun saysOnlyPartOfDay(trigger: Interpretation): Boolean = trigger.params.values.any {
+        it is SlotValue.Time && SlotWords.words(it.raw).let { w -> HebrewTimes.periodAt(w, 0)?.second == w.size }
+    }
+
+    /**
+     * The tokens that no clause without a marker starts at or ends before, for they go on with what the word before them
+     * says: the clause of "כל ערב שבת להדליק" is no "כל ערב", the one of "כשנכנסת שבת לכבות" no "כשנכנסת", and the one of
+     * "להתפלל כל יום עשרים דקות לפני השקיעה" is neither "לפני השקיעה" nor "עשרים דקות לפני השקיעה". And "כל יום שישי 20
+     * דקות לפני הסעודה" is no "כל יום שישי 20", which is eight in the evening.
+     */
+    private fun insideWhole(tokens: List<Token>): Set<Int> {
+        val words = tokens.map { it.text }
+        val zmanim = ZmanTimes.phrases(words)
+        val lengths = words.indices.mapNotNull { i ->
+            HebrewDurations.parsePrefix(words, i)?.let { i + 1 until it.end }
+        }
+        return (1 until words.size).filterTo(HashSet()) { k ->
+            lengths.any { k in it } || zmanim.any { k in it && (k > it.first || afterRepeat(words, k)) } ||
+                HolyDayEve.isAt(words, k - 1) || HolyDayEve.goesOnAt(words, k)
+        }
+    }
+
+    /** Whether the words before the one at [k] say which days something repeats on: "כל יום | בשקיעה". */
+    private fun afterRepeat(words: List<String>, k: Int): Boolean =
+        (maxOf(0, k - MAX_REPEAT_WORDS) until k).any { MeaningfulWords.isRepeat(words.subList(it, k)) }
+
+    /** The trigger that the words from [start] to [end] say all by themselves, clearly and whole; null when they do not. */
+    private fun clause(
+        normalized: NormalizedText,
+        tokens: List<Token>,
+        start: Pos,
+        end: Int,
+        marked: Boolean,
+        context: RecognitionContext,
+    ): Interpretation? {
+        if ((start.token until end).any { tokens[it].key in negations }) return null
+        val said = normalized.originalSpan(tokens[start.token].startOf(start.offset), tokens[end - 1].end)
+        val text = withMidnight(said, tokens)
+        return recognizeSpan(text, context.copy(kinds = setOf(IntentKind.TRIGGER), maxResults = READINGS)).firstOrNull {
+            it.score >= config.executeThreshold && it.missing.isEmpty() && it.unparsed.isEmpty() &&
+                (marked || saysWhen(tokens, start.token, end, it))
+        }
+    }
+
+    /**
+     * A clause that says when, with the whole name of a "חצות" that a prayer elsewhere in the request ([tokens]) tells: of
+     * "תזכיר לי קריאת שמע | כל יום עשרים דקות לפני חצות" it is by "חצות הלילה".
+     */
+    private fun withMidnight(clause: String, tokens: List<Token>): String =
+        ZmanTimes.midnight(tokens.map { it.text })?.let { ZmanTimes.named(clause.split(' '), it).joinToString(" ") }
+            ?: clause
 
     private class Analysis(val cuts: List<Cut>, val ignored: Set<Int>, val repeat: Boolean)
 
@@ -223,9 +413,11 @@ internal class CompoundRecognizer(
         // it. A cut that only might start a new part does not stop it: in "אם יש וויפי תדליק" the ו of "וויפי" could
         // be "and" before a word a template starts with, and the clause still runs past it.
         val explicit = cuts.toList()
+        val whole = insideWhole(tokens)
         fun implicitCuts(from: Int, until: Int) {
             for (k in from + 1 until until) {
                 if (tokens[k].type == TokenType.PUNCT || tokens[k - 1].type == TokenType.PUNCT) continue
+                if (k in whole) continue
                 cuts += Cut(k, Pos(k, 0), CutType.IMPLICIT, Role.ACTION, hard = startsCommand(tokens[k].key))
             }
         }
@@ -237,7 +429,7 @@ internal class CompoundRecognizer(
         if (hasTriggers &&
             explicit.none { it.type == CutType.TRIGGER }
         ) {
-            unmarkedClauses(tokens, explicit, cuts, ::implicitCuts)
+            unmarkedClauses(tokens, explicit, cuts, whole, ::implicitCuts)
         }
         cuts.sortWith(compareBy({ it.end }, { it.type.ordinal }))
         return Analysis(cuts.distinctBy { Triple(it.end, it.next, it.role) }, ignored, repeat)
@@ -256,6 +448,7 @@ internal class CompoundRecognizer(
         tokens: List<Token>,
         explicit: List<Cut>,
         cuts: MutableList<Cut>,
+        whole: Set<Int>,
         implicitCuts: (Int, Int) -> Unit,
     ) {
         if (explicit.none { it.end == 0 } && !isCommand(tokens[0])) {
@@ -264,7 +457,7 @@ internal class CompoundRecognizer(
         }
         val after = explicit.maxOfOrNull { it.next.token } ?: 1
         for (k in maxOf(after, 1, tokens.size - MAX_TAIL_WORDS) until tokens.size) {
-            if (tokens[k].type == TokenType.PUNCT || isCommand(tokens[k])) continue
+            if (tokens[k].type == TokenType.PUNCT || isCommand(tokens[k]) || k in whole) continue
             cuts += Cut(k, Pos(k, 0), CutType.TAIL, Role.UNMARKED, hard = false)
         }
     }
@@ -278,6 +471,14 @@ internal class CompoundRecognizer(
     }
 
     private fun startsCommand(key: String): Boolean = key in commandForms || key in startWords
+
+    /** Whether the word that [segment] starts with is one more item, and no command: "ספר" of "ספר לרשימת הקניות". */
+    private fun isNoCommand(tokens: List<Token>, segment: Segment): Boolean {
+        val first = HebrewNormalizer.key(tokens[segment.start.token].text.substring(segment.start.offset))
+        return segment.interpretation.params.values.any { value ->
+            value is SlotValue.Text && Tokenizer.tokenize(value.value).firstOrNull()?.key == first
+        }
+    }
 
     /** Where the marker's content starts when [m] matches at token [i], or null. A leading ו is allowed. */
     private fun matchAt(tokens: List<Token>, i: Int, m: Marker): Pos? {
@@ -352,8 +553,9 @@ internal class CompoundRecognizer(
                         }
                     }
                 }
-                val text = parts.joinToString(" ")
-                if (text.isBlank()) return@cached null
+                val said = parts.joinToString(" ")
+                if (said.isBlank()) return@cached null
+                val text = if (role == Role.ACTION) said else withMidnight(said, tokens)
                 val kinds = when {
                     negation.negated -> setOf(IntentKind.CONDITION)
                     role == Role.ACTION -> setOf(IntentKind.ACTION, IntentKind.QUERY)
@@ -365,7 +567,7 @@ internal class CompoundRecognizer(
                 // Without a marker only a clear trigger makes a clause: "בשבע" alone is not one.
                 val threshold = if (role == Role.UNMARKED) config.executeThreshold else config.suggestThreshold
                 val readings = recognizeSpan(text, context.copy(kinds = allowed, maxResults = READINGS))
-                    .filter { it.score >= threshold }
+                    .filter { it.score >= threshold && (role != Role.UNMARKED || saysWhen(tokens, s.token, e, it)) }
                 marked(readings, role)
                     ?.takeIf { !emptyCondition(it) }
                     ?.let { if (negation.negated) it.copy(negated = true) else it }
@@ -429,6 +631,21 @@ internal class CompoundRecognizer(
             }
         }
 
+        /**
+         * Whether the trigger clause without a marker in [segments] belongs to a question next to it: "מה מזג האוויר |
+         * בשבע בערב". Not when it comes again and again ("כל יום בשבע"), nor when it comes first and the assistant is
+         * then told what to do ("בשבע בבוקר | תגיד לי…").
+         */
+        fun isHourOfQuestion(segments: List<Segment>): Boolean {
+            val i = segments.indexOfFirst { it.role == Role.UNMARKED }
+            val clause = segments[i]
+            if (analysis.repeat || recurs(tokens, clause)) return false
+            val asked = segments.getOrNull(if (i == 0) 1 else i - 1)?.takeIf { it.role == Role.ACTION } ?: return false
+            val first = words(asked.start, asked.end)?.first?.let { tokens[it] } ?: return false
+            if (QuestionWords.starts(first.key)) return true
+            return kindOf(asked.interpretation.toolId) == IntentKind.QUERY && !(i == 0 && isCommand(first))
+        }
+
         fun evaluate(chosen: List<Cut>) {
             val parts = ArrayList<Triple<Pos, Int, Role>>(chosen.size + 1)
             var start = Pos(0, 0)
@@ -461,10 +678,15 @@ internal class CompoundRecognizer(
             }
             if (segments.size < 2 || segments.size > config.maxSegments) return
             if (segments.none { it.role == Role.ACTION }) return
-            // Without a marker, the split itself is a guess: every part must be clear, not only the trigger. A time
-            // left over at the end of a sequence ("ותכוון חדש לשש וחצי") is the last step's, not a trigger.
+            // Without a marker, the split itself is a guess: every part must be clear, not only the trigger, and lack
+            // nothing. A time left over at the end of a sequence ("ותכוון חדש לשש וחצי") is the last step's, not a
+            // trigger, and so is the hour of a question.
             if (segments.any { it.role == Role.UNMARKED } &&
-                segments.any { it.interpretation.score < config.executeThreshold }
+                (
+                    segments.any { it.interpretation.score < config.executeThreshold } ||
+                        segments.any { it.role == Role.ACTION && !isWhole(it.interpretation) } ||
+                        isHourOfQuestion(segments)
+                    )
             ) {
                 return
             }
@@ -475,12 +697,10 @@ internal class CompoundRecognizer(
             }
             val mean = segments.sumOf { it.interpretation.score } / segments.size
             val score = mean - config.splitPenalty * (segments.size - 1)
+            val rank = score - COMMAND_IN_TEXT * segments.sumOf { commandsInText(tokens, it) }
             // A copy: choose() goes on changing the list after this plan is kept.
-            val plan = Plan(segments, chosen.toList(), score)
-            val b = best
-            if (b == null || score > b.score + 1e-9 || (score > b.score - 1e-9 && segments.size < b.segments.size)) {
-                best = plan
-            }
+            val plan = Plan(segments, chosen.toList(), score, rank)
+            if (best?.let { plan.isBetterThan(it) } != false) best = plan
         }
 
         // Choose cut subsets in order; mandatory cuts are always taken. Implicit cuts only end a clause.
@@ -570,6 +790,32 @@ internal class CompoundRecognizer(
     }
 
     /**
+     * Whether the words from token [first] to token [end], a trigger clause without a marker, say when to act, and
+     * [reading] says what happens then.
+     */
+    private fun saysWhen(tokens: List<Token>, first: Int, end: Int, reading: Interpretation): Boolean {
+        val words = (first until end).filter { tokens[it].type != TokenType.PUNCT }.map { tokens[it].text }
+        val before = (first - 1 downTo maxOf(0, first - 2)).takeWhile { tokens[it].type != TokenType.PUNCT }
+            .map { tokens[it].text }.reversed()
+        return !leavesOutItem(reading) && UnmarkedClause.saysWhen(words, before, reading)
+    }
+
+    /**
+     * The commands inside the free text that the clause [segment] ends with, after its first word: "תכבה" in "לילה טוב
+     * תכבה את", and none in "תדליק אור", which can be what is said.
+     */
+    private fun commandsInText(tokens: List<Token>, segment: Segment): Int {
+        if (segment.role == Role.ACTION) return 0
+        val free = segment.interpretation.specificity?.freeWords ?: 0
+        return (segment.start.token until segment.end).filter { tokens[it].type != TokenType.PUNCT }
+            .takeLast(free).drop(1).count { tokens[it].key in commandForms }
+    }
+
+    /** Whether [segment]'s own words say that it comes again and again: "כל יום בשבע", "בכל ערב שבת". */
+    private fun recurs(tokens: List<Token>, segment: Segment): Boolean =
+        (segment.start.token until segment.end).any { tokens[it].key in recurring }
+
+    /**
      * The reading of a clause after [role]'s marker, out of [readings] (best first): a trigger after a trigger marker
      * whenever one reads it, a condition after a condition marker when it is at most [CONDITION_MARGIN] below the best.
      */
@@ -600,7 +846,12 @@ internal class CompoundRecognizer(
         return last.type == CutType.TRIGGER || last.type == CutType.CONDITION || last.type == CutType.LEAD
     }
 
-    private fun build(plan: Plan, repeat: Boolean, tokens: List<Token>): CompoundInterpretation {
+    private fun build(
+        plan: Plan,
+        repeat: Boolean,
+        tokens: List<Token>,
+        normalized: NormalizedText,
+    ): CompoundInterpretation {
         var trigger: Interpretation? = null
         val conditions = ArrayList<Interpretation>()
         val steps = ArrayList<Interpretation>()
@@ -614,8 +865,7 @@ internal class CompoundRecognizer(
                     if (s.role == Role.TRIGGER) triggerMarker = true
                     if (kindOf(s.interpretation.toolId) == IntentKind.TRIGGER) {
                         trigger = s.interpretation
-                        // "כל יום בשבע", "בכל ערב שבת": the trigger's own words say it comes again and again.
-                        if ((s.start.token until s.end).any { tokens[it].key in recurring }) recurs = true
+                        if (recurs(tokens, s)) recurs = true
                     } else {
                         conditions += s.interpretation
                     }
@@ -630,6 +880,10 @@ internal class CompoundRecognizer(
             steps = steps,
             repeat = if (recurs && automation) Repeat.ALWAYS else Repeat.ONCE,
             score = plan.score,
+            marked = repeat || plan.segments.any { it.role != Role.ACTION && it.role != Role.UNMARKED },
+            said = plan.segments.filter { it.role == Role.ACTION }.map { s ->
+                normalized.originalSpan(tokens[s.start.token].startOf(s.start.offset), tokens[s.end - 1].end)
+            },
         )
     }
 
@@ -649,6 +903,14 @@ internal class CompoundRecognizer(
         /** The object pronouns a later part refers back with: "ואז תכבי אותו". */
         val PRONOUNS = listOf("אותו", "אותה", "אותם", "אותן")
 
+        val FOR_ME = listOf("לי", "לנו", "אותי", "אותנו")
+
+        /** How many words may come before the verb of a request ("בבקשה תזכיר לי", "אפשר להזכיר לי"). */
+        const val MAX_WORDS_BEFORE_VERB = 2
+
+        /** The most words that say on which days something repeats: "בימים ראשון, שלישי וחמישי". */
+        const val MAX_REPEAT_WORDS = 6
+
         /** What a definite object comes after, and what the pronoun is replaced with in front of it: "את הפנס". */
         const val OBJECT_MARKER = "את"
 
@@ -667,5 +929,11 @@ internal class CompoundRecognizer(
          * short by more.
          */
         const val CONDITION_MARGIN = 0.03
+
+        /** What a command inside the free text of a clause costs a way to cut the request, in rank only. */
+        const val COMMAND_IN_TEXT = 0.1
+
+        /** Ranks this close are the same. */
+        const val TIE = 1e-9
     }
 }

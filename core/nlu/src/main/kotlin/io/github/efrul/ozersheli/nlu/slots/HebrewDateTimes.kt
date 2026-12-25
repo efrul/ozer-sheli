@@ -1,9 +1,22 @@
 package io.github.efrul.ozersheli.nlu.slots
 
+import io.github.efrul.ozersheli.nlu.SaidCalendar
+import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.TimePreference
+import io.github.efrul.ozersheli.nlu.Zmanim
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+
+/**
+ * A date and time, with how it was said: [dayOnly] when no time was ("מחר", "בעוד שבוע"), so that the hour of [at] is
+ * the parser's own, and the [calendar] of a day of a month.
+ */
+data class SaidDateTime(val at: LocalDateTime, val dayOnly: Boolean = false, val calendar: SaidCalendar? = null) {
+    /** The slot's value for the words [raw], with how it was said when [asSaid] (`SlotSpec.asSaid`). */
+    fun value(raw: String, asSaid: Boolean): SlotValue.DateTime =
+        if (asSaid) SlotValue.DateTime(at, raw, dayOnly, calendar) else SlotValue.DateTime(at, raw)
+}
 
 /**
  * Hebrew date-and-time expressions relative to now (docs/nlu/stage1-rules.md §4).
@@ -31,11 +44,30 @@ object HebrewDateTimes {
     fun parse(text: String, now: LocalDateTime, prefer: TimePreference = TimePreference.FUTURE): LocalDateTime? =
         parseWords(SlotWords.words(text), now, prefer)
 
-    internal fun parseWords(words: List<String>, now: LocalDateTime, prefer: TimePreference): LocalDateTime? {
+    /**
+     * [parse], with how it was said; by a zman too ("לפני השקיעה", [ZmanTimes]) when [zmanim] tells when it is. An hour of
+     * the clock is the surer reading, unless a [prayer] says that "חצות הלילה" is not one.
+     */
+    fun parseSaid(
+        text: String,
+        now: LocalDateTime,
+        prefer: TimePreference = TimePreference.FUTURE,
+        zmanim: Zmanim? = null,
+        prayer: Boolean = false,
+    ): SaidDateTime? {
+        val words = SlotWords.words(text)
+        fun byZman() = zmanim?.let { ZmanTimes.parseWords(words, now, it) }?.let { SaidDateTime(it) }
+        return (if (prayer) byZman() else null) ?: saidWords(words, now, prefer) ?: byZman()
+    }
+
+    internal fun parseWords(words: List<String>, now: LocalDateTime, prefer: TimePreference): LocalDateTime? =
+        saidWords(words, now, prefer)?.at
+
+    internal fun saidWords(words: List<String>, now: LocalDateTime, prefer: TimePreference): SaidDateTime? {
         val n = words.size
         if (n == 0) return null
         val base = now.truncatedTo(ChronoUnit.MINUTES)
-        if (n == 1 && SlotWords.key(words[0]) == this.now) return base
+        if (n == 1 && SlotWords.key(words[0]) == this.now) return SaidDateTime(base)
         // A time from now counts from now itself, with its seconds (U49): at 10:15:50, "בעוד עשרים שניות" is 10:16:10.
         relative(words, upToSecond(now), prefer)?.let { return it }
         val today = base.toLocalDate()
@@ -44,15 +76,20 @@ object HebrewDateTimes {
             val date = if (k == 0) null else HebrewDates.parseWords(words.subList(0, k), today) ?: continue
             val time = if (k == n) null else (timeOf(words, k, n) ?: continue)
             if (date == null && time == null) continue
-            return combine(date, time, base, prefer)
+            return said(date, time, base, prefer)
         }
         for (k in 1 until n) {
+            // "בשמונה בערב | שבת": after an hour, "בערב" is the hour's, and starts no "ערב שבת".
+            if (SlotWords.key(words[k]) in HolyDayEve.WORDS) continue
             val time = timeOf(words, 0, k) ?: continue
             val date = HebrewDates.parseWords(words.subList(k, n), today) ?: continue
-            return combine(date, time, base, prefer)
+            return said(date, time, base, prefer)
         }
         return null
     }
+
+    private fun said(date: DateMatch?, time: TimePart?, now: LocalDateTime, prefer: TimePreference) =
+        SaidDateTime(combine(date, time, now, prefer), dayOnly = time == null, calendar = date?.said)
 
     /** A clock time or a bare part of day in words[from, to). */
     private sealed interface TimePart {
@@ -70,7 +107,7 @@ object HebrewDateTimes {
     }
 
     /** "בעוד שעתיים", "עוד רבע שעה", "בעוד יומיים", "בעוד יומיים בשמונה". */
-    private fun relative(words: List<String>, now: LocalDateTime, prefer: TimePreference): LocalDateTime? {
+    private fun relative(words: List<String>, now: LocalDateTime, prefer: TimePreference): SaidDateTime? {
         if (SlotWords.key(words[0]) !in inWords || words.size < 2) return null
         val d = HebrewDurations.parsePrefix(words, 1) ?: return null
         // Days and longer keep the minute ("בעוד יומיים" at 10:15:50 is 10:15); less than a day keeps the second.
@@ -84,10 +121,10 @@ object HebrewDateTimes {
 
             else -> now.plusSeconds(d.seconds)
         }
-        if (d.end == words.size) return shifted
+        if (d.end == words.size) return SaidDateTime(shifted, dayOnly = d.largestUnit >= HebrewDurations.DAY)
         if (d.largestUnit < HebrewDurations.DAY) return null
         val time = timeOf(words, d.end, words.size) ?: return null
-        return combine(DateMatch(shifted.toLocalDate()), time, now, prefer)
+        return said(DateMatch(shifted.toLocalDate()), time, now, prefer)
     }
 
     private fun combine(date: DateMatch?, time: TimePart?, now: LocalDateTime, prefer: TimePreference): LocalDateTime {
@@ -111,7 +148,8 @@ object HebrewDateTimes {
                             HebrewTimes.resolve(clock, prefer, from)
                         }
 
-                        else -> LocalTime.of(HebrewTimes.daytimeHour(clock.hour), clock.minute)
+                        else -> usualToday(clock, now).takeIf { date.date == today }
+                            ?: LocalTime.of(HebrewTimes.daytimeHour(clock.hour), clock.minute)
                     }
                     date.date.atTime(t)
                 }
@@ -129,6 +167,16 @@ object HebrewDateTimes {
             }
         }
         return if (date != null && date.weekdayToday && !result.isAfter(now)) result.plusWeeks(1) else result
+    }
+
+    /**
+     * "היום בעשר", for what is usually in the day: an hour of the day that has passed is the one of the evening, when that
+     * is still to come. Said at seven in the evening it is 22:00, and in the morning 10:00.
+     */
+    private fun usualToday(clock: ClockTime, now: LocalDateTime): LocalTime? {
+        val usual = LocalTime.of(HebrewTimes.daytimeHour(clock.hour), clock.minute)
+        if (usual.isAfter(now.toLocalTime())) return usual
+        return HebrewTimes.candidates(clock).firstOrNull { it.isAfter(now.toLocalTime()) }
     }
 
     private fun nextOccurrence(clock: ClockTime, now: LocalDateTime, prefer: TimePreference): LocalDateTime {

@@ -1,13 +1,11 @@
 package io.github.efrul.ozersheli.ui.home
 
 import android.app.Application
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.data.model.Reminder
@@ -24,7 +22,7 @@ import org.robolectric.annotation.Config
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** "נתונים" (U20): tiles that open their source, and "עריכה" that chooses four of them. */
+/** "נתונים" (U20): tiles that open their source, and "עריכה" that chooses them. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = Application::class)
 class HomeStatsTest {
@@ -46,19 +44,19 @@ class HomeStatsTest {
     }
 
     @Test
-    fun aTileOpensItsSourceAndEditChoosesFour() {
+    fun aTileOpensItsSourceAndEditChoosesThem() {
         val opened = mutableListOf<HomeStat>()
-        var saved: List<HomeStat>? = null
+        val saved = mutableListOf<List<HomeStat>>()
         show(
             HomeUiState(
                 loading = false,
-                sections = listOf(HomeSection.STATS),
+                layout = homeOf(HomeSection.STATS),
                 stats = stats,
                 openListItems = 7,
                 dafYomi = "ערכין כ״ט",
                 device = DeviceSnapshot(missedCallsToday = null),
             ),
-            HomeActions(onStat = { opened += it }, onSetStats = { saved = it }),
+            HomeActions(onStat = { opened += it }, onSetStats = { saved += it }),
         )
         compose.onNodeWithText("ערכין כ״ט").assertExists()
         compose.onNodeWithText("פריטים ברשימות").performClick()
@@ -66,13 +64,16 @@ class HomeStatsTest {
         assertEquals(listOf(HomeStat.LIST_ITEMS, HomeStat.MISSED_CALLS), opened)
 
         compose.onNodeWithText("עריכה").performClick()
-        compose.onNodeWithText("אחסון בשימוש").assertIsNotEnabled()
-        // The tile has the same name: the dialog's row is the last one.
-        compose.onAllNodesWithText("הדף היומי").onLast().performClick()
-        compose.onNodeWithText("שמירה").assertIsNotEnabled()
-        compose.onNodeWithText("אחסון בשימוש").assertIsEnabled().performClick()
-        compose.onNodeWithText("שמירה").performClick()
-        assertEquals(listOf(HomeStat.BATTERY, HomeStat.MISSED_CALLS, HomeStat.LIST_ITEMS, HomeStat.STORAGE), saved)
+        compose.onNodeWithContentDescription("הסרה של הדף היומי").performClick()
+        compose.onNodeWithText("אחסון בשימוש").performScrollTo().performClick()
+        // Each change is saved at once, and goes on from the one before it.
+        assertEquals(
+            listOf(
+                listOf(HomeStat.BATTERY, HomeStat.MISSED_CALLS, HomeStat.LIST_ITEMS),
+                listOf(HomeStat.BATTERY, HomeStat.MISSED_CALLS, HomeStat.LIST_ITEMS, HomeStat.STORAGE),
+            ),
+            saved,
+        )
     }
 
     @Test
@@ -80,7 +81,7 @@ class HomeStatsTest {
         show(
             HomeUiState(
                 loading = false,
-                sections = listOf(HomeSection.STATS),
+                layout = homeOf(HomeSection.STATS),
                 stats = listOf(HomeStat.SCREEN_TIME, HomeStat.BATTERY, HomeStat.STORAGE, HomeStat.NOTES),
                 device = DeviceSnapshot(screenMinutesToday = 134),
             ),

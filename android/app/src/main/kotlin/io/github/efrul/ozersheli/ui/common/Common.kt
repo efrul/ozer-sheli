@@ -4,14 +4,17 @@ package io.github.efrul.ozersheli.ui.common
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -20,7 +23,11 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,24 +36,54 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.math.sign
+
+/** Lower than Material's 64dp: on a small phone the rows need the room (docs/design/README.md §6). */
+val TOP_BAR_HEIGHT = 58.dp
+
+/** How long a screen is read before it says so ([LoadingPage]). */
+private const val LOADING_AFTER_MS = 400L
+
+/**
+ * A screen whose content is still being read, with an indicator in the middle once that takes a while. Most screens are
+ * ready sooner, and an indicator that is there for a moment only flashes.
+ */
+@Composable
+fun LoadingPage(modifier: Modifier = Modifier) {
+    val long by produceState(false) {
+        delay(LOADING_AFTER_MS)
+        value = true
+    }
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (long) LoadingIndicator() }
+}
+
+/** What a screen says for a moment ("מחקתי. ביטול"), with corners like the app's cards and not Material's sharp ones. */
+@Composable
+fun OzerSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
+    SnackbarHost(state, modifier) { Snackbar(it, shape = RoundedCornerShape(16.dp)) }
+}
 
 /** The top app bar of inner screens: back (mirrored in RTL), title, actions. */
 @Composable
@@ -58,8 +95,16 @@ fun OzerTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
-        title = { Text(title, style = MaterialTheme.typography.titleLargeEmphasized) },
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, lineHeight = 26.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         modifier = modifier,
+        expandedHeight = TOP_BAR_HEIGHT,
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
@@ -123,18 +168,10 @@ fun EmptyState(
     }
 }
 
-/** A small section title inside a screen ("סגנון", "דיבור"). */
+/** A small section title inside a screen ("סגנון", "דיבור"), the same as over a group of rows. */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmallEmphasized,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = OzerTheme.spacing.screen, vertical = 12.dp)
-            .semantics { heading() },
-    )
+    GroupTitle(text, modifier)
 }
 
 /**

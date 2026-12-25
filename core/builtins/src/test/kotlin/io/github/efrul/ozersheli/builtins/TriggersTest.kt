@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -240,6 +241,21 @@ class TriggersTest {
     }
 
     @Test
+    fun `a zman of one date comes once`() = runTest {
+        val thursday = "2027-03-18T12:00"
+        val friday = zmanim(thursday, "event" to "sunset", "date" to "2027-03-19", "before" to 1200).data
+        assertEquals("2027-03-19", friday["date"])
+        assertEquals("ב-19 במרץ, 20 דקות לפני השקיעה", friday["text"])
+        // It has passed, or the date has none: it does not come on another day instead.
+        assertFalse(zmanim("2027-03-19T20:00", "event" to "sunset", "date" to "2027-03-19").ok)
+        assertFalse(zmanim(thursday, "event" to "candle_lighting", "date" to "2027-03-18").ok)
+        assertTrue(zmanim(thursday, "event" to "candle_lighting", "date" to "2027-03-19").ok)
+        // Yom Kippur starts on its eve, which is the date of its start.
+        val fast = zmanim("2027-10-01T12:00", "event" to "fast_start", "date" to "2027-10-10")
+        assertEquals("2027-10-10", fast.data["date"])
+    }
+
+    @Test
     fun `before and after are durations on either side of the zman`() = runTest {
         val thursday = "2027-03-18T12:00"
         // As a pack's duration param gives them: seconds, as a number or as text.
@@ -329,17 +345,17 @@ class TriggersTest {
     @Test
     fun `daily zmanim, both opinions, and midnight on a summer night`() = runTest {
         val wednesday = "2026-12-16T05:00"
-        // Sunset 16:37:11; the latest Shema by the Magen Avraham 08:24:25, by the Gra 09:03:18.
-        assertEquals("2026-12-16T16:37+02:00", zmanim(wednesday, "event" to "sunset").data["at"])
+        // Sunset 16:41:50; the latest Shema by the Magen Avraham 08:24:25, by the Gra 09:03:18.
+        assertEquals("2026-12-16T16:41+02:00", zmanim(wednesday, "event" to "sunset").data["at"])
         val mga = zmanim(wednesday, "event" to "sof_shma").data
         assertEquals("2026-12-16T08:24+02:00", mga["at"])
         assertEquals("בסוף זמן קריאת שמע לפי המג״א", mga["text"])
         val gra = zmanim(wednesday, "event" to "sof_shma", "opinion" to "gra").data
         assertEquals("2026-12-16T09:03+02:00", gra["at"])
         assertEquals("בסוף זמן קריאת שמע לפי הגר״א", gra["text"])
-        // Sunrise moves an hour with the clock: Friday 26.3.2027 06:35:45 +03, Sunday 31.10.2027 05:54:07 +02.
-        assertEquals("2027-03-26T06:36+03:00", zmanim("2027-03-25T12:00", "event" to "sunrise").data["at"])
-        assertEquals("2027-10-31T05:55+02:00", zmanim("2027-10-30T12:00", "event" to "sunrise").data["at"])
+        // Sunrise moves an hour with the clock: Friday 26.3.2027 06:31:36 +03, Sunday 31.10.2027 05:49:48 +02.
+        assertEquals("2027-03-26T06:32+03:00", zmanim("2027-03-25T12:00", "event" to "sunrise").data["at"])
+        assertEquals("2027-10-31T05:50+02:00", zmanim("2027-10-30T12:00", "event" to "sunrise").data["at"])
         // Midnight is 23:34:52 in winter; on summer time 00:42:59 the next date, still the night of its own date, so
         // Thursday's midnight is Thursday's for `days`.
         assertEquals("2026-12-16T23:35+02:00", zmanim("2026-12-16T12:00", "event" to "chatzot_layla").data["at"])

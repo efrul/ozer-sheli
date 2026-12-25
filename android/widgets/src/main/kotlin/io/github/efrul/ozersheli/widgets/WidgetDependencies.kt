@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
+import io.github.efrul.ozersheli.data.prefs.ZmanimSettings
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
@@ -40,10 +41,10 @@ interface WidgetDependencies {
     val clock: Clock
 
     /**
-     * The day of [now] as the Hebrew date widget shows it, with the candle lighting and zmanim still ahead, at [city]
-     * (the id chosen in settings, `SettingsRepository.zmanimCity`; null for the default).
+     * The day of [now] as the Hebrew date widget shows it, with the candle lighting and zmanim still ahead, at the place
+     * chosen in settings ([zmanim], `SettingsRepository.zmanim`).
      */
-    fun hebrewDay(now: LocalDateTime, city: String?): HebrewDayInfo
+    fun hebrewDay(now: LocalDateTime, zmanim: ZmanimSettings): HebrewDayInfo
 
     /** The next alarm of the clock app, or null when none is set (AlarmManager, no permission needed). */
     fun nextAlarm(): Instant?
@@ -76,45 +77,58 @@ interface WidgetDependencies {
     suspend fun runInPlace(id: String): Boolean = false
 
     /**
-     * All the zmanim of [date] at [city] (`SettingsRepository.zmanimCity`), in order and in the phone's time zone, each
-     * at its last time (`DayZmanim.day`, as the zmanim screen lists them); none when they cannot be known there.
+     * All the zmanim of [date] at the place chosen in settings ([zmanim]), in order and in the phone's time zone, each at
+     * its last time (`DayZmanim.day`, as the zmanim screen lists them); none when they cannot be known there.
      */
-    fun dayZmanim(date: LocalDate, city: String?): List<WidgetZman> = emptyList()
+    fun dayZmanim(date: LocalDate, zmanim: ZmanimSettings): List<WidgetZman> = emptyList()
 
-    /** The name of the place of [city]'s zmanim, as the widgets write it ("ירושלים"), or null. */
-    fun zmanimPlaceName(city: String?): String? = null
+    /** The name of the place chosen for [zmanim], as the widgets write it ("ירושלים"), or null. */
+    fun zmanimPlaceName(zmanim: ZmanimSettings): String? = null
 
     /**
-     * The month of [today] as the calendar shows it (U21), in the kind of month last chosen there, with both dates and
-     * the dots of each day; null when it cannot be made.
+     * The month that is [offset] months from the one of [today] as the calendar shows it (U21): in the kind of month last
+     * chosen there, with the dates that it shows and the marks of each day; null when it cannot be made.
      */
-    suspend fun month(today: LocalDate): WidgetMonth? = null
+    suspend fun month(today: LocalDate, offset: Int = 0): WidgetMonth? = null
 
     /** Changes to what the month shows (our events); the widget is drawn again after each. */
     val calendarChanges: Flow<Any> get() = flowOf(Unit)
 }
 
 /**
- * A month for the month widget (U34): its [title] in the calendar it follows and [subtitle] in the other, and its weeks,
- * Sunday first.
+ * A month for the month widget (U34): its [title] in the calendar it follows and [subtitle] in the other, null when the
+ * calendar shows one kind of dates, its [first] day, and its weeks, Sunday first.
  */
-data class WidgetMonth(val title: String, val subtitle: String, val hebrew: Boolean, val weeks: List<List<WidgetDay>>)
+data class WidgetMonth(
+    val title: String,
+    val subtitle: String?,
+    val first: LocalDate,
+    val weeks: List<List<WidgetDay>>,
+)
 
 /**
- * A day of [WidgetMonth]: [main] is its date in the calendar the month follows, [other] in the other one; [inMonth] is
- * false for the days of the months around it. [event] and [hebrewMark] are its dots, as on the calendar.
+ * A day of [WidgetMonth]: [main] is its date in the calendar the month follows, [other] in the other one, or null when
+ * that one is not shown; [inMonth] is false for the days of the months around it. [marks] are its bars, as on the
+ * calendar, and [description] says all of it.
  */
 data class WidgetDay(
     val date: LocalDate,
     val main: String,
-    val other: String,
+    val other: String?,
     val inMonth: Boolean,
-    val event: Boolean = false,
-    val hebrewMark: Boolean = false,
+    val holiday: Boolean = false,
+    val marks: List<WidgetMark> = emptyList(),
+    val description: String = main,
 )
 
-/** A calendar event for a widget: its [title] (maybe blank), and when this occurrence [begin]s and [end]s. */
-data class WidgetEvent(val id: Long, val title: String, val begin: Instant, val end: Instant)
+/** What a bar under a day stands for: one of our events, the phone's calendar, or a reminder. */
+enum class WidgetMark { EVENT, DEVICE, REMINDER }
+
+/**
+ * A calendar event for a widget: its [title] (maybe blank), and when this occurrence [begin]s and [end]s. One of the
+ * assistant's [own] calendar opens there, and the rest in the phone's calendar app.
+ */
+data class WidgetEvent(val id: Long, val title: String, val begin: Instant, val end: Instant, val own: Boolean = false)
 
 interface WidgetDependenciesProvider {
     val widgetDependencies: WidgetDependencies

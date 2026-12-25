@@ -16,15 +16,18 @@ Expressive, עברית ו-RTL כברירת מחדל.
 | `component/Cards.kt` | `ResultCard` (כרטיס תוצאה: פרשנות, אייקון, כותרת, פעולות), `SectionCard`, `IconContainer`, `segmentShape`, `SuggestionChipsRow` (שבב עם `hint` מסביר את עצמו בלחיצה ארוכה) |
 | `component/WhyTooltip.kt` | `WhySuggestedTooltip`: "למה זה מוצע?" בלחיצה ארוכה, עם כפתור אופציונלי (הצמדה) |
 | `component/Indicators.kt` | `ListeningIndicator`, `ThinkingIndicator`, `ListeningGlow`, ו-`WavyProgress` (פס התקדמות גלי שהגל בו נע רק בזמן עבודה שרצה) |
-| `icon/OzerIcons.kt` | כ-100 אייקונים של Material Symbols כ-vector drawables, ו-`byName()` לאייקון לפי שם כלי |
+| `component/ShortcutPicture.kt` | אייקון של מסך הבית בתוך עיגול, כמו שהטלפון מצייר אותו |
+| `icon/OzerIcons.kt` | כ-130 אייקונים של Material Symbols כ-vector drawables, ו-`byName()` לאייקון לפי שם כלי |
+| `icon/ShortcutIcon.kt` | 64 האייקונים למסך הבית של הטלפון ולבחירה של פעולה או אוטומציה. המשאבים שלהם נכתבים ב-`tools/icons/drawn_icons.py` |
 
-גופנים ב-`src/main/res/font/`, והרישיונות שלהם ב-[licenses/](licenses/) (‏OFL-1.1; ‏Material Symbols ב-Apache-2.0).
+גופנים ב-`src/main/res/font/`, והרישיונות שלהם ב-[`src/main/assets/licenses/`](src/main/assets/licenses/) (‏OFL-1.1; ‏Material
+Symbols ב-Apache-2.0). הם נארזים באפליקציה, ומוצגים ב"רישיונות קוד פתוח" שבהגדרות.
 
 ## שימוש
 
 ```kotlin
 OzerTheme(preset = StylePresets.Calm, darkTheme = true) {
-    ResultCard(title = "כיוונתי תזכורת למחר ב־08:00.", icon = OzerIcons.Alarm, interpretation = "תזכורת · מחר 08:00")
+    ResultCard(title = "כיוונתי תזכורת למחר ב־08:00.", icon = OzerIcons.Reminder, interpretation = "תזכורת · מחר 08:00")
 }
 ```
 

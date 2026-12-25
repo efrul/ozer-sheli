@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
@@ -16,6 +17,7 @@ import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.platform.BatteryStatus
 import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.ui.about.Change
 import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import java.time.Duration
@@ -46,20 +48,23 @@ data class UpcomingItem(
     val repeating: Boolean get() = kind == UpcomingKind.REPEATING
 }
 
-/** A calendar event's occurrence, to open it in the calendar app: its id, and when it begins and ends (epoch ms). */
-@Immutable
-data class CalendarEventRef(val id: Long, val begin: Long, val end: Long)
-
 /**
- * The header's zmanim chip (docs/design/screens.md §1): "שקיעה 16:38", or candle lighting "שישי 16:05". A tap asks the
- * assistant [ask] ("מתי השקיעה"), so the card shows the time with its opinions.
+ * A calendar event's occurrence, to open it: its id, and when it begins and ends (epoch ms). One of our own calendar
+ * ([own]) opens here, and the others in the phone's calendar app.
  */
 @Immutable
-data class ZmanChip(val text: String, val candles: Boolean, val ask: String) {
+data class CalendarEventRef(val id: Long, val begin: Long, val end: Long, val own: Boolean = false)
+
+/**
+ * The header's zmanim chip (docs/design/screens.md §1): "שקיעה 16:38", or candle lighting "שישי 16:05". A tap opens
+ * today's zmanim (§15), also when the time it shows is of another day.
+ */
+@Immutable
+data class ZmanChip(val text: String, val candles: Boolean) {
     companion object {
         /**
-         * The chip for [choice]: the next zman of [day] ("שקיעה 16:38"; after nightfall, tomorrow's first from
-         * [tomorrow]: "זריחה מחר 06:38"), the coming candle lighting ("שישי 16:05"), or nothing.
+         * The chip for [choice]: the next zman of [day] ("שקיעה 16:38"; after its last, tomorrow's first from
+         * [tomorrow]: "עלות השחר מחר 05:17"), the coming candle lighting ("שישי 16:05"), or nothing.
          */
         fun of(
             choice: HomeZmanChip,
@@ -74,21 +79,20 @@ data class ZmanChip(val text: String, val candles: Boolean, val ask: String) {
                 HomeZmanChip.OFF -> null
 
                 HomeZmanChip.CANDLES -> day.candleLighting?.let { at ->
-                    ZmanChip("${dayOf(at)} ${HebrewDates.time(at.toLocalTime())}", candles = true, ask = ASK_CANDLES)
+                    val text = "${dayOf(at)} ${HebrewDates.time(at.toLocalTime())}"
+                    ZmanChip(text, candles = true)
                 }
 
                 HomeZmanChip.NEXT -> (day.nextZman ?: tomorrow()?.nextZman)?.let { zman ->
                     val time = HebrewDates.time(zman.at.toLocalTime())
                     val today = zman.at.toLocalDate() == now.toLocalDate()
                     val text = if (today) "${zman.name} $time" else "${zman.name} ${dayOf(zman.at)} $time"
-                    val ask = if (today) "מתי ${zman.name}" else "מתי ${zman.name} ${dayOf(zman.at)}"
-                    ZmanChip(text, candles = false, ask = ask)
+                    ZmanChip(text, candles = false)
                 }
             }
         }
 
         private const val WEEKDAY_PREFIX = "יום "
-        private const val ASK_CANDLES = "מתי הדלקת נרות"
     }
 }
 
@@ -132,8 +136,6 @@ data class HomeUiState(
     val openListItems: Int = 0,
     /** "פעולות מומלצות", ranked on the device (docs/design/screens.md §1). */
     val suggested: List<RankedSuggestion> = emptyList(),
-    /** What "לא להציע" took out of "מתאים לעכשיו", newest first, to bring back. */
-    val hiddenSuggestions: List<Action> = emptyList(),
     /** "גישה מהירה" (U19): the actions the user chose, in order. */
     val quick: List<Action> = emptyList(),
     /** The user's own actions (U17), for "עריכה" of "גישה מהירה". */
@@ -142,14 +144,19 @@ data class HomeUiState(
     val switches: Map<Switch, SwitchState> = emptyMap(),
     /** The welcome card, until the onboarding is finished or put off (docs/design/screens.md §11). */
     val showWelcome: Boolean = false,
-    /** The sections shown under the header, in the order set in "מראה" (docs/design/screens.md §10). */
-    val sections: List<HomeSection> = HomeSection.entries,
+    /** What the last update brought, until it is read or put away ("מה חדש", docs/design/screens.md §12). */
+    val whatsNew: List<Change> = emptyList(),
+    /** The sections under the header, in the user's order, and which are hidden (docs/design/screens.md §1). */
+    val layout: HomeLayout = HomeLayout(),
     /** "אוטומציות": a card for each automation, the newest first (docs/design/screens.md §1). */
     val automations: List<AutomationCard> = emptyList(),
     /** "השהיית כל האוטומציות" is on: the section's badge says so. */
     val automationsPaused: Boolean = false,
     val loading: Boolean = true,
 ) {
+    /** The sections that are shown, in order. */
+    val sections: List<HomeSection> get() = layout.visible
+
     companion object {
         const val UPCOMING_LIMIT = 3
         const val NOTES_LIMIT = 4
@@ -221,7 +228,7 @@ data class HomeUiState(
                 val minutes = (Duration.between(now, e.start).seconds + 59) / 60
                 e.start to item(e.eventId, e.start, e.title, UpcomingKind.EVENT).copy(
                     minutesAway = minutes.takeIf { it <= SOON_MINUTES },
-                    event = CalendarEventRef(e.eventId, e.beginMillis, e.endMillis),
+                    event = CalendarEventRef(e.eventId, e.beginMillis, e.endMillis, e.own),
                 )
             } + listOfNotNull(alarm?.let { it to item(ALARM_ID, it, "", UpcomingKind.ALARM) })
             return rows.sortedBy { it.first }.take(UPCOMING_LIMIT).map { it.second }

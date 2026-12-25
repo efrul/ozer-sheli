@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.content.res.Resources
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -115,6 +117,7 @@ class ShotDevice : ExternalResource() {
  * Sets [content] inside [OzerTheme] without wallpaper colors (the dynamic preset uses its fixed seed). [fontScale]
  * replaces the system font size, in the window's own content only.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 internal fun ComposeContentTestRule.setThemed(
     preset: StylePreset = StylePresets.Expressive,
     dark: Boolean = false,
@@ -126,7 +129,11 @@ internal fun ComposeContentTestRule.setThemed(
         val system = LocalDensity.current
         val density = if (fontScale == null) system else Density(system.density, fontScale)
         CompositionLocalProvider(LocalDensity provides density) {
-            OzerTheme(preset = preset, shapeFamily = shapes, darkTheme = dark, dynamicColor = false) { content() }
+            OzerTheme(preset = preset, shapeFamily = shapes, darkTheme = dark, dynamicColor = false) {
+                // The ripple of a tap spreads by the computer's clock and not by the test's, so a picture taken after a
+                // tap would show another stage of it each time.
+                CompositionLocalProvider(LocalRippleConfiguration provides null) { content() }
+            }
         }
     }
 }
@@ -143,6 +150,9 @@ internal fun ComposeContentTestRule.capture(
     setThemed(preset, dark, shapes, fontScale, content)
     captureRoot(name)
 }
+
+/** In the window now, even if a part of it only. The page beside the one that is shown may be there too, out of it. */
+internal val isInWindow = SemanticsMatcher("is in the window") { it.layoutInfo.isPlaced && !it.boundsInRoot.isEmpty }
 
 /** Captures the window as it is now, as [name]. */
 internal fun ComposeContentTestRule.captureRoot(name: String) {
@@ -190,10 +200,12 @@ private fun SemanticsNode.textLayout(): TextLayoutResult? {
 private fun TextLayoutResult.isCut(): Boolean {
     val text = layoutInput.text.text
     // Not didOverflowWidth: for the semantics the text is laid out again, in all the width that it could have taken.
+    // In a row that scrolls sideways a text takes the width it needs, and what is measured again is a pixel or two off.
+    val limited = layoutInput.constraints.hasBoundedWidth
     return didOverflowHeight || (0 until lineCount).any { line ->
         val end = getLineEnd(line)
         isLineEllipsized(line) ||
-            getLineRight(line) - getLineLeft(line) > size.width + 1 ||
+            (limited && getLineRight(line) - getLineLeft(line) > size.width + 1) ||
             (end in 1 until text.length && text[end - 1].isLetter() && text[end].isLetter())
     }
 }
@@ -212,6 +224,8 @@ private val MAY_BE_CUT = setOf(
     "טיימר ל-10 דקות",
     "לנווט הביתה",
     "להתקשר לאמא",
+    "קומה 2, ליד המעלית",
+    "טיול בנחל עמוד, פיקניק בפארק הירקון, לבקר את דודה רינה",
 )
 
 /** The data the screens show: one morning in December, in Israel. */
@@ -356,6 +370,37 @@ internal object SampleData {
                 position = index,
                 createdAt = created,
                 quantity = quantity,
+            )
+        },
+    )
+
+    /** The other two of [lists], with their items. */
+    val otherLists = listOf(
+        items(
+            TaskList(id = 2, name = "משימות לבית", icon = "home", createdAt = created),
+            "להחליף נורה במטבח" to false,
+            "לתקן את הברז" to false,
+            "לסדר את המחסן" to false,
+            "לנקות חלונות" to false,
+            "להזמין טכנאי" to true,
+        ),
+        items(
+            TaskList(id = 3, name = "מתנות לחנוכה", createdAt = created),
+            "ספר לנועם" to true,
+            "פאזל" to true,
+        ),
+    )
+
+    private fun items(list: TaskList, vararg items: Pair<String, Boolean>) = TaskListWithItems(
+        list = list,
+        items = items.mapIndexed { index, (text, done) ->
+            ListItem(
+                id = list.id * 100 + index,
+                listId = list.id,
+                text = text,
+                done = done,
+                position = index,
+                createdAt = created,
             )
         },
     )

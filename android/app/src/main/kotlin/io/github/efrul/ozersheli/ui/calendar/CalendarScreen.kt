@@ -1,18 +1,13 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.efrul.ozersheli.ui.calendar
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,53 +16,75 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.designsystem.component.GroupRow
+import io.github.efrul.ozersheli.designsystem.component.RowGroup
+import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
+import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.HebrewText
-import io.github.efrul.ozersheli.ui.common.OzerTopBar
+import io.github.efrul.ozersheli.ui.common.ActionIcon
+import io.github.efrul.ozersheli.ui.common.StepBar
+import io.github.efrul.ozersheli.ui.common.StepLabels
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.abs
 
 /**
- * What the calendar screen shows: [month], the [selected] day with its Hebrew date ([selectedHebrew]) and its
- * [entries], and [today].
+ * What the calendar screen shows: [month], the [selected] day with its Hebrew date ([selectedHebrew]), its [holiday]
+ * and its [entries], and [today]. [dates] is the Hebrew calendar of the place, in Israel or abroad, and [shown] which of
+ * the two calendars the days have.
  */
 data class CalendarView(
     val month: CalendarMonth,
@@ -75,6 +92,9 @@ data class CalendarView(
     val selectedHebrew: String,
     val today: LocalDate,
     val entries: List<DayEntry>,
+    val holiday: String? = null,
+    val dates: HebrewDates = HebrewDates(),
+    val shown: CalendarDates = CalendarDates.BOTH,
 )
 
 /** What the calendar screen does; each is one tap. */
@@ -94,277 +114,253 @@ interface CalendarActions {
 
     /** Opens a line of the day list: our event in the editor, the phone's in its calendar app, a reminder in its own screen. */
     fun open(entry: DayEntry)
+
+    /** The zmanim of the selected day. */
+    fun zmanim()
+
+    /** What the calendar shows, in the settings. */
+    fun settings()
 }
 
 /**
- * The calendar (docs/design/screens.md §14, sketch `cal-month`, U21): a month with both dates on every day, by the
- * Gregorian or the Hebrew month, and under it what the selected day has, by time: our events, the phone's calendar,
- * reminders, holidays and fasts, and the start and end of Shabbat.
+ * The calendar (docs/design/screens.md §14, U21): a month with both dates on every day, by the Hebrew or the Gregorian
+ * month, and under it what the selected day has, by time: our events, the phone's calendar and reminders. The title
+ * goes a month back and forward, and opens the choice of a year, a month or a date. The month folds into one week when
+ * the list is scrolled, and the day's zmanim have a button of their own. "+" opens a new event on the selected day.
  */
 @Composable
 fun CalendarScreen(view: CalendarView, actions: CalendarActions, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val month = view.month
+    var folded by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    val fold = rememberFoldConnection(folded, { list.canScrollBackward }) { folded = it }
+    LaunchedEffect(view.selected) { list.scrollToItem(0) }
     Scaffold(
         modifier = modifier,
-        topBar = {
-            OzerTopBar(title = month.title, onBack = onBack, actions = {
-                IconButton(onClick = { actions.move(-1) }) {
-                    Icon(painterResource(OzerIcons.ChevronStart), stringResource(R.string.calendar_previous))
-                }
-                IconButton(onClick = { actions.move(1) }) {
-                    Icon(painterResource(OzerIcons.Forward), stringResource(R.string.calendar_next))
-                }
-                IconButton(onClick = actions::today) {
-                    Icon(painterResource(OzerIcons.Today), stringResource(R.string.calendar_today))
-                }
-            })
-        },
+        topBar = { MonthBar(view, actions, onBack, onPick = { picking = true }) },
         floatingActionButton = {
-            FloatingActionButton(onClick = actions::add) {
-                Icon(painterResource(OzerIcons.Add), stringResource(R.string.calendar_add))
+            FloatingActionButton(onClick = actions::add, shape = RoundedCornerShape(18.dp)) {
+                Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.calendar_add))
             }
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
+        Column(
+            Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(
-                start = OzerTheme.spacing.screen,
-                end = OzerTheme.spacing.screen,
-                bottom = FAB_SPACE,
-            ),
-            verticalArrangement = Arrangement.spacedBy(OzerTheme.spacing.item),
         ) {
-            item(key = "subtitle") {
-                Text(
-                    month.subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            item(key = "basis") { BasisRow(month.basis, actions) }
-            item(key = "month") { MonthGrid(view, actions) }
-            item(key = "day") { DayHeading(view.selected, view.selectedHebrew) }
-            if (view.entries.isEmpty()) {
-                item(key = "empty") {
-                    Text(
-                        stringResource(R.string.calendar_day_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            items(view.entries, key = { "${it.source}-${it.id}-${it.title}-${it.time}" }) { entry ->
-                EntryRow(entry) { actions.open(entry) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BasisRow(basis: MonthBasis, actions: CalendarActions) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        MonthBasis.entries.forEachIndexed { index, it ->
-            SegmentedButton(
-                selected = basis == it,
-                onClick = { actions.basis(it) },
-                shape = SegmentedButtonDefaults.itemShape(index, MonthBasis.entries.size),
-                label = {
-                    Text(
-                        stringResource(
-                            if (it == MonthBasis.GREGORIAN) R.string.calendar_gregorian else R.string.calendar_hebrew,
-                        ),
-                        maxLines = 1,
-                    )
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun MonthGrid(view: CalendarView, actions: CalendarActions) {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    var dragged = 0f
-    Column(
-        modifier = Modifier.pointerInput(view.month.anchor) {
-            detectHorizontalDragGestures(
-                onDragStart = { dragged = 0f },
-                onDragEnd = {
-                    // Swiping toward the start of the line goes on to the next month, as a page turns.
-                    val towardEnd = if (rtl) dragged < 0 else dragged > 0
-                    if (kotlin.math.abs(dragged) > SWIPE.toPx()) actions.move(if (towardEnd) -1 else 1)
-                },
-                onHorizontalDrag = { _, amount -> dragged += amount },
-            )
-        },
-        verticalArrangement = Arrangement.spacedBy(DAY_GAP),
-    ) {
-        Row(Modifier.fillMaxWidth()) {
-            view.month.weeks.first().forEach { day ->
-                Text(
-                    WEEKDAY_LETTERS[day.date.dayOfWeek.value % 7],
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        view.month.weeks.forEach { week ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DAY_GAP)) {
-                week.forEach { day ->
-                    DayCell(
-                        day = day,
-                        basis = view.month.basis,
-                        today = day.date == view.today,
-                        selected = day.date == view.selected,
-                        modifier = Modifier.weight(1f),
-                    ) { actions.select(day.date) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DayCell(
-    day: CalendarDay,
-    basis: MonthBasis,
-    today: Boolean,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val background = when {
-        selected -> colors.primary
-        day.isShabbat -> colors.surfaceContainerHigh
-        else -> Color.Transparent
-    }
-    val content = if (selected) colors.onPrimary else colors.onSurface
-    val (large, small) = if (basis == MonthBasis.GREGORIAN) day.gregorian to day.hebrew else day.hebrew to day.gregorian
-    val description = dayDescription(day)
-    Box(
-        modifier = modifier
-            .heightIn(min = DAY_HEIGHT)
-            .background(background, MaterialTheme.shapes.medium)
-            .then(
-                if (today &&
-                    !selected
-                ) {
-                    Modifier.border(BorderStroke(2.dp, colors.primary), MaterialTheme.shapes.medium)
-                } else {
-                    Modifier
-                },
-            )
-            .clickable(onClick = onClick)
-            .alpha(if (day.inMonth) 1f else OUTSIDE_ALPHA)
-            .clearAndSetSemantics {
-                contentDescription = description
-                this.selected = selected
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(large, style = MaterialTheme.typography.titleMedium, color = content, maxLines = 1)
-            Text(
-                small,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (selected) colors.onPrimary else colors.onSurfaceVariant,
-                maxLines = 1,
-            )
-            Row(Modifier.height(DOT_ROW), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                day.marks.forEach { mark ->
-                    val color = when {
-                        selected -> colors.onPrimary
-                        mark == DayMark.HEBREW -> colors.tertiary
-                        else -> colors.primary
+            MonthCard(view, actions, folded, onFold = { folded = it })
+            LazyColumn(
+                state = list,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(fold),
+                // The last row can be scrolled above the button.
+                contentPadding = PaddingValues(bottom = 88.dp),
+            ) {
+                item(key = "day") { DayLine(view, actions) }
+                item(key = "entries") {
+                    RowGroup {
+                        if (view.entries.isEmpty()) {
+                            GroupRow(
+                                title = stringResource(R.string.calendar_day_empty),
+                                icon = OzerIcons.Event,
+                                faded = true,
+                            )
+                        }
+                        view.entries.forEach { EntryRow(it) { actions.open(it) } }
                     }
-                    Box(
-                        Modifier
-                            .padding(top = 2.dp)
-                            .size(DOT)
-                            .background(color, CircleShape),
-                    )
                 }
+            }
+        }
+    }
+    if (picking) {
+        MonthPicker(
+            view = view,
+            onBasis = actions::basis,
+            onPick = {
+                picking = false
+                folded = false
+                actions.select(it)
+            },
+            onSettings = {
+                picking = false
+                actions.settings()
+            },
+            onDismiss = { picking = false },
+        )
+    }
+}
+
+/** Folds the month when the list under it is pushed up, and opens it again when the list is pulled down past its top. */
+@Composable
+private fun rememberFoldConnection(
+    folded: Boolean,
+    scrolled: () -> Boolean,
+    onFold: (Boolean) -> Unit,
+): NestedScrollConnection {
+    val isFolded by rememberUpdatedState(folded)
+    val change by rememberUpdatedState(onFold)
+    val isScrolled by rememberUpdatedState(scrolled)
+    val threshold = with(LocalDensity.current) { FOLD_AFTER.toPx() }
+    var pulled by remember { mutableFloatStateOf(0f) }
+    return remember(threshold) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                // A change of direction starts the count again.
+                pulled = if (pulled * available.y < 0) available.y else pulled + available.y
+                if (!isFolded && pulled < -threshold) {
+                    pulled = 0f
+                    change(true)
+                    return available
+                }
+                if (isFolded && pulled > threshold && !isScrolled()) {
+                    pulled = 0f
+                    change(false)
+                    return available
+                }
+                return Offset.Zero
             }
         }
     }
 }
 
+/** The title: the month shown in both calendars between arrows to the months around it; a tap opens the choice. */
 @Composable
-private fun dayDescription(day: CalendarDay): String {
-    val date = stringResource(R.string.calendar_day_description, gregorianDay(day.date), day.hebrew)
-    if (day.marks.isEmpty()) return date
-    return date + ", " + pluralStringResource(R.plurals.calendar_marks, day.marks.size, day.marks.size)
+private fun MonthBar(view: CalendarView, actions: CalendarActions, onBack: () -> Unit, onPick: () -> Unit) {
+    StepBar(
+        title = view.month.title,
+        subtitle = view.month.subtitle.takeIf { view.shown == CalendarDates.BOTH },
+        labels = StepLabels(
+            pick = stringResource(R.string.calendar_pick),
+            previous = stringResource(R.string.calendar_previous),
+            next = stringResource(R.string.calendar_next),
+        ),
+        onPick = onPick,
+        onStep = { forward -> actions.move(if (forward) 1 else -1) },
+        onBack = onBack,
+    ) {
+        ActionIcon(OzerIcons.Today, stringResource(R.string.calendar_today), onClick = actions::today)
+    }
+}
+
+/**
+ * The month ([MonthGrid]) and the handle under it. A sideways swipe goes to the month before or after (or the week, when
+ * [folded] to the one of the selected day), and one up or down folds the month and opens it, as does the handle.
+ */
+@Composable
+private fun MonthCard(view: CalendarView, actions: CalendarActions, folded: Boolean, onFold: (Boolean) -> Unit) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val low = LocalConfiguration.current.screenHeightDp < LOW_SCREEN
+    val current by rememberUpdatedState(view)
+    val isFolded by rememberUpdatedState(folded)
+    val latest by rememberUpdatedState(actions)
+    val swipes = Modifier.pointerInput(rtl) {
+        var moved = Offset.Zero
+        detectDragGestures(
+            onDragStart = { moved = Offset.Zero },
+            onDragEnd = {
+                if (abs(moved.x) > SWIPE.toPx() && abs(moved.x) > abs(moved.y)) {
+                    // Swiping toward the start of the line goes on to the next month, as a page turns.
+                    val forward = if (rtl) moved.x > 0 else moved.x < 0
+                    when {
+                        !isFolded -> latest.move(if (forward) 1 else -1)
+                        forward -> latest.select(current.selected.plusWeeks(1))
+                        else -> latest.select(current.selected.minusWeeks(1))
+                    }
+                } else if (abs(moved.y) > FOLD_AFTER.toPx()) {
+                    onFold(moved.y < 0)
+                }
+            },
+            onDrag = { _, amount -> moved += amount },
+        )
+    }
+    Column(swipes) {
+        MonthGrid(
+            month = view.month,
+            selected = view.selected,
+            today = view.today,
+            onSelect = actions::select,
+            shown = view.shown,
+            size = if (low) GridSize.LOW else GridSize.REGULAR,
+            folded = folded,
+        )
+        FoldHandle(folded, onFold)
+    }
 }
 
 @Composable
-private fun DayHeading(date: LocalDate, hebrew: String) {
-    Column(
+private fun FoldHandle(folded: Boolean, onFold: (Boolean) -> Unit) {
+    val label = stringResource(if (folded) R.string.calendar_unfold else R.string.calendar_fold)
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = OzerTheme.spacing.item)
-            .semantics(mergeDescendants = true) { heading() },
+            .height(24.dp)
+            .clickable(onClickLabel = label, interactionSource = null, indication = null) { onFold(!folded) }
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            gregorianDay(date),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            hebrew,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Box(
+            Modifier
+                .size(width = 34.dp, height = 4.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant, CircleShape),
         )
     }
 }
 
+/** The selected day, by both dates and its holiday, and the button to its zmanim. */
 @Composable
-private fun EntryRow(entry: DayEntry, onClick: () -> Unit) {
+private fun DayLine(view: CalendarView, actions: CalendarActions) {
     val colors = MaterialTheme.colorScheme
-    val bar = if (entry.hebrew || entry.source == EntrySource.HOLIDAY) colors.tertiary else colors.primary
-    Surface(
-        onClick = onClick,
-        enabled = entry.source != EntrySource.HOLIDAY && entry.source != EntrySource.SHABBAT,
-        shape = MaterialTheme.shapes.large,
-        color = colors.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = OzerTheme.spacing.screen)
+            .padding(start = 6.dp, top = 2.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = ROW_HEIGHT)
-                .padding(OzerTheme.spacing.item),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(OzerTheme.spacing.item),
+        Column(
+            Modifier
+                .weight(1f)
+                .semantics(mergeDescendants = true) { heading() },
         ) {
-            Box(
-                Modifier
-                    .width(4.dp)
-                    .fillMaxHeight()
-                    .heightIn(min = 40.dp)
-                    .background(bar, MaterialTheme.shapes.small),
-            )
+            val civil = HebrewText.date(view.selected)
+            val date = if (view.shown.hasHebrew) view.selectedHebrew else civil
             Text(
-                entry.time?.let(::hm) ?: stringResource(R.string.calendar_all_day),
-                style = if (entry.time !=
-                    null
-                ) {
-                    MaterialTheme.typography.titleMedium
-                } else {
-                    MaterialTheme.typography.bodyMedium
-                },
-                fontWeight = if (entry.time != null) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 1,
+                stringResource(R.string.zmanim_day_other, HebrewText.weekday(view.selected), date),
+                style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold),
             )
-            Column(Modifier.weight(1f)) {
-                Text(entry.title, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+            val detail = buildAnnotatedString {
+                if (view.shown == CalendarDates.BOTH) append(civil)
+                if (view.holiday != null) {
+                    if (length > 0) append(" · ")
+                    withStyle(SpanStyle(color = colors.tertiary, fontWeight = FontWeight.Medium)) {
+                        append(view.holiday)
+                    }
+                }
+            }
+            if (detail.isNotEmpty()) Text(detail, style = rowDetailStyle, color = colors.onSurfaceVariant)
+        }
+        Surface(
+            onClick = actions::zmanim,
+            shape = OzerTheme.shapes.button,
+            color = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer,
+            modifier = Modifier.semantics { role = Role.Button },
+        ) {
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .padding(start = 12.dp, end = 15.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Icon(painterResource(OzerIcons.Schedule), contentDescription = null, modifier = Modifier.size(20.dp))
                 Text(
-                    sourceLine(entry),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
+                    stringResource(R.string.zmanim_title),
+                    style = rowDetailStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
                     maxLines = 1,
                 )
             }
@@ -372,35 +368,67 @@ private fun EntryRow(entry: DayEntry, onClick: () -> Unit) {
     }
 }
 
-/** "היומן שלי · כל שנה, בעברי", "עד 17:09", "יומן המכשיר". */
+/** The color of what comes from [source], as its bar in the month. */
 @Composable
-private fun sourceLine(entry: DayEntry): String {
+internal fun entryColor(source: EntrySource): Color = markColor(
+    when (source) {
+        EntrySource.OURS -> DayMark.EVENT
+        EntrySource.DEVICE -> DayMark.DEVICE
+        EntrySource.REMINDER -> DayMark.REMINDER
+    },
+)
+
+@Composable
+private fun EntryRow(entry: DayEntry, onClick: () -> Unit) {
+    val color = entryColor(entry.source)
+    GroupRow(
+        title = entry.title,
+        detail = sourceLine(entry),
+        leading = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                Box(
+                    Modifier
+                        .size(width = 5.dp, height = 32.dp)
+                        .background(color, CircleShape),
+                )
+                Text(
+                    entry.time?.let(::hm) ?: stringResource(R.string.calendar_all_day),
+                    style = if (entry.time != null) {
+                        rowTitleStyle.copy(fontWeight = FontWeight.SemiBold)
+                    } else {
+                        rowDetailStyle
+                    },
+                    maxLines = 1,
+                )
+            }
+        },
+        onClick = onClick,
+    )
+}
+
+/** "עד 17:09", "קפה ג'ו", "יומן המכשיר", "כל שנה, בעברי": what the row does not already say, or null. */
+@Composable
+private fun sourceLine(entry: DayEntry): String? {
     val source = when (entry.source) {
-        EntrySource.OURS -> stringResource(R.string.calendar_source_ours)
+        EntrySource.OURS -> null
         EntrySource.DEVICE -> stringResource(R.string.calendar_source_device)
         EntrySource.REMINDER -> stringResource(R.string.calendar_source_reminder)
-        EntrySource.HOLIDAY -> stringResource(R.string.calendar_source_holiday)
-        EntrySource.SHABBAT -> null
     }
     val repeat = entry.repeat?.let { repeatLabel(it) }
     val until = entry.until?.let { stringResource(R.string.calendar_until, hm(it)) }
-    return listOfNotNull(until, source, repeat).joinToString(" · ")
+    return listOfNotNull(until, entry.place, source, repeat).joinToString(" · ").ifEmpty { null }
 }
 
 @Composable
 internal fun repeatLabel(repeat: String): String? = when (repeat) {
     "DAILY" -> stringResource(R.string.calendar_repeat_daily)
+    "WEEKDAYS" -> stringResource(R.string.repeat_weekdays)
     "WEEKLY" -> stringResource(R.string.calendar_repeat_weekly)
     "MONTHLY" -> stringResource(R.string.calendar_repeat_monthly)
     "YEARLY" -> stringResource(R.string.calendar_repeat_yearly)
     "HEBREW_YEARLY" -> stringResource(R.string.calendar_repeat_hebrew_yearly)
     else -> null
 }
-
-/** "יום ראשון, 20 בדצמבר". */
-@Composable
-internal fun gregorianDay(date: LocalDate): String =
-    stringResource(R.string.calendar_day, HebrewText.weekday(date), date.dayOfMonth, monthName(date))
 
 /** "יום ראשון, 20 בדצמבר 2026". */
 @Composable
@@ -409,16 +437,12 @@ internal fun gregorianDate(date: LocalDate): String =
 
 internal fun monthName(date: LocalDate): String = date.month.getDisplayName(TextStyle.FULL_STANDALONE, HEBREW)
 
-private fun hm(time: LocalTime): String = time.format(HM)
+internal fun hm(time: LocalTime): String = time.format(HM)
 
 private val HEBREW = Locale.forLanguageTag("he")
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
-private val WEEKDAY_LETTERS = listOf("א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳")
-private val DAY_HEIGHT = 56.dp
-private val DAY_GAP = 4.dp
-private val DOT = 5.dp
-private val DOT_ROW = 7.dp
-private val ROW_HEIGHT = 64.dp
 private val SWIPE = 48.dp
-private val FAB_SPACE = 96.dp
-private const val OUTSIDE_ALPHA = 0.45f
+private val FOLD_AFTER = 20.dp
+
+/** A screen lower than this, in dp, gets lower rows, so that the list under the month has room. */
+private const val LOW_SCREEN = 660

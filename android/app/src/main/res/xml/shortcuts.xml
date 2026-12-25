@@ -2,7 +2,7 @@
 <!--
   A long press on the app's icon (docs/platform/assistant.md §6): speak, type, a new note, a new reminder. Launchers show
   the first four, the first one nearest to the icon. Android starts these with the app's task cleared, so a screen opens as
-  if the app was closed. The assistant in other apps' lists of shortcuts is AssistantShortcutActivity.
+  if the app was closed. The icons in other apps' lists of shortcuts are PhoneIcon.
 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
   <shortcut

@@ -6,24 +6,40 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object HomeRoute
 
+/** The notes and the lists, in one place (screens.md §4). */
 @Serializable
 data object NotesRoute
 
-/** A note in the editor; id 0 is a new note. */
+/** A note in the editor; id 0 is a new note. With [dictate] it listens at once, for the words to write in it. */
 @Serializable
-data class NoteRoute(val id: Long = 0L)
+data class NoteRoute(val id: Long = 0L, val dictate: Boolean = false)
 
+/** The reminders; with [create] a new one, on [date] (ISO, "" for the next hour), or the one with [id] in its editor. */
 @Serializable
-data class RemindersRoute(val create: Boolean = false)
+data class RemindersRoute(val create: Boolean = false, val id: Long = 0L, val date: String = "")
 
+/** The same place, on the lists; with [create] it asks for the name of a new one. */
 @Serializable
 data class ListsRoute(val create: Boolean = false)
 
+/** One list, ready to add to it by the keyboard ([focusAdd]) or by voice ([dictate]). */
 @Serializable
-data class ListRoute(val id: Long, val focusAdd: Boolean = false)
+data class ListRoute(val id: Long, val focusAdd: Boolean = false, val dictate: Boolean = false)
 
 @Serializable
 data object CustomizeRoute
+
+/** "המסך הראשי" in the settings: the dashboard's order, and what is in each part (screens.md §1). */
+@Serializable
+data object HomeSetupRoute
+
+/** What is suggested in "מתאים לעכשיו", and when (screens.md §1). */
+@Serializable
+data object SuggestionsRoute
+
+/** "ווידג'טים ואייקונים" in the settings: what can be put on the phone's home screen (screens.md §12). */
+@Serializable
+data object PhoneIconsRoute
 
 @Serializable
 data object SettingsRoute
@@ -36,6 +52,18 @@ data object OnboardingRoute
 @Serializable
 data class UpdatesRoute(val install: Boolean = false)
 
+/** "מה חדש": what changed in every version (docs/design/screens.md §12). */
+@Serializable
+data object ChangelogRoute
+
+/** What is in the app of others, and the license of each (docs/design/screens.md §12). */
+@Serializable
+data object LicensesRoute
+
+/** The license of the component called [name]. */
+@Serializable
+data class LicenseRoute(val name: String)
+
 /** History (docs/design/screens.md §13). */
 @Serializable
 data object HistoryRoute
@@ -44,32 +72,33 @@ data object HistoryRoute
 @Serializable
 data object AutomationsRoute
 
-/** The manual automation editor (U18): a new automation, filled with [idea] when it starts from one (U44). */
+/**
+ * The page of a new automation (U18), filled from [idea], a sentence or a ready idea (U44), when it starts from one.
+ * With [command] it is a new command of the user's own (docs/platform/automation.md §3.2): what followed "כשאני אומר",
+ * or "" for an empty one.
+ */
 @Serializable
-data class AutomationEditRoute(val idea: String? = null)
+data class AutomationEditRoute(val idea: String? = null, val command: String? = null)
 
-/** One automation: its blocks, its runs, "הרצה עכשיו". */
+/** The page of one automation, to see and to change it. */
 @Serializable
 data class AutomationRoute(val id: String)
 
-/**
- * The editor of a personal action (U17); without [id], a new one. [said] is what followed "כשאני אומר" (U57): a name
- * and a request, for the new action.
- */
+/** The editor of a personal action (U17); without [id], a new one. */
 @Serializable
-data class ActionEditRoute(val id: String? = null, val said: String? = null)
-
-/** The log of the latest runs of every automation. */
-@Serializable
-data object AutomationRunsRoute
+data class ActionEditRoute(val id: String? = null)
 
 /** Stopwatch and timers (screens.md §16), on [tab]: 0 the stopwatch, 1 the timers. */
 @Serializable
 data class StopwatchRoute(val tab: Int = 0)
 
-/** The zmanim of the day (screens.md §15, U23). */
+/** The zmanim of [date] (ISO, "" for today; screens.md §15, U23): a day of the calendar opens its own. */
 @Serializable
-data object ZmanimRoute
+data class ZmanimRoute(val date: String = "")
+
+/** The skill packs (screens.md §8): what is installed, by topic, updates, and a pack from a file. */
+@Serializable
+data object PacksRoute
 
 /** The calendar (screens.md §14, U21), on [date] (ISO, "" for today): a day tapped in the month widget (U34). */
 @Serializable

@@ -6,11 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
 import android.speech.RecognizerIntent
+import android.view.Display
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -32,7 +34,7 @@ import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.actions.runWidgetAction
 import io.github.efrul.ozersheli.actions.widgetAction
 import io.github.efrul.ozersheli.data.action.ActionDoes
-import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
+import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.HebrewLocale
@@ -49,7 +51,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * The assistant as a translucent activity (docs/platform/assistant.md): `ACTION_ASSIST`, the button of headsets
  * ([HEADSET_ACTIONS]), widgets, the quick-settings tile, and typing from the assistant window
  * (`startAssistantActivity`), which cannot show a keyboard reliably. Shows over the lock screen, where private requests
- * ask to unlock the phone ([ResultAction.UNLOCK]); a headset also turns the screen on. Repeated launches within 100 ms
+ * ask to unlock the phone ([ResultAction.UNLOCK]), and turns the screen on when it is off. Repeated launches within 100 ms
  * are ignored. The suggested actions widget sends only an action's id ([WidgetIntents.MODE_RUN]), which [runSuggestion]
  * looks up in the ranking.
  */
@@ -123,7 +125,7 @@ class AssistActivity : ComponentActivity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         }
         setContent {
-            val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+            val appearance by graph.appearance.collectAsStateWithLifecycle()
             OzerAppTheme(appearance) {
                 val state by controller.state.collectAsStateWithLifecycle()
                 val level by controller.level.collectAsStateWithLifecycle()
@@ -143,7 +145,7 @@ class AssistActivity : ComponentActivity() {
                 LaunchedEffect(state.result) {
                     val result = state.result
                     if (result?.autoClose == true) {
-                        delay(autoCloseMillis(this@AssistActivity, result))
+                        awaitRead(this@AssistActivity, result)
                         finish()
                     }
                 }
@@ -190,9 +192,16 @@ class AssistActivity : ComponentActivity() {
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) finish()
     }
 
-    /** Turns the screen on for a headset's press, over the lock screen too, and lets it take its time. */
+    /**
+     * Turns the screen on when it is off, over the lock screen too, and lets it take its time: whoever opens the
+     * assistant then wants to talk to it. The manifest asks for that as well: Android 9 looks there as it opens the
+     * window, and on a phone locked with a code what is said here comes too late.
+     */
     private fun wakeScreen() {
-        if (getSystemService(PowerManager::class.java).isInteractive) return
+        val display = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        // On its way on, what was opened meanwhile may still be stopped.
+        val on = display == null || display.state == Display.STATE_ON
+        if (on && getSystemService(PowerManager::class.java).isInteractive) return
         wakingUntil = SystemClock.elapsedRealtime() + WAKE_MS
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setTurnScreenOn(true)
@@ -207,7 +216,8 @@ class AssistActivity : ComponentActivity() {
         if (now - lastHandled < DEBOUNCE_MS) return
         lastHandled = now
         unlocking = null
-        if (intent?.action in HEADSET_ACTIONS) wakeScreen()
+        // From a headset, or from a key of the phone that another app opens the assistant by.
+        wakeScreen()
         when (modeOf(intent)) {
             WidgetIntents.MODE_LISTEN -> listen()
 
@@ -288,18 +298,7 @@ class AssistActivity : ComponentActivity() {
                 listen()
             }
 
-            is AssistantEvent.Chip -> when {
-                event.chip.key == ChipKeys.NEW_LIST -> {
-                    startActivity(newListIntent(this))
-                    finish()
-                }
-
-                event.chip.key.startsWith(ChipKeys.ACTION) -> lifecycleScope.launch {
-                    graph.runChipAction(controller, this@AssistActivity, event.chip, opened = ::finish)
-                }
-
-                else -> controller.onChip(event.chip)
-            }
+            is AssistantEvent.Chip -> onChip(event.chip)
 
             is AssistantEvent.Option -> controller.onOption(event.option)
 
@@ -313,6 +312,22 @@ class AssistActivity : ComponentActivity() {
                 startActivity(controller.openAppIntent(this))
                 finish()
             }
+        }
+    }
+
+    private fun onChip(chip: ChipItem) {
+        val opens = openIntent(this, chip)
+        when {
+            opens != null -> {
+                startActivity(opens)
+                finish()
+            }
+
+            chip.key.startsWith(ChipKeys.ACTION) -> lifecycleScope.launch {
+                graph.runChipAction(controller, this@AssistActivity, chip, opened = ::finish)
+            }
+
+            else -> controller.onChip(chip)
         }
     }
 

@@ -1,6 +1,6 @@
 # סביבת פיתוח
 
-> עודכן: 2026-12-19
+> עודכן: 2026-12-22
 
 ## דרישות
 
@@ -31,6 +31,7 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties
 | `./gradlew check` | כל הבדיקות והניתוח הסטטי (ליבה, חבילות, אנדרואיד) |
 | `./gradlew :core:nlu:test` | בדיקות של מודול אחד |
 | `./gradlew :android:app:assembleDebug` | בניית APK לדיבוג |
+| `./gradlew :android:app:prepareOzerAssets` | החבילות והלקסיקון כמו שה-APK מקבל אותם ([ADR-0022](../adr/0022-packs-prepared-at-build-time.md)), אל `android/app/build/generated/assets/prepareOzerAssets/`. רצה בכל בנייה של האפליקציה |
 | `./gradlew :android:app:verifyRoborazziDebug` | השוואת צילומי מסך |
 | `./gradlew :android:app:recordRoborazziDebug` | עדכון צילומי המסך (אחרי שינוי עיצוב מכוון) |
 | `./gradlew :tools:cli:installDist` | בניית `ozer` אל `tools/cli/build/install/ozer/bin/ozer` |
@@ -46,6 +47,8 @@ ozer run "תזכיר לי מחר בשמונה לקנות חלב" --now 2026-12-1
 ozer run "תזכיר לי לקנות חלב" --reply "מחר בשמונה"   # העוזר שואל "מתי להזכיר?", והתשובה ממשיכה את השיחה
 ozer pack skills/core.notes -o dist/ --sign-key ~/keys/packs.pem   # dist/core.notes-<גרסה>.ozpack
 ozer bench --report bench.md          # מבחן ההבנה, ראו docs/nlu/evaluation.md
+ozer learn -o build/learned           # הרשת של השכבה הלומדת, כחצי דקה
+ozer run "נגמר לנו החלב" --learned build/learned   # מה העוזר מציע כשהכללים לא מבינים
 ozer help run                         # האפשרויות של פקודה
 ```
 
@@ -57,6 +60,8 @@ ozer help run                         # האפשרויות של פקודה
   רצים באמת; builtins של הפלטפורמה לא רצים ומחזירים ערך לדוגמה. `--now` קובע את השעה, `--alt` מוסיף חלופה של זיהוי
   הדיבור, `--reply` הוא מה שנאמר אחר כך באותה שיחה (תשובה לשאלה של העוזר, או בקשה חדשה; אפשר כמה, לפי הסדר), ו-`--json`
   מדפיס הכול כ-JSON.
+- `learn` לומד את [השכבה הלומדת](../nlu/learned-layer.md) מהחבילות ומ-`nlu-data/phrasings`. בנייה של האפליקציה עושה את זה לבד
+  (המשימה `learnTools`), רק כשמשהו מהם השתנה. בלי `--learned`, ‏`run` ו-`bench` מראים את הכללים לבדם.
 - `test` בודק כל חבילה יחד עם שאר החבילות ב-`skills/`, כמו במכשיר. דוגמה שהעוזר היה עונה עליה ב"התכוונתם ל…?" נספרת
   כחלשה, לא ככישלון. טריגר ותנאי שקוראים את אותן מילים ("הטלפון בטעינה") לא עושים דוגמה לחלשה, כי בבקשה הסמן מכריע
   ביניהם ("כש" או "אם", [stage1-rules §5](../nlu/stage1-rules.md#5-בקשות-מורכבות)).

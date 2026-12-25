@@ -96,6 +96,13 @@ class SecureSettings(private val context: Context) : SecureWriter {
         false
     }
 
+    /**
+     * Takes the permission through [root], so a phone that has root needs no computer for it. The root manager asks the
+     * user the first time. True when the app holds it now.
+     */
+    suspend fun takeWith(root: RootShell): Boolean = granted() ||
+        (root.run("pm grant ${context.packageName} ${Manifest.permission.WRITE_SECURE_SETTINGS}").ok && granted())
+
     /** Adds the assistant's listener to the enabled notification listeners. */
     fun allowNotificationListener(): Boolean {
         if (!granted()) return false
@@ -130,11 +137,24 @@ object DeviceActions {
         val label: String,
         val root: ((Boolean) -> String)? = null,
         val secure: String? = null,
-    )
+        /** [label] is said in the plural. */
+        val plural: Boolean = false,
+    ) {
+        /** "חיסכון בסוללה כבר דלוק.", when it is asked for as it is. */
+        fun already(on: Boolean): String {
+            val state = (if (on) "דלוק" else "כבוי") + if (plural) "ים" else ""
+            return "$label כבר $state."
+        }
+    }
 
     val ALL = listOf(
         Action("wifi", "וויפי", root = { "cmd wifi set-wifi-enabled ${if (it) "enabled" else "disabled"}" }),
-        Action("internet", "נתונים סלולריים", root = { "cmd phone data ${if (it) "enable" else "disable"}" }),
+        Action(
+            "internet",
+            "נתונים סלולריים",
+            root = { "cmd phone data ${if (it) "enable" else "disable"}" },
+            plural = true,
+        ),
         Action("bluetooth", "בלוטות׳", root = { "cmd bluetooth_manager ${if (it) "enable" else "disable"}" }),
         Action("airplane", "מצב טיסה", root = { "cmd connectivity airplane-mode ${if (it) "enable" else "disable"}" }),
         Action("location", "מיקום", root = { "cmd location set-location-enabled $it" }),

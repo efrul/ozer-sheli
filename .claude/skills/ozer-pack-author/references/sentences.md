@@ -42,6 +42,7 @@ synonyms ("פנס", "אור", "פלאש") and real word-order variants.
 | `{param}` | a slot; its type comes from the tool's `params` | `{time}` |
 | `ל{param}` | a prefix glued to a slot: matches "לאמא", "ל-אמא", "ל אמא" | `ל{contact}` |
 | `[ל\|ב]{param}` | an optional choice of glued prefixes | `[ל\|ב]{time}` |
+| `{param:rule}` | a text whose first word is one of the rule's words, which stays in the value (engine ≥0.5.0) | `{title:event_noun}` |
 | `~verb` | every form of a verb from the lexicon | `~remind` |
 | `<rule>` | a named sub-pattern from the global or the pack's lexicon | `<alarm_word>` |
 | `{param!}`, `<rule!>` | must be said: without the value or the words there is no match (§5, engine 0.5) | `{work!} {place}` |
@@ -83,6 +84,9 @@ of defining a new one. So give pack-local verbs and rules specific names (`order
   transliteration: `wifi: [וויפי, ווי פיי, wifi, אינטרנט אלחוטי]`. The tool receives the id.
 - **Fillers** in a pack's lexicon are skippable words for that pack's tools only (e.g. "דחוף" for reminders). Global
   fillers already cover politeness and hesitation.
+- **Two words that only count together** are written as one: `(הדרך|המסלול) הכי מהירהלהגיע` matches "הדרך הכי מהירה להגיע",
+  and not "הדרך הכי מהירה להירדם". A long template still scores high when one of its words is missing (§7), so a last word
+  that decides what the request means should not stand alone.
 
 ## 5. Slots: typed vs free text
 
@@ -91,7 +95,7 @@ Typed slots parse their own Hebrew and score better, so use them whenever the va
 | Type | Understands |
 |---|---|
 | `time` | "שבע", "7:30", "שבע וחצי", "רבע לשמונה", "בשמונה בערב", "בצהריים" |
-| `duration` | "עשר דקות", "רבע שעה", "שעה וחצי", "90 שניות", "דקה" |
+| `duration` | "עשר דקות", "רבע שעה", "שעה וחצי", "90 שניות", "דקה"; a number alone, up to 180, is minutes ("טיימר 15") |
 | `date` | "מחר", "מחרתיים", "ביום שישי", "ב-25 בדצמבר", "בעוד שבוע" |
 | `datetime` | a date and a time together, or relative: "בעוד עשרים דקות", "מחר בשמונה" |
 | `number`, `percent` | digits and number words, masculine and feminine ("שלוש", "שלושה"), "חצי" |
@@ -104,6 +108,10 @@ A free `text` slot takes whatever is left between its neighbors, so:
 - Never put two free slots next to each other (`{contact} {text}`): separate them with a literal word or a prefix
   (`ל{contact} [ש]{text}`).
 - Prefer a typed slot at one end of a free one, so the boundary is unambiguous.
+- Where from and where to are said in either order, so write both in the sentence:
+  `(מ{origin} ל{destination}|ל{destination} מ{origin})`. From engine 0.6 the name of a place ends before the start of a
+  trip ("ליבנה | מאשקלון"), by a list of places (`nlu-data/he/places.yaml`), and a name such as "קריית מלאכי" stays
+  whole. A start that the tool can do without is `[מ{origin}]`, and is read only when its מ is said.
 
 A slot or a word that was not said is skipped at a cost, and the assistant asks for it: "תזכיר לי לקנות חלב" has no time.
 That is wrong when the missing part is what says which tool this is and free text stands next to it: `~open [את] {work}
@@ -154,6 +162,9 @@ less free text, then more literal words, then the more specific tool.
 What this means when writing:
 - Templates that are mostly free text score well on everything, which is why they steal requests. Anchor them.
 - An optional word you add only helps when people actually say it; otherwise it changes nothing.
+- Leave outside `[ ]` at least one word that says which tool it is. A request in which only the optional parts, question
+  words ("מתי", "כמה"), names and an hour were found is not taken as this tool's, so `[~check] [לי] אוטובוס ל{place}`
+  does not match "תבדוק את רשימת המטלות".
 - When two tools compete for a request, add it as a negative to the wrong one and a more specific template to the
   right one, then run `ozer test` on both packs.
 

@@ -12,44 +12,89 @@ import io.github.efrul.ozersheli.nlu.text.Tokenizer
 
 internal enum class NodeKind { START, END, WORDS, PROCLITIC, SLOT }
 
+/** What a place is in a template, by whether a מ comes before it. It tells which words the place may be read from. */
+internal enum class PlaceRole {
+    /** No מ comes before it: a word that says where a trip starts is not it ("איך מגיעים מחיפה" is not "לחיפה"). */
+    PLACE,
+
+    /** After a מ, where a trip starts. A word that people say as it is, as "מרכזית" of "קו 14 מרכזית", is not it. */
+    START,
+
+    /** So, after where the trip goes: only a word that is known to say from where, not "מלאכי" of "לקריית מלאכי". */
+    START_AFTER_DESTINATION,
+}
+
 /**
  * A node of a compiled template graph. Edges ([next]) always point to nodes with a larger [id].
  *
  * - [NodeKind.WORDS]: one word out of [keys] (single-word alternatives and verb forms are merged into one node).
  * - [NodeKind.PROCLITIC]: a proclitic [stack] ("ל", "ב", "של") written as its own token or glued to the next element.
- * - [NodeKind.SLOT]: the slot [slotName] of type [slot].
+ * - [NodeKind.SLOT]: the slot [slotName] of type [slot]. With [keys], a text that starts with one of these words.
  */
 internal class TemplateNode(
     val id: Int,
     val kind: NodeKind,
-    val keys: Set<String> = emptySet(),
+    words: NodeWords = NodeWords.NONE,
     val stack: String = "",
     val slotName: String = "",
     val slot: SlotSpec? = null,
+    /** Whether it is outside every optional part: "תחנה" of "[תראה] [לי] תחנה {code}", and not "תראה". */
+    val needed: Boolean = true,
 ) {
+    val keys: Set<String> = words.keys
+
     /** Skeleton keys ([HebrewNormalizer.skeleton]) of [keys], for ktiv male/haser variants. */
-    val skeletons: Set<String> = keys.mapTo(HashSet()) { HebrewNormalizer.skeleton(it) }
+    val skeletons: Set<String> = words.skeletons
+
+    /** Whether one of [keys] says which tool a request is for ([NodeWords.tells]). */
+    val tells: Boolean = words.tells
 
     var next: IntArray = IntArray(0)
 
     /** For a proclitic node: a slot may follow it directly, so it can also take unvalidated ("weak") splits. */
     var beforeSlot: Boolean = false
 
-    /** For what is written `<rule!>` or `{slot!}`: it is never skipped, so a request without it is no match. */
+    /** For the slot of a place, or of a list that has "הביתה". Null for any other node, and for such a list after a מ. */
+    var role: PlaceRole? = null
+
+    /** For a place: the words of the template right before it, "תחנת" of "תחנת {stop}". A name may start with them. */
+    var wordsBefore: Set<String> = emptySet()
+
+    /**
+     * For what is written `<rule!>` or `{slot!}`, and for the מ before a place that the tool can do without: it is never
+     * skipped, so a request without it is no match.
+     */
     var said: Boolean = false
 
     override fun toString(): String = when (kind) {
         NodeKind.WORDS -> keys.joinToString("|", "(", ")")
         NodeKind.PROCLITIC -> "$stack+"
-        NodeKind.SLOT -> "{$slotName}"
+        NodeKind.SLOT -> if (keys.isEmpty()) "{$slotName}" else keys.joinToString("|", "{$slotName:", "}")
         else -> kind.name
+    }
+}
+
+/** The words of a [TemplateNode]: their [keys], and the skeletons of those. */
+internal class NodeWords(val keys: Set<String>) {
+    val skeletons: Set<String> = keys.mapTo(LinkedHashSet()) { HebrewNormalizer.skeleton(it) }.toSet()
+
+    /** Whether one of them is more than a question word. Kept, as every step of the matcher asks it. */
+    val tells: Boolean = keys.any { it !in QUESTION_WORDS }
+
+    companion object {
+        /** Words that ask, or only link them, and so say nothing about which tool a request is for. */
+        val QUESTION_WORDS: Set<String> = setOf(
+            "מתי", "כמה", "מה", "מי", "איזה", "איזו", "אילו", "איפה", "למה", "האם", "באיזה", "באיזו", "בכמה",
+            "לאן", "מאיפה", "זה", "זאת", "יוצא", "יוצאת", "שווה", "יש", "עוד", "זמן", "דקות", "שעה",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        val NONE = NodeWords(emptySet())
     }
 }
 
 /**
  * One template compiled for matching.
  *
- * @property anchors keys of words that every useful match contains at least one of (for the prefilter).
  * @property alwaysCandidate true when no anchor set exists (templates made only of typed slots): always matched.
  */
 internal class CompiledTemplate(
@@ -57,9 +102,15 @@ internal class CompiledTemplate(
     val intentIndex: Int,
     val scope: Int,
     val nodes: Array<TemplateNode>,
-    val anchors: Set<String>,
+    anchors: Set<String>,
     val alwaysCandidate: Boolean,
 ) {
+    /** An array and not a set: they are read once, to build the prefilter, and there are over a thousand templates. */
+    private val anchorKeys: Array<String> = anchors.toTypedArray()
+
+    /** Keys of words that every useful match contains at least one of (for the prefilter). */
+    val anchors: Set<String> get() = anchorKeys.toSet()
+
     val start: TemplateNode get() = nodes[0]
     val endId: Int get() = nodes.size - 1
 
@@ -70,14 +121,14 @@ internal class CompiledTemplate(
     val onlyApp: Boolean = nodes.size == 3 && nodes[1].kind == NodeKind.SLOT && nodes[1].slot?.type == SlotType.APP
 
     /** Keys of every literal word in the template. */
-    val literalKeys: Set<String> = nodes.flatMapTo(HashSet()) { it.keys }
+    val literalKeys: Set<String> get() = nodes.flatMapTo(HashSet()) { it.keys }
 
     /**
-     * Whether a slot lies on every way through the template, so that a match without any slot value skipped it:
-     * "[היום] {days}" needs its slot, "<battery_word> (חלשה|נמוכה)" and "[של {kind}]" do not.
+     * The names of the slots that lie on every way through the template, so that a match without a value for one
+     * skipped it: "[היום] {days}" needs its slot, "<battery_word> (חלשה|נמוכה)" and "[של {kind}]" do not.
      */
-    val needsSlot: Boolean by lazy {
-        nodes.any { node -> node.kind == NodeKind.SLOT && !reachesEndWithout(node.id) }
+    val neededSlots: Set<String> by lazy {
+        nodes.filter { it.kind == NodeKind.SLOT && !reachesEndWithout(it.id) }.mapNotNullTo(HashSet()) { it.slotName }
     }
 
     private fun reachesEndWithout(skipped: Int): Boolean {
@@ -110,12 +161,41 @@ internal class CompiledTemplate(
  * its own token ("ל <list_word>") or glued to the next element ("ל{contact}", "ב(גוגל|יוטיוב)", "[ש]{text}") becomes a
  * proclitic node, which matches a split-off prefix ("לרשימת", "בוויז") or a separate one ("ל 0541234567").
  * A word glued to a group of single words is concatenated with them ("תזכורת[ות]"), as in hassil.
+ *
+ * What templates have in common (a rule, a verb's forms, a word) is worked out once, and held once by all of them;
+ * [words] may be shared by the compilers of several lexicons. Not thread-safe.
  */
 internal class TemplateCompiler(
     private val lexicon: Lexicon,
+    private val words: Words = Words(),
     private val slotVocabulary: (SlotSpec) -> Set<String> = { emptySet() },
 ) {
+    /** What is made of literal texts, once for each: the same few words fill all the templates. */
+    class Words {
+        private val tokens = HashMap<String, List<Token>>()
+        private val nodes = HashMap<List<String>, NodeWords>()
+
+        /** The word tokens of [text]. */
+        fun tokens(text: String): List<Token> =
+            tokens.getOrPut(text) { Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT } }
+
+        /** A node's words, the same ones for the same [keys] in the same order. */
+        fun node(keys: Collection<String>): NodeWords {
+            val list = keys.toList()
+            return nodes.getOrPut(list) { NodeWords(list.toSet()) }
+        }
+    }
+
+    /** A verb's forms: the one-word ones, which share a node, and the others word by word. */
+    private class VerbWords(val singles: NodeWords, val multi: List<List<Token>>)
+
     private val parsedRules = HashMap<String, SequenceElement>()
+    private val verbWords = HashMap<String, VerbWords>()
+    private val listsWithHome = HashMap<String?, Boolean>()
+
+    /** Whether [slot] is a place, or a value of a list that has "הביתה". */
+    private fun isPlace(slot: SlotSpec): Boolean = slot.type == SlotType.PLACE ||
+        (slot.type == SlotType.ENUM && listsWithHome.getOrPut(slot.list) { HOME in slotVocabulary(slot) })
 
     /** Compiles [template] of [intent]; throws [TemplateSyntaxException] on any error. */
     fun compile(template: String, intent: IntentSpec, intentIndex: Int = 0, scope: Int = 0): CompiledTemplate {
@@ -151,6 +231,22 @@ internal class TemplateCompiler(
 
     private class Result(val frontier: List<Int>, val mandatoryLiteral: Boolean)
 
+    private fun wordTokens(text: String): List<Token> = words.tokens(text)
+
+    private fun verbWords(forms: List<String>): VerbWords {
+        val singles = LinkedHashSet<String>()
+        val multi = ArrayList<List<Token>>()
+        for (form in forms) {
+            val tokens = wordTokens(form)
+            when (tokens.size) {
+                0 -> Unit
+                1 -> singles += tokens[0].key
+                else -> multi += tokens
+            }
+        }
+        return VerbWords(words.node(singles), multi)
+    }
+
     /** Whether some reading of the template ([nodes], edges to larger ids) has no literal word but [WEAK_ANCHORS]. */
     private fun readsWithoutStrongWords(nodes: Array<TemplateNode>): Boolean {
         val reached = BooleanArray(nodes.size)
@@ -158,7 +254,7 @@ internal class TemplateCompiler(
         for (node in nodes) {
             if (!reached[node.id]) continue
             if (node.kind == NodeKind.END) return true
-            if (node.kind == NodeKind.WORDS && node.keys.none { it in WEAK_ANCHORS }) continue
+            if (node.keys.isNotEmpty() && node.keys.none { it in WEAK_ANCHORS }) continue
             for (n in node.next) reached[n] = true
         }
         return false
@@ -168,18 +264,23 @@ internal class TemplateCompiler(
         val nodes = ArrayList<TemplateNode>()
         private val edges = ArrayList<MutableSet<Int>>()
 
+        /** How many optional parts the element being compiled is in. */
+        private var optionalDepth = 0
+
         fun add(
             kind: NodeKind,
-            keys: Set<String> = emptySet(),
+            words: NodeWords = NodeWords.NONE,
             stack: String = "",
             slotName: String = "",
             slot: SlotSpec? = null,
         ): TemplateNode {
-            val node = TemplateNode(nodes.size, kind, keys, stack, slotName, slot)
+            val node = TemplateNode(nodes.size, kind, words, stack, slotName, slot, needed = optionalDepth == 0)
             nodes += node
             edges.add(LinkedHashSet())
             return node
         }
+
+        private fun addWords(keys: Collection<String>): TemplateNode = add(NodeKind.WORDS, words.node(keys))
 
         fun link(frontier: List<Int>, to: Int) {
             for (f in frontier) edges[f] += to
@@ -192,7 +293,37 @@ internal class TemplateCompiler(
                     node.beforeSlot = node.next.any { nodes[it].kind == NodeKind.SLOT }
                 }
             }
+            val places = nodes.filter { it.slot?.let(::isPlace) == true }
+            for (place in places) {
+                place.role = role(place, places)
+                place.wordsBefore = nodes.filter { place.id in it.next }.flatMapTo(HashSet()) { it.keys }
+            }
             return nodes.toTypedArray()
+        }
+
+        /** The role of [place], one of the [places] of the template. Marks the מ before it ([TemplateNode.said]). */
+        private fun role(place: TemplateNode, places: List<TemplateNode>): PlaceRole? {
+            val before = nodes.filter { place.id in it.next }
+            val from = before.filter { it.stack == FROM }
+            if (from.isEmpty()) return PlaceRole.PLACE
+            // A list says itself what its values are ("מהבית").
+            if (place.slot?.type != SlotType.PLACE) return null
+            if (!place.slot.required) from.forEach { it.said = true }
+            val goes = places.any { to ->
+                nodes.any { to.id in it.next && leadsTo(it) && reaches(place, it) }
+            }
+            val afterDestination = from.size == before.size && places.any { to -> from.any { reaches(to, it) } }
+            return if (afterDestination && !goes) PlaceRole.START_AFTER_DESTINATION else PlaceRole.START
+        }
+
+        private fun leadsTo(node: TemplateNode): Boolean = node.stack == TO || node.keys.any { it in TOWARD }
+
+        /** Whether a reading of the template may come to [to] after [from]. Edges go to larger ids. */
+        private fun reaches(from: TemplateNode, to: TemplateNode): Boolean {
+            val reached = BooleanArray(nodes.size)
+            reached[from.id] = true
+            for (id in from.id..to.id) if (reached[id]) for (n in nodes[id].next) reached[n] = true
+            return from.id < to.id && reached[to.id]
         }
 
         fun sequence(seq: SequenceElement, from: List<Int>, procliticGlue: Boolean, rules: List<String>): Result {
@@ -245,10 +376,11 @@ internal class TemplateCompiler(
             is SlotElement -> {
                 val spec = intent.slots[element.name]
                     ?: fail(element.pos, "unknown slot {${element.name}} (not in the tool's params)")
-                val node = add(NodeKind.SLOT, slotName = element.name, slot = spec)
+                val head = element.head?.let { headWords(element, it, spec) }.orEmpty()
+                val node = add(NodeKind.SLOT, words.node(head), slotName = element.name, slot = spec)
                 node.said = element.said
                 link(frontier, node.id)
-                Result(listOf(node.id), mandatoryLiteral = false)
+                Result(listOf(node.id), mandatoryLiteral = head.isNotEmpty())
             }
 
             is VerbElement -> verb(element, frontier)
@@ -266,7 +398,7 @@ internal class TemplateCompiler(
                     add(NodeKind.PROCLITIC, stack = token.key)
                 } else {
                     mandatory = true
-                    add(NodeKind.WORDS, keys = setOf(token.key))
+                    addWords(listOf(token.key))
                 }
                 link(f, node.id)
                 f = listOf(node.id)
@@ -275,6 +407,17 @@ internal class TemplateCompiler(
         }
 
         private fun group(
+            element: GroupElement,
+            frontier: List<Int>,
+            procliticGlue: Boolean,
+            rules: List<String>,
+        ): Result {
+            if (!element.optional) return alternatives(element, frontier, procliticGlue, rules)
+            optionalDepth++
+            return alternatives(element, frontier, procliticGlue, rules).also { optionalDepth-- }
+        }
+
+        private fun alternatives(
             element: GroupElement,
             frontier: List<Int>,
             procliticGlue: Boolean,
@@ -291,7 +434,7 @@ internal class TemplateCompiler(
                 if (word != null && !isProclitic(word, glue)) singles += word.key else others += alt
             }
             if (singles.isNotEmpty()) {
-                val node = add(NodeKind.WORDS, keys = singles)
+                val node = addWords(singles)
                 link(frontier, node.id)
                 out += node.id
             }
@@ -310,32 +453,27 @@ internal class TemplateCompiler(
         }
 
         private fun verb(element: VerbElement, frontier: List<Int>): Result {
-            val forms = lexicon.verbs[element.name]?.all
-                ?: fail(element.pos, "unknown verb ~${element.name} (not in the lexicon)")
-            val singles = LinkedHashSet<String>()
-            val multi = ArrayList<List<Token>>()
-            for (form in forms) {
-                val tokens = wordTokens(form)
-                when (tokens.size) {
-                    0 -> Unit
-                    1 -> singles += tokens[0].key
-                    else -> multi += tokens
-                }
+            val verb = verbWords.getOrPut(element.name) {
+                val forms = lexicon.verbs[element.name]?.all
+                    ?: fail(element.pos, "unknown verb ~${element.name} (not in the lexicon)")
+                verbWords(forms)
             }
-            if (singles.isEmpty() && multi.isEmpty()) fail(element.pos, "verb ~${element.name} has no forms")
+            if (verb.singles.keys.isEmpty() && verb.multi.isEmpty()) {
+                fail(element.pos, "verb ~${element.name} has no forms")
+            }
             val out = ArrayList<Int>()
-            if (singles.isNotEmpty()) {
-                val node = add(NodeKind.WORDS, keys = singles)
+            if (verb.singles.keys.isNotEmpty()) {
+                val node = add(NodeKind.WORDS, verb.singles)
                 link(frontier, node.id)
                 out += node.id
             }
-            for (tokens in multi) {
+            for (tokens in verb.multi) {
                 var f = frontier
                 for (token in tokens) {
                     val node = if (token.type == TokenType.PROCLITIC) {
                         add(NodeKind.PROCLITIC, stack = token.key)
                     } else {
-                        add(NodeKind.WORDS, keys = setOf(token.key))
+                        addWords(listOf(token.key))
                     }
                     link(f, node.id)
                     f = listOf(node.id)
@@ -357,18 +495,35 @@ internal class TemplateCompiler(
             ) {
                 fail(element.pos, "rule <$name> refers to itself (${(rules + name).joinToString(" → ")})")
             }
-            val body = lexicon.rules[name] ?: fail(element.pos, "unknown rule <$name> (not in the lexicon)")
-            val seq = parsedRules.getOrPut(name) {
+            val from = nodes.size
+            val result = sequence(ruleBody(name, element.pos), frontier, procliticGlue, rules + name)
+            if (element.said) for (id in from until nodes.size) nodes[id].said = true
+            return result
+        }
+
+        /** The body of rule [name], as one group of its alternatives. */
+        private fun ruleBody(name: String, position: Int): SequenceElement {
+            val body = lexicon.rules[name] ?: fail(position, "unknown rule <$name> (not in the lexicon)")
+            return parsedRules.getOrPut(name) {
                 try {
                     TemplateParser.parse("($body)")
                 } catch (e: TemplateSyntaxException) {
-                    fail(element.pos, "rule <$name> is invalid: ${e.reason} in \"$body\"")
+                    fail(position, "rule <$name> is invalid: ${e.reason} in \"$body\"")
                 }
             }
-            val from = nodes.size
-            val result = sequence(seq, frontier, procliticGlue, rules + name)
-            if (element.said) for (id in from until nodes.size) nodes[id].said = true
-            return result
+        }
+
+        /** The words of rule [name], one of which starts the text of [slot]: "{title:event_noun}". */
+        private fun headWords(slot: SlotElement, name: String, spec: SlotSpec): Set<String> {
+            if (spec.type != SlotType.TEXT) fail(slot.pos, "{${slot.name}:$name}: only a text starts with given words")
+            return singleWords(ruleBody(name, slot.pos))?.toSet()
+                ?: fail(slot.pos, "{${slot.name}:$name}: the rule <$name> has more than single words")
+        }
+
+        /** The keys of the words of [seq] when it is a choice of single words, else null. */
+        private fun singleWords(seq: SequenceElement): List<String>? {
+            val group = seq.elements.singleOrNull() as? GroupElement ?: return singleWord(seq)?.let { listOf(it.key) }
+            return if (group.optional) null else group.alternatives.flatMap { singleWords(it) ?: return null }
         }
 
         /** "תזכורת[ות]": a word glued to a group of single words is concatenated with each of them. */
@@ -380,14 +535,14 @@ internal class TemplateCompiler(
             if (suffixes.any { it.isNotEmpty() && HebrewLetters.isProcliticStack(it) && it.length == 1 }) return null
             var f = frontier
             for (token in tokens.dropLast(1)) {
-                val node = add(NodeKind.WORDS, keys = setOf(token.key))
+                val node = addWords(listOf(token.key))
                 link(f, node.id)
                 f = listOf(node.id)
             }
             val keys = LinkedHashSet<String>()
             for (suffix in suffixes) keys += HebrewNormalizer.key(last.text + suffix)
             if (group.optional) keys += last.key
-            val node = add(NodeKind.WORDS, keys = keys)
+            val node = addWords(keys)
             link(f, node.id)
             return Result(listOf(node.id), mandatoryLiteral = true)
         }
@@ -401,11 +556,11 @@ internal class TemplateCompiler(
             val keys = LinkedHashSet<String>()
             for (p in prefixes) keys += HebrewNormalizer.key((p?.text ?: "") + first.text)
             if (group.optional) keys += first.key
-            val node = add(NodeKind.WORDS, keys = keys)
+            val node = addWords(keys)
             link(frontier, node.id)
             var f = listOf(node.id)
             for (token in tokens.drop(1)) {
-                val n = add(NodeKind.WORDS, keys = setOf(token.key))
+                val n = addWords(listOf(token.key))
                 link(f, n.id)
                 f = listOf(n.id)
             }
@@ -432,6 +587,10 @@ internal class TemplateCompiler(
             "עכשיו", "רק", "כל", "עוד",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
-        fun wordTokens(text: String): List<Token> = Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }
+        /** The letters of where a trip starts and where it goes, and the words that may stand in place of the ל. */
+        const val FROM = "מ"
+        const val TO = "ל"
+        val TOWARD: Set<String> = setOf("אל", "לכיוון", "בכיוון", "עד").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        val HOME: String = HebrewNormalizer.key("הביתה")
     }
 }

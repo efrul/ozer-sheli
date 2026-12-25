@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -20,11 +22,11 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.efrul.ozersheli.assist.AnswerHandoff
 import io.github.efrul.ozersheli.assist.AssistantViewModel
-import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.platform.HebrewLocale
+import io.github.efrul.ozersheli.surfaces.WakeActivity
 import io.github.efrul.ozersheli.ui.OzerAppTheme
-import io.github.efrul.ozersheli.ui.navigation.ActionEditRoute
+import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
@@ -36,11 +38,15 @@ import io.github.efrul.ozersheli.ui.navigation.ListsRoute
 import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.OzerNavHost
+import io.github.efrul.ozersheli.ui.navigation.PacksRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
+import io.github.efrul.ozersheli.ui.navigation.ScreenLinks
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
 import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
+import io.github.efrul.ozersheli.ui.settings.route
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 
@@ -51,7 +57,7 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
  */
 class MainActivity : ComponentActivity() {
     private val assistant: AssistantViewModel by viewModels()
-    private var deepLink by mutableStateOf<Any?>(null)
+    private val links = ScreenLinks()
     private var pendingImport by mutableStateOf<Uri?>(null)
 
     override fun attachBaseContext(newBase: Context) {
@@ -63,12 +69,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val graph = (application as OzerApp).graph
         if (savedInstanceState == null) {
-            deepLink = routeFor(intent)
+            wakeForDictation(intent)
+            routeFor(intent)?.let(links::open)
             pendingImport = importUriFor(intent)
             takeAnswer()
         }
         setContent {
-            val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+            val appearance by graph.appearance.collectAsStateWithLifecycle()
             val dark = when (appearance.darkMode) {
                 DarkMode.SYSTEM -> isSystemInDarkTheme()
                 DarkMode.LIGHT -> false
@@ -85,13 +92,20 @@ class MainActivity : ComponentActivity() {
                 OzerNavHost(
                     graph = graph,
                     assistant = assistant.controller,
-                    deepLink = deepLink,
-                    onDeepLinkHandled = { deepLink = null },
+                    links = links,
                     pendingImport = pendingImport,
                     onImportHandled = { pendingImport = null },
                 )
             }
         }
+    }
+
+    /**
+     * A key of the phone may open a note to dictate into it while the screen is off: the screen turns on, for the phone to
+     * be unlocked ([WakeActivity]), and then it listens.
+     */
+    private fun wakeForDictation(intent: Intent) {
+        if (intent.getBooleanExtra(WidgetIntents.EXTRA_DICTATE, false)) WakeActivity.over(this)
     }
 
     override fun onResume() {
@@ -102,9 +116,29 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        routeFor(intent)?.let { deepLink = it }
+        wakeForDictation(intent)
+        routeFor(intent)?.let(links::open)
+        if (links.arriving) holdDrawing()
         importUriFor(intent)?.let { pendingImport = it }
-        if (takeAnswer()) deepLink = HomeRoute
+        if (takeAnswer()) links.open(HomeRoute)
+    }
+
+    /**
+     * What is drawn first when the app comes back is the screen that was asked for, and not a moment of the one that was
+     * left there: until it is composed, some frames at most, nothing is drawn.
+     */
+    private fun holdDrawing() {
+        val content = findViewById<View>(android.R.id.content) ?: return
+        var frames = 0
+        content.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    val ready = !links.arriving || ++frames > MAX_HELD_FRAMES
+                    if (ready) content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return ready
+                }
+            },
+        )
     }
 
     /** The assistant window opened the app with an answer on screen: the dashboard goes on with it. */
@@ -131,19 +165,27 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_AUTOMATIONS = "io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS"
         const val EXTRA_AUTOMATION_ID = "io.github.efrul.ozersheli.extra.AUTOMATION_ID"
 
-        /** From the "הקישו להתקנה" notification: install the downloaded version, with the system's confirmation. */
-        // The stopwatch screen, on the tab in EXTRA_TAB (0 the stopwatch, 1 the timers).
+        // The stopwatch screen, on the tab in EXTRA_TAB (0 the stopwatch, 1 the timers), and its timers by name.
         const val ACTION_OPEN_STOPWATCH = "io.github.efrul.ozersheli.action.OPEN_STOPWATCH"
+        const val ACTION_OPEN_TIMERS = "io.github.efrul.ozersheli.action.OPEN_TIMERS"
         const val EXTRA_TAB = "io.github.efrul.ozersheli.extra.TAB"
 
-        /** The zmanim screen (U23), for an action or a widget that opens it. */
+        /** The zmanim screen (U23), for an action, a widget or zmanim.open, with a day in [WidgetIntents.EXTRA_DATE]. */
         const val ACTION_OPEN_ZMANIM = "io.github.efrul.ozersheli.action.OPEN_ZMANIM"
         const val ACTION_OPEN_CALENDAR = WidgetIntents.ACTION_OPEN_CALENDAR
+
+        /** From the "הקישו להתקנה" notification: install the downloaded version, with the system's confirmation. */
         const val ACTION_INSTALL_UPDATE = "io.github.efrul.ozersheli.action.INSTALL_UPDATE"
 
-        // A new personal action, named and with a request from EXTRA_TEXT (core.assistant's action.create).
+        /** A new command of the user's own, from what is in EXTRA_TEXT if anything (action.create of core.assistant). */
         const val ACTION_NEW_ACTION = "io.github.efrul.ozersheli.action.NEW_ACTION"
         const val EXTRA_TEXT = "io.github.efrul.ozersheli.extra.TEXT"
+
+        /** A topic of the settings, by its name in [SettingsTopic]. */
+        const val EXTRA_TOPIC = "io.github.efrul.ozersheli.extra.TOPIC"
+
+        /** A third of a second: a screen that takes longer is waited for in sight. */
+        private const val MAX_HELD_FRAMES = 20
 
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
@@ -152,18 +194,25 @@ class MainActivity : ComponentActivity() {
         fun routeFor(intent: Intent?): Any? = when (intent?.action) {
             ACTION_OPEN_NOTES -> NotesRoute
 
-            ACTION_OPEN_REMINDERS -> RemindersRoute(create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false))
+            // With EXTRA_CREATE a new reminder, on EXTRA_DATE; with EXTRA_REMINDER_ID, that one in its editor.
+            ACTION_OPEN_REMINDERS -> RemindersRoute(
+                create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false),
+                id = intent.getLongExtra(WidgetIntents.EXTRA_REMINDER_ID, 0L),
+                date = WidgetIntents.dateOf(intent)?.toString().orEmpty(),
+            )
 
             // A note from a widget; without an id, a new note.
             WidgetIntents.ACTION_OPEN_NOTE -> {
                 val id = intent.getLongExtra(WidgetIntents.EXTRA_NOTE_ID, 0L)
-                NoteRoute(id.coerceAtLeast(0L))
+                NoteRoute(id.coerceAtLeast(0L), dictate = intent.getBooleanExtra(WidgetIntents.EXTRA_DICTATE, false))
             }
 
             // With EXTRA_CREATE, the new-list dialog ("רשימה" in the "+" menu of the assistant window).
             ACTION_OPEN_LISTS -> ListsRoute(create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false))
 
-            ACTION_OPEN_SETTINGS -> SettingsRoute
+            // With EXTRA_TOPIC, the settings of that topic.
+            ACTION_OPEN_SETTINGS -> intent.getStringExtra(EXTRA_TOPIC)
+                ?.let { topic -> SettingsTopic.entries.firstOrNull { it.name == topic } }?.route ?: SettingsRoute
 
             ACTION_OPEN_UPDATES -> UpdatesRoute()
 
@@ -171,39 +220,43 @@ class MainActivity : ComponentActivity() {
 
             ACTION_OPEN_SKILLS -> SkillsRoute
 
-            // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification).
-            ACTION_OPEN_AUTOMATIONS ->
-                intent.getStringExtra(EXTRA_AUTOMATION_ID)?.let(::AutomationRoute) ?: AutomationsRoute
+            // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification); with EXTRA_CREATE, a new one.
+            ACTION_OPEN_AUTOMATIONS -> {
+                val create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false)
+                intent.getStringExtra(EXTRA_AUTOMATION_ID)?.let(::AutomationRoute)
+                    ?: if (create) AutomationEditRoute() else AutomationsRoute
+            }
 
             ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)
 
             ACTION_OPEN_STOPWATCH -> StopwatchRoute(tab = intent.getIntExtra(EXTRA_TAB, 0))
 
-            ACTION_OPEN_ZMANIM -> ZmanimRoute
+            ACTION_OPEN_TIMERS -> StopwatchRoute(tab = 1)
 
-            // From the month widget (U34): a day it was tapped on, and with EXTRA_CREATE a new event on it.
+            ACTION_OPEN_ZMANIM -> ZmanimRoute(date = WidgetIntents.dateOf(intent)?.toString().orEmpty())
+
+            // From the month widget (U34): a day it was tapped on, and with EXTRA_CREATE a new event on it. From
+            // calendar.open of core.calendar, with the day that was said. From an answer, an event of ours by its id.
             ACTION_OPEN_CALENDAR -> {
                 val date = WidgetIntents.dateOf(intent)?.toString().orEmpty()
-                if (intent.getBooleanExtra(
-                        WidgetIntents.EXTRA_CREATE,
-                        false,
-                    )
-                ) {
-                    EventRoute(date = date)
-                } else {
-                    CalendarRoute(date)
+                val event = intent.getLongExtra(WidgetIntents.EXTRA_EVENT_ID, 0L)
+                when {
+                    event > 0L -> EventRoute(id = event)
+                    intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false) -> EventRoute(date = date)
+                    else -> CalendarRoute(date)
                 }
             }
 
-            // "כשאני אומר שלום בית תתקשר לנועה" (U57): a new action, with what followed "אומר".
-            ACTION_NEW_ACTION -> ActionEditRoute(said = intent.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() })
+            // "פקודה חדשה", or "כשאני אומר לילה טוב…" (U57) that was not understood to its end, with what followed it.
+            ACTION_NEW_ACTION -> AutomationEditRoute(command = intent.getStringExtra(EXTRA_TEXT).orEmpty().trim())
 
-            Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) SettingsRoute else null
+            Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) PacksRoute else null
 
             WidgetIntents.ACTION_OPEN_LIST -> {
                 val id = intent.getLongExtra(WidgetIntents.EXTRA_LIST_ID, -1)
                 val focusAdd = intent.getBooleanExtra(WidgetIntents.EXTRA_FOCUS_ADD, false)
-                if (id > 0) ListRoute(id, focusAdd) else ListsRoute(create = focusAdd)
+                val dictate = intent.getBooleanExtra(WidgetIntents.EXTRA_DICTATE, false)
+                if (id > 0) ListRoute(id, focusAdd, dictate) else ListsRoute(create = focusAdd)
             }
 
             else -> null

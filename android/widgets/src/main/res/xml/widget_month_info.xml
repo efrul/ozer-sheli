@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Month (U34): 4x3 by default, up to 5x3, the calendar's month with both dates in each day. Home screen only. It redraws
+  Month (U34): 4x3 by default, up to 5x3, the calendar's month with the dates it shows. Home screen only. It redraws
   at midnight, when the clock changes and when events change, and every half hour.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="io.github.efrul.ozersheli.widgets.config.WidgetConfigActivity"
     android:description="@string/widget_month_description"
-    android:initialLayout="@layout/glance_default_loading_layout"
+    android:initialLayout="@layout/widget_loading"
     android:minWidth="250dp"
     android:minHeight="180dp"
     android:minResizeWidth="250dp"
     android:minResizeHeight="180dp"
-    android:previewImage="@drawable/widget_preview_list_image"
+    android:previewImage="@drawable/widget_preview_month_image"
     android:previewLayout="@layout/widget_month_preview"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"

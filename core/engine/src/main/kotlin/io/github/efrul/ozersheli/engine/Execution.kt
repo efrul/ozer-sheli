@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.engine
 
 import io.github.efrul.ozersheli.nlu.SlotType
+import io.github.efrul.ozersheli.nlu.Zmanim
+import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.skills.ExtraSpec
 import io.github.efrul.ozersheli.skills.ExtraType
 import io.github.efrul.ozersheli.skills.IntentTargetKind
@@ -61,14 +63,15 @@ fun CapabilityChecker.missing(requires: Requirements?, builtins: Set<String>): M
 }
 
 /**
- * Resolves entity params when a tool runs (pack-format.md §5.1): a place to `saved`, `lat` and `lon`; an app to
+ * Resolves entity params when a tool runs (pack-format.md §5.1): a place to `saved`, `where`, `lat` and `lon`; an app to
  * `package` and `label`; a user list to `id` and `name`. The app implements it from data on the device (saved places,
  * installed apps, lists), never from the network. Contacts are normally resolved by a pack step (`contacts.find`).
  */
 fun interface EntityResolver {
     /**
      * Fields of the entity of [type] that [query] (the spoken text) names, or null when nothing matches. Fields the
-     * plan already carries win over these, and `query` stays the spoken text. Exceptions count as no match.
+     * plan already carries win over these. The entity is still said as [query] (`{x}`), and [EntityValue.WHERE] is what
+     * `{x.query}` gives another app in its place. Exceptions count as no match.
      */
     suspend fun resolve(type: SlotType, query: String, context: BuiltinContext): Map<String, Any?>?
 }
@@ -111,6 +114,8 @@ data class ToolOutcome(
     val steps: List<StepReport> = emptyList(),
     /** Results of those steps by id and `as` name, for the tool's `say`. */
     val stepValues: Map<String, Any?> = emptyMap(),
+    /** It worked, and the screen that it opens waits for a tap on a notification ([LaunchResult.Waiting]). */
+    val waiting: Boolean = false,
 )
 
 enum class StepStatus { OK, FAILED, SKIPPED, NOT_RUN }
@@ -134,6 +139,8 @@ data class StepReport(
     val intents: List<ResolvedIntent> = emptyList(),
     /** Set when the step's tool could not run on this device. */
     val missing: MissingCapability? = null,
+    /** The screen that the step opens waits for a tap on a notification ([ToolOutcome.waiting]). */
+    val waiting: Boolean = false,
 )
 
 /** The result of running a plan (plan-ir.md §6). */
@@ -212,6 +219,7 @@ class SayRenderer(private val filters: TemplateFilters = TemplateFilters.STANDAR
                 badge = spec.badge?.let { complete(it, at) },
                 icon = spec.icon?.let { complete(it, at) },
                 request = spec.request?.he?.let { complete(it, at) },
+                call = (item as? Map<*, *>)?.get("call")?.toString()?.ifBlank { null },
             )
         }.take(MAX_ROWS).toList()
     }
@@ -245,6 +253,8 @@ class ToolInvoker(
     private val say: SayRenderer = SayRenderer(filters),
     private val listener: InvocationListener? = null,
     private val entities: EntityResolver? = null,
+    /** When the zmanim are, for a time that a saved plan keeps in the words of one ([EngineOptions.zmanim]). */
+    private val zmanim: suspend () -> Zmanim? = { null },
 ) {
     /**
      * Whether what [toolId] changes can be put back after the process is gone ([BuiltinResult.restore]): it runs a
@@ -341,6 +351,7 @@ class ToolInvoker(
                 run(tool, values, scope, context, depth, visited + toolId)
             }
         val sayScope = scope.with(outcome.stepValues).with("result", outcome.data)
+        if (outcome.waiting) return outcome.copy(say = WAITS)
         if (outcome.ok) {
             return outcome.copy(
                 say = say.success(tool, sayScope),
@@ -397,6 +408,7 @@ class ToolInvoker(
                     intents = result.steps.flatMap { it.intents },
                     steps = result.steps,
                     stepValues = result.values,
+                    waiting = result.ok && result.steps.any { it.waiting },
                 )
             }
         }
@@ -426,6 +438,7 @@ class ToolInvoker(
             error = result.error,
             undo = result.undo,
             restore = restore,
+            waiting = result.ok && result.waiting,
         )
     }
 
@@ -439,6 +452,7 @@ class ToolInvoker(
         listener?.onIntent(tool.id, intent)
         return when (val result = launcher.launch(intent)) {
             LaunchResult.Launched -> ToolOutcome(tool.id, ok = true, intents = listOf(intent))
+            LaunchResult.Waiting -> ToolOutcome(tool.id, ok = true, intents = listOf(intent), waiting = true)
             LaunchResult.NoHandler -> ToolOutcome(tool.id, ok = false, error = NO_HANDLER, intents = listOf(intent))
             is LaunchResult.Failed -> ToolOutcome(tool.id, ok = false, error = result.reason, intents = listOf(intent))
         }
@@ -503,6 +517,7 @@ class ToolInvoker(
                     rows = outcome.rows,
                     intents = outcome.intents,
                     missing = outcome.missing,
+                    waiting = outcome.waiting,
                 )
             val value = outcome.data + mapOf("ok" to outcome.ok, "error" to outcome.error)
             val named = listOfNotNull(step.id, step.alias).associateWith { value }
@@ -526,7 +541,7 @@ class ToolInvoker(
         return StepsResult(error == null, reports, data, error, undo, values)
     }
 
-    /** Params with defaults applied; entity params as resolved [EntityValue]s. */
+    /** Params with defaults applied; entity params as resolved [EntityValue]s, and times in words as they are now. */
     private suspend fun bind(tool: Tool, args: Map<String, Any?>, context: BuiltinContext): Map<String, Any?> {
         val values = LinkedHashMap<String, Any?>()
         for ((name, value) in args) values[name] = value
@@ -534,7 +549,12 @@ class ToolInvoker(
             val given = values[name]
             val value = given ?: spec.default?.let { Values.fromJson(it) }
             val type = spec.type.slotType
-            values[name] = if (type.isEntity) entity(value)?.let { resolve(type, it, context) } else value
+            val said = SaidTimes.of(spec, value)
+            values[name] = when {
+                type.isEntity -> entity(value)?.let { resolve(type, it, context) }
+                said != null -> SaidTimes.read(said, spec, context.now, if (ZmanTimes.areIn(said)) zmanim() else null)
+                else -> value
+            }
         }
         return values
     }
@@ -602,6 +622,9 @@ class ToolInvoker(
     companion object {
         /** The error of an intent that no installed app handles; `fallback` tools are tried after it. */
         const val NO_HANDLER = "no app handles the intent"
+
+        /** What is said of a screen that could not come up by itself ([LaunchResult.Waiting]). */
+        const val WAITS = "הכנתי התראה: נגיעה בה פותחת את המסך."
         private const val MAX_DEPTH = 8
     }
 }
@@ -652,7 +675,9 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
             )
         }
         val result = invoker.runSteps(plan.steps, scope, context)
-        val say = result.steps.filter { it.status == StepStatus.OK || it.status == StepStatus.FAILED }
+        val ran = result.steps.filter { it.status == StepStatus.OK || it.status == StepStatus.FAILED }
+        // Several screens that wait for a tap are told of once.
+        val say = ran.filterIndexed { i, step -> !step.waiting || ran.indexOfFirst { it.waiting } == i }
             .mapNotNull { it.say?.takeIf { text -> text.isNotBlank() } }
             .joinToString(" ")
         return RunReport(plan, result.ok, result.steps, say = say, error = result.error, undo = result.undo)

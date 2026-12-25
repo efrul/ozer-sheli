@@ -1,21 +1,28 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.efrul.ozersheli.ui.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -25,29 +32,19 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,10 +52,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -66,46 +64,81 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.words
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
-import io.github.efrul.ozersheli.designsystem.component.IconContainer
-import io.github.efrul.ozersheli.designsystem.component.segmentShape
+import io.github.efrul.ozersheli.designsystem.component.GroupRow
+import io.github.efrul.ozersheli.designsystem.component.GroupSwitchRow
+import io.github.efrul.ozersheli.designsystem.component.GroupTitle
+import io.github.efrul.ozersheli.designsystem.component.RowButton
+import io.github.efrul.ozersheli.designsystem.component.RowGroup
+import io.github.efrul.ozersheli.designsystem.component.RowTone
+import io.github.efrul.ozersheli.designsystem.component.SearchPill
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.ChoiceStore
-import io.github.efrul.ozersheli.packs.InstalledPack
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.VoiceOutput
 import io.github.efrul.ozersheli.stt.SpeechEngine
+import io.github.efrul.ozersheli.tts.HebrewVoice
 import io.github.efrul.ozersheli.ui.common.EmptyState
+import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
-import io.github.efrul.ozersheli.ui.common.SectionTitle
+import io.github.efrul.ozersheli.ui.places.PlaceActions
+import io.github.efrul.ozersheli.ui.places.PlacePanel
+import io.github.efrul.ozersheli.ui.places.icon
 import io.github.efrul.ozersheli.ui.skills.AlsoSay
+import io.github.efrul.ozersheli.updates.UpdateSources
+import kotlin.math.roundToInt
 
 @Immutable
 data class SettingsUiState(
+    /**
+     * False until the settings and the phone's state were read. Nothing of them shows before that: with the defaults
+     * first, switches turned and rows moved by themselves each time settings opened.
+     */
+    val loaded: Boolean = false,
+    /** What the page of speech asks other apps ([engines], [voiceOutputs], [headset]) is still being read. */
+    val speechPending: Boolean = false,
     /** The app was force-stopped, and its alarms cleared (docs/platform/automation.md §2): a warning on top. */
     val forceStopped: Boolean = false,
+    /** That warning was hidden: what it says stays only as a row of "הרשאות ופרטיות". */
+    val stopWarningHidden: Boolean = false,
     val isDefaultAssistant: Boolean = false,
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
     val autoListen: Boolean = true,
     /** "אפשר גם לומר" at the end of a topic: a sentence that passes its pack's tests (docs/design/screens.md §8). */
     val alsoSay: Map<SettingsTopic, String> = emptyMap(),
-    /** "ברירות מחדל" (U28): which app navigation, music, messages and the calendar open. */
-    val defaultApps: List<DefaultAppChoice> = emptyList(),
-    /** "תשובה בקול" (U29): always, only with one of [voiceDevices] connected, or never. */
-    val voiceReplies: VoiceReplies = VoiceReplies.ALWAYS,
+    /** "ברירות מחדל" (U28): which app navigation, music, messages and the calendar open. Null until they were read. */
+    val defaultApps: List<DefaultAppChoice>? = null,
+    /** The apps kept for [defaultApps], as saved: `key` → an id, or [ChoiceStore.ASK]. */
+    val keptAnswers: Map<String, String> = emptyMap(),
+    /** "תשובה בקול" (U29): always, to a spoken request, only with one of [voiceDevices] connected, or never. */
+    val voiceReplies: VoiceReplies = VoiceReplies.SPOKEN,
+    /** Whether the phone can speak Hebrew; null until it was checked, on the page of speech. */
+    val hebrewVoice: HebrewVoice? = null,
+    /** What the calendar shows ("לוח שנה"), and whether the phone's own calendars may be read. */
+    val calendar: CalendarSettings = CalendarSettings(),
+    val calendarReadable: Boolean = false,
+    /** How reminders and events alert, unless one says otherwise, and whether an alert may take the whole screen. */
+    val alertStyle: AlertStyle = AlertStyle.SOUND,
+    val fullScreenAllowed: Boolean = true,
     val voiceDevices: Set<String> = emptySet(),
     /** Wired headphones, then the paired Bluetooth devices, each with whether it is connected now. */
     val voiceOutputs: List<VoiceOutput> = emptyList(),
@@ -118,6 +151,12 @@ data class SettingsUiState(
     /** "כפתור האוזניות": which app each kind of headset opens (docs/platform/assistant.md §3.1). */
     val headset: Map<HeadsetPress, HeadsetAnswer> = HeadsetPress.entries.associateWith { HeadsetAnswer.Ours },
     val micGranted: Boolean = false,
+    /** Whether the app may show notifications; reminders need it. */
+    val notificationsAllowed: Boolean = true,
+    /** What active automations need and do not have: "נא לא להפריע", location. Their names, for the list. */
+    val automationsMissing: Int = 0,
+    /** Automations that are on. */
+    val automationsOn: Int = 0,
     /** "בקשות פרטיות בטלפון נעול" (docs/platform/assistant.md §3.1). */
     val privateWhileLocked: Boolean = false,
     val historyEnabled: Boolean = true,
@@ -139,25 +178,23 @@ data class SettingsUiState(
     /** Whether the app holds `WRITE_SECURE_SETTINGS`, and the command that gives it. */
     val secureSettings: Boolean = false,
     val grantCommand: String = "",
-    /** The saved addresses "נווט הביתה" and "נווט לעבודה" go to without Waze. */
-    val homeAddress: String? = null,
-    val workAddress: String? = null,
+    /** Root was asked for it and said no. */
+    val secureRefused: Boolean = false,
+    /** Home and work, and the places that were added. */
+    val places: List<SavedPlace> = emptyList(),
+    /** How many automations wait for arriving at a place or leaving it, by its id. */
+    val placesWaitedFor: Map<String, Int> = emptyMap(),
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val updateMode: UpdateMode = UpdateMode.AUTOMATIC,
     val version: String = "",
-    /** Packs inside the APK; they load without a signature check. */
-    val builtinPacks: Int = 0,
-    val importedPacks: List<InstalledPack> = emptyList(),
-    /** Whether this build has the packs' public key (assets/keys/packs.pub). */
-    val packKey: Boolean = true,
-    /** Imported pack id → the version its last update replaced, for "חזרה לגרסה קודמת". */
-    val previousVersions: Map<String, String> = emptyMap(),
-    /** Built-in pack id → its version: removing an import with such an id brings the built-in version back. */
-    val builtinVersions: Map<String, String> = emptyMap(),
+    /** The packs in use: those inside the APK, and those that were added. */
+    val packs: Int = 0,
     /** Where zmanim are calculated when a request names no city (candle lighting, havdalah, the Hebrew date). */
     val zmanimCity: ZmanimPlace = ZmanimPlaces.JERUSALEM,
     /** Zmanim "לפי המיקום": [zmanimCity] is then where the phone was last found (Jerusalem until it is found). */
     val zmanimHere: Boolean = false,
+    /** The height that the app knows for [zmanimCity], in meters; the one in use may be the user's own. */
+    val zmanimHeightKnown: Int = ZmanimPlaces.JERUSALEM.elevation.roundToInt(),
     /** What the dashboard's zmanim chip shows (docs/design/screens.md §1). */
     val homeZmanChip: HomeZmanChip = HomeZmanChip.NEXT,
 )
@@ -166,10 +203,17 @@ data class SettingsUiState(
 data class SettingsActions(
     /** Opens the app's own page in the system settings, where its use of the battery is. */
     val onAppDetails: () -> Unit = {},
+    /** Hides the warning that the phone stops the app, for good. */
+    val onHideStopWarning: () -> Unit = {},
     val onSetDefaultAssistant: () -> Unit = {},
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
     val onVoiceReplies: (VoiceReplies) -> Unit = {},
+    val onCheckVoice: () -> Unit = {},
+    /** Says a text aloud, as an answer is said. */
+    val onSpeakSample: (String) -> Unit = {},
+    /** Opens the phone's own settings of text-to-speech. */
+    val onSpeechOutput: () -> Unit = {},
     /** Keeps the app of a "ברירות מחדל" row: an id, [ChoiceStore.ASK], or null for the default. */
     val onDefaultApp: (key: String, value: String?) -> Unit = { _, _ -> },
     val onVoiceDevice: (key: String, chosen: Boolean) -> Unit = { _, _ -> },
@@ -182,6 +226,18 @@ data class SettingsActions(
     val onHeadset: (HeadsetPress) -> Unit = {},
     val onOnboarding: () -> Unit = {},
     val onGrantMic: () -> Unit = {},
+    val onGrantNotifications: () -> Unit = {},
+    /** The zmanim of the day, from the page of their settings. */
+    val onOpenZmanim: () -> Unit = {},
+    val onOpenCalendar: () -> Unit = {},
+    val onCalendar: (CalendarSettings) -> Unit = {},
+    /** Asks to read the phone's own calendars. */
+    val onGrantCalendar: () -> Unit = {},
+    val onAlertStyle: (AlertStyle) -> Unit = {},
+    /** Opens where the phone lets the app show an alert over the whole screen. */
+    val onAllowFullScreen: () -> Unit = {},
+    /** The packs, with their own search, updates and files (docs/design/screens.md §8). */
+    val onOpenPacks: () -> Unit = {},
     val onPrivateWhileLocked: (Boolean) -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
@@ -190,20 +246,25 @@ data class SettingsActions(
     /** Opens the system screen of notification access. */
     val onNotificationAccess: () -> Unit = {},
     val onRootActions: (Boolean) -> Unit = {},
+    /** Takes `WRITE_SECURE_SETTINGS` through root, with no computer. */
+    val onTakeSecureSettings: () -> Unit = {},
     val onListenInBackground: (Boolean) -> Unit = {},
     val onOpenAutomations: () -> Unit = {},
     val onPauseAutomations: (Boolean) -> Unit = {},
-    /** `home` or `work`, and the address; blank removes it. */
-    val onPlaceAddress: (String, String?) -> Unit = { _, _ -> },
+    val places: PlaceActions = PlaceActions(),
     val onUpdates: () -> Unit = {},
+    val onChangelog: () -> Unit = {},
+    val onLicenses: () -> Unit = {},
+    /** Opens the code of the app, on the web. */
+    val onSource: () -> Unit = {},
     val onCustomize: () -> Unit = {},
-    val onOpenSkills: () -> Unit = {},
-    val onImportPack: () -> Unit = {},
-    val onRemovePack: (String) -> Unit = {},
-    val onRollbackPack: (String) -> Unit = {},
-    val onInstallPack: () -> Unit = {},
-    val onDismissImport: () -> Unit = {},
+    /** "המסך הראשי": the dashboard's order, and what is in each part. */
+    val onDashboard: () -> Unit = {},
+    val onIcons: () -> Unit = {},
     val onZmanimCity: (String) -> Unit = {},
+    val onZmanimByElevation: (Boolean) -> Unit = {},
+    /** The height of the city in meters, or null for the one the app knows. */
+    val onZmanimElevation: (Int?) -> Unit = {},
     val onHomeZmanChip: (HomeZmanChip) -> Unit = {},
 )
 
@@ -217,7 +278,6 @@ fun SettingsScreen(
     actions: SettingsActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    packImport: PackImportUi? = null,
     initialTopic: SettingsTopic? = null,
 ) {
     var topic by rememberSaveable { mutableStateOf(initialTopic) }
@@ -228,426 +288,166 @@ fun SettingsScreen(
         val shown = topic
         if (shown != null && shown == initialTopic) onBack() else topic = shown?.parent
     }
-    BackHandler(enabled = topic != null || query.isNotEmpty()) {
-        if (query.isNotEmpty()) query = "" else up()
+    val back = {
+        when {
+            query.isNotEmpty() -> query = ""
+            topic != null -> up()
+            else -> onBack()
+        }
     }
+    BackHandler(enabled = topic != null || query.isNotEmpty(), onBack = back)
     var explainStop by remember { mutableStateOf(false) }
     var pickEngine by remember { mutableStateOf(false) }
     var pickApp by remember { mutableStateOf<DefaultAppKind?>(null) }
     var pickHeadset by remember { mutableStateOf(false) }
     var pickCity by remember { mutableStateOf(false) }
     var pickChip by remember { mutableStateOf(false) }
-    var editPlace by remember { mutableStateOf<String?>(null) }
+    var editPlace by rememberSaveable { mutableStateOf<String?>(null) }
     var showRootLog by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
-    var confirmRemove by remember { mutableStateOf<InstalledPack?>(null) }
-    var confirmRollback by remember { mutableStateOf<InstalledPack?>(null) }
+
+    // A topic that is a screen of its own opens it at once; the others are pages here.
+    fun open(chosen: SettingsTopic) {
+        query = ""
+        when (chosen) {
+            SettingsTopic.HOME -> actions.onCustomize()
+            SettingsTopic.DASHBOARD -> actions.onDashboard()
+            SettingsTopic.ICONS -> actions.onIcons()
+            SettingsTopic.AUTOMATIONS -> actions.onOpenAutomations()
+            SettingsTopic.SKILLS -> actions.onOpenPacks()
+            else -> topic = chosen
+        }
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
             val shown = topic
             if (shown == null) {
-                SettingsSearchBar(query = query, onQuery = { query = it }, onBack = onBack)
+                OzerTopBar(title = stringResource(R.string.home_settings), onBack = back)
             } else {
-                OzerTopBar(title = stringResource(shown.title), onBack = ::up)
+                OzerTopBar(title = stringResource(shown.title), onBack = back)
             }
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
+        // A page opens at its top, and back from it the list of topics is where it was.
+        val topics = rememberLazyListState()
+        val page = rememberSaveable(topic, query, saver = LazyListState.Saver) { LazyListState() }
+        Column(
+            Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(bottom = 32.dp),
         ) {
-            when (val shown = topic) {
-                null -> if (query.isBlank()) {
-                    item("warnings") {
-                        Column {
-                            // One item with the warnings in it: the state is read after the screen opens, and a list keeps
-                            // its first item in place when one comes before it, which would leave a warning above the screen.
-                            if (state.forceStopped) ForceStopWarning(onExplain = { explainStop = true })
-                            if (!state.isDefaultAssistant) DefaultAssistantCard(false, actions.onSetDefaultAssistant)
-                        }
-                    }
-                    itemsIndexed(SettingsTopic.listed, key = { _, it -> "topic-" + it.name }) { index, listed ->
-                        TopicRow(listed, topicSummary(listed, state), index, SettingsTopic.listed.size) {
-                            topic = listed
-                        }
-                    }
-                } else {
-                    settingsSearchResults(query) { found ->
-                        query = ""
-                        topic = found
-                    }
-                }
-
-                SettingsTopic.VOICE -> {
-                    item("assistant") { DefaultAssistantCard(state.isDefaultAssistant, actions.onSetDefaultAssistant) }
-                    item("engine") {
-                        val label = state.engines.firstOrNull { it.flattened == state.engine }?.label
-                            ?: stringResource(R.string.settings_engine_default)
-                        SettingRow(
-                            title = stringResource(R.string.settings_engine),
-                            body = label,
-                            onClick = { pickEngine = true },
-                        )
-                    }
-                    item("auto-listen") {
-                        SwitchRow(
-                            title = stringResource(R.string.settings_auto_listen),
-                            body = stringResource(R.string.settings_auto_listen_body),
-                            checked = state.autoListen,
-                            onChange = actions.onAutoListen,
-                        )
-                    }
-                    item("voice-replies-title") { SectionTitle(stringResource(R.string.settings_speak_replies)) }
-                    items(VoiceReplies.entries, key = { "voice-replies-${it.name}" }) { mode ->
-                        VoiceRepliesRow(mode, selected = state.voiceReplies == mode) { actions.onVoiceReplies(mode) }
-                    }
-                    if (state.voiceReplies == VoiceReplies.DEVICES) {
-                        items(state.voiceOutputs, key = { "voice-device-${it.key}" }) { output ->
-                            VoiceDeviceRow(output, chosen = output.key in state.voiceDevices) { chosen ->
-                                actions.onVoiceDevice(output.key, chosen)
-                            }
-                        }
-                        if (!state.bluetoothListed) {
-                            item("voice-bluetooth") {
-                                SettingRow(
-                                    title = stringResource(R.string.settings_voice_bluetooth),
-                                    body = stringResource(R.string.settings_voice_bluetooth_body),
-                                    onClick = actions.onGrantBluetooth,
-                                )
-                            }
-                        }
-                    }
-                    item("listen-after-question") {
-                        SwitchRow(
-                            title = stringResource(R.string.settings_listen_after_question),
-                            body = stringResource(R.string.settings_listen_after_question_body),
-                            checked = state.listenAfterQuestion,
-                            onChange = actions.onListenAfterQuestion,
-                        )
-                    }
-                    item("listening-sound") {
-                        SwitchRow(
-                            title = stringResource(R.string.settings_listening_sound),
-                            body = stringResource(R.string.settings_listening_sound_body),
-                            checked = state.listeningSound,
-                            onChange = actions.onListeningSound,
-                        )
-                    }
-                    item("listening-vibration") {
-                        SwitchRow(
-                            title = stringResource(R.string.settings_listening_vibration),
-                            body = stringResource(R.string.settings_listening_vibration_body),
-                            checked = state.listeningVibration,
-                            onChange = actions.onListeningVibration,
-                        )
-                    }
-                    item("headset") {
-                        val ours = state.headset.values.all { it == HeadsetAnswer.Ours }
-                        SettingRow(
-                            title = stringResource(R.string.settings_headset),
-                            body = headsetSummary(state.headset),
-                            onClick = if (ours) null else ({ pickHeadset = true }),
-                        )
-                    }
-                    if (!state.micGranted) {
-                        item("mic") {
-                            SettingRow(
-                                title = stringResource(R.string.settings_mic),
-                                body = stringResource(R.string.settings_mic_body),
-                                onClick = actions.onGrantMic,
-                            )
-                        }
-                    }
-                }
-
-                SettingsTopic.DEFAULTS -> {
-                    if (state.defaultApps.isNotEmpty()) {
-                        item("apps-title") { SectionTitle(stringResource(R.string.settings_default_apps)) }
-                    }
-                    items(state.defaultApps, key = { "default-app-" + it.kind.name }) { choice ->
-                        SettingRow(
-                            title = stringResource(choice.kind.title),
-                            body = defaultAppLabel(choice.current),
-                            onClick = { pickApp = choice.kind },
-                        )
-                    }
-                    item("calls-title") { SectionTitle(stringResource(R.string.settings_calls)) }
-                    item("direct-calls") {
-                        SwitchRow(
-                            title = stringResource(R.string.settings_direct_calls),
-                            body = stringResource(R.string.settings_direct_calls_body),
-                            checked = state.directCalls,
-                            onChange = actions.onDirectCalls,
-                        )
-                    }
-                    item("places-title") { SectionTitle(stringResource(R.string.settings_places)) }
-                    item("place-home") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_place_home),
-                            body = state.homeAddress ?: stringResource(R.string.settings_place_none),
-                            onClick = { editPlace = HOME },
-                        )
-                    }
-                    item("place-work") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_place_work),
-                            body = state.workAddress ?: stringResource(R.string.settings_place_none),
-                            onClick = { editPlace = WORK },
-                        )
-                    }
-                }
-
-                SettingsTopic.HOME -> {
-                    item("customize") {
-                        SettingRow(
-                            title = stringResource(R.string.customize_title),
-                            body = stringResource(R.string.settings_appearance_body),
-                            onClick = actions.onCustomize,
-                        )
-                    }
-                }
-
-                SettingsTopic.CALENDAR -> {
-                    item("zmanim-city") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_zmanim_city),
-                            body = stringResource(R.string.settings_zmanim_city_body, cityLabel(state)),
-                            onClick = { pickCity = true },
-                        )
-                    }
-                    item("zmanim-chip") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_home_chip),
-                            body = stringResource(chipLabel(state.homeZmanChip)),
-                            onClick = { pickChip = true },
-                        )
-                    }
-                }
-
-                SettingsTopic.AUTOMATIONS -> {
-                    item("automations-open") {
-                        SettingRow(
-                            title = stringResource(R.string.automations_open),
-                            body = null,
-                            onClick = actions.onOpenAutomations,
-                        )
-                    }
-                    item("automations-pause") {
-                        SwitchRow(
-                            title = stringResource(R.string.automations_pause_all),
-                            body = stringResource(R.string.automations_pause_all_body),
-                            checked = state.automationsPaused,
-                            onChange = actions.onPauseAutomations,
-                        )
-                    }
-                    item("listen-in-background") {
-                        SwitchRow(
-                            title = stringResource(R.string.settings_listen),
-                            body = stringResource(
-                                if (state.isDefaultAssistant) {
-                                    R.string.settings_listen_assistant
-                                } else {
-                                    R.string.settings_listen_body
-                                },
-                            ),
-                            checked = state.listenInBackground,
-                            onChange = actions.onListenInBackground,
-                        )
-                    }
-                }
-
-                SettingsTopic.SKILLS -> {
-                    item("packs-builtin") {
-                        SettingRow(
-                            title = stringResource(R.string.skills_all_skills),
-                            body = stringResource(R.string.settings_packs_all_body, state.builtinPacks),
-                            onClick = actions.onOpenSkills,
-                        )
-                    }
-                    items(state.importedPacks, key = { "pack-" + it.id }) { pack ->
-                        InstalledPackRow(
-                            pack = pack,
-                            onRemove = { confirmRemove = pack },
-                            onRollback = if (pack.id in state.previousVersions) ({ confirmRollback = pack }) else null,
-                        )
-                    }
-                    item("packs-import") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_packs_import),
-                            body = stringResource(
-                                if (state.packKey) {
-                                    R.string.settings_packs_import_body
-                                } else {
-                                    R.string.settings_packs_no_key
-                                },
-                            ),
-                            onClick = actions.onImportPack,
-                        )
-                    }
-                }
-
-                SettingsTopic.PRIVACY -> {
-                    item("notifications-title") { SectionTitle(stringResource(R.string.settings_notifications_title)) }
-                    item("notification-access") {
-                        val body = if (state.notificationAccess) {
-                            R.string.settings_notifications_on
-                        } else {
-                            R.string.settings_notifications_off
-                        }
-                        SettingRow(
-                            title = stringResource(R.string.settings_notifications),
-                            body = stringResource(body),
-                            onClick = actions.onNotificationAccess,
-                        )
-                    }
-                    item("privacy-title") { SectionTitle(stringResource(R.string.settings_privacy)) }
-                    item("private-while-locked") {
-                        SwitchRow(
-                            title = stringResource(R.string.settings_private_locked),
-                            body = stringResource(R.string.settings_private_locked_body),
-                            checked = state.privateWhileLocked,
-                            onChange = actions.onPrivateWhileLocked,
-                        )
-                    }
-                    item("history") {
-                        SwitchRow(
-                            title = stringResource(R.string.settings_history),
-                            body = stringResource(R.string.settings_history_body),
-                            checked = state.historyEnabled,
-                            onChange = actions.onHistory,
-                        )
-                    }
-                    item("open-history") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_open_history),
-                            body = stringResource(R.string.settings_open_history_body),
-                            onClick = actions.onOpenHistory,
-                        )
-                    }
-                    item("clear-history") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_clear_history),
-                            body = null,
-                            onClick = { confirmClear = true },
-                        )
-                    }
-                    item("advanced-open") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_advanced),
-                            body = topicSummary(SettingsTopic.ADVANCED, state),
-                            onClick = { topic = SettingsTopic.ADVANCED },
-                        )
-                    }
-                }
-
-                SettingsTopic.ADVANCED -> {
-                    item("root-actions") {
-                        if (state.rootAvailable) {
-                            SwitchRow(
-                                title = stringResource(R.string.settings_root),
-                                body = stringResource(
-                                    if (state.rootRefused) {
-                                        R.string.settings_root_refused
-                                    } else {
-                                        R.string.settings_root_body
-                                    },
-                                ),
-                                checked = state.rootActions,
-                                onChange = actions.onRootActions,
-                            )
-                        } else {
-                            SettingRow(
-                                title = stringResource(R.string.settings_root),
-                                body = stringResource(R.string.settings_root_none),
-                                onClick = null,
-                            )
-                        }
-                    }
-                    if (state.rootAvailable) {
-                        item("root-log") {
-                            SettingRow(
-                                title = stringResource(R.string.settings_root_log),
-                                body = state.rootLog.firstOrNull() ?: stringResource(R.string.settings_root_log_empty),
-                                onClick = { showRootLog = true },
-                            )
-                        }
-                    }
-                    item("secure-settings") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_secure),
-                            body = stringResource(
-                                if (state.secureSettings) R.string.settings_secure_on else R.string.settings_secure_off,
-                            ),
-                            onClick = null,
-                        )
-                        // The adb command, only here, with a button that copies it (docs/design/screens.md §12).
-                        if (!state.secureSettings && state.grantCommand.isNotEmpty()) AdbCommand(state.grantCommand)
-                    }
-                }
-
-                SettingsTopic.ABOUT -> {
-                    item("updates-title") { SectionTitle(stringResource(R.string.settings_updates)) }
-                    item("updates") {
-                        val channel = stringResource(
-                            if (state.updateChannel == UpdateChannel.STABLE) {
-                                R.string.settings_channel_stable
-                            } else {
-                                R.string.settings_channel_beta
-                            },
-                        )
-                        SettingRow(
-                            title = stringResource(R.string.settings_updates_row),
-                            body = when (state.updateMode) {
-                                UpdateMode.OFF -> stringResource(R.string.settings_updates_off)
-
-                                UpdateMode.AUTOMATIC -> stringResource(
-                                    R.string.settings_updates_body,
-                                    channel,
-                                    stringResource(R.string.settings_updates_automatic),
-                                )
-
-                                UpdateMode.ASK -> stringResource(
-                                    R.string.settings_updates_body,
-                                    channel,
-                                    stringResource(R.string.settings_updates_ask),
-                                )
-                            },
-                            onClick = actions.onUpdates,
-                        )
-                    }
-                    item("about-title") { SectionTitle(stringResource(R.string.settings_about)) }
-                    item("version") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_version),
-                            // "0.4.0-beta.1" starts in digits and goes on in Latin letters: Hebrew text would turn it around.
-                            body = ltr(state.version),
-                            onClick = null,
-                        )
-                    }
-                    item("offline") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_offline),
-                            body = stringResource(R.string.settings_offline_body),
-                            onClick = null,
-                        )
-                    }
-                    item("onboarding") {
-                        SettingRow(
-                            title = stringResource(R.string.settings_onboarding),
-                            body = stringResource(R.string.settings_onboarding_body),
-                            onClick = actions.onOnboarding,
-                        )
-                    }
-                }
+            // Its own line, with room under it: the first row never touches the search. It is measured with the list, and
+            // not in the top bar: there the list of topics was once measured without it on the way back, and moved.
+            if (topic == null) {
+                SearchPill(
+                    query = query,
+                    onQuery = { query = it },
+                    placeholder = stringResource(R.string.settings_search),
+                    clearLabel = stringResource(R.string.skills_search_clear),
+                    modifier = Modifier
+                        .padding(horizontal = OzerTheme.spacing.screen)
+                        .padding(bottom = SEARCH_GAP),
+                )
             }
-            topic?.let { shown -> item("also-say") { AlsoSay(state.alsoSay[shown]) } }
+            if (!state.loaded || (topic == SettingsTopic.VOICE && state.speechPending)) {
+                LoadingPage()
+                return@Column
+            }
+            LazyColumn(
+                state = if (topic == null && query.isBlank()) topics else page,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(bottom = 32.dp),
+            ) {
+                when (val shown = topic) {
+                    null -> if (query.isBlank()) {
+                        // One item with everything in it: a warning may come while the screen is open, and a list keeps its
+                        // first item in place when one comes before it, which would leave the warning above the screen.
+                        item("topics") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (state.forceStopped && !state.stopWarningHidden) {
+                                    NoticeCard(
+                                        icon = OzerIcons.Notifications,
+                                        title = stringResource(R.string.settings_stopped_title),
+                                        body = stringResource(R.string.settings_stopped_body),
+                                        actionLabel = stringResource(R.string.settings_stopped_action),
+                                        onAction = { explainStop = true },
+                                        dismissLabel = stringResource(R.string.settings_stopped_hide),
+                                        onDismiss = actions.onHideStopWarning,
+                                        warning = true,
+                                        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                                    )
+                                }
+                                if (!state.isDefaultAssistant) {
+                                    RowGroup { DefaultAssistantRow(false, actions.onSetDefaultAssistant) }
+                                }
+                                SettingsTopic.groups.forEach { group ->
+                                    RowGroup { group.forEach { TopicRow(it, state) { open(it) } } }
+                                }
+                            }
+                        }
+                    } else {
+                        settingsSearchResults(query, ::open)
+                    }
+
+                    SettingsTopic.VOICE -> item("voice") {
+                        VoicePage(
+                            state = state,
+                            actions = actions,
+                            onPickEngine = { pickEngine = true },
+                            onPickHeadset = { pickHeadset = true },
+                        )
+                    }
+
+                    SettingsTopic.DEFAULTS -> item("defaults") {
+                        DefaultAppRows(state.defaultApps) { pickApp = it }
+                        GroupTitle(stringResource(R.string.settings_calls))
+                        RowGroup {
+                            SwitchRow(
+                                title = stringResource(R.string.settings_direct_calls),
+                                body = stringResource(R.string.settings_direct_calls_body),
+                                checked = state.directCalls,
+                                onChange = actions.onDirectCalls,
+                            )
+                        }
+                        GroupTitle(stringResource(R.string.settings_places))
+                        PlaceRows(state.places, onPlace = { editPlace = it?.id ?: NEW_PLACE })
+                    }
+
+                    SettingsTopic.CALENDAR -> item("calendar") {
+                        CalendarPage(state, actions, onPickCity = { pickCity = true }, onPickChip = { pickChip = true })
+                    }
+
+                    // Screens of their own ([open]); a route to one of them goes to its screen too.
+                    SettingsTopic.HOME, SettingsTopic.DASHBOARD, SettingsTopic.ICONS, SettingsTopic.AUTOMATIONS,
+                    SettingsTopic.SKILLS,
+                    -> Unit
+
+                    SettingsTopic.PRIVACY -> item("privacy") {
+                        PrivacyPage(
+                            state = state,
+                            actions = actions,
+                            onExplainStop = { explainStop = true },
+                            onClear = { confirmClear = true },
+                            onAdvanced = { topic = SettingsTopic.ADVANCED },
+                        )
+                    }
+
+                    SettingsTopic.ADVANCED -> item("advanced") {
+                        AdvancedPage(state, actions, onRootLog = { showRootLog = true })
+                    }
+
+                    SettingsTopic.ABOUT -> item("about") { AboutPage(state, actions) }
+                }
+                topic?.let { shown -> item("also-say") { AlsoSay(state.alsoSay[shown]) } }
+            }
         }
     }
     if (explainStop) {
         ForceStopDialog(
+            warned = state.forceStopped && !state.stopWarningHidden,
             onAppDetails = {
                 explainStop = false
                 actions.onAppDetails()
@@ -655,7 +455,7 @@ fun SettingsScreen(
             onDismiss = { explainStop = false },
         )
     }
-    state.defaultApps.firstOrNull { it.kind == pickApp }?.let { choice ->
+    state.defaultApps?.firstOrNull { it.kind == pickApp }?.let { choice ->
         DefaultAppDialog(
             choice = choice,
             onPick = { value ->
@@ -714,15 +514,14 @@ fun SettingsScreen(
             },
         )
     }
-    editPlace?.let { place ->
-        PlaceDialog(
-            place = place,
-            current = if (place == WORK) state.workAddress else state.homeAddress,
-            onSave = { address ->
-                editPlace = null
-                actions.onPlaceAddress(place, address)
-            },
-            onDismiss = { editPlace = null },
+    editPlace?.let { id ->
+        val close = { editPlace = null }
+        PlacePanel(
+            place = state.places.firstOrNull { it.id == id },
+            places = state.places,
+            actions = actions.places.andThen(close),
+            onDismiss = close,
+            waiting = state.placesWaitedFor[id] ?: 0,
         )
     }
     if (pickCity) {
@@ -735,49 +534,6 @@ fun SettingsScreen(
             onDismiss = { pickCity = false },
         )
     }
-    confirmRemove?.let { pack ->
-        AlertDialog(
-            onDismissRequest = { confirmRemove = null },
-            title = { Text(stringResource(R.string.pack_remove_title, pack.name)) },
-            text = {
-                val builtin = state.builtinVersions[pack.id]
-                Text(
-                    if (builtin == null) {
-                        stringResource(R.string.pack_remove_body)
-                    } else {
-                        stringResource(R.string.pack_remove_body_builtin, ltr(builtin))
-                    },
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmRemove = null
-                    actions.onRemovePack(pack.id)
-                }) { Text(stringResource(R.string.pack_remove)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmRemove = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
-    confirmRollback?.let { pack ->
-        val previous = state.previousVersions[pack.id].orEmpty()
-        AlertDialog(
-            onDismissRequest = { confirmRollback = null },
-            title = { Text(stringResource(R.string.pack_rollback_title, ltr(previous), pack.name)) },
-            text = { Text(stringResource(R.string.pack_rollback_body, ltr(pack.version))) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmRollback = null
-                    actions.onRollbackPack(pack.id)
-                }) { Text(stringResource(R.string.pack_rollback)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmRollback = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
-    packImport?.let { PackImportDialog(it, onInstall = actions.onInstallPack, onDismiss = actions.onDismissImport) }
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
@@ -796,22 +552,12 @@ fun SettingsScreen(
     }
 }
 
+/**
+ * How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. When it
+ * was opened from the warning ([warned]), also when that goes away.
+ */
 @Composable
-private fun ForceStopWarning(onExplain: () -> Unit) {
-    NoticeCard(
-        icon = OzerIcons.Notifications,
-        title = stringResource(R.string.settings_stopped_title),
-        body = stringResource(R.string.settings_stopped_body),
-        actionLabel = stringResource(R.string.settings_stopped_action),
-        onAction = onExplain,
-        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
-        warning = true,
-    )
-}
-
-/** How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. */
-@Composable
-private fun ForceStopDialog(onAppDetails: () -> Unit, onDismiss: () -> Unit) {
+private fun ForceStopDialog(warned: Boolean, onAppDetails: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_stopped_how)) },
@@ -822,7 +568,7 @@ private fun ForceStopDialog(onAppDetails: () -> Unit, onDismiss: () -> Unit) {
             ) {
                 Text(stringResource(R.string.settings_stopped_battery))
                 Text(stringResource(R.string.settings_stopped_maker))
-                Text(stringResource(R.string.settings_stopped_until))
+                if (warned) Text(stringResource(R.string.settings_stopped_until))
             }
         },
         confirmButton = {
@@ -832,84 +578,402 @@ private fun ForceStopDialog(onAppDetails: () -> Unit, onDismiss: () -> Unit) {
     )
 }
 
+/** Whether this app is the phone's assistant; while it is not, a row that stands out and opens Android's choice of one. */
 @Composable
-private fun DefaultAssistantCard(isDefault: Boolean, onSetDefault: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = OzerTheme.shapes.cardLarge,
-        color = if (isDefault) colors.surfaceContainerLow else colors.primaryContainer,
-        contentColor = if (isDefault) colors.onSurface else colors.onPrimaryContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconContainer(
-                    icon = if (isDefault) OzerIcons.CheckCircle else OzerIcons.Sparkle,
-                    size = 40.dp,
-                    containerColor = if (isDefault) colors.primaryContainer else colors.primary,
-                    contentColor = if (isDefault) colors.onPrimaryContainer else colors.onPrimary,
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.settings_default_title), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(if (isDefault) R.string.settings_default_yes else R.string.settings_default_no),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+private fun DefaultAssistantRow(isDefault: Boolean, onSetDefault: () -> Unit) {
+    if (isDefault) {
+        GroupRow(
+            icon = OzerIcons.CheckCircle,
+            title = stringResource(R.string.settings_default_title),
+            detail = stringResource(R.string.settings_default_yes),
+            trailingIcon = OzerIcons.Forward,
+            onClick = onSetDefault,
+        )
+    } else {
+        GroupRow(
+            icon = OzerIcons.Sparkle,
+            title = stringResource(R.string.settings_default_action),
+            detail = stringResource(R.string.settings_default_body),
+            tone = RowTone.NOTICE,
+            strong = true,
+            trailingIcon = OzerIcons.Forward,
+            onClick = onSetDefault,
+        )
+    }
+}
+
+/** "דיבור והקשבה": the assistant's role, how it listens, and when it answers aloud. */
+@Composable
+private fun VoicePage(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    onPickEngine: () -> Unit,
+    onPickHeadset: () -> Unit,
+) {
+    RowGroup {
+        DefaultAssistantRow(state.isDefaultAssistant, actions.onSetDefaultAssistant)
+        if (!state.micGranted) {
+            AccessRow(
+                title = stringResource(R.string.settings_mic),
+                detail = stringResource(R.string.settings_mic_body),
+                onGrant = actions.onGrantMic,
+            )
+        }
+    }
+    GroupTitle(stringResource(R.string.settings_group_listening))
+    RowGroup {
+        SwitchRow(
+            title = stringResource(R.string.settings_auto_listen),
+            body = stringResource(R.string.settings_auto_listen_body),
+            checked = state.autoListen,
+            onChange = actions.onAutoListen,
+        )
+        SwitchRow(
+            title = stringResource(R.string.settings_listen_after_question),
+            body = stringResource(R.string.settings_listen_after_question_body),
+            checked = state.listenAfterQuestion,
+            onChange = actions.onListenAfterQuestion,
+        )
+        SwitchRow(
+            title = stringResource(R.string.settings_listening_sound),
+            body = stringResource(R.string.settings_listening_sound_body),
+            checked = state.listeningSound,
+            onChange = actions.onListeningSound,
+        )
+        SwitchRow(
+            title = stringResource(R.string.settings_listening_vibration),
+            body = stringResource(R.string.settings_listening_vibration_body),
+            checked = state.listeningVibration,
+            onChange = actions.onListeningVibration,
+        )
+        val ours = state.headset.values.all { it == HeadsetAnswer.Ours }
+        SettingRow(
+            title = stringResource(R.string.settings_headset),
+            body = headsetSummary(state.headset),
+            onClick = if (ours) null else onPickHeadset,
+        )
+        SettingRow(
+            title = stringResource(R.string.settings_engine),
+            body = state.engines.firstOrNull { it.flattened == state.engine }?.label
+                ?: stringResource(R.string.settings_engine_default),
+            onClick = onPickEngine,
+        )
+    }
+    LaunchedEffect(Unit) { actions.onCheckVoice() }
+    GroupTitle(stringResource(R.string.settings_speak_replies))
+    RowGroup {
+        if (state.voiceReplies != VoiceReplies.NEVER) {
+            HebrewVoiceRow(state.hebrewVoice, actions.onSpeakSample, actions.onSpeechOutput)
+        }
+        VoiceReplies.entries.forEach { mode ->
+            VoiceRepliesRow(mode, selected = state.voiceReplies == mode) { actions.onVoiceReplies(mode) }
+        }
+        if (state.voiceReplies == VoiceReplies.DEVICES) {
+            state.voiceOutputs.forEach { output ->
+                VoiceDeviceRow(output, chosen = output.key in state.voiceDevices) { chosen ->
+                    actions.onVoiceDevice(output.key, chosen)
                 }
             }
-            if (!isDefault) {
-                Text(stringResource(R.string.settings_default_body), style = MaterialTheme.typography.bodyMedium)
-            }
-            Button(onClick = onSetDefault, modifier = Modifier.align(Alignment.End)) {
-                Text(
-                    stringResource(
-                        if (isDefault) R.string.settings_default_change else R.string.settings_default_action,
-                    ),
+            if (!state.bluetoothListed) {
+                SettingRow(
+                    title = stringResource(R.string.settings_voice_bluetooth),
+                    body = stringResource(R.string.settings_voice_bluetooth_body),
+                    onClick = actions.onGrantBluetooth,
                 )
             }
         }
     }
 }
 
+/** "הרשאות ופרטיות": what the app may use, what it keeps, and the page of advanced access. */
 @Composable
-internal fun SettingRow(title: String, body: String?, onClick: (() -> Unit)?) {
-    val colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    val supporting: (@Composable () -> Unit)? = body?.let { { Text(it) } }
-    if (onClick != null) {
-        ListItem(
-            onClick = onClick,
-            supportingContent = supporting,
-            trailingContent = { Icon(painterResource(OzerIcons.Forward), contentDescription = null) },
-            colors = colors,
-        ) { Text(title) }
-    } else {
-        ListItem(supportingContent = supporting, colors = colors) { Text(title) }
+private fun PrivacyPage(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    onExplainStop: () -> Unit,
+    onClear: () -> Unit,
+    onAdvanced: () -> Unit,
+) {
+    GroupTitle(stringResource(R.string.settings_group_access))
+    RowGroup {
+        AccessRow(
+            title = stringResource(R.string.onboarding_mic),
+            detail = stringResource(
+                if (state.micGranted) R.string.settings_access_mic else R.string.settings_mic_body,
+            ),
+            given = state.micGranted,
+            onGrant = actions.onGrantMic,
+        )
+        AccessRow(
+            title = stringResource(R.string.onboarding_notifications),
+            detail = stringResource(
+                if (state.notificationsAllowed) {
+                    R.string.settings_access_post
+                } else {
+                    R.string.settings_access_post_missing
+                },
+            ),
+            given = state.notificationsAllowed,
+            onGrant = actions.onGrantNotifications,
+        )
+        if (state.automationsMissing > 0) {
+            AccessRow(
+                title = stringResource(R.string.settings_topic_automations),
+                detail = if (state.automationsMissing == 1) {
+                    stringResource(R.string.settings_access_automation)
+                } else {
+                    stringResource(R.string.settings_access_automations, state.automationsMissing)
+                },
+                action = stringResource(R.string.settings_access_show),
+                onGrant = actions.onOpenAutomations,
+            )
+        }
+        SettingRow(
+            title = stringResource(R.string.settings_notifications),
+            body = stringResource(
+                if (state.notificationAccess) {
+                    R.string.settings_notifications_on
+                } else {
+                    R.string.settings_notifications_off
+                },
+            ),
+            onClick = actions.onNotificationAccess,
+        )
+        SettingRow(
+            title = stringResource(R.string.settings_background),
+            body = stringResource(
+                if (state.forceStopped) R.string.settings_background_stopped else R.string.settings_background_body,
+            ),
+            onClick = onExplainStop,
+        )
+    }
+    GroupTitle(stringResource(R.string.settings_privacy))
+    RowGroup {
+        SwitchRow(
+            title = stringResource(R.string.settings_private_locked),
+            body = stringResource(R.string.settings_private_locked_body),
+            checked = state.privateWhileLocked,
+            onChange = actions.onPrivateWhileLocked,
+        )
+        SwitchRow(
+            title = stringResource(R.string.settings_history),
+            body = stringResource(R.string.settings_history_body),
+            checked = state.historyEnabled,
+            onChange = actions.onHistory,
+        )
+        SettingRow(
+            title = stringResource(R.string.settings_open_history),
+            body = stringResource(R.string.settings_open_history_body),
+            onClick = actions.onOpenHistory,
+        )
+        SettingRow(title = stringResource(R.string.settings_clear_history), body = null, onClick = onClear)
+    }
+    Spacer(Modifier.height(12.dp))
+    RowGroup {
+        SettingRow(
+            title = stringResource(R.string.settings_advanced),
+            body = stringResource(R.string.settings_advanced_body),
+            onClick = onAdvanced,
+        )
     }
 }
 
-/**
- * A setting turned on and off by the whole row. The switch shows the state, so a row that is on keeps the colors of one
- * that is off instead of the highlighted container a selected list item gets.
- */
+@Composable
+private fun AdvancedPage(state: SettingsUiState, actions: SettingsActions, onRootLog: () -> Unit) {
+    RowGroup {
+        if (state.rootAvailable) {
+            SwitchRow(
+                title = stringResource(R.string.settings_root),
+                body = stringResource(
+                    if (state.rootRefused) R.string.settings_root_refused else R.string.settings_root_body,
+                ),
+                checked = state.rootActions,
+                onChange = actions.onRootActions,
+            )
+            SettingRow(
+                title = stringResource(R.string.settings_root_log),
+                body = state.rootLog.firstOrNull() ?: stringResource(R.string.settings_root_log_empty),
+                onClick = onRootLog,
+            )
+        } else {
+            SettingRow(
+                title = stringResource(R.string.settings_root),
+                body = stringResource(R.string.settings_root_none),
+                onClick = null,
+            )
+        }
+        val takes = !state.secureSettings && state.rootAvailable
+        SettingRow(
+            title = stringResource(R.string.settings_secure),
+            body = stringResource(
+                when {
+                    state.secureSettings -> R.string.settings_secure_on
+                    takes && state.secureRefused -> R.string.settings_root_refused
+                    takes -> R.string.settings_secure_root
+                    else -> R.string.settings_secure_off
+                },
+            ),
+            onClick = actions.onTakeSecureSettings.takeIf { takes },
+        )
+    }
+    // The adb command, only here and only without root, with a button that copies it (docs/design/screens.md §12).
+    if (!state.secureSettings && !state.rootAvailable && state.grantCommand.isNotEmpty()) {
+        Spacer(Modifier.height(8.dp))
+        AdbCommand(state.grantCommand)
+    }
+}
+
+@Composable
+private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
+    AboutApp(state.version)
+    RowGroup {
+        val channel = stringResource(
+            if (state.updateChannel == UpdateChannel.STABLE) {
+                R.string.settings_channel_stable
+            } else {
+                R.string.settings_channel_beta
+            },
+        )
+        SettingRow(
+            title = stringResource(R.string.settings_updates_row),
+            body = when (state.updateMode) {
+                UpdateMode.OFF -> stringResource(R.string.settings_updates_off)
+
+                UpdateMode.AUTOMATIC -> stringResource(
+                    R.string.settings_updates_body,
+                    channel,
+                    stringResource(R.string.settings_updates_automatic),
+                )
+
+                UpdateMode.ASK -> stringResource(
+                    R.string.settings_updates_body,
+                    channel,
+                    stringResource(R.string.settings_updates_ask),
+                )
+            },
+            onClick = actions.onUpdates,
+        )
+        SettingRow(
+            title = stringResource(R.string.changelog_title),
+            body = stringResource(R.string.changelog_body),
+            onClick = actions.onChangelog,
+        )
+        SettingRow(
+            title = stringResource(R.string.settings_onboarding),
+            body = stringResource(R.string.settings_onboarding_body),
+            onClick = actions.onOnboarding,
+        )
+        SettingRow(
+            title = stringResource(R.string.licenses_title),
+            body = stringResource(R.string.licenses_body),
+            onClick = actions.onLicenses,
+        )
+        GroupRow(
+            title = stringResource(R.string.about_source),
+            detail = ltr(UpdateSources.REPOSITORY.removePrefix("https://")),
+            trailingIcon = OzerIcons.OpenInNew,
+            onClick = actions.onSource,
+        )
+        SettingRow(
+            title = stringResource(R.string.settings_offline),
+            body = stringResource(R.string.settings_offline_body),
+            onClick = null,
+        )
+    }
+}
+
+/** The app itself: its icon, its name, its [version] and what it is. */
+@Composable
+private fun AboutApp(version: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = OzerTheme.spacing.screen)
+            .padding(top = 10.dp, bottom = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(colorResource(R.color.launcher_background)),
+            contentAlignment = Alignment.Center,
+        ) {
+            // The picture of an adaptive icon is half as large again as what is seen of it.
+            Image(
+                painterResource(R.drawable.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier.requiredSize(108.dp),
+            )
+        }
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        // "0.4.0-beta.1" starts in digits and goes on in Latin letters: Hebrew text would turn it around.
+        Text(
+            stringResource(R.string.about_version, ltr(version)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            stringResource(R.string.about_what),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+/** An access the app asks for: a check once it is [given], and until then a row in the error colors that asks for it. */
+@Composable
+private fun AccessRow(
+    title: String,
+    detail: String,
+    onGrant: () -> Unit,
+    given: Boolean = false,
+    action: String = stringResource(R.string.onboarding_allow),
+) {
+    if (given) {
+        GroupRow(
+            title = title,
+            detail = detail,
+            trailing = {
+                Icon(
+                    painterResource(OzerIcons.CheckCircle),
+                    contentDescription = stringResource(R.string.settings_access_given),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+        )
+    } else {
+        GroupRow(
+            title = title,
+            detail = detail,
+            tone = RowTone.ERROR,
+            trailing = { RowButton(action, RowTone.ERROR) },
+            onClick = onGrant,
+        )
+    }
+}
+
+/** A setting that opens something, inside a [RowGroup]; without [onClick], a fact. */
+@Composable
+internal fun SettingRow(title: String, body: String?, onClick: (() -> Unit)?) {
+    GroupRow(
+        title = title,
+        detail = body,
+        trailingIcon = OzerIcons.Forward.takeIf { onClick != null },
+        onClick = onClick,
+    )
+}
+
+/** A setting turned on and off by the whole row, inside a [RowGroup]. */
 @Composable
 internal fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    val colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    ListItem(
-        checked = checked,
-        onCheckedChange = onChange,
-        supportingContent = { Text(body) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-        colors = colors.copy(
-            selectedContainerColor = colors.containerColor,
-            selectedContentColor = colors.contentColor,
-            selectedLeadingContentColor = colors.leadingContentColor,
-            selectedTrailingContentColor = colors.trailingContentColor,
-            selectedOverlineContentColor = colors.overlineContentColor,
-            selectedSupportingContentColor = colors.supportingContentColor,
-        ),
-    ) { Text(title) }
+    GroupSwitchRow(title = title, detail = body, checked = checked, onChange = onChange)
 }
 
 @Composable
@@ -947,6 +1011,7 @@ private fun defaultAppLabel(current: DefaultAppChoice.Current): String = when (c
     is DefaultAppChoice.Current.App -> current.label
     DefaultAppChoice.Current.Asks -> stringResource(R.string.settings_default_ask)
     DefaultAppChoice.Current.Android -> stringResource(R.string.settings_default_android)
+    DefaultAppChoice.Current.Nothing -> stringResource(R.string.settings_default_nothing)
 }
 
 /**
@@ -973,6 +1038,12 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
                         onPick(ChoiceStore.ASK)
                     }
                 }
+                Text(
+                    stringResource(R.string.settings_default_installed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
@@ -980,7 +1051,7 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
 }
 
 @StringRes
-private fun chipLabel(chip: HomeZmanChip): Int = when (chip) {
+internal fun chipLabel(chip: HomeZmanChip): Int = when (chip) {
     HomeZmanChip.NEXT -> R.string.settings_home_chip_next
     HomeZmanChip.CANDLES -> R.string.settings_home_chip_candles
     HomeZmanChip.OFF -> R.string.settings_home_chip_off
@@ -1032,60 +1103,105 @@ private fun CityDialog(selected: String, onPick: (String) -> Unit, onDismiss: ()
     )
 }
 
-private const val HOME = "home"
-private const val WORK = "work"
+/** The place that is being added, among the ids of those that are there. */
+private const val NEW_PLACE = ""
 
-/** The address of `home` or `work`, as free text: it goes to a map app's search as it is. */
+/**
+ * The apps that are opened, each kind with the one that is chosen. Until they were read ([choices] is null) the rows
+ * hold their place without it, so that what is under them does not move away from a finger.
+ */
 @Composable
-private fun PlaceDialog(place: String, current: String?, onSave: (String?) -> Unit, onDismiss: () -> Unit) {
-    var text by remember { mutableStateOf(current.orEmpty()) }
-    val title = if (place == WORK) R.string.settings_place_work_title else R.string.settings_place_home_title
-    val body = if (place == WORK) R.string.settings_place_work_body else R.string.settings_place_home_body
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(body), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.settings_place_hint)) },
-                    modifier = Modifier.fillMaxWidth(),
+private fun DefaultAppRows(choices: List<DefaultAppChoice>?, onPick: (DefaultAppKind) -> Unit) {
+    if (choices?.isEmpty() == true) return
+    GroupTitle(stringResource(R.string.settings_default_apps))
+    RowGroup {
+        if (choices == null) {
+            for (kind in DefaultAppKind.entries) SettingRow(stringResource(kind.title), body = " ", onClick = null)
+        } else {
+            for (choice in choices) {
+                SettingRow(
+                    title = stringResource(choice.kind.title),
+                    body = defaultAppLabel(choice.current),
+                    onClick = { onPick(choice.kind) }.takeIf { choice.possible },
                 )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onSave(text.trim().ifEmpty { null })
-            }) { Text(stringResource(R.string.action_save)) }
-        },
-        dismissButton = {
-            Row {
-                if (current != null) {
-                    TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.action_delete)) }
-                }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-            }
-        },
-    )
+        }
+    }
+}
+
+/** The saved places, each with what is saved for it, and a new one. */
+@Composable
+private fun PlaceRows(places: List<SavedPlace>, onPlace: (SavedPlace?) -> Unit) {
+    RowGroup {
+        for (place in places) {
+            val position = stringResource(R.string.place_position).takeIf { place.position != null }
+            GroupRow(
+                title = place.words.name,
+                detail = listOfNotNull(place.address, position).joinToString(" · ")
+                    .ifEmpty { stringResource(R.string.place_unknown) },
+                plainIcon = place.icon,
+                trailingIcon = OzerIcons.Forward,
+                onClick = { onPlace(place) },
+            )
+        }
+        GroupRow(
+            title = stringResource(R.string.place_add),
+            plainIcon = OzerIcons.Add,
+            tone = RowTone.ACTION,
+            onClick = { onPlace(null) },
+        )
+    }
+}
+
+/**
+ * Says a sample of the answers' voice, or what the phone is missing for one. The sample is there while that is checked
+ * ([voice] is null), which takes the phone's engine a while: the rows under it do not move when it answers.
+ */
+@Composable
+private fun HebrewVoiceRow(voice: HebrewVoice?, onSample: (String) -> Unit, onOpen: () -> Unit) {
+    when (voice) {
+        null, HebrewVoice.READY -> {
+            val sample = stringResource(R.string.settings_voice_sample_text)
+            GroupRow(
+                title = stringResource(R.string.settings_voice_sample),
+                icon = OzerIcons.Volume,
+                onClick = { onSample(sample) },
+            )
+        }
+
+        HebrewVoice.NO_HEBREW, HebrewVoice.NO_ENGINE -> {
+            val none = voice == HebrewVoice.NO_ENGINE
+            GroupRow(
+                title = stringResource(
+                    if (none) R.string.settings_voice_no_engine else R.string.settings_voice_no_hebrew,
+                ),
+                detail = stringResource(
+                    if (none) R.string.settings_voice_no_engine_body else R.string.settings_voice_no_hebrew_body,
+                ),
+                icon = OzerIcons.Report,
+                tone = RowTone.NOTICE,
+                trailingIcon = OzerIcons.Forward,
+                onClick = onOpen,
+            )
+        }
+    }
 }
 
 /** One choice of "תשובה בקול", with what it means under it. */
 @Composable
 private fun VoiceRepliesRow(mode: VoiceReplies, selected: Boolean, onClick: () -> Unit) {
     val (title, body) = when (mode) {
-        VoiceReplies.ALWAYS -> R.string.settings_voice_always to R.string.settings_speak_replies_body
+        VoiceReplies.ALWAYS -> R.string.settings_voice_always to R.string.settings_voice_always_body
+        VoiceReplies.SPOKEN -> R.string.settings_voice_spoken to R.string.settings_voice_spoken_body
         VoiceReplies.DEVICES -> R.string.settings_voice_devices to R.string.settings_voice_devices_body
         VoiceReplies.NEVER -> R.string.settings_voice_never to R.string.settings_voice_never_body
     }
-    ListItem(
+    GroupRow(
+        title = stringResource(title),
+        detail = stringResource(body),
+        leading = { RadioButton(selected = selected, onClick = null) },
         modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-        leadingContent = { RadioButton(selected = selected, onClick = null) },
-        supportingContent = { Text(stringResource(body)) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    ) { Text(stringResource(title)) }
+    )
 }
 
 /** An output "תשובה בקול" can be limited to, chosen by the whole row, and whether it is connected now. */
@@ -1097,17 +1213,13 @@ private fun VoiceDeviceRow(output: VoiceOutput, chosen: Boolean, onChange: (Bool
         output.kind == "headphones" -> OzerIcons.Headphones
         else -> OzerIcons.Bluetooth
     }
-    ListItem(
+    GroupRow(
+        title = output.name ?: stringResource(R.string.settings_voice_wired),
+        detail = if (output.connected) stringResource(R.string.settings_voice_connected) else null,
+        leading = { Checkbox(checked = chosen, onCheckedChange = null) },
+        trailingIcon = icon,
         modifier = Modifier.toggleable(value = chosen, role = Role.Checkbox, onValueChange = onChange),
-        leadingContent = { Checkbox(checked = chosen, onCheckedChange = null) },
-        trailingContent = { Icon(painterResource(icon), contentDescription = null) },
-        supportingContent = if (output.connected) {
-            { Text(stringResource(R.string.settings_voice_connected)) }
-        } else {
-            null
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    ) { Text(output.name ?: stringResource(R.string.settings_voice_wired)) }
+    )
 }
 
 @Composable
@@ -1124,84 +1236,20 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** The top of settings: a search of every setting, and back. */
-@Composable
-private fun SettingsSearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Unit) {
-    TopAppBar(
-        title = {
-            TextField(
-                value = query,
-                onValueChange = onQuery,
-                placeholder = { Text(stringResource(R.string.settings_search)) },
-                leadingIcon = { Icon(painterResource(OzerIcons.Search), contentDescription = null) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { onQuery("") }) {
-                            Icon(
-                                painterResource(OzerIcons.Close),
-                                contentDescription = stringResource(R.string.skills_search_clear),
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = CircleShape,
-                colors = TextFieldDefaults.colors(
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(end = 16.dp),
-            )
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(OzerIcons.Back), contentDescription = stringResource(R.string.nav_back))
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-    )
-}
+/** Under the search of settings, over the first row. */
+private val SEARCH_GAP = 16.dp
 
-/** A topic in the list: its icon, its name, and what is set there now. */
+/** A topic in the list: its icon and name, what is set there now at the end, and under the name what is missing. */
 @Composable
-private fun TopicRow(topic: SettingsTopic, summary: String, index: Int, count: Int, onOpen: () -> Unit) {
-    Surface(
+private fun TopicRow(topic: SettingsTopic, state: SettingsUiState, onOpen: () -> Unit) {
+    GroupRow(
+        icon = topic.icon,
+        title = stringResource(topic.title),
+        detail = topicProblem(topic, state),
+        detailColor = MaterialTheme.colorScheme.error,
+        value = topicValue(topic, state),
         onClick = onOpen,
-        shape = segmentShape(index, count),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = OzerTheme.spacing.screen)
-            .padding(bottom = 2.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 72.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            IconContainer(icon = topic.icon, index = index)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(topic.title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                painterResource(OzerIcons.Forward),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
+    )
 }
 
 /** The settings a search found, each with its topic; a tap opens the topic. */
@@ -1216,7 +1264,7 @@ private fun LazyListScope.settingsSearchResults(query: String, onOpen: (Settings
                 body = stringResource(R.string.settings_search_none_body),
             )
         } else {
-            Column {
+            RowGroup {
                 found.forEach { entry ->
                     val topic = entry.topic.parent ?: entry.topic
                     val where = if (entry.topic.parent == null) {

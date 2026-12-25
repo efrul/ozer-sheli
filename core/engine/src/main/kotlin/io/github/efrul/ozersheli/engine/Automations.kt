@@ -98,6 +98,19 @@ data class AutomationRun(
 /** The automation as it is after its trigger fired (runs, last run, turned off once done), and the history entry. */
 data class Fired(val automation: Automation, val run: AutomationRun)
 
+/**
+ * A command ("כשאני אומר לילה טוב תכבו את הפנס"): an automation that waits for words said to the assistant instead of
+ * an event on the phone. Its trigger answers `watch: said` ([NextFire.Event]) with the words, in every way they can be
+ * said ([PHRASES]), and the app runs its steps when a request is one of them (`nlu.SaidPhrases`).
+ */
+object Commands {
+    /** The `watch` of a command's trigger. */
+    const val WATCH = "said"
+
+    /** In its answer, the ways to say it, the first as the command's name. */
+    const val PHRASES = "phrases"
+}
+
 /** When an automation's trigger fires next, as the trigger's tool answers. */
 sealed interface NextFire {
     /**
@@ -224,16 +237,7 @@ class AutomationRunner(
                 return skipped(FireOutcome.COOLDOWN)
         }
         val context = BuiltinContext(firedAt.toLocalDateTime(), dryRun = false, firedAt.zone, firedAt.offset)
-        val report = runner.run(automation.plan, context, trigger)
-        if (!report.conditionsMet) {
-            val outcome = if (report.ok) FireOutcome.CONDITIONS_NOT_MET else FireOutcome.CONDITIONS_FAILED
-            val run = AutomationRun(automation.id, at, outcome, trigger, report.steps, report.say, report.error)
-            return Fired(automation, run)
-        }
-        val counted = automation.copy(runs = automation.runs + 1, lastRun = at)
-        val after = counted.copy(enabled = hasRunsLeft(counted))
-        val outcome = if (report.ok) FireOutcome.RAN else FireOutcome.FAILED
-        return Fired(after, AutomationRun(automation.id, at, outcome, trigger, report.steps, report.say, report.error))
+        return fired(automation, at, trigger, runner.run(automation.plan, context, trigger))
     }
 
     /**
@@ -254,6 +258,23 @@ class AutomationRunner(
     }
 
     companion object {
+        /**
+         * [automation] after its plan ran at [at] with [report], and the entry of its history. Only a run whose
+         * conditions held counts, and the last one that its `repeat` allows turns it off. [fire] ends with it, and so
+         * does a command ([Commands]), whose steps run as the request that said it.
+         */
+        fun fired(automation: Automation, at: Instant, trigger: Map<String, Any?>, report: RunReport): Fired {
+            fun run(outcome: FireOutcome) =
+                AutomationRun(automation.id, at, outcome, trigger, report.steps, report.say, report.error)
+            if (!report.conditionsMet) {
+                val outcome = if (report.ok) FireOutcome.CONDITIONS_NOT_MET else FireOutcome.CONDITIONS_FAILED
+                return Fired(automation, run(outcome))
+            }
+            val counted = automation.copy(runs = automation.runs + 1, lastRun = at)
+            val outcome = if (report.ok) FireOutcome.RAN else FireOutcome.FAILED
+            return Fired(counted.copy(enabled = hasRunsLeft(counted)), run(outcome))
+        }
+
         /** The `end` of a trigger's answer ([NextFire] data) and its text, or null when the trigger has no end. */
         fun endOf(answer: Map<String, Any?>): Pair<String, Map<String, Any?>>? {
             @Suppress("UNCHECKED_CAST")

@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.assist
 
 import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.Response
@@ -10,53 +11,78 @@ import io.github.efrul.ozersheli.engine.ResultRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalTime
 
 class ResultUiTest {
     @Test
-    fun `a stop's departures are grouped by line and direction, with the next one after the first`() {
-        val rows = listOf(
-            ResultRow("לגילה", "לפי הלוח", "4 דק׳", badge = "71"),
-            ResultRow("לרמות", "לפי הלוח", "7 דק׳", badge = "12"),
-            ResultRow("לגילה", "לפי הלוח", "09:58", badge = "71"),
-            ResultRow("לגילה", "לפי הלוח", "10:20", badge = "71"),
-        )
-        assertEquals(
-            listOf(
-                ResultRow("לגילה", "לפי הלוח · ואז 09:58", "4 דק׳", badge = "71"),
-                ResultRow("לרמות", "לפי הלוח", "7 דק׳", badge = "12"),
-            ),
-            RowGroups.lines(rows) { "ואז $it" },
-        )
-    }
-
-    @Test
-    fun `transit answers have the forms of their sketches, by the tool that answered`() {
-        assertEquals(RowsLayout.STOP, RowsLayout.of("moovidos.stop_named"))
-        assertEquals(RowsLayout.TRIP, RowsLayout.of("moovidos.route_from_saved"))
-        assertEquals(RowsLayout.LIST, RowsLayout.of("moovidos.nearby"))
-        assertEquals(RowsLayout.LIST, RowsLayout.of("calls.day"))
-        assertEquals(RowsLayout.LIST, RowsLayout.of(null))
-    }
-
-    @Test
-    fun `a card shows its tool's icon, else its category's`() {
+    fun `a chip shows its tool's icon, else its category's`() {
         // The engine fills ResultCard.icon with the category's icon (skills/categories.yaml).
-        fun icon(toolId: String, category: String) = ResultCard("כרטיס", toolId = toolId, icon = category).iconRes()
-        assertEquals(OzerIcons.Candle, icon("zmanim.get", "calendar_month"))
-        assertEquals(OzerIcons.Alarm, icon("reminders.create", "notifications"))
+        fun icon(toolId: String?, category: String?) = iconOf(toolId, category)
+        assertEquals(ShortcutIcon.ZMANIM.symbol, icon("zmanim.get", "calendar_month"))
+        assertEquals(OzerIcons.Reminder, icon("reminders.create", "checklist"))
         assertEquals(OzerIcons.Checklist, icon("lists.add", "checklist"))
         // An imported tool with an unknown prefix gets its category's icon, and an unknown category the sparkle.
-        assertEquals(OzerIcons.Today, icon("omer.count", "calendar_month"))
+        assertEquals(OzerIcons.Month, icon("omer.count", "calendar_month"))
         assertEquals(OzerIcons.Sparkle, icon("omer.count", "rocket"))
-        assertEquals(OzerIcons.Sparkle, (null as ResultCard?).iconRes())
+        assertEquals(OzerIcons.Sparkle, icon(null, null))
     }
 
     @Test
-    fun `done and confirmation cards use the card's icon`() {
-        val calc = ResultCard("מחשבון", "60", "calc.evaluate", "calculate")
-        assertEquals(OzerIcons.Calculate, Response.Done("15 כפול 4 = 60", calc).toResultUi("אחר").icon)
-        val call = ResultCard("התקשרות לאיש קשר", null, "phone.call", "call")
-        assertEquals(OzerIcons.Call, Response.NeedsConfirmation("להתקשר?", call, "t").toResultUi("אחר").icon)
+    fun `something done is marked, and an answer or a question is not`() {
+        fun done(say: String, card: ResultCard, rows: List<ResultRow> = emptyList()) =
+            Response.Done(say, card, rows = rows).toResultUi("אחר").done
+        assertTrue(done("הדלקתי את הפנס.", ResultCard("פנס", toolId = "torch.set", done = true)))
+        assertEquals(false, done("השעה 23:18.", ResultCard("מה השעה", toolId = "time.now")))
+        // phone.call is an action, and with two of them it only asks.
+        val call = ResultCard("התקשרות לאיש קשר", toolId = "phone.call", done = true)
+        assertEquals(false, done("לאיזה נועם? נועם לוי או נועם כהן?", call, listOf(ResultRow("נועם לוי"))))
+    }
+
+    @Test
+    fun `a question with rows waits for its answer, and a list does not`() {
+        val rows = listOf(ResultRow("נועם לוי", request = "להתקשר לנועם לוי"))
+        val asked = Response.Done("לאיזה נועם? נועם לוי או נועם כהן?", rows = rows).toResultUi("אחר")
+        assertTrue(asked.asks)
+        assertEquals(false, asked.autoClose)
+        assertEquals(false, Response.Done("השיחות האחרונות:\nנועם לוי, היום", rows = rows).toResultUi("אחר").asks)
+        assertEquals("nothing to pick", false, Response.Done("מה נשמע?").toResultUi("אחר").asks)
+    }
+
+    @Test
+    fun `times said in one sentence become rows`() {
+        val say = "זמני היום בירושלים, י״ב בטבת: עלות השחר 05:18, " +
+            "סוף זמן תפילה 09:24 לפי המג״א ו-10:00 לפי הגר״א, שקיעה 16:39."
+        val day = Response.Done(say, ResultCard("כל זמני היום", say, "zmanim.day")).toResultUi("אחר")
+        assertEquals("זמני היום בירושלים, י״ב בטבת", day.title)
+        assertEquals(
+            listOf(
+                ResultRow("עלות השחר", value = "05:18"),
+                ResultRow("סוף זמן תפילה", "לפי המג״א", "09:24"),
+                ResultRow("סוף זמן תפילה", "לפי הגר״א", "10:00"),
+                ResultRow("שקיעה", value = "16:39"),
+            ),
+            day.rows,
+        )
+        assertEquals("a list is looked at for as long as it takes", false, day.autoClose)
+        // Two times without a title take the tool's name.
+        val shabbat = Response.Done("הדלקת נרות ב-16:03, צאת השבת ב-17:20.", ResultCard("זמני שבת")).toResultUi("אחר")
+        assertEquals("זמני שבת", shabbat.title)
+        assertEquals(listOf("16:03", "17:20"), shabbat.rows.map { it.value })
+        // A sentence with one time, or with something else in it, stays a sentence.
+        assertEquals(emptyList<ResultRow>(), Response.Done("שקיעה ב-16:39.", null).toResultUi("אחר").rows)
+        assertEquals(null, TimesInText.of("אזכיר לכם ב-08:00, ואז ב-09:00 שוב"))
+    }
+
+    @Test
+    fun `the next of today's times is marked`() {
+        val today = LocalDate.of(2026, 12, 22)
+        val rows = listOf(ResultRow("זריחה", value = "06:36"), ResultRow("שקיעה", value = "16:39"))
+        val title = "זמני היום בירושלים, י״ב בטבת"
+        assertEquals(1, nextTime(title, rows, today, LocalTime.of(12, 0)))
+        assertEquals(-1, nextTime(title, rows, today, LocalTime.of(20, 0)))
+        // Of another day, none is next.
+        assertEquals(-1, nextTime(title, rows, today.plusDays(1), LocalTime.of(12, 0)))
     }
 
     @Test
@@ -129,7 +155,7 @@ class ResultUiTest {
             actions(Response.Done("הוספתי.", list, undoable = true)),
         )
         assertEquals(emptyList<ResultAction>(), actions(Response.Done("השעה 12:00.", card.copy(toolId = "time.now"))))
-        // A tool's card can be edited from its interpretation chip; an answer without a tool cannot.
+        // A tool's request can be edited; an answer without a tool cannot.
         assertTrue(Response.Done("כיוונתי.", card).toResultUi("אחר").editable)
         assertEquals(false, Response.Done("שלום.", null).toResultUi("אחר").editable)
     }
@@ -163,19 +189,60 @@ class ResultUiTest {
 
     @Test
     fun `the answer is in the card once`() {
-        // The use review, U14. The engine's card of an answer without details has the answer as its body, and the chip
-        // read "מה השעה · השעה 12:00." above the title "השעה 12:00".
+        // The use review, U14. The engine's card of an answer without details has the answer as its body.
         val time = Response.Done("השעה 12:00.", ResultCard("מה השעה", "השעה 12:00.", "time.now")).toResultUi("אחר")
-        assertEquals("מה השעה", time.interpretation)
         assertEquals("השעה 12:00.", time.title)
         assertEquals(null, time.body)
-        // The same for an answer of several lines, a detail that the answer says, and a question before doing it.
-        val day = "זמני היום\nזריחה: 06:30\nשקיעה: 16:38"
-        assertEquals("זמני היום", Response.Done(day, ResultCard("זמני היום", day)).toResultUi("אחר").interpretation)
-        assertEquals("מחשבון", Response.Done("זה 60.", ResultCard("מחשבון", "60")).toResultUi("אחר").interpretation)
+        // Before something is sent, the buttons ask what the voice asks.
         val sms = "שליחת SMS: אמא, אני בדרך"
         val confirm = Response.NeedsConfirmation("$sms. לבצע?", ResultCard("שליחת SMS", sms), "t").toResultUi("אחר")
-        assertEquals("שליחת SMS", confirm.interpretation)
+        assertEquals("$sms.", confirm.title)
+        assertEquals(null, confirm.body)
+        // The rows of "עזרה" are its sentence, so that is not written over them.
+        val help = Response.Done(
+            "הנה כמה דברים שאפשר לבקש.",
+            ResultCard("עזרה", "אפשר לבקש למשל: \"תתקשרו לאמא\"", "assistant.help"),
+            rows = listOf(ResultRow("תתקשרו לאמא")),
+        ).toResultUi("אחר")
+        assertEquals("הנה כמה דברים שאפשר לבקש.", help.title)
+        assertEquals(null, help.body)
+    }
+
+    /** The answer sketches: who gets it and what it says are apart, and the button says what will happen. */
+    @Test
+    fun `a message is read before it goes out`() {
+        fun ask(tool: String, vararg said: Pair<String, String>) = Response.NeedsConfirmation(
+            "הודעה: אמא, אני בדרך. לבצע?",
+            ResultCard("הודעה", "הודעה: אמא, אני בדרך", tool, data = mapOf(*said)),
+            "t",
+        ).toResultUi("אחר")
+
+        val sms = ask("sms.compose", "contact" to "אמא", "text" to "אני בדרך", "app" to "sms")
+        assertEquals(Outgoing("אמא", "אני בדרך"), sms.outgoing)
+        assertEquals(listOf(ResultAction.CANCEL, ResultAction.SEND), sms.actions)
+        assertTrue("the words can be fixed", sms.editable)
+        assertEquals(Outgoing("דני", "כן"), ask("notifications.reply", "from" to "דני", "text" to "כן").outgoing)
+        // The place of the phone has no words of its own.
+        val place = ask("map.send", "contact" to "אמא")
+        assertEquals(null, place.outgoing)
+        assertEquals(ResultAction.SEND, place.actions.last())
+
+        val delete = ask("notes.delete", "note" to "קוד הכניסה")
+        assertEquals(null, delete.outgoing)
+        assertEquals(ResultAction.DELETE, delete.actions.last())
+        assertEquals(ResultAction.CONFIRM, ask("translate.screen").actions.last())
+    }
+
+    @Test
+    fun `a request that did not work can be fixed, and is tried again only when that can help`() {
+        fun failed(reason: String) = Response.Failed("לא הצלחתי.", reason).toResultUi("אחר")
+        assertEquals(listOf(ResultAction.EDIT), failed("moovidos: to_not_found").actions)
+        assertEquals(listOf(ResultAction.RETRY), failed("moovidos: timeout").actions)
+        assertEquals(listOf(ResultAction.GRANT_LOCATION), failed("permission ACCESS_FINE_LOCATION").actions)
+        assertTrue(failed("moovidos: timeout").editable)
+        assertTrue(Response.NotUnderstood("לא הבנתי.").toResultUi("אחר").editable)
+        // What is typed after a question is its answer, and not the request again.
+        assertEquals(false, Response.NeedsInput("לכמה זמן?", "duration", emptyList()).toResultUi("אחר").editable)
     }
 
     @Test
@@ -186,24 +253,5 @@ class ResultUiTest {
         assertEquals("nothing went wrong", ResultTone.INFO, locked.tone)
         assertEquals("הטלפון נעול.", locked.title)
         assertEquals(listOf("לבקשה הזו צריך קודם לפתוח את הנעילה."), locked.lines)
-    }
-
-    @Test
-    fun `the interpretation chip reads the title, then the first line of the body`() {
-        // The design review, D22: "תזכורת · מחר 08:00 · לקנות חלב", as in the sketch.
-        val card = ResultCard(title = "תזכורת · מחר 08:00", body = "לקנות חלב", toolId = "reminders.create")
-        assertEquals("תזכורת · מחר 08:00 · לקנות חלב", Response.Done("כיוונתי.", card).toResultUi("אחר").interpretation)
-        assertEquals(
-            "פתק · קניות",
-            Response.Done(
-                "שמרתי.",
-                ResultCard(title = "פתק", body = "קניות\nחלב, ביצים"),
-            ).toResultUi("אחר").interpretation,
-        )
-        assertEquals(
-            "פנס · דלוק",
-            Response.Done("הדלקתי.", ResultCard(title = "פנס · דלוק")).toResultUi("אחר").interpretation,
-        )
-        assertEquals(null, Response.Done("שלום.", null).toResultUi("אחר").interpretation)
     }
 }

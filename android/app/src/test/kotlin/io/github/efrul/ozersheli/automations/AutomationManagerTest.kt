@@ -20,6 +20,8 @@ import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.ResolvedIntent
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.packs.PackStore
+import io.github.efrul.ozersheli.platform.Unattended
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -61,6 +63,7 @@ class AutomationManagerTest {
     private val alarms = RecordingAlarms()
     private val notified = mutableListOf<AutomationRun>()
     private val torch = Recording("torch.set")
+    private val settings = Waiting("settings.open")
     private var paused = false
     private var deviceZone = zone
 
@@ -79,7 +82,7 @@ class AutomationManagerTest {
         )
         val store = PackStore(File(folder.root, "imported"))
         engine = EngineFactory(context.assets, store)
-            .create(listOf(torch), NoLauncher, AllCapabilities, clock, automations = manager)
+            .create(listOf(torch, settings), NoLauncher, AllCapabilities, clock, automations = manager)
     }
 
     @After
@@ -333,6 +336,26 @@ class AutomationManagerTest {
         assertEquals("מצב בוקר", manager.rename(saved.id, "מצב בוקר")?.name)
     }
 
+    @Test
+    fun `a screen that a run leaves waiting for a tap is told once, by its own notification`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תפתח את הגדרות הוויפי")
+        val both = confirm("כל יום בשמונה בבוקר תדליק את הפנס ותפתח את הגדרות הוויפי")
+        val tomorrow = Instant.parse("2026-12-17T05:00:00Z")
+        clock.now = tomorrow
+        assertEquals(FireOutcome.RAN, manager.fire(saved.id, armedAt = tomorrow)?.outcome)
+        assertEquals("nobody looks at the assistant now", listOf("כל יום ב-07:00"), settings.unattended)
+        assertTrue("the screen's own notification is enough", notified.isEmpty())
+        assertTrue(repository.runs(saved.id).first().single().say.orEmpty().startsWith("הכנתי התראה"))
+
+        manager.runNow(saved.id)
+        assertNull("a run by hand opens it at once", settings.unattended.last())
+
+        // With another step that did something, the run is told of too.
+        clock.now = Instant.parse("2026-12-17T06:00:00Z")
+        manager.fire(both.id, armedAt = clock.now)
+        assertEquals(1, notified.size)
+    }
+
     /** Says [text], confirms the automation the assistant offers, and returns it as it was saved. */
     private suspend fun confirm(text: String): SavedAutomation {
         val before = repository.all().map { it.id }.toSet()
@@ -379,6 +402,17 @@ class AutomationManagerTest {
         override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
             calls += args
             return BuiltinResult(data = args)
+        }
+    }
+
+    /** A builtin whose screen waits for a tap when nobody looks at the assistant; [unattended] is by whose run. */
+    private class Waiting(override val id: String) : Builtin {
+        val unattended = mutableListOf<String?>()
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+            val run = currentCoroutineContext()[Unattended]
+            if (!context.dryRun) unattended += run?.title
+            return BuiltinResult(data = args, waiting = run != null)
         }
     }
 

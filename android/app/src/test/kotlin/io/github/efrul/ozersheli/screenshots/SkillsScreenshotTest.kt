@@ -1,12 +1,23 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.filter
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.ui.skills.SentenceEffect
@@ -19,8 +30,6 @@ import io.github.efrul.ozersheli.ui.skills.SkillSentence
 import io.github.efrul.ozersheli.ui.skills.SkillTopic
 import io.github.efrul.ozersheli.ui.skills.SkillsActions
 import io.github.efrul.ozersheli.ui.skills.SkillsCatalog
-import io.github.efrul.ozersheli.ui.skills.SkillsList
-import io.github.efrul.ozersheli.ui.skills.SkillsListScreen
 import io.github.efrul.ozersheli.ui.skills.SkillsScreen
 import io.github.efrul.ozersheli.ui.skills.SkillsUiState
 import org.junit.Assert.assertEquals
@@ -31,9 +40,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The skills screen (docs/design/screens.md §8, "מסך שמלמד"; sketches `skills-store` and `skill-detail`): the store,
- * a topic, a skill's page from its top to "גרסה וניהול", the confirmation of a sentence that changes something, and a
- * search with no result.
+ * "מה אפשר לבקש" (docs/design/screens.md §8): the list, one topic of it, a skill's page, and the confirmation of a
+ * sentence that changes something.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -84,7 +92,6 @@ class SkillsScreenshotTest {
             change("תזכירו לי כל יום ראשון בשמונה לשים את הפח", "reminders.repeat", "תזכורת קבועה"),
             answer("מה התזכורות שלי", "reminders.list", "התזכורות שלי"),
         ),
-        tried = true,
     )
 
     private val calc = Skill(
@@ -143,35 +150,39 @@ class SkillsScreenshotTest {
     @Test
     fun store() = compose.capture("skills") { SkillsScreen(SkillsUiState(catalog), SkillsActions()) }
 
+    /** The chip of a topic leaves its rows only. */
     @Test
     fun storeTopics() {
         compose.setThemed { SkillsScreen(SkillsUiState(catalog), SkillsActions()) }
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-            .performScrollToKey("topics-title")
+        compose.onNodeWithText("לוח עברי וזמנים").assertExists()
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("מידע"))
+        compose.onNode(hasText("מידע") and hasClickAction()).performClick()
+        compose.onNodeWithText("חישובים").assertExists()
+        compose.onNodeWithText("לוח עברי וזמנים").assertDoesNotExist()
         compose.captureRoot("skills_topics")
     }
 
+    /** A swipe goes from all of them to the first topic, and on; the pill of the topic that is shown is in sight. */
     @Test
-    fun searchWithoutResult() = compose.capture("skills_search_none") {
-        SkillsScreen(SkillsUiState(catalog), SkillsActions(), initialQuery = "מזג אוויר")
+    fun aSwipeGoesBetweenTopics() {
+        compose.setThemed { SkillsScreen(SkillsUiState(catalog), SkillsActions()) }
+        compose.onRoot().performTouchInput { swipeRight() }
+        assertShown("לוח עברי וזמנים", 1)
+        assertShown("תזכורות", 0)
+        repeat(4) { compose.onRoot().performTouchInput { swipeRight() } }
+        assertShown("חישובים", 1)
+        compose.onNode(hasText("מידע") and hasClickAction()).assertIsDisplayed().assertIsSelected()
+        compose.onRoot().performTouchInput { swipeLeft() }
+        assertShown("מוזיקה בטלפון", 1)
     }
 
-    @Test
-    fun topic() = compose.capture("skills_topic") {
-        SkillsListScreen("מידע", SkillsList.Topic("info"), SkillsUiState(catalog), SkillsActions())
+    private fun assertShown(text: String, count: Int) {
+        compose.onAllNodesWithText(text).filter(isInWindow).assertCountEquals(count)
     }
 
     @Test
     fun detail() = compose.capture("skill_detail") {
         SkillDetailScreen(SkillDetailUiState(hebcal), SkillDetailActions())
-    }
-
-    @Test
-    fun detailEnd() {
-        compose.setThemed { SkillDetailScreen(SkillDetailUiState(reminders), SkillDetailActions()) }
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-            .performScrollToKey("manage-title")
-        compose.captureRoot("skill_detail_end")
     }
 
     /** A sentence that changes something asks first, and runs only once confirmed. */
@@ -227,15 +238,7 @@ class SkillsScreenshotTest {
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
-    fun miniPhoneTopic() = topic()
-
-    @Test
-    @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneDetail() = detail()
-
-    @Test
-    @Config(qualifiers = Shots.MINI_PHONE)
-    fun miniPhoneDetailEnd() = detailEnd()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

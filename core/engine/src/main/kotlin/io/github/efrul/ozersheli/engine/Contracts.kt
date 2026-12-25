@@ -61,6 +61,11 @@ data class BuiltinResult(
      * the volume, the ringer) give it; null for the rest, and for a dry run.
      */
     val restore: Restore? = null,
+    /**
+     * The screen it opens waits for a tap on a notification ([LaunchResult.Waiting]). It is said in place of the
+     * tool's own `say`, which would tell of a screen that is not there yet.
+     */
+    val waiting: Boolean = false,
 ) {
     companion object {
         fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)
@@ -100,6 +105,12 @@ data class ResolvedIntent(
 sealed interface LaunchResult {
     data object Launched : LaunchResult
 
+    /**
+     * The screen waits for a tap on a notification: Android does not let an app that nobody is looking at open one,
+     * which is where an automation often runs (docs/platform/automation.md §9).
+     */
+    data object Waiting : LaunchResult
+
     /** No installed app handles the intent: the runner tries the tool's `fallback`. */
     data object NoHandler : LaunchResult
 
@@ -108,6 +119,9 @@ sealed interface LaunchResult {
 
 interface IntentLauncher {
     suspend fun launch(intent: ResolvedIntent): LaunchResult
+
+    /** Whether an app here takes [intent], without launching it: what cannot be opened is not offered ([Availability]). */
+    fun handles(intent: ResolvedIntent): Boolean = true
 }
 
 /** How a request arrived. Voice requests may carry n-best alternatives. */
@@ -134,6 +148,13 @@ data class ResultCard(
     val toolId: String? = null,
     val icon: String? = null,
     val actions: List<String> = emptyList(),
+    /** Something was done, and not only answered. */
+    val done: Boolean = false,
+    /**
+     * What the tool found, by name, for a card that draws more of it than its words and rows (the ways of a trip). While
+     * a tool that always asks waits ([Response.NeedsConfirmation]), what was said for each of its params.
+     */
+    val data: Map<String, Any?> = emptyMap(),
 )
 
 /**
@@ -157,7 +178,8 @@ data class FollowUp(
 
 /**
  * One row of an answer (pack-format.md §5.10, docs/design/screens.md §18): a [badge] (a line number on a tile) or an
- * [icon], a [title], a [detail] under it and a [value] at its end. A tap sends [request], when there is one.
+ * [icon], a [title], a [detail] under it and a [value] at its end. A tap sends [request], when there is one. An item that
+ * the builtin gave a `call` has a button of its own, which sends [call]: the centre of a bus line at its stop.
  */
 data class ResultRow(
     val title: String,
@@ -166,6 +188,7 @@ data class ResultRow(
     val badge: String? = null,
     val icon: String? = null,
     val request: String? = null,
+    val call: String? = null,
 )
 
 sealed interface Response {
@@ -179,7 +202,18 @@ sealed interface Response {
         val undoable: Boolean = false,
         val followUps: List<FollowUp> = emptyList(),
         val rows: List<ResultRow> = emptyList(),
-    ) : Response
+    ) : Response {
+        /**
+         * Whether this asks which of its [rows] was meant ("לאיזה נועם?", with a row for each contact that the name
+         * fits). What is said next may pick one of them, as a tap on it does.
+         */
+        val asksWhich: Boolean
+            get() = rows.any { it.request != null } && say.firstOrNull { it in SENTENCE_ENDS } == '?'
+
+        private companion object {
+            const val SENTENCE_ENDS = ".!?\n"
+        }
+    }
 
     /** Show a preview; call [AssistantEngine.confirm] with [token] to run it. */
     data class NeedsConfirmation(val summary: String, val card: ResultCard?, val token: String) : Response
@@ -205,9 +239,12 @@ interface AssistantEngine {
      * Runs [plan] as an action (ADR-0019): a tile, a chip or a widget that does something without words. It takes the
      * path of an understood request: a tool that always asks first still asks ([Response.NeedsConfirmation]), an
      * undoable step can be undone, and [lastUnderstood] names it [label] for history. An open question is dropped.
+     * [PlanOptions.confirm] of the plan can say otherwise: always ask, or never, for steps the user already approved
+     * (a command). [onRan] gets the report of the run once there is one, after the confirmation when it asks first.
      * Engines that run no plans answer [Response.Failed].
      */
-    suspend fun run(plan: Plan, label: String): Response = Response.Failed("לא הצלחתי.", "no plans here")
+    suspend fun run(plan: Plan, label: String, onRan: (suspend (RunReport) -> Unit)? = null): Response =
+        Response.Failed("לא הצלחתי.", "no plans here")
 
     /**
      * Whether the conditions of [plan] hold now, with the tools of automations: "מתי להציג" of a personal action
@@ -230,6 +267,9 @@ interface AssistantEngine {
      * (a value is missing, a place was not saved).
      */
     suspend fun describe(call: PlanCall): String? = null
+
+    /** What [call] of a trigger, a condition or a step answers in a dry run, which does nothing; null without tools. */
+    suspend fun preview(call: PlanCall): CallPreview? = null
 
     /**
      * [text] understood as a whole automation ("כשמגיעים הביתה תדליק את הוויפי"), without saving or running it: what an

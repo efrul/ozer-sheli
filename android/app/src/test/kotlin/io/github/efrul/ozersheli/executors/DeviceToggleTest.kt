@@ -3,10 +3,13 @@ package io.github.efrul.ozersheli.executors
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
+import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.platform.SecureWriter
 import io.github.efrul.ozersheli.platform.ShellResult
+import io.github.efrul.ozersheli.platform.SwitchStates
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,16 +51,22 @@ class DeviceToggleTest {
     private val secure = Secure()
     private var rootOn = false
     private val panels = mutableListOf<String>()
+    private var opened = Screens.Opened.NOW
     private val current = mutableMapOf<String, Boolean>()
+    private var scheduled = false
     private val toggle = DeviceToggle(
         root,
         secure,
         rootEnabled = { rootOn },
         openPanel = {
             panels += it
-            true
+            opened
         },
-        states = { current[it] },
+        states = object : SwitchStates {
+            override fun isOn(setting: String) = current[setting]
+
+            override fun isScheduled(setting: String) = scheduled
+        },
     )
 
     private suspend fun run(setting: String, on: String) =
@@ -120,8 +129,65 @@ class DeviceToggleTest {
         )
         val bluetooth = run("bluetooth", "toggle")
         assertEquals("nothing guesses a direction", "panel", bluetooth.data["via"])
+        // Root is there: it is the state that is not known.
+        assertEquals(
+            "פתחתי את ההגדרות של בלוטות׳, כי לא ידוע לי מה המצב עכשיו. אפשר גם לבקש להדליק או לכבות.",
+            bluetooth.data["text"],
+        )
         assertEquals(listOf("bluetooth"), panels)
         assertEquals(2, root.commands.size)
+    }
+
+    /** From the trial of 2026-12-25: battery saver was turned on again and again while it was on. */
+    @Test
+    fun `what is already so stays, and the answer says it`() = runTest {
+        rootOn = true
+        current["battery_saver"] = true
+        current["internet"] = false
+        val saver = run("battery_saver", "on")
+        assertEquals("חיסכון בסוללה כבר דלוק.", saver.data["text"])
+        assertEquals("none", saver.data["via"])
+        assertEquals("נתונים סלולריים כבר כבויים.", run("internet", "off").data["text"])
+        assertTrue(root.commands.isEmpty())
+        assertEquals("כיביתי חיסכון בסוללה.", run("battery_saver", "toggle").data["text"])
+        // Without root too: no panel for what needs no change.
+        rootOn = false
+        assertEquals("חיסכון בסוללה כבר דלוק.", run("battery_saver", "on").data["text"])
+        assertTrue(panels.isEmpty())
+    }
+
+    @Test
+    fun `a dry run says how it is switched, also when it is already so`() = runTest {
+        current["wifi"] = true
+        suspend fun via() =
+            toggle.invoke(mapOf("setting" to "wifi", "on" to "on"), context.copy(dryRun = true)).data["via"]
+        assertEquals("panel", via())
+        rootOn = true
+        assertEquals("root", via())
+    }
+
+    @Test
+    fun `dark mode that was by the hours says that it no longer is`() = runTest {
+        rootOn = true
+        scheduled = true
+        current["dark_mode"] = false
+        val dark = run("dark_mode", "toggle")
+        assertEquals("root", dark.data["via"])
+        assertEquals(listOf("cmd uimode night yes"), root.commands)
+        assertEquals("הפעלתי מצב כהה. עד עכשיו זה התחלף לבד לפי השעות, ומעכשיו זה קבוע.", dark.data["text"])
+    }
+
+    @Test
+    fun `a panel that an automation may not open waits for a tap`() = runTest {
+        opened = Screens.Opened.BY_TAP
+        assertTrue(run("wifi", "on").waiting)
+        opened = Screens.Opened.NO
+        assertEquals("device.toggle: no_panel", run("wifi", "on").error)
+        opened = Screens.Opened.NOW
+        assertFalse(run("wifi", "on").waiting)
+        rootOn = true
+        opened = Screens.Opened.BY_TAP
+        assertFalse("with root nothing opens", run("wifi", "on").waiting)
     }
 
     @Test

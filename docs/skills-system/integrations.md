@@ -135,7 +135,8 @@
 איך מעניקים אותה.
 
 **נכנס ב-0.3:** ההרשאה במניפסט, אור לילה דרכה, והפעלה ישירה של הגישה להתראות כשהיא ניתנה. בהגדרות, "הגדרות מאובטחות"
-מראה אם היא ניתנה ואת שורת ה-adb ([ADR-0017](../adr/0017-root-and-secure-settings.md)).
+מראה אם היא ניתנה. בטלפון עם רוט היא ניתנת דרכו, בנגיעה או יחד עם "פעולות רוט", ובלי רוט השורה מראה את פקודת ה-adb
+([ADR-0017](../adr/0017-root-and-secure-settings.md)).
 
 ### 3.9 תיקונים בחבילות הקיימות
 
@@ -174,7 +175,7 @@
 |---|---|---|
 | ~~קריאת מידע מאפליקציות אחרות~~ | הוחלט: `app.query` ב-[ADR-0014](../adr/0014-inter-app-query-contract.md), `content.query` ב-[ADR-0015](../adr/0015-reading-content-providers.md), ומאזין ההתראות ב-[ADR-0016](../adr/0016-notification-listener.md) | [אבטחה](security.md) |
 | ~~מבצע רוט~~ | הוחלט: רשימה סגורה, כבוי כברירת מחדל, יומן | [ADR-0017](../adr/0017-root-and-secure-settings.md) |
-| ~~`WRITE_SECURE_SETTINGS`~~ | הוחלט: נתמך, ניתן רק מהמחשב | [ADR-0017](../adr/0017-root-and-secure-settings.md) |
+| ~~`WRITE_SECURE_SETTINGS`~~ | הוחלט: נתמך, ניתן מהמחשב או דרך רוט | [ADR-0017](../adr/0017-root-and-secure-settings.md) |
 | ~~שדה `component`~~ | הוחלט: `<package>/<class>`, באותה חבילה כמו `package`, ממנוע 0.3.0 | [פורמט החבילה §5.3](pack-format.md#53-ביצוע-run) והסכמה |
 | ~~חוזה שאילתות~~ | הוחלט: אומץ כפורמט `ozer-app-query/1` | [ADR-0014](../adr/0014-inter-app-query-contract.md), [המפרט](app-query.md) והסכמה |
 | ~~שיבוץ בגרסאות~~ | הוחלט: כל השינויים בעוזר נכנסו ב-0.3, לבקשת בעל המאגר | [מפת הדרכים](../roadmap.md#03-מבין-יותר) |

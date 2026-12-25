@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.assist.StopAnswer
 import io.github.efrul.ozersheli.builtins.Locality
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.platform.Fix
@@ -25,6 +26,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -58,6 +60,17 @@ class TransitBuiltinsTest {
             return MoovidosApi.parse(answers[query.getString("type")] ?: """{"ok":false,"error":"not_found"}""")
         }
     }
+
+    /** A ride that Moovidos said nothing about but where and when it starts. */
+    private fun ride(line: String, from: String, to: String, departure: String) = mapOf(
+        "kind" to "ride",
+        "line" to line,
+        "from" to from,
+        "to" to to,
+        "departure" to departure,
+        "arrival" to null,
+        "minutes" to null,
+    )
 
     private val stop = """
         {"ok":true,"type":"stop","data":{"code":"2186","name":"סילבר/הדקל","address":"סילבר","lat":31.74,"lon":35.21,
@@ -95,6 +108,32 @@ class TransitBuiltinsTest {
         assertEquals("בתחנה סילבר/הדקל:\nקו 74 לרמות: ב-09:10", result.data["text"])
         assertEquals("74 סילבר", moovidos.asked.first().getString("q"))
         assertEquals("2186", moovidos.asked.last().getString("code"))
+    }
+
+    /** "קו 74 בסילבר": of a name that the assistant does not know, the letter before it is taken for a part of it. */
+    @Test
+    fun `a stop that is not found is looked for without the letter before its name`() = runTest {
+        val asked = mutableListOf<String>()
+        val moovidos = object : TransitApi {
+            override val approved = true
+
+            override suspend fun query(query: JSONObject): TransitAnswer = MoovidosApi.parse(
+                if (query.getString("type") == "stop") {
+                    stop
+                } else {
+                    asked += query.getString("q")
+                    val found = if (asked.last() == "74 סילבר") """{"code":"2186","name":"סילבר/הדקל"}""" else ""
+                    """{"ok":true,"data":{"stops":[$found]}}"""
+                },
+            )
+        }
+        val result = TransitDepartures(moovidos).invoke(mapOf("stop" to "בסילבר", "line" to "74"), context)
+        assertEquals("בתחנה סילבר/הדקל:\nקו 74 לרמות: ב-09:10", result.data["text"])
+        assertEquals(listOf("74 בסילבר", "74 סילבר"), asked)
+        // A name that only begins with such a letter is found as it is, or not at all.
+        asked.clear()
+        assertFalse(TransitDepartures(moovidos).invoke(mapOf("stop" to "מלון"), context).ok)
+        assertEquals(listOf("מלון", "לון"), asked)
     }
 
     @Test
@@ -144,6 +183,20 @@ class TransitBuiltinsTest {
     }
 
     @Test
+    fun `an empty start is none, and an empty position too`() = runTest {
+        // The trip home sends both, for only one of them is known (skills/app.moovidos, moovidos.route_to_saved).
+        val moovidos = FakeMoovidos(emptyMap())
+        val trip = TransitRoute(moovidos)
+        trip.invoke(mapOf("from" to "", "to" to "גילה", "lat" to "31.74", "lon" to "35.21", "arrive_by" to ""), context)
+        trip.invoke(mapOf("from" to "אשקלון", "to" to "גילה", "lat" to "", "lon" to "", "time" to ""), context)
+        val (here, there) = moovidos.asked
+        assertEquals(31.74, here.getJSONObject("from").getDouble("lat"), 0.0)
+        assertFalse(here.has("arrive_by"))
+        assertEquals("אשקלון", there.getJSONObject("from").getString("text"))
+        assertFalse(there.has("time"))
+    }
+
+    @Test
     fun `a route on another day says which, and none found fails`() = runTest {
         val tomorrow = """
             {"ok":true,"data":{"date":"20261219","journeys":[{"departure":"09:00","arrival":"09:20",
@@ -167,6 +220,45 @@ class TransitBuiltinsTest {
         )
     }
 
+    /** What a tap on a line at a stop asks, and what its button does. */
+    private fun asks(line: String) = mapOf(
+        "request" to "קו $line תחנה 2186",
+        "call" to "להתקשר למוקד הקווים של קו $line בתחנה 2186",
+    )
+
+    /** From the trial of 2026-12-25: to choose a line or a stop from the answer, and to call the centre from there. */
+    @Test
+    fun `one line at a stop has more of its departures, and its stops around say how to call about it`() = runTest {
+        val one = """{"ok":true,"data":{"code":"2186","name":"סילבר/הדקל","dial":{"uri":"tel:1"},"lines":[
+            {"line":"71","directions":[{"headsign":"גילה","departures":[{"time":"08:04","in_minutes":4},
+             {"time":"08:19","in_minutes":19},{"time":"08:34","in_minutes":34},{"time":"08:49","in_minutes":49}]}]}]}}"""
+        val moovidos = FakeMoovidos(mapOf("stop" to one))
+        val data = TransitDepartures(moovidos).invoke(mapOf("stop" to "2186", "line" to "71"), context).data
+        assertEquals(5, moovidos.asked.single().getInt("departures"))
+        val item = (data["items"] as List<*>).single() as Map<*, *>
+        assertEquals("לפי הלוח · ואז 08:19, 08:34, 08:49", item["detail"])
+        assertNull("it is the line that was asked about", item["request"])
+        assertEquals("להתקשר למוקד הקווים של קו 71 בתחנה 2186", item["call"])
+        assertEquals("להתקשר למוקד הקווים של תחנה 2186", data["call"])
+        val answer = checkNotNull(StopAnswer.of(data))
+        assertEquals("08:19, 08:34, 08:49", answer.lines.single().then)
+
+        // A train station has no such centre.
+        val station = FakeMoovidos(mapOf("stop" to one.replace(""""dial":{"uri":"tel:1"},""", "")))
+        val train = TransitDepartures(station).invoke(mapOf("stop" to "2186"), context).data
+        assertNull(train["call"])
+        assertNull(((train["items"] as List<*>).single() as Map<*, *>)["call"])
+
+        val nearby = """{"ok":true,"data":{"stops":[{"code":"1","name":"יפו","distance_m":118,"lines":["1","71"]},
+            {"code":"2","name":"הדקל","distance_m":240,"lines":["3"]}]}}"""
+        val stops = TransitNearby(FakeMoovidos(mapOf("nearby" to nearby)))
+            .invoke(mapOf("lat" to "31.78", "lon" to "35.22", "line" to "71", "limit" to "10"), context).data
+        assertEquals("התחנות הקרובות של קו 71:\nיפו, 120 מ׳", stops["text"])
+        val stop = (stops["items"] as List<*>).single() as Map<*, *>
+        assertEquals("קו 71 תחנה 1", stop["request"])
+        assertEquals("להתקשר למוקד הקווים של קו 71 בתחנה 1", stop["call"])
+    }
+
     @Test
     fun `the items behind the rows of departures, nearby stops, a route and a line`() = runTest {
         val departures = TransitDepartures(FakeMoovidos(mapOf("stop" to stop))).invoke(mapOf("stop" to "2186"), context)
@@ -178,15 +270,16 @@ class TransitBuiltinsTest {
                     "to" to "לגילה",
                     "eta" to "4 דק׳",
                     "detail" to "לפי הלוח · ואז 08:19",
-                ),
-                mapOf("line" to "74", "headsign" to "רמות", "to" to "לרמות", "eta" to "09:10", "detail" to "לפי הלוח"),
+                ) + asks("71"),
+                mapOf("line" to "74", "headsign" to "רמות", "to" to "לרמות", "eta" to "09:10", "detail" to "לפי הלוח") +
+                    asks("74"),
                 mapOf(
                     "line" to "71",
                     "headsign" to "רמות",
                     "to" to "לרמות",
                     "eta" to "מחר 05:42",
                     "detail" to "לפי הלוח",
-                ),
+                ) + asks("71"),
             ),
             departures.data["items"],
         )
@@ -204,11 +297,29 @@ class TransitBuiltinsTest {
             .invoke(mapOf("lat" to "31.78", "lon" to "35.22"), context)
         assertEquals(
             listOf(
-                mapOf("code" to "1", "name" to "יפו/כיכר ציון", "detail" to "120 מ׳ · קווים 1 ו-3"),
-                mapOf("code" to "2", "name" to "בן יהודה", "detail" to "1.4 ק״מ"),
+                mapOf(
+                    "code" to "1",
+                    "name" to "יפו/כיכר ציון",
+                    "detail" to "120 מ׳ · קווים 1 ו-3",
+                    "request" to "תחנה 1",
+                    "call" to "להתקשר למוקד הקווים של תחנה 1",
+                ),
+                mapOf(
+                    "code" to "2",
+                    "name" to "בן יהודה",
+                    "detail" to "1.4 ק״מ",
+                    "request" to "תחנה 2",
+                    "call" to "להתקשר למוקד הקווים של תחנה 2",
+                ),
             ),
             stops.data["items"],
         )
+        // Only the stops that a line goes through, among the ten nearest; and when there is none, that is what is said.
+        val around = FakeMoovidos(mapOf("nearby" to nearby))
+        val here = mapOf("lat" to "31.78", "lon" to "35.22", "limit" to "1")
+        assertEquals("1", TransitNearby(around).invoke(here + ("line" to "3"), context).data["code"])
+        assertEquals(10, around.asked.single().getInt("limit"))
+        assertEquals("moovidos: no_line", TransitNearby(around).invoke(here + ("line" to "71"), context).error)
         val route = """{"ok":true,"data":{"to":{"name":"הר הצופים"},"journeys":[{"departure":"08:10","arrival":"08:53",
             "duration_minutes":43,"transfers":1,"legs":[{"type":"walk"},
             {"type":"ride","line":"71","from":{"name":"סילבר"},"departure":"08:14"},
@@ -231,6 +342,23 @@ class TransitBuiltinsTest {
                 mapOf("kind" to "arrive", "time" to "08:53", "title" to "הר הצופים"),
             ),
             trip.data["steps"],
+        )
+        // The same as the sheet draws it: a walk that Moovidos gave no minutes for is as long as the wait for the bus.
+        assertEquals(
+            listOf(
+                mapOf(
+                    "departure" to "08:10",
+                    "arrival" to "08:53",
+                    "minutes" to 43,
+                    "day" to null,
+                    "legs" to listOf(
+                        mapOf("kind" to "walk", "minutes" to 4),
+                        ride("71", "סילבר", "המרכז", "08:14"),
+                        ride("68", "המרכז", "", "08:31"),
+                    ),
+                ),
+            ),
+            trip.data["trips"],
         )
         val two = """{"ok":true,"data":{"routes":[
             {"line":"1","agency":"אגד","directions":[{"headsign":"הר נוף"}]},

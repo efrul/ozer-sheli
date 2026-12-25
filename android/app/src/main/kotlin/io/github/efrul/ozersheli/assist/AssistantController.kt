@@ -48,6 +48,9 @@ data class AssistantUiState(
     val showsResult: Boolean
         get() = result != null &&
             (phase == AssistantPhase.RESULT || phase == AssistantPhase.LISTENING || result.awaitingAnswer)
+
+    /** A request made while an answer was on screen is being handled: that answer stays, dimmed, until its own is there. */
+    val waits: Boolean get() = phase == AssistantPhase.THINKING && result != null && !showsResult
 }
 
 /** A card on screen and the request it answers: what the assistant window hands to the app it opens ([AnswerHandoff]). */
@@ -57,9 +60,9 @@ class ShownAnswer(val state: AssistantUiState, val request: Request?)
  * One request flow (docs/design/screens.md §2–3): typing or listening → thinking → a result card. Shared by the
  * assistant window, the assistant activity and the dashboard. Talks to the core only through [AssistantEngine].
  *
- * Answers are read aloud by [speaker] while the conversation is spoken (docs/platform/speech.md §8): from a request
- * that came by voice until the user starts typing or the flow is reset, so a chip or "אישור" tapped in the middle
- * keeps the voice on. After a question in such a conversation the microphone opens for its answer, once the question was
+ * Answers are read aloud by [speaker] as "תשובה בקול" says ([speakReplies], docs/platform/speech.md §8), which asks
+ * whether the conversation is spoken: from a request that came by voice until the user starts typing or the flow is
+ * reset, so a chip or "אישור" tapped in the middle keeps the voice on. After a question in such a conversation the microphone opens for its answer, once the question was
  * said ([listenAfterQuestion], "הקשבה אחרי שאלה"); hearing nothing closes it and leaves the question as it was.
  */
 class AssistantController(
@@ -73,7 +76,7 @@ class AssistantController(
     private val biasing: suspend () -> List<String> = { emptyList() },
     private val onHandled: suspend (Request, Response) -> Unit = { _, _ -> },
     private val speaker: SpeakerPort? = null,
-    private val speakReplies: suspend () -> Boolean = { true },
+    private val speakReplies: suspend (spoken: Boolean) -> Boolean = { it },
     private val listenAfterQuestion: suspend () -> Boolean = { true },
     /**
      * A personal action whose name is the request (U17), run in its place: its answer, or null to understand the
@@ -313,7 +316,7 @@ class AssistantController(
         when (action) {
             ResultAction.UNDO -> runEngine(lastRequest) { engine.undo() }
 
-            ResultAction.CONFIRM -> {
+            ResultAction.CONFIRM, ResultAction.SEND, ResultAction.DELETE -> {
                 val token = state.value.result?.token ?: return true
                 runEngine(lastRequest) { engine.confirm(token) }
             }
@@ -424,9 +427,10 @@ class AssistantController(
         lastRequest = request
         lastPlan = null
         if (request.source == InputSource.VOICE) handsFree = true
-        // The answer to a question is that question's, even when it is also an action's name.
-        val answering = mutableState.value.result?.awaitingAnswer == true
-        runEngine(request, back = back) { (if (answering) null else byName(request)) ?: engine.handle(request) }
+        // The answer to a question is that question's, and what is said to one tool ("הכתבה") is that tool's, also when
+        // it is the name of an action or a command of the user's own.
+        val asked = mutableState.value.result?.awaitingAnswer == true || listenFor != null
+        runEngine(request, back = back) { (if (asked) null else byName(request)) ?: engine.handle(request) }
     }
 
     /**
@@ -496,10 +500,10 @@ class AssistantController(
         }
     }
 
-    /** Reads [response] aloud in a spoken conversation, and [then] goes on. False when there is nothing to say. */
+    /** Reads [response] aloud when "תשובה בקול" says so, and [then] goes on. False when there is nothing to say. */
     private suspend fun speak(response: Response, then: () -> Unit): Boolean {
         val speaker = speaker ?: return false
-        if (!handsFree || !orElse(false) { speakReplies() }) return false
+        if (!orElse(false) { speakReplies(handsFree) }) return false
         val text = SpokenText.of(response.sayText()).ifEmpty { return false }
         mutableState.update { it.copy(speaking = true) }
         speaker.speak(text) { cutOff ->

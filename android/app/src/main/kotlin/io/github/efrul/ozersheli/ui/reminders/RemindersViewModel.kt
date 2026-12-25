@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.platform.HebrewDates
@@ -39,6 +40,8 @@ data class ReminderRow(
     val hebrewRule: String? = null,
     val hebrewDay: Int? = null,
     val hebrewMonth: Int? = null,
+    /** How it alerts; null for what the settings say. */
+    val alertStyle: AlertStyle? = null,
 )
 
 @Immutable
@@ -46,34 +49,28 @@ data class ReminderGroup(val title: String, val items: List<ReminderRow>)
 
 @Immutable
 data class RemindersUiState(
-    val tab: ReminderTab = ReminderTab.TODAY,
-    val groups: List<ReminderGroup> = emptyList(),
+    /** What each tab has. */
+    val groups: Map<ReminderTab, List<ReminderGroup>> = emptyMap(),
     val notificationsAllowed: Boolean = true,
     val loading: Boolean = true,
 )
 
 class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
-    private val tab = MutableStateFlow(ReminderTab.TODAY)
     private val notificationsAllowed = MutableStateFlow(true)
 
     val state: StateFlow<RemindersUiState> = combine(
-        tab,
         graph.reminders.pending,
         graph.reminders.done,
         notificationsAllowed,
-    ) { tab, pending, done, allowed ->
+    ) { pending, done, allowed ->
         val now = LocalDateTime.now(graph.clock)
+        val tomorrow = graph.context.getString(R.string.time_tomorrow)
         RemindersUiState(
-            tab = tab,
-            groups = group(tab, pending, done, now, graph.clock.zone, graph.context.getString(R.string.time_tomorrow)),
+            groups = ReminderTab.entries.associateWith { group(it, pending, done, now, graph.clock.zone, tomorrow) },
             notificationsAllowed = allowed,
             loading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RemindersUiState())
-
-    fun selectTab(value: ReminderTab) {
-        tab.value = value
-    }
 
     fun refreshPermissions() {
         notificationsAllowed.value = graph.capabilities.canPostNotifications()
@@ -90,10 +87,18 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
                     draft.repeat,
                     priority = draft.priority,
                     hebrewRule = draft.hebrewRule,
+                    alertStyle = draft.alertStyle,
                 )
             } else {
-                graph.reminders.edit(draft.id, draft.text, instant, draft.repeat, draft.priority, draft.hebrewRule)
-                    ?: return@launch
+                graph.reminders.edit(
+                    draft.id,
+                    draft.text,
+                    instant,
+                    draft.repeat,
+                    draft.priority,
+                    draft.hebrewRule,
+                    draft.alertStyle,
+                ) ?: return@launch
             }
             graph.reminderScheduler.schedule(reminder)
         }
@@ -134,6 +139,7 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
                 hebrewRule = r.hebrewRule,
                 hebrewDay = r.hebrewDay,
                 hebrewMonth = r.hebrewMonth,
+                alertStyle = r.alertStyle,
             )
         }
 

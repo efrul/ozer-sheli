@@ -3,8 +3,8 @@
 
 Downloads the GeoNames extracts for Israel (IL) and the Palestinian Territories (PS, which holds the Israeli
 localities of Judea and Samaria), keeps populated places that have a Hebrew name tagged "he", and writes one line per
-place: Hebrew name, latitude, longitude, population. Abandoned, destroyed and historical places, and neighborhoods
-(PPLX), are left out.
+place: Hebrew name, latitude, longitude, population, and its height above the sea in meters, by which sunrise and sunset
+are calculated there. Abandoned, destroyed and historical places, and neighborhoods (PPLX), are left out.
 
     python3 tools/places/build_localities.py core/builtins/src/main/resources/io/github/efrul/ozersheli/builtins/localities.tsv
 
@@ -27,6 +27,8 @@ NIQQUD = re.compile(r"[\u0591-\u05C7]")
 MARKS = re.compile(r"[\u200e\u200f\u202a-\u202e]")
 HEBREW = re.compile(r"[\u05d0-\u05ea]")
 DIGITS = re.compile(r"\d")
+# GeoNames writes -9999 where its elevation model has nothing.
+NO_ELEVATION = -9999
 
 # Where GeoNames' Hebrew name is wrong ("מטלה" for Metula, "גלגל" for Jaljulia), misspelled, or not the name in use.
 # Keyed by geonameid. Checked by hand against the English name and the place; add to it rather than editing the output.
@@ -99,6 +101,14 @@ def hebrew_name(candidates):
     return None
 
 
+def elevation(row):
+    """Meters above the sea: the place's own when GeoNames has it, else its digital elevation model (90 m squares)."""
+    for value in (row[15], row[16]):
+        if value and int(value) > NO_ELEVATION:
+            return int(value)
+    return 0
+
+
 def main(out_path):
     places = {}
     for country in COUNTRIES:
@@ -110,7 +120,7 @@ def main(out_path):
                 alternates[row[1]].append(row)
         for line in main_rows:
             row = line.split("\t")
-            if len(row) < 15 or row[6] != "P" or row[7] not in KEEP:
+            if len(row) < 17 or row[6] != "P" or row[7] not in KEEP:
                 continue
             name = OVERRIDES.get(row[0]) or hebrew_name(alternates.get(row[0], []))
             if not name:
@@ -118,13 +128,13 @@ def main(out_path):
             population = int(row[14] or 0)
             key = (name, round(float(row[4]), 2), round(float(row[5]), 2))
             if key not in places or population > places[key][3]:
-                places[key] = (name, float(row[4]), float(row[5]), population)
+                places[key] = (name, float(row[4]), float(row[5]), population, elevation(row))
     lines = [
         "# Localities with Hebrew names, from GeoNames (https://www.geonames.org), CC BY 4.0.",
-        "# Built by tools/places/build_localities.py. name<TAB>latitude<TAB>longitude<TAB>population",
+        "# Built by tools/places/build_localities.py. name<TAB>latitude<TAB>longitude<TAB>population<TAB>elevation",
     ]
-    for name, lat, lon, population in sorted(places.values()):
-        lines.append(f"{name}\t{lat:.5f}\t{lon:.5f}\t{population}")
+    for name, lat, lon, population, meters in sorted(places.values()):
+        lines.append(f"{name}\t{lat:.5f}\t{lon:.5f}\t{population}\t{meters}")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print(f"{len(places)} localities -> {out_path}")

@@ -7,13 +7,18 @@ object Help {
     private val OPTIONS = mapOf(
         "validate" to OptionSpec(flags = setOf("strict"), values = CONTEXT),
         "test" to OptionSpec(flags = setOf("verbose"), values = CONTEXT, aliases = mapOf("-v" to "verbose")),
-        "run" to OptionSpec(flags = setOf("json"), values = CONTEXT + "now", repeated = setOf("alt", "reply")),
+        "run" to OptionSpec(
+            flags = setOf("json"),
+            values = CONTEXT + setOf("now", "learned"),
+            repeated = setOf("alt", "reply"),
+        ),
         "pack" to OptionSpec(values = CONTEXT + setOf("out-dir", "sign-key"), aliases = mapOf("-o" to "out-dir")),
         "bench" to OptionSpec(
             flags = setOf("noise", "verbose"),
-            values = CONTEXT + setOf("data", "baseline", "report", "out", "pack"),
+            values = CONTEXT + setOf("data", "baseline", "report", "out", "rows", "pack", "learned", "added"),
             aliases = mapOf("-v" to "verbose"),
         ),
+        "learn" to OptionSpec(values = CONTEXT + setOf("out-dir", "phrasings"), aliases = mapOf("-o" to "out-dir")),
     )
 
     /** The options of [command], or null for an unknown command. */
@@ -28,12 +33,13 @@ object Help {
         Commands:
           validate [paths...] [--strict]     check packs against the format and quality rules
           test [paths...]                    run the examples, negatives and tests.yaml of packs
-          run "<text>" [--now T] [--alt "<text>"]... [--reply "<text>"]... [--json]
+          run "<text>" [--now T] [--alt "<text>"]... [--reply "<text>"]... [--learned DIR] [--json]
                                              show what the assistant understands and would do (dry run)
           pack <dir>... [-o DIR] [--sign-key FILE]
                                              build .ozpack archives
           bench [--baseline FILE] [--report FILE] [--out FILE] [--pack ID] [--noise]
                                              run the NLU benchmark (nlu-data/benchmark/he)
+          learn -o DIR                       learn the network of the learned layer, as the build of the app does
 
         Options of every command:
           --packs DIR        installed packs (default: skills/ of the repository)
@@ -67,7 +73,7 @@ object Help {
             """.trimIndent(),
         "run" to
             """
-            Usage: ozer run "<text>" [--now T] [--alt "<text>"]... [--reply "<text>"]... [--json]
+            Usage: ozer run "<text>" [--now T] [--alt "<text>"]... [--reply "<text>"]... [--learned DIR] [--json]
 
             Shows what the recognizer understands and what the assistant would do, without doing it: pure
             builtins (calc, dates, Hebrew calendar, zmanim) really run; platform builtins and intents are only
@@ -77,6 +83,7 @@ object Help {
               --alt TEXT     another speech hypothesis (repeatable)
               --reply TEXT   what is said next, in order (repeatable): an answer to the assistant's
                              question ("באילו ימים?" → "ביום שלישי"), or a new request
+              --learned DIR  with the learned layer, as in the app: DIR is what `ozer learn` wrote
               --json         print one JSON document
             """.trimIndent(),
         "pack" to
@@ -92,7 +99,9 @@ object Help {
             """.trimIndent(),
         "bench" to
             """
-            Usage: ozer bench [--data DIR] [--baseline FILE] [--report FILE] [--out FILE] [--pack ID] [--noise]
+            Usage: ozer bench [--data DIR] [--baseline FILE] [--report FILE] [--out FILE] [--rows FILE] [--pack ID]
+                              [--noise] [--learned DIR]
+                   ozer bench --added DIR --learned DIR [-v]
 
             Runs the NLU benchmark (docs/nlu/evaluation.md) with all installed packs: intent accuracy, slot F1,
             exact match, correct rejection, plans and latency, by intent and by tag. Compound lines tagged
@@ -104,9 +113,27 @@ object Help {
                                baseline.json in the --data folder; only if present)
               --report FILE    write a Markdown report
               --out FILE       write the results as JSON (to update the baseline, or for nlu-data/benchmark/results/)
+              --rows FILE      write what the rules read in every line but the compound ones, as JSONL
+                               (for tools/nlu-eval/rules_and_model.py)
               --pack ID        only the lines of one pack's tools (and every out-of-scope line)
               --noise          add a noisy variant of every line (typos and speech errors; intent only)
-              -v, --verbose    print every failed line
+              --learned DIR    also report what the assistant does with the learned layer (docs/nlu/learned-layer.md
+                               §6): DIR is what `ozer learn` wrote
+              --added DIR      instead of all that: how well skills are understood that are added to the network of
+                               --learned. DIR has their packs, and requests for them (nlu-data/benchmark/added)
+              -v, --verbose    print every failed line, or every added skill
+            """.trimIndent(),
+        "learn" to
+            """
+            Usage: ozer learn -o DIR [--phrasings DIR]
+
+            Learns the network of the learned layer (docs/nlu/learned-layer.md §3) from the examples and sentences
+            of the installed packs and from nlu-data/phrasings. It takes about half a minute, and the same input always
+            gives the same files: net.bin, the network, and lines.tsv, a few of the requests of every tool, which a
+            phone learns an added skill against. The build of the app runs it.
+
+              -o, --out-dir DIR  where the files are written
+              --phrasings DIR    the written requests (default: nlu-data/phrasings)
             """.trimIndent(),
     )
 

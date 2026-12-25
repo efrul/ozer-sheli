@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu.slots
 
+import io.github.efrul.ozersheli.nlu.SaidCalendar
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.MonthDay
@@ -9,21 +10,24 @@ internal data class DateMatch(
     val date: LocalDate,
     /** A weekday said without "הבא" that falls on today: a time already past today moves it a week ahead. */
     val weekdayToday: Boolean = false,
-    /** A day of a month ("כ״ו בטבת", "5 בינואר", "15/1", "ב-20 לחודש"), not a weekday or a relative day. */
-    val calendar: Boolean = false,
-)
+    /** The calendar of a day of a month ("כ״ו בטבת", "5 בינואר", "15/1", "ב-20 לחודש"); null for any other day. */
+    val said: SaidCalendar? = null,
+) {
+    /** A day of a month, not a weekday or a relative day. */
+    val calendar: Boolean get() = said != null
+}
 
 /**
  * Hebrew dates relative to today (docs/nlu/stage1-rules.md §4). The week starts on Sunday.
  *
  * Examples: "היום", "מחר", "מחרתיים", "ביום שלישי", "שלישי הבא", "בשבת הקרובה", "יום ג׳", "בעוד שלושה ימים", "בעוד שבוע",
  * "15 בינואר", "ה-15 בינואר", "בחמישה עשר בינואר", "15/1", "15.1.2027", "ב-20 לחודש", "בעשירי לחודש", "הראשון בינואר",
- * "בסופ״ש", "בשבוע הבא".
+ * "בסופ״ש", "בשבוע הבא", "בערב שבת" (Friday).
  *
- * Policy: a bare weekday or "הקרוב" is the nearest one (today counts); "הבא" skips today; "בשבוע הבא" is that day in
- * the next Sunday-based week. A day and month without a year is the next time that date comes, and a day of the month
- * ("ב-20 לחודש") the next time that day comes. An ordinal followed by "לחודש" or a month is a day of the month, even
- * when it names a weekday too: "בראשון לחודש" is the 1st, "בראשון" alone is Sunday.
+ * Policy: a bare weekday or "הקרוב" is the nearest one (today counts); "הבא" skips today and tomorrow; "בשבוע הבא" is
+ * that day in the next Sunday-based week. A day and month without a year is the next time that date comes, and a day of
+ * the month ("ב-20 לחודש") the next time that day comes. An ordinal followed by "לחודש" or a month is a day of the month,
+ * even when it names a weekday too: "בראשון לחודש" is the 1st, "בראשון" alone is Sunday.
  */
 object HebrewDates {
     private val relativeDays: Map<String, Long> = mapOf(
@@ -152,7 +156,7 @@ object HebrewDates {
                 d =
                     today.plusMonths(1).withDayOfMonth(minOf(day, today.plusMonths(1).lengthOfMonth()))
             }
-            return DateMatch(d, calendar = true)
+            return DateMatch(d, said = SaidCalendar.GREGORIAN)
         }
         var mk = SlotWords.key(words[q])
         if ((mk == "ב" || mk == "ל") && q + 1 < n) {
@@ -183,11 +187,14 @@ object HebrewDates {
 
     private fun dayMonth(day: Int, month: Int, year: Int?, today: LocalDate): DateMatch? {
         if (month !in 1..12 || day !in 1..31) return null
-        if (year != null) return runCatching { DateMatch(LocalDate.of(year, month, day), calendar = true) }.getOrNull()
+        if (year != null) {
+            val date = runCatching { LocalDate.of(year, month, day) }.getOrNull() ?: return null
+            return DateMatch(date, said = SaidCalendar.GREGORIAN)
+        }
         val md = runCatching { MonthDay.of(month, day) }.getOrNull() ?: return null
         var d = md.atYear(today.year)
         if (d.isBefore(today)) d = md.atYear(today.year + 1)
-        return DateMatch(d, calendar = true)
+        return DateMatch(d, said = SaidCalendar.GREGORIAN)
     }
 
     private fun weekday(words: List<String>, start: Int, today: LocalDate): DateMatch? {
@@ -195,7 +202,10 @@ object HebrewDates {
         var p = start
         var dayFound: DayOfWeek? = null
         val first = SlotWords.key(words[p])
-        if (first in dayWord && p + 1 < n) {
+        if (HolyDayEve.isOfShabbat(words, p)) {
+            dayFound = DayOfWeek.FRIDAY
+            p += 2
+        } else if (first in dayWord && p + 1 < n) {
             val k = SlotWords.key(words[p + 1])
             dayFound = weekdays[k] ?: weekdayLetters[k]
             if (dayFound != null) p += 2
@@ -242,7 +252,10 @@ object HebrewDates {
         val delta = (target - todayIdx + 7) % 7
         return when (modifier) {
             Modifier.NEAREST -> DateMatch(today.plusDays(delta.toLong()), weekdayToday = delta == 0)
-            Modifier.NEXT -> DateMatch(today.plusDays(if (delta == 0) 7L else delta.toLong()))
+
+            // Tomorrow is said by its name: on Thursday, "ביום שישי הבא" is the one after it.
+            Modifier.NEXT -> DateMatch(today.plusDays(if (delta <= 1) delta + 7L else delta.toLong()))
+
             Modifier.NEXT_WEEK -> DateMatch(today.plusDays((7 - todayIdx + target).toLong()))
         }
     }

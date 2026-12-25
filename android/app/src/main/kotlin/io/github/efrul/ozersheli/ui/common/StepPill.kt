@@ -1,0 +1,133 @@
+package io.github.efrul.ozersheli.ui.common
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+
+/** What the parts of a [StepPill] are called for a screen reader. */
+data class StepLabels(val pick: String, val previous: String, val next: String)
+
+/**
+ * A title that can be stepped: what is shown now (a month, a day) between arrows to what is before and after it. A tap
+ * on the title opens a choice of another one. The text shrinks to fit rather than being cut.
+ */
+@Composable
+internal fun StepPill(
+    title: String,
+    subtitle: String?,
+    labels: StepLabels,
+    onPick: () -> Unit,
+    onStep: (forward: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+) {
+    Row(
+        modifier = modifier
+            .height(STEP_PILL_HEIGHT)
+            .background(color, CircleShape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // In a right-to-left layout the first arrow is on the right: what comes before, as on a calendar.
+        IconButton(onClick = { onStep(false) }, modifier = Modifier.width(ARROW)) {
+            Icon(painterResource(OzerIcons.ChevronStart), labels.previous)
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .height(STEP_PILL_HEIGHT)
+                .clip(CircleShape)
+                .clickable(onClickLabel = labels.pick, role = Role.Button, onClick = onPick)
+                .semantics(mergeDescendants = true) { heading() },
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 20.sp,
+                    ),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp, stepSize = 0.5.sp),
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(painterResource(OzerIcons.ExpandMore), contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    subtitle,
+                    style = rowDetailStyle.copy(lineHeight = 14.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                )
+            }
+        }
+        IconButton(onClick = { onStep(true) }, modifier = Modifier.width(ARROW)) {
+            Icon(painterResource(OzerIcons.Forward), labels.next)
+        }
+    }
+}
+
+/** The top bar of a screen whose title is what it is on now (a month, a day): [StepPill] between back and [actions]. */
+@Composable
+internal fun StepBar(
+    title: String,
+    subtitle: String?,
+    labels: StepLabels,
+    onPick: () -> Unit,
+    onStep: (forward: Boolean) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit = {},
+) {
+    Row(
+        modifier = modifier
+            .statusBarsPadding()
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ActionIcon(OzerIcons.Back, stringResource(R.string.nav_back), onBack)
+        StepPill(title, subtitle, labels, onPick, onStep, Modifier.weight(1f))
+        actions()
+    }
+}
+
+internal val STEP_PILL_HEIGHT = 48.dp
+private val ARROW = 38.dp

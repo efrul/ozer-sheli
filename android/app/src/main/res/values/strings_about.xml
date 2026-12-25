@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "אודות" in settings and the licenses (docs/design/screens.md §12). -->
+<resources>
+    <string name="about_version">גרסה %1$s</string>
+    <string name="about_what">עוזר אישי בעברית, שמבין ומבצע בטלפון עצמו.</string>
+    <string name="about_source">קוד המקור</string>
+
+    <string name="changelog_title">מה חדש</string>
+    <string name="changelog_body">מה השתנה בכל גרסה</string>
+    <string name="changelog_all">הכול</string>
+    <string name="changelog_fresh">מאז העדכון הקודם</string>
+    <string name="changelog_installed">מותקנת</string>
+    <string name="changelog_opened">פתוח</string>
+    <string name="changelog_folded">סגור</string>
+    <plurals name="changelog_count">
+        <item quantity="one">שינוי אחד</item>
+        <item quantity="two">שני שינויים</item>
+        <item quantity="other">%1$d שינויים</item>
+    </plurals>
+    <string name="changelog_updated">התעדכנתי</string>
+    <plurals name="changelog_updated_more">
+        <item quantity="one">%1$s, ועוד שינוי אחד.</item>
+        <item quantity="two">%1$s, ועוד שני שינויים.</item>
+        <item quantity="other">%1$s, ועוד %2$d שינויים.</item>
+    </plurals>
+    <string name="changelog_hide">הסתרה</string>
+
+    <string name="licenses_title">רישיונות קוד פתוח</string>
+    <string name="licenses_body">הספריות, הגופנים והנתונים שבאפליקציה</string>
+    <string name="licenses_intro">האפליקציה נשענת על עבודה של אנשים אחרים. אלה הרכיבים שבתוכה, והרישיון של כל אחד.</string>
+    <string name="licenses_libraries">ספריות</string>
+    <string name="licenses_looks">גופנים ואייקונים</string>
+    <string name="licenses_data">נתונים</string>
+    <string name="licenses_one">רישיון</string>
+    <string name="licenses_site">האתר של הרכיב</string>
+    <string name="licenses_use_androidx">המסכים, הווידג\'טים והשמירה בטלפון</string>
+    <string name="licenses_use_kotlin">שפת התכנות והספריות שלה</string>
+    <string name="licenses_use_zmanim">הלוח העברי וזמני היום</string>
+    <string name="licenses_note_zmanim">הספרייה נכללת כמו שהיא, בלי שינויים. אפשר לבנות את האפליקציה מקוד המקור עם גרסה אחרת שלה.</string>
+    <string name="licenses_use_colors">ערכות הצבעים</string>
+    <string name="licenses_use_packs">קריאת החבילות</string>
+    <string name="licenses_use_annotations">קוד קטן שהספריות האחרות צריכות</string>
+    <string name="licenses_use_font">גופן</string>
+    <string name="licenses_use_icons">האייקונים</string>
+    <string name="licenses_use_places">שמות היישובים, ל\"איפה אני\"</string>
+    <string name="licenses_use_requests">בקשות של אנשים, שמהן העוזר למד להבין ניסוחים</string>
+</resources>

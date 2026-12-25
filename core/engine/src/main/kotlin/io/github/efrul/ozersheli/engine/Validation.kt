@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Duration
+import java.time.LocalDateTime
 import java.time.format.DateTimeParseException
 
 /** Checks of `{templates}` and `if` expressions, shared by [PlanValidator] and [EngineChecks]. */
@@ -257,6 +258,14 @@ class PlanValidator(
             if (spec == null) {
                 if (declared) {
                     val message = "'${tool.id}' has no param '$name'"
+                    out += ValidationIssue(Severity.ERROR, "plan-args", message, argsPath.key(name).value)
+                }
+                continue
+            }
+            val said = SaidTimes.of(spec, value as? JsonObject)
+            if (said != null) {
+                if (!SaidTimes.isTime(said, spec)) {
+                    val message = "$name: '$said' does not say a ${spec.type.name.lowercase()}"
                     out += ValidationIssue(Severity.ERROR, "plan-args", message, argsPath.key(name).value)
                 }
                 continue

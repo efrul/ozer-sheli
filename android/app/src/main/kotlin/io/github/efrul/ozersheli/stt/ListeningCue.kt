@@ -18,6 +18,9 @@ import kotlinx.coroutines.launch
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -91,14 +94,15 @@ class AndroidListeningCue(
 ) : ListeningCue {
     private val handler = Handler(Looper.getMainLooper())
 
-    override fun started() = give(Chime.START, VibrationEffect.createWaveform(ONE_PULSE, -1))
+    override fun started() = give({ Chime.START }, VibrationEffect.createWaveform(ONE_PULSE, -1))
 
-    override fun ended() = give(Chime.END, VibrationEffect.createWaveform(TWO_PULSES, -1))
+    override fun ended() = give({ Chime.END }, VibrationEffect.createWaveform(TWO_PULSES, -1))
 
-    private fun give(chime: ShortArray, pulse: VibrationEffect) {
+    /** The first time a [chime] is needed it is computed, in the [scope] and not in the way of the screen. */
+    private fun give(chime: () -> ShortArray, pulse: VibrationEffect) {
         scope.launch {
             val on = settings()
-            if (on.listeningSound && audible()) play(chime)
+            if (on.listeningSound && audible()) play(chime())
             if (on.listeningVibration) vibrate(pulse)
         }
     }
@@ -160,38 +164,67 @@ class AndroidListeningCue(
 }
 
 /**
- * The two chimes, as 16-bit samples: two short notes, up at the start and down at the end, quiet and without an edge.
+ * The two chimes, as 16-bit samples: two notes of a soft mallet on wood, going up at the start, and down and quieter at
+ * the end. Each is loudest as it is struck and fades away, the second over the first; a note that holds is a beep.
  * They are computed, so the app carries no sound files.
  */
 internal object Chime {
     const val RATE = 44_100
 
-    val START: ShortArray by lazy { notes(E5, A5) }
-    val END: ShortArray by lazy { notes(A5, E5) }
+    val START: ShortArray by lazy { chime(C5, G5, START_PEAK) }
+    val END: ShortArray by lazy { chime(G5, C5, END_PEAK) }
 
-    private const val E5 = 659.26
-    private const val A5 = 880.0
+    /** A fifth apart, and low enough to be soft, but not for the speaker of a small phone. */
+    private const val C5 = 523.25
+    private const val G5 = 783.99
+
+    private const val START_PEAK = 0.22
+    private const val END_PEAK = 0.14
 
     /** Silence before the first note: an idle Bluetooth link or amplifier swallows what it gets while it wakes up. */
     private const val LEAD_MS = 80
-    private const val NOTE_MS = 80
-    private const val TAIL_MS = 40
-    private const val PEAK = 0.22
+    private const val SECOND_NOTE_MS = 90
+
+    /** Short, as whoever hears the start begins to talk. */
+    private const val SOUND_MS = 300
+    private const val FADE_MS = 60
+
+    /** In seconds. The mallet is soft, so a note takes a moment to rise and nothing clicks. */
+    private const val ATTACK = 0.010
+    private const val DECAY = 0.065
+
+    /** The overtones make it wood and not a test tone. They are quiet, and gone long before the note itself. */
+    private val PARTIALS = listOf(
+        Partial(multiple = 1, loudness = 1.0, decay = DECAY),
+        Partial(multiple = 2, loudness = 0.16, decay = DECAY / 2),
+        Partial(multiple = 4, loudness = 0.05, decay = DECAY / 5),
+    )
+
+    private class Partial(val multiple: Int, val loudness: Double, val decay: Double)
 
     private fun samples(millis: Int) = RATE * millis / 1000
 
-    private fun notes(vararg frequencies: Double): ShortArray {
+    private fun chime(first: Double, second: Double, peak: Double): ShortArray {
+        val sound = DoubleArray(samples(SOUND_MS))
+        for ((frequency, from) in listOf(first to 0, second to samples(SECOND_NOTE_MS))) {
+            for (i in from until sound.size) sound[i] += note(frequency, (i - from).toDouble() / RATE)
+        }
+        val loudest = sound.maxOf { abs(it) }
         val lead = samples(LEAD_MS)
-        val note = samples(NOTE_MS)
-        val out = ShortArray(lead + note * frequencies.size + samples(TAIL_MS))
-        frequencies.forEachIndexed { index, frequency ->
-            for (i in 0 until note) {
-                // Half a sine from silence to silence over each note, so nothing clicks.
-                val envelope = sin(PI * i / note)
-                val wave = sin(2 * PI * frequency * i / RATE)
-                out[lead + index * note + i] = (wave * envelope * PEAK * Short.MAX_VALUE).roundToInt().toShort()
-            }
+        val fade = samples(FADE_MS).toDouble()
+        val out = ShortArray(lead + sound.size)
+        for (i in sound.indices) {
+            val value = sound[i] / loudest * ease((sound.lastIndex - i) / fade) * peak
+            out[lead + i] = (value * Short.MAX_VALUE).roundToInt().toShort()
         }
         return out
     }
+
+    /** A note of [frequency], [time] seconds after it was struck. */
+    private fun note(frequency: Double, time: Double): Double = ease(time / ATTACK) * PARTIALS.sumOf {
+        it.loudness * exp(-time / it.decay) * sin(2 * PI * frequency * it.multiple * time)
+    }
+
+    /** From silence at 0 to all of it at 1, with no edge at either. */
+    private fun ease(part: Double): Double = if (part >= 1) 1.0 else (1 - cos(PI * part)) / 2
 }

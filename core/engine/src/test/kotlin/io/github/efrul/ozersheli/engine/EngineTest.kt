@@ -7,8 +7,10 @@ import io.github.efrul.ozersheli.nlu.CompoundKind
 import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
+import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.Repeat
+import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.Specificity
@@ -16,12 +18,14 @@ import io.github.efrul.ozersheli.skills.LocalizedText
 import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamType
 import io.github.efrul.ozersheli.skills.TimePrefer
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Clock
@@ -32,6 +36,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.concurrent.Executors
 
 class EngineTest {
     private val zone = ZoneId.of("Asia/Jerusalem")
@@ -157,6 +162,36 @@ class EngineTest {
 
     private fun request(text: String, vararg alternatives: String, now: LocalDateTime = NOW) =
         Request(text, alternatives.toList(), now = now)
+
+    /** Reading a request takes a phone a moment, and a screen that waits for it on its own thread stands still. */
+    @Test
+    fun `a request is read where the options say, and its tool runs where the call came from`() = runTest {
+        val threads = mutableListOf<String>()
+        val table = recognizer
+        val watched = object : Recognizer {
+            override fun recognize(text: String, context: RecognitionContext): List<Interpretation> =
+                table.recognize(text, context).also { threads += Thread.currentThread().name }
+
+            override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
+                table.recognizeCompound(text, context).also { threads += Thread.currentThread().name }
+        }
+        val caller = Thread.currentThread()
+        var ranOn: Thread? = null
+        val note = object : Builtin {
+            override val id = "notes.create"
+
+            override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+                ranOn = Thread.currentThread()
+                return BuiltinResult()
+            }
+        }
+        Executors.newSingleThreadExecutor { Thread(it, "reading") }.asCoroutineDispatcher().use { background ->
+            val engine = engine(EngineOptions(reading = background), watched, builtins = listOf(note))
+            assertInstanceOf(Response.Done::class.java, engine.handle(request("תרשום פתק לקנות חלב")))
+        }
+        assertTrue(threads.isNotEmpty() && threads.all { it.startsWith("reading") }, threads.toString())
+        assertSame(caller, ranOn)
+    }
 
     @Test
     fun `a confident request runs and says what was done`() = runTest {
@@ -495,6 +530,102 @@ class EngineTest {
     }
 
     @Test
+    fun `a clear reading that holds the next request gives way to the two of them`() = runTest {
+        val text = "תרשום חלב ותדליק את הפנס"
+        val one = interpretation("notes.create", "text" to SlotValue.Text("חלב ותדליק את הפנס"))
+        val two = CompoundInterpretation(
+            kind = CompoundKind.IMMEDIATE,
+            steps = listOf(
+                interpretation("notes.create", "text" to SlotValue.Text("חלב")),
+                interpretation("torch.set", "state" to on),
+            ),
+            score = 0.9,
+        )
+        suspend fun handle(reading: Interpretation, parts: CompoundInterpretation?): Response {
+            notes.calls.clear()
+            torch.calls.clear()
+            val compounds = if (parts == null) emptyMap() else mapOf(text to parts)
+            return engine(recognizer = TableRecognizer(mapOf(text to listOf(reading)), compounds)).handle(request(text))
+        }
+
+        assertInstanceOf(Response.Done::class.java, handle(one.copy(mayBeSeveral = true), two))
+        assertEquals("חלב", notes.calls.single()["text"])
+        assertEquals("on", torch.calls.single()["state"])
+
+        // One part is not sure ("תוסיף חלב" does not say to what): both are asked about, and none is done.
+        assertInstanceOf(
+            Response.NeedsConfirmation::class.java,
+            handle(one.copy(mayBeSeveral = true), two.copy(score = 0.78)),
+        )
+        assertTrue(notes.calls.isEmpty() && torch.calls.isEmpty())
+
+        // The second one lacks a value: that is said, and the whole is not written as one note.
+        val lacking = interpretation("reminders.create", "text" to milk).copy(missing = listOf("when"))
+        assertInstanceOf(
+            Response.NotUnderstood::class.java,
+            handle(one.copy(mayBeSeveral = true), two.copy(steps = listOf(two.steps[0], lacking))),
+        )
+        assertTrue(notes.calls.isEmpty())
+
+        // No parts were found ("תוסיף מחברת וספר לקניות"), or the reading holds no command: it is what was said.
+        for ((reading, parts) in listOf(one.copy(mayBeSeveral = true) to null, one to two)) {
+            assertInstanceOf(Response.Done::class.java, handle(reading, parts))
+            assertEquals("חלב ותדליק את הפנס", notes.calls.single()["text"])
+        }
+    }
+
+    @Test
+    fun `a reminder without its time gives way to an automation that has it`() = runTest {
+        val text = "תזכיר לי כל יום לפני השקיעה לקנות חלב"
+        val asks = Interpretation("reminders.create", mapOf("text" to milk), 0.98, missing = listOf("when"))
+        val compound = automation.copy(steps = listOf(asks), score = 0.93)
+        val said = TableRecognizer(mapOf(text to listOf(asks)), mapOf(text to compound))
+        val offered = assertInstanceOf(
+            Response.NeedsConfirmation::class.java,
+            engine(recognizer = said).handle(request(text)),
+        )
+        assertTrue(offered.summary.startsWith("לשמור אוטומציה?"), offered.summary)
+
+        // Parts that are not sure, or lack something themselves, do not: the time is asked for.
+        val unsure = compound.copy(score = 0.7)
+        val lacking = compound.copy(steps = listOf(asks.copy(missing = listOf("text", "when"))))
+        for (other in listOf(unsure, lacking)) {
+            val table = TableRecognizer(mapOf(text to listOf(asks)), mapOf(text to other))
+            val response = engine(recognizer = table).handle(request(text))
+            assertEquals("מתי להזכיר?", assertInstanceOf(Response.NeedsInput::class.java, response).question)
+        }
+    }
+
+    @Test
+    fun `a step whose time the trigger says lacks nothing`() = runTest {
+        // "בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד": the clause alone is read too, weakly and whole.
+        val text = "בהגעה הביתה תזכיר לי לקנות חלב"
+        val clause = interpretation("trigger.location.arrive", "place" to SlotValue.Text("הביתה"), score = 0.55)
+        fun automation(step: Interpretation) = CompoundInterpretation(
+            kind = CompoundKind.AUTOMATION,
+            trigger = interpretation("trigger.location.arrive", "place" to SlotValue.Text("הביתה")),
+            steps = listOf(step),
+            score = 0.93,
+        )
+        val timed = Interpretation("reminders.create", mapOf("text" to milk), 0.98, missing = listOf("when"))
+        val saves = object : AutomationSink {
+            override suspend fun save(plan: Plan): Boolean = true
+        }
+        val arriving = FakeBuiltin("trigger.location.arrive") { BuiltinResult(data = mapOf("watch" to "place")) }
+        suspend fun answer(step: Interpretation): Response {
+            val recognizer = TableRecognizer(mapOf(text to listOf(clause)), mapOf(text to automation(step)))
+            val options = EngineOptions(automations = saves)
+            return engine(options, recognizer, builtins = listOf(arriving)).handle(request(text))
+        }
+
+        val offered = assertInstanceOf(Response.NeedsConfirmation::class.java, answer(timed))
+        assertTrue(offered.summary.startsWith("לשמור אוטומציה?"), offered.summary)
+        // What to remind of is said by nobody.
+        val untold = timed.copy(params = emptyMap(), missing = listOf("text", "when"))
+        assertInstanceOf(Response.NotUnderstood::class.java, answer(untold))
+    }
+
+    @Test
     fun `a request with a part no slot took says what it understood and asks`() = runTest {
         val engine = engine()
         val asked = assertInstanceOf(
@@ -530,6 +661,7 @@ class EngineTest {
         val engine = engine()
         val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("תשלח לאבא שלום")))
         assertEquals("שליחת SMS: 0521234567, שלום. לבצע?", asked.summary)
+        assertEquals(mapOf("number" to "0521234567", "text" to "שלום"), asked.card?.data)
         assertTrue(sms.calls.isEmpty())
         val plan = engine.pendingPlan(asked.token)!!
         assertEquals(listOf("sms.send"), plan.toolIds)
@@ -557,6 +689,16 @@ class EngineTest {
         assertEquals("off", torchState)
         val nothing = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בטל את הפעולה")))
         assertEquals("אין פעולה שאפשר לבטל.", nothing.say)
+    }
+
+    @Test
+    fun `an engine that was built anew undoes what the one before it did`() = runTest {
+        // The app builds another engine when a place gets a name: "בטל" right after is about naming it.
+        val undo = UndoStack()
+        engine(EngineOptions(undo = undo)).handle(request("תדליק את הפנס"))
+        val done = engine(EngineOptions(undo = undo)).handle(request("בטל את הפעולה"))
+        assertEquals("ביטלתי: פנס (תדליק).", assertInstanceOf(Response.Done::class.java, done).say)
+        assertEquals("off", torchState)
     }
 
     @Test
@@ -1160,6 +1302,20 @@ class EngineTest {
         assertEquals(
             LocalDateTime.of(2026, 12, 17, 8, 0),
             (parse("מחר בשמונה", ParamType.DATETIME) as SlotValue.DateTime).dateTime,
+        )
+    }
+
+    @Test
+    fun `an answer with a day alone stays a day when the param asks how it was said`() {
+        val parser = SimpleAnswerParser()
+        val spec = ParamSpec(type = ParamType.DATETIME, required = true, asSaid = true)
+        fun parse(text: String) = parser.parse(text, spec, emptyList(), NOW) as SlotValue.DateTime
+        assertEquals(true, parse("מחר").dayOnly)
+        assertEquals(false, parse("מחר בשמונה").dayOnly)
+        assertEquals(SaidCalendar.HEBREW, parse("בי״ז בתמוז").calendar)
+        assertEquals(
+            false,
+            (parser.parse("מחר", spec.copy(asSaid = false), emptyList(), NOW) as SlotValue.DateTime).dayOnly,
         )
     }
 

@@ -1,6 +1,5 @@
 package io.github.efrul.ozersheli.nlu.lexicon
 
-import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlException
 import com.charleskorn.kaml.YamlList
 import com.charleskorn.kaml.YamlMap
@@ -27,19 +26,22 @@ import kotlin.io.path.readText
  *
  * Keys: `verbs` (name → `fut`/`imp`/`inf` lists), `rules` (name → template), `fillers`, `lists`
  * (name → entries `{ id, he: [synonyms] }` or plain strings), `sequence`, `trigger`, `condition`, `repeat`, `traps`,
- * `confusions` (`"כח": 0.3` for a pair, `"ו": 0.25` for an insertion/deletion).
+ * `confusions` (`"כח": 0.3` for a pair, `"ו": 0.25` for an insertion/deletion), `words` (a list, or one text with spaces
+ * between the words), `places` (a list of names, or of texts with commas between the names).
  */
 object LexiconYaml {
     /** The files [loadDir] reads, in order. Other files in the directory (apps.yaml, README.md) are not lexicon data. */
-    val FILES: List<String> = listOf("verbs.yaml", "fillers.yaml", "connectors.yaml", "lexicon.yaml", "confusions.yaml")
+    val FILES: List<String> =
+        listOf("verbs", "fillers", "connectors", "lexicon", "confusions", "words", "places").map { "$it.yaml" }
 
-    /** Parses lexicon YAML; throws [IllegalArgumentException] with the YAML path on malformed input. */
-    fun parse(text: String): Lexicon {
-        val root = try {
-            Yaml.default.parseToYamlNode(text)
-        } catch (e: YamlException) {
-            throw IllegalArgumentException("invalid lexicon YAML: ${e.message}", e)
-        }
+    /** Parses lexicon YAML (or JSON); throws [IllegalArgumentException] with the YAML path on malformed input. */
+    fun parse(text: String): Lexicon = try {
+        YamlSource.parse(text, ::lexicon)
+    } catch (e: YamlException) {
+        throw IllegalArgumentException("invalid lexicon YAML: ${e.message}", e)
+    }
+
+    private fun lexicon(root: YamlNode): Lexicon {
         val map = when (val node = root.unwrap()) {
             is YamlMap -> node
             is YamlNull -> return Lexicon()
@@ -96,6 +98,10 @@ object LexiconYaml {
             repeatMarkers = map.first("repeat", "repeat_markers", "repeatMarkers")?.let { strings(it) } ?: emptyList(),
             recurringWords = map.first("recurring", "recurring_words", "recurringWords")?.let { strings(it) }
                 ?: emptyList(),
+            words = map.entry("words")?.let { strings(it) }.orEmpty().flatMap { it.split(' ', '\n') }
+                .filterTo(HashSet()) { it.isNotEmpty() },
+            places = map.entry("places")?.let { strings(it) }.orEmpty().flatMap { it.split(',') }.map { it.trim() }
+                .filterTo(HashSet()) { it.isNotEmpty() },
         )
     }
 

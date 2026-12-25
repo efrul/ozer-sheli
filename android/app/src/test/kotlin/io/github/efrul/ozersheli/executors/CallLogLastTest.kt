@@ -59,9 +59,37 @@ class CallLogLastTest {
         assertEquals("missed", result.data["kind"])
     }
 
+    /** From the trial of 2026-12-25: "מה השיחות האחרונות" told of one call only. */
+    @Test
+    fun `the last calls are a few, each with a row that calls back`() = runTest {
+        suspend fun many(type: String) =
+            CallLogLast(FakeHistory(true, calls)).invoke(mapOf("type" to type, "many" to "true"), context).data
+        val any = many("any")
+        assertEquals(
+            "השיחות האחרונות:\nאמא, היום ב-14:32, לא נענתה.\n050-123-4567, היום ב-11:00, נכנסת, 3 דקות.\n" +
+                "דני, אתמול ב-09:10, יוצאת, פחות מדקה.",
+            any["text"],
+        )
+        val rows = (any["rows"] as List<*>).map { it as Map<*, *> }
+        assertEquals(calls.size, rows.size)
+        assertEquals("להתקשר לדני", rows[2]["request"])
+        assertEquals("היום ב-14:32 · לא נענתה", rows[0]["detail"])
+        assertNull("a withheld number", rows[3]["request"])
+        assertEquals("השיחות הנכנסות האחרונות:", (many("incoming")["text"] as String).lines().first())
+        // One of a kind is told as one, and an answer about one call has no rows.
+        assertEquals("השיחה היוצאת האחרונה הייתה לדני, אתמול ב-09:10 (פחות מדקה).", many("outgoing")["text"])
+        assertEquals(emptyList<Any>(), run().data["rows"])
+        assertEquals(2, (run("missed").data["rows"] as List<*>).size)
+    }
+
+    @Test
+    fun `who called last is also who was not answered`() = runTest {
+        assertEquals("השיחה הנכנסת האחרונה לא נענתה: מאמא, היום ב-14:32.", run("incoming").data["text"])
+    }
+
     @Test
     fun `the last incoming and outgoing calls, with how long they took`() = runTest {
-        val incoming = run("incoming")
+        val incoming = run("incoming", FakeHistory(true, calls.drop(1)))
         // Not a contact: the number in groups, local form.
         assertEquals("השיחה הנכנסת האחרונה הייתה מ-050-123-4567, היום ב-11:00 (3 דקות).", incoming.data["text"])
         assertEquals("ל-050-123-4567", incoming.data["callTo"])

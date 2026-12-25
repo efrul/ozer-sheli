@@ -33,7 +33,7 @@ class Console(val out: PrintStream, val err: PrintStream) {
 }
 
 /**
- * The `ozer` command line: `validate`, `test`, `run`, `pack` and `bench`.
+ * The `ozer` command line: `validate`, `test`, `run`, `pack`, `bench` and `learn`.
  *
  * Paths on the command line are relative to [workingDir]; default locations (`skills/`, `nlu-data/he/`…) are relative
  * to the repository root when the working directory is inside the repository. [wiring] supplies the parts that come
@@ -75,6 +75,7 @@ class Cli(
                         "run" -> RunCommand(env).run()
                         "pack" -> PackCommand(env).run()
                         "bench" -> BenchCommand(env).run()
+                        "learn" -> LearnCommand(env).run()
                         else -> throw UsageException("unknown command '$command'")
                     }
                 }

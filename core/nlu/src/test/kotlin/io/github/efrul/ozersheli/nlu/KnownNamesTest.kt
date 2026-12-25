@@ -57,6 +57,34 @@ class KnownNamesTest {
         assertFalse(config.isClearWinner(readings[0], readings[1]), "$readings")
     }
 
+    /** From the owner's use (2026-12-24): "תפתח ב…" with a tractate as speech recognition wrote it opened no page. */
+    @Test
+    fun `an app that is not installed does not compete with a reading that knows every word`() {
+        val books = RuleRecognizer(
+            intents + IntentSpec(
+                "book.open",
+                sentences = listOf("(תפעיל|תפתח) ב{book} [{page}]"),
+                slots = mapOf(
+                    "book" to SlotSpec(SlotType.ENUM, required = true, list = "book"),
+                    "page" to SlotSpec(SlotType.INTEGER),
+                ),
+                lexicon = Lexicon(lists = mapOf("book" to listOf(ListEntry("bava_metzia", listOf("בבא מציעא"))))),
+            ) + IntentSpec(
+                "apps.any",
+                sentences = listOf("תפתח ב{app}"),
+                slots = mapOf("app" to SlotSpec(SlotType.APP, required = true)),
+            ),
+            global,
+            config,
+        )
+        val readings = books.recognize("תפתח בבבא מציאה 66", context)
+        assertEquals("book.open", readings.first().toolId, "$readings")
+        assertTrue(config.isClearWinner(readings[0], readings.getOrNull(1)), "$readings")
+        // An app by that name is the one that was meant.
+        val installed = context.copy(apps = InstalledApps(listOf("בבא מציאה 66")))
+        assertFalse(config.isClearWinner(books.recognize("תפתח בבבא מציאה 66", installed)[0], readings[0]))
+    }
+
     @Test
     fun `a word of the tool's own keeps an unknown name`() {
         assertEquals("automations.run", read("תפעילו את האוטומציה ניקיון").first().toolId)

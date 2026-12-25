@@ -11,14 +11,16 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
 /**
- * `app.maps` keeps the parking spot and named places as notes, and opens the text of a note as a point on the map. This
- * runs the pack itself with notes in memory: what was saved is what is opened, and a note that is not a point is not.
+ * `app.maps` keeps the parking spot as a note and opens its text as a point on the map, and named places in the settings
+ * (`places.remember`). This runs the pack itself with both in memory: what was saved is what is opened, and a note that
+ * is not a point is not.
  */
 class MapsPackTest {
     private var here = "31.77421" to "35.21763"
 
     /** The latest first, as the app returns them. */
     private val notes = mutableListOf<String>()
+    private val places = mutableMapOf<String, String>()
 
     private val builtins = listOf(
         FakeBuiltin("location.here") {
@@ -35,6 +37,14 @@ class MapsPackTest {
             val found = notes.filter { query in it }.ifEmpty { notes.filter { note -> words.all { it in note } } }
             val items = found.map { mapOf("title" to "", "text" to it) }
             BuiltinResult(data = mapOf("count" to found.size, "items" to items))
+        },
+        FakeBuiltin("places.remember") { args ->
+            places[args["place"] as String] = "${here.first},${here.second}"
+            BuiltinResult(data = mapOf("text" to "שמרתי את המיקום הנוכחי בתור ${args["place"]}."))
+        },
+        FakeBuiltin("places.saved") { args ->
+            places[args["place"]]?.let { BuiltinResult(data = mapOf("point" to "$it(${args["place"]})")) }
+                ?: BuiltinResult.fail("places.saved: none")
         },
     ).associateBy { it.id }
 
@@ -72,8 +82,23 @@ class MapsPackTest {
         here = "29.55805" to "34.94821"
         maps.run("place.save", "name" to "החוף")
         assertTrue(maps.run("place.find", "name" to "המעיין").ok)
-        assertEquals("geo:0,0?q=31.77421,35.21763(מקום: המעיין)", launcher.launched.single().data)
+        assertEquals("geo:0,0?q=31.77421,35.21763(המעיין)", launcher.launched.single().data)
         assertFalse(maps.run("place.find", "name" to "הבריכה").ok)
+        assertTrue(notes.isEmpty(), "a place is no note: $notes")
+    }
+
+    @Test
+    fun `a place that an older version kept as a note is still found`() = runTest {
+        val maps = invoker(ORGANIC)
+        notes += "31.77421,35.21763(מקום: המעיין)"
+        notes += "המעיין ליד הכפר יפה באביב"
+        assertTrue(maps.run("place.find", "name" to "המעיין").ok)
+        assertEquals("geo:0,0?q=31.77421,35.21763(מקום: המעיין)", launcher.launched.single().data)
+        // Saved again, it is the one in the settings.
+        here = "29.55805" to "34.94821"
+        maps.run("place.save", "name" to "המעיין")
+        assertTrue(maps.run("place.find", "name" to "המעיין").ok)
+        assertEquals("geo:0,0?q=29.55805,34.94821(המעיין)", launcher.launched.last().data)
     }
 
     @Test
@@ -82,7 +107,7 @@ class MapsPackTest {
         maps.run("place.save", "name" to "A")
         assertTrue(maps.run("place.find", "name" to "A").ok)
         val opened = launcher.launched.single()
-        assertEquals("geo:0,0?q=31.77421%2C35.21763%28%D7%9E%D7%A7%D7%95%D7%9D%3A%20A%29", opened.data)
+        assertEquals("geo:0,0?q=31.77421%2C35.21763%28A%29", opened.data)
         assertEquals(GOOGLE, opened.packageName)
     }
 

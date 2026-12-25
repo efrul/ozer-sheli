@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.EventRepeat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
@@ -47,6 +48,16 @@ class CalendarModelTest {
         assertEquals("חשון תשפ״ז", CalendarModel.month(MonthBasis.HEBREW, back, dates).title)
     }
 
+    /** The marks are read after the month is shown, and a day that is another object is composed again. */
+    @Test
+    fun `a day that got no mark stays the same object`() {
+        val month = CalendarModel.month(MonthBasis.GREGORIAN, day, dates)
+        val marked = CalendarModel.marked(month) { if (it == day) listOf(DayMark.REMINDER) else emptyList() }
+        for ((before, after) in month.weeks.flatten() zip marked.weeks.flatten()) {
+            if (before.date == day) assertEquals(listOf(DayMark.REMINDER), after.marks) else assertSame(before, after)
+        }
+    }
+
     @Test
     fun `an event by a Hebrew date is stored with it, and falls on it each year`() {
         val draft = EventDraft(
@@ -72,7 +83,7 @@ class CalendarModelTest {
         assertEquals(1, later.size)
         val entry = CalendarModel.entry(event, zone)
         assertEquals(LocalTime.of(19, 0), entry.time)
-        assertTrue(entry.hebrew)
+        assertEquals("HEBREW_YEARLY", entry.repeat)
     }
 
     @Test
@@ -94,15 +105,43 @@ class CalendarModelTest {
     }
 
     @Test
+    fun `an event that starts at another hour stays as long as it was`() {
+        val draft =
+            EventDraft(date = LocalDate.of(2026, 12, 22), start = LocalTime.of(19, 0), end = LocalTime.of(20, 30))
+        assertEquals(LocalTime.of(9, 30), startingAt(draft, LocalTime.of(8, 0)).end)
+        assertEquals(null, startingAt(draft.copy(end = null), LocalTime.of(8, 0)).end)
+    }
+
+    @Test
     fun `the day list puts all-day lines first, then by time`() {
         val sorted = CalendarModel.sorted(
             listOf(
                 DayEntry("ב", EntrySource.OURS, time = LocalTime.of(18, 0)),
                 DayEntry("א", EntrySource.DEVICE, time = LocalTime.of(9, 0)),
-                DayEntry("צום", EntrySource.HOLIDAY),
+                DayEntry("טיול", EntrySource.OURS),
             ),
         )
-        assertEquals(listOf("צום", "א", "ב"), sorted.map { it.title })
+        assertEquals(listOf("טיול", "א", "ב"), sorted.map { it.title })
+    }
+
+    @Test
+    fun `the months to choose from are those of the year, by the calendar shown`() {
+        val gregorian = CalendarModel.months(MonthBasis.GREGORIAN, 2026, dates)
+        assertEquals(12, gregorian.size)
+        assertEquals("ינואר", gregorian.first().name)
+        assertEquals(LocalDate.of(2026, 1, 1), gregorian.first().first)
+
+        // תשפ״ז is a leap year: 13 months, from Tishrei to Elul, with two Adars.
+        val year = CalendarModel.year(MonthBasis.HEBREW, day)
+        assertEquals(5787, year)
+        val hebrew = CalendarModel.months(MonthBasis.HEBREW, year, dates)
+        assertEquals(13, hebrew.size)
+        assertEquals("תשרי", hebrew.first().name)
+        assertEquals("אלול", hebrew.last().name)
+        assertEquals(2, hebrew.count { it.name.startsWith("אדר") })
+        assertEquals(12, CalendarModel.months(MonthBasis.HEBREW, year + 1, dates).size)
+        // Each is a day in its month, and they come in order.
+        assertEquals(hebrew.map { it.first }.sorted(), hebrew.map { it.first })
     }
 
     private companion object {

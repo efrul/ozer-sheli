@@ -77,7 +77,6 @@ object HebrewNumbers {
 
     /** "אלפים" is plural after a construct number (שלושת אלפים); alone it is not a number. */
     private val thousandsPlural = SlotWords.key("אלפים")
-    private val digitsRe = Regex("^\\d+(\\.\\d+)?$")
     private val percentWords = SlotWords.keys("אחוז", "אחוזים", "אחוזי", "%")
 
     /**
@@ -138,6 +137,14 @@ object HebrewNumbers {
         return values.sum()
     }
 
+    /** Whether [word] is written in digits, "15" or "3.5". Not a regex: one request asks this thousands of times. */
+    private fun isDigits(word: String): Boolean {
+        val whole = word.indexOfFirst { it !in '0'..'9' }
+        if (whole < 0) return word.isNotEmpty()
+        return whole > 0 && word[whole] == '.' && whole + 1 < word.length &&
+            (whole + 1 until word.length).all { word[it] in '0'..'9' }
+    }
+
     /** Parses [text] when all of it is one number; null otherwise. */
     fun parse(text: String): Double? = parseWords(SlotWords.words(text))
 
@@ -181,7 +188,7 @@ object HebrewNumbers {
         fun plain(i: Int): Atom? {
             if (i >= words.size) return null
             val w = words[i]
-            if (digitsRe.matches(w)) return Atom(Kind.DIGITS, w.toDouble(), 1)
+            if (isDigits(w)) return Atom(Kind.DIGITS, w.toDouble(), 1)
             val k = SlotWords.key(w)
             table[k]?.let { return it }
             if (i == start && allowProclitic) {
@@ -200,7 +207,7 @@ object HebrewNumbers {
             }
             if (w.length > 1 && w[0] == 'ו') {
                 val rest = w.substring(1)
-                if (digitsRe.matches(rest)) return Atom(Kind.DIGITS, rest.toDouble(), 1)
+                if (isDigits(rest)) return Atom(Kind.DIGITS, rest.toDouble(), 1)
                 table[rest]?.let { return Atom(it.kind, it.value, 1, it.teenSuffix) }
             }
             return null
@@ -209,6 +216,8 @@ object HebrewNumbers {
         fun at(i: Int, and: Boolean): Atom? = if (and) anded(i) ?: plain(i) else plain(i)
 
         fun number(andFirst: Boolean): NumberMatch? {
+            // Most words start no number, and each step below would ask again whether this one does.
+            if (at(start, andFirst) == null) return null
             val whole = cardinal(start, andFirst)
             if (whole == null) {
                 val f = at(start, andFirst) ?: return null

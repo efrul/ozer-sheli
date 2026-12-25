@@ -9,11 +9,14 @@ import java.net.URISyntaxException
  * URLs: never through `api.github.com` (60 requests an hour, and it is not needed), and never over plain HTTP.
  */
 object UpdateSources {
+    /** The code of the app, and its releases. */
+    const val REPOSITORY = "https://github.com/efrul/ozer-sheli"
+
     /** The stable channel: the latest final release. */
-    const val STABLE_URL = "https://github.com/efrul/ozer-sheli/releases/latest/download/update.json"
+    const val STABLE_URL = "$REPOSITORY/releases/latest/download/update.json"
 
     /** The beta channel: the rolling `channel-beta` release, which every newer release refreshes (release.yml). */
-    const val BETA_URL = "https://github.com/efrul/ozer-sheli/releases/download/channel-beta/update.json"
+    const val BETA_URL = "$REPOSITORY/releases/download/channel-beta/update.json"
 
     /** In a custom source, replaced by `stable` or `beta`: `https://mirror.example.org/ozer/{channel}/update.json`. */
     const val CHANNEL_PLACEHOLDER = "{channel}"

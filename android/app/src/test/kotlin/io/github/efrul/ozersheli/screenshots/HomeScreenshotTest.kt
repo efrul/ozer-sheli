@@ -1,13 +1,18 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.assist.createMenuItems
@@ -16,6 +21,7 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
+import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
@@ -25,12 +31,14 @@ import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.BatteryStatus
 import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.ui.about.Change
 import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.ui.home.DeviceSnapshot
 import io.github.efrul.ozersheli.ui.home.HomeActions
 import io.github.efrul.ozersheli.ui.home.HomeScreen
 import io.github.efrul.ozersheli.ui.home.HomeUiState
 import io.github.efrul.ozersheli.ui.home.ZmanChip
+import io.github.efrul.ozersheli.ui.home.homeOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,7 +94,6 @@ class HomeScreenshotTest {
             "home",
             "הגעה הביתה",
             "כשמגיעים הביתה",
-            null,
             "הפעלתי וויי-פיי",
             OzerIcons.Home,
             true,
@@ -96,13 +103,12 @@ class HomeScreenshotTest {
             "night",
             "כל יום ב-23:00",
             null,
-            null,
             "נא לא להפריע",
             OzerIcons.Schedule,
             true,
             "רצה לאחרונה אתמול ב-23:00",
         ),
-        AutomationCard("charge", "טעינה בלילה", "כשמחברים למטען", null, "", OzerIcons.Battery, false, "כבויה"),
+        AutomationCard("charge", "טעינה בלילה", "כשמחברים למטען", "", OzerIcons.Battery, false, "כבויה"),
     )
 
     private fun home(
@@ -172,7 +178,7 @@ class HomeScreenshotTest {
     /** "נתונים" alone, with a word for a value (the daf) beside numbers, and then its "עריכה" (U20). */
     private fun stats(name: String) {
         val stats = state.copy(
-            sections = listOf(HomeSection.STATS),
+            layout = homeOf(HomeSection.STATS),
             stats = listOf(HomeStat.SCREEN_TIME, HomeStat.MISSED_CALLS, HomeStat.REMINDERS_TODAY, HomeStat.DAF_YOMI),
             dafYomi = "בבא מציעא קי״ט",
             device = state.device.copy(missedCallsToday = 2, screenMinutesToday = 52),
@@ -199,7 +205,7 @@ class HomeScreenshotTest {
         StylePresets.Expressive,
         dark = false,
         state = state.copy(
-            sections = listOf(HomeSection.SUGGESTED, HomeSection.QUICK, HomeSection.STATS),
+            layout = homeOf(HomeSection.SUGGESTED, HomeSection.QUICK, HomeSection.STATS),
             switches = mapOf(
                 Switch.TORCH to SwitchState(on = true),
                 Switch.BLUETOOTH to SwitchState(on = false, opensSettings = true),
@@ -211,27 +217,74 @@ class HomeScreenshotTest {
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneSwitchOn() = switchOn()
 
-    /** After "לא להציע": "מוסתרות: 2" beside "מתאים לעכשיו", and the list it opens, each with "להחזיר". */
+    /** "עריכה" of "גישה מהירה": what is in it, to drag and to take out, and what can be added. */
     @Test
-    fun hiddenSuggestions() {
-        val hidden = state.copy(
-            sections = listOf(HomeSection.SUGGESTED, HomeSection.QUICK),
-            hiddenSuggestions = listOf(
-                Action("say:תתקשר לאמא", "להתקשר לאמא", "", ActionDoes.Say("תתקשר לאמא")),
-                ActionCatalog.find("agenda")!!,
-            ),
+    fun quickPanel() {
+        val quick = state.copy(
+            layout = homeOf(HomeSection.QUICK),
+            quick = state.quick.take(3) + stairs,
+            personal = listOf(stairs, Action("my:2", "להתקשר לאמא", "call", ActionDoes.Say("תתקשר לאמא"))),
         )
-        home("home_hidden", StylePresets.Expressive, dark = false, state = hidden)
-        compose.onNodeWithText("מוסתרות: 2").performClick()
-        compose.captureScreen("home_hidden_list")
+        compose.setThemed {
+            HomeScreen(quick, AssistantUiState(), { 0f }, HomeActions(), onAssistantEvent = {})
+        }
+        compose.onNodeWithText("עריכה").performClick()
+        compose.captureScreen("home_quick_edit")
     }
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
-    fun miniPhoneHiddenSuggestions() = hiddenSuggestions()
+    fun miniPhoneQuickPanel() = quickPanel()
+
+    private val stairs = Action("my:1", "אור למדרגות", "torch", ActionDoes.Toggle(Switch.TORCH, set = true))
+
+    /** "סידור המסך הראשי": a section held long opens it, and is dragged over the others (screens.md §1). */
+    @Test
+    fun arrange() {
+        val order = HomeSection.entries
+        compose.setThemed {
+            HomeScreen(
+                state.copy(layout = HomeLayout(order, hidden = setOf(HomeSection.AUTOMATIONS))),
+                AssistantUiState(),
+                { 0f },
+                HomeActions(),
+                onAssistantEvent = {},
+            )
+        }
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToKey("upcoming")
+        compose.onNodeWithText("הבא בתור").performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            move()
+        }
+        compose.waitForIdle()
+        repeat(4) {
+            compose.onRoot().performTouchInput { moveBy(Offset(0f, 20.dp.toPx())) }
+            compose.waitForIdle()
+        }
+        compose.captureScreen("home_arrange_drag")
+        compose.onRoot().performTouchInput { up() }
+        compose.captureScreen("home_arrange")
+    }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneArrange() = arrange()
 
     @Test
     fun welcome() = home("home_welcome", StylePresets.Dynamic, dark = false, state = state.copy(showWelcome = true))
+
+    /** After an update, a notice that names what it brought ("מה חדש"). */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneWhatsNew() {
+        val changes = listOf("ארכיון ואשפה בפתקים", "אייקונים במסך הבית של הטלפון", "מקומות נוספים").map {
+            Change(it, "")
+        }
+        home("home_whats_new", StylePresets.Dynamic, dark = false, state = state.copy(whatsNew = changes))
+        compose.onNodeWithText("ארכיון ואשפה בפתקים, אייקונים במסך הבית של הטלפון, ועוד שינוי אחד.").assertIsDisplayed()
+    }
 
     @Test
     fun largeFont() = home("home_font_130", StylePresets.Expressive, dark = false, fontScale = 1.3f)
@@ -261,7 +314,7 @@ class HomeScreenshotTest {
     fun miniPhoneWelcome() = welcome()
 
     /**
-     * "אוטומציות" (the end of the sketch's `home-long.png`), moved up in "מראה" so that it is on the first screen: the
+     * "אוטומציות" (the end of the sketch's `home-long.png`), moved up so that it is on the first screen: the
      * badge, and a card for each automation with its switch; the one that is off says so.
      */
     @Test
@@ -270,7 +323,7 @@ class HomeScreenshotTest {
         StylePresets.Expressive,
         dark = false,
         state = state.copy(
-            sections = listOf(HomeSection.AUTOMATIONS, HomeSection.UPCOMING),
+            layout = homeOf(HomeSection.AUTOMATIONS, HomeSection.UPCOMING),
             automations = automations,
         ),
     )

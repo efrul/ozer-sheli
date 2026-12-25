@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.reminders.ReminderScheduler.Companion.forRemind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -33,7 +34,10 @@ class ReminderReceiver : BroadcastReceiver() {
         val reminders = graph.reminders
         val scheduler = graph.reminderScheduler
         when (action) {
-            ACTION_FIRE -> scheduler.ring(id, reminders) { Notifications.showReminder(context, it) }
+            ACTION_FIRE -> {
+                val usual = graph.settings.alertStyle.first()
+                scheduler.ring(id, reminders) { Notifications.showReminder(context, it, usual) }
+            }
 
             ACTION_DONE -> {
                 Notifications.cancelReminder(context, id)

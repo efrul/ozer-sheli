@@ -87,16 +87,22 @@ class SkillsCatalogTest {
         ),
     )
 
+    private val registry = SkillRegistry.build(
+        packs = listOf(InstalledPack(pack, PackSource.IMPORTED)),
+        categories = categories,
+        globalLexicon = lexicon,
+        builtins = PureBuiltins.catalog,
+        lexiconParser = LexiconYaml::parse,
+    )
+
     private val catalog: SkillsCatalog = run {
-        val registry = SkillRegistry.build(
-            packs = listOf(InstalledPack(pack, PackSource.IMPORTED)),
-            categories = categories,
-            globalLexicon = lexicon,
-            builtins = PureBuiltins.catalog,
-            lexiconParser = LexiconYaml::parse,
-        )
         val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
-        SkillsCatalog.build(registry.packs, registry.categories, PackTester(recognizer), PluralSentences(lexicon))
+        SkillsCatalog.build(
+            registry.packs,
+            registry.categories,
+            PackTester(recognizer),
+            PluralSentences(listOf(lexicon)),
+        )
     }
 
     @Test
@@ -112,11 +118,12 @@ class SkillsCatalogTest {
 
     @Test
     fun `the plural of a request`() {
-        val plural = PluralSentences(lexicon)
+        val plural = PluralSentences(listOf(lexicon))
         assertEquals("תכוונו שעון לשבע", plural.of("תכוון שעון לשבע"))
         assertEquals("מה אתם יודעים לעשות?", plural.of("מה אתה יודע לעשות?"))
         assertEquals("מה אתם יכולים לעשות", plural.of("מה את יכולה לעשות"))
         assertEquals("תכוונו?", plural.of("תכוון?"))
+        assertEquals("תכוונו שעון לשבע", plural.of("תכווני שעון לשבע"))
         // Only the first word, whole, and what is already plural or neutral stays.
         assertEquals("מה השעה, ומי תכוון", plural.of("מה השעה, ומי תכוון"))
         assertEquals("תכוונו", plural.of("תכוונו"))
@@ -135,8 +142,25 @@ class SkillsCatalogTest {
     }
 
     @Test
-    fun `only a sentence that reads is offered to try at once`() {
-        assertEquals(listOf("מה השעה"), catalog.featured.map { it.sentence.text })
+    fun `an imported pack has no sentences until they are tested, and one that came with the app has them at once`() {
+        val own = listOf(InstalledPack(pack, PackSource.BUNDLED))
+        val sentences = SkillsCatalog.build(own, categories, tester = null, PluralSentences(listOf(lexicon)))
+            .skill("test.clock")!!.sentences
+        // The first example of each tool as it is written, even one that would not pass here: the tests of the app answer
+        // for them ([SkillsIndexTest]).
+        assertEquals("בננה ירוקה", sentences.first().text)
+        assertTrue("a trigger is no request", "בשעה עגולה" !in sentences.map { it.text })
+
+        val outline = SkillsCatalog.build(
+            registry.packs,
+            registry.categories,
+            tester = null,
+            PluralSentences(listOf(lexicon)),
+        )
+        val skill = outline.skill("test.clock")!!
+        assertEquals("לשאול מה השעה, ולכוון שעון", skill.summary)
+        assertEquals(emptyList<SkillSentence>(), skill.sentences)
+        assertEquals(catalog.topics, outline.topics)
     }
 
     @Test
@@ -175,7 +199,12 @@ class SkillsCatalogTest {
         )
         val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
         val built =
-            SkillsCatalog.build(registry.packs, registry.categories, PackTester(recognizer), PluralSentences(lexicon))
+            SkillsCatalog.build(
+                registry.packs,
+                registry.categories,
+                PackTester(recognizer),
+                PluralSentences(listOf(lexicon)),
+            )
 
         assertEquals(SkillsCatalog.SENTENCES_PER_SKILL, built.skill("test.many")!!.sentences.size)
         assertEquals("מנורה סגולה", built.sentenceFor("test.many.t6")?.text)

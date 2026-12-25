@@ -1,0 +1,96 @@
+package io.github.efrul.ozersheli.ui.common
+
+import io.github.efrul.ozersheli.stt.SpeechError
+import io.github.efrul.ozersheli.stt.SpeechEvent
+import io.github.efrul.ozersheli.stt.SpeechPort
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Dictating into a field: how it ends, and that what was heard is kept (docs/design/screens.md §4). */
+class DictationTest {
+    private class Speech : SpeechPort {
+        var event: (SpeechEvent) -> Unit = {}
+        val calls = mutableListOf<String>()
+
+        override fun start(biasing: List<String>, onEvent: (SpeechEvent) -> Unit) {
+            calls += "start"
+            event = onEvent
+        }
+
+        override fun stop() {
+            calls += "stop"
+        }
+
+        override fun cancel() {
+            calls += "cancel"
+        }
+
+        override fun release() {
+            calls += "release"
+        }
+    }
+
+    private val speech = Speech()
+    private val texts = mutableListOf<String>()
+    private val dictation = Dictation(speech) { texts += it }
+
+    private fun hear(text: String) = speech.event(SpeechEvent.Partial(text))
+
+    @Test
+    fun `the words show as they come, with how loud they are, and the last ones are kept`() {
+        dictation.toggle()
+        hear("לקנות")
+        speech.event(SpeechEvent.Level(0.6f))
+        assertEquals("לקנות" to 0.6f, dictation.heard to dictation.level)
+        dictation.toggle()
+        speech.event(SpeechEvent.Final(listOf("לקנות חלב"), emptyList()))
+        assertEquals(listOf("לקנות חלב"), texts)
+        assertFalse(dictation.listening)
+        assertEquals("" to 0f, dictation.heard to dictation.level)
+    }
+
+    @Test
+    fun `back ends the dictation with its last words, and a second one does not wait for them`() {
+        dictation.listen()
+        hear("לקנות")
+        dictation.back()
+        assertTrue("the last words are on their way", dictation.listening)
+        speech.event(SpeechEvent.Final(listOf("לקנות חלב"), emptyList()))
+        assertEquals(listOf("start", "stop") to listOf("לקנות חלב"), speech.calls to texts)
+
+        dictation.listen()
+        hear("ולחם")
+        dictation.back()
+        dictation.back()
+        assertFalse(dictation.listening)
+        assertEquals(listOf("לקנות חלב", "ולחם"), texts)
+        // The next one begins anew.
+        dictation.listen()
+        dictation.back()
+        assertTrue(dictation.listening)
+    }
+
+    @Test
+    fun `leaving the screen keeps what was heard`() {
+        dictation.listen()
+        hear("לקנות חלב ")
+        dictation.release()
+        assertEquals(listOf("לקנות חלב"), texts)
+        dictation.release()
+        dictation.listen()
+        dictation.release()
+        assertEquals("nothing was heard", 1, texts.size)
+        assertEquals(null, dictation.error)
+    }
+
+    @Test
+    fun `an error is told once`() {
+        dictation.listen()
+        speech.event(SpeechEvent.Error(SpeechError.NO_MATCH))
+        assertEquals(SpeechError.NO_MATCH.message, dictation.error)
+        dictation.errorShown()
+        assertEquals(null, dictation.error)
+    }
+}

@@ -14,10 +14,22 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.ShowWhen
+import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
+import io.github.efrul.ozersheli.engine.AutomationTool
+import io.github.efrul.ozersheli.engine.CallPreview
+import io.github.efrul.ozersheli.engine.PlanCall
+import io.github.efrul.ozersheli.platform.Access
+import io.github.efrul.ozersheli.surfaces.IconGuess
+import io.github.efrul.ozersheli.ui.automations.Piece
+import io.github.efrul.ozersheli.ui.home.missing
+import io.github.efrul.ozersheli.ui.home.pieceOf
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -32,6 +44,8 @@ data class ActionDraft(
     val does: ActionDoes? = null,
     /** The app's action it was made from, for its icon and its name on the card ("פנס"). */
     val from: Action? = null,
+    /** The icon that was chosen for it; null while it has the one that fits it ([drawn]). */
+    val icon: ShortcutIcon? = null,
     val inQuick: Boolean = true,
     /** On one of the personal tiles in Quick Settings (U45). */
     val inTile: Boolean = false,
@@ -43,8 +57,11 @@ data class ActionDraft(
     val pinned: Boolean = false,
     /** The launcher takes shortcuts. */
     val canPin: Boolean = false,
-    /** "מתי להציג": when it goes up to "מתאים לעכשיו". */
+    /** "מתי להציע": when it goes up to "מתאים לעכשיו". */
     val showWhen: ShowWhen = ShowWhen.Always,
+    /** [showWhen] as its row says it, and what it needs and was not allowed yet. */
+    val condition: Piece? = null,
+    val missing: Access? = null,
     val loaded: Boolean = false,
     /** What [ActionEditViewModel.tryIt] said ("הדלקתי את הפנס."), shown for a moment. */
     val tried: String? = null,
@@ -58,12 +75,18 @@ data class ActionDraft(
     /** A screen does not open from a tile. */
     val canTile: Boolean get() = does !is ActionDoes.OpenScreen
 
-    fun action(): Action? = does?.let {
-        Action(id.orEmpty(), name.trim(), from?.icon ?: PersonalActions.iconOf(it), it)
-    }
+    /** The icon it has: the chosen one, or one that fits what it does and its name ("לנווט הביתה": a house). */
+    val drawn: ShortcutIcon
+        get() = icon
+            ?: ShortcutIcon.byName(from?.icon)
+            ?: IconGuess.of(name)
+            ?: ShortcutIcon.byName(does?.let(PersonalActions::iconOf))
+            ?: ShortcutIcon.IDEAS
+
+    fun action(): Action? = does?.let { Action(id.orEmpty(), name.trim(), drawn.id, it) }
 }
 
-class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String? = null) : ViewModel() {
+class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel() {
     private val draft = MutableStateFlow(
         ActionDraft(
             id = id,
@@ -71,15 +94,19 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
             canPin = runCatching {
                 ActionPlaces.canPin(graph.context)
             }.getOrDefault(false),
-        ).withSaid(said),
+        ),
     )
     val state: StateFlow<ActionDraft> = draft.asStateFlow()
 
-    /** A new action from "כשאני אומר [said]" (U57): its name, and the rest as a request in words. */
-    private fun ActionDraft.withSaid(said: String?): ActionDraft {
-        if (id != null || said == null) return this
-        val (name, request) = NamedRequest.split(NamedRequest.recover(graph.lastRequestText, said))
-        return copy(name = name, does = ActionDoes.Say(request))
+    /** What a condition can be, as the automations offer it; null until it is read. */
+    val tools: StateFlow<List<AutomationTool>?> = flow {
+        emit(runCatching { graph.engine.automationTools() }.getOrDefault(emptyList()))
+    }.stateIn(viewModelScope, SharingStarted.Lazily, null)
+
+    /** With the icon it was saved with, when that is a choice and not what fits it anyway. */
+    private fun ActionDraft.withIcon(saved: String): ActionDraft {
+        val chosen = ShortcutIcon.entries.firstOrNull { it.id == saved }
+        return if (chosen == null || chosen == drawn) this else copy(icon = chosen)
     }
 
     init {
@@ -109,13 +136,16 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
                         canPin = draft.value.canPin,
                         showWhen = graph.personalActions.showWhenOf(id),
                         loaded = true,
-                    )
+                    ).withIcon(action.icon)
                 }
+                refresh()
             }
         }
     }
 
     fun setName(name: String) = draft.update { it.copy(name = name) }
+
+    fun setIcon(icon: ShortcutIcon) = draft.update { it.copy(icon = icon) }
 
     /** "מה יקרה": an action of the app, whose name becomes the action's while the user has not named it. */
     fun choose(action: Action) = draft.update {
@@ -133,7 +163,30 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
 
     fun setInQuick(inQuick: Boolean) = draft.update { it.copy(inQuick = inQuick) }
 
-    fun setShowWhen(showWhen: ShowWhen) = draft.update { it.copy(showWhen = showWhen) }
+    fun setShowWhen(showWhen: ShowWhen) {
+        draft.update { it.copy(showWhen = showWhen) }
+        refresh()
+    }
+
+    /** Says the condition again: another was chosen, or something may have been allowed since. */
+    fun refresh() {
+        viewModelScope.launch {
+            val show = draft.value.showWhen
+            val piece = graph.pieceOf(show)
+            draft.update {
+                if (it.showWhen ==
+                    show
+                ) {
+                    it.copy(condition = piece, missing = piece?.missing(graph))
+                } else {
+                    it
+                }
+            }
+        }
+    }
+
+    /** What the condition [call] says of itself, while its values are chosen. */
+    suspend fun preview(call: PlanCall): CallPreview? = runCatching { graph.engine.preview(call) }.getOrNull()
 
     fun setInTile(inTile: Boolean) = draft.update { it.copy(inTile = inTile) }
 
@@ -155,6 +208,8 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
         val action = d.action()?.takeIf { d.canSave } ?: return
         viewModelScope.launch {
             val id = graph.personalActions.save(action, d.showWhen)
+            // A condition asks for it to be suggested, also after "לא להציע".
+            if (d.showWhen != ShowWhen.Always) graph.settings.showSuggestion(id)
             val quick = graph.settings.quickActions.first()
             val updated = when {
                 d.inQuick && id !in quick -> quick + id

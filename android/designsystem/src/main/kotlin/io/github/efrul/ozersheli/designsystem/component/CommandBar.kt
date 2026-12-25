@@ -31,13 +31,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -124,31 +124,7 @@ fun CommandBar(
                     )
                 }
             } else {
-                // Open, it is filled with primary and its "+" turns into "×", as in the sketch's FAB menu. Its colors
-                // change with the menu's dim (createMenuEffects).
-                val plus = updateTransition(plusOpen, label = "plus")
-                val turn by plus.animateFloat(
-                    transitionSpec = { MaterialTheme.motionScheme.fastSpatialSpec() },
-                    label = "turn",
-                ) { open -> if (open) 45f else 0f }
-                val container by plus.animateColor({ createMenuEffects() }, label = "container") { open ->
-                    if (open) colors.primary else colors.primary.copy(alpha = 0f)
-                }
-                val content by plus.animateColor({ createMenuEffects() }, label = "content") { open ->
-                    if (open) colors.onPrimary else colors.onSurface
-                }
-                IconButton(
-                    onClick = onPlusClick,
-                    colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = content),
-                ) {
-                    Icon(
-                        painter = painterResource(OzerIcons.Add),
-                        contentDescription = plusLabel ?: stringResource(
-                            if (plusOpen) R.string.ds_command_plus_close else R.string.ds_command_plus,
-                        ),
-                        modifier = Modifier.rotate(turn),
-                    )
-                }
+                PlusButton(plusOpen, plusLabel, onPlusClick)
             }
             Box(
                 modifier = Modifier
@@ -246,6 +222,39 @@ fun CommandBar(
                 )
             }
         }
+    }
+}
+
+/**
+ * "+". [open], it is filled with primary and turns into "×", as in the sketch's FAB menu. Its colors change with the
+ * menu's dim ([createMenuEffects]). On its own, so that while it turns only the button is composed again, and not the
+ * whole bar.
+ */
+@Composable
+private fun PlusButton(open: Boolean, label: String?, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val plus = updateTransition(open, label = "plus")
+    val turn by plus.animateFloat(
+        transitionSpec = { MaterialTheme.motionScheme.fastSpatialSpec() },
+        label = "turn",
+    ) { if (it) 45f else 0f }
+    val container by plus.animateColor({ createMenuEffects() }, label = "container") {
+        if (it) colors.primary else colors.primary.copy(alpha = 0f)
+    }
+    val content by plus.animateColor({ createMenuEffects() }, label = "content") {
+        if (it) colors.onPrimary else colors.onSurface
+    }
+    IconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = content),
+    ) {
+        Icon(
+            painter = painterResource(OzerIcons.Add),
+            contentDescription = label ?: stringResource(
+                if (open) R.string.ds_command_plus_close else R.string.ds_command_plus,
+            ),
+            modifier = Modifier.graphicsLayer { rotationZ = turn },
+        )
     }
 }
 

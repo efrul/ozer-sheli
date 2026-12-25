@@ -31,7 +31,13 @@ class ForceStopWarningScreenshotTest {
     val compose = createComposeRule()
 
     private val stopped =
-        SettingsUiState(forceStopped = true, isDefaultAssistant = true, micGranted = true, version = "0.4.0")
+        SettingsUiState(
+            loaded = true,
+            forceStopped = true,
+            isDefaultAssistant = true,
+            micGranted = true,
+            version = "0.4.0",
+        )
 
     /** In the app the screen opens a moment before its state is read, and the warning has to be in view all the same. */
     @Test
@@ -55,6 +61,22 @@ class ForceStopWarningScreenshotTest {
         compose.onNodeWithText("פרטי האפליקציה").performClick()
         assertTrue(opened)
         compose.onNodeWithText("איך מחריגים את עוזר שלי").assertDoesNotExist()
+    }
+
+    /** "הסתרה" takes the warning away, and what it says stays as a row of the accesses, with the same explanation. */
+    @Test
+    fun hidden() {
+        var state by mutableStateOf(stopped)
+        val actions = SettingsActions(onHideStopWarning = { state = state.copy(stopWarningHidden = true) })
+        compose.setThemed { SettingsScreen(state = state, actions = actions, onBack = {}) }
+        compose.onNodeWithText("הסתרה").performClick()
+        compose.onNodeWithText("תזכורות בסיכון").assertDoesNotExist()
+
+        compose.onNodeWithText("הרשאות ופרטיות").performClick()
+        compose.onNodeWithText("פעילות ברקע").performClick()
+        compose.onNodeWithText("איך מחריגים את עוזר שלי").assertIsDisplayed()
+        // There is no warning left that would go away.
+        compose.onNodeWithText("האזהרה נעלמת", substring = true).assertDoesNotExist()
     }
 
     // The same, on the mini phone.

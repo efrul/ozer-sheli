@@ -7,9 +7,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,7 +38,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,7 +45,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,19 +54,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -83,13 +71,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.prefs.AddressForm
 import io.github.efrul.ozersheli.data.prefs.DarkMode
-import io.github.efrul.ozersheli.data.prefs.HomeLayout
-import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
+import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
@@ -131,8 +117,6 @@ data class CustomizeUiState(
     val font: FontChoice = FontChoice.HEEBO,
     val density: SpacingDensity = SpacingDensity.DEFAULT,
     val reducedMotion: Boolean = false,
-    /** The dashboard's sections, in order, and which are hidden. */
-    val homeLayout: HomeLayout = HomeLayout(),
     /** How the app addresses the user. */
     val addressForm: AddressForm = AddressForm.PLURAL,
 )
@@ -147,8 +131,6 @@ data class CustomizeActions(
     val onShapes: (ShapeFamily) -> Unit = {},
     val onDensity: (SpacingDensity) -> Unit = {},
     val onReducedMotion: (Boolean) -> Unit = {},
-    val onHomeOrder: (List<HomeSection>) -> Unit = {},
-    val onHomeSectionShown: (HomeSection, Boolean) -> Unit = { _, _ -> },
     val onAddressForm: (AddressForm) -> Unit = {},
     val onDarkMode: (DarkMode) -> Unit = {},
     val onBack: () -> Unit = {},
@@ -157,7 +139,7 @@ data class CustomizeActions(
 /**
  * Appearance (docs/design/screens.md §10): a live preview, the six style presets (each previewed in its own theme),
  * then the parameters changed on top of the preset: color, light or dark, contrast, font, shapes, density and motion;
- * the order of the dashboard's sections, and how the app addresses the user. Changes are saved and applied at once.
+ * and how the app addresses the user. Changes are saved and applied at once.
  */
 @Composable
 fun CustomizeScreen(state: CustomizeUiState, actions: CustomizeActions, modifier: Modifier = Modifier) {
@@ -248,20 +230,14 @@ fun CustomizeScreen(state: CustomizeUiState, actions: CustomizeActions, modifier
                 )
             }
             item("motion") {
-                SwitchRow(
-                    title = stringResource(R.string.customize_reduced_motion),
-                    body = stringResource(R.string.customize_reduced_motion_body),
-                    checked = state.reducedMotion,
-                    onChange = actions.onReducedMotion,
-                )
-            }
-            item("home-title") { SectionTitle(stringResource(R.string.customize_home_order)) }
-            item("home") {
-                HomeOrder(
-                    layout = state.homeLayout,
-                    onOrder = actions.onHomeOrder,
-                    onShown = actions.onHomeSectionShown,
-                )
+                RowGroup(Modifier.padding(top = 10.dp)) {
+                    SwitchRow(
+                        title = stringResource(R.string.customize_reduced_motion),
+                        body = stringResource(R.string.customize_reduced_motion_body),
+                        checked = state.reducedMotion,
+                        onChange = actions.onReducedMotion,
+                    )
+                }
             }
             item("address-title") { SectionTitle(stringResource(R.string.customize_address)) }
             item("address") {
@@ -411,124 +387,11 @@ private fun FontCard(font: FontChoice, selected: Boolean, onClick: () -> Unit, m
     }
 }
 
-/**
- * "סדר הלוח": the dashboard's sections, dragged by their handle into a new order, each with a switch that shows or hides
- * it. TalkBack moves a section with "הזזה למעלה" and "הזזה למטה". The order is saved when the finger lifts.
- */
-@Composable
-private fun HomeOrder(
-    layout: HomeLayout,
-    onOrder: (List<HomeSection>) -> Unit,
-    onShown: (HomeSection, Boolean) -> Unit,
-) {
-    var order by remember(layout.order) { mutableStateOf(layout.order) }
-    var dragging by remember { mutableStateOf<HomeSection?>(null) }
-    var offset by remember { mutableFloatStateOf(0f) }
-    var rowHeight by remember { mutableIntStateOf(0) }
-    val colors = MaterialTheme.colorScheme
-    val up = stringResource(R.string.list_item_move_up)
-    val down = stringResource(R.string.list_item_move_down)
-
-    fun move(section: HomeSection, by: Int): Boolean {
-        val from = order.indexOf(section)
-        val to = from + by
-        if (to !in order.indices) return false
-        order = order.toMutableList().apply { add(to, removeAt(from)) }
-        return true
-    }
-
-    Column(Modifier.fillMaxWidth()) {
-        order.forEach { section ->
-            key(section) {
-                val dragged = dragging == section
-                val shown = section !in layout.hidden
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onSizeChanged { rowHeight = it.height }
-                        .zIndex(if (dragged) 1f else 0f)
-                        .graphicsLayer { translationY = if (dragged) offset else 0f }
-                        .background(if (dragged) colors.surfaceContainerHigh else Color.Transparent),
-                ) {
-                    Icon(
-                        painter = painterResource(OzerIcons.DragIndicator),
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariant,
-                        modifier = Modifier
-                            .padding(start = 4.dp)
-                            .size(48.dp)
-                            .testTag(HOME_HANDLE_TAG + section.name)
-                            .draggable(
-                                orientation = Orientation.Vertical,
-                                state = rememberDraggableState { dy ->
-                                    // Past half a row, the section changes places with its neighbor and stays under
-                                    // the finger.
-                                    offset += dy
-                                    if (offset > rowHeight / 2f && move(section, 1)) offset -= rowHeight
-                                    if (offset < -rowHeight / 2f && move(section, -1)) offset += rowHeight
-                                },
-                                onDragStarted = {
-                                    dragging = section
-                                    offset = 0f
-                                },
-                                onDragStopped = {
-                                    dragging = null
-                                    offset = 0f
-                                    if (order != layout.order) onOrder(order)
-                                },
-                            )
-                            .padding(12.dp),
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 56.dp)
-                            .toggleable(value = shown, role = Role.Switch, onValueChange = { onShown(section, it) })
-                            .semantics {
-                                customActions = listOfNotNull(
-                                    CustomAccessibilityAction(up) { move(section, -1).also { if (it) onOrder(order) } }
-                                        .takeIf { order.first() != section },
-                                    CustomAccessibilityAction(down) { move(section, 1).also { if (it) onOrder(order) } }
-                                        .takeIf { order.last() != section },
-                                )
-                            }
-                            .padding(end = OzerTheme.spacing.screen),
-                    ) {
-                        Text(
-                            text = stringResource(section.label()),
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(checked = shown, onCheckedChange = null)
-                    }
-                }
-            }
-        }
-    }
-}
-
 @StringRes
 private fun addressLabel(form: AddressForm): Int = when (form) {
     AddressForm.PLURAL -> R.string.customize_address_plural
     AddressForm.MASCULINE -> R.string.customize_address_masculine
     AddressForm.FEMININE -> R.string.customize_address_feminine
-}
-
-/** The test tag of a section's drag handle in "סדר הלוח", followed by the section's name. */
-internal const val HOME_HANDLE_TAG = "home-order-handle-"
-
-/** The dashboard section's title, as the dashboard shows it. */
-@StringRes
-internal fun HomeSection.label(): Int = when (this) {
-    HomeSection.SUGGESTED -> R.string.home_suggested
-    HomeSection.QUICK -> R.string.home_quick
-    HomeSection.UPCOMING -> R.string.home_upcoming
-    HomeSection.LISTS -> R.string.home_lists
-    HomeSection.NOTES -> R.string.home_notes
-    HomeSection.STATS -> R.string.home_stats
-    HomeSection.AUTOMATIONS -> R.string.home_automations
 }
 
 /** A ready-made color. The chosen one gets a ring and a check mark. */
@@ -759,7 +622,7 @@ private fun MiniDashboard(modifier: Modifier = Modifier, large: Boolean) {
                 contentColor = colors.onSecondaryContainer,
             )
             IconContainer(
-                icon = OzerIcons.Alarm,
+                icon = OzerIcons.Reminder,
                 index = 2,
                 size = (40 * scale).dp,
                 iconSize = (20 * scale).dp,

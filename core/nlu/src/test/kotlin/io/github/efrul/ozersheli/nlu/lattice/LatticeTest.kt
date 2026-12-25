@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu.lattice
 
+import io.github.efrul.ozersheli.nlu.match.PlaceNames
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -51,6 +52,38 @@ class LatticeTest {
     }
 
     @Test
+    fun `a word that is known is split only before a place that is known`() {
+        val places = LatticeBuilder(
+            Vocabulary(words = keys("למשרד"), verbForms = keys("להגיע"), traps = keys("למעלה")),
+            emptyList(),
+            PlaceNames(setOf("מעלה אדומים", "משרד הפנים", "הגיע")),
+        )
+
+        fun letters(text: String): List<LatticeUnit> {
+            val lattice = places.build(text)
+            val word = lattice.unitsFrom.take(lattice.boundaryNode(1)).flatMap { it }
+            return word.filter { it.kind == UnitKind.PROCLITIC }
+        }
+        for (text in listOf("למעלה אדומים", "למשרד הפנים")) {
+            // Only just before a slot: "למעלה" is still a word.
+            assertEquals(listOf("ל" to true), letters(text).map { it.text to it.weak }, text)
+        }
+        for (text in listOf("למעלה", "למעלה ולמטה", "למשרד", "להגיע")) assertTrue(letters(text).isEmpty(), text)
+    }
+
+    @Test
+    fun `reads a word with a final letter inside it as the known word beside it`() {
+        assertTrue("קניות" in words("רשימת קניןת"))
+        assertTrue("עוצמה" in words("עןצמה"))
+        assertTrue("פנס" in words("הפנס"))
+        // No known word is beside it: the word stays as it was typed.
+        assertTrue("כניןת" in words("כניןת"))
+        val lattice = builder.build("תדליק קניןת")
+        assertEquals("תדליק קניןת", lattice.normalized.original)
+        assertEquals("תדליק קניות", lattice.normalized.text)
+    }
+
+    @Test
     fun `joins a proclitic said apart with the next word`() {
         val joined = units("ל רשימת").filter { it.join }
         assertEquals(listOf("לרשימת"), joined.map { it.text })
@@ -80,6 +113,16 @@ class LatticeTest {
         assertEquals("תדליק את, הפנס!", respacer.respace("תדליק את, הפנס!") ?: "תדליק את, הפנס!")
         assertEquals(null, respacer.respace("תדליק את הפנס"), "nothing glued")
         assertEquals(null, respacer.respace("לאמא"), "an unknown word that is not two known ones")
+    }
+
+    @Test
+    fun `a word of a place that is known is not written apart`() {
+        val known = Vocabulary(keys("לא", "שדוד", "מא", "שקלון", "את", "פנס"), verbForms = keys("תכבה"), traps = keys())
+        assertEquals("לא שדוד", Respacer(known).respace("לאשדוד"))
+        val respacer = Respacer(known, PlaceNames(setOf("אשדוד", "אשקלון")))
+        assertEquals(null, respacer.respace("לאשדוד"))
+        assertEquals(null, respacer.respace("ליבנה מאשקלון"))
+        assertEquals("תכבה את הפנס", respacer.respace("תכבהאתהפנס"))
     }
 
     @Test

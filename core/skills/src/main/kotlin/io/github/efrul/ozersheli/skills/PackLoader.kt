@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.skills
 
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.ByteArrayInputStream
@@ -68,6 +69,8 @@ class ParsedPack(
     val canonicalJson: String?,
     val issues: List<ValidationIssue>,
     val source: SourceTree?,
+    /** The tree [pack] was decoded from: checked, in the order of the source, without `x-*` keys ([PreparedPacks]). */
+    internal val decodable: JsonElement? = null,
 )
 
 class ParsedTests(val tests: PackTests?, val issues: List<ValidationIssue>, val source: SourceTree?)
@@ -121,7 +124,7 @@ object PackLoader {
             }
         }
         val packId = pack?.id ?: (tree.root as? JsonObject)?.get("id")?.let { (it as? JsonPrimitive)?.content }
-        return ParsedPack(pack, canonical, issues.map { it.copy(packId = packId) }, tree)
+        return ParsedPack(pack, canonical, issues.map { it.copy(packId = packId) }, tree, checked.decodable)
     }
 
     /** Parses a `tests.yaml`. */

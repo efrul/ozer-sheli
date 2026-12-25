@@ -1,6 +1,5 @@
 package io.github.efrul.ozersheli.nlu.lexicon
 
-import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlException
 import com.charleskorn.kaml.YamlList
 import com.charleskorn.kaml.YamlMap
@@ -24,13 +23,14 @@ data class AppAlias(val id: String, val packages: List<String>, val names: List<
  * only `{app}` can be tested (docs/nlu/stage1-rules.md §2.3).
  */
 object AppAliases {
-    /** Parses apps.yaml (`apps: [{ id, packages: [..], he: [..], en: [..] }]`). */
-    fun parse(text: String): List<AppAlias> {
-        val root = try {
-            Yaml.default.parseToYamlNode(text)
-        } catch (e: YamlException) {
-            throw IllegalArgumentException("invalid apps YAML: ${e.message}", e)
-        }
+    /** Parses apps.yaml (`apps: [{ id, packages: [..], he: [..], en: [..] }]`), or the same as JSON. */
+    fun parse(text: String): List<AppAlias> = try {
+        YamlSource.parse(text, ::aliases)
+    } catch (e: YamlException) {
+        throw IllegalArgumentException("invalid apps YAML: ${e.message}", e)
+    }
+
+    private fun aliases(root: YamlNode): List<AppAlias> {
         val apps = (root as? YamlMap)?.get<YamlNode>("apps") as? YamlList
             ?: throw IllegalArgumentException("apps.yaml must have an 'apps' list")
         return apps.items.map { node ->

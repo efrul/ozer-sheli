@@ -1,11 +1,22 @@
 package io.github.efrul.ozersheli.ui.automations
 
 import android.app.Application
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.engine.Plan
+import io.github.efrul.ozersheli.engine.PlanCall
+import io.github.efrul.ozersheli.engine.PlanJson
+import io.github.efrul.ozersheli.engine.PlanKind
+import io.github.efrul.ozersheli.engine.PlanStep
+import io.github.efrul.ozersheli.platform.Access
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,7 +27,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** The automation screens' state (docs/design/screens.md §7): cards, an automation's blocks, and runs in words. */
+/** The automation screens' state (docs/design/screens.md §7): cards, and runs in words. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
 class AutomationsUiTest {
@@ -68,42 +79,105 @@ class AutomationsUiTest {
         assertEquals("ב-12 בדצמבר ב-15:35", moment("2026-12-12T15:35"))
     }
 
+    private val pieces = AutomationPieces { id, args ->
+        ApplicationProvider.getApplicationContext<Application>().getString(id, *args)
+    }
+
+    private fun card(automation: SavedAutomation, paused: Boolean = false, allowed: (Access) -> Boolean = { true }) =
+        AutomationsUiState.card(automation, paused, now, zone, strings, pieces, allowed)
+
+    /** An automation with a plan: silent mode and a reminder, when [trigger] fires. */
+    private fun planned(id: String, trigger: PlanCall, nextAt: Long? = null) = automation(
+        id = id,
+        nextAt = nextAt,
+        triggerTool = trigger.call,
+    ).copy(
+        plan = PlanJson.encode(
+            Plan(
+                steps = listOf(
+                    PlanStep("s1", "ringer.set", mapOf("mode" to JsonPrimitive("silent"))),
+                    PlanStep("s2", "reminders.create", mapOf("text" to JsonPrimitive("לקנות חלב"))),
+                ),
+                kind = PlanKind.AUTOMATION,
+                trigger = trigger,
+            ),
+        ),
+    )
+
     @Test
     fun aCardWithoutANameLeadsWithWhenItFires() {
-        val card = AutomationsUiState.card(automation(lastRunAt = at("2026-12-19T18:42")), now, zone, strings)
+        val card = card(automation(lastRunAt = at("2026-12-19T18:42")))
         assertEquals("כל יום ב-07:00", card.title)
         assertNull("the title already says when", card.whenText)
-        assertEquals("לא בסופי שבוע", card.ifText)
-        assertEquals("תזכורת חדשה: לקנות חלב, ואז הפעלתי את הפנס", card.thenText)
-        assertEquals("רצה לאחרונה אתמול ב-18:42", card.status)
+        assertEquals("תזכורת חדשה: לקנות חלב, הפעלתי את הפנס", card.thenText)
+        assertEquals("רצה אתמול ב-18:42", card.status)
         assertEquals(OzerIcons.Schedule, card.icon)
     }
 
     @Test
     fun aNamedCardSaysWhenItFiresUnderItsName() {
-        val card = AutomationsUiState.card(automation(name = "בוקר"), now, zone, strings)
+        val card = card(automation(name = "בוקר"))
         assertEquals("בוקר", card.title)
         assertEquals("כל יום ב-07:00", card.whenText)
     }
 
+    /** What it will do is said as something to do, from the plan, and not in the words of the engine. */
     @Test
-    fun theStatusSaysOffThenTheLastRunThenTheNextOne() {
+    fun aCardSaysWhatItDoesFromItsPlan() {
+        val headphones = PlanCall("trigger.headphones", mapOf("state" to JsonPrimitive("connected")))
+        val saved = planned("a1", headphones).copy(whenText = "בכל פעם שמחברים אוזניות")
+        val card = card(saved)
+        assertEquals("כשמחברים אוזניות", card.title)
+        assertEquals("לעבור למצב שקט, תזכורת: לקנות חלב", card.thenText)
+        assertEquals(OzerIcons.Headphones, card.icon)
+    }
+
+    @Test
+    fun aReminderSaysWhenItComes() {
+        fun said(time: JsonElement?): String {
+            val args = mapOf("text" to JsonPrimitive("לשלם"), "when" to time).filterValues { it != null }
+            val step = PlanStep("s1", "reminders.create", args.mapValues { it.value!! })
+            return pieces.step(step, "תזכורת חדשה: לשלם, ב-5 בינואר ב-9:00").text
+        }
+        assertEquals("תזכורת: לשלם", said(null))
+        assertEquals("תזכורת: לשלם", said(JsonPrimitive("{now}")))
+        val hour = JsonObject(mapOf("said" to JsonPrimitive("בעוד שעה")))
+        assertEquals("תזכורת בעוד שעה: לשלם", said(hour))
+        assertEquals("תזכורת חדשה: לשלם, ב-5 בינואר ב-9:00", said(JsonPrimitive("2027-01-05T09:00")))
+    }
+
+    @Test
+    fun aCardSaysWhatItLacks_whileItIsOn() {
+        val time = PlanCall("trigger.time.at", mapOf("time" to JsonPrimitive("23:00")))
+        val lacks = { access: Access -> access != Access.DO_NOT_DISTURB }
+        assertEquals(Access.DO_NOT_DISTURB, card(planned("a1", time), allowed = lacks).missing)
+        assertNull(card(planned("a1", time)).missing)
+        assertNull("off, it lacks nothing", card(planned("a1", time).copy(enabled = false), allowed = lacks).missing)
+        assertEquals("a night hour has a moon", OzerIcons.Moon, card(planned("a1", time)).icon)
+    }
+
+    @Test
+    fun theStatusSaysOffThenTheNextRunThenTheLastOne() {
         val last = at("2026-12-19T18:42")
         val next = at("2026-12-21T07:00")
-        fun status(a: SavedAutomation) = AutomationsUiState.card(a, now, zone, strings).status
-        assertEquals("כבויה", status(automation(enabled = false, lastRunAt = last, nextAt = next)))
-        assertEquals("רצה לאחרונה אתמול ב-18:42", status(automation(lastRunAt = last, nextAt = next)))
-        assertEquals("בפעם הבאה: מחר ב-07:00", status(automation(nextAt = next)))
-        assertEquals("עוד לא רצה", status(automation(nextText = "כשמחברים אוזניות")))
+        assertEquals("כבויה", card(automation(enabled = false, lastRunAt = last, nextAt = next)).status)
+        assertEquals("תרוץ מחר ב-07:00", card(automation(lastRunAt = last, nextAt = next)).status)
+        assertEquals("רצה אתמול ב-18:42", card(automation(lastRunAt = last)).status)
+        assertEquals("עוד לא רצה", card(automation(nextText = "כשמחברים אוזניות")).status)
+        assertEquals(
+            "paused, it does not run next",
+            "רצה אתמול ב-18:42",
+            card(automation(lastRunAt = last, nextAt = next), paused = true).status,
+        )
     }
 
     @Test
     fun anAutomationSavedBeforeItsPartsSaysEverythingInItsTitle() {
         val old = automation(parts = false)
-        val card = AutomationsUiState.card(old, now, zone, strings)
+        val card = card(old)
         assertEquals(old.title, card.title)
         assertEquals("", card.thenText)
-        val named = AutomationsUiState.card(old.copy(name = "חלב"), now, zone, strings)
+        val named = card(old.copy(name = "חלב"))
         assertEquals("חלב", named.title)
         assertEquals(old.title, named.thenText)
         assertEquals(OzerIcons.Bolt, named.icon)
@@ -111,8 +185,8 @@ class AutomationsUiTest {
 
     @Test
     fun theDashboardLineSaysWhatTheTitleDoesNot() {
-        fun brief(a: SavedAutomation) = AutomationsUiState.card(a, now, zone, strings).brief
-        assertEquals("תזכורת חדשה: לקנות חלב, ואז הפעלתי את הפנס", brief(automation()))
+        fun brief(a: SavedAutomation) = card(a).brief
+        assertEquals("תזכורת חדשה: לקנות חלב, הפעלתי את הפנס", brief(automation()))
         assertEquals("כל יום ב-07:00", brief(automation(name = "בוקר")))
         assertEquals("כבויה", brief(automation(name = "בוקר", enabled = false)))
         assertEquals("עוד לא רצה", brief(automation(parts = false)))
@@ -120,87 +194,85 @@ class AutomationsUiTest {
 
     @Test
     fun theIconFollowsTheTrigger() {
-        fun icon(tool: String, data: String? = null) =
-            AutomationsUiState.icon(automation(triggerTool = tool, nextData = data))
-        assertEquals(OzerIcons.Candle, icon("trigger.zmanim"))
-        assertEquals(OzerIcons.Battery, icon("trigger.charging"))
-        assertEquals(OzerIcons.Volume, icon("trigger.headphones"))
-        assertEquals(OzerIcons.Home, icon("trigger.place.arrive", """{"place":"home"}"""))
-        assertEquals(OzerIcons.Work, icon("trigger.place.leave", """{"place":"work"}"""))
+        fun icon(tool: String, vararg args: Pair<String, String>) =
+            AutomationPieces.triggerIcon(PlanCall(tool, args.associate { (k, v) -> k to JsonPrimitive(v) }))
+        assertEquals(OzerIcons.Candle, icon("trigger.zmanim", "event" to "candle_lighting"))
+        assertEquals(OzerIcons.Sun, icon("trigger.zmanim", "event" to "sunrise"))
+        assertEquals(OzerIcons.Charging, icon("trigger.charging"))
+        assertEquals(OzerIcons.Headphones, icon("trigger.headphones"))
+        assertEquals(OzerIcons.Home, icon("trigger.place.arrive", "place" to "home"))
+        assertEquals(OzerIcons.Work, icon("trigger.place.arrive", "place" to "work"))
+        assertEquals(OzerIcons.Door, icon("trigger.place.leave", "place" to "work"))
         assertEquals(OzerIcons.Bolt, icon("trigger.something.new"))
     }
 
     @Test
-    fun theScreenCountsTheActiveAndTheOffOnes() {
-        val state = AutomationsUiState.build(
-            listOf(automation("a1"), automation("a2", enabled = false), automation("a3")),
-            paused = true,
-            now = now,
-            zone = zone,
-            strings = strings,
+    fun theOneThatRunsNextStandsOut_unlessAllArePaused() {
+        val time = PlanCall("trigger.time.at", mapOf("time" to JsonPrimitive("07:00")))
+        val saved = listOf(
+            planned("a1", time, nextAt = at("2026-12-22T07:00")),
+            planned("a2", time, nextAt = at("2026-12-21T07:00")),
+            planned("a3", time, nextAt = at("2026-12-20T12:00")).copy(enabled = false),
         )
-        assertEquals(2, state.active)
-        assertEquals(1, state.off)
-        assertTrue(state.paused)
-        assertEquals(listOf("a1", "a2", "a3"), state.cards.map { it.id })
+        fun state(paused: Boolean) = AutomationsUiState.build(saved, paused, now, zone, strings, pieces)
+        assertEquals(listOf(false, true, false), state(paused = false).cards.map { it.next })
+        assertEquals(setOf("trigger.time.at"), state(paused = false).triggers)
+        assertTrue(state(paused = true).cards.none { it.next })
+        assertTrue(state(paused = true).paused)
+    }
+
+    /** The user's own commands are a list of their own, called by their words, which nothing pauses. */
+    @Test
+    fun commandsAreApartFromWhatComesByItself() {
+        val said = PlanCall(
+            "trigger.said",
+            mapOf("phrase" to JsonPrimitive("לילה טוב"), "also" to JsonPrimitive("הולכים לישון")),
+        )
+        val time = PlanCall("trigger.time.at", mapOf("time" to JsonPrimitive("07:00")))
+        val saved = listOf(
+            planned("c1", said).copy(lastRunAt = at("2026-12-19T23:10")),
+            planned("a1", time, nextAt = at("2026-12-22T07:00")),
+        )
+        val state = AutomationsUiState.build(saved, paused = true, now, zone, strings, pieces)
+        assertEquals(listOf("a1"), state.cards.map { it.id })
+        val command = state.commands.single()
+        assertEquals("לילה טוב", command.title)
+        assertEquals("לעבור למצב שקט, תזכורת: לקנות חלב", command.thenText)
+        assertEquals("רצה אתמול ב-23:10", command.status)
+        assertEquals(OzerIcons.Voice, command.icon)
+        assertFalse(command.next)
+        assertEquals(setOf("trigger.said", "trigger.time.at"), state.triggers)
     }
 
     @Test
-    fun anAutomationsPageSplitsItsStepsAndSaysWhatItWaitsFor() {
+    fun aRunSaysHowItEnded() {
         val runs = listOf(
             AutomationRunEntry(1, "a1", at("2026-12-20T07:00"), "ran", say = "רשמתי תזכורת"),
             AutomationRunEntry(2, "a1", at("2026-12-19T07:00"), "conditions_not_met", say = " "),
             AutomationRunEntry(3, "a1", at("2026-12-18T07:00"), "failed", error = "Torch unavailable"),
             AutomationRunEntry(4, "a1", at("2026-12-17T07:00"), "manual"),
-        )
-        val state = AutomationDetailUiState.build(
-            automation(lastRunAt = at("2026-12-20T07:00"), nextAt = at("2026-12-21T07:00")),
-            runs,
-            now,
-            zone,
-            strings,
-        )
-        assertEquals(listOf("תזכורת חדשה: לקנות חלב", "הפעלתי את הפנס"), state.steps)
-        assertEquals("רצה לאחרונה היום ב-07:00", state.lastRun)
-        assertEquals("בפעם הבאה: מחר ב-07:00", state.nextRun)
-        assertNull(state.waitsFor)
-        assertEquals(listOf(RunTone.RAN, RunTone.SKIPPED, RunTone.FAILED, RunTone.MANUAL), state.runs.map { it.tone })
-        assertEquals(listOf("רשמתי תזכורת", null, null, null), state.runs.map { it.said })
-        assertEquals("היום ב-07:00", state.runs.first().time)
-
-        val headphones = automation(nextText = "כשמחברים אוזניות")
-        val event = AutomationDetailUiState.build(headphones, emptyList(), now, zone, strings)
-        assertEquals("כשמחברים אוזניות", event.waitsFor)
-        val off = AutomationDetailUiState.build(
-            automation(enabled = false, nextAt = at("2026-12-21T07:00"), nextText = "כל יום ב-07:00"),
-            emptyList(),
-            now,
-            zone,
-            strings,
-        )
-        assertNull("an automation that is off does not run next", off.nextRun)
-        assertNull(off.waitsFor)
+        ).map { RunRow.of(it, null, now, zone, strings) }
+        assertEquals(listOf(RunTone.RAN, RunTone.SKIPPED, RunTone.FAILED, RunTone.MANUAL), runs.map { it.tone })
+        assertEquals(listOf("רשמתי תזכורת", null, null, null), runs.map { it.said })
+        assertEquals("היום ב-07:00", runs.first().time)
+        assertEquals("07:00", runs.first().hour)
     }
 
     @Test
-    fun aDeletedAutomationIsGone() {
-        val state = AutomationDetailUiState.build(null, emptyList(), now, zone, strings)
-        assertTrue(state.gone)
-    }
-
-    @Test
-    fun theLogNamesTheAutomationOfEachRun() {
-        val state = AutomationRunsUiState.build(
+    fun theLogGoesByDay_andNamesTheAutomationOfEachRun() {
+        val days = RunDay.of(
             runs = listOf(
                 AutomationRunEntry(1, "a1", at("2026-12-20T07:00"), "ran"),
                 AutomationRunEntry(2, "a2", at("2026-12-20T06:00"), "ran"),
-                AutomationRunEntry(3, "gone", at("2026-12-20T05:00"), "ran"),
+                AutomationRunEntry(3, "gone", at("2026-12-19T05:00"), "ran"),
             ),
             automations = listOf(automation("a1", name = "בוקר"), automation("a2")),
             now = now,
             zone = zone,
             strings = strings,
         )
-        assertEquals(listOf("בוקר", "כל יום ב-07:00", null), state.runs.map { it.automation })
+        assertEquals(listOf("היום", "אתמול"), days.map { it.title })
+        assertEquals(listOf("בוקר", "כל יום ב-07:00"), days.first().runs.map { it.automation })
+        assertNull(days.last().runs.single().automation)
     }
 }

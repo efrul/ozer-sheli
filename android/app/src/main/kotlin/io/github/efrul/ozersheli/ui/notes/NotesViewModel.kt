@@ -3,17 +3,19 @@ package io.github.efrul.ozersheli.ui.notes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.model.TaskList
+import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.data.repo.HebrewText
-import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import io.github.efrul.ozersheli.executors.NoteTrash
+import io.github.efrul.ozersheli.surfaces.DictationPlace
+import io.github.efrul.ozersheli.surfaces.DictationShortcuts
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -22,13 +24,18 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * A filter chip of the notes screen (the design review, D10): all notes, checklists, notes with a reminder, one label,
- * the pinned ones, or one color.
+ * A filter chip of the notes screen (the design review, D10): all notes and lists, the lists, the notes, notes with a
+ * reminder, one label, the pinned ones, or one color; and the two places that are not among all notes, the archive and
+ * the trash.
  */
 sealed interface NotesFilter {
     data object All : NotesFilter
 
-    data object Checklists : NotesFilter
+    /** What has boxes to check: the lists, and the notes that are checklists. */
+    data object Lists : NotesFilter
+
+    /** The notes without the lists. */
+    data object Notes : NotesFilter
 
     data object WithReminder : NotesFilter
 
@@ -37,10 +44,41 @@ sealed interface NotesFilter {
     data object Pinned : NotesFilter
 
     data class Color(val id: String) : NotesFilter
+
+    /** The notes that were put away. */
+    data object Archived : NotesFilter
+
+    /** The notes that were thrown out, until they are deleted for good. */
+    data object Trash : NotesFilter
+}
+
+/** A card of the notes screen: a note, or a list. */
+sealed interface NotesCard {
+    /** Another one for every card: lists are counted apart from notes, and their numbers are below zero here. */
+    val key: Long
+    val pinned: Boolean
+
+    /** When it was changed last; a list, when something was last added to it. */
+    val changed: Long
+
+    data class OfNote(val note: Note) : NotesCard {
+        override val key: Long get() = note.id
+        override val pinned: Boolean get() = note.pinned
+        override val changed: Long get() = note.updatedAt
+    }
+
+    data class OfList(val list: TaskListWithItems) : NotesCard {
+        override val key: Long get() = -list.list.id
+        override val pinned: Boolean get() = list.list.pinned
+        override val changed: Long = list.items.fold(list.list.createdAt) { last, item -> maxOf(last, item.createdAt) }
+    }
 }
 
 data class NotesUiState(
     val notes: List<Note> = emptyList(),
+    val lists: List<TaskListWithItems> = emptyList(),
+    /** What a search among all notes found in the archive, under the others. */
+    val foundInArchive: List<Note> = emptyList(),
     val query: String = "",
     val loading: Boolean = true,
     val filter: NotesFilter = NotesFilter.All,
@@ -55,19 +93,31 @@ data class NotesUiState(
     val labelsByNote: Map<Long, List<String>> = emptyMap(),
     /** The labels in use, for their chips. */
     val labels: List<String> = emptyList(),
-    val hasChecklists: Boolean = false,
+    /** Whether there is anything with boxes to check, and whether there are both notes and lists to tell apart. */
+    val hasLists: Boolean = false,
+    val hasBoth: Boolean = false,
     val hasReminders: Boolean = false,
+    val hasArchived: Boolean = false,
+    val hasTrashed: Boolean = false,
+    /** When each note's reminder is due, by note id, while it is pending. */
+    val reminders: Map<Long, Long> = emptyMap(),
 ) {
-    val pinned: List<Note> get() = notes.filter { it.pinned }
-    val others: List<Note> get() = notes.filterNot { it.pinned }
-
-    /** "מוצמדים" and "אחרים" headings, when both kinds are shown. */
-    val sections: Boolean get() = filter != NotesFilter.Pinned && pinned.isNotEmpty() && others.isNotEmpty()
+    /**
+     * The notes and the lists together, the pinned ones first and then by their last change; the archive and the trash in
+     * their own order.
+     */
+    val cards: List<NotesCard> by lazy {
+        val of = notes.map { NotesCard.OfNote(it) }
+        if (filter == NotesFilter.Archived || filter == NotesFilter.Trash) return@lazy of
+        (lists.map { NotesCard.OfList(it) } + of)
+            .sortedWith(compareByDescending<NotesCard> { it.pinned }.thenByDescending { it.changed })
+    }
 
     companion object {
         /**
-         * [notes] searched for [query] (the Hebrew normalized text of title, body, rows and labels) and filtered by
-         * [filter].
+         * [notes] and [lists] searched for [query] (the Hebrew normalized text of title, body, rows and labels) and
+         * filtered by [filter]; the [archived] and the [trashed] have a filter each. [texts] keeps those texts from one
+         * letter of the query to the next.
          */
         fun build(
             notes: List<Note>,
@@ -76,56 +126,68 @@ data class NotesUiState(
             asList: Boolean,
             items: Map<Long, List<NoteItem>> = emptyMap(),
             labels: Map<Long, List<String>> = emptyMap(),
+            pending: List<Reminder> = emptyList(),
+            archived: List<Note> = emptyList(),
+            trashed: List<Note> = emptyList(),
+            texts: NoteTexts = NoteTexts(),
+            lists: List<TaskListWithItems> = emptyList(),
         ): NotesUiState {
             val key = HebrewText.normalize(query)
-            val searched = if (key.isEmpty()) {
-                notes
+            fun List<Note>.searched() = if (key.isEmpty()) {
+                this
             } else {
-                notes.filter { note ->
-                    val words = listOf(note.title, note.body) + items[note.id].orEmpty().map { it.text } +
-                        labels[note.id].orEmpty()
-                    HebrewText.normalize(words.joinToString(" ")).contains(key)
-                }
+                filter { note -> texts.of(note, items[note.id].orEmpty(), labels[note.id].orEmpty()).contains(key) }
             }
-            val inUse = labels.filterKeys { id -> notes.any { it.id == id } }.values.flatten().distinct().sorted()
-            val colors = notes.mapNotNull { it.color }.distinct().sortedBy {
-                NOTE_COLORS.indexOf(it).let { i ->
-                    if (i <
-                        0
-                    ) {
-                        Int.MAX_VALUE
-                    } else {
-                        i
-                    }
-                }
-            }
-            // A filter on a color or a label that no note has any more shows all notes.
+            val ids = notes.mapTo(HashSet()) { it.id }
+            val inUse = labels.filterKeys(ids::contains).values.flatten().distinct().sorted()
+            val colors = notes.mapNotNull { it.color }.distinct()
+                .sortedBy { NOTE_COLORS.indexOf(it).takeIf { at -> at >= 0 } ?: NOTE_COLORS.size }
+            // A filter on what no note has any more shows all notes. The lists are a place of their own, also empty.
             val active = when {
+                filter == NotesFilter.Notes && notes.isEmpty() -> NotesFilter.All
                 filter is NotesFilter.Color && filter.id !in colors -> NotesFilter.All
                 filter is NotesFilter.Label && filter.name !in inUse -> NotesFilter.All
+                filter == NotesFilter.Archived && archived.isEmpty() -> NotesFilter.All
+                filter == NotesFilter.Trash && trashed.isEmpty() -> NotesFilter.All
                 else -> filter
             }
             val shown = when (active) {
-                NotesFilter.All -> searched
-                NotesFilter.Checklists -> searched.filter { it.checklist }
-                NotesFilter.WithReminder -> searched.filter { it.reminderId != null }
-                is NotesFilter.Label -> searched.filter { active.name in labels[it.id].orEmpty() }
-                NotesFilter.Pinned -> searched.filter { it.pinned }
-                is NotesFilter.Color -> searched.filter { it.color == active.id }
+                NotesFilter.All, NotesFilter.Notes -> notes
+                NotesFilter.Lists -> notes.filter { it.checklist }
+                NotesFilter.WithReminder -> notes.filter { it.reminderId != null }
+                is NotesFilter.Label -> notes.filter { active.name in labels[it.id].orEmpty() }
+                NotesFilter.Pinned -> notes.filter { it.pinned }
+                is NotesFilter.Color -> notes.filter { it.color == active.id }
+                NotesFilter.Archived -> archived
+                NotesFilter.Trash -> trashed
             }
+            val shownLists = when (active) {
+                NotesFilter.All, NotesFilter.Lists -> lists
+                NotesFilter.Pinned -> lists.filter { it.list.pinned }
+                else -> emptyList()
+            }
+            val searchedArchive = active == NotesFilter.All && key.isNotEmpty()
             return NotesUiState(
-                notes = shown,
+                notes = shown.searched(),
+                lists = if (key.isEmpty()) shownLists else shownLists.filter { texts.of(it).contains(key) },
+                foundInArchive = if (searchedArchive) archived.searched() else emptyList(),
                 query = query,
                 loading = false,
                 filter = active,
                 colors = colors,
-                hasPinned = notes.any { it.pinned },
+                hasPinned = notes.any { it.pinned } || lists.any { it.list.pinned },
                 asList = asList,
                 items = items,
                 labelsByNote = labels,
                 labels = inUse,
-                hasChecklists = notes.any { it.checklist },
+                hasLists = lists.isNotEmpty() || notes.any { it.checklist },
+                hasBoth = lists.isNotEmpty() && notes.isNotEmpty(),
                 hasReminders = notes.any { it.reminderId != null },
+                hasArchived = archived.isNotEmpty(),
+                hasTrashed = trashed.isNotEmpty(),
+                reminders = pending.associate { it.id to it.triggerAt }.let { due ->
+                    (notes + archived).mapNotNull { note -> due[note.reminderId]?.let { note.id to it } }.toMap()
+                },
             )
         }
 
@@ -136,21 +198,60 @@ data class NotesUiState(
     }
 }
 
-class NotesViewModel(private val graph: AppGraph) : ViewModel() {
-    private val query = MutableStateFlow("")
-    private val filter = MutableStateFlow<NotesFilter>(NotesFilter.All)
+/**
+ * What the search reads of each note and list, normalized once for as long as it stays the same: with a few hundred of
+ * them, doing it again for each letter typed takes longer than a frame.
+ */
+class NoteTexts {
+    /** By [NotesCard.key], with what the text was made of. */
+    private val known = HashMap<Long, Pair<Any, String>>()
 
-    private val extras = combine(graph.notes.items, graph.notes.labels) { items, labels -> items to labels }
+    fun of(note: Note, rows: List<NoteItem>, labels: List<String>): String =
+        kept(NotesCard.OfNote(note).key, Triple(note, rows, labels)) {
+            listOf(note.title, note.body) + rows.map { it.text } + labels
+        }
+
+    /** The name of [list], and all that is in it, checked or not. */
+    fun of(list: TaskListWithItems): String =
+        kept(NotesCard.OfList(list).key, list) { listOf(list.list.name) + list.items.map { it.text } }
+
+    private fun kept(key: Long, source: Any, words: () -> List<String>): String {
+        known[key]?.let { (of, text) -> if (of == source) return text }
+        return HebrewText.normalize(words().joinToString(" ")).also { known[key] = source to it }
+    }
+}
+
+/** The notes and the lists; the screen opens on [start]. */
+class NotesViewModel(private val graph: AppGraph, start: NotesFilter = NotesFilter.All) : ViewModel() {
+    private val query = MutableStateFlow("")
+    private val filter = MutableStateFlow(start)
+
+    private val extras = combine(graph.notes.items, graph.notes.labels, graph.reminders.pending, ::Triple)
+    private val away = combine(graph.notes.archived, graph.notes.trashed, ::Pair)
+    private val shown = combine(query, filter, graph.settings.notesAsList, ::Triple)
+    private val texts = NoteTexts()
+
+    /** What was thrown out last, for [takeBack]. */
+    private var thrown: NoteTrash.Thrown? = null
 
     val state: StateFlow<NotesUiState> = combine(
         graph.notes.notes,
-        query,
-        filter,
-        graph.settings.notesAsList,
+        away,
+        shown,
         extras,
-    ) { notes, q, f, asList, (items, labels) ->
-        NotesUiState.build(notes, q, f, asList, items, labels)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesUiState())
+        graph.lists.all,
+    ) { notes, (archived, trashed), (query, filter, asList), (items, labels, pending), lists ->
+        NotesUiState.build(notes, query, filter, asList, items, labels, pending, archived, trashed, texts, lists)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesUiState(filter = start))
+
+    /** Every label there is, to put on notes; the state has those of the notes that are shown. */
+    val allLabels: StateFlow<List<String>> = graph.notes.labels
+        .map { byNote -> byNote.values.flatten().distinct().sorted() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        viewModelScope.launch { graph.notes.purge() }
+    }
 
     fun setQuery(value: String) {
         query.value = value
@@ -163,225 +264,70 @@ class NotesViewModel(private val graph: AppGraph) : ViewModel() {
     fun setAsList(asList: Boolean) {
         viewModelScope.launch { graph.settings.setNotesAsList(asList) }
     }
-}
 
-/** The note being edited. id 0 = not saved yet. */
-data class NoteDraft(
-    val id: Long = 0,
-    val title: String = "",
-    val body: String = "",
-    val color: String? = null,
-    val pinned: Boolean = false,
-    val loaded: Boolean = false,
-    /** Checklist mode (docs/design/screens.md §4): [items] are its rows. */
-    val checklist: Boolean = false,
-    val items: List<NoteItem> = emptyList(),
-    val labels: List<String> = emptyList(),
-    /** The reminder on the note, while it is pending. */
-    val reminder: Reminder? = null,
-) {
-    val isEmpty: Boolean
-        get() = title.isBlank() && body.isBlank() && items.isEmpty() && labels.isEmpty() && reminder == null
-}
+    fun setPinned(notes: List<Note>, pinned: Boolean) = change { graph.notes.setPinned(notes.ids(), pinned) }
 
-/**
- * Edits one note with autosave: title, body, color and pin are written half a second after typing stops, and when
- * leaving. Checklist rows, labels and the reminder are written at once, on a note that is saved first if it is new.
- */
-class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel() {
-    private val mutableDraft = MutableStateFlow(NoteDraft(id = noteId, loaded = noteId == 0L))
-    val draft: StateFlow<NoteDraft> = mutableDraft.asStateFlow()
+    fun setColor(notes: List<Note>, color: String?) = change { graph.notes.setColor(notes.ids(), color) }
 
-    /** Every label in use, for the suggestions when adding one. */
-    val allLabels: StateFlow<List<String>> = graph.notes.labels
-        .map { byNote -> byNote.values.flatten().distinct().sorted() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun setLabel(notes: List<Note>, label: String, on: Boolean) = change { graph.notes.label(notes.ids(), label, on) }
 
-    private var saveJob: Job? = null
-    private var saved: Note? = null
+    /** Calls a label by another name, or without one takes it away, on every note that has it. */
+    fun changeLabel(from: String, to: String?) = change {
+        if (to == null) graph.notes.deleteLabel(from) else graph.notes.renameLabel(from, to)
+    }
 
-    /** A new note is created once, even when two changes come before the first creation returns. */
-    private val creating = Mutex()
+    fun archive(notes: List<Note>, on: Boolean) = change {
+        if (on) graph.notes.archive(notes.ids()) else graph.notes.unarchive(notes.ids())
+    }
 
-    init {
-        if (noteId != 0L) {
-            viewModelScope.launch {
-                val note = graph.notes.get(noteId)
-                saved = note
-                mutableDraft.value = note?.let {
-                    NoteDraft(
-                        id = it.id,
-                        title = it.title,
-                        body = it.body,
-                        color = it.color,
-                        pinned = it.pinned,
-                        loaded = true,
-                        checklist = it.checklist,
-                        items = graph.notes.items(it.id),
-                        labels = graph.notes.labels(it.id),
-                        reminder = it.reminderId?.let { r -> graph.reminders.get(r) }?.takeUnless { r -> r.done },
-                    )
-                } ?: NoteDraft(loaded = true)
-            }
+    /** Each of [notes] is again as it is here, after a change to them. */
+    fun putBack(notes: List<Note>) = change { graph.notes.putBack(notes) }
+
+    fun throwOut(notes: List<Note>) = change { thrown = graph.noteTrash.throwOut(notes.ids()) }
+
+    /** Takes back the last [throwOut], reminders too. */
+    fun takeBack() = change {
+        thrown?.let { graph.noteTrash.takeBack(it) }
+        thrown = null
+    }
+
+    fun takeOut(notes: List<Note>) = change { graph.notes.takeOut(notes.ids()) }
+
+    fun deleteForever(notes: List<Note>) = change { notes.forEach { graph.notes.delete(it.id) } }
+
+    fun emptyTrash() = change { graph.notes.emptyTrash() }
+
+    fun setListsPinned(lists: List<TaskList>, pinned: Boolean) = change {
+        lists.forEach { graph.lists.setPinned(it.id, pinned) }
+    }
+
+    /** Deletes the lists for good: only notes have a trash. */
+    fun deleteLists(lists: List<TaskList>) = change {
+        lists.forEach { list ->
+            graph.lists.deleteList(list.id)
+            DictationShortcuts.disable(graph.context, DictationPlace.of(list))
         }
     }
 
-    fun update(transform: (NoteDraft) -> NoteDraft) {
-        mutableDraft.value = transform(mutableDraft.value)
-        saveJob?.cancel()
-        saveJob = viewModelScope.launch {
-            delay(SAVE_DELAY_MS)
-            save()
-        }
-    }
+    fun check(item: ListItem, done: Boolean) = change { graph.lists.setDone(item.id, done) }
 
-    /** Checklist mode on or off: the lines of the body become rows, or the rows go back to the body. */
-    fun setChecklist(on: Boolean) = withNote { id ->
-        saveNow()
-        val note = graph.notes.setChecklist(id, on) ?: return@withNote
-        saved = note
-        mutableDraft.value = mutableDraft.value.copy(
-            checklist = note.checklist,
-            body = note.body,
-            items = graph.notes.items(id),
-        )
-    }
+    fun check(row: NoteItem, done: Boolean) = change { graph.notes.setDone(row.id, done) }
 
-    /** Adds a row at the end; in checklist mode, dictation adds rows too. */
-    fun addItem(text: String) = withNote { id ->
-        val item = graph.notes.addItem(id, text) ?: return@withNote
-        mutableDraft.value = mutableDraft.value.let { it.copy(items = it.items + item) }
-    }
-
-    /** A row's text or its check: shown at once, written in the background. */
-    fun updateItem(item: NoteItem) {
-        mutableDraft.value =
-            mutableDraft.value.let { d -> d.copy(items = d.items.map { if (it.id == item.id) item else it }) }
-        viewModelScope.launch { graph.notes.updateItem(item) }
-    }
-
-    fun deleteItem(item: NoteItem) {
-        mutableDraft.value = mutableDraft.value.let { d -> d.copy(items = d.items.filterNot { it.id == item.id }) }
-        viewModelScope.launch { graph.notes.deleteItem(item) }
-    }
-
-    fun addLabel(label: String) = setLabels(mutableDraft.value.labels + label.trim())
-
-    fun removeLabel(label: String) = setLabels(mutableDraft.value.labels - label)
-
-    private fun setLabels(labels: List<String>) = withNote { id ->
-        val clean = labels.map { it.trim() }.filter { it.isNotEmpty() }.distinct().sorted()
-        mutableDraft.value = mutableDraft.value.copy(labels = clean)
-        graph.notes.setLabels(id, clean)
-    }
-
-    /** Dictated words, at the end of the body on a line of their own. */
-    fun append(text: String) = update { d ->
-        d.copy(body = if (d.body.isBlank()) text else d.body.trimEnd() + "\n" + text)
+    /** Gives [onReady] the list of this name, a new one when there is none. */
+    fun newList(name: String, onReady: (Long) -> Unit) {
+        if (name.isBlank()) return
+        viewModelScope.launch { onReady(graph.lists.findOrCreate(name).first.id) }
     }
 
     /**
-     * Sets the reminder on the note, in place of the one it had: all of what the reminder dialog edits, its priority and
-     * the rule of a yearly Hebrew one included (the dialog has worked out the rule).
+     * One after another, as they were asked for: what undoes a change waits for it. Not in the screen's scope, since
+     * "ביטול" is still shown after the screen was left.
      */
-    fun setReminder(draft: ReminderDraft) = withNote { id ->
-        val d = mutableDraft.value
-        val instant = draft.at.atZone(graph.clock.zone).toInstant()
-        val reminder = d.reminder?.let {
-            graph.reminders.edit(it.id, draft.text, instant, draft.repeat, draft.priority, draft.hebrewRule)
-        } ?: graph.reminders.create(
-            draft.text,
-            instant,
-            draft.repeat,
-            priority = draft.priority,
-            hebrewRule = draft.hebrewRule,
-        )
-        graph.reminderScheduler.schedule(reminder)
-        saved = graph.notes.setReminder(id, reminder.id)
-        mutableDraft.value = mutableDraft.value.copy(reminder = reminder)
+    private fun change(block: suspend () -> Unit) {
+        graph.appScope.launch { changing.withLock { block() } }
     }
 
-    /** Deletes the note's reminder; the note goes back to having none. */
-    fun removeReminder() {
-        val reminder = mutableDraft.value.reminder ?: return
-        mutableDraft.value = mutableDraft.value.copy(reminder = null)
-        saved = saved?.copy(reminderId = null)
-        viewModelScope.launch {
-            graph.reminderScheduler.cancel(reminder.id)
-            graph.reminders.delete(reminder.id)
-        }
-    }
+    private val changing = Mutex()
 
-    fun delete(onDone: () -> Unit) {
-        saveJob?.cancel()
-        viewModelScope.launch {
-            val id = mutableDraft.value.id
-            if (id != 0L) graph.notes.delete(id)
-            mutableDraft.value = NoteDraft(loaded = true)
-            onDone()
-        }
-    }
-
-    /** Runs [block] on the note's id, saving a new note first, so that rows, labels and a reminder have a note. */
-    private fun withNote(block: suspend (Long) -> Unit) {
-        viewModelScope.launch {
-            if (!mutableDraft.value.loaded) return@launch
-            block(noteId())
-        }
-    }
-
-    /** The note's id, creating the note first if it is new; one creation at a time. */
-    private suspend fun noteId(): Long = creating.withLock {
-        mutableDraft.value.id.takeIf { it != 0L } ?: run {
-            val d = mutableDraft.value
-            val note = graph.notes.create(d.title, d.body, d.color, d.pinned)
-            saved = note
-            mutableDraft.value = mutableDraft.value.copy(id = note.id)
-            note.id
-        }
-    }
-
-    private suspend fun saveNow() {
-        saveJob?.cancel()
-        save()
-    }
-
-    /** Debounced save while editing. Leaving the editor is handled in [onCleared]. */
-    private suspend fun save() {
-        val d = mutableDraft.value
-        if (!d.loaded) return
-        if (d.id == 0L) {
-            if (!d.isEmpty) noteId()
-            return
-        }
-        if (d.isEmpty) return
-        val base = saved ?: graph.notes.get(d.id) ?: return
-        if (!d.differsFrom(base)) return
-        saved = graph.notes.updateContent(d.id, d.title, d.body, d.color, d.pinned)
-    }
-
-    /**
-     * Leaving the editor: the last edits are written on the app scope, since this scope is already cancelled. A note
-     * that was emptied is deleted, and an empty new note is never created.
-     */
-    override fun onCleared() {
-        val d = mutableDraft.value
-        graph.appScope.launch {
-            if (d.id != 0L && d.isEmpty) {
-                graph.notes.delete(d.id)
-            } else if (d.id != 0L) {
-                val base = graph.notes.get(d.id) ?: return@launch
-                if (d.differsFrom(base)) graph.notes.updateContent(d.id, d.title, d.body, d.color, d.pinned)
-            } else if (!d.isEmpty && d.loaded) {
-                graph.notes.create(d.title, d.body, d.color, d.pinned)
-            }
-        }
-    }
-
-    private fun NoteDraft.differsFrom(note: Note): Boolean =
-        note.title != title || note.body != body || note.color != color || note.pinned != pinned
-
-    private companion object {
-        const val SAVE_DELAY_MS = 500L
-    }
+    private fun List<Note>.ids(): List<Long> = map { it.id }
 }

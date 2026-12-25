@@ -2,9 +2,12 @@ package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.DeviceConditions
+import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.events.DayPlans
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.AppActions
@@ -23,13 +26,19 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val paused: suspend () -> Boolean = { graph.settings.automationsPaused.first() }
     val newestFirst: suspend () -> List<SavedAutomation> = { graph.automations.automations.first() }
     val context = graph.context
+    val screens = graph.screens
+    val plans = DayPlans(graph.calendar, graph.reminders, zone)
+    val places: suspend () -> List<SavedPlace> = graph.settings.places::first
+    val dayNames: suspend () -> DayNames = {
+        DayNames(HebrewDates(graph.zmanimPlace().inIsrael), graph.settings.calendar.first().dates)
+    }
     return listOf(
         NotesCreate(graph.notes),
         NotesAppend(graph.notes),
         NotesSearch(graph.notes),
-        NotesDelete(graph.notes),
+        NotesDelete(graph.notes, graph.noteTrash),
         RemindersCreate(graph.reminders, alarms, zone),
-        RemindersList(graph.reminders, zone),
+        RemindersList(plans, dayNames),
         RemindersComplete(graph.reminders, alarms, zone),
         RemindersSnooze(graph.reminders, alarms, zone),
         ListsAdd(graph.lists),
@@ -44,27 +53,34 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         DndSet(context),
         BrightnessSet(context),
         BatteryStatusBuiltin(graph.deviceInfo),
-        SettingsOpen(context),
+        SettingsOpen(context, screens),
         MediaControl(context),
-        AppsOpen(context, graph.appIndex),
+        AppsOpen(context, graph.appIndex, screens),
+        IntentSend(context, screens),
         AppsFind(graph.appIndex),
         AppsActions(graph.appIndex::resolve, AppActions(context)::of),
-        PhoneDial(context, directCalls),
+        PhoneDial(context, screens, directCalls),
         ContactsFind(ContactsDirectory(context)),
-        CalendarEvents(graph.calendar),
+        CalendarEvents(plans, dayNames, canConnect = {
+            graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
+        }),
+        EventsAdd(graph.events, { graph.settings.calendar.first() }, zone, changed = graph.eventAlerts::reschedule),
         CallLogLast(CallLogReader(context, zone)),
         CallLogFind(CallLogReader(context, zone)),
         SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label) },
         StopwatchStart(graph.stopwatch),
         StopwatchStop(graph.stopwatch),
         StopwatchStatus(graph.stopwatch),
-        SmsSend(AndroidSms(context)),
+        TimersStart(graph.timers, graph.clock),
+        TimersStop(graph.timers, graph.clock),
+        TimersLeft(graph.timers, graph.clock),
+        SmsSend(AndroidSms(context, screens)),
         LocationHere(graph.location, graph.transit),
         TransitDepartures(graph.transit),
         TransitNearby(graph.transit),
         TransitRoute(graph.transit),
         TransitLine(graph.transit),
-        TransitDial(context, graph.transit, directCalls),
+        TransitDial(context, graph.transit, screens, directCalls),
         AppQuery(graph.apps),
         ContentQuery(ResolverRows(context.contentResolver)),
         NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
@@ -76,13 +92,11 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
             root = graph.root,
             secure = graph.secureSettings,
             rootEnabled = { graph.settings.assistant.first().rootActions },
-            openPanel = { panel -> SettingsOpen.open(context, panel) },
+            openPanel = { panel -> SettingsOpen.open(context, screens, panel) },
             states = graph.switchStates,
         ),
-        PlacesSaved {
-            graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
-        },
-        PlacesRemember(graph.location, { graph.settings.placePositions.first() }, graph.settings::setPlacePosition),
+        PlacesSaved(places),
+        PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
         TriggerPlace(graph.savedPlaces),
         AutomationsPause(pause = true, paused, graph.settings::setAutomationsPaused),
         AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),

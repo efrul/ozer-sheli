@@ -153,11 +153,14 @@ class PackValidator(
         /** Packs other than this one that define [toolId]. */
         fun otherDefinitions(toolId: String): List<Pack> = definitions[toolId].orEmpty().filter { it !== pack }
 
-        /** Item ids of the enum list of [spec], looked up in the pack that defines [tool]. */
+        /**
+         * Item ids of the enum list of [spec], looked up in the pack that defines [tool]; null for a list that also takes
+         * the names the device knows, which can be any.
+         */
         fun listIds(tool: Tool, spec: ParamSpec): Set<String>? {
             val name = spec.list ?: return null
             val owner = context.packOf(tool.id) ?: pack
-            return owner.lists[name]?.map { it.id }?.toSet()
+            return owner.lists[name]?.takeIf { items -> items.none { it.known != null } }?.map { it.id }?.toSet()
         }
 
         fun checkCategory(category: String, path: JsonPath, toolId: String?) {
@@ -243,11 +246,30 @@ class PackValidator(
                     "\">=$CALENDAR_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
-            val known = pack.tools.any { tool -> tool.params.values.any { it.known != null } }
+            val known = pack.tools.any { tool -> tool.params.values.any { it.known != null } } ||
+                pack.lists.values.any { items -> items.any { it.known != null } }
             if (known && KNOWN_SINCE > lowest) {
                 val message =
                     "`known` came in engine $KNOWN_SINCE; an older one refuses the pack. Start the range at " +
                         "\">=$KNOWN_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
+            if (pack.tools.any { tool -> tool.params.values.any { it.asSaid } } && AS_SAID_SINCE > lowest) {
+                val message = "`as_said` came in engine $AS_SAID_SINCE; an older one refuses the pack. Start the " +
+                    "range at \">=$AS_SAID_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
+            val heads = pack.tools.any { tool ->
+                tool.hebrewSentences.any { SentenceSyntax.analyze(it).heads.isNotEmpty() }
+            }
+            if (heads && HEADS_SINCE > lowest) {
+                val message = "a text that starts with given words (\"{title:event_noun}\") came in engine " +
+                    "$HEADS_SINCE; an older one refuses the pack. Start the range at \">=$HEADS_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
+            if (pack.tools.any { it.phrasings.isNotEmpty() } && PHRASINGS_SINCE > lowest) {
+                val message = "`phrasings` came in engine $PHRASINGS_SINCE; an older one refuses the pack. Start the " +
+                    "range at \">=$PHRASINGS_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
         }
@@ -307,7 +329,13 @@ class PackValidator(
                 val ids = HashSet<String>()
                 val synonyms = HashMap<String, String>()
                 items.forEachIndexed { i, item ->
-                    if (!ids.add(item.id)) {
+                    if (item.known != null) {
+                        checkKnownItem(item, path.index(i))
+                        return@forEachIndexed
+                    }
+                    if (item.id.isEmpty()) {
+                        error("list", path.index(i), "an item needs an `id`, or `known` for the names the device knows")
+                    } else if (!ids.add(item.id)) {
                         error("list", path.index(i).key("id"), "duplicate id '${item.id}' in list '$name'")
                     }
                     for (word in item.he) {
@@ -317,6 +345,20 @@ class PackValidator(
                             warning("list", path.index(i).key("he"), message)
                         }
                     }
+                }
+            }
+        }
+
+        /** An item that stands for the names of a kind: no id of its own, and `{name}` in every form. */
+        private fun checkKnownItem(item: ListItem, path: JsonPath) {
+            if (item.id.isNotEmpty()) error("list", path.key("id"), "an item with `known` takes the ids of the names")
+            item.he.forEachIndexed { i, form ->
+                if (form.split(NamedItems.NAME).size != 2) {
+                    error(
+                        "list",
+                        path.key("he").index(i),
+                        "'$form' needs ${NamedItems.NAME} once, where the name is said",
+                    )
                 }
             }
         }
@@ -413,6 +455,7 @@ class PackValidator(
             checkConfirm()
             checkSentences()
             checkExamples()
+            checkPhrasings()
         }
 
         private fun checkCategory() {
@@ -618,6 +661,9 @@ class PackValidator(
                 if (spec.known != null && spec.type != ParamType.TEXT) {
                     warning("param", at.key("known"), "`known` only affects text params")
                 }
+                if (spec.asSaid && spec.type != ParamType.DATETIME && spec.type != ParamType.TEXT) {
+                    warning("param", at.key("as_said"), "`as_said` only affects datetime and text params")
+                }
                 if (spec.required && spec.default != null) {
                     warning("param", at.key("default"), "a required param with a default is never asked")
                 }
@@ -711,8 +757,14 @@ class PackValidator(
                 for (verb in analysis.verbs.filterNot { p.isVerb(it) }.distinct()) {
                     p.undefinedName(at, "undefined verb ~$verb (define it in `lexicon.he.verbs` or nlu-data/he)", id)
                 }
-                for (rule in analysis.rules.filterNot { p.isRule(it) }.distinct()) {
+                val rules = analysis.rules + analysis.heads.map { it.second }
+                for (rule in rules.filterNot { p.isRule(it) }.distinct()) {
                     p.undefinedName(at, "undefined rule <$rule> (define it in `lexicon.he.rules` or nlu-data/he)", id)
+                }
+                for ((slot, rule) in analysis.heads) {
+                    if (tool.params[slot]?.type?.let { it != ParamType.TEXT } == true) {
+                        error("sentence-slot", at, "{$slot:$rule}: only a text starts with given words")
+                    }
                 }
                 checkFreeText(analysis, at)
                 val isCondition = tool.kind == ToolKind.TRIGGER || tool.kind == ToolKind.CONDITION
@@ -741,6 +793,27 @@ class PackValidator(
             } else if (slots.size == 1 && tool.params[slots[0]]?.type == ParamType.TEXT) {
                 val message = "the sentence can be only the free-text slot {${slots[0]}}, which would catch anything"
                 error("sentence-free-text", at, message)
+            }
+        }
+
+        /** What the learned layer learns from beside the examples. It learns only tools that have sentences. */
+        private fun checkPhrasings() {
+            val at = path.key("phrasings")
+            if (tool.phrasings.isEmpty()) return
+            if (tool.hebrewSentences.isEmpty()) {
+                warning("phrasings", at, "phrasings of a tool without sentences are never learned")
+            }
+            if (tool.phrasings.size > MAX_PHRASINGS) {
+                error("phrasings", at, "at most $MAX_PHRASINGS phrasings for a tool (${tool.phrasings.size})")
+            }
+            val seen = tool.examples.mapTo(HashSet()) { ParamValues.normalizeText(it.text) }
+            val negatives = tool.negatives.mapTo(HashSet()) { ParamValues.normalizeText(it.text) }
+            tool.phrasings.forEachIndexed { i, phrasing ->
+                val text = ParamValues.normalizeText(phrasing)
+                if (text in negatives) error("phrasings", at.index(i), "'$phrasing' is both a phrasing and a negative")
+                if (!seen.add(text)) {
+                    warning("phrasings", at.index(i), "'$phrasing' is written twice, or is an example already")
+                }
             }
         }
 
@@ -826,8 +899,20 @@ class PackValidator(
         /** The engine that knows a param's `known`. */
         private val KNOWN_SINCE = SemVer(0, 5, 0)
 
+        /** The engine that knows a param's `as_said`. */
+        private val AS_SAID_SINCE = SemVer(0, 5, 0)
+
+        /** The engine that knows a text that starts with given words, "{title:event_noun}". */
+        private val HEADS_SINCE = SemVer(0, 5, 0)
+
         /** The engine that knows the mark of what must be said in a sentence (stage1-rules §2.5). */
         private val SAID_SINCE = SemVer(0, 5, 0)
+
+        /** The engine that knows a tool's `phrasings`. */
+        private val PHRASINGS_SINCE = SemVer(0, 6, 0)
+
+        /** Requests in the `phrasings` of one tool: more of them only make the phone learn the pack longer. */
+        const val MAX_PHRASINGS = 200
 
         private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)!?\}\s*$""")
 
@@ -863,7 +948,10 @@ object ValueChecks {
 
             ParamType.DATE -> expect(text?.let { ParamValues.parseDate(it, reference) }, "a date such as 2026-12-17")
 
-            ParamType.DATETIME -> expect(text?.let { ParamValues.parseDateTime(it, reference) }, "a date-time")
+            ParamType.DATETIME -> expect(
+                text?.let { ParamValues.parseDateTime(it, reference) ?: ParamValues.parseDate(it, reference) },
+                "a date-time",
+            )
 
             ParamType.DURATION -> expect(ParamValues.parseDurationSeconds(value), "seconds or a duration such as PT10M")
 

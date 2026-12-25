@@ -1,9 +1,9 @@
 format: ozer-pack/1
 id: core.assistant
-version: 0.6.0
+version: 0.7.0
 engine: ">=0.5.0"
 name: { he: "העוזר", en: "Assistant" }
-description: { he: "עזרה, ביטול הפעולה האחרונה, חזרה על התשובה, סיכום בוקר, הקראת המסך, שמירה של מה שעל המסך כפתק או כתזכורת, פתיחת העוזר, פעולה בשם, ומה העוזר יודע לעשות." }
+description: { he: "עזרה, ביטול הפעולה האחרונה, חזרה על התשובה, סיכום בוקר, הקראת המסך, שמירה של מה שעל המסך כפתק או כתזכורת, פתיחת העוזר והמסכים שלו, פעולה בשם, ומה העוזר יודע לעשות." }
 summary: { he: "לבטל את הפעולה האחרונה, לשמוע סיכום בוקר, ולשאול מה העוזר יודע" }
 category: assistant
 tags: [assistant]
@@ -11,19 +11,50 @@ author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: []
 
+lists:
+  # The assistant's own screens. An id ends the name of the action that opens it ("reminders": OPEN_REMINDERS). The
+  # calendar, the zmanim, the skills and the automations have tools of their own.
+  screen:
+    - id: reminders
+      he: [תזכורות, התזכורות, רשימת התזכורות]
+    - id: notes
+      he: [פתקים, הפתקים, הערות, ההערות, פתקיות, הפתקיות]
+    - id: lists
+      he: [רשימות, הרשימות]
+    - id: stopwatch
+      he: [סטופר, הסטופר, שעון עצר, שעון העצר]
+    - id: timers
+      he: [טיימר, הטיימר, טיימרים, הטיימרים]
+    - id: history
+      he: [היסטוריה, ההיסטוריה, היסטוריית הבקשות, הבקשות הקודמות]
+    - id: settings
+      he: [הגדרות של העוזר, ההגדרות של העוזר, הגדרות העוזר, הגדרות של עוזר שלי, ההגדרות של עוזר שלי, הגדרות של עוזר,
+           ההגדרות שלך, ההגדרות שלכם]
+
 tools:
   - id: assistant.help
     kind: query
     name: { he: "עזרה" }
-    description: { he: "מציג מה העוזר יודע לעשות, עם דוגמאות לפי קטגוריות." }
+    description: { he: "מציג מה העוזר יודע לעשות, עם כמה דוגמאות." }
     params: {}
     run:
       builtin: assistant.help
+      args:
+        examples:
+          - { text: "תזכירו לי מחר בשמונה לקנות חלב", icon: alarm }
+          - { text: "תוסיפו חלב לרשימת קניות", icon: checklist }
+          - { text: "תתקשרו לאמא", icon: call }
+          - { text: "תנווטו הביתה", icon: navigation }
+          - { text: "מתי כניסת שבת", icon: candle }
     say:
       he: "הנה כמה דברים שאפשר לבקש."
-    # The whole list is the skills screen (skills.open, docs/design/screens.md §8).
+    rows:
+      each: result.examples
+      title: { he: "{item.text}" }
+      icon: "{item.icon}"
+    # The whole list is the screen "מה אפשר לבקש" (skills.open, docs/design/screens.md §8).
     followups:
-      - label: { he: "כל הכישורים" }
+      - label: { he: "כל מה שאפשר לבקש" }
         request: { he: "מסך הכישורים" }
     sentences:
       he:
@@ -32,7 +63,11 @@ tools:
         - "(עזרה|תעזור לי|תעזרי לי|help)"
         - "איך (משתמשים|להשתמש|עובדים) (בך|בעוזר|באפליקציה)"
         - "(מה|אילו|איזה) (פקודות|יכולות) (יש|יש לך|אתה מכיר|את מכירה)"
+        - "במה [אתה יכול|את יכולה|אתם יכולים] לעזור [לי|לנו]"
+        - "איך (אתה יכול|את יכולה|אתם יכולים) לעזור [לי|לנו]"
         - "~show [לי|לנו] (מה|מה עוד) [אתה יודע|את יודעת|אתם יודעים] (לעשות|לבקש [ממך])"
+        - "(מה|מה עוד) (אתה יודע|את יודעת|אתם יודעים)"
+        - "למה (אתה לא מבין|את לא מבינה|אתם לא מבינים) [אותי|אותנו|מה שאני אומר|מה שאני אומרת]"
     examples:
       - "מה אתה יודע לעשות"
       - "מה את יודעת לעשות"
@@ -46,7 +81,13 @@ tools:
       - "איזה יכולות יש לך"
       - "איך להשתמש בעוזר"
       - "תראי לי מה עוד אפשר לבקש"
+      - "במה את יכולה לעזור לי"
+      - "במה אפשר לעזור"
+      - "מה אתה יודע?"
+      - "למה אתה לא מבין אותי?"
     negatives:
+      - "מה אני צריך לעשות מחר?"
+      - "מה אתה יודע על ירושלים"
       - "תבטל את זה"
       - "מה השעה"
       - "תעזור לי לנווט הביתה"
@@ -60,9 +101,20 @@ tools:
     params: {}
     run:
       builtin: assistant.help
+      args:
+        examples:
+          - { text: "תזכירו לי מחר בשמונה לקנות חלב", icon: alarm }
+          - { text: "תוסיפו חלב לרשימת קניות", icon: checklist }
+          - { text: "תתקשרו לאמא", icon: call }
+          - { text: "תנווטו הביתה", icon: navigation }
+          - { text: "מתי כניסת שבת", icon: candle }
     say:
       # Short to hear; the card under it lists what can be asked, as "עזרה" does.
       he: "שלום! במה אפשר לעזור?"
+    rows:
+      each: result.examples
+      title: { he: "{item.text}" }
+      icon: "{item.icon}"
     sentences:
       he:
         - "(שלום|היי|הי|אהלן|אהלן וסהלן|הלו|יו|שלום לך|היי עוזר|שלום עוזר|אהלן עוזר)"
@@ -92,11 +144,22 @@ tools:
     params: {}
     run:
       builtin: assistant.help
+      args:
+        examples:
+          - { text: "תזכירו לי מחר בשמונה לקנות חלב", icon: alarm }
+          - { text: "תוסיפו חלב לרשימת קניות", icon: checklist }
+          - { text: "תתקשרו לאמא", icon: call }
+          - { text: "תנווטו הביתה", icon: navigation }
+          - { text: "מתי כניסת שבת", icon: candle }
     say:
       he: "בשמחה! אם צריך עוד משהו, אפשר לבקש."
+    rows:
+      each: result.examples
+      title: { he: "{item.text}" }
+      icon: "{item.icon}"
     sentences:
       he:
-        - "(תודה|תודה רבה|תודה לך|תודה רבה לך|תודה עוזר|תודה ענקית|יישר כוח|כל הכבוד|אלוף|אלופה)"
+        - "(תודה|תודה רבה|תודה לך|תודה רבה לך|תודה עוזר|תודה ענקית|יישר כוח|כל הכבוד|אלוף|אלופה|יפה מאוד|יפה מאד|מצוין)"
     examples:
       - "תודה לך"
       - "תודה"
@@ -108,6 +171,7 @@ tools:
       - "תודה עוזר"
       - "אלוף"
       - "תודה רבה לך עוזר"
+      - "יפה מאוד"
     negatives:
       - "תזכיר לי להגיד תודה לסבתא"
       - "תשלח לדני תודה"
@@ -133,7 +197,7 @@ tools:
         - "~read [לי|לנו] (מה כתוב|מה רשום) (על המסך|במסך|פה|כאן)"
         - "מה (כתוב|רשום) (על המסך|במסך)"
         - "(~tell|~say) [לי|לנו] מה (כתוב|רשום) (על המסך|במסך|פה|כאן)"
-        - "מה (יש|רואים|מופיע) (על|ב) מסך [עכשיו|כרגע]"
+        - "מה [יש|רואים|מופיע] (על|ב) מסך [שלי] [עכשיו|כרגע]"
     examples:
       - "תקריא את המסך"
       - "תקריאי לי את המסך"
@@ -147,6 +211,7 @@ tools:
       - "תקרא לי מה רשום כאן"
       - "מה יש על המסך"
       - "מה רואים במסך עכשיו"
+      - "מה על המסך"
     negatives:
       - "צילום מסך"
       - "תקריא לי את ההודעות"
@@ -326,36 +391,41 @@ tools:
 
   - id: action.create
     kind: action
-    name: { he: "פעולה בשם" }
+    name: { he: "פקודה חדשה" }
     description:
       he: >-
-        "כשאני אומר שלום בית תתקשר לנועה": פותח פעולה חדשה בעורך הפעולות, עם השם והבקשה שנאמרו, לבדיקה ולשמירה. אחרי
-        השמירה, לומר את השם מריץ את הבקשה. זו לא אוטומציה: "כשאני יוצא מהבית…" בלי "אומר" היא אוטומציה לפי מקום.
+        פקודה משלכם: מה לעשות כשאומרים לעוזר מילים מסוימות. "כשאני אומר שלום בית תתקשר לנועה" שהובנה עד הסוף נשמרת אחרי
+        אישור. כשחלק ממנה לא הובן, או ב"פקודה חדשה", נפתח עמוד של פקודה חדשה עם מה שכן הובן, להשלמה ולשמירה. זו לא
+        אוטומציה לפי מקום: "כשאני יוצא מהבית…", בלי "אומר".
     params:
-      phrase:
-        type: text
-        required: true
-        ask: { he: "מה תאמרו, ומה אעשה אז?" }
+      # The words of the command and what to do, as they were said. The app parts them.
+      phrase: { type: text, required: false, as_said: true }
     run:
       intent:
         action: io.github.efrul.ozersheli.action.NEW_ACTION
         package: io.github.efrul.ozersheli
         extras:
-          io.github.efrul.ozersheli.extra.TEXT: "{phrase}"
+          io.github.efrul.ozersheli.extra.TEXT: "{phrase|default:}"
         flags: [NEW_TASK]
-    # Nothing is saved until "שמירה" in the editor.
+    # Nothing is saved until "שמירה" on the page.
     confirm: never
     say:
-      he: "פתחתי פעולה חדשה עם השם והבקשה. נשאר לבדוק ולשמור."
-      he.fail: "לא הצלחתי לפתוח את עורך הפעולות. אפשר ליצור פעולה ב\"עריכה\" של \"גישה מהירה\" בלוח הבית."
+      he: "פתחתי פקודה חדשה. נשאר להשלים ולשמור."
+      he.fail: "לא הצלחתי לפתוח פקודה חדשה. אפשר להוסיף פקודה במסך האוטומציות."
     sentences:
       he:
         - "(כש|כאשר|אם|ברגע ש) אני (אומר|אומרת|אגיד|אגיד לך|אומר לך|אומרת לך) {phrase}"
         - "(כש|כאשר|אם|ברגע ש) (אומרים|נגיד|אני מגיד) {phrase}"
         - "(כש|כאשר) (אגיד|תשמע|תשמעי|תשמעו) [ממני] {phrase}"
+        # Without its words yet: the page asks for them.
+        - "פקודה (חדשה|נוספת|משלי|אישית)"
+        - "(~add|~create) [לי] [עוד] פקודה [(חדשה|נוספת|משלי|אישית)]"
+        - "(הוספת|הוספה של|יצירת|יצירה של) פקודה [(חדשה|משלי|אישית)]"
     examples:
-      # "שלום" is a filler, skipped before the slot; the app takes it back from the request (NamedRequest.recover).
-      - "כשאני אומר שלום בית תתקשר לנועה"
+      - text: "כשאני אומר לילה טוב תכבו את הוויפי"
+        params: { phrase: "לילה טוב תכבו את הוויפי" }
+      - text: "כשאני אומר שלום בית תתקשר לנועה"
+        params: { phrase: "שלום בית תתקשר לנועה" }
       - text: "כשאני אומר יוצא מהבית תכבה את הוויפי"
         params: { phrase: "יוצא מהבית תכבה את הוויפי" }
       - text: "כשאני אומרת לילה טוב תכבי את הפנס"
@@ -368,6 +438,10 @@ tools:
       - "ברגע שאני אומרת אני בבית תדליקי את הבלוטות'"
       - "כשאומרים זמנים תגיד מתי השקיעה"
       - "כשתשמע ממני לילה טוב תכבה את הפנס"
+      - "פקודה חדשה"
+      - "תוסיף פקודה"
+      - "תיצרי לי פקודה חדשה"
+      - "אני רוצה להוסיף פקודה משלי"
     negatives:
       - "כשאני יוצא מהבית תכבה את הוויפי"
       - "תזכיר לי כשאני מגיע הביתה לקנות חלב"
@@ -413,6 +487,66 @@ tools:
       - "האוטומציות שלי"
       - "תראה לי את הרשימות"
       - "מה התזכורות שלי"
+
+  - id: screens.open
+    kind: action
+    name: { he: "המסכים של העוזר" }
+    description: { he: "פותח מסך של העוזר: התזכורות, הפתקים, הרשימות, הסטופר, הטיימרים, ההיסטוריה או ההגדרות שלו. לשמוע מה יש שם בלי לפתוח מסך: 'מה התזכורות שלי', 'מה ברשימת הקניות', 'כמה זמן נשאר בטיימר'. אפליקציה אחרת נפתחת בפתיחת אפליקציה, וההגדרות של הטלפון בהגדרות." }
+    params:
+      screen: { type: enum, list: screen, required: true }
+    run:
+      intent:
+        action: "io.github.efrul.ozersheli.action.OPEN_{screen|upper}"
+        package: io.github.efrul.ozersheli
+        flags: [NEW_TASK, CLEAR_TOP]
+    confirm: never
+    say:
+      he: "פתחתי את המסך."
+      he.fail: "לא הצלחתי לפתוח את המסך."
+    sentences:
+      he:
+        - "~open [לי|לנו] [את] [מסך] {screen} [שלי|שלנו]"
+        - "~enter (ל|אל ) [מסך] {screen} [שלי|שלנו]"
+        - "~show [לי|לנו] [את] מסך {screen}"
+        - "מסך {screen}"
+    examples:
+      - text: "תפתח את התזכורות"
+        params: { screen: reminders }
+      - text: "תפתחי לי את הפתקים"
+        params: { screen: notes }
+      - text: "תפתחו את הרשימות"
+        params: { screen: lists }
+      - text: "פתח סטופר"
+        params: { screen: stopwatch }
+      - text: "תפתחו את הטיימרים"
+        params: { screen: timers }
+      - text: "לפתוח את מסך הטיימרים"
+        params: { screen: timers }
+      - text: "תפתח את ההיסטוריה"
+        params: { screen: history }
+      - text: "תפתחי את ההגדרות של העוזר"
+        params: { screen: settings }
+      - text: "תיכנס לתזכורות שלי"
+        params: { screen: reminders }
+      - text: "מסך הפתקים"
+        params: { screen: notes }
+      - text: "אפשר לפתוח את רשימת התזכורות?"
+        params: { screen: reminders }
+      - text: "לפתוח את הרשימות שלי"
+        params: { screen: lists }
+      - text: "תראה לי את מסך התזכורות"
+        params: { screen: reminders }
+    negatives:
+      - "תפתח את ההגדרות"
+      - "מה התזכורות שלי"
+      - "תראה לי את התזכורות"
+      - "הצג את הפתקים"
+      - "תפעיל סטופר"
+      - "תראה לי את הטיימרים"
+      - "תפעיל טיימר לעשר דקות"
+      - "תפתח את היסטוריית השיחות"
+      - "תפתח פתק חדש"
+      - "תפתח רשימה חדשה"
 
   - id: assistant.undo
     kind: action
@@ -489,7 +623,7 @@ tools:
   - id: assistant.morning
     kind: query
     name: { he: "בוקר טוב" }
-    description: { he: "סיכום בוקר: התאריך העברי ופרשת השבוע, סוף זמן קריאת שמע, התזכורות של היום ומצב הסוללה." }
+    description: { he: "סיכום בוקר: התאריך העברי ופרשת השבוע, סוף זמן קריאת שמע, מצב הסוללה, והאירועים והתזכורות של היום." }
     params: {}
     run:
       steps:
@@ -499,19 +633,19 @@ tools:
           args: { which: sof_shma }
           as: s
           onError: continue
-        - call: reminders.list
-          args: { range: today }
-          as: r
-          onError: continue
         - call: battery.status
           as: b
           onError: continue
+        # The last, because the card shows what the last step found: the day's events and reminders.
+        - call: calendar.events
+          as: c
+          onError: continue
     say:
-      he: "בוקר טוב! היום {t.text}, פרשת {t.parsha}. {s.text}. {r.summary|default:אין תזכורות להיום.} הסוללה ב-{b.percent}%."
+      he: "בוקר טוב! היום {t.text}, פרשת {t.parsha}. {s.text}. הסוללה ב-{b.percent}%. {c.text}"
       he.fail: "בוקר טוב! לא הצלחתי להכין את סיכום הבוקר."
     followups:
-      - label: { he: "התזכורות של היום" }
-        request: { he: "אילו תזכורות יש לי היום" }
+      - label: { he: "ומה מחר?" }
+        request: { he: "מה יש לי מחר" }
       - label: { he: "הדף היומי" }
         request: { he: "מה הדף היומי" }
     sentences:

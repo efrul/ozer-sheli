@@ -32,6 +32,12 @@ class NormalizedText internal constructor(
         }
     }
 
+    /** The same input with [text], of the same length, as its normalized text: the map to the original stays. */
+    internal fun withText(text: String): NormalizedText {
+        require(text.length == this.text.length) { "the text must keep its length" }
+        return if (text == this.text) this else NormalizedText(original, text, offsets)
+    }
+
     override fun toString(): String = text
 }
 
@@ -59,6 +65,13 @@ object HebrewNormalizer {
         val src = IntArrayBuilder(input.length + 1)
         var i = 0
         while (i < input.length) {
+            // Most of the text is Hebrew letters, and none of the steps below changes one.
+            if (HebrewLetters.isHebrewLetter(input[i])) {
+                chars.append(input[i])
+                src.add(i)
+                i++
+                continue
+            }
             val cp = input.codePointAt(i)
             val count = Character.charCount(cp)
             // Quote-like characters are kept as they are: NFKD would turn ´ into a space plus a mark.
@@ -117,6 +130,11 @@ object HebrewNormalizer {
             val c = chars[j]
             val prev = if (out.isEmpty()) ' ' else out[out.length - 1]
             when {
+                HebrewLetters.isHebrewLetter(c) -> {
+                    out.append(c)
+                    map.add(src[j])
+                }
+
                 c.isWhitespace() || Character.isSpaceChar(c) -> {
                     if (out.isNotEmpty() && prev != ' ') {
                         out.append(' ')

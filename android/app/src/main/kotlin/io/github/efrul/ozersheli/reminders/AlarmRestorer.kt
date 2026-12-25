@@ -11,9 +11,10 @@ import kotlinx.coroutines.delay
 import java.time.Duration
 
 /**
- * Sets again what Android clears without telling the app: the alarms of the reminders and the automations, and the
- * notifications of the stopwatch and the timers, and the timers' alarms. A reboot clears them, and so does a force stop, which some manufacturers do to
- * every app whose window closes or a few minutes after the screen goes off (docs/platform/automation.md §2).
+ * Sets again what Android clears without telling the app: the alarms of the reminders, the calendar's events and the
+ * automations, the notifications of the stopwatch and the timers, and the timers' alarms. A reboot clears them, and so
+ * does a force stop, which some manufacturers do to every app whose window closes or a few minutes after the screen
+ * goes off (docs/platform/automation.md §2).
  */
 class AlarmRestorer(
     private val reminders: RemindersRepository,
@@ -22,6 +23,7 @@ class AlarmRestorer(
     private val queue: AutomationQueue,
     private val stopwatch: Stopwatch,
     private val timers: Timers,
+    private val events: suspend () -> Unit,
     private val wasForceStopped: () -> Boolean,
 ) {
     /**
@@ -48,6 +50,7 @@ class AlarmRestorer(
     /** Sets again everything that is stored, without the engine. */
     suspend fun restore() {
         part("the reminders") { scheduler.rescheduleAll(reminders) }
+        part("the events") { events() }
         part("the automations") { automations.restoreAlarms() }
         part("the stopwatch") { stopwatch.restore() }
         part("the timers") { timers.restore() }

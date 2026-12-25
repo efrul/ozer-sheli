@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.View
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.LaunchedEffect
@@ -32,8 +33,6 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
-import io.github.efrul.ozersheli.data.prefs.AssistantSettings
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.platform.AndroidNotifications
@@ -45,9 +44,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -74,8 +74,10 @@ class AssistantSession(context: Context) :
 
     private val graph = (context.applicationContext as OzerApp).graph
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val controller = graph.newAssistantController(context, scope)
-    private val assistantSettings = graph.settings.assistant.stateIn(scope, SharingStarted.Eagerly, AssistantSettings())
+    internal val controller = graph.newAssistantController(context, scope)
+
+    /** Null until it was read: in a process that has just started, the window may be shown before that. */
+    private val assistantSettings = graph.settings.assistant.stateIn(scope, SharingStarted.Eagerly, null)
     private var panel = Rect()
     private var root: View? = null
 
@@ -108,7 +110,7 @@ class AssistantSession(context: Context) :
             setViewTreeSavedStateRegistryOwner(owner)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(owner))
             setContent {
-                val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+                val appearance by graph.appearance.collectAsStateWithLifecycle()
                 OzerAppTheme(appearance) {
                     val state by controller.state.collectAsStateWithLifecycle()
                     val level by controller.level.collectAsStateWithLifecycle()
@@ -139,7 +141,7 @@ class AssistantSession(context: Context) :
                     LaunchedEffect(state.result) {
                         val result = state.result
                         if (result?.autoClose == true) {
-                            delay(autoCloseMillis(context, result))
+                            awaitRead(context, result)
                             hide()
                         }
                     }
@@ -156,11 +158,24 @@ class AssistantSession(context: Context) :
         locked.value = graph.lockedPhone.isLocked()
         scope.launch { locked.value = graph.lockedPhone.isClosed() }
         controller.reset()
-        val mode = args?.getString(AssistantService.EXTRA_MODE)
-        val listen = mode == WidgetIntents.MODE_LISTEN || (mode == null && assistantSettings.value.autoListen)
-        if (listen) {
-            if (hasMic()) controller.startListening() else controller.showSpeechError(SpeechError.PERMISSION)
+        if (!context.getSystemService(PowerManager::class.java).isInteractive) {
+            // This window does not turn the screen on, and the activity does.
+            openActivity(args?.getString(AssistantService.EXTRA_MODE) ?: WidgetIntents.MODE_OPEN)
+            return
         }
+        when (args?.getString(AssistantService.EXTRA_MODE)) {
+            WidgetIntents.MODE_LISTEN -> listen()
+
+            // As it was set, and never by the default: the microphone does not open for someone who turned this off.
+            null -> scope.launch {
+                val automatic = assistantSettings.filterNotNull().first().autoListen
+                if (automatic && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) listen()
+            }
+        }
+    }
+
+    private fun listen() {
+        if (hasMic()) controller.startListening() else controller.showSpeechError(SpeechError.PERMISSION)
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
@@ -198,7 +213,7 @@ class AssistantSession(context: Context) :
         // "מתי להזכיר?" comes next, with ready answers.
         val remind = ChipItem(
             context.getString(R.string.screen_remind_chip),
-            OzerIcons.Alarm,
+            OzerIcons.Reminder,
             ChipKeys.say(context.getString(R.string.screen_remind_request)),
         )
         val go = ScreenContent.addresses(text, limit = 1).map { address ->
@@ -260,20 +275,7 @@ class AssistantSession(context: Context) :
                 else -> openActivity(WidgetIntents.MODE_LISTEN)
             }
 
-            is AssistantEvent.Chip -> when {
-                event.chip.key == ChipKeys.NEW_LIST -> launch(newListIntent(context))
-
-                event.chip.key.startsWith(ChipKeys.TYPE) || event.chip.key == ChipKeys.OTHER -> {
-                    controller.closeCreate()
-                    openActivity(WidgetIntents.MODE_TYPE, prefill = event.chip.key.removePrefix(ChipKeys.TYPE))
-                }
-
-                event.chip.key.startsWith(ChipKeys.ACTION) -> scope.launch {
-                    graph.runChipAction(controller, context, event.chip, opened = ::hide)
-                }
-
-                else -> controller.onChip(event.chip)
-            }
+            is AssistantEvent.Chip -> onChip(event.chip)
 
             is AssistantEvent.Option -> controller.onOption(event.option)
 
@@ -284,6 +286,21 @@ class AssistantSession(context: Context) :
             AssistantEvent.Dismiss -> hide()
 
             AssistantEvent.OpenApp -> launch(controller.openAppIntent(context))
+        }
+    }
+
+    private fun onChip(chip: ChipItem) {
+        val opens = openIntent(context, chip)
+        when {
+            opens != null -> launch(opens)
+
+            chip.key.startsWith(ChipKeys.TYPE) || chip.key == ChipKeys.OTHER ->
+                openActivity(WidgetIntents.MODE_TYPE, prefill = chip.key.removePrefix(ChipKeys.TYPE))
+
+            chip.key.startsWith(ChipKeys.ACTION) ->
+                scope.launch { graph.runChipAction(controller, context, chip, opened = ::hide) }
+
+            else -> controller.onChip(chip)
         }
     }
 

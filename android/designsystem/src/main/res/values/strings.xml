@@ -51,6 +51,8 @@
     <string name="ds_command_keyboard">מעבר להקלדה</string>
     <string name="ds_sheet_handle">ידית גרירה</string>
     <string name="ds_sheet_close">סגירה</string>
+    <string name="ds_sheet_grow">הגדלה לכל המסך</string>
+    <string name="ds_sheet_shrink">חזרה לגודל הקודם</string>
     <string name="ds_sheet_open_app">פתיחת האפליקציה</string>
     <string name="ds_command_mic">דיבור</string>
     <string name="ds_command_stop">עצירת ההאזנה</string>

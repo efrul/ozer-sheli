@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The calendar (docs/design/screens.md §14, U21 and U22). -->
 <resources>
-    <string name="calendar_title">יומן</string>
     <string name="calendar_previous">החודש הקודם</string>
     <string name="calendar_next">החודש הבא</string>
     <string name="calendar_today">היום</string>
     <string name="calendar_add">אירוע חדש</string>
-    <string name="calendar_gregorian">חודש לועזי</string>
-    <string name="calendar_hebrew">חודש עברי</string>
-    <string name="calendar_day_empty">אין כלום ביום הזה.</string>
+    <string name="calendar_pick">בחירת חודש או תאריך</string>
+    <string name="calendar_previous_year">השנה הקודמת</string>
+    <string name="calendar_next_year">השנה הבאה</string>
+    <string name="calendar_go_to_date">מעבר לתאריך</string>
+    <string name="calendar_by_parts">בחירה לפי יום, חודש ושנה</string>
+    <string name="calendar_settings">הגדרות לוח השנה</string>
+    <string name="calendar_go_to_date_title">בחירת תאריך</string>
+    <string name="calendar_fold">כיווץ לשבוע אחד</string>
+    <string name="calendar_unfold">הצגת כל החודש</string>
+    <string name="calendar_day_empty">אין אירועים ביום הזה</string>
     <string name="calendar_all_day">כל היום</string>
     <string name="calendar_day">יום %1$s, %2$d ב%3$s</string>
     <string name="calendar_date">יום %1$s, %2$d ב%3$s %4$d</string>
@@ -16,16 +22,30 @@
     <string name="calendar_weekday">יום %1$s</string>
     <string name="calendar_day_description">%1$s, %2$s</string>
     <string name="calendar_until">עד %1$s</string>
-    <string name="calendar_source_ours">היומן שלי</string>
     <string name="calendar_source_device">יומן המכשיר</string>
     <string name="calendar_source_reminder">תזכורת</string>
-    <string name="calendar_source_holiday">הלוח העברי</string>
     <string name="calendar_candles">הדלקת נרות</string>
     <string name="calendar_repeat_daily">כל יום</string>
     <string name="calendar_repeat_weekly">כל שבוע</string>
     <string name="calendar_repeat_monthly">כל חודש</string>
     <string name="calendar_repeat_yearly">כל שנה, בלועזי</string>
     <string name="calendar_repeat_hebrew_yearly">כל שנה, בעברי</string>
+
+    <!-- What there is on a day, in an answer. -->
+    <string name="agenda_now">עכשיו</string>
+    <string name="agenda_connect">לחבר את יומן הטלפון</string>
+    <string name="agenda_open_calendar">פתיחת היומן</string>
+    <plurals name="agenda_events">
+        <item quantity="one">אירוע אחד</item>
+        <item quantity="two">2 אירועים</item>
+        <item quantity="other">%1$d אירועים</item>
+    </plurals>
+    <plurals name="agenda_reminders">
+        <item quantity="one">תזכורת אחת</item>
+        <item quantity="two">2 תזכורות</item>
+        <item quantity="other">%1$d תזכורות</item>
+    </plurals>
+
     <plurals name="calendar_marks">
         <item quantity="one">דבר אחד ביום הזה</item>
         <item quantity="two">שני דברים ביום הזה</item>
@@ -36,8 +56,15 @@
     <string name="event_close">סגירה</string>
     <string name="event_delete">מחיקה</string>
     <string name="event_save">שמירה</string>
-    <string name="event_title">שם</string>
-    <string name="event_basis">לפי איזה תאריך</string>
+    <string name="event_details">פרטים</string>
+    <string name="event_place">מקום</string>
+    <string name="event_note">הערה</string>
+    <string name="event_title">שם האירוע</string>
+    <!-- Under the name of a new event: its line says when, too. -->
+    <string name="event_free_text">אפשר לכתוב או לומר גם מתי: ״פגישה עם דני מחר בשתיים״.</string>
+    <string name="event_when">מתי</string>
+    <string name="event_start">התחלה</string>
+    <!-- %1$s: the time it starts, "19:00". -->
     <string name="event_gregorian">לועזי</string>
     <string name="event_hebrew">עברי</string>
     <string name="event_day">יום</string>
@@ -47,7 +74,7 @@
     <string name="event_cancel">ביטול</string>
     <string name="event_today">היום</string>
     <string name="event_all_day">כל היום</string>
-    <string name="event_end">שעת סיום</string>
+    <string name="event_end">סיום</string>
     <string name="event_no_end">בלי סיום</string>
     <string name="event_after_sunset">השקיעה ב-%1$s, ולכן בשעה הזאת כבר %2$s. האירוע נשאר ב%3$s בערב.</string>
     <string name="event_repeat">חזרה</string>

@@ -67,6 +67,21 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `a text that starts with ש keeps it, and the ש of a clause comes off`() {
+        // "[ש]{text}": an unknown word used to lose its first letter ("יעור פסנתר").
+        val texts = mapOf(
+            "תזכיר לי מחר בארבע שיעור פסנתר" to "שיעור פסנתר",
+            "תזכירי לי מחר בארבע שיפוצניק בבית" to "שיפוצניק בבית",
+            "תזכיר לי מחר בארבע שדני בא" to "דני בא",
+        )
+        for ((request, text) in texts) {
+            val top = recognizer.recognize(request, context).first()
+            assertEquals("reminders.create", top.toolId, request)
+            assertEquals(text, render(top.params.getValue("text")), request)
+        }
+    }
+
+    @Test
     fun `a place named like a command is a destination`() {
         // "פתח" is also "open": the place used to be skipped and the request asked "did you mean".
         for (city in listOf("פתח תקווה", "פתח תקוה")) {
@@ -90,6 +105,21 @@ class RuleRecognizerTest {
         assertEquals("לקנות חלב", render(milk.params.getValue("text")))
         val prefixed = recognizer.recognize("תזכיר לי ארוחת בשישי בשבע", context).first()
         assertEquals("ארוחת", render(prefixed.params.getValue("text")))
+    }
+
+    @Test
+    fun `a form of one verb is no misspelling of another`() {
+        val meeting = IntentSpec(
+            "calendar.add",
+            sentences = listOf("~schedule [לי] {title} {when}"),
+            slots = mapOf("title" to SlotSpec(SlotType.TEXT, true), "when" to SlotSpec(SlotType.DATETIME, true)),
+        )
+        val recognizer = RuleRecognizer(listOf(meeting), Fixtures.global)
+        fun reads(text: String) = recognizer.recognize(text, context).firstOrNull()?.score ?: 0.0
+        assertTrue(reads("תזמני לי פגישה מחר בשש") > 0.9)
+        assertTrue(reads("תתזמני לי פגישה מחר בשש") > 0.9)
+        // To order, which has the letters of to schedule but for one.
+        assertTrue(reads("תזמיני לי טיסה מחר בשש") < 0.5)
     }
 
     @Test
@@ -293,6 +323,16 @@ class RuleRecognizerTest {
         assertEquals("הַקְּנִיּוֹת", list.raw)
     }
 
+    /** "ברק" is a word, although "רק" is a filler and ב a proclitic: a place that ends with it is no worse than another. */
+    @Test
+    fun `a filler inside a word does not cost a place its score`() {
+        val withFiller = recognizer.recognize("איך מגיעים לבני ברק", Fixtures.context).first()
+        val without = recognizer.recognize("איך מגיעים לבאר שבע", Fixtures.context).first()
+        assertEquals("navigate.to", withFiller.toolId)
+        assertEquals("בני ברק", (withFiller.params.getValue("destination") as SlotValue.Entity).query)
+        assertEquals(without.score, withFiller.score, 0.0001)
+    }
+
     @Test
     fun `ranks best first and honors maxResults`() {
         val all = recognizer.recognize("תפתח את הגדרות הוויפי", context.copy(maxResults = 5))
@@ -312,6 +352,23 @@ class RuleRecognizerTest {
         // A skipped word with no value, or one that says nothing new, is not a part left out.
         assertEquals(emptyList<String>(), recognizer.recognize("תדליק את הפנס", context).first().unparsed)
         assertEquals(emptyList<String>(), recognizer.recognize("תדליק את הפנס עכשיו", context).first().unparsed)
+    }
+
+    @Test
+    fun `days that a tool does not take are told, as one thing however many words say them`() {
+        val requests = mapOf(
+            "תכוון שעון מעורר לשבע בימים ראשון עד חמישי" to "בימים ראשון עד חמישי",
+            "תכוון שעון מעורר לשש וחצי בימי שישי" to "בימי שישי",
+            "תעיר אותי כל יום בשבע" to "כל יום",
+            "תעיר אותי בשבע כל בוקר" to "כל בוקר",
+            "תעיר אותי בשבע מראשון עד חמישי" to "מראשון עד חמישי",
+        )
+        for ((request, days) in requests) {
+            val top = recognizer.recognize(request, context).first()
+            assertEquals("alarm.set", top.toolId, request)
+            assertEquals(listOf(days), top.unparsed, request)
+            assertTrue(top.score >= NluConfig().suggestThreshold, "$request: ${top.score}")
+        }
     }
 
     @Test
@@ -388,6 +445,42 @@ class RuleRecognizerTest {
             )
         val e = assertThrows<TemplateSyntaxException> { RuleRecognizer(listOf(bad), Fixtures.global) }
         assertTrue(e.message!!.contains("nope"), e.message)
+    }
+
+    /** From the owner's use (2026-12-22): "בבא בתרא ל" was not understood, and "בבא בתרא כח" was. */
+    @Test
+    fun `a letter that is also a proclitic is a number after a name`() {
+        val pages = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "page.open",
+                    sentences = listOf("{book} {page} [עמוד {side}]"),
+                    slots = mapOf(
+                        "book" to SlotSpec(SlotType.ENUM, required = true, list = "book"),
+                        "page" to SlotSpec(SlotType.ENUM, required = true, list = "page"),
+                        "side" to SlotSpec(SlotType.ENUM, list = "side"),
+                    ),
+                    lexicon = Lexicon(
+                        lists = mapOf(
+                            "book" to
+                                listOf(
+                                    ListEntry("bava_kamma", listOf("בבא קמא")),
+                                    ListEntry("gittin", listOf("גיטין")),
+                                ),
+                            "page" to listOf(ListEntry("30", listOf("ל")), ListEntry("37", listOf("לז"))),
+                            "side" to listOf(ListEntry("b", listOf("ב"))),
+                        ),
+                    ),
+                ),
+            ),
+            Fixtures.global,
+        )
+        fun read(text: String) =
+            pages.recognize(text, Fixtures.context).firstOrNull()?.params?.mapValues { render(it.value) }
+        assertEquals(mapOf("book" to "bava_kamma", "page" to "30"), read("בבא קמא ל"))
+        assertEquals(mapOf("book" to "gittin", "page" to "30", "side" to "b"), read("גיטין ל עמוד ב"))
+        // Before a word that it belongs to, it is the letter of that word.
+        assertEquals(null, read("גיטין ל אמא")?.get("page"))
     }
 
     companion object {

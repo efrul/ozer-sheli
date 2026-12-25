@@ -49,6 +49,22 @@ class RowsTest {
     }
 
     @Test
+    fun `an item that its builtin gave a call has it beside the row's request`() {
+        val spec = RowsSpec(
+            each = "result.items",
+            title = LocalizedText("{item.name}"),
+            request = LocalizedText("תחנה {item.code}"),
+        )
+        val stops = listOf(
+            mapOf("name" to "הדקל", "code" to "2186", "call" to "להתקשר למוקד הקווים של תחנה 2186"),
+            mapOf("name" to "רכבת", "code" to "700", "call" to null),
+        )
+        val rows = SayRenderer().rows(tool(spec), scope(mapOf("items" to stops)))
+        assertEquals(listOf("להתקשר למוקד הקווים של תחנה 2186", null), rows.map { it.call })
+        assertEquals("תחנה 2186", rows.first().request)
+    }
+
+    @Test
     fun `no list, or not a list, gives no rows, and many are cut at twenty`() {
         val spec = RowsSpec(each = "result.items", title = LocalizedText("{item.name}"), badge = "{item.line}")
         assertEquals(emptyList<ResultRow>(), SayRenderer().rows(tool(spec), scope(emptyMap())))

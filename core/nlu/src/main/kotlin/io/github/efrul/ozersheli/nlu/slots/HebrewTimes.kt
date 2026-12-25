@@ -32,8 +32,9 @@ data class ClockTime(val hour: Int, val minute: Int, val period: PartOfDay? = nu
  * Hebrew clock times (docs/nlu/stage1-rules.md §4).
  *
  * Examples: "שמונה וחצי", "רבע לשמונה" (7:45), "עשרים לתשע" (8:40), "תשע ועשרה", "תשע עשרים וחמש", "שמונה פחות רבע",
- * "7:30", "בשבע בערב" (19:00), "שלוש אחה״צ" (15:00), "בצהריים" (12:00), "בחצות" (0:00), "שמונה עשרה" (18:00), and a
- * time from now: "בעוד עשרים דקות", "עוד שעה", "לעוד רבע שעה" (an alarm in twenty minutes).
+ * "7:30", "בשבע בערב" (19:00), "שלוש אחה״צ" (15:00), "בצהריים" (12:00), "בחצות" (0:00), "שמונה עשרה" (18:00), a
+ * distance from an hour: "עשרים דקות לפני חצות" (23:40), "רבע שעה אחרי שמונה", and a time from now: "בעוד עשרים דקות",
+ * "עוד שעה", "לעוד רבע שעה" (an alarm in twenty minutes).
  */
 object HebrewTimes {
     private val periods: List<Pair<List<String>, PartOfDay>> = listOf(
@@ -73,6 +74,11 @@ object HebrewTimes {
     private val zero = SlotWords.key("אפס")
     private val clockRe = Regex("^(\\d{1,2})[:.](\\d{2})$")
 
+    /** Between a distance and the hour that it is from; also what no text ends with before one ("לצאת עשר דקות לפני"). */
+    internal val BEFORE: Set<String> = SlotWords.keys("לפני")
+    internal val AFTER: Set<String> = SlotWords.keys("אחרי", "לאחר", "אחר")
+    private val aBit = SlotWords.keys("קצת", "מעט")
+
     /** Words before a time from now: "בעוד עשר דקות", "עוד שעה", "לעוד רבע שעה", "תוך חצי שעה". */
     private val inWords = SlotWords.keys("בעוד", "עוד", "לעוד", "ובעוד", "תוך", "בתוך")
 
@@ -81,6 +87,9 @@ object HebrewTimes {
      * 13:10 is 14:00, "בעשר" at 18:00 is still 10:00.
      */
     const val SOON_MINUTES: Long = 180
+
+    /** Fewer minutes than this after an hour are always called minutes: "שבע ושלוש דקות", and not "שבע ושלוש". */
+    private const val FEWEST_MINUTES = 5
 
     /** Hours people wake up at: an alarm for one of them is in the morning however soon the evening is ("ל-6:10"). */
     private val wakeUpHours = 4..7
@@ -213,10 +222,11 @@ object HebrewTimes {
 
     /** A part of day at [i] ("בערב", "אחר הצהריים"): the period and the index after it. */
     internal fun periodAt(words: List<String>, i: Int): Pair<PartOfDay, Int>? {
+        val first = SlotWords.key(words.getOrNull(i) ?: return null)
         for ((ws, p) in periods) {
-            if (i + ws.size > words.size) continue
+            if (ws[0] != first || i + ws.size > words.size) continue
             var ok = true
-            for (k in ws.indices) {
+            for (k in 1 until ws.size) {
                 if (SlotWords.key(words[i + k]) != ws[k]) {
                     ok = false
                     break
@@ -227,14 +237,54 @@ object HebrewTimes {
         return null
     }
 
+    /**
+     * A distance from an hour: "עשרים דקות לפני חצות" (23:40), "רבע שעה אחרי שמונה בערב" (20:15), "קצת לפני שמונה". As by a
+     * zman ([ZmanTimes]), "לפני שמונה" alone is [ZmanTimes.LEAD] before it, and "אחרי שמונה" is when it comes.
+     */
+    private fun besideHour(words: List<String>, from: Int, to: Int): ClockTime? {
+        val side = (from until to - 1).firstOrNull { SlotWords.key(words[it]).let { k -> k in BEFORE || k in AFTER } }
+        // "שלוש אחרי הצהריים" is an hour of the afternoon.
+        if (side == null || periodAt(words, side) != null) return null
+        val isBefore = SlotWords.key(words[side]) in BEFORE
+        val said = words.subList(from, side)
+        val seconds = when {
+            said.isEmpty() -> if (isBefore) ZmanTimes.LEAD.seconds else 0
+            said.size == 1 && SlotWords.key(said[0]) in aBit -> ZmanTimes.A_BIT.seconds
+            else -> HebrewDurations.parseWords(said) ?: return null
+        }
+        if (seconds % 60 != 0L || seconds >= HALF_DAY_SECONDS) return null
+        val minutes = (seconds / 60).toInt()
+        return parseClock(words, side + 1, to)?.moved(if (isBefore) -minutes else minutes)
+    }
+
+    /** This hour and [minutes] more: "עשר דקות לפני שמונה" is ten to eight, of the morning or of the evening as eight is. */
+    private fun ClockTime.moved(minutes: Int): ClockTime {
+        if (ambiguous) {
+            val of = Math.floorMod(hour % 12 * 60 + minute + minutes, 12 * 60)
+            return ClockTime(if (of < 60) 12 else of / 60, of % 60)
+        }
+        val of = Math.floorMod(to24(this) * 60 + minute + minutes, 24 * 60)
+        return ClockTime(of / 60, of % 60, fixed = true)
+    }
+
+    private const val HALF_DAY_SECONDS = 12 * 60 * 60L
+
     /** Parses words[from, to) as a clock time; all of it must be used. */
     internal fun parseClock(words: List<String>, from: Int, to: Int): ClockTime? {
         if (from >= to) return null
+        besideHour(words, from, to)?.let { return it }
         var p = from
         var period: PartOfDay? = null
         periodAt(words, p)?.takeIf { it.second <= to }?.let { (pd, next) ->
             period = pd
             p = next
+        }
+        // "כל לילה בחצות", "הלילה בחצות".
+        if (period == PartOfDay.NIGHT) {
+            periodAt(words, p)?.takeIf { it.second <= to && it.first == PartOfDay.MIDNIGHT }?.let { (pd, next) ->
+                period = pd
+                p = next
+            }
         }
         while (p < to && SlotWords.key(words[p]) in leading && p + 1 < to) p++
         if (p >= to) {
@@ -308,6 +358,9 @@ object HebrewTimes {
                     val anded = k.startsWith("ו")
                     val m = HebrewNumbers.parsePrefix(words.subList(0, to), q, allowProclitic = false, andFirst = anded)
                     if (m != null && !m.isFraction && m.value in 1.0..59.0 && m.value == Math.floor(m.value)) {
+                        // "שבע ושתיים" is two numbers. An hour has so few minutes only when they are called minutes.
+                        val called = m.end < to && SlotWords.key(words[m.end]) in minuteWords
+                        if (m.value < FEWEST_MINUTES && !called) return null
                         minute = m.value.toInt()
                         q = m.end
                     }

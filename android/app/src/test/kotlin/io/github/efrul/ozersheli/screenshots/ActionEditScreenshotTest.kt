@@ -10,9 +10,11 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.action.Switch
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.ui.actions.ActionDraft
 import io.github.efrul.ozersheli.ui.actions.ActionEditActions
 import io.github.efrul.ozersheli.ui.actions.ActionEditScreen
+import io.github.efrul.ozersheli.ui.automations.Piece
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +39,7 @@ class ActionEditScreenshotTest {
         does = ActionDoes.Toggle(Switch.TORCH, set = true),
         from = ActionCatalog.torch,
         showWhen = ShowWhen.Hours(LocalTime.of(19, 0), LocalTime.of(23, 0)),
+        condition = Piece(OzerIcons.Schedule, "בין 19:00 ל-23:00"),
         inTile = true,
         canPin = true,
         loaded = true,

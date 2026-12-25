@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.platform
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
@@ -53,6 +54,10 @@ class CapabilityChecker(private val context: Context) : io.github.efrul.ozershel
 
     fun canPostNotifications(): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled() &&
         (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || hasPermission(Manifest.permission.POST_NOTIFICATIONS))
+
+    /** Whether an alert may take the whole screen: always before Android 14, and then only when it was allowed. */
+    fun canShowFullScreen(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+        context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 
     fun canScheduleExactAlarms(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
         context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()

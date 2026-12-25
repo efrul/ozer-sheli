@@ -71,6 +71,12 @@ val releaseSigning: Map<String, String>? = when {
     )
 }
 
+/*
+ * -Pozer.beside=true builds an APK that installs beside the app in use, with a name, an id and data of its own, signed
+ * with the debug key: to try a change on a phone before it is released (docs/dev/release.md).
+ */
+val beside = providers.gradleProperty("ozer.beside").orNull == "true"
+
 android {
     namespace = "io.github.efrul.ozersheli"
     // The Compose 1.13 / AndroidX libraries in the catalog need compileSdk 37.1 (their AAR metadata says so).
@@ -106,6 +112,14 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        if (beside) {
+            configureEach {
+                applicationIdSuffix = ".beside"
+                signingConfig = signingConfigs.getByName("debug")
+                // The name of the app, and the package its shortcuts open.
+                sourceSets.getByName(name).res.directories.add("src/beside/res")
+            }
         }
     }
     compileOptions {
@@ -157,50 +171,142 @@ roborazzi {
 }
 
 /*
- * Bundled skill packs and the Hebrew lexicon as APK assets (docs/architecture.md §5):
- *   skills/<id>/pack.yaml, skills/categories.yaml → assets/packs/…
- *   nlu-data/he/…                                → assets/nlu/he/…
- * Missing source folders are fine (they produce nothing), so the app builds before the packs exist.
+ * Bundled skill packs and the Hebrew lexicon as APK assets (docs/architecture.md §5), read and checked once, here, and
+ * not at every start of the app (ADR-0022):
+ *   skills/<id>/pack.yaml, skills/categories.yaml → assets/packs/<id>/pack.json, assets/packs/categories.json
+ *   nlu-data/he/<name>.yaml                       → assets/nlu/he/<name>.json
  */
-abstract class CopyOzerAssetsTask : DefaultTask() {
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val skillsDir: DirectoryProperty
+@CacheableTask
+abstract class PrepareOzerAssetsTask : DefaultTask() {
+    /** `PrepareAssets` of tools:cli, which has the same core:skills and core:nlu as the app. */
+    @get:Classpath
+    abstract val tool: ConfigurableFileCollection
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    @get:Internal
+    abstract val skillsDir: DirectoryProperty
+
+    @get:Internal
     abstract val lexiconDir: DirectoryProperty
 
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
     @get:Inject
-    abstract val fs: FileSystemOperations
+    abstract val processes: ExecOperations
+
+    @get:Inject
+    abstract val files: FileSystemOperations
 
     @TaskAction
-    fun copy() {
-        fs.sync {
-            from(skillsDir) {
-                include("categories.yaml", "*/pack.yaml")
-                into("packs")
-            }
-            from(lexiconDir) {
-                include("**/*.yaml", "**/*.json")
-                into("nlu/he")
-            }
-            into(outputDir)
+    fun prepare() {
+        files.delete { delete(outputDir) }
+        processes.javaexec {
+            classpath = tool
+            mainClass.set("io.github.efrul.ozersheli.cli.PrepareAssets")
+            args(skillsDir.get(), lexiconDir.get(), outputDir.get())
         }
     }
 }
 
-val copyOzerAssets = tasks.register<CopyOzerAssetsTask>("copyOzerAssets") {
-    skillsDir.set(rootProject.layout.projectDirectory.dir("skills"))
-    lexiconDir.set(rootProject.layout.projectDirectory.dir("nlu-data/he"))
+val assetTool = configurations.dependencyScope("assetTool")
+val assetToolClasspath = configurations.resolvable("assetToolClasspath") {
+    extendsFrom(assetTool.get())
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(
+            TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE,
+            objects.named(TargetJvmEnvironment.STANDARD_JVM),
+        )
+    }
+}
+
+val prepareOzerAssets = tasks.register<PrepareOzerAssetsTask>("prepareOzerAssets") {
+    val root = rootProject.layout.projectDirectory
+    skillsDir.set(root.dir("skills"))
+    lexiconDir.set(root.dir("nlu-data/he"))
+    sources.from(
+        root.dir("skills").asFileTree.matching { include("categories.yaml", "*/pack.yaml") },
+        root.dir("nlu-data/he").asFileTree.matching { include("*.yaml") },
+    )
+    tool.from(assetToolClasspath)
+}
+
+/*
+ * The network of the learned layer as an APK asset (docs/nlu/learned-layer.md §3): `ozer learn` learns it here, from the
+ * bundled packs and from nlu-data/phrasings, in half a minute → assets/nlu/learned/. It is learned again only when one
+ * of them, the lexicon or the code changes.
+ */
+@CacheableTask
+abstract class LearnToolsTask : DefaultTask() {
+    @get:Classpath
+    abstract val cli: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val material: ConfigurableFileCollection
+
+    @get:Internal
+    abstract val repository: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val processes: ExecOperations
+
+    @TaskAction
+    fun learn() {
+        processes.javaexec {
+            classpath = cli
+            mainClass.set("io.github.efrul.ozersheli.cli.MainKt")
+            workingDir = repository.get().asFile
+            args("learn", "--out-dir", outputDir.dir("nlu/learned").get().asFile.path)
+        }.assertNormalExitValue()
+    }
+}
+
+val learnTools = tasks.register<LearnToolsTask>("learnTools") {
+    val root = rootProject.layout.projectDirectory
+    cli.from(assetToolClasspath)
+    material.from(
+        root.dir("skills").asFileTree.matching { include("categories.yaml", "*/pack.yaml") },
+        root.dir("nlu-data/he"),
+        root.dir("nlu-data/phrasings"),
+    )
+    repository.set(root)
+}
+
+/** What changed in every version, for "מה חדש" in the app (docs/design/screens.md §12) → assets/changelog.md. */
+@CacheableTask
+abstract class BundleChangelogTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val changelog: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun bundle() {
+        changelog.get().asFile.copyTo(outputDir.file("changelog.md").get().asFile, overwrite = true)
+    }
+}
+
+val bundleChangelog = tasks.register<BundleChangelogTask>("bundleChangelog") {
+    changelog.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
 }
 
 androidComponents {
     onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(copyOzerAssets, CopyOzerAssetsTask::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(prepareOzerAssets, PrepareOzerAssetsTask::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleChangelog, BundleChangelogTask::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(learnTools, LearnToolsTask::outputDir)
     }
 }
 
@@ -209,6 +315,7 @@ dependencies {
     implementation(project(":android:designsystem"))
     implementation(project(":android:data"))
     implementation(project(":android:widgets"))
+    assetTool(project(":tools:cli"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

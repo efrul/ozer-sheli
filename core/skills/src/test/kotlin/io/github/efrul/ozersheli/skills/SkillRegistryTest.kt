@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.ListEntry
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.VerbForms
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -63,6 +64,24 @@ class SkillRegistryTest {
     }
 
     @Test
+    fun `a value without a question or a default is one the request has to say`() {
+        val tool = pack("test.trips", "test.trips.home").tools.single().copy(
+            params = mapOf(
+                "to" to ParamSpec(ParamType.PLACE, required = true, ask = LocalizedText("לאן?")),
+                "when" to ParamSpec(ParamType.DATETIME, required = true, default = JsonPrimitive("now")),
+                "home" to ParamSpec(ParamType.PLACE, required = true),
+            ),
+        )
+        val registry = SkillRegistry.build(
+            listOf(InstalledPack(pack("test.trips", "test.trips.home").copy(tools = listOf(tool)))),
+            TestEnv.categories,
+            builtins = TestEnv.builtins,
+        )
+        val slots = registry.intentSpecs().single().slots
+        assertEquals(mapOf("to" to true, "when" to true, "home" to false), slots.mapValues { it.value.asked })
+    }
+
+    @Test
     fun `pack lexicons apply only to their own pack`() {
         val global =
             Lexicon(verbs = mapOf("write" to VerbForms(fut = listOf("תכתוב"))), rules = mapOf("please" to "[בבקשה]"))
@@ -82,6 +101,54 @@ class SkillRegistryTest {
         assertEquals(seen, registry.lexiconForTool("test.notes.count"))
         assertEquals(colors, registry.listEntries("test.notes.create", "color"))
         assertEquals(global, registry.lexiconForTool("test.echo"))
+    }
+
+    @Test
+    fun `the names the device knows are items of the lists that ask for them`() {
+        val places = pack("test.places", "test.places.go").copy(
+            lists = mapOf(
+                "place" to listOf(
+                    ListItem("home", listOf("הביתה", "לדירה")),
+                    ListItem(he = listOf("ל{name}", "אל {name}"), known = KnownKind.PLACES),
+                    ListItem("work", listOf("לעבודה")),
+                ),
+                "other" to listOf(ListItem("a", listOf("לדירה"))),
+            ),
+        )
+        fun entries(vararg names: Pair<String, String>, list: String = "place"): List<ListEntry> = SkillRegistry.build(
+            listOf(InstalledPack(places)),
+            names = mapOf(KnownKind.PLACES to names.map { (id, name) -> KnownName(id, name) }),
+        ).packLexicon("test.places").lists.getValue(list)
+
+        val home = ListEntry("home", listOf("הביתה", "לדירה"))
+        val work = ListEntry("work", listOf("לעבודה"))
+        assertEquals(listOf(home, work), entries())
+        assertEquals(
+            listOf(home, ListEntry("1", listOf("לסבתא", "אל סבתא")), work),
+            entries("1" to "סבתא"),
+        )
+        // ל takes the article with it, but not every ה is one; a name in other letters may come after a hyphen.
+        assertEquals(listOf("לסופר", "להסופר", "אל הסופר"), entries("1" to "הסופר")[1].synonyms)
+        assertEquals(listOf("ל-IKEA", "לIKEA", "אל IKEA"), entries("1" to "IKEA")[1].synonyms)
+        // What the user calls a place is that place, and no longer another name of home; only in that list.
+        assertEquals(
+            listOf(home.copy(synonyms = listOf("הביתה")), ListEntry("1", listOf("לדירה", "אל דירה")), work),
+            entries("1" to "דירה"),
+        )
+        assertEquals(listOf(ListEntry("a", listOf("לדירה"))), entries("1" to "דירה", list = "other"))
+    }
+
+    @Test
+    fun `the words of the names are known beside the global ones`() {
+        val global = Lexicon(lists = mapOf("days" to listOf(ListEntry("sun", listOf("ראשון")))))
+        fun lists(names: List<KnownName>) =
+            SkillRegistry.build(emptyList(), globalLexicon = global, names = mapOf(KnownKind.PLACES to names))
+                .globalLexicon.lists
+
+        assertEquals(global.lists, lists(emptyList()))
+        // "סטודיו" is a word by itself in "לסטודיו גבעון".
+        val studio = ListEntry("1", listOf("הסטודיו", "סטודיו"))
+        assertEquals(global.lists + ("known/places" to listOf(studio)), lists(listOf(KnownName("1", "הסטודיו"))))
     }
 
     @Test

@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultRow
+import io.github.efrul.ozersheli.engine.RunReport
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
@@ -53,7 +54,7 @@ class AssistantControllerTest {
         val ran = mutableListOf<String>()
         var nextRun: Response = Response.Done("הדלקתי את הפנס.")
 
-        override suspend fun run(plan: Plan, label: String): Response {
+        override suspend fun run(plan: Plan, label: String, onRan: (suspend (RunReport) -> Unit)?): Response {
             ran += label
             return nextRun
         }
@@ -112,7 +113,7 @@ class AssistantControllerTest {
         speech: SpeechPort? = null,
         handled: MutableList<Pair<Request, Response>> = mutableListOf(),
         speaker: SpeakerPort? = null,
-        speakReplies: () -> Boolean = { true },
+        speakReplies: (spoken: Boolean) -> Boolean = { it },
         listenAfterQuestion: () -> Boolean = { true },
         byName: suspend (Request) -> Response? = { null },
     ) = AssistantController(
@@ -165,7 +166,7 @@ class AssistantControllerTest {
         val speech = FakeSpeech()
         val speaker = FakeSpeaker()
         var enabled = true
-        val c = controller(engine, speech, speaker = speaker, speakReplies = { enabled })
+        val c = controller(engine, speech, speaker = speaker, speakReplies = { it && enabled })
 
         c.submitText("תוסיף חלב")
         advanceUntilIdle()
@@ -200,6 +201,46 @@ class AssistantControllerTest {
 
         c.release()
         assertTrue(speaker.released)
+    }
+
+    @Test
+    fun `with always, a typed request is answered aloud too, and its question opens no microphone`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val speaker = FakeSpeaker()
+        val c = controller(engine, speech, speaker = speaker, speakReplies = { true })
+        engine.next = Response.NeedsInput("מתי להזכיר?", "when")
+        c.submitText("תזכיר לי לקנות חלב")
+        advanceUntilIdle()
+        assertEquals(listOf("מתי להזכיר?"), speaker.said)
+        speaker.finish()
+        advanceUntilIdle()
+        assertEquals("the answer is typed as well", 0, speech.starts)
+    }
+
+    @Test
+    fun `which of the rows was meant is asked aloud, and its answer listened to`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val speaker = FakeSpeaker()
+        val c = controller(engine, speech, speaker = speaker)
+        val rows = listOf("נועם לוי", "נועם כהן").map { ResultRow(it, request = "להתקשר ל$it") }
+        engine.next = Response.Done("לאיזה נועם? נועם לוי או נועם כהן?", rows = rows)
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תתקשר לנועם")
+        advanceUntilIdle()
+        assertEquals("not while it is being asked", 1, speech.starts)
+        speaker.finish()
+        advanceUntilIdle()
+        assertEquals(2, speech.starts)
+        assertEquals("the rows stay to be tapped", rows, c.state.value.result!!.rows)
+        assertTrue(c.state.value.showsResult)
+
+        engine.next = Response.Done("מתקשרים לנועם לוי.")
+        speech.say("לוי")
+        advanceUntilIdle()
+        assertEquals("the engine picks the row", "לוי", engine.requests.last().text)
     }
 
     @Test
@@ -340,7 +381,11 @@ class AssistantControllerTest {
         runTest {
             val engine = FakeEngine()
             val speech = FakeSpeech()
-            val c = controller(engine, speech, listenAfterQuestion = { false })
+            val asked = mutableListOf<String>()
+            val c = controller(engine, speech, listenAfterQuestion = { false }, byName = { request ->
+                asked += request.text
+                null
+            })
 
             engine.next = Response.NeedsInput("מה לנגן?", "query")
             c.startListening("music.play")
@@ -358,6 +403,7 @@ class AssistantControllerTest {
             advanceUntilIdle()
 
             assertEquals(listOf("music.play", "music.play", null), engine.requests.map { it.tool })
+            assertEquals("a song by the words of a command is still a song", listOf("מה השעה"), asked)
 
             c.startListening("phone.call")
             c.reset()

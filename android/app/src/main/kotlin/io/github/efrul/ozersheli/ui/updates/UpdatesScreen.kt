@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -22,8 +21,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -54,12 +51,15 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
 import io.github.efrul.ozersheli.data.prefs.UpdateSettings
+import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
+import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.ui.common.ConnectedChoice
+import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
 import io.github.efrul.ozersheli.ui.settings.SettingRow
@@ -80,6 +80,8 @@ import java.time.ZoneId
 /** What [UpdatesScreen] shows. */
 @Immutable
 data class UpdatesUiState(
+    /** False until [settings] were read: with the defaults first, the choices changed by themselves on every opening. */
+    val loaded: Boolean = false,
     val version: String = "",
     val settings: UpdateSettings = UpdateSettings(),
     val updates: UpdatesState = UpdatesState(),
@@ -114,6 +116,10 @@ fun UpdatesScreen(state: UpdatesUiState, actions: UpdatesActions, onBack: () -> 
         modifier = modifier,
         topBar = { OzerTopBar(title = stringResource(R.string.updates_title), onBack = onBack) },
     ) { padding ->
+        if (!state.loaded) {
+            LoadingPage(Modifier.padding(padding))
+            return@Scaffold
+        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -127,13 +133,15 @@ fun UpdatesScreen(state: UpdatesUiState, actions: UpdatesActions, onBack: () -> 
             val packsChecked = updates.lastCheckAt != null && updates.error == null
             if (!off && (updates.packs.isNotEmpty() || packsChecked)) {
                 item("packs-title") { SectionTitle(stringResource(R.string.updates_packs)) }
-                if (updates.packs.isEmpty()) {
-                    item("packs-none") {
-                        SettingRow(title = stringResource(R.string.updates_packs_none), body = null, onClick = null)
+                item("packs") {
+                    RowGroup {
+                        if (updates.packs.isEmpty()) {
+                            GroupRow(title = stringResource(R.string.updates_packs_none), icon = OzerIcons.Check)
+                        }
+                        updates.packs.forEach { pack ->
+                            PackUpdateRow(pack, onUpdate = { actions.onUpdatePack(pack.id) })
+                        }
                     }
-                }
-                items(updates.packs, key = { "pack-" + it.id }) { pack ->
-                    PackUpdateRow(pack, onUpdate = { actions.onUpdatePack(pack.id) })
                 }
             }
             item("settings-title") { SectionTitle(stringResource(R.string.updates_settings)) }
@@ -157,20 +165,20 @@ fun UpdatesScreen(state: UpdatesUiState, actions: UpdatesActions, onBack: () -> 
                     onSelect = actions.onChannel,
                 )
             }
-            item("wifi") {
-                SwitchRow(
-                    title = stringResource(R.string.updates_wifi_only),
-                    body = stringResource(R.string.updates_wifi_only_body),
-                    checked = state.settings.wifiOnly,
-                    onChange = actions.onWifiOnly,
-                )
-            }
-            item("source") {
-                SettingRow(
-                    title = stringResource(R.string.updates_source),
-                    body = state.settings.sourceUrl ?: stringResource(R.string.updates_source_default),
-                    onClick = { editSource = true },
-                )
+            item("more") {
+                RowGroup(Modifier.padding(top = 8.dp)) {
+                    SwitchRow(
+                        title = stringResource(R.string.updates_wifi_only),
+                        body = stringResource(R.string.updates_wifi_only_body),
+                        checked = state.settings.wifiOnly,
+                        onChange = actions.onWifiOnly,
+                    )
+                    SettingRow(
+                        title = stringResource(R.string.updates_source),
+                        body = state.settings.sourceUrl ?: stringResource(R.string.updates_source_default),
+                        onClick = { editSource = true },
+                    )
+                }
             }
         }
     }
@@ -193,7 +201,7 @@ private fun StatusCard(state: UpdatesUiState, onCheckNow: () -> Unit) {
     val off = state.settings.mode == UpdateMode.OFF
     Surface(
         shape = OzerTheme.shapes.cardLarge,
-        color = colors.surfaceContainerLow,
+        color = colors.surfaceContainer,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
@@ -435,26 +443,24 @@ private fun PackUpdateRow(pack: PackUpdateItem, onUpdate: () -> Unit) {
         pack.failure?.let { add(stringResource(rejectionText(it))) }
     }.joinToString(" · ")
     val description = stringResource(R.string.updates_pack_update_named, pack.title)
-    ListItem(
-        supportingContent = {
-            Text(details, color = if (pack.failure != null) MaterialTheme.colorScheme.error else Color.Unspecified)
-        },
-        trailingContent = {
+    GroupRow(
+        title = pack.title,
+        detail = details,
+        icon = OzerIcons.Extension,
+        detailColor = if (pack.failure != null) MaterialTheme.colorScheme.error else Color.Unspecified,
+        trailing = {
             if (pack.busy) {
                 LoadingIndicator(Modifier.size(40.dp))
             } else {
                 FilledTonalButton(
                     onClick = onUpdate,
-                    modifier = Modifier.semantics {
-                        contentDescription = description
-                    },
+                    modifier = Modifier.semantics { contentDescription = description },
                 ) {
                     Text(stringResource(R.string.updates_pack_update))
                 }
             }
         },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    ) { Text(pack.title) }
+    )
 }
 
 private fun rejectionText(reason: PackRejection): Int = when (reason) {

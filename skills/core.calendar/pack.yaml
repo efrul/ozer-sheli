@@ -1,10 +1,10 @@
 format: ozer-pack/1
 id: core.calendar
-version: 0.3.0
+version: 0.4.0
 engine: ">=0.5.0"
 name: { he: "יומן", en: "Calendar" }
-description: { he: "היומן של הטלפון: מה יש בו ביום מסוים, והוספת אירוע (אפליקציית היומן נפתחת עם הכותרת והשעה, והשמירה בלחיצה שם). בלי אינטרנט." }
-summary: { he: "לשאול מה יש ביומן, ולהוסיף אירוע" }
+description: { he: "היומן של העוזר: הוספת אירוע לפי תאריך עברי או לועזי, גם אירוע שחוזר, מה יש ביומן ביום מסוים (יחד עם היומן של הטלפון, אם יש גישה אליו), ופתיחת לוח השנה. בלי חשבון ובלי אינטרנט. אפשר לבחור שאירוע חדש ייפתח באפליקציית יומן אחרת." }
+summary: { he: "להוסיף אירוע ליומן, לשאול מה יש בו, ולפתוח את לוח השנה" }
 category: time/calendar
 tags: [calendar, offline]
 author: ozer-sheli
@@ -14,16 +14,44 @@ permissions: [android.permission.READ_CALENDAR]
 lexicon:
   he:
     rules:
-      cal_word: "(יומן|היומן|לוח השנה|לוח שנה|קלנדר|הקלנדר|calendar|יומן גוגל|גוגל קלנדר)"
+      cal_word: "(יומן|היומן|לוח השנה|לוח שנה|קלנדר|הקלנדר|calendar) [שלי|שלנו]"
+      # A calendar named in the request is that app's (calendar.add.google), whatever "ברירות מחדל" says.
+      google_word: "(יומן גוגל|היומן של גוגל|גוגל קלנדר|google calendar)"
+      # The assistant's own calendar screen. "יומן גוגל" and "אפליקציית היומן" are apps (apps.open).
+      # Without the article: "הלוח" as a word of its own would weigh on "מה התאריך לפי הלוח העברי" (core.hebcal).
+      month_word: "(לוח שנה [[ה] עברי]|לוח השנה [[ה] עברי]|לוח [ה] עברי|לוח [ה] חודשי)"
       event_word: "(אירוע|האירוע|פגישה|הפגישה)"
+      # What an event is, and the first word of its name: "תקבעו לי פגישה עם דני מחר" is "פגישה עם דני"
+      # ({title:event_noun}). Not "תור": "תקבע לי תור לרופא" asks the clinic for one, and we can't.
+      event_noun: "(פגישה|פגישת|ישיבה|ישיבת|אסיפה|אסיפת|מפגש|ארוחה|ארוחת|סעודה|סעודת|שיחה|שיחת|ביקור|שיעור|אימון|מבחן|ראיון|הרצאה|הרצאת|חתונה|חתונת|ברית|מסיבה|מסיבת|טיסה|טיול|הופעה|הצגה|כנס|סדנה|סדנת)"
       events_word: "(אירועים|האירועים|פגישות|הפגישות|תורים|התורים)"
       what_word: "(מה|מה יש|מה כתוב|מה רשום|מה מחכה|מה קורה)"
       fix_verb: "(תקבע|תקבעי|תקבעו|קבע|קבעי|קבעו|לקבוע)"
+      # The last is how speech recognition writes "ליומן".
+      to_cal: "((ל|ב|אל ) <cal_word>|לה יומן)"
+      have_to: "[אני|אנחנו] (צריך|צריכה|צריכים|צריכות|אמור|אמורה|אמורים|חייב|חייבת|חייבים)"
+      # Must be said: "אני צריך חניון קרוב" is about no day.
+      do_it: "(לעשות|להספיק)"
 
 lists:
-  # The calendar app a new event opens in, chosen in the assistant's settings ("ברירות מחדל"); without a choice,
-  # Android's default or its chooser. The ids are the packages.
+  # What "מה יש לי" asks about when it is not said as a date: the coming week, only the next event, or today by a part
+  # of it (the answer tells what is left of the day).
+  agenda_range:
+    - id: today
+      he: [הבוקר, הערב, הלילה, הצהריים, אחר הצהריים, אחה״צ]
+    - id: two_days
+      he: [היום ומחר, להיום ולמחר, היום או מחר]
+    - id: week
+      he: [השבוע, לשבוע, של השבוע, השבוע הזה, השבוע הקרוב, בשבוע הקרוב, לשבוע הקרוב, בימים הקרובים, לימים הקרובים]
+    - id: month
+      he: [החודש, החודש הזה, לחודש הזה, של החודש, החודש הקרוב, בחודש הקרוב, לחודש הקרוב]
+    - id: next
+      he: [הבא, הבאה, הקרוב, הקרובה]
+  # Where a new event goes, chosen in the assistant's settings ("ברירות מחדל"): the assistant's own calendar, the
+  # calendar app Android opens, or one app. The ids of the apps are their packages.
   cal_app:
+    - { id: own, he: [ביומן של העוזר, יומן העוזר] }
+    - { id: phone, he: [ביומן של הטלפון, יומן הטלפון] }
     - { id: com.google.android.calendar, he: [ביומן גוגל, גוגל קלנדר, יומן גוגל] }
     - { id: com.samsung.android.calendar, he: [ביומן של סמסונג, יומן סמסונג] }
     - { id: org.fossify.calendar, he: [בפוסיפיי, פוסיפיי] }
@@ -33,51 +61,81 @@ tools:
   - id: calendar.add
     kind: action
     name: { he: "אירוע חדש ביומן" }
-    description: { he: "פותח את אפליקציית היומן עם אירוע חדש: כותרת, תאריך ושעה. האירוע נשמר כשלוחצים שמירה ביומן. לתזכורת של העוזר עצמו יש את תזכורת חדשה." }
+    description: { he: "רושם אירוע ביומן של העוזר: כותרת, תאריך ושעה, או יום שלם כשלא נאמרה שעה. תאריך שנאמר בעברית נשמר לפי הלוח העברי. לתזכורת יש את תזכורת חדשה." }
     params:
       title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
+      # As it was said: a day without an hour is an event of the whole day, and a Hebrew date is kept by the Hebrew
+      # calendar (docs/skills-system/pack-format.md §5.1).
       when:
         type: datetime
+        as_said: true
         required: true
         prefer: daytime
         ask: { he: "מתי?" }
         suggest: ["מחר בעשר", "ביום שישי בשבע בערב"]
-      # Never said: the app chosen in "ברירות מחדל" (docs/skills-system/pack-format.md §5.1).
-      app: { type: enum, list: cal_app, required: false }
+      # Never said: what was chosen in "ברירות מחדל" (docs/skills-system/pack-format.md §5.1).
+      app: { type: enum, list: cal_app, required: false, default: own }
     run:
-      intent:
-        action: android.intent.action.INSERT
-        data: "content://com.android.calendar/events"
-        type: vnd.android.cursor.dir/event
-        package: "{app|default:}"
-        extras:
-          title: "{title}"
-          beginTime: { long: "{when.epochMillis}" }
-        flags: [NEW_TASK]
+      steps:
+        - { call: events.add, args: { title: "{title}", when: "{when}" }, if: "app == 'own'" }
+        - { call: calendar.insert, args: { title: "{title}", when: "{when}" }, if: "app == 'phone'" }
+        - call: calendar.insert
+          args: { title: "{title}", when: "{when}", app: "{app}" }
+          if: "app != 'own' && app != 'phone'"
     confirm: never
     say:
-      he: "פתחתי אירוע חדש ביומן {when|relative}: {title}. כדי לשמור אותו, לוחצים שמירה."
+      he: "{result.text|default:פתחתי אירוע חדש ביומן. כדי לשמור אותו, לוחצים שמירה.}"
       he.fail: "לא מצאתי אפליקציית יומן."
+    followups:
+      - label: { he: "לפתוח את היומן" }
+        request: { he: "לפתוח את היומן {result.date|day}" }
+      - label: { he: "עוד אירוע" }
+        request: { he: "להוסיף ליומן" }
+        prefill: true
     sentences:
       he:
         # Not ~set or ~put ("תכוון", "תשים"): without the calendar word they read as any request with a time,
         # and "תכוון חדש לשש וחצי" is an alarm. "תקבע" is spelled out instead.
-        - "(~add|~write|<fix_verb>) (ל|ב|אל ) <cal_word> [ש]{title} {when}"
-        - "(~add|~write|<fix_verb>) (ל|ב|אל ) <cal_word> {when} [ש]{title}"
+        - "(~add|~write|<fix_verb>) (ל|ב|אל ) <cal_word> {title} {when}"
+        - "(~add|~write|<fix_verb>) (ל|ב|אל ) <cal_word> {when} {title}"
         - "(~add|~write|<fix_verb>) {title} (ל|ב|אל ) <cal_word> {when}"
         - "(~add|~write|<fix_verb>) {title} {when} (ל|ב|אל ) <cal_word>"
         - "(~add|~write|<fix_verb>) {when} {title} (ל|ב|אל ) <cal_word>"
         - "<event_word> (חדש|חדשה) (ל|ב) <cal_word> {title} {when}"
         - "<cal_word> {title} {when}"
-        - "(<fix_verb>|~schedule) [לי|לנו] (פגישה|אירוע) [עם|אצל|ל|של] [{title}] {when}"
-        - "(~put|~write) (ב|ל) <cal_word> [ש|את]{title} {when}"
+        - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_noun} {when}"
+        - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {when} {title:event_noun}"
+        # An event is the calendar's also without its name: "תוסיפו אירוע בט״ו בשבט נטיעות".
+        - "(<fix_verb>|~schedule|~add|~create|~write|~put) [לי|לנו] אירוע [חדש] [עם|אצל|ל|של] [{title}] {when}"
+        - "(<fix_verb>|~schedule|~add|~create) [לי|לנו] אירוע [חדש] {when} {title}"
+        - "<event_word> (חדש|חדשה) [של|עם|אצל] {title} {when}"
+        - "(~put|~write) (ב|ל) <cal_word> [את] {title} {when}"
+        # The calendar and nothing else: what and when are asked. "ליומן" is no name of an event, and "תרשום ביומן" no note.
+        - "<event_word> (חדש|חדשה) <to_cal!>"
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו] <to_cal!>"
+        - "(~add|~write|~put|~create|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!>"
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו|לה] {when} (ל|ב|אל ) <cal_word> [את] {title}"
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {title} {when}"
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {when} {title}"
     examples:
       - text: "תוסיף ליומן צום י״ז בתמוז"
         now: "2026-12-21T10:15"
-        params: { title: "צום י״ז בתמוז", when: "2027-07-22T09:00" }
+        params: { title: "צום י״ז בתמוז", when: "2027-07-22" }
+      - text: "תרשמו ביומן אזכרה לסבא בכ״ו בטבת"
+        now: "2026-12-16T10:00"
+        params: { title: "אזכרה לסבא", when: "2027-01-05" }
       - text: "תוסיף ליומן ארוחת שישי בשבע בערב"
         now: "2026-12-16T10:00"
         params: { title: "ארוחת שישי", when: "2026-12-18T19:00" }
+      - text: "תוסיף ליומן מחר ארוחת ערב"
+        now: "2026-12-16T10:00"
+        params: { title: "ארוחת ערב", when: "2026-12-17T19:00" }
+      - text: "תוסיף ליומן מחר חצי שעה אחרי השקיעה הדלקת חנוכייה"
+        now: "2026-12-06T10:00"
+        params: { title: "הדלקת חנוכייה", when: "2026-12-07T17:09" }
+      - text: "תוסיפי ליומן ארוחת ערב עם דני מחר בשבע"
+        now: "2026-12-16T10:00"
+        params: { title: "ארוחת ערב עם דני", when: "2026-12-17T19:00" }
       - text: "תכניסי ליומן פגישה עם רונית מחר בעשר"
         now: "2026-12-16T14:00"
         params: { title: "פגישה עם רונית", when: "2026-12-17T10:00" }
@@ -92,59 +150,311 @@ tools:
         params: { title: "סעודת שבת", when: "2026-12-19T12:00" }
       - "תקבע ביומן ישיבת צוות ביום ראשון בעשר"
       - "תקבעי ביומן אסיפת הורים מחרתיים בשש"
-      - "אפשר להוסיף ליומן שיעור פסנתר ביום רביעי בארבע?"
+      - text: "אפשר להוסיף ליומן שיעור פסנתר ביום רביעי בארבע?"
+        now: "2026-12-14T14:00"
+        params: { title: "שיעור פסנתר", when: "2026-12-16T16:00" }
       - "תוסיף ללוח השנה יום הולדת לסבא בחמישי בשבע"
       - "תכניס ליומן מחר בבוקר פגישה עם רואה החשבון"
       - "אירוע חדש ביומן: ארוחה משפחתית בשבת בצהריים"
       - "יומן אסיפת דיירים ביום שני בשמונה בערב"
-      - "תוסיף בבקשה ליומן גוגל טיסה לאילת ב-3 בפברואר בשש בבוקר"
-      - "תקבע לי פגישה עם דני מחר בשתיים"
+      - "תוסיף ליומן טיסה לאילת ב-3 בפברואר בשש בבוקר"
+      - text: "תקבע לי פגישה עם דני מחר בשתיים"
+        now: "2026-12-16T14:00"
+        params: { title: "פגישה עם דני", when: "2026-12-17T14:00" }
+      - text: "תוסיפי ארוחת צהריים עם סבתא ביום שלישי באחת"
+        now: "2026-12-16T14:00"
+        params: { title: "ארוחת צהריים עם סבתא", when: "2026-12-22T13:00" }
+      - text: "תקבעו לנו מחרתיים בשמונה בערב ישיבת ועד"
+        now: "2026-12-16T14:00"
+        params: { title: "ישיבת ועד", when: "2026-12-18T20:00" }
+      # The time in the middle of the name leaves it, in one piece or in two.
+      - text: "תקבעו פגישה מחר בשש עם דני"
+        now: "2026-12-16T14:00"
+        params: { title: "פגישה עם דני", when: "2026-12-17T18:00" }
+      - text: "תוסיפי ליומן ביקור ביום שלישי אצל דודה שרה בחמש"
+        now: "2026-12-16T14:00"
+        params: { title: "ביקור אצל דודה שרה", when: "2026-12-22T17:00" }
+      - text: "תשימו אירוע מחר בשמונה בערב הרצאה על כוכבים"
+        now: "2026-12-16T14:00"
+        params: { title: "הרצאה על כוכבים", when: "2026-12-17T20:00" }
+      - "לקבוע ראיון עבודה ביום ראשון בעשר וחצי"
+      - "תוסיף אירוע של ניקיון לפסח ביום חמישי"
+      - text: "תוסיפו אירוע בכף שבט בערב מסיבת אירוסין של נועה"
+        now: "2026-12-16T14:00"
+        params: { title: "מסיבת אירוסין של נועה", when: "2027-01-28T19:00" }
+      - text: "תוסיפי אירוע מחר בשש בערב אסיפת דיירים"
+        now: "2026-12-16T14:00"
+        params: { title: "אסיפת דיירים", when: "2026-12-17T18:00" }
+      - text: "תיצור אירוע טיול שנתי ביום שלישי בשבע בבוקר"
+        now: "2026-12-16T14:00"
+        params: { title: "טיול שנתי", when: "2026-12-22T07:00" }
+      - text: "אירוע חדש יום הולדת לתמר ביום חמישי בחמש"
+        now: "2026-12-16T14:00"
+        params: { title: "יום הולדת לתמר" }
       - "שים ביומן אסיפת הורים ביום שני בשבע בערב"
+      - "אירוע חדש ליומן"
+      - "תרשום ביומן"
+      - text: "תרשמי לי היום בשמונה בערב ביומן לקנות עוגה"
+        params: { title: "לקנות עוגה", when: "2026-12-16T20:00" }
+      - text: "תוסיף אירוע לה יומן, מסיבת כיתה מחר בחמש"
+        params: { title: "מסיבת כיתה", when: "2026-12-17T17:00" }
     negatives:
       - "תזכיר לי מחר בעשר להתקשר לרונית"
       - "תוסיף חלב לרשימת הקניות"
+      - "תוסיף אירוע לרשימת המשימות"
       - "תפתח את היומן"
       - "מה יש לי מחר ביומן"
       - "תפתח את יומן השיחות"
       - "רשום פתק פגישה עם רונית"
       - "תכוון חדש לשש וחצי"
       - "תשים שעון לשבע"
+      - "תוסיף ליומן גוגל פגישה עם דנה מחר בעשר"
+      - "תוסיף ליומן חוג ציור כל יום שלישי בחמש"
+      - "תקבע לי תור לרופא שיניים"
+      - "פגישה היום?"
+
+  - id: calendar.add.yearly
+    kind: action
+    name: { he: "אירוע שחוזר כל שנה" }
+    description: { he: "רושם ביומן של העוזר אירוע שחוזר כל שנה: יום הולדת, יום נישואין, אזכרה. תאריך עברי חוזר לפי הלוח העברי ('כל שנה בי״ז בתמוז'), ותאריך לועזי לפי הלועזי. לתזכורת שחוזרת כל שנה: תזכורת שנתית." }
+    params:
+      title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
+      when:
+        type: datetime
+        as_said: true
+        required: true
+        prefer: daytime
+        ask: { he: "באיזה תאריך, עברי או לועזי?" }
+        suggest: ["כ״ו בטבת", "5 בינואר"]
+    run:
+      builtin: events.add
+      args: { title: "{title}", when: "{when}", repeat: yearly }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לרשום את האירוע."
+    followups:
+      - label: { he: "לפתוח את היומן" }
+        request: { he: "לפתוח את היומן {result.date|day}" }
+    sentences:
+      he:
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {title} (כל|בכל|מדי) שנה [ב]{when}"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {title} [ב]{when} (כל|בכל|מדי) שנה"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> (כל|בכל|מדי) שנה [ב]{when} [את] {title}"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {title} (כל|בכל|מדי) שנה"
+        - "<event_word> (שנתי|שנתית) (ל|ב) <cal_word> {title} [ב]{when}"
+        - "(~add|~write|<fix_verb>) <event_word> (שנתי|שנתית) [ל|ב] [<cal_word>] {title} [ב]{when}"
+    examples:
+      - text: "תוסיף ליומן יום הולדת לאמא כל שנה בי״ז בתמוז"
+        now: "2026-12-22T10:00"
+        params: { title: "יום הולדת לאמא", when: "2027-07-22" }
+      - text: "תרשמי ביומן יום נישואין כל שנה ב-5 במרץ"
+        now: "2026-12-22T10:00"
+        params: { title: "יום נישואין", when: "2027-03-05" }
+      - text: "תכניסו ליומן אזכרה לסבתא רחל בכ״ו בטבת כל שנה"
+        now: "2026-12-22T10:00"
+        params: { title: "אזכרה לסבתא רחל", when: "2027-01-05" }
+      - text: "תוסיפי ליומן כל שנה בט״ו בשבט סדר פירות"
+        now: "2026-12-22T10:00"
+        params: { title: "סדר פירות", when: "2027-01-23" }
+      - text: "שים ביומן יום הולדת לנועם בכל שנה ב-12 באוגוסט"
+        now: "2026-12-22T10:00"
+        params: { title: "יום הולדת לנועם", when: "2027-08-12" }
+      - "תקבעו ביומן יארצייט של סבא מדי שנה בג׳ בתמוז"
+      - "תרשום בלוח השנה יום הולדת של יעל כל שנה בה׳ באייר"
+      - "אפשר להוסיף ליומן יום הולדת לדוד משה בכל שנה בי״א בחשוון?"
+      - "אירוע שנתי ליומן מסיבת כיתה ב-20 ביוני"
+      - "תוסיף ליומן יום הולדת לסבתא כל שנה בכא אדר"
+      - "תכניס ליומן חידוש ביטוח רכב כל שנה ב-1 בפברואר"
+    negatives:
+      - "תוסיף ליומן יום הולדת לאמא בי״ז בתמוז"
+      - "תזכיר לי כל שנה בכ״ו בטבת להתקשר לדודה רותי"
+      - "תוסיף ליומן חוג ציור כל יום שלישי בחמש"
+      - "מה יש לי ביומן השנה"
+
+  - id: calendar.add.weekly
+    kind: action
+    name: { he: "אירוע שחוזר כל שבוע" }
+    description: { he: "רושם ביומן של העוזר אירוע שחוזר בימים קבועים בשבוע ('כל יום שלישי בחמש', 'בימי חול בשמונה'), עם שעה או ליום שלם. לתזכורת שחוזרת כל שבוע: תזכורת קבועה." }
+    params:
+      title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
+      days:
+        type: weekdays
+        required: true
+        ask: { he: "באילו ימים?" }
+        suggest: ["כל יום ראשון", "כל יום", "בימי חול"]
+      time: { type: time, required: false, prefer: daytime }
+    run:
+      builtin: events.add
+      args: { title: "{title}", days: "{days}", time: "{time|default:}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לרשום את האירוע."
+    followups:
+      - label: { he: "לפתוח את היומן" }
+        request: { he: "לפתוח את היומן {result.date|day}" }
+    sentences:
+      he:
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {title} {days} [{time}]"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {days} [{time}] [את] {title}"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {title} {time} {days}"
+        - "<event_word> (קבוע|קבועה|שבועי|שבועית) (ל|ב) <cal_word> {title} {days} [{time}]"
+        - "(~add|~write|<fix_verb>) <event_word> (קבוע|קבועה|שבועי|שבועית) [ל|ב] [<cal_word>] {title} {days} [{time}]"
+        - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_noun} {days} [{time}]"
+    examples:
+      - text: "תוסיף ליומן חוג ציור כל יום שלישי בחמש"
+        params: { title: "חוג ציור", days: [3], time: "17:00" }
+      - text: "תרשמי ביומן שיעור גמרא כל יום ראשון בשמונה בערב"
+        params: { title: "שיעור גמרא", days: [1], time: "20:00" }
+      - text: "תכניסו ליומן ישיבת צוות בימי חול בתשע"
+        params: { title: "ישיבת צוות", days: [1, 2, 3, 4, 5], time: "09:00" }
+      - text: "תוסיפי ליומן כל יום שישי בצהריים קניות לשבת"
+        params: { title: "קניות לשבת", days: [6], time: "12:00" }
+      - text: "שים ביומן ניקיון כל יום חמישי"
+        params: { title: "ניקיון", days: [5] }
+      - text: "תקבעי לי אימון כל יום שני וחמישי בשבע בבוקר"
+        params: { title: "אימון", days: [2, 5], time: "07:00" }
+      - "תקבע ביומן פיזיותרפיה כל יום שני ורביעי בארבע"
+      - "תרשום ביומן תפילה כל יום בשבע בבוקר"
+      - "אירוע קבוע ליומן חזרת מקהלה כל יום רביעי בשמונה בערב"
+      - "אפשר להוסיף ליומן בריכה כל יום ראשון בשש?"
+      - "תכניס ללוח השנה חוג כדורגל כל יום שלישי ב-16:30"
+      - "תוסיף ליומן ביקור אצל סבתא כל שבת אחרי הצהריים"
+    negatives:
+      - "תוסיף ליומן חוג ציור ביום שלישי בחמש"
+      - "תזכיר לי כל יום ראשון בשמונה לשים את הפח"
+      - "תוסיף ליומן יום הולדת לאמא כל שנה בי״ז בתמוז"
+      - "מה יש לי ביומן ביום שלישי"
+
+  - id: calendar.add.google
+    kind: action
+    name: { he: "אירוע חדש ביומן גוגל" }
+    description: { he: "פותח את יומן גוגל עם אירוע חדש: כותרת, תאריך ושעה. האירוע נשמר כשלוחצים שמירה שם. אירוע שנשמר מיד, בלי חשבון, הוא אירוע חדש ביומן." }
+    params:
+      title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
+      when: { type: datetime, as_said: true, required: true, prefer: daytime, ask: { he: "מתי?" }, suggest: ["מחר בעשר", "ביום שישי בשבע בערב"] }
+    requires: { apps: [com.google.android.calendar] }
+    run:
+      steps:
+        - { call: calendar.insert, args: { title: "{title}", when: "{when}", app: com.google.android.calendar } }
+    confirm: never
+    say:
+      he: "פתחתי אירוע חדש ביומן גוגל: {title}. כדי לשמור אותו, לוחצים שמירה."
+      he.fail: "לא הצלחתי לפתוח את יומן גוגל."
+    sentences:
+      he:
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <google_word> {title} {when}"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <google_word> {when} {title}"
+        - "(~add|~write|~put|<fix_verb>) {title} (ל|ב|אל ) <google_word> {when}"
+        - "(~add|~write|~put|<fix_verb>) {title} {when} (ל|ב|אל ) <google_word>"
+        - "<event_word> (חדש|חדשה) (ל|ב) <google_word> {title} {when}"
+    examples:
+      - text: "תוסיף בבקשה ליומן גוגל טיסה לאילת ב-3 בפברואר בשש בבוקר"
+        now: "2026-12-16T10:00"
+        params: { title: "טיסה לאילת", when: "2027-02-03T06:00" }
+      - text: "תוסיף ליומן גוגל פגישה עם דנה מחר בעשר"
+        now: "2026-12-16T14:00"
+        params: { title: "פגישה עם דנה", when: "2026-12-17T10:00" }
+      - text: "תרשמי בגוגל קלנדר תור לרופא שיניים ביום שלישי בתשע"
+        now: "2026-12-16T14:00"
+        params: { title: "תור לרופא שיניים", when: "2026-12-22T09:00" }
+      - "תכניסו ליומן גוגל אסיפת הורים מחרתיים בשש"
+      - "אירוע חדש ביומן גוגל: ארוחה משפחתית בשבת בצהריים"
+      - "תקבע ביומן גוגל ישיבת צוות ביום ראשון בעשר"
+      - "שים ביומן גוגל חתונה ב-20 בינואר בשמונה בערב"
+      - "תוסיפי לגוגל קלנדר יום הולדת לסבא בחמישי בשבע"
+      - "אפשר להוסיף ליומן גוגל שיעור נהיגה מחר בשלוש?"
+      - "תרשום ביומן גוגל מחר בבוקר פגישה עם רואה החשבון"
+    negatives:
+      - "תוסיף ליומן פגישה עם דנה מחר בעשר"
+      - "תפתח את יומן גוגל"
+      - "מה יש לי ביומן גוגל מחר"
+
+  # Internal: a new event in a calendar app, ready to save there. Called by the tools above.
+  - id: calendar.insert
+    kind: action
+    name: { he: "אירוע חדש באפליקציית היומן" }
+    description: { he: "פותח אפליקציית יומן עם אירוע חדש, לשמירה שם. נקרא מאירוע חדש ביומן." }
+    params:
+      title: { type: text, required: true }
+      when: { type: datetime, as_said: true, required: true }
+      app: { type: text, required: false }
+    run:
+      intent:
+        action: android.intent.action.INSERT
+        data: "content://com.android.calendar/events"
+        type: vnd.android.cursor.dir/event
+        package: "{app|default:}"
+        extras:
+          title: "{title}"
+          beginTime: { long: "{when.epochMillis}" }
+          allDay: { bool: "{when.dayOnly}" }
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי אירוע חדש ביומן: {title}. כדי לשמור אותו, לוחצים שמירה."
+      he.fail: "לא מצאתי אפליקציית יומן."
 
   - id: calendar.events
     kind: query
-    name: { he: "מה ביומן" }
-    description: { he: "קורא מהיומן של הטלפון את האירועים של יום אחד: היום, מחר, או תאריך אחר. כל אירוע בשורה, עם השעה והמקום. לתזכורות של העוזר יש את התזכורות שלי." }
+    name: { he: "סדר היום" }
+    description: { he: "מה יש היום, מחר, בתאריך אחר או בשבוע הקרוב, לפי השעה: האירועים של היומן של העוזר ושל יומן הטלפון, והתזכורות. גם מה הפגישה הבאה. לתזכורות לבד יש את התזכורות שלי." }
     params:
       date: { type: date, required: false }
+      range: { type: enum, list: agenda_range, required: false }
     run:
       builtin: calendar.events
-      args: { date: "{date|default:}" }
+      args: { date: "{date|default:}", range: "{range|default:}" }
     say:
       he: "{result.text}"
-      he.fail: "כדי לקרוא את היומן צריך גישה אליו."
+      he.fail: "לא הצלחתי לקרוא את היומן."
     followups:
-      - label: { he: "מה מחר ביומן" }
-        request: { he: "מה יש לי מחר ביומן" }
+      - label: { he: "ומה מחר?" }
+        request: { he: "מה יש לי מחר" }
         if: "result.day == 'היום'"
+      - label: { he: "ומה השבוע?" }
+        request: { he: "מה יש לי השבוע" }
+        if: "result.day == 'היום' || result.day == 'מחר'"
+      # A free day has the buttons for it on its card.
       - label: { he: "להוסיף ליומן" }
         request: { he: "להוסיף ליומן" }
         prefill: true
+        if: "result.count > 0 || result.reminders > 0"
     sentences:
       he:
-        - "<what_word> [לי] (ב|ל)<cal_word> [שלי] [{date}]"
-        - "<what_word> [לי] {date} (ב|ל)<cal_word> [שלי]"
-        - "(מה|אילו|איזה) [הם] <events_word> [שלי|שיש לי|יש לי] [{date}]"
-        - "(מה|אילו|איזה) <events_word> (יש לי|יש) [{date}]"
-        - "(יש לי|יש) (משהו|<event_word>|<events_word>) (ב|ל)<cal_word> [{date}]"
-        - "(יש לי|יש) <events_word> [{date}]"
+        # "מה יש לי מחר" is everything of that day, the reminders too, with or without the calendar's name.
+        - "(מה|מה עוד) (יש|נשאר|מתוכנן) (לי|לנו) [לעשות] ([ל]{date}|{range})"
+        - "(מה|מה עוד) (יש|נשאר) (לי|לנו) לעשות"
+        - "(~show|~read|תגיד|תגידי|תגידו) [לי|לנו] מה (יש|נשאר|מתוכנן) (לי|לנו) [לעשות] ([ל]{date}|{range})"
+        - "(יש לי|יש לנו|יש) משהו ([ל]{date}|{range})"
+        # "סדר היום" is today's agenda: "היום" there is the day, "סדר היום של מחר" names another.
+        - "[מה|~show [לי] [את]|~read [לי] [את]] סדר {date} [שלי|שלנו]"
+        - "[מה|~show [לי] [את]|~read [לי] [את]] סדר היום [שלי|שלנו] ([של|ל]{date}|{range})"
+        - "<what_word> [לי] (ב|ל)(<cal_word>|<google_word>) [שלי] [{date}|{range}]"
+        - "<what_word> [לי] ({date}|{range}) (ב|ל)(<cal_word>|<google_word>) [שלי]"
+        - "(מה|אילו|איזה) [הם] <events_word> [שלי|שיש לי|יש לי] [{date}|{range}]"
+        - "(מה|אילו|איזה) <events_word> (יש לי|יש) [{date}|{range}]"
+        - "(יש לי|יש) (משהו|<event_word>|<events_word>) (ב|ל)(<cal_word>|<google_word>) [{date}|{range}]"
+        - "(יש לי|יש) <events_word> [{date}|{range}]"
+        # One, with a day and no hour, is a question ("פגישה היום?"); with an hour it is an event to add.
+        - "(יש לי|יש לנו|יש) (<event_word>|תור|ישיבה) {date}"
+        - "(<event_word>|ישיבה) {date}"
         # "מה התוכניות שלי להיום": plans are the calendar, not a list named "התוכניות שלי להיום" (U13).
-        - "(מה|אילו|איזה) [הם|הן] (התוכניות|התכניות|התוכנית|התכנית) [שלי|שלנו] [{date}]"
-        - "(מה|איך) (נראה|נראית|נראים) (היום|המחר|השבוע) שלי"
-        - "(~read|~show) [את] <cal_word> [שלי] [של] [{date}]"
-        - "(~read|~show) [לי] [את] <events_word> [שלי] [של] [{date}]"
-        - "(מה|מתי) [<event_word>] (הבא|הבאה|הקרוב|הקרובה) [שלי]"
-        - "(מה|מתי) (הפגישה|האירוע|התור) (הבא|הבאה|הקרוב|הקרובה) [שלי]"
-        - "(מה|מה יש) (מתוכנן|בתוכנית) [לי] [ל]{date}"
+        - "(מה|אילו|איזה) [הם|הן] (התוכניות|התכניות|התוכנית|התכנית) [שלי|שלנו] [{date}|{range}]"
+        - "(מה|איך) (נראה|נראית|נראים) ({date}|{range}) [שלי|שלנו]"
+        - "(~read|~show) [את] (יומן|היומן|קלנדר|הקלנדר|calendar|יומן גוגל|גוגל קלנדר) [שלי] [של] [{date}]"
+        - "~read [את] (<cal_word>|<google_word>) [שלי] [של] [{date}]"
+        - "(~read|~show) [לי] [את] <events_word> [שלי] [של] [{date}|{range}]"
+        - "(מה|מתי) [<event_word>|התור|הישיבה] {range} [שלי|שלנו] [ב<cal_word>]"
+        - "(<event_word>|התור|הישיבה) {range} [שלי|שלנו]"
+        - "(מה|מה יש) (מתוכנן|בתוכנית) [לי|לנו] ([ל]{date}|{range})"
+        # Without "לי" too, as one asks of a day.
+        - "מה יש ([ל]{date}|{range})"
+        - "מה ל{date}"
+        # "סדר יום" of tomorrow, as people also call it.
+        - "[מה|~show [לי] [את]|~read [לי] [את]] סדר יום [שלי|שלנו] [[של|ל]({date}|{range})]"
+        - "(מה|מה עוד) <have_to!> <do_it!> [[ל]{date}|{range}]"
     examples:
       - text: "מה התוכניות שלי להיום"
         now: "2026-12-16T10:00"
@@ -152,7 +462,30 @@ tools:
       - text: "מה התכניות שלנו מחר"
         now: "2026-12-16T10:00"
         params: { date: "2026-12-17" }
-      - "איך נראה המחר שלי"
+      - text: "איך נראה השבוע שלי"
+        params: { range: week }
+      - text: "מה יש לי מחר"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-17" }
+      - text: "מה יש לי לעשות היום"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-16" }
+      - "מה נשאר לי לעשות"
+      - text: "מה יש לי השבוע"
+        params: { range: week }
+      - text: "תקריא לי את סדר היום"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-16" }
+      - text: "סדר היום של מחר"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-17" }
+      - "יש לנו משהו ביום שני?"
+      - text: "מה יש מחר"
+        now: "2026-12-16T10:00"
+        params: { date: "2026-12-17" }
+      - text: "מה ליום שני"
+        now: "2026-12-16T10:00"
+        params: { date: "2026-12-21" }
       - text: "מה יש לי מחר ביומן"
         now: "2026-12-16T14:00"
         params: { date: "2026-12-17" }
@@ -167,8 +500,13 @@ tools:
         params: { date: "2026-12-17" }
       - "מה יש לי ביומן"
       - "מה כתוב ביומן מחרתיים"
-      - "אילו אירועים יש לי השבוע ביום חמישי"
+      - text: "אילו אירועים יש לי בשבוע הקרוב"
+        params: { range: week }
       - "יש לי פגישות מחר?"
+      - text: "יש לי תור מחר?"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-17" }
+      - "פגישה היום?"
       - "יש לי משהו ביומן ביום ראשון"
       - "תקריא לי את היומן של מחר"
       - "תראי לי את היומן שלי"
@@ -177,13 +515,84 @@ tools:
       - "מה יש לי בלוח השנה ב-20 בינואר"
       - "תציג את הפגישות של היום"
       - "מה מתוכנן לי למחר"
-      - "מה הפגישה הבאה שלי"
-      - "מתי הפגישה הבאה"
+      - text: "מה הפגישה הבאה שלי"
+        params: { range: next }
+      - text: "מתי האירוע הקרוב"
+        params: { range: next }
+      - "סדר יום"
+      - text: "תקריאי לי סדר יום של מחר"
+        params: { date: "2026-12-17" }
+      - text: "מה אני צריכה לעשות מחר?"
+        params: { date: "2026-12-17" }
+      - text: "מה יש לי היום ומחר"
+        params: { range: "two_days" }
+      - text: "מה יש לי החודש"
+        params: { range: "month" }
+      - text: "אילו אירועים יש לי בחודש הקרוב"
+        params: { range: "month" }
+      - text: "מה עוד אנחנו צריכים להספיק השבוע"
+        params: { range: "week" }
     negatives:
+      - "אני צריך חניון קרוב"
       - "תוסיף ליומן ארוחת שישי בשבע בערב"
       - "תפתח את היומן"
-      - "מה יש לי מחר"
+      - "תקבעו לי פגישה מחר"
       - "אילו תזכורות יש לי מחר"
       - "מה יש ברשימת הקניות"
       - "מה התאריך העברי מחר"
       - "תפתח את יומן השיחות"
+
+  - id: calendar.open
+    kind: action
+    name: { he: "פתיחת לוח השנה" }
+    description: { he: "פותח את לוח השנה של העוזר: החודש העברי והלועזי, ומה יש בכל יום. אפשר לפתוח אותו על יום אחר. לשמוע מה יש ביומן בלי לפתוח אותו: מה ביומן. אפליקציית היומן של הטלפון ('תפתח את יומן גוגל') נפתחת בפתיחת אפליקציה." }
+    params:
+      date: { type: date, required: false }
+    run:
+      intent:
+        action: io.github.efrul.ozersheli.action.OPEN_CALENDAR
+        package: io.github.efrul.ozersheli
+        extras:
+          io.github.efrul.ozersheli.extra.DATE: "{date|default:}"
+        flags: [NEW_TASK, CLEAR_TOP]
+    confirm: never
+    say:
+      he: "פתחתי את לוח השנה."
+      he.fail: "לא הצלחתי לפתוח את לוח השנה."
+    sentences:
+      he:
+        - "~open [לי|לנו] [את] [מסך] [ה] (יומן|לוח|קלנדר|<month_word>) [שלי|שלנו] [(של|ל|ב)] [{date}]"
+        - "~enter (ל|אל ) [מסך] [ה] (יומן|לוח|קלנדר|<month_word>) [שלי|שלנו] [(של|ל|ב)] [{date}]"
+        - "~show [לי|לנו] [את] [ה] <month_word> [שלי|שלנו] [(של|ל|ב)] [{date}]"
+        - "מסך [ה] (יומן|לוח|<month_word>)"
+        - "(לוח שנה|לוח השנה)"
+    examples:
+      - "תפתחו את היומן"
+      - "פתח יומן"
+      - "תפתחי לי את לוח השנה"
+      - "תפתח את הלוח"
+      - text: "תפתח את היומן של מחר"
+        now: "2026-12-16T10:00"
+        params: { date: "2026-12-17" }
+      - text: "תפתחי את לוח השנה ביום שישי"
+        now: "2026-12-16T10:00"
+        params: { date: "2026-12-18" }
+      - "תראו לי את לוח השנה"
+      - "תראה לי את הלוח העברי"
+      - "תפתח את לוח השנה העברי"
+      - "תיכנסי ליומן"
+      - "אפשר לפתוח את היומן?"
+      - "לוח שנה"
+      - "מסך היומן"
+      - text: "תציג את לוח השנה של ה-20 בינואר"
+        now: "2026-12-16T10:00"
+        params: { date: "2027-01-20" }
+    negatives:
+      - "מה יש לי היום ביומן"
+      - "תראה לי את היומן"
+      - "תפתח את יומן גוגל"
+      - "תפתח את אפליקציית היומן"
+      - "תפתח את יומן השיחות"
+      - "תוסיף ליומן ארוחת שישי בשבע בערב"
+      - "לוח זמני היום"
+      - "מה התאריך העברי היום"

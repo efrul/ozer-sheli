@@ -20,8 +20,14 @@ import androidx.core.content.ContextCompat
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.alerts.Alert
+import io.github.efrul.ozersheli.alerts.AlertButton
+import io.github.efrul.ozersheli.alerts.AlertKind
+import io.github.efrul.ozersheli.alerts.Alerts
+import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import java.time.Clock
-import io.github.efrul.ozersheli.designsystem.R as DsR
 
 /** Opens the stopwatch screen on [tab] (0 the stopwatch, 1 the timers). */
 internal fun openStopwatchScreen(context: Context, tab: Int, requestCode: Int): PendingIntent =
@@ -31,7 +37,7 @@ internal fun openStopwatchScreen(context: Context, tab: Int, requestCode: Int): 
         Intent(context, MainActivity::class.java)
             .setAction(MainActivity.ACTION_OPEN_STOPWATCH)
             .putExtra(MainActivity.EXTRA_TAB, tab)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            .toScreen(),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
@@ -110,7 +116,7 @@ class StopwatchNotifier(private val context: Context, private val clock: Clock) 
     }
 
     private fun base(): NotificationCompat.Builder = NotificationCompat.Builder(context, CHANNEL)
-        .setSmallIcon(DsR.drawable.ic_timer)
+        .setSmallIcon(OzerIcons.Stopwatch)
         .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
         .setOnlyAlertOnce(true)
         .setSilent(true)
@@ -160,79 +166,95 @@ class StopwatchNotifier(private val context: Context, private val clock: Clock) 
 
 /**
  * A timer's notification: while it runs, the system's chronometer counting down, a progress bar, and [עוד דקה] [השהיה]
- * [ביטול]; paused, what is left and [המשך] [ביטול]; once it ends, a notification that rings on the alarm stream until
- * [עצירה] or [עוד דקה].
+ * [ביטול]; paused, what is left and [המשך] [ביטול]. Once it ends it is an alert ([Alerts]) that rings on the alarm
+ * stream, over the whole screen of a phone that is not in use, until [עצירה] or [עוד דקה]; one that nobody stopped goes
+ * quiet and stays in the shade.
  */
 class TimerNotifier(private val context: Context, private val clock: Clock) : TimerDisplay {
     override fun show(timer: AppTimer) {
-        val now = clock.millis()
-        val name = timer.label ?: context.getString(R.string.timer_title)
-        val minutes = (timer.totalMillis / Timers.MINUTE).coerceAtLeast(1)
-        val of = context.resources.getQuantityString(R.plurals.timer_of_minutes, minutes.toInt(), minutes)
-        val builder = NotificationCompat.Builder(
-            context,
-            if (timer.ringing) CHANNEL_RINGING else StopwatchNotifier.CHANNEL,
-        )
-            .setSmallIcon(DsR.drawable.ic_timer)
-            .setSubText(context.getString(R.string.timer_title))
-            .setContentIntent(openStopwatchScreen(context, tab = 1, requestCode = timer.id.hashCode()))
-            .setOngoing(true)
-            .setOnlyAlertOnce(!timer.ringing)
-        val minute = context.actionIntent(StopwatchReceiver.ACTION_TIMER_MINUTE, timer.id)
-        val cancel = context.actionIntent(StopwatchReceiver.ACTION_TIMER_CANCEL, timer.id)
-        when {
-            timer.ringing ->
-                builder
-                    .setCategory(NotificationCompat.CATEGORY_ALARM)
-                    .setPriority(NotificationCompat.PRIORITY_MAX)
-                    .setContentTitle(context.getString(R.string.timer_done, name))
-                    .setShowWhen(false)
-                    .addAction(0, context.getString(R.string.timer_stop), cancel)
-                    .addAction(0, context.getString(R.string.timer_add_minute), minute)
-
-            timer.running ->
-                builder
-                    .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
-                    .setSilent(true)
-                    .setContentTitle(context.getString(R.string.timer_running, name, of))
-                    .setUsesChronometer(true)
-                    .setChronometerCountDown(true)
-                    .setWhen(timer.endsAt!!)
-                    .setShowWhen(true)
-                    .setProgress(PROGRESS_MAX, (timer.progress(now) * PROGRESS_MAX).toInt(), false)
-                    .addAction(0, context.getString(R.string.timer_add_minute), minute)
-                    .addAction(
-                        0,
-                        context.getString(R.string.stopwatch_pause),
-                        context.actionIntent(StopwatchReceiver.ACTION_TIMER_PAUSE, timer.id),
-                    )
-                    .addAction(0, context.getString(R.string.timer_cancel), cancel)
-
-            else ->
-                builder
-                    .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
-                    .setSilent(true)
-                    .setContentTitle(
-                        context.getString(R.string.timer_paused, name, Stopwatch.clockText(timer.left(now))),
-                    )
-                    .setShowWhen(false)
-                    .setProgress(PROGRESS_MAX, (timer.progress(now) * PROGRESS_MAX).toInt(), false)
-                    .addAction(
-                        0,
-                        context.getString(R.string.stopwatch_resume),
-                        context.actionIntent(StopwatchReceiver.ACTION_TIMER_RESUME, timer.id),
-                    )
-                    .addAction(0, context.getString(R.string.timer_cancel), cancel)
+        if (timer.ringing) {
+            NotificationManagerCompat.from(context).cancel(notificationId(timer.id))
+            Alerts.show(context, ended(timer))
+            return
         }
-        val notification = builder.build()
-        // Rings again and again until it is stopped, like a clock app's timer.
-        if (timer.ringing) notification.flags = notification.flags or Notification.FLAG_INSISTENT
-        context.post(notificationId(timer.id), notification)
+        Alerts.close(context, alertKey(timer.id))
+        val now = clock.millis()
+        val builder = NotificationCompat.Builder(context, StopwatchNotifier.CHANNEL)
+            .setSmallIcon(OzerIcons.Timer)
+            .setSubText(context.getString(R.string.timer_title))
+            .setContentIntent(open(timer))
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            .setSilent(true)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setProgress(PROGRESS_MAX, (timer.progress(now) * PROGRESS_MAX).toInt(), false)
+        if (timer.running) {
+            builder
+                .setContentTitle(
+                    context.getString(
+                        R.string.timer_running,
+                        name(timer),
+                        context.getString(R.string.timer_of, timer.length),
+                    ),
+                )
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setWhen(timer.endsAt!!)
+                .setShowWhen(true)
+                .addAction(0, context.getString(R.string.timer_add_minute), minute(timer))
+                .addAction(
+                    0,
+                    context.getString(R.string.stopwatch_pause),
+                    context.actionIntent(StopwatchReceiver.ACTION_TIMER_PAUSE, timer.id),
+                )
+        } else {
+            builder
+                .setContentTitle(
+                    context.getString(R.string.timer_paused, name(timer), Stopwatch.clockText(timer.left(now))),
+                )
+                .setShowWhen(false)
+                .addAction(
+                    0,
+                    context.getString(R.string.stopwatch_resume),
+                    context.actionIntent(StopwatchReceiver.ACTION_TIMER_RESUME, timer.id),
+                )
+        }
+        builder.addAction(0, context.getString(R.string.timer_cancel), cancel(timer))
+        context.post(notificationId(timer.id), builder.build())
     }
 
     override fun hide(id: String) {
         NotificationManagerCompat.from(context).cancel(notificationId(id))
+        Alerts.close(context, alertKey(id))
     }
+
+    /** The alert of a [timer] that ended. After a restart of the process one that rang its time out comes quietly. */
+    private fun ended(timer: AppTimer): Alert {
+        val since = clock.millis() - (timer.endsAt ?: 0L)
+        return Alert(
+            key = alertKey(timer.id),
+            kind = AlertKind.TIMER,
+            title = context.getString(R.string.timer_done, name(timer)),
+            text = timer.length,
+            style = if (since < Alerts.RING_FOR_MS) AlertStyle.FULL else AlertStyle.QUIET,
+            open = open(timer),
+            buttons = listOf(
+                AlertButton(context.getString(R.string.timer_stop), cancel(timer)),
+                AlertButton(context.getString(R.string.timer_add_minute), minute(timer)),
+            ),
+        )
+    }
+
+    private fun name(timer: AppTimer): String = timer.label ?: context.getString(R.string.timer_title)
+
+    private fun open(timer: AppTimer): PendingIntent =
+        openStopwatchScreen(context, tab = 1, requestCode = timer.id.hashCode())
+
+    private fun minute(timer: AppTimer): PendingIntent =
+        context.actionIntent(StopwatchReceiver.ACTION_TIMER_MINUTE, timer.id)
+
+    private fun cancel(timer: AppTimer): PendingIntent =
+        context.actionIntent(StopwatchReceiver.ACTION_TIMER_CANCEL, timer.id)
 
     companion object {
         const val CHANNEL_RINGING = "timer_done"
@@ -240,6 +262,8 @@ class TimerNotifier(private val context: Context, private val clock: Clock) : Ti
 
         /** Apart from the stopwatch's (0x5707) and from each other's. */
         fun notificationId(id: String): Int = 0x71A0_0000 or (id.hashCode() and 0xFFFF)
+
+        fun alertKey(id: String): String = "timer-$id"
     }
 }
 

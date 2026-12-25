@@ -4,22 +4,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
-import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
+import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
-import io.github.efrul.ozersheli.data.suggest.SuggestionReason
 import io.github.efrul.ozersheli.platform.CallKind
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.ScreenTime
+import io.github.efrul.ozersheli.ui.automations.AutomationPieces
 import io.github.efrul.ozersheli.ui.automations.AutomationsUiState
 import io.github.efrul.ozersheli.ui.automations.automationStrings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,17 +27,22 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDateTime
 
 class HomeViewModel(private val graph: AppGraph) : ViewModel() {
-    private val device = MutableStateFlow(DeviceSnapshot())
+    /** Null until it was first read ([refreshDevice]): the dashboard waits for it, and has nothing to correct then. */
+    private val device = MutableStateFlow<DeviceSnapshot?>(null)
     private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Minute ticks, so the greeting and "הבא בתור" stay current. */
@@ -59,30 +64,6 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         .catch { emit(emptyMap()) }
 
     /**
-     * The user's own actions whose "מתי להציג" holds now (U17), checked by the engine with the tools of automations,
-     * again on every tick and on resume; each with why, for the line under its name.
-     */
-    private val fitting = combine(
-        graph.personalActions.actions,
-        graph.personalActions.showWhen,
-        merge(SuggestionFeed.minuteTicks(graph.clock), refreshes),
-    ) { own, shows, _ -> own to shows }
-        .map { (own, shows) ->
-            own.mapNotNull { action ->
-                val show = shows[action.id] ?: return@mapNotNull null
-                val plan = ActionPlans.conditions(show) ?: return@mapNotNull null
-                if (graph.engine.holds(plan) != true) return@mapNotNull null
-                val why = whyNow(show)
-                RankedSuggestion(
-                    action,
-                    FITTING_SCORE,
-                    listOf(SuggestionReason(SuggestionReason.Kind.CONDITION, why, 0.0)),
-                )
-            }
-        }
-        .catch { emit(emptyList()) }
-
-    /**
      * "מתאים לעכשיו" without what is in "גישה מהירה", and "גישה מהירה" itself (U19). A learned action keeps the name the
      * ranking gives it; one the app no longer has is left out.
      */
@@ -91,38 +72,17 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         switches,
         graph.settings.quickActions,
         graph.personalActions.actions,
-        fitting,
-    ) { ranked, states, ids, own, now ->
+    ) { ranked, states, ids, own ->
         val mine = own.associateBy { it.id }
         val quick = ids.mapNotNull { id ->
             mine[id] ?: ranked.firstOrNull { it.id == id }?.action ?: ActionCatalog.find(id)
-        }
-        // What the user set to show now comes first, then the smart suggestions (docs/design/screens.md §17).
-        val first = now.filter { it.id !in ids }
-        HomeActionsState(
-            first + ranked.filter {
-                it.id !in ids && first.none { f -> f.id == it.id }
-            },
-            states,
-            quick,
-            own,
-        )
+        }.filterNot { it.id == ActionCatalog.TORCH && !graph.capabilities.hasTorch }
+        HomeActionsState(ranked.filter { it.id !in ids }, states, quick, own)
     }
 
-    /** Why a personal action is in "מתאים לעכשיו": its "מתי להציג" in a few words. */
-    private fun whyNow(show: ShowWhen): String {
-        val context = graph.context
-        return when (show) {
-            is ShowWhen.Hours -> context.getString(R.string.action_when_hours_short, HebrewDates.time(show.to))
-            ShowWhen.Headphones -> context.getString(R.string.action_when_headphones_short)
-            ShowWhen.Car -> context.getString(R.string.action_when_car_short)
-            ShowWhen.Always, is ShowWhen.Other -> context.getString(R.string.action_when_other_short)
-        }
-    }
-
-    /** The minute, with the city for zmanim and the chip's choice, so the Hebrew line and the chip follow them. */
-    private val moment = combine(clock, graph.settings.zmanimCity, graph.settings.homeZmanChip) { now, city, chip ->
-        Triple(now, city, chip)
+    /** The minute, with the place for zmanim and the chip's choice, so the Hebrew line and the chip follow them. */
+    private val moment = combine(clock, graph.settings.zmanim, graph.settings.homeZmanChip) { now, place, chip ->
+        Triple(now, place, chip)
     }
 
     /**
@@ -147,10 +107,11 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         graph.reminders.pending,
         lists,
         graph.notes.notes,
-        device,
+        // Read here too when the dashboard is in view but not in front, as beside another app.
+        device.onStart { if (device.value == null) refreshDevice() }.filterNotNull(),
     ) { (moment, events), reminders, (lists, listItems), notes, snapshot ->
-        val (now, city, chip) = moment
-        val day = graph.hebrewDay(now, city)
+        val (now, place, chip) = moment
+        val day = graph.hebrewDay(now, place)
         HomeUiState.build(
             now = now,
             zone = graph.clock.zone,
@@ -162,8 +123,8 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             device = snapshot,
             hebrewDate = HebrewDates.hebrewHeader(day),
             zmanChip = ZmanChip.of(chip, day, now, words) {
-                // After nightfall the day has no zman left: tomorrow's first, just after midnight.
-                runCatching { graph.hebrewDay(now.toLocalDate().plusDays(1).atTime(0, 1), city) }.getOrNull()
+                // Late at night the day has no zman left: tomorrow's first, just after midnight.
+                runCatching { graph.hebrewDay(now.toLocalDate().plusDays(1).atTime(0, 1), place) }.getOrNull()
             },
             events = events,
         )
@@ -172,6 +133,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     private val onboardingDone = graph.settings.onboardingDone
 
     private val automationStrings = automationStrings(graph.context)
+    private val automationPieces = AutomationPieces(graph.context)
 
     /** The automations' cards, again every minute too, so "רצה לאחרונה היום" turns into "אתמול". */
     private val automations = combine(clock, graph.automations.automations, graph.settings.automationsPaused) {
@@ -179,7 +141,14 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             saved,
             paused,
         ->
-        AutomationsUiState.build(saved, paused, Instant.now(graph.clock), graph.clock.zone, automationStrings)
+        AutomationsUiState.build(
+            saved,
+            paused,
+            Instant.now(graph.clock),
+            graph.clock.zone,
+            automationStrings,
+            automationPieces,
+        )
     }
 
     val state: StateFlow<HomeUiState> = combine(
@@ -189,23 +158,27 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         combine(
             graph.settings.homeLayout,
             graph.settings.homeStats,
-            graph.suggestions.observeHidden().catch { emit(emptyList()) },
-        ) { layout, stats, hidden -> Triple(layout, stats, hidden) },
+            graph.whatsNew.notice,
+            ::Triple,
+        ),
         automations,
-    ) { home, (ranked, states, quick, own), done, (layout, stats, hidden), auto ->
+    ) { home, (ranked, states, quick, own), done, (layout, stats, whatsNew), auto ->
         home.copy(
             quick = quick,
             personal = own,
             stats = stats,
-            hiddenSuggestions = hidden,
             suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT),
             switches = states,
             showWelcome = !done,
-            sections = layout.visible,
+            whatsNew = whatsNew,
+            layout = layout,
             automations = auto.cards,
             automationsPaused = auto.paused,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    }
+        // Zmanim, switches and ranking are worked out again on every return to the dashboard: not on the thread that draws.
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     /** The switch on an automation's card. In the app's scope, so that leaving the dashboard does not cancel it. */
     fun setAutomationEnabled(id: String, enabled: Boolean) {
@@ -214,24 +187,26 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
     /** Battery, storage, next alarm and the assistant role change outside the app: read them on resume. */
     fun refreshDevice() {
-        val info = graph.deviceInfo
-        val alarm = runCatching { info.nextAlarm() }.getOrNull()?.let {
-            LocalDateTime.ofInstant(Instant.ofEpochMilli(it), graph.clock.zone)
-        }
-        device.value = DeviceSnapshot(
-            battery = runCatching { info.battery() }.getOrNull(),
-            storageUsedPercent = runCatching { info.storage().usedPercent }.getOrNull(),
-            nextAlarm = alarm?.let { HebrewDates.time(it.toLocalTime()) },
-            nextAlarmAt = alarm,
-            isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
-            missedCallsToday = device.value.missedCallsToday,
-            screenMinutesToday = device.value.screenMinutesToday,
-        )
         refreshes.tryEmit(Unit)
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
+            val info = graph.deviceInfo
+            val alarm = runCatching { info.nextAlarm() }.getOrNull()?.let {
+                LocalDateTime.ofInstant(Instant.ofEpochMilli(it), graph.clock.zone)
+            }
+            val now = DeviceSnapshot(
+                battery = runCatching { info.battery() }.getOrNull(),
+                storageUsedPercent = runCatching { info.storage().usedPercent }.getOrNull(),
+                nextAlarm = alarm?.let { HebrewDates.time(it.toLocalTime()) },
+                nextAlarmAt = alarm,
+                isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
+            )
+            // Calls and screen time take longer: what was last read of them stays until then.
+            device.update {
+                now.copy(missedCallsToday = it?.missedCallsToday, screenMinutesToday = it?.screenMinutesToday)
+            }
             val missed = runCatching { missedCallsToday() }.getOrNull()
             val screen = runCatching { ScreenTime(graph.context) { graph.clock.zone }.minutesToday() }.getOrNull()
-            device.value = device.value.copy(missedCallsToday = missed, screenMinutesToday = screen)
+            device.update { it?.copy(missedCallsToday = missed, screenMinutesToday = screen) }
         }
     }
 
@@ -241,6 +216,15 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         if (!calls.canRead()) return null
         val today = LocalDateTime.now(graph.clock).toLocalDate()
         return calls.recent(MISSED_LOOKBACK).count { it.kind == CallKind.MISSED && it.at.toLocalDate() == today }
+    }
+
+    /** The dashboard's sections were put in this order ([ArrangeHome]). */
+    fun setOrder(order: List<HomeSection>) {
+        viewModelScope.launch { graph.settings.setHomeOrder(order) }
+    }
+
+    fun setShown(section: HomeSection, shown: Boolean) {
+        viewModelScope.launch { graph.settings.setHomeSectionShown(section, shown) }
     }
 
     /** Chooses the tiles of "נתונים" (U20). */
@@ -253,14 +237,14 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch { graph.settings.setOnboardingDone(true) }
     }
 
+    /** "הסתרה" on the notice of an update. */
+    fun hideWhatsNew() {
+        viewModelScope.launch { graph.whatsNew.dismiss() }
+    }
+
     /** "לא להציע", from "למה זה מוצע?" on a tile of "מתאים לעכשיו". */
     fun hide(suggestion: RankedSuggestion) {
         viewModelScope.launch { graph.settings.hideSuggestion(suggestion.id) }
-    }
-
-    /** "להחזיר" in "הצעות מוסתרות": [id] is suggested again. */
-    fun unhide(id: String) {
-        viewModelScope.launch { graph.settings.showSuggestion(id) }
     }
 
     /** "עריכה" of "גישה מהירה" chose these actions, in order. */
@@ -280,9 +264,6 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
         /** How many calls are read to count today's missed ones. */
         const val MISSED_LOOKBACK = 50
-
-        /** A personal action that fits now is first, whatever the smart suggestions score. */
-        const val FITTING_SCORE = 100.0
     }
 }
 

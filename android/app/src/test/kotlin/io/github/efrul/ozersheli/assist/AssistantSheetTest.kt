@@ -1,15 +1,24 @@
 package io.github.efrul.ozersheli.assist
 
 import android.app.Application
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -21,23 +30,26 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.designsystem.component.RisingSheet
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.screenshots.Shots
+import io.github.efrul.ozersheli.stt.SpeechError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
- * The result as a sheet (the design review, D20 and D25): a drag down or the handle's TalkBack action closes it, its
- * follow-up chips run, and after something was done the bar asks "עוד משהו?". A long answer scrolls inside it (the use
- * review, U5).
+ * The answer as a sheet (the design review, D20 and D25): a drag down closes it, its follow-up chips run, and after
+ * something was done the bar asks "עוד משהו?". A long answer scrolls inside it (the use review, U5). A drag up or a tap on
+ * its handle opens the app from the assistant's window, and in the app makes the sheet as high as the window.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = Application::class)
@@ -49,21 +61,23 @@ class AssistantSheetTest {
 
     private val done = Response.Done(
         say = "כיוונתי תזכורת למחר ב־08:00.",
-        card = ResultCard(title = "תזכורת · מחר 08:00", body = "לקנות חלב", toolId = "reminders.create"),
+        card = ResultCard("תזכורת · מחר 08:00", "לקנות חלב", "reminders.create", done = true),
         undoable = true,
         followUps = listOf(FollowUp("להזכיר גם בערב", "להזכיר לי מחר בערב לקנות חלב", toolId = "reminders.create")),
     ).toResultUi("אחר…")
 
     private val create = listOf(
-        ChipItem("רשימה", key = ChipKeys.NEW_LIST),
-        ChipItem("תזכורת", key = ChipKeys.type("תזכורת ")),
-        ChipItem("פתק", key = ChipKeys.type("פתק: ")),
+        ChipItem("רשימה", key = ChipKeys.CREATE_LIST),
+        ChipItem("תזכורת", key = ChipKeys.CREATE_REMINDER),
+        ChipItem("פתק", key = ChipKeys.CREATE_NOTE),
     )
 
-    private fun show(state: AssistantUiState) = compose.setContent {
+    private fun show(state: AssistantUiState) = show { state }
+
+    private fun show(state: () -> AssistantUiState) = compose.setContent {
         OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
             AssistantOverlay(
-                state = state,
+                state = state(),
                 level = { 0f },
                 suggestions = emptyList(),
                 onEvent = { events += it },
@@ -72,41 +86,148 @@ class AssistantSheetTest {
         }
     }
 
+    /** The sheet as a screen of the app shows it: there is nothing to open above it. */
+    private fun showInApp(state: () -> AssistantUiState) = compose.setContent {
+        OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
+            AnswerSheet(state = state(), onEvent = { events += it }, barHeight = { 160 })
+        }
+    }
+
     private val result = AssistantUiState(phase = AssistantPhase.RESULT, result = done, heard = "תזכיר לי מחר בשמונה")
+
+    private val sheet get() = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "תשובה"))
+    private val handle get() = compose.onNodeWithContentDescription("ידית גרירה")
+
+    private fun top() = sheet.fetchSemanticsNode().boundsInRoot.top
+
+    /** The sheet paints its own background, so it also has to choose what is written on it: black was lost in the dark. */
+    @Test
+    fun `what a sheet shows is in the color of its surface, in the dark too`() {
+        var onSurface = Color.Unspecified
+        var content = Color.Unspecified
+        compose.setContent {
+            OzerTheme(preset = StylePresets.Expressive, darkTheme = true, dynamicColor = false) {
+                onSurface = MaterialTheme.colorScheme.onSurface
+                RisingSheet(open = true, onDismiss = {}) { content = LocalContentColor.current }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(onSurface, content)
+        assertTrue("light text in the dark", content.luminance() > 0.5f)
+    }
 
     @Test
     fun dragDownClosesTheSheet() {
         show(result)
-        // A quick drag well past a third of the sheet.
-        compose.onNodeWithText("כיוונתי תזכורת למחר ב־08:00").performTouchInput {
-            swipeDown(startY = centerY, endY = centerY + 800f, durationMillis = 200)
+        compose.onNodeWithText("לקנות חלב").performTouchInput {
+            swipeDown(startY = centerY, endY = centerY + 500f, durationMillis = 200)
         }
         compose.waitForIdle()
-        assertEquals(listOf(AssistantEvent.Dismiss), events)
+        assertEquals(listOf(AssistantEvent.Dismiss), asked)
+    }
+
+    /** As the assistant of the phone does: from a window over another app, up is the app itself, with the same answer. */
+    @Test
+    fun aPullUpOnAnAnswerOpensTheApp() {
+        show(result)
+        compose.onNodeWithText("לקנות חלב").performTouchInput {
+            swipeUp(startY = centerY, endY = centerY - 300f, durationMillis = 400)
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(AssistantEvent.OpenApp), asked)
     }
 
     @Test
-    fun aShortDragOfOneMoveClosesTheSheet() {
-        // The drag is measured as it happens, so even a gesture of a single move is measured in full when it ends.
+    fun aTapOnTheHandleOfAnAnswerOpensTheApp() {
         show(result)
-        compose.onNodeWithText("כיוונתי תזכורת למחר ב־08:00").performTouchInput {
+        handle.performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(AssistantEvent.OpenApp), asked)
+    }
+
+    @Test
+    fun aSheetThatIsPulledUpALittleGoesBack() {
+        show(result)
+        val low = top()
+        compose.onNodeWithText("לקנות חלב").performTouchInput {
             down(center)
-            moveBy(Offset(0f, 700f))
+            // 40 of the 48 dp that it takes, and held there before the finger goes: no fling.
+            repeat(8) { moveBy(Offset(0f, -10f), delayMillis = 60) }
+            advanceEventTime(400)
             up()
         }
         compose.waitForIdle()
-        assertEquals(listOf(AssistantEvent.Dismiss), events)
+        assertEquals(low, top(), 2f)
+        assertEquals(emptyList<AssistantEvent>(), asked)
     }
 
     @Test
-    fun dragUpOpensTheApp() {
-        // docs/design/screens.md §3: "מעבר לאפליקציה: גרירה למעלה".
-        show(result)
-        compose.onNodeWithText("כיוונתי תזכורת למחר ב־08:00").performTouchInput {
-            swipeUp(startY = centerY, endY = centerY - 400f, durationMillis = 200)
+    fun inTheAppADragUpOrATapOnTheHandleFillsTheWindow() {
+        showInApp { result }
+        val low = top()
+        handle.performClick()
+        compose.waitForIdle()
+        val high = top()
+        assertTrue("from $low to $high", low > 400f && high < 200f)
+        // The same tap brings it back.
+        handle.performClick()
+        compose.waitForIdle()
+        assertEquals(low, top(), 2f)
+
+        compose.onNodeWithText("לקנות חלב").performTouchInput {
+            swipeUp(startY = centerY, endY = centerY - 600f, durationMillis = 200)
         }
         compose.waitForIdle()
-        assertEquals(listOf(AssistantEvent.OpenApp), events)
+        assertEquals(high, top(), 2f)
+        assertEquals(emptyList<AssistantEvent>(), asked)
+    }
+
+    /** A short answer after one that was pulled up to the whole window left most of it empty. */
+    @Test
+    fun theNextAnswerComesAtItsOwnHeight() {
+        var state by mutableStateOf(result)
+        showInApp { state }
+        val low = top()
+        handle.performClick()
+        compose.waitForIdle()
+        assertTrue("pulled up to ${top()}", top() < 200f)
+        // While the next request is handled the answer before it stays as it was, with one handle.
+        state = result.copy(phase = AssistantPhase.THINKING, text = "תזכיר לי מחר בתשע")
+        compose.waitForIdle()
+        assertTrue("still pulled up to ${top()}", top() < 200f)
+        compose.onAllNodesWithContentDescription("ידית גרירה").assertCountEquals(1)
+        state = result.copy(result = done.copy(title = "תזכורת · מחר 09:00"), heard = "תזכיר לי מחר בתשע")
+        compose.waitForIdle()
+        assertEquals(low, top(), 2f)
+        handle.performClick()
+        compose.waitForIdle()
+        assertTrue("pulled up again to ${top()}", top() < 200f)
+    }
+
+    @Test
+    fun theSheetIsAsWideAsTheWindow_andTheBarStaysOverIt() {
+        show(result)
+        val window = compose.onRoot().fetchSemanticsNode().size
+        val bounds = sheet.fetchSemanticsNode().boundsInRoot
+        assertEquals(window.width.toFloat(), bounds.width, 1f)
+        assertEquals(window.height.toFloat(), bounds.bottom, 1f)
+        val bar = compose.onNodeWithText("עוד משהו?").fetchSemanticsNode().boundsInRoot
+        val undo = compose.onNodeWithText("ביטול").fetchSemanticsNode().boundsInRoot
+        assertTrue("the buttons end above the bar", undo.bottom < bar.top)
+    }
+
+    /** "הרשאת מיקרופון" was cut to "הרשאת" in half of a small phone. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE, fontScale = 1.3f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun twoButtonsThatAreTooLongForALineAreOneOverTheOther() {
+        fun top(label: String) = compose.onNodeWithText(label).fetchSemanticsNode().boundsInRoot.top
+        var state by mutableStateOf(result)
+        show { state }
+        assertEquals("side by side", top("ביטול"), top("עריכה"), 1f)
+        state = AssistantUiState(phase = AssistantPhase.RESULT, result = SpeechError.PERMISSION.toResultUi())
+        compose.waitForIdle()
+        assertTrue("one over the other", top("הרשאת מיקרופון") + 40f < top("הקלדה במקום"))
     }
 
     /** An answer of many lines, with a button and a follow-up: far more than fits on the small phone. */
@@ -124,14 +245,9 @@ class AssistantSheetTest {
     private val firstLine get() = compose.onNodeWithText("זמן מספר 1")
     private val lastLine get() = compose.onNodeWithText("זמן מספר 20")
 
-    /** The part of the card that scrolls. */
+    /** The part of the sheet that scrolls. */
     private val middle
         get() = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-
-    private fun swipeTheMiddle(up: Boolean) {
-        middle.performTouchInput { if (up) swipeUp(durationMillis = 300) else swipeDown(durationMillis = 300) }
-        compose.waitForIdle()
-    }
 
     /** All the way to an edge, as TalkBack scrolls: without a finger, which would move the sheet there. */
     private fun scrollTheMiddle(toTheEnd: Boolean) {
@@ -139,65 +255,54 @@ class AssistantSheetTest {
         compose.waitForIdle()
     }
 
-    /** What the assistant heard from the card, without the sign that it is being read. */
+    /** What the assistant heard from the sheet, without the sign that it is being read. */
     private val asked get() = events.filter { it != AssistantEvent.Reading }
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
-    fun aLongAnswerScrollsWhileTheRestStaysInSight() {
+    fun aLongAnswerIsReadToItsEnd() {
         // The use review, U5: the answer was cut, and a drag up opened the app instead of showing the rest of it.
         show(long)
-        fun assertTheRestInSight() {
-            compose.onNodeWithText("מה הזמנים של היום", substring = true).assertIsDisplayed()
-            compose.onNodeWithText("ביטול").assertIsDisplayed()
-            compose.onNodeWithText("הזמנים של מחר").assertIsDisplayed()
-            compose.onNodeWithText("עוד משהו?").assertIsDisplayed()
-        }
         firstLine.assertIsDisplayed()
         lastLine.assertIsNotDisplayed()
-        assertTheRestInSight()
-
-        swipeTheMiddle(up = true)
-        firstLine.assertIsNotDisplayed()
-        assertEquals("read, so it does not close by itself", AssistantEvent.Reading, events.first())
-        assertEquals("the app did not open", emptyList<AssistantEvent>(), asked)
-
-        scrollTheMiddle(toTheEnd = true)
-        lastLine.assertIsDisplayed()
-        assertTheRestInSight()
-    }
-
-    @Test
-    @Config(qualifiers = Shots.MINI_PHONE)
-    fun theSheetMovesOnlyWhenTheAnswerIsAtItsEdge() {
-        show(long)
-        // From the end back towards the top: a scroll, and not a way to close the window.
-        scrollTheMiddle(toTheEnd = true)
-        swipeTheMiddle(up = false)
-        assertEquals(emptyList<AssistantEvent>(), asked)
-
-        // At the end there is nothing left to read, so a drag up opens the app, as from a short answer.
-        scrollTheMiddle(toTheEnd = true)
-        swipeTheMiddle(up = true)
-        assertEquals(listOf(AssistantEvent.OpenApp), asked)
-
-        // At the top a drag down closes the window.
-        scrollTheMiddle(toTheEnd = false)
-        swipeTheMiddle(up = false)
-        assertEquals(listOf(AssistantEvent.OpenApp, AssistantEvent.Dismiss), asked)
-    }
-
-    @Test
-    @Config(qualifiers = Shots.MINI_PHONE)
-    fun aDragThatReachesTheEndDoesNotGoOnToOpenTheApp() {
-        show(long)
-        scrollTheMiddle(toTheEnd = true)
-        // A little back, and then one drag that is much longer than what is left to read.
-        middle.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -40f) }
+        compose.onNodeWithText("עוד משהו?").assertIsDisplayed()
+        middle.performTouchInput { swipeUp(durationMillis = 300) }
         compose.waitForIdle()
-        swipeTheMiddle(up = true)
+        assertEquals("read, so it does not close by itself", AssistantEvent.Reading, events.first())
+        scrollTheMiddle(toTheEnd = true)
         lastLine.assertIsDisplayed()
+        // The end of the answer stands above the bar, and not behind it.
+        val chip = compose.onNodeWithText("הזמנים של מחר").fetchSemanticsNode().boundsInRoot
+        val bar = compose.onNodeWithText("עוד משהו?").fetchSemanticsNode().boundsInRoot
+        assertTrue("chip ends at ${chip.bottom}, bar starts at ${bar.top}", chip.bottom <= bar.top)
+        assertEquals("the app did not open", emptyList<AssistantEvent>(), asked)
+        // The sheet is the whole window by now, and its handle opens the app.
+        handle.performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(AssistantEvent.OpenApp), asked)
+    }
+
+    /** The handle is not part of what is read: up from it is the app, also when the answer does not all fit. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun aPullUpOnTheHandleOfALongAnswerOpensTheApp() {
+        show(long)
+        handle.performTouchInput { swipeUp(startY = centerY, endY = centerY - 300f, durationMillis = 200) }
+        compose.waitForIdle()
+        assertEquals(listOf(AssistantEvent.OpenApp), asked)
+    }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun aScrollBackToTheTopDoesNotCloseTheSheet() {
+        showInApp { long }
+        handle.performClick()
+        compose.waitForIdle()
+        scrollTheMiddle(toTheEnd = true)
+        middle.performTouchInput { swipeDown(durationMillis = 300) }
+        compose.waitForIdle()
         assertEquals(emptyList<AssistantEvent>(), asked)
+        assertTrue("still open", top() < compose.onRoot().fetchSemanticsNode().size.height * 0.5f)
     }
 
     @Test
@@ -207,19 +312,23 @@ class AssistantSheetTest {
         show(long)
         compose.onNodeWithContentDescription("דיבור").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         val window = compose.onRoot().fetchSemanticsNode().size.height
-        val card = compose.onNodeWithContentDescription("ידית גרירה").fetchSemanticsNode().boundsInRoot.top
-        assertTrue("the app behind stays in sight: the card starts at $card of $window", card > window * 0.05f)
+        assertTrue("the app behind stays in sight: the sheet starts at ${top()} of $window", top() > window * 0.05f)
     }
 
     @Test
-    fun theHandleOpensTheAppAndClosesForTalkBack() {
+    fun theHandleClosesForTalkBack() {
         show(result)
-        val handle = compose.onNodeWithContentDescription("ידית גרירה")
-        handle.performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(listOf(AssistantEvent.OpenApp), events)
         val close = handle.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "סגירה" }
-        close.action()
-        assertEquals(listOf(AssistantEvent.OpenApp, AssistantEvent.Dismiss), events)
+        compose.runOnIdle { close.action() }
+        compose.waitForIdle()
+        assertEquals(listOf(AssistantEvent.Dismiss), asked)
+    }
+
+    @Test
+    fun thePencilOpensTheRequestToBeFixed() {
+        show(result)
+        compose.onNodeWithContentDescription("עריכת הבקשה").performClick()
+        assertEquals(listOf(AssistantEvent.Action(ResultAction.EDIT)), asked)
     }
 
     @Test
@@ -236,7 +345,7 @@ class AssistantSheetTest {
         compose.onNodeWithText("פתק").assertIsDisplayed()
         compose.onNodeWithText("תזכורת").assertIsDisplayed()
         compose.onNodeWithText("רשימה").performClick()
-        assertEquals(ChipKeys.NEW_LIST, (events.single() as AssistantEvent.Chip).chip.key)
+        assertEquals(ChipKeys.CREATE_LIST, (events.single() as AssistantEvent.Chip).chip.key)
     }
 
     @Test
@@ -250,7 +359,7 @@ class AssistantSheetTest {
     fun aFollowUpChipSendsItsRequest() {
         show(result)
         compose.onNodeWithText("להזכיר גם בערב").performClick()
-        val chip = (events.single() as AssistantEvent.Chip).chip
+        val chip = (asked.single() as AssistantEvent.Chip).chip
         assertEquals(ChipKeys.say("להזכיר לי מחר בערב לקנות חלב"), chip.key)
     }
 

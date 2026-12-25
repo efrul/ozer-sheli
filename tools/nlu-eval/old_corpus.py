@@ -30,7 +30,10 @@ def words(text):
 def navigate(text):
     if "הביתה" in text:
         return "navigate.home"
-    return "navigate.mode" if any(m in text for m in MODES) or "הולכים" in words(text) else "navigate.to"
+    if any(m in text for m in MODES) or "הולכים" in words(text):
+        return "navigate.mode"
+    # "ניווט מתל אביב לירושלים" says from where too.
+    return "navigate.route" if re.match(r"(?:ניווט|תנווטי?|נווטי?) מ\S+ .*ל", text) else "navigate.to"
 
 
 def dated(today):

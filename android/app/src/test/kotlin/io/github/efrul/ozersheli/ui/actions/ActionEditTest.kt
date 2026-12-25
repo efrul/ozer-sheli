@@ -9,8 +9,11 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -25,6 +28,7 @@ import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.screenshots.WidgetShots
@@ -55,17 +59,8 @@ class ActionEditTest {
     private val graph = AppGraph(app, WidgetShots.clock, OzerDatabase::inMemory)
 
     @Test
-    fun saidWithItsNameItOpensWithTheNameAndTheRequest() {
-        // "כשאני אומר שלום בית תתקשר לנועה" (U57): understanding skipped "שלום", the request still has it.
-        graph.lastRequestText = "כשאני אומר שלום בית תתקשר לנועה"
-        val draft = ActionEditViewModel(graph, null, said = "בית תתקשר לנועה").state.value
-        assertEquals("שלום בית", draft.name)
-        assertEquals(ActionDoes.Say("תתקשר לנועה"), draft.does)
-        assertTrue(draft.canSave)
-    }
-
-    @Test
     fun aNewActionIsSavedIntoQuickAccess() {
+        runBlocking { graph.settings.setQuickActions(ActionCatalog.QUICK_DEFAULT) }
         val vm = ActionEditViewModel(graph, null)
         compose.setContent {
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
@@ -104,7 +99,42 @@ class ActionEditTest {
         assertEquals(ActionCatalog.QUICK_DEFAULT + saved.id, quick)
     }
 
-    /** "מתי להציג" reaches the engine as plan conditions, checked by the tools of automations in the real packs. */
+    /** It has an icon that fits it, until one is chosen; that one stays with it whatever its name becomes. */
+    @Test
+    fun anIconFitsWhatItDoesUntilOneIsChosen() {
+        val vm = ActionEditViewModel(graph, null)
+        compose.setContent {
+            OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
+                val draft by vm.state.collectAsStateWithLifecycle()
+                ActionEditScreen(draft, ActionEditActions(onIcon = vm::setIcon))
+            }
+        }
+        vm.setRequest("תנווט הביתה")
+        vm.setName("לנווט הביתה")
+        assertEquals(ShortcutIcon.HOME, vm.state.value.drawn)
+        vm.choose(ActionCatalog.find("torch")!!)
+        assertEquals(ShortcutIcon.TORCH, vm.state.value.drawn)
+        compose.onNodeWithContentDescription("אייקון: פנס. החלפה").performClick()
+        compose.onNodeWithContentDescription("בית").performClick()
+        compose.onNodeWithContentDescription("אייקון: בית. החלפה").assertExists()
+        vm.setInQuick(false)
+        vm.save()
+        idleUntil { vm.state.value.done }
+        val saved = runBlocking { graph.personalActions.all() }.single()
+        assertEquals("home", saved.icon)
+
+        // Opened again it is known as a choice, and what fits by itself is not.
+        val again = ActionEditViewModel(graph, saved.id)
+        idleUntil { again.state.value.loaded }
+        assertEquals(ShortcutIcon.HOME, again.state.value.icon)
+        runBlocking { graph.personalActions.save(saved.copy(icon = "torch")) }
+        val fitting = ActionEditViewModel(graph, saved.id)
+        idleUntil { fitting.state.value.loaded }
+        assertEquals(null, fitting.state.value.icon)
+        assertEquals(ShortcutIcon.TORCH, fitting.state.value.drawn)
+    }
+
+    /** "מתי להציע" reaches the engine as plan conditions, checked by the tools of automations in the real packs. */
     @Test
     fun aConditionIsCheckedByTheEngine() = runBlocking {
         val now = java.time.LocalTime.now(graph.clock)
@@ -115,18 +145,51 @@ class ActionEditTest {
         assertEquals(null, ActionPlans.conditions(ShowWhen.Always))
     }
 
+    /** "מתי להציע": any condition of the automations, in words, with ✕ that takes it out. */
     @Test
-    fun theChipsChooseWhenToShowIt() {
-        var chosen: ShowWhen? = null
+    fun aConditionIsPickedFromThoseOfAutomationsAndTakenOut() {
+        val vm = ActionEditViewModel(graph, null)
         compose.setContent {
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
-                ActionEditScreen(ActionDraft(loaded = true), ActionEditActions(onShowWhen = { chosen = it }))
+                val draft by vm.state.collectAsStateWithLifecycle()
+                val tools by vm.tools.collectAsStateWithLifecycle()
+                ActionEditScreen(
+                    draft = draft,
+                    tools = tools,
+                    actions = ActionEditActions(onShowWhen = vm::setShowWhen, preview = vm::preview),
+                )
             }
         }
-        compose.onNodeWithText("בשעות").performClick()
-        assertEquals(ShowWhen.Hours(java.time.LocalTime.of(19, 0), java.time.LocalTime.of(23, 0)), chosen)
-        compose.onNodeWithText("באוזניות").performClick()
-        assertEquals(ShowWhen.Headphones, chosen)
+        compose.onNodeWithText("לא להציע").performScrollTo().performClick()
+        // The conditions are of the real packs, read on a thread of their own.
+        compose.waitUntil(WAIT_MS) {
+            compose.onAllNodesWithText("אוזניות").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("אוזניות").performClick()
+        assertEquals(ShowWhen.Headphones, vm.state.value.showWhen)
+        idleUntil { vm.state.value.condition != null }
+        compose.onNodeWithText("לא להציע").assertDoesNotExist()
+        compose.onNodeWithText(vm.state.value.condition!!.text).assertExists()
+        compose.onNodeWithContentDescription("הסרת התנאי").performClick()
+        assertEquals(ShowWhen.Always, vm.state.value.showWhen)
+        idleUntil { vm.state.value.condition == null }
+        compose.onNodeWithText("לא להציע").assertExists()
+    }
+
+    /** An action that was hidden ("לא להציע") and then got a condition is suggested again. */
+    @Test
+    fun aConditionBringsBackWhatWasHidden() {
+        val id = runBlocking {
+            graph.personalActions.save(Action("", "אור", "torch", ActionDoes.Toggle(Switch.TORCH)), ShowWhen.Always)
+        }
+        runBlocking { graph.settings.hideSuggestion(id) }
+        val vm = ActionEditViewModel(graph, id)
+        idleUntil { vm.state.value.loaded }
+        vm.setShowWhen(ShowWhen.Headphones)
+        vm.save()
+        idleUntil { vm.state.value.done }
+        assertFalse(id in runBlocking { graph.settings.hiddenSuggestions.first() })
+        assertEquals(ShowWhen.Headphones, runBlocking { graph.personalActions.showWhenOf(id) })
     }
 
     private fun idleUntil(done: () -> Boolean) {

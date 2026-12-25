@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.AutomationOptions
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.engine.AllCapabilities
@@ -59,6 +60,7 @@ class AutomationEndTest {
 
     /** The phone's torch, which outlives the process. */
     private var torchOn = false
+    private var torchWorks = true
 
     private lateinit var app: Process
 
@@ -143,11 +145,25 @@ class AutomationEndTest {
     fun `the editor saves an automation with its choice, armed`() = runTest {
         val plan = PlanJson.parse(app.confirm("כשאני מחבר אוזניות תדליק את הפנס").plan)
         val text = AutomationText(trigger = "כשמחברים אוזניות", conditions = null, steps = "פנס: תדליק")
-        val saved = app.manager.save(plan, text, SavedAutomation.END_RESTORE)!!
+        val saved = app.manager.save(plan, text, AutomationOptions(SavedAutomation.END_RESTORE))!!
         assertEquals(SavedAutomation.END_RESTORE, saved.onEnd)
         assertEquals("כשמחברים אוזניות", saved.nextText)
         assertEquals(FireOutcome.RAN, app.manager.fire(saved.id, event = connected)?.outcome)
         assertEquals(1, app.repository.restores(saved.id).size)
+    }
+
+    @Test
+    fun `a run is not told when that was asked, and one that failed always is`() = runTest {
+        val saved = app.confirm("כשאני מחבר אוזניות תדליק את הפנס")
+        app.repository.setOptions(saved.id) { it.copy(notifyAfterRun = false) }
+        assertEquals(FireOutcome.RAN, app.manager.fire(saved.id, event = connected)?.outcome)
+        assertTrue(app.notified.isEmpty())
+        assertEquals("it is still in the history", 1, app.repository.runs(saved.id).first().size)
+
+        torchWorks = false
+        app.clock.now = app.clock.now.plusSeconds(120)
+        assertEquals(FireOutcome.FAILED, app.manager.fire(saved.id, event = connected)?.outcome)
+        assertEquals(listOf(FireOutcome.FAILED), app.notified.map { it.outcome })
     }
 
     @Test
@@ -198,6 +214,7 @@ class AutomationEndTest {
             val before = torchOn
             val on = args["state"]?.toString() != "off"
             if (context.dryRun) return BuiltinResult(data = mapOf("state" to if (on) "on" else "off"))
+            if (!torchWorks) return BuiltinResult.fail("torch busy")
             torchOn = on
             return BuiltinResult(
                 data = mapOf("state" to if (on) "on" else "off"),
