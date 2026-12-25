@@ -42,6 +42,9 @@ internal class PlaceNames(names: Set<String>) {
         return (rest in BEFORE_REST_OF_NAME || rest in KINDS) && i + 1 < keys.size
     }
 
+    /** Whether the word [key] is the whole name of a place: "לוד", and not "אביב". */
+    fun isName(key: String): Boolean = listOf(key) in names
+
     /** How many words of [keys] from [i] are a מ and a place that is known: 2 for "מתל אביב"; 0 when they are not. */
     fun placeAfterFrom(keys: List<String>, i: Int): Int = placeAfter(FROM, keys, i)
 

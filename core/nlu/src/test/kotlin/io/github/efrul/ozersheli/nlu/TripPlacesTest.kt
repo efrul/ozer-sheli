@@ -209,6 +209,36 @@ class TripPlacesTest {
         assertEquals(name, readings("תנווט ל$name").first { it.toolId == "navigate.to" }.said("destination"))
     }
 
+    /** From the owner's use (2026-12-23): "אוטובוס לאה…" went to the rest of the street's name. */
+    @ParameterizedTest
+    @ValueSource(strings = ["לאה גולדברג 5", "לוד", "להבים"])
+    fun `a name that starts with the letter of to is said with that letter once`(name: String) {
+        for (text in listOf("אוטובוס $name", "אוטובוס ל$name")) {
+            val trip = readings(text, onlyTo).first()
+            assertEquals("ride.to", trip.toolId, text)
+            assertEquals(name, trip.said("destination"), text)
+            assertTrue(trip.score >= NluConfig().executeThreshold, "$text ${trip.score}")
+        }
+        // A known word after the letter is what is meant, and not a name that starts with it.
+        assertEquals("מסעדה", readings("אוטובוס למסעדה", onlyTo).first().said("destination"))
+    }
+
+    @Test
+    fun `a text does not start inside the name of a place`() {
+        val books = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "book.open",
+                    sentences = listOf("פרדס {source}"),
+                    slots = mapOf("source" to SlotSpec(SlotType.TEXT, required = true)),
+                ),
+            ),
+            Fixtures.global,
+        )
+        assertEquals("ספר הכוזרי", readings("פרדס ספר הכוזרי", books).first().said("source"))
+        assertTrue(readings("פרדס חנה", books).none { it.said("source") != null })
+    }
+
     @Test
     fun `how fast and when are no start of a trip`() {
         for (text in listOf("אוטובוס הביתה מהר", "אוטובוס ליבנה מהר", "רכבת ליבנה מהבוקר", "רכבת ליבנה מהיום")) {

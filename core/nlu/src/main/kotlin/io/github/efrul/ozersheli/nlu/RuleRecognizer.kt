@@ -245,13 +245,31 @@ class RuleRecognizer @JvmOverloads constructor(
         } else {
             ranked
         }
-        return all.sortedWith(rankOrder(context))
+        return withoutMissingNames(all).sortedWith(rankOrder(context))
             .filter { it.interpretation.score >= config.minScore }
             .take(context.maxResults.coerceAtLeast(1))
             // What was left out is read only for the readings returned: every tool has a best reading, and parsing
             // their skipped words as values for all of them costs more than the matching itself.
             .map { r -> r.interpretation.copy(unparsed = r.match.skipped.mapNotNull { meaningful(it) }) to r.intent }
             .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now, context.zmanim) }
+    }
+
+    /**
+     * [readings] with those of a name that the device does not have below the surest of the others that knows every word:
+     * such a reading can only fail, so it makes no other one unsure. "תפתח בבבא מציאה ס״ו" is a page of a book, and no app
+     * is called so. "יומן גוגל" is asked about when it is not installed, for the calendar leaves "גוגל" out, and so is
+     * "תפעיל את המזגן", which may be a song only as any words may.
+     */
+    private fun withoutMissingNames(readings: List<Ranked>): List<Ranked> {
+        val sure = readings.filter { r ->
+            r.match.unknownNames == 0 && r.match.skipped.isEmpty() && r.match.captures.none { it.free }
+        }.maxOfOrNull { it.interpretation.score }
+        if (sure == null || sure < config.executeThreshold) return readings
+        val most = sure - config.marginThreshold
+        return readings.map { r ->
+            val over = r.interpretation.score - most
+            if (r.match.unknownNames > 0 && over > 0) r.lowered(over) else r
+        }
     }
 
     /**
@@ -271,18 +289,7 @@ class RuleRecognizer @JvmOverloads constructor(
         /** The same reading, [penalty] lower. */
         fun lowered(penalty: Double): Ranked {
             val score = (match.score - penalty).coerceAtLeast(0.0)
-            val m = TemplateMatch(
-                match.template,
-                score,
-                match.captures,
-                match.userCoverage,
-                match.refCoverage,
-                match.typedSlots,
-                match.freeWords,
-                match.literalWords,
-                match.skipped,
-            )
-            return Ranked(interpretation.copy(score = score), m, intent)
+            return Ranked(interpretation.copy(score = score), match.withScore(score), intent)
         }
     }
 
@@ -357,18 +364,7 @@ class RuleRecognizer @JvmOverloads constructor(
         // A word of the tool's own besides the verb ("תפעילו את האוטומציה…", "את המאקרו…") says what was meant: an
         // unknown name lowers only a reading that is the verb and the name.
         if (found == 0 && m.literalWords > NAME_ONLY_WORDS) return m
-        return TemplateMatch(
-            template = m.template,
-            score = if (unknown > 0) m.score * UNKNOWN_NAME else m.score,
-            captures = m.captures,
-            userCoverage = m.userCoverage,
-            refCoverage = m.refCoverage,
-            typedSlots = m.typedSlots,
-            freeWords = m.freeWords,
-            literalWords = m.literalWords,
-            skipped = m.skipped,
-            knownNames = found,
-        )
+        return m.withScore(if (unknown > 0) m.score * UNKNOWN_NAME else m.score, known = found, unknown = unknown)
     }
 
     private fun toInterpretation(intent: IntentSpec, m: TemplateMatch): Interpretation {

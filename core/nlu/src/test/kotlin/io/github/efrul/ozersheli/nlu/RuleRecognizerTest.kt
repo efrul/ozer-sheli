@@ -447,6 +447,42 @@ class RuleRecognizerTest {
         assertTrue(e.message!!.contains("nope"), e.message)
     }
 
+    /** From the owner's use (2026-12-22): "בבא בתרא ל" was not understood, and "בבא בתרא כח" was. */
+    @Test
+    fun `a letter that is also a proclitic is a number after a name`() {
+        val pages = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "page.open",
+                    sentences = listOf("{book} {page} [עמוד {side}]"),
+                    slots = mapOf(
+                        "book" to SlotSpec(SlotType.ENUM, required = true, list = "book"),
+                        "page" to SlotSpec(SlotType.ENUM, required = true, list = "page"),
+                        "side" to SlotSpec(SlotType.ENUM, list = "side"),
+                    ),
+                    lexicon = Lexicon(
+                        lists = mapOf(
+                            "book" to
+                                listOf(
+                                    ListEntry("bava_kamma", listOf("בבא קמא")),
+                                    ListEntry("gittin", listOf("גיטין")),
+                                ),
+                            "page" to listOf(ListEntry("30", listOf("ל")), ListEntry("37", listOf("לז"))),
+                            "side" to listOf(ListEntry("b", listOf("ב"))),
+                        ),
+                    ),
+                ),
+            ),
+            Fixtures.global,
+        )
+        fun read(text: String) =
+            pages.recognize(text, Fixtures.context).firstOrNull()?.params?.mapValues { render(it.value) }
+        assertEquals(mapOf("book" to "bava_kamma", "page" to "30"), read("בבא קמא ל"))
+        assertEquals(mapOf("book" to "gittin", "page" to "30", "side" to "b"), read("גיטין ל עמוד ב"))
+        // Before a word that it belongs to, it is the letter of that word.
+        assertEquals(null, read("גיטין ל אמא")?.get("page"))
+    }
+
     companion object {
         private fun p(vararg pairs: Pair<String, String>) = mapOf(*pairs)
 

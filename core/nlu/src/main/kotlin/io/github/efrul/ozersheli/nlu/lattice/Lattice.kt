@@ -101,6 +101,16 @@ internal class Lattice internal constructor(
         return c
     }
 
+    /**
+     * Whether the span is one letter that stands alone and belongs to no word after it: the "ל" of "בבא קמא ל" is a page,
+     * and that of "ל אמא" a proclitic.
+     */
+    fun isLoneLetter(start: Int, end: Int): Boolean {
+        val said = (nodeToken[start] until nodeToken[end]).filter { tokens[it].type != TokenType.PUNCT }
+        val letter = said.singleOrNull() ?: return false
+        return isBoundary(start) && tokens[letter].type == TokenType.PROCLITIC && tokens[letter].text.length == 1
+    }
+
     /** True when the span holds something besides punctuation and lone proclitics. */
     fun hasContent(start: Int, end: Int): Boolean {
         for (k in nodeToken[start] until nodeToken[end]) {
@@ -253,8 +263,12 @@ internal class LatticeBuilder(
         for (stack in HebrewLetters.PROCLITIC_STACKS) {
             if (key.length - stack.length < 2 || !t.text.startsWith(stack)) continue
             val stem = key.substring(stack.length)
+            // No letter is glued to a hesitation: "לאה" is a name, and no "ל" and "אה".
+            if (stem in HESITATIONS) continue
             val validated = !trap && vocabulary.isKnownStem(stem)
-            if (!validated && wholeKnown && !startsPlace(stem, tokens.subList(i + 1, tokens.size))) continue
+            // Nor to what is left of a place's name: "לוד" is no "ל" and "וד".
+            val whole = wholeKnown || (places.isName(key) && !places.isName(stem))
+            if (!validated && whole && !startsPlace(stem, tokens.subList(i + 1, tokens.size))) continue
             for (k in stack.indices) {
                 offsets += k + 1
                 val letter = stack[k].toString()
@@ -520,6 +534,9 @@ internal class LatticeBuilder(
         const val MIN_JOINED = 5
         const val MIN_PART = 2
         const val MISSING_SPACE_PENALTY = 0.1
+
+        /** The sounds between words, of the lexicon's fillers. */
+        val HESITATIONS: Set<String> = setOf("אה", "אהה", "אהמ", "אמ", "אממ", "אמממ", "הממ")
 
         /** The filler used for a repeated word. */
         val REPEAT = FillerPhrase(listOf("…"), lastIsProclitic = false, global = true, scopes = IntArray(0))

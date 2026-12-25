@@ -48,11 +48,13 @@ internal class TemplateMatch(
     val knownNames: Int = 0,
     /** Everything that the template must have was said: no word, letter or slot of it is missing. */
     val whole: Boolean = false,
+    /** Values that are no name of their kind, of those the device knows: an app that is not installed. */
+    val unknownNames: Int = 0,
 ) {
-    /** The same reading with another [score]. */
-    fun withScore(score: Double) = TemplateMatch(
-        template, score, captures, userCoverage, refCoverage, typedSlots, freeWords, literalWords, skipped, knownNames,
-        whole,
+    /** The same reading with another [score], and the count of the names in it that the device knows and does not. */
+    fun withScore(score: Double, known: Int = knownNames, unknown: Int = unknownNames) = TemplateMatch(
+        template, score, captures, userCoverage, refCoverage, typedSlots, freeWords, literalWords, skipped, known,
+        whole, unknown,
     )
 }
 
@@ -268,6 +270,8 @@ internal class MatchContext(
         if (endsWithRepeat(words) && wordFrom(end)) return false
         if (endsWithProclitic(end) && wordFrom(end)) return false
         if (startsRepeating(words) && !wordBefore(start)) return false
+        // Nor does one start inside the name of a place: "חנה" of "פרדס חנה" is no book of the app "פרדס".
+        if (lattice.isBoundary(start) && lattice.tokenOf(start) in inNameBefore && !nameStarted) return false
         if (!type.isEntity) return true
         // Nor inside its first word: "שאני יוצא" of "כשאני יוצא".
         if (keys.first() in ENTITY_STOP_FIRST || startsClause(keyOf(lattice.tokenOf(start)))) return false
@@ -697,6 +701,13 @@ internal class MatchContext(
         return tokens[k].text.length > 1 || !startsWithProclitic(node)
     }
 
+    /**
+     * Whether the span is a letter that is said as a number or a mark, and no proclitic of the word after it: "ל" of "בבא
+     * קמא ל" and of "גיטין ל עמוד ב".
+     */
+    fun isLetter(start: Int, end: Int): Boolean = lattice.isLoneLetter(start, end) &&
+        (!wordFrom(end) || !endsWithProclitic(end) || nextWord(end)?.let(::keyOf) in AFTER_LETTER)
+
     /** Whether the word at or after [node] is a proclitic, or a known word with one ("בפרדס", "ב-10"). */
     private fun startsWithProclitic(node: Int): Boolean {
         val tokens = lattice.tokens
@@ -851,6 +862,10 @@ internal class MatchContext(
         /** Words that start a clause after a name. */
         val CLAUSE_WORDS: Set<String> = setOf("אם", "כאשר", "ברגע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
         const val WHEN_PREFIX = "כש"
+
+        /** The parts of a book that come after the number of another: "גיטין ל | עמוד ב", "תהילים ל | פסוק ה". */
+        val AFTER_LETTER: Set<String> = setOf("עמוד", "פסוק", "פרק", "סימן", "סעיף", "הלכה")
+            .mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /** Words that start with "כש" and are no clause: "מסעדה כשרה", "ועד כשרות". */
         val NOT_WHEN: Set<String> = setOf("כשרה", "כשרים", "כשרות", "כשרון", "כשרונות", "כשפים")
@@ -1112,7 +1127,7 @@ internal class Matcher(private val ctx: MatchContext) {
                     best = offer(best, rest, uM = w, uT = w + extra, rM = w, rT = w, literals = 1)
                 }
                 if (!skips(node)) return best
-                val lead = node.takeIf(::beforeFreeSlot)
+                val lead = node.takeIf(::beforeFreeSlot)?.takeUnless { startsWithLead(it, l) }
                 val skip = if (lead != null) SKIPPED_SLOT_PROCLITIC else PROCLITIC_WEIGHT
                 solve(s, l)?.let { best = offer(best, it, rT = skip, missed = 1, lostLead = lead) }
             }
@@ -1157,7 +1172,7 @@ internal class Matcher(private val ctx: MatchContext) {
             words++
             if (words > maxWords) break
             val m = lattice.boundaryNode(k)
-            if (!lattice.hasContent(l, m)) continue
+            if (!lattice.hasContent(l, m) && !(spec.type == SlotType.ENUM && ctx.isLetter(l, m))) continue
             if (free) {
                 if (!ctx.plausibleCapture(spec.type, l, m, nameStarted)) continue
                 val past = if (spec.type.isEntity) pastWhen(node.id, spec.type, k) else null
@@ -1430,6 +1445,14 @@ internal class Matcher(private val ctx: MatchContext) {
     private fun lacksValue(captures: List<SlotCapture>): Boolean = template.nodes.any { node ->
         saysWhichTool(node) && node.slotName in template.neededSlots && captures.none { it.name == node.slotName }
     }
+
+    /**
+     * Whether the word at [l] is a name that starts with the letter of [node] itself, which is then said once for both:
+     * "תנווט לאה גולדברג 5" is "ללאה גולדברג 5". Not a word that is known, nor one that is the letter and a word.
+     */
+    private fun startsWithLead(node: TemplateNode, l: Int): Boolean = lattice.isBoundary(l) &&
+        lattice.unitsFrom[l].all { it.kind != UnitKind.PROCLITIC && !it.known } &&
+        lattice.unitsFrom[l].any { it.tokenType == TokenType.WORD && it.key.startsWith(node.stack) }
 
     /** True when [node] is a proclitic glued to a free-text or entity slot ("ל{contact}"). */
     private fun beforeFreeSlot(node: TemplateNode): Boolean = node.beforeSlot &&
