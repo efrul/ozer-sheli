@@ -124,6 +124,17 @@ class HebrewDurationsTest {
     }
 
     @Test
+    fun `units said alone are one length only when they are joined`() {
+        assertEquals(90_000L, HebrewDurations.parse("יום ושעה"))
+        assertEquals(4_800L, HebrewDurations.parse("שעה עשרים"))
+        // "כל יום | שעה לפני הנץ", "כל יום | עשרים דקות לפני השקיעה".
+        for (t in listOf("יום שעה", "יום שעתיים", "יום עשרים דקות", "שעה דקה")) assertNull(HebrewDurations.parse(t), t)
+        // An hour or two.
+        assertEquals(3_600L, HebrewDurations.parse("שעה שעתיים"))
+        assertEquals(172_800L, HebrewDurations.parse("יומיים"))
+    }
+
+    @Test
     fun `a slot for a length of time prefers a number with its unit`() {
         val parsers = SlotParsers(Fixtures.global, HebrewFuzzy())
         fun parse(text: String) =
