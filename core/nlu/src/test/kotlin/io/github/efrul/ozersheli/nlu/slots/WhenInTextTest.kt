@@ -47,9 +47,11 @@ class WhenInTextTest {
         Fixtures.global,
     )
 
+    private fun reading(request: String) = recognizer.recognize(request, RecognitionContext(now = now)).first()
+
     /** "text | when | what is missing" of [request]. */
     private fun read(request: String): String {
-        val reading = recognizer.recognize(request, RecognitionContext(now = now)).first()
+        val reading = reading(request)
         val at = reading.params["when"] as? SlotValue.DateTime
         val day = if (at?.dayOnly == true) at.dateTime.toLocalDate().toString() else at?.dateTime?.toString()
         val text = (reading.params["title"] ?: reading.params["text"]) as? SlotValue.Text
@@ -91,5 +93,47 @@ class WhenInTextTest {
         )
         assertEquals("לקנות 3 ספרים בחנות | null | when", read("תזכיר לי לקנות 3 ספרים בחנות"))
         assertEquals("לנעול את הדלת כל ערב בתשע במחסן | null | when", read("תזכיר לי לנעול את הדלת כל ערב בתשע במחסן"))
+    }
+
+    /** The day alone would be at nine, and nobody asked for nine ([HourByEvent]). */
+    @Test
+    fun `an hour by an event, right after the day, is told as not understood`() {
+        val requests = mapOf(
+            "תזכיר לי מחר עשרים דקות לפני השקיעה להתפלל" to listOf("להתפלל", "עשרים דקות לפני השקיעה"),
+            "תזכירי לי להתפלל מחר עשרים דקות לפני השקיעה" to listOf("להתפלל", "עשרים דקות לפני השקיעה"),
+            "תזכיר לי מחר בשקיעה להתפלל" to listOf("להתפלל", "בשקיעה"),
+            "תזכיר לי מחר לפני השקיעה להתפלל מנחה" to listOf("להתפלל מנחה", "לפני השקיעה"),
+            "תזכיר לי ביום שישי שעה לפני הדלקת נרות לשים את הפלטה" to listOf("לשים את הפלטה", "שעה לפני הדלקת נרות"),
+            "תזכיר לי מחר, עם צאת הכוכבים, להדליק נרות" to listOf("להדליק נרות", "עם צאת הכוכבים"),
+            "תזכיר לי מחר חצי שעה לפני הפגישה עם דני להדפיס את המסמך" to
+                listOf("להדפיס את המסמך", "חצי שעה לפני הפגישה עם דני"),
+            "תקבע מחר שעה אחרי השקיעה פגישה עם דני" to listOf("פגישה עם דני", "שעה אחרי השקיעה"),
+        )
+        for ((request, expected) in requests) {
+            val reading = reading(request)
+            val text = (reading.params["text"] ?: reading.params["title"]) as SlotValue.Text
+            assertEquals(expected, listOf(text.value) + reading.unparsed, request)
+        }
+        // With nothing else to be reminded of, that is asked too.
+        val alone = reading("תזכיר לי מחר עשרים דקות לפני השקיעה")
+        assertEquals(listOf("text"), alone.missing)
+        assertEquals(listOf("עשרים דקות לפני השקיעה"), alone.unparsed)
+    }
+
+    @Test
+    fun `an event that says no hour stays in the text`() {
+        val requests = listOf(
+            // What to do, and not when to remind; and a reminder about the event.
+            "תזכיר לי מחר לקחת כדור חצי שעה לפני האוכל" to "לקחת כדור חצי שעה לפני האוכל | 2026-12-17T09:00 | ",
+            "תזכיר לי מחר אחרי העבודה לקנות חלב" to "אחרי העבודה לקנות חלב | 2026-12-17T09:00 | ",
+            "תזכיר לי ביום שישי הדלקת נרות" to "הדלקת נרות | 2026-12-18T09:00 | ",
+            "תזכיר לי מחר על השקיעה בים" to "השקיעה בים | 2026-12-17T09:00 | ",
+            // An hour was said.
+            "תזכיר לי מחר בארבע לפני השקיעה להתפלל" to "לפני השקיעה להתפלל | 2026-12-17T16:00 | ",
+        )
+        for ((request, expected) in requests) {
+            assertEquals(expected, read(request), request)
+            assertEquals(emptyList<String>(), reading(request).unparsed, request)
+        }
     }
 }

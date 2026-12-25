@@ -16,6 +16,7 @@ import io.github.efrul.ozersheli.nlu.match.SpokenValues
 import io.github.efrul.ozersheli.nlu.match.TemplateMatch
 import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
+import io.github.efrul.ozersheli.nlu.slots.HourByEvent
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.slots.WhenInText
@@ -84,6 +85,7 @@ class RuleRecognizer @JvmOverloads constructor(
     private val negations: Set<String> = lexicon.negations.flatMapTo(HashSet()) { keysOf(it) }
 
     private val kinds: Map<String, IntentKind> = this.intents.associate { it.toolId to it.kind }
+    private val slots: Map<String, Map<String, SlotSpec>>
 
     /** Templates that failed to compile (only when not strict). */
     val compileErrors: List<TemplateSyntaxException>
@@ -165,7 +167,7 @@ class RuleRecognizer @JvmOverloads constructor(
 
         val startWords = HashSet<String>()
         for (t in templates) startWords += firstWords(t)
-        val slots = this.intents.associate { it.toolId to it.slots }
+        slots = this.intents.associate { it.toolId to it.slots }
         fun needed(reading: Interpretation) = neededSlots[slotKey(reading.toolId, reading.matchedSentence)].orEmpty()
         compound = CompoundRecognizer(
             lexicon = lexicon,
@@ -189,7 +191,7 @@ class RuleRecognizer @JvmOverloads constructor(
     }
 
     override fun recognize(text: String, context: RecognitionContext): List<Interpretation> =
-        recognizeRanked(text, context)
+        recognizeRanked(text, context).map { HourByEvent.leaveOut(it, slots[it.toolId].orEmpty(), text, context.now) }
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? {
         if (text.isBlank()) return null

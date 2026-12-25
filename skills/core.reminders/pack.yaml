@@ -152,6 +152,10 @@ tools:
         params: { text: "להוציא את הפח", when: "2026-12-17T08:00" }
       - text: "תגיד לי להתקשר לבנק"
         params: { text: "להתקשר לבנק" }
+      # The hour is by the sun, and not known here: it leaves the text, and is asked about.
+      - text: "תזכיר לי מחר עשרים דקות לפני השקיעה להתפלל"
+        now: "2026-12-16T10:00"
+        params: { text: "להתפלל" }
     negatives:
       - "תגיד לי למה השמיים כחולים"
       - "תגיד לי לאן מגיע קו 24"
