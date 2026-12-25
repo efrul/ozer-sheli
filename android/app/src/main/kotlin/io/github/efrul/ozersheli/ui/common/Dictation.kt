@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.ui.common
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -130,19 +131,23 @@ class DictationHost(val state: Dictation, val toggle: () -> Unit)
 
 /**
  * Listens as the screen opens, once, when it was opened for that ([asked]) and it is [ready]: what is dictated into was
- * read, and the phone is unlocked.
+ * read, and the phone is unlocked. When that is much later, the phone was unlocked for something else.
  */
 @Composable
 fun DictateAtOnce(dictation: DictationHost, asked: Boolean, ready: Boolean) {
     var waiting by rememberSaveable { mutableStateOf(asked) }
+    val since = rememberSaveable { SystemClock.elapsedRealtime() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(waiting && ready) {
         if (!waiting || !ready) return@LaunchedEffect
         lifecycle.withResumed { }
         waiting = false
-        if (!dictation.state.listening) dictation.toggle()
+        val soon = SystemClock.elapsedRealtime() - since < UNLOCKED_WITHIN_MS
+        if (soon && !dictation.state.listening) dictation.toggle()
     }
 }
+
+private const val UNLOCKED_WITHIN_MS = 60_000L
 
 /** Makes the speech input of a field that is dictated into; null, as outside the app, where nothing listens. */
 val LocalSpeechInput = staticCompositionLocalOf<() -> SpeechPort?> { { null } }

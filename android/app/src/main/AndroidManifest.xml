@@ -513,6 +513,7 @@
             android:showWhenLocked="true"
             android:taskAffinity=".assist"
             android:theme="@style/Theme.Ozer.Assist"
+            android:turnScreenOn="true"
             android:windowSoftInputMode="adjustResize|stateHidden">
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
@@ -529,6 +530,17 @@
                 android:name="com.android.systemui.action_assist_icon"
                 android:resource="@mipmap/ic_launcher" />
         </activity>
+
+        <!--
+          Turns the screen on and asks to unlock the phone, over a note or a list that a key of the phone opened to
+          dictate into (docs/platform/assistant.md §6.2). In the task of what it is over.
+        -->
+        <activity
+            android:name=".surfaces.WakeActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.Ozer"
+            android:turnScreenOn="true" />
 
         <!-- A reminder or an event's alert over the whole screen, a locked one too, for whoever chose it so. -->
         <activity

@@ -24,6 +24,7 @@ import io.github.efrul.ozersheli.assist.AnswerHandoff
 import io.github.efrul.ozersheli.assist.AssistantViewModel
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.platform.HebrewLocale
+import io.github.efrul.ozersheli.surfaces.WakeActivity
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
@@ -101,16 +102,14 @@ class MainActivity : ComponentActivity() {
 
     /**
      * A key of the phone may open a note to dictate into it while the screen is off: the screen turns on, for the phone to
-     * be unlocked, and then it listens.
+     * be unlocked ([WakeActivity]), and then it listens.
      */
     private fun wakeForDictation(intent: Intent) {
-        if (!intent.getBooleanExtra(WidgetIntents.EXTRA_DICTATE, false)) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) setTurnScreenOn(true)
+        if (intent.getBooleanExtra(WidgetIntents.EXTRA_DICTATE, false)) WakeActivity.over(this)
     }
 
     override fun onResume() {
         super.onResume()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) setTurnScreenOn(false)
         // The default assistant may have changed in the system settings meanwhile.
         (application as OzerApp).graph.backgroundListening.refresh()
     }

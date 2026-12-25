@@ -6,11 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
 import android.speech.RecognizerIntent
+import android.view.Display
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -192,10 +194,14 @@ class AssistActivity : ComponentActivity() {
 
     /**
      * Turns the screen on when it is off, over the lock screen too, and lets it take its time: whoever opens the
-     * assistant then wants to talk to it.
+     * assistant then wants to talk to it. The manifest asks for that as well: Android 9 looks there as it opens the
+     * window, and on a phone locked with a code what is said here comes too late.
      */
     private fun wakeScreen() {
-        if (getSystemService(PowerManager::class.java).isInteractive) return
+        val display = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        // On its way on, what was opened meanwhile may still be stopped.
+        val on = display == null || display.state == Display.STATE_ON
+        if (on && getSystemService(PowerManager::class.java).isInteractive) return
         wakingUntil = SystemClock.elapsedRealtime() + WAKE_MS
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setTurnScreenOn(true)
