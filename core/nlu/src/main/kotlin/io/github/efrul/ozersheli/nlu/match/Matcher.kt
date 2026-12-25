@@ -268,6 +268,8 @@ internal class MatchContext(
         if ((afterEveryWeek(start) || afterEveryDay(start)) && startsWithWeekday(words)) return false
         if (keys.first() == ALWAYS && afterWeekday(start)) return false
         if (endsWithRepeat(words) && wordFrom(end)) return false
+        // Only how often it is, is no text: "תזכיר לי כל יום שישי" lacks what to do.
+        if (type == SlotType.TEXT && MeaningfulWords.isRepeat(words)) return false
         if (endsWithProclitic(end) && wordFrom(end)) return false
         if (startsRepeating(words) && !wordBefore(start)) return false
         // Nor does one start inside the name of a place: "חנה" of "פרדס חנה" is no book of the app "פרדס".

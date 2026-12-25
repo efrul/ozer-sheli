@@ -75,10 +75,19 @@ internal object WhenInText {
         val (field, value) = reading.params.entries.singleOrNull { it.value is SlotValue.Text } ?: return reading
         val text = value.raw
         if (isMatter(text, request) || repeats(text)) return reading
+        val given = reading.params[slot]?.raw
+        // "תזכירו לי [ביום שישי] שעה לפני השקיעה": all of it says when, and what to do is asked.
+        if (zmanim != null && ZmanTimes.parse(text, now, zmanim) != null && (given == null || isDay(given, now))) {
+            val all = listOfNotNull(given, text).joinToString(" ")
+            val at = HebrewDateTimes.parseSaid(all, now, spec.prefer, zmanim) ?: return reading
+            return reading.copy(
+                params = reading.params - field + (slot to at.value(all, spec.asSaid)),
+                missing = listOf(field) + reading.missing - slot,
+            )
+        }
         val said = SaidWhen.of(text, now, spec.prefer, command = false, zmanim = zmanim)
         if (said.repeat != null || said.words.isEmpty() || said.title == text.trim()) return reading
         val words = said.words.joinToString(" ") { text.substring(it) }
-        val given = reading.params[slot]?.raw
         val whole = when {
             // "עד מחר בשמונה בסופר": the hour of a day that stays in the text is not the next such hour.
             given == null -> words.takeIf { said.date != null || !saysDay(said.title, now) }
@@ -86,7 +95,7 @@ internal object WhenInText {
             // "להתקשר מחר לדני" and "בשמונה", or "מחר" and "להתקשר לדני בשמונה".
             said.date != null && said.time == null && !saysDay(given, now) -> "$words $given"
 
-            said.date == null && HebrewDateTimes.parseSaid(given, now)?.dayOnly == true -> "$given $words"
+            said.date == null && isDay(given, now) -> "$given $words"
 
             else -> null
         } ?: return reading
@@ -112,6 +121,9 @@ internal object WhenInText {
             often || HebrewWeekdays.parseWords(words.subList(i, i + 2)) != null
         }
     }
+
+    /** Whether [text] is a day without an hour. */
+    private fun isDay(text: String, now: LocalDateTime): Boolean = HebrewDateTimes.parseSaid(text, now)?.dayOnly == true
 
     private fun saysDay(text: String, now: LocalDateTime): Boolean =
         SlotWords.words(text).any { HebrewDates.parse(it, now.toLocalDate()) != null }

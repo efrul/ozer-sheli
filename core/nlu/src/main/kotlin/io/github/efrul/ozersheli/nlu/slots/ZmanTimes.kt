@@ -39,28 +39,38 @@ object ZmanTimes {
     private val of = SlotWords.key("של")
     private val by = SlotWords.key("לפי")
 
+    private val time = SlotWords.key("זמן")
+
     private class Name(val id: String, val words: List<String>)
+
+    /** [name] after "זמן", which says no more than the name: "לפני זמן מנחה גדולה". */
+    private fun withTime(name: Name): List<Name> =
+        if (time in name.words) emptyList() else listOf(Name(name.id, listOf(time) + name.words))
 
     private val names: List<Name> = listOf(
         "candle_lighting" to
-            "הדלקת נרות|הדלקת נרות שבת|הדלקת נרות של שבת|הדלקת נרות חג|כניסת שבת|כניסת חג|נכנסת שבת|שבת נכנסת|נכנס חג|חג נכנס",
+            "הדלקת נרות|הדלקת נרות שבת|הדלקת נרות של שבת|הדלקת נרות חג|נרות|נרות שבת|מדליקים נרות|כניסת שבת|כניסת חג|" +
+            "נכנסת שבת|שבת נכנסת|נכנס חג|חג נכנס",
         "havdalah" to "צאת שבת|יציאת שבת|יוצאת שבת|שבת יוצאת|מוצאי שבת|מוצ״ש|צאת חג|מוצאי חג|יוצא חג|חג יוצא|הבדלה",
         "sunrise" to "זריחה|זריחת חמה|זריחת השמש|נץ|נץ החמה|שמש זורחת|זורחת השמש",
         "sunset" to "שקיעה|שקיעת חמה|שקיעת השמש|שמש שוקעת|שוקעת השמש",
-        "tzeit" to "צאת כוכבים",
-        "tzeit_rt" to "צאת כוכבים לרבנו תם|צאת כוכבים לר״ת|צאת שבת לרבנו תם|צאת שבת לר״ת|זמן רבנו תם",
+        "tzeit" to "צאת כוכבים|חשכה|חשיכה",
+        "tzeit_rt" to
+            "צאת כוכבים לרבנו תם|צאת כוכבים לר״ת|צאת שבת לרבנו תם|צאת שבת לר״ת|רבנו תם|רבינו תם",
         "chatzot" to "חצות היום|חצות יום",
         "chatzot_layla" to "חצות הלילה|חצות לילה",
-        "alot" to "עלות השחר|עמוד השחר|עלות עמוד השחר",
-        "misheyakir" to "משיכיר|זמן טלית ותפילין|זמן תפילין|זמן ציצית ותפילין",
-        "sof_shma" to "סוף זמן קריאת שמע|סוף זמן ק״ש",
-        "sof_tefila" to "סוף זמן תפילה|סוף זמן תפלה|סוף זמן שחרית",
-        "mincha_gedola" to "מנחה גדולה",
-        "mincha_ketana" to "מנחה קטנה",
+        "alot" to "עלות השחר|עמוד השחר|עלות עמוד השחר|עלות",
+        "misheyakir" to "משיכיר|טלית ותפילין|זמן תפילין|ציצית ותפילין",
+        "sof_shma" to "סוף זמן קריאת שמע|סוף זמן ק״ש|סוף זמן שמע|סוף קריאת שמע|סוף שמע|זמן קריאת שמע",
+        "sof_tefila" to "סוף זמן תפילה|סוף זמן תפלה|סוף זמן שחרית|סוף זמן תפילת שחרית|סוף תפילה",
+        // "מלכה" is how speech recognition writes "מנחה".
+        "mincha_gedola" to "מנחה גדולה|מלכה גדולה",
+        "mincha_ketana" to "מנחה קטנה|מלכה קטנה",
         "plag" to "פלג המנחה",
         "fast_start" to "תחילת צום|תחילת תענית|כניסת צום|צום מתחיל|מתחיל צום|נכנס צום|צום נכנס",
         "fast_end" to "סוף צום|סוף תענית|צאת צום|צאת תענית|יציאת צום|צום נגמר|נגמר צום|יוצא צום|צום יוצא",
     ).flatMap { (id, said) -> said.split('|').map { Name(id, SlotWords.words(it).map { word -> bare(word) }) } }
+        .flatMap { name -> listOf(name) + withTime(name) }
         .sortedByDescending { it.words.size }
 
     /** A holy day by itself starts after "שעה לפני", and ends before "אחרי": "שעה לפני שבת", "אחרי החג". */

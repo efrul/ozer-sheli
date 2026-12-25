@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Repeat
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
 import io.github.efrul.ozersheli.nlu.slots.HolyDayEve
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.QuestionWords
@@ -271,13 +272,17 @@ internal class CompoundRecognizer(
     /**
      * The tokens that no clause without a marker starts at or ends before, for they go on with what the word before them
      * says: the clause of "כל ערב שבת להדליק" is no "כל ערב", the one of "כשנכנסת שבת לכבות" no "כשנכנסת", and the one of
-     * "להתפלל כל יום עשרים דקות לפני השקיעה" is neither "לפני השקיעה" nor "עשרים דקות לפני השקיעה".
+     * "להתפלל כל יום עשרים דקות לפני השקיעה" is neither "לפני השקיעה" nor "עשרים דקות לפני השקיעה". And "כל יום שישי 20
+     * דקות לפני הסעודה" is no "כל יום שישי 20", which is eight in the evening.
      */
     private fun insideWhole(tokens: List<Token>): Set<Int> {
         val words = tokens.map { it.text }
         val zmanim = ZmanTimes.phrases(words)
+        val lengths = words.indices.mapNotNull { i ->
+            HebrewDurations.parsePrefix(words, i)?.let { i + 1 until it.end }
+        }
         return (1 until words.size).filterTo(HashSet()) { k ->
-            zmanim.any { k in it && (k > it.first || afterRepeat(words, k)) } ||
+            lengths.any { k in it } || zmanim.any { k in it && (k > it.first || afterRepeat(words, k)) } ||
                 HolyDayEve.isAt(words, k - 1) || HolyDayEve.goesOnAt(words, k)
         }
     }

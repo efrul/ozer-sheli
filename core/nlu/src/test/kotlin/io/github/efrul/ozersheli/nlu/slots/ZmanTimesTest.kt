@@ -184,6 +184,29 @@ class ZmanTimesTest {
         assertEquals("alarm.set | 05:12", read("תעיר אותי מחר בעלות השחר"))
     }
 
+    /** From the trial of 2026-12-25: these were asked "מתי?" though they had said it. */
+    @Test
+    fun `a zman is known by the other names that it has`() {
+        assertEquals("2026-12-17T11:46", parse("20 דקות לפני זמן מנחה גדולה"))
+        assertEquals("2026-12-17T11:46", parse("עשרים דקות לפני מלכה גדולה"), "as speech recognition wrote it")
+        assertEquals("2026-12-16T16:28", parse("עשר דקות לפני שקיעה"))
+        assertEquals("2026-12-17T08:17", parse("עשר דקות לפני סוף זמן שמע"))
+        assertEquals("2026-12-18T15:48", parse("עשר דקות לפני נרות"))
+        assertEquals("2026-12-16T17:14", parse("אחרי חשכה"))
+        assertEquals("2026-12-16T17:50", parse("בזמן רבנו תם"))
+        assertEquals("reminders.create | לקנות נרות | 2026-12-17T20:00", read("תזכיר לי מחר בשמונה בערב לקנות נרות"))
+    }
+
+    @Test
+    fun `a request that says only when lacks what to do, and not when`() {
+        for (text in listOf("שעה לפני הדלקת נרות", "ביום שישי שעה לפני הדלקת נרות")) {
+            val asked = recognizer.recognize("תזכיר לי $text", RecognitionContext(now, zmanim = zmanim)).first()
+            assertEquals("2026-12-18T14:58", (asked.params["when"] as SlotValue.DateTime).dateTime.toString(), text)
+            assertEquals(listOf("text"), asked.missing, text)
+            assertNull(asked.params["text"], text)
+        }
+    }
+
     @Test
     fun `an hour of the clock comes before a zman, and a repeating tool takes none`() {
         assertEquals(
