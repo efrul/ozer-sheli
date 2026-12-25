@@ -10,9 +10,11 @@ import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Repeat
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
+import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HolyDayEve
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.QuestionWords
+import io.github.efrul.ozersheli.nlu.slots.SlotWords
 import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import io.github.efrul.ozersheli.nlu.text.NormalizedText
@@ -200,7 +202,7 @@ internal class CompoundRecognizer(
     ): CompoundInterpretation? {
         val analysis = analyze(tokens)
         if (analysis.cuts.isEmpty()) return null
-        val plan = bestPlan(normalized, tokens, analysis, context) ?: return null
+        val plan = bestPlan(normalized, tokens, analysis, context)?.takeUnless(::repeatsOnce) ?: return null
         val usesMarker = plan.segments.any { it.role != Role.ACTION && it.role != Role.UNMARKED }
         if (!usesMarker) {
             // A plain sequence, or a trigger clause without a marker, must beat the single reading, unless every part
@@ -214,6 +216,15 @@ internal class CompoundRecognizer(
         }
         return build(plan, analysis.repeat, tokens, normalized)
     }
+
+    /**
+     * Whether [plan] is once to start what repeats: of "תזכיר לי כל ערב להתפלל | עשרים דקות לפני השקיעה" the clause says
+     * when it is every evening, and not when to set a reminder of every evening.
+     */
+    private fun repeatsOnce(plan: Plan): Boolean = plan.segments.any { it.role == Role.UNMARKED } &&
+        plan.segments.any { s ->
+            s.role == Role.ACTION && s.interpretation.params.values.any { it is SlotValue.Weekdays }
+        }
 
     /**
      * Whether the trigger clause of [plan], which has no marker, says what [single] lacks or left out: as one request
@@ -256,6 +267,11 @@ internal class CompoundRecognizer(
             val kinds = setOf(IntentKind.ACTION, IntentKind.QUERY)
             val step = recognizeSpan(action, context.copy(kinds = kinds, maxResults = 1)).firstOrNull() ?: continue
             if (step.score < config.executeThreshold || step.unparsed.isNotEmpty() || !isWhole(step)) continue
+            if (saysOnlyPartOfDay(trigger) &&
+                step.params.values.any { it is SlotValue.DateTime && !it.dayOnly }
+            ) {
+                continue
+            }
             val again = (from until end).any { tokens[it].key in recurring }
             return CompoundInterpretation(
                 kind = CompoundKind.AUTOMATION,
@@ -268,6 +284,14 @@ internal class CompoundRecognizer(
             )
         }
         return null
+    }
+
+    /**
+     * Whether [trigger] is at the usual hour of a part of the day, which is no hour when another is said: of "תזכיר לי כל
+     * ערב להתפלל עשרים דקות לפני השקיעה", "כל ערב" says only how often.
+     */
+    private fun saysOnlyPartOfDay(trigger: Interpretation): Boolean = trigger.params.values.any {
+        it is SlotValue.Time && SlotWords.words(it.raw).let { w -> HebrewTimes.periodAt(w, 0)?.second == w.size }
     }
 
     /**
@@ -302,12 +326,21 @@ internal class CompoundRecognizer(
         context: RecognitionContext,
     ): Interpretation? {
         if ((start.token until end).any { tokens[it].key in negations }) return null
-        val text = normalized.originalSpan(tokens[start.token].startOf(start.offset), tokens[end - 1].end)
+        val said = normalized.originalSpan(tokens[start.token].startOf(start.offset), tokens[end - 1].end)
+        val text = withMidnight(said, tokens)
         return recognizeSpan(text, context.copy(kinds = setOf(IntentKind.TRIGGER), maxResults = READINGS)).firstOrNull {
             it.score >= config.executeThreshold && it.missing.isEmpty() && it.unparsed.isEmpty() &&
                 (marked || saysWhen(tokens, start.token, end, it))
         }
     }
+
+    /**
+     * A clause that says when, with the whole name of a "חצות" that a prayer elsewhere in the request ([tokens]) tells: of
+     * "תזכיר לי קריאת שמע | כל יום עשרים דקות לפני חצות" it is by "חצות הלילה".
+     */
+    private fun withMidnight(clause: String, tokens: List<Token>): String =
+        ZmanTimes.midnight(tokens.map { it.text })?.let { ZmanTimes.named(clause.split(' '), it).joinToString(" ") }
+            ?: clause
 
     private class Analysis(val cuts: List<Cut>, val ignored: Set<Int>, val repeat: Boolean)
 
@@ -520,8 +553,9 @@ internal class CompoundRecognizer(
                         }
                     }
                 }
-                val text = parts.joinToString(" ")
-                if (text.isBlank()) return@cached null
+                val said = parts.joinToString(" ")
+                if (said.isBlank()) return@cached null
+                val text = if (role == Role.ACTION) said else withMidnight(said, tokens)
                 val kinds = when {
                     negation.negated -> setOf(IntentKind.CONDITION)
                     role == Role.ACTION -> setOf(IntentKind.ACTION, IntentKind.QUERY)

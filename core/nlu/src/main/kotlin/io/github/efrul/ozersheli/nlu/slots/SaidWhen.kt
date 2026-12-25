@@ -97,6 +97,9 @@ private class WhenReader(
 
     /** The hour is said by a zman, apart from its day: "עשרים דקות לפני השקיעה" of "מחר להתפלל עשרים דקות לפני השקיעה". */
     private var zman: String? = null
+
+    /** What the "חצות" of a line that names a prayer goes on with ([ZmanTimes.midnight]). */
+    private val midnight: String? by lazy { ZmanTimes.midnight(words) }
     private var hours: Pair<ClockTime, ClockTime>? = null
     private var length: Duration? = null
 
@@ -135,13 +138,16 @@ private class WhenReader(
 
     /** "מחר", "בתשע" and "הערב" as one date and time. */
     private fun moment(): SaidDateTime? {
-        zman?.let { return HebrewDateTimes.parseSaid(listOfNotNull(day, it).joinToString(" "), now, prefer, zmanim) }
+        zman?.let { return said(listOfNotNull(day, it), prefer) }
         val hour = clock?.let { withPart(it) }
         val parts = listOfNotNull(day, hour ?: part.takeIf { hours == null || saysToday(it) })
         if (parts.isEmpty()) return null
         val placed = if (day == null && saysToday(part)) TimePreference.FUTURE else prefer
-        return HebrewDateTimes.parseSaid(parts.joinToString(" "), now, placed, zmanim)
+        return said(parts, placed)
     }
+
+    private fun said(parts: List<String>, prefer: TimePreference): SaidDateTime? =
+        HebrewDateTimes.parseSaid(parts.joinToString(" "), now, prefer, zmanim, prayer = midnight != null)
 
     /** "בתשע" of "הערב מסיבה בתשע" and of "ארוחת ערב בתשע" is in the evening. */
     private fun withPart(hour: String): String {
@@ -210,17 +216,19 @@ private class WhenReader(
         val zmanim = zmanim?.takeIf { repeat == null && ZmanTimes.areIn(words) } ?: return
         for (size in minOf(ZmanTimes.MAX_WORDS, words.size) downTo 1) {
             for (from in 0..words.size - size) {
-                val said = words.subList(from, from + size)
+                val alone = words.subList(from, from + size)
+                val said = midnight?.let { ZmanTimes.named(alone, it) } ?: alone
                 if ((from until from + size).any { used[it] } ||
                     ZmanTimes.parseWords(said, now, zmanim) == null
                 ) {
                     continue
                 }
+                val text = said.joinToString(" ").trim(*EDGES)
                 if (ZmanTimes.saysDay(said, now)) {
                     dayHasHour = true
-                    day = text(from, from + size)
+                    day = text
                 } else {
-                    zman = text(from, from + size)
+                    zman = text
                 }
                 return take(from, from + size)
             }
@@ -318,6 +326,9 @@ private class WhenReader(
             first in FOR_DAY -> true
 
             words[from].startsWith("ל") || first in OF || before in OF || isCount(to) -> false
+
+            // "לסיים לפני יום חמישי": by then, and not on it.
+            before in HebrewTimes.BEFORE || before in HebrewTimes.AFTER -> false
 
             first == TODAY && keys.getOrNull(to) in FIRST_DAY -> false
 

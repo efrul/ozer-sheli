@@ -197,6 +197,50 @@ class ZmanTimesTest {
         assertEquals("reminders.create | לקנות נרות | 2026-12-17T20:00", read("תזכיר לי מחר בשמונה בערב לקנות נרות"))
     }
 
+    /** From the trial of 2026-12-25: it was set for 00:00, and what to do was "קריאת שמע 20 דקות לפני". */
+    @Test
+    fun `the midnight of a prayer is of the zmanim, and any other is of the clock`() {
+        val shma = "reminders.create | קריאת שמע | 2026-12-16T23:15"
+        assertEquals(shma, read("תזכיר לי קריאת שמע 20 דקות לפני חצות"))
+        assertEquals(shma, read("תזכיר לי 20 דקות לפני חצות קריאת שמע"))
+        assertEquals(shma, read("תזכיר לי קריאת שמע 20 דקות לפני חצות הלילה"))
+        assertEquals("reminders.create | להתפלל ערבית | 2026-12-16T23:05", read("תזכיר לי להתפלל ערבית לפני חצות"))
+        assertEquals("reminders.create | להתפלל שחרית | 2026-12-17T11:05", read("תזכיר לי מחר להתפלל שחרית לפני חצות"))
+        assertEquals("reminders.create | תיקון חצות | 2026-12-16T23:45", read("תזכיר לי תיקון חצות עשר דקות אחרי חצות"))
+
+        assertEquals("reminders.create | לישון | 2026-12-16T23:40", read("תזכיר לי לישון 20 דקות לפני חצות"))
+        assertEquals("reminders.create | לישון | 2026-12-17T00:00", read("תזכיר לי בחצות לישון"))
+        // Where the user is, is not known: midnight is that of the clock.
+        assertEquals(
+            "reminders.create | קריאת שמע | 2026-12-16T23:40",
+            read("תזכיר לי קריאת שמע 20 דקות לפני חצות", zmanim = null),
+        )
+        // Every day has a midnight of its own, and a reminder that repeats has one hour: the rest is an automation's.
+        val daily = recognizer.recognize(
+            "תזכיר לי כל יום קריאת שמע 20 דקות לפני חצות",
+            RecognitionContext(now, zmanim = zmanim),
+        ).first { it.toolId == "reminders.repeat" }
+        assertNull(daily.params["at"])
+        assertEquals("קריאת שמע", (daily.params["text"] as SlotValue.Text).value)
+        assertEquals(listOf("20 דקות לפני חצות"), daily.unparsed)
+    }
+
+    /** These were set for the hour itself, with "לפני" left at the end of what to do. */
+    @Test
+    fun `what comes before an hour is not what to do`() {
+        assertEquals("reminders.create | לצאת | 2026-12-16T19:50", read("תזכיר לי לצאת עשר דקות לפני שמונה"))
+        assertEquals("reminders.create | לכבות את הדוד | 2026-12-16T19:30", read("תזכיר לי לכבות את הדוד לפני שמונה"))
+        assertEquals("reminders.create | להתקשר לנועם | 2026-12-16T20:00", read("תזכיר לי להתקשר לנועם אחרי שמונה"))
+        assertEquals("alarm.set | 06:30", read("תעיר אותי חצי שעה לפני שבע"))
+        // A day has no such distance: it is a part of what to do, and when to remind is asked.
+        assertEquals("reminders.create | לקנות חלב לפני שבת", read("תזכיר לי לקנות חלב לפני שבת"))
+        assertEquals("reminders.create | לסיים לפני יום חמישי", read("תזכיר לי לסיים לפני יום חמישי"))
+        assertEquals(
+            "reminders.create | לקנות חלב לפני שבת | 2026-12-17T08:00",
+            read("תזכיר לי מחר בשמונה לקנות חלב לפני שבת"),
+        )
+    }
+
     @Test
     fun `a request that says only when lacks what to do, and not when`() {
         for (text in listOf("שעה לפני הדלקת נרות", "ביום שישי שעה לפני הדלקת נרות")) {

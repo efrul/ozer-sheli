@@ -36,6 +36,15 @@ tests:
     plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
   - text: "תזכירי לי להתפלל כל יום עשרים דקות לפני השקיעה"
     plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  # A prayer's midnight moves with the sun; any other is 00:00, and "חצות היום" is midday.
+  - text: "תזכיר לי כל יום 20 דקות לפני חצות קריאת שמע"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "כל לילה בחצות תעביר לשקט"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+  - text: "כל יום 20 דקות לפני חצות תעביר לשקט"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+  - text: "כל יום בחצות היום תעביר לשקט"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [ringer.set] }
   - text: "תזכיר לי כשנכנסת שבת לכבות את הדוד"
     plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
   - text: "תזכיר לי לכבות את הדוד כשנכנסת שבת"

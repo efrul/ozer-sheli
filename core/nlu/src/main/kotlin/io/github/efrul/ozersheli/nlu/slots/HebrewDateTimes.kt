@@ -44,16 +44,20 @@ object HebrewDateTimes {
     fun parse(text: String, now: LocalDateTime, prefer: TimePreference = TimePreference.FUTURE): LocalDateTime? =
         parseWords(SlotWords.words(text), now, prefer)
 
-    /** [parse], with how it was said; by a zman too ("לפני השקיעה", [ZmanTimes]) when [zmanim] tells when it is. */
+    /**
+     * [parse], with how it was said; by a zman too ("לפני השקיעה", [ZmanTimes]) when [zmanim] tells when it is. An hour of
+     * the clock is the surer reading, unless a [prayer] says that "חצות הלילה" is not one.
+     */
     fun parseSaid(
         text: String,
         now: LocalDateTime,
         prefer: TimePreference = TimePreference.FUTURE,
         zmanim: Zmanim? = null,
+        prayer: Boolean = false,
     ): SaidDateTime? {
         val words = SlotWords.words(text)
-        return saidWords(words, now, prefer)
-            ?: zmanim?.let { ZmanTimes.parseWords(words, now, it) }?.let { SaidDateTime(it) }
+        fun byZman() = zmanim?.let { ZmanTimes.parseWords(words, now, it) }?.let { SaidDateTime(it) }
+        return (if (prayer) byZman() else null) ?: saidWords(words, now, prefer) ?: byZman()
     }
 
     internal fun parseWords(words: List<String>, now: LocalDateTime, prefer: TimePreference): LocalDateTime? =

@@ -87,7 +87,7 @@ internal object WhenInText {
         }
         val said = SaidWhen.of(text, now, spec.prefer, command = false, zmanim = zmanim)
         if (said.repeat != null || said.words.isEmpty() || said.title == text.trim()) return reading
-        val words = said.words.joinToString(" ") { text.substring(it) }
+        val words = ZmanTimes.named(said.words.joinToString(" ") { text.substring(it) }, around = text)
         val whole = when {
             // "עד מחר בשמונה בסופר": the hour of a day that stays in the text is not the next such hour.
             given == null -> words.takeIf { said.date != null || !saysDay(said.title, now) }
@@ -99,7 +99,8 @@ internal object WhenInText {
 
             else -> null
         } ?: return reading
-        val at = HebrewDateTimes.parseSaid(whole, now, spec.prefer, zmanim) ?: return reading
+        val prayer = ZmanTimes.midnight(SlotWords.words(text)) != null
+        val at = HebrewDateTimes.parseSaid(whole, now, spec.prefer, zmanim, prayer) ?: return reading
         return reading.copy(
             params = reading.params + (field to SlotValue.Text(said.title)) + (slot to at.value(whole, spec.asSaid)),
             missing = reading.missing - slot,

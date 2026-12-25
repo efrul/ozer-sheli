@@ -48,7 +48,8 @@ lists:
     - id: tzeit
       he: [צאת הכוכבים, צאת כוכבים, חשכה, חשיכה, מחשיך]
     - id: chatzot
-      he: [חצות, חצות היום]
+      # "חצות" alone is 00:00, an hour of the clock (trigger.time.at).
+      he: [חצות היום, חצות יום]
     - id: alot
       he: [עלות השחר, עמוד השחר]
     - id: misheyakir

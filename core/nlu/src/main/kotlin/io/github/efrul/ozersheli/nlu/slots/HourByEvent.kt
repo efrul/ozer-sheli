@@ -73,10 +73,22 @@ internal object HourByEvent {
         if (zmanim == null || !ZmanTimes.areIn(value.raw)) return reading
         val line = SaidWhen.of(value.raw, now, command = false, zmanim = zmanim)
         val said = line.words.joinToString(" ") { value.raw.substring(it) }
-        if (line.title == value.raw.trim() || ZmanTimes.parse(said, now, zmanim) == null) return reading
-        val params = reading.params + (field to SlotValue.Text(line.title))
-        return reading.copy(params = params, unparsed = reading.unparsed + said)
+        val named = ZmanTimes.named(said, around = value.raw)
+        if (line.title == value.raw.trim() || ZmanTimes.parse(named, now, zmanim) == null) return reading
+        // The hour of "כל ערב" itself is what is meant only when no other is said, and here it says which days.
+        val part = reading.params.entries.firstOrNull { (_, it) -> it is SlotValue.Time && isPartOfDay(it.raw) }
+        val params = reading.params.mapValues { (_, it) ->
+            if (part != null && it is SlotValue.Weekdays) it.copy(raw = "${it.raw} ${part.value.raw}") else it
+        }
+        return reading.copy(
+            params = params - listOfNotNull(part?.key).toSet() + (field to SlotValue.Text(line.title)),
+            missing = reading.missing + listOfNotNull(part?.key),
+            unparsed = reading.unparsed + said,
+        )
     }
+
+    private fun isPartOfDay(said: String): Boolean =
+        SlotWords.words(said).let { HebrewTimes.periodAt(it, 0)?.second == it.size }
 
     /** How many of [words], from the first one on, say an hour by an event: 4 of "עשרים דקות לפני השקיעה להתפלל". */
     private fun lengthAtStart(words: List<String>): Int {

@@ -96,6 +96,10 @@ tools:
       - text: "תזכיר לי בעוד עשר דקות להוציא את העוגה"
         now: "2026-12-16T14:00"
         params: { text: "להוציא את העוגה", when: "2026-12-16T14:10" }
+      # A distance from an hour is of the hour.
+      - text: "תזכיר לי לצאת עשר דקות לפני שמונה בערב"
+        now: "2026-12-16T14:00"
+        params: { text: "לצאת", when: "2026-12-16T19:50" }
       # The time in the middle of what to do leaves it, in one piece or in two.
       - text: "תזכירי לי לקנות מחר בשמונה בבוקר חלה"
         now: "2026-12-16T14:00"

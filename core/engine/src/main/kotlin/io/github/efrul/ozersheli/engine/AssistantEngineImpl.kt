@@ -1193,10 +1193,12 @@ class DefaultAssistantEngine(
         zman: String,
         context: RecognitionContext,
     ): CompoundInterpretation? {
-        if (zmanim == null || !ZmanTimes.areIn(zman)) return null
+        // "חצות" is the one that the prayer of the request says.
+        val whole = ZmanTimes.named(zman, around = utterance)
+        if (zmanim == null || !ZmanTimes.areIn(whole)) return null
         val days = reading.params.values.filterIsInstance<SlotValue.Weekdays>().singleOrNull()?.raw
             ?.takeIf { it.isNotBlank() } ?: return null
-        val said = utterance.replace(zman, "").replaceFirst(days, "$days $zman")
+        val said = utterance.replace(zman, "").replaceFirst(days, "$days $whole")
         return recognizeCompound(said, context)?.takeIf {
             it.kind == CompoundKind.AUTOMATION && it.score >= config.executeThreshold && complete(it)
         }

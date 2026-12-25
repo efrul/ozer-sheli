@@ -15,13 +15,15 @@ import java.time.LocalTime
  * - Without a day it is the next one, and with a day it is of that day: "מחר לפני הדלקת נרות" on a Tuesday says no time.
  * - "לפני השקיעה" without a distance is [LEAD] before it, and "אחרי השקיעה" is when it comes.
  * - A name alone says no time ("תזכיר לי הדלקת נרות" is about it): ב, "עם", "לפני" or "אחרי" has to come before it.
+ * - "חצות" alone is 00:00, an hour of the clock. In a request that names a prayer it is that of the zmanim, of the night
+ *   or of the day as the prayer is ([midnight]): "קריאת שמע עשרים דקות לפני חצות".
  */
 object ZmanTimes {
     /** How long before a zman "לפני השקיעה" is, when it is not said. */
     val LEAD: Duration = Duration.ofMinutes(30)
 
     /** "קצת לפני השקיעה". */
-    private val A_BIT: Duration = Duration.ofMinutes(10)
+    internal val A_BIT: Duration = Duration.ofMinutes(10)
 
     /** The longest wait for a zman, in days: from the Fast of Esther to the 17th of Tammuz. */
     private const val MOST_DAYS = 200L
@@ -85,6 +87,48 @@ object ZmanTimes {
         "רבנו תם" to RT, "רבינו תם" to RT, "ר״ת" to RT,
     ).mapKeys { SlotWords.words(it.key).map { word -> bare(word) } }
 
+    private val chatzot = SlotWords.keys("חצות")
+    private val wholeName = SlotWords.keys("היום", "הלילה", "יום", "לילה")
+    private val tikkun = SlotWords.key("תיקון")
+
+    /** Prayers, and what else is done by the "חצות" of the night and by that of the day. */
+    private val ofNight = SlotWords.keys("שמע", "ק״ש", "ערבית", "מעריב", "אפיקומן") + tikkun
+    private val ofDay = SlotWords.keys("שחרית", "מוסף", "מנחה", "תפילין", "לולב", "שופר", "קידוש")
+
+    /**
+     * Which "חצות" a request of [words] is about, "הלילה" or "היום", when it says one beside a prayer that is of the night
+     * or of the day. Null when it says none, or when it is an hour of the clock, 00:00.
+     */
+    internal fun midnight(words: List<String>): String? {
+        if (!saysMidnight(words)) return null
+        fun says(names: Set<String>) = words.any { SlotWords.matches(it, names, "להוב") }
+        val night = says(ofNight)
+        return if (night == says(ofDay)) {
+            null
+        } else if (night) {
+            "הלילה"
+        } else {
+            "היום"
+        }
+    }
+
+    /** Whether [words] have a "חצות" that is a time, alone or as "חצות הלילה": that of "תיקון חצות" is what is said then. */
+    internal fun saysMidnight(words: List<String>): Boolean = words.map(SlotWords::key).let { keys ->
+        keys.indices.any { isChatzot(keys, it) }
+    }
+
+    private fun isChatzot(keys: List<String>, at: Int): Boolean =
+        SlotWords.matches(keys[at], chatzot, "בשכ") && keys.getOrNull(at - 1) != tikkun
+
+    private fun isAlone(keys: List<String>, at: Int): Boolean =
+        isChatzot(keys, at) && keys.getOrNull(at + 1) !in wholeName
+
+    /** [words] with the whole name of a "חצות" that is alone in them: "לפני חצות" with "הלילה" is "לפני חצות הלילה". */
+    internal fun named(words: List<String>, which: String): List<String> {
+        val keys = words.map(SlotWords::key)
+        return words.flatMapIndexed { i, word -> if (isAlone(keys, i)) listOf(word, which) else listOf(word) }
+    }
+
     /** Whether [text] names a zman, or a holy day that one is said by: only then is anybody asked when they come. */
     fun areIn(text: String): Boolean = areIn(SlotWords.words(text))
 
@@ -93,9 +137,14 @@ object ZmanTimes {
         return keys.indices.any { nameAt(keys, it) != null || holyDayAt(keys, it) != null }
     }
 
-    /** The words of [keys] that go on from the first word of a zman: "שבת" of "כשנכנסת שבת" is no Saturday. */
-    internal fun insideNames(keys: List<String>): Set<Int> =
-        keys.indices.flatMapTo(HashSet()) { i -> nameAt(keys, i)?.let { i + 1 until it.to } ?: IntRange.EMPTY }
+    /**
+     * The words of [keys] that go on from the first word of a zman: "שבת" of "כשנכנסת שבת" is no Saturday. Also "חצות" of
+     * "תיקון חצות", which is no hour.
+     */
+    internal fun insideNames(keys: List<String>): Set<Int> = keys.indices.flatMapTo(HashSet()) { i ->
+        val to = if (keys[i] == tikkun && keys.getOrNull(i + 1) in chatzot) i + 2 else nameAt(keys, i)?.to
+        i + 1 until (to ?: i + 1)
+    }
 
     /**
      * Where [words] say a time by a zman, without its day: "עשרים דקות לפני השקיעה" of "כל יום עשרים דקות לפני השקיעה
@@ -122,6 +171,12 @@ object ZmanTimes {
 
     private fun saysDistance(words: List<String>): Boolean = HebrewDurations.parseWords(words) != null ||
         words.singleOrNull()?.let(SlotWords::key).let { it in aBit || it in atOnce }
+
+    /** [text], which says when in the request [around] it, with the whole name of its "חצות" when a prayer there tells it. */
+    fun named(text: String, around: String): String {
+        val which = midnight(SlotWords.words(around)) ?: return text
+        return named(SlotWords.words(text), which).joinToString(" ")
+    }
 
     /** The time that all of [text] says at [now], or null when it says none, or one that does not come. */
     fun parse(text: String, now: LocalDateTime, zmanim: Zmanim): LocalDateTime? =
@@ -165,7 +220,9 @@ object ZmanTimes {
             val glued = GLUED.firstOrNull { first.startsWith(it) && bare(first.substring(it.length)) == name.words[0] }
             if (glued != null) return Found(name.id, start, end, glued)
         }
-        return null
+        if (!isAlone(keys, start)) return null
+        val id = if ((midnight(keys) ?: return null) == "הלילה") "chatzot_layla" else "chatzot"
+        return Found(id, start, start + 1, GLUED.firstOrNull { keys[start].removePrefix(it) in chatzot })
     }
 
     /** "שעה לפני | שבת", "אחרי | החג": not "לפני שבת" alone, which is often what to do ("לקנות חלות לפני שבת"). */

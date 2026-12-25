@@ -4,12 +4,15 @@ import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.nlu.Zmanim
 import io.github.efrul.ozersheli.nlu.lattice.Lattice
 import io.github.efrul.ozersheli.nlu.lattice.LatticeUnit
 import io.github.efrul.ozersheli.nlu.lattice.UnitKind
 import io.github.efrul.ozersheli.nlu.slots.HebrewCalendarDates
+import io.github.efrul.ozersheli.nlu.slots.HebrewDateTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
+import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
 import io.github.efrul.ozersheli.nlu.slots.HolyDayEve
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
@@ -81,6 +84,9 @@ internal class MatchContext(
     /** When the zmanim are, in a request that says a time by one ("שעה לפני הזריחה"). */
     private val zmanim: Zmanim? = zmanim?.takeIf { ZmanTimes.areIn(lattice.tokens.map { it.text }) }
 
+    /** Which "חצות" the request is about when it names a prayer: there it is no 00:00 ([ZmanTimes.midnight]). */
+    private val midnight: String? = this.zmanim?.let { ZmanTimes.midnight(lattice.tokens.map { it.text }) }
+
     private val typedCache = HashMap<TypedKey, Any>()
     private val valueWords = HashMap<String, Boolean>()
 
@@ -127,6 +133,9 @@ internal class MatchContext(
     /** [words], said as [raw], as a value of [spec]: also words that do not stand together in the request. */
     fun parse(scope: Int, spec: SlotSpec, words: List<String>, raw: String): ParsedSlot? {
         val at = if (spec.type == SlotType.TIME) startOfTomorrow ?: now else now
+        if (midnight != null && spec.type in HOURS && ZmanTimes.saysMidnight(words)) {
+            return byZman(spec, ZmanTimes.named(words, midnight), raw, at)
+        }
         return parsers[scope].parse(spec, words, raw, at) ?: byZman(spec, words, raw, at)
     }
 
@@ -263,6 +272,7 @@ internal class MatchContext(
         // A name that is known is one, whatever its words say elsewhere: "אושר עד", "תחנת הדלק".
         if (type == SlotType.PLACE && places.isLongName(keys)) return isPlaceName(words, keys, start, end, nameStarted)
         if (keys.last() in STOP_LAST) return false
+        if (cutsBeside(keys, end)) return false
         if (keys.first() in UNITS_OF_TIME && afterNumber(start)) return false
         if (afterEvery(start) && repeatsHowOften(words.first(), start)) return false
         if ((afterEveryWeek(start) || afterEveryDay(start)) && startsWithWeekday(words)) return false
@@ -727,6 +737,21 @@ internal class MatchContext(
         return k < tokens.size
     }
 
+    /**
+     * Whether a capture of the words [keys], up to [end], ends before the hour or the day that its "לפני" or "אחרי" is of:
+     * "לצאת עשר דקות לפני | שמונה", "לסיים לפני יום | חמישי".
+     */
+    private fun cutsBeside(keys: List<String>, end: Int): Boolean {
+        val said = keys.takeLast(MOST_WHEN_WORDS).takeLastWhile { it !in BESIDE_WHEN }.size
+        if (said == keys.size || keys[keys.size - 1 - said] !in BESIDE_WHEN) return false
+        val from = lattice.tokenOf(end)
+        val words = lattice.tokens.subList(maxOf(0, from - said), lattice.tokens.size).take(MOST_WHEN_WORDS).map {
+            it.text
+        }
+        fun isWhen(count: Int) = HebrewDateTimes.parseWords(words.subList(0, count), now, TimePreference.FUTURE) != null
+        return !isWhen(said) && (said + 1..words.size).any(::isWhen)
+    }
+
     /** Whether [word], at [node], says how often after "כל": a unit of time, a number, "ראש" (חודש) or "פעם". */
     private fun repeatsHowOften(word: String, node: Int): Boolean {
         if (HebrewNormalizer.key(word) in REPEAT_UNITS) return true
@@ -840,6 +865,12 @@ internal class MatchContext(
         /** Words no capture ends with ("השער של", "לשים את הפח כל"). */
         val STOP_LAST: Set<String> = setOf("את", "של", "על", "עם", "אל", "גם", "או", "אם", "כי", "כל")
             .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Words no capture ends with before an hour or a day: they say when, together with it. */
+        val BESIDE_WHEN: Set<String> = HebrewTimes.BEFORE + HebrewTimes.AFTER
+
+        /** The words of the longest hour or day that is looked for after them: "רבע לשמונה בערב". */
+        const val MOST_WHEN_WORDS = 4
 
         /** Words no capture starts with after a number: what is left of a duration whose number went to a time slot. */
         val UNITS_OF_TIME: Set<String> = setOf("דקות", "דקה", "שניות", "שעות", "שעה", "ימים", "שבועות")

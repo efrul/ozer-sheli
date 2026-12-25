@@ -21,9 +21,14 @@ internal object UnmarkedClause {
      */
     fun saysWhen(words: List<String>, before: List<String>, reading: Interpretation): Boolean {
         val first = words.firstOrNull() ?: return false
-        if (isOnlyNumber(words, reading) || saysUntilOrFor(first)) return false
+        if (isOnlyNumber(words, reading) || saysUntilOrFor(first) || saysByWhen(first, reading)) return false
         return before.isEmpty() || !isCutShort(before, words)
     }
+
+    /** Whether a clause that starts with [first] says by when, and no hour to act at: "לפני שבע", "אחרי שמונה בערב". */
+    private fun saysByWhen(first: String, reading: Interpretation): Boolean =
+        SlotWords.key(first).let { it in HebrewTimes.BEFORE || it in HebrewTimes.AFTER } &&
+            reading.params.values.any { it is SlotValue.Time }
 
     /**
      * Whether all that [reading] has is a time said as a number with nothing that makes it an hour: "6" of "כביש 6",
