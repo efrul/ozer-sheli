@@ -108,6 +108,32 @@ class TransitBuiltinsTest {
         assertEquals("2186", moovidos.asked.last().getString("code"))
     }
 
+    /** "קו 74 בסילבר": of a name that the assistant does not know, the letter before it is taken for a part of it. */
+    @Test
+    fun `a stop that is not found is looked for without the letter before its name`() = runTest {
+        val asked = mutableListOf<String>()
+        val moovidos = object : TransitApi {
+            override val approved = true
+
+            override suspend fun query(query: JSONObject): TransitAnswer = MoovidosApi.parse(
+                if (query.getString("type") == "stop") {
+                    stop
+                } else {
+                    asked += query.getString("q")
+                    val found = if (asked.last() == "74 סילבר") """{"code":"2186","name":"סילבר/הדקל"}""" else ""
+                    """{"ok":true,"data":{"stops":[$found]}}"""
+                },
+            )
+        }
+        val result = TransitDepartures(moovidos).invoke(mapOf("stop" to "בסילבר", "line" to "74"), context)
+        assertEquals("בתחנה סילבר/הדקל:\nקו 74 לרמות: ב-09:10", result.data["text"])
+        assertEquals(listOf("74 בסילבר", "74 סילבר"), asked)
+        // A name that only begins with such a letter is found as it is, or not at all.
+        asked.clear()
+        assertFalse(TransitDepartures(moovidos).invoke(mapOf("stop" to "מלון"), context).ok)
+        assertEquals(listOf("מלון", "לון"), asked)
+    }
+
     @Test
     fun `nearby stops by point or by a place Moovidos resolves`() = runTest {
         val nearby = """

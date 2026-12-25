@@ -176,10 +176,21 @@ internal object Transit {
     /** The failure reason of a builtin: "moovidos: <error>", for logs; the tool's `he.fail` is what is said. */
     fun failure(error: String) = "moovidos: $error"
 
-    /** A stop's code: [stop] itself when it is one, else the first stop Moovidos finds by that name (and [line]). */
+    /**
+     * A stop's code: [stop] itself when it is one, else the first stop Moovidos finds by that name (and [line]). A name
+     * that was not known may still have the letter that came before it in the request ("בשער יפו"): nothing is found by
+     * it, and then it is looked for without the letter.
+     */
     suspend fun stopCode(api: TransitApi, stop: String, line: String?): String? {
         val digits = stop.filterNot(Char::isWhitespace)
         if (digits.isNotEmpty() && digits.all(Char::isDigit)) return digits
+        return search(api, stop, line)
+            ?: stop.drop(1).takeIf { stop.first() in "במל" && it.length >= MIN_NAME }?.let { search(api, it, line) }
+    }
+
+    private const val MIN_NAME = 3
+
+    private suspend fun search(api: TransitApi, stop: String, line: String?): String? {
         val q = listOfNotNull(line, stop).joinToString(" ")
         val answer = api.query(JSONObject().put("type", "search").put("q", q).put("tab", "lines").put("limit", 5))
         val stops = (answer as? TransitAnswer.Ok)?.data?.optJSONArray("stops") ?: return null

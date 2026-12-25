@@ -83,6 +83,9 @@ lexicon:
       now_word: "(מיד|מיידית|ישר|ישירות|עכשיו|בלי אישור)"
       # The last five are how speech recognition writes "תחייג" and "לחייג". They count only next to a stop or a line.
       dial_it: "(~call|~dial|תחייב|תחייבי|לחייב|תחייגה|חייל)"
+      # The same as a noun, before the stop or after it: "תחנה 2186 חיוג", "חיוג לתחנה 2186".
+      dial_noun: "(חיוג|שיחה)"
+      dial_last: "(<dial_it>|<dial_noun>)"
 
 lists:
   # The places saved in the settings (places.saved), said as where a trip starts or ends. "מבית שמש" is a city, so only
@@ -1421,8 +1424,9 @@ tools:
         # A line and a stop say which center without the word מוקד; the verb can also come last. Without a verb it is no
         # call: "כל הקווים בתחנה 2186" asks when they leave (moovidos.stop).
         - "<dial_it!> [<now_word>] [ל|אל] (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
-        - "(<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code} <dial_it!> [<now_word>]"
-        - "[<center> (ל|של)] <stop_word> [מספר] {code} <dial_it!> [<now_word>]"
+        - "(<line_word> {line}|קווים {lines}|כל הקווים) [(ב|של|ל)] <stop_word> [מספר] {code} <dial_last!> [<now_word>]"
+        - "[<center> (ל|של)] <stop_word> [מספר] {code} <dial_last!> [<now_word>]"
+        - "<dial_noun!> [ל|אל] <stop_word> [מספר] {code}"
     examples:
       - text: "תתקשר למוקד של תחנה 2186"
         params: { code: 2186 }
@@ -1443,6 +1447,14 @@ tools:
       - text: "תחייג לתחנה 2186"
         params: { code: 2186 }
       - text: "תחייב לתחנה 2186"
+        params: { code: 2186 }
+      - text: "תחנה 2186 חיוג"
+        params: { code: 2186 }
+      - text: "תחנה שתיים אחד שמונה שש חיוג"
+        params: { code: 2186 }
+      - text: "קו 71 תחנה 2186 חיוג"
+        params: { code: 2186, line: 71 }
+      - text: "חיוג לתחנה 2186"
         params: { code: 2186 }
     negatives:
       - "תתקשר לאמא"
@@ -1478,9 +1490,11 @@ tools:
         # "תתקשר לתחנה הדקל" is no contact by that name. Not "לתחנת": a "תחנת מוניות" is one.
         - "<dial_it!> [<now_word>] (ל|אל) תחנה {stop} [<now_word>]"
         - "<center> (ל|של) (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> {stop}"
-        - "(<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> {stop} <dial_it!> [<now_word>]"
+        - "(<line_word> {line}|קווים {lines}|כל הקווים) [(ב|של|ל)] <stop_word> {stop} <dial_last!> [<now_word>]"
         # "קו 52 בהדר תחייג": the stop's name without the word תחנה, and the verb last (U53).
-        - "(<line_word> {line}|קווים {lines}) ב{stop} <dial_it!> [<now_word>]"
+        - "(<line_word> {line}|קווים {lines}) ב{stop} <dial_last!> [<now_word>]"
+        - "<stop_word> {stop} <dial_last!> [<now_word>]"
+        - "<dial_noun!> [ל|אל] תחנה {stop}"
     examples:
       - text: "תחייג לקו 40 בתחנה הדקל"
         params: { line: 40, stop: "הדקל" }
@@ -1503,6 +1517,12 @@ tools:
         params: { stop: "הדקל" }
       - text: "תחייגי לתחנה הרצל ביאליק"
         params: { stop: "הרצל ביאליק" }
+      - text: "תחנה הדקל חיוג"
+        params: { stop: "הדקל" }
+      - text: "תחנה הדקל תחייג"
+        params: { stop: "הדקל" }
+      - text: "חיוג לתחנה הדקל"
+        params: { stop: "הדקל" }
     negatives:
       - "תתקשר לתחנת המוניות"
       - "תתקשר למוקד של תחנה 2186"
