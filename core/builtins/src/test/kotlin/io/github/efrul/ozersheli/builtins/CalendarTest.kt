@@ -379,9 +379,26 @@ class CalendarTest {
         val friday = LocalDate.of(2026, 12, 18)
         assertEquals(LocalTime.of(15, 57), DayZmanim.candleLighting(friday))
         assertNull(DayZmanim.candleLighting(friday.minusDays(2)), "no candles on a Wednesday")
-        assertEquals(NamedTime("זריחה", friday.atTime(6, 29)), DayZmanim.next(friday.atTime(5, 0)))
-        assertEquals(NamedTime("שקיעה", friday.atTime(16, 42)), DayZmanim.next(friday.atTime(14, 0)))
-        assertNull(DayZmanim.next(friday.atTime(23, 0)), "nothing left after nightfall")
+        assertEquals(NamedTime("זריחה", friday.atTime(6, 29)), DayZmanim.next(friday.atTime(6, 0)))
+        assertEquals(NamedTime("שקיעה", friday.atTime(16, 42)), DayZmanim.next(friday.atTime(16, 0)))
+        assertNull(DayZmanim.next(friday.atTime(23, 58)), "nothing left after midnight's zman")
+    }
+
+    /** From the trial of 2026-12-25: only sunrise, midday, sunset and nightfall came up in the home screen's chip. */
+    @Test
+    fun `the next zman goes over all of the day's, by both opinions`() {
+        val friday = LocalDate.of(2026, 12, 18)
+        val next = generateSequence(DayZmanim.next(friday.atStartOfDay())) { DayZmanim.next(it.at) }.toList()
+        assertEquals(
+            listOf(
+                "עלות השחר", "משיכיר", "זריחה", "סוף שמע מג״א", "סוף שמע גר״א", "סוף תפילה מג״א", "סוף תפילה גר״א",
+                "חצות היום", "מנחה גדולה", "מנחה קטנה", "פלג המנחה", "הדלקת נרות", "שקיעה", "צאת הכוכבים", "צאת לרבנו תם",
+                "חצות הלילה",
+            ),
+            next.map { it.name },
+        )
+        val listed = DayZmanim.day(friday).flatMap { zman -> zman.times.map { it.time } }.sorted()
+        assertEquals(listed, next.map { it.at.toLocalTime() })
     }
 
     @Test

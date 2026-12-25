@@ -40,7 +40,7 @@ class HebrewDatesTest {
         assertEquals("ויגש", day.parsha)
         assertNull(day.holiday)
         assertEquals(LocalDateTime.of(2026, 12, 18, 15, 57), day.candleLighting)
-        assertEquals("חצות היום", day.nextZman?.name)
+        assertEquals("סוף שמע גר״א", day.nextZman?.name)
         assertEquals("ו׳ בטבת תשפ״ז · פרשת ויגש", HebrewDates.hebrewHeader(day))
         // A leap year's second Adar keeps its number.
         assertEquals("אדר ב׳", HebrewDates.dayInfo(LocalDateTime.of(2027, 3, 20, 12, 0), zone).month)

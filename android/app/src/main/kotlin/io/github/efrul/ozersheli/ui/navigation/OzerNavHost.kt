@@ -501,7 +501,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onOpenNote = { nav.navigate(NoteRoute(it)) },
             onNewNote = { nav.navigate(NoteRoute()) },
             onBatteryChip = { SystemSettings.openBattery(context) },
-            onZmanim = { nav.navigate(ZmanimRoute(date = it.toString())) },
+            onZmanim = { nav.navigate(ZmanimRoute()) },
             onStat = { stat ->
                 when (stat) {
                     HomeStat.BATTERY -> SystemSettings.openBattery(context)

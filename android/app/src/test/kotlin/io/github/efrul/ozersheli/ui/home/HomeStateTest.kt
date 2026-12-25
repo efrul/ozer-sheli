@@ -109,20 +109,20 @@ class HomeStateTest {
             nextZman = Zman("חצות היום", now.withHour(11).withMinute(35)),
         )
         assertEquals(
-            ZmanChip("חצות היום 11:35", candles = false, date = now.toLocalDate()),
+            ZmanChip("חצות היום 11:35", candles = false),
             ZmanChip.of(HomeZmanChip.NEXT, day, now, words) { null },
         )
         assertEquals(
-            ZmanChip("שישי 16:05", candles = true, date = LocalDate.of(2026, 12, 18)),
+            ZmanChip("שישי 16:05", candles = true),
             ZmanChip.of(HomeZmanChip.CANDLES, day, now, words) { null },
         )
         assertNull(ZmanChip.of(HomeZmanChip.OFF, day, now, words) { null })
 
-        // After nightfall nothing is left today: tomorrow's first zman, said with its day.
+        // Late at night nothing is left today: tomorrow's first zman, said with its day.
         val night = now.withHour(22)
         val tomorrow = day.copy(nextZman = Zman("זריחה", LocalDateTime.of(2026, 12, 17, 6, 38)))
         assertEquals(
-            ZmanChip("זריחה מחר 06:38", candles = false, date = LocalDate.of(2026, 12, 17)),
+            ZmanChip("זריחה מחר 06:38", candles = false),
             ZmanChip.of(HomeZmanChip.NEXT, day.copy(nextZman = null), night, words) { tomorrow },
         )
     }

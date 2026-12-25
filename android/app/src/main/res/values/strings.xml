@@ -159,7 +159,7 @@
     <string name="home_suggested_why">למה זה מוצע?</string>
     <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. ב\"עריכה\" קובעים מתי להציע כל פעולה, גם לפי תנאי. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
     <string name="home_alarm_chip">שעון מעורר: %1$s</string>
-    <string name="home_zman_chip">%1$s. הקשה מציגה את הזמנים</string>
+    <string name="home_zman_chip">%1$s. הקשה מציגה את כל הזמנים של היום</string>
     <string name="home_candles_chip">הדלקת נרות: %1$s</string>
     <string name="home_source_reminder">תזכורת</string>
     <string name="home_source_repeating">תזכורת חוזרת</string>

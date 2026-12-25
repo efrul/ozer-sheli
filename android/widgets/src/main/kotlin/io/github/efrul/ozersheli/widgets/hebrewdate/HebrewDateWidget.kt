@@ -85,8 +85,8 @@ import java.time.temporal.ChronoUnit
  * @property parsha this week's Torah portion: "ויגש".
  * @property holiday a holiday or a special day: "ג׳ חנוכה", "ראש חודש טבת".
  * @property candleLighting the next candle lighting (Friday or a holiday eve) in the coming week.
- * @property nextZman the end of the Shabbat or holiday while in it ("צאת השבת", which may be tomorrow), else the day's
- *   next sunrise, midday, sunset or nightfall ("שקיעה" at 16:37).
+ * @property nextZman the end of the Shabbat or holiday while in it ("צאת השבת", which may be tomorrow), else the next of
+ *   all the day's zmanim ("שקיעה" at 16:37), by a short name ("סוף שמע גר״א").
  * @property evening the Hebrew day begins at sunset: from then until midnight [day], [month], [year] and [holiday] are
  *   those of the day after [date].
  * @property turnsAt the next sunset, when the Hebrew date turns.

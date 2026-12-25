@@ -441,6 +441,8 @@ internal enum class Zman(
     val since: String = "0.1",
     /** Given by both the Magen Avraham and the Gra ("לפי המג״א: 08:27, ולפי הגר״א: 09:02"). */
     val twoOpinions: Boolean = false,
+    /** Its name where there is room for a word or two: the home screen's chip, a line of a widget. */
+    val short: String = label,
 ) {
     CANDLE_LIGHTING("candle_lighting", "הדלקת נרות", Rounding.DOWN),
     HAVDALAH("havdalah", "צאת השבת", Rounding.UP),
@@ -450,12 +452,12 @@ internal enum class Zman(
     CHATZOT("chatzot", "חצות היום", Rounding.NEAREST),
     ALOT("alot", "עלות השחר", Rounding.UP, "0.3"),
     MISHEYAKIR("misheyakir", "משיכיר", Rounding.UP, "0.3"),
-    SOF_SHMA("sof_shma", "סוף זמן קריאת שמע", Rounding.DOWN, "0.3", twoOpinions = true),
-    SOF_TEFILA("sof_tefila", "סוף זמן תפילה", Rounding.DOWN, "0.3", twoOpinions = true),
+    SOF_SHMA("sof_shma", "סוף זמן קריאת שמע", Rounding.DOWN, "0.3", twoOpinions = true, short = "סוף שמע"),
+    SOF_TEFILA("sof_tefila", "סוף זמן תפילה", Rounding.DOWN, "0.3", twoOpinions = true, short = "סוף תפילה"),
     MINCHA_GEDOLA("mincha_gedola", "מנחה גדולה", Rounding.UP, "0.3"),
     MINCHA_KETANA("mincha_ketana", "מנחה קטנה", Rounding.UP, "0.3"),
     PLAG("plag", "פלג המנחה", Rounding.NEAREST, "0.3"),
-    TZEIT_RT("tzeit_rt", "צאת הכוכבים לרבנו תם", Rounding.UP, "0.3"),
+    TZEIT_RT("tzeit_rt", "צאת הכוכבים לרבנו תם", Rounding.UP, "0.3", short = "צאת לרבנו תם"),
     CHATZOT_LAYLA("chatzot_layla", "חצות הלילה", Rounding.NEAREST, "0.3"),
     FAST_START("fast_start", "תחילת הצום", Rounding.DOWN, "0.3"),
     FAST_END("fast_end", "סוף הצום", Rounding.UP, "0.3"),
@@ -549,13 +551,16 @@ object DayZmanim {
         return NamedTime(ZmanimTimes.havdalahName(date, dates), date.atTime(at))
     }
 
-    /** The next of the day's sunrise, midday, sunset and nightfall after [now] at [place]; null after nightfall. */
+    /**
+     * The next of all the day's zmanim ([day]) after [now] at [place], and of a zman with two opinions each at its own
+     * time. It has a short name ("סוף שמע מג״א"), as a chip has room for. Null when none is left until midnight.
+     */
     fun next(now: LocalDateTime, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): NamedTime? {
-        val dates = HebrewDates(place.inIsrael)
-        val day = now.toLocalDate()
-        return DAY.asSequence().mapNotNull { zman ->
-            ZmanimTimes.time(zman, place, day, dates)?.let { NamedTime(zman.label, day.atTime(it)) }
-        }.firstOrNull { it.at.isAfter(now) }
+        val date = now.toLocalDate()
+        return day(date, place).flatMap { zman ->
+            val short = Zman.entries.first { it.id == zman.id }.short
+            zman.times.map { NamedTime(listOfNotNull(short, it.by).joinToString(" "), date.atTime(it.time)) }
+        }.filter { it.at.isAfter(now) }.minByOrNull { it.at }
     }
 
     /**
@@ -573,7 +578,6 @@ object DayZmanim {
     }
 
     private const val WEEK = 7L
-    private val DAY = listOf(Zman.SUNRISE, Zman.CHATZOT, Zman.SUNSET, Zman.TZEIT)
     private val LIST = listOf(
         Zman.ALOT, Zman.MISHEYAKIR, Zman.SUNRISE, Zman.SOF_SHMA, Zman.SOF_TEFILA, Zman.CHATZOT, Zman.MINCHA_GEDOLA,
         Zman.MINCHA_KETANA, Zman.PLAG, Zman.SUNSET, Zman.TZEIT, Zman.TZEIT_RT, Zman.CHATZOT_LAYLA,

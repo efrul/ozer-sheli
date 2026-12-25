@@ -63,7 +63,7 @@ object HebrewDates {
      * The day of [now] for the Hebrew date widget and the dashboard: the Hebrew date in parts from ICU ("ו׳", "טבת",
      * "תשפ״ז"), and from `core:builtins` at [place] this week's parsha (next week's once Shabbat is out), the day's
      * holiday, the next candle lighting in the coming week, and the next zman: the end of Shabbat or a holiday while in
-     * it, else the day's next sunrise, midday, sunset or nightfall. [now] and the times are in [zone], the device's.
+     * it, else the next of all the day's zmanim. [now] and the times are in [zone], the device's.
      *
      * The Hebrew day begins at sunset at [place]: from then on the Hebrew date and the holiday are the next day's, and
      * [HebrewDayInfo.evening] says so.

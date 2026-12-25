@@ -123,7 +123,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             device = snapshot,
             hebrewDate = HebrewDates.hebrewHeader(day),
             zmanChip = ZmanChip.of(chip, day, now, words) {
-                // After nightfall the day has no zman left: tomorrow's first, just after midnight.
+                // Late at night the day has no zman left: tomorrow's first, just after midnight.
                 runCatching { graph.hebrewDay(now.toLocalDate().plusDays(1).atTime(0, 1), place) }.getOrNull()
             },
             events = events,
