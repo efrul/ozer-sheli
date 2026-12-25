@@ -46,8 +46,19 @@ data class SaidWhen(
             prefer: TimePreference = TimePreference.DAYTIME,
             command: Boolean = true,
         ): SaidWhen = WhenReader(line, now, prefer).read(command)
+
+        /** The part of the day of the meal that [title] starts with: "בערב" of "ארוחת ערב אצל סבתא". */
+        internal fun partOfMeal(title: String): String? {
+            val words = SlotWords.words(title).map(SlotWords::key)
+            return if (words.firstOrNull() == MEAL) MEALS[words.getOrNull(1)] else null
+        }
     }
 }
+
+/** "ארוחת ערב בשבע": the meal says which seven. */
+private val MEAL = SlotWords.key("ארוחת")
+private val MEALS = mapOf("בוקר" to "בבוקר", "צהריים" to "בצהריים", "ערב" to "בערב", "שישי" to "בערב")
+    .mapKeys { SlotWords.key(it.key) }
 
 /** One reading of a line, word by word ([SaidWhen.of]). Each step takes the words it reads from those after it. */
 private class WhenReader(
@@ -429,11 +440,6 @@ private class WhenReader(
             "קומה", "כוס", "דקה", "דקות", "שעות", "ימים", "שנים",
         )
         val PLURAL = SlotWords.keys("ים", "ות")
-
-        /** "ארוחת ערב בשבע": the meal says which seven. */
-        val MEAL = SlotWords.key("ארוחת")
-        val MEALS = mapOf("בוקר" to "בבוקר", "צהריים" to "בצהריים", "ערב" to "בערב", "שישי" to "בערב")
-            .mapKeys { SlotWords.key(it.key) }
 
         /** Nouns whose next word, a weekday, is both the end of the name and the day, as in `Matcher`. */
         val CONSTRUCT = SlotWords.keys(

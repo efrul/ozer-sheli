@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import java.time.Duration
 import java.time.LocalDateTime
 
 /**
@@ -23,6 +24,7 @@ internal object WhenInText {
     private val every = SlotWords.keys("כל", "בכל", "מדי", "מידי")
     private val units = SlotWords.keys("יום", "שבוע", "חודש", "שנה", "שעה", "שעתיים", "יומיים", "שבועיים", "פעם")
     private val always = SlotWords.key("תמיד")
+    private val HALF_DAY = Duration.ofHours(12)
 
     /** [reading], of a tool with [slots], as [request] says it at [now]; the same reading when no time is inside. */
     fun move(
@@ -33,6 +35,37 @@ internal object WhenInText {
     ): Interpretation {
         val (slot, spec) = slots.entries.singleOrNull { it.value.type == SlotType.DATETIME && it.value.required }
             ?: return reading
+        return ofMeal(moved(reading, slot, spec, request, now), slot, spec, request, now)
+    }
+
+    /**
+     * [reading] of "ארוחת ערב מחר בשבע", whose [slot] is seven in the morning, in the evening: the meal says which. Not
+     * of a reminder about one ("ביום שישי בעשר על ארוחת ערב").
+     */
+    private fun ofMeal(
+        reading: Interpretation,
+        slot: String,
+        spec: SlotSpec,
+        request: String,
+        now: LocalDateTime,
+    ): Interpretation {
+        val at = reading.params[slot] as? SlotValue.DateTime ?: return reading
+        val title = reading.params.values.filterIsInstance<SlotValue.Text>().singleOrNull()?.value ?: return reading
+        if (isMatter(title, request)) return reading
+        val whole = "${at.raw} ${SaidWhen.partOfMeal(title) ?: return reading}"
+        val placed = HebrewDateTimes.parseSaid(whole, now, spec.prefer) ?: return reading
+        // A day without an hour stays one, and so does an hour that is of its part of the day as it is.
+        if (Duration.between(at.dateTime, placed.at).abs() != HALF_DAY) return reading
+        return reading.copy(params = reading.params + (slot to placed.value(whole, spec.asSaid)))
+    }
+
+    private fun moved(
+        reading: Interpretation,
+        slot: String,
+        spec: SlotSpec,
+        request: String,
+        now: LocalDateTime,
+    ): Interpretation {
         val (field, value) = reading.params.entries.singleOrNull { it.value is SlotValue.Text } ?: return reading
         val text = value.raw
         if (isMatter(text, request) || repeats(text)) return reading

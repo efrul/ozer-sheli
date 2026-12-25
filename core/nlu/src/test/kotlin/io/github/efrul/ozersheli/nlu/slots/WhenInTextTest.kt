@@ -95,6 +95,20 @@ class WhenInTextTest {
         assertEquals("לנעול את הדלת כל ערב בתשע במחסן | null | when", read("תזכיר לי לנעול את הדלת כל ערב בתשע במחסן"))
     }
 
+    @Test
+    fun `a meal keeps its name, and says which hour it is at`() {
+        assertEquals("ארוחת ערב | 2026-12-16T19:00 | ", read("תקבע ארוחת ערב"))
+        assertEquals("ארוחת ערב | 2026-12-17T19:00 | ", read("תקבע מחר ארוחת ערב"))
+        assertEquals("להכין ארוחת ערב | 2026-12-16T19:00 | ", read("תזכיר לי להכין ארוחת ערב"))
+        assertEquals("ארוחת ערב | 2026-12-17T19:00 | ", read("תקבע ארוחת ערב מחר בשבע"))
+        assertEquals("ארוחת ערב עם דני | 2026-12-17T20:30 | ", read("תקבע מחר בשמונה וחצי ארוחת ערב עם דני"))
+        assertEquals("ארוחת בוקר | 2026-12-17T07:00 | ", read("תקבע ארוחת בוקר מחר בשבע"))
+        assertEquals("ארוחת ערב | 2026-12-17T18:15 | ", read("תקבע ארוחת ערב מחר ב-18:15"))
+        // Seven in the morning is a good hour to be reminded of the dinner that has to be made, or of the dinner.
+        assertEquals("להכין ארוחת ערב | 2026-12-17T07:00 | ", read("תזכיר לי מחר בשבע להכין ארוחת ערב"))
+        assertEquals("ארוחת ערב | 2026-12-17T07:00 | ", read("תזכיר לי מחר בשבע על ארוחת ערב"))
+    }
+
     /** The day alone would be at nine, and nobody asked for nine ([HourByEvent]). */
     @Test
     fun `an hour by an event, right after the day, is told as not understood`() {
