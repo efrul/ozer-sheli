@@ -193,6 +193,23 @@ class CalendarEventsTest {
     }
 
     @Test
+    fun `today and tomorrow are asked about together`() = runTest {
+        remind("לקחת תרופה", "2026-12-16T20:00")
+        val calendar = FakeCalendar(readable = true, byDay = mapOf(tomorrow to events.drop(1)))
+        val both = tool(calendar).invoke(mapOf("range" to "two_days"), context).data
+        assertEquals(
+            "היום ומחר יש 2 אירועים ותזכורת אחת.\n" +
+                "היום 20:00 תזכורת: לקחת תרופה.\n" +
+                "מחר 10:00 פגישה עם רונית · קפה ג'ו.\n" +
+                "מחר 19:30 ארוחת שישי.",
+            both["text"],
+        )
+        assertEquals(listOf("היום", "מחר"), both.days().map { it["label"] })
+        val none = tool(FakeCalendar(readable = true, byDay = emptyMap())).text("range" to "two_days", "date" to "2026-12-20")
+        assertEquals("ביום ראשון וביום שני אין אירועים ואין תזכורות.", none)
+    }
+
+    @Test
     fun `the next event is after now, a meeting before a birthday of the same day`() = runTest {
         val calendar = FakeCalendar(
             readable = true,

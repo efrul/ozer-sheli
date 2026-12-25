@@ -27,6 +27,9 @@ lexicon:
       events_word: "(אירועים|האירועים|פגישות|הפגישות|תורים|התורים)"
       what_word: "(מה|מה יש|מה כתוב|מה רשום|מה מחכה|מה קורה)"
       fix_verb: "(תקבע|תקבעי|תקבעו|קבע|קבעי|קבעו|לקבוע)"
+      # The last is how speech recognition writes "ליומן".
+      to_cal: "((ל|ב|אל ) <cal_word>|לה יומן)"
+      have_to: "[אני|אנחנו] (צריך|צריכה|צריכים|צריכות|אמור|אמורה|אמורים|חייב|חייבת|חייבים)"
 
 lists:
   # What "מה יש לי" asks about when it is not said as a date: the coming week, only the next event, or today by a part
@@ -34,6 +37,8 @@ lists:
   agenda_range:
     - id: today
       he: [הבוקר, הערב, הלילה, הצהריים, אחר הצהריים, אחה״צ]
+    - id: two_days
+      he: [היום ומחר, להיום ולמחר, היום או מחר]
     - id: week
       he: [השבוע, לשבוע, של השבוע, השבוע הזה, השבוע הקרוב, בשבוע הקרוב, לשבוע הקרוב, בימים הקרובים, לימים הקרובים]
     - id: next
@@ -101,6 +106,13 @@ tools:
         - "(<fix_verb>|~schedule|~add|~create) [לי|לנו] אירוע [חדש] {when} {title}"
         - "<event_word> (חדש|חדשה) [של|עם|אצל] {title} {when}"
         - "(~put|~write) (ב|ל) <cal_word> [את] {title} {when}"
+        # The calendar and nothing else: what and when are asked. "ליומן" is no name of an event, and "תרשום ביומן" no note.
+        - "<event_word> (חדש|חדשה) <to_cal!>"
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו] <to_cal!>"
+        - "(~add|~write|~put|~create|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!>"
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו|לה] {when} (ל|ב|אל ) <cal_word> [את] {title}"
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {title} {when}"
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {when} {title}"
     examples:
       - text: "תוסיף ליומן צום י״ז בתמוז"
         now: "2026-12-21T10:15"
@@ -176,6 +188,12 @@ tools:
         now: "2026-12-16T14:00"
         params: { title: "יום הולדת לתמר" }
       - "שים ביומן אסיפת הורים ביום שני בשבע בערב"
+      - "אירוע חדש ליומן"
+      - "תרשום ביומן"
+      - text: "תרשמי לי היום בשמונה בערב ביומן לקנות עוגה"
+        params: { title: "לקנות עוגה", when: "2026-12-16T20:00" }
+      - text: "תוסיף אירוע לה יומן, מסיבת כיתה מחר בחמש"
+        params: { title: "מסיבת כיתה", when: "2026-12-17T17:00" }
     negatives:
       - "תזכיר לי מחר בעשר להתקשר לרונית"
       - "תוסיף חלב לרשימת הקניות"
@@ -430,6 +448,9 @@ tools:
         # Without "לי" too, as one asks of a day.
         - "מה יש ([ל]{date}|{range})"
         - "מה ל{date}"
+        # "סדר יום" of tomorrow, as people also call it.
+        - "[מה|~show [לי] [את]|~read [לי] [את]] סדר יום [שלי|שלנו] [[של|ל]({date}|{range})]"
+        - "(מה|מה עוד) <have_to!> לעשות [[ל]{date}|{range}]"
     examples:
       - text: "מה התוכניות שלי להיום"
         now: "2026-12-16T10:00"
@@ -494,6 +515,13 @@ tools:
         params: { range: next }
       - text: "מתי האירוע הקרוב"
         params: { range: next }
+      - "סדר יום"
+      - text: "תקריאי לי סדר יום של מחר"
+        params: { date: "2026-12-17" }
+      - text: "מה אני צריכה לעשות מחר?"
+        params: { date: "2026-12-17" }
+      - text: "מה יש לי היום ומחר"
+        params: { range: "two_days" }
     negatives:
       - "תוסיף ליומן ארוחת שישי בשבע בערב"
       - "תפתח את היומן"

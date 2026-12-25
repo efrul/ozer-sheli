@@ -15,6 +15,7 @@ lexicon:
   he:
     rules:
       list_word: "(רשימת|רשימה של|הרשימה של)"
+      ran_out: "(נגמר|נגמרה|נגמרו)"
 
 tools:
   - id: lists.add
@@ -51,6 +52,10 @@ tools:
         - "{item} ל <list_word> {list}"
         - "צריך לקנות {item}"
         - "(~write|~put) ב <list_word> {list} [את] {item}"
+        # "תוסיף לרשימת קניות לקנות סוכר": that it is to be bought is said by the list.
+        - "(~add|~write|~put) [לי] (לרשימה|לרשימת קניות|לרשימת הקניות|לקניות) לקנות [את] {item}"
+        # What has run out is asked about, and not added without a question: without "לקנות" half of the sentence is missing.
+        - "<ran_out!> [לי|לנו] [בבית|במקרר] [ה]{item} לקנות"
     examples:
       - text: "תוסיף חלב לרשימת קניות"
         params: { item: "חלב", list: "קניות" }
@@ -79,6 +84,10 @@ tools:
       - text: "תרשום לרשימת הקניות שמן"
         params: { item: "שמן" }
       - "תרשום בקניות שקית חלב"
+      - text: "תוסיף לרשימת קניות לקנות סוכר"
+        params: { item: "סוכר" }
+      - text: "נגמר בבית הסוכר והקמח"
+        params: { item: "סוכר והקמח" }
     negatives:
       - "מה ברשימת הקניות"
       - "תמחק חלב מהרשימה"
@@ -197,6 +206,7 @@ tools:
         params: { list: "הקניות" }
       - "תפתח לי את הרשימה של הסופר"
     negatives:
+      - "מה יש לי היום ומחר"
       - "מה התוכניות שלי להיום"
       - "תוסיף חלב לרשימה"
       - "מה התזכורות שלי"

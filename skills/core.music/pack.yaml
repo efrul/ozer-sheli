@@ -15,6 +15,7 @@ lexicon:
   he:
     rules:
       song_word: "(שיר|שירים|השיר|השירים|אלבום|האלבום|פלייליסט|הפלייליסט|רשימת השמעה|מוזיקה|מוסיקה|להקה|הלהקה|זמר|הזמר|זמרת|הזמרת)"
+      start_it: "(תפעיל|תפעילי|תפעילו|הפעל|הפעילי|הפעילו)"
       music_app_word: "(בנגן|בנגן המוזיקה|בנגן המוסיקה|באפליקציית המוזיקה|באפליקציית המוסיקה|במוזיקה|במוסיקה)"
     verbs:
       sound:                            # "תשמיע לי את…": pack-local, so a specific name
@@ -77,6 +78,9 @@ tools:
         # בפתקים…" and "תמצא את המספר של…" stay with notes and contacts.
         - "(~search|~find) [את] <song_word> [של] {query} [<music_app_word>]"
         - "(~search|~find) [את] <song_word> <music_app_word>"
+        - "<start_it!> [לי] [את] <song_word!> [של] {query}"
+        # As speech recognition writes "תנגן".
+        - "אתה נגן [את] [<song_word> [של]] {query}"
     examples:
       - text: "תנגן את עומר אדם"
         params: { query: "עומר אדם" }
@@ -121,6 +125,10 @@ tools:
         params: { query: "שרית חדד" }
       - "תשמיעי את השירים של עומר אדם"
       - "להשמיע את ירושלים של זהב"
+      - text: "תפעיל שיר של נעמי שמר"
+        params: { query: "נעמי שמר" }
+      - text: "אתה נגן שלמה ארצי"
+        params: { query: "שלמה ארצי" }
     negatives:
       - "תשמיע לי את ההודעות"
       - "תשמיעי לי את ההודעה האחרונה"

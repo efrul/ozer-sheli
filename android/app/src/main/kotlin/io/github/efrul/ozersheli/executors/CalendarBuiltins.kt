@@ -25,8 +25,8 @@ import io.github.efrul.ozersheli.builtins.HebrewDates as KosherDates
 
 /**
  * `calendar.events`: what there is on a day (docs/design/screens.md §18), the events of both calendars and the
- * reminders. `date` is the day (today by default); `range: week` is the seven days from it, and `range: next` the first
- * event after now. A day that is past has only its events: a reminder that came is not one any more.
+ * reminders. `date` is the day (today by default); `range: week` is the seven days from it, `range: two_days` it and the
+ * day after it, and `range: next` the first event after now. A day that is past has only its events: a reminder that came is not one any more.
  *
  * → `count` (events), `reminders` (how many), `items` and `days` for the card ([planData]), `date`, `day` ("מחר"), and
  * `text`: a sentence with how many there are, then a line for each, all-day ones first ("מחר יש 2 אירועים ותזכורת
@@ -59,6 +59,12 @@ class CalendarEvents(
                 result(week, day, label, Agenda.days(week, label, now), now)
             }
 
+            TWO_DAYS -> {
+                val both = plans.days(day, day.plusDays(2))
+                val label = Agenda.dayLabel(day, today) + " ו" + Agenda.dayLabel(day.plusDays(1), today)
+                result(both, day, label, Agenda.days(both, label, now), now)
+            }
+
             else -> {
                 val plan = plans.day(day, withReminders = !day.isBefore(today))
                 result(listOf(plan), day, Agenda.dayLabel(day, today), Agenda.day(plan, now), now)
@@ -89,6 +95,7 @@ class CalendarEvents(
     private companion object {
         const val NEXT = "next"
         const val WEEK = "week"
+        const val TWO_DAYS = "two_days"
         const val DAYS_IN_WEEK = 7L
         const val COMING_WEEK = "בשבוע הקרוב"
 

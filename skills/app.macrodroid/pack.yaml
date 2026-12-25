@@ -22,6 +22,7 @@ lexicon:
     rules:
       # Two words written as one match only together: "את המאקרו" is one match, and "את" alone is none.
       macro_word: "(מאקרו|המאקרו|אתהמאקרו|מקרו|המקרו|אתהמקרו|macro)"
+      droid: "(מאקרודרויד|מאקרו דרויד|מקרודרויד|מקרו דרויד|macrodroid)"
 
 tools:
   - id: macro.run
@@ -43,10 +44,11 @@ tools:
       he.fail: "לא הצלחתי לפנות ל-MacroDroid."
     sentences:
       he:
-        - "~run_macro <macro_word> [של|בשם] {macro}"
-        - "~run_macro [ב] (מאקרודרויד|מאקרו דרויד|macrodroid) [<macro_word>] {macro}"
-        - "<macro_word> [בשם] {macro}"
-        - "~run_macro {macro} (ב|עם) (מאקרודרויד|מאקרו דרויד|macrodroid)"
+        # A macro or MacroDroid has to be named: "תפעיל את עידן רייכל" is a song.
+        - "~run_macro <macro_word!> [של|בשם] {macro}"
+        - "~run_macro [ב] <droid!> [<macro_word>] {macro}"
+        - "<macro_word!> [בשם] {macro}"
+        - "~run_macro {macro} (ב|עם) <droid!>"
         - "~run_macro <macro_word>"
     examples:
       # The app cannot see the names of the macros, so what it offers to say is a request without one: it asks which.
@@ -63,6 +65,8 @@ tools:
       - "תפעיל במאקרודרויד את מצב לימוד"
       - "אפשר להפעיל את המאקרו נעילת מסך"
     negatives:
+      - "תפעיל את עידן רייכל"
+      - "מקרו דרויד"
       - "תפתח את מאקרודרויד"
       - "תפעיל את הפנס"
       - "תפעיל את ספוטיפיי"

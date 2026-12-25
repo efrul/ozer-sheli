@@ -20,6 +20,8 @@ lexicon:
         inf: [לגגל]
     rules:
       web_place: "(בגוגל|ברשת|באינטרנט|בגוגל כרום|בדפדפן)"
+      # "מה אתה יודע" without it asks what the assistant can do (assistant.help).
+      about: "על"
       # Questions whose answer is on the internet only: "מה מזג האוויר", "מה שער היורו", "מה החדשות" (U74).
       ask_now: "[~tell] [לי|לנו] [(מה|איך|כמה)] [(יהיה|יהיו|היה|הוא|זה)]"
 
@@ -73,7 +75,7 @@ tools:
         - "(מה זה|מה זאת|מהו|מהי|מי היה|מי הייתה|מי היו) {query}"
         - "(מה|מהו|מהי) (פירוש המילה|הפירוש של המילה|המשמעות של|ההגדרה של) {query}"
         - "(~tell|~explain) [לי|לנו] (על|מה זה|מי היה) {query}"
-        - "מה (אתה יודע|את יודעת) על {query}"
+        - "מה (אתה יודע|את יודעת) <about!> {query}"
         - "~search [לי|לנו] [<web_place>] (מידע|פרטים|עוד מידע|עוד פרטים|כתבות|מאמרים) (על|לגבי|בנושא|של) {query} [<web_place>]"
         # "תחפשי" alone: the search that asks what to look for.
         - "~search [לי|לנו]"
