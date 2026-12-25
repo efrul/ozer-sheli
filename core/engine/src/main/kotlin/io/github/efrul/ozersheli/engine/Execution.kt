@@ -107,6 +107,8 @@ data class ToolOutcome(
     val followUps: List<FollowUp> = emptyList(),
     /** The rendered `rows` of the tool that ran, after a success (pack-format.md §5.10). */
     val rows: List<ResultRow> = emptyList(),
+    /** Its rendered `ask`, after a success (pack-format.md §5.11). */
+    val ask: String? = null,
     val intents: List<ResolvedIntent> = emptyList(),
     /** Set when the tool (and its fallbacks) could not run on this device. */
     val missing: MissingCapability? = null,
@@ -136,6 +138,7 @@ data class StepReport(
     val say: String? = null,
     val followUps: List<FollowUp> = emptyList(),
     val rows: List<ResultRow> = emptyList(),
+    val ask: String? = null,
     val intents: List<ResolvedIntent> = emptyList(),
     /** Set when the step's tool could not run on this device. */
     val missing: MissingCapability? = null,
@@ -201,6 +204,9 @@ class SayRenderer(private val filters: TemplateFilters = TemplateFilters.STANDAR
         val request = spec.request?.let { complete(it.text, scope) ?: return@mapNotNull null }
         FollowUp(label, request ?: label, spec.prefill)
     }
+
+    /** The `ask` of [tool] after a success (pack-format.md §5.11), or null when a placeholder in it has no value. */
+    fun ask(tool: Tool, scope: Scope): String? = tool.ask?.he?.let { complete(it, scope) }
 
     /**
      * The `rows` of [tool] after a success (pack-format.md §5.10): one for each item of its list, up to [MAX_ROWS],
@@ -357,6 +363,7 @@ class ToolInvoker(
                 say = say.success(tool, sayScope),
                 followUps = say.followUps(tool, sayScope),
                 rows = say.rows(tool, sayScope),
+                ask = say.ask(tool, sayScope),
             )
         }
         val retry = outcome.missing != null || outcome.error == NO_HANDLER
@@ -515,6 +522,7 @@ class ToolInvoker(
                     say = outcome.say,
                     followUps = outcome.followUps,
                     rows = outcome.rows,
+                    ask = outcome.ask,
                     intents = outcome.intents,
                     missing = outcome.missing,
                     waiting = outcome.waiting,

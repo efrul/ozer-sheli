@@ -335,8 +335,8 @@ class DefaultAssistantEngine(
             lastSaid = said
             lastSaidPrivate = aboutPrivate
         }
-        val rows = (response as? Response.Done)?.takeIf { it.asksWhich }?.rows
-        rowChoice = rows?.let { RowChoice(it, now) }
+        val rows = (response as? Response.Done)?.takeIf { it.asksWhich }
+        rowChoice = rows?.let { RowChoice.of(it, now) }
         lastOpen = response.takeIf {
             it is Response.NeedsInput || it is Response.NeedsConfirmation || it is Response.DidYouMean || rows != null
         }
@@ -568,8 +568,23 @@ class DefaultAssistantEngine(
      * "לאיזה נועם?". Null when nothing asked, or [text] picks none.
      */
     private suspend fun pickedRow(request: Request, text: String, now: LocalDateTime): Response? {
-        val picked = rowChoice?.pick(listOf(text) + request.alternatives) ?: return null
-        return understand(request.copy(text = picked, alternatives = emptyList()), picked, now)
+        val open = rowChoice ?: return null
+        if (open.isOffer && Words.isNone(text)) return declined("לא")
+        val picked = open.pick(listOf(text) + request.alternatives)
+            ?: if (open.isOffer && Words.isYes(text)) open.only ?: return open.which() else saidWhole(open, text, now)
+        return picked?.let { understand(request.copy(text = it, alternatives = emptyList()), it, now) }
+    }
+
+    /**
+     * The row of [open] that is picked by a whole request like its own: "תתקשר לשנייה" after "לחייג לאחת מהן?" is the second
+     * call, and nobody called "שנייה".
+     */
+    private suspend fun saidWhole(open: RowChoice, text: String, now: LocalDateTime): String? {
+        if (!open.isOffer) return null
+        val context = recognition(now, maxResults = 1)
+        val said = recognize(text, context).firstOrNull() ?: return null
+        val picked = said.params.values.singleOrNull()?.raw?.let { open.pick(listOf(it)) } ?: return null
+        return picked.takeIf { recognize(it, context).firstOrNull()?.toolId == said.toolId }
     }
 
     /** A reply to the pending confirmation, choice or question; null when [text] is a new request. */
@@ -1554,8 +1569,19 @@ class DefaultAssistantEngine(
             val say = report.say.ifBlank { Texts.DONE }
             val card = texts.resultCard(plan, report, say)
             // The rows of the answer are those of the last step, whose `say` ends the answer (pack-format.md §5.10).
-            val rows = report.steps.lastOrNull { it.status == StepStatus.OK }?.rows.orEmpty()
-            return Response.Done(say, card, undoable = undo != null, followUps = followUps(report, now), rows = rows)
+            val step = report.steps.lastOrNull { it.status == StepStatus.OK }
+            val rows = step?.rows.orEmpty()
+            val next = followUps(report, now)
+            // It asks only about what can be done: a row, or else a chip (§5.11).
+            val ask = step?.ask?.takeIf { rows.any { it.request != null } || next.any { !it.prefill } }
+            return Response.Done(
+                say = listOfNotNull(say, ask).joinToString("\n"),
+                card = card,
+                undoable = undo != null,
+                followUps = next,
+                rows = rows,
+                ask = ask,
+            )
         }
         val failed = report.steps.lastOrNull { it.status == StepStatus.FAILED }
         val say = failed?.say?.takeIf { it.isNotBlank() } ?: Texts.missing(failed?.missing) ?: Texts.FAILED
@@ -1940,15 +1966,22 @@ internal object Words {
         setOf("בטל", "תבטל", "תבטלי", "תבטלו", "ביטול", "עזוב", "עזבי", "עזבו", "לא משנה", "די", "cancel")
     private val ORDINALS = listOf(
         setOf("הראשון", "הראשונה", "ראשון", "ראשונה", "1"),
-        setOf("השני", "השנייה", "השניה", "שני", "שנייה", "2"),
+        setOf("השני", "השנייה", "השניה", "שני", "שנייה", "שניה", "2"),
         setOf("השלישי", "השלישית", "שלישי", "שלישית", "3"),
+        setOf("הרביעי", "הרביעית", "רביעי", "רביעית", "4"),
+        setOf("החמישי", "החמישית", "חמישי", "חמישית", "5"),
     )
+
+    /** No to all that was offered: "לחייג לאחת מהן?" */
+    private val NONE = NO + setOf("לא עכשיו", "אף אחת", "אף אחד", "לאף אחת", "לאף אחד", "לא משנה")
 
     private fun key(text: String): String = ParamValues.normalizeText(text).trimEnd('.', '!', '?', ',').trim()
 
     fun isYes(text: String): Boolean = key(text) in YES
 
     fun isNo(text: String): Boolean = key(text) in NO
+
+    fun isNone(text: String): Boolean = key(text).replace(",", "") in NONE
 
     fun isThanks(text: String): Boolean = key(text) in THANKS
 
@@ -1969,6 +2002,7 @@ internal object Texts {
     const val FAILED = "לא הצלחתי לבצע את הבקשה."
     const val EXPIRED = "הבקשה כבר לא בתוקף. אפשר לבקש שוב."
     const val RETRY = "לא הבנתי."
+    const val WHICH_ROW = "איזה מהם? אפשר לומר שם, או \"הראשון\"."
     const val NOTHING_TO_UNDO = "אין פעולה שאפשר לבטל."
     const val UNDO_FAILED = "לא הצלחתי לבטל את הפעולה."
     const val ASKING_EACH_TIME = "בסדר, אשאל בכל פעם."

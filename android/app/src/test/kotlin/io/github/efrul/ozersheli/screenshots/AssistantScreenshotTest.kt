@@ -157,7 +157,8 @@ class AssistantScreenshotTest {
             heardByVoice = true,
             result = Response.Done(
                 say = "3 מחכים לשיחה חוזרת:\nיעל כהן, היום ב-14:32, 2 שיחות.\n050-123-4567, היום ב-12:05.\n" +
-                    "נועם ומיכל, ביום שני ב-08:00.",
+                    "נועם ומיכל, ביום שני ב-08:00.\nלחייג לאחת מהן?",
+                ask = "לחייג לאחת מהן?",
                 card = ResultCard(title = "שיחות שלא חזרתי אליהן", toolId = "calls.unreturned", icon = "call"),
                 rows = listOf(
                     ResultRow("יעל כהן", "היום ב-14:32 · 2 שיחות", icon = "call", request = "להתקשר ליעל כהן"),

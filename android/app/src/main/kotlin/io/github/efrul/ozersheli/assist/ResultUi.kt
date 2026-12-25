@@ -185,6 +185,8 @@ data class ResultUi(
     val stop: StopAnswer? = null,
     /** What there is on a day or on several, in place of the words and the rows. */
     val agenda: AgendaAnswer? = null,
+    /** What the answer asks at its end, under its words and its rows: "לחייג לאחת מהן?" (pack-format.md §5.11). */
+    val question: String? = null,
     /** Ready answers for a question ("07:00", "08:00", "אחר…"). */
     val chips: List<ChipItem> = emptyList(),
     val actions: List<ResultAction> = emptyList(),
@@ -215,16 +217,18 @@ fun ResultUi.readingMillis(): Long {
     // Follow-up chips are read too, before one is chosen.
     val chars =
         (title?.length ?: 0) + (body?.length ?: 0) + lines.sumOf { it.length } + chips.sumOf { it.label.length } +
+            (question?.length ?: 0) +
             rows.sumOf { it.title.length + (it.detail?.length ?: 0) + (it.value?.length ?: 0) }
     return (READING_BASE_MS + chars * READING_PER_CHAR_MS).coerceAtLeast(AUTO_CLOSE_MIN_MS)
 }
 
 /**
  * This card, closing by itself once it can have been read. A long answer is read at its own pace, and scrolled, and a
- * list or a trip is something to choose from, so they stay until they are closed (the use review, U5).
+ * list or a trip is something to choose from, so they stay until they are closed (the use review, U5). So does one that
+ * asks something at its end.
  */
 private fun ResultUi.closingWhenRead(): ResultUi {
-    val stays = rows.isNotEmpty() || trips != null || stop != null || agenda != null
+    val stays = rows.isNotEmpty() || trips != null || stop != null || agenda != null || question != null
     return copy(autoClose = !stays && readingMillis() <= AUTO_CLOSE_MAX_MS)
 }
 
@@ -289,7 +293,8 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         val card = card
         // The cards of an agenda are what is said of it. Only the rest of the words are written over them ("בוקר טוב!").
         val agenda = card?.data?.let(AgendaAnswer::of)
-        val words = if (agenda == null || agenda.isEmpty) say else say.replace(agenda.told, "").trim()
+        val told = ask?.let { say.removeSuffix(it).trimEnd() } ?: say
+        val words = if (agenda == null || agenda.isEmpty) told else told.replace(agenda.told, "").trim()
         val parts = AnswerParts.of(words)
         // An action that asks which one was meant ("לאיזה נועם?") did nothing yet.
         val done = card?.done == true && rows.isEmpty() && !parts.first().endsWith("?")
@@ -309,6 +314,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             trips = card?.data?.let(TripAnswer::of),
             stop = card?.data?.let(StopAnswer::of),
             agenda = agenda,
+            question = ask,
             body = card?.body?.takeUnless { rows.isNotEmpty() || say.contains(it) },
             // What was done can be undone, and opened where it lives, or else edited (the design review, D7).
             actions = buildList {

@@ -254,6 +254,13 @@ private fun AnswerWords(result: ResultUi, heard: String?, onEvent: (AssistantEve
             }
         }
     }
+    if (result.question != null) {
+        Text(
+            text = result.question,
+            style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
+            modifier = inset.padding(top = 14.dp),
+        )
+    }
 }
 
 /** What was done, with a small check: "✓ כיוונתי תזכורת מחר ב-08:00". Without words, the check stands over the title. */

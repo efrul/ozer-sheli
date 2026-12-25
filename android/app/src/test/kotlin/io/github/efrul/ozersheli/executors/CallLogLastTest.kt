@@ -82,6 +82,20 @@ class CallLogLastTest {
         assertEquals(2, (run("missed").data["rows"] as List<*>).size)
     }
 
+    /** What the answer asks at its end, as the owner asked: whom to call, or whether to call one of them. */
+    @Test
+    fun `it asks about the only one there is to call, or about one of several`() = runTest {
+        assertEquals("להתקשר לאמא?", run().data["ask"])
+        assertEquals("the other was withheld", "להתקשר לאמא?", run("missed").data["ask"])
+        val any = CallLogLast(FakeHistory(true, calls)).invoke(mapOf("many" to "true"), context)
+        assertEquals("לחייג לאחת מהן?", any.data["ask"])
+        val withheld = listOf(CallEntry(null, null, CallKind.MISSED, calls.first().at))
+        for (args in listOf(emptyMap(), mapOf("type" to "missed"))) {
+            assertNull("$args", CallLogLast(FakeHistory(true, withheld)).invoke(args, context).data["ask"])
+            assertNull("$args", CallLogLast(FakeHistory(true, emptyList())).invoke(args, context).data["ask"])
+        }
+    }
+
     @Test
     fun `who called last is also who was not answered`() = runTest {
         assertEquals("השיחה הנכנסת האחרונה לא נענתה: מאמא, היום ב-14:32.", run("incoming").data["text"])

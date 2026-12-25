@@ -150,6 +150,8 @@ data class Tool(
     val followups: List<FollowUpSpec> = emptyList(),
     /** The answer as rows (pack-format.md §5.10), one for each item of a list in the result. */
     val rows: RowsSpec? = null,
+    /** The question that the answer ends with (pack-format.md §5.11): "לחייג לאחת מהן?". */
+    val ask: LocalizedText? = null,
 ) {
     /** `confirm`, or the default by kind: `never` for queries, triggers and conditions, `ambiguous` for actions. */
     val effectiveConfirm: ConfirmPolicy

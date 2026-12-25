@@ -3,8 +3,22 @@ package io.github.efrul.ozersheli.engine
 import io.github.efrul.ozersheli.skills.ParamValues
 import java.time.LocalDateTime
 
-/** The [rows] of an answer that asked which one was meant ([Response.Done.asksWhich]), since [at]. */
-internal class RowChoice(private val rows: List<ResultRow>, val at: LocalDateTime) {
+/**
+ * The [rows] of an answer that asked which one was meant ([Response.Done.asksWhich]), since [at]. One that asked whether
+ * to go on with one of them, "לחייג לאחת מהן?" ([isOffer]), can also be told yes: to the only one there is ([only]), and
+ * with more it asks which ([which]).
+ */
+internal class RowChoice private constructor(
+    private val rows: List<ResultRow>,
+    private val offered: List<String>,
+    val isOffer: Boolean,
+    val at: LocalDateTime,
+) {
+    /** The request that "כן" sends; null when there is more than one. */
+    val only: String? get() = offered.singleOrNull()
+
+    fun which() = Response.Done(Texts.WHICH_ROW, rows = rows)
+
     /**
      * The request of the row that one of [texts] picks, as a tap on it would send: by its title ("נועם לוי"), by words
      * that no other row has ("לוי", "בנייד"), or by its place ("השני"). Null when none of them does, or more than one
@@ -13,13 +27,13 @@ internal class RowChoice(private val rows: List<ResultRow>, val at: LocalDateTim
     fun pick(texts: List<String>): String? = texts.firstNotNullOfOrNull { row(it)?.request }
 
     /** The same rows, asked about again [now]. */
-    fun again(now: LocalDateTime) = RowChoice(rows, now)
+    fun again(now: LocalDateTime) = RowChoice(rows, offered, isOffer, now)
 
     private fun row(text: String): ResultRow? {
         val said = words(text)
         if (said.isEmpty()) return null
         return rows.singleOrNull { words(it.title) == said }
-            ?: Words.ordinal(ParamValues.normalizeText(text))?.let(rows::getOrNull)
+            ?: said.singleOrNull()?.let(::forms)?.firstNotNullOfOrNull(Words::ordinal)?.let(rows::getOrNull)
             ?: fitting(said.filterNot { it in LINKS })
     }
 
@@ -40,10 +54,17 @@ internal class RowChoice(private val rows: List<ResultRow>, val at: LocalDateTim
         it.trim(',', '.', '?', '!', ':', '·')
     }.filter { it.isNotEmpty() }
 
-    private companion object {
-        const val JOINED = "לבה"
+    companion object {
+        /** What [answer] asked about: its rows, or without any the first chip under it that sends a request. */
+        fun of(answer: Response.Done, at: LocalDateTime): RowChoice {
+            val requests = answer.rows.mapNotNull { it.request }
+                .ifEmpty { listOfNotNull(answer.followUps.firstOrNull { !it.prefill }?.text) }
+            return RowChoice(answer.rows, requests, isOffer = answer.ask != null, at)
+        }
+
+        private const val JOINED = "לבה"
 
         /** Words that say nothing of which one: "אל נועם לוי", "את זה של הבית". */
-        val LINKS = setOf("אל", "את", "עם", "של", "זה", "זאת")
+        private val LINKS = setOf("אל", "את", "עם", "של", "זה", "זאת")
     }
 }

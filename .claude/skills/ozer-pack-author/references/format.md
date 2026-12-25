@@ -128,6 +128,7 @@ tools:
     say: { he: "…" }                 # §8
     followups: [ ... ]               # §8.1, optional: chips under the result card
     rows: { ... }                    # §8.2, optional: the answer as rows
+    ask: { he: "{result.ask}" }      # §8.3, optional: a question at the end of the answer
     requires: { ... }                # §9
     fallback: [youtube.search_web]   # §9
     sentences: { he: [ ... ] }       # required for tools that are spoken; see sentences.md
@@ -379,6 +380,19 @@ rows:
   other fields such a placeholder leaves the field empty. At most 20 rows.
 - `say` stays the whole answer, and only it is spoken: write a head line, up to 3 items and "ועוד N" there.
 - A tapped `request` is not checked against the recognizer first, unlike a follow-up: write it so it is understood.
+
+### 8.3 A question at the end (`ask`, engine 0.5, after 0.5.0-beta.2)
+
+An answer that people nearly always act on can ask about it: "לחייג לאחת מהן?" after the last calls.
+
+```yaml
+ask: { he: "{result.ask}" }     # the names of `say`; with a placeholder without a value nothing is asked
+```
+
+- It is about the rows that have a `request`, or without rows about the first follow-up that sends one. A tool with neither
+  is an error.
+- It is said after `say` and shown under the rows, and the assistant waits. "כן" sends the only request, or asks which when
+  there are more; "השנייה" and "לרונית" pick a row; "לא" ends it. Anything else is a new request.
 
 ## 9. `requires` and `fallback`
 

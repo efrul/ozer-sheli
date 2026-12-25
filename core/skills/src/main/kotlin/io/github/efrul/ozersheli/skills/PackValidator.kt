@@ -219,6 +219,10 @@ class PackValidator(
                 val message = "`rows` came in engine $ROWS_SINCE; start the range at \">=$ROWS_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
+            if (pack.tools.any { it.ask != null } && ASK_SINCE > lowest) {
+                val message = "a tool's `ask` came in engine $ASK_SINCE; start the range at \">=$ASK_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
             if (pack.summary != null && SUMMARY_SINCE > lowest) {
                 val message = "`summary` came in engine $SUMMARY_SINCE; an older one refuses the pack. Start the " +
                     "range at \">=$SUMMARY_SINCE\""
@@ -892,6 +896,9 @@ class PackValidator(
 
         /** `rows` (§5.10). */
         private val ROWS_SINCE = SemVer(0, 5, 0)
+
+        /** A tool's `ask` (§5.11). */
+        private val ASK_SINCE = SemVer(0, 5, 0)
 
         /** The engine that knows `prefer: calendar` on a date param (stage1-rules §4, U24). */
         private val CALENDAR_SINCE = SemVer(0, 5, 0)
