@@ -831,6 +831,53 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "music.start",
+            "ניגון מהספרייה של הנגן",
+            mapOf(
+                "name" to p(ParamType.TEXT, true),
+                "kind" to p(ParamType.TEXT),
+                "order" to p(ParamType.TEXT),
+                "player" to p(ParamType.TEXT),
+            ),
+            r(
+                "done" to ValueType.BOOLEAN,
+                "kind" to ValueType.TEXT,
+                "title" to ValueType.TEXT,
+                "player" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                "ask" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            description = "Plays an artist, an album, a playlist or a folder from the library of a player, by its " +
+                "name, also in random order. Several of one name, or none, are items to choose from. For a name " +
+                "alone it only has the text: every player takes that by itself, from the pack.",
+            since = "0.5",
+        ),
+        spec(
+            "music.library",
+            "מה יש בנגן",
+            mapOf("kind" to p(ParamType.TEXT, true), "by" to p(ParamType.TEXT), "player" to p(ParamType.TEXT)),
+            r(
+                "count" to ValueType.INTEGER,
+                "player" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                "ask" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "The artists, albums, playlists or folders of a player, with a request that plays each.",
+            since = "0.5",
+        ),
+        spec(
+            "music.mode",
+            "סדר אקראי וחזרה",
+            mapOf("mode" to p(ParamType.TEXT, true), "on" to p(ParamType.TEXT), "player" to p(ParamType.TEXT)),
+            r("done" to ValueType.BOOLEAN, "player" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            description = "The order and the repeating of the player that plays: shuffle, in_order, repeat_one or " +
+                "repeat_all, on or off.",
+            since = "0.5",
+        ),
+        spec(
             "device.toggle",
             "הדלקה וכיבוי של הגדרה",
             mapOf("setting" to p(ParamType.TEXT, true), "on" to p(ParamType.TEXT, true)),

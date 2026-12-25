@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.assist
 import android.Manifest
 import androidx.annotation.StringRes
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.executors.MusicLines
 import io.github.efrul.ozersheli.platform.MissingAccess
 
 /**
@@ -23,6 +24,7 @@ internal object Failures {
     @StringRes
     fun text(reason: String?): Int? = when {
         reason == null -> null
+        reason == MusicLines.UNTRUSTED -> R.string.fail_player_access
         MissingAccess.permission(reason) in LOCATION -> R.string.fail_location_access
         reason == "location off" -> R.string.fail_location_off
         reason == "no position" -> R.string.fail_no_position

@@ -151,6 +151,9 @@ class AndroidNotifications(private val context: Context) : NotificationSource {
     private fun replyAction(notification: Notification): Notification.Action? = notification.actions.orEmpty()
         .firstOrNull { action -> action.remoteInputs.orEmpty().any { it.allowFreeFormInput } }
 
+    /** The players with a media session now, for [PhoneMusicPlayers]; none without access. */
+    internal fun sessions(): List<MediaController> = controllers().orEmpty()
+
     private fun controllers(): List<MediaController>? {
         if (!allowed()) return null
         val sessions = context.getSystemService(MediaSessionManager::class.java) ?: return null

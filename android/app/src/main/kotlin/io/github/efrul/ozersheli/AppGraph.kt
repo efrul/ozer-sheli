@@ -90,8 +90,10 @@ import io.github.efrul.ozersheli.platform.LastExit
 import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.LockedPhone
 import io.github.efrul.ozersheli.platform.MoovidosApi
+import io.github.efrul.ozersheli.platform.MusicPlayers
 import io.github.efrul.ozersheli.platform.NotificationSource
 import io.github.efrul.ozersheli.platform.PhoneBluetooth
+import io.github.efrul.ozersheli.platform.PhoneMusicPlayers
 import io.github.efrul.ozersheli.platform.PositionSource
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
@@ -349,7 +351,11 @@ open class AppGraph(
     val screen: ScreenContent = ScreenContent()
 
     /** The notifications and players of the phone, once the user gives notification access. */
-    val notifications: NotificationSource by lazy { AndroidNotifications(context) }
+    val notifications: NotificationSource get() = phoneNotifications
+    private val phoneNotifications: AndroidNotifications by lazy { AndroidNotifications(context) }
+
+    /** The players of the phone and their libraries, for "תנגנו את האלבום…" and the order of what plays. */
+    val musicPlayers: MusicPlayers by lazy { PhoneMusicPlayers(context, phoneNotifications, screens, appScope) }
 
     /** Every root command that ran, newest last. */
     val rootLog: RootLog by lazy { RootLog(java.io.File(context.filesDir, "root-actions.log")) }

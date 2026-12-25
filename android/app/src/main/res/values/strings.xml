@@ -34,6 +34,7 @@
     <string name="action_grant_call_log">גישה ליומן השיחות</string>
     <string name="action_grant_location">גישה למיקום</string>
     <!-- Why a request failed, when something can be done about it (Failures.kt). -->
+    <string name="fail_player_access">הנגן מקבל פקודות רק מאפליקציה שיש לה גישה להתראות. אחרי שנותנים אותה לעוזר, אפשר לבקש שוב.</string>
     <string name="fail_location_access">כדי לענות על זה צריך את המיקום של הטלפון.</string>
     <string name="fail_location_off">המיקום בטלפון כבוי. צריך להדליק אותו ולבקש שוב.</string>
     <string name="fail_no_position">הטלפון לא מצא את המיקום שלו. לרוב זה מסתדר ליד חלון או בחוץ.</string>

@@ -1,10 +1,10 @@
 format: ozer-pack/1
 id: core.music
-version: 0.2.4
+version: 0.3.0
 engine: ">=0.5.0"
 name: { he: "מוזיקה בטלפון", en: "Music on the phone" }
-description: { he: "ניגון שיר, אמן, אלבום או פלייליסט לפי שם, בנגן המוזיקה של הטלפון. בלי אינטרנט כשהשירים שמורים בטלפון." }
-summary: { he: "לנגן שיר, אמן, אלבום או פלייליסט לפי השם" }
+description: { he: "ניגון שיר, אמן, אלבום, פלייליסט או תיקייה לפי שם, בנגן המוזיקה של הטלפון, סדר אקראי וחזרה. בלי אינטרנט כשהשירים שמורים בטלפון." }
+summary: { he: "לנגן שיר, אמן, אלבום, פלייליסט או תיקייה, גם בסדר אקראי" }
 category: media
 tags: [music, offline]
 author: ozer-sheli
@@ -14,16 +14,66 @@ permissions: []
 lexicon:
   he:
     rules:
-      song_word: "(שיר|שירים|השיר|השירים|אלבום|האלבום|פלייליסט|הפלייליסט|רשימת השמעה|מוזיקה|מוסיקה|להקה|הלהקה|זמר|הזמר|זמרת|הזמרת)"
+      song_word: "(שיר|שירים|השיר|השירים|מוזיקה|מוסיקה)"
       start_it: "(תפעיל|תפעילי|תפעילו|הפעל|הפעילי|הפעילו)"
+      all_of: "כל ה"
+      this_song: "(השיר|שיר) [(הזה|הנוכחי|שמתנגן|אחד)]"
+      mix_it: "(תערבב|תערבבי|תערבבו|ערבב|ערבבי|ערבבו|לערבב)"
       music_app_word: "(בנגן|בנגן המוזיקה|בנגן המוסיקה|באפליקציית המוזיקה|באפליקציית המוסיקה|במוזיקה|במוסיקה)"
     verbs:
       sound:                            # "תשמיע לי את…": pack-local, so a specific name
         fut: [תשמיע, תשמיעי, תשמיעו]
         imp: [השמיעי, השמיעו]             # not "השמע": it is "the sound" in "עוצמת השמע"
         inf: [להשמיע]
+      choose:                           # "לבחור אלבום"
+        fut: [תבחר, תבחרי, תבחרו]
+        imp: [בחר, בחרי, בחרו]
+        inf: [לבחור]
 
 lists:
+  # What a name is of, as the libraries of players are built. The ids are those of the app (MusicKind).
+  music_kind:
+    - id: artist
+      he: [אמן, אמנית, אומן, אומנית, זמר, זמרת, להקה, להקת, מבצע, הרכב]
+    - id: album
+      he: [אלבום, דיסק, תקליט]
+    - id: playlist
+      he: [פלייליסט, פליי ליסט, פלייליסט השירים, רשימת השמעה, רשימת ההשמעה, רשימת ניגון, רשימת הניגון, רשימת שירים, רשימת השירים,
+           playlist]
+    - id: folder
+      he: [תיקייה, תיקיה, תיקיית, תיקית, ספרייה, folder]
+  # The same, as they are asked for together.
+  music_kinds:
+    - id: artist
+      he: [אמנים, אומנים, זמרים, להקות, מבצעים]
+    - id: album
+      he: [אלבומים, דיסקים]
+    - id: playlist
+      he: [פלייליסטים, פליי ליסטים, רשימות השמעה, רשימות ההשמעה, רשימות ניגון, רשימות הניגון]
+    - id: folder
+      he: [תיקיות, תיקיות מוזיקה, תיקיות המוזיקה, תיקיות שירים]
+  play_order:
+    - id: shuffle
+      he: [בסדר אקראי, באקראי, אקראי, באופן אקראי, בצורה אקראית, אקראית, בערבוב, מעורבב, מעורבבים, מעורבבת, בשאפל, שאפל, shuffle]
+  play_mode:
+    - id: shuffle
+      he: [סדר אקראי, הסדר האקראי, מצב אקראי, ניגון אקראי, נגינה אקראית, אקראי, ערבוב, הערבוב, ערבוב השירים, ערבוב שירים, שאפל, השאפל,
+           בסדר אקראי, באקראי, בערבוב, בשאפל, shuffle]
+    - id: in_order
+      he: [לפי הסדר, לפי סדר, בסדר הרגיל, בסדר רגיל, לסדר הרגיל, לסדר רגיל, כסדרם]
+    - id: repeat_one
+      he: [חזרה על השיר, חזרה על שיר, חזרה על שיר אחד, חזרה על השיר הזה, לופ, הלופ, בלופ, לופ על השיר, שוב ושוב את השיר,
+           את השיר שוב ושוב, את השיר הזה שוב ושוב, את השיר בלופ, את השיר הזה בלופ]
+    - id: repeat_all
+      he: [חזרה, החזרה, מצב חזרה, חזרה על הכל, חזרה על הרשימה, חזרה על האלבום, חזרה על הפלייליסט, חזרה על כל השירים, חזרה על התיקייה,
+           רפיט, הרפיט, repeat]
+  mode_state:
+    - id: "on"
+      he: [תפעיל, תפעילי, תפעילו, הפעל, הפעילי, הפעילו, להפעיל, תדליק, תדליקי, תדליקו, הדלק, הדליקי, להדליק, תשים, תשימי, תשימו, שים,
+           שימי, לשים, תעבור, תעברי, תעברו, לעבור, תעביר, תעבירי, תעבירו, להעביר]
+    - id: "off"
+      he: [תכבה, תכבי, תכבו, כבה, כבי, לכבות, תבטל, תבטלי, תבטלו, בטל, בטלי, לבטל, תפסיק, תפסיקי, תפסיקו, הפסק, הפסיקי, להפסיק, תוריד,
+           תורידי, תורידו, להוריד, בלי, די עם, מספיק עם]
   # Players that take a request by name, with the package that receives it, so no chooser opens. Only players seen
   # taking it on a phone (docs/research/app-integrations.md §4).
   music_player:
@@ -36,28 +86,49 @@ tools:
   - id: music.play
     kind: action
     name: { he: "ניגון לפי שם" }
-    description: { he: "מבקש מנגן המוזיקה לנגן שיר, אמן, אלבום או פלייליסט לפי שם. בלי שם (נגן, עצור, השיר הבא) זו שליטה במדיה." }
+    description: { he: "מנגן שיר, אמן, אלבום, פלייליסט או תיקייה לפי שם, גם בסדר אקראי. בלי שם (נגן, עצור, השיר הבא) זו שליטה במדיה. סדר אקראי וחזרה של מה שמתנגן: music.order." }
     params:
       query: { type: text, required: true, ask: { he: "מה לנגן?" } }
+      kind: { type: enum, list: music_kind, required: false }
+      order: { type: enum, list: play_order, required: false }
       # A player named in the request: the request goes to its package. Without it, Android's default or a chooser.
       player: { type: enum, list: music_player, required: false }
     run:
-      intent:
-        action: android.media.action.MEDIA_PLAY_FROM_SEARCH
-        package: "{player|default:}"
-        extras:
-          query: "{query}"
-          android.intent.extra.focus: "vnd.android.cursor.item/*"
-        flags: [NEW_TASK]
+      steps:
+        # A name alone: every player takes it by itself.
+        - call: music.search
+          args: { query: "{query}", player: "{player|default:}" }
+          if: "!kind && !order"
+        # What was named by its kind, or in random order, out of the library of the player. For a name alone it only has
+        # the words of the answer.
+        - call: music.start
+          args: { name: "{query}", kind: "{kind}", order: "{order}", player: "{player}" }
+          as: s
     confirm: never
     say:
-      he: "ביקשתי מהנגן לנגן את {query}."
+      he: "{s.text}"
       he.fail: "לא מצאתי נגן שמקבל בקשות לפי שם. אפשר לפתוח את אפליקציית המוזיקה ולבחור שם."
+    ask: { he: "{s.ask}" }
+    rows:
+      each: s.items
+      icon: music
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
     sentences:
       he:
         # No "לי": it is a filler, and as a word of the template it would give "תשירי לי שיר ערש" (sing me a
         # lullaby) a near match.
         - "~play [את] <song_word> [של] {query} [<music_app_word>]"
+        # An artist, an album, a playlist or a folder.
+        - "(~play|~put|~sound) [לי|לנו] [את] [כל] [<song_word>] [(של|מ|ב|שב|מתוך )][ה]{kind!} [(של|בשם)] {query} [<music_app_word>]"
+        - "(~play|~put|~sound) [לי|לנו] [את] {kind!} [(של|בשם)] {query} (ב|עם|דרך) {player}"
+        - "<start_it!> [לי|לנו] [את] {kind!} [(של|בשם)] {query} [<music_app_word>]"
+        - "(~search|~find) [לי|לנו] [את] {kind!} [(של|בשם)] {query} [<music_app_word>]"
+        - "[בא לי] לשמוע [את] {kind!} [(של|בשם)] {query}"
+        # In random order.
+        - "(~play|~put|~sound|<start_it>) [לי|לנו] [את] [<song_word>] [{kind}] [(של|בשם)] {query} {order!}"
+        - "<mix_it!> [לי|לנו] [את] [(<song_word>|{kind})] [(של|בשם)] {query}"
         - "~play [את] {query} [<music_app_word>]"
         # "תשמיע לי את שרית חדד" (U64). Not "תפעיל את…": an app, an automation or a macro of that name would be read
         # as a song, since their names are not known while a request is read.
@@ -129,6 +200,34 @@ tools:
         params: { query: "נעמי שמר" }
       - text: "אתה נגן שלמה ארצי"
         params: { query: "שלמה ארצי" }
+      - text: "תנגן את התיקייה שיעורים"
+        params: { kind: folder, query: "שיעורים" }
+      - text: "תנגני את תיקיית שירי הילדים"
+        params: { kind: folder, query: "שירי הילדים" }
+      - text: "תנגן את כל השירים שבתיקיית נסיעות"
+        params: { kind: folder, query: "נסיעות" }
+      - text: "תנגן את האלבום הופעה חיה"
+        params: { kind: album, query: "הופעה חיה" }
+      - text: "תפעילו את הפלייליסט של שבת"
+        params: { kind: playlist, query: "שבת" }
+      - text: "תשימי את רשימת ההשמעה אימון"
+        params: { kind: playlist, query: "אימון" }
+      - text: "תנגן את הזמר שלמה ארצי"
+        params: { kind: artist, query: "שלמה ארצי" }
+      - text: "תפעילי את הפלייליסט שלי"
+        params: { kind: playlist, query: "שלי" }
+      - text: "תנגן את להקת כוורת"
+        params: { kind: artist, query: "כוורת" }
+      - text: "תנגן את האלבום הופעה חיה במוזיקולט"
+        params: { kind: album, query: "הופעה חיה", player: in.krosbits.musicolet }
+      - text: "תנגן את הפלייליסט אימון בסדר אקראי"
+        params: { kind: playlist, query: "אימון", order: shuffle }
+      - text: "תנגני שירים של נעמי שמר בסדר אקראי"
+        params: { query: "נעמי שמר", order: shuffle }
+      - text: "תערבב את התיקייה שיעורים"
+        params: { kind: folder, query: "שיעורים" }
+      - text: "תערבבי שירים של אייל גולן"
+        params: { query: "אייל גולן" }
     negatives:
       - "תשמיע לי את ההודעות"
       - "תשמיעי לי את ההודעה האחרונה"
@@ -152,6 +251,159 @@ tools:
       - "תשמיעי שירים"
       - "תמצא לי את המספר של אמא"
       - "תפעיל את הנגן"
+      - "תפתח את התיקייה שיעורים"
+      - "תפעיל סדר אקראי"
+      - "תחזור על השיר הזה"
+      - "איזה אלבומים יש לי"
+      - "תוסיף חלב לרשימת הקניות"
+
+  - id: music.search
+    kind: action
+    name: { he: "בקשה לנגן לפי שם" }
+    description: { he: "כלי פנימי: שולח לנגן את השם שנאמר, והוא מוצא ומנגן." }
+    params:
+      query: { type: text, required: true }
+      player: { type: text, required: false }
+    run:
+      intent:
+        action: android.media.action.MEDIA_PLAY_FROM_SEARCH
+        package: "{player|default:}"
+        extras:
+          query: "{query}"
+          android.intent.extra.focus: "vnd.android.cursor.item/*"
+        flags: [NEW_TASK]
+
+  - id: music.order
+    kind: action
+    name: { he: "סדר אקראי וחזרה" }
+    description: { he: "מפעיל ומכבה סדר אקראי, חזרה על השיר או חזרה על הרשימה, בנגן שמנגן עכשיו. ניגון של משהו בסדר אקראי הוא music.play." }
+    params:
+      mode: { type: enum, list: play_mode, required: true, ask: { he: "סדר אקראי, חזרה על השיר, או חזרה על הרשימה?" } }
+      state: { type: enum, list: mode_state, required: false, default: "on" }
+      player: { type: enum, list: music_player, required: false }
+    run:
+      builtin: music.mode
+      args: { mode: "{mode}", on: "{state}", player: "{player}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לשנות את זה בנגן. הוא צריך להיות פתוח, ולעוזר צריכה להיות גישה להתראות."
+    sentences:
+      he:
+        - "{state} [לי|לנו] [את] [ה|ל|ב|על ]{mode!} [<music_app_word>]"
+        - "{state} [לי|לנו] [את] [ה|ל|ב|על ]{mode!} (ב|עם|דרך) {player}"
+        - "{mode!} {state}"
+        - "~play [לי|לנו] [את] [<song_word>] [ב|על ]{mode!} [<music_app_word>]"
+        - "<mix_it!> [לי|לנו] [את] [ה][<song_word>] [<music_app_word>]"
+        - "(תחזור|תחזרי|תחזרו|חזור|חזרי|לחזור) [שוב ושוב] על <this_song!> [שוב ושוב]"
+    examples:
+      - text: "תפעיל סדר אקראי"
+        params: { mode: shuffle, state: "on" }
+      - text: "תכבי את הסדר האקראי"
+        params: { mode: shuffle, state: "off" }
+      - text: "תפעיל חזרה"
+        params: { mode: repeat_all, state: "on" }
+      - text: "תפעילי חזרה על השיר"
+        params: { mode: repeat_one }
+      - text: "תבטל את החזרה"
+        params: { mode: repeat_all, state: "off" }
+      - text: "תנגן בסדר אקראי"
+        params: { mode: shuffle }
+      - text: "תנגני לפי הסדר"
+        params: { mode: in_order }
+      - text: "סדר אקראי"
+        params: { mode: shuffle }
+      - text: "תדליק ערבוב"
+        params: { mode: shuffle, state: "on" }
+      - text: "תנגן את השיר הזה שוב ושוב"
+        params: { mode: repeat_one }
+      - text: "בלי חזרה"
+        params: { mode: repeat_all, state: "off" }
+      - text: "תשים את השיר בלופ"
+        params: { mode: repeat_one }
+      - text: "תפעיל חזרה על כל השירים"
+        params: { mode: repeat_all }
+      - text: "תעבור לסדר אקראי"
+        params: { mode: shuffle }
+      - text: "תכבה שאפל"
+        params: { mode: shuffle, state: "off" }
+      - text: "תפעיל סדר אקראי במוזיקולט"
+        params: { mode: shuffle, player: in.krosbits.musicolet }
+    negatives:
+      - "תחזור לשיר הקודם"
+      - "תנגן את הפלייליסט אימון בסדר אקראי"
+      - "תחזור הביתה"
+      - "תפעיל את הפנס"
+      - "תכבה את המוזיקה"
+      - "מה הסדר של היום"
+
+  - id: music.browse
+    kind: query
+    name: { he: "מה יש בנגן" }
+    description: { he: "אילו אמנים, אלבומים, פלייליסטים או תיקיות יש בנגן, עם שורה לכל אחד. נגיעה מנגנת אותו." }
+    params:
+      kind: { type: enum, list: music_kinds, required: false }
+      # "תנגן פלייליסט": one of them, and nobody said which.
+      one: { type: enum, list: music_kind, required: false }
+      by: { type: text, required: false }
+      player: { type: enum, list: music_player, required: false }
+    run:
+      builtin: music.library
+      args: { kind: "{kind|default:}{one|default:}", by: "{by}", player: "{player}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי נגן מוזיקה שמראה לעוזר מה יש בו."
+    ask: { he: "{result.ask}" }
+    rows:
+      each: result.items
+      icon: music
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    sentences:
+      he:
+        - "(איזה|אילו|אלו|מה|מהם) [ה]{kind!} [יש] [לי|לנו] [שלי|שלנו] [<music_app_word>|בטלפון]"
+        - "(איזה|אילו|אלו|מה|מהם) [ה]{kind!} [יש] [לי|לנו] [<music_app_word>|בטלפון] של {by}"
+        - "~show [לי|לנו] [את] [ה][כל ה]{kind!} [שלי|שלנו] [<music_app_word>|שבנגן|שבטלפון]"
+        - "~show [לי|לנו] [את] [ה][כל ה]{kind!} של {by}"
+        # "תמצאי לי את האלבום של…" is to play it; to find all of them is to see them.
+        - "~find [לי|לנו] [את] <all_of!>{kind!} [שלי|שלנו] [של {by}] [<music_app_word>|שבנגן|שבטלפון]"
+        - "[כל] ה{kind!} [שלי|שלנו] [<music_app_word>|שבנגן|שבטלפון]"
+        - "(איזה|אילו|אלו|מה) {kind!} [יש] [לי] (ב|עם|דרך) {player}"
+        - "(~play|~put|~start|~choose) [לי|לנו] [איזה|איזשהו|איזושהי] {one!} [<music_app_word>]"
+    examples:
+      - text: "איזה פלייליסטים יש לי"
+        params: { kind: playlist }
+      - text: "תראה לי את האלבומים"
+        params: { kind: album }
+      - text: "אילו אמנים יש בנגן"
+        params: { kind: artist }
+      - text: "איזה אלבומים יש של נעמי שמר"
+        params: { kind: album, by: "נעמי שמר" }
+      - text: "תראי לי את התיקיות שבנגן"
+        params: { kind: folder }
+      - text: "מה הפלייליסטים שלי"
+        params: { kind: playlist }
+      - text: "תמצא לי את כל האלבומים של שלמה ארצי"
+        params: { kind: album, by: "שלמה ארצי" }
+      - text: "איזה תיקיות מוזיקה יש לי"
+        params: { kind: folder }
+      - text: "איזה זמרים יש לי בנגן"
+        params: { kind: artist }
+      - text: "אילו רשימות השמעה יש לי"
+        params: { kind: playlist }
+      - text: "תנגן פלייליסט"
+        params: { one: playlist }
+      - text: "לבחור אלבום"
+        params: { one: album }
+      - text: "תשים איזה אלבום"
+        params: { one: album }
+    negatives:
+      - "איזה רשימות יש לי"
+      - "תנגן את האלבום הופעה חיה"
+      - "איזה שיר מתנגן"
+      - "איזה אפליקציות יש לי"
+      - "מה יש ברשימת הקניות"
 
   - id: media.now
     kind: query

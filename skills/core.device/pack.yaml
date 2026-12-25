@@ -752,7 +752,8 @@ tools:
         - "~link_up [את] <bt_word> (ל|אל ){kind!}"
         - "~link_up <bt_to!>{device} [(ב|דרך |עם )<bt_word>]"
         - "~link_up (ל|אל |את )<bt_thing!> [{device}]"
-        - "~link_up [[את] <phone_word>] (ל|אל |את )<bt_word!> [של {device}]"
+        # Not "תחבר את הבלוטוס", which turns it on (setting.switch).
+        - "~link_up [[את] <phone_word>] (ל|אל )<bt_word!> [של {device}]"
         - "~turn_on את {kind!} [שלי|שלנו]"
         - "~move [את] <heard_there!> (ל|אל |ב){kind!}"
     examples:
@@ -797,6 +798,7 @@ tools:
       - "תתנתק מהאוזניות"
       - "תחבר אותי לנועם"
       - "תדליק את הבלוטוס"
+      - "תחבר את הבלוטוס"
       - "תפתח הגדרות בלוטות׳"
       - "תתקשר לנועם"
       - "תחבר משפט עם המילה בית"
@@ -829,7 +831,7 @@ tools:
         - "~link_down (מ|את ){kind!} [של] {device}"
         - "~link_down <bt_from!>{device}"
         - "~link_down (מ|את )<bt_thing!> [{device}]"
-        - "~link_down (מ|את )<bt_word!> [של {device}]"
+        - "~link_down מ<bt_word!> [של {device}]"
     examples:
       - text: "תתנתק מהאוזניות"
         params: { kind: headphones }
@@ -855,6 +857,7 @@ tools:
       - "תתחבר לאוזניות"
       - "תנתק את השיחה"
       - "תכבה את הבלוטוס"
+      - "תנתק את הבלוטוס"
       - "תנתק את הוויפי"
       - "תכבה את האוטומציות"
 
