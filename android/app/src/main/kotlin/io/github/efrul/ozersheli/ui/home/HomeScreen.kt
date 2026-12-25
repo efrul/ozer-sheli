@@ -590,6 +590,8 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, switches: Map<Switch
         )
         return
     }
+    // A large text needs a wider tile, and the row scrolls: a name is not cut.
+    val width = NOW_PILL_WIDTH * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
     LazyRow(
         contentPadding = PaddingValues(horizontal = OzerTheme.spacing.screen),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -605,7 +607,7 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, switches: Map<Switch
                     line = state?.let { switchLine(it) } ?: suggestion.hint.takeIf { it.isNotEmpty() },
                     on = state?.on == true,
                     container = colors.secondaryContainer,
-                    modifier = Modifier.width(NOW_PILL_WIDTH),
+                    modifier = Modifier.width(width),
                     onClick = { actions.onSuggestion(suggestion) },
                 )
             }
