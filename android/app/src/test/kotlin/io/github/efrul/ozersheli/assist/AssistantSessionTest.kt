@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.assist
 import android.Manifest
 import android.os.Bundle
 import android.os.Looper
+import android.os.PowerManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
@@ -65,6 +66,18 @@ class AssistantSessionTest {
         runBlocking { graph.settings.setAutoListen(false) }
         assertEquals("turned off", AssistantPhase.IDLE, phase(open()))
         assertEquals("asked to listen", AssistantPhase.LISTENING, phase(open(WidgetIntents.MODE_LISTEN)))
+    }
+
+    /** From the trial of 2026-12-25: a key of the phone opened it while the screen was off, and nothing was seen. */
+    @Test
+    fun `with the screen off the activity opens in its place, which turns it on`() {
+        val power = shadowOf(app.getSystemService(PowerManager::class.java))
+        power.turnScreenOn(false)
+        val session = open(WidgetIntents.MODE_LISTEN)
+        assertEquals(AssistantPhase.IDLE, phase(session))
+        val opened = checkNotNull(shadowOf(session).lastAssistantActivityIntent)
+        assertEquals(AssistActivity::class.java.name, opened.component?.className)
+        assertEquals(WidgetIntents.MODE_LISTEN, opened.getStringExtra(WidgetIntents.EXTRA_MODE))
     }
 
     @Test

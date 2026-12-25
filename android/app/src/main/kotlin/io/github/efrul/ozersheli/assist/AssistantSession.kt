@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.View
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.LaunchedEffect
@@ -157,6 +158,11 @@ class AssistantSession(context: Context) :
         locked.value = graph.lockedPhone.isLocked()
         scope.launch { locked.value = graph.lockedPhone.isClosed() }
         controller.reset()
+        if (!context.getSystemService(PowerManager::class.java).isInteractive) {
+            // This window does not turn the screen on, and the activity does.
+            openActivity(args?.getString(AssistantService.EXTRA_MODE) ?: WidgetIntents.MODE_OPEN)
+            return
+        }
         when (args?.getString(AssistantService.EXTRA_MODE)) {
             WidgetIntents.MODE_LISTEN -> listen()
 

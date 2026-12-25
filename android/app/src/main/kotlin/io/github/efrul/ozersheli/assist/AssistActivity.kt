@@ -49,7 +49,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * The assistant as a translucent activity (docs/platform/assistant.md): `ACTION_ASSIST`, the button of headsets
  * ([HEADSET_ACTIONS]), widgets, the quick-settings tile, and typing from the assistant window
  * (`startAssistantActivity`), which cannot show a keyboard reliably. Shows over the lock screen, where private requests
- * ask to unlock the phone ([ResultAction.UNLOCK]); a headset also turns the screen on. Repeated launches within 100 ms
+ * ask to unlock the phone ([ResultAction.UNLOCK]), and turns the screen on when it is off. Repeated launches within 100 ms
  * are ignored. The suggested actions widget sends only an action's id ([WidgetIntents.MODE_RUN]), which [runSuggestion]
  * looks up in the ranking.
  */
@@ -190,7 +190,10 @@ class AssistActivity : ComponentActivity() {
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) finish()
     }
 
-    /** Turns the screen on for a headset's press, over the lock screen too, and lets it take its time. */
+    /**
+     * Turns the screen on when it is off, over the lock screen too, and lets it take its time: whoever opens the
+     * assistant then wants to talk to it.
+     */
     private fun wakeScreen() {
         if (getSystemService(PowerManager::class.java).isInteractive) return
         wakingUntil = SystemClock.elapsedRealtime() + WAKE_MS
@@ -207,7 +210,8 @@ class AssistActivity : ComponentActivity() {
         if (now - lastHandled < DEBOUNCE_MS) return
         lastHandled = now
         unlocking = null
-        if (intent?.action in HEADSET_ACTIONS) wakeScreen()
+        // From a headset, or from a key of the phone that another app opens the assistant by.
+        wakeScreen()
         when (modeOf(intent)) {
             WidgetIntents.MODE_LISTEN -> listen()
 

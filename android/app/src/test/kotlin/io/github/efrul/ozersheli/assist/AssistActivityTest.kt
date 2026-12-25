@@ -55,12 +55,16 @@ class AssistActivityTest {
     private fun pass(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
 
     @Test
-    fun `a headset's press turns the screen on, and the window stays while it does`() {
-        for (action in AssistActivity.HEADSET_ACTIONS) {
+    fun `a headset's press or a key of the phone turns the screen on, and the window stays while it does`() {
+        for (action in AssistActivity.HEADSET_ACTIONS + WidgetIntents.ACTION_OPEN_ASSISTANT + Intent.ACTION_ASSIST) {
             power.turnScreenOn(false)
             val window = open(action)
             assertTrue(action, shadowOf(window.get()).turnScreenOn)
-            assertEquals(AssistantPhase.LISTENING, phase(window))
+            // The settings, for one that listens by itself, are read first.
+            compose.waitUntil(timeoutMillis = 10_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                phase(window) == AssistantPhase.LISTENING
+            }
 
             // The phone is still asleep: Android stops the activity at once, and starts it again when the screen is on.
             window.pause().stop()
@@ -88,14 +92,11 @@ class AssistActivityTest {
     }
 
     @Test
-    fun `with the screen on a stop closes it at once, and nothing else turns the screen on`() {
+    fun `with the screen on a stop closes it at once`() {
         val window = open(Intent.ACTION_VOICE_COMMAND)
         assertFalse(shadowOf(window.get()).turnScreenOn)
         window.pause().stop()
         assertTrue(window.get().isFinishing)
-
-        power.turnScreenOn(false)
-        assertFalse(shadowOf(open(WidgetIntents.ACTION_OPEN_ASSISTANT).get()).turnScreenOn)
     }
 
     @Test
