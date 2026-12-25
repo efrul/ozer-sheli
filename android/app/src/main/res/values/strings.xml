@@ -291,11 +291,13 @@
 
     <!-- Notes (screens.md §4) -->
     <string name="notes_new">פתק חדש</string>
-    <string name="notes_empty_title">אין עדיין פתקים</string>
-    <string name="notes_empty_body">אפשר ליצור פתק כאן, או לבקש מהעוזר: „פתק: לקנות פרחים”.</string>
+    <!-- "+" over the notes and the lists together. -->
+    <string name="notes_add">פתק או רשימה</string>
+    <string name="notes_empty_title">אין עדיין פתקים ורשימות</string>
+    <string name="notes_empty_body">אפשר ליצור כאן, או לבקש מהעוזר: „פתק: לקנות פרחים”, „להוסיף חלב לקניות”.</string>
     <string name="notes_no_results">אין תוצאות</string>
-    <string name="notes_no_results_body">לא מצאתי פתק עם הטקסט הזה.</string>
-    <string name="notes_search">חיפוש בפתקים</string>
+    <string name="notes_no_results_body">לא מצאתי פתק או רשימה עם הטקסט הזה.</string>
+    <string name="notes_search">פתקים ורשימות</string>
     <string name="notes_search_clear">ניקוי החיפוש</string>
     <string name="note_new_title">פתק חדש</string>
     <string name="note_saved">נשמר</string>
@@ -345,7 +347,8 @@
     <string name="note_dictating">בהקשבה…</string>
     <string name="notes_filter_all">הכול</string>
     <string name="notes_filter_pinned">מוצמדים</string>
-    <string name="notes_filter_checklists">רשימות סימון</string>
+    <string name="notes_filter_lists">רשימות</string>
+    <string name="notes_filter_notes">פתקים</string>
     <string name="notes_filter_reminders">עם תזכורת</string>
     <string name="notes_as_list">טור אחד</string>
     <string name="notes_as_grid">שני טורים</string>
@@ -487,7 +490,6 @@
     <string name="reminder_action_tomorrow">מחר</string>
 
     <!-- Lists (screens.md §6) -->
-    <string name="lists_title">רשימות</string>
     <string name="lists_new">רשימה חדשה</string>
     <string name="lists_empty_title">אין עדיין רשימות</string>
     <string name="lists_empty_body">אפשר ליצור רשימה כאן, או לבקש מהעוזר: „להוסיף חלב לקניות”.</string>
@@ -504,8 +506,6 @@
     <string name="list_delete">מחיקת הרשימה</string>
     <string name="list_empty_title">הרשימה ריקה</string>
     <string name="list_empty_body">אפשר להוסיף פריטים בשורה שלמעלה, כמה בבת אחת עם פסיקים, או בדיבור.</string>
-    <string name="lists_as_cards">תצוגת כרטיסים</string>
-    <string name="lists_as_list">רשימה אחת בכל פעם</string>
     <string name="list_all_done">הכול סומן</string>
     <string name="list_item_checked">סימנתי את „%1$s”</string>
     <string name="list_item_unchecked">ביטלתי את הסימון של „%1$s”</string>
@@ -514,6 +514,17 @@
     <string name="list_done_header">סומנו (%1$d)</string>
     <string name="list_delete_title">למחוק את הרשימה?</string>
     <string name="list_delete_body">הרשימה וכל הפריטים שבה יימחקו מהמכשיר.</string>
+    <plurals name="lists_delete_title">
+        <item quantity="one">למחוק את הרשימה?</item>
+        <item quantity="two">למחוק שתי רשימות?</item>
+        <item quantity="other">למחוק %1$d רשימות?</item>
+    </plurals>
+    <plurals name="lists_delete_body">
+        <item quantity="one">הרשימה וכל הפריטים שבה יימחקו מהמכשיר.</item>
+        <item quantity="two">הרשימות וכל הפריטים שבהן יימחקו מהמכשיר.</item>
+        <item quantity="other">הרשימות וכל הפריטים שבהן יימחקו מהמכשיר.</item>
+    </plurals>
+    <string name="lists_delete_notes_too">הפתקים שנבחרו יעברו לאשפה.</string>
     <string name="list_item_remove">הסרת „%1$s”</string>
     <string name="list_item_removed">הסרתי את „%1$s”</string>
     <string name="list_item_move_up">הזזה למעלה</string>

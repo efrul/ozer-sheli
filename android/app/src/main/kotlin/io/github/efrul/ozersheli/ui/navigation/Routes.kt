@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object HomeRoute
 
+/** The notes and the lists, in one place (screens.md §4). */
 @Serializable
 data object NotesRoute
 
@@ -17,6 +18,7 @@ data class NoteRoute(val id: Long = 0L, val dictate: Boolean = false)
 @Serializable
 data class RemindersRoute(val create: Boolean = false, val id: Long = 0L, val date: String = "")
 
+/** The same place, on the lists; with [create] it asks for the name of a new one. */
 @Serializable
 data class ListsRoute(val create: Boolean = false)
 

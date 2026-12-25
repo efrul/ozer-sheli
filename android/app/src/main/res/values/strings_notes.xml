@@ -19,7 +19,7 @@
         <item quantity="one">אי אפשר יהיה לשחזר אותו.</item>
         <item quantity="other">אי אפשר יהיה לשחזר אותם.</item>
     </plurals>
-    <string name="notes_pick">בחירת כמה פתקים</string>
+    <string name="notes_pick">בחירת כמה</string>
     <string name="notes_pin">הצמדה</string>
     <string name="notes_unpin">ביטול ההצמדה</string>
     <string name="notes_archive">העברה לארכיון</string>

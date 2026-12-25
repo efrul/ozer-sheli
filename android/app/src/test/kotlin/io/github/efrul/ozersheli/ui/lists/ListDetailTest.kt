@@ -54,21 +54,19 @@ class ListDetailTest {
     private val did = mutableListOf<String>()
 
     private var state by mutableStateOf(
-        ListsUiState(listOf(SampleData.shopping) + SampleData.otherLists, SampleData.shopping, loading = false),
+        ListUiState(SampleData.shopping, SampleData.otherLists.map { it.list }, loading = false),
     )
 
     private fun names(items: List<ListItem>) = items.joinToString("+") { it.text }
 
-    private fun show(cards: Boolean = false) {
-        state = state.copy(asCards = cards)
+    private fun show() {
         compose.setContent {
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
-                ListsScreen(
+                ListScreen(
                     state = state,
-                    actions = ListsActions(
-                        onOpenCard = { id, add -> did += "opened $id" + if (add) " to add" else "" },
+                    actions = ListActions(
                         onAdd = { did += "added $it" },
-                        onAddShown = { state = state.copy(addTo = null) },
+                        onAddShown = { state = state.copy(adding = false) },
                         onToggle = { did += "toggled ${it.text}" },
                         onCheck = { items, done -> did += (if (done) "checked " else "unchecked ") + names(items) },
                         onRemove = { removed += it },
@@ -189,22 +187,6 @@ class ListDetailTest {
     }
 
     @Test
-    fun anItemIsCheckedInItsCard_andTheSnackbarUndoesIt() {
-        show(cards = true)
-        compose.onNodeWithText("קפה").performClick()
-        compose.onNodeWithText("ביטול").performClick()
-        compose.waitForIdle()
-        assertEquals(listOf("checked קפה", "put back קפה"), did)
-    }
-
-    @Test
-    fun aCardsPlusOpensItsListToAddToIt() {
-        show(cards = true)
-        compose.onNodeWithContentDescription("הוספה ל${SampleData.shopping.list.name}").performClick()
-        assertEquals(listOf("opened ${SampleData.shopping.list.id} to add"), did)
-    }
-
-    @Test
     fun itemsAreAddedInTheRowAtTheEnd_whichStaysForTheNextOne() {
         show()
         val row = compose.onNodeWithContentDescription("פריט חדש")
@@ -221,10 +203,10 @@ class ListDetailTest {
     @Test
     fun aListOpenedToAddToItHasItsRowFocused() {
         show()
-        state = state.copy(addTo = SampleData.shopping.list.id)
+        state = state.copy(adding = true)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("פריט חדש").assertIsFocused()
-        assertEquals(null, state.addTo)
+        assertEquals(false, state.adding)
     }
 
     @Test
@@ -283,7 +265,8 @@ class ListDetailTest {
         show()
         compose.onNodeWithText("חלב").performTouchInput { longClick() }
         compose.onNodeWithText("חלב").performClick()
-        compose.onNodeWithText("רשימות").assertExists()
+        // The page is called by the name of its list.
+        compose.onNodeWithText("קניות").assertExists()
         compose.onNodeWithText("חלב").performClick()
         assertEquals(listOf("toggled חלב"), did)
     }

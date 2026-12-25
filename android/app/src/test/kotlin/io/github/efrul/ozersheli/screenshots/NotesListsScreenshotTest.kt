@@ -25,9 +25,9 @@ import io.github.efrul.ozersheli.stt.SpeechPort
 import io.github.efrul.ozersheli.ui.common.Dictation
 import io.github.efrul.ozersheli.ui.common.DictationHost
 import io.github.efrul.ozersheli.ui.lists.DRAG_HANDLE_TAG
-import io.github.efrul.ozersheli.ui.lists.ListsActions
-import io.github.efrul.ozersheli.ui.lists.ListsScreen
-import io.github.efrul.ozersheli.ui.lists.ListsUiState
+import io.github.efrul.ozersheli.ui.lists.ListActions
+import io.github.efrul.ozersheli.ui.lists.ListScreen
+import io.github.efrul.ozersheli.ui.lists.ListUiState
 import io.github.efrul.ozersheli.ui.lists.QUANTITY_TAG
 import io.github.efrul.ozersheli.ui.notes.NoteDraft
 import io.github.efrul.ozersheli.ui.notes.NoteEditorActions
@@ -96,7 +96,7 @@ class NotesListsScreenshotTest {
     /** Choosing several: a long press on one and a tap on another; the colors open over the tools. */
     @Test
     fun notesChosen() {
-        compose.setThemed { Notes(NotesFilter.All) }
+        compose.setThemed { Notes(NotesFilter.Notes) }
         compose.onNodeWithText("שקשוקה").performTouchInput { longClick() }
         compose.onNodeWithText(SampleData.notes[0].title).performClick()
         compose.captureScreen("notes_chosen")
@@ -107,7 +107,7 @@ class NotesListsScreenshotTest {
     /** The labels of the chosen notes: a full check for one that all of them have, a dash for one that some have. */
     @Test
     fun notesChosenLabels() {
-        compose.setThemed { Notes(NotesFilter.All) }
+        compose.setThemed { Notes(NotesFilter.Notes) }
         compose.onNodeWithText("שקשוקה").performTouchInput { longClick() }
         compose.onNodeWithText(SampleData.notes[0].title).performClick()
         compose.onNodeWithContentDescription("תוויות").performClick()
@@ -133,11 +133,28 @@ class NotesListsScreenshotTest {
         zone = SampleData.zone,
     )
 
-    /** A card for each list, checked in place; the one that was open last stands out. */
+    /** The lists alone: a card for each, checked in place, and the notes that are checklists. */
     @Test
-    fun lists() = compose.capture("lists") { ListsScreen(listsState(asCards = true), ListsActions()) }
+    fun lists() = compose.capture("lists") { Notes(NotesFilter.Lists) }
 
-    /** One list at a time, with a pill for each; the tools float over its end. */
+    /** "+" makes a note or a list. */
+    @Test
+    fun notesAdd() {
+        compose.setThemed { Notes(NotesFilter.All) }
+        compose.onNodeWithContentDescription("פתק או רשימה").performClick()
+        compose.captureScreen("notes_add")
+    }
+
+    /** Choosing a list and a note: what can be done to both. */
+    @Test
+    fun notesAndListsChosen() {
+        compose.setThemed { Notes(NotesFilter.All) }
+        compose.onNodeWithText("קניות").performTouchInput { longClick() }
+        compose.onNodeWithText(SampleData.notes[0].title).performClick()
+        compose.captureScreen("notes_and_lists_chosen")
+    }
+
+    /** The page of a list; the tools float over its end. */
     @Test
     fun shoppingList() = compose.capture("list_shopping") { Lists() }
 
@@ -186,13 +203,14 @@ class NotesListsScreenshotTest {
     @Test
     fun listWithNothing() = compose.capture("list_empty") {
         val empty = TaskListWithItems(SampleData.shopping.list, emptyList())
-        ListsScreen(ListsUiState(listOf(empty), empty, loading = false), ListsActions())
+        ListScreen(ListUiState(empty, loading = false), ListActions())
     }
 
     @Composable
     private fun Lists(heard: String? = null) {
         val dictation: Dictation = remember { dictation(heard) }
-        ListsScreen(listsState(asCards = false), ListsActions(), dictation = DictationHost(dictation, toggle = {}))
+        val state = ListUiState(SampleData.shopping, SampleData.otherLists.map { it.list }, loading = false)
+        ListScreen(state, ListActions(), dictation = DictationHost(dictation, toggle = {}))
     }
 
     private fun dictation(heard: String?): Dictation {
@@ -212,13 +230,6 @@ class NotesListsScreenshotTest {
         override fun release() = Unit
     }
 
-    private fun listsState(asCards: Boolean) = ListsUiState(
-        lists = listOf(SampleData.shopping) + SampleData.otherLists,
-        current = SampleData.shopping,
-        asCards = asCards,
-        loading = false,
-    )
-
     // The same, on the mini phone, and the note editor.
 
     @Test
@@ -228,6 +239,10 @@ class NotesListsScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneNotesChosen() = notesChosen()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNotesAdd() = notesAdd()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
@@ -374,7 +389,7 @@ class NotesListsScreenshotTest {
         )
     }
 
-    /** The notes of the sample, and a checklist with a reminder; labels on two of them. */
+    /** The notes and the lists of the sample, and a checklist with a reminder; labels on two of the notes. */
     private fun notesState(asList: Boolean, filter: NotesFilter = NotesFilter.All, query: String = "") =
         NotesUiState.build(
             SampleData.notes + CHECKLIST,
@@ -386,6 +401,7 @@ class NotesListsScreenshotTest {
             pending = listOf(REMINDER),
             archived = listOf(BILL),
             trashed = listOf(OLD, BILL.copy(id = 22, title = "מידות של הווילון", body = "רוחב 180, גובה 240")),
+            lists = listOf(SampleData.shopping) + SampleData.otherLists,
         )
 
     private object NoEditorActions : NoteEditorActions {

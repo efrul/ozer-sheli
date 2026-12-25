@@ -79,7 +79,7 @@ internal fun rememberOpenList(id: Long?): OpenList {
     return remember(selection, counting) { OpenList(selection, counting) }
 }
 
-/** What the rows of the open list do, besides what goes straight to [ListsActions]. */
+/** What the rows of the open list do, besides what goes straight to [ListActions]. */
 internal class RowActions(val onRemove: (ListItem) -> Unit, val onEdit: (ListItem) -> Unit)
 
 /**
@@ -88,10 +88,10 @@ internal class RowActions(val onRemove: (ListItem) -> Unit, val onEdit: (ListIte
  */
 @Composable
 internal fun OneList(
-    state: ListsUiState,
+    state: ListUiState,
     list: TaskListWithItems,
     ui: OpenList,
-    actions: ListsActions,
+    actions: ListActions,
     rows: RowActions,
     onClear: () -> Unit,
     dictation: DictationHost?,
@@ -232,7 +232,7 @@ private fun ListRow(
     item: ListItem,
     shape: Shape,
     ui: OpenList,
-    actions: ListsActions,
+    actions: ListActions,
     rows: RowActions,
     moves: List<CustomAccessibilityAction> = emptyList(),
     onStep: ((up: Boolean) -> Unit)? = null,
@@ -286,15 +286,15 @@ private fun ListAddRow(
  */
 @Composable
 private fun AddRowInSight(
-    state: ListsUiState,
+    state: ListUiState,
     ui: OpenList,
-    actions: ListsActions,
+    actions: ListActions,
     dictation: DictationHost?,
     list: LazyListState,
     field: FocusRequester,
     at: Int,
 ) {
-    val asked = ui.adding || (state.addTo != null && state.addTo == state.current?.list?.id)
+    val asked = ui.adding || state.adding
     val index by rememberUpdatedState(at)
     LaunchedEffect(asked) {
         if (!asked) return@LaunchedEffect

@@ -129,7 +129,11 @@ interface NoteDao {
     @Query("DELETE FROM notes WHERE deletedAt <= :before")
     suspend fun deleteTrashed(before: Long)
 
-    /** The checklist rows of every note, each note's in its order: for the cards and the "רשימות סימון" filter. */
+    /** Checks a row of a checklist, or takes its mark away; when the note was written stays as it was. */
+    @Query("UPDATE note_items SET done = :done WHERE id = :id")
+    suspend fun setItemDone(id: Long, done: Boolean)
+
+    /** The checklist rows of every note, each note's in its order: for the cards. */
     @Query("SELECT * FROM note_items ORDER BY noteId, done, position, id")
     fun observeAllItems(): Flow<List<NoteItem>>
 

@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,7 +41,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.TaskList
+import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.designsystem.component.FilterPill
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
@@ -54,6 +59,8 @@ import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.FloatingTools
+import io.github.efrul.ozersheli.ui.common.MenuItem
+import io.github.efrul.ozersheli.ui.common.OzerMenu
 import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.Selection
 import io.github.efrul.ozersheli.ui.common.SelectionTopBar
@@ -61,11 +68,13 @@ import io.github.efrul.ozersheli.ui.common.TOOLS_ROOM
 import io.github.efrul.ozersheli.ui.common.Tool
 import io.github.efrul.ozersheli.ui.common.rememberSelection
 import io.github.efrul.ozersheli.ui.common.screenTools
+import io.github.efrul.ozersheli.ui.lists.ListCard
+import io.github.efrul.ozersheli.ui.lists.NameDialog
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** What the notes screen does with notes that were chosen, one or several. */
+/** What the notes screen does with notes and lists that were chosen, one or several, and with the items of a list. */
 interface NotesActions {
     fun pin(notes: List<Note>, pinned: Boolean) = Unit
 
@@ -88,19 +97,32 @@ interface NotesActions {
     fun deleteForever(notes: List<Note>) = Unit
 
     fun emptyTrash() = Unit
+
+    fun pinLists(lists: List<TaskList>, pinned: Boolean) = Unit
+
+    /** Deletes the lists for good: only notes have a trash. */
+    fun deleteLists(lists: List<TaskList>) = Unit
+
+    /** Checks an open item of a list, in its card. */
+    fun check(item: ListItem) = Unit
+
+    /** Checks a row of a note that is a checklist, or takes its mark away, in its card. */
+    fun check(row: NoteItem, done: Boolean) = Unit
 }
 
 /** For pictures and tests. */
 private object NoNotesActions : NotesActions
 
 /**
- * Notes overview (docs/design/screens.md §4): the search pill (with a microphone) and a button that switches between two
- * columns and one, pills that filter, and the notes, the pinned ones first. The archive and the trash are pills too, at
- * their end. A long press chooses notes, and the tools for them float at the bottom ([ChosenNotesTools]).
+ * The notes and the lists, in one place (docs/design/screens.md §4): the search pill (with a microphone) and a button that
+ * switches between two columns and one, pills that filter, and a card for each, the pinned ones first. The archive and
+ * the trash are pills too, at their end. A long press chooses cards, and the tools for them float at the bottom
+ * ([ChosenTools]). "+" makes a note or a list, whose name is asked for; with [startCreating] it is asked for at once.
  *
- * [allLabels] are the labels that can be put on the chosen ones.
+ * [allLabels] are the labels that can be put on the chosen notes.
  *
- * "Back" goes from what a search or a pill left of the notes to all of them, and only from there out of the screen.
+ * "Back" goes from what a search or a pill left of them to where the screen opened ([home]: all of them, or the lists),
+ * and only from there out of the screen.
  */
 @Composable
 fun NotesScreen(
@@ -110,6 +132,11 @@ fun NotesScreen(
     onNew: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens a list, to add to it when the second is true. */
+    onOpenList: (Long, Boolean) -> Unit = { _, _ -> },
+    onNewList: (String) -> Unit = {},
+    startCreating: Boolean = false,
+    home: NotesFilter = NotesFilter.All,
     actions: NotesActions = NoNotesActions,
     allLabels: List<String> = emptyList(),
     onFilter: (NotesFilter) -> Unit = {},
@@ -130,20 +157,20 @@ fun NotesScreen(
             onVoiceErrorShown()
         }
     }
-    val some = listening || state.query.isNotEmpty() || state.filter != NotesFilter.All
+    val some = listening || state.query.isNotEmpty() || state.filter != home
     val back = {
         when {
             listening -> onStopListening()
             state.query.isNotEmpty() -> onQueryChange("")
-            state.filter != NotesFilter.All -> onFilter(NotesFilter.All)
+            state.filter != home -> onFilter(home)
             else -> onBack()
         }
     }
     BackHandler(enabled = some, onBack = back)
-    val trash = state.filter == NotesFilter.Trash
+    var naming by rememberSaveable { mutableStateOf(startCreating) }
     val selection = rememberSelection(state.filter.toString())
-    val shown = state.notes + state.foundInArchive
-    val chosen = if (selection.on) shown.filter { it.id in selection } else emptyList()
+    val shown = state.cards + state.foundInArchive.map { NotesCard.OfNote(it) }
+    val chosen = if (selection.on) shown.filter { it.key in selection } else emptyList()
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -152,7 +179,7 @@ fun NotesScreen(
                     ActionIcon(
                         icon = OzerIcons.SelectAll,
                         description = stringResource(R.string.selection_all),
-                        onClick = { selection.toggleAll(shown.map { it.id }) },
+                        onClick = { selection.toggleAll(shown.map { it.key }) },
                     )
                 }
             } else {
@@ -170,15 +197,11 @@ fun NotesScreen(
         snackbarHost = { OzerSnackbarHost(snackbar) },
         floatingActionButton = {
             when {
-                selection.on -> ChosenNotesTools(chosen, state, allLabels, actions, onDone = selection::end)
+                selection.on -> ChosenTools(chosen, state, allLabels, actions, onDone = selection::end)
 
-                // A new note is in neither the archive nor the trash.
-                !trash && state.filter != NotesFilter.Archived -> FloatingActionButton(
-                    onClick = onNew,
-                    shape = RoundedCornerShape(18.dp),
-                ) {
-                    Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.notes_new))
-                }
+                // What is new is in neither the archive nor the trash.
+                state.filter != NotesFilter.Trash && state.filter != NotesFilter.Archived ->
+                    AddButton(state.filter, onNote = onNew, onList = { naming = true })
             }
         },
         floatingActionButtonPosition = if (selection.on) FabPosition.Center else FabPosition.End,
@@ -200,6 +223,14 @@ fun NotesScreen(
                     onAction = onNew,
                 )
 
+                shown.isEmpty() && state.query.isBlank() && state.filter == NotesFilter.Lists -> EmptyState(
+                    icon = OzerIcons.Checklist,
+                    title = stringResource(R.string.lists_empty_title),
+                    body = stringResource(R.string.lists_empty_body),
+                    actionLabel = stringResource(R.string.lists_new),
+                    onAction = { naming = true },
+                )
+
                 shown.isEmpty() -> EmptyState(
                     icon = OzerIcons.Search,
                     title = stringResource(R.string.notes_no_results),
@@ -208,8 +239,55 @@ fun NotesScreen(
 
                 // Each filter starts from its first note, wherever the one before it was scrolled to.
                 else -> key(state.filter) {
-                    NoteCards(state, selection, onOpen, now, zone, onEmptyTrash = actions::emptyTrash)
+                    Cards(state, selection, onOpen, onOpenList, actions, now, zone)
                 }
+            }
+        }
+    }
+    if (naming) {
+        NameDialog(
+            title = stringResource(R.string.lists_new),
+            initial = "",
+            onDone = { name ->
+                naming = false
+                onNewList(name)
+            },
+            onDismiss = { naming = false },
+        )
+    }
+}
+
+/** "+": a note or a list, or at once the one that the pill above is about. */
+@Composable
+private fun AddButton(filter: NotesFilter, onNote: () -> Unit, onList: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    val either = filter == NotesFilter.All || filter == NotesFilter.Pinned
+    Box {
+        FloatingActionButton(
+            onClick = {
+                when {
+                    either -> menu = true
+                    filter == NotesFilter.Lists -> onList()
+                    else -> onNote()
+                }
+            },
+            shape = RoundedCornerShape(18.dp),
+        ) {
+            val adds = when {
+                either -> R.string.notes_add
+                filter == NotesFilter.Lists -> R.string.lists_new
+                else -> R.string.notes_new
+            }
+            Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(adds))
+        }
+        OzerMenu(open = menu, onDismiss = { menu = false }) {
+            MenuItem(stringResource(R.string.notes_new), OzerIcons.Note) {
+                menu = false
+                onNote()
+            }
+            MenuItem(stringResource(R.string.lists_new), OzerIcons.Checklist) {
+                menu = false
+                onList()
             }
         }
     }
@@ -257,14 +335,16 @@ private fun NotesTopBar(
 }
 
 /**
- * "הכול", "רשימות סימון", "עם תזכורת", a pill for each label, "מוצמדים" and a pill for each color in use (the design
- * review, D10), and then "ארכיון" and "אשפה", each only when some note is there. A chosen pill turns off. Without any of
- * them there is no row.
+ * "הכול", "רשימות" and "פתקים" (while there are both), "עם תזכורת", a pill for each label, "מוצמדים" and a pill for each
+ * color in use (the design review, D10), and then "ארכיון" and "אשפה", each only when something is there. A chosen pill
+ * turns off. Without any of them there is no row.
  */
 @Composable
 private fun FilterPills(state: NotesUiState, onFilter: (NotesFilter) -> Unit) {
     val filters = buildList {
-        if (state.hasChecklists) add(NotesFilter.Checklists)
+        // The one that is chosen is there also when the other is empty.
+        if (state.hasLists || state.filter == NotesFilter.Lists) add(NotesFilter.Lists)
+        if (state.hasBoth || state.filter == NotesFilter.Notes) add(NotesFilter.Notes)
         if (state.hasReminders) add(NotesFilter.WithReminder)
         state.labels.forEach { add(NotesFilter.Label(it)) }
         if (state.hasPinned) add(NotesFilter.Pinned)
@@ -295,7 +375,8 @@ private fun FilterPills(state: NotesUiState, onFilter: (NotesFilter) -> Unit) {
 @Composable
 private fun NotesFilter.label(): String = when (this) {
     NotesFilter.All -> stringResource(R.string.notes_filter_all)
-    NotesFilter.Checklists -> stringResource(R.string.notes_filter_checklists)
+    NotesFilter.Lists -> stringResource(R.string.notes_filter_lists)
+    NotesFilter.Notes -> stringResource(R.string.notes_filter_notes)
     NotesFilter.WithReminder -> stringResource(R.string.notes_filter_reminders)
     NotesFilter.Pinned -> stringResource(R.string.notes_filter_pinned)
     is NotesFilter.Label -> name
@@ -304,23 +385,36 @@ private fun NotesFilter.label(): String = when (this) {
     NotesFilter.Trash -> stringResource(R.string.notes_filter_trash)
 }
 
-/** The notes in two columns, each card as high as its note, or in one with the first lines of each. */
+/** The cards in two columns, each as high as what is in it, or in one with the first lines of each. */
 @Composable
-private fun NoteCards(
+private fun Cards(
     state: NotesUiState,
     selection: Selection,
     onOpen: (Note) -> Unit,
+    onOpenList: (Long, Boolean) -> Unit,
+    actions: NotesActions,
     now: LocalDateTime,
     zone: ZoneId,
-    onEmptyTrash: () -> Unit,
 ) {
     val tomorrow = stringResource(R.string.time_tomorrow)
-    val card: @Composable (Note, Modifier) -> Unit = { note, modifier ->
+    val ofList: @Composable (TaskListWithItems, Long, Modifier) -> Unit = { list, key, modifier ->
+        ListCard(
+            list = list,
+            onOpen = { if (selection.on) selection.toggle(key) else onOpenList(list.list.id, false) },
+            onAdd = { onOpenList(list.list.id, true) },
+            onCheck = { actions.check(it) },
+            modifier = modifier,
+            maxRows = if (state.asList) LIST_ROWS else CARD_ROWS,
+            chosen = (key in selection).takeIf { selection.on },
+            onPick = { selection.start(key) }.takeIf { !selection.on },
+        )
+    }
+    val ofNote: @Composable (Note, Modifier) -> Unit = { note, modifier ->
         NoteCard(
             note = note,
             onClick = { if (selection.on) selection.toggle(note.id) else onOpen(note) },
             modifier = modifier,
-            maxLines = if (state.asList) 3 else 8,
+            maxLines = if (state.asList) LIST_ROWS else 8,
             items = state.items[note.id].orEmpty(),
             labels = state.labelsByNote[note.id].orEmpty(),
             reminder = state.reminders[note.id]?.let {
@@ -328,6 +422,7 @@ private fun NoteCards(
             },
             chosen = (note.id in selection).takeIf { selection.on },
             onPick = { selection.start(note.id) }.takeIf { !selection.on },
+            onCheck = { row: NoteItem -> actions.check(row, !row.done) }.takeIf { state.filter != NotesFilter.Trash },
         )
     }
     LazyVerticalStaggeredGrid(
@@ -343,14 +438,19 @@ private fun NoteCards(
         modifier = Modifier.fillMaxSize(),
     ) {
         if (state.filter == NotesFilter.Trash && !selection.on) {
-            item(key = "about", span = StaggeredGridItemSpan.FullLine) { AboutTrash(onEmptyTrash) }
+            item(key = "about", span = StaggeredGridItemSpan.FullLine) { AboutTrash(actions::emptyTrash) }
         }
-        items(state.notes, key = { it.id }) { note -> card(note, Modifier.animateItem()) }
+        items(state.cards, key = { it.key }, contentType = { it is NotesCard.OfList }) { card ->
+            when (card) {
+                is NotesCard.OfNote -> ofNote(card.note, Modifier.animateItem())
+                is NotesCard.OfList -> ofList(card.list, card.key, Modifier.animateItem())
+            }
+        }
         if (state.foundInArchive.isNotEmpty()) {
             item(key = "archive", span = StaggeredGridItemSpan.FullLine) {
                 GroupTitle(stringResource(R.string.notes_in_archive), inset = false)
             }
-            items(state.foundInArchive, key = { it.id }) { note -> card(note, Modifier.animateItem()) }
+            items(state.foundInArchive, key = { it.id }) { note -> ofNote(note, Modifier.animateItem()) }
         }
     }
 }
@@ -390,12 +490,13 @@ private fun AboutTrash(onEmpty: () -> Unit) {
 }
 
 /**
- * What is done to the [chosen] notes. Among all notes: pinning, a color, labels, the archive and the trash; in the
- * archive: taking them out, and the trash; in the trash: taking them out, and deleting for good.
+ * What is done to the [cards] that are chosen. Among all of them: pinning, a color, labels, the archive and the trash; in
+ * the archive: taking them out, and the trash; in the trash: taking them out, and deleting for good. Lists are only
+ * pinned and deleted, for good and after a question, so with a list among the chosen there is no other tool.
  */
 @Composable
-private fun ChosenNotesTools(
-    chosen: List<Note>,
+private fun ChosenTools(
+    cards: List<NotesCard>,
     state: NotesUiState,
     allLabels: List<String>,
     actions: NotesActions,
@@ -404,14 +505,18 @@ private fun ChosenNotesTools(
     var palette by rememberSaveable { mutableStateOf(false) }
     var labels by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
-    val any = chosen.isNotEmpty()
-    BackHandler(enabled = palette) { palette = false }
+    val chosen = cards.filterIsInstance<NotesCard.OfNote>().map { it.note }
+    val lists = cards.filterIsInstance<NotesCard.OfList>().map { it.list.list }
+    val any = cards.isNotEmpty()
+    // A list that is chosen too has no color.
+    val tray = palette && any && lists.isEmpty()
+    BackHandler(enabled = tray) { palette = false }
     fun does(what: () -> Unit) {
         what()
         onDone()
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (palette && any) {
+        if (tray) {
             ColorTray(chosen.map { it.color }, screenTools, onSelect = { does { actions.color(chosen, it) } })
         }
         FloatingTools {
@@ -435,37 +540,50 @@ private fun ChosenNotesTools(
                 }
 
                 else -> {
-                    val pinned = any && chosen.all { it.pinned }
-                    val archived = any && chosen.all { it.archivedAt != null }
+                    val pinned = any && cards.all { it.pinned }
+                    val archived = any && lists.isEmpty() && chosen.all { it.archivedAt != null }
                     if (!archived) {
                         Tool(
                             icon = if (pinned) OzerIcons.PinFilled else OzerIcons.Pin,
                             label = stringResource(if (pinned) R.string.notes_unpin else R.string.notes_pin),
                             on = null,
-                            onClick = { does { actions.pin(chosen, !pinned) } },
+                            onClick = {
+                                does {
+                                    if (chosen.isNotEmpty()) actions.pin(chosen, !pinned)
+                                    if (lists.isNotEmpty()) actions.pinLists(lists, !pinned)
+                                }
+                            },
+                            enabled = any,
+                        )
+                    }
+                    if (lists.isEmpty()) {
+                        Tool(
+                            icon = OzerIcons.Palette,
+                            label = stringResource(R.string.note_color_tool),
+                            on = palette,
+                            onClick = { palette = !palette },
+                            enabled = any,
+                        )
+                        Tool(
+                            icon = OzerIcons.Label,
+                            label = stringResource(R.string.note_labels),
+                            on = null,
+                            onClick = { labels = true },
+                            enabled = any,
+                        )
+                        Tool(
+                            icon = if (archived) OzerIcons.Unarchive else OzerIcons.Archive,
+                            label = stringResource(if (archived) R.string.notes_unarchive else R.string.notes_archive),
+                            on = null,
+                            onClick = { does { actions.archive(chosen, !archived) } },
                             enabled = any,
                         )
                     }
                     Tool(
-                        icon = OzerIcons.Palette,
-                        label = stringResource(R.string.note_color_tool),
-                        on = palette,
-                        onClick = { palette = !palette },
-                        enabled = any,
-                    )
-                    Tool(OzerIcons.Label, stringResource(R.string.note_labels), null, { labels = true }, enabled = any)
-                    Tool(
-                        icon = if (archived) OzerIcons.Unarchive else OzerIcons.Archive,
-                        label = stringResource(if (archived) R.string.notes_unarchive else R.string.notes_archive),
-                        on = null,
-                        onClick = { does { actions.archive(chosen, !archived) } },
-                        enabled = any,
-                    )
-                    Tool(
                         icon = OzerIcons.Delete,
                         label = stringResource(R.string.action_delete),
                         on = null,
-                        onClick = { does { actions.delete(chosen) } },
+                        onClick = { if (lists.isEmpty()) does { actions.delete(chosen) } else asking = true },
                         enabled = any,
                     )
                 }
@@ -485,7 +603,21 @@ private fun ChosenNotesTools(
             },
         )
     }
-    if (asking) {
+    if (asking && lists.isNotEmpty()) {
+        val gone = pluralStringResource(R.plurals.lists_delete_body, lists.size)
+        DeleteForeverPanel(
+            title = pluralStringResource(R.plurals.lists_delete_title, lists.size, lists.size),
+            body = if (chosen.isEmpty()) gone else gone + " " + stringResource(R.string.lists_delete_notes_too),
+            onDelete = {
+                asking = false
+                does {
+                    actions.deleteLists(lists)
+                    if (chosen.isNotEmpty()) actions.delete(chosen)
+                }
+            },
+            onDismiss = { asking = false },
+        )
+    } else if (asking) {
         DeleteForeverPanel(
             title = pluralStringResource(R.plurals.notes_delete_forever_several, chosen.size, chosen.size),
             body = pluralStringResource(R.plurals.notes_delete_forever_several_body, chosen.size),
@@ -497,3 +629,6 @@ private fun ChosenNotesTools(
         )
     }
 }
+
+/** How much of a card is shown in one column: the lines of a note, the rows of a list. */
+private const val LIST_ROWS = 3

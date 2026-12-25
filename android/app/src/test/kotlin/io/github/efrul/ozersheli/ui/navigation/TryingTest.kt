@@ -137,7 +137,7 @@ class TryingTest {
         compose.runOnIdle { assertEquals(AssistantPhase.TYPING, phase) }
         // "תפתחו את הפתקים": the tool opens the screen with an intent, which reaches the host as a link.
         compose.runOnIdle { links.open(NotesRoute) }
-        compose.onNodeWithContentDescription("חיפוש בפתקים").assertIsDisplayed()
+        compose.onNodeWithContentDescription("פתקים ורשימות").assertIsDisplayed()
         compose.runOnIdle { assertEquals("the assistant is not over it", AssistantPhase.IDLE, phase) }
         compose.runOnIdle { back.onBackPressed() }
         history.assertIsDisplayed()

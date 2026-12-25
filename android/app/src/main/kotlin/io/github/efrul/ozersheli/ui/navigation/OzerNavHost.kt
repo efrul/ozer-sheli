@@ -111,9 +111,10 @@ import io.github.efrul.ozersheli.ui.home.HomeSetupDestination
 import io.github.efrul.ozersheli.ui.home.HomeViewModel
 import io.github.efrul.ozersheli.ui.home.SuggestionsDestination
 import io.github.efrul.ozersheli.ui.icons.PhoneIconsDestination
-import io.github.efrul.ozersheli.ui.lists.ListsDestination
+import io.github.efrul.ozersheli.ui.lists.ListDestination
 import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
 import io.github.efrul.ozersheli.ui.notes.NotesDestination
+import io.github.efrul.ozersheli.ui.notes.NotesFilter
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingActions
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingGrants
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingScreen
@@ -183,14 +184,7 @@ fun OzerNavHost(
                 )
             }
         }
-        composable<NotesRoute> {
-            NotesDestination(
-                graph,
-                onOpen = { nav.navigate(NoteRoute(it.id)) },
-                onNew = { nav.navigate(NoteRoute()) },
-                onBack = { nav.navigateUp() },
-            )
-        }
+        composable<NotesRoute> { NotesAndLists(graph, nav) }
         composable<NoteRoute> { entry ->
             val route = entry.toRoute<NoteRoute>()
             NoteEditorDestination(
@@ -203,14 +197,15 @@ fun OzerNavHost(
         }
         composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute(), nav) }
         composable<ListsRoute> { entry ->
-            ListsDestination(graph, onBack = { nav.navigateUp() }, create = entry.toRoute<ListsRoute>().create)
+            NotesAndLists(graph, nav, home = NotesFilter.Lists, create = entry.toRoute<ListsRoute>().create)
         }
         composable<ListRoute> { entry ->
             val route = entry.toRoute<ListRoute>()
-            ListsDestination(
+            ListDestination(
                 graph,
+                route.id,
                 onBack = { nav.navigateUp() },
-                start = route.id,
+                onGone = { nav.navigate(ListsRoute()) { popUpTo<ListRoute> { inclusive = true } } },
                 focusAdd = route.focusAdd,
                 dictate = route.dictate,
             )
@@ -358,6 +353,23 @@ fun OzerNavHost(
         AssistantHere(graph, assistant, nav, trying)
     }
 }
+
+/** The notes and the lists, which open on [home]. */
+@Composable
+private fun NotesAndLists(
+    graph: AppGraph,
+    nav: NavController,
+    home: NotesFilter = NotesFilter.All,
+    create: Boolean = false,
+) = NotesDestination(
+    graph,
+    onOpen = { nav.navigate(NoteRoute(it.id)) },
+    onNew = { nav.navigate(NoteRoute()) },
+    onOpenList = { id, add -> nav.navigate(ListRoute(id, focusAdd = add)) },
+    onBack = { nav.navigateUp() },
+    home = home,
+    create = create,
+)
 
 /** Tells [links] when NavHost, beside it, has composed the screen that was asked for from outside ([atOnce]). */
 @Composable

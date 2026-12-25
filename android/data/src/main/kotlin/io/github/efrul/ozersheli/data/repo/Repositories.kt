@@ -114,6 +114,9 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
         return update(note.copy(body = body))
     }
 
+    /** Checks a row of a checklist or takes its mark away, as in a list: the note does not move among the others. */
+    suspend fun setDone(rowId: Long, done: Boolean) = dao.setItemDone(rowId, done)
+
     private suspend fun update(note: Note): Note {
         val updated = note.copy(updatedAt = clock.millis())
         dao.update(updated)

@@ -252,7 +252,6 @@ class SettingsRepository(
         val changesNow = stringSetPreferencesKey("changelog.now")
         val changesRead = booleanPreferencesKey("changelog.read")
         val notesAsList = booleanPreferencesKey("notes.as_list")
-        val listsAsCards = booleanPreferencesKey("lists.as_cards")
         val automationsPaused = booleanPreferencesKey("automations.paused")
         val listenInBackground = booleanPreferencesKey("automations.listen_in_background")
         val stopWarningHidden = booleanPreferencesKey("settings.stop_warning_hidden")
@@ -419,11 +418,6 @@ class SettingsRepository(
     val notesAsList: Flow<Boolean> = store.data.map { p -> p[Keys.notesAsList] ?: false }.distinctUntilChanged()
 
     suspend fun setNotesAsList(asList: Boolean) = edit { it[Keys.notesAsList] = asList }
-
-    /** Lists shown as a card each rather than one list at a time (the toggle in the lists screen's top bar). */
-    val listsAsCards: Flow<Boolean> = store.data.map { p -> p[Keys.listsAsCards] ?: false }.distinctUntilChanged()
-
-    suspend fun setListsAsCards(asCards: Boolean) = edit { it[Keys.listsAsCards] = asCards }
 
     /**
      * "השהה את כל האוטומציות" (docs/platform/automation.md §6): while it is on, a trigger that fires runs nothing, and

@@ -544,6 +544,19 @@ class RepositoriesTest {
     }
 
     @Test
+    fun notes_aRowIsCheckedAndTheNoteStaysInItsPlaceAmongTheOthers() = runTest {
+        val note = NotesRepository(db.notes(), clock).create("לחופשה", "", rows = rows("מגבת", "קרם הגנה"))
+        // Later, so that a note that was written again would be known by its time.
+        val notes = NotesRepository(db.notes(), Clock.offset(clock, Duration.ofHours(1)))
+        val towel = notes.items(note.id).first()
+        notes.setDone(towel.id, true)
+        assertEquals(listOf("קרם הגנה" to false, "מגבת" to true), notes.items(note.id).map { it.text to it.done })
+        assertEquals(note, notes.get(note.id))
+        notes.setDone(towel.id, false)
+        assertEquals(listOf("מגבת" to false, "קרם הגנה" to false), notes.items(note.id).map { it.text to it.done })
+    }
+
+    @Test
     fun notes_aLineAddedToAChecklistIsARow() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         val note = notes.create("לחופשה", "", rows = rows("מגבת"))
