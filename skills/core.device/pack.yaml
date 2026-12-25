@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.device
-version: 0.4.3
+version: 0.5.0
 engine: ">=0.5.0"
 name: { he: "מכשיר", en: "Device" }
 description: { he: "פנס, עוצמת קול, מצב שקט ונא לא להפריע, בהירות, סוללה, מדיה, הדלקה וכיבוי של וויפי, בלוטות׳ ועוד, ומעבר מהיר להגדרות." }
@@ -11,6 +11,7 @@ author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions:
   - android.permission.ACCESS_NOTIFICATION_POLICY
+  - android.permission.BLUETOOTH_CONNECT
   - android.permission.WRITE_SETTINGS
 
 lexicon:
@@ -28,6 +29,14 @@ lexicon:
         fut: [תעבור, תעברי, תעברו]
         imp: [עבור, עברי]
         inf: [לעבור]
+      link_up:                          # "תתחבר לאוזניות", "תחבר את הרמקול"
+        fut: [תתחבר, תתחברי, תתחברו, תחבר, תחברי, תחברו]
+        imp: [התחבר, התחברי, התחברו, חבר, חברי, חברו]
+        inf: [להתחבר, לחבר]
+      link_down:                        # "תתנתק מהאוזניות", "תנתק את הרמקול"
+        fut: [תתנתק, תתנתקי, תתנתקו, תנתק, תנתקי, תנתקו]
+        imp: [התנתק, התנתקי, התנתקו, נתק, נתקי, נתקו]
+        inf: [להתנתק, לנתק]
     rules:
       torch_word: "(פנס|הפנס|פלאש|פלאשלייט|פלאש לייט|אור הפנס|flashlight)"
       volume_word: "(עוצמה|עוצמת קול|עוצמת שמע|ווליום|וולום|קול|סאונד|volume)"
@@ -36,6 +45,15 @@ lexicon:
       media_word: "(שיר|השיר|שירים|מוזיקה|המוזיקה|מוסיקה|המוסיקה|נגינה|הנגינה|מדיה|נגן|הנגן)"
       phone_word: "(טלפון|הטלפון|פלאפון|נייד|מכשיר|סלולרי)"
       dnd_word: "(נא לא להפריע|לא להפריע|אל תפריע|נלל|dnd|דו נוט דיסטרב|do not disturb)"
+      bt_word: "(בלוטות׳|בלוטוס|בלוטוט|bluetooth)"
+      # Before a device of any name: without the letter, "תנתק את השיחה" would be one that is called "השיחה".
+      bt_to: "(ל|אל )"
+      bt_any: "(מכשיר|מכשירים|<bt_word>)"
+      heard_there: "(מוזיקה|מוסיקה|שמע|צליל|סאונד|קול|שיר|שירים|ניגון|אודיו)"
+      whose_net: "(של|ב) (הבית|העבודה|המשרד|הסלון|הסטודיו|השכן|השכנה|השכנים|ההורים)"
+      bt_from: "מ"
+      # What says that a name is of a device: "למכשיר שנקרא הסלון".
+      bt_thing: "(מכשיר|מכשיר <bt_word>|התקן|התקן <bt_word>) [(בשם|שנקרא|שקוראים לו|ששמו)]"
       brightness_word: "(בהירות|הבהירות|בהירות מסך|בהירות המסך|תאורת מסך|תאורת המסך|בהירות הטלפון|אור המסך|האור של המסך|brightness)"
 
 lists:
@@ -48,6 +66,19 @@ lists:
       he: [תכבה, תכבי, תכבו, כבה, כבי, כבו, לכבות, תסגור, תסגרי, תסגרו, סגור, סגרי, לסגור, כבוי, תבטל, תבטלי, תבטלו, לבטל,
            תוציא, תוציאי, תוציאו, להוציא, תפסיק, תפסיקי, תפסיקו, הפסק, הפסיקי, להפסיק, תנתק, תנתקי, תנתקו, נתק, נתקי,
            לנתק, די, מספיק]
+  # The ids are the kinds that a Bluetooth device says it is.
+  bt_kind:
+    - id: headphones
+      he: [אוזניות, אוזניה, אוזנייה, אזניות, אזניה, אוזניות אלחוטיות, אוזניות בלוטות׳, אוזניות בלוטוס, אירפודס, איירפודס, באדס, הדסט,
+           airpods, buds, headphones, headset]
+    - id: car
+      he: [רכב, אוטו, מכונית, דיבורית, מולטימדיה, מערכת הרכב, מערכת השמע של הרכב, מולטימדיה של הרכב, רדיו של הרכב, בלוטוס של הרכב,
+           בלוטות׳ של הרכב]
+    - id: speaker
+      he: [רמקול, רמקולים, רמקול בלוטות׳, רמקול בלוטוס, רמקול נייד, בידורית, סאונדבר, סאונד בר, מערכת שמע, סטריאו, מערכת סטריאו,
+           speaker]
+    - id: watch
+      he: [שעון חכם, צמיד, צמיד כושר, צמיד חכם, סמארטווטש, סמרטווטש, smartwatch]
   direction:
     - id: up
       he: [תגביר, תגבירי, תגבירו, הגבר, הגבירי, להגביר, תעלה, תעלי, תעלו, העלה, העלי, להעלות, תרים, תרימי, תרימו, הרם,
@@ -496,6 +527,8 @@ tools:
         - "~open [את] הגדרות [של|ל] {setting}"
         - "הגדרות [של|ל] {setting}"
         - "(איפה|איך (מגיעים|נכנסים|מגיע|מגיעה|נכנס|נכנסת) ל) הגדרות [של|ל] {setting}"
+        # "תתחבר לרשת של הבית": the user chooses a network there, since Android lets no app do it.
+        - "~link_up (ל|אל ){setting!} <whose_net!>"
     examples:
       - text: "תפתח הגדרות בלוטות׳"
         params: { setting: bluetooth }
@@ -523,6 +556,8 @@ tools:
         params: { setting: do_not_disturb }
       - text: "תפתחו את ההגדרות של הטלפון"
         params: { setting: settings }
+      - text: "תתחבר לרשת של הבית"
+        params: { setting: internet }
     negatives:
       - "תדליק את הפנס"
       - "כמה סוללה יש לי"
@@ -639,6 +674,8 @@ tools:
       he:
         - "{state!} [את] {setting}"
         - "{setting} {state!}"
+        # "תתחבר לוויפי" turns it on; the device to connect to over Bluetooth is bluetooth.connect.
+        - "~link_up (ל|אל ){setting}"
         - "(תעביר|תעבירי|תעבירו|להעביר|תכניס|תכניסי|תכניסו|להכניס) [[את] (הטלפון|המכשיר)] ל{setting}"
         - "(תעבור|תעברי|תעברו|לעבור|עבור|עברו) ל{setting}"
     examples:
@@ -674,6 +711,10 @@ tools:
         params: { setting: "dark_mode", state: "on" }
       - text: "תעבור למצב טיסה"
         params: { setting: "airplane", state: "on" }
+      - text: "תתחבר לוויפי"
+        params: { setting: wifi, state: "on" }
+      - text: "תתחברי לאינטרנט"
+        params: { setting: internet, state: "on" }
     negatives:
       - "חיסכון בסוללה"
       - "תדליק את הפנס"
@@ -681,6 +722,182 @@ tools:
       - "תפעיל מצב שקט"
       - "תפעיל נא לא להפריע"
       - "כמה סוללה יש לי"
+
+  - id: bluetooth.connect
+    kind: action
+    name: { he: "התחברות למכשיר בלוטות׳" }
+    description: { he: "מתחבר בבלוטות׳ למכשיר שכבר מותאם לטלפון: אוזניות, רכב, רמקול, או מכשיר לפי השם שלו. התנתקות היא bluetooth.disconnect. הדלקה וכיבוי של הבלוטות׳ עצמו הם setting.switch." }
+    params:
+      kind: { type: enum, list: bt_kind, required: false }
+      device: { type: text, required: false }
+    run:
+      builtin: bluetooth.connect
+      args: { on: "on", kind: "{kind}", device: "{device}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי להתחבר למכשיר צריך לתת לעוזר גישה לבלוטות׳."
+    ask: { he: "{result.ask}" }
+    rows:
+      each: result.items
+      icon: "{item.icon}"
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    sentences:
+      he:
+        - "~link_up (ל|אל |את ){kind!} [שלי|שלנו] [(ב|דרך |עם )<bt_word>]"
+        - "~link_up [את] <phone_word> (ל|אל ){kind!} [שלי|שלנו] [(ב|דרך |עם )<bt_word>]"
+        - "~link_up (ל|אל |את ){kind!} [של] {device}"
+        - "~link_up [את] <bt_word> (ל|אל ){kind!}"
+        - "~link_up <bt_to!>{device} [(ב|דרך |עם )<bt_word>]"
+        - "~link_up (ל|אל |את )<bt_thing!> [{device}]"
+        - "~link_up [[את] <phone_word>] (ל|אל |את )<bt_word!> [של {device}]"
+        - "~turn_on את {kind!} [שלי|שלנו]"
+        - "~move [את] <heard_there!> (ל|אל |ב){kind!}"
+    examples:
+      - text: "תתחבר לאוזניות"
+        params: { kind: headphones }
+      - text: "תתחברי לרמקול של הסלון"
+        params: { kind: speaker, device: "הסלון" }
+      - text: "תתחברו לרכב"
+        params: { kind: car }
+      - text: "תתחבר ל-JBL"
+        params: { device: "JBL" }
+      - text: "תחבר את האוזניות"
+        params: { kind: headphones }
+      - text: "תתחבר למכשיר שנקרא הסלון"
+        params: { device: "הסלון" }
+      - text: "לחבר את הטלפון לרכב"
+        params: { kind: car }
+      - text: "אני רוצה להתחבר לאוזניות"
+        params: { kind: headphones }
+      - text: "תחבר את הבלוטוס לאוזניות"
+        params: { kind: headphones }
+      - "תתחבר לבלוטוס"
+      - text: "תתחבר לאוזניות של נועם"
+        params: { kind: headphones, device: "נועם" }
+      - "תתחברי למכשיר בלוטוס"
+      - text: "להתחבר ל-JBL Flip 5"
+        params: { device: "JBL Flip 5" }
+      - text: "תתחבר לשעון החכם"
+        params: { kind: watch }
+      - text: "תחברי את האוזניות בבלוטוס"
+        params: { kind: headphones }
+      - text: "תתחברו לסוני בבלוטות׳"
+        params: { device: "סוני" }
+      - text: "תפעיל את האוזניות"
+        params: { kind: headphones }
+      - text: "תעבירי את המוזיקה לרמקול"
+        params: { kind: speaker }
+    negatives:
+      - "תתחבר לוויפי"
+      - "תתחברי לאינטרנט"
+      - "תתחבר לרשת של הבית"
+      - "תתנתק מהאוזניות"
+      - "תחבר אותי לנועם"
+      - "תדליק את הבלוטוס"
+      - "תפתח הגדרות בלוטות׳"
+      - "תתקשר לנועם"
+      - "תחבר משפט עם המילה בית"
+
+  - id: bluetooth.disconnect
+    kind: action
+    name: { he: "התנתקות ממכשיר בלוטות׳" }
+    description: { he: "מתנתק ממכשיר בלוטות׳ שמחובר עכשיו: אוזניות, רכב, רמקול, או מכשיר לפי השם שלו. כיבוי של הבלוטות׳ עצמו הוא setting.switch." }
+    params:
+      kind: { type: enum, list: bt_kind, required: false }
+      device: { type: text, required: false }
+    run:
+      builtin: bluetooth.connect
+      args: { on: "off", kind: "{kind}", device: "{device}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי להתנתק ממכשיר צריך לתת לעוזר גישה לבלוטות׳."
+    ask: { he: "{result.ask}" }
+    rows:
+      each: result.items
+      icon: "{item.icon}"
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    sentences:
+      he:
+        - "~link_down (מ|את ){kind!} [שלי|שלנו] [(ב|מ|של )<bt_word>]"
+        - "~link_down [את] <phone_word> מ{kind!} [שלי|שלנו]"
+        - "~link_down (מ|את ){kind!} [של] {device}"
+        - "~link_down <bt_from!>{device}"
+        - "~link_down (מ|את )<bt_thing!> [{device}]"
+        - "~link_down (מ|את )<bt_word!> [של {device}]"
+    examples:
+      - text: "תתנתק מהאוזניות"
+        params: { kind: headphones }
+      - text: "תנתקי את הרמקול"
+        params: { kind: speaker }
+      - text: "תתנתקו מהרכב"
+        params: { kind: car }
+      - text: "להתנתק מ-JBL Flip 5"
+        params: { device: "JBL Flip 5" }
+      - "תתנתק מהבלוטות׳"
+      - text: "תנתק את האוזניות"
+        params: { kind: headphones }
+      - text: "תתנתקי מהרמקול של הסלון"
+        params: { kind: speaker, device: "הסלון" }
+      - text: "תנתק את הטלפון מהרכב"
+        params: { kind: car }
+      - "תתנתקי ממכשיר הבלוטוס"
+      - text: "לנתק את הרמקול הנייד"
+        params: { kind: speaker }
+      - text: "נתק את האוזניות מהבלוטוס"
+        params: { kind: headphones }
+    negatives:
+      - "תתחבר לאוזניות"
+      - "תנתק את השיחה"
+      - "תכבה את הבלוטוס"
+      - "תנתק את הוויפי"
+      - "תכבה את האוטומציות"
+
+  - id: bluetooth.devices
+    kind: query
+    name: { he: "מכשירי הבלוטות׳" }
+    description: { he: "אומר איזה מכשירי בלוטות׳ מחוברים עכשיו ואיזה מותאמים לטלפון, ומציע להתחבר לאחד מהם." }
+    params: {}
+    run:
+      builtin: bluetooth.devices
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לראות את המכשירים צריך לתת לעוזר גישה לבלוטות׳."
+    ask: { he: "{result.ask}" }
+    rows:
+      each: result.items
+      icon: "{item.icon}"
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    sentences:
+      he:
+        - "(איזה|אילו|אלו|מה|מהם) [ה](מכשירים|מכשיר|מכשירי|התקנים|התקני) [ה][<bt_word>] [יש [לי]] [(מחובר|מחוברים|מותאמים|שמורים)] [(ב|דרך |ל)(<bt_word>|<phone_word>)] [עכשיו|כרגע]"
+        - "(מה|מי|איזה מכשיר) (מחובר|מחוברים) (ב|ל|דרך )<bt_word> [עכשיו|כרגע]"
+        - "[ל](איזה|אילו) <bt_any!> [אני|הטלפון|אנחנו] (מחובר|מחוברת|מחוברים) [עכשיו|כרגע] [ב<bt_word>]"
+        - "(~show|~find) [לי] [את] [ה][רשימת [ה]](מכשירי|מכשירים|התקני) [ה]<bt_word> [שלי|השמורים|המחוברים]"
+    examples:
+      - "איזה מכשירי בלוטוס יש לי"
+      - "מה מחובר בבלוטוס"
+      - "לאיזה בלוטוס אני מחובר"
+      - "איזה מכשירים מחוברים בבלוטות׳"
+      - "תראה לי את מכשירי הבלוטוס"
+      - "אילו מכשירי בלוטות׳ מחוברים עכשיו"
+      - "לאיזה מכשיר הטלפון מחובר"
+      - "מהם מכשירי הבלוטוס השמורים"
+      - "מי מחובר לבלוטוס"
+      - "תראי לי רשימת מכשירי בלוטות׳"
+    negatives:
+      - "תתחבר לאוזניות"
+      - "תפתח הגדרות בלוטות׳"
+      - "תדליק את הבלוטוס"
+      - "לאיזה וויפי אני מחובר"
+      - "איזה אוטומציות יש לי"
 
   - id: media.control
     kind: action

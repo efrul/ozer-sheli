@@ -95,6 +95,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
             openPanel = { panel -> SettingsOpen.open(context, screens, panel) },
             states = graph.switchStates,
         ),
+        BluetoothConnect(graph.bluetooth) { SettingsOpen.open(context, screens, "bluetooth") },
+        BluetoothList(graph.bluetooth),
         PlacesSaved(places),
         PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
         TriggerPlace(graph.savedPlaces),

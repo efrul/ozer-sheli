@@ -11,6 +11,11 @@
     public <init>();
 }
 
+# Runs as root in a process of its own, which app_process starts by this name (docs/adr/0017-root-and-secure-settings.md).
+-keep class io.github.efrul.ozersheli.platform.BluetoothRoot {
+    public static void main(java.lang.String[]);
+}
+
 # APK-Runner runs the release APK in Robolectric before a release (tools/apk-run, docs/dev/testing.md §4) and finds
 # Compose elements the way UI tests do: through the semantics tree, by reflection. R8 would remove these members,
 # because nothing in the app calls them, and the runner would see an empty screen.

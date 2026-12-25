@@ -57,6 +57,10 @@
     <uses-permission
         android:name="android.permission.BLUETOOTH"
         android:maxSdkVersion="30" />
+    <!-- Connecting a paired device, "תתחברו לאוזניות", and turning Bluetooth on for it, up to Android 11. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Wi-Fi conditions: whether the phone is on Wi-Fi, and which network (with location). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />

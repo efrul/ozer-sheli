@@ -848,6 +848,41 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "bluetooth.connect",
+            "התחברות למכשיר בלוטות׳",
+            mapOf("device" to p(ParamType.TEXT), "kind" to p(ParamType.TEXT), "on" to p(ParamType.TEXT)),
+            r(
+                "done" to ValueType.BOOLEAN,
+                "name" to ValueType.TEXT,
+                "on" to ValueType.BOOLEAN,
+                "via" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                "ask" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            permissions = setOf("android.permission.BLUETOOTH_CONNECT"),
+            description = "Connects a paired Bluetooth device by its name or by what it is, or disconnects it: up to " +
+                "Android 10 by itself, from Android 11 as root once the user turned root actions on. Otherwise it " +
+                "opens the Bluetooth settings. Several that fit are items to choose from.",
+            since = "0.5",
+        ),
+        spec(
+            "bluetooth.devices",
+            "מכשירי בלוטות׳",
+            emptyMap(),
+            r(
+                "count" to ValueType.INTEGER,
+                "connected" to ValueType.LIST,
+                "items" to ValueType.LIST,
+                "ask" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf("android.permission.BLUETOOTH_CONNECT"),
+            description = "The paired Bluetooth devices, which are connected, and a request that connects each.",
+            since = "0.5",
+        ),
+        spec(
             "places.saved",
             "כתובת שמורה",
             mapOf("place" to p(ParamType.TEXT, true)),
