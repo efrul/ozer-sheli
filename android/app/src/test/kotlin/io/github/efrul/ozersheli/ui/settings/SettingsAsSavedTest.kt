@@ -32,6 +32,7 @@ import io.github.efrul.ozersheli.screenshots.WidgetShots
 import io.github.efrul.ozersheli.screenshots.setThemed
 import io.github.efrul.ozersheli.tts.HebrewVoice
 import io.github.efrul.ozersheli.ui.navigation.OzerNavHost
+import io.github.efrul.ozersheli.ui.navigation.ScreenLinks
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
 import kotlinx.coroutines.CoroutineScope
@@ -130,7 +131,7 @@ class SettingsAsSavedTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
-                OzerNavHost(graph, assistant, deepLink = route, onDeepLinkHandled = {})
+                OzerNavHost(graph, assistant, ScreenLinks().apply { open(route) })
             }
         }
         val first = LinkedHashMap<String, Place>()

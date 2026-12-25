@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -37,6 +39,7 @@ import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.OzerNavHost
 import io.github.efrul.ozersheli.ui.navigation.PacksRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
+import io.github.efrul.ozersheli.ui.navigation.ScreenLinks
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
@@ -53,7 +56,7 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
  */
 class MainActivity : ComponentActivity() {
     private val assistant: AssistantViewModel by viewModels()
-    private var deepLink by mutableStateOf<Any?>(null)
+    private val links = ScreenLinks()
     private var pendingImport by mutableStateOf<Uri?>(null)
 
     override fun attachBaseContext(newBase: Context) {
@@ -65,7 +68,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val graph = (application as OzerApp).graph
         if (savedInstanceState == null) {
-            deepLink = routeFor(intent)
+            routeFor(intent)?.let(links::open)
             pendingImport = importUriFor(intent)
             takeAnswer()
         }
@@ -87,8 +90,7 @@ class MainActivity : ComponentActivity() {
                 OzerNavHost(
                     graph = graph,
                     assistant = assistant.controller,
-                    deepLink = deepLink,
-                    onDeepLinkHandled = { deepLink = null },
+                    links = links,
                     pendingImport = pendingImport,
                     onImportHandled = { pendingImport = null },
                 )
@@ -104,9 +106,28 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        routeFor(intent)?.let { deepLink = it }
+        routeFor(intent)?.let(links::open)
+        if (links.arriving) holdDrawing()
         importUriFor(intent)?.let { pendingImport = it }
-        if (takeAnswer()) deepLink = HomeRoute
+        if (takeAnswer()) links.open(HomeRoute)
+    }
+
+    /**
+     * What is drawn first when the app comes back is the screen that was asked for, and not a moment of the one that was
+     * left there: until it is composed, some frames at most, nothing is drawn.
+     */
+    private fun holdDrawing() {
+        val content = findViewById<View>(android.R.id.content) ?: return
+        var frames = 0
+        content.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    val ready = !links.arriving || ++frames > MAX_HELD_FRAMES
+                    if (ready) content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return ready
+                }
+            },
+        )
     }
 
     /** The assistant window opened the app with an answer on screen: the dashboard goes on with it. */
@@ -151,6 +172,9 @@ class MainActivity : ComponentActivity() {
 
         /** A topic of the settings, by its name in [SettingsTopic]. */
         const val EXTRA_TOPIC = "io.github.efrul.ozersheli.extra.TOPIC"
+
+        /** A third of a second: a screen that takes longer is waited for in sight. */
+        private const val MAX_HELD_FRAMES = 20
 
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)

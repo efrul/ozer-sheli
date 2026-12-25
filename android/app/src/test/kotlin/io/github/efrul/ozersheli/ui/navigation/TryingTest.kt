@@ -55,7 +55,7 @@ class TryingTest {
     private val graph = AppGraph(app, WidgetShots.clock, OzerDatabase::inMemory)
     private val scope = CoroutineScope(Dispatchers.Main)
     private val assistant = graph.newAssistantController(app, scope, withSpeech = false)
-    private var deepLink by mutableStateOf<Any?>(HistoryRoute)
+    private val links = ScreenLinks()
     private lateinit var back: OnBackPressedDispatcher
 
     private val history get() = compose.onNodeWithText("היסטוריה")
@@ -70,12 +70,12 @@ class TryingTest {
 
     /** History with one request in it, open on that request: as a link opens it, or [fromDashboard]. */
     private fun openHistory(fromDashboard: Boolean = false) {
-        if (fromDashboard) deepLink = null
+        if (!fromDashboard) links.open(HistoryRoute)
         runBlocking { graph.history.record("כמה זה 7 כפול 8", "typed", "done", toolId = "calc.math") }
         compose.setContent {
             back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
-                OzerNavHost(graph, assistant, deepLink, onDeepLinkHandled = { deepLink = null })
+                OzerNavHost(graph, assistant, links)
             }
         }
         if (fromDashboard) {
@@ -136,7 +136,7 @@ class TryingTest {
         compose.onNodeWithText("לתקן").performClick()
         compose.runOnIdle { assertEquals(AssistantPhase.TYPING, phase) }
         // "תפתחו את הפתקים": the tool opens the screen with an intent, which reaches the host as a link.
-        compose.runOnIdle { deepLink = NotesRoute }
+        compose.runOnIdle { links.open(NotesRoute) }
         compose.onNodeWithContentDescription("חיפוש בפתקים").assertIsDisplayed()
         compose.runOnIdle { assertEquals("the assistant is not over it", AssistantPhase.IDLE, phase) }
         compose.runOnIdle { back.onBackPressed() }

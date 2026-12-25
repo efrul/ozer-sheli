@@ -13,6 +13,7 @@ import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
@@ -119,7 +120,7 @@ class ReminderScheduler(private val context: Context, private val clock: Clock, 
             Intent(context, MainActivity::class.java)
                 .setAction(MainActivity.ACTION_OPEN_REMINDERS)
                 .setData(reminderUri(id))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                .toScreen(),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 

@@ -24,6 +24,7 @@ import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
+import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import java.time.LocalDateTime
 
 /**
@@ -145,4 +146,4 @@ private suspend fun AppGraph.shoppingListId(context: Context): Long =
 
 private fun main(context: Context, action: String): Intent = Intent(action)
     .setClass(context, MainActivity::class.java)
-    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    .toScreen()

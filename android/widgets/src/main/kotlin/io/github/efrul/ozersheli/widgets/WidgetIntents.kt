@@ -50,6 +50,9 @@ object WidgetIntents {
     /** The id of an action of the app's catalog, or of the user's, to run ([MODE_ACTION]); never request text. */
     const val EXTRA_ACTION_ID = "io.github.efrul.ozersheli.extra.ACTION_ID"
 
+    /** In every intent that opens a screen of the app ([toScreen]). */
+    const val EXTRA_ASKED = "io.github.efrul.ozersheli.extra.ASKED"
+
     /** The assistant's usual opening (it listens if the settings say so). */
     const val MODE_OPEN = "open"
 
@@ -71,6 +74,14 @@ object WidgetIntents {
     const val SOURCE_WIDGET = "widget"
     const val SOURCE_TILE = "tile"
     const val SOURCE_SHORTCUT = "shortcut"
+
+    /**
+     * This intent for a screen of the app (`MainActivity`), over what the app shows. It is never without an extra: when one
+     * without any comes again, Android shows the app as it was left until it has drawn the screen that is asked for, and
+     * the dashboard was seen on the way to the notes.
+     */
+    fun Intent.toScreen(): Intent = putExtra(EXTRA_ASKED, true)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
     fun openAssistant(context: Context, mode: String, source: String = SOURCE_WIDGET): Intent =
         Intent(ACTION_OPEN_ASSISTANT)
@@ -109,14 +120,14 @@ object WidgetIntents {
         .setPackage(context.packageName)
         .apply { if (listId != null) putExtra(EXTRA_LIST_ID, listId) }
         .putExtra(EXTRA_FOCUS_ADD, focusAdd)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .toScreen()
         .explicit(context)
 
     /** Opens a note, or a new note when [noteId] is null. */
     fun openNote(context: Context, noteId: Long?): Intent = Intent(ACTION_OPEN_NOTE)
         .setPackage(context.packageName)
         .apply { if (noteId != null) putExtra(EXTRA_NOTE_ID, noteId) }
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .toScreen()
         .explicit(context)
 
     /** Opens the calendar on [date]; with [create], a new event on that day. */
@@ -124,7 +135,7 @@ object WidgetIntents {
         .setPackage(context.packageName)
         .putExtra(EXTRA_DATE, date.toString())
         .putExtra(EXTRA_CREATE, create)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .toScreen()
         .explicit(context)
 
     /** The day of an [openCalendar] intent, or null when it has none, or one that is not a date. */
@@ -133,14 +144,14 @@ object WidgetIntents {
 
     fun openNotes(context: Context): Intent = Intent(ACTION_OPEN_NOTES)
         .setPackage(context.packageName)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .toScreen()
         .explicit(context)
 
     /** Opens the reminders screen; [create] opens its new-reminder sheet. */
     fun openReminders(context: Context, create: Boolean = false): Intent = Intent(ACTION_OPEN_REMINDERS)
         .setPackage(context.packageName)
         .putExtra(EXTRA_CREATE, create)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .toScreen()
         .explicit(context)
 
     /**

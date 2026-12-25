@@ -4,12 +4,14 @@ import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.widgets.WidgetIntents
+import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 
 /**
  * The icons of the app that can stand on the phone's home screen, 1×1, one for each thing it does
@@ -75,6 +77,16 @@ enum class PhoneIcon(val icon: ShortcutIcon, @param:StringRes val label: Int, pr
     companion object {
         /** The icon whose `activity-alias` is [className], or null. */
         fun ofAlias(className: String?): PhoneIcon? = entries.firstOrNull { it.alias == className }
+
+        /** Gives the icons that stand on the phone's home screen what this version opens by them, after an update. */
+        fun update(context: Context) {
+            runCatching {
+                val there = ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_PINNED)
+                    .mapTo(HashSet()) { it.id }
+                val icons = entries.map { it.shortcut(context) }.filter { it.id in there }
+                if (icons.isNotEmpty()) ShortcutManagerCompat.updateShortcuts(context, icons)
+            }
+        }
     }
 }
 
@@ -91,6 +103,6 @@ private fun action(id: String): (Context) -> Intent = { WidgetIntents.runAction(
 private fun screen(action: String, create: Boolean = false): (Context) -> Intent = { context ->
     Intent(action)
         .setClass(context, MainActivity::class.java)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .toScreen()
         .apply { if (create) putExtra(WidgetIntents.EXTRA_CREATE, true) }
 }

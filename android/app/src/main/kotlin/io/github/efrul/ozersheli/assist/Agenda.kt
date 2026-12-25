@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.ui.calendar.DayEntry
 import io.github.efrul.ozersheli.ui.calendar.EntrySource
 import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.widgets.WidgetIntents
+import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -178,7 +179,7 @@ object AgendaKeys {
 
     private fun screen(context: Context, action: String): Intent = Intent(context, MainActivity::class.java)
         .setAction(action)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .toScreen()
 
     private const val PHONE_EVENT_PARTS = 4
 }

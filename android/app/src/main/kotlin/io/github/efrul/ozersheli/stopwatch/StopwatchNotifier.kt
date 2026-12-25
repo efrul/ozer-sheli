@@ -26,6 +26,7 @@ import io.github.efrul.ozersheli.alerts.AlertKind
 import io.github.efrul.ozersheli.alerts.Alerts
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import java.time.Clock
 
 /** Opens the stopwatch screen on [tab] (0 the stopwatch, 1 the timers). */
@@ -36,7 +37,7 @@ internal fun openStopwatchScreen(context: Context, tab: Int, requestCode: Int): 
         Intent(context, MainActivity::class.java)
             .setAction(MainActivity.ACTION_OPEN_STOPWATCH)
             .putExtra(MainActivity.EXTRA_TAB, tab)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            .toScreen(),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

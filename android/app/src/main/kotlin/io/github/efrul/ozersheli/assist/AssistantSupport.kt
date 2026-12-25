@@ -23,6 +23,7 @@ import io.github.efrul.ozersheli.stt.SpeechPort
 import io.github.efrul.ozersheli.tts.AndroidSpeaker
 import io.github.efrul.ozersheli.ui.AddressedStrings
 import io.github.efrul.ozersheli.widgets.WidgetIntents
+import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
@@ -181,7 +182,7 @@ fun openIntent(context: Context, chip: ChipItem): Intent? {
     return Intent(context, MainActivity::class.java)
         .setAction(action)
         .putExtra(WidgetIntents.EXTRA_CREATE, true)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .toScreen()
 }
 
 /**
@@ -206,9 +207,9 @@ fun openIntentFor(context: Context, toolId: String?): Intent {
     }
     return Intent(context, MainActivity::class.java)
         .setAction(action)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .toScreen()
 }
 
 fun speechSettingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
     .setAction(MainActivity.ACTION_OPEN_SETTINGS)
-    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    .toScreen()

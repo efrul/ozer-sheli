@@ -38,6 +38,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,7 +65,7 @@ class OzerNavHostTest {
     private val graph = AppGraph(app, clock, OzerDatabase::inMemory)
     private val scope = CoroutineScope(Dispatchers.Main)
     private val assistant = graph.newAssistantController(app, scope, withSpeech = false)
-    private var deepLink by mutableStateOf<Any?>(null)
+    private val links = ScreenLinks()
     private var pendingImport by mutableStateOf<Uri?>(null)
     private lateinit var back: OnBackPressedDispatcher
 
@@ -81,15 +82,14 @@ class OzerNavHostTest {
     }
 
     private fun start(route: Any?) {
-        deepLink = route
+        route?.let(links::open)
         compose.setContent {
             back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
                 OzerNavHost(
                     graph = graph,
                     assistant = assistant,
-                    deepLink = deepLink,
-                    onDeepLinkHandled = { deepLink = null },
+                    links = links,
                     pendingImport = pendingImport,
                     onImportHandled = { pendingImport = null },
                 )
@@ -106,7 +106,7 @@ class OzerNavHostTest {
         dashboard.assertDoesNotExist()
         compose.mainClock.advanceTimeBy(100)
         dashboard.assertDoesNotExist()
-        compose.runOnIdle { assertNull("the link was handled", deepLink) }
+        compose.runOnIdle { assertNull("the link was opened, once", links.start()) }
     }
 
     @Test
@@ -131,10 +131,12 @@ class OzerNavHostTest {
         compose.mainClock.autoAdvance = false
         // Twice, as a shortcut that is tapped again after going back.
         repeat(2) {
-            compose.runOnIdle { deepLink = NotesRoute }
-            // The link reaches the host, the host navigates, and the screen is drawn over the dashboard.
-            advanceFrames(4)
+            compose.runOnIdle { links.open(NotesRoute) }
+            // Until it is composed the activity draws nothing, and then it is drawn over the dashboard.
+            assertTrue(links.arriving)
+            advanceFrames(2)
             notes.assertIsDisplayed()
+            assertFalse(links.arriving)
             // The dashboard leaves some frames later. In the 700ms of a transition it would still be there.
             advanceFrames(16)
             dashboard.assertDoesNotExist()
@@ -181,7 +183,7 @@ class OzerNavHostTest {
         compose.runOnIdle { assistant.reset() }
 
         // And under a link: a dialog of the dashboard would stay open above the screen.
-        compose.runOnIdle { deepLink = NotesRoute }
+        compose.runOnIdle { links.open(NotesRoute) }
         notes.assertIsDisplayed()
         compose.runOnIdle { back.onBackPressed() }
         assertNotEquals("a new one", second, dashboard.fetchSemanticsNode().id)
@@ -190,7 +192,7 @@ class OzerNavHostTest {
     @Test
     fun aTransitionDoesNotComposeThePageOfADayAgain() {
         start(null)
-        val chip = compose.onNodeWithContentDescription("הקשה מציגה את הזמנים", substring = true)
+        val chip = compose.onNodeWithContentDescription("הקשה מציגה את כל הזמנים של היום", substring = true)
         val page = compose.onNodeWithContentDescription("היום הקודם")
         compose.waitUntil(10_000) { chip.isDisplayed() }
         compose.mainClock.autoAdvance = false
@@ -275,7 +277,7 @@ class OzerNavHostTest {
         }
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(file, "application/octet-stream")
         compose.runOnIdle {
-            deepLink = MainActivity.routeFor(intent)
+            MainActivity.routeFor(intent)?.let(links::open)
             pendingImport = MainActivity.importUriFor(intent)
         }
     }

@@ -22,7 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -145,16 +148,15 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
- * The app's screens. [deepLink] (a route object) is opened on top of the dashboard, then [onDeepLinkHandled]. Whether
- * the app starts on it or is already open, it is there at once, with no transition from the dashboard, and "back" leads
- * to the dashboard. [pendingImport], a file opened with the app or shared to it, is reviewed on the packs screen.
+ * The app's screens. One that [links] asks for is opened on top of the dashboard. Whether the app starts on it or is
+ * already open, it is there at once, with no transition from the dashboard, and "back" leads to the dashboard.
+ * [pendingImport], a file opened with the app or shared to it, is reviewed on the packs screen.
  */
 @Composable
 fun OzerNavHost(
     graph: AppGraph,
     assistant: AssistantController,
-    deepLink: Any?,
-    onDeepLinkHandled: () -> Unit,
+    links: ScreenLinks,
     pendingImport: Uri? = null,
     onImportHandled: () -> Unit = {},
 ) {
@@ -283,17 +285,13 @@ fun OzerNavHost(
     // drawn. NavHost sets the controller up in the same way, but only then could the screen be opened, from a dashboard
     // that is already shown.
     val viewModels = checkNotNull(LocalViewModelStoreOwner.current) { "OzerNavHost needs an activity" }.viewModelStore
-    var startedOnLink by remember(nav) {
+    remember(nav) {
         nav.setViewModelStore(viewModels)
         nav.graph = nav.createGraph(startDestination = HomeRoute, builder = screens)
-        if (deepLink != null) nav.openOverDashboard(deepLink)
-        mutableStateOf(deepLink != null)
+        links.start()?.let(nav::openOverDashboard)
     }
-    LaunchedEffect(deepLink) {
-        val route = deepLink ?: return@LaunchedEffect
-        if (startedOnLink) {
-            startedOnLink = false
-        } else {
+    DisposableEffect(links, nav, trying) {
+        links.attach { route ->
             // A screen that a request tried from another one opened: "back" leads to where it was tried.
             if (trying.on && route != HomeRoute) {
                 nav.navigate(route) { launchSingleTop = true }
@@ -304,7 +302,7 @@ fun OzerNavHost(
             }
             fromOutside = nav.currentBackStackEntry?.id
         }
-        onDeepLinkHandled()
+        onDispose { links.attach(null) }
     }
     val look by graph.appearance.collectAsStateWithLifecycle()
     val alertStyle by graph.settings.alertStyle.collectAsStateWithLifecycle(AlertStyle.SOUND)
@@ -338,6 +336,7 @@ fun OzerNavHost(
                 popEnterTransition = { screenFadeIn },
                 popExitTransition = { screenFadeOut },
             )
+            Arrival(nav, links) { atOnce() }
         }
         // Over what floats at the end of a screen: "+", or the assistant's bar on the dashboard.
         Box(
@@ -349,6 +348,14 @@ fun OzerNavHost(
         ) { OzerSnackbarHost(messages.host) }
         AssistantHere(graph, assistant, nav, trying)
     }
+}
+
+/** Tells [links] when NavHost, beside it, has composed the screen that was asked for from outside ([atOnce]). */
+@Composable
+private fun Arrival(nav: NavController, links: ScreenLinks, atOnce: () -> Boolean) {
+    val shown by nav.visibleEntries.collectAsState()
+    val there = shown.lastOrNull() == nav.currentBackStackEntry && atOnce()
+    SideEffect { if (there) links.arrived() }
 }
 
 private val MESSAGES_ABOVE = 88.dp

@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.engine.IntentTarget
 import io.github.efrul.ozersheli.engine.LaunchResult
 import io.github.efrul.ozersheli.engine.ResolvedIntent
+import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -134,6 +135,7 @@ class AndroidIntentLauncher(private val context: Context, private val screens: S
                 type != null -> intent.type = type
             }
             spec.packageName?.takeIf { it.isNotBlank() }?.let { intent.setPackage(if (it == APP) self else it) }
+            if (intent.`package` == self) intent.putExtra(WidgetIntents.EXTRA_ASKED, true)
             // An explicit component reaches a screen whose filter does not declare the action (pack-format.md §5.3).
             spec.component?.let(ComponentName::unflattenFromString)?.let { intent.component = it }
             spec.categories.forEach { intent.addCategory(it) }

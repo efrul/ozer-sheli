@@ -119,6 +119,8 @@ class PhoneIconTest {
             when (icon) {
                 in screens -> {
                     assertEquals(MainActivity::class.java.name, component.className)
+                    // With an extra in it, or Android shows the app as it was left before the screen that is asked for.
+                    assertTrue("$icon", opens.getBooleanExtra(WidgetIntents.EXTRA_ASKED, false))
                     assertEquals("$icon", screens[icon], MainActivity.routeFor(opens))
                 }
 
