@@ -238,7 +238,9 @@ class KeptDashboardTest {
         compose.setContent {
             nav = rememberNavController()
             Host(nav, kept = true)
-            remember { nav.navigate(NotesRoute) }
+            // At once, before the dashboard could be composed.
+            val started = remember { nav.also { it.navigate(NotesRoute) } }
+            check(started === nav)
         }
         notes.assertIsDisplayed()
         assertEquals(0, composed)

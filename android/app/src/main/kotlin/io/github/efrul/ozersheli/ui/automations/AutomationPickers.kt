@@ -40,7 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -174,7 +174,7 @@ fun DoPanel(
     var unclear by remember { mutableStateOf(start.isNotEmpty()) }
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     PartPanel(
         title = stringResource(R.string.pick_do),
         tiles = AutomationTiles.actions,
@@ -183,7 +183,7 @@ fun DoPanel(
         onPick = { onPick(AutomationTiles.step(it)) },
         onDismiss = onDismiss,
         onWords = { start ->
-            val text = context.getString(start)
+            val text = resources.getString(start)
             words = TextFieldValue(text, TextRange(text.length))
             unclear = false
             runCatching { focus.requestFocus() }

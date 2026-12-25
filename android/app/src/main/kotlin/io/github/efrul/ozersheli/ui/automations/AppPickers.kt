@@ -39,8 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.AppGraph
@@ -166,7 +166,7 @@ internal fun AppPage(app: AppEntry, picks: AppPicks, onPick: (PlanCall) -> Unit)
     // The row that did not work, and why.
     var failed by remember(app) { mutableStateOf<Pair<Any, String>?>(null) }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     // Where in the app something is being chosen: the answer comes back after its screen closed.
     var asked by remember(app) { mutableStateOf<ShortcutMaker?>(null) }
     val chooser = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -176,7 +176,7 @@ internal fun AppPage(app: AppEntry, picks: AppPicks, onPick: (PlanCall) -> Unit)
             if (made != null) {
                 onPick(AppSteps.offer(app, made))
             } else {
-                failed = maker to context.getString(R.string.pick_app_only_home)
+                failed = maker to resources.getString(R.string.pick_app_only_home)
             }
         }
     }
@@ -231,7 +231,7 @@ internal fun AppPage(app: AppEntry, picks: AppPicks, onPick: (PlanCall) -> Unit)
                         failed = null
                         asked = maker
                         if (runCatching { chooser.launch(maker.intent) }.isFailure) {
-                            failed = maker to context.getString(R.string.pick_app_failed)
+                            failed = maker to resources.getString(R.string.pick_app_failed)
                         }
                     },
                 )
@@ -259,9 +259,9 @@ internal fun AppPage(app: AppEntry, picks: AppPicks, onPick: (PlanCall) -> Unit)
 /** The screens of the phone's settings, with a search over them. */
 @Composable
 internal fun SettingList(picks: AppPicks, onPick: (PlanCall) -> Unit) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val named by produceState<List<Pair<PhoneSetting, String>>?>(null, picks) {
-        value = picks.settings().map { it to context.getString(it.label) }
+        value = picks.settings().map { it to resources.getString(it.label) }
     }
     var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(named, query) { named?.filter { it.second.contains(query.trim(), ignoreCase = true) } }
