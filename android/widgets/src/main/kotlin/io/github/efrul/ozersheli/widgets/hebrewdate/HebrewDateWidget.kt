@@ -293,30 +293,27 @@ private fun SideTime.words(context: Context, today: LocalDate): Pair<String, Str
     return label to WidgetDates.time(at.toLocalTime())
 }
 
+/** What is said of a time, and then in fewer words, for where the first has no room: "סוף שמע גר״א", and "שמע גר״א". */
+private fun Pair<String, String>.orShorter(): List<Pair<String, String>> =
+    listOf(this, copy(first = first.removePrefix(END_OF))).distinct()
+
+private const val END_OF = "סוף "
+
 /** The holiday and "פרשת ויגש", as many as there are. */
 private fun HebrewDayInfo.extras(context: Context): List<String> =
     listOfNotNull(holiday, parsha?.let { context.getString(R.string.widget_hebrew_parsha, it) })
 
 /**
  * One row of three cells or more: an icon, the full Hebrew date over the Gregorian one with the holiday and the parsha,
- * and at the end candle lighting or the next zman ([SideTime]). The icon makes room first, and then what the second line
- * says after the holiday or the parsha.
+ * and at the end candle lighting or the next zman ([SideTime]). The icon makes room first, and what the second line says
+ * after the holiday or the parsha; then the year, some of the name of the time ([orShorter]), and the time itself. The date
+ * is never cut.
  */
 @Composable
 private fun WideDate(day: HebrewDayInfo, time: SideTime?, today: LocalDate, size: DpSize) {
     val context = LocalContext.current
     val palette = widgetPalette
     val room = rememberTextRoom()
-    val side = time?.words(context, today)
-    val sideWidth = side?.let { (label, at) ->
-        maxOf(room.width(label, 12.sp, FontWeight.Medium), room.width(at, 22.sp, FontWeight.Bold)) + 8.dp
-    } ?: 0.dp
-    val left = size.width - sideWidth
-    val icon = left - room.width(day.full, 17.sp, FontWeight.Bold) >= ROUND_ICON
-    val width = if (icon) left - ROUND_ICON else left
-    val date = largestText(15, 24) { room.width(day.full, it, FontWeight.Bold) <= width }
-    val lines = if (room.width(day.full, date, FontWeight.Bold) <= width) 1 else 2
-
     val extras = day.extras(context)
     val short = "${weekday(context, day, WidgetDates.shortWeekday(day.date))}, ${WidgetDates.numeric(day.date)}"
     val long = "${weekday(context, day, WidgetDates.weekday(day.date))}, ${WidgetDates.dayMonth(day.date)}"
@@ -325,7 +322,25 @@ private fun WideDate(day: HebrewDayInfo, time: SideTime?, today: LocalDate, size
         extras.firstOrNull()?.let { "$short · ${day.holiday ?: day.parsha}" },
         extras.firstOrNull(),
         short,
+        day.holiday ?: day.parsha,
     )
+
+    fun widthBeside(side: Pair<String, String>?): Dp = size.width - (
+        side?.let { (label, at) ->
+            maxOf(room.width(label, 12.sp, FontWeight.Medium), room.width(at, 22.sp, FontWeight.Bold)) + 8.dp
+        } ?: 0.dp
+        )
+
+    val sides = time?.words(context, today)?.orShorter() ?: listOf(null)
+    val (text, side) = sides.flatMap { side -> listOf(day.full, day.dayAndMonth).map { it to side } }
+        .firstOrNull { (text, side) ->
+            val width = widthBeside(side)
+            room.width(text, 15.sp, FontWeight.Bold) <= width && details.any { room.width(it, 13.sp) <= width }
+        } ?: return NarrowDate(day, size)
+    val left = widthBeside(side)
+    val icon = text == day.full && left - room.width(text, 17.sp, FontWeight.Bold) >= ROUND_ICON
+    val width = if (icon) left - ROUND_ICON else left
+    val date = largestText(15, 24) { room.width(text, it, FontWeight.Bold) <= width }
     val said = details.firstOrNull { room.width(it, 13.sp) <= width } ?: details.last()
     val small = largestText(13, 15) { room.width(said, it) <= width }
     Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -334,7 +349,7 @@ private fun WideDate(day: HebrewDayInfo, time: SideTime?, today: LocalDate, size
             Spacer(GlanceModifier.width(12.dp))
         }
         Column(GlanceModifier.defaultWeight()) {
-            Text(text = day.full, style = WidgetText.title(palette.content, date), maxLines = lines)
+            Text(text = text, style = WidgetText.title(palette.content, date), maxLines = 1)
             Text(text = said, style = WidgetText.body(palette.contentVariant, small), maxLines = 1)
         }
         if (side != null) {
@@ -358,11 +373,10 @@ private fun FullPage(day: HebrewDayInfo, time: SideTime?, today: LocalDate, shap
     val civil = PageLine(if (day.evening) weekday(context, day, name) else "$name ${WidgetDates.numeric(day.date)}", 12)
     val date = listOf(PageLine(day.day, 38, strong = true), PageLine(day.month, 16, strong = true))
     val extra = PageLine(day.holiday ?: day.parsha.orEmpty(), 12).takeIf { it.text.isNotEmpty() }
-    val next = time?.words(context, today)?.let { (label, at) -> PageLine("$label $at", 12) }
+    val next = time?.words(context, today)?.orShorter().orEmpty().map { (label, at) -> PageLine("$label $at", 12) }
     DatePage(
         PageFit.of(
-            choices = listOf(
-                listOfNotNull(civil, *date.toTypedArray(), extra, next) to 1.3f,
+            choices = next.map { listOfNotNull(civil, *date.toTypedArray(), extra, it) to 1.3f } + listOf(
                 listOfNotNull(civil, *date.toTypedArray(), extra) to 1f,
                 listOf(civil) + date to 0f,
             ),
@@ -499,10 +513,9 @@ private data class DateDetails(val lines: List<DateLine>, val text: TextUnit) {
             )
                 .map { DateLine(DateLine.Role.DATE, it) }
             val days = day.extras(context).map { DateLine(DateLine.Role.DAY, it) }
-            val last = next?.let { (label, at) ->
+            val last = next?.orShorter().orEmpty().map { (label, at) ->
                 listOf(DateLine(DateLine.Role.LABEL, label), DateLine(DateLine.Role.TIME, at))
             }
-                .orEmpty()
 
             fun fits(lines: List<DateLine>, text: TextUnit): Boolean = lines.all {
                 // The name of a holiday may be longer than any room.
@@ -510,7 +523,8 @@ private data class DateDetails(val lines: List<DateLine>, val text: TextUnit) {
             } && lines.fold(0.dp) { sum, it -> sum + room.line(it.size(text), FontWeight.Bold) } <= size.height
 
             // The least that matters goes first: the time, the parsha after a holiday, and then either.
-            val choices = listOf(days + last, days.take(1) + last, days, days.take(1), emptyList())
+            val rests = last.map { days + it } + last.map { days.take(1) + it }
+            val choices = (rests + listOf(days, days.take(1), emptyList()))
                 .flatMap { rest -> dates.map { date -> listOf(first, date) + rest } }
             val lines = choices.firstOrNull { fits(it, LEAST) } ?: listOf(first)
             return DateDetails(lines, largestText(12, 20) { fits(lines, it) })
