@@ -6,7 +6,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.model.SavedAutomation
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -365,6 +371,89 @@ class MigrationTest {
         }
     }
 
+    /**
+     * An update from 0.5.0-beta.1 (version 7) to this version, as the phone does it: Room itself opens the database,
+     * with something in every table that 0.5.0-beta.1 could write, and the app's own queries read all of it.
+     */
+    @Test
+    fun theDatabaseOf050Beta1OpensInRoomWithEverythingInIt() = runTest {
+        helper.createDatabase(BETA_1, 7).use { db ->
+            db.execSQL(
+                "INSERT INTO reminders (id, text, triggerAt, repeat, done, createdAt, priority, hebrewDay, " +
+                    "hebrewMonth, hebrewRule) VALUES (4, 'יום הולדת לסבתא', 1800000000000, 'HEBREW_YEARLY', 0, " +
+                    "1700000000000, 1, 14, 12, 'ADAR_II')",
+            )
+            db.execSQL(
+                "INSERT INTO notes (id, title, body, color, pinned, createdAt, updatedAt, checklist, reminderId) " +
+                    "VALUES (3, 'לחופשה', '', 'blue', 1, 1700000000000, 1700000000001, 1, 4)",
+            )
+            db.execSQL(
+                "INSERT INTO note_items (noteId, text, done, position) VALUES (3, 'מגבת', 1, 1), (3, 'כובע', 0, 0)",
+            )
+            db.execSQL("INSERT INTO note_labels (noteId, label) VALUES (3, 'נסיעות')")
+            db.execSQL(
+                "INSERT INTO lists (id, name, pinned, position, createdAt) VALUES (1, 'קניות', 1, 0, 1700000000000)",
+            )
+            db.execSQL(
+                "INSERT INTO list_items (id, listId, text, done, position, createdAt, quantity) " +
+                    "VALUES (5, 1, 'עגבניות', 0, 0, 1700000000000, '1 ק״ג')",
+            )
+            db.execSQL(
+                "INSERT INTO history (id, text, source, outcome, toolId, say, createdAt, understood, score) " +
+                    "VALUES (1, 'מה השעה', 'typed', 'done', 'clock.now', 'עכשיו 10:00.', 1700000000000, 'השעה', 0.97)",
+            )
+            db.execSQL(
+                "INSERT INTO automations (id, title, plan, enabled, runs, createdAt, updatedAt, name, onEnd, " +
+                    "notifyAfterRun, askFirst) VALUES ('a', 'כשמחברים אוזניות: עוצמה: 7', '{\"v\": 1}', 1, 2, 1, 1, " +
+                    "'אוזניות', 'restore', 0, 1)",
+            )
+            db.execSQL("INSERT INTO automation_runs (automationId, firedAt, outcome) VALUES ('a', 2, 'ran')")
+            db.execSQL(
+                "INSERT INTO automation_restores (automationId, stepId, toolId, previous, savedAt) " +
+                    "VALUES ('a', 's1', 'volume.set', '{\"level\": 3}', 2)",
+            )
+            db.execSQL(
+                "INSERT INTO actions (id, name, icon, kind, target, places, position, createdAt, updatedAt) " +
+                    "VALUES ('x', 'זמנים', 'sunny', 'open_screen', '{\"screen\": \"zmanim\"}', 'home', 0, 1, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO events (id, title, startAt, allDay, repeat, dateBasis, hebrewDay, hebrewMonth, " +
+                    "hebrewYear, location, reminders, createdAt, updatedAt) VALUES (2, 'חתונה', 1800000000000, 0, " +
+                    "'NONE', 'hebrew', 26, 10, 5787, 'אולם', '1440,30', 1, 1)",
+            )
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.databaseBuilder(context, OzerDatabase::class.java, BETA_1).build()
+        try {
+            val note = db.notes().all().single()
+            assertEquals("לחופשה", note.title)
+            assertTrue(note.pinned && note.checklist && note.archivedAt == null && note.deletedAt == null)
+            assertEquals(4L, note.reminderId)
+            assertEquals(listOf("כובע" to false, "מגבת" to true), db.notes().items(3).map { it.text to it.done })
+            assertEquals(listOf("נסיעות"), db.notes().labels(3))
+            val reminder = db.reminders().pending().single()
+            assertEquals(ReminderRepeat.HEBREW_YEARLY, reminder.repeat)
+            assertEquals(listOf(14, 12, "ADAR_II"), reminder.run { listOf(hebrewDay, hebrewMonth, hebrewRule) })
+            assertEquals(Reminder.PRIORITY_HIGH, reminder.priority)
+            assertNull(reminder.alertStyle)
+            assertEquals("1 ק״ג", db.lists().items(1).single().quantity)
+            assertEquals("השעה", db.history().last()?.understood)
+            val automation = db.automations().get("a")!!
+            assertEquals("אוזניות", automation.name)
+            assertEquals(SavedAutomation.END_RESTORE, automation.onEnd)
+            assertEquals(false to true, automation.notifyAfterRun to automation.askFirst)
+            assertEquals("ran", db.automations().observeRuns("a", 5).first().single().outcome)
+            assertEquals(1, count(db.openHelper.readableDatabase, "automation_restores"))
+            assertEquals("זמנים", db.actions().observeAll().first().single().name)
+            val event = db.events().get(2)!!
+            assertEquals(listOf("חתונה", 5787, "אולם"), event.run { listOf(title, hebrewYear, location) })
+            assertEquals(listOf(1440, 30), event.alerts)
+            assertNull(event.alertStyle)
+        } finally {
+            db.close()
+        }
+    }
+
     /** The database the app opens, from the last version's schema, with the entities' defaults. */
     @Test
     fun theLastVersionOpensInRoom() {
@@ -385,6 +474,7 @@ class MigrationTest {
 
     private companion object {
         const val NAME = "migration-test.db"
+        const val BETA_1 = "migration-0.5.0-beta.1.db"
         const val LAST = 9
     }
 }
