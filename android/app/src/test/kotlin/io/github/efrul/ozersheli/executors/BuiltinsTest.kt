@@ -342,6 +342,9 @@ class BuiltinsTest {
         // "של שמונה": 08:00, and there is only one at 20:00.
         assertEquals("לקנות חלב", cancel("at" to "08:00"))
         assertEquals("להוציא כביסה", cancel("day" to "2026-12-17", "at" to "08:00"))
+        // "בשמונה בערב" is no hour of the morning.
+        create.invoke(mapOf("text" to "לקחת כדור", "when" to "2026-12-19T08:00:00"), BuiltinContext(now))
+        assertEquals(null, cancel("day" to "2026-12-19", "at" to "20:00"))
         assertEquals(null, cancel("day" to "2026-12-18"))
         assertEquals(null, cancel("day" to "2026-12-16", "at" to "14:00"))
     }

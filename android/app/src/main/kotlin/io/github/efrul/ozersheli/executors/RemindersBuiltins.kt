@@ -244,10 +244,13 @@ internal suspend fun RemindersRepository.findPending(args: Map<String, Any?>, zo
     val day = Args.string(args, "day")?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
     val all = pendingNow().map { it to LocalDateTime.ofInstant(Instant.ofEpochMilli(it.triggerAt), zone) }
         .filter { (_, rings) -> day == null || rings.toLocalDate() == day }
-    // An hour that was said without morning or evening may be the other one.
-    val pending = listOfNotNull(at, at?.plusHours(HALF_DAY)).map { hour ->
-        all.filter { (_, rings) -> rings.toLocalTime() == hour }
-    }.firstOrNull { it.isNotEmpty() }.orEmpty().takeIf { at != null } ?: all
+    fun ringing(hour: LocalTime) = all.filter { (_, rings) -> rings.toLocalTime() == hour }
+    // "של שמונה" is 08:00, and when there is none then, 20:00. Said as an hour of the evening it is no other one.
+    val pending = when {
+        at == null -> all
+        at.hour >= EVENING -> ringing(at)
+        else -> ringing(at).ifEmpty { ringing(at.plusHours(HALF_DAY)) }
+    }
     val found = pending.map { it.first }
     val text = Args.string(args, "text") ?: return found.firstOrNull()
     val key = HebrewText.normalize(text)
@@ -259,6 +262,7 @@ internal suspend fun RemindersRepository.findPending(args: Map<String, Any?>, zo
 }
 
 private const val HALF_DAY = 12L
+private const val EVENING = 19
 
 /**
  * `reminders.complete`: `id`, or `text`, the hour `at` (`HH:mm`) and the `day` → `id`, `text`. A repeating reminder moves to
