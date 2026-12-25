@@ -104,13 +104,13 @@ lists:
     - id: battery
       he: [סוללה]
     - id: battery_saver
-      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, חיסכון בחשמל, חיסכון, חסכון]
+      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, מצב חיסכון בסוללה, מצב חסכון בסוללה, חיסכון סוללה, חיסכון בחשמל, חיסכון באנרגיה, חיסכון, חסכון]
     - id: airplane
       he: [מצב טיסה, מצב מטוס]
     - id: hotspot
       he: [נקודה חמה, נקודה חמה ניידת, נקודת גישה, נקודת גישה ניידת, hotspot, הוטספוט, הוט ספוט, שיתוף אינטרנט]
     - id: dark_mode
-      he: [מצב כהה, ערכת נושא כהה, dark mode]
+      he: [מצב כהה, מצב חשוך, ערכת נושא כהה, עיצוב כהה, תצוגה כהה, dark mode]
     - id: night_light
       he: [אור לילה, מסנן אור כחול, night light]
     - id: location
@@ -156,7 +156,7 @@ lists:
     - id: display
       he: [תצוגה, מסך, בהירות, זמן כיבוי המסך, גודל הטקסט, גודל הגופן]
     - id: dark_mode
-      he: [מצב כהה, ערכת נושא כהה, dark mode]
+      he: [מצב כהה, מצב חשוך, ערכת נושא כהה, עיצוב כהה, תצוגה כהה, dark mode]
     - id: night_light
       he: [אור לילה, מסנן אור כחול, night light]
     - id: wallpaper
@@ -166,7 +166,7 @@ lists:
     - id: battery
       he: [סוללה, בטריה]
     - id: battery_saver
-      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, חיסכון בחשמל, חיסכון, חסכון]
+      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, מצב חיסכון בסוללה, מצב חסכון בסוללה, חיסכון סוללה, חיסכון בחשמל, חיסכון באנרגיה, חיסכון, חסכון]
     - id: storage
       he: [אחסון, שטח אחסון, זיכרון, נפח]
     - id: apps
@@ -209,13 +209,13 @@ lists:
     - id: airplane
       he: [מצב טיסה, מצב מטוס]
     - id: dark_mode
-      he: [מצב כהה, ערכת נושא כהה, dark mode]
+      he: [מצב כהה, מצב חשוך, ערכת נושא כהה, עיצוב כהה, תצוגה כהה, dark mode]
     - id: nfc
       he: [nfc, אן אף סי]
     - id: hotspot
       he: [נקודה חמה, נקודה חמה ניידת, נקודת גישה, hotspot, הוטספוט, הוט ספוט, שיתוף אינטרנט]
     - id: battery_saver
-      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון]
+      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, מצב חיסכון בסוללה, מצב חסכון בסוללה, חיסכון סוללה, חיסכון בחשמל, חיסכון באנרגיה, חיסכון, חסכון]
     - id: night_light
       he: [אור לילה, מסנן אור כחול, night light]
     - id: internet
@@ -603,6 +603,12 @@ tools:
         params: { setting: battery_saver }
       - text: "אור לילה"
         params: { setting: night_light }
+      - text: "חיסכון"
+        params: { setting: "battery_saver" }
+      - text: "מצב חיסכון בסוללה"
+        params: { setting: "battery_saver" }
+      - text: "מצב חשוך"
+        params: { setting: "dark_mode" }
     negatives:
       - "תדליק את הוויפי"
       - "תכבי את הבלוטות׳"
@@ -629,9 +635,10 @@ tools:
       he.fail: "לא הצלחתי לשנות את ההגדרה, וגם לא לפתוח אותה."
     sentences:
       he:
-        - "{state} [את] {setting}"
-        - "{setting} {state}"
-        - "(תעביר|תעבירי|תעבירו|להעביר|תכניס|תכניסי|תכניסו|להכניס) [את] (הטלפון|המכשיר) ל{setting}"
+        - "{state!} [את] {setting}"
+        - "{setting} {state!}"
+        - "(תעביר|תעבירי|תעבירו|להעביר|תכניס|תכניסי|תכניסו|להכניס) [[את] (הטלפון|המכשיר)] ל{setting}"
+        - "(תעבור|תעברי|תעברו|לעבור|עבור|עברו) ל{setting}"
     examples:
       - text: "תדליק את הוויפי"
         params: { setting: wifi, state: "on" }
@@ -659,7 +666,14 @@ tools:
         params: { setting: hotspot, state: "on" }
       - text: "תכבי את ההוטספוט"
         params: { setting: hotspot, state: "off" }
+      - text: "תפעיל מצב חיסכון בסוללה"
+        params: { setting: "battery_saver", state: "on" }
+      - text: "תעביר למצב כהה"
+        params: { setting: "dark_mode", state: "on" }
+      - text: "תעבור למצב טיסה"
+        params: { setting: "airplane", state: "on" }
     negatives:
+      - "חיסכון בסוללה"
       - "תדליק את הפנס"
       - "תפתח הגדרות בלוטות׳"
       - "תפעיל מצב שקט"

@@ -11,9 +11,10 @@ import io.github.efrul.ozersheli.platform.SwitchStates
 
 /**
  * `device.toggle { setting, on }`: switches one setting of [DeviceActions] itself → `setting`, `on`, `via` (`secure`,
- * `root` or `panel`), `label` and `text` ("הפעלתי וויפי."). A secure setting is written when the app holds
+ * `root`, `panel` or `none`), `label` and `text` ("הפעלתי וויפי."). A secure setting is written when the app holds
  * `WRITE_SECURE_SETTINGS`; otherwise the root command runs, when the user turned "פעולות רוט" on. Without either, and
- * for a setting not in the list, it opens the setting's panel ([openPanel], as `settings.open`), and says so.
+ * for a setting not in the list, it opens the setting's panel ([openPanel], as `settings.open`), and says so. What
+ * [states] says is already so stays as it is, and the answer says that ("חיסכון בסוללה כבר דלוק.").
  *
  * `on: toggle` (U8, "וויפי" with no verb) reads the setting from [states] and switches it over. When it can't be read
  * the panel opens rather than guessing a direction.
@@ -29,14 +30,14 @@ class DeviceToggle(
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val setting = Args.string(args, "setting") ?: return BuiltinResult.fail("missing setting")
-        val toggle = Args.string(args, "on")?.lowercase() == TOGGLE
-        val now = if (toggle) states.isOn(setting) else null
-        val on = when (Args.string(args, "on")?.lowercase()) {
+        val now = states.isOn(setting)
+        val asked = when (Args.string(args, "on")?.lowercase()) {
             "on", "true", "1" -> true
             "off", "false", "0" -> false
-            TOGGLE -> now?.not() ?: true
+            TOGGLE -> now?.not()
             else -> return BuiltinResult.fail("device.toggle: missing on")
         }
+        val on = asked ?: true
         // Whether the panel waits for a tap: an automation may not open one by itself.
         var waiting = false
         suspend fun panel(): Boolean {
@@ -47,22 +48,24 @@ class DeviceToggle(
         }
 
         val action = DeviceActions.ALL[setting]
-        val secureName = action?.secure
-        val command = action?.root
+        val secureName = action?.secure?.takeIf { secure.granted() }
+        val command = action?.root?.takeIf { rootEnabled() && root.available() }
+        // Dark mode by the hours of the day: switched by hand, it stays so.
+        val scheduled = states.isScheduled(setting)
         val via = when {
-            toggle && now == null -> if (panel()) PANEL else return noPanel()
+            asked == null -> if (panel()) PANEL else return noPanel()
 
-            secureName != null && secure.granted() -> {
+            action != null && now == asked -> NONE
+
+            secureName != null -> {
                 if (!context.dryRun && !secure.putSecureInt(secureName, if (on) 1 else 0)) {
                     return BuiltinResult.fail("device.toggle: secure_failed")
                 }
                 SECURE
             }
 
-            command != null && rootEnabled() && root.available() -> {
-                if (!context.dryRun &&
-                    !root.run(command(on)).ok
-                ) {
+            command != null -> {
+                if (!context.dryRun && !root.run(command(on)).ok) {
                     return BuiltinResult.fail("device.toggle: root_failed")
                 }
                 ROOT
@@ -74,12 +77,17 @@ class DeviceToggle(
         }
         val label = action?.label
         val text = when {
-            via == PANEL && label != null ->
-                "פתחתי את ההגדרות של $label: בלי פעולות רוט, אנדרואיד לא מאפשר לשנות את זה מכאן."
+            via == PANEL && label == null -> "פתחתי את ההגדרות."
 
-            via == PANEL -> "פתחתי את ההגדרות."
+            via == PANEL && (secureName != null || command != null) ->
+                "פתחתי את ההגדרות של $label, כי לא ידוע לי מה המצב עכשיו. אפשר גם לבקש להדליק או לכבות."
 
-            else -> (if (on) "הפעלתי " else "כיביתי ") + label + "."
+            via == PANEL -> "פתחתי את ההגדרות של $label: בלי פעולות רוט, אנדרואיד לא מאפשר לשנות את זה מכאן."
+
+            via == NONE -> action?.already(on).orEmpty()
+
+            else -> (if (on) "הפעלתי " else "כיביתי ") + label + "." +
+                if (scheduled) " עד עכשיו זה התחלף לבד לפי השעות, ומעכשיו זה קבוע." else ""
         }
         return BuiltinResult(
             data = buildMap {
@@ -100,5 +108,6 @@ class DeviceToggle(
         const val SECURE = "secure"
         const val ROOT = "root"
         const val PANEL = "panel"
+        const val NONE = "none"
     }
 }
