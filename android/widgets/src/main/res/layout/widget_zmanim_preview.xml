@@ -108,7 +108,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="06:33"
+                android:text="06:28"
                 android:textColor="@color/widget_preview_on_surface"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -267,7 +267,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="16:37"
+                android:text="16:41"
                 android:textColor="@color/widget_preview_on_surface"
                 android:textSize="13sp"
                 android:textStyle="bold"

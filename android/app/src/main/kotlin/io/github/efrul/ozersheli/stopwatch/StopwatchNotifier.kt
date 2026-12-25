@@ -25,8 +25,8 @@ import io.github.efrul.ozersheli.alerts.AlertButton
 import io.github.efrul.ozersheli.alerts.AlertKind
 import io.github.efrul.ozersheli.alerts.Alerts
 import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import java.time.Clock
-import io.github.efrul.ozersheli.designsystem.R as DsR
 
 /** Opens the stopwatch screen on [tab] (0 the stopwatch, 1 the timers). */
 internal fun openStopwatchScreen(context: Context, tab: Int, requestCode: Int): PendingIntent =
@@ -115,7 +115,7 @@ class StopwatchNotifier(private val context: Context, private val clock: Clock) 
     }
 
     private fun base(): NotificationCompat.Builder = NotificationCompat.Builder(context, CHANNEL)
-        .setSmallIcon(DsR.drawable.ic_timer)
+        .setSmallIcon(OzerIcons.Stopwatch)
         .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
         .setOnlyAlertOnce(true)
         .setSilent(true)
@@ -179,7 +179,7 @@ class TimerNotifier(private val context: Context, private val clock: Clock) : Ti
         Alerts.close(context, alertKey(timer.id))
         val now = clock.millis()
         val builder = NotificationCompat.Builder(context, StopwatchNotifier.CHANNEL)
-            .setSmallIcon(DsR.drawable.ic_timer)
+            .setSmallIcon(OzerIcons.Timer)
             .setSubText(context.getString(R.string.timer_title))
             .setContentIntent(open(timer))
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)

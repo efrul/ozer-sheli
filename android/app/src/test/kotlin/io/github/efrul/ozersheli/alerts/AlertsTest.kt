@@ -9,6 +9,7 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -49,6 +50,19 @@ class AlertsTest {
     private fun shown(): Notification = manager.activeNotifications.single().notification
 
     private fun Notification.insistent() = flags and Notification.FLAG_INSISTENT != 0
+
+    /** One symbol for each thing, also in the shade and on the full screen (docs/design/README.md). */
+    @Test
+    fun `a reminder is a bell and a timer an hourglass`() {
+        assertEquals(OzerIcons.Reminder, AlertKind.REMINDER.icon)
+        assertEquals(OzerIcons.Timer, AlertKind.TIMER.icon)
+        assertEquals(OzerIcons.Event, AlertKind.EVENT.icon)
+        val kinds = AlertKind.entries.associateWith { kind ->
+            Alerts.show(context, alert(AlertStyle.SOUND, key = kind.name).copy(kind = kind))
+            manager.activeNotifications.single { it.tag == kind.name }.notification
+        }
+        for ((kind, notification) in kinds) assertEquals(kind.name, kind.icon, notification.smallIcon.resId)
+    }
 
     @Test
     fun `each way has its channel, and only a ring goes on until it is stopped`() {

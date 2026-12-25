@@ -22,7 +22,7 @@
         <TextView
             style="@style/WidgetPreviewButton"
             android:layout_marginStart="6dp"
-            android:drawableTop="@drawable/ic_alarm"
+            android:drawableTop="@drawable/ic_notifications"
             android:text="@string/widget_capture_reminder" />
     </LinearLayout>
 

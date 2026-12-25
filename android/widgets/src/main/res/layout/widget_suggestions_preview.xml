@@ -22,7 +22,7 @@
             android:backgroundTint="@color/widget_preview_container"
             android:contentDescription="@null"
             android:padding="11dp"
-            android:src="@drawable/ic_timer"
+            android:src="@drawable/ic_hourglass_empty"
             android:tint="@color/widget_preview_on_surface" />
     </FrameLayout>
 
