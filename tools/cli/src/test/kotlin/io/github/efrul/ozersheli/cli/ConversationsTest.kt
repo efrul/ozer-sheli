@@ -1,0 +1,56 @@
+package io.github.efrul.ozersheli.cli
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
+import java.nio.file.Path
+
+/**
+ * Whole conversations with the official packs, as `ozer run --reply` has them: where a question, its answer and the
+ * request before them meet. Each was a mistake that was seen in use, with other names and words.
+ */
+class ConversationsTest {
+    /** What is [said] one after the other on a Friday morning, what the last answer has in it ([answer]), and not. */
+    data class Talk(val said: List<String>, val answer: String, val not: String? = null) {
+        override fun toString() = said.joinToString(" | ")
+    }
+
+    @ParameterizedTest
+    @MethodSource("talks")
+    fun `the last answer is about all that was said`(talk: Talk) {
+        val replies = talk.said.drop(1).flatMap { listOf("--reply", it) }
+        val run = runCli(Path.of("../.."), "run", talk.said.first(), *replies.toTypedArray(), "--now", NOW)
+        assertEquals(ExitCode.OK, run.code, run.toString())
+        val last = run.out.substringAfterLast("Reply: ")
+        assertTrue(talk.answer in last, run.out)
+        if (talk.not != null) assertFalse(talk.not in last, run.out)
+    }
+
+    companion object {
+        private const val NOW = "2026-12-25T09:00"
+
+        @JvmStatic
+        fun talks() = listOf(
+            // The time was said, and what to do was not.
+            Talk(
+                listOf("תזכירו לי שעה לפני הדלקת נרות", "לכבות את הדוד"),
+                "כיוונתי תזכורת היום ב-15:01: לכבות את הדוד",
+            ),
+            // An hour that moves with the sun has no hour of the clock: it is an automation.
+            Talk(
+                listOf("תזכירו לי כל יום שישי", "לבדוק את השעון", "עשרים דקות לפני זמן מנחה גדולה"),
+                "לשמור אוטומציה? כל יום שישי, 20 דקות לפני מנחה גדולה: תזכורת חדשה: לבדוק את השעון",
+            ),
+            Talk(listOf("תזכירו לי", "להתקשר לרופא", "מחר בעשר"), "כיוונתי תזכורת מחר ב-10:00: להתקשר לרופא"),
+            // A number and what it is for, and no bus.
+            Talk(listOf("טיימר", "5 לפסטה"), "done", not = "מובידוס"),
+            // An option by its name.
+            Talk(
+                listOf("אני צריכה להגיע לבית הכנסת הגדול", "ניווט ליעד"),
+                "פתחתי ניווט לבית הכנסת הגדול",
+            ),
+        )
+    }
+}

@@ -55,7 +55,9 @@ class Decisions(
         if (top.unparsed.isNotEmpty() && top.toolId in registry && leads && agreed) return Decision.RunPart(top)
         if (!clear) return ask(results, guess, text, context)
         if (!doubted) return Decision.Run(top)
-        return ask(listOf(top), guess?.copy(tools = listOfNotNull(other)), text, context)
+        // What the rules read for the other tool goes with it: the stop of "תחייג לתחנת הדקל", and not only that it is a call.
+        val readings = listOf(top) + results.filter { it.toolId == other?.toolId }.take(1)
+        return ask(readings, guess?.copy(tools = listOfNotNull(other)), text, context)
     }
 
     /**

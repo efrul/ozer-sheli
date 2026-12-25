@@ -267,7 +267,8 @@ class DefaultAssistantEngine(
         expire(now)
         val before = OpenDialog(question, choice, confirmations.toMap(), lastRun, compoundQuestion)
         val text = request.text.trim()
-        listenFor(listOf(text) + request.alternatives)
+        // An answer is read together with what was asked about: the hour may be there, and what to do here.
+        listenFor(listOf(text) + request.alternatives + listOfNotNull(question?.utterance))
         val response = when {
             text.isEmpty() && request.alternatives.isEmpty() -> Response.NotUnderstood(Texts.EMPTY)
 
@@ -561,6 +562,12 @@ class DefaultAssistantEngine(
             confirmations.values.removeIf { it.action == asked.action }
             return if (Words.isYes(text)) runPending(asked, now) else Response.Done(Texts.NOT_DONE)
         }
+        // Said by its name, as it is written: "התכוונתם לזה: פנס?" and "פנס".
+        val offered = (asked?.action as? Action.Proceed)?.interpretation
+        if (asked != null && offered != null && Choice.isNamed(texts.interpretation(offered, now), text)) {
+            confirmations.values.removeIf { it.action == asked.action }
+            return runPending(asked, now)
+        }
         choice?.let { pendingChoice ->
             val index = pendingChoice.indexOf(text)
             if (index != null) {
@@ -568,10 +575,27 @@ class DefaultAssistantEngine(
                 // Picking settles what was meant, not whether to do it: a tool that always asks still asks.
                 return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = false)
             }
+            pickedWithValue(pendingChoice, text, now)?.let { return it }
         }
         compoundQuestion?.let { asked -> answerCompound(asked, text, now)?.let { return it } }
         val pendingQuestion = question ?: return null
         return answer(pendingQuestion, text, now)
+    }
+
+    /**
+     * An option of [asked] that is picked by its name together with its one free value: "ניגון לפי שם שלמה ארצי" after
+     * "התכוונתם ל…: ניגון לפי שם / מה מתנגן". Read as a request the name would be a part of the value. Null when [text] names
+     * no option, or more is asked of the tool than those words.
+     */
+    private suspend fun pickedWithValue(asked: Choice, text: String, now: LocalDateTime): Response? {
+        val (option, rest) = asked.withRest(text) ?: return null
+        val tool = registry.tool(option.toolId)?.tool ?: return null
+        val (name, spec) = tool.params.entries.singleOrNull { (_, spec) -> spec.required && spec.default == null }
+            ?.takeIf { (_, spec) -> spec.type.slotType.takesAnyWords }?.toPair() ?: return null
+        val value = parseAnswer(rest, spec, listEntries(tool, spec), now) ?: return null
+        choice = null
+        val whole = option.copy(params = option.params + (name to value), missing = option.missing - name)
+        return proceed(whole, "${asked.utterance} $rest", now, confirmed = false)
     }
 
     /**
@@ -616,6 +640,10 @@ class DefaultAssistantEngine(
         val commandAsked = top?.toolId == NEW_COMMAND
         // What lacks a value, or left out words that say one, may be an automation, whose trigger says it.
         val lacks = top != null && (top.missing.isNotEmpty() || top.unparsed.isNotEmpty())
+        // With an hour of its own it has when, and what it says of the sun is told and asked about.
+        top?.takeIf { it.missing.isNotEmpty() }?.unparsed?.singleOrNull()?.let { zman ->
+            withTheSun(top, best.text, zman, context)?.let { return handleCompound(it, best.text, now) }
+        }
         if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks) {
             val compound = recognizeCompound(best.text, context)
             val beatsTop = when {
@@ -1129,13 +1157,70 @@ class DefaultAssistantEngine(
      */
     private fun isAnswer(text: String, fresh: Interpretation, asked: ParamSpec): Boolean {
         if (!asked.type.slotType.takesAnyWords) return false
+        // What to remind of and what to write down are things to do: "להתקשר לרופא" after "על מה להזכיר?" calls nobody.
+        if (asked.type.slotType == SlotType.TEXT && isInfinitive(text)) return true
         val said = text.trim()
         return fresh.specificity?.literalWords == 0 ||
             fresh.params.values.any { it is SlotValue.Enum && it.raw.isNotEmpty() && said.startsWith(it.raw) }
     }
 
-    /** The reply to a pending question; null when the reply is a new, confident request. */
+    /**
+     * What repeats on the days of [reading] at an hour that moves with the sun, [zman]: "כל יום שישי לבדוק את השעון" and
+     * "עשרים דקות לפני מנחה גדולה" are an automation of every Friday, for no hour of the clock is right for all of them. Null
+     * when [zman] says no such hour, or the request, [utterance], is not understood with it.
+     */
+    private suspend fun withTheSun(
+        reading: Interpretation,
+        utterance: String,
+        zman: String,
+        context: RecognitionContext,
+    ): CompoundInterpretation? {
+        if (zmanim == null || !ZmanTimes.areIn(zman)) return null
+        val days = reading.params.values.filterIsInstance<SlotValue.Weekdays>().singleOrNull()?.raw
+            ?.takeIf { it.isNotBlank() } ?: return null
+        val said = utterance.replace(zman, "").replaceFirst(days, "$days $zman")
+        return recognizeCompound(said, context)?.takeIf {
+            it.kind == CompoundKind.AUTOMATION && it.score >= config.executeThreshold && complete(it)
+        }
+    }
+
+    /**
+     * Whether the reply [text], which another tool reads by its values alone ([fresh]), is a value for [asked]: "5 לפסטה"
+     * after "לכמה זמן?" is five minutes, and no bus.
+     */
+    private fun isValue(
+        text: String,
+        fresh: Interpretation,
+        asked: ParamSpec,
+        tool: Tool,
+        now: LocalDateTime,
+    ): Boolean {
+        val said = text.trim()
+        // A letter glued to a value counts as a word of the sentence, and one word is not yet a request.
+        if (asked.type.slotType.takesAnyWords || (fresh.specificity?.literalWords ?: return false) > 1) return false
+        if (fresh.params.values.none { it.raw.isNotEmpty() && said.startsWith(it.raw) }) return false
+        return parseAnswer(said.substringBefore(' '), asked, listEntries(tool, asked), now) != null
+    }
+
+    /** Whether [text] starts with a verb as something to do: "להתקשר לרופא", and not "תתקשר לרופא". */
+    private fun isInfinitive(text: String): Boolean {
+        val first = ParamValues.normalizeText(text).substringBefore(' ')
+        return registry.globalLexicon.verbs.values.any { first in it.inf }
+    }
+
+    /**
+     * The reply to a pending question; null when the reply is a new, confident request. When what was answered did not
+     * work ("לא מצאתי את…"), the question stays open for another answer to it.
+     */
     private suspend fun answer(pending: Question, text: String, now: LocalDateTime): Response? {
+        val response = answerOnce(pending, text, now)
+        val free = registry.tool(pending.interpretation.toolId)?.tool?.params?.get(pending.param)
+            ?.type?.slotType?.takesAnyWords == true
+        if (response is Response.Failed && free) question = pending.copy(at = now, failed = true)
+        return response
+    }
+
+    private suspend fun answerOnce(pending: Question, text: String, now: LocalDateTime): Response? {
         val tool = registry.tool(pending.interpretation.toolId)?.tool ?: return null
         val spec = tool.params.getValue(pending.param)
         if (isKeepable(spec)) {
@@ -1147,8 +1232,9 @@ class DefaultAssistantEngine(
         }
         val context = recognition(now, tool.id)
         val fresh = recognize(text, context).firstOrNull()
-        val other = fresh?.takeIf { it.toolId != tool.id && it.score >= config.executeThreshold }
-        if (other != null && !isAnswer(text, other, spec)) {
+        val least = if (pending.failed) config.suggestThreshold else config.executeThreshold
+        val other = fresh?.takeIf { it.toolId != tool.id && it.score >= least }
+        if (other != null && !isAnswer(text, other, spec) && !isValue(text, other, spec, tool, now)) {
             question = null
             return null
         }
@@ -1161,6 +1247,12 @@ class DefaultAssistantEngine(
         val again = recognize(combined, context).firstOrNull { it.toolId == tool.id }
         val value = again?.params?.get(pending.param)
             ?: parseAnswer(text, spec, listEntries(tool, spec), now)
+        if (value == null) {
+            withTheSun(pending.interpretation, pending.utterance, text, context)?.let { moving ->
+                question = null
+                return handleCompound(moving, combined, now)
+            }
+        }
         if (value == null) {
             question = pending.copy(at = now)
             return ask(tool, pending.param, retry = true)
@@ -1534,12 +1626,14 @@ class DefaultAssistantEngine(
 
     private data class Reading(val text: String, val results: List<Interpretation>, val rank: Double?)
 
+    /** [failed]: the last answer to it did not work, so it is asked no more, and a request takes its place more easily. */
     private data class Question(
         val interpretation: Interpretation,
         val utterance: String,
         val param: String,
         val confirmed: Boolean,
         val at: LocalDateTime,
+        val failed: Boolean = false,
     )
 
     private data class CompoundQuestion(
@@ -1555,16 +1649,46 @@ class DefaultAssistantEngine(
         val utterance: String,
         val at: LocalDateTime,
     ) {
-        /** The option [text] picks: its label, its tool id, or an ordinal ("הראשון", "2"). */
+        /** The option [text] picks: its label or the name in it, its tool id, or an ordinal ("הראשון", "2"). */
         fun indexOf(text: String): Int? {
             val normalized = ParamValues.normalizeText(text)
             labels.indexOfFirst { ParamValues.normalizeText(it) == normalized }.takeIf { it >= 0 }?.let { return it }
             options.indexOfFirst { it.toolId == text.trim() }.takeIf { it >= 0 }?.let { return it }
+            labels.indexOfFirst { isNamed(it, text) }.takeIf { it >= 0 }?.let { return it }
             return Words.ordinal(normalized)?.takeIf { it < options.size }
+        }
+
+        /** The option whose name [text] says, and what it says after the name: "שלמה ארצי" of "ניגון לפי שם שלמה ארצי". */
+        fun withRest(text: String): Pair<Interpretation, String>? {
+            val said = words(text)
+            for ((i, label) in labels.withIndex()) {
+                val name = nameOf(label)
+                if (name.size < MIN_NAME || said.size <= name.size) continue
+                // A word may come before it, of what was said to the assistant while it was asking.
+                val at = (0..1).firstOrNull { it + name.size < said.size && said.subList(it, it + name.size) == name }
+                if (at != null) return options[i] to said.drop(at + name.size).joinToString(" ")
+            }
+            return null
         }
 
         /** The same choice, offered again [now]. */
         fun again(now: LocalDateTime) = Choice(options, labels, utterance, now)
+
+        companion object {
+            /** A name of one word starts requests of its own: "פנס" and "טיימר לשתי דקות". */
+            private const val MIN_NAME = 2
+
+            private fun words(text: String): List<String> = ParamValues.normalizeText(text).split(' ').map {
+                it.trim(',', '.', '?', '!', ':')
+            }.filter { it.isNotEmpty() }
+
+            /** The name of the tool in [label], without the values after it: "ניגון לפי שם: שלמה ארצי". */
+            private fun nameOf(label: String): List<String> = words(label.substringBefore(": "))
+
+            /** Whether [text] is the name in [label], or all of the label, however it is punctuated. */
+            fun isNamed(label: String, text: String): Boolean =
+                words(text).let { it.isNotEmpty() && (it == nameOf(label) || it == words(label)) }
+        }
     }
 
     /** What the next request may be a reply to. */

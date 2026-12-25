@@ -3,7 +3,10 @@ package io.github.efrul.ozersheli.engine
 import io.github.efrul.ozersheli.engine.EngineFixtures.NOW
 import io.github.efrul.ozersheli.engine.EngineFixtures.interpretation
 import io.github.efrul.ozersheli.nlu.Interpretation
+import io.github.efrul.ozersheli.nlu.Lexicon
+import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.VerbForms
 import io.github.efrul.ozersheli.nlu.Zmanim
 import io.github.efrul.ozersheli.skills.Sentences
 import kotlinx.coroutines.test.runTest
@@ -95,6 +98,61 @@ class DialogTest {
         engine.handle(request("תזכיר לי מחר בשמונה לקנות חלב"))
         engine.handle(request("לא, אחרי השקיעה"))
         assertEquals("2026-12-17T16:38", reminders.calls.last()["when"].toString())
+    }
+
+    /** From the trial of 2026-12-25: "להתקשר לרופא" after "על מה להזכיר?" would have called the doctor. */
+    @Test
+    fun `something to do answers what to remind of, and an order is a request`() = runTest {
+        val doctor = SlotValue.Entity(SlotType.CONTACT, "רופא")
+        val calls = TableRecognizer(
+            mapOf(
+                "תזכיר לי" to
+                    listOf(Interpretation("reminders.create", emptyMap(), 1.0, missing = listOf("text", "when"))),
+                "להתקשר לרופא" to listOf(interpretation("phone.call", "contact" to doctor)),
+                "תתקשר לרופא" to listOf(interpretation("phone.call", "contact" to doctor)),
+            ),
+        )
+        val dial = FakeBuiltin("phone.dial")
+        val lexicon = Lexicon(verbs = mapOf("call" to VerbForms(fut = listOf("תתקשר"), inf = listOf("להתקשר"))))
+        suspend fun answer(reply: String): Response {
+            val registry = EngineFixtures.registry(lexicon)
+            val engine =
+                DefaultAssistantEngine(
+                    calls,
+                    registry,
+                    listOf(reminders, contactsFinder(), dial),
+                    launcher,
+                    clock = clock,
+                )
+            assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("תזכיר לי")))
+            return engine.handle(request(reply))
+        }
+        assertEquals("מתי להזכיר?", assertInstanceOf(Response.NeedsInput::class.java, answer("להתקשר לרופא")).question)
+        assertInstanceOf(Response.Failed::class.java, answer("תתקשר לרופא"))
+    }
+
+    /** From the owner's use (2026-12-22): three names in a row, and each was a new request that was not understood. */
+    @Test
+    fun `a question whose answer did not work takes another one`() = runTest {
+        val calls = TableRecognizer(
+            mapOf(
+                "תתקשר" to listOf(Interpretation("phone.call", emptyMap(), 0.95, missing = listOf("contact"))),
+                "תרשום פתק לקנות חלב" to listOf(interpretation("notes.create", "text" to milk, score = 0.7)),
+            ),
+        )
+        val dial = FakeBuiltin("phone.dial")
+        val builtins = listOf(notes, contactsFinder(), dial)
+        val engine = DefaultAssistantEngine(calls, EngineFixtures.registry(), builtins, launcher, clock = clock)
+        assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("תתקשר")))
+        assertInstanceOf(Response.Failed::class.java, engine.handle(request("לנועה")))
+        assertInstanceOf(Response.Failed::class.java, engine.handle(request("נועה לוי")))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("אמא")))
+        assertEquals(1, dial.calls.size)
+        // Answered, it is closed. And another request, even one that is not sure, takes the place of one that failed.
+        engine.handle(request("תתקשר"))
+        assertInstanceOf(Response.Failed::class.java, engine.handle(request("נועה")))
+        val fresh = engine.handle(request("תרשום פתק לקנות חלב"))
+        assertInstanceOf(Response.NeedsConfirmation::class.java, fresh)
     }
 
     @Test

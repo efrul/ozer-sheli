@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.engine
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
+import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotValue
@@ -294,7 +295,8 @@ object EngineFixtures {
         BuiltinSpec("test.new_command", params = mapOf("text" to ParamSpec(ParamType.TEXT, required = true))),
     ).associateBy { it.id }
 
-    fun registry(): SkillRegistry = SkillRegistry.build(listOf(InstalledPack(pack)), builtins = specs)
+    fun registry(lexicon: Lexicon = Lexicon()): SkillRegistry =
+        SkillRegistry.build(listOf(InstalledPack(pack)), globalLexicon = lexicon, builtins = specs)
 
     fun interpretation(toolId: String, vararg params: Pair<String, SlotValue>, score: Double = 0.95) =
         Interpretation(toolId, params.toMap(), score)

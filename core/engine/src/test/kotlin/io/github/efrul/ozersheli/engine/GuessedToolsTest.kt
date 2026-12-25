@@ -90,6 +90,10 @@ class GuessedToolsTest {
             "תרשום לקנות חלב בשמונה" to listOf(
                 interpretation("notes.create", "text" to milk, score = 0.8).copy(unparsed = listOf("בשמונה")),
             ),
+            "תרשום מה זה פלא יועץ" to listOf(
+                interpretation("notes.create", "text" to SlotValue.Text("מה זה פלא יועץ")),
+                interpretation("web.search", "query" to SlotValue.Text("פלא יועץ"), score = 0.8),
+            ),
             "תתקשר למשטרה" to listOf(interpretation("phone.emergency", "service" to SlotValue.Text("100"))),
         ),
         compound = mapOf(
@@ -221,6 +225,46 @@ class GuessedToolsTest {
         // A question about what is missing counts as running it.
         guess = likely("web.search" to 0.95)
         assertEquals(listOf("web.search", "reminders.create"), offered(engine(), request("תזכיר לי לקנות חלב")))
+    }
+
+    @Test
+    fun `what the rules read for the tool that the guess has is offered with it`() = runTest {
+        guess = likely("web.search" to 0.95)
+        val asked = engine().handle(request("תרשום מה זה פלא יועץ"))
+        val labels = assertInstanceOf(Response.DidYouMean::class.java, asked).options.map { it.label }
+        assertEquals(listOf("חיפוש ברשת: פלא יועץ", "פתק חדש: מה זה פלא יועץ"), labels)
+    }
+
+    /** From the owner's use (2026-12-22): "ניגון לפי שם" after the question played a song called "פי שם". */
+    @Test
+    fun `an option is picked by its name, and with another value`() = runTest {
+        guess = likely("web.search" to 0.5)
+        suspend fun answer(reply: String): Response {
+            val engine = engine()
+            assertEquals(listOf("web.search", "notes.create", "lists.add"), offered(engine, request("תרשום לקנות חלב")))
+            return engine.handle(request(reply))
+        }
+        assertEquals("רשמתי: לקנות חלב", assertInstanceOf(Response.Done::class.java, answer("פתק חדש")).say)
+        assertEquals(
+            "פתחתי חיפוש: תרשום לקנות חלב",
+            assertInstanceOf(Response.Done::class.java, answer("חיפוש ברשת.")).say,
+        )
+        val other = answer("אז חיפוש ברשת מתכון לעוגה")
+        assertEquals("פתחתי חיפוש: מתכון לעוגה", assertInstanceOf(Response.Done::class.java, other).say)
+        // Words that only start like a name are a request of their own.
+        assertInstanceOf(Response.Done::class.java, answer("תדליק את הפנס"))
+        assertEquals(1, torch.calls.size)
+    }
+
+    @Test
+    fun `the one option that is asked about is confirmed by its name`() = runTest {
+        apps = InstalledApps(listOf("פנס"))
+        val engine = engine()
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("פנסס")))
+        assertEquals(
+            "פתחתי את פנס",
+            assertInstanceOf(Response.Done::class.java, engine.handle(request("פתיחת אפליקציה"))).say,
+        )
     }
 
     @Test
