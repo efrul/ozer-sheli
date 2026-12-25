@@ -202,7 +202,18 @@ sealed interface Response {
         val undoable: Boolean = false,
         val followUps: List<FollowUp> = emptyList(),
         val rows: List<ResultRow> = emptyList(),
-    ) : Response
+    ) : Response {
+        /**
+         * Whether this asks which of its [rows] was meant ("לאיזה נועם?", with a row for each contact that the name
+         * fits). What is said next may pick one of them, as a tap on it does.
+         */
+        val asksWhich: Boolean
+            get() = rows.any { it.request != null } && say.firstOrNull { it in SENTENCE_ENDS } == '?'
+
+        private companion object {
+            const val SENTENCE_ENDS = ".!?\n"
+        }
+    }
 
     /** Show a preview; call [AssistantEngine.confirm] with [token] to run it. */
     data class NeedsConfirmation(val summary: String, val card: ResultCard?, val token: String) : Response

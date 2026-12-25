@@ -324,6 +324,8 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             chips = followUps.map { it.toChip() },
             editable = card?.toolId != null,
             toolId = card?.toolId,
+            // "לאיזה נועם?" is answered by a tap on a row, or by its name.
+            awaitingAnswer = asksWhich,
         ).closingWhenRead()
     }
 

@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.LikelyTool
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.Source
 import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.skills.InstalledPack
 import io.github.efrul.ozersheli.skills.PackLoader
@@ -34,7 +35,16 @@ class GuessedToolsTest {
         engine: ">=0.1.0"
         name: { he: "עוד כלים" }
         category: tools
+        lists:
+          switch:
+            - { id: wifi, he: [וויפי] }
         tools:
+          - id: setting.toggle
+            name: { he: "החלפת מצב" }
+            params:
+              setting: { type: enum, list: switch, required: true, ask: { he: "מה להחליף?" } }
+            run: { intent: { action: android.settings.WIFI_SETTINGS } }
+            say: { he: "פתחתי" }
           - id: web.search
             name: { he: "חיפוש ברשת" }
             params:
@@ -111,6 +121,9 @@ class GuessedToolsTest {
                 interpretation("alarm.set", "time" to SlotValue.Time(LocalTime.of(6, 0), "בשש")),
                 Interpretation("reminders.create", emptyMap(), 0.0, missing = listOf("text", "when")),
             ),
+            "תרשום לקנות חלב" to listOf(
+                Interpretation("setting.toggle", emptyMap(), 0.0, Source.MODEL, missing = listOf("setting")),
+            ),
         ),
     )
 
@@ -120,16 +133,19 @@ class GuessedToolsTest {
 
     private fun likely(vararg tools: Pair<String, Double>) = Guess(tools.map { LikelyTool(it.first, it.second) }, 0.0)
 
-    private fun engine(guesser: ToolGuesser? = ToolGuesser { guess }) = DefaultAssistantEngine(
-        recognizer,
-        SkillRegistry.build(
-            listOf(InstalledPack(EngineFixtures.pack), InstalledPack(more)),
-            builtins = EngineFixtures.specs,
-        ),
-        listOf(torch, notes, atTime),
-        launcher,
-        options = EngineOptions(guesser = guesser, apps = { apps }, privacy = gate, automations = { saved.add(it) }),
-    )
+    private fun engine(guesser: ToolGuesser? = ToolGuesser { guess }, recognizer: TableRecognizer = this.recognizer) =
+        DefaultAssistantEngine(
+            recognizer,
+            SkillRegistry.build(
+                listOf(InstalledPack(EngineFixtures.pack), InstalledPack(more)),
+                builtins = EngineFixtures.specs,
+            ),
+            listOf(torch, notes, atTime),
+            launcher,
+            options = EngineOptions(guesser = guesser, apps = {
+                apps
+            }, privacy = gate, automations = { saved.add(it) }),
+        )
 
     private fun request(text: String, vararg alternatives: String) =
         Request(text, alternatives = alternatives.toList(), now = NOW)
@@ -210,6 +226,16 @@ class GuessedToolsTest {
         )
         guess = likely("torch.set" to 0.1)
         assertEquals(listOf("notes.create", "lists.add"), offered(engine(), request("תרשום לקנות חלב")))
+    }
+
+    @Test
+    fun `a guess that says nothing of which one it is about is offered last`() = runTest {
+        // "החלפת מצב" of nothing that was said, and two that say what to write down.
+        guess = likely("setting.toggle" to 0.6, "notes.create" to 0.3, "lists.add" to 0.1)
+        assertEquals(
+            listOf("notes.create", "lists.add", "setting.toggle"),
+            offered(engine(), request("תרשום לקנות חלב")),
+        )
     }
 
     @Test
@@ -391,6 +417,18 @@ class GuessedToolsTest {
         }
         assertEquals(4, saved.size)
         assertEquals(setOf(listOf("notes.create")), saved.map { plan -> plan.steps.map { it.call } }.toSet())
+    }
+
+    @Test
+    fun `a step that the guess has too, by its own words, waits for the hour`() = runTest {
+        val whole = "תרשום פגישה מחר בשבע"
+        val guesser = ToolGuesser { text ->
+            if (text == whole) likely("web.search" to 0.95) else likely("notes.create" to 0.6)
+        }
+        val known = TableRecognizer(emptyMap(), mapOf(whole to atSeven.copy(said = listOf("תרשום פגישה"))))
+        val asked = engine(guesser, known).handle(request(whole))
+        val summary = assertInstanceOf(Response.NeedsConfirmation::class.java, asked).summary
+        assertTrue("לשמור אוטומציה?" in summary, summary)
     }
 
     @Test

@@ -203,6 +203,9 @@ class DefaultAssistantEngine(
     /** The choice an automation's trigger is asked for ("כשמתחילים לטעון, או כשהסוללה מלאה?"), while it is open. */
     private var compoundQuestion: CompoundQuestion? = null
     private var choice: Choice? = null
+
+    /** The rows that the last answer asked to choose from ("לאיזה נועם?"), while it is open. */
+    private var rowChoice: RowChoice? = null
     private var lastTool: Pair<String, LocalDateTime>? = null
     private var lastRun: LastRun? = null
     private var lastUndo: UndoStack.Entry? = null
@@ -265,7 +268,7 @@ class DefaultAssistantEngine(
         aboutPrivate = false
         openUndoWindow()
         expire(now)
-        val before = OpenDialog(question, choice, confirmations.toMap(), lastRun, compoundQuestion)
+        val before = OpenDialog(question, choice, confirmations.toMap(), lastRun, compoundQuestion, rowChoice)
         val text = request.text.trim()
         // An answer is read together with what was asked about: the hour may be there, and what to do here.
         listenFor(listOf(text) + request.alternatives + listOfNotNull(question?.utterance))
@@ -281,7 +284,8 @@ class DefaultAssistantEngine(
 
             request.tool != null -> picked(request.tool, text, now) ?: understandFor(request.tool, request, text, now)
 
-            else -> pendingReply(text, now)
+            else -> pickedRow(request, text, now)
+                ?: pendingReply(text, now)
                 // "לא תודה" with nothing asked declines, and is no request to undo or to turn something off (U13).
                 // It ends the context, as a new request would.
                 ?: declined(text)
@@ -291,7 +295,7 @@ class DefaultAssistantEngine(
         if (response.isLockedOut()) reopen(before, now)
         // "תודה" after an action is about it: "בטל" right after still undoes it.
         if (Words.isThanks(text) && undoStack.justDone == null) undoStack.justDone = undoWindow
-        response.also(::rememberSaid)
+        response.also { rememberSaid(it, now) }
     }
 
     override suspend fun confirm(token: String): Response = mutex.withLock {
@@ -300,7 +304,7 @@ class DefaultAssistantEngine(
         openUndoWindow()
         expire(now)
         val pending = confirmations.remove(token) ?: return@withLock Response.Failed(Texts.EXPIRED, "unknown token")
-        runPending(pending, now).also(::rememberSaid)
+        runPending(pending, now).also { rememberSaid(it, now) }
     }
 
     /** True when [text] asks to hear the last answer again ("מה אמרת?"), and nothing else. */
@@ -316,7 +320,7 @@ class DefaultAssistantEngine(
     }
 
     /** Keeps what [response] says for `assistant.repeat`; a choice between options has nothing to say again. */
-    private fun rememberSaid(response: Response) {
+    private fun rememberSaid(response: Response, now: LocalDateTime) {
         // "הטלפון נעול" is no answer: once unlocked, "מה אמרת?" is about what was said or asked before it.
         if (response.isLockedOut()) return
         val said = when (response) {
@@ -331,8 +335,10 @@ class DefaultAssistantEngine(
             lastSaid = said
             lastSaidPrivate = aboutPrivate
         }
+        val rows = (response as? Response.Done)?.takeIf { it.asksWhich }?.rows
+        rowChoice = rows?.let { RowChoice(it, now) }
         lastOpen = response.takeIf {
-            it is Response.NeedsInput || it is Response.NeedsConfirmation || it is Response.DidYouMean
+            it is Response.NeedsInput || it is Response.NeedsConfirmation || it is Response.DidYouMean || rows != null
         }
         lastOpenPrivate = aboutPrivate
     }
@@ -502,7 +508,7 @@ class DefaultAssistantEngine(
             } else {
                 execute(plan, now, label, onRan)
             }
-            response.also(::rememberSaid)
+            response.also { rememberSaid(it, now) }
         }
 
     private fun alwaysAsks(toolId: String): Boolean =
@@ -522,13 +528,14 @@ class DefaultAssistantEngine(
     suspend fun pendingPlan(token: String): Plan? =
         mutex.withLock { (confirmations[token]?.action as? Action.Run)?.plan }
 
-    private fun hasPending(): Boolean =
-        question != null || choice != null || compoundQuestion != null || confirmations.isNotEmpty()
+    private fun hasPending(): Boolean = question != null || choice != null || rowChoice != null ||
+        compoundQuestion != null || confirmations.isNotEmpty()
 
     private fun clearPending() {
         question = null
         compoundQuestion = null
         choice = null
+        rowChoice = null
         confirmations.clear()
     }
 
@@ -539,6 +546,7 @@ class DefaultAssistantEngine(
     private fun reopen(before: OpenDialog, now: LocalDateTime) {
         question = before.question?.copy(at = now)
         choice = before.choice?.again(now)
+        rowChoice = before.rowChoice?.again(now)
         confirmations.clear()
         before.confirmations.forEach { (token, pending) -> confirmations[token] = Pending(pending.action, now) }
         lastRun = before.lastRun?.run { LastRun(interpretation, utterance, now, undo) }
@@ -549,9 +557,19 @@ class DefaultAssistantEngine(
         if (question?.let { it.at.plus(options.dialogTimeout) < now } == true) question = null
         if (compoundQuestion?.let { it.at.plus(options.dialogTimeout) < now } == true) compoundQuestion = null
         if (choice?.let { it.at.plus(options.dialogTimeout) < now } == true) choice = null
+        if (rowChoice?.let { it.at.plus(options.dialogTimeout) < now } == true) rowChoice = null
         if (lastTool?.let { it.second.plus(options.dialogTimeout) < now } == true) lastTool = null
         if (lastRun?.let { it.at.plus(options.dialogTimeout) < now } == true) lastRun = null
         confirmations.entries.removeIf { it.value.at.plus(options.confirmationTimeout) < now }
+    }
+
+    /**
+     * The row that is picked by words after an answer that asked which one was meant, as a tap on it: "לוי" after
+     * "לאיזה נועם?". Null when nothing asked, or [text] picks none.
+     */
+    private suspend fun pickedRow(request: Request, text: String, now: LocalDateTime): Response? {
+        val picked = rowChoice?.pick(listOf(text) + request.alternatives) ?: return null
+        return understand(request.copy(text = picked, alternatives = emptyList()), picked, now)
     }
 
     /** A reply to the pending confirmation, choice or question; null when [text] is a new request. */
@@ -691,7 +709,7 @@ class DefaultAssistantEngine(
         results: List<Interpretation>,
         utterance: String,
         now: LocalDateTime,
-    ): Response? = reading { decisions.asOne(utterance, compound.steps, broken, results, recognition(now)) }
+    ): Response? = reading { decisions.asOne(utterance, compound, broken, results, recognition(now)) }
         ?.let { offer(it.options, utterance, now) }
 
     /** "לא" or "לא תודה" with nothing asked: "בסדר.", and the last run is no longer open to corrections. */
@@ -1698,6 +1716,7 @@ class DefaultAssistantEngine(
         val confirmations: Map<String, Pending>,
         val lastRun: LastRun?,
         val compoundQuestion: CompoundQuestion?,
+        val rowChoice: RowChoice?,
     )
 
     private sealed interface Action {

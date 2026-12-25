@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.engine
 
+import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.Guess
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.Known
@@ -61,14 +62,14 @@ class Decisions(
     }
 
     /**
-     * What to offer for [text] when it was read as several parts, [steps] being what they do and [results] what it says as
-     * one: "הוסף פגישה ליומן מחר בעשר" is no automation that adds to a list. Null unless the guess is sure of one other
-     * tool than all of theirs. When they are [broken], each of them is doubted: "מתי אגיע לנתניה אם אני יוצא עכשיו" is one
+     * What to offer for [text] when it was read as several parts, [compound], and [results] is what it says as one:
+     * "הוסף פגישה ליומן מחר בעשר" is no automation that adds to a list. Null unless the guess is sure of one other tool
+     * than all of theirs. When they are [broken], each of them is doubted: "מתי אגיע לנתניה אם אני יוצא עכשיו" is one
      * question, and no condition with a step that lacks its place.
      */
     fun asOne(
         text: String,
-        steps: List<Interpretation>,
+        compound: CompoundInterpretation,
         broken: Boolean,
         results: List<Interpretation>,
         context: RecognitionContext,
@@ -76,8 +77,21 @@ class Decisions(
         val guess = guesser?.guess(text) ?: return null
         val sure = guess.tools.firstOrNull() ?: return null
         if (sure.probability < config.askThreshold || !mayOffer(sure.toolId)) return null
+        val steps = compound.steps
         if (steps.any { it.toolId == sure.toolId || !(broken || isDoubted(it, guess, context)) }) return null
+        if (!broken && steps.size == compound.said.size && steps.zip(compound.said).all(::isGuessed)) return null
         return ask(results, guess, text, context)
+    }
+
+    /**
+     * Whether a step is also what the guess has for its own words: "תפעיל שקט" of "תפעיל שקט כל יום ב-22:00". The guesser
+     * knows no automations, and takes the whole for a reminder, by its "כל יום".
+     */
+    private fun isGuessed(step: Pair<Interpretation, String>): Boolean {
+        val (reading, words) = step
+        val likely = guesser?.guess(words)?.tools?.firstOrNull() ?: return false
+        if (likely.probability < config.offerThreshold) return false
+        return likely.toolId == reading.toolId || ofOnePack(likely.toolId, reading.toolId)
     }
 
     /**
@@ -109,11 +123,19 @@ class Decisions(
         }
         val known = guess?.copy(tools = guess.tools.filter { mayOffer(it.toolId) })
         val named = read.filter { isNamed(it, context) }.mapTo(HashSet()) { it.toolId }
-        return Decision.Ask(
-            config.offers(read.map { it.toolId }, known, named).map { toolId ->
-                offered.firstOrNull { it.toolId == toolId } ?: readAs(toolId, text, known, context)
-            },
-        )
+        val options = config.offers(read.map { it.toolId }, known, named).map { toolId ->
+            offered.firstOrNull { it.toolId == toolId } ?: readAs(toolId, text, known, context)
+        }
+        // One that was only guessed, and that the request does not say which of its choices it is about ("הדלקה וכיבוי של
+        // הגדרה"), comes after what the request does say.
+        val (lacking, whole) = options.partition { it.source == Source.MODEL && lacksChoice(it) }
+        return Decision.Ask(whole + lacking)
+    }
+
+    /** Whether [reading] has no value for a required param that is one of a closed list. */
+    private fun lacksChoice(reading: Interpretation): Boolean {
+        val params = registry.tool(reading.toolId)?.tool?.params ?: return false
+        return reading.missing.any { params[it]?.type == ParamType.ENUM }
     }
 
     /** [toolId], which was guessed and not read, with the values that [text] says ([Recognizer.readAs]). */

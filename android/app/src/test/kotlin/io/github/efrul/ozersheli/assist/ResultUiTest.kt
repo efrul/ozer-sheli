@@ -40,6 +40,16 @@ class ResultUiTest {
     }
 
     @Test
+    fun `a question with rows waits for its answer, and a list does not`() {
+        val rows = listOf(ResultRow("נועם לוי", request = "להתקשר לנועם לוי"))
+        val asked = Response.Done("לאיזה נועם? נועם לוי או נועם כהן?", rows = rows).toResultUi("אחר")
+        assertTrue(asked.asks)
+        assertEquals(false, asked.autoClose)
+        assertEquals(false, Response.Done("השיחות האחרונות:\nנועם לוי, היום", rows = rows).toResultUi("אחר").asks)
+        assertEquals("nothing to pick", false, Response.Done("מה נשמע?").toResultUi("אחר").asks)
+    }
+
+    @Test
     fun `times said in one sentence become rows`() {
         val say = "זמני היום בירושלים, י״ב בטבת: עלות השחר 05:18, " +
             "סוף זמן תפילה 09:24 לפי המג״א ו-10:00 לפי הגר״א, שקיעה 16:39."

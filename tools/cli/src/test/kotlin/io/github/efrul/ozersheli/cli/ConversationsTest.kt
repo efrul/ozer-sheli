@@ -46,6 +46,12 @@ class ConversationsTest {
             Talk(listOf("תזכירו לי", "להתקשר לרופא", "מחר בעשר"), "כיוונתי תזכורת מחר ב-10:00: להתקשר לרופא"),
             // A number and what it is for, and no bus.
             Talk(listOf("טיימר", "5 לפסטה"), "done", not = "מובידוס"),
+            // "לילה" is in the name of the mode, and no part of the day that the hour goes on with.
+            Talk(
+                listOf("תפעיל מצב לילה כל יום ב-22:00"),
+                "לשמור אוטומציה? כל יום ב-22:00: הדלקה וכיבוי של הגדרה: מצב כהה, תדליק",
+            ),
+            Talk(listOf("תדליק אור לילה ב-22:00"), "ב-22:00 (היום ב-22:00): הדלקה וכיבוי של הגדרה: אור לילה, תדליק"),
             // An option by its name.
             Talk(
                 listOf("אני צריכה להגיע לבית הכנסת הגדול", "ניווט ליעד"),

@@ -219,6 +219,31 @@ class AssistantControllerTest {
     }
 
     @Test
+    fun `which of the rows was meant is asked aloud, and its answer listened to`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val speaker = FakeSpeaker()
+        val c = controller(engine, speech, speaker = speaker)
+        val rows = listOf("נועם לוי", "נועם כהן").map { ResultRow(it, request = "להתקשר ל$it") }
+        engine.next = Response.Done("לאיזה נועם? נועם לוי או נועם כהן?", rows = rows)
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תתקשר לנועם")
+        advanceUntilIdle()
+        assertEquals("not while it is being asked", 1, speech.starts)
+        speaker.finish()
+        advanceUntilIdle()
+        assertEquals(2, speech.starts)
+        assertEquals("the rows stay to be tapped", rows, c.state.value.result!!.rows)
+        assertTrue(c.state.value.showsResult)
+
+        engine.next = Response.Done("מתקשרים לנועם לוי.")
+        speech.say("לוי")
+        advanceUntilIdle()
+        assertEquals("the engine picks the row", "לוי", engine.requests.last().text)
+    }
+
+    @Test
     fun `a tapped row answers in the same sheet, and back brings the card it was on (screens 18)`() = runTest {
         val engine = FakeEngine()
         val c = controller(engine)
