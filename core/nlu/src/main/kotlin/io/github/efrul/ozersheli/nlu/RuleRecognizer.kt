@@ -53,7 +53,7 @@ class RuleRecognizer @JvmOverloads constructor(
     private val config: NluConfig = NluConfig(),
     strict: Boolean = true,
 ) : Recognizer {
-    private val intents: List<IntentSpec> = intents.toList()
+    private val intents: List<IntentSpec> = intents.map(::withZmanim)
     private val fuzzy = HebrewFuzzy(lexicon.confusions, lexicon.words)
 
     /** One lexicon scope per distinct pack lexicon (scope 0: the global lexicon alone). */
@@ -185,19 +185,21 @@ class RuleRecognizer @JvmOverloads constructor(
                 val spec = slots[reading.toolId].orEmpty()
                 reading.missing.all { spec[it]?.type == SlotType.DATETIME }
             },
-            recognizeSpan = { text, context -> recognizeRanked(text, context) },
+            recognizeSpan = { text, context -> recognize(text, context) },
             hasTriggers = this.intents.any { it.kind == IntentKind.TRIGGER },
         )
     }
 
     override fun recognize(text: String, context: RecognitionContext): List<Interpretation> =
-        recognizeRanked(text, context).map { HourByEvent.leaveOut(it, slots[it.toolId].orEmpty(), text, context.now) }
+        recognizeRanked(text, context).map {
+            HourByEvent.leaveOut(it, slots[it.toolId].orEmpty(), text, context.now, context.zmanim)
+        }
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? {
         if (text.isBlank()) return null
         // The compound must beat the best request the text is on its own; a trigger or a condition alone is not one.
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
-        val single = if (kinds.isEmpty()) emptyList() else recognizeRanked(text, context.copy(kinds = kinds))
+        val single = if (kinds.isEmpty()) emptyList() else recognize(text, context.copy(kinds = kinds))
         return compound.recognize(text, context, single.firstOrNull())
     }
 
@@ -249,7 +251,7 @@ class RuleRecognizer @JvmOverloads constructor(
             // What was left out is read only for the readings returned: every tool has a best reading, and parsing
             // their skipped words as values for all of them costs more than the matching itself.
             .map { r -> r.interpretation.copy(unparsed = r.match.skipped.mapNotNull { meaningful(it) }) to r.intent }
-            .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now) }
+            .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now, context.zmanim) }
     }
 
     /**
@@ -307,8 +309,18 @@ class RuleRecognizer @JvmOverloads constructor(
         return bestByIntent.map { (i, m) -> Ranked(toInterpretation(intents[i], m), m, intents[i]) }
     }
 
-    private fun matchContext(lattice: Lattice, context: RecognitionContext) =
-        MatchContext(lattice, context.now, parsers, fuzzy, commandForms, negations, context.apps, verbsOf, places)
+    private fun matchContext(lattice: Lattice, context: RecognitionContext) = MatchContext(
+        lattice,
+        context.now,
+        parsers,
+        fuzzy,
+        commandForms,
+        negations,
+        context.apps,
+        verbsOf,
+        places,
+        context.zmanim,
+    )
 
     /** [m], lower when it lacks a value that the request has to say, for the tool has no question for it. */
     private fun said(m: TemplateMatch, intent: IntentSpec): TemplateMatch {
@@ -602,6 +614,20 @@ class RuleRecognizer @JvmOverloads constructor(
         private const val MINUTES_IN_DAY = 24 * 60L
 
         val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
+
+        /** [intent] with the slots whose value may be said by a zman marked ([SlotSpec.byZmanim]). */
+        fun withZmanim(intent: IntentSpec): IntentSpec {
+            val slots = intent.slots
+            // An alarm rings once; a weekly reminder, a trigger and a condition have an hour that stays.
+            val once = intent.kind in SINGLE_KINDS && slots.values.none { it.type == SlotType.WEEKDAYS } &&
+                slots.values.none { it.required && it.type != SlotType.TIME && !SlotParsers.isFreeText(it.type) }
+            return intent.copy(
+                slots = slots.mapValues { (_, spec) ->
+                    val moment = spec.type == SlotType.DATETIME || (spec.type == SlotType.TIME && once)
+                    if (moment) spec.copy(byZmanim = true) else spec
+                },
+            )
+        }
 
         /** A template of a tool, as a reading names it ([Interpretation.matchedSentence]). */
         fun slotKey(toolId: String, template: String?): String = "$toolId\u0000$template"

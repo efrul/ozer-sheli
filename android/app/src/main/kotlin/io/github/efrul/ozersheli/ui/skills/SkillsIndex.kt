@@ -176,6 +176,7 @@ class SkillsIndex(
                     }),
                     dryRun = true,
                 ),
+                place = graph.zmanimPlace,
             ),
         )
         private val cache = HashMap<String, String?>()

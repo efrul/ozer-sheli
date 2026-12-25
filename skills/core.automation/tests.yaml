@@ -17,8 +17,40 @@ tests:
     plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
   - text: "בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד"
     plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  # A reminder at a zman that comes once is a reminder at its hour, and no automation. With "כל" it is one.
   - text: "חצי שעה אחרי צאת השבת תזכירו לי להתקשר לאמא"
+    now: "2026-12-16T10:00"
+    tool: reminders.create
+    params: { text: "להתקשר לאמא", when: "2026-12-19T17:49" }
+  - text: "כל יום עשרים דקות לפני השקיעה תזכיר לי להתפלל"
     plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "מחר עשרים דקות לפני השקיעה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [torch.set] }
+  # Every morning is every day, and its hour is the sun's.
+  - text: "כל בוקר בזריחה תזכיר לי להתפלל"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "תזכיר לי בכל בוקר בזריחה להתפלל"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  # What says when is in the middle, or at the end.
+  - text: "תזכיר לי כל יום עשרים דקות לפני השקיעה להתפלל"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "תזכירי לי להתפלל כל יום עשרים דקות לפני השקיעה"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "תזכיר לי כשנכנסת שבת לכבות את הדוד"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "תזכיר לי לכבות את הדוד כשנכנסת שבת"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "תזכיר לי כשאני מגיע הביתה לקחת את הכביסה"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [reminders.create] }
+  - text: "תתקשר לאמא כשאני יוצא מהעבודה"
+    plan: { kind: automation, trigger: trigger.place.leave, steps: [phone.call] }
+  # "ערב שבת" is one day, and is not cut into every evening.
+  - text: "כל ערב שבת תזכיר לי להדליק את הפלטה"
+    tool: reminders.repeat
+    params: { text: "להדליק את הפלטה", days: [6] }
+  - text: "תזכיר לי כל ערב שבת להדליק את הפלטה"
+    tool: reminders.repeat
+    params: { text: "להדליק את הפלטה", days: [6] }
   - text: "בכל צאת שבת תזכירי לי לעשות הבדלה"
     plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
   - text: "בשקיעה תדליק את הפנס"
@@ -92,5 +124,5 @@ tests:
     plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
   - text: "כשנכנסים לרכב תדליק את הבלוטות'"
     plan: { kind: automation, trigger: trigger.car, steps: [setting.switch] }
-  - text: "שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד"
-    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  # The idea of Shabbat, "שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד", is a reminder when it is a request (above), and the
+  # app drafts an automation from it (AssistantEngine.draft).

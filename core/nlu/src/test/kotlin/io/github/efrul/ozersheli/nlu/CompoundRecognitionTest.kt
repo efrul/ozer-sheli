@@ -474,6 +474,76 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a trigger inside a request, or at its end, says what a reminder lacks`() {
+        val requests = mapOf(
+            "תזכיר לי כל יום עשרים דקות לפני השקיעה להתפלל" to Triple("trigger.zmanim", "להתפלל", Repeat.ALWAYS),
+            "תזכירי לי להתפלל כל יום עשרים דקות לפני השקיעה" to Triple("trigger.zmanim", "להתפלל", Repeat.ALWAYS),
+            "בבקשה תזכיר לי כשנכנסת שבת לכבות את הדוד" to Triple("trigger.zmanim", "לכבות את הדוד", Repeat.ONCE),
+            "תזכיר לי לכבות את הדוד כשנכנסת שבת" to Triple("trigger.zmanim", "לכבות את הדוד", Repeat.ONCE),
+            "תזכיר לי כשאני מגיע הביתה לקחת את הכביסה" to
+                Triple("trigger.location.arrive", "לקחת את הכביסה", Repeat.ONCE),
+        )
+        for ((text, expected) in requests) {
+            val c = compound(text)
+            assertEquals(CompoundKind.AUTOMATION, c.kind, text)
+            assertEquals(expected.first, c.trigger?.toolId, text)
+            assertEquals(expected.third, c.repeat, text)
+            val step = c.steps.single()
+            assertEquals("reminders.create", step.toolId, text)
+            assertEquals(expected.second, render(step.params.getValue("text")), text)
+            assertTrue(c.score >= NluConfig().executeThreshold, "$text: ${c.score}")
+        }
+    }
+
+    @Test
+    fun `a clause by a zman is taken whole`() {
+        // Not "לפני השקיעה" once, to remind of "להתפלל כל יום עשרים דקות".
+        for (text in listOf(
+            "תזכיר לי להתפלל כל יום עשרים דקות לפני השקיעה",
+            "תזכיר לי כל יום עשרים דקות לפני השקיעה להתפלל",
+            "כל יום עשרים דקות לפני השקיעה תזכיר לי להתפלל",
+        )) {
+            val c = compound(text)
+            assertEquals("להתפלל", render(c.steps.single().params.getValue("text")), text)
+            val clause = c.trigger!!.params
+            assertEquals(setOf("days", "before", "event"), clause.keys, text)
+            assertEquals("1200", render(clause.getValue("before")), text)
+            assertEquals(Repeat.ALWAYS, c.repeat, text)
+        }
+        val lead = compound("תזכיר לי להתפלל כל יום לפני השקיעה").trigger!!.params
+        assertEquals(setOf("days", "lead", "event"), lead.keys)
+    }
+
+    @Test
+    fun `a request with a tool of its own, or a name that goes on, is not cut inside`() {
+        val whole = listOf(
+            // The repeating reminder has the days and the hour.
+            "תזכיר לי כל יום בשמונה לקחת כדור",
+            // Not every evening, and then "שבת להדליק".
+            "תזכיר לי כל ערב שבת להדליק את הפלטה",
+            "תזכיר לי כל ערב חג להדליק את הפלטה",
+            "כל ערב שבת תזכיר לי להדליק את הפלטה",
+            "תזכיר לי לקנות חלב",
+        )
+        for (text in whole) assertNull(recognizer.recognizeCompound(text, context), text)
+    }
+
+    @Test
+    fun `a call waits for what comes after the name`() {
+        val c = compound("תתקשר לאמא כשנכנסת שבת")
+        assertEquals("trigger.zmanim", c.trigger?.toolId)
+        assertEquals("אמא", render(c.steps.single().params.getValue("contact")))
+        // As one request it is not sure enough to call at once, to somebody called "אמא כשאני יוצא".
+        for (text in listOf("תתקשר לאמא כשאני יוצא", "תתקשר לאמא אם הסוללה חלשה")) {
+            val call = recognizer.recognize(text, context).first { it.toolId == "phone.call" }
+            assertTrue(call.score < NluConfig().executeThreshold, "$text: $call")
+        }
+        // "כשרות" starts like "כש…", and is a part of a name.
+        val name = recognizer.recognize("תתקשר לוועד הכשרות", context).first()
+        assertEquals("וועד הכשרות", render(name.params.getValue("contact")))
+    }
+
+    @Test
     fun `what is said ends where the command starts`() {
         val cases = listOf(
             Triple("כשאני אומר לילה טוב תכבה את הפנס", "לילה טוב", listOf("torch.set")),

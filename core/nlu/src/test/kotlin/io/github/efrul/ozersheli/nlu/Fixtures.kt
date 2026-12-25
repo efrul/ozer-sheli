@@ -41,6 +41,8 @@ object Fixtures {
             - { id: candle_lighting, he: [הדלקת נרות, כניסת שבת, נכנסת שבת, שבת נכנסת] }
             - { id: havdalah, he: [צאת שבת, יוצאת שבת, שבת יוצאת, מוצאי שבת] }
             - { id: sunset, he: [שקיעה, השמש שוקעת] }
+          zman_lead:
+            - { id: "1800", he: [לפני] }
           link_state:
             - { id: connected, he: [מחבר, מחברת, מחברים, מתחבר] }
             - { id: disconnected, he: [מנתק, מנתקת, מנתקים, מתנתק] }
@@ -219,12 +221,14 @@ object Fixtures {
             sentences = listOf(
                 "[{days}] {before} לפני {event}",
                 "[{days}] {after} (אחרי|לאחר) {event}",
+                "[{days}] {lead} {event}",
                 "[(כל|בכל)] [(ב|עם)] {event}",
             ),
             slots = mapOf(
                 "event" to spec(SlotType.ENUM, list = "zman"),
                 "before" to spec(SlotType.DURATION, required = false),
                 "after" to spec(SlotType.DURATION, required = false),
+                "lead" to spec(SlotType.ENUM, required = false, list = "zman_lead"),
                 "days" to spec(SlotType.WEEKDAYS, required = false),
             ),
             lexicon = automationPack,

@@ -1,5 +1,7 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.builtins.PlaceZmanim
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.engine.Decision
 import io.github.efrul.ozersheli.engine.Decisions
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
@@ -271,6 +273,8 @@ class BenchRunner(
     /** Other names the benchmark's phone knows ([Project.knownNames]). */
     private val known: Map<String, InstalledApps> = emptyMap(),
 ) {
+    private val zmanim = PlaceZmanim(ZmanimPlaces.JERUSALEM)
+
     fun run(cases: List<BenchCase>): List<CaseResult> {
         cases.take(WARM_UP).forEach { runCatching { evaluate(it) } }
         return cases.map(::evaluate)
@@ -306,6 +310,7 @@ class BenchRunner(
         maxResults = MAX_RESULTS,
         apps = apps,
         known = known,
+        zmanim = zmanim,
     )
 
     private fun single(case: BenchCase): CaseResult {

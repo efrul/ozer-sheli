@@ -60,6 +60,7 @@ import io.github.efrul.ozersheli.assist.AssistantPhase
 import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.speechInput
+import io.github.efrul.ozersheli.builtins.PlaceZmanim
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.DarkMode
@@ -90,6 +91,7 @@ import io.github.efrul.ozersheli.ui.calendar.rememberDateAsking
 import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
 import io.github.efrul.ozersheli.ui.common.LocalMessages
 import io.github.efrul.ozersheli.ui.common.LocalSpeechInput
+import io.github.efrul.ozersheli.ui.common.LocalZmanim
 import io.github.efrul.ozersheli.ui.common.Messages
 import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.rememberAccessRequest
@@ -314,6 +316,7 @@ fun OzerNavHost(
         LocalDateAsking provides rememberDateAsking(graph),
         LocalAlertStyle provides alertStyle,
         LocalSpeechInput provides remember { { graph.speechInput(context) } },
+        LocalZmanim provides remember { { PlaceZmanim(graph.zmanimPlace(), graph.clock.zone) } },
     ) {
         Box(propagateMinConstraints = true) {
             KeptDashboard(

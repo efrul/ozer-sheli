@@ -81,14 +81,18 @@ object TriggerTimes {
         days: Set<Int>,
         opinion: String?,
         after: ZonedDateTime,
+        only: LocalDate? = null,
     ): Coming? {
         val dates = HebrewDates(place.inIsrael)
         // An offset can move a zman into the day before or after it, and the midnight of a summer night is on the next
         // date, so the search starts early enough to catch one that comes after [after] although its date is earlier.
         val start = after.minusSeconds(abs(offsetSeconds)).withZoneSameInstant(place.zone).toLocalDate().minusDays(1)
-        return generateSequence(start) { it.plusDays(1) }
+        // A fast that starts on the evening of [only] is of the day after it.
+        val from = if (only != null) sequenceOf(only, only.plusDays(1)) else generateSequence(start) { it.plusDays(1) }
+        return from
             .take(MAX_DAYS.toInt())
             .mapNotNull { date -> occurrence(zman, place, date, dates, opinion) }
+            .filter { only == null || it.date == only }
             .filter { days.isEmpty() || ParamValues.weekdayNumber(it.date.dayOfWeek) in days }
             .map {
                 Coming(ZonedDateTime.of(it.at, place.zone).plusSeconds(offsetSeconds), it.date, it.at.toLocalTime())
@@ -96,6 +100,15 @@ object TriggerTimes {
             .firstOrNull { it.at.isAfter(after) }
             ?.let { Coming(it.at.withZoneSameInstant(after.zone), it.date, it.time) }
     }
+
+    /** When [zman] of [date] is at [place], in its clock: as [occurrence]. */
+    internal fun zmanOf(
+        zman: Zman,
+        place: ZmanimPlace,
+        date: LocalDate,
+        dates: HebrewDates,
+        opinion: String?,
+    ): LocalDateTime? = occurrence(zman, place, date, dates, opinion)?.at
 
     /** A zman of [date], which is [at]: on the evening before for the start of some fasts, after it for a midnight. */
     private class Occurrence(val date: LocalDate, val at: LocalDateTime)
@@ -202,12 +215,12 @@ class TriggerTimeAt : Builtin {
 }
 
 /**
- * `trigger.zmanim { event, offset, before, after, days, city, opinion }`: at a zman of each day it comes, moved by
+ * `trigger.zmanim { event, offset, before, after, days, date, city, opinion }`: at a zman of each day it comes, moved by
  * `offset` (seconds, or ISO-8601 such as `-PT5M`; negative is before), or by `before` or `after` (a duration, as a
  * pack's `duration` param gives it: "חצי שעה לפני הדלקת נרות"). `event` is a `zmanim.get` id: `candle_lighting` comes
  * on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day, `fast_start` and `fast_end` on
  * fast days, and the rest every day. `days` keeps the zman's dates on those weekdays only (`[6]`: Shabbat, not a holiday on a
- * weekday). Times are those `zmanim.get` gives, with the same rounding, at `city` or at [place]; a zman with two
+ * weekday), and `date` the one of that date ("מחר בשקיעה"). Times are those `zmanim.get` gives, with the same rounding, at `city` or at [place]; a zman with two
  * opinions is `opinion`'s (`mga`, `gra`), the Magen Avraham's by default.
  *
  * Answers as [TriggerTimeAt] does, and also `time` and `date` (the zman's own), `name` ("הדלקת נרות"), `event` and
@@ -227,11 +240,18 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
         val offset = TriggerArgs.seconds(args, "offset") + TriggerArgs.seconds(args, "after") -
             TriggerArgs.seconds(args, "before")
         val days = TriggerArgs.days(args)
+        val date = Args.date(args, "date", context.now)
         val opinion = Args.text(args, "opinion")?.lowercase()?.also {
             if (it != TriggerTimes.MGA && it != TriggerTimes.GRA) throw ArgumentException("opinion is mga or gra")
         }
-        val coming = TriggerTimes.zman(zman, where, offset, days, opinion, context.zoned)
-            ?: throw ArgumentException("${zman.id} does not come in the next ${TriggerTimes.MAX_DAYS} days")
+        val coming = TriggerTimes.zman(zman, where, offset, days, opinion, context.zoned, only = date)
+            ?: throw ArgumentException(
+                if (date != null) {
+                    "${zman.id} does not come on $date any more"
+                } else {
+                    "${zman.id} does not come in the next ${TriggerTimes.MAX_DAYS} days"
+                },
+            )
         val day = coming.date
         val dates = HebrewDates(where.inIsrael)
         val name = when (zman) {
@@ -248,7 +268,7 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
         TriggerArgs.answer(
             coming.at,
             context.now,
-            describe(zman, offset, days, opinion),
+            describe(zman, offset, days, opinion, date?.let { HebrewText.date(it, context.now.toLocalDate()) }),
             mapOf(
                 "time" to Values.hm(coming.time),
                 "date" to day.toString(),
@@ -259,8 +279,8 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
         )
     }
 
-    /** "בהדלקת הנרות", "5 דקות לפני הדלקת הנרות", "כל יום שישי, שעה לפני הדלקת הנרות". */
-    private fun describe(zman: Zman, offset: Long, days: Set<Int>, opinion: String?): String {
+    /** "בהדלקת הנרות", "5 דקות לפני הדלקת הנרות", "כל יום שישי, שעה לפני הדלקת הנרות", "ב-24 בדצמבר, בשקיעה". */
+    private fun describe(zman: Zman, offset: Long, days: Set<Int>, opinion: String?, date: String?): String {
         val name = DEFINITE[zman] ?: zman.label
         val by = when {
             !zman.twoOpinions -> ""
@@ -271,7 +291,11 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
             offset == 0L -> (AT[zman] ?: "ב$name") + by
             else -> HebrewText.duration(abs(offset)) + (if (offset < 0) " לפני " else " אחרי ") + name + by
         }
-        return if (days.isEmpty() || days.size == 7) whenText else "${HebrewText.everyDays(days)}, $whenText"
+        return when {
+            date != null -> "ב-$date, $whenText"
+            days.isEmpty() || days.size == 7 -> whenText
+            else -> "${HebrewText.everyDays(days)}, $whenText"
+        }
     }
 
     private companion object {

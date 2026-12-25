@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -237,6 +238,21 @@ class TriggersTest {
         assertEquals("בשקיעה", zmanim(thursday, "event" to "sunset").data["text"])
         val fridays = zmanim(thursday, "event" to "candle_lighting", "days" to listOf(6)).data
         assertEquals("כל יום שישי, בהדלקת הנרות", fridays["text"])
+    }
+
+    @Test
+    fun `a zman of one date comes once`() = runTest {
+        val thursday = "2027-03-18T12:00"
+        val friday = zmanim(thursday, "event" to "sunset", "date" to "2027-03-19", "before" to 1200).data
+        assertEquals("2027-03-19", friday["date"])
+        assertEquals("ב-19 במרץ, 20 דקות לפני השקיעה", friday["text"])
+        // It has passed, or the date has none: it does not come on another day instead.
+        assertFalse(zmanim("2027-03-19T20:00", "event" to "sunset", "date" to "2027-03-19").ok)
+        assertFalse(zmanim(thursday, "event" to "candle_lighting", "date" to "2027-03-18").ok)
+        assertTrue(zmanim(thursday, "event" to "candle_lighting", "date" to "2027-03-19").ok)
+        // Yom Kippur starts on its eve, which is the date of its start.
+        val fast = zmanim("2027-10-01T12:00", "event" to "fast_start", "date" to "2027-10-10")
+        assertEquals("2027-10-10", fast.data["date"])
     }
 
     @Test

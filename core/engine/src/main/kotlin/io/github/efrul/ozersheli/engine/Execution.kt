@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.engine
 
 import io.github.efrul.ozersheli.nlu.SlotType
+import io.github.efrul.ozersheli.nlu.Zmanim
+import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.skills.ExtraSpec
 import io.github.efrul.ozersheli.skills.ExtraType
 import io.github.efrul.ozersheli.skills.IntentTargetKind
@@ -250,6 +252,8 @@ class ToolInvoker(
     private val say: SayRenderer = SayRenderer(filters),
     private val listener: InvocationListener? = null,
     private val entities: EntityResolver? = null,
+    /** When the zmanim are, for a time that a saved plan keeps in the words of one ([EngineOptions.zmanim]). */
+    private val zmanim: suspend () -> Zmanim? = { null },
 ) {
     /**
      * Whether what [toolId] changes can be put back after the process is gone ([BuiltinResult.restore]): it runs a
@@ -547,7 +551,7 @@ class ToolInvoker(
             val said = SaidTimes.of(spec, value)
             values[name] = when {
                 type.isEntity -> entity(value)?.let { resolve(type, it, context) }
-                said != null -> SaidTimes.read(said, spec, context.now)
+                said != null -> SaidTimes.read(said, spec, context.now, if (ZmanTimes.areIn(said)) zmanim() else null)
                 else -> value
             }
         }

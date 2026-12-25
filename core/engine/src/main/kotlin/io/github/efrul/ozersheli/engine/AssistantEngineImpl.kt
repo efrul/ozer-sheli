@@ -14,12 +14,14 @@ import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.nlu.ToolGuesser
+import io.github.efrul.ozersheli.nlu.Zmanim
 import io.github.efrul.ozersheli.nlu.slots.HebrewDateTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewDates
 import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
+import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.skills.ConfirmPolicy
 import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamType
@@ -134,6 +136,11 @@ data class EngineOptions(
     val apps: () -> InstalledApps = { InstalledApps.NONE },
     /** Other names the device knows, by kind (`Known`): the saved automations (U64). The same instances until they change. */
     val known: () -> Map<String, InstalledApps> = { emptyMap() },
+    /**
+     * When the zmanim are where the user is, for times that are said by them ("מחר עשרים דקות לפני השקיעה"). Asked only
+     * when a zman is named. Null when it is not known: such words then say no time.
+     */
+    val zmanim: suspend () -> Zmanim? = { null },
     val choices: ChoiceStore = MemoryChoiceStore(),
     val privacy: PrivacyGate? = null,
     val guesser: ToolGuesser? = null,
@@ -223,6 +230,9 @@ class DefaultAssistantEngine(
     /** Whether the request that is being handled is about something private: it runs it, or asks before it does. */
     private var aboutPrivate = false
 
+    /** When the zmanim are, for the request that is read now: null when it names none ([listenFor]). */
+    private var zmanim: Zmanim? = null
+
     init {
         val all = LinkedHashMap<String, Builtin>()
         all[HELP] = HelpBuiltin(registry)
@@ -239,6 +249,7 @@ class DefaultAssistantEngine(
             SayRenderer(options.filters),
             options.listener,
             options.entities,
+            options.zmanim,
         )
         availability = Availability(registry, all.keys, capabilities, launcher, options.filters)
         runner = PlanRunner(invoker, options.fields)
@@ -256,6 +267,7 @@ class DefaultAssistantEngine(
         expire(now)
         val before = OpenDialog(question, choice, confirmations.toMap(), lastRun, compoundQuestion)
         val text = request.text.trim()
+        listenFor(listOf(text) + request.alternatives)
         val response = when {
             text.isEmpty() && request.alternatives.isEmpty() -> Response.NotUnderstood(Texts.EMPTY)
 
@@ -374,6 +386,7 @@ class DefaultAssistantEngine(
 
     override suspend fun step(text: String): AutomationStep? = mutex.withLock {
         val now = LocalDateTime.now(clock)
+        listenFor(listOf(text))
         val results = recognize(text.trim(), recognition(now, null))
             .filter {
                 registry.tool(it.toolId)?.tool?.kind?.let { k -> k == ToolKind.ACTION || k == ToolKind.QUERY } ==
@@ -391,7 +404,13 @@ class DefaultAssistantEngine(
 
     override suspend fun draft(text: String): AutomationDraftParts? = mutex.withLock {
         val now = LocalDateTime.now(clock)
-        val compound = recognizeCompound(text, recognition(now, null)) ?: return@withLock null
+        listenFor(listOf(text))
+        val context = recognition(now, null)
+        // As a request "שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד" is one reminder. Here an automation is asked for, so
+        // its hour is not worked out, and is left to the trigger.
+        val compound = recognizeCompound(text, context)
+            ?: zmanim?.let { recognizeCompound(text, context.copy(zmanim = null)) }
+            ?: return@withLock null
         if (compound.kind != CompoundKind.AUTOMATION || compound.steps.isEmpty()) return@withLock null
         if (compound.trigger?.toolId == SAID && !saysCommand(compound)) return@withLock null
         val plan = whenFired(PlanBuilder.compound(compound, text), compound.steps, now)
@@ -563,7 +582,7 @@ class DefaultAssistantEngine(
         val trigger = asked.compound.trigger ?: return null
         val tool = registry.tool(trigger.toolId)?.tool ?: return null
         val spec = tool.params.getValue(asked.param)
-        val picked = options.answers.parse(text, spec, listEntries(tool, spec), now) as? SlotValue.Enum
+        val picked = parseAnswer(text, spec, listEntries(tool, spec), now) as? SlotValue.Enum
         if (picked == null) {
             val fresh = recognize(text, recognition(now)).firstOrNull()
             if (fresh != null && fresh.score >= config.executeThreshold) {
@@ -595,7 +614,9 @@ class DefaultAssistantEngine(
         val best = readings.filter { it.rank != null }.maxByOrNull { it.rank!! } ?: readings.first()
         val top = best.results.firstOrNull()
         val commandAsked = top?.toolId == NEW_COMMAND
-        if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral) {
+        // What lacks a value, or left out words that say one, may be an automation, whose trigger says it.
+        val lacks = top != null && (top.missing.isNotEmpty() || top.unparsed.isNotEmpty())
+        if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks) {
             val compound = recognizeCompound(best.text, context)
             val beatsTop = when {
                 top == null -> true
@@ -607,6 +628,10 @@ class DefaultAssistantEngine(
                 // "תוסיף חלב ותתקשר לאמא": the item took the next request with it, and the recognizer found the two. When
                 // one of them lacks a value it says so, and does not do what was not asked.
                 top.mayBeSeveral && top.score >= config.executeThreshold && compound?.marked == false -> true
+
+                // "תזכיר לי כל יום עשרים דקות לפני השקיעה להתפלל": a reminder without an hour, or an automation that has all.
+                lacks && compound?.kind == CompoundKind.AUTOMATION && complete(compound) &&
+                    compound.score >= config.executeThreshold -> true
 
                 // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
                 // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
@@ -687,7 +712,7 @@ class DefaultAssistantEngine(
             ?: return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
         val spec = tool.params.getValue(param)
         val asked = Interpretation(toolId, emptyMap(), score = 1.0, missing = listOf(param))
-        val value = hypotheses.firstNotNullOfOrNull { options.answers.parse(it, spec, listEntries(tool, spec), now) }
+        val value = hypotheses.firstNotNullOfOrNull { parseAnswer(it, spec, listEntries(tool, spec), now) }
         if (value == null) {
             // Chosen from what was only guessed: what the words do say is kept, and the rest is asked for.
             val said = reading { recognizer.readAs(toolId, text, context) }
@@ -719,7 +744,13 @@ class DefaultAssistantEngine(
             maxResults = maxResults,
             apps = options.apps(),
             known = options.known(),
+            zmanim = zmanim,
         )
+
+    /** Finds when the zmanim are, when one of [texts] names one: where the user is takes a moment to find. */
+    private suspend fun listenFor(texts: List<String>) {
+        zmanim = if (texts.any(ZmanTimes::areIn)) options.zmanim() else null
+    }
 
     /**
      * Single-tool readings of [text]: actions and queries. A trigger or a condition is only ever part of a compound
@@ -888,7 +919,7 @@ class DefaultAssistantEngine(
         }
         if (tool == null || spec == null) return null
         val always = DialogWords.always(text) ?: return null
-        val picked = options.answers.parse(always, spec, listEntries(tool, spec), now) as? SlotValue.Enum ?: return null
+        val picked = parseAnswer(always, spec, listEntries(tool, spec), now) as? SlotValue.Enum ?: return null
         return Response.Done(keep(tool, spec, picked.id))
     }
 
@@ -944,7 +975,7 @@ class DefaultAssistantEngine(
                     ?: corrected(tool, spec, rest, known[name], now)
             value?.takeIf { it != known[name] }?.let { name to it }
         } ?: free.singleOrNull()?.let { (name, spec) ->
-            options.answers.parse(rest, spec, listEntries(tool, spec), now)?.let { name to it }
+            parseAnswer(rest, spec, listEntries(tool, spec), now)?.let { name to it }
         } ?: return Response.NotUnderstood(Texts.CORRECTION_UNCLEAR)
         return redo(last, tool, last.interpretation.copy(params = known + change, missing = emptyList()), now)
     }
@@ -955,7 +986,7 @@ class DefaultAssistantEngine(
      */
     private fun corrected(tool: Tool, spec: ParamSpec, rest: String, old: SlotValue?, now: LocalDateTime): SlotValue? {
         val list = listEntries(tool, spec)
-        fun parse(type: ParamType) = options.answers.parse(rest, spec.copy(type = type), list, now)
+        fun parse(type: ParamType) = parseAnswer(rest, spec.copy(type = type), list, now)
         if (old is SlotValue.DateTime) {
             val time = parse(ParamType.TIME) as? SlotValue.Time
             val date = if (DialogWords.mentionsDate(rest)) parse(ParamType.DATE) as? SlotValue.Date else null
@@ -982,8 +1013,24 @@ class DefaultAssistantEngine(
         ) {
             parse(ParamType.PERCENT)?.let { return it }
         }
-        return options.answers.parse(rest, spec, list, now)
+        // "לא, לפני השקיעה" of a reminder for tomorrow is tomorrow's sunset.
+        val day = (old as? SlotValue.DateTime)?.dateTime?.toLocalDate()?.atStartOfDay()
+        return parseAnswer(rest, spec, list, now, from = maxOf(day ?: now, now))
     }
+
+    /**
+     * [text] as a value for [spec] ([EngineOptions.answers]); a date and time also by a zman ("עשרים דקות לפני השקיעה"),
+     * the next one after [from].
+     */
+    private fun parseAnswer(
+        text: String,
+        spec: ParamSpec,
+        list: List<ListEntry>,
+        now: LocalDateTime,
+        from: LocalDateTime = now,
+    ): SlotValue? = options.answers.parse(text, spec, list, now)
+        ?: zmanim?.takeIf { spec.type.slotType == SlotType.DATETIME }?.let { ZmanTimes.parse(text, from, it) }
+            ?.let { SlotValue.DateTime(it, text) }
 
     /** Undoes the last action and runs [corrected] in its place; an action that cannot be undone is not run twice. */
     private suspend fun redo(last: LastRun, tool: Tool, corrected: Interpretation, now: LocalDateTime): Response {
@@ -1022,7 +1069,7 @@ class DefaultAssistantEngine(
         } else {
             val (name, spec) = tool.params.entries.filter { (_, spec) -> spec.type.slotType == SlotType.TEXT }
                 .singleOrNull()?.toPair() ?: return null
-            val value = options.answers.parse(text, spec, listEntries(tool, spec), now) ?: return null
+            val value = parseAnswer(text, spec, listEntries(tool, spec), now) ?: return null
             last.interpretation.copy(params = last.interpretation.params + (name to value), missing = emptyList())
         }
         question = null
@@ -1047,7 +1094,7 @@ class DefaultAssistantEngine(
     private fun offer(said: String, spec: ParamSpec, list: List<ListEntry>, here: List<ListEntry>): String? {
         val named = list.firstOrNull { it.id == said }
         val entry = named ?: (DialogWords.always(said) ?: said).let { words ->
-            (options.answers.parse(words, spec, list, LocalDateTime.now(clock)) as? SlotValue.Enum)
+            (parseAnswer(words, spec, list, LocalDateTime.now(clock)) as? SlotValue.Enum)
                 ?.let { picked -> list.firstOrNull { it.id == picked.id } }
         }
         if (entry != null && entry !in here) return null
@@ -1095,7 +1142,7 @@ class DefaultAssistantEngine(
             // One of the answers it asked for is the answer, also when it is a request on its own: "פרדס" opens the
             // app of that name.
             val always = DialogWords.always(text)
-            val picked = options.answers.parse(always ?: text, spec, listEntries(tool, spec), now) as? SlotValue.Enum
+            val picked = parseAnswer(always ?: text, spec, listEntries(tool, spec), now) as? SlotValue.Enum
             if (picked != null) return answered(pending, tool, spec, picked, always != null, text, now)
         }
         val context = recognition(now, tool.id)
@@ -1113,7 +1160,7 @@ class DefaultAssistantEngine(
         val combined = "${pending.utterance} $text"
         val again = recognize(combined, context).firstOrNull { it.toolId == tool.id }
         val value = again?.params?.get(pending.param)
-            ?: options.answers.parse(text, spec, listEntries(tool, spec), now)
+            ?: parseAnswer(text, spec, listEntries(tool, spec), now)
         if (value == null) {
             question = pending.copy(at = now)
             return ask(tool, pending.param, retry = true)
@@ -1222,14 +1269,14 @@ class DefaultAssistantEngine(
         steps = plan.steps.zip(read) { step, said ->
             val params = params(step.call)
             val unsaid = params.keys.filter { it !in step.args && isSaidByTheTrigger(step.call, it) }
-            val kept = SaidTimes.kept(said, params, now).mapValues { SaidTimes.toJson(it.value) }
+            val kept = SaidTimes.kept(said, params, now, zmanim).mapValues { SaidTimes.toJson(it.value) }
             step.copy(args = step.args + kept + unsaid.associateWith { JsonPrimitive(NOW) })
         },
     )
 
     /** [read], said at [now], as a step of an automation is told: a day or an hour that it says anew, in its words. */
     private fun told(read: Interpretation, now: LocalDateTime): Interpretation =
-        SaidTimes.told(read, SaidTimes.kept(read, params(read.toolId), now))
+        SaidTimes.told(read, SaidTimes.kept(read, params(read.toolId), now, zmanim))
 
     private fun params(toolId: String): Map<String, ParamSpec> = registry.tool(toolId)?.tool?.params.orEmpty()
 
@@ -2015,9 +2062,7 @@ internal class Summaries(private val registry: SkillRegistry) {
             HebrewText.dateTime(value.dateTime, now)
         }
 
-        is SlotValue.Weekdays -> value.days.sorted().joinToString(", ") {
-            HebrewText.WEEKDAYS[ParamValues.weekdayNumber(it) - 1]
-        }
+        is SlotValue.Weekdays -> HebrewText.everyDays(value.days.map(ParamValues::weekdayNumber).toSet())
 
         is SlotValue.Bool -> if (value.value) "כן" else "לא"
 

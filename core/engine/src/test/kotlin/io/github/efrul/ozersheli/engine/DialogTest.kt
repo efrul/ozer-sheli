@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.engine.EngineFixtures.NOW
 import io.github.efrul.ozersheli.engine.EngineFixtures.interpretation
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.Zmanim
 import io.github.efrul.ozersheli.skills.Sentences
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -48,12 +49,13 @@ class DialogTest {
         ),
     )
 
-    private fun engine() = DefaultAssistantEngine(
+    private fun engine(zmanim: suspend () -> Zmanim? = { null }) = DefaultAssistantEngine(
         recognizer,
         EngineFixtures.registry(),
         listOf(reminders, notes, contactsFinder()),
         launcher,
         clock = clock,
+        options = EngineOptions(zmanim = zmanim),
     )
 
     private fun request(text: String, now: LocalDateTime = NOW) = Request(text, now = now)
@@ -74,6 +76,25 @@ class DialogTest {
         engine.handle(request("בעצם מחרתיים"))
         assertEquals("2026-12-18T09:00", reminders.calls.last()["when"].toString())
         assertEquals(2, undone)
+    }
+
+    @Test
+    fun `a time by a zman answers when, and corrects it`() = runTest {
+        var asked = 0
+        val engine = engine {
+            asked++
+            Zmanim { id, date, _ -> if (id == "sunset") date.atTime(16, 38) else null }
+        }
+        engine.handle(request("תזכיר לי לקנות לחם"))
+        assertEquals(0, asked, "where the user is, is not looked for when no zman was named")
+        engine.handle(request("עשרים דקות לפני השקיעה"))
+        assertEquals("2026-12-16T16:18", reminders.calls.last()["when"].toString())
+        assertEquals("לקנות לחם", reminders.calls.last()["text"])
+
+        // The correction is of tomorrow's reminder, so the sunset is tomorrow's.
+        engine.handle(request("תזכיר לי מחר בשמונה לקנות חלב"))
+        engine.handle(request("לא, אחרי השקיעה"))
+        assertEquals("2026-12-17T16:38", reminders.calls.last()["when"].toString())
     }
 
     @Test

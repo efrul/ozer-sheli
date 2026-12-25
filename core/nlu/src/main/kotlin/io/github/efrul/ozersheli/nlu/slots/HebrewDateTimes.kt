@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.nlu.slots
 import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.TimePreference
+import io.github.efrul.ozersheli.nlu.Zmanim
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -43,9 +44,17 @@ object HebrewDateTimes {
     fun parse(text: String, now: LocalDateTime, prefer: TimePreference = TimePreference.FUTURE): LocalDateTime? =
         parseWords(SlotWords.words(text), now, prefer)
 
-    /** [parse], with how it was said. */
-    fun parseSaid(text: String, now: LocalDateTime, prefer: TimePreference = TimePreference.FUTURE): SaidDateTime? =
-        saidWords(SlotWords.words(text), now, prefer)
+    /** [parse], with how it was said; by a zman too ("לפני השקיעה", [ZmanTimes]) when [zmanim] tells when it is. */
+    fun parseSaid(
+        text: String,
+        now: LocalDateTime,
+        prefer: TimePreference = TimePreference.FUTURE,
+        zmanim: Zmanim? = null,
+    ): SaidDateTime? {
+        val words = SlotWords.words(text)
+        return saidWords(words, now, prefer)
+            ?: zmanim?.let { ZmanTimes.parseWords(words, now, it) }?.let { SaidDateTime(it) }
+    }
 
     internal fun parseWords(words: List<String>, now: LocalDateTime, prefer: TimePreference): LocalDateTime? =
         saidWords(words, now, prefer)?.at

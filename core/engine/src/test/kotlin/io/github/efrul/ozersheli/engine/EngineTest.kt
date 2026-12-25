@@ -575,6 +575,28 @@ class EngineTest {
     }
 
     @Test
+    fun `a reminder without its time gives way to an automation that has it`() = runTest {
+        val text = "תזכיר לי כל יום לפני השקיעה לקנות חלב"
+        val asks = Interpretation("reminders.create", mapOf("text" to milk), 0.98, missing = listOf("when"))
+        val compound = automation.copy(steps = listOf(asks), score = 0.93)
+        val said = TableRecognizer(mapOf(text to listOf(asks)), mapOf(text to compound))
+        val offered = assertInstanceOf(
+            Response.NeedsConfirmation::class.java,
+            engine(recognizer = said).handle(request(text)),
+        )
+        assertTrue(offered.summary.startsWith("לשמור אוטומציה?"), offered.summary)
+
+        // Parts that are not sure, or lack something themselves, do not: the time is asked for.
+        val unsure = compound.copy(score = 0.7)
+        val lacking = compound.copy(steps = listOf(asks.copy(missing = listOf("text", "when"))))
+        for (other in listOf(unsure, lacking)) {
+            val table = TableRecognizer(mapOf(text to listOf(asks)), mapOf(text to other))
+            val response = engine(recognizer = table).handle(request(text))
+            assertEquals("מתי להזכיר?", assertInstanceOf(Response.NeedsInput::class.java, response).question)
+        }
+    }
+
+    @Test
     fun `a step whose time the trigger says lacks nothing`() = runTest {
         // "בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד": the clause alone is read too, weakly and whole.
         val text = "בהגעה הביתה תזכיר לי לקנות חלב"

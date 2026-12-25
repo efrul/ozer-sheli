@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.Zmanim
 import java.time.Duration
 import java.time.LocalDateTime
 
@@ -26,16 +27,20 @@ internal object WhenInText {
     private val always = SlotWords.key("תמיד")
     private val HALF_DAY = Duration.ofHours(12)
 
-    /** [reading], of a tool with [slots], as [request] says it at [now]; the same reading when no time is inside. */
+    /**
+     * [reading], of a tool with [slots], as [request] says it at [now]; the same reading when no time is inside. With
+     * [zmanim] the hour may be said by one: "מחר להתפלל עשרים דקות לפני השקיעה".
+     */
     fun move(
         reading: Interpretation,
         slots: Map<String, SlotSpec>,
         request: String,
         now: LocalDateTime,
+        zmanim: Zmanim? = null,
     ): Interpretation {
         val (slot, spec) = slots.entries.singleOrNull { it.value.type == SlotType.DATETIME && it.value.required }
             ?: return reading
-        return ofMeal(moved(reading, slot, spec, request, now), slot, spec, request, now)
+        return ofMeal(moved(reading, slot, spec, request, now, zmanim), slot, spec, request, now)
     }
 
     /**
@@ -65,11 +70,12 @@ internal object WhenInText {
         spec: SlotSpec,
         request: String,
         now: LocalDateTime,
+        zmanim: Zmanim?,
     ): Interpretation {
         val (field, value) = reading.params.entries.singleOrNull { it.value is SlotValue.Text } ?: return reading
         val text = value.raw
         if (isMatter(text, request) || repeats(text)) return reading
-        val said = SaidWhen.of(text, now, spec.prefer, command = false)
+        val said = SaidWhen.of(text, now, spec.prefer, command = false, zmanim = zmanim)
         if (said.repeat != null || said.words.isEmpty() || said.title == text.trim()) return reading
         val words = said.words.joinToString(" ") { text.substring(it) }
         val given = reading.params[slot]?.raw
@@ -84,7 +90,7 @@ internal object WhenInText {
 
             else -> null
         } ?: return reading
-        val at = HebrewDateTimes.parseSaid(whole, now, spec.prefer) ?: return reading
+        val at = HebrewDateTimes.parseSaid(whole, now, spec.prefer, zmanim) ?: return reading
         return reading.copy(
             params = reading.params + (field to SlotValue.Text(said.title)) + (slot to at.value(whole, spec.asSaid)),
             missing = reading.missing - slot,

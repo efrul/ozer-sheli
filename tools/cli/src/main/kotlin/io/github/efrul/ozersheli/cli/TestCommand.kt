@@ -1,5 +1,7 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.builtins.PlaceZmanim
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.skills.PackTester
 import io.github.efrul.ozersheli.skills.Severity
@@ -27,6 +29,7 @@ class TestCommand(private val env: CommandEnv) {
             toolLookup = { registry.tool(it)?.tool },
             apps = project.installedApps(),
             known = project.knownNames(),
+            zmanim = PlaceZmanim(ZmanimPlaces.JERUSALEM),
         )
 
         var loadErrors = 0

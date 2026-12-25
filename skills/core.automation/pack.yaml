@@ -71,6 +71,10 @@ lists:
       he: [תחילת הצום, כניסת הצום, תחילת התענית, הצום מתחיל, מתחיל הצום, נכנס הצום, הצום נכנס]
     - id: fast_end
       he: [סוף הצום, צאת הצום, יציאת הצום, הצום נגמר, נגמר הצום, יוצא הצום, הצום יוצא, סוף התענית]
+  # "לפני השקיעה" without how long before it, in seconds, as {before} is.
+  zman_lead:
+    - { id: "1800", he: [לפני] }
+    - { id: "600", he: [קצת לפני, מעט לפני] }
   # Whose opinion a zman with two is by: סוף זמן קריאת שמע and סוף זמן תפילה.
   zman_opinion:
     - { id: mga, he: [המג״א, המגא, מג״א, מגן אברהם, המגן אברהם] }
@@ -154,17 +158,33 @@ tools:
       event: { type: enum, list: zman, required: true, ask: { he: "באיזה זמן?" }, suggest: [candle_lighting, havdalah] }
       before: { type: duration, required: false }
       after: { type: duration, required: false }
+      lead: { type: enum, list: zman_lead, required: false }
       days: { type: weekdays, required: false }
+      date: { type: date, required: false }
       opinion: { type: enum, list: zman_opinion, required: false }
-    run: { builtin: trigger.zmanim }
+    run:
+      builtin: trigger.zmanim
+      args:
+        event: "{event}"
+        before: "{before|default:}{lead|default:}"
+        after: "{after}"
+        days: "{days}"
+        date: "{date}"
+        opinion: "{opinion}"
     say:
       he: "{result.text}"
-      he.fail: "לא הצלחתי לחשב את הזמן. כדאי לבחור עיר בהגדרות."
+      he.fail: "ביום הזה אין זמן כזה. אפשר לבקש בלי לומר יום, ואז זו הפעם הקרובה."
     sentences:
       he:
-        - "[{days}] {before} לפני [ש]{event} [לפי {opinion}]"
-        - "[{days}] {after} (אחרי|לאחר|אחר) [ש]{event} [לפי {opinion}]"
-        - "{days} [(ב|עם)] {event} [לפי {opinion}]"
+        # "כל בוקר": every day, whichever part of it the zman is in.
+        - "[{days} [(בוקר|ערב|לילה)]] {before} לפני [ש]{event} [לפי {opinion}]"
+        - "[{days} [(בוקר|ערב|לילה)]] {after} (אחרי|לאחר|אחר) [ש]{event} [לפי {opinion}]"
+        - "[{days} [(בוקר|ערב|לילה)]] {lead} [ש]{event} [לפי {opinion}]"
+        - "{date} {before} לפני [ש]{event} [לפי {opinion}]"
+        - "{date} {after} (אחרי|לאחר|אחר) [ש]{event} [לפי {opinion}]"
+        - "{date} {lead} [ש]{event} [לפי {opinion}]"
+        - "{date} (ב|עם|אחרי) {event} [לפי {opinion}]"
+        - "{days} [(בוקר|ערב|לילה)] [(ב|עם)] {event} [לפי {opinion}]"
         - "[(כל|בכל)] [(ב|עם)] {event} [לפי {opinion}]"
         # "כשמגיעה השקיעה", "כשמגיע הזמן של צאת השבת": the zman comes, nobody arrives anywhere (U12).
         - "(מגיע|מגיעה|יגיע|תגיע|מתחיל|מתחילה) [הזמן של|זמן|שעת] {event}"
@@ -200,6 +220,16 @@ tools:
       - "רבע שעה לפני כניסת שבת"
       - text: "במוצאי שבת"
         params: { event: havdalah }
+      - text: "לפני השקיעה"
+        params: { event: sunset, lead: "1800" }
+      - text: "בכל בוקר בזריחה"
+        params: { event: sunrise }
+      - text: "מחר עשרים דקות לפני השקיעה"
+        now: "2026-12-16T10:00"
+        params: { event: sunset, before: 1200, date: "2026-12-17" }
+      - text: "ביום שישי בפלג המנחה"
+        now: "2026-12-16T10:00"
+        params: { event: plag, date: "2026-12-18" }
     negatives:
       - "כל יום בשבע"
       - "זה שבת"

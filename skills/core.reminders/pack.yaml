@@ -152,10 +152,19 @@ tools:
         params: { text: "להוציא את הפח", when: "2026-12-17T08:00" }
       - text: "תגיד לי להתקשר לבנק"
         params: { text: "להתקשר לבנק" }
-      # The hour is by the sun, and not known here: it leaves the text, and is asked about.
+      # An hour by the sun, or by Shabbat, in Jerusalem.
       - text: "תזכיר לי מחר עשרים דקות לפני השקיעה להתפלל"
         now: "2026-12-16T10:00"
-        params: { text: "להתפלל" }
+        params: { text: "להתפלל", when: "2026-12-17T16:17" }
+      - text: "תזכירי לי ביום שישי שעה לפני הדלקת נרות לשים את הפלטה"
+        now: "2026-12-16T10:00"
+        params: { text: "לשים את הפלטה", when: "2026-12-18T14:57" }
+      - text: "חצי שעה אחרי צאת השבת תזכירו לי להתקשר לאמא"
+        now: "2026-12-16T10:00"
+        params: { text: "להתקשר לאמא", when: "2026-12-19T17:49" }
+      - text: "תזכיר לי מחר עשר דקות לפני סוף זמן קריאת שמע לפי הגר״א לקרוא שמע"
+        now: "2026-12-16T10:00"
+        params: { text: "לקרוא שמע" }
     negatives:
       - "תגיד לי למה השמיים כחולים"
       - "תגיד לי לאן מגיע קו 24"

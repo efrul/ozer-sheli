@@ -264,7 +264,7 @@ class PlanValidator(
             }
             val said = SaidTimes.of(spec, value as? JsonObject)
             if (said != null) {
-                if (SaidTimes.read(said, spec, ANY_TIME) == null) {
+                if (!SaidTimes.isTime(said, spec)) {
                     val message = "$name: '$said' does not say a ${spec.type.name.lowercase()}"
                     out += ValidationIssue(Severity.ERROR, "plan-args", message, argsPath.key(name).value)
                 }
@@ -295,8 +295,5 @@ class PlanValidator(
     private companion object {
         val ACTIONS = setOf(ToolKind.ACTION, ToolKind.QUERY)
         val RESERVED = setOf("now", "trigger", "result")
-
-        /** Words that say a time say one at any time. */
-        val ANY_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 12, 0)
     }
 }

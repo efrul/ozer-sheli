@@ -5,17 +5,21 @@ import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.CompoundKind
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.TimePreference
+import io.github.efrul.ozersheli.nlu.Zmanim
 import io.github.efrul.ozersheli.nlu.slots.HebrewDateTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewDates
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** Days and hours of a saved plan that are of the moment it runs (plan-ir.md §3). */
 class SaidTimesTest {
@@ -58,6 +62,31 @@ class SaidTimesTest {
         assertEquals("2026-12-31T08:00", SaidTimes.read("מחר בשמונה", spec, LocalDateTime.of(2026, 12, 30, 7, 0)))
         assertNull(SaidTimes.read("כשיהיה לי זמן", spec, now))
         assertEquals("15:00", SaidTimes.read("בעוד שעה", alarm.getValue("time"), now))
+    }
+
+    /** Sunset is at 16:38 today, and a minute later every day after it. */
+    private val zmanim = Zmanim { id, date, _ ->
+        val days = ChronoUnit.DAYS.between(now.toLocalDate(), date)
+        if (id == "sunset") date.atTime(16, 38).plusMinutes(days) else null
+    }
+
+    @Test
+    fun `a time by a zman follows the sun`() {
+        val spec = params.getValue("when")
+        val said = "עשרים דקות לפני השקיעה"
+        val read = interpretation(
+            "reminders.create",
+            "when" to SlotValue.DateTime(now.withHour(16).withMinute(18), said),
+        )
+        assertEquals(mapOf("when" to said), SaidTimes.kept(read, params, now, zmanim))
+        assertEquals("2026-12-16T16:18", SaidTimes.read(said, spec, now, zmanim))
+        assertEquals("2026-12-26T16:28", SaidTimes.read(said, spec, now.plusDays(10), zmanim))
+        assertEquals("16:18", SaidTimes.read(said, alarm.getValue("time"), now, zmanim))
+        // Where the user is, is not known: it says no time. It is one all the same, for a plan that is checked.
+        assertNull(SaidTimes.read(said, spec, now))
+        assertTrue(SaidTimes.isTime(said, spec))
+        assertTrue(SaidTimes.isTime("בעוד שעה", spec))
+        assertFalse(SaidTimes.isTime("לפני הפגישה", spec))
     }
 
     @Test

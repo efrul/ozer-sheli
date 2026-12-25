@@ -10,9 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -23,6 +25,7 @@ import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.nlu.TimePreference
+import io.github.efrul.ozersheli.nlu.Zmanim
 import io.github.efrul.ozersheli.nlu.slots.SaidWhen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -49,9 +52,13 @@ class FreeLine(
     fun nameIn(line: String): String = read(line)?.title ?: line.trim()
 }
 
+/** The zmanim where the user is, for a line that says when by one; none, as outside the app, where nobody knows. */
+val LocalZmanim = staticCompositionLocalOf<suspend () -> Zmanim?> { { null } }
+
 /**
- * The line [written] as it is read at [now], with [prefer] for an hour that may be of the morning or of the evening.
- * [onWritten] gets it with what was dictated into it. With [free] false it is only a name.
+ * The line [written] as it is read at [now], with [prefer] for an hour that may be of the morning or of the evening, and
+ * by [LocalZmanim] for one of the sun ("עשרים דקות לפני השקיעה"). [onWritten] gets it with what was dictated into it.
+ * With [free] false it is only a name.
  */
 @Composable
 fun rememberFreeLine(
@@ -64,11 +71,13 @@ fun rememberFreeLine(
     val before by rememberUpdatedState(written)
     val dictation = rememberDictation { text -> onWritten(joined(before, text)) }
     val text = if (dictation.state.listening) joined(written, dictation.state.heard) else written
+    val here = LocalZmanim.current
+    val zmanim by produceState<Zmanim?>(null, free, here) { if (free) value = here() }
     // The last line that was read, with what it said. Until the next one is, the words before the letters just typed
     // keep their marks.
     var last by remember { mutableStateOf<Pair<String, SaidWhen>?>(null) }
-    LaunchedEffect(text, free) {
-        if (free) last = text to withContext(Dispatchers.Default) { SaidWhen.of(text, now(), prefer) }
+    LaunchedEffect(text, free, zmanim) {
+        if (free) last = text to withContext(Dispatchers.Default) { SaidWhen.of(text, now(), prefer, zmanim = zmanim) }
     }
     val said = last?.takeIf { free }
     return FreeLine(
@@ -77,7 +86,7 @@ fun rememberFreeLine(
         marked = said?.let { (line, read) -> read.words.filter { sameWords(line, text, it) } }.orEmpty(),
         listening = dictation.state.listening,
         onMic = dictation.toggle.takeIf { free && dictation.state.available },
-        read = { line -> if (free) SaidWhen.of(line, now(), prefer) else null },
+        read = { line -> if (free) SaidWhen.of(line, now(), prefer, zmanim = zmanim) else null },
     )
 }
 

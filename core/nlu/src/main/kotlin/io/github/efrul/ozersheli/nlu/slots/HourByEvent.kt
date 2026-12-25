@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.Zmanim
 import java.time.LocalDateTime
 
 /**
@@ -36,7 +37,9 @@ internal object HourByEvent {
         slots: Map<String, SlotSpec>,
         request: String,
         now: LocalDateTime,
+        zmanim: Zmanim? = null,
     ): Interpretation {
+        if (slots.values.any { it.type == SlotType.WEEKDAYS }) return ofRepeat(reading, now, zmanim)
         val slot = slots.entries.singleOrNull { it.value.type == SlotType.DATETIME && it.value.required }?.key
         val day = (reading.params[slot] as? SlotValue.DateTime)?.raw ?: return reading
         if (HebrewDateTimes.parseSaid(day, now)?.dayOnly != true) return reading
@@ -59,6 +62,20 @@ internal object HourByEvent {
             missing = reading.missing + lacks,
             unparsed = reading.unparsed + said,
         )
+    }
+
+    /**
+     * [reading] of what repeats at an hour, whose text says another by a zman: "בכל בוקר בזריחה להתפלל" is not every day at
+     * eight. An hour that moves with the sun is an automation's, and this tool does not know it.
+     */
+    private fun ofRepeat(reading: Interpretation, now: LocalDateTime, zmanim: Zmanim?): Interpretation {
+        val (field, value) = reading.params.entries.singleOrNull { it.value is SlotValue.Text } ?: return reading
+        if (zmanim == null || !ZmanTimes.areIn(value.raw)) return reading
+        val line = SaidWhen.of(value.raw, now, command = false, zmanim = zmanim)
+        val said = line.words.joinToString(" ") { value.raw.substring(it) }
+        if (line.title == value.raw.trim() || ZmanTimes.parse(said, now, zmanim) == null) return reading
+        val params = reading.params + (field to SlotValue.Text(line.title))
+        return reading.copy(params = params, unparsed = reading.unparsed + said)
     }
 
     /** How many of [words], from the first one on, say an hour by an event: 4 of "עשרים דקות לפני השקיעה להתפלל". */

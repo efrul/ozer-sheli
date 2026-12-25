@@ -113,14 +113,17 @@ internal fun ColumnScope.ZmanForm(
 ) {
     // In seconds, and negative for after the time.
     var before by remember {
-        mutableIntStateOf(given.seconds("before") - given.seconds("after") - given.seconds("offset"))
+        mutableIntStateOf(
+            // "לפני השקיעה", said without how long, is a `lead`.
+            given.seconds("before") + given.seconds("lead") - given.seconds("after") - given.seconds("offset"),
+        )
     }
     var opinion by remember { mutableStateOf(given.text("opinion") ?: OPINIONS.first().first) }
     var asking by remember { mutableStateOf(false) }
     val call = PlanCall(
         ZmanEvent.TRIGGER,
         // What this form does not ask about (days) goes on as it was said.
-        given - setOf("before", "after", "offset", "opinion") + ("event" to JsonPrimitive(event.id)) +
+        given - setOf("before", "lead", "after", "offset", "opinion") + ("event" to JsonPrimitive(event.id)) +
             when {
                 before > 0 -> mapOf("before" to JsonPrimitive(before))
                 before < 0 -> mapOf("after" to JsonPrimitive(-before))

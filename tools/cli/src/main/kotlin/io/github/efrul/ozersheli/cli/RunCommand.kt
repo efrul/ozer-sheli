@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.builtins.PlaceZmanim
 import io.github.efrul.ozersheli.builtins.PureBuiltins
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.engine.DefaultAssistantEngine
 import io.github.efrul.ozersheli.engine.EngineOptions
 import io.github.efrul.ozersheli.engine.ExtraValue
@@ -58,7 +60,8 @@ class RunCommand(private val env: CommandEnv) {
 
         val apps = project.installedApps()
         val known = project.knownNames()
-        val context = RecognitionContext(now, maxResults = MAX_RESULTS, apps = apps, known = known)
+        val zmanim = PlaceZmanim(ZmanimPlaces.JERUSALEM, ZoneId.systemDefault())
+        val context = RecognitionContext(now, maxResults = MAX_RESULTS, apps = apps, known = known, zmanim = zmanim)
         val interpretations = recognizer.recognize(text, context).sortedByDescending { it.score }
         val compound = recognizer.recognizeCompound(text, context)
         val learned = project.learned()

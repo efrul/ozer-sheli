@@ -70,9 +70,18 @@ object PureBuiltins {
     /** Value fields with Hebrew dates (`{d.hebrew}`, `{d.hebdate}`). */
     fun fields(zone: ZoneId = ZoneId.systemDefault()): ValueFields = ValueFields(hebrewDates, zone)
 
-    /** [base] with the `hebdate` filter and Hebrew date fields. */
-    fun engineOptions(base: EngineOptions = EngineOptions()): EngineOptions =
-        base.copy(filters = filters(base.filters), fields = base.fields.withHebrewDates(hebrewDates))
+    /**
+     * [base] with the `hebdate` filter and Hebrew date fields, and with the zmanim of [place], so that a time may be said
+     * by one ("מחר עשרים דקות לפני השקיעה"), on the clock of the device.
+     */
+    fun engineOptions(
+        base: EngineOptions = EngineOptions(),
+        place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
+    ): EngineOptions = base.copy(
+        filters = filters(base.filters),
+        fields = base.fields.withHebrewDates(hebrewDates),
+        zmanim = { PlaceZmanim(place(), base.fields.zone) },
+    )
 
     /** Specs of the pure builtins. */
     val specs: List<BuiltinSpec> = BuiltinCatalog.PURE
@@ -318,6 +327,7 @@ object BuiltinCatalog {
                     "before" to p(ParamType.DURATION),
                     "after" to p(ParamType.DURATION),
                     "days" to p(ParamType.WEEKDAYS),
+                    "date" to p(ParamType.DATE),
                     "city" to p(ParamType.TEXT),
                     "opinion" to p(ParamType.TEXT),
                 ),

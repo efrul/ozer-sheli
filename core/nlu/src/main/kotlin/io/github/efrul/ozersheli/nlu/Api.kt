@@ -88,6 +88,12 @@ data class SlotSpec(
      * reading that lacks it ranks lower ("רכבת מחיפה" is no trip home, though "רכבת מחיפה הביתה" is).
      */
     val asked: Boolean = true,
+    /**
+     * Whether the value may be said by a zman ("שעה לפני הזריחה", [Zmanim]). The recognizer sets it itself: for every
+     * [SlotType.DATETIME], and for the [SlotType.TIME] of a tool that does its thing once. In one that repeats, today's
+     * sunset would be the hour of every day.
+     */
+    val byZmanim: Boolean = false,
 )
 
 /** The calendar a day of a month was said by: "כ״ו בטבת" or "5 בינואר". */
@@ -354,6 +360,8 @@ data class RecognitionContext(
      * kind with no names is known to have none.
      */
     val known: Map<String, InstalledApps> = emptyMap(),
+    /** When the zmanim are where the user is, for a request that says a time by one ("לפני השקיעה"); null: not known. */
+    val zmanim: Zmanim? = null,
 )
 
 /**

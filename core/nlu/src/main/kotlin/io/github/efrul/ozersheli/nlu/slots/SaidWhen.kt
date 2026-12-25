@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.nlu.slots
 
 import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.nlu.TimePreference
+import io.github.efrul.ozersheli.nlu.Zmanim
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -38,14 +39,16 @@ data class SaidWhen(
         /**
          * Reads [line] at [now]. An hour that may be of the morning or of the evening is placed by [prefer]: as people
          * are awake for an event, and with [TimePreference.FUTURE] the next one, for a reminder. With [command], the
-         * line may start with a command of its own ("תוסיפי ליומן"), which is no part of the title.
+         * line may start with a command of its own ("תוסיפי ליומן"), which is no part of the title. With [zmanim] the
+         * hour may be said by one ("להתפלל מחר עשרים דקות לפני השקיעה"), but not in a line that says a repeat.
          */
         fun of(
             line: String,
             now: LocalDateTime,
             prefer: TimePreference = TimePreference.DAYTIME,
             command: Boolean = true,
-        ): SaidWhen = WhenReader(line, now, prefer).read(command)
+            zmanim: Zmanim? = null,
+        ): SaidWhen = WhenReader(line, now, prefer, zmanim).read(command)
 
         /** The part of the day of the meal that [title] starts with: "בערב" of "ארוחת ערב אצל סבתא". */
         internal fun partOfMeal(title: String): String? {
@@ -65,6 +68,7 @@ private class WhenReader(
     private val line: String,
     private val now: LocalDateTime,
     private val prefer: TimePreference,
+    private val zmanim: Zmanim?,
 ) {
     private val spans: List<IntRange> = WORD.findAll(line).map { it.range }.toList()
 
@@ -88,8 +92,11 @@ private class WhenReader(
     private var clock: String? = null
     private var part: String? = null
 
-    /** The day has its own hour: "בעוד שעתיים", "בעוד שבוע בשמונה". */
+    /** The day has its own hour: "בעוד שעתיים", "בעוד שבוע בשמונה", "לפני השקיעה של מחר". */
     private var dayHasHour = false
+
+    /** The hour is said by a zman, apart from its day: "עשרים דקות לפני השקיעה" of "מחר להתפלל עשרים דקות לפני השקיעה". */
+    private var zman: String? = null
     private var hours: Pair<ClockTime, ClockTime>? = null
     private var length: Duration? = null
 
@@ -97,6 +104,7 @@ private class WhenReader(
         if (withCommand) command()
         repeats()
         wholeDay()
+        zman()
         hours()
         fromNow()
         day()
@@ -105,7 +113,8 @@ private class WhenReader(
         length()
         val at = moment()
         val range = hours?.let { resolved(it.first, it.second) }
-        val time = range?.first ?: at?.at?.toLocalTime()?.takeIf { clock != null || part != null || dayHasHour }
+        val hasHour = clock != null || part != null || dayHasHour || zman != null
+        val time = range?.first ?: at?.at?.toLocalTime()?.takeIf { hasHour }
         return SaidWhen(
             title = title(),
             date = at?.at?.toLocalDate()?.takeIf { day != null || saysToday(part) },
@@ -126,11 +135,12 @@ private class WhenReader(
 
     /** "מחר", "בתשע" and "הערב" as one date and time. */
     private fun moment(): SaidDateTime? {
+        zman?.let { return HebrewDateTimes.parseSaid(listOfNotNull(day, it).joinToString(" "), now, prefer, zmanim) }
         val hour = clock?.let { withPart(it) }
         val parts = listOfNotNull(day, hour ?: part.takeIf { hours == null || saysToday(it) })
         if (parts.isEmpty()) return null
         val placed = if (day == null && saysToday(part)) TimePreference.FUTURE else prefer
-        return HebrewDateTimes.parseSaid(parts.joinToString(" "), now, placed)
+        return HebrewDateTimes.parseSaid(parts.joinToString(" "), now, placed, zmanim)
     }
 
     /** "בתשע" of "הערב מסיבה בתשע" and of "ארוחת ערב בתשע" is in the evening. */
@@ -192,8 +202,34 @@ private class WhenReader(
         }
     }
 
+    /**
+     * "עשרים דקות לפני השקיעה", "מחר בצאת הכוכבים": the hour by the sun, with its day or without. What repeats has one
+     * hour for all its days, and the sun's moves, so of "כל יום לפני השקיעה" the zman stays in the title.
+     */
+    private fun zman() {
+        val zmanim = zmanim?.takeIf { repeat == null && ZmanTimes.areIn(words) } ?: return
+        for (size in minOf(ZmanTimes.MAX_WORDS, words.size) downTo 1) {
+            for (from in 0..words.size - size) {
+                val said = words.subList(from, from + size)
+                if ((from until from + size).any { used[it] } ||
+                    ZmanTimes.parseWords(said, now, zmanim) == null
+                ) {
+                    continue
+                }
+                if (ZmanTimes.saysDay(said, now)) {
+                    dayHasHour = true
+                    day = text(from, from + size)
+                } else {
+                    zman = text(from, from + size)
+                }
+                return take(from, from + size)
+            }
+        }
+    }
+
     /** "מחמש עד שבע", "בין 9:00 ל-10:30", "20:00-21:30". */
     private fun hours() {
+        if (zman != null || dayHasHour) return
         for (i in words.indices) {
             if (used[i]) continue
             HOURS.matchEntire(words[i].trim(*EDGES))?.let { m ->
@@ -245,7 +281,7 @@ private class WhenReader(
 
     /** "בעוד שעתיים", "בעוד שבוע בשמונה". */
     private fun fromNow() {
-        if (day != null || hours != null) return
+        if (day != null || hours != null || zman != null) return
         longest({ keys[it] in FROM_NOW }) { from, to ->
             val at = HebrewDateTimes.parseSaid(text(from, to), now, prefer)
             if (at != null) {
@@ -311,7 +347,7 @@ private class WhenReader(
         ':' in words[i] || (words[i].startsWith("ב") && keys[i].drop(1) !in MASCULINE)
 
     private fun clock() {
-        if (dayHasHour || hours != null) return
+        if (dayHasHour || hours != null || zman != null) return
         // "מחר 8": a number that ends the line, right after the day. Elsewhere it counts something.
         val last = words.lastIndex
         val bare = last > 0 && taken[last - 1] && day != null && words[last].all { it.isDigit() }
@@ -325,7 +361,7 @@ private class WhenReader(
 
     /** "הערב", "בצהריים": by itself, or apart from the hour ("הערב מסיבה בתשע"). "ערב" alone is of a name. */
     private fun partOfDay() {
-        if (dayHasHour) return
+        if (dayHasHour || zman != null) return
         // "בערב חג" is a day, and which one is not known here.
         longest({ keys[it] !in NAMED_PARTS && !HolyDayEve.isAt(keys, it) }) { from, to ->
             val said = SlotWords.words(text(from, to))
@@ -338,7 +374,7 @@ private class WhenReader(
 
     /** "למשך שעתיים", "לשעה וחצי": how long it takes, when it is said when it starts. */
     private fun length() {
-        if (hours != null || (clock == null && part == null && !dayHasHour)) return
+        if (hours != null || (clock == null && part == null && zman == null && !dayHasHour)) return
         longest({ keys[it] in FOR_LONG || keys[it] in FOR_HOURS }) { from, to ->
             val text = if (keys[from] in FOR_LONG) text(from + 1, to) else text(from, to).drop(1)
             val seconds = HebrewDurations.parse(text)

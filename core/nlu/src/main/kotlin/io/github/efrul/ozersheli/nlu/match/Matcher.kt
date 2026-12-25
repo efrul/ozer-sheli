@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.Zmanim
 import io.github.efrul.ozersheli.nlu.lattice.Lattice
 import io.github.efrul.ozersheli.nlu.lattice.LatticeUnit
 import io.github.efrul.ozersheli.nlu.lattice.UnitKind
@@ -14,9 +15,11 @@ import io.github.efrul.ozersheli.nlu.slots.HolyDayEve
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.ParsedSlot
 import io.github.efrul.ozersheli.nlu.slots.QuestionWords
+import io.github.efrul.ozersheli.nlu.slots.SaidDateTime
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.slots.SlotWords
 import io.github.efrul.ozersheli.nlu.slots.WhenWords
+import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
 import io.github.efrul.ozersheli.nlu.template.NodeWords
@@ -71,7 +74,11 @@ internal class MatchContext(
     /** The verbs that each verb form is of (keys): see [isOtherVerb]. */
     private val verbsOf: Map<String, Set<String>> = emptyMap(),
     private val places: PlaceNames = PlaceNames.NONE,
+    zmanim: Zmanim? = null,
 ) {
+    /** When the zmanim are, in a request that says a time by one ("שעה לפני הזריחה"). */
+    private val zmanim: Zmanim? = zmanim?.takeIf { ZmanTimes.areIn(lattice.tokens.map { it.text }) }
+
     private val typedCache = HashMap<TypedKey, Any>()
     private val valueWords = HashMap<String, Boolean>()
 
@@ -110,6 +117,7 @@ internal class MatchContext(
             ?.takeUnless { spec.type in WHEN && (tokenBefore(end) in eves || tokenBefore(start) in eves) }
             ?.takeUnless { (spec.type in NUMBERS || spec.type in HOURS) && lattice.tokenOf(start) in inPlaceName }
             ?.takeUnless { spec.type == SlotType.ENUM && !isWholeKnownName(start, end) }
+            ?.takeUnless { spec.type in WHEN && cutsZman(start, end) }
         typedCache[key] = parsed ?: NONE
         return parsed
     }
@@ -117,7 +125,24 @@ internal class MatchContext(
     /** [words], said as [raw], as a value of [spec]: also words that do not stand together in the request. */
     fun parse(scope: Int, spec: SlotSpec, words: List<String>, raw: String): ParsedSlot? {
         val at = if (spec.type == SlotType.TIME) startOfTomorrow ?: now else now
-        return parsers[scope].parse(spec, words, raw, at)
+        return parsers[scope].parse(spec, words, raw, at) ?: byZman(spec, words, raw, at)
+    }
+
+    /** [words] as a time said by a zman. An hour of the clock is the surer reading of a request that says both. */
+    private fun byZman(spec: SlotSpec, words: List<String>, raw: String, now: LocalDateTime): ParsedSlot? {
+        val at = zmanim?.takeIf { spec.byZmanim }?.let { ZmanTimes.parseWords(words, now, it) } ?: return null
+        val value = if (spec.type == SlotType.TIME) {
+            SlotValue.Time(at.toLocalTime(), raw)
+        } else {
+            SaidDateTime(at).value(raw, spec.asSaid)
+        }
+        return ParsedSlot(value, BY_ZMAN)
+    }
+
+    /** The most words a value of [spec] may have. */
+    fun maxWords(spec: SlotSpec): Int = when {
+        zmanim != null && spec.byZmanim -> ZmanTimes.MAX_WORDS
+        else -> SlotParsers.maxTypedWords(spec.type)
     }
 
     /**
@@ -152,6 +177,19 @@ internal class MatchContext(
         val part = nextWord(node)?.takeIf { keyOf(it) in PARTS_OF_DAY && it !in eves } ?: return false
         val next = nextWord(lattice.boundaryNode(part + 1))
         return next == null || keyOf(next) !in ONE_EVENING
+    }
+
+    /**
+     * Whether a time from [start] to [end] is a part of a zman's name: "שבת" of "כשנכנסת שבת" is when it comes in, and no
+     * Saturday, and "בחצות" of "בחצות היום" is no midnight.
+     */
+    private fun cutsZman(start: Int, end: Int): Boolean =
+        lattice.tokenOf(start) in insideZman || (zmanim != null && lattice.tokenOf(end) in insideZman)
+
+    /** The tokens that go on from the first word of a zman. */
+    private val insideZman: Set<Int> by lazy {
+        val at = lattice.tokens.indices.filter { lattice.tokens[it].type != TokenType.PUNCT }
+        ZmanTimes.insideNames(at.map(::keyOf)).mapTo(HashSet()) { at[it] }
     }
 
     /** The tokens of an "ערב" that is a day, the eve of a holy one, and no part of a day ([HolyDayEve]). */
@@ -192,8 +230,8 @@ internal class MatchContext(
      * "חמישי" is not its text. Nor does one start with "תמיד" right after a weekday: "ביום שני תמיד" repeats.
      *
      * An entity does not start with a function word either ("של הבנק", "את השער"), holds no command verb
-     * ("ותכוון"), does not run on past the end of a sentence ("לסבתא. מה?": the contact is "סבתא"), and is not just a
-     * number ("מאה ואחת", "0541234567"); a contact holds no digits at all.
+     * ("ותכוון") and no clause ("אמא כשאני יוצא מהעבודה"), does not run on past the end of a sentence ("לסבתא. מה?":
+     * the contact is "סבתא"), and is not just a number ("מאה ואחת", "0541234567"); a contact holds no digits at all.
      *
      * Nor is when something is done a part of a name ([endsWithWhen]): "לירושלים בשמונה בבוקר" goes to "ירושלים", and "אמא
      * היום" is no contact. An installed app may be called so, and a list may be named for a day ("קניות לשבת"), not for
@@ -231,13 +269,15 @@ internal class MatchContext(
         if (endsWithProclitic(end) && wordFrom(end)) return false
         if (startsRepeating(words) && !wordBefore(start)) return false
         if (!type.isEntity) return true
-        if (keys.first() in ENTITY_STOP_FIRST) return false
+        // Nor inside its first word: "שאני יוצא" of "כשאני יוצא".
+        if (keys.first() in ENTITY_STOP_FIRST || startsClause(keyOf(lattice.tokenOf(start)))) return false
         if (type == SlotType.APP && isThing(words.first())) return false
         if (crossesSentenceEnd(start, end)) return false
         for ((i, k) in keys.withIndex()) {
             val command = k in commandForms || (k.length > 2 && k[0] == 'ו' && k.substring(1) in commandForms)
             val inName = (nameStarted && i == 0) || (type == SlotType.PLACE && places.isInName(keys, i))
             if (command && !inName) return false
+            if (startsClause(k) && !inName) return false
         }
         if (type == SlotType.PLACE && (keys + keyOf(lattice.tokenOf(start))).any(::isNotOfPlace)) return false
         if (type != SlotType.LIST && keys.indices.any { asksIn(keys, it) }) return false
@@ -252,6 +292,10 @@ internal class MatchContext(
         if ((first until last).all { tokens[it].type in numeric || tokens[it].type == TokenType.PUNCT }) return false
         return HebrewNumbers.parseWords(words) == null
     }
+
+    /** Whether the word [key] starts a clause that says when or if: "אמא | כשאני יוצא", "אמא | אם הסוללה חלשה". */
+    private fun startsClause(key: String): Boolean =
+        key in CLAUSE_WORDS || (key.length > 3 && key.startsWith(WHEN_PREFIX) && key !in NOT_WHEN)
 
     /** Whether the word [key] is in no name of a place, also after "ו": "אני בחיפה | וצריך להגיע לעכו". */
     private fun isNotOfPlace(key: String): Boolean =
@@ -701,6 +745,9 @@ internal class MatchContext(
     }
 
     private companion object {
+        /** What a time by a zman costs next to an hour of the clock ([byZman]). */
+        const val BY_ZMAN = 0.1
+
         /** [installedApp]'s cache entry for a span that names no installed app. */
         const val NOT_AN_APP = -1.0
 
@@ -800,6 +847,14 @@ internal class MatchContext(
 
         /** "תמיד" after a weekday makes it repeat ("ביום שני תמיד"). */
         val ALWAYS: String = HebrewNormalizer.key("תמיד")
+
+        /** Words that start a clause after a name. */
+        val CLAUSE_WORDS: Set<String> = setOf("אם", "כאשר", "ברגע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        const val WHEN_PREFIX = "כש"
+
+        /** Words that start with "כש" and are no clause: "מסעדה כשרה", "ועד כשרות". */
+        val NOT_WHEN: Set<String> = setOf("כשרה", "כשרים", "כשרות", "כשרון", "כשרונות", "כשפים")
+            .mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /** "אם" between "תגיד לי" and the rest: what is said after it is asked about. */
         val WHETHER: String = HebrewNormalizer.key("אם")
@@ -1085,7 +1140,7 @@ internal class Matcher(private val ctx: MatchContext) {
         if (node.role?.let { ctx.mayStartAt(l, it) } == false) return null
         val free = SlotParsers.isFreeText(spec.type)
         val maxWords = when {
-            !free -> SlotParsers.maxTypedWords(spec.type)
+            !free -> ctx.maxWords(spec)
             spec.type.isEntity -> SlotParsers.maxEntityWords(spec.type)
             else -> Int.MAX_VALUE
         }
