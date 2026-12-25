@@ -171,15 +171,14 @@ private fun ListenContent(listening: Listening, settings: WidgetSettings, direct
         listening == Listening.DIAL && size.width >= CARD.width && size.height >= CARD.height ->
             DialCard(settings.contacts, direct, size)
 
-        listening == Listening.DICTATE && wide -> ListenPill(listening)
+        // A bar in a square is a small line in the middle of an oval.
+        !wide -> ListenButton(listening, settings)
 
-        size.width >= BAR -> WidgetFrame(GlanceModifier.padding(horizontal = 4.dp), pill = true) {
+        listening == Listening.DICTATE || size.width < BAR -> ListenPill(listening)
+
+        else -> WidgetFrame(GlanceModifier.padding(horizontal = 4.dp), pill = true) {
             ListenBar(listening, room = size.width - 8.dp)
         }
-
-        wide -> ListenPill(listening)
-
-        else -> ListenButton(listening, settings)
     }
 }
 
