@@ -193,6 +193,19 @@ class CalendarEventsTest {
     }
 
     @Test
+    fun `the coming month is asked about like the week`() = runTest {
+        val far = today.plusDays(20)
+        val meeting = CalendarEntry("אסיפת הורים", far.atTime(19, 0), far.atTime(20, 0))
+        val calendar = FakeCalendar(
+            readable = true,
+            byDay = mapOf(tomorrow to events.drop(1), far to listOf(meeting), today.plusMonths(1) to listOf(meeting)),
+        )
+        val month = tool(calendar).invoke(mapOf("range" to "month"), context).data
+        assertEquals(3, month["count"])
+        assertEquals("בחודש הקרוב יש ביומן 3 אירועים.", (month["text"] as String).lines().first())
+    }
+
+    @Test
     fun `today and tomorrow are asked about together`() = runTest {
         remind("לקחת תרופה", "2026-12-16T20:00")
         val calendar = FakeCalendar(readable = true, byDay = mapOf(tomorrow to events.drop(1)))

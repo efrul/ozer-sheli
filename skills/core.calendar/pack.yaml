@@ -30,6 +30,8 @@ lexicon:
       # The last is how speech recognition writes "ליומן".
       to_cal: "((ל|ב|אל ) <cal_word>|לה יומן)"
       have_to: "[אני|אנחנו] (צריך|צריכה|צריכים|צריכות|אמור|אמורה|אמורים|חייב|חייבת|חייבים)"
+      # Must be said: "אני צריך חניון קרוב" is about no day.
+      do_it: "(לעשות|להספיק)"
 
 lists:
   # What "מה יש לי" asks about when it is not said as a date: the coming week, only the next event, or today by a part
@@ -41,6 +43,8 @@ lists:
       he: [היום ומחר, להיום ולמחר, היום או מחר]
     - id: week
       he: [השבוע, לשבוע, של השבוע, השבוע הזה, השבוע הקרוב, בשבוע הקרוב, לשבוע הקרוב, בימים הקרובים, לימים הקרובים]
+    - id: month
+      he: [החודש, החודש הזה, לחודש הזה, של החודש, החודש הקרוב, בחודש הקרוב, לחודש הקרוב]
     - id: next
       he: [הבא, הבאה, הקרוב, הקרובה]
   # Where a new event goes, chosen in the assistant's settings ("ברירות מחדל"): the assistant's own calendar, the
@@ -450,7 +454,7 @@ tools:
         - "מה ל{date}"
         # "סדר יום" of tomorrow, as people also call it.
         - "[מה|~show [לי] [את]|~read [לי] [את]] סדר יום [שלי|שלנו] [[של|ל]({date}|{range})]"
-        - "(מה|מה עוד) <have_to!> לעשות [[ל]{date}|{range}]"
+        - "(מה|מה עוד) <have_to!> <do_it!> [[ל]{date}|{range}]"
     examples:
       - text: "מה התוכניות שלי להיום"
         now: "2026-12-16T10:00"
@@ -522,7 +526,14 @@ tools:
         params: { date: "2026-12-17" }
       - text: "מה יש לי היום ומחר"
         params: { range: "two_days" }
+      - text: "מה יש לי החודש"
+        params: { range: "month" }
+      - text: "אילו אירועים יש לי בחודש הקרוב"
+        params: { range: "month" }
+      - text: "מה עוד אנחנו צריכים להספיק השבוע"
+        params: { range: "week" }
     negatives:
+      - "אני צריך חניון קרוב"
       - "תוסיף ליומן ארוחת שישי בשבע בערב"
       - "תפתח את היומן"
       - "תקבעו לי פגישה מחר"

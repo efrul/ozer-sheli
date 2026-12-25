@@ -59,6 +59,12 @@ class CalendarEvents(
                 result(week, day, label, Agenda.days(week, label, now), now)
             }
 
+            MONTH -> {
+                val month = plans.days(day, day.plusMonths(1))
+                val label = if (day == today) COMING_MONTH else "בחודש מ-" + HebrewDates.dayMonth(day)
+                result(month, day, label, Agenda.days(month, label, now), now)
+            }
+
             TWO_DAYS -> {
                 val both = plans.days(day, day.plusDays(2))
                 val label = Agenda.dayLabel(day, today) + " ו" + Agenda.dayLabel(day.plusDays(1), today)
@@ -95,9 +101,11 @@ class CalendarEvents(
     private companion object {
         const val NEXT = "next"
         const val WEEK = "week"
+        const val MONTH = "month"
         const val TWO_DAYS = "two_days"
         const val DAYS_IN_WEEK = 7L
         const val COMING_WEEK = "בשבוע הקרוב"
+        const val COMING_MONTH = "בחודש הקרוב"
 
         /** How far "מה הפגישה הבאה שלי" looks. */
         const val LOOK_AHEAD_DAYS = 60L

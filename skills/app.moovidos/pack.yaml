@@ -853,6 +853,7 @@ tools:
         - "מה (יוצא|עובר|יש|מגיע) [עכשיו] (ב|מ|ל) <stop_word> [מספר] {code}"
         - "<which_ride> (עוברים|עוצרים|יוצאים|עובר|עוצר|יש) (ב|מ) <stop_word> [מספר] {code}"
         - "[<look>] <all_lines> (ב|מ|של) <stop_word> [מספר] {code}"
+        - "{code} תחנה"
     examples:
       - text: "מתי האוטובוס הבא בתחנה 2186"
         params: { code: 2186 }
@@ -871,6 +872,8 @@ tools:
       - "תבדקו מתי יוצא האוטובוס מתחנת אוטובוס 2186"
       - "לוח זמנים של תחנה 2186"
       - "מה עובר עכשיו בתחנה 4410"
+      - text: "2186 תחנה"
+        params: { code: 2186 }
     negatives:
       - "קו 71"
       - "איזה תחנות יש ליד בית ישראל"
@@ -988,6 +991,8 @@ tools:
         - "<train_times> [<from_now>]"
         - "<train_times> (ב|מ) [<stop_word>] {stop} [<comes>] [<from_now>]"
         - "[<look>] <all_lines> (ב|מ|של) <stop_word> {stop}"
+        # The name first, as people write in short.
+        - "{stop} תחנה"
     examples:
       - text: "כל הקווים בתחנה הדקל"
         params: { stop: "הדקל" }
@@ -1013,6 +1018,8 @@ tools:
         params: { stop: "בנימינה" }
       - "מתי מגיעה הרכבת"
       - "זמני הרכבות היום"
+      - text: "הדקל תחנה"
+        params: { stop: "הדקל" }
     negatives:
       - "מתי יום ההולדת של יעל"
       - "מתי האוטובוס הבא בתחנה 2186"

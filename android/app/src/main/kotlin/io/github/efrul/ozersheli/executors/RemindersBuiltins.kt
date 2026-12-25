@@ -234,24 +234,34 @@ class RemindersList(private val plans: DayPlans, private val names: suspend () -
     }
 }
 
-/** Finds a pending reminder by `id`, or by words of its `text` and its hour in `at`; without them, the next one due. */
+/**
+ * Finds a pending reminder by `id`, or by words of its `text`, its hour in `at` and its `day`; without them, the next one
+ * due.
+ */
 internal suspend fun RemindersRepository.findPending(args: Map<String, Any?>, zone: ZoneId): Reminder? {
     Args.long(args, "id")?.let { id -> return get(id)?.takeIf { !it.done } }
     val at = Args.string(args, "at")?.let { ParamValues.parseTime(it) }
-    val pending = pendingNow().filter {
-        at == null || LocalDateTime.ofInstant(Instant.ofEpochMilli(it.triggerAt), zone).toLocalTime() == at
-    }
-    val text = Args.string(args, "text") ?: return pending.firstOrNull()
+    val day = Args.string(args, "day")?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+    val all = pendingNow().map { it to LocalDateTime.ofInstant(Instant.ofEpochMilli(it.triggerAt), zone) }
+        .filter { (_, rings) -> day == null || rings.toLocalDate() == day }
+    // An hour that was said without morning or evening may be the other one.
+    val pending = listOfNotNull(at, at?.plusHours(HALF_DAY)).map { hour ->
+        all.filter { (_, rings) -> rings.toLocalTime() == hour }
+    }.firstOrNull { it.isNotEmpty() }.orEmpty().takeIf { at != null } ?: all
+    val found = pending.map { it.first }
+    val text = Args.string(args, "text") ?: return found.firstOrNull()
     val key = HebrewText.normalize(text)
-    return pending.firstOrNull { HebrewText.normalize(it.text) == key }
-        ?: pending.firstOrNull {
+    return found.firstOrNull { HebrewText.normalize(it.text) == key }
+        ?: found.firstOrNull {
             HebrewText.normalize(it.text).contains(key) ||
                 key.contains(HebrewText.normalize(it.text))
         }
 }
 
+private const val HALF_DAY = 12L
+
 /**
- * `reminders.complete`: `id`, or `text` and with it the hour `at` (`HH:mm`) → `id`, `text`. A repeating reminder moves to
+ * `reminders.complete`: `id`, or `text`, the hour `at` (`HH:mm`) and the `day` → `id`, `text`. A repeating reminder moves to
  * its next time. Undo puts the reminder back as it was.
  */
 class RemindersComplete(

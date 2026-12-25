@@ -324,6 +324,29 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `a reminder is found by its day and hour, said with no morning or evening`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+        for ((text, at) in listOf(
+            "לקנות חלב" to "2026-12-16T20:00:00",
+            "להתקשר לרונית" to "2026-12-17T14:00:00",
+            "להוציא כביסה" to "2026-12-17T20:00:00",
+        )) {
+            create.invoke(mapOf("text" to text, "when" to at), BuiltinContext(now))
+        }
+        val complete = RemindersComplete(reminders, FakeAlarms()) { zone }
+        suspend fun cancel(vararg args: Pair<String, Any?>) =
+            complete.invoke(args.toMap(), BuiltinContext(now, dryRun = true)).data["text"]
+        assertEquals("להתקשר לרונית", cancel("day" to "2026-12-17", "at" to "14:00"))
+        assertEquals("להתקשר לרונית", cancel("day" to "2026-12-17"))
+        // "של שמונה": 08:00, and there is only one at 20:00.
+        assertEquals("לקנות חלב", cancel("at" to "08:00"))
+        assertEquals("להוציא כביסה", cancel("day" to "2026-12-17", "at" to "08:00"))
+        assertEquals(null, cancel("day" to "2026-12-18"))
+        assertEquals(null, cancel("day" to "2026-12-16", "at" to "14:00"))
+    }
+
+    @Test
     fun `reminders list keeps to the day that was asked`() = runTest {
         val reminders = RemindersRepository(db.reminders(), clock)
         val create = RemindersCreate(reminders, FakeAlarms()) { zone }

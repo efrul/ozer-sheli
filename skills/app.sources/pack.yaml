@@ -276,6 +276,25 @@ lists:
       { id: "172", he: [קעב] }, { id: "173", he: [קעג] }, { id: "174", he: [קעד] }, { id: "175", he: [קעה] },
       { id: "176", he: [קעו] }
     ]
+  # Three letters that are a number and no word ("קכד", and not "קמא"): these may come alone after the name of any
+  # tractate, "שבת" too.
+  long_daf:
+    [
+      { id: "111", he: [קיא] }, { id: "112", he: [קיב] }, { id: "113", he: [קיג] }, { id: "114", he: [קיד] },
+      { id: "115", he: [קטו] }, { id: "116", he: [קטז] }, { id: "117", he: [קיז] }, { id: "118", he: [קיח] },
+      { id: "119", he: [קיט] }, { id: "121", he: [קכא] }, { id: "122", he: [קכב] }, { id: "123", he: [קכג] },
+      { id: "124", he: [קכד] }, { id: "125", he: [קכה] }, { id: "126", he: [קכו] }, { id: "127", he: [קכז] },
+      { id: "128", he: [קכח] }, { id: "129", he: [קכט] }, { id: "131", he: [קלא] }, { id: "132", he: [קלב] },
+      { id: "133", he: [קלג] }, { id: "134", he: [קלד] }, { id: "136", he: [קלו] }, { id: "137", he: [קלז] },
+      { id: "138", he: [קלח] }, { id: "139", he: [קלט] }, { id: "142", he: [קמב] }, { id: "143", he: [קמג] },
+      { id: "144", he: [קמד] }, { id: "146", he: [קמו] }, { id: "147", he: [קמז] }, { id: "148", he: [קמח] },
+      { id: "149", he: [קמט] }, { id: "152", he: [קנב] }, { id: "153", he: [קנג] }, { id: "154", he: [קנד] },
+      { id: "156", he: [קנו] }, { id: "157", he: [קנז] }, { id: "158", he: [קנח] }, { id: "159", he: [קנט] },
+      { id: "161", he: [קסא] }, { id: "162", he: [קסב] }, { id: "163", he: [קסג] }, { id: "164", he: [קסד] },
+      { id: "165", he: [קסה] }, { id: "166", he: [קסו] }, { id: "167", he: [קסז] }, { id: "168", he: [קסח] },
+      { id: "169", he: [קסט] }, { id: "171", he: [קעא] }, { id: "172", he: [קעב] }, { id: "173", he: [קעג] },
+      { id: "174", he: [קעד] }, { id: "175", he: [קעה] }, { id: "176", he: [קעו] },
+    ]
   # The numbers that are written as a letter which is also a prefix ("ל", "ב"): alone, only right after a name.
   one_letter:
     [
@@ -419,16 +438,17 @@ tools:
       daf_letters: { type: enum, list: letters, required: false }
       daf_said: { type: enum, list: lone_daf, required: false }
       daf_letter: { type: enum, list: one_letter, required: false }
+      daf_long: { type: enum, list: long_daf, required: false }
       amud: { type: enum, list: amud, required: false }
     run:
       steps:
-        # One of the four has the page, and the others are empty. So is one of the two tractates.
+        # One of the five has the page, and the others are empty. So is one of the two tractates.
         - call: source.open
-          args: { app: "{app}", ref: "{tractate}{known_tractate}.{daf}{daf_letters}{daf_said}{daf_letter}{amud|default:a}" }
-          if: "(tractate || known_tractate) && (daf || daf_letters || daf_said || daf_letter)"
+          args: { app: "{app}", ref: "{tractate}{known_tractate}.{daf}{daf_letters}{daf_said}{daf_letter}{daf_long}{amud|default:a}" }
+          if: "(tractate || known_tractate) && (daf || daf_letters || daf_said || daf_letter || daf_long)"
         - call: source.open
           args: { app: "{app}", ref: "{tractate}{known_tractate}" }
-          if: "(tractate || known_tractate) && !daf && !daf_letters && !daf_said && !daf_letter"
+          if: "(tractate || known_tractate) && !daf && !daf_letters && !daf_said && !daf_letter && !daf_long"
     confirm: never
     say:
       he: "פתחתי את הדף."
@@ -439,6 +459,7 @@ tools:
         # "שבת בשמונה" answers "מתי?", and "חלון" looks like "חולין".
         - "[מסכת|גמרא|גמרא מסכת] {tractate!} (דף ({daf}|{daf_letters})|{daf_said}) [{amud}] [{app}]"
         - "{known_tractate!} ({daf}|{daf_letters}|{daf_letter}) [{amud}] [{app}]"
+        - "{tractate!} {daf_long!} [{amud}] [{app}]"
         # With the verb, so a tractate beats opening an app of that name ("תפתח בבא מציעא נט", U66).
         - "<open_word> [את] [מסכת|גמרא] {known_tractate!} ({daf}|{daf_letters}|{daf_letter}) [{amud}] [{app}]"
         - "<open_word> [את] [מסכת|גמרא] {tractate!} דף ({daf}|{daf_letters}) [{amud}] [{app}]"
@@ -489,6 +510,10 @@ tools:
       # As speech recognition writes "בבא מציעא".
       - text: "תפתח בבבא מציאה ס״ו"
         params: { known_tractate: Bava_Metzia, daf: 66 }
+      - text: "שבת קכד"
+        params: { tractate: "Shabbat", daf_long: "124" }
+      - text: "שבת קנג עמוד ב בספריא"
+        params: { tractate: "Shabbat", daf_long: "153", amud: "b", app: "sefaria" }
     negatives:
       # No tractate.
       - "דף לא"

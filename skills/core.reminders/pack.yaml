@@ -473,12 +473,14 @@ tools:
   - id: reminders.cancel
     kind: action
     name: { he: "ביטול תזכורת" }
-    description: { he: "מבטל תזכורת שעוד לא הגיעה: לפי מילים מתוכה, ובלעדיהן את הקרובה ביותר." }
+    description: { he: "מבטל תזכורת שעוד לא הגיעה: לפי מילים מתוכה או לפי היום והשעה שלה, ובלעדיהם את הקרובה ביותר." }
     params:
       text: { type: text, required: false }
+      at: { type: time, required: false, prefer: daytime }
+      day: { type: date, required: false }
     run:
       builtin: reminders.complete
-      args: { text: "{text|default:}" }
+      args: { text: "{text|default:}", at: "{at|default:}", day: "{day|default:}" }
     confirm: never
     say:
       he: "ביטלתי את התזכורת: {result.text}"
@@ -487,6 +489,8 @@ tools:
       he:
         - "(~delete|~cancel|~remove) [את] (תזכורת|רימיינדר) [של|על|ש] {text}"
         - "(~delete|~cancel|~remove) [את] (תזכורת|רימיינדר) [הזאת|הזו|הקרובה|האחרונה]"
+        # By when it is, and not by its words.
+        - "(~delete|~cancel|~remove) [את] (תזכורת|רימיינדר) [של|ל|ש] ({day} [{at}]|{at} [{day}])"
         - "(לאצריך|לאצריכה|לאצריכים|לאצריכות|איןצורך) [ל]~remind [לי|לנו] [ש|על|את] {text}"
         - "אל (תזכיר|תזכירי|תזכירו) [לי|לנו] [ש|על|את] {text}"
     examples:
@@ -508,6 +512,12 @@ tools:
         params: { text: "לקנות חלב" }
       - "מחק את הרימיינדר"
       - "תבטל את התזכורת הקרובה"
+      - text: "תמחק את התזכורת של היום בשתיים"
+        params: { day: "2026-12-16", at: "14:00" }
+      - text: "תבטל את התזכורת של מחר"
+        params: { day: "2026-12-17" }
+      - text: "תמחקי את התזכורת של שמונה בערב"
+        params: { at: "20:00" }
     negatives:
       - "תזכיר לי מחר לקנות חלב"
       - "תמחק חלב מהרשימה"
