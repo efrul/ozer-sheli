@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.platform
 
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
@@ -55,7 +56,8 @@ object BluetoothRoot {
         return answer == 0 || answer == true
     }
 
-    /** The context of the system, as a process that is no app has none. */
+    /** The context of the system, as a process that is no app has none. Only the system's own code makes one. */
+    @SuppressLint("PrivateApi")
     private fun systemContext(): Context {
         @Suppress("DEPRECATION")
         Looper.prepareMainLooper()

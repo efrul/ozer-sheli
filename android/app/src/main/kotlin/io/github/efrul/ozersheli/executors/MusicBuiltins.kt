@@ -21,7 +21,7 @@ import kotlinx.coroutines.delay
 
 /**
  * `music.start { name, kind?, order?, player? }`: plays an artist, an album, a playlist or a folder (`kind`, the ids of
- * [MusicKind]), or with `order: shuffle` anything of that name in random order → `done`, `kind`, `title`, `player` and
+ * [MusicKind]), or with `order` (`shuffle`, `in_order`) anything of that name → `done`, `kind`, `title`, `player` and
  * `text` ("מנגן את האלבום הופעה חיה ב-Musicolet."). It finds the name in the library that the player shows, plays it
  * without opening a screen, and waits to hear that it plays. Several of one name, or none, are `items` to choose from.
  * A player that shows no library is asked by the words, on its own screen.
@@ -35,8 +35,12 @@ class MusicStart(private val players: MusicPlayers) : Builtin {
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val name = Args.string(args, "name") ?: return BuiltinResult.fail("music.start: missing name")
         val kind = MusicKind.of(Args.string(args, "kind"))
-        val shuffle = Args.string(args, "order") == "shuffle"
-        if (context.dryRun || (kind == null && !shuffle)) {
+        val shuffle = when (Args.string(args, "order")) {
+            "shuffle" -> true
+            "in_order" -> false
+            else -> null
+        }
+        if (context.dryRun || (kind == null && shuffle == null)) {
             val text = "ביקשתי מהנגן לנגן ${MusicLines.named(kind, name)}."
             return BuiltinResult(data = mapOf("done" to true, "text" to text))
         }
@@ -105,7 +109,13 @@ class MusicStart(private val players: MusicPlayers) : Builtin {
 }
 
 /** What was asked of [app]. */
-internal data class MusicRequest(val app: PlayerApp, val name: String, val kind: MusicKind?, val shuffle: Boolean)
+internal data class MusicRequest(
+    val app: PlayerApp,
+    val name: String,
+    val kind: MusicKind?,
+    /** In random order, or not; null leaves the player as it is. */
+    val shuffle: Boolean?,
+)
 
 /** What plays once it started. */
 internal data class Started(
@@ -114,7 +124,8 @@ internal data class Started(
     val goesOn: Boolean,
     /** For an artist that the player could not be asked for: the album of theirs that plays. */
     val album: String?,
-    val shuffled: ModeAnswer?,
+    /** What became of the order that was asked for with it. */
+    val order: ModeAnswer?,
 )
 
 /**
@@ -122,7 +133,7 @@ internal data class Started(
  * request that it ignores, so each way is tried in turn until what plays is what was asked for.
  */
 internal class MusicStarter(private val link: PlayerLink, private val shelves: MusicShelves) {
-    suspend fun start(found: FoundMusic, shuffle: Boolean): Started? {
+    suspend fun start(found: FoundMusic, shuffle: Boolean?): Started? {
         val item = found.item
         val inside = shelves.inside(item)
         val songs = inside.filter { it.plays }
@@ -131,7 +142,7 @@ internal class MusicStarter(private val link: PlayerLink, private val shelves: M
         var album: String? = null
         val whole: suspend () -> Boolean = { item.plays.also { if (it) link.play(item.id) } }
         val song: suspend () -> Boolean = {
-            val first = if (shuffle) songs.randomOrNull() else songs.firstOrNull()
+            val first = if (shuffle == true) songs.randomOrNull() else songs.firstOrNull()
             first?.let { link.play(it.id) } != null
         }
         val words: suspend () -> Boolean = {
@@ -140,7 +151,7 @@ internal class MusicStarter(private val link: PlayerLink, private val shelves: M
         // The last way to an artist whose albums are all that the player shows: one of them.
         val oneAlbum: suspend () -> Boolean = {
             val albums = inside.filter { it.opens }
-            val one = if (shuffle) albums.randomOrNull() else albums.firstOrNull()
+            val one = if (shuffle == true) albums.randomOrNull() else albums.firstOrNull()
             album = one?.title
             one?.let { shelves.inside(it).firstOrNull { song -> song.plays } }?.let { link.play(it.id) } != null
         }
@@ -150,10 +161,10 @@ internal class MusicStarter(private val link: PlayerLink, private val shelves: M
         }
         // It played before it was asked for, and the player did not start it again.
         if (!took && !isIt(link.now())) return null
-        val shuffled = if (shuffle) link.shuffle(true) else null
+        val order = shuffle?.let(link::shuffle)
         val now = link.now()
         val goesOn = titles.isNotEmpty() && now.queue.orEmpty().any { it !in titles }
-        return Started(now, goesOn, album, shuffled)
+        return Started(now, goesOn, album, order)
     }
 
     /** Whether what plays [now] is of what was [found]: a song that is in it, or by what the song says of itself. */
@@ -296,13 +307,14 @@ internal object MusicLines {
 
     fun playing(asked: MusicRequest, found: FoundMusic, started: Started): BuiltinResult {
         val here = hebrewPrefix("ב", asked.app.label)
-        val order = if (started.shuffled == ModeAnswer.SET) " בסדר אקראי" else ""
+        val said = if (asked.shuffle == true) " בסדר אקראי" else " לפי הסדר"
+        val order = if (started.order == ModeAnswer.SET) said else ""
         val text = buildString {
             // "החדש של הגפן" says whose it is by itself.
             val album = started.album?.let { MusicKind.ALBUM.request(it, found.name.takeIf { by -> by !in it }) }
             append("מנגן ${album?.removePrefix(PLAY) ?: named(found.kind, found.name)} $here$order.")
             if (started.goesOn) append(" אחרי השיר הזה הנגן ממשיך ברשימה שלו.")
-            if (started.shuffled == ModeAnswer.NO) append(" סדר אקראי מפעילים בנגן עצמו.")
+            if (started.order == ModeAnswer.NO) append(" את הסדר משנים בנגן עצמו.")
         }
         return result(done = true, asked, text, title = found.name, kind = found.kind)
     }

@@ -17,8 +17,6 @@ lexicon:
       song_word: "(שיר|שירים|השיר|השירים|מוזיקה|מוסיקה)"
       start_it: "(תפעיל|תפעילי|תפעילו|הפעל|הפעילי|הפעילו)"
       all_of: "כל ה"
-      this_song: "(השיר|שיר) [(הזה|הנוכחי|שמתנגן|אחד)]"
-      mix_it: "(תערבב|תערבבי|תערבבו|ערבב|ערבבי|ערבבו|לערבב)"
       music_app_word: "(בנגן|בנגן המוזיקה|בנגן המוסיקה|באפליקציית המוזיקה|באפליקציית המוסיקה|במוזיקה|במוסיקה)"
     verbs:
       sound:                            # "תשמיע לי את…": pack-local, so a specific name
@@ -54,26 +52,36 @@ lists:
       he: [תיקיות, תיקיות מוזיקה, תיקיות המוזיקה, תיקיות שירים]
   play_order:
     - id: shuffle
-      he: [בסדר אקראי, באקראי, אקראי, באופן אקראי, בצורה אקראית, אקראית, בערבוב, מעורבב, מעורבבים, מעורבבת, בשאפל, שאפל, shuffle]
+      he: [בסדר אקראי, באקראי, אקראי, באופן אקראי, בצורה אקראית, אקראית, בערבוב, מעורבב, מעורבבים, מעורבבת, בשאפל, שאפל, shuffle,
+           ברנדום]
+    - id: in_order
+      he: [לפי הסדר, לפי סדר, בסדר הרגיל, בסדר רגיל, בלי לערבב, בלי ערבוב, לא מעורבב, לא בסדר אקראי]
+  # The verb that says it. A list of its own: "הקריאי" is near "אקראי", and a request does not start with that word.
+  mix_it:
+    - id: shuffle
+      he: [תערבב, תערבבי, תערבבו, ערבב, ערבבי, ערבבו, לערבב]
   play_mode:
     - id: shuffle
       he: [סדר אקראי, הסדר האקראי, מצב אקראי, ניגון אקראי, נגינה אקראית, אקראי, ערבוב, הערבוב, ערבוב השירים, ערבוב שירים, שאפל, השאפל,
-           בסדר אקראי, באקראי, בערבוב, בשאפל, shuffle]
+           בסדר אקראי, באקראי, בערבוב, בשאפל, shuffle, רנדום, רנדומלי, תערבב, תערבבי, תערבבו, ערבב, ערבבי, ערבבו, לערבב]
     - id: in_order
       he: [לפי הסדר, לפי סדר, בסדר הרגיל, בסדר רגיל, לסדר הרגיל, לסדר רגיל, כסדרם]
     - id: repeat_one
       he: [חזרה על השיר, חזרה על שיר, חזרה על שיר אחד, חזרה על השיר הזה, לופ, הלופ, בלופ, לופ על השיר, שוב ושוב את השיר,
-           את השיר שוב ושוב, את השיר הזה שוב ושוב, את השיר בלופ, את השיר הזה בלופ]
+           את השיר שוב ושוב, את השיר הזה שוב ושוב, את השיר בלופ, את השיר הזה בלופ, תחזור על השיר, תחזרי על השיר, תחזרו על השיר,
+           חזור על השיר, חזרי על השיר, לחזור על השיר, תחזור על השיר הזה, תחזרי על השיר הזה, תחזרו על השיר הזה, חזור על השיר הזה,
+           לחזור על השיר הזה, תחזור על זה שוב ושוב]
     - id: repeat_all
       he: [חזרה, החזרה, מצב חזרה, חזרה על הכל, חזרה על הרשימה, חזרה על האלבום, חזרה על הפלייליסט, חזרה על כל השירים, חזרה על התיקייה,
-           רפיט, הרפיט, repeat]
+           רפיט, הרפיט, repeat, תחזור על הרשימה, תחזרי על הרשימה, תחזור על האלבום, תחזרי על האלבום, תחזור על הפלייליסט,
+           תחזרי על הפלייליסט, תחזור על כל השירים, תחזרי על כל השירים, לחזור על כל השירים, לחזור על הרשימה, לחזור על האלבום]
   mode_state:
     - id: "on"
       he: [תפעיל, תפעילי, תפעילו, הפעל, הפעילי, הפעילו, להפעיל, תדליק, תדליקי, תדליקו, הדלק, הדליקי, להדליק, תשים, תשימי, תשימו, שים,
            שימי, לשים, תעבור, תעברי, תעברו, לעבור, תעביר, תעבירי, תעבירו, להעביר]
     - id: "off"
       he: [תכבה, תכבי, תכבו, כבה, כבי, לכבות, תבטל, תבטלי, תבטלו, בטל, בטלי, לבטל, תפסיק, תפסיקי, תפסיקו, הפסק, הפסיקי, להפסיק, תוריד,
-           תורידי, תורידו, להוריד, בלי, די עם, מספיק עם]
+           תורידי, תורידו, להוריד, בלי, אל, די עם, מספיק עם]
   # Players that take a request by name, with the package that receives it, so no chooser opens. Only players seen
   # taking it on a phone (docs/research/app-integrations.md §4).
   music_player:
@@ -91,6 +99,7 @@ tools:
       query: { type: text, required: true, ask: { he: "מה לנגן?" } }
       kind: { type: enum, list: music_kind, required: false }
       order: { type: enum, list: play_order, required: false }
+      mix: { type: enum, list: mix_it, required: false }
       # A player named in the request: the request goes to its package. Without it, Android's default or a chooser.
       player: { type: enum, list: music_player, required: false }
     run:
@@ -98,11 +107,11 @@ tools:
         # A name alone: every player takes it by itself.
         - call: music.search
           args: { query: "{query}", player: "{player|default:}" }
-          if: "!kind && !order"
+          if: "!kind && !order && !mix"
         # What was named by its kind, or in random order, out of the library of the player. For a name alone it only has
         # the words of the answer.
         - call: music.start
-          args: { name: "{query}", kind: "{kind}", order: "{order}", player: "{player}" }
+          args: { name: "{query}", kind: "{kind}", order: "{order|default:}{mix|default:}", player: "{player}" }
           as: s
     confirm: never
     say:
@@ -128,7 +137,7 @@ tools:
         - "[בא לי] לשמוע [את] {kind!} [(של|בשם)] {query}"
         # In random order.
         - "(~play|~put|~sound|<start_it>) [לי|לנו] [את] [<song_word>] [{kind}] [(של|בשם)] {query} {order!}"
-        - "<mix_it!> [לי|לנו] [את] [(<song_word>|{kind})] [(של|בשם)] {query}"
+        - "{mix!} [לי|לנו] [את] [(<song_word>|{kind})] [(של|בשם)] {query}"
         - "~play [את] {query} [<music_app_word>]"
         # "תשמיע לי את שרית חדד" (U64). Not "תפעיל את…": an app, an automation or a macro of that name would be read
         # as a song, since their names are not known while a request is read.
@@ -222,12 +231,14 @@ tools:
         params: { kind: album, query: "הופעה חיה", player: in.krosbits.musicolet }
       - text: "תנגן את הפלייליסט אימון בסדר אקראי"
         params: { kind: playlist, query: "אימון", order: shuffle }
+      - text: "תנגן את האלבום הופעה חיה בלי לערבב"
+        params: { kind: album, query: "הופעה חיה", order: in_order }
       - text: "תנגני שירים של נעמי שמר בסדר אקראי"
         params: { query: "נעמי שמר", order: shuffle }
       - text: "תערבב את התיקייה שיעורים"
-        params: { kind: folder, query: "שיעורים" }
+        params: { kind: folder, query: "שיעורים", mix: shuffle }
       - text: "תערבבי שירים של אייל גולן"
-        params: { query: "אייל גולן" }
+        params: { query: "אייל גולן", mix: shuffle }
     negatives:
       - "תשמיע לי את ההודעות"
       - "תשמיעי לי את ההודעה האחרונה"
@@ -290,12 +301,12 @@ tools:
       he.fail: "לא הצלחתי לשנות את זה בנגן. הוא צריך להיות פתוח, ולעוזר צריכה להיות גישה להתראות."
     sentences:
       he:
-        - "{state} [לי|לנו] [את] [ה|ל|ב|על ]{mode!} [<music_app_word>]"
+        - "{state} [לי|לנו] [את] [ה|ל|ב|על ]{mode!} [את] [ה][<song_word>] [<music_app_word>]"
         - "{state} [לי|לנו] [את] [ה|ל|ב|על ]{mode!} (ב|עם|דרך) {player}"
         - "{mode!} {state}"
         - "~play [לי|לנו] [את] [<song_word>] [ב|על ]{mode!} [<music_app_word>]"
-        - "<mix_it!> [לי|לנו] [את] [ה][<song_word>] [<music_app_word>]"
-        - "(תחזור|תחזרי|תחזרו|חזור|חזרי|לחזור) [שוב ושוב] על <this_song!> [שוב ושוב]"
+        # "תערבב את השירים", "תחזור על השיר הזה": the verb is what is asked for.
+        - "{mode!} [לי|לנו] [את] [ה][<song_word>] [<music_app_word>]"
     examples:
       - text: "תפעיל סדר אקראי"
         params: { mode: shuffle, state: "on" }
@@ -329,6 +340,18 @@ tools:
         params: { mode: shuffle, state: "off" }
       - text: "תפעיל סדר אקראי במוזיקולט"
         params: { mode: shuffle, player: in.krosbits.musicolet }
+      - text: "תערבב"
+        params: { mode: shuffle, state: "on" }
+      - text: "אל תערבב את השירים"
+        params: { mode: shuffle, state: "off" }
+      - text: "תערבבי את השירים"
+        params: { mode: shuffle, state: "on" }
+      - text: "תחזור על השיר הזה"
+        params: { mode: repeat_one, state: "on" }
+      - text: "תפסיק לחזור על השיר הזה"
+        params: { mode: repeat_one, state: "off" }
+      - text: "תחזרי על כל השירים"
+        params: { mode: repeat_all, state: "on" }
     negatives:
       - "תחזור לשיר הקודם"
       - "תנגן את הפלייליסט אימון בסדר אקראי"

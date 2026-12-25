@@ -42,6 +42,7 @@ class MusicPackTest {
                 "תנגן את האלבום הופעה חיה" to play("הופעה חיה", "kind" to "album"),
                 "לנגן את האלבום הופעה חיה" to play("הופעה חיה", "kind" to "album"),
                 "תנגן את הגפן בסדר אקראי" to play("הגפן", "order" to "shuffle"),
+                "תערבב את הגפן" to play("הגפן", "mix" to "shuffle"),
             ),
         ),
         SkillRegistry.build(
@@ -60,8 +61,10 @@ class MusicPackTest {
         assertEquals("מנגן את הופעה חיה.", say("תנגן את האלבום הופעה חיה").say)
         assertEquals("album", asked.single()["kind"])
         assertEquals("nothing", launcher.launched.joinToString().ifEmpty { "nothing" }, "no screen was opened")
-        say("תנגן את הגפן בסדר אקראי")
-        assertEquals("shuffle", asked.last()["order"])
+        for (shuffled in listOf("תנגן את הגפן בסדר אקראי", "תערבב את הגפן")) {
+            say(shuffled)
+            assertEquals("shuffle", asked.last()["order"], shuffled)
+        }
         assertEquals(0, launcher.launched.size)
     }
 

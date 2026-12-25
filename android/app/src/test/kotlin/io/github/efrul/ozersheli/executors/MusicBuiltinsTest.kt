@@ -245,7 +245,10 @@ class MusicBuiltinsTest {
         assertEquals("folder", start("שיעורים", order = "shuffle").data["kind"])
         val stubborn = Phone(Player(app, order = ModeAnswer.NO))
         val text = MusicStart(stubborn).invoke(mapOf("name" to "לשבת", "order" to "shuffle"), context).data["text"]
-        assertEquals("מנגן את הפלייליסט לשבת ב-Musicolet. סדר אקראי מפעילים בנגן עצמו.", text)
+        assertEquals("מנגן את הפלייליסט לשבת ב-Musicolet. את הסדר משנים בנגן עצמו.", text)
+        val inOrder = start("הופעה חיה", "album", order = "in_order")
+        assertEquals("מנגן את האלבום הופעה חיה ב-Musicolet לפי הסדר.", inOrder.data["text"])
+        assertEquals("shuffle false", player.told.last())
     }
 
     @Test
