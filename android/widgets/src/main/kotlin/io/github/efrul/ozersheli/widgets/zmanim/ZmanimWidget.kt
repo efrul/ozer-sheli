@@ -96,20 +96,20 @@ class ZmanimWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val deps = context.widgetDependencies()
         val initialLook = deps.settings.appearance.first()
-        val initialCity = deps.settings.zmanimCity.first()
+        val initialPlace = deps.settings.zmanim.first()
         provideContent {
             val settings = WidgetSettings.from(currentState())
             val appearance by deps.settings.appearance.collectAsState(initialLook)
-            val city by deps.settings.zmanimCity.collectAsState(initialCity)
+            val place by deps.settings.zmanim.collectAsState(initialPlace)
             // Read on every redraw, so what passed and what is next follow the clock.
             val now = LocalDateTime.now(deps.clock)
-            val day = remember(now.truncatedTo(ChronoUnit.MINUTES), city) {
+            val day = remember(now.truncatedTo(ChronoUnit.MINUTES), place) {
                 zmanimDay(now) { date ->
                     ZmanimDay(
                         date = date,
-                        place = deps.zmanimPlaceName(city),
-                        hebrewDate = deps.hebrewDay(date.atTime(NOON), city).dayAndMonth,
-                        zmanim = deps.dayZmanim(date, city).filter { it.id in ZmanimWidget.SHOWN },
+                        place = deps.zmanimPlaceName(place),
+                        hebrewDate = deps.hebrewDay(date.atTime(NOON), place).dayAndMonth,
+                        zmanim = deps.dayZmanim(date, place).filter { it.id in ZmanimWidget.SHOWN },
                     )
                 }
             }

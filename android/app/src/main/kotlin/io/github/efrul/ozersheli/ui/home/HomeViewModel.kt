@@ -80,9 +80,9 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         HomeActionsState(ranked.filter { it.id !in ids }, states, quick, own)
     }
 
-    /** The minute, with the city for zmanim and the chip's choice, so the Hebrew line and the chip follow them. */
-    private val moment = combine(clock, graph.settings.zmanimCity, graph.settings.homeZmanChip) { now, city, chip ->
-        Triple(now, city, chip)
+    /** The minute, with the place for zmanim and the chip's choice, so the Hebrew line and the chip follow them. */
+    private val moment = combine(clock, graph.settings.zmanim, graph.settings.homeZmanChip) { now, place, chip ->
+        Triple(now, place, chip)
     }
 
     /**
@@ -110,8 +110,8 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         // Read here too when the dashboard is in view but not in front, as beside another app.
         device.onStart { if (device.value == null) refreshDevice() }.filterNotNull(),
     ) { (moment, events), reminders, (lists, listItems), notes, snapshot ->
-        val (now, city, chip) = moment
-        val day = graph.hebrewDay(now, city)
+        val (now, place, chip) = moment
+        val day = graph.hebrewDay(now, place)
         HomeUiState.build(
             now = now,
             zone = graph.clock.zone,
@@ -124,7 +124,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             hebrewDate = HebrewDates.hebrewHeader(day),
             zmanChip = ZmanChip.of(chip, day, now, words) {
                 // After nightfall the day has no zman left: tomorrow's first, just after midnight.
-                runCatching { graph.hebrewDay(now.toLocalDate().plusDays(1).atTime(0, 1), city) }.getOrNull()
+                runCatching { graph.hebrewDay(now.toLocalDate().plusDays(1).atTime(0, 1), place) }.getOrNull()
             },
             events = events,
         )

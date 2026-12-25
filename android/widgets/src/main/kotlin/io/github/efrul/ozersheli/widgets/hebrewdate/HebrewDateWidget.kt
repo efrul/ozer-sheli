@@ -152,14 +152,14 @@ class HebrewDateWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val deps = context.widgetDependencies()
         val initialLook = deps.settings.appearance.first()
-        val initialCity = deps.settings.zmanimCity.first()
+        val initialPlace = deps.settings.zmanim.first()
         provideContent {
             val settings = WidgetSettings.from(currentState())
             val appearance by deps.settings.appearance.collectAsState(initialLook)
-            val city by deps.settings.zmanimCity.collectAsState(initialCity)
+            val place by deps.settings.zmanim.collectAsState(initialPlace)
             // Read on every redraw (each update recomposes), so the date and the next zman follow the clock.
             val now = LocalDateTime.now(deps.clock)
-            val day = remember(now.truncatedTo(ChronoUnit.MINUTES), city) { deps.hebrewDay(now, city) }
+            val day = remember(now.truncatedTo(ChronoUnit.MINUTES), place) { deps.hebrewDay(now, place) }
             val side = SideTime.of(day, now.toLocalDate())
             val redraw = listOfNotNull(side?.at, day.turnsAt).minOrNull()
             LaunchedEffect(redraw) {

@@ -108,7 +108,7 @@ tools:
         params: { time: "06:00" }
       - text: "תעיר אותי מחר חצי שעה לפני הנץ"
         now: "2026-12-16T22:00"
-        params: { time: "06:03" }
+        params: { time: "05:58" }
       # The days are not read, and are asked about; they are no name of the alarm.
       - text: "שעון מעורר לשבע בימים ראשון עד חמישי"
         params: { time: "07:00" }

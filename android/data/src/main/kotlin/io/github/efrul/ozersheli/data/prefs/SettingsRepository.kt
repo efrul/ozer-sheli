@@ -95,6 +95,16 @@ enum class HomeStat {
     }
 }
 
+/**
+ * Where zmanim are calculated when a request names no city, and how (docs/design/screens.md §12).
+ *
+ * @property city an id of `ZmanimPlaces` in `:core:builtins` ("tel_aviv"), "here" for where the phone is, or null for the
+ * default, Jerusalem
+ * @property byElevation sunrise and sunset as they are seen from the height of the place, and not as on a plain
+ * @property elevation that height in meters, when the user wrote one for [city]; null for the one the app knows
+ */
+data class ZmanimSettings(val city: String? = null, val byElevation: Boolean = true, val elevation: Int? = null)
+
 /** Update channel (docs/platform/updates.md §2). */
 enum class UpdateChannel { STABLE, BETA }
 
@@ -224,6 +234,8 @@ class SettingsRepository(
         val actionTiles = stringPreferencesKey("actions.tiles")
         val keptAnswers = stringPreferencesKey("assistant.kept_answers")
         val zmanimCity = stringPreferencesKey("zmanim.city")
+        val zmanimByElevation = booleanPreferencesKey("zmanim.by_elevation")
+        val zmanimElevation = intPreferencesKey("zmanim.elevation")
         val calendarDates = stringPreferencesKey("calendar.dates")
         val calendarPickHebrew = booleanPreferencesKey("calendar.pick_hebrew")
         val calendarDevice = booleanPreferencesKey("calendar.device_events")
@@ -335,11 +347,10 @@ class SettingsRepository(
     val keptAnswers: Flow<Map<String, String>> =
         store.data.map { p -> answers(p[Keys.keptAnswers]) }.distinctUntilChanged()
 
-    /**
-     * The city for zmanim when a request names none: candle lighting, havdalah and the Hebrew date. An id of
-     * `ZmanimPlaces` in `:core:builtins` ("tel_aviv"); null for the default (Jerusalem).
-     */
-    val zmanimCity: Flow<String?> = store.data.map { p -> p[Keys.zmanimCity] }.distinctUntilChanged()
+    /** The place for zmanim when a request names none: candle lighting, havdalah and the Hebrew date. */
+    val zmanim: Flow<ZmanimSettings> = store.data.map { p ->
+        ZmanimSettings(p[Keys.zmanimCity], p[Keys.zmanimByElevation] ?: true, p[Keys.zmanimElevation])
+    }.distinctUntilChanged()
 
     /** What the calendar shows, and how a date is chosen and a new event starts (docs/design/screens.md §14). */
     val calendar: Flow<CalendarSettings> = store.data.map(::calendar).distinctUntilChanged()
@@ -603,8 +614,18 @@ class SettingsRepository(
         if (trimmed.isNullOrEmpty()) it.remove(Keys.updateSource) else it[Keys.updateSource] = trimmed
     }
 
+    /** Another city has another height: one that was written for the city before it goes. */
     suspend fun setZmanimCity(id: String?) = edit {
+        val before = it[Keys.zmanimCity]
         if (id.isNullOrBlank()) it.remove(Keys.zmanimCity) else it[Keys.zmanimCity] = id
+        if (it[Keys.zmanimCity] != before) it.remove(Keys.zmanimElevation)
+    }
+
+    suspend fun setZmanimByElevation(byElevation: Boolean) = edit { it[Keys.zmanimByElevation] = byElevation }
+
+    /** The height of the city in meters, or null for the one the app knows. */
+    suspend fun setZmanimElevation(meters: Int?) = edit {
+        if (meters == null) it.remove(Keys.zmanimElevation) else it[Keys.zmanimElevation] = meters
     }
 
     /**

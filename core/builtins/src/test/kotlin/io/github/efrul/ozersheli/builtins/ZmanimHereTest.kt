@@ -29,6 +29,27 @@ class ZmanimHereTest {
     }
 
     @Test
+    fun `the height is the city's, or that of the town around, and none abroad`() {
+        assertEquals(ZmanimPlaces.JERUSALEM.elevation, ZmanimPlaces.at(31.7767, 35.2345, israel).elevation)
+        val abuGhosh = ZmanimPlaces.at(31.8060, 35.1100, israel)
+        assertEquals("אבו גוש", abuGhosh.name)
+        assertEquals(707.0, abuGhosh.elevation)
+        assertEquals(0.0, ZmanimPlaces.at(-26.2041, 28.0473, ZoneId.of("Africa/Johannesburg")).elevation)
+        assertTrue(ZmanimPlaces.ALL.filterNot { it.inIsrael }.all { it.elevation == 0.0 })
+    }
+
+    @Test
+    fun `the heights of the cities are those of the localities`() {
+        val heights = Localities.all.groupBy { it.name }.mapValues { (_, places) -> places.maxBy { it.population } }
+        // Jerusalem's is of the Temple Mount, and Tel Aviv is called "תל אביב-יפו" there.
+        val cities = ZmanimPlaces.ALL.filter { it.inIsrael } - ZmanimPlaces.JERUSALEM
+        for (city in cities) {
+            val place = heights[city.name] ?: heights.getValue("${city.name}-יפו")
+            assertEquals(place.elevation.toDouble(), city.elevation, city.name)
+        }
+    }
+
+    @Test
     fun `abroad it follows the phone's zone and the diaspora calendar`() {
         val zone = ZoneId.of("America/New_York")
         val manhattan = ZmanimPlaces.at(40.7500, -73.9900, zone)

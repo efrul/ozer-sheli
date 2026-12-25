@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
+import io.github.efrul.ozersheli.data.prefs.ZmanimSettings
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
@@ -40,10 +41,10 @@ interface WidgetDependencies {
     val clock: Clock
 
     /**
-     * The day of [now] as the Hebrew date widget shows it, with the candle lighting and zmanim still ahead, at [city]
-     * (the id chosen in settings, `SettingsRepository.zmanimCity`; null for the default).
+     * The day of [now] as the Hebrew date widget shows it, with the candle lighting and zmanim still ahead, at the place
+     * chosen in settings ([zmanim], `SettingsRepository.zmanim`).
      */
-    fun hebrewDay(now: LocalDateTime, city: String?): HebrewDayInfo
+    fun hebrewDay(now: LocalDateTime, zmanim: ZmanimSettings): HebrewDayInfo
 
     /** The next alarm of the clock app, or null when none is set (AlarmManager, no permission needed). */
     fun nextAlarm(): Instant?
@@ -76,13 +77,13 @@ interface WidgetDependencies {
     suspend fun runInPlace(id: String): Boolean = false
 
     /**
-     * All the zmanim of [date] at [city] (`SettingsRepository.zmanimCity`), in order and in the phone's time zone, each
-     * at its last time (`DayZmanim.day`, as the zmanim screen lists them); none when they cannot be known there.
+     * All the zmanim of [date] at the place chosen in settings ([zmanim]), in order and in the phone's time zone, each at
+     * its last time (`DayZmanim.day`, as the zmanim screen lists them); none when they cannot be known there.
      */
-    fun dayZmanim(date: LocalDate, city: String?): List<WidgetZman> = emptyList()
+    fun dayZmanim(date: LocalDate, zmanim: ZmanimSettings): List<WidgetZman> = emptyList()
 
-    /** The name of the place of [city]'s zmanim, as the widgets write it ("ירושלים"), or null. */
-    fun zmanimPlaceName(city: String?): String? = null
+    /** The name of the place chosen for [zmanim], as the widgets write it ("ירושלים"), or null. */
+    fun zmanimPlaceName(zmanim: ZmanimSettings): String? = null
 
     /**
      * The month that is [offset] months from the one of [today] as the calendar shows it (U21): in the kind of month last

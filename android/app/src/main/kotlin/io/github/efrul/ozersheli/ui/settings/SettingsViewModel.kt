@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * [opened] is the page that the settings open at, or null for the list of topics. What takes a while to read, and only one
@@ -95,14 +96,14 @@ class SettingsViewModel(private val graph: AppGraph, private val opened: Setting
         phone,
         graph.settings.assistant,
         graph.settings.updates,
-        combine(graph.settings.zmanimCity, graph.settings.homeZmanChip, ::Pair),
+        combine(graph.settings.zmanim, graph.settings.homeZmanChip, ::Pair),
         combine(
             graph.settings.listenInBackground,
             graph.settings.automationsPaused,
             graph.settings.keptAnswers,
             ::Triple,
         ),
-    ) { phone, assistant, updates, (city, chip), (listenInBackground, automationsPaused, kept) ->
+    ) { phone, assistant, updates, (zmanim, chip), (listenInBackground, automationsPaused, kept) ->
         phone.copy(
             engine = assistant.speechEngine,
             autoListen = assistant.autoListen,
@@ -122,8 +123,9 @@ class SettingsViewModel(private val graph: AppGraph, private val opened: Setting
             automationsPaused = automationsPaused,
             updateChannel = updates.channel,
             updateMode = updates.mode,
-            zmanimCity = graph.zmanimPlaceFor(city),
-            zmanimHere = city == ZmanimPlaces.HERE,
+            zmanimCity = graph.zmanimPlaceFor(zmanim),
+            zmanimHere = zmanim.city == ZmanimPlaces.HERE,
+            zmanimHeightKnown = graph.zmanimPlaceFor(zmanim.copy(elevation = null)).elevation.roundToInt(),
             homeZmanChip = chip,
             keptAnswers = kept,
         )
@@ -273,6 +275,14 @@ class SettingsViewModel(private val graph: AppGraph, private val opened: Setting
 
     fun setZmanimCity(id: String) {
         viewModelScope.launch { graph.settings.setZmanimCity(id) }
+    }
+
+    fun setZmanimByElevation(byElevation: Boolean) {
+        viewModelScope.launch { graph.settings.setZmanimByElevation(byElevation) }
+    }
+
+    fun setZmanimElevation(meters: Int?) {
+        viewModelScope.launch { graph.settings.setZmanimElevation(meters) }
     }
 
     fun setHomeZmanChip(chip: HomeZmanChip) {

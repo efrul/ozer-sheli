@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Values
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -19,6 +20,10 @@ import java.time.temporal.ChronoUnit
 /**
  * A place for zmanim: coordinates, time zone, the local custom for candle lighting (minutes before sunset) and
  * whether the Land of Israel calendar applies.
+ *
+ * @property elevation how high the place is above the land around it, in meters. In Israel it is the height above the sea
+ * @property byElevation sunrise and sunset as they are seen from that height, the default: the sun is seen earlier in the
+ * morning and later in the evening, by more than four and a half minutes in Jerusalem. Else as on a plain ("מישור")
  */
 data class ZmanimPlace(
     val id: String,
@@ -31,7 +36,11 @@ data class ZmanimPlace(
     val inIsrael: Boolean = true,
     /** Other names the place is called by. */
     val aliases: List<String> = emptyList(),
+    val byElevation: Boolean = true,
 ) {
+    /** The height that sunrise and sunset are seen from. Below the sea, as in Tiberias, it is the sea's. */
+    internal val height: Double get() = if (byElevation) elevation.coerceAtLeast(0.0) else 0.0
+
     companion object {
         val ISRAEL: ZoneId = ZoneId.of("Asia/Jerusalem")
     }
@@ -39,65 +48,65 @@ data class ZmanimPlace(
 
 /**
  * Israeli cities and diaspora communities, with the usual candle-lighting custom: 40 minutes in Jerusalem, 30 in
- * Haifa, 18 elsewhere.
+ * Haifa, 18 elsewhere. The heights in Israel are those of [Localities], and Jerusalem's is of the Temple Mount. Abroad
+ * none is given: the land around those cities is as high as they are (Johannesburg, 1,750 meters above the sea, is on a
+ * plateau), and from there the sun is seen to set as on a plain.
  */
 object ZmanimPlaces {
     val JERUSALEM = ZmanimPlace("jerusalem", "ירושלים", 31.778, 35.2354, 754.0, candleLightingMinutes = 40)
 
     val ALL: List<ZmanimPlace> = listOf(
         JERUSALEM,
-        ZmanimPlace("tel_aviv", "תל אביב", 32.0853, 34.7818, 5.0, aliases = listOf("תל אביב יפו", "תא", "יפו")),
-        ZmanimPlace("haifa", "חיפה", 32.794, 34.9896, 30.0, candleLightingMinutes = 30),
-        ZmanimPlace("beer_sheva", "באר שבע", 31.252, 34.7915, 280.0, aliases = listOf("בש")),
-        ZmanimPlace("petah_tikva", "פתח תקווה", 32.0871, 34.8875, 50.0, aliases = listOf("פתח תקוה", "פתח-תקווה")),
-        ZmanimPlace("bnei_brak", "בני ברק", 32.0807, 34.8338, 30.0),
-        ZmanimPlace("netanya", "נתניה", 32.3215, 34.8532, 30.0),
-        ZmanimPlace("ashdod", "אשדוד", 31.8044, 34.6553, 20.0),
-        ZmanimPlace("ashkelon", "אשקלון", 31.6688, 34.5743, 20.0),
-        ZmanimPlace("rishon_lezion", "ראשון לציון", 31.9642, 34.8044, 40.0, aliases = listOf("ראשלצ", "ראשון")),
-        ZmanimPlace("holon", "חולון", 32.0158, 34.7874, 30.0),
-        ZmanimPlace("rehovot", "רחובות", 31.8928, 34.8113, 60.0),
-        ZmanimPlace("modiin", "מודיעין", 31.8969, 35.0104, 280.0, aliases = listOf("מודיעין מכבים רעות")),
-        ZmanimPlace("beit_shemesh", "בית שמש", 31.7514, 34.9886, 250.0),
-        ZmanimPlace("herzliya", "הרצליה", 32.1624, 34.8447, 40.0),
-        ZmanimPlace("raanana", "רעננה", 32.1848, 34.8713, 50.0),
-        ZmanimPlace("kfar_saba", "כפר סבא", 32.1782, 34.9076, 50.0),
-        ZmanimPlace("hadera", "חדרה", 32.434, 34.9196, 20.0),
-        ZmanimPlace("zichron_yaakov", "זכרון יעקב", 32.5707, 34.9514, 150.0, candleLightingMinutes = 30),
-        ZmanimPlace("afula", "עפולה", 32.6078, 35.2897, 60.0),
-        ZmanimPlace("tiberias", "טבריה", 32.7922, 35.5312, -200.0),
-        ZmanimPlace("safed", "צפת", 32.9646, 35.496, 900.0, aliases = listOf("צפת עיר הקודש")),
-        ZmanimPlace("nazareth", "נצרת", 32.6996, 35.3035, 350.0, aliases = listOf("נוף הגליל")),
-        ZmanimPlace("karmiel", "כרמיאל", 32.9171, 35.2952, 250.0),
-        ZmanimPlace("ariel", "אריאל", 32.1065, 35.1855, 600.0),
-        ZmanimPlace("efrat", "אפרת", 31.6537, 35.1508, 900.0),
-        ZmanimPlace("maale_adumim", "מעלה אדומים", 31.7772, 35.2981, 550.0),
-        ZmanimPlace("eilat", "אילת", 29.5577, 34.9519, 10.0),
-        ZmanimPlace("new_york", "ניו יורק", 40.7128, -74.006, 10.0, ZoneId.of("America/New_York"), inIsrael = false),
+        ZmanimPlace("tel_aviv", "תל אביב", 32.0853, 34.7818, 15.0, aliases = listOf("תל אביב יפו", "תא", "יפו")),
+        ZmanimPlace("haifa", "חיפה", 32.794, 34.9896, 101.0, candleLightingMinutes = 30),
+        ZmanimPlace("beer_sheva", "באר שבע", 31.252, 34.7915, 285.0, aliases = listOf("בש")),
+        ZmanimPlace("petah_tikva", "פתח תקווה", 32.0871, 34.8875, 60.0, aliases = listOf("פתח תקוה", "פתח-תקווה")),
+        ZmanimPlace("bnei_brak", "בני ברק", 32.0807, 34.8338, 51.0),
+        ZmanimPlace("netanya", "נתניה", 32.3215, 34.8532, 38.0),
+        ZmanimPlace("ashdod", "אשדוד", 31.8044, 34.6553, 27.0),
+        ZmanimPlace("ashkelon", "אשקלון", 31.6688, 34.5743, 42.0),
+        ZmanimPlace("rishon_lezion", "ראשון לציון", 31.9642, 34.8044, 56.0, aliases = listOf("ראשלצ", "ראשון")),
+        ZmanimPlace("holon", "חולון", 32.0158, 34.7874, 24.0),
+        ZmanimPlace("rehovot", "רחובות", 31.8928, 34.8113, 46.0),
+        ZmanimPlace("modiin", "מודיעין", 31.8969, 35.0104, 276.0, aliases = listOf("מודיעין מכבים רעות")),
+        ZmanimPlace("beit_shemesh", "בית שמש", 31.7514, 34.9886, 282.0),
+        ZmanimPlace("herzliya", "הרצליה", 32.1624, 34.8447, 28.0),
+        ZmanimPlace("raanana", "רעננה", 32.1848, 34.8713, 49.0),
+        ZmanimPlace("kfar_saba", "כפר סבא", 32.1782, 34.9076, 57.0),
+        ZmanimPlace("hadera", "חדרה", 32.434, 34.9196, 13.0),
+        ZmanimPlace("zichron_yaakov", "זכרון יעקב", 32.5707, 34.9514, 190.0, candleLightingMinutes = 30),
+        ZmanimPlace("afula", "עפולה", 32.6078, 35.2897, 62.0),
+        ZmanimPlace("tiberias", "טבריה", 32.7922, 35.5312, -39.0),
+        ZmanimPlace("safed", "צפת", 32.9646, 35.496, 779.0, aliases = listOf("צפת עיר הקודש")),
+        ZmanimPlace("nazareth", "נצרת", 32.6996, 35.3035, 333.0, aliases = listOf("נוף הגליל")),
+        ZmanimPlace("karmiel", "כרמיאל", 32.9171, 35.2952, 314.0),
+        ZmanimPlace("ariel", "אריאל", 32.1065, 35.1855, 560.0),
+        ZmanimPlace("efrat", "אפרת", 31.6537, 35.1508, 942.0),
+        ZmanimPlace("maale_adumim", "מעלה אדומים", 31.7772, 35.2981, 498.0),
+        ZmanimPlace("eilat", "אילת", 29.5577, 34.9519, 63.0),
+        ZmanimPlace("new_york", "ניו יורק", 40.7128, -74.006, zone = ZoneId.of("America/New_York"), inIsrael = false),
         ZmanimPlace(
             "los_angeles",
             "לוס אנג'לס",
             34.0522,
             -118.2437,
-            71.0,
-            ZoneId.of("America/Los_Angeles"),
+            zone = ZoneId.of("America/Los_Angeles"),
             inIsrael = false,
         ),
-        ZmanimPlace("miami", "מיאמי", 25.7617, -80.1918, 2.0, ZoneId.of("America/New_York"), inIsrael = false),
-        ZmanimPlace("toronto", "טורונטו", 43.6532, -79.3832, 76.0, ZoneId.of("America/Toronto"), inIsrael = false),
-        ZmanimPlace("montreal", "מונטריאול", 45.5019, -73.5674, 30.0, ZoneId.of("America/Toronto"), inIsrael = false),
-        ZmanimPlace("london", "לונדון", 51.5074, -0.1278, 11.0, ZoneId.of("Europe/London"), inIsrael = false),
-        ZmanimPlace("manchester", "מנצ'סטר", 53.4808, -2.2426, 38.0, ZoneId.of("Europe/London"), inIsrael = false),
-        ZmanimPlace("paris", "פריז", 48.8566, 2.3522, 35.0, ZoneId.of("Europe/Paris"), inIsrael = false),
-        ZmanimPlace("antwerp", "אנטוורפן", 51.2194, 4.4025, 10.0, ZoneId.of("Europe/Brussels"), inIsrael = false),
-        ZmanimPlace("moscow", "מוסקבה", 55.7558, 37.6173, 156.0, ZoneId.of("Europe/Moscow"), inIsrael = false),
+        ZmanimPlace("miami", "מיאמי", 25.7617, -80.1918, zone = ZoneId.of("America/New_York"), inIsrael = false),
+        ZmanimPlace("toronto", "טורונטו", 43.6532, -79.3832, zone = ZoneId.of("America/Toronto"), inIsrael = false),
+        ZmanimPlace("montreal", "מונטריאול", 45.5019, -73.5674, zone = ZoneId.of("America/Toronto"), inIsrael = false),
+        ZmanimPlace("london", "לונדון", 51.5074, -0.1278, zone = ZoneId.of("Europe/London"), inIsrael = false),
+        ZmanimPlace("manchester", "מנצ'סטר", 53.4808, -2.2426, zone = ZoneId.of("Europe/London"), inIsrael = false),
+        ZmanimPlace("paris", "פריז", 48.8566, 2.3522, zone = ZoneId.of("Europe/Paris"), inIsrael = false),
+        ZmanimPlace("antwerp", "אנטוורפן", 51.2194, 4.4025, zone = ZoneId.of("Europe/Brussels"), inIsrael = false),
+        ZmanimPlace("moscow", "מוסקבה", 55.7558, 37.6173, zone = ZoneId.of("Europe/Moscow"), inIsrael = false),
         ZmanimPlace(
             "buenos_aires",
             "בואנוס איירס",
             -34.6037,
             -58.3816,
-            25.0,
-            ZoneId.of("America/Argentina/Buenos_Aires"),
+            zone = ZoneId.of("America/Argentina/Buenos_Aires"),
             inIsrael = false,
         ),
         ZmanimPlace(
@@ -105,8 +114,7 @@ object ZmanimPlaces {
             "יוהנסבורג",
             -26.2041,
             28.0473,
-            1753.0,
-            ZoneId.of("Africa/Johannesburg"),
+            zone = ZoneId.of("Africa/Johannesburg"),
             inIsrael = false,
         ),
         ZmanimPlace(
@@ -114,8 +122,7 @@ object ZmanimPlaces {
             "מלבורן",
             -37.8136,
             144.9631,
-            31.0,
-            ZoneId.of("Australia/Melbourne"),
+            zone = ZoneId.of("Australia/Melbourne"),
             inIsrael = false,
         ),
     )
@@ -132,8 +139,8 @@ object ZmanimPlaces {
     /**
      * Zmanim at [latitude], [longitude] ("לפי המיקום" in settings), in the phone's [zone]. In Israel (an Israeli
      * [zone]) the place is named after the locality it is in or near ([Localities.at]), and takes that city's custom for
-     * candle lighting when it has one (Jerusalem 40 minutes, Haifa 30, else 18). Abroad it is named after a place on
-     * [ALL] within 50 km, or has no name, and follows the diaspora calendar.
+     * candle lighting when it has one (Jerusalem 40 minutes, Haifa 30, else 18), and its height. Abroad it is named after
+     * a place on [ALL] within 50 km, or has no name, and follows the diaspora calendar.
      */
     fun at(
         latitude: Double,
@@ -144,9 +151,12 @@ object ZmanimPlaces {
         val israel = zone.id in ISRAEL_ZONES
         val named: String?
         val custom: ZmanimPlace?
+        var elevation = 0.0
         if (israel) {
-            named = Localities.at(latitude, longitude, localities)?.locality?.name
-            custom = named?.let { name -> ALL.firstOrNull { it.inIsrael && it.name == name } }
+            val near = Localities.at(latitude, longitude, localities)?.locality
+            named = near?.name
+            custom = ALL.firstOrNull { it.inIsrael && it.name == named }
+            elevation = custom?.elevation ?: near?.elevation?.toDouble() ?: 0.0
         } else {
             custom = ALL.filterNot { it.inIsrael }
                 .map { it to Localities.distanceKm(latitude, longitude, it.latitude, it.longitude) }
@@ -159,6 +169,7 @@ object ZmanimPlaces {
             name = named.orEmpty(),
             latitude = latitude,
             longitude = longitude,
+            elevation = elevation,
             zone = zone,
             candleLightingMinutes = custom?.candleLightingMinutes ?: DEFAULT_CANDLES,
             inIsrael = israel,
@@ -183,6 +194,13 @@ object ZmanimPlaces {
         if (key.length > 2 && key[0] in "בל") return byName[key.substring(1)]
         return null
     }
+
+    /** The place that a request names, or [chosen] in the settings when it names none ([name] is null). */
+    internal suspend fun named(name: String?, chosen: suspend () -> ZmanimPlace): ZmanimPlace {
+        val place = chosen()
+        val said = find(name ?: return place) ?: throw ArgumentException("unknown city '$name'")
+        return said.copy(byElevation = place.byElevation)
+    }
 }
 
 /**
@@ -193,13 +211,14 @@ object ZmanimPlaces {
  * has passed. The place is [city], else
  * [place] (the saved location or the city chosen in settings; Jerusalem by default).
  *
- * Sunrise and sunset are at sea level, as on Israeli calendars; candle lighting is sunset minus the place's custom;
- * tzeit and havdalah are at 8.5° below the horizon. The other zmanim follow common Israeli calendars
- * (docs/skills-system/builtins.md): dawn at 16.1°, misheyakir at 11.5°, the Magen Avraham's day from dawn to 16.1° in
- * the evening and the Gra's from sunrise to sunset, mincha and plag by the Gra, Rabbeinu Tam 72 minutes after sunset,
- * and fasts from dawn (Tisha B'Av from the sunset before, Yom Kippur from candle lighting) until 6.45° (Yom Kippur:
- * havdalah). Times are rounded to the safe side: a time before which something may not be done up, a time by which
- * it must be done down.
+ * Sunrise and sunset are as they are seen from the height of the place, or as on a plain when the user chose so
+ * ([ZmanimPlace.byElevation]), and Rabbeinu Tam's nightfall is 72 minutes after that sunset. Everything else is by the
+ * sunrise and the sunset of a plain, at the height of the sea, as on Israeli calendars: candle lighting is the place's
+ * custom before it, and the Gra's day, with mincha and plag, runs between the two. Tzeit and havdalah are at 8.5° below
+ * the horizon, dawn at 16.1°, misheyakir at 11.5°, and the Magen Avraham's day from dawn to 16.1° in the evening
+ * (docs/skills-system/builtins.md). Fasts are from dawn (Tisha B'Av from the sunset before, on a plain, which is the
+ * earlier; Yom Kippur from candle lighting) until 6.45° (Yom Kippur: havdalah). Times are rounded to the safe side: a
+ * time before which something may not be done up, a time by which it must be done down.
  */
 class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) : Builtin {
     override val id: String = "zmanim.get"
@@ -209,9 +228,7 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
         val zman = Zman.entries.firstOrNull { it.id == which } ?: throw ArgumentException(
             "unknown zman '$which' (${Zman.entries.joinToString(", ") { it.id }})",
         )
-        val where =
-            Args.text(args, "city")?.let { ZmanimPlaces.find(it) ?: throw ArgumentException("unknown city '$it'") }
-                ?: place()
+        val where = ZmanimPlaces.named(Args.text(args, "city"), place)
         val today = context.now.toLocalDate()
         val given = Args.date(args, "date", context.now)
         val dates = HebrewDates(where.inIsrael)
@@ -311,9 +328,9 @@ internal object ZmanimTimes {
 
             Zman.HAVDALAH, Zman.TZEIT -> calendar.tzaisGeonim8Point5Degrees
 
-            Zman.SUNRISE -> calendar.seaLevelSunrise
+            Zman.SUNRISE -> calendar.sunrise
 
-            Zman.SUNSET -> calendar.seaLevelSunset
+            Zman.SUNSET -> calendar.sunset
 
             Zman.CHATZOT -> calendar.chatzosHayom
 
@@ -327,7 +344,7 @@ internal object ZmanimTimes {
 
             Zman.PLAG -> calendar.plagHaminchaGRA
 
-            Zman.TZEIT_RT -> calendar.tzais72Minutes
+            Zman.TZEIT_RT -> calendar.sunset?.plus(RABBEINU_TAM)
 
             Zman.CHATZOT_LAYLA -> calendar.chatzosHalayla
 
@@ -384,7 +401,7 @@ internal object ZmanimTimes {
     }
 
     private fun calendar(where: ZmanimPlace, date: LocalDate): ComprehensiveZmanimCalendar {
-        val location = GeoLocation(where.name, where.latitude, where.longitude, where.elevation, where.zone)
+        val location = GeoLocation(where.name, where.latitude, where.longitude, where.height, where.zone)
         return ComprehensiveZmanimCalendar(location).apply {
             localDate = date
             candleLightingOffset = where.candleLightingMinutes.toDouble()
@@ -407,6 +424,7 @@ internal object ZmanimTimes {
 
     private const val MGA = "המג״א"
     private const val GRA = "הגר״א"
+    private val RABBEINU_TAM = Duration.ofMinutes(72)
 }
 
 internal enum class Rounding { DOWN, UP, NEAREST }
@@ -501,7 +519,7 @@ object DayZmanim {
 
     /**
      * The date whose Hebrew day [now] falls in at [place]: from sunset on, the next one, since the Hebrew day begins in
-     * the evening. Sunset is the one `zmanim.get` gives (at sea level, rounded down to the minute).
+     * the evening. Sunset is the one `zmanim.get` gives.
      */
     fun hebrewDay(now: LocalDateTime, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): LocalDate {
         val today = now.toLocalDate()

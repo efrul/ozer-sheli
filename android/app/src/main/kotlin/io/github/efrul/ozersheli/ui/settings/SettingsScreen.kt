@@ -104,6 +104,7 @@ import io.github.efrul.ozersheli.ui.places.PlacePanel
 import io.github.efrul.ozersheli.ui.places.icon
 import io.github.efrul.ozersheli.ui.skills.AlsoSay
 import io.github.efrul.ozersheli.updates.UpdateSources
+import kotlin.math.roundToInt
 
 @Immutable
 data class SettingsUiState(
@@ -192,6 +193,8 @@ data class SettingsUiState(
     val zmanimCity: ZmanimPlace = ZmanimPlaces.JERUSALEM,
     /** Zmanim "לפי המיקום": [zmanimCity] is then where the phone was last found (Jerusalem until it is found). */
     val zmanimHere: Boolean = false,
+    /** The height that the app knows for [zmanimCity], in meters; the one in use may be the user's own. */
+    val zmanimHeightKnown: Int = ZmanimPlaces.JERUSALEM.elevation.roundToInt(),
     /** What the dashboard's zmanim chip shows (docs/design/screens.md §1). */
     val homeZmanChip: HomeZmanChip = HomeZmanChip.NEXT,
 )
@@ -259,6 +262,9 @@ data class SettingsActions(
     val onDashboard: () -> Unit = {},
     val onIcons: () -> Unit = {},
     val onZmanimCity: (String) -> Unit = {},
+    val onZmanimByElevation: (Boolean) -> Unit = {},
+    /** The height of the city in meters, or null for the one the app knows. */
+    val onZmanimElevation: (Int?) -> Unit = {},
     val onHomeZmanChip: (HomeZmanChip) -> Unit = {},
 )
 

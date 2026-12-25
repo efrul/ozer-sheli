@@ -818,6 +818,8 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
                     vm.setZmanimCity(id)
                 }
             },
+            onZmanimByElevation = vm::setZmanimByElevation,
+            onZmanimElevation = vm::setZmanimElevation,
             onHomeZmanChip = vm::setHomeZmanChip,
         ),
         onBack = { nav.navigateUp() },

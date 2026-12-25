@@ -234,9 +234,7 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
         val zman = Zman.entries.firstOrNull { it.id == event } ?: throw ArgumentException(
             "unknown zman '$event' (${Zman.entries.joinToString(", ") { it.id }})",
         )
-        val where =
-            Args.text(args, "city")?.let { ZmanimPlaces.find(it) ?: throw ArgumentException("unknown city '$it'") }
-                ?: place()
+        val where = ZmanimPlaces.named(Args.text(args, "city"), place)
         val offset = TriggerArgs.seconds(args, "offset") + TriggerArgs.seconds(args, "after") -
             TriggerArgs.seconds(args, "before")
         val days = TriggerArgs.days(args)

@@ -20,12 +20,14 @@ import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
+import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.ui.common.AlertPanel
 import io.github.efrul.ozersheli.ui.common.AlertStylePanel
 import io.github.efrul.ozersheli.ui.common.SideChoice
 import io.github.efrul.ozersheli.ui.common.alertStyleLabel
 import io.github.efrul.ozersheli.ui.common.alertText
+import kotlin.math.roundToInt
 
 /**
  * "לוח שנה וזמנים" (docs/design/screens.md §12): which dates the calendar shows and what it shows beside our events, how
@@ -41,6 +43,7 @@ internal fun CalendarPage(
     val calendar = state.calendar
     var alerting by rememberSaveable { mutableStateOf(false) }
     var styling by rememberSaveable { mutableStateOf(false) }
+    var measuring by rememberSaveable { mutableStateOf(false) }
     fun change(now: CalendarSettings) = actions.onCalendar(now)
     GroupTitle(stringResource(R.string.settings_calendar_group))
     RowGroup {
@@ -106,12 +109,41 @@ internal fun CalendarPage(
     GroupTitle(stringResource(R.string.zmanim_title))
     RowGroup {
         SettingRow(stringResource(R.string.settings_zmanim_city), cityLabel(state), onPickCity)
+        val byElevation = state.zmanimCity.byElevation
+        ChoiceRow(
+            title = stringResource(R.string.settings_zmanim_sun),
+            options = listOf(true, false),
+            chosen = byElevation,
+            onChoose = actions.onZmanimByElevation,
+            detail = stringResource(
+                if (byElevation) R.string.settings_zmanim_height_body else R.string.settings_zmanim_plain_body,
+            ),
+        ) { stringResource(if (it) R.string.settings_zmanim_by_height else R.string.settings_zmanim_plain) }
+        if (byElevation) {
+            // Where the phone is, the height is of the town around it, and goes with it.
+            SettingRow(
+                title = stringResource(R.string.settings_zmanim_height),
+                body = stringResource(R.string.settings_zmanim_meters, state.zmanimCity.elevation.roundToInt()),
+                onClick = { measuring = true }.takeUnless { state.zmanimHere },
+            )
+        }
         SettingRow(
             title = stringResource(R.string.settings_home_chip),
             body = stringResource(chipLabel(state.homeZmanChip)),
             onClick = onPickChip,
         )
         SettingRow(stringResource(R.string.settings_open_zmanim), null, actions.onOpenZmanim)
+    }
+    if (measuring) {
+        HeightDialog(
+            meters = state.zmanimCity.elevation.roundToInt(),
+            known = state.zmanimHeightKnown,
+            onMeters = {
+                measuring = false
+                actions.onZmanimElevation(it)
+            },
+            onDismiss = { measuring = false },
+        )
     }
     if (styling) {
         AlertStylePanel(
@@ -139,13 +171,14 @@ internal fun CalendarPage(
     }
 }
 
-/** A setting of a few short choices, side by side under its name. */
+/** A setting of a few short choices, side by side under its name. [detail] says under them what is chosen. */
 @Composable
 internal fun <T> ChoiceRow(
     title: String,
     options: List<T>,
     chosen: T,
     onChoose: (T) -> Unit,
+    detail: String? = null,
     label: @Composable (T) -> String,
 ) {
     Surface(
@@ -164,6 +197,14 @@ internal fun <T> ChoiceRow(
                 track = MaterialTheme.colorScheme.surfaceContainerHighest,
                 label = label,
             )
+            if (detail != null) {
+                Text(
+                    detail,
+                    style = rowDetailStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
         }
     }
 }

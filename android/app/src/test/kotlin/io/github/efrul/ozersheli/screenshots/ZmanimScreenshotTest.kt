@@ -116,7 +116,7 @@ class ZmanimScreenshotTest {
         compose.onNodeWithText("תזכורת 50 דקות לפני", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("50 דקות לפני").assertIsDisplayed()
         compose.onNodeWithText("זמן אחר…").performClick()
-        compose.onNodeWithText("היום ב-15:47").assertIsDisplayed()
+        compose.onNodeWithText("היום ב-15:51").assertIsDisplayed()
         compose.captureScreen("zmanim_remind_other")
 
         compose.onNodeWithText("50").performTextReplacement("8")
@@ -124,7 +124,7 @@ class ZmanimScreenshotTest {
         compose.onNodeWithText("הזמן הזה כבר עבר.").assertIsDisplayed()
         compose.onNodeWithText("אישור").assertIsNotEnabled()
         compose.onNodeWithText("אחרי").performClick()
-        compose.onNodeWithText("מחר ב-00:37").assertIsDisplayed()
+        compose.onNodeWithText("מחר ב-00:41").assertIsDisplayed()
         compose.onNodeWithText("אישור").performClick()
         compose.waitForIdle()
         assertEquals(listOf<Int?>(-8 * 60), set)

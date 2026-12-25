@@ -58,11 +58,14 @@ class HebrewDatesTest {
 
     @Test
     fun `the Hebrew date turns at sunset`() {
-        // Sunset in Jerusalem on 16.12.2026 is at 16:37.
-        val before = HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 16, 16, 36), zone)
+        // Sunset in Jerusalem on 16.12.2026 is at 16:41, from the height of the city.
+        val before = HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 16, 16, 40), zone)
         assertFalse(before.evening)
         assertEquals("ו׳ בטבת תשפ״ז", before.full)
-        assertEquals(LocalDateTime.of(2026, 12, 16, 16, 37), before.turnsAt)
+        assertEquals(LocalDateTime.of(2026, 12, 16, 16, 41), before.turnsAt)
+        // On a plain it is four and a half minutes earlier.
+        val plain = zmanimPlaceOf(null).copy(byElevation = false)
+        assertTrue(HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 16, 16, 40), zone, plain).evening)
         val evening = HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 16, 20, 0), zone)
         assertTrue(evening.evening)
         assertEquals(LocalDate.of(2026, 12, 16), evening.date)

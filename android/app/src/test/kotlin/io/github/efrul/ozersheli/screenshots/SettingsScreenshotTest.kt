@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
@@ -42,6 +44,7 @@ import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.ui.settings.SettingsUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -373,6 +376,59 @@ class SettingsScreenshotTest {
         compose.captureScreen("settings_calendar_alert")
         compose.onNodeWithText("יום לפני").performClick()
         assertEquals(24 * 60, calendar.alert)
+    }
+
+    /** The zmanim of "לוח שנה וזמנים": sunrise and sunset by the height of the city, which can be written, or of a plain. */
+    @Test
+    fun settingsZmanimHeight() {
+        val haifa = ZmanimPlaces.find("haifa")!!
+        var place by mutableStateOf(haifa)
+        var here by mutableStateOf(false)
+        val written = mutableListOf<Int?>()
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(
+                    loaded = true,
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    zmanimCity = place,
+                    zmanimHere = here,
+                    zmanimHeightKnown = 101,
+                ),
+                actions = SettingsActions(
+                    onZmanimByElevation = { place = place.copy(byElevation = it) },
+                    onZmanimElevation = {
+                        written += it
+                        place = place.copy(elevation = it?.toDouble() ?: haifa.elevation)
+                    },
+                ),
+                onBack = {},
+                initialTopic = SettingsTopic.CALENDAR,
+            )
+        }
+        compose.onNodeWithText("גובה המקום").performScrollTo()
+        compose.captureRoot("settings_zmanim_height")
+        compose.onNodeWithText("101 מ׳").performClick()
+        compose.onNodeWithText("הגובה שידוע לעיר הזו: 101 מ׳").assertIsDisplayed()
+        compose.captureScreen("settings_zmanim_height_dialog")
+        compose.onNodeWithText("101").performTextReplacement("4000")
+        compose.onNodeWithText("אישור").assertIsNotEnabled()
+        compose.onNodeWithText("4000").performTextReplacement("300")
+        compose.onNodeWithText("אישור").performClick()
+        // The height that the app knows is no height of the user's own.
+        compose.onNodeWithText("300 מ׳").performClick()
+        compose.onNodeWithText("300").performTextReplacement("101")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(listOf(300, null), written)
+        // Where the phone is, the height goes with it: it is only shown.
+        compose.runOnIdle { here = true }
+        compose.onNodeWithText("101 מ׳").performClick()
+        compose.onNodeWithText("הגובה שידוע לעיר הזו: 101 מ׳").assertDoesNotExist()
+        // A plain has none.
+        compose.onNodeWithText("מישור").performClick()
+        assertFalse(place.byElevation)
+        compose.onNodeWithText("גובה המקום").assertDoesNotExist()
+        compose.onNodeWithText("כמו במישור, בגובה פני הים").assertExists()
     }
 
     /** "מקומות": home, work and the places that were added, and one of them open. */

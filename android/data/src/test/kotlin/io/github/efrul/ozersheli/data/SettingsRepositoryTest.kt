@@ -19,6 +19,7 @@ import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
 import io.github.efrul.ozersheli.data.prefs.UpdateSettings
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
+import io.github.efrul.ozersheli.data.prefs.ZmanimSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -178,11 +179,32 @@ class SettingsRepositoryTest {
         repo.setUpdateChannel(UpdateChannel.BETA)
         assertEquals(UpdateChannel.BETA, repo.updateChannel.first())
 
-        assertNull("Jerusalem by default", repo.zmanimCity.first())
+        assertEquals("Jerusalem by default, by its height", ZmanimSettings(), repo.zmanim.first())
         repo.setZmanimCity("tel_aviv")
-        assertEquals("tel_aviv", repo.zmanimCity.first())
+        assertEquals("tel_aviv", repo.zmanim.first().city)
         repo.setZmanimCity(null)
-        assertNull(repo.zmanimCity.first())
+        assertNull(repo.zmanim.first().city)
+    }
+
+    @Test
+    fun theHeightThatWasWrittenIsOfItsCity() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("height.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        repo.setZmanimCity("haifa")
+        repo.setZmanimElevation(300)
+        repo.setZmanimByElevation(false)
+        // The same city again changes nothing.
+        repo.setZmanimCity("haifa")
+        assertEquals(ZmanimSettings("haifa", byElevation = false, elevation = 300), repo.zmanim.first())
+        // Another one has a height of its own, and the choice of a plain stays.
+        repo.setZmanimCity("safed")
+        assertEquals(ZmanimSettings("safed", byElevation = false), repo.zmanim.first())
+        repo.setZmanimElevation(850)
+        repo.setZmanimElevation(null)
+        assertNull(repo.zmanim.first().elevation)
     }
 
     @Test

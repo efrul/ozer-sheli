@@ -6,8 +6,14 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** A town, village or city with its Hebrew name ("איפה אני"). */
-data class Locality(val name: String, val latitude: Double, val longitude: Double, val population: Int)
+/** A town, village or city with its Hebrew name ("איפה אני"), and its height above the sea in meters ([elevation]). */
+data class Locality(
+    val name: String,
+    val latitude: Double,
+    val longitude: Double,
+    val population: Int,
+    val elevation: Int = 0,
+)
 
 /** The locality nearest to a point, or the one it is in ([inside]), and how far its center is. */
 data class NearestLocality(val locality: Locality, val distanceKm: Double, val inside: Boolean = false)
@@ -51,7 +57,7 @@ object Localities {
         return 2 * EARTH_RADIUS_KM * asin(sqrt(a))
     }
 
-    /** One line a place: name, latitude, longitude, population, tab separated; "#" starts a comment. */
+    /** One line a place: name, latitude, longitude, population, elevation, tab separated; "#" starts a comment. */
     fun parse(text: String): List<Locality> = text.lineSequence()
         .filter { it.isNotBlank() && !it.startsWith("#") }
         .mapNotNull { line ->
@@ -59,7 +65,8 @@ object Localities {
             if (parts.size < 3) return@mapNotNull null
             val lat = parts[1].toDoubleOrNull() ?: return@mapNotNull null
             val lon = parts[2].toDoubleOrNull() ?: return@mapNotNull null
-            Locality(parts[0].trim(), lat, lon, parts.getOrNull(3)?.trim()?.toIntOrNull() ?: 0)
+            fun number(i: Int) = parts.getOrNull(i)?.trim()?.toIntOrNull() ?: 0
+            Locality(parts[0].trim(), lat, lon, population = number(3), elevation = number(4))
         }
         .toList()
 

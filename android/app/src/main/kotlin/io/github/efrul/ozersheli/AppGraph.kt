@@ -41,6 +41,7 @@ import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
+import io.github.efrul.ozersheli.data.prefs.ZmanimSettings
 import io.github.efrul.ozersheli.data.prefs.reminderRingsDataStore
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
@@ -361,16 +362,25 @@ open class AppGraph(
      * from the settings on each use, by `zmanim.get` and for candle lighting in the suggested actions; the dashboard
      * and the Hebrew date widget follow the setting's flow.
      */
-    val zmanimPlace: suspend () -> ZmanimPlace = { zmanimPlaceFor(settings.zmanimCity.first()) }
+    val zmanimPlace: suspend () -> ZmanimPlace = { zmanimPlaceFor(settings.zmanim.first()) }
 
     /**
-     * The zmanim place for the id chosen in settings. "לפי המיקום" ([ZmanimPlaces.HERE]) is the last position the phone
-     * found, without waiting, in the phone's time zone; Jerusalem until there is one, or without location access.
+     * The zmanim place that [chosen] in settings says. "לפי המיקום" ([ZmanimPlaces.HERE]) is the last position the phone
+     * found, without waiting, in the phone's time zone; Jerusalem until there is one, or without location access. A
+     * height that the user wrote is of the city they chose, so it does not go with the phone.
      */
-    fun zmanimPlaceFor(id: String?): ZmanimPlace {
-        if (id != ZmanimPlaces.HERE) return zmanimPlaceOf(id)
-        val fix = location.lastKnown() ?: return ZmanimPlaces.JERUSALEM
-        return ZmanimPlaces.at(fix.latitude, fix.longitude, clock.zone)
+    fun zmanimPlaceFor(chosen: ZmanimSettings): ZmanimPlace {
+        val here = chosen.city == ZmanimPlaces.HERE
+        val place = if (here) {
+            location.lastKnown()?.let { ZmanimPlaces.at(it.latitude, it.longitude, clock.zone) }
+                ?: ZmanimPlaces.JERUSALEM
+        } else {
+            zmanimPlaceOf(chosen.city)
+        }
+        return place.copy(
+            elevation = chosen.elevation?.takeIf { !here }?.toDouble() ?: place.elevation,
+            byElevation = chosen.byElevation,
+        )
     }
 
     /** Charger, headphones, the next alarm and reminder, and candle lighting, for the suggested actions. */
@@ -437,17 +447,17 @@ open class AppGraph(
 
     /**
      * The Hebrew date widget's and the dashboard's day: the Hebrew date from ICU, and the parsha, the holiday, candle
-     * lighting and the next zman from `:core:builtins` (KosherJava) at [city] (docs/design/widgets.md).
+     * lighting and the next zman from `:core:builtins` (KosherJava) at the place of [zmanim] (docs/design/widgets.md).
      */
-    override fun hebrewDay(now: LocalDateTime, city: String?): HebrewDayInfo =
-        HebrewDates.dayInfo(now, clock.zone, zmanimPlaceFor(city))
+    override fun hebrewDay(now: LocalDateTime, zmanim: ZmanimSettings): HebrewDayInfo =
+        HebrewDates.dayInfo(now, clock.zone, zmanimPlaceFor(zmanim))
 
     /**
      * The day's zmanim from `:core:builtins` (KosherJava), as the zmanim screen has them, each at its last time (the
      * Gra's where there are two), moved from the place's time zone to the phone's.
      */
-    override fun dayZmanim(date: LocalDate, city: String?): List<WidgetZman> {
-        val place = zmanimPlaceFor(city)
+    override fun dayZmanim(date: LocalDate, zmanim: ZmanimSettings): List<WidgetZman> {
+        val place = zmanimPlaceFor(zmanim)
         return DayZmanim.day(date, place).map { zman ->
             val here = date.atTime(zman.last).atZone(place.zone).withZoneSameInstant(clock.zone).toLocalDateTime()
             WidgetZman(zman.id, zman.name, here)
@@ -463,7 +473,8 @@ open class AppGraph(
     override val calendarChanges: Flow<Any>
         get() = events.observeBetween(Instant.EPOCH, Instant.ofEpochMilli(Long.MAX_VALUE / 2))
 
-    override fun zmanimPlaceName(city: String?): String? = zmanimPlaceFor(city).name.takeIf { it.isNotBlank() }
+    override fun zmanimPlaceName(zmanim: ZmanimSettings): String? =
+        zmanimPlaceFor(zmanim).name.takeIf { it.isNotBlank() }
 
     override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
 

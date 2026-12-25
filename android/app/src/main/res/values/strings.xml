@@ -716,6 +716,17 @@
     <string name="settings_zmanim_here_at">לפי המיקום: %1$s</string>
     <string name="settings_zmanim_israel">בישראל</string>
     <string name="settings_zmanim_abroad">בחו״ל</string>
+    <string name="settings_zmanim_sun">זריחה ושקיעה</string>
+    <string name="settings_zmanim_by_height">לפי הגובה</string>
+    <string name="settings_zmanim_plain">מישור</string>
+    <string name="settings_zmanim_height_body">כפי שרואים אותן מהגובה של המקום</string>
+    <string name="settings_zmanim_plain_body">כמו במישור, בגובה פני הים</string>
+    <string name="settings_zmanim_height">גובה המקום</string>
+    <string name="settings_zmanim_meters">%1$d מ׳</string>
+    <string name="settings_zmanim_height_label">מטרים מעל פני הים</string>
+    <string name="settings_zmanim_height_known">הגובה שידוע לעיר הזו: %1$d מ׳</string>
+    <string name="settings_zmanim_height_most">עד %1$d מ׳</string>
+    <string name="settings_zmanim_height_rest">הגובה משנה רק את הזריחה, את השקיעה ואת צאת הכוכבים לרבנו תם. הדלקת הנרות ושאר הזמנים לא משתנים.</string>
     <string name="settings_home_chip">שבב בלוח הבית</string>
     <string name="settings_home_chip_next">הזמן הבא של היום</string>
     <string name="settings_home_chip_candles">הדלקת נרות</string>

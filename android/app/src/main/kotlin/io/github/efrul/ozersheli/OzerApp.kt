@@ -47,8 +47,8 @@ class OzerApp :
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }
         }
-        // A zmanim trigger without a city fires at the city in settings: choosing another one moves it.
-        graph.appScope.launch { graph.settings.zmanimCity.drop(1).collect { graph.automationQueue.rearmAll() } }
+        // A zmanim trigger without a city fires at the city in settings: choosing another one, or its height, moves it.
+        graph.appScope.launch { graph.settings.zmanim.drop(1).collect { graph.automationQueue.rearmAll() } }
         // The battery, the charger, headphones, Wi-Fi and Bluetooth, for the automations that wait for them.
         graph.phoneEvents.start(graph.appScope)
         // The saved places they wait for: proximity alerts, set again here since a reboot clears them.

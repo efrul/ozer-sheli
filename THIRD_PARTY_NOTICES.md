@@ -25,7 +25,7 @@
 | Rubik | – | SIL OFL 1.1 | כנ״ל |
 | Assistant | – | SIL OFL 1.1 | כנ״ל |
 | Material Symbols | – | Apache-2.0 | כ-100 אייקונים כ-vector drawables ב-`android/designsystem`, והרישיון באותה תיקייה |
-| GeoNames | הורדה מ-2026-12-18 | **CC BY 4.0** | רשימת היישובים: השמות העבריים והקואורדינטות של היישובים ל"איפה אני", ב-`core/builtins/src/main/resources/…/localities.tsv`. "Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0". נבנה ב-`tools/places/build_localities.py`. מאותה רשימה באים השמות של היישובים הקטנים ב-`nlu-data/he/places.yaml` |
+| GeoNames | הורדה מ-2026-12-25 | **CC BY 4.0** | רשימת היישובים: השמות העבריים, הקואורדינטות והגבהים של היישובים, ל"איפה אני" ולזמני היום, ב-`core/builtins/src/main/resources/…/localities.tsv`. "Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0". נבנה ב-`tools/places/build_localities.py`. מאותה רשימה באים השמות של היישובים הקטנים ב-`nlu-data/he/places.yaml` |
 | MASSIVE | 1.1, חלק he-IL | **CC BY 4.0** | מאגר בקשות של Amazon, ובתוכו טקסט מ-SLURP: חלק מהבקשות מחלק האימון, בתוויות שמופו לכלים שלנו, ב-`assets/nlu/learned/lines.tsv`; גם הרשת שלידו, `net.bin`, למדה מהן ([learned-layer.md](docs/nlu/learned-layer.md#3-ממה-ואיך-היא-לומדת)). "MASSIVE" by Amazon, from https://github.com/alexa/massive, licensed under CC BY 4.0; localized from SLURP (https://github.com/pswietojanski/slurp), CC BY 4.0 |
 
 **LGPL-2.1:** הספרייה נכללת כמו שהיא, בלי שינויים, והקוד שלנו רק קורא לה. מי שרוצה להחליף אותה בגרסה אחרת יכול לבנות

@@ -345,17 +345,17 @@ class TriggersTest {
     @Test
     fun `daily zmanim, both opinions, and midnight on a summer night`() = runTest {
         val wednesday = "2026-12-16T05:00"
-        // Sunset 16:37:11; the latest Shema by the Magen Avraham 08:24:25, by the Gra 09:03:18.
-        assertEquals("2026-12-16T16:37+02:00", zmanim(wednesday, "event" to "sunset").data["at"])
+        // Sunset 16:41:50; the latest Shema by the Magen Avraham 08:24:25, by the Gra 09:03:18.
+        assertEquals("2026-12-16T16:41+02:00", zmanim(wednesday, "event" to "sunset").data["at"])
         val mga = zmanim(wednesday, "event" to "sof_shma").data
         assertEquals("2026-12-16T08:24+02:00", mga["at"])
         assertEquals("בסוף זמן קריאת שמע לפי המג״א", mga["text"])
         val gra = zmanim(wednesday, "event" to "sof_shma", "opinion" to "gra").data
         assertEquals("2026-12-16T09:03+02:00", gra["at"])
         assertEquals("בסוף זמן קריאת שמע לפי הגר״א", gra["text"])
-        // Sunrise moves an hour with the clock: Friday 26.3.2027 06:35:45 +03, Sunday 31.10.2027 05:54:07 +02.
-        assertEquals("2027-03-26T06:36+03:00", zmanim("2027-03-25T12:00", "event" to "sunrise").data["at"])
-        assertEquals("2027-10-31T05:55+02:00", zmanim("2027-10-30T12:00", "event" to "sunrise").data["at"])
+        // Sunrise moves an hour with the clock: Friday 26.3.2027 06:31:36 +03, Sunday 31.10.2027 05:49:48 +02.
+        assertEquals("2027-03-26T06:32+03:00", zmanim("2027-03-25T12:00", "event" to "sunrise").data["at"])
+        assertEquals("2027-10-31T05:50+02:00", zmanim("2027-10-30T12:00", "event" to "sunrise").data["at"])
         // Midnight is 23:34:52 in winter; on summer time 00:42:59 the next date, still the night of its own date, so
         // Thursday's midnight is Thursday's for `days`.
         assertEquals("2026-12-16T23:35+02:00", zmanim("2026-12-16T12:00", "event" to "chatzot_layla").data["at"])
