@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.assist
 
+import androidx.compose.ui.text.style.TextDirection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -7,6 +8,13 @@ import org.junit.Test
 
 /** What stands large on the answer sheet, and what small (docs/design/screens.md §3). */
 class HeadlineTest {
+    @Test
+    fun `an answer that begins with a name in English still goes from right to left`() {
+        assertEquals(TextDirection.Rtl, answerDirection("Samsung Music לא התחיל לנגן את האלבום."))
+        assertEquals(TextDirection.Content, answerDirection("054-1234567"))
+        assertEquals(TextDirection.Content, answerDirection("Good morning"))
+    }
+
     private fun answer(text: String) = Headline.of(text, done = false)
 
     private fun action(text: String) = Headline.of(text, done = true)

@@ -185,7 +185,7 @@ private fun RequestLine(heard: String, onEdit: (() -> Unit)?) {
     ) {
         Text(
             text = heard,
-            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+            style = MaterialTheme.typography.bodyMedium.copy(textDirection = answerDirection(heard)),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -220,7 +220,7 @@ private fun AnswerWords(result: ResultUi, heard: String?, onEvent: (AssistantEve
     if (headline.value.isNotEmpty()) {
         Text(
             text = headline.value,
-            style = headlineStyle(headline).copy(textDirection = TextDirection.Content),
+            style = headlineStyle(headline).copy(textDirection = answerDirection(headline.value)),
             modifier = inset.fillMaxWidth(),
         )
     }
@@ -231,7 +231,7 @@ private fun AnswerWords(result: ResultUi, heard: String?, onEvent: (AssistantEve
     (listOfNotNull(result.body) + result.lines).forEach { line ->
         Text(
             text = line,
-            style = rowTitleStyle.copy(textDirection = TextDirection.Content),
+            style = rowTitleStyle.copy(textDirection = answerDirection(line)),
             modifier = inset.padding(top = 6.dp),
         )
     }
@@ -257,11 +257,21 @@ private fun AnswerWords(result: ResultUi, heard: String?, onEvent: (AssistantEve
     if (result.question != null) {
         Text(
             text = result.question,
-            style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
+            style = rowTitleStyle.copy(
+                fontWeight = FontWeight.SemiBold,
+                textDirection = answerDirection(result.question),
+            ),
             modifier = inset.padding(top = 14.dp),
         )
     }
 }
+
+/**
+ * The direction of [text]. An answer is in Hebrew also when it begins with a name in English ("Samsung Music לא התחיל
+ * לנגן…"), and only what has no Hebrew in it goes by its own letters.
+ */
+internal fun answerDirection(text: String): TextDirection =
+    if (text.any { it in 'א'..'ת' }) TextDirection.Rtl else TextDirection.Content
 
 /** What was done, with a small check: "✓ כיוונתי תזכורת מחר ב-08:00". Without words, the check stands over the title. */
 @Composable
