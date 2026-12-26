@@ -69,8 +69,12 @@ lists:
   # The ids are the kinds that a Bluetooth device says it is.
   bt_kind:
     - id: headphones
-      he: [אוזניות, אוזניה, אוזנייה, אזניות, אזניה, אוזניות אלחוטיות, אוזניות בלוטות׳, אוזניות בלוטוס, אירפודס, איירפודס, באדס, הדסט,
-           airpods, buds, headphones, headset]
+      he: [אוזניות, אוזניה, אוזנייה, אזניות, אזניה, אוזניות אלחוטיות, אוזניות בלוטות׳, אוזניות בלוטוס, הדסט, headphones, headset]
+    # Headphones that are called by their brand: the ones of that name, before any others.
+    - id: airpods
+      he: [איירפודס, אירפודס, אייר פודס, איירפודז, airpods]
+    - id: buds
+      he: [באדס, גלקסי באדס, buds]
     - id: car
       he: [רכב, אוטו, מכונית, דיבורית, מולטימדיה, מערכת הרכב, מערכת השמע של הרכב, מולטימדיה של הרכב, רדיו של הרכב, בלוטוס של הרכב,
            בלוטות׳ של הרכב]
@@ -783,6 +787,10 @@ tools:
         params: { device: "JBL Flip 5" }
       - text: "תתחבר לשעון החכם"
         params: { kind: watch }
+      - text: "תתחבר לאיירפודס"
+        params: { kind: airpods }
+      - text: "תחברי את האיירפודס שלי"
+        params: { kind: airpods }
       - text: "תחברי את האוזניות בבלוטוס"
         params: { kind: headphones }
       - text: "תתחברו לסוני בבלוטות׳"
@@ -844,6 +852,8 @@ tools:
       - "תתנתק מהבלוטות׳"
       - text: "תנתק את האוזניות"
         params: { kind: headphones }
+      - text: "תתנתק מהאיירפודס"
+        params: { kind: airpods }
       - text: "תתנתקי מהרמקול של הסלון"
         params: { kind: speaker, device: "הסלון" }
       - text: "תנתק את הטלפון מהרכב"

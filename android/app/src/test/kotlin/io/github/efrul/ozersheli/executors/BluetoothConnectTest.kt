@@ -103,6 +103,22 @@ class BluetoothConnectTest {
     }
 
     @Test
+    fun `headphones that are called by their brand are the ones of that name, before the others`() = runTest {
+        phone.devices += PairedDevice("11:22:33:44:55:06", "AirPods Pro", "headphones", connected = false)
+        assertEquals("התחברתי ל-AirPods Pro.", ask(kind = "airpods").data["text"])
+        assertEquals(
+            "the word alone is not one of them",
+            listOf("האוזניות של נועם", "AirPods Pro"),
+            ask(kind = "headphones").names(),
+        )
+        assertEquals("whose they are says more", "האוזניות של נועם", ask("נועם", "airpods").data["name"])
+        // Nobody is called so: any headphones, and a question among several.
+        assertEquals(listOf("האוזניות של נועם", "AirPods Pro"), ask(kind = "buds").names())
+        phone.devices = phone.devices.filter { it.kind != "headphones" }
+        assertEquals("לא מצאתי אוזניות בין המכשירים שמותאמים לטלפון.", ask(kind = "buds").data["text"])
+    }
+
+    @Test
     fun `with neither, it asks which, and disconnecting takes the only one that is connected`() = runTest {
         val which = ask()
         assertEquals("לאיזה מכשיר להתחבר?", which.data["text"])

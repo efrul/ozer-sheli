@@ -17,8 +17,9 @@ import io.github.efrul.ozersheli.platform.Screens
  * `bluetooth.connect { device?, kind?, on? }`: connects a paired Bluetooth device, or with `on: off` disconnects it →
  * `done` (whether it is so now), `name`, `on`, `via` (`phone`, `panel`, or `none` when it was so already) and `text`
  * ("התחברתי ל-JBL Flip 5."). `device` is the name that was said ("ג׳יי בי אל", "רמקול הסלון") and `kind` what it is
- * ([DeviceEvents.BLUETOOTH_KINDS]: "אוזניות", "רכב"); with neither, it is the only one there is. When several fit, or
- * none does, `items` are the ones to choose from, each with a request that connects it.
+ * ([DeviceEvents.BLUETOOTH_KINDS]: "אוזניות", "רכב", and headphones that are called by their brand, `airpods` and
+ * `buds`); with neither, it is the only one there is. When several fit, or none does, `items` are the ones to choose
+ * from, each with a request that connects it.
  *
  * Where Android leaves connecting to the user ([BluetoothDevices.canConnect]), it opens the Bluetooth settings
  * ([openPanel]) and says which device to tap. Without BLUETOOTH_CONNECT it fails, and the card asks for it.
@@ -90,7 +91,7 @@ class BluetoothConnect(private val devices: BluetoothDevices, private val openPa
         val question = if (on) "לאיזה מכשיר להתחבר?" else "מאיזה מכשיר להתנתק?"
         if (found.isNotEmpty()) return result(false, on, NONE, question).with(found, on)
         val said = Args.string(args, "device")
-        val kind = DeviceEvents.BLUETOOTH_KINDS[Args.string(args, "kind")]
+        val kind = Args.string(args, "kind")?.let { DeviceEvents.BLUETOOTH_KINDS[BluetoothLines.kindOf(it)] }
         val none = when {
             said != null -> "לא מצאתי מכשיר מותאם בשם $said."
             kind != null -> "לא מצאתי $kind בין המכשירים שמותאמים לטלפון."
@@ -174,12 +175,17 @@ internal object BluetoothLines {
      */
     fun find(paired: List<PairedDevice>, said: String?, kind: String?, on: Boolean): List<PairedDevice> {
         val words = said?.let(HebrewText::contentWords).orEmpty()
-        val what = kind ?: words.firstNotNullOfOrNull(KINDS::get)
+        val what = kind?.let(::kindOf) ?: words.firstNotNullOfOrNull(KINDS::get)
         val ofKind = if (what == null) paired else paired.filter { it.kind == what }
         if (said != null) {
             SaidName.best(said, paired) { listOf(it.name) }.ifEmpty { null }?.let { return it }
             val name = words.filterNot { it in KINDS }.joinToString(" ")
             if (name.isNotEmpty()) return SaidName.best(name, ofKind) { listOf(it.name) }
+        }
+        if (kind in
+            BRANDS
+        ) {
+            SaidName.best(kind.orEmpty(), ofKind) { listOf(it.name) }.ifEmpty { null }?.let { return it }
         }
         val changes = ofKind.filter { it.connected != on }
         return if (changes.isEmpty() && (said != null || kind != null)) ofKind.take(1) else changes
@@ -203,6 +209,9 @@ internal object BluetoothLines {
         )
     }
 
+    /** What the devices are that a request calls [kind]: "איירפודס" are headphones. */
+    fun kindOf(kind: String): String = BRANDS[kind] ?: kind
+
     /** "ל-JBL Flip 5", "לאוזניות של נועם", "מהאוזניות של נועם": [letter] before the name of a device. */
     fun after(letter: String, name: String): String {
         val article = letter != "מ" && name.startsWith("ה") && name.substringBefore(' ').length > MIN_WITH_ARTICLE
@@ -211,6 +220,9 @@ internal object BluetoothLines {
 
     /** "הסלון" is "the living room", and a word as short as "הדר" is a name. */
     private const val MIN_WITH_ARTICLE = 3
+
+    /** Kinds that are first of all a name, as the devices of that brand call themselves, and what they are. */
+    private val BRANDS = mapOf("airpods" to "headphones", "buds" to "headphones")
 
     /** The kinds that have an icon of their own. */
     private val ICONS = setOf("headphones", "car")
