@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.ModeAnswer
 import io.github.efrul.ozersheli.platform.MusicKind
 import io.github.efrul.ozersheli.platform.MusicPlayers
+import io.github.efrul.ozersheli.platform.MusicShelves
 import io.github.efrul.ozersheli.platform.PlayerApp
 import io.github.efrul.ozersheli.platform.PlayerLink
 import io.github.efrul.ozersheli.platform.PlayerNow
@@ -54,6 +55,8 @@ class MusicBuiltinsTest {
         private val ignoresSearch: Boolean = false,
         /** It did not look for its songs yet. */
         private val empty: Boolean = false,
+        /** Its folders begin from the storage, each with a row that plays all that is in it. */
+        private val storage: Boolean = false,
     ) : PlayerLink {
         val told = mutableListOf<String>()
         var closed = 0
@@ -61,13 +64,26 @@ class MusicBuiltinsTest {
         private var shown = emptyList<String>()
 
         override suspend fun items(parent: String?): List<LibraryItem> =
-            of(parent).also { items -> shown = items.filter { it.plays }.map { it.title } }
+            of(parent).also { items -> shown = items.filter { it.id.startsWith("song/") }.map { it.title } }
 
         private fun of(parent: String?): List<LibraryItem> {
             fun shelf(id: String, title: String) = LibraryItem(id, title, opens = true)
             fun song(it: Song) = LibraryItem("song/" + it.title, it.title, it.artist, plays = true)
+            fun all(id: String, title: String) = LibraryItem("all/$id", "נגן: $title", "תיקיות", plays = true)
             return when {
                 !app.library -> emptyList()
+
+                storage && parent == "folders" -> listOf(all("", "Storage"), shelf("at/phone", "אחסון פנימי"))
+
+                storage && parent == "at/phone" -> listOf(all("phone", "אחסון פנימי"), shelf("at/Music", "Music"))
+
+                storage && parent == "at/Music" ->
+                    listOf(all("Music", "Music"), shelf("at/ילדים", "ילדים"), shelf("at/שיעורים", "שיעורים"))
+
+                storage && parent?.startsWith("at/") == true -> {
+                    val name = parent.removePrefix("at/")
+                    listOf(all(name, name)) + songs.filter { it.folder == name }.map(::song)
+                }
 
                 parent == null -> listOf(
                     shelf("songs", "Songs"),
@@ -122,7 +138,10 @@ class MusicBuiltinsTest {
         override fun play(id: String) {
             told += "play $id"
             if ("id" !in takes) return
-            plays(songs.first { it.title == id.removePrefix("song/") }, shown)
+            val folder = id.removePrefix("all/").takeIf { it != id }
+            if (folder == null) return plays(songs.first { it.title == id.removePrefix("song/") }, shown)
+            val inside = songs.filter { it.folder == folder || folder == "Music" }
+            plays(inside.last(), inside.map { it.title })
         }
 
         override fun search(name: String, by: String?, kind: MusicKind?): Boolean {
@@ -132,8 +151,11 @@ class MusicBuiltinsTest {
                 return true
             }
             if ("search" !in takes) return false
-            told += "search $name ${kind?.id}"
-            val found = songs.filter { if (kind == MusicKind.ARTIST) it.artist == name else it.album == name }
+            told += listOfNotNull("search $name ${kind?.id}", by).joinToString(" of ")
+            val found = songs.filter { song ->
+                val named = if (kind == MusicKind.ARTIST) song.artist == name else name in listOf(song.album, "אימון")
+                named && (by == null || song.artist == by)
+            }
             found.firstOrNull()?.let { first -> plays(first, found.map { it.title }) }
             return true
         }
@@ -148,6 +170,7 @@ class MusicBuiltinsTest {
     }
 
     private class Phone(var player: Player?, var refuses: Boolean = false) : MusicPlayers {
+        var others = emptyList<Player>()
         var trusted = true
         var opened = Screens.Opened.NOW
         val asked = mutableListOf<String>()
@@ -155,12 +178,22 @@ class MusicBuiltinsTest {
 
         override suspend fun choose(named: String?) = player?.app.also { this.named = named }
 
-        override suspend fun connect(app: PlayerApp) = player.takeIf { !refuses }
+        override suspend fun others(than: PlayerApp) = others.map { it.app }
+
+        override suspend fun connect(app: PlayerApp) =
+            others.firstOrNull { it.app == app } ?: player.takeIf { !refuses }
 
         override suspend fun open(app: PlayerApp, name: String, by: String?, kind: MusicKind?): Screens.Opened {
             asked += "$name ${kind?.id}"
+            if (startsOnScreen) {
+                refuses = false
+                player?.search(name, by, kind)
+            }
             return opened
         }
+
+        /** The player that was not running does, once its screen was opened. */
+        var startsOnScreen = false
 
         override fun trusted() = trusted
     }
@@ -303,8 +336,107 @@ class MusicBuiltinsTest {
     @Test
     fun `a player that did not look for its songs yet is asked by the words`() = runTest {
         phone.player = Player(app, empty = true)
+        assertEquals("מנגן את האלבום הופעה חיה ב-Musicolet.", start("הופעה חיה", "album").data["text"])
+        assertEquals("nothing was opened for it", emptyList<String>(), phone.asked)
+        phone.player = Player(app, empty = true, takes = setOf("id"))
         assertEquals("ביקשתי מ-Musicolet לנגן את האלבום הופעה חיה.", start("הופעה חיה", "album").data["text"])
+        assertEquals("it takes no words but on its screen", listOf("הופעה חיה album"), phone.asked)
+    }
+
+    /** As Samsung Music, which the owner uses: it refuses to show its library, and takes a request by words. */
+    private val closed = PlayerApp("test.closed", "Samsung Music", library = false, search = true)
+
+    @Test
+    fun `a player that hides its library is asked by the words, and it is heard what it plays`() = runTest {
+        val player = Player(closed)
+        phone.player = player
+        assertEquals("מנגן את האלבום הופעה חיה ב-Samsung Music.", start("הופעה חיה", "album").data["text"])
+        assertEquals("מנגן שירים של הגפן ב-Samsung Music.", start("הגפן", "artist").data["text"])
+        assertEquals(
+            "מנגן את האלבום הופעה חיה של הגפן ב-Samsung Music בסדר אקראי.",
+            start("הופעה חיה של הגפן", "album", order = "shuffle").data["text"],
+        )
+        assertEquals(
+            listOf("search הופעה חיה album", "search הגפן artist", "search הופעה חיה album of הגפן", "shuffle true"),
+            player.told,
+        )
+        // It plays on as before when it knows no such name, and nobody can tell of a list which one plays.
+        val none = start("הברוש", "album")
+        assertEquals("Samsung Music לא התחיל לנגן את האלבום הברוש. אולי אין בו אלבום בשם הזה.", none.data["text"])
+        assertEquals(false, none.data["done"])
+        assertEquals("ביקשתי מ-Samsung Music לנגן את הפלייליסט אימון.", start("אימון", "playlist").data["text"])
+        assertEquals(emptyList<String>(), phone.asked)
+        // It obeys only an app with notification access, so without it the request goes by the screen.
+        phone.trusted = false
+        assertEquals("ביקשתי מ-Samsung Music לנגן את האלבום הופעה חיה.", start("הופעה חיה", "album").data["text"])
         assertEquals(listOf("הופעה חיה album"), phone.asked)
+    }
+
+    @Test
+    fun `the order is set also after the player opened on its own screen, or the answer says that it is not`() =
+        runTest {
+            val player = Player(closed)
+            phone.player = player
+            phone.refuses = true
+            phone.startsOnScreen = true
+            val shuffled = start("הופעה חיה", "album", order = "shuffle")
+            assertEquals("ביקשתי מ-Samsung Music לנגן את האלבום הופעה חיה בסדר אקראי.", shuffled.data["text"])
+            assertEquals("shuffle true", player.told.last())
+            phone.refuses = true
+            phone.startsOnScreen = false
+            assertEquals(
+                "ביקשתי מ-Samsung Music לנגן את האלבום הופעה חיה. את הסדר משנים בנגן עצמו.",
+                start("הופעה חיה", "album", order = "shuffle").data["text"],
+            )
+        }
+
+    @Test
+    fun `a folder is played by another player when the chosen one does not show its folders`() = runTest {
+        phone.player = Player(closed)
+        phone.others = listOf(Player(app.copy(packageName = "test.empty", label = "Empty"), empty = true), player)
+        assertEquals(
+            "מנגן את התיקייה שיעורים ב-Musicolet. Samsung Music לא מראה לעוזר את התיקיות שלו.",
+            start("שיעורים", "folder").data["text"],
+        )
+        val none = start("הברוש", "folder")
+        assertEquals(
+            "לא מצאתי תיקייה בשם הברוש ב-Musicolet. Samsung Music לא מראה לעוזר את התיקיות שלו.",
+            none.data["text"],
+        )
+        assertEquals(listOf("Music", "שיעורים"), none.rows().map { it["name"] })
+        val albums = MusicLibrary(phone).invoke(mapOf("kind" to "album"), context)
+        assertEquals(
+            "יש 5 אלבומים ב-Musicolet: החדש של הגפן, הופעה חיה, שירי ילדים ועוד 2. " +
+                "Samsung Music לא מראה לעוזר את האלבומים שלו.",
+            albums.data["text"],
+        )
+    }
+
+    @Test
+    fun `a folder deep inside the storage is found, and plays by the row that plays all of it`() = runTest {
+        val player = Player(app, storage = true)
+        phone.player = player
+        assertEquals("מנגן את התיקייה שיעורים ב-Musicolet.", start("שיעורים", "folder").data["text"])
+        assertEquals("play all/שיעורים", player.told.last())
+        // What plays first is in a folder inside it, and is not among its own songs.
+        assertEquals("מנגן את התיקייה Music ב-Musicolet.", start("Music", "folder").data["text"])
+        assertEquals("play all/Music", player.told.last())
+        // In random order it begins with any song of it.
+        assertEquals("מנגן את התיקייה ילדים ב-Musicolet בסדר אקראי.", start("ילדים", "folder", "shuffle").data["text"])
+        assertTrue(player.told.toString(), player.told[2].startsWith("play song/"))
+        val folders = MusicLibrary(phone).invoke(mapOf("kind" to "folder"), context)
+        assertEquals("יש 2 תיקיות ב-Musicolet: ילדים ושיעורים.", folders.data["text"])
+    }
+
+    @Test
+    fun `of many names only those near the one that was said are offered`() = runTest {
+        val many = List(30) { LibraryItem("album/$it", "אוסף $it", opens = true) } +
+            LibraryItem("album/a", "ההופעה הגדולה בפארק", opens = true) +
+            LibraryItem("album/b", "<unknown>", opens = true)
+        val shelves = MusicShelves(player)
+        assertEquals(listOf("ההופעה הגדולה בפארק"), shelves.near("ההופעה הקטנה", many).map { it.title })
+        assertEquals(emptyList<LibraryItem>(), shelves.near("הברוש", many))
+        assertEquals("the few there are", 3, shelves.near("הברוש", many.take(3)).size)
     }
 
     @Test
@@ -367,7 +499,8 @@ class MusicBuiltinsTest {
         assertEquals("Musicolet לא נותן לעוזר לשנות את זה.", mode("shuffle").data["text"])
         assertEquals(false, mode("shuffle").data["done"])
         phone.refuses = true
-        assertFalse(mode("shuffle").ok)
+        assertEquals("Musicolet לא מנגן עכשיו. אחרי שמתחילים לנגן בו אפשר לבקש שוב.", mode("shuffle").data["text"])
+        assertEquals(false, mode("shuffle").data["done"])
         phone.trusted = false
         assertEquals(AndroidNotifications.ACCESS, MissingAccess.permission(mode("shuffle").error))
     }

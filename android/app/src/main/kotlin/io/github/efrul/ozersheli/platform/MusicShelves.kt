@@ -1,5 +1,9 @@
 package io.github.efrul.ozersheli.platform
 
+import io.github.efrul.ozersheli.data.repo.HebrewText
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+
 /** Something that was found in a library: [item], how well what was said names it, and the [name] it was found by. */
 data class FoundMusic(val kind: MusicKind, val item: LibraryItem, val score: Double, val name: String = item.title)
 
@@ -10,8 +14,8 @@ data class FoundMusic(val kind: MusicKind, val item: LibraryItem, val score: Dou
 class MusicShelves(private val library: PlayerLink) {
     private val read = HashMap<String?, List<LibraryItem>>()
 
-    private suspend fun items(parent: String?): List<LibraryItem> = read[parent]
-        ?: if (read.size >= MAX_READS) emptyList() else library.items(parent).also { read[parent] = it }
+    private suspend fun items(parent: String?): List<LibraryItem> =
+        read[parent] ?: library.items(parent).also { read[parent] = it }
 
     /** What is in [item], such as the songs of an album. */
     suspend fun inside(item: LibraryItem): List<LibraryItem> = if (item.opens) items(item.id) else emptyList()
@@ -19,14 +23,31 @@ class MusicShelves(private val library: PlayerLink) {
     /** What is on the shelf of [kind], or null when the library has none: on top of it, or under "More". */
     suspend fun shelf(kind: MusicKind): List<LibraryItem>? {
         val top = items(null)
-        top.firstOrNull(kind::isShelf)?.let { return items(it.id) }
-        for (more in top.filter { it.opens && !isShelf(it) }) {
-            items(more.id).firstOrNull(kind::isShelf)?.let { return items(it.id) }
-        }
-        return null
+        val on = top.firstOrNull(kind::isShelf)
+            ?: top.filter { it.opens && !isShelf(it) }.take(MAX_MORE)
+                .firstNotNullOfOrNull { more -> items(more.id).firstOrNull(kind::isShelf) }
+            ?: return null
+        val shelf = items(on.id).filter { it.title.isNotBlank() && it.title != UNKNOWN }
+        // Beside the folders there may be a row that plays them all.
+        return if (kind == MusicKind.FOLDER && shelf.any { it.opens }) shelf.filter { it.opens } else shelf
     }
 
     private fun isShelf(item: LibraryItem): Boolean = MusicKind.entries.any { it.isShelf(item) }
+
+    /**
+     * The folders to choose from. Some players begin from the storage of the phone, with every folder inside another;
+     * then these are all the ones that have songs in them.
+     */
+    suspend fun folders(): List<LibraryItem>? {
+        val top = shelf(MusicKind.FOLDER) ?: return null
+        if (top.size > STORAGES) return top
+        val all = ArrayList<LibraryItem>()
+        eachLevel(top) { level, look ->
+            level.filterTo(all) { folder -> look(folder).any { it.plays && !it.isAllOf(folder) } }
+            true
+        }
+        return all.ifEmpty { top }
+    }
 
     /**
      * What is called [name] on the shelf of [kind], all that fit it best; null when there is no such shelf. "X של Y" is
@@ -35,11 +56,10 @@ class MusicShelves(private val library: PlayerLink) {
      */
     suspend fun find(kind: MusicKind, name: String): List<FoundMusic>? {
         val shelf = shelf(kind)
+        if (kind == MusicKind.FOLDER) return shelf?.let { folder(name, it) }
         val top = items(null).filter { kind == MusicKind.PLAYLIST && it.opens && !isShelf(it) }
         if (shelf == null && top.isEmpty()) return null
-        val items = shelf.orEmpty() + top
-        val found = best(kind, name, items)
-        return if (found.isEmpty() && kind == MusicKind.FOLDER) deeper(name, items) else found
+        return best(kind, name, shelf.orEmpty() + top)
     }
 
     /** What fits [name] best of all the shelves; a song only when nothing else does, since songs are many. */
@@ -50,30 +70,55 @@ class MusicShelves(private val library: PlayerLink) {
         return found.filter { it.kind == kind }
     }
 
-    private suspend fun deeper(name: String, folders: List<LibraryItem>): List<FoundMusic> {
-        var level = folders
-        repeat(FOLDER_DEPTH) {
-            level = level.flatMap { inside(it) }.filter { it.opens }
-            best(MusicKind.FOLDER, name, level).ifEmpty { null }?.let { return it }
+    /** The names on [shelf] that are somewhat like [name], the nearest first, or all of them when they are few. */
+    fun near(name: String, shelf: List<LibraryItem>): List<LibraryItem> {
+        if (shelf.size <= FEW) return shelf
+        val words = HebrewText.contentWords(name).filter { it.length > 2 }
+        fun like(title: String) =
+            maxOf(SaidName.score(name, title), (words.maxOfOrNull { SaidName.score(it, title) } ?: 0.0) * ONE_WORD)
+        return shelf.map { it to like(it.title) }.filter { it.second >= NEAR }.sortedByDescending { it.second }
+            .take(FEW).map { it.first }
+    }
+
+    /** A folder is looked for in all the folders, the ones on top first, until it is there by its whole name. */
+    private suspend fun folder(name: String, top: List<LibraryItem>): List<FoundMusic> {
+        var found = emptyList<FoundMusic>()
+        eachLevel(top) { level, _ ->
+            val here = best(MusicKind.FOLDER, name, level)
+            if (here.isNotEmpty() && here.first().score > (found.firstOrNull()?.score ?: 0.0)) found = here
+            found.none { it.score >= SURE }
         }
-        return emptyList()
+        return found
+    }
+
+    /** Goes over the folders on [top], then over those inside them and so on, while [more] and while there is time. */
+    private suspend fun eachLevel(
+        top: List<LibraryItem>,
+        more: suspend (List<LibraryItem>, look: suspend (LibraryItem) -> List<LibraryItem>) -> Boolean,
+    ) {
+        val began = TimeSource.Monotonic.markNow()
+        val look: suspend (LibraryItem) -> List<LibraryItem> = { folder ->
+            if (began.elapsedNow() < LOOKS) inside(folder) else emptyList()
+        }
+        val seen = HashSet<String>()
+        var level = top.filter { seen.add(it.id) }
+        while (level.isNotEmpty() && more(level, look)) {
+            level = level.flatMap { look(it) }.filter { it.opens && seen.add(it.id) }
+        }
     }
 
     private fun best(kind: MusicKind, name: String, items: List<LibraryItem>): List<FoundMusic> {
-        val scored = items.filter { it.title.isNotBlank() }.map { score(kind, name, it) }
+        val scored = items.map { score(kind, name, it) }
         val top = scored.maxOfOrNull { it.score }?.takeIf { it >= SaidName.MIN } ?: return emptyList()
-        return scored.filter { it.score >= top - CLOSE }.distinctBy { it.item.title to it.item.detail }
+        return scored.filter { it.score >= top - CLOSE }.sortedByDescending { it.score }
+            .distinctBy { it.item.title to it.item.detail }
     }
 
     private fun score(kind: MusicKind, name: String, item: LibraryItem): FoundMusic {
         val detail = item.detail.orEmpty()
         val whole = SaidName.score(name, item.title)
-        val split = name.split(WHOSE).takeIf { it.size > 1 }?.let { parts ->
-            (1 until parts.size).maxOf { i ->
-                val title = parts.take(i).joinToString(WHOSE)
-                val by = parts.drop(i).joinToString(WHOSE)
-                minOf(SaidName.score(title, item.title), SaidName.score(by, detail))
-            }
+        val split = MusicKind.whose(name).maxOfOrNull { (title, by) ->
+            minOf(SaidName.score(title, item.title), SaidName.score(by, detail))
         } ?: 0.0
         val best = maxOf(whole, split)
         return when (kind) {
@@ -93,7 +138,8 @@ class MusicShelves(private val library: PlayerLink) {
         /** The shelves that a name with no kind is looked for on. */
         val KINDS = listOf(MusicKind.ARTIST, MusicKind.ALBUM, MusicKind.PLAYLIST, MusicKind.FOLDER)
 
-        const val WHOSE = " של "
+        /** What Android calls an album or an artist that a file does not name (`MediaStore.UNKNOWN_STRING`). */
+        const val UNKNOWN = "<unknown>"
 
         /** An album of that name goes before those of that artist, and they before one with the name inside its own. */
         const val BY_ARTIST = 0.95
@@ -101,9 +147,23 @@ class MusicShelves(private val library: PlayerLink) {
         /** Scores this close are the same answer to the name. */
         const val CLOSE = 0.015
 
-        const val FOLDER_DEPTH = 2
+        /** From here on it is the name itself, and not a part of a longer one. */
+        const val SURE = 0.95
+
+        /** A name that shares one word with what was said is only near it. */
+        const val ONE_WORD = 0.8
+        const val NEAR = 0.6
+
+        /** As many as are easily chosen from. */
+        const val FEW = 8
 
         /** Each shelf is a question to another app. */
-        const val MAX_READS = 40
+        const val MAX_MORE = 10
+
+        /** A phone has its own storage and a card or two. */
+        const val STORAGES = 3
+
+        /** How long to go over folders that are inside others. */
+        val LOOKS = 4.seconds
     }
 }

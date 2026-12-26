@@ -10,9 +10,11 @@ import android.media.browse.MediaBrowser
 import android.media.session.MediaController
 import android.media.session.PlaybackState
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.MediaStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -41,6 +43,10 @@ class PhoneMusicPlayers(
         active.firstNotNullOfOrNull { session -> all.firstOrNull { it.packageName == session.packageName } }
             ?: all.firstOrNull { it.packageName == default() }
             ?: all.maxByOrNull { (if (it.search) 2 else 0) + (if (it.library) 1 else 0) }
+    }
+
+    override suspend fun others(than: PlayerApp): List<PlayerApp> = withContext(Dispatchers.IO) {
+        players().filter { it.library && it.search && it.packageName != than.packageName }
     }
 
     /** The apps that have a library to show or take a name to play, but for parts of Android that only pass them on. */
@@ -108,27 +114,32 @@ class PhoneMusicPlayers(
         private val controller: MediaController,
         private val browser: MediaBrowser?,
     ) : PlayerLink {
+        private val since = SystemClock.elapsedRealtime()
+
         override suspend fun items(parent: String?): List<LibraryItem> {
             val library = browser ?: return emptyList()
             return withContext(Dispatchers.Main) {
                 val id = parent ?: library.root
-                // A player that has just started looks for its songs before it shows the top of its library.
-                val answer = withTimeoutOrNull(if (parent == null) TOP_MS else ITEMS_MS) {
-                    suspendCancellableCoroutine { continuation ->
-                        val listener = object : MediaBrowser.SubscriptionCallback() {
-                            override fun onChildrenLoaded(of: String, children: List<MediaBrowser.MediaItem>) {
-                                if (continuation.isActive) continuation.resume(children)
-                            }
+                val says = Channel<List<MediaBrowser.MediaItem>>(Channel.UNLIMITED)
+                val listener = object : MediaBrowser.SubscriptionCallback() {
+                    override fun onChildrenLoaded(of: String, children: List<MediaBrowser.MediaItem>) {
+                        says.trySend(children)
+                    }
 
-                            override fun onError(of: String) {
-                                if (continuation.isActive) continuation.resume(emptyList())
-                            }
-                        }
-                        library.subscribe(id, listener)
+                    override fun onError(of: String) {
+                        says.trySend(emptyList())
                     }
                 }
+                library.subscribe(id, listener)
+                // A player that has just started looks for its songs before it shows the top of its library, or shows
+                // empty shelves (Musicolet), and says so again once they are full.
+                var items = withTimeoutOrNull(if (parent == null) TOP_MS else ITEMS_MS) { says.receive() }.orEmpty()
+                while (items.isEmpty()) {
+                    val left = since + FILLS_MS - SystemClock.elapsedRealtime()
+                    items = withTimeoutOrNull(left) { says.receive() } ?: break
+                }
                 library.unsubscribe(id)
-                answer.orEmpty().mapNotNull(::item)
+                items.mapNotNull(::item)
             }
         }
 
@@ -161,7 +172,7 @@ class PhoneMusicPlayers(
         }
 
         override fun shuffle(on: Boolean): ModeAnswer =
-            mode(SHUFFLE, SHUFFLE_ARGUMENT, if (on) SHUFFLE_ALL else SHUFFLE_NONE, SHUFFLE_ACTIONS, OWN_SHUFFLE)
+            mode(SHUFFLE, SHUFFLE_ARGUMENT, if (on) SHUFFLE_ALL else SHUFFLE_NONE, SHUFFLE_ACTIONS, OwnButton.SHUFFLE)
 
         override fun repeat(what: Repeat): ModeAnswer {
             val value = when (what) {
@@ -169,7 +180,7 @@ class PhoneMusicPlayers(
                 Repeat.ONE -> REPEAT_ONE
                 Repeat.ALL -> REPEAT_ALL
             }
-            return mode(REPEAT, REPEAT_ARGUMENT, value, REPEAT_ACTION, OWN_REPEAT)
+            return mode(REPEAT, REPEAT_ARGUMENT, value, REPEAT_ACTION, OwnButton.REPEAT)
         }
 
         /**
@@ -183,10 +194,9 @@ class PhoneMusicPlayers(
                 controls.sendCustomAction(message, Bundle().apply { putInt(argument, value) })
                 return ModeAnswer.SET
             }
-            val button = state.customActions.orEmpty()
-                .firstOrNull { own.containsMatchIn("${it.action} ${it.name}".lowercase()) } ?: return ModeAnswer.NO
-            controls.sendCustomAction(button, button.extras)
-            return ModeAnswer.PRESSED
+            val button = OwnButton.of(state.customActions.orEmpty(), own, value) ?: return ModeAnswer.NO
+            controls.sendCustomAction(button.action, button.extras)
+            return if (button.sets) ModeAnswer.SET else ModeAnswer.PRESSED
         }
 
         /** Lets go of the player only after a while: until it plays, the connection is what keeps it running. */
@@ -234,6 +244,9 @@ class PhoneMusicPlayers(
         const val CONNECT_MS = 6_000L
         const val TOP_MS = 8_000L
         const val ITEMS_MS = 4_000L
+
+        /** How long after it was connected to a player may still be filling its shelves. */
+        const val FILLS_MS = 3_000L
         const val KEEP_MS = 15_000L
 
         // How MediaSessionCompat and Media3 take the order and the repeating (androidx.media 1.7.0, MediaSessionCompat
@@ -249,9 +262,30 @@ class PhoneMusicPlayers(
         const val REPEAT_ONE = 1
         const val REPEAT_ALL = 2
         const val REPEAT_ACTION = 1L shl 18
+    }
+}
 
-        /** What players call their own buttons. */
-        val OWN_SHUFFLE = Regex("shuffle|random|אקראי|ערבוב")
-        val OWN_REPEAT = Regex("repeat|loop|חזרה")
+/**
+ * A button that a player made itself for the order or the repeating: its [action] and what to send with it. That of
+ * Samsung Music says what it [sets], by the numbers of Google's libraries ("repeat=2"), so it can be told what to set.
+ * Of another nobody knows which way a press goes.
+ */
+internal class OwnButton private constructor(val action: String, val extras: Bundle, val sets: Boolean) {
+    companion object {
+        /** What players call these buttons. */
+        val SHUFFLE = Regex("shuffle|random|אקראי|ערבוב")
+        val REPEAT = Regex("repeat|loop|חזרה|חזור")
+
+        private const val UNSET = -1
+
+        /** The one of [buttons] that [own] names, made to set [value] when it can be. */
+        fun of(buttons: List<PlaybackState.CustomAction>, own: Regex, value: Int): OwnButton? {
+            val button =
+                buttons.firstOrNull { own.containsMatchIn("${it.action} ${it.name}".lowercase()) } ?: return null
+            val extras = Bundle(button.extras ?: Bundle.EMPTY)
+            val key = extras.keySet().firstOrNull { own.matches(it) && extras.getInt(it, UNSET) != UNSET }
+            key?.let { extras.putInt(it, value) }
+            return OwnButton(button.action, extras, sets = key != null)
+        }
     }
 }

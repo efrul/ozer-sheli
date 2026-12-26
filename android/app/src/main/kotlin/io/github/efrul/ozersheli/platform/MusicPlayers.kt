@@ -29,7 +29,17 @@ enum class MusicKind(
     }
 
     companion object {
+        private const val WHOSE = " של "
+
         fun of(id: String?): MusicKind? = entries.firstOrNull { it.id == id }
+
+        /** "הופעה חיה של הגפן" as a name and whose it is, at each "של" that is in it. */
+        fun whose(name: String): List<Pair<String, String>> {
+            val parts = name.split(WHOSE)
+            return (parts.size - 1 downTo 1).map { i ->
+                parts.take(i).joinToString(WHOSE) to parts.drop(i).joinToString(WHOSE)
+            }
+        }
     }
 }
 
@@ -51,7 +61,16 @@ data class LibraryItem(
     val detail: String? = null,
     val plays: Boolean = false,
     val opens: Boolean = false,
-)
+) {
+    /** Whether this is the row that plays all of [folder], as some players put on top of what is in it. */
+    fun isAllOf(folder: LibraryItem): Boolean =
+        plays && !opens && title.endsWith(folder.title) && ALL.containsMatchIn(title.lowercase())
+
+    private companion object {
+        /** "נגן: שיעורים", "Play: Lessons". */
+        val ALL = Regex("^(play|נגן|ניגון|הפעל)[ :]")
+    }
+}
 
 /** What a player says of itself now. */
 data class PlayerNow(
@@ -112,6 +131,9 @@ interface PlayerLink {
 interface MusicPlayers {
     /** The player to ask: the one [named] by its package, or else the one that plays, the phone's default, or any. */
     suspend fun choose(named: String?): PlayerApp?
+
+    /** The players besides [than] that may show their library, for what [than] does not show. */
+    suspend fun others(than: PlayerApp): List<PlayerApp>
 
     /** Connects to [app] without opening its screen; null when it does not let the assistant. */
     suspend fun connect(app: PlayerApp): PlayerLink?
