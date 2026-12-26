@@ -469,6 +469,11 @@ class MusicBuiltinsTest {
         assertEquals("יש 5 אלבומים ב-Musicolet: החדש של הגפן, הופעה חיה, שירי ילדים ועוד 2.", albums.data["text"])
         assertEquals("לנגן אחד מהם?", albums.data["ask"])
         assertEquals("הגפן", albums.rows().first()["detail"])
+        assertEquals(
+            "not \"1\" and \"?\" first",
+            listOf(0, 1, 2, 2),
+            listOf("ערב", "Green", "?ערב", "1").map(MusicLines::rank),
+        )
         assertEquals("יש 2 אלבומים של הגפן ב-Musicolet: החדש של הגפן והופעה חיה.", list("album", "הגפן").data["text"])
         assertEquals("יש פלייליסט אחד ב-Musicolet: לשבת.", list("playlist").data["text"])
         assertEquals("לנגן את הפלייליסט לשבת?", list("playlist").data["ask"])

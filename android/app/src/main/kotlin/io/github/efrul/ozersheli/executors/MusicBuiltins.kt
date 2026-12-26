@@ -297,12 +297,13 @@ class MusicLibrary(private val players: MusicPlayers) : Builtin {
                 shelf(other, kind, by)?.ifEmpty { null }?.let { other to it }
             }
             ?: return MusicLines.list(app, MusicLines.hides(app, kind, by), emptyList(), 0, null)
+        val named = items.sortedBy { MusicLines.rank(it.title) }
         val here = hebrewPrefix("ב", from.label)
         val whose = if (by == null) "" else " של $by"
         val there = when (items.size) {
             0 -> "אין ${kind.many}$whose $here."
             1 -> "יש ${kind.one}${if (kind == MusicKind.FOLDER) " אחת" else " אחד"}$whose $here: ${items[0].title}."
-            else -> "יש ${items.size} ${kind.many}$whose $here: ${MusicLines.few(items.map { it.title })}."
+            else -> "יש ${items.size} ${kind.many}$whose $here: ${MusicLines.few(named.map { it.title })}."
         }
         val text = if (from == app) there else "$there ${MusicLines.hides(app, kind)}"
         val ask = when (items.size) {
@@ -310,7 +311,7 @@ class MusicLibrary(private val players: MusicPlayers) : Builtin {
             1 -> kind.request(items[0].title) + "?"
             else -> "לנגן ${kind.oneOfThem}?"
         }
-        return MusicLines.list(from, text, MusicLines.rows(kind, items), items.size, ask)
+        return MusicLines.list(from, text, MusicLines.rows(kind, named), items.size, ask)
     }
 
     /** What [app] shows of [kind], or null when it does not. */
@@ -395,6 +396,18 @@ internal object MusicLines {
 
     /** "את האלבום הופעה חיה", "שירים של הגפן", or the name alone. */
     fun named(kind: MusicKind?, name: String): String = kind?.request(name)?.removePrefix(PLAY) ?: "את $name"
+
+    /** Names in Hebrew, then other letters, and last those that begin with a digit or a sign ("1", "?יום יפה"). */
+    fun rank(name: String): Int {
+        val first = name.trim().firstOrNull() ?: return 2
+        return if (first in 'א'..'ת') {
+            0
+        } else if (first.isLetter()) {
+            1
+        } else {
+            2
+        }
+    }
 
     fun few(names: List<String>): String {
         if (names.size <= FEW + 1) return hebrewJoin(names)
