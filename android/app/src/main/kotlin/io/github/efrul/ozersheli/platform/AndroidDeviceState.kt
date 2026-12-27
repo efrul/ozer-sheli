@@ -18,10 +18,13 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import io.github.efrul.ozersheli.automations.AppInFront
+import io.github.efrul.ozersheli.automations.NotificationEvents
 import io.github.efrul.ozersheli.builtins.Battery
 import io.github.efrul.ozersheli.builtins.BluetoothDevice
 import io.github.efrul.ozersheli.builtins.DeviceEvents
 import io.github.efrul.ozersheli.builtins.DeviceState
+import io.github.efrul.ozersheli.builtins.PhoneEvents
 import io.github.efrul.ozersheli.builtins.Read
 
 /**
@@ -179,6 +182,23 @@ class AndroidDeviceState(
             else -> null
         }
         return now?.let { Read.Value(it) } ?: Read.Unknown("the phone does not say '$state'")
+    }
+
+    override suspend fun appInFront(): Read<String?> {
+        if (!capabilities.hasPermission(PhoneEvents.USAGE_ACCESS)) return Read.Denied(PhoneEvents.USAGE_ACCESS)
+        return Read.Value(AppInFront.now(context, System.currentTimeMillis()))
+    }
+
+    override suspend fun notifications(): Read<List<Map<String, Any?>>> {
+        if (!capabilities.hasPermission(PhoneEvents.NOTIFICATION_ACCESS)) {
+            return Read.Denied(PhoneEvents.NOTIFICATION_ACCESS)
+        }
+        val listener = OzerNotificationListener.current
+            ?: return Read.Unknown("Android has not connected the notifications yet")
+        val all = runCatching { listener.activeNotifications }.getOrNull()
+            ?: return Read.Unknown("the phone did not say which notifications it shows")
+        val read = NotificationEvents(context.packageName) { it }
+        return Read.Value(all.mapNotNull(read::event))
     }
 
     private fun locationOn(): Boolean {

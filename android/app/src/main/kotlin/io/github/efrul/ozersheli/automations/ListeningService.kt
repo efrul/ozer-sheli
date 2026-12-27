@@ -85,6 +85,7 @@ class ListeningService : Service() {
             PhoneEvents.SCREEN to R.string.listening_screen,
             PhoneEvents.MODE to R.string.listening_mode,
             PhoneEvents.APP to R.string.listening_app,
+            PhoneEvents.PACKAGE to R.string.listening_package,
         )
 
         /** Starts the service listening for [watches] (`watch` of [DeviceEvents]). */

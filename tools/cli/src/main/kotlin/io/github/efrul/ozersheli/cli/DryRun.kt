@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.builtins.ConditionCalendarEvent
 import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.DeviceState
@@ -54,7 +55,7 @@ object DryRun {
         val pure = PureBuiltins.specs.map { it.id }.toSet()
         val real = DeviceConditions.all(DeviceState.NONE) + TriggerPlace(SavedPlaces.ANY) +
             TriggerApp(PhoneApps.ANY) + TriggerNotification(PhoneApps.ANY) +
-            TriggerCalendarEvent() + TriggerCalendarChange() + TriggerNfc() +
+            TriggerCalendarEvent() + TriggerCalendarChange() + ConditionCalendarEvent() + TriggerNfc() +
             ConditionPlace(SavedPlaces.ANY, PhonePlace.NONE) +
             MinyanNext(Minyanim.SAMPLE) + TriggerMinyan(Minyanim.SAMPLE)
         val skip = pure + ENGINE_BUILTINS + real.map { it.id }

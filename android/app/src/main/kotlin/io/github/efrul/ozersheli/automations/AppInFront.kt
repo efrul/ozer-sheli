@@ -40,6 +40,13 @@ internal class AppInFront(private val own: String) {
             "com.google.android.permissioncontroller",
         )
 
+        /** How far back [now] looks: an app may stay in front for a whole film. */
+        private const val LONG_MS = 4 * 60 * 60_000L
+
+        /** The app that is in front at [at], or that is under the assistant then; null when none came to the front lately. */
+        fun now(context: Context, at: Long): String? =
+            opened(context, at - LONG_MS, at).lastOrNull { it != context.packageName && it !in OVER }
+
         /** The apps that came to the front between [from] and [to], in order; none without usage access. */
         fun opened(context: Context, from: Long, to: Long): List<String> {
             val usage = context.getSystemService(UsageStatsManager::class.java) ?: return emptyList()

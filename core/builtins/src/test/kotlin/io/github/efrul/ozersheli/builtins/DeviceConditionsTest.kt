@@ -27,6 +27,8 @@ class DeviceConditionsTest {
         var wifiNetwork: Read<String?> = Read.Value(null)
         var ringer: Read<String> = Read.Value("normal")
         var states: Set<String> = emptySet()
+        var front: Read<String?> = Read.Value(null)
+        var notifications: Read<List<Map<String, Any?>>> = Read.Value(emptyList())
         var reads = 0
 
         override suspend fun battery() = battery.also { reads++ }
@@ -40,6 +42,10 @@ class DeviceConditionsTest {
         override suspend fun wifiNetwork() = wifiNetwork.also { reads++ }
 
         override suspend fun ringer() = ringer.also { reads++ }
+
+        override suspend fun appInFront() = front.also { reads++ }
+
+        override suspend fun notifications() = notifications.also { reads++ }
 
         override suspend fun phone(state: String) = Read.Value(state in states).also { reads++ }
     }
@@ -199,6 +205,8 @@ class DeviceConditionsTest {
                 "condition.wifi",
                 "condition.ringer",
                 "condition.phone",
+                "condition.app",
+                "condition.notification",
             ),
             DeviceConditions.ids,
         )
@@ -207,7 +215,17 @@ class DeviceConditionsTest {
             val spec = PureBuiltins.catalog.getValue(id)
             assertFalse(spec.pure, id)
             assertFalse(id in pure, id)
-            assertEquals(if (id == "condition.phone") "0.5" else "0.4", spec.since, id)
+            assertEquals(
+                if (id in
+                    setOf("condition.phone", "condition.app", "condition.notification")
+                ) {
+                    "0.5"
+                } else {
+                    "0.4"
+                },
+                spec.since,
+                id,
+            )
         }
         assertEquals(
             setOf("android.permission.BLUETOOTH_CONNECT"),
@@ -230,5 +248,37 @@ class DeviceConditionsTest {
         assertNull(DeviceEvents.bluetoothKind(null))
         assertTrue(DeviceEvents.isNetwork(" \"Home Net\" ".trim(), "home  net"))
         assertFalse(DeviceEvents.isNetwork("Home", "Home 5G"))
+    }
+
+    @Test
+    fun `an app in use, and a notification that is still there`() = runTest {
+        phone.front = Read.Value("וייז")
+        assertEquals(true, check("condition.app", "app" to "וייז").value())
+        assertEquals(false, check("condition.app", "app" to "הבנק").value())
+        assertFalse(check("condition.app").ok)
+        phone.front = Read.Denied(PhoneEvents.USAGE_ACCESS)
+        assertEquals("permission ${PhoneEvents.USAGE_ACCESS}", check("condition.app", "app" to "וייז").error)
+
+        assertEquals(false, check("condition.notification").value())
+        phone.notifications = Read.Value(
+            listOf(
+                mapOf(
+                    "watch" to "notification",
+                    "kind" to "message",
+                    "from" to "אמא ❤️",
+                    "app" to "WhatsApp",
+                    "message" to "מתי באים?",
+                ),
+                mapOf("watch" to "notification", "from" to "חיוב חדש", "app" to "הבנק"),
+            ),
+        )
+        assertEquals(true, check("condition.notification", "kind" to "message", "from" to "אמא").value())
+        assertEquals(false, check("condition.notification", "from" to "דני").value())
+        assertEquals(true, check("condition.notification", "app" to "הבנק").value())
+        assertEquals(false, check("condition.notification", "kind" to "message", "app" to "הבנק").value())
+        assertEquals(true, check("condition.notification", "words" to "באים").value())
+        assertEquals("כשיש הודעה מאמא", dryRun("condition.notification", "from" to "אמא").data["text"])
+        assertEquals("כשיש התראה מהבנק", dryRun("condition.notification", "app" to "הבנק").data["text"])
+        assertFalse(check("condition.notification", "kind" to "email").ok)
     }
 }

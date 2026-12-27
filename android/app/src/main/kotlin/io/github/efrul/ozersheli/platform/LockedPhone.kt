@@ -48,6 +48,9 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "notifications.read",
             "notifications.aloud",
             "notifications.reply",
+            // Asked by hand, "אם יש הודעה מאמא תרטיט" says who wrote, and "אם אני בפגישה" what is in the calendar.
+            "condition.notification",
+            "condition.calendar.event",
             // Asked for by hand it says what came; an automation that reads aloud runs also with the phone locked.
             "notifications.aloud",
             "sms.send",

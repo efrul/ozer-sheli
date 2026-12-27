@@ -192,3 +192,13 @@ tests:
   # A message without a word for one.
   - text: "חצי שעה לפני הדלקת נרות תשלח לאמא שבת שלום"
     plan: { kind: automation, trigger: trigger.zmanim, steps: [sms.compose] }
+
+  # By the date (condition.date), and an event that takes place now (condition.event).
+  - text: "אם היום ראש חודש תרטיט"
+    plan: { kind: immediate, conditions: [condition.date], steps: [phone.vibrate] }
+  - text: "כל בוקר בשבע תרטיט אם זה אלול"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.date], steps: [phone.vibrate] }
+  - text: "אם אני בפגישה תשתיק את הטלפון"
+    plan: { kind: immediate, conditions: [condition.event], steps: [ringer.set] }
+  - text: "כשמחברים אוזניות תגביר את הווליום אם אני לא בפגישה"
+    plan: { kind: automation, trigger: trigger.headphones, conditions: [not condition.event], steps: [volume.adjust] }

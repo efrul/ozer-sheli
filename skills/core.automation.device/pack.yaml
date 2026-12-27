@@ -63,6 +63,11 @@ lexicon:
       phone_open: "(פותח|פותחת|פותחים|פותחות|אפתח|נפתח|פתחתי|פתחנו|משחרר|משחררת|משחררים|פותח נעילה של|פותחת נעילה של|מסיר נעילה של)"
       app_use: "(פותח|פותחת|פותחים|פותחות|אפתח|נפתח|פתחתי|נכנס|נכנסת|נכנסים|נכנסות|אכנס|נכנסתי|מפעיל|מפעילה|מפעילים|מתחיל להשתמש|מתחילה להשתמש)"
       app_leave: "(יוצא|יוצאת|יוצאים|יוצאות|אצא|נצא|יצאתי|סוגר|סוגרת|סוגרים|סוגרות|אסגור|סגרתי|עוזב|עוזבת|עוזבים)"
+      app_using: "(משתמש|משתמשת|משתמשים|משתמשות)"
+      # A message or a notification that is still there (condition.message), and not one that comes: "אם יש הודעה מאמא" is
+      # trigger.message.
+      still_waits: "[(עדיין|כבר)] (מחכה|מחכות|ממתינה|ממתינות)"
+      not_read: "(שלא קראתי|שלא קראנו|שלא נקראה|שלא נקראו|שלא ראיתי|שלא נסגרו|שלא נסגרה|שמחכה|שמחכות|פתוחה|פתוחות|שממתינה|שממתינות)"
       app_word: "(אפליקציה|אפליקציית|יישום|תוכנה)"
       msg_comes: "(מגיעה|מגיעות|הגיעה|הגיעו|תגיע|יגיעו|נכנסת|נכנסות|נכנסה|מתקבלת|מתקבלות|התקבלה|מקבל|מקבלת|מקבלים|מקבלות|קיבלתי|אקבל|נקבל|יש|באה|קופצת|תהיה)"
       msg_word: "(הודעה|הודעת טקסט|הודעה חדשה|הודעות|הודעות חדשות|מסרון|סמס|הודעת סמס|sms)"
@@ -168,6 +173,16 @@ lists:
       he: [הטלפון עובר לרטט, הטלפון עובר למצב רטט, מעביר לרטט, מעבירה לרטט, מעביר את הטלפון לרטט, מעבירה את הטלפון לרטט]
     - id: normal
       he: [הטלפון חוזר לצלצול, הטלפון חוזר למצב רגיל, הטלפון עובר לצלצול, מחזיר צלצול, מחזירה צלצול, מחזיר את הצלצול, מחזירה את הצלצול, הטלפון יוצא ממצב שקט]
+    - id: music_on
+      he: [מתחילה מוזיקה, מוזיקה מתחילה, המוזיקה מתחילה, מתחילה להתנגן מוזיקה, מתחילה המוזיקה, מתחיל שיר, מתחיל לשמוע מוזיקה, מתחילה לשמוע מוזיקה, מתחילים לשמוע מוזיקה, מפעיל מוזיקה, מפעילה מוזיקה, שם מוזיקה, שמה מוזיקה]
+    - id: music_off
+      he: [המוזיקה נעצרת, נעצרת המוזיקה, המוזיקה נגמרת, נגמרת המוזיקה, המוזיקה נפסקת, נפסקת המוזיקה, מפסיק את המוזיקה, מפסיקה את המוזיקה, עוצר את המוזיקה, עוצרת את המוזיקה, מפסיק לשמוע מוזיקה, מפסיקה לשמוע מוזיקה]
+  # An app that comes to the phone or goes from it (trigger.app.install).
+  app_change:
+    - id: installed
+      he: [מותקנת, מותקן, הותקנה, הותקן, מתקין, מתקינה, מתקינים, אתקין, התקנתי, נוספת, מוריד, מורידה]
+    - id: removed
+      he: [מוסרת, מוסר, הוסרה, הוסר, מסיר, מסירה, מסירים, אסיר, הסרתי, נמחקת, מוחק, מוחקת]
   # What happens to a call besides ringing (trigger.call).
   call_end:
     - id: ended
@@ -922,9 +937,9 @@ tools:
   - id: trigger.mode
     kind: trigger
     category: automation/triggers
-    name: { he: "כשמצב טיסה, חיסכון או צלצול משתנה" }
-    description: { he: "מפעיל אוטומציה כשהטלפון נכנס למצב או יוצא ממנו: מצב טיסה, חיסכון בסוללה, שקט, רטט או צלצול ('כשמצב טיסה נדלק', 'כשהטלפון עובר לשקט'). לשינוי של המצב יש את setting.switch ו-ringer.set." }
-    tags: [ringer, airplane, battery]
+    name: { he: "כשמצב טיסה, חיסכון, צלצול או מוזיקה משתנה" }
+    description: { he: "מפעיל אוטומציה כשהטלפון נכנס למצב או יוצא ממנו: מצב טיסה, חיסכון בסוללה, שקט, רטט או צלצול ('כשמצב טיסה נדלק', 'כשהטלפון עובר לשקט'), וכשמוזיקה מתחילה או נעצרת. לשינוי של המצב יש את setting.switch ו-ringer.set." }
+    tags: [ringer, airplane, battery, music]
     params:
       state: { type: enum, list: mode_change, required: true, ask: { he: "איזה מצב משתנה?" }, suggest: [airplane_on, silent, normal] }
     run: { builtin: trigger.mode, args: { state: "{state}" } }
@@ -957,11 +972,61 @@ tools:
         params: { state: normal }
       - "אני משתיק את הטלפון"
       - "הטלפון עובר למצב חיסכון"
+      - text: "מתחילה מוזיקה"
+        params: { state: music_on }
+      - text: "אני מתחילה לשמוע מוזיקה"
+        params: { state: music_on }
+      - text: "המוזיקה נעצרת"
+        params: { state: music_off }
     negatives:
       - "תפעיל מצב טיסה"
       - "תעביר לשקט"
       - "הטלפון במצב שקט"
       - "תחזיר צלצול"
+      - "תנגן מוזיקה"
+      - "תעצור את המוזיקה"
+
+  - id: trigger.app.install
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמותקנת או מוסרת אפליקציה" }
+    description: { he: "מפעיל אוטומציה כשאפליקציה חדשה מותקנת בטלפון, או כשאפליקציה מוסרת ממנו ('כשמותקנת אפליקציה', 'כשאני מסיר אפליקציה'). עדכון של אפליקציה אינו נחשב. לאפליקציה שנפתחת יש את trigger.app.open." }
+    tags: [apps]
+    params:
+      state: { type: enum, list: app_change, required: true, ask: { he: "כשהיא מותקנת או כשהיא מוסרת?" }, suggest: [installed, removed] }
+    run: { builtin: trigger.package, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות להתקנה של אפליקציה."
+    sentences:
+      he:
+        - "{state!} <app_word> [(חדשה|חדש|כלשהי)]"
+        - "<app_word> [(חדשה|חדש|כלשהי)] {state!}"
+    examples:
+      - text: "מותקנת אפליקציה"
+        params: { state: installed }
+      - text: "מותקנת אפליקציה חדשה"
+        params: { state: installed }
+      - text: "אני מתקין אפליקציה"
+        params: { state: installed }
+      - text: "אני מתקינה אפליקציה חדשה"
+        params: { state: installed }
+      - text: "אפליקציה חדשה מותקנת"
+        params: { state: installed }
+      - text: "אני מוריד אפליקציה"
+        params: { state: installed }
+      - text: "מוסרת אפליקציה"
+        params: { state: removed }
+      - text: "אני מסיר אפליקציה"
+        params: { state: removed }
+      - text: "אני מוחקת אפליקציה"
+        params: { state: removed }
+      - "הותקנה תוכנה חדשה"
+      - "אפליקציה הוסרה"
+    negatives:
+      - "אני פותח אפליקציה"
+      - "תסיר את האפליקציה"
+      - "אילו אפליקציות מותקנות"
 
   - id: trigger.nfc
     kind: trigger
@@ -1619,6 +1684,127 @@ tools:
       - "תנגן מוזיקה"
       - "תפעיל מצב טיסה"
       - "הטלפון במצב שקט"
+
+  - id: condition.app
+    kind: condition
+    category: automation/conditions
+    name: { he: "כשאפליקציה פתוחה" }
+    description: { he: "מתקיים כשאפליקציה מסוימת היא זו שעל המסך עכשיו ('אם וייז פתוח', 'אם אני בספוטיפיי'). צריך גישה לנתוני שימוש, שנותנים פעם אחת בהגדרות של אנדרואיד. לרגע שבו היא נפתחת יש את trigger.app.open." }
+    tags: [apps]
+    params:
+      app: { type: app, required: true, ask: { he: "איזו אפליקציה?" } }
+    run: { builtin: condition.app, args: { app: "{app.query}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק אם {app} פתוחה. צריך לאשר גישה לנתוני שימוש."
+    sentences:
+      he:
+        - "[<app_word> [של]] {app} (פתוחה|פתוח) [(עכשיו|כרגע)]"
+        - "<app_using!> (ב|את) [<app_word>] [של] {app}"
+        - "{app} (על המסך|בחזית)"
+        - "[(נמצא|נמצאת|נמצאים)] (בתוך|באפליקציה|באפליקציית) [של] {app}"
+    examples:
+      - text: "וייז פתוח"
+        params: { app: "וייז" }
+      - text: "אפליקציית הבנק פתוחה"
+        params: { app: "הבנק" }
+      - text: "ספוטיפיי פתוח עכשיו"
+        params: { app: "ספוטיפיי" }
+      - text: "אני משתמש בוואטסאפ"
+        params: { app: "וואטסאפ" }
+      - text: "אני משתמשת ביוטיוב"
+        params: { app: "יוטיוב" }
+      - text: "נטפליקס על המסך"
+        params: { app: "נטפליקס" }
+      - text: "אני באפליקציה של כללית"
+        params: { app: "כללית" }
+      - "גוגל מפות פתוחה"
+      - "המצלמה פתוחה"
+      - "אנחנו משתמשים בזום"
+      - "אני נמצא בתוך מוביט"
+    negatives:
+      - "הטלפון פתוח"
+      - "תפתח את וייז"
+      - "אני פותח את וייז"
+      - "אני נמצא בקניון"
+
+  - id: condition.message
+    kind: condition
+    category: automation/conditions
+    name: { he: "כשמחכה הודעה" }
+    description: { he: "מתקיים כל עוד הודעה מחכה בהתראות של הטלפון, מכל אחד או מאדם או קבוצה מסוימים ('אם מחכה הודעה מאמא', 'אם יש הודעות שלא קראתי'). צריך גישה להתראות. לרגע שבו הודעה מגיעה יש את trigger.message." }
+    tags: [messages, notifications]
+    params:
+      from: { type: contact, required: false }
+    run: { builtin: condition.notification, args: { kind: message, from: "{from.query}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את ההודעות. צריך לאשר גישה להתראות."
+    sentences:
+      he:
+        - "<still_waits!> [(לי|לנו)] [עוד] <msg_word> [מ{from}]"
+        - "יש [(לי|לנו)] [עוד] <msg_word> [מ{from}] <not_read!>"
+        - "יש [(לי|לנו)] [עוד] <msg_word> <not_read!> מ{from}"
+        - "<msg_word> מ{from} <still_waits!> [(לי|לנו)]"
+    examples:
+      - "מחכה לי הודעה"
+      - text: "מחכה הודעה מאמא"
+        params: { from: "אמא" }
+      - text: "מחכות לי הודעות מדני"
+        params: { from: "דני" }
+      - "יש הודעות שלא קראתי"
+      - text: "יש הודעה מאבא שלא קראתי"
+        params: { from: "אבא" }
+      - text: "יש לי הודעה שלא נקראה מסבתא"
+        params: { from: "סבתא" }
+      - "ממתינות לי הודעות"
+      - text: "הודעה מהגן מחכה לי"
+        params: { from: "הגן" }
+      - "עדיין מחכה לי הודעה"
+      - "יש לנו עוד הודעות שלא נקראו"
+    negatives:
+      - "מגיעה הודעה מאמא"
+      - "תשלח הודעה לאמא"
+      - "תקרא לי את ההודעות"
+      - "מחכה התראה מהבנק"
+
+  - id: condition.alert
+    kind: condition
+    category: automation/conditions
+    name: { he: "כשיש התראה פתוחה" }
+    description: { he: "מתקיים כל עוד התראה של אפליקציה נמצאת בטלפון ולא נסגרה ('אם מחכה התראה מהבנק', 'אם יש התראות פתוחות'). צריך גישה להתראות. להודעות של אנשים יש את condition.message." }
+    tags: [notifications]
+    params:
+      app: { type: app, required: false }
+    run: { builtin: condition.notification, args: { app: "{app.query}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את ההתראות. צריך לאשר גישה להתראות, ושהאפליקציה מותקנת."
+    sentences:
+      he:
+        - "<still_waits!> [(לי|לנו)] [עוד] <alert_word> [(מ|של){app}]"
+        - "יש [(לי|לנו)] [עוד] <alert_word> [(מ|של){app}] <not_read!>"
+        - "יש [(לי|לנו)] [עוד] <alert_word> <not_read!> (מ|של){app}"
+        - "<alert_word> (מ|של){app} <still_waits!> [(לי|לנו)]"
+    examples:
+      - "מחכה לי התראה"
+      - text: "מחכה התראה מהבנק"
+        params: { app: "הבנק" }
+      - text: "יש התראות פתוחות של ג׳ימייל"
+        params: { app: "ג׳ימייל" }
+      - "יש התראות פתוחות"
+      - "ממתינות לי התראות"
+      - text: "יש התראה מוויז שלא קראתי"
+        params: { app: "וויז" }
+      - text: "התראה מפנגו מחכה לי"
+        params: { app: "פנגו" }
+      - "יש לי עוד התראות שלא נסגרו"
+      - "עדיין מחכה לי התראה"
+      - "יש התראות שלא ראיתי"
+    negatives:
+      - "מגיעה התראה מהבנק"
+      - "מחכה הודעה מאמא"
+      - "תקרא את ההתראות"
 
   - id: condition.place
     kind: condition

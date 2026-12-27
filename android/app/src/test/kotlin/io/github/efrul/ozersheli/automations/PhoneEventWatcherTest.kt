@@ -13,6 +13,7 @@ import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.NetworkInfo
+import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Looper
@@ -47,6 +48,7 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.shadows.ShadowNetworkInfo
 import org.robolectric.shadows.ShadowWifiInfo
 import org.robolectric.util.ReflectionHelpers
+import java.time.Duration
 
 /** The watcher turns what the phone broadcasts into the events automations wait for, and only for what they wait for. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -312,6 +314,47 @@ class PhoneEventWatcherTest {
         airplane(false)
         airplane(true)
         assertEquals(listOf("airplane_off", "airplane_on"), events.map { it["state"] })
+    }
+
+    @Test
+    fun `music that goes on for a while starts, and the moment between two songs is no end`() {
+        val audio = app.getSystemService(AudioManager::class.java)
+        fun plays(on: Boolean, seconds: Long) {
+            shadowOf(audio).setIsMusicActive(on)
+            shadowOf(audio).setActivePlaybackConfigurationsFor(emptyList(), true)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
+        }
+        start()
+        watch(PhoneEvents.MODE)
+        plays(true, 1)
+        plays(false, 5)
+        assertTrue("the sound of a message", events.isEmpty())
+        plays(true, 5)
+        plays(false, 1)
+        plays(true, 5)
+        assertEquals(listOf("music_on"), events.map { it["state"] })
+        plays(false, 5)
+        assertEquals(listOf("music_on", "music_off"), events.map { it["state"] })
+    }
+
+    @Test
+    fun `an app that is installed or removed, and not one that is updated`() {
+        fun changed(action: String, replacing: Boolean = false) {
+            app.sendBroadcast(
+                Intent(action, Uri.parse("package:com.waze")).putExtra(Intent.EXTRA_REPLACING, replacing),
+            )
+            idle()
+        }
+        start()
+        changed(Intent.ACTION_PACKAGE_ADDED)
+        watch(PhoneEvents.PACKAGE)
+        changed(Intent.ACTION_PACKAGE_REMOVED, replacing = true)
+        changed(Intent.ACTION_PACKAGE_ADDED, replacing = true)
+        assertTrue(events.toString(), events.isEmpty())
+        changed(Intent.ACTION_PACKAGE_ADDED)
+        changed(Intent.ACTION_PACKAGE_REMOVED)
+        assertEquals(listOf("installed", "removed"), events.map { it["state"] })
+        assertEquals("com.waze", events.first()["app"])
     }
 
     @Test

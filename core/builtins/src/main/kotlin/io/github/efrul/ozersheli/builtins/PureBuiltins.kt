@@ -63,11 +63,13 @@ object PureBuiltins {
         TriggerCall(),
         TriggerBoot(),
         TriggerMode(),
+        TriggerPackage(),
         StepsWait(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionIsShabbat(place),
         ConditionZmanim(place),
+        ConditionDate(place),
     )
 
     /** The standard template filters plus `hebdate`. */
@@ -483,7 +485,19 @@ object BuiltinCatalog {
                 ToolKind.TRIGGER,
                 pure = true,
                 since = "0.5",
-                description = "state: airplane_on, airplane_off, saver_on, saver_off, silent, vibrate or normal.",
+                description =
+                "state: airplane_on, airplane_off, saver_on, saver_off, silent, vibrate, normal, music_on " +
+                    "or music_off.",
+            ),
+            spec(
+                "trigger.package",
+                "כשמותקנת או מוסרת אפליקציה",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("app" to ValueType.TEXT, "label" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: installed (the default), removed or any. An update is no event.",
             ),
             spec(
                 "trigger.boot",
@@ -543,6 +557,22 @@ object BuiltinCatalog {
                 since = "0.5",
                 description = "after, before: zmanim.get ids. After a zman of the evening holds until sunrise, after " +
                     "one of the day until midnight; both: between them. light: dark or light, instead of them.",
+            ),
+            spec(
+                "condition.date",
+                "בתאריך או ביום מיוחד",
+                mapOf(
+                    "day" to p(ParamType.NUMBER),
+                    "month" to p(ParamType.TEXT),
+                    "kind" to p(ParamType.TEXT),
+                    "city" to p(ParamType.TEXT),
+                ),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = "0.5",
+                description = "day of the month; month: december, or elul, and then day is of the Hebrew month; " +
+                    "kind: rosh_chodesh, fast, chol_hamoed, holiday_eve, chanukah, purim or omer. All that are given hold.",
             ),
         )
 
@@ -1899,6 +1929,41 @@ object BuiltinCatalog {
                 since = "0.5",
                 description = "Whether the phone is in state: locked, unlocked, screen_on, screen_off, call, music, " +
                     "airplane, saver or dnd.",
+            ),
+            spec(
+                "condition.app",
+                "אפליקציה פתוחה",
+                mapOf("app" to p(ParamType.TEXT, true)),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                permissions = setOf(PhoneEvents.USAGE_ACCESS),
+                since = "0.5",
+                description = "Whether app (its name or its package) is the one in use now, also under the assistant.",
+            ),
+            spec(
+                "condition.notification",
+                "יש התראה",
+                mapOf(
+                    "kind" to p(ParamType.TEXT),
+                    "from" to p(ParamType.TEXT),
+                    "app" to p(ParamType.TEXT),
+                    "words" to p(ParamType.TEXT),
+                ),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                permissions = setOf(PhoneEvents.NOTIFICATION_ACCESS),
+                since = "0.5",
+                description = "Whether a notification is on the phone now, by whom, of which app and with which words.",
+            ),
+            spec(
+                "condition.calendar.event",
+                "אירוע ביומן עכשיו",
+                mapOf("words" to p(ParamType.TEXT)),
+                CONDITION_RETURNS + r("title" to ValueType.TEXT),
+                ToolKind.CONDITION,
+                permissions = setOf(READ_CALENDAR),
+                since = "0.5",
+                description = "Whether an event of the calendar takes place now. words: in its title.",
             ),
         )
 }

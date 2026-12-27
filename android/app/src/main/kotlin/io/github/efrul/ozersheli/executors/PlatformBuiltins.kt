@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.executors
 import android.nfc.NfcAdapter
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.automations.AutomationShortcuts
+import io.github.efrul.ozersheli.builtins.ConditionCalendarEvent
 import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.HebrewDates
@@ -139,6 +140,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TriggerNfc { NfcAdapter.getDefaultAdapter(context) != null },
         TriggerCalendarEvent(graph.calendarTimes),
         TriggerCalendarChange(graph.calendarTimes),
+        ConditionCalendarEvent(graph.calendarTimes),
         SpeechSay(voice),
         NotificationsAloud(voice, graph.notifications),
         ConditionPlace(graph.savedPlaces, WhereNow(graph.location, graph.placeAlerts::isInside)),
@@ -161,5 +163,5 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
                 AutomationShortcuts.enable(context, automation.id)
             },
         ),
-    ) + DeviceConditions.all(AndroidDeviceState(context, graph.capabilities))
+    ) + DeviceConditions.all(AndroidDeviceState(context, graph.capabilities), phoneApps)
 }

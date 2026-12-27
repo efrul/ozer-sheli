@@ -147,4 +147,20 @@ class PhoneTriggersTest {
     fun `the phone starts up`() = runTest {
         assertTrue(armed(TriggerBoot()).on("boot"))
     }
+
+    @Test
+    fun `music starts and ends, and an app is installed or removed`() = runTest {
+        val music = armed(TriggerMode(), "state" to "music_on")
+        assertEquals("כשמתחילה מוזיקה", music["text"])
+        assertTrue(music.on("mode", "state" to "music_on"))
+        assertEquals(mapOf("watch" to "mode", "state" to "music_off", "text" to "כשהמוזיקה נעצרת"), music["end"])
+        assertNull(armed(TriggerMode(), "state" to "silent")["end"])
+
+        val installed = armed(TriggerPackage())
+        assertEquals("כשמותקנת אפליקציה", installed["text"])
+        assertTrue(installed.on("package", "state" to "installed", "app" to "com.waze"))
+        assertFalse(installed.on("package", "state" to "removed", "app" to "com.waze"))
+        assertTrue(armed(TriggerPackage(), "state" to "any").on("package", "state" to "removed"))
+        assertFalse(TriggerPackage().invoke(mapOf("state" to "updated"), context).ok)
+    }
 }

@@ -42,7 +42,21 @@ object PhoneEvents {
         "silent" to "כשהטלפון עובר למצב שקט",
         "vibrate" to "כשהטלפון עובר לרטט",
         "normal" to "כשהטלפון חוזר לצלצל",
+        "music_on" to "כשמתחילה מוזיקה",
+        "music_off" to "כשהמוזיקה נעצרת",
     )
+
+    /** The mode that ends each of [MODES] that has an end. */
+    internal val MODE_ENDS: Map<String, String> = mapOf(
+        "airplane_on" to "airplane_off",
+        "saver_on" to "saver_off",
+        "music_on" to "music_off",
+    )
+
+    /** An app was installed or removed: `app`, `label` and `state` ([INSTALLED], [REMOVED]). An update is neither. */
+    const val PACKAGE = "package"
+    const val INSTALLED = "installed"
+    const val REMOVED = "removed"
 
     const val UNLOCKED = "unlocked"
     const val ON = "on"
@@ -81,7 +95,7 @@ object PhoneEvents {
     const val CONTACTS = "android.permission.READ_CONTACTS"
 
     /** The watches of this object. */
-    val WATCHES: Set<String> = setOf(SCREEN, APP, NOTIFICATION, CALL, BOOT, NFC, MODE)
+    val WATCHES: Set<String> = setOf(SCREEN, APP, NOTIFICATION, CALL, BOOT, NFC, MODE, PACKAGE)
 
     /**
      * Whether [event] is the one that a trigger armed with [armed] waits for, both of the same `watch`, one of
@@ -91,6 +105,8 @@ object PhoneEvents {
         BOOT -> true
 
         MODE -> text(event, "state") == text(armed, "state")
+
+        PACKAGE -> text(armed, "state")?.let { it == text(event, "state") } ?: true
 
         NFC -> text(armed, "tag")?.let { isTag(it, text(event, "tag")) } ?: true
 
@@ -361,7 +377,8 @@ class TriggerNfc(private val present: () -> Boolean = { true }) : Builtin {
 
 /**
  * `trigger.mode { state }`: the phone goes into a mode or out of it ([PhoneEvents.MODES]: `airplane_on`, `saver_off`,
- * `silent`…). Answers what to watch: `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק").
+ * `silent`, `music_on`…). Answers what to watch: `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק"), and the `end` of one
+ * that goes on until another.
  */
 class TriggerMode : Builtin {
     override val id: String = "trigger.mode"
@@ -370,11 +387,35 @@ class TriggerMode : Builtin {
         val state = Args.requireText(args, "state").lowercase()
         val text = PhoneEvents.MODES[state]
             ?: throw ArgumentException("'state' is ${PhoneEvents.MODES.keys.joinToString(", ")}, not '$state'")
-        DeviceArgs.answer(PhoneEvents.MODE, text, mapOf("state" to state))
+        val end = PhoneEvents.MODE_ENDS[state]?.let { DeviceArgs.TriggerEnd(it, PhoneEvents.MODES.getValue(it)) }
+        DeviceArgs.answer(PhoneEvents.MODE, text, mapOf("state" to state), end = end)
     }
 }
 
-private object PhoneArgs {
+/**
+ * `trigger.package { state }`: an app was installed on the phone (`installed`, the default) or removed from it (`removed`);
+ * `any` is either. An update of an app is no event. Answers what to watch: `watch: package`, `state`, `text`. The steps
+ * read `{trigger.label}`, the app's name, and `{trigger.app}`, its package.
+ */
+class TriggerPackage : Builtin {
+    override val id: String = "trigger.package"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val state = PhoneArgs.oneOf(args, "state", PhoneEvents.INSTALLED, TEXT.keys)
+        DeviceArgs.answer(PhoneEvents.PACKAGE, TEXT.getValue(state), mapOf("state" to state.takeIf { it != ANY }))
+    }
+
+    private companion object {
+        const val ANY = "any"
+        val TEXT = linkedMapOf(
+            PhoneEvents.INSTALLED to "כשמותקנת אפליקציה",
+            PhoneEvents.REMOVED to "כשמוסרת אפליקציה",
+            ANY to "כשמותקנת או מוסרת אפליקציה",
+        )
+    }
+}
+
+internal object PhoneArgs {
     fun oneOf(args: Map<String, Any?>, name: String, default: String, allowed: Collection<String>): String {
         val value = Args.text(args, name)?.lowercase() ?: return default
         if (value !in allowed) throw ArgumentException("'$name' is ${allowed.joinToString(", ")}, not '$value'")

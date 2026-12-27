@@ -66,6 +66,7 @@ class BackgroundListening(
             PhoneEvents.SCREEN,
             PhoneEvents.MODE,
             PhoneEvents.APP,
+            PhoneEvents.PACKAGE,
         )
 
         /**

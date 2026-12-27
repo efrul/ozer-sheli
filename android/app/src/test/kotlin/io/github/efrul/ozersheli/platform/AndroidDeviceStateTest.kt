@@ -1,11 +1,15 @@
 package io.github.efrul.ozersheli.platform
 
 import android.Manifest
+import android.app.AppOpsManager
 import android.app.Application
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.content.ComponentName
 import android.content.Intent
 import android.location.LocationManager
 import android.media.AudioDeviceInfo
@@ -16,10 +20,12 @@ import android.net.NetworkInfo
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.Battery
 import io.github.efrul.ozersheli.builtins.DeviceConditions
+import io.github.efrul.ozersheli.builtins.PhoneEvents
 import io.github.efrul.ozersheli.builtins.Read
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import kotlinx.coroutines.test.runTest
@@ -215,5 +221,32 @@ class AndroidDeviceStateTest {
         assertFalse(checker.hasPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         assertTrue(checker.hasPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+    }
+
+    @Test
+    fun `the app in front is the last that came there, under the assistant too, and needs usage access`() = runTest {
+        fun access(mode: Int) = shadowOf(app.getSystemService(AppOpsManager::class.java))
+            .setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), app.packageName, mode)
+        access(AppOpsManager.MODE_IGNORED)
+        assertEquals(Read.Denied(PhoneEvents.USAGE_ACCESS), state.appInFront())
+        access(AppOpsManager.MODE_ALLOWED)
+        assertEquals(Read.Value(null), state.appInFront())
+        val usage = shadowOf(app.getSystemService(UsageStatsManager::class.java))
+        val now = System.currentTimeMillis()
+        listOf("com.spotify.music", "com.waze", app.packageName, "com.android.systemui").forEachIndexed { i, name ->
+            usage.addEvent(name, now - 10_000 + i * 1_000, UsageEvents.Event.ACTIVITY_RESUMED)
+        }
+        assertEquals(Read.Value("com.waze"), state.appInFront())
+    }
+
+    @Test
+    fun `notifications need access, and a listener that Android connected`() = runTest {
+        assertEquals(Read.Denied(PhoneEvents.NOTIFICATION_ACCESS), state.notifications())
+        Settings.Secure.putString(
+            app.contentResolver,
+            "enabled_notification_listeners",
+            ComponentName(app, OzerNotificationListener::class.java).flattenToString(),
+        )
+        assertTrue(state.notifications() is Read.Unknown)
     }
 }

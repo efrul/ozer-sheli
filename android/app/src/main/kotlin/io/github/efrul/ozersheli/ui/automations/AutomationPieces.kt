@@ -332,7 +332,10 @@ class AutomationPieces(
         @DrawableRes
         fun conditionIcon(call: PlanCall): Int = when (call.call) {
             "condition.time.between" -> OzerIcons.Schedule
-            "condition.weekday" -> OzerIcons.Today
+            "condition.weekday", "condition.date", "condition.event" -> OzerIcons.Today
+            "condition.app" -> OzerIcons.Apps
+            "condition.message" -> OzerIcons.Chat
+            "condition.alert" -> OzerIcons.Notifications
             "condition.is_shabbat" -> OzerIcons.Candle
             "condition.charging" -> OzerIcons.Charging
             "condition.ringer" -> OzerIcons.Volume

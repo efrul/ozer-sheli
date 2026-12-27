@@ -353,12 +353,14 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.screen` | `state`: `unlocked` (בלי: פתיחה של הנעילה), `on` או `off` (המסך) | `watch: screen`, `state`, `text` ("כשפותחים את הטלפון") | 0.5 |
 | `trigger.call` | `state`: `ringing` (בלי), `answered`, `ended`, `missed` (צלצל ולא נענה) או `outgoing`; `from` (שם) ו-`number`, לאדם אחד; `who: unknown`, למספר שאינו באנשי הקשר | `watch: call`, מה שנאמר, `text` ("כשיש שיחה נכנסת מאמא"), `permissions`: `READ_PHONE_STATE`, ועם אדם גם `READ_CALL_LOG` ו-`READ_CONTACTS`. באירוע יש `from` ו-`number` | 0.5 |
 | `trigger.boot` | – | `watch: boot`, `text` ("כשהטלפון נדלק אחרי שהיה כבוי") | 0.5 |
-| `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate` או `normal` | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק") | 0.5 |
+| `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate`, `normal`, `music_on` או `music_off` (אחרי 3 שניות של מוזיקה או של שקט) | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק"), ו-`end` ל-`airplane_on`, `saver_on` ו-`music_on` | 0.5 |
+| `trigger.package` | `state`: `installed` (בלי), `removed` או `any`. עדכון של אפליקציה אינו אירוע | `watch: package`, `state`, `text` ("כשמותקנת אפליקציה"). באירוע יש `app` (החבילה) ו-`label` (השם) | 0.5 |
 | `steps.wait` | `duration`: משנייה עד יום. הצעדים שאחריו באים רק אחרי הזמן הזה: עד 10 שניות במקום, ויותר מזה האפליקציה שומרת אותם ([ADR-0027](../adr/0027-waiting-between-steps.md)). בתוך `run.steps` של כלי מותר רק עד 10 שניות, ונכשל כשאין אחריו צעד | `seconds`, `long` (האם נשמר להמשך), `text` ("ההמשך בעוד 5 דקות.", ריק בהמתנה קצרה) | 0.5 |
 | `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |
 | `condition.is_shabbat` | `city` | `value`, `text` ("בשבת או בחג"); בשבת או בחג גם `until` (סוף השבת, בשעון של המכשיר) ו-`name` ("צאת השבת", "צאת החג") | 0.4 |
 | `condition.zmanim` | `after`, `before` (מזהים של `zmanim.get`), או `light` במקומם: `dark` (מצאת הכוכבים עד הזריחה) או `light` (מהזריחה עד השקיעה); `city`, `opinion` | `value`, `text` ("אחרי השקיעה", "בין השקיעה לזריחה", "כשחשוך בחוץ"). אחרי זמן של ערב (שקיעה, צאת הכוכבים, הדלקת נרות, צאת השבת) הוא כל הלילה, עד הזריחה, ואחרי זמן של יום הוא עד חצות הלילה. לפני זמן של ערב הוא מהזריחה, ולפני זמן של יום מ-00:00. ביום שאין בו הזמן הזה התנאי לא מתקיים | 0.5 |
+| `condition.date` | `day` (1–31), `month` (`january` עד `december`, או `tishrei` עד `elul`, ואז גם היום הוא של החודש העברי), `kind`: `rosh_chodesh`, `fast`, `chol_hamoed`, `holiday_eve`, `chanukah`, `purim` או `omer`; `city`. לפחות אחד, וכל מה שנאמר צריך להתקיים | `value`, `text` ("בראש חודש", "ב-15 בדצמבר"). לפי התאריך של השעון, גם בערב | 0.5 |
 
 ### תנאים של המכשיר (`core/builtins` והאפליקציה)
 
@@ -378,6 +380,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `condition.wifi` | `network` (שם הרשת) | `value` (מחובר לוויפי, או לרשת הזו), `text` ("כשהטלפון מחובר לרשת Home"); עם `network` גם `permissions`: מיקום מדויק ומיקום ברקע | 0.4 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` או `normal`, כמו ב-`ringer.set` | `value`, `text` ("במצב שקט", "במצב רטט", "במצב צלצול"). רטט אינו שקט | 0.4 |
 | `condition.phone` | `state`: `locked`, `unlocked`, `screen_on`, `screen_off`, `call` (גם שיחה באפליקציה), `music`, `airplane`, `saver` או `dnd` | `value`, `text` ("כשהטלפון נעול", "בזמן שיחה"). בלי הרשאה | 0.5 |
+| `condition.app` | `app` (שם או חבילה) | `value` (היא זו שעל המסך עכשיו, גם מתחת לעוזר), `text` ("כשהאפליקציה וייז פתוחה"), `permissions`: גישה לנתוני שימוש. נכשל ב-"app not found" כשאין אפליקציה כזאת | 0.5 |
+| `condition.notification` | `kind: message` (רק מה שמישהו כתב), `from`, `app`, `words`, כמו ב-`trigger.notification` | `value` (יש עכשיו התראה כזאת בטלפון), `text` ("כשיש הודעה מאמא"), `permissions`: גישה להתראות | 0.5 |
 
 הסוג של מכשיר בלוטות' נקבע לפי ה-class שהוא מדווח, לפי המספרים של Bluetooth SIG (`DeviceEvents.bluetoothKind`):
 
@@ -418,6 +422,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.nfc` | `tag` (רשות): שם התג, כמו שהמשתמש קורא לו. תג לא מוכר שמצמידים אליו כשאוטומציה מחכה לשם שעוד אין לו תג מקבל את השם | `watch: nfc`, `tag`, `text` ("כשמצמידים את הטלפון לתג "המטבח""). נכשל ב-"no NFC" בטלפון בלי NFC | 0.5 |
 | `trigger.calendar.event` | `edge`: `start` (בלי) או `end`; `before` (משך); `words` (בשם של האירוע). רק אירועים שיש להם שעה, מהיומן של העוזר ומיומן הטלפון | `at` ו-`next` של האירוע הבא ב-35 הימים הקרובים, `text` ("10 דקות לפני כל אירוע ביומן"), `title`, `start`, `end`, `location`, ו-`follows: calendar`: האפליקציה שואלת שוב כשהיומן משתנה. כשאין אירוע, `watch: calendar.event` במקום `at`. `permissions`: `READ_CALENDAR`, כשיומן הטלפון אמור להיות מוצג ואין גישה אליו | 0.5 |
 | `trigger.calendar.change` | `state`: `added`, `changed` או `removed` (בלי: כל שינוי); `words` (בשם של האירוע, לא עם `removed`) | `watch: calendar`, אלה, `text` ("כשנוסף אירוע ליומן"), `follows: calendar`, ו-`permissions` כמו למעלה. באירוע יש `title` | 0.5 |
+| `condition.calendar.event` | `words` (בשם של האירוע) | `value` (אירוע עם שעה מתקיים עכשיו; בלי סוף הוא שעה), `text` ("בזמן אירוע ביומן"), `title`, ו-`permissions` כמו למעלה. בהרצה יבשה בלי `value` | 0.5 |
 | `trigger.notification` | `kind: message` (רק מה שמישהו כתב), `from` (אדם או קבוצה, לפי השם שבהתראה), `app` (שם או חבילה), `words` (מילים שכתובות בה) | `watch: notification`, אלה, `text` ("כשמגיעה הודעה מאמא"), `permissions`: גישה להתראות, ו-`cooldown` של 2 שניות. באירוע יש `from`, ‏`message`, ‏`chat` ו-`label` (שם האפליקציה), שהצעדים קוראים כ-`{trigger.message}` | 0.5 |
 
 תנאי של מקום בודק אם הטלפון נמצא שם עכשיו ("אם אני בבית"). האפליקציה (`platform/WhereNow`) מבקשת מיקום מ-10 הדקות
