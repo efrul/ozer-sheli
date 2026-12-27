@@ -263,8 +263,8 @@ open class AppGraph(
         AppBackups(
             Backups(database, context.settingsDataStore, clock, AndroidInstalledApp(context).versionName),
             before = File(context.noBackupFilesDir, "before-restore.json"),
-            onRestored = {
-                reminderScheduler.passedElsewhere(reminders)
+            onRestored = { rangUntil ->
+                reminderScheduler.passedElsewhere(reminders, rangUntil)
                 alarmRestorer.restore()
                 // The names of the synagogues are known again too, and the automations are armed anew.
                 minyanimChanged()

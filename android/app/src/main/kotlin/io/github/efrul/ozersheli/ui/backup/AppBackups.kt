@@ -10,12 +10,18 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.Instant
 
 /**
  * [Backups] in the app: what was here before a restore is kept in [before], and can come back, until the next restore
- * (docs/platform/backup.md). [onRestored] sets the alarms of what came.
+ * (docs/platform/backup.md). [onRestored] sets the alarms of what came. It gets until when the reminders rang elsewhere:
+ * null for a file, whose reminders rang on the phone it was made on, whenever they came due.
  */
-class AppBackups(private val backups: Backups, private val before: File, private val onRestored: suspend () -> Unit) {
+class AppBackups(
+    private val backups: Backups,
+    private val before: File,
+    private val onRestored: suspend (rangUntil: Instant?) -> Unit,
+) {
     private val lock = Mutex()
     private val undoable = MutableStateFlow(before.exists())
 
@@ -33,7 +39,7 @@ class AppBackups(private val backups: Backups, private val before: File, private
             backups.restore(backup)
             check(written.renameTo(before)) { "the previous data was not kept" }
             undoable.value = true
-            onRestored()
+            onRestored(null)
         }
     }
 
@@ -46,7 +52,8 @@ class AppBackups(private val backups: Backups, private val before: File, private
             backups.restore(read.backup)
             before.delete()
             undoable.value = false
-            onRestored()
+            // What came due since it was put aside rang nowhere.
+            onRestored(read.backup.madeAt)
         }
     }
 }
