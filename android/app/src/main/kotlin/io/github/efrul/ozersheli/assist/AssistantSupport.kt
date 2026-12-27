@@ -192,22 +192,38 @@ fun openIntent(context: Context, chip: ChipItem): Intent? {
 fun AssistantController.openAppIntent(context: Context): Intent {
     val result = state.value.result
     val changed = result?.actions?.contains(ResultAction.UNDO) == true
-    val intent = openIntentFor(context, result?.toolId.takeIf { changed })
+    val intent = openIntentFor(context, result.takeIf { changed })
     if (intent.action == Intent.ACTION_MAIN) shownAnswer()?.let(AnswerHandoff::put)
     return intent
 }
 
-/** The app screen that shows what a tool changed ("פתח" on a result card). */
-fun openIntentFor(context: Context, toolId: String?): Intent {
-    val action = when (toolId?.substringBefore('.')) {
-        "notes" -> MainActivity.ACTION_OPEN_NOTES
-        "reminders", "reminder" -> MainActivity.ACTION_OPEN_REMINDERS
-        "lists", "list" -> MainActivity.ACTION_OPEN_LISTS
-        else -> Intent.ACTION_MAIN
+/**
+ * What a tool changed, in the app ("פתח" on a result card): the note, the list, the reminder or the event itself, or the
+ * screen they are on when it is gone.
+ */
+fun openIntentFor(context: Context, result: ResultUi?): Intent {
+    fun screen(action: String) = Intent(context, MainActivity::class.java).setAction(action).toScreen()
+    val item = result?.item
+    return when (result?.toolId?.substringBefore('.')) {
+        "notes" -> item?.let { screen(WidgetIntents.ACTION_OPEN_NOTE).putExtra(WidgetIntents.EXTRA_NOTE_ID, it) }
+            ?: screen(MainActivity.ACTION_OPEN_NOTES)
+
+        "reminders", "reminder" ->
+            screen(MainActivity.ACTION_OPEN_REMINDERS).putExtra(WidgetIntents.EXTRA_REMINDER_ID, item ?: 0L)
+
+        "lists", "list" -> item?.let {
+            screen(WidgetIntents.ACTION_OPEN_LIST).putExtra(WidgetIntents.EXTRA_LIST_ID, it)
+        }
+            ?: screen(MainActivity.ACTION_OPEN_LISTS)
+
+        // An event that went to the phone's calendar has no id of ours.
+        "calendar" -> item?.let { screen(MainActivity.ACTION_OPEN_CALENDAR).putExtra(WidgetIntents.EXTRA_EVENT_ID, it) }
+            ?: screen(Intent.ACTION_MAIN)
+
+        "minyan" -> screen(MainActivity.ACTION_OPEN_MINYANIM)
+
+        else -> screen(Intent.ACTION_MAIN)
     }
-    return Intent(context, MainActivity::class.java)
-        .setAction(action)
-        .toScreen()
 }
 
 fun speechSettingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java)

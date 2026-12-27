@@ -33,6 +33,7 @@ import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.openIntent
+import io.github.efrul.ozersheli.assist.openIntentFor
 import io.github.efrul.ozersheli.assist.runChipAction
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.SystemSettings
@@ -123,7 +124,7 @@ internal fun rememberAssistantHost(
     fun onAction(action: ResultAction) {
         if (assistant.onAction(action)) return
         when (action) {
-            ResultAction.OPEN -> open(screenOf(assistant.state.value.result?.toolId))
+            ResultAction.OPEN -> open(MainActivity.routeFor(openIntentFor(context, assistant.state.value.result)))
 
             ResultAction.SPEECH_SETTINGS -> open(SettingsRoute)
 
@@ -171,14 +172,6 @@ internal fun rememberAssistantHost(
     // One for as long as the screen is there, so that a letter typed in the bar does not redraw all that takes it.
     val onEvent = remember(assistant, nav) { { event: AssistantEvent -> handle(event) } }
     return AssistantHost(state, { level }, onEvent)
-}
-
-/** The screen that shows what a tool changed ("פתח" on its card), or null. */
-private fun screenOf(toolId: String?): Any? = when (toolId?.substringBefore('.')) {
-    "notes" -> NotesRoute
-    "reminders", "reminder" -> RemindersRoute()
-    "lists", "list" -> ListsRoute()
-    else -> null
 }
 
 /**

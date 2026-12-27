@@ -197,6 +197,8 @@ data class ResultUi(
     /** Confirmation token for [ResultAction.CONFIRM]. */
     val token: String? = null,
     val toolId: String? = null,
+    /** The id of the note, the list, the reminder or the event that was made or changed; null when it was deleted. */
+    val item: Long? = null,
     /** Simple actions close the overlay by themselves after a few seconds (docs/design/screens.md §3). */
     val autoClose: Boolean = false,
     /** The engine asked a question; the next request answers it. */
@@ -291,6 +293,12 @@ object ChipKeys {
 
 private const val CONFIRM_QUESTION = "לבצע?"
 
+/** The tools that leave nothing to open. */
+private val REMOVES = setOf("notes.delete", "reminders.cancel")
+
+private fun ResultCard.item(): Long? =
+    ((data["listId"] ?: data["id"]) as? Number)?.toLong()?.takeIf { it > 0 && toolId !in REMOVES }
+
 /** Maps an engine response to a card. [otherLabel] is the "אחר…" chip for questions. */
 fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
     is Response.Done -> {
@@ -334,6 +342,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             chips = followUps.map { it.toChip() },
             editable = card?.toolId != null,
             toolId = card?.toolId,
+            item = card?.item(),
             // "לאיזה נועם?" is answered by a tap on a row, or by its name.
             awaitingAnswer = asksWhich,
         ).closingWhenRead()
