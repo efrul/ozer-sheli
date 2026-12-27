@@ -104,7 +104,18 @@ object DryRun {
 
     private fun sample(spec: BuiltinSpec, args: Map<String, Any?>): Map<String, Any?> = when (spec.id) {
         "contacts.find" -> mapOf("found" to true) + contact(Values.text(args["query"]))
+
+        "contacts.numbers" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "text" to "המספר של ${c["name"]}: ${c["phone"]}.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
         "battery.status" -> mapOf("percent" to 80L, "charging" to false)
+
         else -> spec.returns.mapValues { (_, value) -> sample(value.type) }
     }
 
