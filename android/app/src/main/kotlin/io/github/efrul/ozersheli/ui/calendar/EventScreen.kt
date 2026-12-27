@@ -35,7 +35,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.HebrewYearly
@@ -56,6 +55,7 @@ import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.AlertPanel
 import io.github.efrul.ozersheli.ui.common.AlertStylePanel
 import io.github.efrul.ozersheli.ui.common.AlertStyleRow
+import io.github.efrul.ozersheli.ui.common.BarTitle
 import io.github.efrul.ozersheli.ui.common.FreeLine
 import io.github.efrul.ozersheli.ui.common.FreeTitleField
 import io.github.efrul.ozersheli.ui.common.HoursDialog
@@ -135,11 +135,7 @@ fun EventScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        stringResource(if (draft.id == 0L) R.string.event_new else R.string.event_edit),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp),
-                        maxLines = 1,
-                    )
+                    BarTitle(stringResource(if (draft.id == 0L) R.string.event_new else R.string.event_edit))
                 },
                 expandedHeight = TOP_BAR_HEIGHT,
                 navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.event_close), close) },

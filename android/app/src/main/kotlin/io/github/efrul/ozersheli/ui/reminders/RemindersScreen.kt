@@ -96,7 +96,15 @@ fun RemindersScreen(
                     Tab(
                         selected = tab.ordinal == pages.targetPage,
                         onClick = { scope.launch { pages.animateScrollToPage(tab.ordinal) } },
-                        text = { Text(stringResource(tab.label)) },
+                        text = {
+                            // A word that is a little wider than its tab goes over the sides, and is not broken.
+                            Text(
+                                stringResource(tab.label),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Visible,
+                            )
+                        },
                     )
                 }
             }

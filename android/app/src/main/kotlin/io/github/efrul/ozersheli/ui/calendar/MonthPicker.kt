@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
@@ -51,7 +52,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -120,6 +120,12 @@ internal fun MonthPicker(
                     style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold),
                     textAlign = TextAlign.Center,
                     maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp,
+                        maxFontSize = rowTitleStyle.fontSize,
+                        stepSize = 0.5.sp,
+                    ),
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { year++ }, modifier = Modifier.width(38.dp)) {
@@ -254,7 +260,8 @@ private fun MonthTile(
                     style = rowDetailStyle.copy(fontSize = 11.sp, lineHeight = 14.sp),
                     color = if (chosen) colors.onPrimary else colors.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
                 )
             }
         }
