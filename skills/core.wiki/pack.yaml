@@ -58,6 +58,9 @@ lists:
   fact_in:
     - { id: population, he: [כמה תושבים יש, כמה תושבים, כמה אנשים גרים, כמה אנשים חיים] }
     - { id: language, he: [איזו שפה מדברים, איזה שפה מדברים, מה השפה הרשמית, באיזו שפה מדברים] }
+  # What is said to a player that was paused, too.
+  go_on:
+    - { id: "true", he: [המשך, המשיכי, המשיכו, תמשיך, תמשיכי, תמשיכו, להמשיך] }
 
 tools:
   - id: wiki.ask
@@ -400,15 +403,16 @@ tools:
     kind: query
     name: { he: "המשך הערך" }
     description: { he: "החלק הבא של הערך מוויקיפדיה שנקרא עכשיו. כשלא קוראים ערך, 'תמשיך' ממשיך את הנגן." }
-    params: {}
+    params:
+      go_on: { type: enum, list: go_on, required: false }
     run:
       steps:
         - call: wiki.next
           as: w
-        # "תמשיך" with no article open is what is said to a player that was paused.
+        # "תמשיך" with no article open is what is said to a player that was paused. "מה עוד" is not.
         - call: media.control
           args: { command: play }
-          if: "!w.open"
+          if: "!w.open && go_on == 'true'"
         - call: assistant.say
           if: "w.open"
     say:
@@ -422,7 +426,7 @@ tools:
         if: "w.open"
     sentences:
       he:
-        - "(המשך|המשיכי|המשיכו|תמשיך|תמשיכי|תמשיכו|להמשיך)"
+        - "{go_on!}"
         - "(המשך|המשיכי|המשיכו|תמשיך|תמשיכי|תמשיכו|להמשיך) (לקרוא|להקריא|לספר|הלאה|עם הערך|את הערך)"
         - "(~tell|~read) [לי|לנו] (עוד|עוד קצת|את ההמשך|הלאה)"
         - "(מה|ומה) (עוד|ההמשך|הלאה|עוד כתוב|עוד יש שם)"
