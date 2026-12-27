@@ -47,6 +47,7 @@ object PureBuiltins {
         AssistantSay(),
         HebcalToday(place),
         HebcalConvert(hebrewDates),
+        HebcalLearning(hebrewDates),
         HebcalNext(hebrewDates),
         ZmanimGet(place),
         HebcalOmer(place),
@@ -257,6 +258,27 @@ object BuiltinCatalog {
             r("hebrew" to ValueType.TEXT, "parsha" to ValueType.TEXT, "holiday" to ValueType.TEXT),
             ToolKind.QUERY,
             pure = true,
+        ),
+        spec(
+            "hebcal.learning",
+            "הלימוד היומי",
+            mapOf("study" to p(ParamType.TEXT), "date" to p(ParamType.DATE)),
+            r(
+                TEXT to ValueType.TEXT,
+                "dafYomi" to ValueType.TEXT,
+                "rambam" to ValueType.TEXT,
+                "rambam3" to ValueType.TEXT,
+                "mishna" to ValueType.TEXT,
+                "tehillim" to ValueType.TEXT,
+                "date" to ValueType.DATE,
+            ),
+            ToolKind.QUERY,
+            pure = true,
+            description =
+            "What the daily cycles learn on a day: the Rambam (one chapter and three), two mishnayot, Tehillim by " +
+                "the day of the Hebrew month, and the daf yomi. study: rambam, rambam1, rambam3, mishna or tehillim; " +
+                "without it all of them.",
+            since = "0.5",
         ),
         spec(
             "hebcal.next",
@@ -1049,8 +1071,9 @@ object BuiltinCatalog {
             "What there is on one day (today by default), all-day things first: the events of the assistant's own " +
                 "calendar, those of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the " +
                 "settings), and since 0.5 the reminders. range: week is the seven days from it, two_days it and the " +
-                "day after it, next the first event after now, and birthdays the next five in the coming year. text " +
-                "instead looks for an event or a reminder by its name: the next one in the coming year, or else the last one of the past year.",
+                "day after it, next the first event after now, and birthdays the next five in the coming year. " +
+                "text instead looks for an event or a reminder by its name: the next one in the coming year, or else " +
+                "the last one of the past year.",
             since = "0.3",
         ),
         spec(
