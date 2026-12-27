@@ -28,6 +28,7 @@ class CalendarFollowerTest {
     private val entries = mutableListOf<CalendarEntry>()
     private val events = mutableListOf<Map<String, Any?>>()
     private var rearmed = 0
+    private var failing = false
     private var phone = true
     private val watched = mutableListOf<Boolean>()
     private val followed = MutableStateFlow(true)
@@ -56,7 +57,10 @@ class CalendarFollowerTest {
         source = { phone },
         today = { today },
         dispatch = { events += it },
-        rearm = { rearmed++ },
+        rearm = {
+            if (failing) error("no engine")
+            rearmed++
+        },
     )
 
     private fun entry(id: Long, title: String, start: String) = LocalDateTime.parse(start).let {
@@ -91,6 +95,19 @@ class CalendarFollowerTest {
         follower.changed()
         assertEquals(listOf<Pair<Any?, Any?>>("removed" to "אירוע"), told())
         assertEquals(4, rearmed)
+    }
+
+    @Test
+    fun aChangeThatCouldNotBeArmedIsSeenAgain() = runTest {
+        entries += entry(1, "רופא", "2026-12-21T10:00")
+        follower.changed()
+        entries[0] = entry(1, "רופא", "2026-12-21T09:00")
+        failing = true
+        assertTrue(runCatching { follower.changed() }.isFailure)
+        failing = false
+        follower.changed()
+        assertEquals(2, rearmed)
+        assertEquals(listOf("changed" to "רופא"), told())
     }
 
     @Test

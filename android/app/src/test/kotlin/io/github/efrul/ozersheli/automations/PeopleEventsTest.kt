@@ -12,7 +12,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.PhoneEvents
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -68,6 +71,17 @@ class PeopleEventsTest {
     }
 
     @Test
+    fun `a chat that goes on is remembered, however many others come`() {
+        val mine = posted(1_000) { setStyle(chat("אמא" to "אני בדרך")) }
+        fun others(ids: IntRange) = ids.forEach { events.event(posted(it) { setContentTitle("אחר") }) }
+        assertNotNull(events.event(mine))
+        others(1..199)
+        assertNull(events.event(mine))
+        others(200..201)
+        assertNull(events.event(mine))
+    }
+
+    @Test
     fun `an app's notice is not a message, and what stays, sums up or is ours is nothing`() {
         val notice = events.event(posted(2, "bank") { setContentTitle("זיכוי").setContentText("נכנסו 100 שקל") })
         assertNull(notice?.get("kind"))
@@ -92,6 +106,27 @@ class PeopleEventsTest {
         assertEquals("missed" to null, calls.change(idle, null))
         assertEquals("outgoing" to "052", calls.change(offHook, "052"))
         assertEquals("ended" to "052", calls.change(idle, null))
+    }
+
+    @Test
+    fun `a call that rings during another one is not known to be answered`() {
+        val calls = CallEventReceiver.Calls(app.getSharedPreferences("waiting", Context.MODE_PRIVATE))
+        val (ringing, offHook) = TelephonyManager.EXTRA_STATE_RINGING to TelephonyManager.EXTRA_STATE_OFFHOOK
+        assertEquals("outgoing" to "052", calls.change(offHook, "052"))
+        assertEquals("ringing" to "050", calls.change(ringing, "050"))
+        assertNull(calls.change(offHook, "050"))
+        assertEquals("ended" to "052", calls.change(TelephonyManager.EXTRA_STATE_IDLE, "052"))
+        // The next one is by itself again.
+        assertEquals("ringing" to "050", calls.change(ringing, "050"))
+        assertEquals("answered" to "050", calls.change(offHook, "050"))
+    }
+
+    @Test
+    fun `from Android 9 a change without its number is a copy, and before it a hidden caller`() {
+        assertTrue(CallEventReceiver.repeats(numbered = false, readsLog = true, sdk = 28))
+        assertFalse(CallEventReceiver.repeats(numbered = true, readsLog = true, sdk = 28))
+        assertFalse(CallEventReceiver.repeats(numbered = false, readsLog = false, sdk = 28))
+        assertFalse(CallEventReceiver.repeats(numbered = false, readsLog = true, sdk = 27))
     }
 
     @Test

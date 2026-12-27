@@ -144,8 +144,8 @@ class PrefsCalendarSnapshots(private val prefs: SharedPreferences) : CalendarSna
  * change itself hears what was added, changed or removed ([dispatch]). Nothing is watched otherwise.
  *
  * Android says only that something in the phone's calendar was written, which a sync does also when no event changed.
- * So the events of the next [DAYS] days are compared with what was there the time before, which is kept as their ids
- * and hashes, without a title. What the calendars show when following starts is no change.
+ * So the events of the next [CalendarWatch.DAYS] days are compared with what was there the time before, which is kept
+ * as their ids and hashes, without a title. What the calendars show when following starts is no change.
  */
 class CalendarFollower(
     private val followed: Flow<Boolean>,
@@ -192,13 +192,14 @@ class CalendarFollower(
         val from = today()
         val source = source()
         val last = snapshots.get()
-        val until = from.plusDays(DAYS)
+        val until = from.plusDays(CalendarWatch.DAYS)
         val entries = generateSequence(from) { it.plusDays(1) }.takeWhile { it.isBefore(until) }.toList()
             .flatMap { calendar.events(it) }
         val now = entries.associateBy(::mark)
         if (last != null && last.source == source && last.seen == now.keys) return@withLock
-        snapshots.set(CalendarSnapshot(until, source, now.keys))
+        // Armed first: when that fails, the next look finds the same change and arms again.
         rearm()
+        snapshots.set(CalendarSnapshot(until, source, now.keys))
         // The first look, or a calendar that was turned on or off: nothing in it was changed.
         if (last == null || last.source != source) return@withLock
         // Only days that both looks saw: an event of a day that was too far then is not new.
@@ -223,9 +224,6 @@ class CalendarFollower(
     }
 
     companion object {
-        /** How far ahead changes are told. */
-        const val DAYS = 60L
-
         /** At most this many titles in one event: a calendar that was just connected has many. */
         const val TITLES = 5
         private const val SETTLE_MS = 500L

@@ -737,12 +737,15 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     /**
      * Keeps what automation [id]'s steps changed, to put back when its trigger ends: [values] as (step id, builtin,
      * arguments as JSON), the order they were changed in, and [end], the trigger's answer for its end, as JSON.
-     * Values already kept are not replaced: they are what was there before the first of the runs, which is what
-     * goes back. Returns false when nothing was kept.
+     * The value already kept for a step is not replaced: it is what was there before the first of the runs, which is
+     * what goes back. The steps after a wait add theirs. Returns false when nothing was kept.
      */
     suspend fun keepRestores(id: String, end: String, values: List<Triple<String, String, String>>): Boolean =
         db.withTransaction {
-            if (values.isEmpty() || dao.get(id) == null || dao.restores(id).isNotEmpty()) return@withTransaction false
+            if (dao.get(id) == null) return@withTransaction false
+            val kept = dao.restores(id)
+            val added = values.filter { (step) -> kept.none { it.stepId == step } }
+            if (added.isEmpty()) return@withTransaction false
             val now = clock.millis()
             val endRow = AutomationRestore(
                 automationId = id,
@@ -751,8 +754,8 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
                 previous = end,
                 savedAt = now,
             )
-            val rows = listOf(endRow) +
-                values.map { (step, builtin, args) ->
+            val rows = listOfNotNull(endRow.takeIf { kept.isEmpty() }) +
+                added.map { (step, builtin, args) ->
                     AutomationRestore(
                         automationId = id,
                         stepId = step,

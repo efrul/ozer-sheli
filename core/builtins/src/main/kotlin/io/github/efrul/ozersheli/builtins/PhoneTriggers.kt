@@ -21,7 +21,10 @@ object PhoneEvents {
     /** A notification of another app came: `app`, `label`, `from`, `chat`, `message`, and `kind` ([MESSAGE]). */
     const val NOTIFICATION = "notification"
 
-    /** A phone call: `state` ([RINGING] and the rest), `number`, and `from`, the contact's name. */
+    /**
+     * A phone call: `state` ([RINGING] and the rest), `number`, and `from`, the contact's name; `unsure` when it could
+     * not be told whether it is a contact's.
+     */
     const val CALL = "call"
 
     /** The phone finished starting up. */
@@ -129,7 +132,8 @@ object PhoneEvents {
 
     private fun isCaller(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean {
         val name = text(event, "from")
-        if (text(armed, "who") == STRANGER) return name == null
+        // Somebody who could not be looked up may be a contact.
+        if (text(armed, "who") == STRANGER) return name == null && text(event, "unsure") != "true"
         val number = text(armed, "number")
         val from = text(armed, "from")
         if (number == null && from == null) return true
@@ -149,7 +153,7 @@ object PhoneEvents {
         }
         val words = text(armed, "words") ?: return true
         val said = listOfNotNull(text(event, "from"), text(event, "message")).joinToString(" ")
-        return People.fold(words) in People.fold(said)
+        return People.has(said, words)
     }
 
     /** Two ways to write one number: "+972-50-123-4567" and "0501234567" end alike. */
@@ -182,10 +186,10 @@ fun interface PhoneApps {
 
 /** Names of people, as a request says them and as a phone shows them. */
 internal object People {
-    /** One person by several names: "אמא" is also "אימא" and "Mom". */
+    /** One person by several names: "אמא" is also "אימא" and "Mom", and not "אמי", which is a first name too. */
     private val SAME = listOf(
-        setOf("אמא", "אימא", "אמי", "mom", "mum", "mother", "ima"),
-        setOf("אבא", "אבי", "dad", "father", "aba", "abba"),
+        setOf("אמא", "אימא", "mom", "mum", "mother", "ima"),
+        setOf("אבא", "dad", "father", "aba", "abba"),
         setOf("סבתא", "savta", "grandma"),
         setOf("סבא", "saba", "grandpa"),
     )
@@ -204,11 +208,17 @@ internal object People {
         }
     }.trim().replace(Regex(" +"), " ")
 
+    /** Whether [text] has [words] in it, however they are written; a sign alone ("❤️") is looked for as it is. */
+    fun has(text: String, words: String): Boolean =
+        fold(words).let { if (it.isEmpty()) words in text else it in fold(text) }
+
     /** Whether somebody shown as [shown] ("אמא ❤️", "דני כהן") is the one who was called [said] ("אמא", "דני"). */
     fun isCalled(shown: String, said: String): Boolean {
         val name = " ${fold(shown)} "
         val asked = fold(said).removeSuffix(" שלי")
         if (asked.isEmpty()) return false
+        // "אבא של יונתן" is neither one's own father nor Yonatan: only all of these words are that person.
+        if (SAME.any { same -> same.any { " $it של " in name } }) return " של " in asked && " $asked " in name
         val names = SAME.firstOrNull { asked in it } ?: setOf(asked)
         return names.any { " $it " in name }
     }
