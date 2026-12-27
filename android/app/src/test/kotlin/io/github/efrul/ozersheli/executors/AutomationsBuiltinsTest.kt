@@ -130,6 +130,25 @@ class AutomationsBuiltinsTest {
     }
 
     @Test
+    fun `delete takes away the one that is called so, and undo puts it back`() = runTest {
+        val delete = AutomationsDelete({ saved.toList() }, { id -> saved.removeAll { it.id == id } }, { saved += it })
+        assertEquals(false, delete.invoke(mapOf("name" to "בוקר טוב"), dryRun).data["deleted"])
+        assertEquals(3, saved.size)
+
+        val done = delete.invoke(mapOf("name" to "האוטומציה של הבוקר"), context)
+        assertEquals("מחקתי את האוטומציה \"בוקר טוב\".", done.data["text"])
+        assertEquals(listOf(night, charger), saved)
+        checkNotNull(done.undo).invoke()
+        assertEquals(setOf(morning, night, charger), saved.toSet())
+
+        assertEquals("automations.delete: not_found", delete.invoke(mapOf("name" to "חתונה"), context).error)
+        saved += automation("a4", "כל יום ב-08:00: פנס: תדליק", name = "בוקר טוב")
+        val many = delete.invoke(mapOf("name" to "בוקר טוב"), context)
+        assertEquals(false, many.data["deleted"])
+        assertEquals("nothing goes when it is not clear which", 4, saved.size)
+    }
+
+    @Test
     fun `the summary counts in Hebrew and shows five at most`() {
         assertEquals("יש אוטומציה אחת, והיא פעילה: בוקר טוב.", AutomationNames.summary(listOf(morning), paused = false))
         assertEquals("יש אוטומציה אחת, והיא כבויה: לילה.", AutomationNames.summary(listOf(night), paused = false))

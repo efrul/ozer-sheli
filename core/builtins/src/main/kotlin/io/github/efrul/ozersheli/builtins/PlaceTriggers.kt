@@ -130,13 +130,15 @@ object PlacePresence {
  * for it ([SavedPlaces]); `radius` is how far from it still counts as there, in whole meters ([MIN_RADIUS] to
  * [MAX_RADIUS], [DEFAULT_RADIUS] when missing). Answers `watch: place`, `place`, `state`, `radius`, `latitude`,
  * `longitude`, `text` ("כשמגיעים הביתה") and `permissions`. Fails when no position is saved for the place, with "no
- * position saved for <place>", and with "unknown place '<place>'" for one the user removed.
+ * position saved for <place>", and with "unknown place '<place>'" for one the user removed. `state: toward`, leaving
+ * for it, always fails with [UNKNOWN_WAY], so that a tool can say what to ask for instead.
  */
 class TriggerPlace(private val places: SavedPlaces) : Builtin {
     override val id: String = "trigger.place"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
         val place = Args.requireText(args, "place").lowercase()
+        if (Args.text(args, "state")?.lowercase() == TOWARD) return@guarded BuiltinResult.fail(UNKNOWN_WAY)
         val words = places.words(place) ?: throw ArgumentException("unknown place '$place'")
         val state = Args.text(args, "state")?.lowercase() ?: DeviceEvents.ARRIVE
         if (state != DeviceEvents.ARRIVE && state != DeviceEvents.LEAVE) {
@@ -168,6 +170,12 @@ class TriggerPlace(private val places: SavedPlaces) : Builtin {
         const val MIN_RADIUS = 50
 
         const val MAX_RADIUS = 10_000
+
+        /** "כשאני יוצא לסבתא": leaving, somewhere, for a place. */
+        private const val TOWARD = "toward"
+
+        /** What `toward` always fails with: a phone knows where it is, and not where it is going. */
+        const val UNKNOWN_WAY = "trigger.place: where to is not known"
     }
 }
 

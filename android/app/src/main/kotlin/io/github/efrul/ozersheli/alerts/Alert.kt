@@ -26,6 +26,9 @@ enum class AlertKind(
     /** Before a prayer in one of the user's synagogues (ADR-0024). It comes in the reminders' channel. */
     MINYAN(OzerIcons.Synagogue, R.string.alert_kind_minyan, Alerts.CHANNEL_REMINDERS),
 
+    /** Someone who calls again and again, on a phone that is on silent ([io.github.efrul.ozersheli.calls.FindPhone]). */
+    CALL(OzerIcons.Call, R.string.settings_find_phone, Alerts.CHANNEL_RING),
+
     /** A timer that ended. It always rings, in a channel of its own. */
     TIMER(OzerIcons.Timer, R.string.timer_title, TimerNotifier.CHANNEL_RINGING, TimerNotifier.CHANNEL_RINGING),
 }

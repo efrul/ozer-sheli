@@ -39,6 +39,45 @@ class ChannelSource(private val channel: FileChannel) : ZimSource {
     }
 }
 
+/**
+ * [source], with the few blocks of it that were read last kept in memory. A search for a name reads thousands of entries
+ * of a few dozen bytes that lie one beside another, and on a phone each reading of a file that was picked goes through the
+ * process that gave it.
+ */
+internal class BlockSource(private val source: ZimSource) : ZimSource by source {
+    private val blocks = object : LinkedHashMap<Long, ByteArray>(BLOCKS, 0.75f, true) {
+        override fun removeEldestEntry(eldest: Map.Entry<Long, ByteArray>) = size > BLOCKS
+    }
+
+    override fun read(position: Long, target: ByteArray, length: Int) {
+        // A long reading is of an article, and is not repeated. What is out of the file is refused by the source itself.
+        if (length >= BLOCK || position < 0 || position > size - length) return source.read(position, target, length)
+        var done = 0
+        while (done < length) {
+            val at = position + done
+            val block = block(at / BLOCK)
+            val from = (at % BLOCK).toInt()
+            val count = minOf(length - done, block.size - from)
+            block.copyInto(target, done, from, from + count)
+            done += count
+        }
+    }
+
+    private fun block(number: Long): ByteArray {
+        synchronized(blocks) { blocks[number] }?.let { return it }
+        val start = number * BLOCK
+        val read = ByteArray(minOf(BLOCK.toLong(), size - start).toInt())
+        source.read(start, read)
+        synchronized(blocks) { blocks[number] = read }
+        return read
+    }
+
+    private companion object {
+        const val BLOCK = 16 * 1024
+        const val BLOCKS = 32
+    }
+}
+
 /** [length] bytes at [position], as little-endian numbers, which is how ZIM writes them. */
 internal fun ZimSource.numbers(position: Long, length: Int): ByteBuffer {
     val bytes = ByteArray(length)

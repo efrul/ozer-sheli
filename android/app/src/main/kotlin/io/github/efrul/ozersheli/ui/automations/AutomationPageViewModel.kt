@@ -436,17 +436,15 @@ class AutomationPageViewModel(
             val piece = pieces.trigger(
                 call,
                 if (once) graph.context.getString(R.string.automation_once, said) else said,
-            )
+            ).needing(answer)
             val problem = if (answer?.ok == false) answer.say ?: said else null
             WhenRow(call, piece, missing(piece), problem, place.takeIf { problem != null })
         }
         val conditions = draft.conditions.map { node ->
-            val said = node.calls().associateWith { call ->
-                preview(call)?.data?.get("text") as? String
-                    ?: toolName(call)
-            }
+            val answers = node.calls().associateWith { preview(it) }
+            val said = answers.mapValues { (call, answer) -> answer?.data?.get("text") as? String ?: toolName(call) }
             val holds = runCatching { graph.engine.holds(Plan(steps = emptyList(), conditions = node)) }.getOrNull()
-            ifRow(node, holds) { said[it].orEmpty() }
+            ifRow(node, holds, answers.values) { said[it].orEmpty() }
         }
         return Rows(trigger, conditions, steps, end(draft, steps), waitsForTap(draft))
     }
@@ -464,8 +462,13 @@ class AutomationPageViewModel(
         }.getOrDefault(false)
     }
 
-    private fun ifRow(node: ConditionNode, holds: Boolean?, said: (PlanCall) -> String): IfRow {
-        val piece = pieces.condition(node, said)
+    private fun ifRow(
+        node: ConditionNode,
+        holds: Boolean?,
+        answers: Collection<CallPreview?> = emptyList(),
+        said: (PlanCall) -> String,
+    ): IfRow {
+        val piece = answers.fold(pieces.condition(node, said)) { piece, answer -> piece.needing(answer) }
         val opposite = pieces.condition(if (node is ConditionNode.Not) node.item else ConditionNode.Not(node), said)
         return IfRow(node, piece, missing(piece), holds, opposite.text)
     }
@@ -497,6 +500,12 @@ class AutomationPageViewModel(
                 restore = draft.how.onEnd == SavedAutomation.END_RESTORE,
             )
         }
+    }
+
+    /** With the permissions that [answer] names: whether the phone's calendar is one of them, only the tool knows. */
+    private fun Piece.needing(answer: CallPreview?): Piece {
+        val named = (answer?.data?.get("permissions") as? List<*>).orEmpty().filterIsInstance<String>()
+        return copy(access = (access + Access.of(named)).distinct())
     }
 
     private suspend fun toolName(call: PlanCall): String =
@@ -773,9 +782,9 @@ class AutomationPageViewModel(
         /** How long the words of a command stay as they are before something is said of them. */
         const val NOTE_AFTER_MS = 500L
 
-        /** A time without days is once; everything else is a rule, and comes again. */
+        /** A time without days, and anything on a date, is once; everything else is a rule, and comes again. */
         fun repeat(call: PlanCall): RepeatOption =
-            if (call.call == "trigger.time.at" && ("date" in call.args || "days" !in call.args)) {
+            if ("date" in call.args || (call.call == "trigger.time.at" && "days" !in call.args)) {
                 RepeatOption.Once
             } else {
                 RepeatOption.Always

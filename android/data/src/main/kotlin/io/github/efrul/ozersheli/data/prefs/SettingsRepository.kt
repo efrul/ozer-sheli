@@ -181,6 +181,8 @@ data class AssistantSettings(
      * numbers always open the dialer.
      */
     val directCalls: Boolean = false,
+    /** "מציאת הטלפון": the third call from one number in five minutes rings loud also on silent. */
+    val findPhone: Boolean = false,
     /** "פעולות רוט": the closed list of device actions may run as root (docs/adr/0017-root-and-secure-settings.md). */
     val rootActions: Boolean = false,
 )
@@ -210,6 +212,7 @@ class SettingsRepository(
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
         val directCalls = booleanPreferencesKey("calls.direct")
+        val findPhone = booleanPreferencesKey("calls.find_phone")
         val homeAddress = stringPreferencesKey("places.home")
         val workAddress = stringPreferencesKey("places.work")
         val homePosition = stringPreferencesKey("places.home.position")
@@ -300,6 +303,7 @@ class SettingsRepository(
             privateWhileLocked = p[Keys.privateWhileLocked] ?: false,
             historyEnabled = p[Keys.history] ?: true,
             directCalls = p[Keys.directCalls] ?: false,
+            findPhone = p[Keys.findPhone] ?: false,
             rootActions = p[Keys.rootActions] ?: false,
         )
     }.distinctUntilChanged()
@@ -555,6 +559,8 @@ class SettingsRepository(
     suspend fun setHistoryEnabled(enabled: Boolean) = edit { it[Keys.history] = enabled }
 
     suspend fun setDirectCalls(enabled: Boolean) = edit { it[Keys.directCalls] = enabled }
+
+    suspend fun setFindPhone(enabled: Boolean) = edit { it[Keys.findPhone] = enabled }
 
     suspend fun setRootActions(enabled: Boolean) = edit { it[Keys.rootActions] = enabled }
 

@@ -276,7 +276,12 @@ class RuleRecognizer @JvmOverloads constructor(
             .take(context.maxResults.coerceAtLeast(1))
             // What was left out is read only for the readings returned: every tool has a best reading, and parsing
             // their skipped words as values for all of them costs more than the matching itself.
-            .map { r -> r.interpretation.copy(unparsed = r.match.skipped.mapNotNull { meaningful(it) }) to r.intent }
+            .map { r ->
+                r.interpretation.copy(
+                    unparsed = r.match.skipped.mapNotNull { meaningful(it) },
+                    leftOut = r.match.skippedInside.map { it.joinToString(" ") },
+                ) to r.intent
+            }
             .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now, context.zmanim) }
     }
 
@@ -332,7 +337,8 @@ class RuleRecognizer @JvmOverloads constructor(
             // A template that is only a slot of names reads nothing when the device does not know any.
             val names = t.onlyName?.let { context.names(it)?.isEmpty == false } ?: true
             if ((context.kinds == null || intent.kind in context.kinds) && names) {
-                val m = matcher.match(t)?.let { known(said(it, intent), intent, context) }
+                val m = matcher.match(t)?.takeUnless { isCutVerb(it, intent) }
+                    ?.let { known(said(it, intent), intent, context) }
                 if (m != null) {
                     val prev = bestByIntent[t.intentIndex]
                     if (prev == null || compareMatches(m, prev) < 0) bestByIntent[t.intentIndex] = m
@@ -355,6 +361,14 @@ class RuleRecognizer @JvmOverloads constructor(
         places,
         context.zmanim,
     )
+
+    /**
+     * Whether [m] is a verb alone ("~add"), of a request that says more: "תוסיף חלב" has its item, and is not asked for it
+     * (docs/nlu/stage1-rules.md §2.8).
+     */
+    private fun isCutVerb(m: TemplateMatch, intent: IntentSpec): Boolean =
+        m.captures.isEmpty() && m.literalWords == 1 &&
+            m.skippedInside.isNotEmpty() && m.template.neededSlots.isEmpty() && intent.slots.values.any { it.required }
 
     /** [m], lower when it lacks a value that the request has to say, for the tool has no question for it. */
     private fun said(m: TemplateMatch, intent: IntentSpec): TemplateMatch {
