@@ -276,7 +276,12 @@ class RuleRecognizer @JvmOverloads constructor(
             .take(context.maxResults.coerceAtLeast(1))
             // What was left out is read only for the readings returned: every tool has a best reading, and parsing
             // their skipped words as values for all of them costs more than the matching itself.
-            .map { r -> r.interpretation.copy(unparsed = r.match.skipped.mapNotNull { meaningful(it) }) to r.intent }
+            .map { r ->
+                r.interpretation.copy(
+                    unparsed = r.match.skipped.mapNotNull { meaningful(it) },
+                    leftOut = r.match.skippedInside.map { it.joinToString(" ") },
+                ) to r.intent
+            }
             .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now, context.zmanim) }
     }
 

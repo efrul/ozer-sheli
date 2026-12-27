@@ -335,6 +335,11 @@ data class Interpretation(
      * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5).
      */
     val mayBeSeveral: Boolean = false,
+    /**
+     * Words of the request that the sentence does not have, without those that lead into it ("אפשר לדעת מה השעה"): they
+     * may change what is asked ("מה השעה בלונדון").
+     */
+    val leftOut: List<String> = emptyList(),
 )
 
 /**
@@ -506,6 +511,10 @@ data class NluConfig(
     val alsoOfferThreshold: Double = 0.02,
     /** When a [Guess] is this sure that the reading that would run is not what was meant, the assistant asks ([doubts]). */
     val askThreshold: Double = 0.90,
+    /** An action that a [Guess] is sure of too runs from this score ([agrees]), and one that only answers from [suggestThreshold]. */
+    val agreeThreshold: Double = 0.75,
+    /** A whole sentence with no free words is not doubted from this score ([isExact]). */
+    val exactThreshold: Double = 0.95,
 ) {
     /**
      * True when [top] can run without asking "did you mean" (docs/nlu/stage1-rules.md §3.2). It must score at least
@@ -563,6 +572,27 @@ data class NluConfig(
         val none = if (guess.tools.any { it.toolId == toolId }) guess.none else 0.0
         return other + none >= askThreshold
     }
+
+    /**
+     * Whether [guess] is so sure of the tool of [top] that it runs, though the sentence alone was not enough: "אפשר לדעת מה
+     * השעה". Two ways of reading a request that agree are more than each of them. Not when words were left out inside the
+     * request ([Interpretation.leftOut]): the guess does not see that "מה השעה בלונדון" asks for more. [asksOnly]: the
+     * tool only answers. One that does something must read more of it, and say where its free words come from.
+     */
+    fun agrees(top: Interpretation, guess: Guess?, asksOnly: Boolean): Boolean {
+        val sure = guess?.tools?.firstOrNull()?.takeIf { it.toolId == top.toolId } ?: return false
+        if (sure.probability < askThreshold || top.unparsed.isNotEmpty() || top.leftOut.isNotEmpty()) return false
+        if (asksOnly) return top.score >= suggestThreshold
+        val specificity = top.specificity ?: return false
+        return top.score >= agreeThreshold && (specificity.whole || specificity.freeWords == 0)
+    }
+
+    /**
+     * Whether [reading] is a whole sentence of its tool, word for word, with no free words: "מה חדש בוואטסאפ" is the
+     * messages, whatever the words remind the guess of. It is not doubted ([doubts]).
+     */
+    fun isExact(reading: Interpretation): Boolean = reading.score >= exactThreshold && reading.leftOut.isEmpty() &&
+        reading.specificity?.let { it.whole && it.freeWords == 0 } == true
 
     companion object {
         /** How many tools are offered together. */
