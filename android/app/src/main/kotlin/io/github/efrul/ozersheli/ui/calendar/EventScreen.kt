@@ -2,10 +2,12 @@
 
 package io.github.efrul.ozersheli.ui.calendar
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -26,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -56,6 +59,7 @@ import io.github.efrul.ozersheli.ui.common.AlertStyleRow
 import io.github.efrul.ozersheli.ui.common.FreeLine
 import io.github.efrul.ozersheli.ui.common.FreeTitleField
 import io.github.efrul.ozersheli.ui.common.HoursDialog
+import io.github.efrul.ozersheli.ui.common.LeaveDialog
 import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
 import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
 import io.github.efrul.ozersheli.ui.common.alertText
@@ -83,7 +87,7 @@ data class EventContext(
  * of a new one may say the rest too, typed or dictated ([line]), and [draft] is then with what it said. By a Hebrew date the
  * Gregorian day shows at once, with how long until it, and a time after sunset says that the Hebrew date has already
  * turned. A date not in every year (Adar, the 30th of a short month) asks once, when it is saved, what happens in other
- * years.
+ * years. Leaving it when it is [changed] asks first.
  */
 @Composable
 fun EventScreen(
@@ -94,12 +98,37 @@ fun EventScreen(
     onDelete: (() -> Unit)?,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    changed: Boolean = false,
     line: FreeLine = FreeLine(draft.title),
 ) {
     var question by remember { mutableStateOf<RuleQuestion?>(null) }
     var picking by remember { mutableStateOf<Picking?>(null) }
     // The alert being chosen: one that is there, or a new one (null).
     var alerting by remember { mutableStateOf<Alerting?>(null) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    val complete = draft.title.isNotBlank()
+    val save: () -> Unit = {
+        val asked = questionFor(draft)
+        when {
+            asked != null -> question = asked
+            keepsRule(draft) -> onSave(draft)
+            else -> onSave(draft.copy(rule = ruleFor(draft)))
+        }
+    }
+    val close: () -> Unit = { if (changed) leaving = true else onClose() }
+    BackHandler(enabled = changed, onBack = close)
+    if (leaving) {
+        LeaveDialog(
+            title = stringResource(R.string.event_leave_title),
+            onSave = {
+                leaving = false
+                save()
+            },
+            onDiscard = onClose,
+            onDismiss = { leaving = false },
+            canSave = complete,
+        )
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -112,21 +141,14 @@ fun EventScreen(
                     )
                 },
                 expandedHeight = TOP_BAR_HEIGHT,
-                navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.event_close), onClose) },
+                navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.event_close), close) },
                 actions = {
                     if (onDelete != null) {
                         ActionIcon(OzerIcons.Delete, stringResource(R.string.event_delete), onDelete)
                     }
                     Button(
-                        onClick = {
-                            val asked = questionFor(draft)
-                            when {
-                                asked != null -> question = asked
-                                keepsRule(draft) -> onSave(draft)
-                                else -> onSave(draft.copy(rule = ruleFor(draft)))
-                            }
-                        },
-                        enabled = draft.title.isNotBlank(),
+                        onClick = save,
+                        enabled = complete,
                         modifier = Modifier.padding(end = OzerTheme.spacing.item),
                     ) { Text(stringResource(R.string.event_save)) }
                 },
@@ -137,6 +159,7 @@ fun EventScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .imePadding()
                 .typingArea(),
             contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
