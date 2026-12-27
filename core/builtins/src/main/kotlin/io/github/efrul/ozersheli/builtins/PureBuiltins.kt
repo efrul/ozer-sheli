@@ -799,6 +799,22 @@ object BuiltinCatalog {
             ToolKind.QUERY,
         ),
         spec(
+            "contacts.numbers",
+            "המספרים של איש קשר",
+            mapOf("query" to p(ParamType.TEXT, true), "all" to p(ParamType.BOOLEAN)),
+            r(
+                "count" to ValueType.INTEGER,
+                "name" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CONTACTS),
+            description = "Every number of the contact, or of each one the name fits as well; with all, of everyone " +
+                "with that name. No match is a failure.",
+            since = "0.5",
+        ),
+        spec(
             "contacts.find",
             "חיפוש איש קשר",
             mapOf(

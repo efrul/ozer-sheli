@@ -211,6 +211,9 @@ class DefaultAssistantEngine(
     private var lastRun: LastRun? = null
     private var lastUndo: UndoStack.Entry? = null
 
+    /** The last single action, done or not, until something else runs: what "שוב פעם" and "עוד קצת" are about ([again]). */
+    private var lastAction: LastRun? = null
+
     /** [UndoStack.justDone] as the call that is being handled found it: what "בטל" in it may undo at once. */
     private var undoWindow: UndoStack.Entry? = null
 
@@ -291,6 +294,7 @@ class DefaultAssistantEngine(
                 // "לא תודה" with nothing asked declines, and is no request to undo or to turn something off (U13).
                 // It ends the context, as a new request would.
                 ?: declined(text)
+                ?: again(text, now)
                 ?: followUp(request, text, now)
                 ?: understand(request, text, now)
         }
@@ -991,6 +995,7 @@ class DefaultAssistantEngine(
             question = Question(interpretation, utterance, param, confirmed, now)
             return ask(tool, param, retry = false)
         }
+        if (tool.kind == ToolKind.ACTION) lastAction = LastRun(read, utterance, now, lastUndo)
         lastRun = if (response is Response.Done) LastRun(interpretation, utterance, now, lastUndo) else null
         return response
     }
@@ -1064,6 +1069,34 @@ class DefaultAssistantEngine(
         val picked = parseAnswer(always, spec, listEntries(tool, spec), now) as? SlotValue.Enum ?: return null
         return Response.Done(keep(tool, spec, picked.id))
     }
+
+    /**
+     * "שוב פעם" after an action does it once more, rather than say its answer again, and "עוד קצת", "יותר" and "פחות"
+     * after the volume or the brightness move it another step. An action that always asks first asks again. Null for any
+     * other text, and after anything that is not an action: there "שוב פעם" is `assistant.repeat`.
+     */
+    private suspend fun again(text: String, now: LocalDateTime): Response? {
+        val last = lastAction?.takeUnless { it.at.plus(options.confirmationTimeout).isBefore(now) } ?: return null
+        val tool = registry.tool(last.interpretation.toolId)?.tool ?: return null
+        if (DialogWords.isAgain(text)) return proceed(last.interpretation, last.utterance, now, confirmed = false)
+        val step = DialogWords.step(text) ?: return null
+        // "עוצמה 50" is another tool of the pack than the one that moves it, by convention "<what>.adjust".
+        val moves = listOfNotNull(tool, registry.tool(tool.id.substringBeforeLast('.') + ADJUST)?.tool)
+        val (mover, name) = moves.firstNotNullOfOrNull { t ->
+            t.params.entries.firstOrNull { (_, spec) -> moves(listEntries(t, spec)) }?.let { t to it.key }
+        } ?: return null
+        val before = (last.interpretation.params[name] as? SlotValue.Enum)?.id
+        val direction = when (step) {
+            DialogWords.Step.MORE -> if (before == DOWN) DOWN else UP
+            DialogWords.Step.LESS -> DOWN
+            DialogWords.Step.TOO_MUCH -> if (before == DOWN) UP else DOWN
+        }
+        val moved = Interpretation(mover.id, mapOf(name to SlotValue.Enum(direction, text)), score = 1.0)
+        return proceed(moved, text, now, confirmed = false)
+    }
+
+    /** Whether a list says which way to move something: it has "up" and "down" among its ids. */
+    private fun moves(list: List<ListEntry>): Boolean = list.any { it.id == UP } && list.any { it.id == DOWN }
 
     /** A correction or a continuation of the last single action; null when [text] is neither, or nothing is open. */
     private suspend fun followUp(request: Request, text: String, now: LocalDateTime): Response? {
@@ -1666,6 +1699,7 @@ class DefaultAssistantEngine(
         onRan: (suspend (RunReport) -> Unit)? = null,
     ): Response {
         heldBack(plan)?.let { return it }
+        lastAction = null
         val context = BuiltinContext(now, options.dryRun, options.fields.zone, kept = kept, mayAsk = mayAsk)
         val report = runner.run(plan, context)
         onRan?.invoke(report)
@@ -1802,6 +1836,7 @@ class DefaultAssistantEngine(
 
     /** Undoes [entry], already off the stack, and says what it was. */
     private suspend fun undone(entry: UndoStack.Entry): Response = try {
+        lastAction = null
         entry.undo()
         Response.Done(Texts.undone(entry.label))
     } catch (e: CancellationException) {
@@ -1955,6 +1990,11 @@ class DefaultAssistantEngine(
         const val UNDO = "assistant.undo"
         const val HELP = "assistant.help"
         const val REPEAT = "assistant.repeat"
+
+        /** What moves a thing by a step, and the two ways to: `volume.adjust`, and `brightness.set` itself. */
+        const val ADJUST = ".adjust"
+        const val UP = "up"
+        const val DOWN = "down"
 
         /** The tool that opens a new command to be written by hand, and the trigger of one that is said whole. */
         const val NEW_COMMAND = "action.create"
