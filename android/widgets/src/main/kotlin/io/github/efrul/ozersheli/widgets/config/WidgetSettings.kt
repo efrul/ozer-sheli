@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.widgets.config
 
+import android.os.Bundle
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -78,6 +79,17 @@ data class WidgetSettings(
 
     fun toPreferences(): Preferences = mutablePreferencesOf().also(::writeTo)
 
+    /** The same as [toPreferences], for the saved state of the configuration screen. */
+    fun toBundle(): Bundle = Bundle().apply {
+        toPreferences().asMap().forEach { (key, value) ->
+            when (value) {
+                is Int -> putInt(key.name, value)
+                is Long -> putLong(key.name, value)
+                is String -> putString(key.name, value)
+            }
+        }
+    }
+
     companion object {
         const val DEFAULT_OPACITY = 72
 
@@ -102,6 +114,19 @@ data class WidgetSettings(
 
         /** Action ids are words, dots and underscores (`ActionCatalog`, `personal.12`), never a newline. */
         private const val ID_SEPARATOR = "\n"
+
+        /** What [toBundle] kept. */
+        fun fromBundle(state: Bundle): WidgetSettings {
+            val prefs = mutablePreferencesOf()
+            listOf(OpacityKey).filter { state.containsKey(it.name) }.forEach { prefs[it] = state.getInt(it.name) }
+            listOf(ListIdKey, NoteIdKey).filter { state.containsKey(it.name) }.forEach {
+                prefs[it] =
+                    state.getLong(it.name)
+            }
+            listOf(StyleKey, ShapeKey, NotesSourceKey, CaptureActionKey, ActionIdsKey, ContactsKey, ZmanimKey)
+                .forEach { key -> state.getString(key.name)?.let { prefs[key] = it } }
+            return from(prefs)
+        }
 
         fun from(prefs: Preferences): WidgetSettings = WidgetSettings(
             style = enumOf(prefs[StyleKey]) ?: WidgetStyle.SYSTEM,

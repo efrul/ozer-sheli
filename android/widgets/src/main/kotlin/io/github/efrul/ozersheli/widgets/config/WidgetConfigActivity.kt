@@ -52,6 +52,9 @@ class WidgetConfigActivity : ComponentActivity() {
     /** The choices not saved yet: the screen edits them, and so does the contact picker. */
     private var draft by mutableStateOf(WidgetSettings())
 
+    /** Whether [draft] is of this widget by now, and not only the first value it has. */
+    private var loaded = false
+
     /**
      * The system's contact picker, for "חיוג": it returns one phone number with its name, which the app may read once
      * without `READ_CONTACTS`. Both are kept in the widget's state.
@@ -86,6 +89,12 @@ class WidgetConfigActivity : ComponentActivity() {
             finish()
             return
         }
+        // The phone was turned over, or the app was closed under the contact picker: what was chosen is still here. It is
+        // read before the picker's answer comes, which adds to it.
+        savedInstanceState?.getBundle(DRAFT)?.let {
+            draft = WidgetSettings.fromBundle(it)
+            loaded = true
+        }
         val deps = widgetDependencies()
         val size = previewSize(manager, kind)
         val floor = transparentFloor(this, wallpaper)
@@ -102,7 +111,8 @@ class WidgetConfigActivity : ComponentActivity() {
             val initialArchive = deps.notes.archived.first()
             val initialActions = deps.actions.first()
             val initialQuick = deps.settings.quickActions.first()
-            draft = stored
+            if (!loaded) draft = stored
+            loaded = true
             setContent {
                 val look by deps.settings.appearance.collectAsState(appearance)
                 val lists by deps.lists.summaries.collectAsState(initialLists)
@@ -130,6 +140,11 @@ class WidgetConfigActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (loaded) outState.putBundle(DRAFT, draft.toBundle())
     }
 
     private fun addContact() {
@@ -169,6 +184,10 @@ class WidgetConfigActivity : ComponentActivity() {
     }
 
     private fun resultIntent() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+
+    private companion object {
+        const val DRAFT = "draft"
+    }
 }
 
 /** The app's look (preset and what was changed on top of it, light or dark) for screens of this module. */
