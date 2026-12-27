@@ -402,6 +402,7 @@ private fun PartPanel(
             actions = PlaceActions(
                 locate = places.actions.locate,
                 onSave = { new ->
+                    adding = null
                     scope.launch { onPick(AutomationTiles.place(tool, (places.add?.invoke(new) ?: new).id)) }
                 },
                 onMap = places.actions.onMap,

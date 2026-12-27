@@ -168,6 +168,21 @@ class AutomationPageTest {
         assertEquals("פעם אחת, ב-07:00", once.state.value.trigger?.piece?.text)
     }
 
+    /** The page is still seen, and can be tapped, while it fades out. */
+    @Test
+    fun aSecondTapOnSaveDoesNotSaveAnother() {
+        val vm = page(sentence = "כשמחברים אוזניות תדליק את הפנס")
+        idleUntil { vm.state.value.complete }
+        saved(vm)
+        idleUntil { !vm.state.value.saving }
+        vm.save()
+        repeat(30) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(STEP_MS)
+        }
+        assertEquals(1, runBlocking { graph.automations.all() }.size)
+    }
+
     @Test
     fun withoutStepsItCannotBeSaved() = runBlocking {
         val plan = Plan(steps = emptyList(), kind = PlanKind.AUTOMATION, trigger = PlanCall("trigger.battery.full"))

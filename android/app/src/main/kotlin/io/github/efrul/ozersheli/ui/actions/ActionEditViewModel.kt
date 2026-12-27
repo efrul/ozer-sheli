@@ -442,7 +442,8 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
     fun save(leave: Boolean = false) {
         val d = draft.value
         val action = d.action() ?: return
-        if (d.saving) return
+        // Once it is done the page only fades out, and another tap would save it again.
+        if (d.saving || d.done) return
         draft.update { it.copy(saving = true) }
         viewModelScope.launch {
             val problem = problem(d)
