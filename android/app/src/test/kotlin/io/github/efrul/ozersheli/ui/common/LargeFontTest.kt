@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.ui.common
 
 import android.app.Application
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.designsystem.component.SectionCard
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -27,9 +29,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Text of 200% on the small phone is not cut (docs/design/README.md §8), also where the height is fixed. */
 @RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w349dp-h597dp-220dpi", application = Application::class)
 class LargeFontTest {
     @get:Rule
@@ -77,6 +81,25 @@ class LargeFontTest {
             }
         }
         listOf("הקפה", "התחלה", "איפוס").forEach(::assertWhole)
+    }
+
+    @Test
+    fun theWordsOfAChoiceInARowAreWhole() {
+        val options = listOf("החלפת מצב", "הדלקה", "כיבוי")
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
+                    ConnectedChoice(
+                        options = options,
+                        selected = "הדלקה",
+                        onSelect = {},
+                        label = { it },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+        }
+        options.forEach(::assertWhole)
     }
 
     @Test
