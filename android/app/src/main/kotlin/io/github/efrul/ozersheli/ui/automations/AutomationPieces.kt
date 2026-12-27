@@ -18,6 +18,7 @@ import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.engine.Template
 import io.github.efrul.ozersheli.executors.IntentSend
+import io.github.efrul.ozersheli.executors.hebrewPrefix
 import io.github.efrul.ozersheli.platform.Access
 import io.github.efrul.ozersheli.platform.PhoneSetting
 import io.github.efrul.ozersheli.ui.places.icon
@@ -145,6 +146,15 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
             "reminders.create" -> reminder(args)
 
+            "notes.create" -> args["text"].written()?.let { string(R.string.automation_note, it) }
+
+            "music.play" -> args["query"].written()?.takeIf { "kind" !in args && "order" !in args && "mix" !in args }
+                ?.let { string(R.string.automation_music, it) }
+
+            "sms.compose" -> message(R.string.automation_sms, args)
+
+            "whatsapp.send" -> message(R.string.automation_whatsapp, args)
+
             AppSteps.OPEN -> args.plain("app")?.let { string(R.string.automation_open, it) }
 
             AppSteps.SETTING -> when (val setting = setting(args)) {
@@ -174,7 +184,7 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
     /** A reminder when the automation runs, or a while after it. One of a date of its own keeps the engine's words. */
     private fun reminder(args: Map<String, JsonElement>): String? {
-        val text = args.text("text") ?: return null
+        val text = args["text"].written() ?: return null
         val time = args["when"]
         val later = (time as? JsonObject)?.text(SAID)
         return when {
@@ -182,6 +192,13 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             time == null || args.text("when") == NOW -> string(R.string.automation_reminder, text)
             else -> null
         }
+    }
+
+    private fun message(@StringRes how: Int, args: Map<String, JsonElement>): String? {
+        val to = args["contact"].written() ?: return null
+        val text = args["text"].written() ?: return null
+        val name = if (args.text("app") == "whatsapp") R.string.automation_whatsapp else how
+        return string(name, hebrewPrefix("ל", to), text)
     }
 
     private fun switched(state: String?, name: String): String =

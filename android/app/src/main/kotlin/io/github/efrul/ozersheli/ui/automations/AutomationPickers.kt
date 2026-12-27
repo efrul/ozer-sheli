@@ -37,10 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -172,9 +169,7 @@ fun DoPanel(
 ) {
     var words by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
     var unclear by remember { mutableStateOf(start.isNotEmpty()) }
-    val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    val resources = LocalResources.current
     PartPanel(
         title = stringResource(R.string.pick_do),
         tiles = AutomationTiles.actions,
@@ -182,12 +177,6 @@ fun DoPanel(
         preview = { null },
         onPick = { onPick(AutomationTiles.step(it)) },
         onDismiss = onDismiss,
-        onWords = { start ->
-            val text = resources.getString(start)
-            words = TextFieldValue(text, TextRange(text.length))
-            unclear = false
-            runCatching { focus.requestFocus() }
-        },
         picks = picks,
     ) {
         WordsField(
@@ -203,8 +192,7 @@ fun DoPanel(
             },
             modifier = Modifier
                 .padding(horizontal = OzerTheme.spacing.screen)
-                .padding(bottom = if (unclear) 4.dp else 12.dp)
-                .focusRequester(focus),
+                .padding(bottom = if (unclear) 4.dp else 12.dp),
         )
         if (unclear) {
             Text(
@@ -221,8 +209,7 @@ fun DoPanel(
 }
 
 /**
- * A [Panel] with [tiles], and after a tap on one of them what it opens. [above] comes over the tiles, and [onWords] gets
- * the start of a request that is finished there. While the [tiles] are null it says that they are on their way. A place
+ * A [Panel] with [tiles], and after a tap on one of them what it opens. [above] comes over the tiles. While the [tiles] are null it says that they are on their way. A place
  * that is added on the way ([places]) is the one that is picked. [picks] is what the tiles of apps, of the phone's
  * settings and of intents have to choose from.
  */
@@ -234,7 +221,6 @@ private fun PartPanel(
     preview: Preview,
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
-    onWords: (Int) -> Unit = {},
     places: PlacePicks = PlacePicks(),
     picks: AppPicks = AppPicks(),
     above: @Composable ColumnScope.() -> Unit = {},
@@ -302,7 +288,7 @@ private fun PartPanel(
     ) {
         val given = current?.takeIf { open?.opens?.asksFor(it) == true }?.args.orEmpty()
         when (val opens = open?.opens) {
-            null, is Opens.Part, is Opens.Words -> {
+            null, is Opens.Part -> {
                 above()
                 if (tiles == null) LoadingPage(Modifier.height(LOADING_HEIGHT))
                 TileGrid(
@@ -310,7 +296,6 @@ private fun PartPanel(
                         PickTile(each.icon, each.label.said()) {
                             when (val then = each.opens) {
                                 is Opens.Part -> onPick(then.call)
-                                is Opens.Words -> onWords(then.start)
                                 else -> tile = each
                             }
                         }
@@ -344,6 +329,8 @@ private fun PartPanel(
             Opens.Days -> DaysForm(given, preview) { made = it }
 
             is Opens.Values -> ValuesForm(opens.tool, given, preview) { made = it }
+
+            is Opens.Text -> WrittenForm(opens.what, current?.takeIf(opens.what::holds)) { made = it }
 
             Opens.Apps -> when (val chosen = app) {
                 null -> AppList(apps, picks, onApp = { app = it })
@@ -408,6 +395,7 @@ private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     Opens.Hours -> call.call == "condition.time.between" && "period" !in call.args
     Opens.Days -> call.call == "condition.weekday" && "day" !in call.args
     is Opens.Values -> call.call == tool.id
+    is Opens.Text -> what.holds(call)
     Opens.ByHand -> AppSteps.isByHand(call)
     else -> false
 }
@@ -539,7 +527,7 @@ private fun ColumnScope.ValuesForm(
 private fun AutomationParam.label(id: String): String = choices.firstOrNull { it.id == id }?.label ?: id
 
 @Composable
-private fun FieldLabel(text: String) {
+internal fun FieldLabel(text: String) {
     Text(
         text,
         style = rowTitleStyle,
