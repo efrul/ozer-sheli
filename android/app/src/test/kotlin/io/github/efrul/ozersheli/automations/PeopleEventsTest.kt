@@ -12,8 +12,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.PhoneEvents
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -117,6 +119,14 @@ class PeopleEventsTest {
         // The next one is by itself again.
         assertEquals("ringing" to "050", calls.change(ringing, "050"))
         assertEquals("answered" to "050", calls.change(offHook, "050"))
+    }
+
+    @Test
+    fun `from Android 9 a change without its number is a copy, and before it a hidden caller`() {
+        assertTrue(CallEventReceiver.repeats(numbered = false, readsLog = true, sdk = 28))
+        assertFalse(CallEventReceiver.repeats(numbered = true, readsLog = true, sdk = 28))
+        assertFalse(CallEventReceiver.repeats(numbered = false, readsLog = false, sdk = 28))
+        assertFalse(CallEventReceiver.repeats(numbered = false, readsLog = true, sdk = 27))
     }
 
     @Test

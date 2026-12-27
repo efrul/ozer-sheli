@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.ContactsContract.PhoneLookup
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
@@ -29,11 +30,9 @@ class CallEventReceiver : BroadcastReceiver() {
         if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
         val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE) ?: return
 
-        // With the call log's permission each change comes twice, and only one of the two tells the number, which is
-        // empty for a hidden one. The other is not another change.
         @Suppress("DEPRECATION")
         val numbered = intent.hasExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
-        if (!numbered && granted(context, Manifest.permission.READ_CALL_LOG)) return
+        if (repeats(numbered, granted(context, Manifest.permission.READ_CALL_LOG))) return
 
         @Suppress("DEPRECATION")
         val number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)?.ifBlank { null }
@@ -112,6 +111,14 @@ class CallEventReceiver : BroadcastReceiver() {
             if (!on) store(context).edit { clear() }
             ReceiverSwitch.set(context, CallEventReceiver::class.java, on)
         }
+
+        /**
+         * Whether a change of the phone's state is only the other copy of one that tells the number. From Android 9 an
+         * app that may read the call log gets each change twice, and one of the two tells it ([numbered]), empty for a
+         * hidden one. Before that a change comes once, and without a number when it is hidden.
+         */
+        internal fun repeats(numbered: Boolean, readsLog: Boolean, sdk: Int = Build.VERSION.SDK_INT): Boolean =
+            sdk >= Build.VERSION_CODES.P && readsLog && !numbered
 
         private fun store(context: Context) = context.getSharedPreferences("call_state", Context.MODE_PRIVATE)
 
