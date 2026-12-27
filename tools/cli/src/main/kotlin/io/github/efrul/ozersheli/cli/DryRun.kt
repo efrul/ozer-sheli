@@ -152,6 +152,10 @@ object DryRun {
 
         "notes.append" -> mapOf("title" to Values.text(args["note"]))
 
+        "notes.read" -> Values.text(args["note"]).ifEmpty { "רעיונות" }.let {
+            mapOf("title" to it, "text" to "טיול לכנרת", "summary" to "$it: טיול לכנרת", "more" to false)
+        }
+
         "alarm.next" -> mapOf(
             "found" to true,
             "time" to "06:30",

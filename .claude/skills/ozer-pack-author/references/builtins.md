@@ -112,6 +112,7 @@ negation holds, no step runs, and the user is told.
 | `notes.create` | `text` (the words before a colon become the title: "קוד הכניסה: 4821"), or `title` and `body` | `id`, `title`, `text` | yes | 0.1 |
 | `notes.append` | `text`, and `note` (a title, words of the note, or "האחרון") or `id`; without either, the note edited last | `id`, `title`, `text` | yes | 0.1 |
 | `notes.search` | `query`; without it (0.3): every note, the latest first, and a `summary` that counts them | `count`, `items[]`, `summary` | – | 0.1 |
+| `notes.read` | `note` (the title, words from it, or "האחרון"); without it the note written last | `title`, `text`, `summary` (what to say), `count` (rows left in a checklist), `more` | – | 0.5 |
 | `screen.read` | – (experimental: the screen the assistant was opened over, when "use text from screen" is on) | `text`, `numbers[]`; since 0.5 `addresses[]`, `address`, `gist` (the last line that says something) | – | 0.3 |
 | `screen.capture` | – (the screenshot of the screen the assistant was opened over, when "use screenshot" is on; saved to Pictures/Screenshots) | `name`, `uri`, `text` | – | 0.5 |
 | `screen.off` | – (turns the screen off; fails without root and the user's "פעולות רוט") | `text` | root | 0.5 |
@@ -125,6 +126,9 @@ negation holds, no step runs, and the user is told.
 | `assistant.help` | `examples` (0.5: a list of `{ text, icon }`, the sentences the answer shows; without it, one sentence of each category) | `examples[]`, `summary` | – | 0.1 |
 | `assistant.undo` | – | – | – | 0.1 |
 | `assistant.repeat` | – | `text`: what the assistant last said or asked; fails when there is nothing yet | – | 0.3 |
+| `hearing.fix` | `heard`, `meant`: from now on what is heard as `heard` in a spoken request is `meant` | `heard`, `meant`, `text`, `again` (the last request, put right; empty when it had not the word); fails when the words are the same or sound nothing alike | yes | 0.5 |
+| `hearing.list` | – | `count`, `items[]` (`heard`, `meant`), `text` | – | 0.5 |
+| `hearing.forget` | `word`: what is heard, or what is meant | `removed`, `text` | yes | 0.5 |
 
 ## Device (platform)
 
@@ -145,6 +149,7 @@ negation holds, no step runs, and the user is told.
 | `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
 | `clipboard.read` | – (what is marked as sensitive, such as a password, is not said) | `found`, `copied`, `text` | – | 0.5 |
 | `clipboard.write` | `text`* | `copied` | – | 0.5 |
+| `media.latest` | `kind`* (`photo`, `screenshot`, `video`, `recording`), `share` (opens the share menu instead) | opens the newest one; `name`, `when` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or `READ_MEDIA_AUDIO`, by the kind: the pack declares what it needs | 0.5 |
 | `history.last` | `query`, `date` | `count`, `text`, `items` (`text`, `detail`): what was asked before | – | 0.5 |
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`; since 0.5 about 40 screens (`accessibility`, `keyboard`, `language`, `vpn`, `sim`, `storage`, `developer`…), as in the list `settings_screen` of `core.device` | `panel` | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |

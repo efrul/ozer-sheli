@@ -878,6 +878,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onVoiceDevice = vm::setVoiceDevice,
             onGrantBluetooth = { request(Access.BLUETOOTH) },
             onListenAfterQuestion = vm::setListenAfterQuestion,
+            onHearing = vm::setHearing,
             onListeningSound = vm::setListeningSound,
             onListeningVibration = vm::setListeningVibration,
             onHeadset = { press -> graph.headsetButton.choose(context, press) },

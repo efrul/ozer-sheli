@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.RunReport
 import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.nlu.HeardFix
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
@@ -116,6 +117,7 @@ class AssistantControllerTest {
         speakReplies: (spoken: Boolean) -> Boolean = { it },
         listenAfterQuestion: () -> Boolean = { true },
         byName: suspend (Request) -> Response? = { null },
+        hearing: () -> List<HeardFix> = { emptyList() },
     ) = AssistantController(
         engine = engine,
         scope = this,
@@ -129,6 +131,7 @@ class AssistantControllerTest {
         speakReplies = speakReplies,
         listenAfterQuestion = listenAfterQuestion,
         byName = byName,
+        hearing = hearing,
     )
 
     private fun FakeSpeech.say(text: String) = onEvent!!(SpeechEvent.Final(listOf(text), emptyList()))
@@ -788,6 +791,52 @@ class AssistantControllerTest {
         advanceUntilIdle()
         assertEquals(listOf("מה יש לי מחר ביומן", "מה יש לי מחר ביומן"), engine.requests.map { it.text })
         assertEquals("מחר יש ביומן אירוע אחד", c.state.value.result?.title?.removeSuffix("."))
+    }
+
+    @Test
+    fun `a word that is always heard wrong is put right when it is spoken, and not when it is typed`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val c = controller(engine, speech, hearing = { listOf(HeardFix("נועה", "נועם")) })
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תתקשרו לנועה")
+        advanceUntilIdle()
+        assertEquals("תתקשרו לנועם", engine.requests.last().text)
+        assertEquals("what was heard is the last guess", listOf("תתקשרו לנועה"), engine.requests.last().alternatives)
+
+        c.submitText("תתקשרו לנועה")
+        advanceUntilIdle()
+        assertEquals("תתקשרו לנועה", engine.requests.last().text)
+    }
+
+    @Test
+    fun `a spoken request that was put right by typing offers to keep the fix`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val c = controller(engine, speech)
+        fun offered() = c.state.value.result?.chips.orEmpty().map { it.label }
+
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תתקשרו לנועה")
+        advanceUntilIdle()
+        c.submitText("תתקשרו לנועם")
+        advanceUntilIdle()
+        assertEquals(listOf("אמרתי נועם, לא נועה"), offered())
+
+        // Only the request right after the spoken one, and one that was understood.
+        c.submitText("תתקשרו לנעם")
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), offered())
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תתקשרו לנועה")
+        advanceUntilIdle()
+        engine.next = Response.NotUnderstood("לא הבנתי")
+        c.submitText("תתקשרו לנועם")
+        advanceUntilIdle()
+        assertFalse("אמרתי נועם, לא נועה" in offered())
     }
 }
 
