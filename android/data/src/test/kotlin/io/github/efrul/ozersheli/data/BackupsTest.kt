@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.data.backup.Backups
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
@@ -138,6 +139,20 @@ class BackupsTest {
         val broken = from.backups.make().text().replace("\"title\": \"אחר\"", "\"title\": null")
         assertThrows(Exception::class.java) { runBlocking { to.backups.restore(read(broken)) } }
         assertEquals(listOf("פתק"), to.notes.search("").map { it.title })
+    }
+
+    @Test
+    fun `what an automation has to put back on this phone is still there after a restore`() = runBlocking {
+        val automations = AutomationsRepository(to.db, clock)
+        val saved = automations.add("{}", "כל לילה")
+        val gone = automations.add("{}", "בדרך לעבודה")
+        val backup = to.backups.make().text().replace("\"id\": \"${gone.id}\"", "\"id\": \"other\"")
+        for (id in listOf(saved.id, gone.id)) {
+            automations.keepRestores(id, "{\"on\": true}", listOf(Triple("s1", "ringer.set", "{}")))
+        }
+        to.backups.restore(read(backup))
+        assertEquals(listOf("ringer.set"), automations.restores(saved.id).map { it.toolId })
+        assertEquals("and not of one that did not come back", 1, automations.restoreEnds().size)
     }
 
     @Test
