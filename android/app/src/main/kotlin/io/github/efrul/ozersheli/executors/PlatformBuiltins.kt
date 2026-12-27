@@ -149,6 +149,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         MinyanNext(saidMinyanim, graph.zmanimPlace),
         MinyanimAdd(graph.minyanim, graph::minyanimChanged),
         MinyanimRemind(graph.minyanim, graph::minyanimChanged),
+        MinyanimChange(graph.minyanim, graph::minyanimChanged),
+        MinyanimRemove(graph.minyanim, graph::minyanimChanged),
         TriggerMinyan(saidMinyanim, graph.zmanimPlace),
         AutomationsPause(pause = true, paused, graph.settings::setAutomationsPaused),
         AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),
