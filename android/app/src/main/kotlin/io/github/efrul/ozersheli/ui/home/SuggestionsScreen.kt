@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -62,8 +63,8 @@ class SuggestionsActions(
  */
 @Composable
 fun SuggestionsScreen(state: SuggestionsUiState, actions: SuggestionsActions, modifier: Modifier = Modifier) {
-    var chosen by remember { mutableStateOf<String?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     // The action a condition is being chosen for, and the one it has.
     var ruling by remember { mutableStateOf<Pair<Action, ShowWhen?>?>(null) }
     val snackbar = remember { SnackbarHostState() }
