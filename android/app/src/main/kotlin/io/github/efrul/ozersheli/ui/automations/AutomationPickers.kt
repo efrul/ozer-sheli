@@ -32,6 +32,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -359,6 +361,8 @@ private fun PartPanel(
 
             Opens.Days -> DaysForm(given, preview) { made = it }
 
+            Opens.MonthDays -> MonthDaysForm(given, preview) { made = it }
+
             is Opens.Happens ->
                 HappeningForm(opens.what, current?.takeIf(opens.what::holds), picks, preview) { made = it }
 
@@ -479,6 +483,7 @@ private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     is Opens.Happens -> what.holds(call)
     Opens.ByHand -> AppSteps.isByHand(call)
     Opens.Wait -> call.call == WAIT
+    Opens.MonthDays -> call.call == "condition.monthday"
     else -> false
 }
 
@@ -583,6 +588,75 @@ private fun ColumnScope.DaysForm(given: Map<String, JsonElement>, preview: Previ
     WeekdayCircles(days, onDays = { if (it.isNotEmpty()) days = it })
     Said(PlanCall("condition.weekday", mapOf("days" to days.json())), preview, once = false, onMade)
 }
+
+/** A part of the month, a day of it, or the days from one until another, which may go over its end (25 to 5). */
+@Composable
+private fun ColumnScope.MonthDaysForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
+    var period by remember {
+        mutableStateOf(given.text("period") ?: MONTH_PERIODS.keys.first().takeIf { "day" !in given })
+    }
+    var from by remember { mutableIntStateOf(given.day("day") ?: 1) }
+    var to by remember { mutableIntStateOf(given.day("to") ?: from) }
+    Choices(MONTH_PERIODS.keys.toList(), period, { stringResource(MONTH_PERIODS.getValue(it)) }) { period = it }
+    MonthDays(from.takeIf { period == null }, to) { day ->
+        if (period != null || from != to) {
+            from = day
+            period = null
+        }
+        // A second day ends the days that the first one began.
+        to = day
+    }
+    FormNote(R.string.pick_month_note)
+    val args = when {
+        period != null -> mapOf("period" to JsonPrimitive(period))
+        from == to -> mapOf("day" to JsonPrimitive(from))
+        else -> mapOf("day" to JsonPrimitive(from), "to" to JsonPrimitive(to))
+    }
+    Said(PlanCall("condition.monthday", args), preview, once = false, onMade)
+}
+
+/** The days of a month in weeks of seven, those [from] one until [to] another chosen; none while [from] is null. */
+@Composable
+private fun MonthDays(from: Int?, to: Int, onDay: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen).padding(bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        (1..LONGEST_MONTH).chunked(WEEK.count()).forEach { week ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                week.forEach { day ->
+                    val on = from != null && if (from <= to) day in from..to else day >= from || day <= to
+                    Surface(
+                        onClick = { onDay(day) },
+                        shape = CircleShape,
+                        color = if (on) colors.primary else colors.surfaceContainer,
+                        contentColor = if (on) colors.onPrimary else colors.onSurface,
+                        modifier = Modifier.size(42.dp).semantics { selected = on },
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("$day", style = rowTitleStyle.copy(fontSize = 14.sp), maxLines = 1)
+                        }
+                    }
+                }
+                // The last week is short, and its days stay under those above them.
+                repeat(WEEK.count() - week.size) { Spacer(Modifier.size(42.dp)) }
+            }
+        }
+    }
+}
+
+private fun Map<String, JsonElement>.day(name: String): Int? =
+    text(name)?.toDoubleOrNull()?.toInt()?.takeIf { it in 1..LONGEST_MONTH }
+
+private const val LONGEST_MONTH = 31
+
+private val MONTH_PERIODS = linkedMapOf(
+    "start" to R.string.pick_month_start,
+    "middle" to R.string.pick_month_middle,
+    "end" to R.string.pick_month_end,
+    "last" to R.string.pick_month_last,
+)
 
 /** The values of a tool of an added pack, by the type of each. */
 @Composable

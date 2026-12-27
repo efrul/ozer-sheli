@@ -312,6 +312,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.said` | `phrase` (מה אומרים), `also` (עוד דרכים לומר את זה, אחת בכל שורה) | `watch: said`, `phrases` (כל הדרכים, כל אחת פעם אחת, בלי סימני הפיסוק שמסביב), `text` (`כשאומרים "לילה טוב"`). נכשל כשאין ב-`phrase` אף מילה | 0.5 |
 | `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |
+| `condition.monthday` | `day` (1–31), `to` (עד איזה יום, כולל; גם מעל סוף החודש), או `period` במקומם (`start` 1–10, `middle` 11–20, `end` מ-21, `last` היום האחרון) | `value`, `text` ("ב-10 לחודש", "בין ה-25 ל-5 לחודש", "בסוף החודש") | 0.5 |
 | `condition.is_shabbat` | `city` | `value`, `text` ("בשבת או בחג"); בשבת או בחג גם `until` (סוף השבת, בשעון של המכשיר) ו-`name` ("צאת השבת", "צאת החג") | 0.4 |
 
 ### תנאים של המכשיר (`core/builtins` והאפליקציה)

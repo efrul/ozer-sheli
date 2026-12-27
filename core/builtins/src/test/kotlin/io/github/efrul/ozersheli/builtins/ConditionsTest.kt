@@ -86,6 +86,29 @@ class ConditionsTest {
     }
 
     @Test
+    fun `on days of the month`() = runTest {
+        suspend fun month(date: String, vararg args: Pair<String, Any?>) =
+            ConditionMonthDay().invoke(mapOf(*args), at("${date}T12:00"))
+        assertEquals(mapOf("value" to true, "text" to "ב-10 לחודש"), month("2026-12-10", "day" to 10).data)
+        assertEquals(false, month("2026-12-11", "day" to "10").data["value"])
+        assertEquals("בין ה-1 ל-10 לחודש", month("2026-12-10", "day" to 1, "to" to 10).data["text"])
+        assertEquals(true, month("2026-12-10", "day" to 1, "to" to 10).data["value"])
+        // Over the end of the month.
+        val over = listOf("2026-12-25", "2026-12-31", "2026-12-05", "2026-12-06", "2026-12-24")
+        assertEquals(
+            listOf(true, true, true, false, false),
+            over.map { month(it, "day" to 25, "to" to 5).data["value"] },
+        )
+        assertEquals(true, month("2027-02-28", "period" to "last").data["value"])
+        assertEquals(false, month("2026-12-28", "period" to "last").data["value"])
+        assertEquals(mapOf("value" to true, "text" to "בסוף החודש"), month("2026-12-28", "period" to "end").data)
+        listOf("day" to 0, "day" to 32, "day" to "עשר", "period" to "week").forEach {
+            assertFalse(month("2026-12-10", it).ok)
+        }
+        assertFalse(month("2026-12-10").ok)
+    }
+
+    @Test
     fun `Shabbat from candle lighting until havdalah`() = runTest {
         suspend fun shabbat(now: String, vararg args: Pair<String, Any?>) =
             ConditionIsShabbat().invoke(mapOf(*args), at(now)).data

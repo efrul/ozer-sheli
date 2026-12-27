@@ -58,6 +58,7 @@ as a `weekdays` param gives them.
 | `trigger.place` | `place` (`home`, `work` or the id of a place the user added, with a position saved in the settings or by `places.remember`), `state`: `arrive` (default) or `leave`, `radius` (whole meters 50–10,000, default 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions` (fine and background location); fails with `no position saved for home` | 0.4 |
 | `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
+| `condition.monthday` | `day` (1–31), `to` (the last day of a range, in; over the end of the month too), or instead `period` (`start` 1–10, `middle` 11–20, `end` from 21, `last` the last day) | `value`, `text` ("ב-10 לחודש") | 0.5 |
 | `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |
 
 `candle_lighting` comes on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day in a row,

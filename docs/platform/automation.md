@@ -193,7 +193,7 @@ U42 ([screens.md §7](../design/screens.md#עורך-ידני-מתוכנן), [ADR
 הליבה של 0.4, ב-JVM.
 
 - **טריגרים של זמן ותנאים טהורים** (`core/builtins`, `Triggers.kt` ו-`Conditions.kt`): `trigger.time.at`,
-  `trigger.zmanim`, `condition.time.between`, `condition.weekday` ו-`condition.is_shabbat`, עם הפרמטרים והתשובות
+  `trigger.zmanim`, `condition.time.between`, `condition.weekday`, `condition.monthday` ו-`condition.is_shabbat`, עם הפרמטרים והתשובות
   ב-[builtins.md](../skills-system/builtins.md#טריגרים-ותנאים). טריגר של זמן עונה מתי הוא מופעל בפעם הבאה (`at`, עם
   ההפרש מ-UTC). שעון הקיץ נבדק בגבולות שלו: שעה שהשעון מדלג עליה, שעה שהוא חוזר עליה, והדלקת נרות וצאת שבת בירושלים,
   בתל אביב ובניו יורק בשבועות שבהם השעון זז, מול KosherJava.

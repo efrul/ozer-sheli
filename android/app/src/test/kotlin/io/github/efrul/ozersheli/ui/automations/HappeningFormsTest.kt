@@ -163,6 +163,31 @@ class HappeningFormsTest {
     }
 
     @Test
+    fun aDayOfTheMonth_someOfThem_orAPartOfIt() {
+        compose.setThemed {
+            IfPanel(
+                tools = remember { tools(AutomationTool.Kind.CONDITION) },
+                current = null,
+                preview = { CallPreview(ok = true, data = mapOf("text" to "בין ה-25 ל-5 לחודש")) },
+                onPick = { picked += it },
+                onDismiss = {},
+            )
+        }
+        fun month(vararg args: Pair<String, JsonElement>) = PlanCall("condition.monthday", mapOf(*args))
+        tap("יום בחודש")
+        tap("סוף החודש")
+        assertEquals(month("period" to words("end")), ok())
+        tap("25")
+        assertEquals(month("day" to JsonPrimitive(25)), ok())
+        tap("5")
+        compose.captureScreen("automation_if_monthday")
+        assertEquals(month("day" to JsonPrimitive(25), "to" to JsonPrimitive(5)), ok())
+        // A third day begins again.
+        tap("10")
+        assertEquals(month("day" to JsonPrimitive(10)), ok())
+    }
+
+    @Test
     fun aConditionIsOfTheSunOrOfAPlace() {
         compose.setThemed {
             IfPanel(
@@ -204,6 +229,7 @@ class HappeningFormsTest {
         val MORE =
             listOf(
                 "trigger.mode",
+                "condition.monthday",
                 "trigger.screen.unlock",
                 "trigger.screen.state",
                 "trigger.phone.start",

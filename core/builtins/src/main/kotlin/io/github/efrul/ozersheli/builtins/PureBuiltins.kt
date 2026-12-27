@@ -61,6 +61,7 @@ object PureBuiltins {
         TriggerSaid(),
         ConditionTimeBetween(),
         ConditionWeekday(),
+        ConditionMonthDay(),
         ConditionIsShabbat(place),
     )
 
@@ -431,6 +432,17 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "days: weekday numbers, Sunday = 1. day: days by name (friday, weekdays, weekend), " +
                     "as a pack's list gives them.",
+            ),
+            spec(
+                "condition.monthday",
+                "ביום בחודש",
+                mapOf("day" to p(ParamType.INTEGER), "to" to p(ParamType.INTEGER), "period" to p(ParamType.TEXT)),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = "0.5",
+                description = "Day day of the month (1-31), or the days from day until to, over the end of the month " +
+                    "too. period (start, middle, end, last) instead of day and to.",
             ),
             spec(
                 "condition.is_shabbat",

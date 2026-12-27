@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.automation
-version: 0.2.0
+version: 0.3.0
 engine: ">=0.5.0"
 name: { he: "אוטומציות: זמנים, תנאים ופקודות", en: "Automations: times, conditions and commands" }
 description: { he: "מתי אוטומציה מופעלת ומתי היא רצה: בשעה קבועה, בימים קבועים, בזמני היום (הדלקת נרות, צאת שבת, שקיעה), לפניהם או אחריהם, ורק בשבת, ביום מסוים או בשעות מסוימות. ופקודות: מה לעשות כשאומרים לעוזר מילים מסוימות. בלי אינטרנט." }
@@ -91,6 +91,12 @@ lists:
     - { id: friday, he: [שישי, ששי, יום שישי, יום ו׳, ערב שבת] }
     - { id: weekdays, he: [יום חול, ימי חול, חול, אמצע השבוע, אמצע שבוע, יום עבודה, יום עבודה רגיל] }
     - { id: weekend, he: [סוף שבוע, סוף השבוע, סופ״ש, סופש, סופי שבוע] }
+  # Parts of the month, as condition.monthday takes them.
+  month_period:
+    - { id: start, he: [תחילת החודש, תחילת חודש, התחלת החודש] }
+    - { id: middle, he: [אמצע החודש, אמצע חודש] }
+    - { id: end, he: [סוף החודש, סוף חודש] }
+    - { id: last, he: [היום האחרון של החודש, היום האחרון בחודש, יום אחרון בחודש, האחרון לחודש, אחרון לחודש] }
   # Parts of the day, as condition.time.between takes them.
   day_period:
     - { id: morning, he: [בוקר, הבוקר] }
@@ -316,6 +322,56 @@ tools:
       - "היום שבת"
       - "כל יום שישי בשמונה"
       - "בין שמונה לעשר"
+
+  - id: condition.monthday
+    kind: condition
+    category: automation/conditions
+    name: { he: "ביום בחודש" }
+    description: { he: "מתקיים ביום מסוים בחודש הלועזי ('אם היום העשירי לחודש'), בין שני ימים בו, או בתחילת החודש, באמצע שלו, בסוף שלו או ביום האחרון. לימים בשבוע יש את התנאי 'ביום בשבוע'." }
+    params:
+      day: { type: integer, required: false }
+      to: { type: integer, required: false }
+      period: { type: enum, list: month_period, required: false }
+    run: { builtin: condition.monthday }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק איזה יום בחודש היום."
+    sentences:
+      he:
+        - "[(היום|זה|עכשיו)] [יום] {day} (לחודש|בחודש)"
+        - "[(היום|זה|עכשיו)] בין {day} ל{to} (לחודש|בחודש)"
+        - "[(היום|זה|עכשיו)] מ{day} עד {to} (לחודש|בחודש)"
+        - "[(היום|זה|עכשיו|אנחנו)] [ב]{period}"
+    examples:
+      - text: "היום העשירי לחודש"
+        params: { day: 10 }
+      - text: "היום הראשון לחודש"
+        params: { day: 1 }
+      - text: "היום ה-15 לחודש"
+        params: { day: 15 }
+      - text: "היום 28 לחודש"
+        params: { day: 28 }
+      - text: "זה יום 20 בחודש"
+        params: { day: 20 }
+      - text: "היום בין ה-1 ל-10 לחודש"
+        params: { day: 1, to: 10 }
+      - text: "היום בין 25 ל-5 לחודש"
+        params: { day: 25, to: 5 }
+      - text: "זה מה-1 עד ה-9 לחודש"
+        params: { day: 1, to: 9 }
+      - text: "זה תחילת החודש"
+        params: { period: start }
+      - text: "אנחנו באמצע החודש"
+        params: { period: middle }
+      - text: "עכשיו סוף החודש"
+        params: { period: end }
+      - text: "היום היום האחרון של החודש"
+        params: { period: last }
+    negatives:
+      - "היום ראשון"
+      - "כל ראשון לחודש בשמונה"
+      - "בין שמונה לעשר"
+      - "היום סוף שבוע"
 
   - id: condition.time.between
     kind: condition

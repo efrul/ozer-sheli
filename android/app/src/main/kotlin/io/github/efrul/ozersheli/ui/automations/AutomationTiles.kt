@@ -51,6 +51,9 @@ sealed interface Opens {
     /** `condition.weekday`. */
     data object Days : Opens
 
+    /** `condition.monthday`. */
+    data object MonthDays : Opens
+
     /** Something that happens, and what may be chosen about it: who wrote, which app. */
     data class Happens(val what: Happening) : Opens
 
@@ -249,6 +252,7 @@ object AutomationTiles {
     private val CONDITIONS = listOf(
         Own(PartTile(TileLabel(R.string.pick_hours), OzerIcons.Schedule, Opens.Hours), "condition.time.between"),
         Own(PartTile(TileLabel(R.string.pick_days), OzerIcons.Today, Opens.Days), "condition.weekday"),
+        Own(PartTile(TileLabel(R.string.pick_monthday), OzerIcons.Month, Opens.MonthDays), "condition.monthday"),
         condition(R.string.pick_shabbat, OzerIcons.Candle, "condition.is_shabbat"),
         place(R.string.pick_place, OzerIcons.Place, AT_PLACE),
         happens(R.string.pick_zman, OzerIcons.Sun, Happening.SUN),

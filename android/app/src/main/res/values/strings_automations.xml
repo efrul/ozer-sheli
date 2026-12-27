@@ -277,6 +277,12 @@
     <string name="pick_hours_to">עד</string>
     <string name="pick_days">ימים בשבוע</string>
     <string name="pick_days_title">באילו ימים?</string>
+    <string name="pick_monthday">יום בחודש</string>
+    <string name="pick_month_start">תחילת החודש</string>
+    <string name="pick_month_middle">אמצע החודש</string>
+    <string name="pick_month_end">סוף החודש</string>
+    <string name="pick_month_last">היום האחרון</string>
+    <string name="pick_month_note">נגיעה ביום נוסף בוחרת את כל הימים שביניהם.</string>
     <string name="pick_shabbat">שבת או חג</string>
     <string name="pick_charging">בטעינה</string>
     <string name="pick_battery_low">סוללה נמוכה</string>
