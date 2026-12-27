@@ -70,7 +70,7 @@ class OpenDialogTest {
                 fake("phone.dial") { mapOf("text" to "התקשרתי.") },
                 fake("sms.send") { mapOf("text" to "שלחתי.") },
                 fake("torch.set", undoable = true),
-                fake("setting.switch"),
+                fake("device.toggle"),
                 fake("condition.event") { mapOf("value" to true, "text" to "באמצע פגישה") },
                 fake("steps.wait"),
             ),
@@ -176,7 +176,7 @@ class OpenDialogTest {
         ran.clear()
         // Not the name alone, which would turn Bluetooth on when it is off.
         say("תכבה וויפי ובלוטוס")
-        assertEquals(listOf("setting.switch wifi off", "setting.switch bluetooth off"), ran.toList())
+        assertEquals(listOf("device.toggle wifi off", "device.toggle bluetooth off"), ran.toList())
     }
 
     @Test

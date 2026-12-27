@@ -785,7 +785,7 @@ tools:
         # A question, and no reminder called "מה יש לי".
         - "~remind [לי|לנו] מה (יש|מתוכנן) (לי|לנו) [לעשות] ([ל]{date}|{range})"
         # The reminders of one day: they are told with the rest of that day.
-        - "(מה|אילו|איזה|~show [לי|לנו]|~read [לי|לנו]) [הן] [את] תזכורות [שלי|שיש לי|יש לי] {date}"
+        - "(מה|אילו|איזה|~show [לי|לנו]|~read [לי|לנו]) [הן] [את] תזכורות [שלי|שיש לי|יש לי] {date!}"
         - "(יש לי|יש לנו|יש) משהו ([ל]{date}|{range})"
         # "סדר היום" is today's agenda: "היום" there is the day, "סדר היום של מחר" names another.
         - "[מה|~show [לי] [את]|~read [לי] [את]] סדר {date} [שלי|שלנו]"

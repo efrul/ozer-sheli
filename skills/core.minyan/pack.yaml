@@ -156,8 +156,6 @@ tools:
         - "[לאן|איפה] [אפשר] ללכת (ל){prayer!} [{date}]"
         - "(מניין|מנין)"
     examples:
-      - text: "מתי יש מניין לערבית"
-        params: { prayer: arvit }
       - "מתי המניין הקרוב"
       - "מתי המנין הקרוב?"
       - "איפה המניין הבא"
@@ -202,6 +200,8 @@ tools:
       - text: "שחרית מחר בכמה"
         params: { prayer: shacharit }
       - text: "לאן ללכת לערבית"
+        params: { prayer: arvit }
+      - text: "מתי יש מניין לערבית"
         params: { prayer: arvit }
     negatives:
       - "מתי מנחה"
