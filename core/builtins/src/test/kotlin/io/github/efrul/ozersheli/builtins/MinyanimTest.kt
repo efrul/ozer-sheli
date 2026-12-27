@@ -166,6 +166,16 @@ class MinyanimTest {
     }
 
     @Test
+    fun `the days of the trigger count a holiday as a Shabbat`() = runTest {
+        // Pesach 5787 begins on the evening of Wednesday, 21 April 2027; its first day is a Thursday.
+        val args = arrayOf<Pair<String, Any?>>("prayer" to "shacharit", "before" to 600)
+        val weekday = trigger.at("2027-04-21T20:00", *args, "days" to "1,2,3,4,5").data
+        assertEquals("2027-04-25T06:20", weekday["next"])
+        assertEquals("בימי חול, 10 דקות לפני שחרית", weekday["text"])
+        assertEquals("2027-04-22T08:20", trigger.at("2027-04-21T20:00", *args, "days" to "7").data["next"])
+    }
+
+    @Test
     fun `a name is said after ב as it is spoken`() {
         assertEquals("באוהל משה", ShulNames.at("אוהל משה"))
         assertEquals("בבית הכנסת הגדול", ShulNames.at("הגדול"))

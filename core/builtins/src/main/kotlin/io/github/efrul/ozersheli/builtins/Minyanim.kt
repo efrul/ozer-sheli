@@ -106,8 +106,11 @@ data class ShulPosition(val latitude: Double, val longitude: Double) {
     }
 }
 
-/** One coming of [rule]: [at] is when it starts, on the clock of the phone. */
-data class ComingMinyan(val rule: MinyanRule, val at: ZonedDateTime) {
+/**
+ * One coming of [rule]: [at] is when it starts, on the clock of the phone, and [day] the day that it is a prayer of, which
+ * is the one before when it starts after midnight.
+ */
+data class ComingMinyan(val rule: MinyanRule, val at: ZonedDateTime, val day: LocalDate = at.toLocalDate()) {
     val date: LocalDate get() = at.toLocalDate()
     val time: LocalTime get() = at.toLocalTime()
 }
@@ -178,7 +181,7 @@ object MinyanTimes {
             val at = rule.time?.let { date.atTime(it).atZone(zone) }
                 ?: rule.zman?.let(::zman)?.let { TriggerTimes.zmanOf(it, place, date, dates, opinion = null) }
                     ?.plusMinutes(rule.offsetMinutes.toLong())?.atZone(place.zone)?.withZoneSameInstant(zone)
-            at?.let { ComingMinyan(rule, it) }
+            at?.let { ComingMinyan(rule, it, date) }
         }.sortedWith(compareBy({ it.at }, { it.rule.id }))
     }
 
@@ -505,7 +508,8 @@ class MinyanNext(
 
 /**
  * `trigger.minyan { prayer, shul, before, days }`: at each coming prayer of the user's synagogues, `before` (a duration) it
- * starts: every one of `prayer`, or of all; of `shul`, by its id or name, or of any; on `days`, the weekdays of its date.
+ * starts: every one of `prayer`, or of all; of `shul`, by its id or name, or of any; on `days`, as [MinyanTimes.dayOf]
+ * counts them, so that a holiday is a Shabbat here too.
  * Of several prayers at one time it fires once. Answers as [TriggerTimeAt] does, and also `prayer`, `prayerName`, `shul`,
  * `where`, `time` and `date` of the prayer, for the steps' `{trigger.…}`. Fails when there is no such prayer.
  */
@@ -523,8 +527,10 @@ class TriggerMinyan(
         val rules = minyanim.all().let { all -> if (said == null) all else MinyanArgs.of(all, said) }
             .filter { prayer == null || it.prayer == prayer }
         // After the trigger's own last time, so that the prayer it fired for is not the next one.
-        val coming = MinyanTimes.after(context.zoned.plusSeconds(before), rules, place())
-            .firstOrNull { days.isEmpty() || ParamValues.weekdayNumber(it.date.dayOfWeek) in days }
+        val where = place()
+        val coming = MinyanTimes.after(context.zoned.plusSeconds(before), rules, where)
+            // A holiday is a Shabbat here too, and its eve a Friday (ADR-0024).
+            .firstOrNull { days.isEmpty() || MinyanTimes.dayOf(it.day, where) in days }
             ?: throw ArgumentException("no such minyan")
         val shul = coming.rule.shul
         val area = said?.let { MinyanArgs.area(rules, it) }
