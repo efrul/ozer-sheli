@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.calendar
 
 import io.github.efrul.ozersheli.builtins.HebrewDateParts
+import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.EventRepeat
@@ -78,6 +79,14 @@ internal fun withBasis(draft: EventDraft, hebrew: Boolean): EventDraft = draft.c
         else -> draft.repeat
     },
 )
+
+/** The draft on a day its repeat has: "בסוף כל חודש" is on the last day of the month of its date. */
+internal fun onMonthEnd(draft: EventDraft): EventDraft =
+    if (draft.repeat == MonthDays.MONTH_END || draft.repeat == MonthDays.HEBREW_MONTH_END) {
+        draft.copy(date = MonthDays.next(draft.repeat, draft.date) ?: draft.date)
+    } else {
+        draft
+    }
 
 internal fun draftOf(event: CalendarEvent, zone: ZoneId): EventDraft {
     val start = Instant.ofEpochMilli(event.startAt).atZone(zone)

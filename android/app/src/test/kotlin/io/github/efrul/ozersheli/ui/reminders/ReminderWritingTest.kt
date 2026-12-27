@@ -47,4 +47,22 @@ class ReminderWritingTest {
         assertEquals(LocalDate.of(2027, 7, 22), memorial.date)
         assertEquals(ReminderRepeat.NONE, new.typed("יום הולדת לנועה 15.1 כל שנה").shown.repeat)
     }
+
+    @Test
+    fun `the last day of every month is on it, typed or chosen`() {
+        val typed = new.typed("לשלם שכירות בסוף כל חודש בתשע").shown
+        assertEquals(ReminderRepeat.MONTH_END, typed.repeat)
+        assertEquals(LocalDate.of(2026, 12, 31).atTime(9, 0), typed.at)
+        val start = new.typed("לקנות פרחים כל ראש חודש").shown
+        assertEquals(ReminderRepeat.HEBREW_MONTHLY to LocalDate.of(2027, 1, 9), start.repeat to start.date)
+
+        val chosen = new.changed(new.shown.copy(repeat = ReminderRepeat.HEBREW_MONTH_END))
+        assertEquals(LocalDate.of(2027, 1, 8), chosen.shown.date)
+        val back = chosen.changed(chosen.shown.copy(repeat = ReminderRepeat.DAILY))
+        assertEquals("another repeat gives its day back", new.shown.date, back.shown.date)
+        // On the last day itself, after the hour, it starts next month.
+        val evening = LocalDate.of(2026, 12, 31).atTime(21, 0)
+        val draft = ReminderDraft(date = evening.toLocalDate(), time = LocalTime.of(8, 0), repeat = ReminderRepeat.MONTH_END)
+        assertEquals(LocalDate.of(2027, 1, 31), draft.onMonthEnd(evening).date)
+    }
 }

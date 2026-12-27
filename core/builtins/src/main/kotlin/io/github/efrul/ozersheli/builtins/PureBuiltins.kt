@@ -556,7 +556,7 @@ object BuiltinCatalog {
                 "date" to p(ParamType.DATE),
                 "style" to p(ParamType.TEXT),
             ),
-            r("id" to ValueType.TEXT),
+            r("id" to ValueType.TEXT, "every" to ValueType.TEXT),
             undoable = true,
         ),
         spec(
@@ -760,6 +760,7 @@ object BuiltinCatalog {
                 "when" to p(ParamType.DATETIME),
                 "repeat" to p(ParamType.TEXT),
                 "days" to p(ParamType.WEEKDAYS),
+                "day" to p(ParamType.INTEGER),
                 "time" to p(ParamType.TIME),
             ),
             r(
@@ -776,7 +777,8 @@ object BuiltinCatalog {
             description = "A new event in the assistant's own calendar, with no calendar app, account or permission. " +
                 "A day without an hour (an as_said param) is an event of the whole day, and one said by its Hebrew " +
                 "date is kept and repeats by it. repeat: yearly, monthly, weekly or daily; or days with an optional " +
-                "time, for an event of every week.",
+                "time, for an event of every week; or repeat: month_end, hebrew_month_end or hebrew_monthly (with " +
+                "day) and an optional time.",
             since = "0.5",
         ),
         spec(

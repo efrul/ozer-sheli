@@ -81,6 +81,15 @@ class EventWritingTest {
     }
 
     @Test
+    fun `the last day of every month is on it`() {
+        val typed = new.typed("סגירת קופה בסוף כל חודש").shown
+        assertEquals("MONTH_END", typed.repeat)
+        assertEquals(LocalDate.of(2026, 12, 31), typed.date)
+        val chosen = new.changed(new.shown.copy(repeat = "HEBREW_MONTH_END")).shown
+        assertEquals(LocalDate.of(2027, 1, 8), chosen.date)
+    }
+
+    @Test
     fun `an event that is there already has only a name`() {
         val saved = EventWriting(new.draft.copy(id = 7, title = "ארוחה מחר"))
         assertNull(saved.said)

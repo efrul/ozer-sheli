@@ -440,4 +440,14 @@ private fun RuleDialog(question: RuleQuestion, onDismiss: () -> Unit, onRule: (S
     )
 }
 
-private val REPEATS = listOf("NONE", "DAILY", "WEEKLY", "MONTHLY", "HEBREW_YEARLY", "YEARLY")
+private val REPEATS = listOf(
+    "NONE",
+    "DAILY",
+    "WEEKLY",
+    "MONTHLY",
+    "MONTH_END",
+    "HEBREW_MONTHLY",
+    "HEBREW_MONTH_END",
+    "HEBREW_YEARLY",
+    "YEARLY",
+)

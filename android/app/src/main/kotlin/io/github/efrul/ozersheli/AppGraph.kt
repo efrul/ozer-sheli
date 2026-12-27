@@ -28,6 +28,7 @@ import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
@@ -672,4 +673,6 @@ internal object HebrewYearlyDates : HebrewYearlyCalendar {
 
     override fun next(day: Int, month: Int, rule: String?, from: LocalDate): LocalDate =
         HebrewYearly.next(day, month, rule, from)
+
+    override fun inMonth(day: Int, from: LocalDate): LocalDate = MonthDays.inHebrewMonth(day, from)
 }

@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.data.model.EventRepeat
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.repo.EventsRepository
@@ -26,6 +28,7 @@ import java.time.ZoneId
  * `title`, and `when`: a date and time, or a day alone (an `as_said` param) for an event of the whole day. The calendar
  * its date was said by is the one the event is kept and repeats by; for a day said otherwise ("מחר") that is the one
  * dates are chosen by in the settings. `repeat`: `yearly` (by the event's calendar), `monthly`, `weekly` or `daily`.
+ * `month_end`, `hebrew_month_end` and `hebrew_monthly` with a `day` ([MonthDays]) need no `when`, and take `time`.
  * Or `days` (weekday numbers, Sunday = 1) with an optional `time`, for an event of every week ("כל יום שלישי בחמש").
  *
  * → `id`, `title`, `date`, `time` (none all day), `allDay`, `hebrew`, `when` ("מחר ב-10:00") and `text`. The alert is
@@ -44,8 +47,15 @@ class EventsAdd(
         val settings = settings()
         val today = context.now.toLocalDate()
         val days = weekdaysOf(args["days"])
+        val time = Args.string(args, "time")?.let(Values::parseTime)
+        val monthly = Args.string(args, "repeat")?.uppercase()?.takeIf { MonthDays.text(it) != null }
         val drafts = if (days.isNotEmpty()) {
-            weekly(title, days, Args.string(args, "time")?.let(Values::parseTime), today, settings)
+            weekly(title, days, time, today, settings)
+        } else if (monthly != null) {
+            val day = Args.int(args, "day")?.takeIf { it in 1..MonthDays.LAST_HEBREW_DAY } ?: 1
+            val date = MonthDays.next(monthly, today, day)!!
+            val hebrew = monthly != MonthDays.MONTH_END
+            listOf(newEvent(date, settings, time).copy(title = title, hebrew = hebrew, repeat = monthly))
         } else {
             listOf(once(args, title, context, settings) ?: return BuiltinResult.fail("missing or bad date"))
         }
@@ -134,6 +144,10 @@ class EventsAdd(
             val hebrew = "ב" + HebrewDates(true).format(draft.date, withYear = false)
             val day = when {
                 draft.repeat == EventRepeat.HEBREW_YEARLY.name -> "כל שנה $hebrew"
+
+                MonthDays.text(draft.repeat) != null ->
+                    MonthDays.text(draft.repeat, HebrewYearly.of(draft.date).first)!!
+
                 draft.repeat == EventRepeat.YEARLY.name -> "כל שנה ב-${HebrewText.date(draft.date)}"
                 said == SaidCalendar.HEBREW -> "$hebrew, ${weekday(draft.date)}"
                 else -> HebrewText.relativeDay(draft.date, today)

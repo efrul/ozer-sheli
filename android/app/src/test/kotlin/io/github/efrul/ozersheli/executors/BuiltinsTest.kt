@@ -483,6 +483,39 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `reminders create sets one for the last day of every month, and for a day of the Hebrew month`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock, HebrewYearlyDates)
+        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+
+        suspend fun times(repeat: String, day: Int? = null, `when`: String = "20:00"): Pair<Any?, List<String>> {
+            val args = mapOf("text" to "לשלם שכירות", "when" to `when`, "day" to day, "repeat" to repeat)
+            val result = create.invoke(args, context)
+            assertTrue(result.error, result.ok)
+            val saved = reminders.pending.first().single()
+            val second = reminders.nextOccurrence(saved, Instant.ofEpochMilli(saved.triggerAt))
+            val third = reminders.nextOccurrence(saved, second)
+            result.undo!!.invoke()
+            return result.data["every"] to listOf(saved.triggerAt, second.toEpochMilli(), third.toEpochMilli()).map(::local)
+        }
+
+        assertEquals(
+            "ביום האחרון של כל חודש" to listOf("2026-12-31T20:00", "2027-01-31T20:00", "2027-02-28T20:00"),
+            times("month_end"),
+        )
+        assertEquals(
+            "ביום האחרון של כל חודש עברי" to listOf("2027-01-08T20:00", "2027-02-07T20:00", "2027-03-09T20:00"),
+            times("hebrew_month_end"),
+        )
+        assertEquals(
+            "בכל ראש חודש" to listOf("2027-01-09T07:00", "2027-02-08T07:00", "2027-03-10T07:00"),
+            times("hebrew_monthly", `when` = "07:00"),
+        )
+        // Wednesday 2026-12-16 at 12:00 is the 6th of Tevet.
+        assertEquals("2027-01-14T08:00", times("hebrew_monthly", 6, "08:00").second.first())
+        assertEquals("2026-12-16T20:00", times("hebrew_monthly", 6).second.first())
+    }
+
+    @Test
     fun `reminders create sets a yearly Hebrew reminder on the date said`() = runTest {
         val reminders = RemindersRepository(db.reminders(), clock, HebrewYearlyDates)
         val create = RemindersCreate(reminders, FakeAlarms()) { zone }

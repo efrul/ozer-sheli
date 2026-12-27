@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.executors
 
 import android.Manifest
 import io.github.efrul.ozersheli.builtins.HebrewDateParts
+import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.engine.Builtin
@@ -315,7 +316,7 @@ internal object Agenda {
         ReminderRepeat.WEEKDAYS.name -> "כל יום חול"
         ReminderRepeat.WEEKLY.name -> "כל שבוע"
         ReminderRepeat.MONTHLY.name -> "כל חודש"
-        else -> null
+        else -> entry.repeat?.let { MonthDays.text(it) }
     }
 
     private fun what(entry: DayEntry): String {

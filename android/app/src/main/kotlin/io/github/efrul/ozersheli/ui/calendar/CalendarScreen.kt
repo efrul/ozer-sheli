@@ -425,6 +425,9 @@ internal fun repeatLabel(repeat: String): String? = when (repeat) {
     "WEEKDAYS" -> stringResource(R.string.repeat_weekdays)
     "WEEKLY" -> stringResource(R.string.calendar_repeat_weekly)
     "MONTHLY" -> stringResource(R.string.calendar_repeat_monthly)
+    "MONTH_END" -> stringResource(R.string.calendar_repeat_month_end)
+    "HEBREW_MONTHLY" -> stringResource(R.string.calendar_repeat_hebrew_monthly)
+    "HEBREW_MONTH_END" -> stringResource(R.string.calendar_repeat_hebrew_month_end)
     "YEARLY" -> stringResource(R.string.calendar_repeat_yearly)
     "HEBREW_YEARLY" -> stringResource(R.string.calendar_repeat_hebrew_yearly)
     else -> null

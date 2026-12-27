@@ -40,6 +40,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
@@ -427,7 +428,21 @@ fun repeatLabel(repeat: ReminderRepeat): Int = when (repeat) {
     ReminderRepeat.WEEKDAYS -> R.string.repeat_weekdays
     ReminderRepeat.WEEKLY -> R.string.repeat_weekly
     ReminderRepeat.MONTHLY -> R.string.repeat_monthly
+    ReminderRepeat.MONTH_END -> R.string.repeat_month_end
+    ReminderRepeat.HEBREW_MONTHLY -> R.string.repeat_hebrew_monthly
+    ReminderRepeat.HEBREW_MONTH_END -> R.string.repeat_hebrew_month_end
     ReminderRepeat.HEBREW_YEARLY -> R.string.repeat_hebrew_yearly
+}
+
+/**
+ * The reminder on a day its repeat has: "בסוף כל חודש" is on the last day of the month of its date, and on that of the
+ * next one when its hour of this one is not after [now].
+ */
+internal fun ReminderDraft.onMonthEnd(now: LocalDateTime): ReminderDraft {
+    if (repeat != ReminderRepeat.MONTH_END && repeat != ReminderRepeat.HEBREW_MONTH_END) return this
+    val end = MonthDays.next(repeat.name, date) ?: return this
+    val coming = if (end.atTime(time) > now) end else MonthDays.next(repeat.name, end.plusDays(1)) ?: end
+    return copy(date = coming)
 }
 
 /** "נמוכה", "רגילה", "גבוהה": the reminder's priority (docs/design/screens.md §5). */

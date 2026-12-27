@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
 import io.github.efrul.ozersheli.nlu.slots.HolyDayEve
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
+import io.github.efrul.ozersheli.nlu.slots.MonthEdge
 import io.github.efrul.ozersheli.nlu.slots.ParsedSlot
 import io.github.efrul.ozersheli.nlu.slots.QuestionWords
 import io.github.efrul.ozersheli.nlu.slots.SaidDateTime
@@ -290,6 +291,8 @@ internal class MatchContext(
         if (type == SlotType.TEXT && MeaningfulWords.isRepeat(words)) return false
         if (endsWithProclitic(end) && wordFrom(end)) return false
         if (startsRepeating(words) && !wordBefore(start)) return false
+        // Nor inside "ביום האחרון של כל חודש עברי": "עברי" is of the month, and of no reminder.
+        if (lattice.isBoundary(start) && lattice.tokenOf(start) in inMonthDay) return false
         // Nor does one start inside the name of a place: "חנה" of "פרדס חנה" is no book of the app "פרדס".
         if (lattice.isBoundary(start) && lattice.tokenOf(start) in inNameBefore && !nameStarted) return false
         if (!type.isEntity) return true
@@ -400,6 +403,11 @@ internal class MatchContext(
 
     /** The tokens that a known name goes on with, so no place starts there or ends before: "לציון" of "ראשון לציון". */
     private val inNameBefore: Set<Int> by lazy { ofWords(places::goesOn) }
+
+    /** The tokens after the first of "ביום האחרון של כל חודש עברי" and its like ([MonthEdge]). */
+    private val inMonthDay: Set<Int> by lazy {
+        ofWords { keys, i -> (0 until i).any { from -> (MonthEdge.at(keys, from)?.first ?: 0) > i - from } }
+    }
 
     /** The tokens whose words are [found] among the words of the request. */
     private fun ofWords(found: (keys: List<String>, i: Int) -> Boolean): Set<Int> {
