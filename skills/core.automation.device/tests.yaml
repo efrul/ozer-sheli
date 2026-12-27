@@ -183,3 +183,33 @@ tests:
     plan: { kind: immediate, conditions: [condition.app], steps: [volume.adjust] }
   - text: "כשאני מחבר מטען תשתיק את הטלפון אם יוטיוב לא על המסך"
     plan: { kind: automation, trigger: trigger.charging, conditions: [not condition.app], steps: [ringer.set] }
+
+  # What the phone does now (condition.phone), and a mode that changed (trigger.mode).
+  - text: "אם אני בשיחה תרטיט"
+    plan: { kind: immediate, conditions: [condition.phone], steps: [phone.vibrate] }
+  - text: "כשמגיעים הביתה תגביר את הווליום אם מתנגנת מוזיקה"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.phone], steps: [volume.adjust] }
+  - text: "כשמחברים אוזניות תגביר את הווליום אם אני לא בשיחה"
+    plan: { kind: automation, trigger: trigger.headphones, conditions: [not condition.phone], steps: [volume.adjust] }
+  - text: "כשמצב טיסה נדלק תכבה את הפנס"
+    plan: { kind: automation, trigger: trigger.mode, steps: [torch.set] }
+  - text: "כשהטלפון עובר לשקט תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.mode, steps: [torch.set] }
+  # The small actions as steps.
+  - text: "כשהסוללה יורדת ל-20 אחוז תשלח לי התראה לחבר מטען"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [notify.show] }
+  - text: "כשאני מגיע הביתה תגיד בקול ברוכים הבאים"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [speech.say] }
+  - text: "כשאני נכנס לאוטו תשאיר את המסך דלוק חצי שעה"
+    plan: { kind: automation, trigger: trigger.car, steps: [screen.timeout] }
+  # A place that is not saved, against an app that is on the phone.
+  - text: "כשאני מגיע לסבתא תדליק וויפי"
+    plan: { kind: automation, trigger: trigger.place.new, steps: [setting.switch] }
+  - text: "כשאני נכנס לוואטסאפ תשתיק את המוזיקה"
+    plan: { kind: automation, trigger: trigger.app.open, steps: [volume.mute] }
+  - text: "כשאני מגיע לסבא וסבתא תדליק וויפי"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [setting.switch] }
+  - text: "כשאני יוצא לסבתא תדליק וויפי"
+    plan: { kind: automation, trigger: trigger.place.toward, steps: [setting.switch] }
+  - text: "אם אני אצל סבתא תדליק וויפי"
+    plan: { kind: immediate, conditions: [condition.place.new], steps: [setting.switch] }

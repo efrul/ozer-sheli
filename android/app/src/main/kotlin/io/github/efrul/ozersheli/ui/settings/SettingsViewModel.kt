@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.calls.PhoneCallReceiver
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
@@ -123,6 +124,7 @@ class SettingsViewModel(private val graph: AppGraph, private val opened: Setting
                 graph.context,
                 Manifest.permission.CALL_PHONE,
             ) == PackageManager.PERMISSION_GRANTED,
+            findPhone = assistant.findPhone && PhoneCallReceiver.allowed(graph.context),
             rootActions = assistant.rootActions,
             listenInBackground = listenInBackground,
             automationsPaused = automationsPaused,
@@ -300,6 +302,10 @@ class SettingsViewModel(private val graph: AppGraph, private val opened: Setting
 
     fun setDirectCalls(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setDirectCalls(enabled) }
+    }
+
+    fun setFindPhone(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setFindPhone(enabled) }
     }
 
     /** "השהיית כל האוטומציות" (docs/platform/automation.md §6). */

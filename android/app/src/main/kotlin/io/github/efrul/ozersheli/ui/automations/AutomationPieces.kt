@@ -341,6 +341,8 @@ class AutomationPieces(
 
             "trigger.charging", "trigger.charged" -> OzerIcons.Charging
 
+            "trigger.minyan" -> OzerIcons.Synagogue
+
             SaidCommands.TOOL -> OzerIcons.Voice
 
             else -> deviceIcon(call.call)
@@ -370,7 +372,7 @@ class AutomationPieces(
             tool.startsWith("trigger.app") -> OzerIcons.Apps
             tool == "trigger.screen.unlock" -> OzerIcons.LockOpen
             tool == "trigger.screen.state" || tool == "trigger.phone.start" -> OzerIcons.Smartphone
-            tool == "trigger.nfc" -> OzerIcons.Smartphone
+            tool == "trigger.nfc" || tool == "trigger.mode" -> OzerIcons.Smartphone
             tool.startsWith("trigger.event") || tool.startsWith("trigger.calendar") -> OzerIcons.Today
             tool == "condition.place" -> OzerIcons.Place
             tool == "condition.zmanim" -> OzerIcons.Sun
@@ -415,9 +417,9 @@ class AutomationPieces(
 
             tool == "dnd.set" -> listOf(Access.DO_NOT_DISTURB)
 
-            tool == "brightness.set" -> listOf(Access.WRITE_SETTINGS)
+            tool in WRITES_SETTINGS -> listOf(Access.WRITE_SETTINGS)
 
-            tool in REMINDERS -> listOf(Access.NOTIFICATIONS)
+            tool == "notify.show" || tool in REMINDERS -> listOf(Access.NOTIFICATIONS)
 
             tool in setOf("sms.compose", "whatsapp.send", "phone.call") -> listOf(Access.CONTACTS)
 
@@ -438,6 +440,7 @@ class AutomationPieces(
             else -> emptyList()
         }
 
+        private val WRITES_SETTINGS = setOf("brightness.set", "rotation.set", "rotation.lock", "screen.timeout")
         private val PLACE = listOf(Access.LOCATION, Access.BACKGROUND_LOCATION)
         private val PHONE = setOf("phone.vibrate", "rotation.set", "rotation.lock", "screen.timeout")
         private val HEARS_ALERTS = setOf("trigger.message", "trigger.alert", "condition.alert")

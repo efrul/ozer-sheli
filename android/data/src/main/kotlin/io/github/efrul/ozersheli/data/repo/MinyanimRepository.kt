@@ -41,6 +41,9 @@ class MinyanimRepository(private val dao: MinyanDao, private val clock: Clock) {
     /** Sets how long before each prayer, by its id, the phone reminds of it, in minutes; null for never. */
     suspend fun remind(before: Map<Long, Int?>) = dao.remind(before)
 
+    /** Writes [minyan] over the one with its id; nothing when it is gone. */
+    suspend fun change(minyan: Minyan) = dao.updateMinyan(minyan)
+
     suspend fun deleteMinyan(id: Long) = dao.deleteMinyan(id)
 
     /** Deletes the synagogue [id] and its prayers. */
@@ -50,5 +53,10 @@ class MinyanimRepository(private val dao: MinyanDao, private val clock: Clock) {
     suspend fun restore(old: ShulWithMinyanim) {
         dao.insertShul(old.shul)
         dao.insertMinyanim(old.minyanim)
+    }
+
+    /** Puts back what [deleteMinyan] took, unless its synagogue is gone since. */
+    suspend fun restore(old: Minyan) {
+        if (dao.get(old.shulId) != null) dao.insertMinyanim(listOf(old))
     }
 }

@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.automations
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -17,7 +18,10 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.engine.AutomationRun
 import io.github.efrul.ozersheli.engine.FireOutcome
+import io.github.efrul.ozersheli.engine.Values
 import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
+import java.time.Instant
+import java.time.ZoneId
 
 /**
  * A quiet notification after an automation's steps ran (docs/platform/automation.md §1): what they said ("הדלקתי את
@@ -25,13 +29,12 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
  * own channel, so it can be turned off without turning off reminders.
  */
 class AutomationNotifications(private val context: Context) : AutomationNotifier {
+    private fun mayNotify(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+
     override fun ran(automation: SavedAutomation, run: AutomationRun) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
+        if (!mayNotify()) return
         val failed = run.outcome in FAILED
         val title = when {
             failed -> context.getString(R.string.automation_failed)
@@ -62,8 +65,69 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
         NotificationManagerCompat.from(context).notify(TAG, automation.id.hashCode(), notification)
     }
 
+    /** "ממשיך ב-20:25", with what waits and "ביטול", until the steps run. */
+    @SuppressLint("MissingPermission")
+    override fun waiting(later: LaterRun) {
+        if (!mayNotify()) return
+        val at = Instant.ofEpochMilli(later.at).atZone(ZoneId.systemDefault()).toLocalTime()
+        val cancel = PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, AutomationReceiver::class.java)
+                .setAction(AutomationReceiver.ACTION_CANCEL)
+                .setData(AutomationAlarmScheduler.automationUri(later.id)),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_automation)
+            .setContentTitle(context.getString(R.string.automation_waiting, Values.hm(at)))
+            .setContentText(later.title)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setSilent(true)
+            .setContentIntent(open(later.id, later.automationId))
+            .addAction(0, context.getString(R.string.action_cancel), cancel)
+            .build()
+        NotificationManagerCompat.from(context).notify(TAG, later.id.hashCode(), notification)
+    }
+
+    override fun waited(id: String) = NotificationManagerCompat.from(context).cancel(TAG, id.hashCode())
+
+    @SuppressLint("MissingPermission")
+    override fun ran(later: LaterRun, run: AutomationRun) {
+        if (!mayNotify()) return
+        val failed = run.outcome in FAILED
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_automation)
+            .setContentTitle(
+                if (failed) context.getString(R.string.later_failed) else run.say.ifBlank { later.title },
+            )
+            .setContentText(if (failed) run.say.ifBlank { later.title } else later.title)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setAutoCancel(true)
+            .setContentIntent(open(later.id, null))
+            .build()
+        NotificationManagerCompat.from(context).notify(TAG, later.id.hashCode(), notification)
+    }
+
+    /** Opens automation [automationId]'s page, or the app without one. */
+    private fun open(id: String, automationId: String?): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+        if (automationId != null) {
+            intent.setAction(MainActivity.ACTION_OPEN_AUTOMATIONS)
+                .putExtra(MainActivity.EXTRA_AUTOMATION_ID, automationId)
+        }
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        return PendingIntent.getActivity(context, id.hashCode(), intent.toScreen(), flags)
+    }
+
     companion object {
         const val CHANNEL = "automations"
+
+        /** Notifications that a step was asked to show (`notify.show`): heard, as those of any app. */
+        const val MESSAGES = "automation_messages"
 
         /** The outcomes told as "לא הצלחתי להפעיל אוטומציה": a step failed (also in a run by hand), or a condition. */
         private val FAILED = setOf(FireOutcome.FAILED, FireOutcome.CONDITIONS_FAILED, FireOutcome.MANUAL_FAILED)
@@ -97,6 +161,14 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
                 description = context.getString(R.string.channel_automations_description)
             }
             manager.createNotificationChannel(channel)
+            val messages = NotificationChannel(
+                MESSAGES,
+                context.getString(R.string.channel_messages),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.channel_messages_description)
+            }
+            manager.createNotificationChannel(messages)
         }
     }
 }

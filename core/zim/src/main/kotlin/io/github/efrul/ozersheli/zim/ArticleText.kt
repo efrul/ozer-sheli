@@ -45,10 +45,18 @@ object ArticleText {
             val disambiguation = isDisambiguation()
             return Article(
                 title = title,
-                paragraphs = paragraphs,
+                paragraphs = settled(),
                 facts = facts,
                 meanings = if (disambiguation) items.distinctBy { it.path } else emptyList(),
             )
+        }
+
+        /** Without what a page says of today, up to its button: "היום בלוח העברי יום שני [ריענון]", of the day of the file. */
+        private fun settled(): List<Article.Paragraph> {
+            val at = paragraphs.take(FIRST_FEW).indexOfFirst { REFRESH in it.text }
+            if (at < 0) return paragraphs
+            val rest = paragraphs[at].let { it.copy(text = it.text.substringAfter(REFRESH).trim()) }
+            return (listOf(rest) + paragraphs.drop(at + 1)).filter { it.text.length >= SHORTEST }
         }
 
         private fun block(walker: HtmlWalker, tag: HtmlWalker.Tag) {
@@ -223,6 +231,8 @@ object ArticleText {
 
     /** The name of a recording of how a name is said. */
     private const val LISTEN = "האזנה"
+    private const val REFRESH = "[ריענון]"
+    private const val FIRST_FEW = 5
     private const val INFOBOX = "infobox"
     private const val SHORTEST = 2
     private const val MAX_PARAGRAPHS = 400
@@ -247,7 +257,9 @@ object ArticleText {
     )
     private val HIDDEN = Regex("""display\s*:\s*none""")
     private val INVISIBLE = Regex("[\u00AD\u034F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]")
-    private val PARENTHESES = Regex("""\([^()]{0,300}\)""")
+
+    /** With others inside them: "(ברוסית: Россия, בליטון (רו'): Rossiya)". */
+    private val PARENTHESES = Regex("""\((?:[^()]|\([^()]{0,200}\)){0,600}\)""")
     private val NOTE = Regex("""\[\s*(\d{1,3}|[א-ת]{1,2}|דרוש מקור|דרושה הבהרה)\s*]""")
     private val EMPTY_PARENTHESES = Regex("""\(\s*[,;:–-]?\s*\)""")
     private val COMMAS = Regex(""",(\s*,)+""")

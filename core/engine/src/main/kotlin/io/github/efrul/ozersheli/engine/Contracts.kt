@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.engine
 
+import java.time.Duration
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -84,6 +85,11 @@ data class BuiltinResult(
      * [BuiltinContext.mayAsk].
      */
     val asks: String? = null,
+    /**
+     * The steps after this one come only after so long (`steps.wait`, ADR-0027): [PlanRunner] waits, or hands them on to
+     * run later ([LaterSteps]).
+     */
+    val pause: Duration? = null,
 ) {
     companion object {
         fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)

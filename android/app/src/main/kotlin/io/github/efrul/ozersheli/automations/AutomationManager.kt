@@ -16,6 +16,8 @@ import io.github.efrul.ozersheli.engine.AutomationRunner
 import io.github.efrul.ozersheli.engine.AutomationSink
 import io.github.efrul.ozersheli.engine.AutomationText
 import io.github.efrul.ozersheli.engine.FireOutcome
+import io.github.efrul.ozersheli.engine.LaterSink
+import io.github.efrul.ozersheli.engine.LaterSteps
 import io.github.efrul.ozersheli.engine.NextFire
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanFormatException
@@ -39,6 +41,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.UUID
 
 /** Where saved automations are armed: an exact alarm at [at] for automation [id], which [AutomationReceiver] gets. */
 interface AutomationAlarms {
@@ -50,6 +53,15 @@ interface AutomationAlarms {
 /** Tells the user that an automation's steps ran: what they said, or that one of them failed. */
 fun interface AutomationNotifier {
     fun ran(automation: SavedAutomation, run: AutomationRun)
+
+    /** Steps wait for their time ([LaterRun]), and can be cancelled until then. */
+    fun waiting(later: LaterRun) = Unit
+
+    /** They wait no more: they run now, or were cancelled. */
+    fun waited(id: String) = Unit
+
+    /** Steps of a request, not of an automation, ran after their wait. */
+    fun ran(later: LaterRun, run: AutomationRun) = Unit
 }
 
 /**
@@ -69,6 +81,9 @@ fun interface AutomationNotifier {
  * - "בסיום" (§3.1): when an automation set to [SavedAutomation.END_RESTORE] runs on a trigger that has an end, what its
  *   steps changed is kept in Room ([AutomationsRepository.keepRestores]) with that end, and when the end comes, [fire]
  *   puts it back and records it. [end] tells the editor whether a trigger has an end, and [setOnEnd] keeps the choice.
+ * - The steps after a long wait (`steps.wait`, ADR-0027) are kept in [laters] with an alarm of their own, whose id starts
+ *   with [LaterRun.PREFIX]: [keep] for a request, and [fire] for an automation. Turning an automation off, deleting it
+ *   or the end of its trigger takes them away, and so does [cancelLater].
  * - [restoreAlarms] sets again the alarms that are stored, without the engine, and [rearmAll] arms every automation
  *   anew: alarms do not survive a reboot or a force stop, and a change of clock or time zone moves them. [missed] tells
  *   whether one lost its alarm before it went off.
@@ -83,8 +98,10 @@ class AutomationManager(
     private val alarms: AutomationAlarms,
     private val notifier: AutomationNotifier,
     private val clock: Clock,
+    private val laters: LaterRuns = LaterRuns.NONE,
     private val zone: () -> ZoneId = { clock.zone },
-) : AutomationSink {
+) : AutomationSink,
+    LaterSink {
     private val lock = Mutex()
 
     override suspend fun save(plan: Plan): Boolean = save(plan, AutomationWords(""))
@@ -128,6 +145,12 @@ class AutomationManager(
         return arm(saved.id)
     }
 
+    /** Puts back [automation], which was deleted, as it was; the history of its runs is gone. */
+    suspend fun restore(automation: SavedAutomation): SavedAutomation? {
+        repository.restore(automation)
+        return arm(automation.id)
+    }
+
     /**
      * Arms automation [id] for the first time its trigger fires after now and after [notBefore], or disarms it when
      * there is none. Returns the automation as it is now, or null when it is gone.
@@ -144,6 +167,7 @@ class AutomationManager(
      * not read, or it is no longer armed for this alarm or this event.
      */
     suspend fun fire(id: String, armedAt: Instant? = null, event: Map<String, Any?>? = null): AutomationRun? {
+        if (LaterRun.isLater(id)) return goOn(id)
         val runner = runner() ?: return null
         val saved = lock.withLock {
             val saved = repository.get(id) ?: return null.also { alarms.cancel(id) }
@@ -180,11 +204,64 @@ class AutomationManager(
             alarms.cancel(id)
         } else {
             if (saved.onEnd == SavedAutomation.END_RESTORE) keepRestores(id, armed, run)
+            run.later?.let { keepLater(it, id, saved.name ?: saved.title) }
             // Whoever asked not to hear of every run still hears of one that failed. A run that only left a screen
             // waiting for a tap has its notification already.
             val told = run.outcome != FireOutcome.RAN || (saved.notifyAfterRun && !run.onlyWaits())
             if (told && run.outcome in NOTIFIED) notifier.ran(recorded, run)
         }
+        return run
+    }
+
+    /** Keeps the steps of a request that come after a long wait: what the engine calls ([LaterSink]). */
+    override suspend fun keep(later: LaterSteps, label: String): (suspend () -> Unit) {
+        val kept = keepLater(later, automationId = null, title = label)
+        return { cancelLater(kept.id) }
+    }
+
+    private fun keepLater(later: LaterSteps, automationId: String?, title: String): LaterRun {
+        val at = clock.instant().plus(later.after)
+        val kept = LaterRun(LaterRun.PREFIX + UUID.randomUUID(), automationId, title, at.toEpochMilli(), later)
+        laters.add(kept)
+        alarms.set(kept.id, at)
+        if (later.after >= TOLD_FROM) notifier.waiting(kept)
+        return kept
+    }
+
+    /** Takes back the steps that wait with [id]: they will not run. */
+    fun cancelLater(id: String) {
+        laters.take(id) ?: return
+        alarms.cancel(id)
+        notifier.waited(id)
+    }
+
+    /** Takes back what waits of automation [id]: it was turned off or deleted, or its trigger ended. */
+    private fun cancelLaterOf(id: String) = laters.all().filter { it.automationId == id }.forEach { cancelLater(it.id) }
+
+    /**
+     * The wait of the steps kept with [id] is over: runs them, unless they were taken back or all automations were
+     * paused meanwhile. Those of an automation are recorded in its history as a run of their own.
+     */
+    private suspend fun goOn(id: String): AutomationRun? {
+        val runner = runner() ?: return null
+        // Taken first, so that they do not run twice.
+        val kept = laters.take(id) ?: return null
+        notifier.waited(id)
+        val saved = kept.automationId?.let { repository.get(it) ?: return null }
+        if (saved != null && paused()) return null
+        val run = withContext(Unattended(kept.title)) {
+            val now = ZonedDateTime.ofInstant(clock.instant(), zone())
+            runner.resume(kept.automationId.orEmpty(), kept.later, now)
+        }
+        if (saved == null) {
+            notifier.ran(kept, run)
+        } else {
+            repository.recordRun(run.entry())
+            if (saved.onEnd == SavedAutomation.END_RESTORE) keepRestores(saved.id, kept.later.trigger.orEmpty(), run)
+            val told = run.outcome != FireOutcome.RAN || (saved.notifyAfterRun && !run.onlyWaits())
+            if (told) notifier.ran(saved, run)
+        }
+        run.later?.let { keepLater(it, kept.automationId, kept.title) }
         return run
     }
 
@@ -224,6 +301,7 @@ class AutomationManager(
      * the history; tells the user only when one of them failed. Returns the record, or null when nothing was kept.
      */
     private suspend fun putBack(id: String, runner: AutomationRunner): AutomationRun? {
+        cancelLaterOf(id)
         val restores = lock.withLock {
             repository.restores(id).also { repository.dropRestores(id) }
         }
@@ -242,6 +320,9 @@ class AutomationManager(
      */
     suspend fun restoreAlarms(): Int = lock.withLock {
         val now = clock.millis()
+        // Steps that waited while the phone was off go on now: what began is better finished late ("ואחרי שעה להחזיר
+        // צלצול"). Setting an alarm that is in the past sends it at once.
+        for (later in laters.all()) alarms.set(later.id, Instant.ofEpochMilli(later.at))
         repository.all().count { saved ->
             val at = saved.nextAt?.takeIf { saved.enabled && it > now } ?: return@count false
             alarms.set(saved.id, Instant.ofEpochMilli(at))
@@ -284,6 +365,7 @@ class AutomationManager(
     /** Turns automation [id] on (and arms it) or off (and disarms it). */
     suspend fun setEnabled(id: String, enabled: Boolean): SavedAutomation? {
         val runner = if (enabled) runner() else null
+        if (!enabled) cancelLaterOf(id)
         return lock.withLock {
             repository.setEnabled(id, enabled) ?: return null
             armLocked(id, runner, notBefore = null)
@@ -304,6 +386,7 @@ class AutomationManager(
         val armed = saved.nextData?.let(::data).orEmpty()
         val run = runner.runNow(plan.automation(saved), ZonedDateTime.ofInstant(clock.instant(), zone()), armed)
         repository.recordRun(run.entry())
+        run.later?.let { keepLater(it, id, saved.name ?: saved.title) }
         if (notify) notifier.ran(saved, run)
         return run
     }
@@ -325,6 +408,7 @@ class AutomationManager(
 
     /** Deletes automation [id] with its history, and its alarm. */
     suspend fun delete(id: String) {
+        cancelLaterOf(id)
         lock.withLock {
             alarms.cancel(id)
             repository.delete(id)
@@ -355,6 +439,9 @@ class AutomationManager(
     }
 
     companion object {
+        /** A wait from this long is shown while it lasts, with a button that cancels it. */
+        private val TOLD_FROM: Duration = Duration.ofMinutes(1)
+
         /** How long the run history is kept. */
         const val RUNS_KEPT_DAYS = 90L
 

@@ -174,3 +174,25 @@ tests:
   - text: "ב-3 בינואר בשעה 9 תשתיק את הטלפון"
     now: "2026-12-16T14:00"
     plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+
+  # A wait between the steps (steps.wait).
+  - text: "תדליק את הפנס ואחרי חמש דקות תכבה אותו"
+    plan: { kind: immediate, steps: [torch.set, steps.wait, torch.set] }
+  - text: "תדליקו את הפנס, תחכו דקה ותכבו אותו"
+    plan: { kind: immediate, steps: [torch.set, steps.wait, torch.set] }
+  - text: "תשתיקי את הטלפון ואחרי שעה תחזירי צלצול"
+    plan: { kind: immediate, steps: [ringer.set, steps.wait, ringer.set] }
+  - text: "כשאני מתחבר לאוטו תפתח את וייז ואחרי עשר שניות תגביר את הווליום"
+    plan: { kind: automation, trigger: trigger.car, steps: [apps.open, steps.wait, volume.adjust] }
+  - text: "כשאני מתחבר לאוטו תדליק את הפנס אחרי שתי דקות"
+    plan: { kind: automation, trigger: trigger.car, steps: [steps.wait, torch.set] }
+  # One command, later: once, at that time.
+  - text: "תדליק את הפנס בעוד חמש דקות"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [torch.set] }
+
+  # Every week, at a zman of it.
+  - text: "כל שבוע שעה לפני הדלקת נרות תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [torch.set] }
+  # A message without a word for one.
+  - text: "חצי שעה לפני הדלקת נרות תשלח לאמא שבת שלום"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [sms.compose] }

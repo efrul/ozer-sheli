@@ -140,6 +140,7 @@ val SETTINGS_SEARCH: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(R.string.settings_default_messages, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_default_calendar, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_direct_calls, R.string.settings_direct_calls_body, SettingsTopic.DEFAULTS),
+    SettingsSearchEntry(R.string.settings_find_phone, R.string.settings_find_phone_body, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_place_home, R.string.settings_places, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_place_work, R.string.settings_places, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.place_add, R.string.settings_places, SettingsTopic.DEFAULTS),

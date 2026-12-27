@@ -134,6 +134,47 @@ class AutomationsRun(
     }
 }
 
+/**
+ * `automations.delete { name }`: deletes the saved automation, or the user's own command, called [name] → `id`, `name`,
+ * `deleted` and `text` ("מחקתי את הפקודה "לילה טוב"."). Which one [AutomationNames.find] decides; several called so are
+ * all kept, and it says which they are. Undo puts it back as it was, without its history of runs. The tool always asks
+ * first. Fails with "automations.delete: not_found".
+ */
+class AutomationsDelete(
+    private val all: suspend () -> List<SavedAutomation>,
+    private val delete: suspend (String) -> Unit,
+    private val restore: suspend (SavedAutomation) -> Unit,
+) : Builtin {
+    override val id = "automations.delete"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val query = Args.string(args, "name")?.trim().orEmpty()
+        if (query.isEmpty()) return BuiltinResult.fail("missing name")
+        val automation = when (val found = AutomationNames.find(query, all())) {
+            AutomationNames.Found.None -> return BuiltinResult.fail("automations.delete: not_found")
+
+            is AutomationNames.Found.Many -> {
+                val labels = found.labels.joinToString("; ")
+                val text = "יש כמה כאלה: $labels. איזו למחוק? אפשר לומר את השם המלא."
+                return BuiltinResult(data = mapOf("deleted" to false, "text" to text))
+            }
+
+            is AutomationNames.Found.One -> found.automation
+        }
+        val label = AutomationNames.label(automation)
+        val what = if (SaidCommands.isCommand(automation)) "הפקודה" else "האוטומציה"
+        val data = mapOf(
+            "id" to automation.id,
+            "name" to label,
+            "deleted" to !context.dryRun,
+            "text" to "מחקתי את $what \"$label\".",
+        )
+        if (context.dryRun) return BuiltinResult(data = data)
+        delete(automation.id)
+        return BuiltinResult(data = data, undo = { restore(automation) })
+    }
+}
+
 /** How automations are named in speech: their label, a summary of all of them, and which one a name means. */
 object AutomationNames {
     /**

@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
+import io.github.efrul.ozersheli.nlu.slots.QuestionWords
 import io.github.efrul.ozersheli.nlu.text.HebrewLetters
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import io.github.efrul.ozersheli.nlu.text.Token
@@ -44,6 +45,9 @@ internal class TemplateNode(
 ) {
     val keys: Set<String> = words.keys
 
+    /** Of the first words of a slot's text, those that start only with another word after them: "יום" → "הולדת". */
+    var seconds: Map<String, Set<String>> = emptyMap()
+
     /** Skeleton keys ([HebrewNormalizer.skeleton]) of [keys], for ktiv male/haser variants. */
     val skeletons: Set<String> = words.skeletons
 
@@ -57,6 +61,9 @@ internal class TemplateNode(
 
     /** For the slot of a place, or of a list that has "הביתה". Null for any other node, and for such a list after a מ. */
     var role: PlaceRole? = null
+
+    /** For a text that starts with given words: the template itself asks ("מתי {what:event}"), so a question may be there. */
+    var asked: Boolean = false
 
     /** For a place: the words of the template right before it, "תחנת" of "תחנת {stop}". A name may start with them. */
     var wordsBefore: Set<String> = emptySet()
@@ -301,6 +308,8 @@ internal class TemplateCompiler(
                     node.beforeSlot = node.next.any { nodes[it].kind == NodeKind.SLOT }
                 }
             }
+            val asks = nodes.any { it.kind == NodeKind.WORDS && it.needed && it.keys.any(QuestionWords::asks) }
+            for (node in nodes) node.asked = asks
             val places = nodes.filter { it.slot?.let(::isPlace) == true }
             for (place in places) {
                 place.role = role(place, places)
@@ -384,8 +393,12 @@ internal class TemplateCompiler(
             is SlotElement -> {
                 val spec = intent.slots[element.name]
                     ?: fail(element.pos, "unknown slot {${element.name}} (not in the tool's params)")
-                val head = element.head?.let { headWords(element, it, spec) }.orEmpty()
+                val heads = element.head?.let { headWords(element, it, spec) }.orEmpty()
+                val head = heads.mapTo(LinkedHashSet()) { it.first() }
                 val node = add(NodeKind.SLOT, words.node(head), slotName = element.name, slot = spec)
+                val alone = heads.filter { it.size == 1 }.mapTo(HashSet()) { it.first() }
+                node.seconds = heads.filter { it.size > 1 && it.first() !in alone }
+                    .groupBy({ it.first() }, { it.last() }).mapValues { it.value.toSet() }
                 node.said = element.said
                 node.digits = element.digits
                 if (element.digits != null && spec.type != SlotType.INTEGER) {
@@ -525,19 +538,30 @@ internal class TemplateCompiler(
             }
         }
 
-        /** The words of rule [name], one of which starts the text of [slot]: "{title:event_noun}". */
-        private fun headWords(slot: SlotElement, name: String, spec: SlotSpec): Set<String> {
+        /** What the text of [slot] starts with, the words of rule [name]: "{title:event_noun}". */
+        private fun headWords(slot: SlotElement, name: String, spec: SlotSpec): List<List<String>> {
             if (spec.type != SlotType.TEXT && spec.type != SlotType.PLACE) {
                 fail(slot.pos, "{${slot.name}:$name}: only a text or a place starts with given words")
             }
-            return singleWords(ruleBody(name, slot.pos))?.toSet()
-                ?: fail(slot.pos, "{${slot.name}:$name}: the rule <$name> has more than single words")
+            return oneOrTwoWords(ruleBody(name, slot.pos), listOf(name))
+                ?: fail(slot.pos, "{${slot.name}:$name}: the rule <$name> has more than one or two words")
         }
 
-        /** The keys of the words of [seq] when it is a choice of single words, else null. */
-        private fun singleWords(seq: SequenceElement): List<String>? {
-            val group = seq.elements.singleOrNull() as? GroupElement ?: return singleWord(seq)?.let { listOf(it.key) }
-            return if (group.optional) null else group.alternatives.flatMap { singleWords(it) ?: return null }
+        /** The keys of the words of [seq] when it is a choice of a word or two ("פגישה", "יום הולדת"), else null. */
+        private fun oneOrTwoWords(seq: SequenceElement, rules: List<String>): List<List<String>>? {
+            if (seq.elements.all { it is TextElement }) {
+                val words = seq.elements.flatMap { wordTokens((it as TextElement).text) }.map { it.key }
+                return if (words.size in 1..2) listOf(words) else null
+            }
+            return when (val element = seq.elements.singleOrNull()) {
+                is GroupElement -> element.takeUnless { it.optional }?.alternatives
+                    ?.flatMap { oneOrTwoWords(it, rules) ?: return null }
+
+                is RuleElement -> element.name.takeIf { it !in rules }
+                    ?.let { oneOrTwoWords(ruleBody(it, element.pos), rules + it) }
+
+                else -> null
+            }
         }
 
         /** "תזכורת[ות]": a word glued to a group of single words is concatenated with each of them. */

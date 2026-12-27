@@ -16,6 +16,7 @@ import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.annotation.MainThread
@@ -53,6 +54,7 @@ private typealias PendingEvent = suspend () -> Map<String, Any?>?
  * - Bluetooth (`bluetooth`): [BluetoothEventReceiver] in the manifest, which this turns on and off. Android delivers it
  *   also while the app is not running;
  * - the phone unlocked, and its screen on and off (`screen`): the screen's broadcasts;
+ * - airplane mode, the battery saver and the ringer (`mode`): their broadcasts;
  * - an app in front (`app`): the usage events, asked every [AppInFront.EVERY_MS] while the screen is on;
  * - a notification (`notification`): [OzerNotificationListener], which the system binds, and starts the process for;
  * - a call (`call`): [CallEventReceiver] in the manifest, as Bluetooth;
@@ -103,6 +105,7 @@ class PhoneEventWatcher(
         headphones.listen(DeviceEvents.HEADPHONES in watches)
         wifi.listen(DeviceEvents.WIFI in watches)
         screen.listen(PhoneEvents.SCREEN in watches)
+        modes.listen(PhoneEvents.MODE in watches)
         apps(PhoneEvents.APP in watches)
         notifications(PhoneEvents.NOTIFICATION in watches)
         BluetoothEventReceiver.enable(context, DeviceEvents.BLUETOOTH in watches)
@@ -133,6 +136,54 @@ class PhoneEventWatcher(
             if (!registered) return
             val state = STATES[intent.action] ?: return
             emit(mapOf("watch" to PhoneEvents.SCREEN, "state" to state))
+        }
+    }
+
+    /** Airplane mode, the battery saver and the ringer: an event for each that is not as it was. */
+    private val modes = object : BroadcastReceiver() {
+        private var registered = false
+        private val were = HashMap<String, String?>()
+
+        fun listen(on: Boolean) {
+            if (on == registered) return
+            registered = on
+            if (on) {
+                val filter = IntentFilter().apply { MODE_ACTIONS.forEach(::addAction) }
+                // What they are now is no change; the ringer's broadcast is sticky, and comes at once.
+                MODE_ACTIONS.forEach { were[it] = now(it) }
+                ContextCompat.registerReceiver(context, this, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            } else {
+                context.unregisterReceiver(this)
+                were.clear()
+            }
+        }
+
+        override fun onReceive(context: Context, intent: Intent) {
+            val action = intent.action
+            if (!registered || action !in MODE_ACTIONS) return
+            val state = now(action!!)
+            if (state == null || state == were[action]) return
+            were[action] = state
+            emit(mapOf("watch" to PhoneEvents.MODE, "state" to state))
+        }
+
+        /** The mode that [action] tells of, as it is now: one of [PhoneEvents.MODES]. */
+        private fun now(action: String): String? = when (action) {
+            Intent.ACTION_AIRPLANE_MODE_CHANGED -> {
+                val on = Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
+                if (on) "airplane_on" else "airplane_off"
+            }
+
+            PowerManager.ACTION_POWER_SAVE_MODE_CHANGED ->
+                context.getSystemService(PowerManager::class.java)
+                    ?.let { if (it.isPowerSaveMode) "saver_on" else "saver_off" }
+
+            else -> when (context.getSystemService(AudioManager::class.java)?.ringerMode) {
+                AudioManager.RINGER_MODE_SILENT -> "silent"
+                AudioManager.RINGER_MODE_VIBRATE -> "vibrate"
+                AudioManager.RINGER_MODE_NORMAL -> "normal"
+                else -> null
+            }
         }
     }
 
@@ -379,6 +430,13 @@ class PhoneEventWatcher(
             Intent.ACTION_USER_PRESENT to PhoneEvents.UNLOCKED,
             Intent.ACTION_SCREEN_ON to PhoneEvents.ON,
             Intent.ACTION_SCREEN_OFF to PhoneEvents.OFF,
+        )
+
+        /** What tells that a mode of [PhoneEvents.MODES] changed. */
+        val MODE_ACTIONS = listOf(
+            Intent.ACTION_AIRPLANE_MODE_CHANGED,
+            PowerManager.ACTION_POWER_SAVE_MODE_CHANGED,
+            AudioManager.RINGER_MODE_CHANGED_ACTION,
         )
 
         /** How far back to look for the app that is in front when listening begins. */

@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.AnswerSheet
@@ -105,7 +106,9 @@ import io.github.efrul.ozersheli.designsystem.component.TooltipAction
 import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.component.WhySuggestedTooltip
 import io.github.efrul.ozersheli.designsystem.component.createMenuEffects
+import io.github.efrul.ozersheli.designsystem.component.isLargeFont
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
+import io.github.efrul.ozersheli.designsystem.component.shrinkWhenLarge
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.ui.about.Change
@@ -760,6 +763,7 @@ private fun ActionPill(
                     text = action.label,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = lines,
+                    autoSize = shrinkWhenLarge(MaterialTheme.typography.titleSmall, least = 9.sp).takeIf { lines == 1 },
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (line != null) {
@@ -1243,7 +1247,7 @@ private fun StatTile(
                 label,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = if (isLargeFont) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }

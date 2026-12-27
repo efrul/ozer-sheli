@@ -99,7 +99,9 @@ object AutomationTiles {
         val ids = loaded.mapTo(mutableSetOf()) { it.id }
         val known = own.flatMapTo(mutableSetOf<String>()) { it.tools.asList() } + SAID_BY_OTHERS
         return own.filter { it.tools.first() in ids }.map { it.tile } + loaded.filter { it.id !in known }.map { tool ->
-            val icon = tool.icon?.let(OzerIcons::byName) ?: AutomationPieces.triggerIcon(PlanCall(tool.id))
+            // The one the page shows it with, when it has one, and else the pack's.
+            val icon = AutomationPieces.triggerIcon(PlanCall(tool.id)).takeIf { it != OzerIcons.Bolt }
+                ?: tool.icon?.let(OzerIcons::byName) ?: OzerIcons.Bolt
             val opens = if (tool.params.isEmpty()) Opens.Part(PlanCall(tool.id)) else Opens.Values(tool)
             PartTile(TileLabel(text = tool.name), icon, opens)
         }
@@ -331,7 +333,13 @@ object AutomationTiles {
     private const val SCREEN = "trigger.screen.state"
 
     /** Triggers whose moments the app's own tiles offer already, in other words. */
-    private val SAID_BY_OTHERS = setOf("trigger.place.depart", "trigger.charged")
+    private val SAID_BY_OTHERS = setOf(
+        "trigger.place.depart",
+        "trigger.place.new",
+        "trigger.place.toward",
+        "condition.place.new",
+        "trigger.charged",
+    )
 
     /** "הדלקה" and "כיבוי" of [tool]. */
     private fun switch(@StringRes label: Int, icon: Int, tool: String, vararg args: Pair<String, Any>) = PartTile(

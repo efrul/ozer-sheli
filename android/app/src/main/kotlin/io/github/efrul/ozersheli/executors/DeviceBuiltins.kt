@@ -220,6 +220,42 @@ class BatteryStatusBuiltin(private val device: DeviceInfo) : Builtin {
 }
 
 /**
+ * `storage.status` → `free` and `total` ("42.5 ג׳יגה"), `usedPercent` and `text`. Counted as the phone's own settings
+ * do, 1000 megabytes in a gigabyte.
+ */
+class StorageStatusBuiltin(private val device: DeviceInfo) : Builtin {
+    override val id = "storage.status"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val storage = device.storage()
+        if (storage.totalBytes <= 0) return BuiltinResult.fail("storage size is not known")
+        val free = size(storage.freeBytes)
+        val total = size(storage.totalBytes)
+        return BuiltinResult(
+            data = mapOf(
+                "free" to free,
+                "total" to total,
+                "usedPercent" to storage.usedPercent,
+                "text" to "יש $free פנויים מתוך $total. ${storage.usedPercent}% תפוסים.",
+            ),
+        )
+    }
+
+    companion object {
+        private const val MEGA = 1_000_000L
+        private const val GIGA = 1000 * MEGA
+
+        /** "350 מגה", "4.5 ג׳יגה", "42 ג׳יגה": with a tenth only where it matters. */
+        fun size(bytes: Long): String {
+            if (bytes < GIGA) return "${bytes / MEGA} מגה"
+            val tenths = bytes / (GIGA / 10)
+            val number = if (tenths >= 100 || tenths % 10 == 0L) "${tenths / 10}" else "${tenths / 10}.${tenths % 10}"
+            return "$number ג׳יגה"
+        }
+    }
+}
+
+/**
  * `settings.open`: `panel`, the id of a [PhoneSetting] (`wifi`, `bluetooth`, `battery`, `vpn`…; anything else opens the
  * main settings) → `panel`. Wi-Fi, NFC, internet and volume open as a panel on Android 10+ (apps may not toggle them
  * directly).

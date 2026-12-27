@@ -677,7 +677,10 @@ private fun ColumnScope.ValuesForm(
         when (param.type) {
             "enum" -> {
                 if (param.ask != null) FieldLabel(param.ask!!)
-                Choices(param.choices.map { it.id }, value, { id -> param.label(id) }) { onValue(JsonPrimitive(it)) }
+                Choices(param.choices.map { it.id }, value, { id -> param.label(id) }) {
+                    // What does not have to be said is taken back by another tap: any prayer, and not only "מנחה".
+                    onValue(JsonPrimitive(it).takeUnless { _ -> it == value && !param.required })
+                }
             }
 
             "time" -> {
@@ -685,6 +688,11 @@ private fun ColumnScope.ValuesForm(
                 TimeBox(args.time(param.name) ?: LocalTime.of(7, 0), {
                     onValue(JsonPrimitive(HebrewDates.time(it)))
                 }, inset)
+            }
+
+            // "רבע שעה לפני מנחה". Of any other length of time there is no way to tell what it is.
+            "duration" -> if (param.name == "before") {
+                OffsetChoices(args.seconds(param.name)) { onValue(it.takeIf { s -> s > 0 }?.let(::JsonPrimitive)) }
             }
 
             "weekdays" -> WeekdayCircles(args.days(param.name), onDays = {
