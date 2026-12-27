@@ -72,6 +72,7 @@ object PureBuiltins {
         ConditionMonthDay(),
         ConditionIsShabbat(place),
         ConditionZmanim(place),
+        ConditionDate(place),
     )
 
     /** The standard template filters plus `hebdate`. */
@@ -609,6 +610,22 @@ object BuiltinCatalog {
                 since = "0.5",
                 description = "after, before: zmanim.get ids. After a zman of the evening holds until sunrise, after " +
                     "one of the day until midnight; both: between them. light: dark or light, instead of them.",
+            ),
+            spec(
+                "condition.date",
+                "בתאריך או ביום מיוחד",
+                mapOf(
+                    "day" to p(ParamType.NUMBER),
+                    "month" to p(ParamType.TEXT),
+                    "kind" to p(ParamType.TEXT),
+                    "city" to p(ParamType.TEXT),
+                ),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = "0.5",
+                description = "day of the month; month: december, or elul, and then day is of the Hebrew month; " +
+                    "kind: rosh_chodesh, fast, chol_hamoed, holiday_eve, chanukah, purim or omer. All that are given hold.",
             ),
         )
 

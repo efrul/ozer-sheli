@@ -75,6 +75,7 @@ as a `weekdays` param gives them.
 | `condition.monthday` | `day` (1–31), `to` (the last day of a range, in; over the end of the month too), or instead `period` (`start` 1–10, `middle` 11–20, `end` from 21, `last` the last day) | `value`, `text` ("ב-10 לחודש") | 0.5 |
 | `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |
 | `condition.zmanim` | `after`, `before` (`zmanim.get` ids), or `light`: `dark` or `light`; `city`, `opinion` | `value`, `text` ("אחרי השקיעה"); after a zman of the evening holds until sunrise, after one of the day until midnight | 0.5 |
+| `condition.date` | `month` (`january`…`december`, or `tishrei`…`elul`), `day` of that month (1–31), `kind`: `rosh_chodesh`, `fast`, `chol_hamoed`, `holiday_eve`, `chanukah`, `purim` or `omer`; `city`. All that are given hold | `value`, `text` ("בראש חודש") | 0.5 |
 
 `candle_lighting` comes on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day in a row,
 `fast_start` and `fast_end` on fast days, and the other zmanim every day; `days: [6]` keeps Friday's candle lighting
