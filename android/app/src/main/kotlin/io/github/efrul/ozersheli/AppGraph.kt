@@ -29,6 +29,7 @@ import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.PlaceAlerts
 import io.github.efrul.ozersheli.automations.PlacePresenceStore
 import io.github.efrul.ozersheli.automations.PrefsCalendarSnapshots
+import io.github.efrul.ozersheli.automations.PrefsLaterRuns
 import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
 import io.github.efrul.ozersheli.automations.WorkPhoneCalendarWatch
@@ -302,6 +303,7 @@ open class AppGraph(
             alarms = AutomationAlarmScheduler(context),
             notifier = AutomationNotifications(context),
             clock = clock,
+            laters = PrefsLaterRuns(context.getSharedPreferences("later_runs", Context.MODE_PRIVATE)),
             zone = zone,
         )
     }
@@ -792,6 +794,7 @@ open class AppGraph(
         clock,
         zmanimPlace,
         automations = automationManager,
+        later = automationManager,
         apps = appIndex::installedApps,
         known = knownNames::known,
         choices = SettingsChoices(settings),

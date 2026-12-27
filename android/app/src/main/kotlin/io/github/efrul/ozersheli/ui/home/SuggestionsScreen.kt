@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ShowWhen
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.suggest.SuggestionTiming
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
@@ -36,6 +38,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.Access
 import io.github.efrul.ozersheli.ui.automations.IfPanel
+import io.github.efrul.ozersheli.ui.automations.PlacePicks
 import io.github.efrul.ozersheli.ui.automations.Preview
 import io.github.efrul.ozersheli.ui.common.AccessRow
 import io.github.efrul.ozersheli.ui.common.LoadingPage
@@ -53,6 +56,8 @@ class SuggestionsActions(
     val onEditAction: (String) -> Unit = {},
     val onGrant: (Access) -> Unit = {},
     val preview: Preview = { null },
+    /** The saved places, for a condition of being at one. */
+    val places: suspend () -> List<SavedPlace> = { emptyList() },
     val onBack: () -> Unit = {},
 )
 
@@ -165,6 +170,7 @@ fun SuggestionsScreen(state: SuggestionsUiState, actions: SuggestionsActions, mo
     }
     ruling?.let { (action, show) ->
         val byHabits = state.rows.firstOrNull { it.action.id == action.id }?.choice?.byHabits == true
+        val places by produceState(emptyList<SavedPlace>(), actions.places) { value = actions.places() }
         IfPanel(
             tools = state.tools,
             current = show.call(),
@@ -176,6 +182,7 @@ fun SuggestionsScreen(state: SuggestionsUiState, actions: SuggestionsActions, mo
             },
             onDismiss = { ruling = null },
             title = stringResource(R.string.suggestions_pick_condition, action.label),
+            places = PlacePicks(places),
         )
     }
 }

@@ -109,6 +109,26 @@ class ContactsDirectory private constructor(
         names.filter { it.length > 1 }
     }
 
+    /**
+     * Every number of those that [query] names (`contacts.numbers`): of the one that is clearly meant, or of the ones it
+     * fits as well, and with [all] of everyone with that name in theirs ("כל המספרים של נועם").
+     */
+    suspend fun numbers(query: String, all: Boolean, limit: Int = 20): List<ContactPhone> {
+        val matches = find(query, limit)
+        val best = matches.firstOrNull() ?: return emptyList()
+        val meant = when {
+            all -> matches.filter { it.score >= minOf(IN_NAME, best.score - CLOSE) }
+            ambiguous(matches) -> matches.filter { it.score >= best.score - CLOSE }
+            else -> listOf(best)
+        }.map { it.phone.contactId }
+        return withContext(Dispatchers.IO) { if (once) kept else read() }
+            .map { it.phone }
+            .filter { it.contactId in meant }
+            .sortedWith(compareBy<ContactPhone> { meant.indexOf(it.contactId) }.thenByDescending { it.primary })
+            .distinctBy { it.contactId to it.international }
+            .take(limit)
+    }
+
     /** Remembers that [query] means the contact [contactId], picked after "לאיזה…?". */
     fun pick(query: String, contactId: Long) = choices.pick(normalize(query), contactId)
 
@@ -128,6 +148,9 @@ class ContactsDirectory private constructor(
 
         /** Scores this close are the same answer to the name. */
         private const val CLOSE = 0.015
+
+        /** A name with the word that was said in it, first or later, and not one that only sounds near. */
+        private const val IN_NAME = 0.93
 
         /** The lowest score that counts as a match. */
         const val MIN_SCORE = 0.7

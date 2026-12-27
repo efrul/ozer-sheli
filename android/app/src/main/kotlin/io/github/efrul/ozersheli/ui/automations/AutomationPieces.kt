@@ -324,6 +324,8 @@ class AutomationPieces(
 
             "trigger.charging", "trigger.charged" -> OzerIcons.Charging
 
+            "trigger.minyan" -> OzerIcons.Synagogue
+
             SaidCommands.TOOL -> OzerIcons.Voice
 
             else -> deviceIcon(call.call)

@@ -62,6 +62,7 @@ object PureBuiltins {
         TriggerScreen(),
         TriggerCall(),
         TriggerBoot(),
+        StepsWait(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionIsShabbat(place),
@@ -458,6 +459,16 @@ object BuiltinCatalog {
                     "person; who: unknown, for a number that is not a contact's.",
             ),
             spec(
+                "steps.wait",
+                "המתנה",
+                mapOf("duration" to p(ParamType.DURATION, true)),
+                r("seconds" to ValueType.DURATION, "long" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+                pure = true,
+                since = "0.5",
+                description = "The steps after it come only after the duration, up to a day. Not inside a tool's own " +
+                    "steps, but for 10 seconds or less.",
+            ),
+            spec(
                 "trigger.boot",
                 "כשהטלפון נדלק",
                 emptyMap(),
@@ -797,6 +808,22 @@ object BuiltinCatalog {
             mapOf("query" to p(ParamType.TEXT, true)),
             r("found" to ValueType.BOOLEAN, "package" to ValueType.TEXT, "label" to ValueType.TEXT),
             ToolKind.QUERY,
+        ),
+        spec(
+            "contacts.numbers",
+            "המספרים של איש קשר",
+            mapOf("query" to p(ParamType.TEXT, true), "all" to p(ParamType.BOOLEAN)),
+            r(
+                "count" to ValueType.INTEGER,
+                "name" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CONTACTS),
+            description = "Every number of the contact, or of each one the name fits as well; with all, of everyone " +
+                "with that name. No match is a failure.",
+            since = "0.5",
         ),
         spec(
             "contacts.find",

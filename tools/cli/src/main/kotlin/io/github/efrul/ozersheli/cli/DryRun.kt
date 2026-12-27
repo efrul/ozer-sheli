@@ -138,6 +138,15 @@ object DryRun {
 
         "notes.append" -> mapOf("title" to Values.text(args["note"]))
 
+        "contacts.numbers" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "text" to "המספר של ${c["name"]}: ${c["phone"]}.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
         "battery.status" -> mapOf("percent" to 80L, "charging" to false)
 
         else -> spec.returns.mapValues { (_, value) -> sample(value.type) }
