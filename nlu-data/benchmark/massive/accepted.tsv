@@ -175,26 +175,26 @@ massive-1238	apps.open music.play	apps.open music.play	apps.open
 massive-1247	web.search none phone.call	web.search phone.call none	web.search phone.call
 massive-1249	web.weather	web.weather	web.weather
 massive-1252	time.now	time.now	time.now
-massive-1256	none web.search	none web.search	none web.search
+massive-1256	none wiki.ask web.search	none web.search	none web.search
 massive-1264	alarms.show alarm.next reminders.list	alarm.next alarms.show reminders.list	alarm.next alarms.show reminders.list
 massive-1276	none	none	none
 massive-1294	web.news web.search	web.news web.search	web.news web.search
 massive-1300	none	none	none
-massive-1301	web.news web.search	web.search web.news	web.search web.news
+massive-1301	web.news wiki.ask web.search	web.search web.news	web.search web.news
 massive-1308	web.weather	web.weather	web.weather
 massive-1318	music.play media.control apps.open	music.play media.control apps.open	media.control apps.open
 massive-1336	music.play	music.play	music.play
 massive-1351	web.weather	web.weather	web.weather
 massive-1352	volume.adjust	volume.adjust	volume.adjust
 massive-1371	web.news apps.open web.search	web.news web.search apps.open	web.news apps.open web.search
-massive-1372	none web.search	web.search none	none web.search
+massive-1372	none wiki.ask web.search	web.search none	none web.search
 massive-1374	volume.adjust	volume.adjust	volume.adjust
 massive-1379	web.search	web.search map.nearby	web.search
 massive-1400	none	none	none
 massive-1401	none	none	none
 massive-1404	web.weather	web.weather	web.weather
 massive-1413	none	none	none macro.run
-massive-1423	web.search	web.search	web.search
+massive-1423	wiki.ask web.search	web.search	web.search
 massive-1425	web.news none	web.news none	web.news none
 massive-1427	none	none	none
 massive-1428	none	none	none
@@ -357,7 +357,7 @@ massive-2564	alarm.set reminders.create	alarm.set reminders.create	alarm.set rem
 massive-2566	none	none	none
 massive-2573	music.play player.control	music.play player.control	player.control music.play
 massive-2588	web.news	web.news	web.news
-massive-2594	web.news web.search	web.news web.search	web.news web.search
+massive-2594	web.news wiki.ask web.search	web.news web.search	web.news web.search
 massive-2605	music.play	music.play	music.play media.control
 massive-2610	none	none web.search	none notifications.from
 massive-2611	web.weather	web.weather	web.weather web.search
@@ -919,11 +919,11 @@ massive-6331	none	none notes.create	calendar.add none
 massive-6337	none assistant.hello	none assistant.hello	notes.create assistant.hello none
 massive-6352	none	none	notes.create none
 massive-6353	map.fuel	map.fuel	map.fuel
-massive-6366	web.search	web.search	web.search
+massive-6366	wiki.ask web.search	web.search	web.search
 massive-6370	calendar.events reminders.list	calendar.events reminders.list	calendar.events reminders.list
 massive-6371	none web.search	web.search none	web.search none
 massive-6372	web.news web.search	web.news web.search	web.news web.search
-massive-6376	web.search	web.search	web.search
+massive-6376	wiki.ask web.search	web.search	web.search
 massive-6378	none	none assistant.help	none
 massive-6382	web.news	web.news	web.news web.search
 massive-6385	none assistant.help	assistant.help none	assistant.help none
@@ -1061,7 +1061,7 @@ massive-7141	calendar.events	calendar.events	calendar.events
 massive-7151	reminders.repeat none	reminders.repeat none	reminders.repeat none
 massive-7152	calendar.add.weekly reminders.repeat	reminders.repeat calendar.add	reminders.repeat calendar.add
 massive-7161	reminders.create calendar.add	reminders.create calendar.add	reminders.create calendar.add
-massive-7168	web.search	web.search	web.search
+massive-7168	wiki.ask web.search	web.search	web.search
 massive-7170	reminders.create reminders.hebrew_yearly calendar.add	reminders.hebrew_yearly calendar.add reminders.create	reminders.create calendar.add reminders.hebrew_yearly
 massive-7181	alarm.set	alarm.set	alarm.set
 massive-7185	calendar.events reminders.list	calendar.events reminders.list	calendar.events reminders.list
@@ -1402,7 +1402,7 @@ massive-9956	web.search	web.search	web.search
 massive-9961	web.search	web.search	web.search
 massive-9962	web.search	web.search	web.search
 massive-9964	web.search	web.search	web.search
-massive-9966	web.search	web.search	web.search
+massive-9966	wiki.ask web.search	web.search	web.search
 massive-9969	web.search	web.search	web.search
 massive-9971	web.search	web.search	web.search
 massive-9976	web.search	web.search	web.search
@@ -1717,7 +1717,7 @@ massive-11664	map.nearby web.search	map.nearby web.search	map.nearby web.search
 massive-11665	map.nearby	map.nearby	map.nearby web.search
 massive-11677	map.nearby navigate.to	map.nearby navigate.to web.search	navigate.to map.nearby
 massive-11678	map.nearby web.search	map.nearby web.search	web.search map.nearby
-massive-11681	web.search	web.search	web.search
+massive-11681	wiki.ask web.search	web.search	web.search
 massive-11685	none web.search	web.search none	web.search none
 massive-11695	web.search	web.search	web.search
 massive-11700	map.nearby web.search	web.search map.nearby	web.search map.nearby
@@ -1745,14 +1745,14 @@ massive-11844	web.search web.news	web.search web.news	web.search web.news
 massive-11845	web.search	web.search	web.search
 massive-11858	web.search	web.search	web.search
 massive-11860	web.search	web.search calendar.events	web.search web.news
-massive-11861	web.search	web.search	web.search
+massive-11861	wiki.ask web.search	web.search	web.search
 massive-11862	none web.search	web.search none	web.search none
 massive-11867	web.search web.news	web.search web.news	web.search web.news
 massive-11871	web.search	web.search map.nearby	web.search
 massive-11875	web.search map.nearby	web.search map.nearby	web.search map.nearby
 massive-11903	map.nearby	map.nearby	map.nearby web.search
 massive-11904	web.search calendar.events	web.search calendar.events	web.search calendar.events
-massive-11905	web.search map.nearby	web.search map.nearby	web.search map.nearby
+massive-11905	wiki.ask web.search map.nearby	web.search map.nearby	web.search map.nearby
 massive-11911	web.search	web.search	web.search calendar.events
 massive-11914	none map.nearby	none map.nearby	map.nearby none
 massive-11915	none map.nearby	map.nearby none	map.nearby none
@@ -1855,10 +1855,10 @@ massive-12905	none	reminders.create none	none
 massive-12951	web.search	web.search	web.search
 massive-12957	none	none	none
 massive-12961	web.search	web.search	web.search
-massive-12963	web.search	web.search	web.search
+massive-12963	wiki.ask web.search	web.search	web.search
 massive-12972	web.search	web.search	web.search
-massive-12982	web.search	web.search	web.search
-massive-12986	web.search	web.search	web.search
+massive-12982	wiki.ask web.search	web.search	web.search
+massive-12986	wiki.ask web.search	web.search	web.search
 massive-12987	none	none	none
 massive-12999	web.search	web.search	web.search
 massive-13016	web.search	web.search	web.search
@@ -1868,7 +1868,7 @@ massive-13035	calc.evaluate	calc.evaluate	calc.evaluate
 massive-13040	calc.evaluate	calc.evaluate	calc.evaluate
 massive-13043	map.nearby none	map.nearby none	map.nearby web.search none
 massive-13044	none web.search	web.search none	web.search none
-massive-13064	web.search none	web.search	web.search none
+massive-13064	wiki.ask web.search none	web.search	web.search none
 massive-13067	lists.add none web.search	lists.add web.search none	web.search lists.add
 massive-13069	web.search none	web.search none	none settings.open web.search
 massive-13074	web.search none	none web.search	web.search none
@@ -1878,14 +1878,14 @@ massive-13083	none	none	none
 massive-13099	web.search	web.search	web.search
 massive-13101	calc.evaluate	calc.evaluate	calc.evaluate
 massive-13102	calc.evaluate	calc.evaluate	calc.evaluate
-massive-13115	web.search	web.search	web.search
+massive-13115	wiki.ask web.search	web.search	web.search
 massive-13122	calc.evaluate web.search	web.search calc.evaluate none	calc.evaluate web.search
 massive-13124	web.search	web.search	web.search
-massive-13135	web.search	web.search	web.search
-massive-13140	web.search	web.search	web.search
+massive-13135	wiki.ask web.search	web.search	web.search
+massive-13140	wiki.ask web.search	web.search	web.search
 massive-13150	none	none	none
 massive-13154	contacts.number	contacts.number	contacts.number
-massive-13165	web.search	web.search translate.text	web.search
+massive-13165	wiki.ask web.search	web.search translate.text	web.search
 massive-13166	web.search none	web.search none	web.search none
 massive-13172	calc.evaluate	calc.evaluate	calc.evaluate
 massive-13175	web.search none	web.search none	web.search
@@ -1903,9 +1903,9 @@ massive-13222	web.search none	web.search	web.search none
 massive-13223	none web.search	web.search none	web.search none
 massive-13242	web.search	web.search	web.search
 massive-13252	web.search	web.search	web.search
-massive-13255	web.search	web.search	web.search
+massive-13255	wiki.ask web.search	web.search	web.search
 massive-13283	web.search	web.search	web.search
-massive-13288	web.search	web.search	web.search
+massive-13288	wiki.ask web.search	web.search	web.search
 massive-13297	web.search none	web.search none	web.search none
 massive-13298	web.search	web.search	web.search none
 massive-13303	none web.search	none web.search	none web.search
@@ -1919,7 +1919,7 @@ massive-13342	none	none	none
 massive-13346	none assistant.hello	none assistant.hello	assistant.hello none
 massive-13348	none web.search	web.search none	web.search none
 massive-13359	calc.evaluate	calc.evaluate	calc.evaluate
-massive-13361	web.search	web.search translate.text	web.search
+massive-13361	wiki.ask web.search	web.search translate.text	web.search
 massive-13363	none web.search	web.search none	web.search none
 massive-13370	calc.evaluate	calc.evaluate	calc.evaluate
 massive-13372	web.news web.search	web.search web.news	web.news web.search
@@ -1939,9 +1939,9 @@ massive-13464	none web.search	web.search none	web.search none
 massive-13467	none	none	none
 massive-13473	web.search	web.search	web.search
 massive-13486	none	none	none assistant.help
-massive-13487	web.search	web.search	web.search
+massive-13487	wiki.ask web.search	web.search	web.search
 massive-13491	web.search web.news	web.search web.news	web.search web.news
-massive-13494	web.search	web.search translate.text	web.search
+massive-13494	wiki.ask web.search	web.search translate.text	web.search
 massive-13506	time.now	time.now	time.now
 massive-13513	web.search	web.search	web.search
 massive-13516	web.search	web.search	web.search
@@ -1974,15 +1974,15 @@ massive-13683	web.search	web.search	web.search
 massive-13684	web.rates web.search	web.rates web.search	web.rates web.search
 massive-13685	web.rates	web.rates web.news	web.rates web.search
 massive-13688	web.rates	web.rates	web.rates web.search
-massive-13689	web.search	web.search	web.search
+massive-13689	wiki.ask web.search	web.search	web.search
 massive-13690	web.search	web.search	none web.search
 massive-13693	web.search	web.search map.show	web.search
 massive-13694	web.search	web.search	web.search
 massive-13705	web.search	web.search	web.search
 massive-13706	web.search	web.search	web.search none
-massive-13714	web.search	web.search	web.search
+massive-13714	wiki.ask web.search	web.search	web.search
 massive-13717	web.search	web.search	web.search
-massive-13722	web.rates web.search	web.rates web.search	web.rates web.search
+massive-13722	web.rates wiki.ask web.search	web.rates web.search	web.rates web.search
 massive-13734	web.search none	web.search none	web.search
 massive-13738	web.rates	web.rates	web.rates web.search
 massive-13740	web.rates	web.rates	web.rates
@@ -1990,7 +1990,7 @@ massive-13741	web.rates	web.rates	web.rates web.search
 massive-13744	web.search	web.search	web.search
 massive-13754	web.search none	web.search web.rates none	web.search
 massive-13758	web.search	web.search	web.search
-massive-13761	web.search	web.search	web.search
+massive-13761	wiki.ask web.search	web.search	web.search
 massive-13762	none web.search	none web.search	web.search none
 massive-13766	calc.evaluate	calc.evaluate	calc.evaluate
 massive-13774	web.search map.eta_between	web.search map.eta_between	web.search map.eta_between
@@ -1998,7 +1998,7 @@ massive-13777	web.search	web.search	web.search
 massive-13780	web.search	web.search	web.search
 massive-13796	web.rates web.search	web.rates web.search	web.rates web.search
 massive-13798	web.search	web.search	web.search
-massive-13799	web.search	web.search	web.search
+massive-13799	wiki.ask web.search	web.search	web.search
 massive-13819	web.news web.search	web.news web.search web.rates	web.search web.news
 massive-13823	web.search	web.search	web.search
 massive-13847	web.rates	web.rates	web.rates web.search
@@ -2006,17 +2006,17 @@ massive-13853	web.search	web.search	web.search
 massive-13854	web.search	web.search	web.search
 massive-13855	web.search music.play	web.search music.play	web.search music.play
 massive-13858	web.search none	web.search none	web.search
-massive-13863	web.search	web.search	web.search
+massive-13863	wiki.ask web.search	web.search	web.search
 massive-13867	web.search map.show	map.show web.search	map.show navigate.to web.search
 massive-13869	web.search map.show	map.show web.search	map.show web.search
 massive-13871	web.search none	web.search none	web.search none
-massive-13881	web.search	web.search	web.search
+massive-13881	wiki.ask web.search	web.search	web.search
 massive-13888	web.weather	web.weather	web.weather
-massive-13895	web.search	web.search	web.search
+massive-13895	wiki.ask web.search	web.search	web.search
 massive-13896	web.rates	web.rates web.search	web.rates
-massive-13900	web.search	web.search	web.search
+massive-13900	wiki.ask web.search	web.search	web.search
 massive-13907	web.search	web.search none	web.search translate.text
-massive-13908	web.search translate.text	web.search translate.text	web.search translate.text
+massive-13908	wiki.ask web.search translate.text	web.search translate.text	web.search translate.text
 massive-13926	web.search calendar.events	calendar.events web.search	calendar.events web.search
 massive-13927	web.search	web.search	web.search
 massive-13929	web.search none	web.search web.weather	web.search none
@@ -2048,7 +2048,7 @@ massive-14083	web.search	web.search	web.search
 massive-14090	web.search	web.search web.rates	web.search
 massive-14096	web.search map.show	map.show web.search	web.search map.show
 massive-14101	web.search none	web.search calendar.events none	web.search web.news
-massive-14115	web.search	web.search	web.search
+massive-14115	wiki.ask web.search	web.search	web.search
 massive-14116	web.search	web.search none	web.search
 massive-14117	web.search map.show	web.search map.show	web.search map.show
 massive-14118	web.search	web.search	web.search
@@ -2057,7 +2057,7 @@ massive-14130	web.search	web.search web.rates	web.search
 massive-14138	web.search	web.search	web.search
 massive-14142	web.rates	web.rates web.search	web.rates
 massive-14147	none	none	none
-massive-14150	web.search	web.search	web.search
+massive-14150	wiki.ask web.search	web.search	web.search
 massive-14151	web.search	web.search	web.search
 massive-14154	web.search	web.search map.show	web.search
 massive-14163	map.show web.search	map.show place.find web.search	map.show location.here location.map
@@ -2075,19 +2075,19 @@ massive-14243	web.search contacts.show	web.search contacts.show	contacts.show we
 massive-14246	web.search	web.search	web.search
 massive-14253	web.search none	web.search none	web.search web.rates
 massive-14268	calc.evaluate	calc.evaluate	calc.evaluate
-massive-14272	web.search	web.search	web.search none
-massive-14283	web.search	web.search	web.search
+massive-14272	wiki.ask web.search	web.search	web.search none
+massive-14283	wiki.ask web.search	web.search	web.search
 massive-14304	web.rates	web.rates	web.rates
-massive-14306	web.search map.show	web.search map.show	web.search map.show
+massive-14306	wiki.ask web.search map.show	web.search map.show	web.search map.show
 massive-14308	web.search	web.search	web.search
 massive-14315	none web.search	none web.search	none web.search
 massive-14316	web.search	web.search	web.search
 massive-14317	web.search	web.search	web.search
 massive-14323	web.search	web.search	web.search
 massive-14330	web.search	web.search	web.search
-massive-14339	web.search	web.search	web.search
+massive-14339	wiki.ask web.search	web.search	web.search
 massive-14342	web.search	web.search web.rates	web.search
-massive-14347	web.search	web.search	web.search
+massive-14347	wiki.ask web.search	web.search	web.search
 massive-14348	web.search	web.search	web.search
 massive-14354	web.search	none web.search	web.search
 massive-14355	web.search none	none	web.search none
@@ -2095,7 +2095,7 @@ massive-14356	none	none	none web.search
 massive-14367	none web.search	web.search none	web.search none
 massive-14368	web.search	web.search	web.search
 massive-14370	web.search	web.search	web.search
-massive-14378	web.search	web.search	web.search
+massive-14378	wiki.ask web.search	web.search	web.search
 massive-14382	web.search	web.search	web.search
 massive-14395	web.search	web.search	web.search
 massive-14406	none web.search	web.search none	web.search none
@@ -2104,7 +2104,7 @@ massive-14414	web.search	web.search	web.search none
 massive-14417	web.search	web.search	web.search location.here
 massive-14418	web.search	web.search	web.search web.news
 massive-14419	web.search	web.search	web.search web.news
-massive-14429	web.search	web.search	web.search
+massive-14429	wiki.ask web.search	web.search	web.search
 massive-14437	web.rates	web.rates	web.rates
 massive-14440	web.search	web.search	web.search
 massive-14442	web.search map.show	map.show web.search	map.show web.search
@@ -2126,42 +2126,42 @@ massive-14526	web.rates	web.rates	web.rates web.search
 massive-14530	web.rates none	web.rates none	web.rates none
 massive-14539	web.search map.show	web.search map.show	web.search map.show location.here
 massive-14544	web.search	web.search	web.search web.rates
-massive-14545	web.search map.show	map.show web.search	map.show web.search
+massive-14545	wiki.ask web.search map.show	map.show web.search	map.show web.search
 massive-14549	lists.add notes.create web.search	web.search lists.add notes.create	notes.create lists.add web.search
 massive-14553	web.search	web.search	web.search
 massive-14555	none web.search	web.search none	none web.search
 massive-14564	none web.search	web.search none	web.search none
 massive-14567	web.search	web.search	web.search
 massive-14585	web.search map.eta_between	web.search map.eta_between	web.search map.eta_between
-massive-14591	web.search	web.search	web.search
+massive-14591	wiki.ask web.search	web.search	web.search
 massive-14592	web.search	web.search	web.search
-massive-14597	web.search	web.search	web.search
+massive-14597	wiki.ask web.search	web.search	web.search
 massive-14599	web.rates	web.rates	web.rates web.search
 massive-14601	web.search	web.search	web.search
 massive-14605	web.search	web.search	web.search web.news
 massive-14608	web.search	web.search	web.search
 massive-14615	calc.evaluate	calc.evaluate	calc.evaluate
 massive-14620	web.rates	web.rates	web.rates web.search
-massive-14622	web.search	web.search	web.search
+massive-14622	wiki.ask web.search	web.search	web.search
 massive-14644	web.search none	web.search none	web.search web.rates
-massive-14646	web.search	web.search	web.search
+massive-14646	wiki.ask web.search	web.search	web.search
 massive-14648	web.search	web.search	web.search
-massive-14653	web.search	web.search	web.search
+massive-14653	wiki.ask web.search	web.search	web.search
 massive-14658	web.rates	web.rates	web.rates web.search
 massive-14661	web.search	web.search	web.search
 massive-14668	web.search none	web.search none	web.search none
 massive-14673	web.search	web.search	web.search
 massive-14683	web.search	web.search	web.search
 massive-14684	web.search	web.search	web.search
-massive-14690	web.search	web.search	web.search
-massive-14700	web.search	web.search	web.search
+massive-14690	wiki.ask web.search	web.search	web.search
+massive-14700	wiki.ask web.search	web.search	web.search
 massive-14701	web.search	web.search	web.search
 massive-14705	web.search	web.search	web.search none
 massive-14706	web.search	web.search	web.search
 massive-14742	web.rates web.search	web.rates web.search	web.rates web.search
-massive-14746	web.search	web.search	web.search
+massive-14746	wiki.ask web.search	web.search	web.search
 massive-14757	calc.evaluate	calc.evaluate	calc.evaluate
-massive-14761	web.search	web.search	web.search
+massive-14761	wiki.ask web.search	web.search	web.search
 massive-14762	web.rates	web.rates	web.rates web.search
 massive-14763	web.rates	web.rates	web.rates
 massive-14767	web.search	web.search	web.search none
@@ -2173,12 +2173,12 @@ massive-14794	web.search	web.search	web.search none
 massive-14817	none	none	none
 massive-14820	web.search	web.search web.rates	web.search
 massive-14822	web.search none	none	web.search none
-massive-14838	web.search none	web.search none	web.search none
-massive-14857	web.search	web.search translate.text	web.search
+massive-14838	wiki.ask web.search none	web.search none	web.search none
+massive-14857	wiki.ask web.search	web.search translate.text	web.search
 massive-14859	web.rates	web.rates	web.rates web.search
 massive-14874	web.search	web.search web.rates	web.search
 massive-14877	web.weather web.search	web.weather	web.weather web.search
-massive-14879	web.search translate.text	web.search translate.text	web.search translate.text none
+massive-14879	wiki.ask web.search translate.text	web.search translate.text	web.search translate.text none
 massive-14884	web.search	web.search	web.search
 massive-14889	none	none	none
 massive-14891	web.search none	web.search none	web.search none
@@ -2189,7 +2189,7 @@ massive-14919	web.search	web.search	web.search
 massive-14925	web.search none	web.search	web.search web.rates none
 massive-14926	web.search	web.search web.rates	web.search
 massive-14928	web.rates none	web.rates none	web.rates web.search none
-massive-14933	web.search	web.search	web.search
+massive-14933	wiki.ask web.search	web.search	web.search
 massive-14939	web.search	web.search	web.search
 massive-14958	web.search	web.search	web.search
 massive-14963	settings.open apps.open setting.switch	settings.open setting.switch apps.open	settings.open setting.switch apps.open
@@ -2197,7 +2197,7 @@ massive-14967	none web.search	web.search none	web.search none
 massive-14973	web.rates	web.rates	web.rates web.search
 massive-14981	web.search	web.search	web.search
 massive-14994	web.search	web.search	web.search web.news
-massive-14995	web.search none	web.search none	web.search none
+massive-14995	wiki.ask web.search none	web.search none	web.search none
 massive-15010	web.rates	web.rates	web.rates
 massive-15020	web.search	web.search	web.search
 massive-15032	web.rates	web.rates web.search	web.rates

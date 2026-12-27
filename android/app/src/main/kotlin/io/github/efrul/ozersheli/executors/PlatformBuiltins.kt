@@ -32,6 +32,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val dayNames: suspend () -> DayNames = {
         DayNames(HebrewDates(graph.zmanimPlace().inIsrael), graph.settings.calendar.first().dates)
     }
+    val wikiTalk = WikiTalk()
     return listOf(
         NotesCreate(graph.notes),
         NotesAppend(graph.notes),
@@ -100,6 +101,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ),
         BluetoothConnect(graph.bluetooth) { SettingsOpen.open(context, screens, "bluetooth") },
         BluetoothList(graph.bluetooth),
+        WikiAnswer(graph.wiki, wikiTalk),
+        WikiNext(wikiTalk),
         PlacesSaved(places),
         PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
         TriggerPlace(graph.savedPlaces),

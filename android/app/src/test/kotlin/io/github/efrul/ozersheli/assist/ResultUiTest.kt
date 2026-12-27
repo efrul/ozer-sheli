@@ -154,6 +154,10 @@ class ResultUiTest {
             AnswerParts.of("לא מצאתי אפליקציית הקלטה. אפשר לומר \"תפתחו את מקליט הקול\"."),
         )
         assertEquals(listOf("זמני שבת", "הדלקת נרות: 15:57"), AnswerParts.of("זמני שבת\nהדלקת נרות: 15:57"))
+        assertEquals(
+            listOf("א. ב. יהושע, מתוך ויקיפדיה.", "סופר ישראלי.", "נולד בירושלים."),
+            AnswerParts.of("א. ב. יהושע, מתוך ויקיפדיה.\nסופר ישראלי. נולד בירושלים."),
+        )
         val failed = Response.Failed("לא הצלחתי. אפשר לנסות שוב?", "x").toResultUi("אחר")
         assertEquals("לא הצלחתי.", failed.title)
         assertEquals(listOf("אפשר לנסות שוב?"), failed.lines)
