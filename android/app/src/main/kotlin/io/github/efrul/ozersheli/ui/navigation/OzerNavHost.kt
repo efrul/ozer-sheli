@@ -67,6 +67,7 @@ import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.builtins.PlaceZmanim
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.calls.PhoneCallReceiver
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.DarkMode
@@ -827,6 +828,19 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
                 AccessPrompt.Next.NOTHING -> Unit
             }
         }
+    // "מציאת הטלפון" needs to know of a call and who calls: all of it is asked together.
+    val findPrompt = remember { AccessPrompt() }
+    val findAccess =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            val next = findPrompt.onResult(PhoneCallReceiver.allowed(context)) { permission ->
+                activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+            }
+            when (next) {
+                AccessPrompt.Next.RERUN -> vm.setFindPhone(true)
+                AccessPrompt.Next.SETTINGS -> SystemSettings.openAppDetails(context)
+                AccessPrompt.Next.NOTHING -> Unit
+            }
+        }
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose { }
@@ -872,6 +886,16 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
                     callPrompt.ask(Manifest.permission.CALL_PHONE) { callAccess.launch(ResultAction.request(it)) }
                 } else {
                     vm.setDirectCalls(on)
+                }
+            },
+            onFindPhone = { on ->
+                if (on && !PhoneCallReceiver.allowed(context)) {
+                    val missing = PhoneCallReceiver.PERMISSIONS.first {
+                        ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+                    }
+                    findPrompt.ask(missing) { findAccess.launch(PhoneCallReceiver.PERMISSIONS.toTypedArray()) }
+                } else {
+                    vm.setFindPhone(on)
                 }
             },
             places = PlaceActions(

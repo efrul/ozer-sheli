@@ -127,6 +127,8 @@ negation holds, no step runs, and the user is told.
 | `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
 | `battery.status` | – | `percent`, `charging` | – | 0.1 |
+| `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
+| `clipboard.read` | – (what is marked as sensitive, such as a password, is not said) | `found`, `copied`, `text` | – | 0.5 |
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`; since 0.5 about 40 screens (`accessibility`, `keyboard`, `language`, `vpn`, `sim`, `storage`, `developer`…), as in the list `settings_screen` of `core.device` | `panel` | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |
 | `apps.open` | `app`: name or nickname as spoken | `package` | – | 0.1 |
@@ -141,8 +143,8 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 
 | Id | Args | Returns | Permission | Since |
 |---|---|---|---|---|
-| `contacts.find` | `query`: a name or nickname ("אמא"); `limit` (1–20, default 5); since 0.3 `require: true` makes "no match" a failure, so the tool says its `he.fail` | `found`, `name`, `phone`, `phoneDigits`, `intl` (972…), `ambiguous`, `text` ("לאיזה נועם? …"), `items` (rows to ask with), `card` ("יעל כהן: נייד 052-111-2222."; since 0.5) | `android.permission.READ_CONTACTS` | 0.1 |
-| `phone.dial` | `number`; `direct`: `true` calls right away, `false` always opens the dialer (emergency numbers); without it the user's "חיוג ישיר" setting decides; since 0.5 `name`, for `text` | `number`, `direct`, `action` ("התקשרתי" or "פתחתי חיוג", for `say`), `text` ("פתחתי חיוג לנועם לוי."; since 0.5) | none for the dialer; `android.permission.CALL_PHONE` for a direct call (without it the tool fails and the card asks for it) | 0.1 |
+| `contacts.find` | `query`: a name or nickname ("אמא"); `limit` (1–20, default 5); since 0.3 `require: true` makes "no match" a failure, so the tool says its `he.fail`; since 0.5 `line` (`mobile`, `home`, `work`): that number of theirs, and without one, `ambiguous` with the numbers that there are | `found`, `name`, `phone`, `phoneDigits`, `intl` (972…), `ambiguous`, `text` ("לאיזה נועם? …"), `items` (rows to ask with), `card` ("יעל כהן: נייד 052-111-2222."; since 0.5) | `android.permission.READ_CONTACTS` | 0.1 |
+| `phone.dial` | `number`; `direct`: `true` calls right away, `false` always opens the dialer (emergency numbers); without it the user's "חיוג ישיר" setting decides; since 0.5 `name`, for `text`, `speaker` (starts on the speaker) and `digits` ("3", pressed once it is answered) | `number`, `direct`, `action` ("התקשרתי" or "פתחתי חיוג", for `say`), `text` ("פתחתי חיוג לנועם לוי."; since 0.5) | none for the dialer; `android.permission.CALL_PHONE` for a direct call (without it the tool fails and the card asks for it) | 0.1 |
 | `phone.end` | – (ends the call that goes on, or turns down the one that rings) | `done`, `text` | `android.permission.ANSWER_PHONE_CALLS`; not needed with root actions on | 0.5 |
 | `sms.send` | `number`, `text`, `name` (for the answer). Opens the message in the SMS app when it cannot send. `confirm: always` | `sent`, `opened`, `text` | `android.permission.SEND_SMS` | 0.3 |
 | `calllog.last` | `type`: `any` (default), `missed`, `incoming`, `outgoing` | `found`, `name`, `number`, `callTo` ("לאמא"), `time`, `day`, `count`, `items`, `ask` ("לחייג לאחת מהן?", empty when there is nobody to call), `text` | `android.permission.READ_CALL_LOG` | 0.3 |
