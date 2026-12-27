@@ -1229,6 +1229,24 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "wiki.fact",
+            "פרט מוויקיפדיה",
+            mapOf("query" to p(ParamType.TEXT, true), "what" to p(ParamType.TEXT, true)),
+            r(
+                "file" to ValueType.BOOLEAN,
+                "found" to ValueType.BOOLEAN,
+                "title" to ValueType.TEXT,
+                "question" to ValueType.TEXT,
+                "more" to ValueType.BOOLEAN,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "One thing that an article of the file of Wikipedia says of its subject: where or when " +
+                "they were born or died, their age, the capital of a country, how high a mountain is. As wiki.answer.",
+            since = "0.5",
+        ),
+        spec(
             "wiki.next",
             "המשך הערך",
             emptyMap(),
