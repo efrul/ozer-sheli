@@ -207,10 +207,8 @@ internal object CallMode {
  * It finds who to call with the phone locked too. So while the phone is [closed], the numbers that there are instead
  * are not said, only their kinds, as `contacts.number` waits for the phone to be unlocked.
  */
-class ContactsFind(
-    private val contacts: ContactsDirectory,
-    private val closed: suspend () -> Boolean = { false },
-) : Builtin {
+class ContactsFind(private val contacts: ContactsDirectory, private val closed: suspend () -> Boolean = { false }) :
+    Builtin {
     override val id = "contacts.find"
     override val permissions: Set<String> = setOf(Manifest.permission.READ_CONTACTS)
 
@@ -288,17 +286,21 @@ class ContactsFind(
                 "count" to others.size,
                 "ambiguous" to true,
                 "text" to "לא מצאתי$whom מספר ב${line.word}. יש $there.",
-                "items" to if (hidden) emptyList() else others.map { phone ->
-                    val number = CallLines.number(phone.number)
-                    val dial = CallLines.dialed(phone.number)
-                    mapOf(
-                        "name" to phone.name,
-                        "kind" to phone.kind,
-                        "phone" to number,
-                        "dial" to dial,
-                        "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),
-                        "request" to "להתקשר ${hebrewPrefix("ל", dial)}",
-                    )
+                "items" to if (hidden) {
+                    emptyList()
+                } else {
+                    others.map { phone ->
+                        val number = CallLines.number(phone.number)
+                        val dial = CallLines.dialed(phone.number)
+                        mapOf(
+                            "name" to phone.name,
+                            "kind" to phone.kind,
+                            "phone" to number,
+                            "dial" to dial,
+                            "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),
+                            "request" to "להתקשר ${hebrewPrefix("ל", dial)}",
+                        )
+                    }
                 },
             ),
         )

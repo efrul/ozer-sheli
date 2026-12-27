@@ -73,7 +73,8 @@ class DefaultAppsPackTest {
                 ),
             )
         }
-        val here = FakeBuiltin("location.here") { BuiltinResult(data = mapOf("text" to "חיפה", "lat" to 1, "lon" to 2)) }
+        val here =
+            FakeBuiltin("location.here") { BuiltinResult(data = mapOf("text" to "חיפה", "lat" to 1, "lon" to 2)) }
         val asks = ToolInvoker(
             registry = SkillRegistry.build(
                 listOf("core.messages", "app.maps")

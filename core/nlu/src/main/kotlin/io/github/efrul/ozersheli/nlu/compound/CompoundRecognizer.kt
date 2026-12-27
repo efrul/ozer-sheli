@@ -757,7 +757,10 @@ internal class CompoundRecognizer(
                     start.token -> tokens[start.token].startOf(start.offset)
                     else -> tokens[range.first].start
                 }
-                val head = normalized.originalSpan(from, if (bare) tokens[range.last].end else tokens[pronoun].start).trim()
+                val head = normalized.originalSpan(
+                    from,
+                    if (bare) tokens[range.last].end else tokens[pronoun].start,
+                ).trim()
                 val tail = if (pronoun < range.last) {
                     normalized.originalSpan(tokens[pronoun + 1].start, tokens[range.last].end).trim()
                 } else {
@@ -800,6 +803,8 @@ internal class CompoundRecognizer(
                     normalized.originalSpan(first.startOf(from), tokens[range.last].end)
                 recognizeSpan(text, context.copy(kinds = allowed, maxResults = 1)).firstOrNull()
                     ?.takeIf { it.score >= config.executeThreshold && isWhole(it) && it.unparsed.isEmpty() }
+                    // Only things of the phone: "תזכיר לי לקנות חלב וביצים" is one reminder.
+                    ?.takeIf { it.params.isNotEmpty() && it.params.values.all { value -> value is SlotValue.Enum } }
             }
         }
 

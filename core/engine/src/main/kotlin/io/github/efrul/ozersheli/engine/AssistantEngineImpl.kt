@@ -722,8 +722,10 @@ class DefaultAssistantEngine(
         val offered = (asked?.action as? Action.Proceed)?.interpretation
         val waiting = offered?.toolId ?: (asked?.action as? Action.Run)?.plan?.steps?.singleOrNull()?.call
         if (asked != null &&
-            ((offered != null && Choice.isNamed(texts.interpretation(offered, now), text)) ||
-                (waiting != null && isVerbOf(waiting, text, now)))
+            (
+                (offered != null && Choice.isNamed(texts.interpretation(offered, now), text)) ||
+                    (waiting != null && isVerbOf(waiting, text, now))
+                )
         ) {
             confirmations.values.removeIf { it.action == asked.action }
             return runPending(asked, now)

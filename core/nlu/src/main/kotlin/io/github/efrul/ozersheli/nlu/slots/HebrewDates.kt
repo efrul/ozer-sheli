@@ -201,7 +201,9 @@ object HebrewDates {
         }
         val md = runCatching { MonthDay.of(month, day) }.getOrNull() ?: return null
         // The 29th of February is of a leap year: "ב-29 בפברואר" is no 28th.
-        val year = generateSequence(today.year) { it + 1 }.first { md.isValidYear(it) && !md.atYear(it).isBefore(today) }
+        val year = generateSequence(today.year) {
+            it + 1
+        }.first { md.isValidYear(it) && !md.atYear(it).isBefore(today) }
         return DateMatch(md.atYear(year), said = SaidCalendar.GREGORIAN)
     }
 

@@ -116,7 +116,10 @@ class OpenDialogTest {
         val args = mapOf("number" to JsonPrimitive("0501234567"), "text" to JsonPrimitive("סוד"))
         val step = PlanStep("s1", "sms.to_number", args)
         val plan = Plan(listOf(step), options = PlanOptions(confirm = ConfirmOption.ALWAYS))
-        assertEquals(PrivacyGate.LOCKED, assertInstanceOf(Response.Failed::class.java, engine.run(plan, "הודעה: סוד")).reason)
+        assertEquals(
+            PrivacyGate.LOCKED,
+            assertInstanceOf(Response.Failed::class.java, engine.run(plan, "הודעה: סוד")).reason,
+        )
     }
 
     @Test

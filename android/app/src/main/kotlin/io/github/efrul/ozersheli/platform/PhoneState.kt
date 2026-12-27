@@ -38,8 +38,7 @@ class PhoneCall(
     }
 
     /** Before Android 9 no permission would do, so none is asked for, and [end] says that it did not work. */
-    override suspend fun allowed(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.P || byTelecom() || asRoot()
+    override suspend fun allowed(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.P || byTelecom() || asRoot()
 
     @SuppressLint("MissingPermission")
     override suspend fun end(): Boolean {

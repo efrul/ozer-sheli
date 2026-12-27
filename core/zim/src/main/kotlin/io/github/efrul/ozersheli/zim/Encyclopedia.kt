@@ -91,8 +91,10 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         val here = article.meanings.filter { zim.find(it.path) != null }
         return when (here.size) {
             0 -> Lookup.Nothing
+
             1 -> zim.find(here.single().path)?.takeIf { lists > 0 }?.let { follow(it, lists - 1) }
                 ?.takeIf { it is Lookup.Found } ?: Lookup.Nothing
+
             else -> Lookup.Which(article.title.substringBefore(" ("), here)
         }
     }
