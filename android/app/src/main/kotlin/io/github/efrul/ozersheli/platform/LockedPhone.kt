@@ -33,6 +33,7 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
          */
         val PRIVATE: Set<String> = setOf(
             "notes.search",
+            "notes.read",
             "notes.append",
             "notes.delete",
             "reminders.list",

@@ -112,6 +112,7 @@ negation holds, no step runs, and the user is told.
 | `notes.create` | `text` (the words before a colon become the title: "קוד הכניסה: 4821"), or `title` and `body` | `id`, `title`, `text` | yes | 0.1 |
 | `notes.append` | `text`, and `note` (a title, words of the note, or "האחרון") or `id`; without either, the note edited last | `id`, `title`, `text` | yes | 0.1 |
 | `notes.search` | `query`; without it (0.3): every note, the latest first, and a `summary` that counts them | `count`, `items[]`, `summary` | – | 0.1 |
+| `notes.read` | `note` (the title, words from it, or "האחרון"); without it the note written last | `title`, `text`, `summary` (what to say), `count` (rows left in a checklist), `more` | – | 0.5 |
 | `screen.read` | – (experimental: the screen the assistant was opened over, when "use text from screen" is on) | `text`, `numbers[]`; since 0.5 `addresses[]`, `address`, `gist` (the last line that says something) | – | 0.3 |
 | `screen.capture` | – (the screenshot of the screen the assistant was opened over, when "use screenshot" is on; saved to Pictures/Screenshots) | `name`, `uri`, `text` | – | 0.5 |
 | `screen.off` | – (turns the screen off; fails without root and the user's "פעולות רוט") | `text` | root | 0.5 |

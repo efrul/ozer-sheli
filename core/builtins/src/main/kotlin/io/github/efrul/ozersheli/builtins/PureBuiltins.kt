@@ -685,6 +685,14 @@ object BuiltinCatalog {
             r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),
+        spec(
+            "notes.read",
+            "הקראת פתק",
+            mapOf("note" to p(ParamType.TEXT), "id" to p(ParamType.NUMBER)),
+            r("title" to ValueType.TEXT, TEXT to ValueType.TEXT, "summary" to ValueType.TEXT, "more" to ValueType.BOOLEAN),
+            ToolKind.QUERY,
+            since = "0.5",
+        ),
         spec("notes.open", "פתיחת פתק", null),
         spec(
             "apps.actions",

@@ -63,6 +63,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         NotesAppend(graph.notes),
         NotesSearch(graph.notes),
         HistoryLast(graph.history) { graph.settings.assistant.first().historyEnabled },
+        NotesRead(graph.notes),
         NotesDelete(graph.notes, graph.noteTrash),
         RemindersCreate(graph.reminders, alarms, zone),
         RemindersList(plans, dayNames),

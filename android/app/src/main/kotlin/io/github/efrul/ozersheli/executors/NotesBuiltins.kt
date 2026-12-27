@@ -147,3 +147,44 @@ class NotesSearch(private val notes: NotesRepository) : Builtin {
         const val MAX_NAME = 40
     }
 }
+
+/**
+ * `notes.read`: what one note says. `id`, or `note` (a title or words from it, or "האחרון"); without one, the note
+ * written last → `id`, `title`, `text`, `count` (the rows left in a checklist) and `summary`, the title and the text, or
+ * the rows that are not ticked. A long note stops at the end of a word (`more`: true). Fails when no note matches.
+ */
+class NotesRead(private val notes: NotesRepository) : Builtin {
+    override val id = "notes.read"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val said = Args.string(args, "note")
+        val asked = Args.long(args, "id")
+        val note = when {
+            asked != null -> notes.get(asked)
+            said == null || saysLast(said) -> notes.latest()
+            else -> notes.findByTitle(said) ?: notes.search(said).firstOrNull()
+        } ?: return BuiltinResult.fail("note not found")
+        val rows = if (note.checklist) notes.items(note.id).filter { it.text.isNotBlank() } else emptyList()
+        val left = rows.filterNot { it.done }
+        val body = when {
+            left.isNotEmpty() -> hebrewJoin(left.map { it.text.trim() })
+            rows.isNotEmpty() -> "הכול מסומן."
+            else -> note.body.trim()
+        }
+        val shown = if (body.length <= MAX_READ) body else body.take(MAX_READ).substringBeforeLast(' ') + "…"
+        val summary = when {
+            note.title.isBlank() -> shown.ifEmpty { "הפתק ריק." }
+            shown.isEmpty() -> "${note.title}. אין בפתק עוד טקסט."
+            else -> "${note.title}: $shown"
+        }
+        return BuiltinResult(
+            data = note.toData() +
+                mapOf("count" to left.size, "summary" to summary, "more" to (shown.length < body.length)),
+        )
+    }
+
+    private companion object {
+        /** About a minute read aloud. The whole note is in its screen. */
+        const val MAX_READ = 700
+    }
+}
