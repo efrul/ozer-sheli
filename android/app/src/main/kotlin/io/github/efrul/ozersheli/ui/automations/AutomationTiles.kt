@@ -86,7 +86,9 @@ object AutomationTiles {
         val ids = loaded.mapTo(mutableSetOf()) { it.id }
         val known = own.flatMapTo(mutableSetOf<String>()) { it.tools.asList() } + SAID_BY_OTHERS
         return own.filter { it.tools.first() in ids }.map { it.tile } + loaded.filter { it.id !in known }.map { tool ->
-            val icon = tool.icon?.let(OzerIcons::byName) ?: AutomationPieces.triggerIcon(PlanCall(tool.id))
+            // The one the page shows it with, when it has one, and else the pack's.
+            val icon = AutomationPieces.triggerIcon(PlanCall(tool.id)).takeIf { it != OzerIcons.Bolt }
+                ?: tool.icon?.let(OzerIcons::byName) ?: OzerIcons.Bolt
             val opens = if (tool.params.isEmpty()) Opens.Part(PlanCall(tool.id)) else Opens.Values(tool)
             PartTile(TileLabel(text = tool.name), icon, opens)
         }

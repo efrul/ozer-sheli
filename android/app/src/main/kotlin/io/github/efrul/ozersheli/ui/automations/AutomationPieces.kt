@@ -259,6 +259,8 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
             "trigger.charging", "trigger.charged" -> OzerIcons.Charging
 
+            "trigger.minyan" -> OzerIcons.Synagogue
+
             SaidCommands.TOOL -> OzerIcons.Voice
 
             else -> deviceIcon(call.call)
