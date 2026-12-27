@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.nlu.ListEntry
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.nlu.Repeat
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.TimePreference
@@ -845,7 +846,8 @@ class DefaultAssistantEngine(
             // "כל יום חצי שעה לפני השקיעה" says when, and what to do is asked first: with it, it is an automation.
             if (isByTheSun(top, zman)) return Meant.One(best.text, Decision.Run(top))
         }
-        if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks) {
+        val onlyIf = top != null && saysIf(top)
+        if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks || onlyIf) {
             val compound = recognizeCompound(best.text, context)
             val beatsTop = when {
                 top == null -> true
@@ -861,6 +863,10 @@ class DefaultAssistantEngine(
 
                 // "תזכיר לי כל יום עשרים דקות לפני השקיעה להתפלל": a reminder without an hour, or an automation that has all.
                 lacks && compound?.kind == CompoundKind.AUTOMATION && complete(compound) &&
+                    compound.score >= config.executeThreshold -> true
+
+                // "כל יום בשמונה תזכיר לי לקחת כדור אם אני בבית": the reminder took the condition as a part of its text.
+                onlyIf && compound?.repeat == Repeat.ALWAYS && compound.conditions.isNotEmpty() && complete(compound) &&
                     compound.score >= config.executeThreshold -> true
 
                 // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
@@ -931,6 +937,17 @@ class DefaultAssistantEngine(
     private fun saysCommand(compound: CompoundInterpretation): Boolean = compound.trigger?.toolId == SAID &&
         complete(compound) && compound.steps.all { it.score >= config.executeThreshold } &&
         compound.said.singleOrNull()?.trim()?.contains(' ') != false
+
+    /**
+     * Whether a text of [reading] has an "אם" that may tell when to do it. What is asked about ("לבדוק אם הדלת נעולה",
+     * "לשאול את אמא אם היא באה") is a part of the text.
+     */
+    private fun saysIf(reading: Interpretation): Boolean =
+        reading.params.values.filterIsInstance<SlotValue.Text>().any { text ->
+            val words = text.value.split(' ')
+            val at = words.indexOf(IF)
+            at > 0 && words.take(at).none { it in ASKED_ABOUT }
+        }
 
     /** Whether [top], which opens a new command, is a guess, and [compound] is clear and speaks of no command. */
     private fun clearerThan(top: Interpretation, compound: CompoundInterpretation): Boolean =
@@ -2421,6 +2438,20 @@ class DefaultAssistantEngine(
 
         /** What a request on its own can be. */
         val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
+
+        const val IF = "אם"
+
+        /** What an "אם" after it tells what to find out, and not when to do something ([saysIf]). */
+        val ASKED_ABOUT = setOf(
+            "לבדוק",
+            "לשאול",
+            "לראות",
+            "לברר",
+            "לוודא",
+            "לדעת",
+            "להחליט",
+            "לחשוב",
+        )
 
         /** The time an automation fires, for a step's date and time that was not said. */
         const val NOW = "{now}"

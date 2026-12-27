@@ -192,7 +192,70 @@ internal class CompoundRecognizer(
         val clear = inOrder != null && inOrder.steps.all(isWhole) &&
             (listOfNotNull(inOrder.trigger) + inOrder.conditions + inOrder.steps)
                 .all { it.score >= config.executeThreshold }
-        return inOrder.takeIf { clear } ?: inside(normalized, tokens, context, single) ?: inOrder
+        val found = inOrder.takeIf { clear }
+            ?: (if (lacks(single)) inside(normalized, tokens, context) else null)
+            ?: inOrder
+        return found?.let { eachTime(it, context) ?: it }
+    }
+
+    /**
+     * [found], a condition of now with one step that repeats, as an automation: the condition of "כל יום בשמונה תזכיר לי
+     * לקחת כדור אם אני בבית" is asked each day at eight, and not once, when the reminder is set. Null when it is something
+     * else, or the step does not say when as a trigger would.
+     */
+    private fun eachTime(found: CompoundInterpretation, context: RecognitionContext): CompoundInterpretation? {
+        if (found.kind != CompoundKind.IMMEDIATE || found.conditions.isEmpty()) return null
+        val step = found.steps.singleOrNull() ?: return null
+        if (step.params.values.none { it is SlotValue.Weekdays }) return null
+        val normalized = HebrewNormalizer.normalize(found.said.single())
+        val tokens = Tokenizer.tokenize(normalized)
+        // Of "כל בוקר | בשבע תזכיר לי", the clause is not all of when: it has to say the hour and the days of the step.
+        val times = times(step)
+        val repeated = inside(normalized, tokens, context)?.takeIf { it.trigger?.let(::times) == times }
+            ?: inOrder(normalized, tokens, context, null)?.takeIf { it.trigger?.let(::times) == times }
+            ?: apart(step, found.said.single(), context)?.takeIf { it.trigger?.let(::times) == times }
+            ?: return null
+        return repeated.copy(
+            conditions = found.conditions,
+            repeat = Repeat.ALWAYS,
+            score = minOf(repeated.score, found.score),
+            marked = true,
+        )
+    }
+
+    /** The days and the hours in [reading]: what a reminder that repeats and the trigger at the same times have alike. */
+    private fun times(reading: Interpretation): Set<Any> = reading.params.values.mapNotNullTo(HashSet()) {
+        when (it) {
+            is SlotValue.Weekdays -> it.days
+            is SlotValue.Time -> it.time
+            else -> null
+        }
+    }
+
+    /**
+     * [said], which [step] reads, with the days and the hour of [step] taken out as the trigger, wherever each is said:
+     * "כל בוקר | בשבע | תזכיר לי לקחת מטריה". Null when one of the two is not clear.
+     */
+    private fun apart(step: Interpretation, said: String, context: RecognitionContext): CompoundInterpretation? {
+        val whens = step.params.values.filter { it is SlotValue.Weekdays || it is SlotValue.Time }
+            .map { it.raw }.filter { it.isNotBlank() }.distinct().sortedBy { said.indexOf(it) }
+        if (whens.isEmpty() || whens.any { it !in said }) return null
+        val clause = whens.joinToString(" ")
+        val rest = whens.fold(said) { text, raw -> text.replaceFirst(raw, " ") }.split(' ').filter { it.isNotBlank() }
+            .joinToString(" ")
+        val kinds = setOf(IntentKind.ACTION, IntentKind.QUERY)
+        fun read(text: String, kinds: Set<IntentKind>) =
+            recognizeSpan(text, context.copy(kinds = kinds, maxResults = 1)).firstOrNull()
+                ?.takeIf { it.score >= config.executeThreshold && it.unparsed.isEmpty() }
+        val trigger = read(clause, setOf(IntentKind.TRIGGER))?.takeIf { it.missing.isEmpty() } ?: return null
+        val action = read(rest, kinds)?.takeIf(isWhole) ?: return null
+        return CompoundInterpretation(
+            kind = CompoundKind.AUTOMATION,
+            trigger = trigger,
+            steps = listOf(action),
+            score = (trigger.score + action.score) / 2 - config.splitPenalty,
+            said = listOf(rest),
+        )
     }
 
     /** The parts of the request one after the other, or null when [single] is a better reading. */
@@ -259,16 +322,15 @@ internal class CompoundRecognizer(
     /**
      * A request with its trigger inside, right after its verb: "תזכיר לי | כל יום עשרים דקות לפני השקיעה | להתפלל",
      * "תזכיר לי | כשנכנסת שבת | לכבות את הדוד". What is to be done is the rest without the clause. It is looked for only
-     * when [single], the whole as one request, lacks a value or left one out: "תזכיר לי כל יום בשמונה לקחת כדור" has a tool
-     * of its own. The clause and the rest have to be clear, and lack nothing but a time, which the trigger says.
+     * when the whole as one request lacks a value or left one out ("תזכיר לי כל יום בשמונה לקחת כדור" has a tool of its
+     * own), or has a condition too ([eachTime]). The clause and the rest have to be clear, and lack nothing but a time, which the trigger says.
      */
     private fun inside(
         normalized: NormalizedText,
         tokens: List<Token>,
         context: RecognitionContext,
-        single: Interpretation?,
     ): CompoundInterpretation? {
-        if (!hasTriggers || !lacks(single) || context.kinds?.contains(IntentKind.TRIGGER) == false) return null
+        if (!hasTriggers || context.kinds?.contains(IntentKind.TRIGGER) == false) return null
         val verb = tokens.indices.take(MAX_WORDS_BEFORE_VERB + 1).firstOrNull { isCommand(tokens[it]) } ?: return null
         var from = verb + 1
         while (from < tokens.size && tokens[from].key in forMe) from++
