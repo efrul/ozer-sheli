@@ -142,6 +142,16 @@ class BackupsTest {
     }
 
     @Test
+    fun `a row that points at nothing changes nothing, and the database goes on`() = runBlocking {
+        to.notes.create("פתק", "שנשאר")
+        val broken = """{"format": "ozer-backup/1", "database": 11, "tables": {"notes": [], "note_items": [
+            {"id": 1, "noteId": 77, "text": "קמח", "done": 0, "position": 0}]}}"""
+        assertThrows(Exception::class.java) { runBlocking { to.backups.restore(read(broken)) } }
+        to.notes.create("אחרי", "")
+        assertEquals(setOf("פתק", "אחרי"), to.notes.search("").map { it.title }.toSet())
+    }
+
+    @Test
     fun `what an automation has to put back on this phone is still there after a restore`() = runBlocking {
         val automations = AutomationsRepository(to.db, clock)
         val saved = automations.add("{}", "כל לילה")

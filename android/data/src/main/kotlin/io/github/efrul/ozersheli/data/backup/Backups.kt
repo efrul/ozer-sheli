@@ -85,6 +85,10 @@ class Backups(
                 }
             }
             keepRestores(db, waiting)
+            // The commit would find it too, and leave the transaction open: Android does not roll such a one back.
+            db.query("PRAGMA foreign_key_check").use {
+                check(!it.moveToFirst()) { "a row of ${it.getString(0)} points at nothing" }
+            }
         }
         backup.settings?.let { from -> settings.edit { putSettings(it, from) } }
     }
