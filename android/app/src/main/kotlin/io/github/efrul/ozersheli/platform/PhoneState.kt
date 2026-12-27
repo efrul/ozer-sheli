@@ -31,7 +31,7 @@ class PhoneCall(
     private val capabilities: CapabilityChecker = CapabilityChecker(context),
 ) : OngoingCall {
     /** By the sound of the phone, which needs no permission, and tells of a call in another app too. */
-    override fun state(): OngoingCall.State = when (context.getSystemService(AudioManager::class.java).mode) {
+    override fun state(): OngoingCall.State = when (sound()) {
         AudioManager.MODE_RINGTONE -> OngoingCall.State.RINGING
         AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION -> OngoingCall.State.TALKING
         else -> OngoingCall.State.NONE
@@ -50,8 +50,12 @@ class PhoneCall(
             }
             if (ended) return true
         }
+        // The key ends a call of the phone alone. In a call of another app it only turns the screen off, and says it worked.
+        if (sound() == AudioManager.MODE_IN_COMMUNICATION) return false
         return asRoot() && root.run(PhoneKeys.END_CALL).ok
     }
+
+    private fun sound(): Int = context.getSystemService(AudioManager::class.java).mode
 
     private fun byTelecom() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
         capabilities.hasPermission(Manifest.permission.ANSWER_PHONE_CALLS)

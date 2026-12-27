@@ -104,6 +104,9 @@ class PhoneBuiltinsTest {
         assertEquals(emptyList<String>(), root.ran)
         enabled = true
         assertTrue(call.allowed())
+        assertFalse("a call of another app", call.end())
+        assertEquals(emptyList<String>(), root.ran)
+        audio.mode = AudioManager.MODE_IN_CALL
         assertTrue(call.end())
         assertEquals(listOf(PhoneKeys.END_CALL), root.ran)
         shadowOf(app).grantPermissions(Manifest.permission.ANSWER_PHONE_CALLS)
