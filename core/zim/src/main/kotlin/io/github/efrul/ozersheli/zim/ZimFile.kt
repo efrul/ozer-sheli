@@ -341,7 +341,7 @@ class ZimFile private constructor(private val source: ZimSource, private val hea
             val whole = mimes < HEADER || checksum == 0L || checksum <= source.size - CHECKSUM
             if (!whole) throw ZimException("the file is not whole")
             return ZimFile(
-                source,
+                BlockSource(source),
                 Header(
                     major = major,
                     entries = entries,
