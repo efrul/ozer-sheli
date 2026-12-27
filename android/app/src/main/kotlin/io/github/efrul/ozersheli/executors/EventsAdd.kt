@@ -149,7 +149,9 @@ class EventsAdd(
                     MonthDays.text(draft.repeat, HebrewYearly.of(draft.date).first)!!
 
                 draft.repeat == EventRepeat.YEARLY.name -> "כל שנה ב-${HebrewText.date(draft.date)}"
+
                 said == SaidCalendar.HEBREW -> "$hebrew, ${weekday(draft.date)}"
+
                 else -> HebrewText.relativeDay(draft.date, today)
             }
             val again = when (draft.repeat) {

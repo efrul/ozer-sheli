@@ -16,7 +16,11 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 
 private suspend fun ListsRepository.resolve(args: Map<String, Any?>): TaskList? {
     val byName = Args.string(args, "to")?.isNotBlank() == true
-    if (!byName) Args.field(args, "list", "id")?.toString()?.toLongOrNull()?.let { id -> get(id)?.let { return it.list } }
+    if (!byName) {
+        Args.field(args, "list", "id")?.toString()?.toLongOrNull()?.let { id ->
+            get(id)?.let { return it.list }
+        }
+    }
     Args.long(args, "listId")?.let { id -> get(id)?.let { return it.list } }
     return listName(args)?.let { findList(it) }
 }

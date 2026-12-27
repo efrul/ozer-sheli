@@ -777,7 +777,10 @@ internal class MatchContext(
     private fun cutsDuration(words: List<String>, end: Int): Boolean {
         val next = nextWord(end)?.let(::keyOf) ?: return false
         if (next in BESIDE_WHEN) {
-            return (1..minOf(words.size, MOST_LENGTH_WORDS)).any { HebrewDurations.parseWords(words.takeLast(it)) != null }
+            return (1..minOf(words.size, MOST_LENGTH_WORDS)).any {
+                HebrewDurations.parseWords(words.takeLast(it)) !=
+                    null
+            }
         }
         if (next !in UNITS_OF_TIME) return false
         return keyOf(lattice.tokenOf(end) - 1) in FRACTIONS || HebrewNumbers.parseWords(words.takeLast(1)) != null

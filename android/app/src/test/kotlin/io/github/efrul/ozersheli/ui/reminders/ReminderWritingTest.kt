@@ -62,7 +62,8 @@ class ReminderWritingTest {
         assertEquals("another repeat gives its day back", new.shown.date, back.shown.date)
         // On the last day itself, after the hour, it starts next month.
         val evening = LocalDate.of(2026, 12, 31).atTime(21, 0)
-        val draft = ReminderDraft(date = evening.toLocalDate(), time = LocalTime.of(8, 0), repeat = ReminderRepeat.MONTH_END)
+        val draft =
+            ReminderDraft(date = evening.toLocalDate(), time = LocalTime.of(8, 0), repeat = ReminderRepeat.MONTH_END)
         assertEquals(LocalDate.of(2027, 1, 31), draft.onMonthEnd(evening).date)
     }
 }

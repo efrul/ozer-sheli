@@ -43,6 +43,7 @@ object MonthDays {
     /** "ביום האחרון של כל חודש", "בכל ראש חודש", "בט״ו בכל חודש עברי"; null for a repeat of another kind. */
     fun text(repeat: String, hebrewDay: Int? = null): String? = when (repeat) {
         MONTH_END -> "ביום האחרון של כל חודש"
+
         HEBREW_MONTH_END -> "ביום האחרון של כל חודש עברי"
 
         HEBREW_MONTHLY -> when (hebrewDay) {

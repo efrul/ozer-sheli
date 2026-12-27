@@ -289,7 +289,9 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
 
     /** The last [zman] that was before [now]. */
     private fun last(zman: Zman, where: ZmanimPlace, now: LocalDateTime, dates: HebrewDates): On =
-        generateSequence(now.toLocalDate().plusDays(1)) { it.minusDays(1) }.take(MOST_DAYS_BACK).firstNotNullOfOrNull { day ->
+        generateSequence(now.toLocalDate().plusDays(1)) {
+            it.minusDays(1)
+        }.take(MOST_DAYS_BACK).firstNotNullOfOrNull { day ->
             val calendar = dates.calendar(day)
             val comes = when (zman) {
                 Zman.CANDLE_LIGHTING -> calendar.hasCandleLighting()

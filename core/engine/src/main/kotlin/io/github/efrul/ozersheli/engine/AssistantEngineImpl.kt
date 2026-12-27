@@ -1594,7 +1594,7 @@ class DefaultAssistantEngine(
             // It asks only about what can be done: a row, or else a chip (§5.11). A chip that is finished in the keyboard
             // is finished by the answer: "מה להוסיף?" after a new list.
             val offers = rows.any { it.request != null } || next.any { !it.prefill }
-            val ask = step?.ask?.takeIf { offers || next.isNotEmpty() && goOnWith(next.first().text, step.call, now) }
+            val ask = step?.ask?.takeIf { offers || (next.isNotEmpty() && goOnWith(next.first().text, step.call, now)) }
             return Response.Done(
                 say = listOfNotNull(say, ask).joinToString("\n"),
                 card = card,
@@ -1632,7 +1632,9 @@ class DefaultAssistantEngine(
         }
         val last = Words.beforeEnough(text)
         val said = last ?: text
-        if (isCommand(said) && (recognize(said, recognition(now)).firstOrNull()?.score ?: 0.0) >= config.executeThreshold) {
+        if (isCommand(said) &&
+            (recognize(said, recognition(now)).firstOrNull()?.score ?: 0.0) >= config.executeThreshold
+        ) {
             question = null
             return null
         }
@@ -1644,7 +1646,9 @@ class DefaultAssistantEngine(
             return ask(tool, pending.param, retry = value == null)
         }
         question = null
-        val whole = pending.interpretation.run { copy(params = params + (pending.param to value), missing = emptyList()) }
+        val whole = pending.interpretation.run {
+            copy(params = params + (pending.param to value), missing = emptyList())
+        }
         val response = proceed(whole, "${pending.utterance} $said", now, pending.confirmed)
         if (last == null || response !is Response.Done) return response
         question = null
