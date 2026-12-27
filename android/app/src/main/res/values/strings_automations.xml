@@ -315,6 +315,7 @@
     <string name="pick_opinion_mga">לפי המג״א</string>
     <string name="pick_opinion_gra">לפי הגר״א</string>
     <!-- %1$s: "מחר ב-07:00". -->
+    <string name="pick_on_date">בתאריך…</string>
     <string name="pick_next">בפעם הבאה: %1$s</string>
 
     <!-- Said on more than one of these screens, and by a run. -->

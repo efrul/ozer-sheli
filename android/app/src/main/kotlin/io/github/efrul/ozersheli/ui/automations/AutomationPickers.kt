@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -83,6 +84,7 @@ import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.AppEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.skills.ParamValues
+import io.github.efrul.ozersheli.ui.calendar.DatePanel
 import io.github.efrul.ozersheli.ui.common.HoursDialog
 import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.Panel
@@ -124,6 +126,7 @@ fun WhenPanel(
     onDismiss: () -> Unit,
     places: PlacePicks = PlacePicks(),
     picks: AppPicks = AppPicks(),
+    today: LocalDate = LocalDate.now(),
 ) {
     PartPanel(
         title = stringResource(R.string.pick_when),
@@ -134,6 +137,7 @@ fun WhenPanel(
         onDismiss = onDismiss,
         places = places,
         picks = picks,
+        today = today,
     )
 }
 
@@ -241,6 +245,7 @@ private fun PartPanel(
     onDismiss: () -> Unit,
     places: PlacePicks = PlacePicks(),
     picks: AppPicks = AppPicks(),
+    today: LocalDate = LocalDate.now(),
     asks: Boolean = false,
     ready: @Composable ColumnScope.() -> Unit = {},
     above: @Composable ColumnScope.() -> Unit = {},
@@ -343,7 +348,7 @@ private fun PartPanel(
                 onNew = places.add?.let { { adding = opens.tool } },
             )
 
-            Opens.Clock -> ClockForm(given, preview) { made = it }
+            Opens.Clock -> ClockForm(given, today, preview) { made = it }
 
             Opens.Zman -> when (val event = zman) {
                 null -> ZmanList(preview, onPick = { zman = it })
@@ -474,21 +479,54 @@ private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     else -> false
 }
 
-/** A time, and the days of the week it comes on; without days it is once. */
+/** A time, and the days of the week it comes on, or the one date; without either it is once, the next time it comes. */
 @Composable
-private fun ColumnScope.ClockForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
+private fun ColumnScope.ClockForm(
+    given: Map<String, JsonElement>,
+    today: LocalDate,
+    preview: Preview,
+    onMade: (PlanCall) -> Unit,
+) {
     var time by remember { mutableStateOf(given.time("time") ?: LocalTime.of(7, 0)) }
     var days by remember { mutableStateOf(if (given.isEmpty()) WEEK else given.days("days")) }
+    var date by remember { mutableStateOf(given.text("date")?.takeIf { days.isEmpty() }) }
+    var dating by remember { mutableStateOf(false) }
     val call = PlanCall(
         "trigger.time.at",
         buildMap {
             put("time", JsonPrimitive(HebrewDates.time(time)))
-            if (days.isNotEmpty()) put("days", days.json()) else given["date"]?.let { put("date", it) }
+            if (days.isNotEmpty()) put("days", days.json()) else date?.let { put("date", JsonPrimitive(it)) }
         },
     )
     Row(Modifier.fillMaxWidth(), Arrangement.Center) { TimeBox(time, onTime = { time = it }, big = true) }
-    WeekdayCircles(days, onDays = { days = it })
+    WeekdayCircles(days, onDays = {
+        days = it
+        if (it.isNotEmpty()) date = null
+    })
+    Spacer(Modifier.height(12.dp))
+    val on = date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    PillRow {
+        FilterPill(
+            on?.let { "${HebrewDates.weekday(it)}, ${HebrewDates.dayMonth(it)}" }
+                ?: stringResource(R.string.pick_on_date),
+            date != null,
+            { dating = true },
+        )
+    }
     Said(call, preview, once = days.isEmpty(), onMade)
+    if (dating) {
+        DatePanel(
+            start = on?.takeIf { it >= today } ?: today,
+            today = today,
+            onDate = {
+                dating = false
+                date = it.toString()
+                days = emptySet()
+            },
+            onDismiss = { dating = false },
+            earliest = today,
+        )
+    }
 }
 
 @Composable

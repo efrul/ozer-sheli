@@ -773,9 +773,9 @@ class AutomationPageViewModel(
         /** How long the words of a command stay as they are before something is said of them. */
         const val NOTE_AFTER_MS = 500L
 
-        /** A time without days is once; everything else is a rule, and comes again. */
+        /** A time without days, and anything on a date, is once; everything else is a rule, and comes again. */
         fun repeat(call: PlanCall): RepeatOption =
-            if (call.call == "trigger.time.at" && ("date" in call.args || "days" !in call.args)) {
+            if ("date" in call.args || (call.call == "trigger.time.at" && "days" !in call.args)) {
                 RepeatOption.Once
             } else {
                 RepeatOption.Always
