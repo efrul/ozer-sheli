@@ -36,6 +36,8 @@ lexicon:
       every_week: "((כל|בכל|מדי) שבוע|[מ] שבוע לשבוע)"
       changes: "(משתנה|השתנה|שינוי|מתעדכן)"
       # An event of the calendar, one or any: "פגישה", "כל אירוע ביומן", "הפגישה הבאה". Birthdays and holidays have no hour.
+      # Being at one (condition.event).
+      at_event: "(בפגישה|בפגישות|בישיבה|בישיבת|באירוע) [ביומן]"
       calendar_event: "(פגישה|פגישות|אירוע|אירועים|ישיבה|ישיבות) [(הבא|הבאה|הקרוב|הקרובה)] [שלי] [(ביומן|מהיומן)]"
       # Who says it, and how: "כשאני אומר", "כשאגיד לך", "כשאומרים", "אם אמרתי". The words that follow are what is said.
       said_by_me: "[(אני|אנחנו)] (אומר|אומרת|אומרים|אומרות|אגיד|נגיד|נאמר|מגיד|מגידה|מגידים|אמרתי|אמרנו|יגידו|יאמרו)"
@@ -115,6 +117,42 @@ lists:
     - { id: noon, he: [צהריים, הצהריים, אחר הצהריים, אחה״צ] }
     - { id: evening, he: [ערב, הערב] }
     - { id: night, he: [לילה, הלילה, אמצע הלילה] }
+
+  # Months, as condition.date takes them: of the civil calendar, and of the Hebrew one.
+  month:
+    - { id: january, he: [ינואר, חודש ינואר] }
+    - { id: february, he: [פברואר, חודש פברואר] }
+    - { id: march, he: [מרץ, מרס, חודש מרץ] }
+    - { id: april, he: [אפריל, חודש אפריל] }
+    - { id: may, he: [מאי, חודש מאי] }
+    - { id: june, he: [יוני, חודש יוני] }
+    - { id: july, he: [יולי, חודש יולי] }
+    - { id: august, he: [אוגוסט, חודש אוגוסט] }
+    - { id: september, he: [ספטמבר, חודש ספטמבר] }
+    - { id: october, he: [אוקטובר, חודש אוקטובר] }
+    - { id: november, he: [נובמבר, חודש נובמבר] }
+    - { id: december, he: [דצמבר, חודש דצמבר] }
+    - { id: tishrei, he: [תשרי, חודש תשרי, תישרי] }
+    - { id: cheshvan, he: [חשוון, חשון, מרחשוון, חודש חשוון] }
+    - { id: kislev, he: [כסלו, כסליו, חודש כסלו] }
+    - { id: tevet, he: [טבת, חודש טבת] }
+    - { id: shevat, he: [שבט, חודש שבט] }
+    - { id: adar, he: [אדר, חודש אדר] }
+    - { id: nisan, he: [ניסן, חודש ניסן] }
+    - { id: iyar, he: [אייר, חודש אייר] }
+    - { id: sivan, he: [סיוון, סיון, חודש סיוון] }
+    - { id: tammuz, he: [תמוז, חודש תמוז] }
+    - { id: av, he: [חודש אב, מנחם אב] }
+    - { id: elul, he: [אלול, חודש אלול] }
+  # Days that are not of the week, as condition.date takes them. Shabbat and holidays are condition.is_shabbat.
+  special_day:
+    - { id: rosh_chodesh, he: [ראש חודש, ראש חודש היום] }
+    - { id: fast, he: [צום, יום צום, תענית, יום תענית] }
+    - { id: chol_hamoed, he: [חול המועד, חול המועד סוכות, חול המועד פסח, חוה״מ] }
+    - { id: holiday_eve, he: [ערב חג, ערב יום טוב] }
+    - { id: chanukah, he: [חנוכה, ימי חנוכה, ימי החנוכה] }
+    - { id: purim, he: [פורים, יום פורים] }
+    - { id: omer, he: [ספירת העומר, ימי ספירת העומר, ימי הספירה, תקופת הספירה] }
 
   calendar_change:
     - { id: added, he: [נוסף, נוספת, מתווסף, מתווספת, נכנס, נכנסת, נקבע, נקבעת, נקבעה] }
@@ -306,6 +344,8 @@ tools:
       time: { type: time, required: true, prefer: daytime, ask: { he: "באיזו שעה?" }, suggest: ["07:00", "20:00"] }
       days: { type: weekdays, required: false }
       date: { type: date, required: false }
+      # "מאחת עשרה בלילה עד שבע בבוקר": what the steps changed goes back then.
+      until: { type: time, required: false }
     run: { builtin: trigger.time.at }
     say:
       he: "{result.text}"
@@ -317,6 +357,12 @@ tools:
         - "{date} {time}"
         - "{time} {date}"
         - "[(תהיה|יהיה|תגיע|יגיע|מגיעה|מגיע)] [שעה] {time}"
+        - "[{days}] [החל] מ{time} [ו]עד [ל] {until}"
+        # "כל | לילה מ-23:00": the part of the day is the hour's.
+        - "{days} {time} [ו]עד [ל] {until}"
+        - "{date} מ{time} [ו]עד [ל] {until}"
+        - "מ{time} [ו]עד [ל] {until} {days}"
+        - "{days} בין {time} (ל|עד) {until}"
     examples:
       - text: "כל יום בשבע בבוקר"
         params: { time: "07:00" }
@@ -328,6 +374,14 @@ tools:
         params: { time: "14:00" }
       - text: "בשמונה בבוקר כל יום"
         params: { time: "08:00" }
+      - text: "כל לילה מאחת עשרה עד שבע"
+        params: { time: "23:00", until: "07:00" }
+      - text: "כל לילה מ-23:30 עד 6:30"
+        params: { time: "23:30", until: "06:30" }
+      - text: "מעשר בלילה עד שש בבוקר"
+        params: { time: "22:00", until: "06:00" }
+      - text: "בימי חול בין תשע לחמש"
+        params: { time: "09:00", until: "17:00" }
       - text: "מחר בשמונה"
         now: "2026-12-16T14:00"
         params: { time: "08:00", date: "2026-12-17" }
@@ -361,6 +415,8 @@ tools:
       days: { type: weekdays, required: false }
       date: { type: date, required: false }
       opinion: { type: enum, list: zman_opinion, required: false }
+      # "מהדלקת נרות עד צאת השבת": what the steps changed goes back then.
+      until: { type: enum, list: zman, required: false }
     run:
       builtin: trigger.zmanim
       args:
@@ -370,6 +426,7 @@ tools:
         days: "{days}"
         date: "{date}"
         opinion: "{opinion}"
+        until: "{until}"
     say:
       he: "{result.text}"
       he.fail: "ביום הזה אין זמן כזה. אפשר לבקש בלי לומר יום, ואז זו הפעם הקרובה."
@@ -385,10 +442,16 @@ tools:
         - "{date} (ב|עם|אחרי|בזמן) {event} [לפי {opinion}]"
         - "{days} [(בוקר|ערב|לילה)] [(ב|עם|בזמן)] {event} [לפי {opinion}]"
         - "[(כל|בכל|<every_week>)] [(ב|עם|בזמן)] {event} [לפי {opinion}]"
+        - "[({days}|<every_week>)] [(החל|מ זמן)] מ{event} [ו]עד [(ל|זמן)] {until}"
+        - "[({days}|<every_week>)] {before} לפני {event} [ו]עד [(ל|זמן)] {until}"
         # "כשמגיעה השקיעה", "כשמגיע הזמן של צאת השבת": the zman comes, nobody arrives anywhere (U12).
         - "(מגיע|מגיעה|יגיע|תגיע|מתחיל|מתחילה) [הזמן של|זמן|שעת] {event}"
         - "{event} (מגיע|מגיעה|מתחיל|מתחילה)"
     examples:
+      - text: "מהדלקת נרות עד צאת השבת"
+        params: { event: candle_lighting, until: havdalah }
+      - text: "מהשקיעה עד הזריחה"
+        params: { event: sunset, until: sunrise }
       - text: "בהדלקת נרות"
         params: { event: candle_lighting }
       - text: "נכנסת שבת"
@@ -567,6 +630,96 @@ tools:
       - "כל ראשון לחודש בשמונה"
       - "בין שמונה לעשר"
       - "היום סוף שבוע"
+
+  - id: condition.date
+    kind: condition
+    category: automation/conditions
+    name: { he: "בחודש או ביום מיוחד" }
+    description: { he: "מתקיים בחודש לועזי או עברי ('אם זה אלול'), ביום מסוים בו ('אם היום 10 בינואר'), בראש חודש, בצום, בחול המועד, בערב חג, בחנוכה, בפורים ובימי ספירת העומר. ליום של כל חודש יש את 'ביום בחודש', ולשבת ולחג עצמם את 'בשבת או בחג'." }
+    tags: [hebcal, time]
+    params:
+      kind: { type: enum, list: special_day, required: false, ask: { he: "איזה יום מיוחד?" }, suggest: [rosh_chodesh, fast, holiday_eve] }
+      month: { type: enum, list: month, required: false, ask: { he: "באיזה חודש?" } }
+      day: { type: number, required: false, ask: { he: "באיזה יום בחודש?" } }
+    run: { builtin: condition.date }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את התאריך. יום בחודש הוא מספר מ-1 עד 31."
+    sentences:
+      he:
+        - "[(היום|זה|עכשיו|אנחנו)] [(יום|ב|באמצע|בתוך)] {kind}"
+        - "[(היום|זה|עכשיו|אנחנו|החודש)] [(ב|באמצע)] {month}"
+        - "[(היום|זה)] [(יום|תאריך|התאריך)] {day} (ב|ל){month}"
+    examples:
+      - text: "היום ראש חודש"
+        params: { kind: rosh_chodesh }
+      - text: "זה יום צום"
+        params: { kind: fast }
+      - text: "אנחנו בחול המועד"
+        params: { kind: chol_hamoed }
+      - text: "היום ערב חג"
+        params: { kind: holiday_eve }
+      - text: "עכשיו חנוכה"
+        params: { kind: chanukah }
+      - text: "אנחנו בימי ספירת העומר"
+        params: { kind: omer }
+      - text: "זה אלול"
+        params: { month: elul }
+      - text: "אנחנו באוגוסט"
+        params: { month: august }
+      - text: "החודש דצמבר"
+        params: { month: december }
+      - text: "היום 10 בינואר"
+        params: { day: 10, month: january }
+      - text: "זה ה-15 באלול"
+        params: { day: 15, month: elul }
+      - "היום פורים"
+    negatives:
+      - "היום שישי"
+      - "היום ה-15 לחודש"
+      - "זה שבת"
+      - "מתי ראש חודש"
+      - "היום ערב שבת"
+
+  - id: condition.event
+    kind: condition
+    category: automation/conditions
+    name: { he: "בזמן אירוע ביומן" }
+    description: { he: "מתקיים בזמן פגישה או אירוע שיש להם שעה ביומן ('אם אני בפגישה', 'אם יש לי עכשיו אירוע'), גם רק כשיש בשם שלהם מילים מסוימות. לרגע שבו האירוע מתחיל או נגמר יש את trigger.event.start ואת trigger.event.end." }
+    tags: [calendar]
+    params:
+      words: { type: text, required: false }
+    run: { builtin: condition.event }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לקרוא את היומן."
+    sentences:
+      he:
+        - "[(אני|אנחנו)] [(נמצא|נמצאת|נמצאים|עסוק|עסוקה)] [(עכשיו|כרגע|עדיין)] <at_event!> [(עכשיו|כרגע)]"
+        - "[(אני|אנחנו)] [(עכשיו|כרגע|עדיין)] (באמצע|בזמן|במהלך) <calendar_event!>"
+        - "[יש] [(לי|לנו)] (עכשיו!|כרגע!) <calendar_event>"
+        - "יש [(לי|לנו)] <calendar_event> (עכשיו!|כרגע!)"
+        - "[יש] [(לי|לנו)] (עכשיו!|כרגע!) <calendar_event> (בשם|שנקרא|שנקראת|עם (המילה|המילים|השם)) {words}"
+        - "[(באמצע|בזמן|במהלך|ב)] <calendar_event> (בשם|שנקרא|שנקראת|עם (המילה|המילים|השם)) {words}"
+    examples:
+      - "אני בפגישה"
+      - "אני נמצאת עכשיו בפגישה"
+      - "אנחנו בישיבה"
+      - "אני באמצע פגישה"
+      - "יש לי עכשיו פגישה"
+      - "יש אירוע ביומן עכשיו"
+      - "יש לי כרגע אירוע"
+      - "אני עדיין בישיבה"
+      - "אני עסוק בפגישה"
+      - text: "אני באמצע פגישה עם המילה תקציב"
+        params: { words: "תקציב" }
+      - text: "יש עכשיו אירוע בשם חוג ציור"
+        params: { words: "חוג ציור" }
+    negatives:
+      - "מתחילה פגישה"
+      - "עשר דקות לפני כל פגישה"
+      - "הפגישה נגמרת"
+      - "אני בעבודה"
 
   - id: condition.time.between
     kind: condition

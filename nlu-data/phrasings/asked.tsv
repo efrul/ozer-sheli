@@ -62,7 +62,7 @@ alarm.dismiss	תבטלי את השעון שעומד לצלצל
 alarm.dismiss	אפשר להפסיק את ההשכמה
 alarm.dismiss	השעון מצלצל, תשתיק אותו
 alarm.dismiss	כבי שעון מעורר
-alarm.dismiss	לדלג על ההשכמה של מחר
+alarm.skip	לדלג על ההשכמה של מחר
 alarm.dismiss	תן לי לישון מחר, תוריד את השעון
 alarm.dismiss	בטלו את ההשכמה הבאה
 alarm.dismiss	עצור אלרם
@@ -1741,7 +1741,7 @@ calendar.add.yearly	תוסיפי אירוע בלוח, סיום הש״ס של ה�
 calendar.add.yearly	ליומן את ההולדת של הבוס, שלושים בינואר, שנה אחרי שנה
 calendar.add.yearly	תכניס ליומן תאריך לידה של התינוקת, כ״ב בסיוון, שנחגוג כל שנה
 calendar.add.yearly	תשלום ארנונה שנתי, כל שנה ב-5 בינואר, ליומן
-calendar.events	מתי התור לרופא שיניים מחר
+calendar.find	מתי התור לרופא שיניים מחר
 calendar.events	תגיד, החוג של הילדה היום באיזו שעה?
 calendar.events	אפשר לקבוע משהו בחמישי או שאני תפוס
 calendar.events	יש דיון מחר בבית המשפט, מתי הוא רשום
@@ -6610,6 +6610,9 @@ notifications.read	מה מחכה לי בטלפון מאז שיצאתי מהעב�
 notifications.read	תראה מה הגיע ותגיד לי
 notifications.read	מה התקבל
 notifications.read	תקריא לי מה מחכה בהתראות, אני באמצע לקפל כביסה
+notifications.read	מי כתב את ההודעה האחרונה
+notifications.read	מי שלח את ההודעה החדשה
+notifications.read	מי שלחה לי את ההודעה
 notifications.reply	תענה לאשתי שאני תקוע בפקק
 notifications.reply	תחזיר לאמא לב אדום
 notifications.reply	מיכל כתבה לי, תגיד לה שמתאים
@@ -10650,6 +10653,204 @@ wiki.more	תן לי עוד פרטים על זה
 wiki.more	קטע הבא בבקשה
 wiki.more	ההמשך
 wiki.more	עוד מידע
+wiki.detail	אני כותבת עבודה, איפה נולדה לאה גולדברג
+wiki.detail	סבתא טוענת שזה וילנה, איפה באמת נולד הגאון מווילנה
+wiki.detail	מתי נולד אגנון, אני צריך שנה לתשבץ
+wiki.detail	באיזו שנה נולדה רחל המשוררת
+wiki.detail	היכן נולד יאנוש קורצ׳אק
+wiki.detail	תגידו לי מתי נפטר הרב קוק
+wiki.detail	באיזו שנה מת נפוליאון
+wiki.detail	איפה מת טרומפלדור
+wiki.detail	מתי נהרג יוני נתניהו
+wiki.detail	מתי נרצח קנדי
+wiki.detail	איפה קבור רבי שמעון בר יוחאי
+wiki.detail	היכן קבורה חנה סנש
+wiki.detail	איפה הקבר של שמואל הנביא
+wiki.detail	בן כמה שלמה ארצי היום
+wiki.detail	בת כמה המלכה אליזבת הייתה כשהיא מתה
+wiki.detail	בן כמה היה מוצרט כשהוא נפטר
+wiki.detail	באיזה גיל מתה מרילין מונרו
+wiki.detail	באיזה גיל נפטר סטיב ג׳ובס
+wiki.detail	מה הגיל של פול מקרטני
+wiki.detail	מי הייתה אשתו של משה מונטיפיורי
+wiki.detail	מי בעלה של אנגלה מרקל
+wiki.detail	למי נשוי ג׳ורג׳ קלוני
+wiki.detail	כמה ילדים היו ליוהאן סבסטיאן באך
+wiki.detail	מי הילדים של יעקב אבינו
+wiki.detail	מה בירת מונגוליה, זה לשיעורי בית בגאוגרפיה
+wiki.detail	מהי בירת קרואטיה
+wiki.detail	שכחתי, מה הבירה של טורקיה
+wiki.detail	מה עיר הבירה של ברזיל
+wiki.detail	מהי עיר הבירה של מרוקו בבקשה
+wiki.detail	מה מספר התושבים של איסלנד
+wiki.detail	מה האוכלוסייה של ניגריה
+wiki.detail	מה השפה הרשמית של אנדורה
+wiki.detail	מה השטח של רצועת עזה
+wiki.detail	מהו השטח של רוסיה
+wiki.detail	מה הגובה של מגדל אייפל
+wiki.detail	כמה גבוה הקילימנג׳רו
+wiki.detail	כמה גבוהים מגדלי עזריאלי
+wiki.detail	מה הגובה של מגדלי התאומים היה
+wiki.detail	מה האורך של תעלת סואץ
+wiki.detail	מהו האורך של נהר האמזונס
+wiki.detail	מתי נוסדה פתח תקווה
+wiki.detail	מתי הוקם הטכניון
+wiki.detail	מתי הוקמה האוניברסיטה העברית
+wiki.detail	באיזו שנה קם האו״ם
+wiki.detail	מתי קמה הסוכנות היהודית
+wiki.detail	תאריך הלידה של ז׳בוטינסקי
+wiki.detail	שנת הלידה של שייקספיר
+wiki.detail	מקום הלידה של כריסטופר קולומבוס
+wiki.detail	מקום הקבורה של משה מנדלסון
+wiki.detail	נו מתי מת כבר אטאטורק, אני באמצע חידון
+wiki.detail	מי כתב את אלטנוילנד
+wiki.detail	מי כתב את השולחן ערוך
+wiki.detail	מי חיבר את ספר הכוזרי
+wiki.detail	מי הסופר של מלחמה ושלום
+wiki.detail	מי כתבה את איה פלוטו
+wiki.detail	מי המחבר של מסילת ישרים
+wiki.detail	מי הלחין את ירושלים של זהב
+wiki.detail	מי הלחין את הסימפוניה התשיעית
+wiki.detail	מי המלחין של כרמן
+wiki.detail	מי ייסד את תל אביב
+wiki.detail	מי הקים את חברת אפל
+wiki.detail	מי המייסד של מיקרוסופט
+wiki.detail	מי יסד את תנועת החסידות
+wiki.detail	מי היה אביו של יצחק אבינו
+wiki.detail	מי היה אביה של רחל אמנו
+wiki.detail	מי הייתה אמו של שמואל הנביא
+wiki.detail	מי הייתה אימו של אלכסנדר מוקדון
+wiki.detail	באיזו יבשת נמצאת תאילנד
+wiki.detail	באיזו יבשת נמצא פרו
+wiki.detail	באיזו יבשת מרוקו
+wiki.detail	באיזה יבשת נמצאת גאורגיה
+wiki.detail	מה ההמנון של איטליה
+wiki.detail	מהו ההמנון של רוסיה
+wiki.detail	מה ההמנון הלאומי של ארצות הברית
+wiki.place	כמה תושבים יש באילת
+wiki.place	כמה תושבים יש בנורווגיה, סתם מעניין אותי
+wiki.place	כמה אנשים גרים במצרים
+wiki.place	כמה אנשים חיים בטוקיו
+wiki.place	כמה תושבים במודיעין
+wiki.place	כמה תושבים יש בסך הכול בקפריסין
+wiki.place	תגידי כמה תושבים יש בקריית ארבע
+wiki.place	כמה אנשים גרים בצפת
+wiki.place	כמה נפשות יש באשדוד
+wiki.place	כמה תושבים יש בעיר נתיבות
+wiki.place	אני מתלבט איפה לגור, כמה תושבים יש בזכרון יעקב
+wiki.place	כמה אנשים חיים בניו זילנד
+wiki.place	כמה אנשים גרים במדינת קטאר
+wiki.place	בוא נראה אם אתה יודע כמה תושבים יש בליכטנשטיין
+wiki.place	כמה אנשים יש באוסטרליה
+wiki.place	אוכלוסייה בטבריה, כמה זה
+wiki.place	כמה תושבים יש בירוחם
+wiki.place	כמה תושבים בפריז
+wiki.place	כמה אנשים גרים באי מלטה
+wiki.place	כמה תושבים יש היום ברמת גן
+wiki.place	איזו שפה מדברים באתיופיה
+wiki.place	אנחנו טסים לשם בקיץ, איזו שפה מדברים בגאורגיה
+wiki.place	איזה שפה מדברים באוסטריה
+wiki.place	באיזו שפה מדברים בפיליפינים
+wiki.place	מה השפה הרשמית בסינגפור
+wiki.place	מה השפה הרשמית במדגסקר
+wiki.place	איזו שפה מדברים בלוקסמבורג
+wiki.place	איזו שפה דוברים באיראן
+wiki.place	באיזה שפה מדברים באנגולה
+wiki.place	איזו שפה מדברים במדינת פרגוואי
+wiki.place	מה מדברים בארגנטינה, ספרדית או פורטוגזית
+wiki.place	תגיד איזו שפה מדברים בהונג קונג
+wiki.place	על מה מדברים שם, איזו שפה יש במולדובה
+wiki.place	איזו שפה מדברים בקטלוניה
+wiki.place	איזה שפות מדברים בדרום אפריקה
+wiki.place	באיזו שפה מדברים בטאיוואן
+wiki.place	מה השפה הרשמית בפקיסטן
+wiki.place	איזו שפה מדברים בסלובניה
+wiki.place	איזו שפה מדברים בעיר בריסל
+wiki.place	איזו שפה מדברים בפינלנד
+wiki.life	מתי נעמי שמר נולדה
+wiki.life	באיזו שנה מנחם בגין נולד
+wiki.life	איפה חיים ויצמן נולד
+wiki.life	מתי הרמב״ם נפטר
+wiki.life	היכן רש״י נולד
+wiki.life	מתי החפץ חיים נפטר
+wiki.life	איפה הבעל שם טוב נולד
+wiki.life	באיזו עיר גולדה מאיר נולדה
+wiki.life	מתי דוד בן גוריון מת
+wiki.life	באיזו שנה שלום עליכם נפטר
+wiki.life	מתי הרב קוק נפטר
+wiki.life	איפה איינשטיין מת
+wiki.life	תגיד לי מתי נפוליאון נולד
+wiki.life	תגידי לי איפה שאגאל נולד
+wiki.life	מתי הגאון מווילנה נולד
+wiki.life	באיזו מדינה פרויד נולד
+wiki.life	היכן הבבא סאלי נולד
+wiki.life	מתי רבי יהודה הלוי נולד
+wiki.life	באיזה תאריך יצחק רבין נרצח
+wiki.life	מתי אברהם לינקולן נרצח
+wiki.life	מתי קנדי נרצח
+wiki.life	איפה קנדי נרצח
+wiki.life	באיזה שנה מוצרט מת
+wiki.life	מתי בטהובן נולד
+wiki.life	איפה בטהובן נולד
+wiki.life	מתי מרי קירי נולדה
+wiki.life	באיזו שנה מרי קירי מתה
+wiki.life	היכן לאה גולדברג נולדה
+wiki.life	מתי רחל המשוררת נפטרה
+wiki.life	איפה טרומפלדור נהרג
+wiki.life	מתי יוסף טרומפלדור נהרג
+wiki.life	מתי חנה סנש נהרגה
+wiki.life	אפשר לדעת מתי ניוטון נולד
+wiki.life	תגידו לי באיזו שנה דרווין נולד
+wiki.life	מתי הסבא מנובהרדוק נפטר
+wiki.life	איפה רבי עקיבא איגר נולד
+wiki.life	באיזו מדינה צ'רלי צ'פלין נולד
+wiki.life	מתי וינסנט ואן גוך מת
+wiki.life	באיזה עיר שייקספיר נולד
+wiki.life	היכן אריסטו נולד
+wiki.life	מתי קליאופטרה נולדה
+wiki.life	מתי אגתה כריסטי נולדה
+wiki.life	איפה הסופר חיים באר נולד
+wiki.life	מתי זלמן שזר נפטר
+wiki.war	מתי הייתה מלחמת העצמאות
+wiki.war	באיזו שנה הייתה מלחמת ששת הימים
+wiki.war	מתי פרצה מלחמת יום כיפור
+wiki.war	מתי נגמרה מלחמת העולם הראשונה
+wiki.war	מתי הסתיימה מלחמת המפרץ
+wiki.war	באיזו שנה פרצה מלחמת העולם השנייה
+wiki.war	כמה זמן נמשכה מלחמת העולם הראשונה
+wiki.war	כמה זמן ארכה מלחמת ששת הימים
+wiki.war	מתי הייתה מלחמת ההתשה
+wiki.war	מתי התחילה מלחמת לבנון הראשונה
+wiki.war	מתי הייתה מלחמת וייטנאם
+wiki.war	באילו שנים הייתה מלחמת קרים
+wiki.war	תגיד לי מתי הייתה מלחמת המאה
+wiki.war	מתי הייתה מלחמת השחרור
+wiki.war	באיזו שנה הסתיימה מלחמת העולם השנייה
+wiki.war	מתי החלה מלחמת שלושים השנים
+wiki.war	כמה זמן נמשכה מלחמת יום הכיפורים
+wiki.war	מתי הייתה מלחמת האזרחים בספרד
+wiki.war	אפשר לדעת מתי פרצה מלחמת סיני
+wiki.war	מתי הייתה מלחמת גוג ומגוג
+wiki.war	מתי הייתה מלחמת איראן עיראק
+wiki.war	באיזה שנה הייתה מלחמת לבנון השנייה
+wiki.war	תגידי לי כמה זמן נמשכה מלחמת וייטנאם
+wiki.war	מתי היתה מלחמת העולם השנייה
+wiki.war	מתי היתה מלחמת העצמאות של אמריקה
+wiki.war	מתי התחילה מלחמת האזרחים בסוריה
+wiki.war	מתי נגמרה מלחמת ששת הימים
+wiki.war	באיזו שנה התחילה מלחמת העולם הראשונה
+wiki.war	מתי התרחשה מלחמת החורף
+wiki.war	כמה זמן הייתה מלחמת המפרץ
+wiki.war	מתי הסתיימה מלחמת וייטנאם
+wiki.war	תגידו לי מתי הייתה מלחמת השושנים
+wiki.war	מתי פרצה מלחמת קוריאה
+wiki.war	באילו שנים הייתה מלחמת העולם השנייה
+wiki.war	מתי הייתה מלחמת האופיום
+wiki.war	מתי הייתה מלחמת פוקלנד
+wiki.war	באיזה שנה נגמרה מלחמת העצמאות
+wiki.war	כמה זמן נמשכה מלחמת הקרח
+wiki.war	מתי הייתה מלחמת רוסיה יפן
+wiki.war	מתי הייתה מלחמת הבולים
 minyan.next	עוד כמה זמן מתחילים להתפלל אצלנו
 minyan.next	פספסתי את מנחה של אחת, יש עוד אחת היום?
 minyan.next	איפה אני תופס ערבית עכשיו
@@ -10889,6 +11090,41 @@ minyan.open	תציג את המניינים השמורים
 minyan.open	הכתובת של בית הכנסת לא נכונה, איפה משנים
 minyan.open	נוסף חדר תפילה, איפה כותבים הערה על המניין
 minyan.next	איפה יש מניין למנחה קרוב
+minyan.next	איפה מתפללים מנחה בשכונת גבעת הזית
+minyan.next	מה המניינים של גבעת הזית
+minyan.next	מתי יש ערבית אצלנו בגבעת הזית
+minyan.nearby	איפה יש מניין לידי עכשיו
+minyan.nearby	יש פה באזור איזה מניין?
+minyan.nearby	אני באמצע הדרך וצריך מנחה, איפה הכי קרוב
+minyan.nearby	איזה בית כנסת הכי קרוב אליי מתפלל עכשיו
+minyan.nearby	לאן הכי קרוב ללכת לערבית
+minyan.nearby	תבדקי איפה יש מנחה ברדיוס הליכה
+minyan.nearby	מה הכי קרוב אליי למעריב
+minyan.nearby	מניין בסביבה שלי
+minyan.nearby	איפה אני יכול לתפוס מנחה כאן באזור
+minyan.nearby	יש מעריב לא רחוק מפה
+minyan.nearby	תמצא מניין הכי קרוב למיקום שלי
+minyan.nearby	מניינים בסביבה
+minyan.nearby	מניינים לידי
+minyan.nearby	איפה מתפללים פה קרוב
+minyan.nearby	צריך מניין דחוף, מה הכי קרוב
+minyan.nearby	יש שחרית קרוב לבית כרגע לפי המיקום
+minyan.nearby	איפה מתפללים שחרית קרוב למקום שאני נמצא בו
+minyan.nearby	תראה לי מניינים לפי המרחק ממני
+minyan.nearby	מניינים מהקרוב לרחוק
+minyan.nearby	כמה רחוק המניין הכי קרוב
+minyan.nearby	איפה יש תפילה בסביבה הקרובה
+minyan.nearby	מנחה באזור שלי
+minyan.nearby	ערבית הכי קרוב לפה
+minyan.nearby	יש מנין פה מסביב
+minyan.nearby	לפי המיקום שלי איפה המניין
+minyan.nearby	איזה מניין במרחק הליכה ממני
+minyan.nearby	היכן המניין הסמוך אליי
+minyan.nearby	אני כאן בשכונה, איפה מתפללים
+minyan.nearby	תחפשו לנו מניין קרוב למקום שאנחנו נמצאים בו
+minyan.nearby	מניין ליד המיקום הנוכחי
+minyan.nearby	איפה תופסים פה מעריב
+minyan.nearby	מי מתפלל מנחה קרוב אליי
 wiki.detail	אני כותבת עבודה, איפה נולדה לאה גולדברג
 wiki.detail	סבתא טוענת שזה וילנה, איפה באמת נולד הגאון מווילנה
 wiki.detail	מתי נולד אגנון, אני צריך שנה לתשבץ
@@ -10979,3 +11215,423 @@ wiki.place	מה השפה הרשמית בפקיסטן
 wiki.place	איזו שפה מדברים בסלובניה
 wiki.place	איזו שפה מדברים בעיר בריסל
 wiki.place	איזו שפה מדברים בפינלנד
+alarm.set_days	כל בוקר בשש ורבע תעיר אותי
+alarm.set_days	אני עובדת ראשון עד חמישי, תעירי אותי בשש
+alarm.set_days	השכמה יומית ב-6:30
+alarm.set_days	שעון קבוע לשבע
+alarm.set_days	בימי חול בשש וארבעים, בשישי אני ישן
+alarm.set_days	מתחיל עבודה חדשה, צריך לקום כל יום בחמש ארבעים
+alarm.set_days	הילדים צריכים לקום לבית ספר כל יום ברבע לשבע
+alarm.set_days	שעון מעורר ימים א עד ה שבע וחצי
+alarm.set_days	תכוון שיצלצל כל יום שני בשמונה
+alarm.set_days	אפשר שתעירי אותי כל בוקר באותה שעה? שש ועשרה
+alarm.set_days	מעורר כל שישי בתשע
+alarm.set_days	יש לי משמרת בוקר בימים שלישי וחמישי, תעיר אותי בארבע וחצי
+alarm.set_days	אלרם קבוע חמש וחצי
+alarm.set_days	שיעיר אותי כל יום לפני התפילה, בשש ועשרים
+alarm.set_days	שבע בבוקר, כל יום, שעון
+alarm.set_days	אני כבר לא סומך על עצמי, תעיר אותי יום יום בשבע
+alarm.set_days	תקבעי לי השכמה לכל השבוע בשמונה
+alarm.set_days	ראשון ורביעי בשש, מעורר
+alarm.set_days	בכל יום חול צלצול בשבע ועשר
+alarm.set_days	צריכה שעון שחוזר כל יום בשש
+alarm.set_days	תעירו אותנו כל בוקר בשבע פחות עשר
+alarm.set_days	תשים לי את השעון על שש וחצי בכל ימות השבוע
+alarm.set_days	סטודנט שמתעורר מאוחר: כל יום בעשר תעיר
+alarm.set_days	השכמות קבועות בימי שני בחמש
+alarm.set_days	שיהיה מעורר כל יום, שש אפס אפס
+alarm.set_days	מתחילה לרוץ בבקרים, תעירי אותי בימי ראשון שלישי וחמישי בחמש
+alarm.set_days	האוטובוס של הקטנה יוצא בשבע וחצי, אז כל יום שעון לשש וחמישים
+alarm.set_days	אלרם ימי חול 7:00
+alarm.set_days	תפעיל לי שעון מעורר חוזר לשמונה בבוקר
+alarm.set_days	כל בוקר 5:45
+alarm.set_days	חוץ משישי שבת תעיר אותי בשבע
+alarm.set_days	רוצה להתרגל לקום מוקדם, כל יום בשש
+alarm.set_days	כיוון שעון לכל ימי ראשון בשבע ורבע
+alarm.set_days	שעון מעורר כליום בשבע
+alarm.set_days	תצלצל כל יום בשתיים שאקום מהשנ״צ
+alarm.set_days	פעם אחת ולתמיד, שעון קבוע לשש ורבע בימי עבודה
+alarm.set_days	אמא ביקשה שתעיר אותה כל בוקר בשמונה וחצי
+alarm.set_days	שעון מעורר יומי
+alarm.set_days	כל יום רביעי יש לי טיסה, תעיר בשלוש
+alarm.set_days	תוסיפי מעורר לכל בוקר, שבע ועשרים
+alarm.skip	מחר אני בחופש, אל תצלצל בבוקר אבל רק מחר
+alarm.skip	תדלג על הצלצול של מחר
+alarm.skip	דילוג על המעורר
+alarm.skip	מחר לא עובדת, שהשעון ידלג יום אחד
+alarm.skip	תן לי לישון מחר, ומחרתיים תצלצל כרגיל
+alarm.skip	בלי צלצול מחר בבוקר
+alarm.skip	רק הפעם בלי שעון
+alarm.skip	לדלג פעם אחת על השעון המעורר
+alarm.skip	השעון של מחר מיותר, שאר הימים שיישארו
+alarm.skip	תשתיק את המעורר של מחר בלבד
+alarm.skip	ביטלו לי את המשמרת מחר, דלגי על ההשכמה
+alarm.skip	אפשר לוותר על השעון מחר בלי למחוק אותו?
+alarm.skip	שמחר לא יעיר אותי, אבל שיישאר מכוון להמשך השבוע
+alarm.skip	דלג על ההשכמה הבאה
+alarm.skip	מחר חג, השעון הקבוע שלי לא צריך לצלצל
+alarm.skip	תוותרי על השעון של מחר
+alarm.skip	פעם אחת אל תעיר אותי
+alarm.skip	שידלג על מחר, השעון
+alarm.skip	הילדה חולה ונשארים בבית מחר, תדלגו על השעון
+alarm.skip	שעון מעורר, לא מחר, מיום שלישי כרגיל
+alarm.skip	סקיפ לשעון של מחר
+alarm.skip	תכבה את השעון רק למחר
+alarm.skip	מחר אני ישן עד מאוחר, הצלצול הקרוב לא צריך
+alarm.skip	אלרם הבא, דלג
+alarm.skip	לבטל חד פעמית את ההשכמה
+alarm.skip	לא רוצה לקום מחר בשש, אבל ביום ראשון כן
+alarm.skip	מחר בלי מעורר
+calendar.find	מתי האירוסין של הבת של השכנים
+calendar.find	מתי יש לי תור לעיניים?
+calendar.find	לא זוכר מתי קבענו עם הקבלן
+calendar.find	באיזה יום הברית של הנכד
+calendar.find	מתי הבר מצווה של יונתן
+calendar.find	תגידי, מתי בדיוק החתונה של גל ונועה?
+calendar.find	עוד כמה זמן הטיסה ליוון
+calendar.find	מתי אסיפת הורים
+calendar.find	תחפש ביומן שיננית
+calendar.find	מתי יש לנו תור לטיפת חלב
+calendar.find	מתי המבחן בסטטיסטיקה
+calendar.find	התור לאורתופד, באיזה תאריך הוא?
+calendar.find	מתי היה הטסט של האוטו
+calendar.find	רשמתי פעם מתי ההופעה, תמצא לי
+calendar.find	באיזו שעה הפגישה עם המנהלת של הגן
+calendar.find	מתי יום ההולדת של סבא חיים
+calendar.find	חיפוש ביומן: וטרינר
+calendar.find	מתי הראיון עבודה שלי
+calendar.find	מתי חוזרים מהצימר
+calendar.find	מתי האזכרה של סבתא
+calendar.find	מתי אנחנו נפגשים עם עורכת הדין
+calendar.find	כמה ימים נשארו לטיול השנתי של הכיתה
+calendar.find	מתי בעצם קבעתי תספורת
+calendar.find	תבדקי ביומן מתי מגיע הטכנאי
+calendar.find	מתי יום הנישואים של ההורים
+calendar.find	איזה יום זה הכנס בחיפה
+calendar.find	מתי מסיבת הסיום של הגן
+calendar.find	מתי החינה
+calendar.find	מתי הניתוח של אבא
+calendar.find	היומן, מתי כתוב שם שיעור נהיגה?
+calendar.find	מתי ההרצאה של פרופסור לוין
+calendar.find	מתי יש לתמר יום הולדת
+calendar.find	מתי הייתה הפעם האחרונה שהייתי אצל רופא השיניים
+calendar.find	מתי הסדנה בקרמיקה
+calendar.find	בדיקת דם מתי זה
+calendar.find	מתי קבוע לי עם הפסיכולוגית
+calendar.find	אני מתבלבל כל הזמן, מתי הישיבה עם הנהלת החשבונות?
+calendar.find	שבע ברכות של אחי, איזה יום
+calendar.find	מתי התחרות של הילד בשחייה
+calendar.find	תחפשי לי את החתונה של עידו ביומן
+calendar.birthdays	למי יש יום הולדת החודש
+calendar.birthdays	יש למישהו יום הולדת השבוע?
+calendar.birthdays	איזה ימי הולדת מתקרבים
+calendar.birthdays	מי חוגג בקרוב
+calendar.birthdays	אני תמיד שוכח ימי הולדת, מי הבא בתור
+calendar.birthdays	של מי יום ההולדת הבא
+calendar.birthdays	תקריא לי את ימי ההולדת של החודש הקרוב
+calendar.birthdays	ימי הולדת במשפחה, מה קרוב?
+calendar.birthdays	מי נולד החודש מהרשימה ביומן שלי
+calendar.birthdays	צריכה לקנות מתנות, לאילו חברים יש יומולדת בקרוב
+calendar.birthdays	רשימת ימי הולדת
+calendar.birthdays	יומולדות קרובים
+calendar.birthdays	כמה ימי הולדת יש לנו באביב
+calendar.birthdays	מתי יום ההולדת הקרוב ביומן
+calendar.birthdays	תראה ימי הולדת
+calendar.birthdays	שלא אפספס, מה ימי ההולדת הבאים
+calendar.birthdays	מה צפוי מבחינת ימי הולדת
+calendar.birthdays	למי אני צריך להגיד מזל טוב השבוע
+calendar.birthdays	מישהו חוגג יום הולדת מחר?
+calendar.birthdays	ימי הולדת הבאים
+calendar.birthdays	איזה יום הולדת הכי קרוב
+calendar.add.named	ארוחת ערב אצל ההורים ביום שישי
+calendar.add.named	תור לרופא עור ב-14 בינואר בתשע
+calendar.add.named	שיעור פסנתר מחר בארבע
+calendar.add.named	חתונה של ליאור ביום חמישי בשבע בערב
+calendar.add.named	מבחן במתמטיקה ביום ראשון
+calendar.add.named	ברית אצל משפחת כהן מחר בצהריים
+calendar.add.named	פגישה עם המתווך ביום שני ב-11
+calendar.add.named	אסיפת דיירים יום רביעי שמונה בערב
+calendar.add.named	טיסה לברלין 3 במרץ שש בבוקר
+calendar.add.named	קידוש לכבוד הבת בשבת
+calendar.add.named	תור לספר יום חמישי ב-10:30
+calendar.add.named	בר מצווה של אורי, כ״ב באדר
+calendar.add.named	אימון ביום שלישי בשבע
+calendar.add.named	ראיון בחברת ביטוח מחר ב-13:00
+calendar.add.named	הופעה בזאפה ביום שני בתשע בערב
+calendar.add.named	בדיקת ראייה ב-8 בפברואר
+calendar.add.named	שיפוץ במטבח מתחיל ביום ראשון
+calendar.add.named	ישיבת צוות מחרתיים בעשר
+calendar.add.named	סדנת אפייה, 21 בינואר, חמש אחרי הצהריים
+calendar.add.named	קפה עם נטע מחר בשש
+calendar.add.named	מסיבת פיג׳מות יום חמישי אצל מיכל
+calendar.add.named	הטכנאי של המזגן בא ביום שני בין שמונה לעשר
+calendar.add.named	טיול לכרמל בשבת בבוקר
+calendar.add.named	שבע ברכות ביום שלישי בשמונה בירושלים
+calendar.add.named	ועד בית יום שני בערב
+calendar.add.named	חזרה גנרלית מחר בשבע
+calendar.add.named	תור לטיפול פנים ב-17 לחודש
+calendar.add.named	ביקור אצל סבתא ביום ראשון אחרי הצהריים
+calendar.add.named	חינה של שירן ביום שני
+calendar.add.named	טסט לרכב, יום רביעי בשמונה בבוקר
+calendar.add.birthday	יום ההולדת של נועם בי״ב בסיוון
+calendar.add.birthday	אבא נולד בג׳ בתמוז
+calendar.add.birthday	יומולדת לליאת ב-9 במאי
+calendar.add.birthday	יום הנישואין שלנו ט״ו באב
+calendar.add.birthday	אזכרה לסבא בכ״ח בחשוון
+calendar.add.birthday	אחותי חוגגת יום הולדת ב-30 באוקטובר
+calendar.add.birthday	יום הולדת לתאומים, 11 באפריל
+calendar.add.birthday	הבת של עידו נולדה בא׳ באלול
+calendar.add.birthday	תזכור שיום ההולדת של אשתי הוא בו׳ בניסן
+calendar.add.birthday	יורצייט של סבתא ז׳ באדר
+calendar.add.birthday	יום הולדת של המורה ב-2 בפברואר
+calendar.add.birthday	יום הולדת לבוס 14 ביוני
+calendar.add.birthday	יום נישואים להורים כ׳ בסיוון
+calendar.add.birthday	יום השנה לסבא יעקב, י״ט בכסלו
+calendar.add.birthday	יום הולדת עברי שלי ד׳ באייר
+calendar.add.birthday	גילי יום הולדת 22 באוגוסט
+calendar.add.birthday	לכלב יש יום הולדת ב-1 במרץ
+calendar.add.birthday	יום ההולדת של דודה רחל חל בט״ז בשבט
+calendar.add.birthday	יומולדת יובל כ״ה בטבת
+calendar.add.birthday	יום הולדת לשכנה בשבעה עשר ביולי
+calendar.add.month_day	ביום האחרון של כל חודש ישיבת סיכום, ליומן
+calendar.add.month_day	תוסיף ליומן ספירת מלאי בסוף כל חודש
+calendar.add.month_day	אירוע קבוע בכל ראש חודש: סעודה אצל סבתא
+calendar.add.month_day	תרשום ביומן, סוף כל חודש, סגירת קופה
+calendar.add.month_day	בכל סוף חודש יש לנו פגישת תקציב, שיהיה בלוח
+calendar.add.month_day	תכניסי ליומן תפילה חגיגית בכל ראש חודש
+calendar.add.month_day	ליומן: דוח שעות, ביום האחרון של החודש, כל חודש
+calendar.add.month_day	שיעור נשים כל ראש חודש בשמונה בערב, תוסיפו ליומן
+calendar.add.month_day	ארוחת סוף חודש עם הצוות, קבוע, תקבע ביומן
+calendar.add.month_day	בסוף כל חודש עברי מפגש לימוד, תרשמי בלוח השנה
+calendar.add.month_day	הלל וקידוש בכל ראש חודש, להוסיף ללוח
+calendar.add.month_day	אירוע חודשי ביום האחרון, ניקוי מחסן
+calendar.add.month_day	תקבעו לנו ישיבת ועד בסוף כל חודש ביומן
+calendar.add.month_day	הוסף ללוח השנה סיכום הוצאות בכל סוף חודש
+calendar.add.month_day	ביומן, כל יום אחרון של החודש, גיבוי מחשבים
+reminders.month_day	תזכיר לי בסוף כל חודש לשלוח שעות
+reminders.month_day	בכל ראש חודש תזכירי לי להגיד הלל
+reminders.month_day	אני שוכחת לשלם לגן, תזכירי לי כל סוף חודש
+reminders.month_day	ביום האחרון של כל חודש להעביר שכר דירה, תזכיר
+reminders.month_day	בסוף החודש, כל חודש, תזכורת לקרוא מונה מים
+reminders.month_day	תזכורת קבועה לסוף החודש: חשבונית לרואה חשבון
+reminders.month_day	כל ראש חודש לתת צדקה, תזכיר לי
+reminders.month_day	תזכרו אותי בסוף כל חודש עברי לחשב מעשרות
+reminders.month_day	שלא אשכח להחליף פילטר בכל סוף חודש
+reminders.month_day	תזכיר ביום האחרון של כל חודש לבדוק את הכרטיס אשראי
+reminders.month_day	תזכורת לכל ראש חודש, להתקשר לדודה
+reminders.month_day	כל סוף חודש תגיד לי לסגור את הדוח
+reminders.month_day	אחת לחודש, ביום האחרון, להזכיר לי גיבוי לטלפון
+reminders.month_day	סוף חודש זה הזמן של המשכורות, תזכיר לי כל פעם
+reminders.month_day	תקבע תזכורת חודשית ליום האחרון, לשלם ארנונה
+reminders.month_day	בראש חודש תמיד להזכיר לי יעלה ויבוא
+reminders.month_day	תזכירו לי לחדש את החופשי חודשי ביום האחרון של כל חודש
+reminders.month_day	כל חודש בסוף, תזכורת להזמין תרופות
+reminders.month_day	להזכיר בכל סוף חודש לעזי: דוח נוכחות
+reminders.month_day	תזכירי לי בכל ראש חודש עברי להדליק נר
+lists.create	תפתח רשימה לטיול
+lists.create	אני צריכה רשימה של דברים לגן
+lists.create	תיצור לי רשימת מתנות לחתונה
+lists.create	פותחים רשימה: מה לקחת לבית חולים
+lists.create	עוברים דירה, תכין רשימה חדשה בשם אריזה
+lists.create	רשימה חדשה, סרטים שאני רוצה לראות
+lists.create	תתחילי לי רשימת ספרים
+lists.create	צור רשימה לבר מצווה
+lists.create	רוצה לעשות סדר, תפתחי רשימת מטלות חדשה
+lists.create	רשימה בשם פסח
+lists.create	אפשר לפתוח עוד רשימה? לקניות של ההורים
+lists.create	תעשה רשימה חדשה למסיבה
+lists.create	הקמת רשימה
+lists.create	תוסיף רשימה חדשה בשם תיקונים בבית
+lists.create	בואי נתחיל רשימה למחנה קיץ
+lists.create	רשימה חדשה משפחה
+lists.create	תרשום לי רשימה חדשה, ציוד לתינוק
+lists.create	רשימת מוזמנים, תפתח אחת חדשה
+lists.create	אין לי רשימה לבית מרקחת, תיצרי
+lists.create	להכין רשימה לעל האש
+lists.create	רשימה חדשה ריקה
+lists.create	תפתחו רשימה, שנוכל להוסיף אליה אחר כך
+lists.create	עוד רשימה
+lists.create	תכין לי דף רשימה לחומרי בניין
+lists.create	אני מתכננת ארוחה גדולה ורוצה רשימה נפרדת בשבילה
+lists.fill	אני רוצה להוסיף כמה דברים לרשימת הקניות
+lists.fill	בוא נמלא את רשימת הקניות
+lists.fill	תשאל אותי מה חסר ותוסיף לרשימה
+lists.fill	תוסיפו פריטים לרשימה של הטיול
+lists.fill	אני אגיד לך דברים ואתה תוסיף אותם לסופר
+lists.fill	אני מכתיבה, תרשמי לרשימת קניות
+lists.fill	למלא רשימה
+lists.fill	הכתבה לרשימת המטלות
+lists.fill	יש לי הרבה דברים להוסיף לרשימה, אחד אחרי השני
+lists.fill	תתחיל לרשום לי לקניות
+lists.fill	עומדת מול המקרר ומכתיבה לך את הרשימה
+lists.fill	להוסיף עוד פריטים לרשימת הציוד
+lists.fill	נעבור על המזווה ביחד ותכתוב מה שאני אומר ברשימה
+lists.fill	תקשיבי ותוסיפי לרשימה עד שאגיד זהו
+lists.fill	בואו נכין את הקניות לשבת, אני אגיד פריט פריט
+lists.fill	מילוי רשימת אריזה
+lists.fill	תרשום אחריי, רשימת קניות
+lists.fill	כמה פריטים לרשימת סופר פארם
+lists.fill	להכתיב רשימה
+notes.append	תוסיף לפתק של המתכון: עוד ביצה
+notes.append	בפתק של הדירה תכתוב גם שהברז מטפטף
+notes.append	תמשיך את הפתק האחרון: לשאול גם על חניה
+notes.append	להוסיף לפתק שכבר יש
+notes.append	תוסיפי שורה לפתק רעיונות
+notes.append	אני רוצה להשלים משהו בפתק מהבוקר
+notes.append	לפתק מידות: חלון סלון 140
+notes.append	עוד משהו לפתק של הרופא, כאבים בלילה
+notes.append	תכתבי בהמשך של הפתק האחרון שהמחיר כולל משלוח
+notes.append	שכחתי פרט, תוסיף לפתק של הפגישה שדיברנו על תקציב
+notes.append	תרשום בפתק הקיים שהקוד השתנה
+notes.append	הוסף לפתק שמות לתינוק את איילה
+notes.append	בסוף הפתק של הטיול תוסיפו מלון בנצרת
+notes.append	תצרף לפתק האחרון עוד משפט
+notes.append	תעדכני את הפתק ביטוח, הסוכן ענה
+notes.append	תוסיף לזה שרשמתי קודם: עד סוף השבוע
+notes.append	לפתק של סבתא, גם לקנות לה משחה
+notes.append	תכניס לפתק ספרים את מאה שנים של בדידות
+notes.append	להמשיך לכתוב בפתק של העבודה
+notes.append	פתק מתנות, תוסיף צעיף לאמא
+zmanim.beside	חצי שעה לפני השקיעה מתי זה
+zmanim.beside	מתי יוצא שעה אחרי צאת הכוכבים
+zmanim.beside	רבע שעה לפני הדלקת נרות
+zmanim.beside	72 דקות אחרי השקיעה
+zmanim.beside	מה השעה עשרים דקות לפני הנץ
+zmanim.beside	שעה וחצי לפני חצות
+zmanim.beside	אני צריכה לצאת ארבעים דקות לפני כניסת שבת, מתי זה יוצא?
+zmanim.beside	עשר דקות אחרי הזריחה מחר
+zmanim.beside	שמונה עשרה דקות לפני שקיעה
+zmanim.beside	מתי זה חצי שעה אחרי צאת שבת
+zmanim.beside	כמה זה יוצא שעה לפני הדלקת נרות השבוע
+zmanim.beside	שעה לפני עלות השחר
+zmanim.beside	באיזו שעה יוצא רבע שעה לפני סוף זמן קריאת שמע
+zmanim.beside	45 דקות לפני השקיעה היום
+zmanim.beside	דקה לפני השקיעה
+zmanim.beside	שעתיים אחרי הדלקת נרות, איזו שעה?
+zmanim.beside	מנחה מתחילה עשרים דקות לפני השקיעה, באיזו שעה זה?
+zmanim.beside	שלושים דקות אחרי הנץ
+zmanim.beside	שעה זמנית לא צריך, פשוט שעה לפני חצות היום, מתי
+zmanim.beside	רבע שעה אחרי פלג המנחה
+zmanim.passed	כבר עברה השקיעה? כמה זמן?
+zmanim.passed	כמה זמן עבר מהזריחה
+zmanim.passed	כמה זמן מאז חצות
+zmanim.passed	לפני כמה דקות שקעה השמש
+zmanim.passed	הייתה כבר שקיעה?
+zmanim.passed	כמה עבר מאז צאת הכוכבים
+zmanim.passed	פספסתי את הנץ בכמה
+zmanim.passed	מתי זרחה השמש, לפני כמה זמן
+zmanim.passed	כמה זמן עבר מסוף זמן קריאת שמע
+zmanim.passed	לפני כמה זמן יצאה שבת
+zmanim.passed	כמה זמן חלף מהשקיעה, אולי עוד אפשר להתפלל
+zmanim.passed	השקיעה הייתה מזמן?
+zmanim.passed	כמה דקות עברו מהדלקת נרות
+zmanim.passed	כמה זמן כבר חושך
+hebcal.previous	מה היה החג הקודם
+hebcal.previous	לפני כמה זמן היה סוכות
+hebcal.previous	מתי יצא פורים השנה שעברה
+hebcal.previous	מתי נגמר חנוכה
+hebcal.previous	מתי היה יום כיפור
+hebcal.previous	כמה זמן עבר מפסח
+hebcal.previous	איזה חג היה עכשיו
+hebcal.previous	הצום האחרון, מתי הוא היה
+hebcal.previous	מתי חל ל״ג בעומר שעבר
+hebcal.previous	מתי היה ראש השנה, אני ממלאת טופס
+hebcal.previous	לפני כמה שבועות היה שמחת תורה
+hebcal.previous	מתי היה טו בשבט
+hebcal.previous	היה כבר צום גדליה?
+hebcal.previous	תזכיר לי באיזה תאריך היה תשעה באב
+hebcal.previous	חנוכה מתי היה השנה
+hebcal.previous	מתי היה שבועות האחרון
+hebcal.parsha_when	מתי קוראים את פרשת זכור
+hebcal.parsha_when	פרשת בשלח
+hebcal.parsha_when	מתי פרשת יתרו השנה
+hebcal.parsha_when	הבר מצווה שלי בפרשת תרומה, איזה תאריך זה
+hebcal.parsha_when	באיזו שבת קוראים כי תשא
+hebcal.parsha_when	עוד כמה שבתות עד פרשת פקודי
+hebcal.parsha_when	מתי שבת שירה
+hebcal.parsha_when	פרשת נשא מתי יוצאת
+hebcal.parsha_when	התאריך של שבת פרשת אמור
+hebcal.parsha_when	נולדתי בפרשת לך לך, מתי היא השנה?
+hebcal.parsha_when	בהעלותך מתי קוראים
+hebcal.parsha_when	מתי תהיה פרשת ואתחנן
+hebcal.parsha_when	באיזה תאריך שבת נחמו
+hebcal.parsha_when	שבת פרשת צו, איזה תאריך
+hebcal.parsha_when	מתי קוראים את האזינו
+hebcal.parsha_when	כמה זמן נשאר לפרשת שלח
+hebcal.parsha_when	פרשת קורח תאריך
+hebcal.parsha_when	מתי זה שבת תשובה
+hebcal.parsha_on	מה הפרשה בעוד שלוש שבתות
+hebcal.parsha_on	איזו פרשה קוראים בשבת הבאה
+hebcal.parsha_on	מה תהיה הפרשה ב-20 בפברואר
+hebcal.parsha_on	פרשת השבוע של שבוע הבא
+hebcal.parsha_on	פרשה לשבת של אחרי פסח
+hebcal.parsha_on	מה קראו בשבת שעברה
+hebcal.parsha_on	אנחנו מתארחים בשבת בעוד שבועיים, איזו פרשה תהיה?
+hebcal.parsha_on	איזו פרשה יוצאת בי״ח בשבט
+hebcal.parsha_on	הפרשה הבאה אחרי זו
+hebcal.parsha_on	באיזו פרשה תהיה החתונה, 12 במרץ
+hebcal.parsha_on	מה הייתה הפרשה לפני שבועיים
+hebcal.parsha_on	פרשה ב-5 ביוני
+hebcal.parsha_on	מה קוראים בעוד חודש
+hebcal.parsha_on	הפרשה של שבוע שעבר
+hebcal.parsha_on	אני מכין דבר תורה לשבת הבאה, איזו פרשה
+convert.sages	כמה זה כזית מצה
+convert.sages	מה הגודל של אמה
+convert.sages	ארבע אמות כמה מטרים בערך
+convert.sages	שיעור רביעית ליין של קידוש
+convert.sages	כמה מיליליטר צריך בכוס לקידוש, רביעית
+convert.sages	כמה זה עשרים אמה
+convert.sages	מידות מהגמרא
+convert.sages	כמה זה סאה
+convert.sages	ארבעים סאה של מקווה
+convert.sages	פרסה
+convert.sages	בגמרא כתוב שלושה טפחים, כמה זה?
+convert.sages	כמה ארוך מיל
+convert.sages	כזית לפי החזון איש
+convert.sages	שיעור טפח לפי רבי חיים נאה
+convert.sages	גובה סוכה עשרים אמה, במידות שלנו
+convert.sages	כמה זה עשרה טפחים לסוכה
+convert.sages	אצבע במידות חזל
+convert.sages	מה הנפח של לוג
+convert.sages	זרת כמה זה
+convert.sages	כמה זה תחום שבת, אלפיים אמה
+convert.sages	מידות של חכמים
+convert.sages	כמה מים זה רביעית לנטילת ידיים
+convert.sages	רוחב של ארבעה טפחים
+convert.sages	כמה זה קב
+convert.sages	תמיר לי ארבע פרסאות
+convert.sages	המרה של אמות
+convert.sages	כמה יין זה רביעית
+convert.sages	אני לומד עירובין ולא מבין כמה זה חמש אמות
+hebcal.learning	מה לומדים היום ברמב״ם
+hebcal.learning	רמב״ם יומי
+hebcal.learning	איזה פרקי תהילים של היום
+hebcal.learning	המשנה היומית
+hebcal.learning	משניות להיום
+hebcal.learning	מה השיעור היומי
+hebcal.learning	שלושה פרקים רמב״ם היום מה זה
+hebcal.learning	תהילים להיום לפי יום בחודש
+hebcal.learning	הלימוד של היום
+hebcal.learning	איזה תהילים אומרים היום
+hebcal.learning	פספסתי את הרמב״ם של אתמול, מה היה?
+hebcal.learning	איפה אוחזים ברמב״ם היומי
+hebcal.learning	מה הפרק היומי ברמב״ם
+hebcal.learning	משנה יומית מחר
+hebcal.learning	אני רוצה להתחיל ללמוד משנה יומית, איפה נמצאים?
+hebcal.learning	חלוקת התהילים, מה היום
+hebcal.learning	מה יש ללמוד היום
+hebcal.learning	איזה הלכות ברמב״ם היום
+hebcal.learning	תהילים של כ״ה בחודש
+hebcal.learning	פרק ליום רמב״ם
+hebcal.learning	איזה משניות היום
+hebcal.learning	סדר הלימוד היומי
+hebcal.learning	מה לומדים מחר במשנה
+reminders.create	אני חייב להחזיר את הרכב מחר עד עשר
+reminders.create	צריכה להתקשר לביטוח ביום ראשון בבוקר
+reminders.create	אנחנו צריכים לשלם לגננת ביום חמישי
+reminders.create	אני צריך להוציא את הכביסה בעוד חצי שעה
+reminders.create	מחר אני חייבת לשלוח את הטופס
+reminders.create	אנחנו חייבים לצאת לדרך רבע שעה אחרי הזריחה
+lists.add	אנחנו צריכים לקנות ביצים וקוטג׳
+lists.add	לקנות סוללות
+lists.add	אני חייבת לקנות אבקת כביסה

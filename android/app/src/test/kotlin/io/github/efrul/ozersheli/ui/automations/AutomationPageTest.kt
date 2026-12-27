@@ -98,8 +98,7 @@ class AutomationPageTest {
         val tools = graph.engine.automationTools()
         val ids = tools.map { it.id }.toSet()
         val tiles = AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)
-        // The prayers have the icon of the synagogues, and their values are chosen as those of any pack are (ADR-0024).
-        assertEquals("not under a tool's name, but in words of the app", listOf("לפני מניין"), named(tiles))
+        assertEquals("not under a tool's name, but in words of the app", emptyList<String>(), named(tiles))
         tiles.flatMap { tile -> (tile.opens as? Opens.Options)?.options.orEmpty() }.forEach { option ->
             assertTrue(option.call.call, option.call.call in ids)
             // A place says itself once its position was saved.

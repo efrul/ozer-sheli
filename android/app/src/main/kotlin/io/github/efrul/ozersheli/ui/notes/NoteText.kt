@@ -290,6 +290,7 @@ private fun ItemRow(
             .padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val name = item.text.ifBlank { stringResource(R.string.note_item) }
         Checkbox(
             checked = item.done,
             onCheckedChange = { done: Boolean ->

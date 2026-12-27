@@ -46,7 +46,7 @@ class HappeningFormsTest {
 
     private val picked = mutableListOf<PlanCall>()
     private val apps = listOf("Waze", "WhatsApp", "ספוטיפיי").map { AppEntry(it.lowercase(), "", it, emptyList()) }
-    private val picks = AppPicks(apps = { apps })
+    private val picks = AppPicks(apps = { apps }, shuls = { listOf("אוהל משה", "המניין המרכזי") })
 
     private fun tools(kind: AutomationTool.Kind) = (Happening.entries.flatMap { it.tools.asList() } + MORE).map {
         AutomationTool(it, kind, name = it, icon = null, tags = emptyList(), params = emptyList())
@@ -142,6 +142,21 @@ class HappeningFormsTest {
     }
 
     @Test
+    fun aMinyanIsOfAPrayer_somewhere_aWhileAhead() {
+        openWhen()
+        tap("מניין")
+        assertEquals(PlanCall("trigger.minyan", mapOf("before" to JsonPrimitive(600))), ok())
+        tap("מנחה")
+        tap("אוהל משה")
+        compose.captureScreen("automation_when_minyan")
+        tap("חצי שעה לפני")
+        assertEquals(
+            mapOf("prayer" to words("mincha"), "shul" to words("אוהל משה"), "before" to JsonPrimitive(1800)),
+            ok().args,
+        )
+    }
+
+    @Test
     fun aTagHasANameOrNone_andThePhoneHasItsMoments() {
         openWhen()
         tap("תג NFC")
@@ -160,6 +175,14 @@ class HappeningFormsTest {
         tap("מצב משתנה")
         tap("מצב טיסה נדלק")
         assertEquals(PlanCall("trigger.mode", mapOf("state" to words("airplane_on"))), picked.last())
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        tap("מוזיקה מתנגנת")
+        tap("המוזיקה נעצרת")
+        assertEquals(PlanCall("trigger.music", mapOf("state" to words("stopped"))), picked.last())
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        tap("התקנת אפליקציה")
+        tap("אפליקציה מותקנת")
+        assertEquals(PlanCall("trigger.installs", mapOf("state" to words("installed"))), picked.last())
     }
 
     @Test
@@ -185,6 +208,33 @@ class HappeningFormsTest {
         // A third day begins again.
         tap("10")
         assertEquals(month("day" to JsonPrimitive(10)), ok())
+    }
+
+    @Test
+    fun whatIsThereNow_anEventAnAlertOrAnApp() {
+        compose.setThemed {
+            IfPanel(
+                tools = remember { tools(AutomationTool.Kind.CONDITION) },
+                current = null,
+                preview = { CallPreview(ok = true, data = mapOf("text" to "כשיש הודעה מאמא")) },
+                onPick = { picked += it },
+                onDismiss = {},
+                picks = picks,
+            )
+        }
+        tap("אירוע עכשיו")
+        assertEquals(PlanCall("condition.event"), ok())
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        tap("התראה מחכה")
+        assertEquals(PlanCall("condition.alert"), ok())
+        write("ממי? (לא חובה)", "אמא")
+        compose.captureScreen("automation_if_alert")
+        assertEquals(PlanCall("condition.alert", mapOf("from" to named("אמא"))), ok())
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        tap("אפליקציה פתוחה")
+        compose.onNodeWithText("אישור").assertIsNotEnabled()
+        write("איזו אפליקציה?", "Waze")
+        assertEquals(PlanCall("condition.app", mapOf("app" to named("Waze"))), ok())
     }
 
     @Test
@@ -229,6 +279,8 @@ class HappeningFormsTest {
         val MORE =
             listOf(
                 "trigger.mode",
+                "trigger.music",
+                "trigger.installs",
                 "condition.monthday",
                 "trigger.screen.unlock",
                 "trigger.screen.state",

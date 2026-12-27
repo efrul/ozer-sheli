@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 /** An event on the phone, made when it is handed on: the Wi-Fi network's name is read then. Null when there is none. */
 private typealias PendingEvent = suspend () -> Map<String, Any?>?
@@ -55,6 +57,8 @@ private typealias PendingEvent = suspend () -> Map<String, Any?>?
  *   also while the app is not running;
  * - the phone unlocked, and its screen on and off (`screen`): the screen's broadcasts;
  * - airplane mode, the battery saver and the ringer (`mode`): their broadcasts;
+ * - media that plays (`music`): [MusicPlaying];
+ * - apps installed and removed (`installs`): the packages' broadcasts;
  * - an app in front (`app`): the usage events, asked every [AppInFront.EVERY_MS] while the screen is on;
  * - a notification (`notification`): [OzerNotificationListener], which the system binds, and starts the process for;
  * - a call (`call`): [CallEventReceiver] in the manifest, as Bluetooth;
@@ -106,6 +110,8 @@ class PhoneEventWatcher(
         wifi.listen(DeviceEvents.WIFI in watches)
         screen.listen(PhoneEvents.SCREEN in watches)
         modes.listen(PhoneEvents.MODE in watches)
+        music.listen(PhoneEvents.MUSIC in watches)
+        installs.listen(PhoneEvents.INSTALLS in watches)
         apps(PhoneEvents.APP in watches)
         notifications(PhoneEvents.NOTIFICATION in watches)
         BluetoothEventReceiver.enable(context, DeviceEvents.BLUETOOTH in watches)
@@ -184,6 +190,55 @@ class PhoneEventWatcher(
                 AudioManager.RINGER_MODE_NORMAL -> "normal"
                 else -> null
             }
+        }
+    }
+
+    private val music = MusicPlaying({ context.getSystemService(AudioManager::class.java) }, main, ::emit)
+
+    /**
+     * Apps installed and removed. An update removes the app and installs it again, and is neither. The name of one that is
+     * gone is what it was called when listening began.
+     */
+    private val installs = object : BroadcastReceiver() {
+        private var registered = false
+        private val labels = ConcurrentHashMap<String, String>()
+
+        fun listen(on: Boolean) {
+            if (on == registered) return
+            registered = on
+            if (on) {
+                val filter = IntentFilter().apply {
+                    addAction(Intent.ACTION_PACKAGE_ADDED)
+                    addAction(Intent.ACTION_PACKAGE_REMOVED)
+                    addDataScheme("package")
+                }
+                ContextCompat.registerReceiver(context, this, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+                scope?.launch(Dispatchers.Default) {
+                    val icons = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    for (app in context.packageManager.queryIntentActivities(icons, 0)) {
+                        labels.computeIfAbsent(app.activityInfo.packageName, ::label)
+                    }
+                }
+            } else {
+                context.unregisterReceiver(this)
+                labels.clear()
+            }
+        }
+
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!registered || intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+            val app = intent.data?.schemeSpecificPart ?: return
+            val state = when (intent.action) {
+                Intent.ACTION_PACKAGE_ADDED -> PhoneEvents.INSTALLED
+                Intent.ACTION_PACKAGE_REMOVED -> PhoneEvents.REMOVED
+                else -> return
+            }
+            val label = if (state == PhoneEvents.INSTALLED) {
+                label(app).also { labels[app] = it }
+            } else {
+                labels.remove(app) ?: app
+            }
+            emit(mapOf("watch" to PhoneEvents.INSTALLS, "state" to state, "app" to app, "label" to label))
         }
     }
 

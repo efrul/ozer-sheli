@@ -94,7 +94,7 @@ class RequestThings(
         /** What a param of names that the phone knows (`known_only`) is: a request with another one is not understood. */
         val NAMES_ONLY = mapOf(
             KnownKind.LISTS to Thing.LIST,
-            KnownKind.NOTES to Thing.NOTE,
+            KnownKind.NOTES to Thing.TITLE,
             KnownKind.ARTISTS to Thing.ARTIST,
         )
 

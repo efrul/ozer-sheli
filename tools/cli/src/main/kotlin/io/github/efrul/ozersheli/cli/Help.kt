@@ -127,7 +127,7 @@ object Help {
               --pack ID        only the lines of one pack's tools (and every out-of-scope line)
               --noise          add a noisy variant of every line (typos and speech errors; intent only)
               --learned DIR    also report what the assistant does with the learned layer (docs/nlu/learned-layer.md
-                               §6): DIR is what `ozer learn` wrote
+                               §6), and how often it finds the free text of a request: DIR is what `ozer learn` wrote
               --decisions DIR  write what the assistant does with every line but the compound ones, as JSONL: with the
                                rules alone, and with the learned layer
               --guesses DIR    and also with guesses that were made elsewhere, a file for each guesser
@@ -142,8 +142,9 @@ object Help {
 
             Learns the network of the learned layer (docs/nlu/learned-layer.md §3) from the examples and sentences
             of the installed packs and from nlu-data/phrasings. It takes about half a minute, and the same input always
-            gives the same files: net.bin, the network, and lines.tsv, a few of the requests of every tool, which a
-            phone learns an added skill against. The build of the app runs it.
+            gives the same files: net.bin, the network; values.bin, which finds the free text of a request (§5); and
+            lines.tsv, a few of the requests of every tool, which a phone learns an added skill against. The build of
+            the app runs it.
 
               -o, --out-dir DIR  where the files are written
               --phrasings DIR    the written requests (default: nlu-data/phrasings)

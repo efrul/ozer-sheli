@@ -74,6 +74,12 @@ class CalendarEvents(
                 result(month, day, label, Agenda.days(month, label, now), now)
             }
 
+            BIRTHDAYS -> {
+                val next = plans.next(today, MOST_BIRTHDAYS, Agenda::isBirthday)
+                val at = next.firstOrNull()?.date ?: today
+                result(next, at, Agenda.dayLabel(at, today), Agenda.birthdays(next, today), now)
+            }
+
             TWO_DAYS -> {
                 val both = plans.days(day, day.plusDays(2))
                 val label = Agenda.dayLabel(day, today) + " ו" + Agenda.dayLabel(day.plusDays(1), today)
@@ -112,6 +118,8 @@ class CalendarEvents(
         const val WEEK = "week"
         const val MONTH = "month"
         const val TWO_DAYS = "two_days"
+        const val BIRTHDAYS = "birthdays"
+        const val MOST_BIRTHDAYS = 5
         const val DAYS_IN_WEEK = 7L
         const val COMING_WEEK = "בשבוע הקרוב"
         const val COMING_MONTH = "בחודש הקרוב"
@@ -269,14 +277,33 @@ internal object Agenda {
     /** "חתונה של דנה: ב-19 בינואר ב-19:00, בעוד 23 ימים." */
     fun found(plan: DayPlan?, said: String, today: LocalDate): String {
         val entry = plan?.entries?.firstOrNull() ?: return "לא מצאתי ביומן \"$said\"."
+        return whenIs(entry, plan.date, today)
+    }
+
+    /** Whether [title] is somebody's birthday, as people and the calendars of Google write it. */
+    fun isBirthday(title: String): Boolean = BIRTHDAY.containsMatchIn(title)
+
+    /** Each of the next birthdays on its line, the soonest first. */
+    fun birthdays(plans: List<DayPlan>, today: LocalDate): String {
+        val lines = plans.flatMap { plan -> plan.entries.map { whenIs(it, plan.date, today) } }
+        return when (lines.size) {
+            0 -> "אין ימי הולדת ביומן בשנה הקרובה."
+            1 -> lines.single()
+            else -> (listOf("ימי ההולדת הקרובים:") + lines).joinToString("\n")
+        }
+    }
+
+    private val BIRTHDAY = Regex("""יום ה?הולדת|יו?מולדת|ימי הולדת|\bbirthday\b""", RegexOption.IGNORE_CASE)
+
+    private fun whenIs(entry: DayEntry, date: LocalDate, today: LocalDate): String {
         val at = entry.time?.let { " ב-" + HebrewDates.time(it) }.orEmpty()
-        val days = ChronoUnit.DAYS.between(today, plan.date)
+        val days = ChronoUnit.DAYS.between(today, date)
         val away = when {
             days > 2 -> ", בעוד $days ימים"
             days < -1 -> ", לפני " + if (days == -2L) "יומיים" else "${-days} ימים"
             else -> ""
         }
-        return "${what(entry)}: ${dayLabel(plan.date, today)}$at$away."
+        return "${what(entry)}: ${dayLabel(date, today)}$at$away."
     }
 
     private fun has(label: String, entries: List<DayEntry>): String {

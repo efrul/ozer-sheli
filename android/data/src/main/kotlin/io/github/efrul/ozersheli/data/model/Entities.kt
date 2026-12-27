@@ -505,6 +505,11 @@ data class Shul(
     @ColumnInfo(defaultValue = "0") val position: Int = 0,
     val createdAt: Long,
     val updatedAt: Long,
+    /** The neighborhood, as the user calls it: "מתי מנחה בגבעת הזית" is of all that are there. Since version 11. */
+    val area: String? = null,
+    /** Where it is, saved while being there, for the ones near the phone. Both or neither; since version 11. */
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 ) : Serializable
 
 /**

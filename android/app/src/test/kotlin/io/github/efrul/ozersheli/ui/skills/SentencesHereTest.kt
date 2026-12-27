@@ -146,6 +146,7 @@ class SentencesHereTest {
             Thing.LIST to "מכולת",
             Thing.ITEM to "עגבניות",
             Thing.NOTE to "קוד לבניין",
+            Thing.TITLE to "קוד לבניין",
             Thing.AUTOMATION to "לילה טוב",
             Thing.REMINDER to "לקחת תרופה",
             Thing.SHUL to "היכל שלמה",

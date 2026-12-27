@@ -92,6 +92,12 @@ tests:
   - text: "אם אין חג תזכיר לי לקנות לחם"
     plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [reminders.create] }
 
+  # During an event of the calendar.
+  - text: "אם אני בפגישה תשתיקו את הטלפון"
+    plan: { kind: immediate, conditions: [condition.event], steps: [ringer.set] }
+  - text: "כל ערב בתשע תדליק את הפנס אם אני לא בפגישה"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.event], steps: [torch.set] }
+
   # By the day of the month.
   - text: "כל יום בשמונה בבוקר אם היום הראשון לחודש תזכיר לי לשלם שכירות"
     plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.monthday], steps: [reminders.create] }
@@ -144,6 +150,18 @@ tests:
     plan: { kind: automation, trigger: trigger.place.arrive, steps: [setting.switch] }
   - text: "כל לילה באחת עשרה תעבור למצב שקט"
     plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+  - text: "כל לילה מאחת עשרה בלילה עד שבע בבוקר תעבור למצב שקט"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+  - text: "מהדלקת נרות עד צאת השבת תעבור למצב שקט"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [ringer.set] }
+  - text: "כל שבת מכניסת שבת עד צאת השבת תפעילו נא לא להפריע"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [dnd.set] }
+  - text: "בימי חול בין תשע לחמש תעביר לרטט"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+  - text: "תעביר לשקט מעשר בלילה עד שש בבוקר"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+  - text: "אם השעה בין שמונה לעשר תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.time.between], steps: [torch.set] }
   - text: "כשנכנסים לרכב תדליק את הבלוטות'"
     plan: { kind: automation, trigger: trigger.car, steps: [setting.switch] }
   # The idea of Shabbat, "שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד", is a reminder when it is a request (above), and the
@@ -190,3 +208,8 @@ tests:
   # A message without a word for one.
   - text: "חצי שעה לפני הדלקת נרות תשלח לאמא שבת שלום"
     plan: { kind: automation, trigger: trigger.zmanim, steps: [sms.compose] }
+  # A month, and a special day (condition.date).
+  - text: "אם היום ראש חודש תרטיט"
+    plan: { kind: immediate, conditions: [condition.date], steps: [phone.vibrate] }
+  - text: "כל בוקר בשבע תרטיט אם זה אלול"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.date], steps: [phone.vibrate] }

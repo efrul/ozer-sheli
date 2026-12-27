@@ -186,14 +186,19 @@ internal object TriggerArgs {
                 putAll(extra)
             },
         )
+
+    /** The `end` of a time trigger that lasts until [at]: what the app puts back "בסיום" by, at its own alarm. */
+    fun end(at: ZonedDateTime, text: String): Pair<String, Map<String, Any?>> =
+        "end" to mapOf("at" to at.toOffsetDateTime().toString(), "text" to text)
 }
 
 /**
- * `trigger.time.at { time, days, date }`: every day at `time`, on the weekdays of `days` (Sunday = 1), or once on
+ * `trigger.time.at { time, days, date, until }`: every day at `time`, on the weekdays of `days` (Sunday = 1), or once on
  * `date`. Answers when it fires next: `at` (ISO-8601 with the offset, for the alarm), `next` (local), `text` ("בימי
  * חול ב-07:00"; without days just "ב-07:00", which the automation's `repeat` makes once or every day) and `nextText`
  * ("מחר ב-07:00"). Fails when it does not fire again, as with a date that has passed. Daylight saving time as in
- * [TriggerTimes.at].
+ * [TriggerTimes.at]. With `until`, an hour, it lasts until the first time it is that hour after that ("מ-23:00 עד
+ * 07:00"), and answers it as `end` (`at`, `text`).
  */
 class TriggerTimeAt : Builtin {
     override val id: String = "trigger.time.at"
@@ -204,24 +209,29 @@ class TriggerTimeAt : Builtin {
         val date = Args.date(args, "date", context.now)
         val at = TriggerTimes.at(time, days, date, context.zoned)
             ?: throw ArgumentException("it does not fire after ${ParamValues.formatDateTime(context.now)}")
-        val clock = "ב-${Values.hm(time)}"
+        val until = Args.text(args, "until")?.let { TriggerArgs.time(args, "until") }
+        if (until == time) throw ArgumentException("'until' is the time it starts at")
+        val end = until?.let { TriggerTimes.at(it, after = at) }
+        val clock = if (until == null) "ב-${Values.hm(time)}" else "מ-${Values.hm(time)} עד ${Values.hm(until)}"
         val text = when {
             date != null -> "ב-${HebrewText.date(date, context.now.toLocalDate())} $clock"
             days.isEmpty() -> clock
             else -> "${HebrewText.everyDays(days)} $clock"
         }
-        TriggerArgs.answer(at, context.now, text)
+        val ends = end?.let { mapOf(TriggerArgs.end(it, "ב-${Values.hm(until)}")) }.orEmpty()
+        TriggerArgs.answer(at, context.now, text, ends)
     }
 }
 
 /**
- * `trigger.zmanim { event, offset, before, after, days, date, city, opinion }`: at a zman of each day it comes, moved by
+ * `trigger.zmanim { event, offset, before, after, days, date, city, opinion, until }`: at a zman of each day it comes, moved by
  * `offset` (seconds, or ISO-8601 such as `-PT5M`; negative is before), or by `before` or `after` (a duration, as a
  * pack's `duration` param gives it: "חצי שעה לפני הדלקת נרות"). `event` is a `zmanim.get` id: `candle_lighting` comes
  * on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day, `fast_start` and `fast_end` on
  * fast days, and the rest every day. `days` keeps the zman's dates on those weekdays only (`[6]`: Shabbat, not a holiday on a
  * weekday), and `date` the one of that date ("מחר בשקיעה"). Times are those `zmanim.get` gives, with the same rounding, at `city` or at [place]; a zman with two
- * opinions is `opinion`'s (`mga`, `gra`), the Magen Avraham's by default.
+ * opinions is `opinion`'s (`mga`, `gra`), the Magen Avraham's by default. With `until`, another zman, it lasts until that
+ * one comes next ("מהדלקת נרות עד צאת השבת"; a holiday next to Shabbat is one with it), and answers it as `end`.
  *
  * Answers as [TriggerTimeAt] does, and also `time` and `date` (the zman's own), `name` ("הדלקת נרות"), `event` and
  * `city`, which the app passes on as `{trigger.…}` when the automation runs.
@@ -230,18 +240,20 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
     override val id: String = "trigger.zmanim"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
-        val event = Args.requireText(args, "event").lowercase()
-        val zman = Zman.entries.firstOrNull { it.id == event } ?: throw ArgumentException(
-            "unknown zman '$event' (${Zman.entries.joinToString(", ") { it.id }})",
-        )
+        val zman = zman(Args.requireText(args, "event"))
         val where = ZmanimPlaces.named(Args.text(args, "city"), place)
         val offset = TriggerArgs.seconds(args, "offset") + TriggerArgs.seconds(args, "after") -
             TriggerArgs.seconds(args, "before")
-        val days = TriggerArgs.days(args)
+        // "כל שבת בהדלקת נרות": the candles of Shabbat are lit on its eve, and those of a Shabbat evening are a holiday's.
+        val days = TriggerArgs.days(args).let {
+            if (zman == Zman.CANDLE_LIGHTING && it == SHABBAT) SHABBAT_EVE else it
+        }
         val date = Args.date(args, "date", context.now)
         val opinion = Args.text(args, "opinion")?.lowercase()?.also {
             if (it != TriggerTimes.MGA && it != TriggerTimes.GRA) throw ArgumentException("opinion is mga or gra")
         }
+        val until = Args.text(args, "until")?.let(::zman)
+        if (until == zman) throw ArgumentException("'until' is the zman it starts at")
         val coming = TriggerTimes.zman(zman, where, offset, days, opinion, context.zoned, only = date)
             ?: throw ArgumentException(
                 if (date != null) {
@@ -263,33 +275,57 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
 
             else -> zman.label
         }
+        val end = until?.let { TriggerTimes.zman(it, where, 0, emptySet(), opinion, coming.at) }
+        val onDate = date?.let { HebrewText.date(it, context.now.toLocalDate()) }
         TriggerArgs.answer(
             coming.at,
             context.now,
-            describe(zman, offset, days, opinion, date?.let { HebrewText.date(it, context.now.toLocalDate()) }),
+            describe(zman, offset, days, opinion, onDate, until),
             mapOf(
                 "time" to Values.hm(coming.time),
                 "date" to day.toString(),
                 "name" to name,
                 "event" to zman.id,
                 "city" to where.name,
-            ),
+            ) + end?.let { mapOf(TriggerArgs.end(it.at, ZmanWords.at(until, 0))) }.orEmpty(),
         )
     }
 
-    /** "בהדלקת הנרות", "5 דקות לפני הדלקת הנרות", "כל יום שישי, שעה לפני הדלקת הנרות", "ב-24 בדצמבר, בשקיעה". */
-    private fun describe(zman: Zman, offset: Long, days: Set<Int>, opinion: String?, date: String?): String {
+    private fun zman(id: String): Zman = Zman.entries.firstOrNull { it.id == id.lowercase() }
+        ?: throw ArgumentException("unknown zman '$id' (${Zman.entries.joinToString(", ") { it.id }})")
+
+    /**
+     * "בהדלקת הנרות", "5 דקות לפני הדלקת הנרות", "מהדלקת הנרות עד צאת השבת", "כל יום שישי, שעה
+     * לפני הדלקת הנרות", "ב-24 בדצמבר, בשקיעה".
+     */
+    private fun describe(
+        zman: Zman,
+        offset: Long,
+        days: Set<Int>,
+        opinion: String?,
+        date: String?,
+        until: Zman?,
+    ): String {
         val by = when {
             !zman.twoOpinions -> ""
             opinion == TriggerTimes.GRA -> " לפי הגר״א"
             else -> " לפי המג״א"
         }
-        val whenText = ZmanWords.at(zman, offset) + by
+        val whenText = when {
+            until == null -> ZmanWords.at(zman, offset) + by
+            offset == 0L -> "מ${zman.definite()}$by עד ${until.definite()}"
+            else -> "${ZmanWords.at(zman, offset)}$by, עד ${until.definite()}"
+        }
         return when {
             date != null -> "ב-$date, $whenText"
             days.isEmpty() || days.size == 7 -> whenText
             else -> "${HebrewText.everyDays(days)}, $whenText"
         }
+    }
+
+    private companion object {
+        val SHABBAT = setOf(7)
+        val SHABBAT_EVE = setOf(6)
     }
 }
 

@@ -155,6 +155,7 @@ object AutomationTiles {
         ),
         Own(PartTile(TileLabel(R.string.pick_clock), OzerIcons.Schedule, Opens.Clock), "trigger.time.at"),
         Own(PartTile(TileLabel(R.string.pick_zman), OzerIcons.Candle, Opens.Zman), "trigger.zmanim"),
+        happens(R.string.pick_minyan, OzerIcons.Synagogue, Happening.MINYAN),
         place(R.string.pick_arrive, OzerIcons.Place, ARRIVE),
         place(R.string.pick_leave, OzerIcons.Door, "trigger.place.leave"),
         connection(R.string.pick_car, OzerIcons.Car, "trigger.car", R.string.pick_car_in, R.string.pick_car_out),
@@ -248,7 +249,44 @@ object AutomationTiles {
             ),
             MODE,
         ),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_music_on),
+                OzerIcons.Music,
+                Opens.Options(
+                    listOf(
+                        option(R.string.pick_music_starts, call(MUSIC, "state" to "started"), OzerIcons.Music),
+                        option(R.string.pick_music_stops, call(MUSIC, "state" to "stopped"), OzerIcons.Music),
+                    ),
+                ),
+            ),
+            MUSIC,
+        ),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_installs),
+                OzerIcons.Download,
+                Opens.Options(
+                    listOf(
+                        option(R.string.pick_installed, call(INSTALLS, "state" to "installed"), OzerIcons.Download),
+                        option(R.string.pick_removed, call(INSTALLS, "state" to "removed"), OzerIcons.Delete),
+                    ),
+                ),
+            ),
+            INSTALLS,
+        ),
         happens(R.string.pick_tag, OzerIcons.Smartphone, Happening.TAG),
+    )
+
+    /** The days of `condition.date`; its months are said ("אם זה אלול"). */
+    private val SPECIAL_DAYS = linkedMapOf(
+        "rosh_chodesh" to R.string.pick_rosh_chodesh,
+        "holiday_eve" to R.string.pick_holiday_eve,
+        "chol_hamoed" to R.string.pick_chol_hamoed,
+        "fast" to R.string.pick_fast,
+        "chanukah" to R.string.pick_chanukah,
+        "purim" to R.string.pick_purim,
+        "omer" to R.string.pick_omer,
     )
 
     private val CONDITIONS = listOf(
@@ -256,8 +294,21 @@ object AutomationTiles {
         Own(PartTile(TileLabel(R.string.pick_days), OzerIcons.Today, Opens.Days), "condition.weekday"),
         Own(PartTile(TileLabel(R.string.pick_monthday), OzerIcons.Month, Opens.MonthDays), "condition.monthday"),
         condition(R.string.pick_shabbat, OzerIcons.Candle, "condition.is_shabbat"),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_special_day),
+                OzerIcons.Candle,
+                Opens.Options(
+                    SPECIAL_DAYS.map { (kind, label) -> option(label, call(DATE, "kind" to kind), OzerIcons.Candle) },
+                ),
+            ),
+            DATE,
+        ),
         place(R.string.pick_place, OzerIcons.Place, AT_PLACE),
         happens(R.string.pick_zman, OzerIcons.Sun, Happening.SUN),
+        happens(R.string.pick_event_now, OzerIcons.Today, Happening.EVENT_NOW),
+        happens(R.string.pick_alert_now, OzerIcons.Notifications, Happening.ALERT_NOW),
+        happens(R.string.pick_app_now, OzerIcons.Apps, Happening.APP_NOW),
         condition(R.string.pick_charging, OzerIcons.Charging, "condition.charging"),
         Own(
             PartTile(
@@ -326,6 +377,9 @@ object AutomationTiles {
 
     private const val PHONE = "condition.phone"
     private const val MODE = "trigger.mode"
+    private const val MUSIC = "trigger.music"
+    private const val INSTALLS = "trigger.installs"
+    private const val DATE = "condition.date"
     private const val SCREEN = "trigger.screen.state"
 
     /** Triggers whose moments the app's own tiles offer already, in other words. */
