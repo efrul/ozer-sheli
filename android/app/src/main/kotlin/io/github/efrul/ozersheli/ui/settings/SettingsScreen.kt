@@ -95,6 +95,8 @@ import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.VoiceOutput
 import io.github.efrul.ozersheli.stt.SpeechEngine
 import io.github.efrul.ozersheli.tts.HebrewVoice
+import io.github.efrul.ozersheli.ui.backup.BackupActions
+import io.github.efrul.ozersheli.ui.backup.BackupRows
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.NoticeCard
@@ -201,6 +203,8 @@ data class SettingsUiState(
 
 @Immutable
 data class SettingsActions(
+    /** "גיבוי" (docs/platform/backup.md). */
+    val backup: BackupActions = BackupActions(),
     /** Opens the app's own page in the system settings, where its use of the battery is. */
     val onAppDetails: () -> Unit = {},
     /** Hides the warning that the phone stops the app, for good. */
@@ -880,6 +884,7 @@ private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
             onClick = null,
         )
     }
+    BackupRows(actions.backup)
 }
 
 /** The app itself: its icon, its name, its [version] and what it is. */

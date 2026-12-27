@@ -252,13 +252,6 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch { graph.settings.setQuickActions(ids) }
     }
 
-    fun completeReminder(id: Long) {
-        viewModelScope.launch {
-            val updated = graph.reminders.complete(id) ?: return@launch
-            if (updated.done) graph.reminderScheduler.cancel(id) else graph.reminderScheduler.schedule(updated)
-        }
-    }
-
     private companion object {
         const val MINUTE_MS = 60_000L
 
