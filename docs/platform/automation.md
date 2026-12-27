@@ -85,7 +85,7 @@ flowchart LR
 | אוזניות חוברו | `AudioDeviceCallback` במנוע | מנוע רץ | 0.4 |
 | וויפי התחבר (רשת מסוימת) | `NetworkCallback` | מיקום (לשם הרשת) | 0.4 |
 | הטלפון נפתח, המסך נדלק או נכבה (`trigger.screen`) | `USER_PRESENT`, `SCREEN_ON`, `SCREEN_OFF` דינמיים | מנוע רץ | 0.6 |
-| הטלפון נדלק (`trigger.boot`) | `BOOT_COMPLETED` (מניפסט) | – | 0.6 |
+| הטלפון נדלק (`trigger.boot`) | `BOOT_COMPLETED` (מניפסט), פעם אחת לכל הדלקה (`BOOT_COUNT`): מאנדרואיד 15 הוא מגיע גם אחרי עצירה בכוח | – | 0.6 |
 | שיחה: מצלצלת, נענתה, נגמרה, לא נענתה, יוצאת (`trigger.call`) | `PHONE_STATE` (מניפסט, דלוק רק כשאוטומציה מחכה) | `READ_PHONE_STATE`, ועם אדם גם `READ_CALL_LOG` ו-`READ_CONTACTS` | 0.6 |
 | הודעה מאדם, גם SMS, או התראה של אפליקציה (`trigger.notification`) | `NotificationListenerService` | גישה להתראות (הגדרה מוגבלת) | 0.6 |
 | אפליקציה נפתחה או נסגרה (`trigger.app`) | `UsageStatsManager`, דגימה כל 2 שניות כשהמסך דלוק | מנוע רץ, וגישה לנתוני שימוש | 0.6 |
