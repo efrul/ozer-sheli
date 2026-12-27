@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.surfaces.DictationPlace
 import io.github.efrul.ozersheli.surfaces.DictationShortcuts
 import io.github.efrul.ozersheli.ui.common.Dictated
 import io.github.efrul.ozersheli.ui.common.DictatedWords
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -148,10 +149,11 @@ class ListViewModel(private val graph: AppGraph, private val id: Long, add: Bool
 
     /**
      * One after another, as they were asked for: what undoes a change waits for it. Not in the page's scope, since
-     * "ביטול" is still shown after the page was left.
+     * "ביטול" is still shown after the page was left. Undispatched, so that each takes its turn at the lock right here:
+     * dispatched ones reach it in any order, and a correction by voice took the item that was said after it.
      */
     private fun change(block: suspend () -> Unit) {
-        graph.appScope.launch { changing.withLock { block() } }
+        graph.appScope.launch(start = CoroutineStart.UNDISPATCHED) { changing.withLock { block() } }
     }
 
     private val changing = Mutex()
