@@ -399,7 +399,7 @@ class AssistantController(
 
     private fun onSpeech(event: SpeechEvent) {
         when (event) {
-            SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended -> Unit
+            SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended, is SpeechEvent.Piece -> Unit
 
             is SpeechEvent.Level -> mutableLevel.value = event.value
 

@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.platform.voiceReplies
 import io.github.efrul.ozersheli.stt.CuedSpeech
+import io.github.efrul.ozersheli.stt.LongSpeech
 import io.github.efrul.ozersheli.stt.SpeechHints
 import io.github.efrul.ozersheli.stt.SpeechInput
 import io.github.efrul.ozersheli.stt.SpeechPort
@@ -51,7 +52,10 @@ fun AppGraph.newAssistantController(
 )
 
 /** The microphone, with the sound and the vibration that say when it opens and closes (docs/platform/speech.md §4.1). */
-fun AppGraph.speechInput(context: Context): SpeechPort = CuedSpeech(SpeechInput(context, speechEngines), listeningCue)
+fun AppGraph.speechInput(context: Context, long: Boolean = false): SpeechPort {
+    val speech = SpeechInput(context, speechEngines)
+    return CuedSpeech(if (long) LongSpeech(speech) else speech, listeningCue)
+}
 
 /**
  * Words that help the speech engine (docs/platform/speech.md §3): the user's own commands and actions, list names, saved
