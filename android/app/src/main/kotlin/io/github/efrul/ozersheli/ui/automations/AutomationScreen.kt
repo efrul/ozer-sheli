@@ -489,6 +489,7 @@ private fun PagePanel(
             },
             onDismiss = onDismiss,
             places = PlacePicks(state.places, actions.places, actions.onAddPlace),
+            picks = actions.picks,
         )
 
         Picking.What.IF -> IfPanel(
@@ -500,6 +501,7 @@ private fun PagePanel(
                 actions.onCondition(index, ConditionNode.Call(it))
             },
             onDismiss = onDismiss,
+            places = PlacePicks(state.places, actions.places, actions.onAddPlace),
         )
 
         Picking.What.DO -> DoPanel(

@@ -455,6 +455,9 @@
     <string name="event_alert_close">סגירה</string>
     <string name="channel_automations">אוטומציות</string>
     <string name="channel_automations_description">התראה שקטה כשאוטומציה רצה, או כשלא הצלחתי להריץ אותה</string>
+    <!-- Steps that come after a wait: until when they wait, and that they failed then. -->
+    <string name="automation_waiting">ההמשך ב-%1$s</string>
+    <string name="later_failed">ההמשך לא הצליח</string>
     <string name="automation_ran">הפעלתי אוטומציה</string>
     <string name="automation_failed">לא הצלחתי להפעיל אוטומציה</string>
     <string name="automation_working">הפעלת אוטומציה…</string>

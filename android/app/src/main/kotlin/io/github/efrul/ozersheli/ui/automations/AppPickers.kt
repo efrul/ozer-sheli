@@ -157,7 +157,7 @@ internal fun AppList(state: AppListState, picks: AppPicks, onApp: (AppEntry) -> 
     }
 }
 
-private fun AppEntry.isCalled(query: String): Boolean = query.trim().let { said ->
+internal fun AppEntry.isCalled(query: String): Boolean = query.trim().let { said ->
     said.isEmpty() || label.contains(said, ignoreCase = true) || aliases.any { it.contains(said, ignoreCase = true) }
 }
 

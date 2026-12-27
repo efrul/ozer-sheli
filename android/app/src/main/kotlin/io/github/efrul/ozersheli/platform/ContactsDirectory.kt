@@ -131,6 +131,17 @@ class ContactsDirectory private constructor(
         }
 
     /**
+     * What the contacts are called, for a name that is a whole request (docs/nlu/stage1-rules.md §2.4): each by its full
+     * name, its first word and its nicknames, and the family words that also find it. Null without access to them.
+     */
+    suspend fun names(): List<String>? = withContext(Dispatchers.IO) {
+        if (!canRead()) return@withContext null
+        val names = read().flatMapTo(LinkedHashSet()) { listOf(it.full, it.full.substringBefore(' ')) + it.nicknames }
+        for (relation in RELATIONS) if (relation.any(names::contains)) names += relation
+        names.filter { it.length > 1 }
+    }
+
+    /**
      * Every number of those that [query] names (`contacts.numbers`): of the one that is clearly meant, or of the ones it
      * fits as well, and with [all] of everyone with that name in theirs ("כל המספרים של נועם").
      */
@@ -148,17 +159,6 @@ class ContactsDirectory private constructor(
             .sortedWith(compareBy<ContactPhone> { meant.indexOf(it.contactId) }.thenByDescending { it.primary })
             .distinctBy { it.contactId to it.international }
             .take(limit)
-    }
-
-    /**
-     * What the contacts are called, for a name that is a whole request (docs/nlu/stage1-rules.md §2.4): each by its full
-     * name, its first word and its nicknames, and the family words that also find it. Null without access to them.
-     */
-    suspend fun names(): List<String>? = withContext(Dispatchers.IO) {
-        if (!canRead()) return@withContext null
-        val names = read().flatMapTo(LinkedHashSet()) { listOf(it.full, it.full.substringBefore(' ')) + it.nicknames }
-        for (relation in RELATIONS) if (relation.any(names::contains)) names += relation
-        names.filter { it.length > 1 }
     }
 
     /** Remembers that [query] means the contact [contactId], picked after "לאיזה…?". */

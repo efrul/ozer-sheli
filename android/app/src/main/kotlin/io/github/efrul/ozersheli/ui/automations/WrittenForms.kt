@@ -260,8 +260,9 @@ private fun NavigateForm(given: PlanCall?, asks: Boolean, places: List<SavedPlac
     }
 }
 
+/** A line under a form that says what is not seen in it. */
 @Composable
-private fun FormNote(@StringRes text: Int) = Text(
+internal fun FormNote(@StringRes text: Int) = Text(
     text = stringResource(text),
     style = rowDetailStyle,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -321,7 +322,7 @@ private fun reminderTime(time: JsonElement): String = when (time) {
 }
 
 /** [text] as a value that says just that, braces and all. */
-private fun literal(text: String): JsonElement = JsonPrimitive(Template.literal(text.trim()))
+internal fun literal(text: String): JsonElement = JsonPrimitive(Template.literal(text.trim()))
 
 /** What was written in this value, or said of a contact; null when some of it is filled in only when the step runs. */
 internal fun JsonElement?.written(): String? = when (this) {

@@ -41,7 +41,7 @@ sealed interface Opens {
     /** `trigger.zmanim`: one of the day's times, or a while before or after it. */
     data object Zman : Opens
 
-    /** [tool], `trigger.place.arrive` or `.leave`: one of the saved places, or a new one. */
+    /** [tool], `trigger.place.arrive`, `.leave` or `condition.place`: one of the saved places, or a new one. */
     data class Place(val tool: String) : Opens
 
     /** `condition.time.between`. */
@@ -49,6 +49,9 @@ sealed interface Opens {
 
     /** `condition.weekday`. */
     data object Days : Opens
+
+    /** Something that happens, and what may be chosen about it: who wrote, which app. */
+    data class Happens(val what: Happening) : Opens
 
     /** Words that are kept as they are written, and what is chosen next to them. */
     data class Text(val what: Written) : Opens
@@ -89,7 +92,9 @@ object AutomationTiles {
         val ids = loaded.mapTo(mutableSetOf()) { it.id }
         val known = own.flatMapTo(mutableSetOf<String>()) { it.tools.asList() } + SAID_BY_OTHERS
         return own.filter { it.tools.first() in ids }.map { it.tile } + loaded.filter { it.id !in known }.map { tool ->
-            val icon = tool.icon?.let(OzerIcons::byName) ?: AutomationPieces.triggerIcon(PlanCall(tool.id))
+            // The one the page shows it with, when it has one, and else the pack's.
+            val icon = AutomationPieces.triggerIcon(PlanCall(tool.id)).takeIf { it != OzerIcons.Bolt }
+                ?: tool.icon?.let(OzerIcons::byName) ?: OzerIcons.Bolt
             val opens = if (tool.params.isEmpty()) Opens.Part(PlanCall(tool.id)) else Opens.Values(tool)
             PartTile(TileLabel(text = tool.name), icon, opens)
         }
@@ -132,6 +137,9 @@ object AutomationTiles {
 
     private fun condition(@StringRes label: Int, icon: Int, tool: String) =
         Own(PartTile(TileLabel(label), icon, Opens.Part(PlanCall(tool))), tool)
+
+    private fun happens(@StringRes label: Int, icon: Int, what: Happening) =
+        Own(PartTile(TileLabel(label), icon, Opens.Happens(what)), *what.tools)
 
     private val TRIGGERS = listOf(
         Own(
@@ -189,12 +197,37 @@ object AutomationTiles {
             R.string.pick_plug,
             R.string.pick_unplug,
         ),
+        happens(R.string.pick_message, OzerIcons.Chat, Happening.MESSAGE),
+        happens(R.string.pick_call, OzerIcons.Call, Happening.CALL),
+        happens(R.string.pick_alert, OzerIcons.Notifications, Happening.ALERT),
+        happens(R.string.pick_calendar, OzerIcons.Today, Happening.CALENDAR),
+        happens(R.string.pick_app, OzerIcons.Apps, Happening.APP),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_phone),
+                OzerIcons.Smartphone,
+                Opens.Options(
+                    listOf(
+                        option(R.string.pick_phone_unlock, call("trigger.screen.unlock"), OzerIcons.LockOpen),
+                        option(R.string.pick_phone_on, call(SCREEN, "state" to "on"), OzerIcons.Smartphone),
+                        option(R.string.pick_phone_off, call(SCREEN, "state" to "off"), OzerIcons.Smartphone),
+                        option(R.string.pick_phone_start, call("trigger.phone.start"), OzerIcons.Bolt),
+                    ),
+                ),
+            ),
+            "trigger.screen.unlock",
+            SCREEN,
+            "trigger.phone.start",
+        ),
+        happens(R.string.pick_tag, OzerIcons.Smartphone, Happening.TAG),
     )
 
     private val CONDITIONS = listOf(
         Own(PartTile(TileLabel(R.string.pick_hours), OzerIcons.Schedule, Opens.Hours), "condition.time.between"),
         Own(PartTile(TileLabel(R.string.pick_days), OzerIcons.Today, Opens.Days), "condition.weekday"),
         condition(R.string.pick_shabbat, OzerIcons.Candle, "condition.is_shabbat"),
+        place(R.string.pick_place, OzerIcons.Place, AT_PLACE),
+        happens(R.string.pick_zman, OzerIcons.Sun, Happening.SUN),
         condition(R.string.pick_charging, OzerIcons.Charging, "condition.charging"),
         Own(
             PartTile(
@@ -235,6 +268,11 @@ object AutomationTiles {
 
     /** Arriving at a place; any other trigger of a place is of leaving it. */
     const val ARRIVE = "trigger.place.arrive"
+
+    /** Being at a place now. */
+    const val AT_PLACE = "condition.place"
+
+    private const val SCREEN = "trigger.screen.state"
 
     /** Triggers whose moments the app's own tiles offer already, in other words. */
     private val SAID_BY_OTHERS = setOf("trigger.place.depart", "trigger.charged")
