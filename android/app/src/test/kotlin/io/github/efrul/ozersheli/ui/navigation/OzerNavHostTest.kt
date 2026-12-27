@@ -125,6 +125,18 @@ class OzerNavHostTest {
         compose.runOnIdle { assertFalse("back leaves the app", back.hasEnabledCallbacks()) }
     }
 
+    @Test
+    fun aRequestThatWasDeletedFromTheHistoryComesBack() {
+        runBlocking { graph.history.record("מתי השקיעה", "TYPED", "done") }
+        start(HistoryRoute)
+        compose.waitUntil(10_000) { isShown("מתי השקיעה") }
+        compose.onNodeWithText("מתי השקיעה").performClick()
+        compose.onNodeWithText("למחוק").performClick()
+        compose.waitUntil(10_000) { isShown("ביטול") && !isShown("מתי השקיעה") }
+        compose.onNodeWithText("ביטול").performClick()
+        compose.waitUntil(10_000) { isShown("מתי השקיעה") }
+    }
+
     /** An icon or a widget asks for the shopping list without its id, which only the app knows. */
     @Test
     fun theShoppingListIsFoundOrMadeByItsScreen() {

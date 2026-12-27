@@ -17,6 +17,8 @@ lexicon:
       wikipedia: "(ויקיפדיה|בויקיפדיה|בוויקיפדיה|מויקיפדיה|מוויקיפדיה|ויקיפדיא|בויקיפדיא)"
       # "מה אתה יודע" without it asks what the assistant can do (assistant.help).
       about: "על"
+      # Without it "מתי הייתה" is of a call or a meeting.
+      war: "מלחמת"
 
 lists:
   # What an article says of its subject, as it is asked: the ids are those of wiki.fact.
@@ -27,7 +29,7 @@ lists:
     - { id: died_when, he: [מתי מת, מתי מתה, מתי נפטר, מתי נפטרה, מתי נהרג, מתי נרצח, באיזו שנה מת, באיזו שנה מתה, באיזו שנה נפטר, באיזו שנה נפטרה, תאריך הפטירה של] }
     - { id: buried, he: [איפה קבור, איפה קבורה, היכן קבור, היכן קבורה, איפה נקבר, איפה נקברה, איפה הקבר של, מקום הקבורה של] }
     - { id: age, he: [בן כמה, בת כמה, בן כמה היה, בת כמה הייתה, מה הגיל של, הגיל של, באיזה גיל מת, באיזה גיל מתה, באיזה גיל נפטר, באיזה גיל נפטרה] }
-    - { id: spouse, he: [מי אשתו של, מי הייתה אשתו של, מי בעלה של, מי היה בעלה של, למי נשוי, למי נשואה, בן או בת הזוג של] }
+    - { id: spouse, he: [מי אשתו של, מי בעלה של, אשתו של, בעלה של, למי נשוי, למי נשואה, בן או בת הזוג של] }
     - { id: children, he: [מי הילדים של, כמה ילדים היו ל, הילדים של] }
     - { id: capital, he: [מה בירת, מהי בירת, מה הבירה של, מהי הבירה של, מה עיר הבירה של, מהי עיר הבירה של, עיר הבירה של] }
     - { id: population, he: [מה האוכלוסייה של, מה מספר התושבים של, מספר התושבים של] }
@@ -36,6 +38,20 @@ lists:
     - { id: height, he: [מה הגובה של, מהו הגובה של, מה היה הגובה של, הגובה של, מה גובהו של, מה גובהה של, כמה גבוה, כמה גבוהה] }
     - { id: length, he: [מה האורך של, מהו האורך של, האורך של, מה אורכו של] }
     - { id: founded, he: [מתי נוסד, מתי נוסדה, מתי הוקם, מתי הוקמה, מתי קם, מתי קמה, תאריך הייסוד של] }
+    - { id: founders, he: [מי ייסד את, מי יסד את, מי הקים את, מי המייסד של, מי המייסדים של, מי היה המייסד של] }
+    - { id: author, he: [מי כתב את, מי כתבה את, מי חיבר את, מי חיברה את, מי המחבר של, מי הסופר של, מי הסופרת של] }
+    - { id: composer, he: [מי הלחין את, מי הלחינה את, מי המלחין של, מי המלחינה של] }
+    - { id: father, he: [מי אביו של, מי אביה של, אביו של, אביה של] }
+    - { id: mother, he: [מי אמו של, מי אמה של, מי אימו של, מי אימה של, אמו של, אמה של, אימו של, אימה של] }
+    - { id: continent, he: [באיזו יבשת, באיזו יבשת נמצאת, באיזו יבשת נמצא, באיזה יבשת, באיזה יבשת נמצאת, באיזה יבשת נמצא] }
+    - { id: anthem, he: [מה ההמנון של, מהו ההמנון של, מה ההמנון הלאומי של] }
+  # The two halves of an id of wiki.fact, for "מתי הרצל נולד": when and where, and what happened.
+  fact_ask:
+    - { id: when, he: [מתי, באיזו שנה, באיזה שנה, באיזה תאריך] }
+    - { id: where, he: [איפה, היכן, באיזו עיר, באיזה עיר, באיזו מדינה, באיזה מדינה] }
+  fact_did:
+    - { id: born, he: [נולד, נולדה] }
+    - { id: died, he: [נפטר, נפטרה, מת, מתה, נהרג, נהרגה, נרצח, נרצחה] }
   # These are asked of what is in a place: "כמה תושבים יש בצרפת".
   fact_in:
     - { id: population, he: [כמה תושבים יש, כמה תושבים, כמה אנשים גרים, כמה אנשים חיים] }
@@ -164,6 +180,8 @@ tools:
     sentences:
       he:
         - "[~tell [לי|לנו]] {what} {query}"
+        # Of a father or a wife, and not wiki.ask of "אביו של שלמה".
+        - "[~tell [לי|לנו]] (מי היה|מי הייתה|מיהו|מיהי) {what} {query}"
         - "{what} {query} (כשהוא|כשהיא) (מת|מתה|נפטר|נפטרה)"
     examples:
       - text: "איפה נולד הרמב״ם"
@@ -187,7 +205,21 @@ tools:
       - "מה השטח של ישראל"
       - "מתי הוקמה תל אביב"
       - "אממ בת כמה הייתה נעמי שמר"
+      - text: "מי כתב את הארי פוטר"
+        params: { what: author, query: "הארי פוטר" }
+      - text: "מי הלחין את התקווה"
+        params: { what: composer, query: "התקווה" }
+      - text: "מי ייסד את איקאה"
+        params: { what: founders, query: "איקאה" }
+      - text: "מי היה אביו של שלמה המלך"
+        params: { what: father, query: "שלמה המלך" }
+      - text: "באיזו יבשת נמצאת מצרים"
+        params: { what: continent, query: "מצרים" }
+      - text: "מה ההמנון של צרפת"
+        params: { what: anthem, query: "צרפת" }
     negatives:
+      - "מי כתב לי"
+      - "מי אבא של דני"
       - "מה זה פוטוסינתזה"
       - "איפה הטלפון שלי"
       - "מתי שבת"
@@ -248,6 +280,113 @@ tools:
       - "איזו שפה מוגדרת בטלפון"
       - "מה בירת ברזיל"
       - "איפה נולד ברל כצנלסון"
+
+  - id: wiki.life
+    kind: query
+    name: { he: "מתי ואיפה נולד או נפטר" }
+    description: { he: "אומר מתי או איפה נולד או נפטר אדם, כששמו נאמר לפני הפועל ('מתי הרצל נולד'), מקובץ ויקיפדיה שבטלפון. בסדר אחר זה wiki.detail. בלי קובץ נפתח חיפוש ברשת." }
+    params:
+      query: { type: text, required: true, ask: { he: "על מי?" } }
+      ask: { type: enum, list: fact_ask, required: true }
+      did: { type: enum, list: fact_did, required: true }
+    run:
+      steps:
+        - call: wiki.fact
+          args: { query: "{query}", what: "{did}_{ask}" }
+          as: w
+        - call: web.search
+          args: { query: "{w.question}" }
+          if: "!w.file"
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אולי אין דפדפן מותקן?"
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "עוד על זה" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.question}" }
+        if: "w.file"
+    sentences:
+      he:
+        - "[~tell [לי|לנו]] {ask} {query} {did}"
+    examples:
+      - text: "מתי הרצל נולד"
+        params: { query: "הרצל", ask: when, did: born }
+      - text: "איפה הרמב״ם נולד"
+        params: { query: "הרמב״ם", ask: where, did: born }
+      - text: "באיזו שנה גולדה מאיר נפטרה"
+        params: { query: "גולדה מאיר", ask: when, did: died }
+      - "היכן נפוליאון מת?"
+      - "מתי ביאליק נפטר"
+      - "באיזו עיר מוצרט נולד"
+      - "מתי יצחק רבין נרצח"
+      - "תגידי לי מתי אלברט איינשטיין נולד"
+      - "באיזה שנה נעמי שמר נולדה בבקשה"
+      - "אממ איפה רבי נחמן נפטר"
+    negatives:
+      - "מתי הטיימר נגמר"
+      - "איפה הטלפון נמצא"
+      - "מתי יש לי פגישה"
+
+  - id: wiki.war
+    kind: query
+    name: { he: "מתי הייתה מלחמה" }
+    description: { he: "אומר מתי הייתה מלחמה, מתי פרצה ומתי הסתיימה, מקובץ ויקיפדיה שבטלפון. בלי קובץ נפתח חיפוש ברשת." }
+    params:
+      query: { type: text, required: true, ask: { he: "איזו מלחמה?" } }
+    run:
+      steps:
+        - call: wiki.fact
+          args: { query: "מלחמת {query}", what: happened }
+          as: w
+        - call: web.search
+          args: { query: "{w.question}" }
+          if: "!w.file"
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אולי אין דפדפן מותקן?"
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "עוד על זה" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.question}" }
+        if: "w.file"
+    sentences:
+      he:
+        - "[~tell [לי|לנו]] (מתי|באיזו שנה|באיזה שנה|באילו שנים) (הייתה|היתה|פרצה|התחילה|החלה|נגמרה|הסתיימה|התרחשה) <war!> {query}"
+        - "[~tell [לי|לנו]] כמה זמן (נמשכה|ארכה|הייתה) <war!> {query}"
+    examples:
+      - text: "מתי הייתה מלחמת ששת הימים"
+        params: { query: "ששת הימים" }
+      - text: "מתי פרצה מלחמת העולם השנייה"
+        params: { query: "העולם השנייה" }
+      - "באיזו שנה הייתה מלחמת יום הכיפורים"
+      - "מתי התחילה מלחמת העולם הראשונה"
+      - "מתי נגמרה מלחמת העולם השנייה?"
+      - "כמה זמן נמשכה מלחמת העצמאות"
+      - "באילו שנים הייתה מלחמת האזרחים האמריקאית"
+      - "תגידי לי מתי הייתה מלחמת לבנון השנייה"
+      - "מתי הסתיימה מלחמת קוריאה בבקשה"
+      - "אממ באיזה שנה הייתה מלחמת סיני"
+    negatives:
+      - "מתי הייתה השיחה האחרונה"
+      - "מתי הייתה השיחה האחרונה עם אמא"
+      - "מתי מתחילה הפגישה"
+      - "מה זה מלחמת ששת הימים"
 
   - id: wiki.more
     kind: query

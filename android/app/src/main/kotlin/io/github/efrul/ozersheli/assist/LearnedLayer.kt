@@ -4,12 +4,15 @@ import android.content.res.AssetManager
 import android.os.Process
 import android.util.Log
 import io.github.efrul.ozersheli.nlu.Guess
+import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.ToolGuesser
+import io.github.efrul.ozersheli.nlu.ValueSpan
 import io.github.efrul.ozersheli.nlu.learned.AddedLearner
 import io.github.efrul.ozersheli.nlu.learned.AddedTools
 import io.github.efrul.ozersheli.nlu.learned.LearnedTools
 import io.github.efrul.ozersheli.nlu.learned.LearningLine
 import io.github.efrul.ozersheli.nlu.learned.ToolNet
+import io.github.efrul.ozersheli.nlu.learned.ValueNet
 import io.github.efrul.ozersheli.skills.MADE_REQUESTS_ADDED
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import io.github.efrul.ozersheli.skills.learningLines
@@ -57,11 +60,24 @@ class LearnedLayer(
         }
     }
 
+    /** Finds the free text of a request. Null when the APK has none that this version can read: the assistant then asks. */
+    private val values: ValueNet? by lazy {
+        try {
+            open(VALUES).buffered().use(ValueNet::read)
+        } catch (e: IOException) {
+            Log.w(TAG, "free text is not looked for: ${e.message}")
+            null
+        }
+    }
+
     @Volatile
     private var tools: LearnedTools? = null
     private var following: Job? = null
 
     override fun guess(text: String): Guess = tools?.guess(text) ?: Guess.NOTHING
+
+    override fun locate(toolId: String, type: SlotType, words: List<String>, taken: Set<Int>, most: Int): ValueSpan? =
+        tools?.locate(toolId, type, words, taken, most)
 
     /** Knows the tools of [registry]: in a moment, and those that were added to the phone once they are learned. */
     @Synchronized
@@ -74,13 +90,13 @@ class LearnedLayer(
         val (net, digest) = network ?: return
         val added = registry.learningLines(MADE_REQUESTS_ADDED) { it.id !in net.tools }.mostTools()
         if (added.isEmpty()) {
-            use(LearnedTools(net))
+            use(LearnedTools(net, values = values))
             keep(null) {}
             return
         }
         val file = File(folder, nameOf(digest, added))
         val known = read(file)
-        use(LearnedTools(net, known))
+        use(LearnedTools(net, known, values))
         if (known == null) learn(net, added, file)
     }
 
@@ -90,7 +106,7 @@ class LearnedLayer(
         try {
             val lines = open(LINES).bufferedReader().use(LearningLine::readAll)
             val learned = AddedLearner(onStep = { ensureActive() }).learn(net, lines, added)
-            use(LearnedTools(net, learned))
+            use(LearnedTools(net, learned, values))
             keep(file) { learned.write(it) }
         } catch (e: IOException) {
             Log.w(TAG, "the added packs were not learned: ${e.message}")
@@ -140,8 +156,12 @@ class LearnedLayer(
         private const val SHA_256 = "SHA-256"
         private const val ASSETS = "nlu/learned"
 
-        /** The files of `ozer learn`: the network, and requests of its tools, which an added tool is learned against. */
+        /**
+         * The files of `ozer learn`: the network, where a free text is, and requests of the network's tools, which an added
+         * tool is learned against.
+         */
         private const val NET = "net.bin"
+        private const val VALUES = "values.bin"
         private const val LINES = "lines.tsv"
         private const val MOST_TOOLS = 64
     }

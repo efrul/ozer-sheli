@@ -105,6 +105,27 @@ class CalendarEventsTest {
     }
 
     @Test
+    fun `the next birthdays are told by their day, each once`() = runTest {
+        val spring = LocalDate.parse("2027-04-08")
+        fun allDay(title: String, day: LocalDate) = CalendarEntry(title, day.atStartOfDay(), allDay = true)
+        val calendar = FakeCalendar(
+            readable = true,
+            byDay = mapOf(
+                tomorrow to events,
+                spring to listOf(allDay("Yael's birthday", spring), allDay("יום הזיכרון", spring)),
+                tomorrow.plusYears(1) to listOf(allDay("יום הולדת לדנה", tomorrow.plusYears(1))),
+            ),
+        )
+        suspend fun ask(source: CalendarSource) = tool(source).invoke(mapOf("range" to "birthdays"), context).data
+        assertEquals(
+            "ימי ההולדת הקרובים:\nיום הולדת לדנה: מחר.\nYael's birthday: ב-8 באפריל, בעוד 113 ימים.",
+            ask(calendar)["text"],
+        )
+        assertEquals(2, ask(calendar).items().size)
+        assertEquals("אין ימי הולדת ביומן בשנה הקרובה.", ask(FakeCalendar(true, emptyMap()))["text"])
+    }
+
+    @Test
     fun `a day has its events and its reminders by the hour, all-day first`() = runTest {
         remind("לקחת תרופה", "2026-12-17T12:00")
         remind("לקנות חלב", "2026-12-18T09:00")

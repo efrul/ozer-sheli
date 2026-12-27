@@ -163,12 +163,22 @@ object BuiltinCatalog {
             mapOf(
                 "value" to p(ParamType.NUMBER, true),
                 "from" to p(ParamType.TEXT, true),
-                "to" to p(ParamType.TEXT, true),
+                "to" to p(ParamType.TEXT),
             ),
-            r("value" to ValueType.NUMBER, TEXT to ValueType.TEXT, "unit" to ValueType.TEXT),
+            r(
+                "value" to ValueType.NUMBER,
+                TEXT to ValueType.TEXT,
+                "unit" to ValueType.TEXT,
+                "said" to ValueType.TEXT,
+                "opinions" to ValueType.LIST,
+            ),
             ToolKind.QUERY,
             pure = true,
-            description = "Length, weight, volume (cup 240 ml, tablespoon 15, teaspoon 5), temperature and time.",
+            description =
+            "Length, weight, volume (cup 240 ml, tablespoon 15, teaspoon 5), temperature and time. Since " +
+                "0.5 the measures of the Sages too (amah, tefach, kezayit, reviit…): text gives their size by each " +
+                "opinion with its name, opinions lists them, said is the measure that was asked about, and to may be " +
+                "left out.",
         ),
         spec(
             "text.match",
@@ -328,13 +338,18 @@ object BuiltinCatalog {
             spec(
                 "trigger.time.at",
                 "בשעה קבועה",
-                mapOf("time" to p(ParamType.TIME, true), "days" to p(ParamType.WEEKDAYS), "date" to p(ParamType.DATE)),
+                mapOf(
+                    "time" to p(ParamType.TIME, true),
+                    "days" to p(ParamType.WEEKDAYS),
+                    "date" to p(ParamType.DATE),
+                    "until" to p(ParamType.TIME),
+                ),
                 TRIGGER_RETURNS,
                 ToolKind.TRIGGER,
                 pure = true,
                 since = AUTOMATIONS,
                 description = "Every day at time, on the weekdays of days (Sunday = 1), or once on date. " +
-                    "Answers when it fires next.",
+                    "Answers when it fires next. until: the hour it lasts to; what the steps changed goes back then.",
             ),
             spec(
                 "trigger.zmanim",
@@ -348,6 +363,7 @@ object BuiltinCatalog {
                     "date" to p(ParamType.DATE),
                     "city" to p(ParamType.TEXT),
                     "opinion" to p(ParamType.TEXT),
+                    "until" to p(ParamType.TEXT),
                 ),
                 TRIGGER_RETURNS + r(
                     "time" to ValueType.TIME,
@@ -361,7 +377,7 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "event: a zmanim.get id. offset in seconds or ISO-8601, negative is before; " +
                     "or before / after, a duration. Candle lighting on the eve of each Shabbat and holiday, " +
-                    "havdalah at its end.",
+                    "havdalah at its end. until: the zman it lasts to; what the steps changed goes back then.",
             ),
             spec(
                 "trigger.battery.below",
@@ -1018,8 +1034,8 @@ object BuiltinCatalog {
             "What there is on one day (today by default), all-day things first: the events of the assistant's own " +
                 "calendar, those of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the " +
                 "settings), and since 0.5 the reminders. range: week is the seven days from it, two_days it and the " +
-                "day after it, and next the first event after now. text instead looks for an event or a reminder by " +
-                "its name: the next one in the coming year, or else the last one of the past year.",
+                "day after it, next the first event after now, and birthdays the next five in the coming year. text " +
+                "instead looks for an event or a reminder by its name: the next one in the coming year, or else the last one of the past year.",
             since = "0.3",
         ),
         spec(
@@ -1785,6 +1801,35 @@ object BuiltinCatalog {
                 since = "0.5",
                 description = "Whether the phone is at place, home, work or a place the user added, with a position " +
                     "saved for it. radius: as in trigger.place.",
+            ),
+            spec(
+                "condition.event",
+                "כשיש אירוע ביומן",
+                mapOf("words" to p(ParamType.TEXT)),
+                CONDITION_RETURNS + r("title" to ValueType.TEXT, "permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether an event of the calendar goes on now, with words in its title when they are " +
+                    "given. Not an all-day event.",
+            ),
+            spec(
+                "condition.alert",
+                "כשיש התראה",
+                mapOf("app" to p(ParamType.TEXT), "from" to p(ParamType.TEXT), "words" to p(ParamType.TEXT)),
+                CONDITION_RETURNS + r("permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether a notification waits on the phone now: of app, of a person or a group from, " +
+                    "with words, or any.",
+            ),
+            spec(
+                "condition.app",
+                "כשאפליקציה על המסך",
+                mapOf("app" to p(ParamType.TEXT, true)),
+                CONDITION_RETURNS + r("permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether app, a name or a package, is on the screen now.",
             ),
         )
 

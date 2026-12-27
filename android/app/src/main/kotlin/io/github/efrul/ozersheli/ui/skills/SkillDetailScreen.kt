@@ -55,7 +55,7 @@ import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.updates.PackUpdateItem
 
 /** An app screen that a skill's sentences fill (docs/design/screens.md §8, [פתיחת המסך]). */
-enum class SkillScreen { NOTES, REMINDERS, LISTS, AUTOMATIONS, CALENDAR }
+enum class SkillScreen { NOTES, REMINDERS, LISTS, AUTOMATIONS, CALENDAR, MINYANIM }
 
 /** The screen of the pack [id], if it has one. */
 fun screenOf(id: String): SkillScreen? = when (id) {
@@ -64,6 +64,7 @@ fun screenOf(id: String): SkillScreen? = when (id) {
     "core.lists" -> SkillScreen.LISTS
     "core.automation", "core.automation.device" -> SkillScreen.AUTOMATIONS
     "core.calendar" -> SkillScreen.CALENDAR
+    "core.minyan" -> SkillScreen.MINYANIM
     else -> null
 }
 
