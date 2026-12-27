@@ -203,7 +203,7 @@ class RepositoriesTest {
         assertEquals(2, summary.doneCount)
 
         val sorted = repo.get(list.id)!!.sortedItems
-        assertEquals("open items first", "ביצים", sorted.first().text)
+        assertEquals("a checked item stays in its place", listOf("חלב", "לחם", "ביצים"), sorted.map { it.text })
 
         assertEquals(listOf("לחם"), repo.findItems(list.id, "לחם").map { it.text })
         val cleared = repo.clearDone(list.id)

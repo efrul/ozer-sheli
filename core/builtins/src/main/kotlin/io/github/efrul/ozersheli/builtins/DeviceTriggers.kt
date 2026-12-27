@@ -103,10 +103,14 @@ object DeviceEvents {
      *   one network is not the one for an event that does not name it.
      * - [PLACE]: `place` and `state`, [ARRIVE] or [LEAVE], once [PlacePresence] has made a proximity alert an event,
      *   and the `radius` of the circle it came from: a trigger with another radius waits for another circle.
+     *
+     * The events of the phone in use and of people are [PhoneEvents]', and those of the calendar [CalendarWatch]'s.
      */
     fun matches(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean {
         val watch = text(armed["watch"]) ?: return false
         if (text(event["watch"]) != watch) return false
+        if (watch == CalendarWatch.CHANGE) return CalendarWatch.matches(armed, event)
+        if (watch in PhoneEvents.WATCHES) return PhoneEvents.matches(armed, event)
         if (watch == BATTERY_LOW) {
             val percent = number(armed["percent"]) ?: return false
             val level = number(event["level"]) ?: return false

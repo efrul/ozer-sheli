@@ -4,21 +4,27 @@ package io.github.efrul.ozersheli.cli
 object Help {
     private val CONTEXT = setOf("packs", "categories", "lexicon")
 
+    private val BENCH =
+        setOf("data", "baseline", "report", "out", "rows", "pack", "learned", "added", "guesses", "decisions")
+
     private val OPTIONS = mapOf(
         "validate" to OptionSpec(flags = setOf("strict"), values = CONTEXT),
         "test" to OptionSpec(flags = setOf("verbose"), values = CONTEXT, aliases = mapOf("-v" to "verbose")),
         "run" to OptionSpec(
             flags = setOf("json"),
-            values = CONTEXT + setOf("now", "learned"),
+            values = CONTEXT + setOf("now", "learned", "requests"),
             repeated = setOf("alt", "reply"),
         ),
         "pack" to OptionSpec(values = CONTEXT + setOf("out-dir", "sign-key"), aliases = mapOf("-o" to "out-dir")),
         "bench" to OptionSpec(
             flags = setOf("noise", "verbose"),
-            values = CONTEXT + setOf("data", "baseline", "report", "out", "rows", "pack", "learned", "added"),
+            values = CONTEXT + BENCH,
             aliases = mapOf("-v" to "verbose"),
         ),
-        "learn" to OptionSpec(values = CONTEXT + setOf("out-dir", "phrasings"), aliases = mapOf("-o" to "out-dir")),
+        "learn" to OptionSpec(
+            values = CONTEXT + setOf("out-dir", "phrasings", "lines"),
+            aliases = mapOf("-o" to "out-dir"),
+        ),
     )
 
     /** The options of [command], or null for an unknown command. */
@@ -84,6 +90,9 @@ object Help {
               --reply TEXT   what is said next, in order (repeatable): an answer to the assistant's
                              question ("באילו ימים?" → "ביום שלישי"), or a new request
               --learned DIR  with the learned layer, as in the app: DIR is what `ozer learn` wrote
+              --requests FILE
+                             instead of one request, every line of FILE, each on its own: a request, and
+                             after tabs what is said next. Prints one line for each, in short
               --json         print one JSON document
             """.trimIndent(),
         "pack" to
@@ -100,7 +109,7 @@ object Help {
         "bench" to
             """
             Usage: ozer bench [--data DIR] [--baseline FILE] [--report FILE] [--out FILE] [--rows FILE] [--pack ID]
-                              [--noise] [--learned DIR]
+                              [--noise] [--learned DIR] [--decisions DIR [--guesses DIR]]
                    ozer bench --added DIR --learned DIR [-v]
 
             Runs the NLU benchmark (docs/nlu/evaluation.md) with all installed packs: intent accuracy, slot F1,
@@ -119,13 +128,17 @@ object Help {
               --noise          add a noisy variant of every line (typos and speech errors; intent only)
               --learned DIR    also report what the assistant does with the learned layer (docs/nlu/learned-layer.md
                                §6): DIR is what `ozer learn` wrote
+              --decisions DIR  write what the assistant does with every line but the compound ones, as JSONL: with the
+                               rules alone, and with the learned layer
+              --guesses DIR    and also with guesses that were made elsewhere, a file for each guesser
+                               (for tools/nlu-eval/net_and_model.py)
               --added DIR      instead of all that: how well skills are understood that are added to the network of
                                --learned. DIR has their packs, and requests for them (nlu-data/benchmark/added)
               -v, --verbose    print every failed line, or every added skill
             """.trimIndent(),
         "learn" to
             """
-            Usage: ozer learn -o DIR [--phrasings DIR]
+            Usage: ozer learn -o DIR [--phrasings DIR] [--lines FILE]
 
             Learns the network of the learned layer (docs/nlu/learned-layer.md §3) from the examples and sentences
             of the installed packs and from nlu-data/phrasings. It takes about half a minute, and the same input always
@@ -134,6 +147,7 @@ object Help {
 
               -o, --out-dir DIR  where the files are written
               --phrasings DIR    the written requests (default: nlu-data/phrasings)
+              --lines FILE       also write every request that it learned from, for the scripts of tools/nlu-eval
             """.trimIndent(),
     )
 

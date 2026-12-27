@@ -183,7 +183,7 @@ class TemplateCompilerTest {
             "<broken> {text}|rule <broken> is invalid",
             "תפתח {text:nope}|unknown rule <nope>",
             "תפתח {text:phrase}|has more than one or two words",
-            "תפתח {contact:meeting}|only a text starts with given words",
+            "תפתח {contact:meeting}|only a text or a place starts with given words",
         ],
     )
     fun `reports semantic errors with the tool id`(template: String, reason: String) {

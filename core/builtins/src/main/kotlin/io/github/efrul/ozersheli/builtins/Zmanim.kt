@@ -710,4 +710,9 @@ object DayZmanim {
         Zman.ALOT, Zman.MISHEYAKIR, Zman.SUNRISE, Zman.SOF_SHMA, Zman.SOF_TEFILA, Zman.CHATZOT, Zman.MINCHA_GEDOLA,
         Zman.MINCHA_KETANA, Zman.PLAG, Zman.SUNSET, Zman.TZEIT, Zman.TZEIT_RT, Zman.CHATZOT_LAYLA,
     )
+
+    /** The Hebrew name of every zman that [day] can have, by its id, in the day's order: a choice of what to show. */
+    val names: Map<String, String> =
+        LIST.flatMap { if (it == Zman.SUNSET) listOf(Zman.CANDLE_LIGHTING, it) else listOf(it) }
+            .associate { it.id to it.label }
 }

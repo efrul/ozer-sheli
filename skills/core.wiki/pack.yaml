@@ -1,0 +1,149 @@
+format: ozer-pack/1
+id: core.wiki
+version: 0.1.0
+engine: ">=0.5.0"
+name: { he: "ויקיפדיה", en: "Wikipedia" }
+description: { he: "עונה מי היה ומה זה מתוך קובץ של ויקיפדיה שבטלפון, בלי רשת. הקובץ נבחר בהגדרות, ובלעדיו נפתח חיפוש ברשת." }
+summary: { he: "לשאול מי היה ומה זה, גם בלי רשת" }
+category: info
+tags: [wikipedia, encyclopedia, offline]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+lexicon:
+  he:
+    rules:
+      wikipedia: "(ויקיפדיה|בויקיפדיה|בוויקיפדיה|מויקיפדיה|מוויקיפדיה|ויקיפדיא|בויקיפדיא)"
+      # "מה אתה יודע" without it asks what the assistant can do (assistant.help).
+      about: "על"
+
+tools:
+  - id: wiki.ask
+    kind: query
+    name: { he: "מי היה ומה זה" }
+    description: { he: "אומר מי היה אדם או מה זה דבר, מפתיח הערך בקובץ ויקיפדיה שבטלפון. בלי קובץ נפתח חיפוש ברשת. פירוש של מילה, ומה שמבקשים לחפש ברשת, הם web.search, ו'מי זה' הוא איש קשר." }
+    params:
+      query: { type: text, required: true, ask: { he: "על מי או על מה?" } }
+    run:
+      steps:
+        - call: wiki.answer
+          args: { query: "{query}" }
+          as: w
+        # No file was chosen in the settings: the web, as before there was one to choose.
+        - call: web.search
+          args: { query: "{query}" }
+          if: "!w.file"
+        # A tool whose last steps were all skipped fails: with a file, the answer is all there is to do.
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אולי אין דפדפן מותקן?"
+    # The meanings of a name that has a few: "לאיזו משמעות של תות הכוונה?".
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "המשך" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {query}" }
+        if: "w.file"
+    sentences:
+      he:
+        # "מי זה אלון?" is a contact (contacts.show, U55).
+        - "(מה זה|מה זאת|מהו|מהי|מי היה|מי הייתה|מי היו) {query}"
+        - "(מה|מהו|מהי) (ההגדרה של|המשמעות של) {query}"
+        - "(~tell|~explain) [לי|לנו] [(הכול|קצת|משהו)] (על|מה זה|מי היה) {query}"
+        - "~give [לי|לנו] (מידע|פרטים|הסבר) (על|לגבי) {query}"
+        - "מה (אתה יודע|את יודעת) <about!> {query}"
+        - "~search [לי] <wikipedia!> [על|את] {query}"
+        - "~search [לי] [את] {query} <wikipedia!>"
+        - "מה (כתוב|כתבו|אומרים|יש|אומרת) <wikipedia!> על {query}"
+        - "<wikipedia!> [על|מה זה|מי היה] {query}"
+        - "[~open|~show|~read] [לי] [את] ערך [של|על] {query} <wikipedia!>"
+    examples:
+      - text: "מה זה פוטוסינתזה"
+        params: { query: "פוטוסינתזה" }
+      - text: "מי היה הרמב״ם"
+        params: { query: "הרמב״ם" }
+      - "מי היה הרצל"
+      - "מי הייתה גולדה מאיר"
+      - "מהי דמוקרטיה"
+      - "מה זאת אינפלציה?"
+      - "ספרי לי על ירושלים"
+      - "תספר לי קצת על הבעל שם טוב"
+      - "תסביר לי מה זה חור שחור"
+      - "מה ההגדרה של פרדוקס"
+      - "מה אתה יודע על הכותל"
+      - text: "תני לי מידע על יצחק רבין בבקשה"
+        params: { query: "יצחק רבין" }
+      - text: "חפש בויקיפדיה קיפוד"
+        params: { query: "קיפוד" }
+      - text: "מה כתוב בויקיפדיה על תל אביב"
+        params: { query: "תל אביב" }
+      - "ויקיפדיה ים המלח"
+      - "אממ מה זה בעצם חשמל"
+    negatives:
+      - "מי זה אלון"
+      - "מה פירוש המילה אמביוולנטי"
+      - "גגל מה זה פוטוסינתזה"
+      - "מה אתה יודע לעשות"
+      - "מה זה חתול באנגלית"
+      - "כמה זה 15 אחוז מ-200"
+      - "תספר לי מה יש לי היום"
+
+  - id: wiki.more
+    kind: query
+    name: { he: "המשך הערך" }
+    description: { he: "החלק הבא של הערך מוויקיפדיה שנקרא עכשיו. כשלא קוראים ערך, 'תמשיך' ממשיך את הנגן." }
+    params: {}
+    run:
+      steps:
+        - call: wiki.next
+          as: w
+        # "תמשיך" with no article open is what is said to a player that was paused.
+        - call: media.control
+          args: { command: play }
+          if: "!w.open"
+        - call: assistant.say
+          if: "w.open"
+    say:
+      he: "{w.text|default:המשכתי לנגן.}"
+      he.fail: "אין מה להמשיך. אפשר לשאול למשל \"מה זה פוטוסינתזה\"."
+    followups:
+      - label: { he: "המשך" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.title}" }
+        if: "w.open"
+    sentences:
+      he:
+        - "(המשך|המשיכי|המשיכו|תמשיך|תמשיכי|תמשיכו|להמשיך)"
+        - "(המשך|המשיכי|המשיכו|תמשיך|תמשיכי|תמשיכו|להמשיך) (לקרוא|להקריא|לספר|הלאה|עם הערך|את הערך)"
+        - "(~tell|~read) [לי|לנו] (עוד|עוד קצת|את ההמשך|הלאה)"
+        - "(מה|ומה) (עוד|ההמשך|הלאה|עוד כתוב|עוד יש שם)"
+        - "[ו]עוד (על זה|עליו|עליה|עליהם|קצת)"
+        - "~tell [לי|לנו] [עוד] [קצת] (עליו|עליה|עליהם)"
+    examples:
+      - "המשך"
+      - "תמשיך"
+      - "תמשיכי"
+      - "תמשיכו לקרוא"
+      - "ספר לי עוד"
+      - "תספרי לי עוד קצת"
+      - "מה עוד"
+      - "מה ההמשך"
+      - "עוד על זה"
+      - "תמשיכי להקריא בבקשה"
+      - "תקריא לי את ההמשך"
+      - "אממ תמשיך לספר"
+    negatives:
+      - "תמשיך לנגן"
+      - "תמשיך את האוטומציות"
+      - "תמשיכי את הטיימר"
+      - "מה עוד יש לי היום"
+      - "ספר לי על ירושלים"

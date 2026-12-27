@@ -119,17 +119,16 @@ fun ListScreen(
     val ui = rememberOpenList(current?.list?.id)
     BackHandler(enabled = ui.counting && !ui.selection.on) { ui.counting = false }
     val typing = rememberTyping()
-    val chosen = current?.sortedItems.orEmpty().filter { it.id in ui.selection }
+    val chosen = state.items.filter { it.id in ui.selection }
     Scaffold(
         modifier = modifier,
         topBar = {
             if (ui.selection.on) {
-                val all = state.open + if (ui.showDone) state.done else emptyList()
                 SelectionTopBar(ui.selection, chosen.size) {
                     ActionIcon(
                         icon = OzerIcons.SelectAll,
                         description = stringResource(R.string.selection_all),
-                        onClick = { ui.selection.toggleAll(all.map { it.id }) },
+                        onClick = { ui.selection.toggleAll(state.items.map { it.id }) },
                     )
                 }
             } else {
@@ -387,8 +386,7 @@ private fun ListMenu(list: TaskListWithItems, actions: ListActions) {
 private fun Context.shareList(title: String, list: TaskListWithItems) = shareText(
     buildString {
         appendLine(title)
-        list.open.forEach { appendLine("• ${ItemQuantity.inline(it)}") }
-        list.done.forEach { appendLine("✓ ${ItemQuantity.inline(it)}") }
+        list.sortedItems.forEach { appendLine((if (it.done) "✓ " else "• ") + ItemQuantity.inline(it)) }
     },
 )
 

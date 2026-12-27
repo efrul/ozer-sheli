@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -29,18 +30,21 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -79,11 +83,35 @@ fun LoadingPage(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (long) LoadingIndicator() }
 }
 
-/** What a screen says for a moment ("מחקתי. ביטול"), with corners like the app's cards and not Material's sharp ones. */
+/**
+ * What a screen says for a moment ("מחקתי. ביטול"), with corners like the app's cards and not Material's sharp ones. A
+ * swipe to either side takes it away before its time.
+ */
 @Composable
 fun OzerSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
-    SnackbarHost(state, modifier) { Snackbar(it, shape = RoundedCornerShape(16.dp)) }
+    SnackbarHost(state, modifier) { message ->
+        SwipeToDismissBox(
+            state = rememberSwipeToDismissBoxState(),
+            backgroundContent = {},
+            onDismiss = { message.dismiss() },
+        ) { Snackbar(message, shape = RoundedCornerShape(16.dp)) }
+    }
 }
+
+/** The title of a top bar: with a large font it shrinks to fit beside the buttons, and only then it is cut. */
+@Composable
+internal fun BarTitle(title: String, modifier: Modifier = Modifier) = Text(
+    title,
+    modifier = modifier,
+    style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, lineHeight = 26.sp),
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    // Every title fits with a usual font, and one that is measured by steps is a part of a pixel off its size.
+    autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 21.sp, stepSize = 0.5.sp)
+        .takeIf { LocalDensity.current.fontScale > LARGE_FONT },
+)
+
+private const val LARGE_FONT = 1.4f
 
 /** The top app bar of inner screens: back (mirrored in RTL), title, actions. */
 @Composable
@@ -96,12 +124,7 @@ fun OzerTopBar(
 ) {
     TopAppBar(
         title = {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, lineHeight = 26.sp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            BarTitle(title)
         },
         modifier = modifier,
         expandedHeight = TOP_BAR_HEIGHT,

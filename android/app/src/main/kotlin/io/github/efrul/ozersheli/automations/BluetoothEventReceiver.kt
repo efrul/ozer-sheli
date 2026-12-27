@@ -3,10 +3,8 @@ package io.github.efrul.ozersheli.automations
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.core.content.IntentCompat
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.builtins.DeviceEvents
@@ -80,16 +78,6 @@ class BluetoothEventReceiver : BroadcastReceiver() {
         }
 
         /** Turns the receiver on while an automation waits for Bluetooth, and off when none does. */
-        fun enable(context: Context, on: Boolean) {
-            val component = ComponentName(context, BluetoothEventReceiver::class.java)
-            val state = if (on) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } else {
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            }
-            val packages = context.packageManager
-            if (packages.getComponentEnabledSetting(component) == state) return
-            packages.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
-        }
+        fun enable(context: Context, on: Boolean) = ReceiverSwitch.set(context, BluetoothEventReceiver::class.java, on)
     }
 }

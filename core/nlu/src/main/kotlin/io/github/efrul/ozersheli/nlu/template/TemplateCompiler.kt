@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.nlu.template
 
 import io.github.efrul.ozersheli.nlu.IntentSpec
+import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
@@ -73,6 +74,9 @@ internal class TemplateNode(
      */
     var said: Boolean = false
 
+    /** For `{slot:4-6}`: how many digits the number has. */
+    var digits: IntRange? = null
+
     override fun toString(): String = when (kind) {
         NodeKind.WORDS -> keys.joinToString("|", "(", ")")
         NodeKind.PROCLITIC -> "$stack+"
@@ -122,10 +126,14 @@ internal class CompiledTemplate(
     val endId: Int get() = nodes.size - 1
 
     /**
-     * Whether the template is only an app slot (`{app}`): it matches an installed app's name and nothing else, and no
-     * word of the request is skipped (docs/nlu/stage1-rules.md §2.3).
+     * For a template that is only a slot of names the device knows (`{app}`, or `{stop}` with `known: stops`): the kind
+     * of names ([Known]). It matches one of these names and nothing else, and no word of the request is skipped
+     * (docs/nlu/stage1-rules.md §2.3).
      */
-    val onlyApp: Boolean = nodes.size == 3 && nodes[1].kind == NodeKind.SLOT && nodes[1].slot?.type == SlotType.APP
+    val onlyName: String? = nodes[1].slot?.takeIf { nodes.size == 3 }?.kindOfNames
+
+    /** Whether the template has no word of its own, only slots and letters: "{line} ב{stop}". */
+    val wordless: Boolean = nodes.none { it.keys.isNotEmpty() }
 
     /** Keys of every literal word in the template. */
     val literalKeys: Set<String> get() = nodes.flatMapTo(HashSet()) { it.keys }
@@ -392,6 +400,10 @@ internal class TemplateCompiler(
                 node.seconds = heads.filter { it.size > 1 && it.first() !in alone }
                     .groupBy({ it.first() }, { it.last() }).mapValues { it.value.toSet() }
                 node.said = element.said
+                node.digits = element.digits
+                if (element.digits != null && spec.type != SlotType.INTEGER) {
+                    fail(element.pos, "{${element.name}}: only an integer has a number of digits")
+                }
                 link(frontier, node.id)
                 Result(listOf(node.id), mandatoryLiteral = head.isNotEmpty())
             }
@@ -528,7 +540,9 @@ internal class TemplateCompiler(
 
         /** What the text of [slot] starts with, the words of rule [name]: "{title:event_noun}". */
         private fun headWords(slot: SlotElement, name: String, spec: SlotSpec): List<List<String>> {
-            if (spec.type != SlotType.TEXT) fail(slot.pos, "{${slot.name}:$name}: only a text starts with given words")
+            if (spec.type != SlotType.TEXT && spec.type != SlotType.PLACE) {
+                fail(slot.pos, "{${slot.name}:$name}: only a text or a place starts with given words")
+            }
             return oneOrTwoWords(ruleBody(name, slot.pos), listOf(name))
                 ?: fail(slot.pos, "{${slot.name}:$name}: the rule <$name> has more than one or two words")
         }

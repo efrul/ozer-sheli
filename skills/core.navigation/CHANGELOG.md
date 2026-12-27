@@ -2,6 +2,12 @@
 
 שינויים בחבילה `core.navigation`. הפורמט לפי [Keep a Changelog](https://keepachangelog.com/he/1.1.0/), והגרסאות לפי SemVer.
 
+## [0.7.1] - 2026-12-27
+
+### נוסף
+
+- `navigate.to`: "תנווטו" לבד שואל לאן.
+
 ## [0.7.0] - 2026-12-22
 
 ### נוסף

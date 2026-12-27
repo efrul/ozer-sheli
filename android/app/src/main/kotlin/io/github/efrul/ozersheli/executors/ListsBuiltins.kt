@@ -82,7 +82,7 @@ class ListsRemove(private val lists: ListsRepository) : Builtin {
         val matches = texts.mapNotNull { lists.findItems(list.id, it).firstOrNull() }.distinctBy { it.id }
         if (matches.isEmpty()) return BuiltinResult.fail("item not found")
         val removed = matches.map(ItemQuantity::inline)
-        val data = mapOf("list" to list.name, "removed" to removed, "count" to matches.size)
+        val data = mapOf("list" to list.name, "listId" to list.id, "removed" to removed, "count" to matches.size)
         if (context.dryRun) return BuiltinResult(data = data)
         lists.removeItems(matches)
         return BuiltinResult(data = data, undo = { lists.restoreItems(matches) })
@@ -164,7 +164,7 @@ class ListsClearDone(private val lists: ListsRepository) : Builtin {
         }
         val removed = lists.clearDone(list.id)
         return BuiltinResult(
-            data = mapOf("list" to list.name, "count" to removed.size),
+            data = mapOf("list" to list.name, "listId" to list.id, "count" to removed.size),
             undo = { lists.restoreItems(removed) },
         )
     }

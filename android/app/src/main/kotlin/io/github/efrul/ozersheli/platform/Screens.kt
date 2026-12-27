@@ -72,6 +72,9 @@ class Screens(private val context: Context, private val capabilities: Capability
         },
     )
 
+    /** Whether a screen of the app itself is seen now, the assistant's window too. */
+    fun ownInSight(): Boolean = seen > 0
+
     /** Whether a screen comes up also while nothing of the assistant is seen. */
     fun always(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
         Settings.canDrawOverlays(context) || capabilities.isDefaultAssistant()

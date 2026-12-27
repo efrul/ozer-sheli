@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.nlu.match.PlaceNames
 import io.github.efrul.ozersheli.nlu.match.SlotCapture
 import io.github.efrul.ozersheli.nlu.match.SpokenValues
 import io.github.efrul.ozersheli.nlu.match.TemplateMatch
+import io.github.efrul.ozersheli.nlu.match.ToolNames
 import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HourByEvent
@@ -185,12 +186,37 @@ class RuleRecognizer @JvmOverloads constructor(
                 val spec = slots[reading.toolId].orEmpty()
                 reading.missing.all { spec[it]?.type == SlotType.DATETIME }
             },
-            recognizeSpan = { text, context -> recognize(text, context) },
+            recognizeSpan = ::recognizeSpan,
             hasTriggers = this.intents.any { it.kind == IntentKind.TRIGGER },
         )
     }
 
-    override fun recognize(text: String, context: RecognitionContext): List<Interpretation> =
+    override fun recognize(text: String, context: RecognitionContext): List<Interpretation> {
+        val readings = recognizeSpan(text, context)
+        // What a sentence says in full stays, for a name may also be a request of its own: "עזרה", "מחשבון".
+        val best = readings.firstOrNull()?.takeIf { it.score >= config.executeThreshold }?.specificity
+        if (best != null && best.whole && best.freeWords == 0) return readings
+        val named = names.read(text) { i, spec, words ->
+            val said = Tokenizer.tokenize(words).filter { it.type != TokenType.PUNCT }.map { it.text }
+            parsers[intentScope[i]].parse(spec, said, words, context.now)?.value
+        }.filter { context.kinds == null || kinds[it.toolId] in context.kinds }.map { reading ->
+            // "הדלקה וכיבוי של הגדרה" does not say which of them, and that is asked.
+            val command = commandSlots[reading.toolId]?.takeIf { it !in reading.params && it !in reading.missing }
+            if (reading.params.isEmpty() &&
+                command != null
+            ) {
+                reading.copy(missing = reading.missing + command)
+            } else {
+                reading
+            }
+        }
+        return named.ifEmpty { readings }
+    }
+
+    private val names = ToolNames(this.intents)
+
+    /** The readings of a request, or of a part of one: only a whole request is the name of a tool. */
+    private fun recognizeSpan(text: String, context: RecognitionContext): List<Interpretation> =
         recognizeRanked(text, context).map {
             HourByEvent.leaveOut(it, slots[it.toolId].orEmpty(), text, context.now, context.zmanim)
         }
@@ -303,8 +329,9 @@ class RuleRecognizer @JvmOverloads constructor(
         while (ti >= 0) {
             val t = templates[ti]
             val intent = intents[t.intentIndex]
-            // A template that is only an app slot reads nothing when the device's apps are not known.
-            if ((context.kinds == null || intent.kind in context.kinds) && !(t.onlyApp && context.apps.isEmpty)) {
+            // A template that is only a slot of names reads nothing when the device does not know any.
+            val names = t.onlyName?.let { context.names(it)?.isEmpty == false } ?: true
+            if ((context.kinds == null || intent.kind in context.kinds) && names) {
                 val m = matcher.match(t)?.let { known(said(it, intent), intent, context) }
                 if (m != null) {
                     val prev = bestByIntent[t.intentIndex]
@@ -323,11 +350,10 @@ class RuleRecognizer @JvmOverloads constructor(
         fuzzy,
         commandForms,
         negations,
-        context.apps,
+        context::names,
         verbsOf,
         places,
         context.zmanim,
-        context.known,
     )
 
     /** [m], lower when it lacks a value that the request has to say, for the tool has no question for it. */
@@ -340,28 +366,46 @@ class RuleRecognizer @JvmOverloads constructor(
 
     /**
      * [m] with its values checked against the names the device knows (U64): one that is a known name counts as a list
-     * item, and one that is none lowers the score by [UNKNOWN_NAME]. A template that is only an app slot already
-     * matches installed apps only.
+     * item, and one that is none lowers the score by [UNKNOWN_NAME]. A template that is only a slot of names already
+     * matches names only. In one with no word of its own ("{line} ב{stop}") the name alone says what was meant: one
+     * that the device does not know is a guess after a letter ("5 בכיכר השעון"), and no match without it ("5 תפוחים").
+     * A slot of known names only ([SlotSpec.knownOnly]) has no guess: another name is no match.
      */
-    private fun known(m: TemplateMatch, intent: IntentSpec, context: RecognitionContext): TemplateMatch {
-        if (m.template.onlyApp) return m
+    private fun known(m: TemplateMatch, intent: IntentSpec, context: RecognitionContext): TemplateMatch? {
+        if (m.template.onlyName != null) return m
+        val wordless = m.template.wordless
         var found = 0
         var unknown = 0
         for (c in m.captures) {
             val spec = intent.slots[c.name] ?: continue
-            val kind = spec.known ?: if (spec.type == SlotType.APP) Known.APPS else continue
             // No apps means they are not known; a kind given with no names (no automation saved) is known and empty.
-            val names = (if (kind == Known.APPS) context.apps.takeUnless { it.isEmpty } else context.known[kind])
-                ?: continue
+            val names = context.names(spec.kindOfNames ?: continue)
+            if (names == null) {
+                if (spec.knownOnly) return null
+                if (wordless && spec.known != null) unknown++
+                continue
+            }
             val text = when (val v = c.value) {
                 is SlotValue.Text -> v.value
                 is SlotValue.Entity -> v.query
                 else -> continue
             }
             val words = Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }.map { it.text }
-            if (names.distance(words) != null) found++ else unknown++
+            when {
+                names.distance(words) != null -> found++
+
+                spec.knownOnly -> return null
+
+                spec.known != Known.ARTISTS -> unknown++
+
+                // Not all music is known, but "השיר הבא שלי יהיה על אהבה" tells something, and names no song.
+                words.any { it in TELLS } -> return m.withScore(m.score * TELLING, unknown = 1)
+            }
         }
         if (found == 0 && unknown == 0) return m
+        if (wordless && unknown > 0) {
+            return if (m.literalWords > 0) m.withScore(m.score * GUESSED_NAME, unknown = unknown) else null
+        }
         // A word of the tool's own besides the verb ("תפעילו את האוטומציה…", "את המאקרו…") says what was meant: an
         // unknown name lowers only a reading that is the verb and the name.
         if (found == 0 && m.literalWords > NAME_ONLY_WORDS) return m
@@ -388,8 +432,10 @@ class RuleRecognizer @JvmOverloads constructor(
                 whole = m.whole,
             ),
             mayBeSeveral = params.values.any { it is SlotValue.Text && startsNext(it.value) } ||
-                intent.slots.values.any { it.type == SlotType.LIST } &&
-                params.values.any { it is SlotValue.Text && holdsCommand(it.value) },
+                (
+                    intent.slots.values.any { it.type == SlotType.LIST } &&
+                        params.values.any { it is SlotValue.Text && holdsCommand(it.value) }
+                    ),
         )
     }
 
@@ -667,8 +713,17 @@ class RuleRecognizer @JvmOverloads constructor(
         /** The score of a reading whose value is no name of its kind, of those the device knows (U64). */
         const val UNKNOWN_NAME = 0.95
 
+        /** What is left of a reading by a letter and a name that the device does not know: it is offered, not done. */
+        const val GUESSED_NAME = 0.8
+
         /** The score of a reading that lacks a value which only the request can give ([SlotSpec.asked]). */
         const val UNSAID_VALUE = 0.8
+
+        /** With one of these it is a sentence, and hardly the name of a song. */
+        private val TELLS = setOf("היה", "הייתה", "היתה", "היו", "יהיה", "תהיה", "יהיו")
+
+        /** The score of a reading that takes a sentence for a name: it is asked about, and does not run. */
+        const val TELLING = 0.85
 
         /** Template words of a reading that is only a verb and a name ("תפעילו את …"). */
         private const val NAME_ONLY_WORDS = 2

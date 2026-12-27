@@ -30,7 +30,7 @@ tools:
       item: { type: text, required: true, ask: { he: "מה להוסיף?" } }
       list: { type: list, required: false, default: "קניות" }
       # A list that there is, by its name alone: "תוסיפו לסידורים לקנות מתנה", also after "לרשימה".
-      to: { type: text, required: false, known: lists }
+      to: { type: text, required: false, known: lists, known_only: true }
     run:
       builtin: lists.add
       args: { list: "{list}", to: "{to|default:}", items: "{item}" }
@@ -67,6 +67,8 @@ tools:
         - "~add [לי|לנו] ל <list_word> {list}"
         - "~add [לי|לנו] [לרשימה|לרשימת|ל] {to!}"
         - "(~add|~write|~put) [לי|לנו] [את] {item} (ל|ב){to!}"
+        # Nothing but the verb: what is missing is asked.
+        - "~add"
     examples:
       - text: "תוסיף חלב לרשימת קניות"
         params: { item: "חלב", list: "קניות" }
@@ -109,6 +111,7 @@ tools:
         params: { list: "מתנות" }
       - text: "תרשמו לתקן את האופניים בסידורים"
         params: { to: "סידורים", item: "לתקן את האופניים" }
+      - "תוסיפו"
     negatives:
       - "מה ברשימת הקניות"
       - "תמחק חלב מהרשימה"
@@ -180,7 +183,7 @@ tools:
       item: { type: text, required: true, ask: { he: "מה להוסיף? בסוף אומרים \"זהו\"." } }
       # Text, and not a list: the name of a new list may have any word in it ("בית ספר").
       list: { type: text, required: false, default: "קניות" }
-      to: { type: text, required: false, known: lists }
+      to: { type: text, required: false, known: lists, known_only: true }
     run:
       builtin: lists.add
       args: { list: "{list}", to: "{to|default:}", items: "{item}" }
@@ -293,8 +296,8 @@ tools:
     name: { he: "הקראת רשימה" }
     description: { he: "מציג או מקריא את הפריטים ברשימה." }
     params:
-      list: { type: list, required: false, default: "קניות" }
-      to: { type: text, required: false, known: lists }
+      list: { type: list, required: false, default: "קניות", known: lists }
+      to: { type: text, required: false, known: lists, known_only: true }
     run:
       builtin: lists.show
       args: { list: "{list}", to: "{to|default:}" }
@@ -319,6 +322,8 @@ tools:
         - "<list_word> {list}"
         - "(~show|~read|~open) [לי|לנו] [את] [הרשימה] {to!}"
         - "(מה|מה יש|מה כתוב|יש משהו) (ברשימה|ב){to!}"
+        # The name of a list and nothing else.
+        - "{list}"
     examples:
       - text: "מה ברשימת הקניות"
         params: { list: "הקניות" }
@@ -342,7 +347,12 @@ tools:
         params: { to: "הסידורים" }
       - text: "תקראי לי את הרשימה ציוד לטיול"
         params: { to: "ציוד לטיול" }
+      - text: "קניות"
+        params: { list: "קניות" }
+      - text: "מטלות לשבת"
+        params: { list: "מטלות לשבת" }
     negatives:
+      - "ארון בגדים"
       - "מה יש לי היום ומחר"
       - "מה התוכניות שלי להיום"
       - "תוסיף חלב לרשימה"

@@ -45,6 +45,7 @@ fun skillIcon(skill: Skill): Int = when (skill.id) {
     "core.calc" -> OzerIcons.Calculate
     "app.translate" -> OzerIcons.Translate
     "core.web" -> OzerIcons.Search
+    "core.wiki" -> OzerIcons.Book
     "app.sources" -> OzerIcons.Document
     "app.ankidroid" -> OzerIcons.Learn
     "core.automation" -> OzerIcons.Schedule

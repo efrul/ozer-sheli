@@ -58,6 +58,8 @@
     <string name="event_edit">עריכת אירוע</string>
     <string name="event_close">סגירה</string>
     <string name="event_delete">מחיקה</string>
+    <string name="event_deleted_said">מחקתי את „%1$s”</string>
+    <string name="event_leave_title">לשמור את האירוע?</string>
     <string name="event_save">שמירה</string>
     <string name="event_details">פרטים</string>
     <string name="event_place">מקום</string>

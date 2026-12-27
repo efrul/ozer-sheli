@@ -3,7 +3,8 @@
 - **סטטוס:** התקבלה
 - **תאריך:** 2026-12-22
 - **קשור:** [השכבה הלומדת](../nlu/learned-layer.md) · [שלב 2: מודל](../nlu/stage2-model.md) · [מבחן](../nlu/evaluation.md) ·
-  [ADR-0005](0005-staged-nlu-rules-first.md) · [ADR-0003](0003-pure-kotlin-core.md)
+  [ADR-0005](0005-staged-nlu-rules-first.md) · [ADR-0003](0003-pure-kotlin-core.md) ·
+  ההמשך: [ADR-0025](0025-no-model-add-on-for-now.md), המודל לא נבנה
 
 ## הקשר
 

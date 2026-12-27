@@ -31,10 +31,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.Minyan
+import io.github.efrul.ozersheli.data.model.Shul
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.CalendarEntry
@@ -58,6 +61,7 @@ import io.github.efrul.ozersheli.widgets.list.ListWidget
 import io.github.efrul.ozersheli.widgets.listen.DialWidget
 import io.github.efrul.ozersheli.widgets.listen.DictateWidget
 import io.github.efrul.ozersheli.widgets.listen.SongWidget
+import io.github.efrul.ozersheli.widgets.minyan.MinyanimWidget
 import io.github.efrul.ozersheli.widgets.month.MonthWidget
 import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
 import io.github.efrul.ozersheli.widgets.note.NoteWidget
@@ -146,6 +150,22 @@ internal object WidgetShots {
         } else {
             listOf()
         }
+    }
+
+    /** Two synagogues, for the widget of the minyanim. */
+    fun minyanim(graph: AppGraph) = runBlocking {
+        graph.minyanim.save(
+            Shul(name = "אוהל משה", createdAt = 0, updatedAt = 0),
+            listOf(
+                Minyan(shulId = 0, prayer = "shacharit", minute = 390),
+                Minyan(shulId = 0, prayer = "mincha", minute = 795),
+                Minyan(shulId = 0, prayer = "arvit", zman = "tzeit", offset = 10),
+            ),
+        )
+        graph.minyanim.save(
+            Shul(name = "המניין המרכזי", createdAt = 0, updatedAt = 0),
+            listOf(Minyan(shulId = 0, prayer = "mincha", zman = "sunset", offset = -20)),
+        )
     }
 
     /**
@@ -418,12 +438,46 @@ class WidgetScreenshotTest {
         ),
     )
 
-    /** After nightfall it is tomorrow's day, with the first zman marked. */
+    /** After nightfall midnight is marked, and after it it is tomorrow's day, with the first zman marked. */
     @Test
     fun zmanimAtNight() {
         app.clock = WidgetShots.clockAt(LocalDateTime.of(2026, 12, 16, 20, 0))
-        board("widget_zmanim_night", listOf(cell(ZmanimWidget(), 380, 190)))
+        val night = cell(ZmanimWidget(), 380, 190)
+        app.clock = WidgetShots.clockAt(LocalDateTime.of(2026, 12, 16, 23, 40))
+        board("widget_zmanim_night", listOf(night), listOf(cell(ZmanimWidget(), 380, 190)))
     }
+
+    /** With zmanim chosen in its settings: all the screen's, and three. */
+    @Test
+    fun zmanimChosen() {
+        val all = WidgetSettings(zmanim = DayZmanim.names.keys)
+        val three = WidgetSettings(zmanim = setOf("sof_shma", "sunset", "chatzot_layla"))
+        board(
+            "widget_zmanim_chosen",
+            listOf(cell(ZmanimWidget(), 380, 230, settings = all)),
+            listOf(cell(ZmanimWidget(), 184, 184, settings = three), cell(ZmanimWidget(), 184, 84, settings = three)),
+        )
+    }
+
+    /** "מניינים" on the sketches' Wednesday at 12:50: today's that are still to come, one row of cells, and none saved. */
+    @Test
+    fun minyanim() {
+        app.clock = WidgetShots.clockAt(LocalDateTime.of(2026, 12, 16, 12, 50))
+        WidgetShots.minyanim(app.graph)
+        board(
+            "widget_minyanim",
+            listOf(cell(MinyanimWidget(), 380, 190)),
+            listOf(cell(MinyanimWidget(), 380, 72, WidgetStyle.TONAL)),
+            listOf(cell(MinyanimWidget(), 184, 184), cell(MinyanimWidget(), 184, 84, WidgetStyle.OUTLINE)),
+        )
+    }
+
+    @Test
+    fun minyanimEmpty() = board(
+        "widget_minyanim_empty",
+        listOf(cell(MinyanimWidget(), 380, 190)),
+        listOf(cell(MinyanimWidget(), 184, 84)),
+    )
 
     /**
      * "חודש" on the sketches' Wednesday: December, with Chanuka filled and the team meeting of the phone's calendar and
@@ -590,6 +644,18 @@ class WidgetScreenshotTest {
         listOf(miniCell(ZmanimWidget(), 4, 2)),
         listOf(miniCell(ZmanimWidget(), 2, 2), miniCell(ZmanimWidget(), 2, 2, WidgetStyle.TONAL)),
     )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneMinyanim() {
+        app.clock = WidgetShots.clockAt(LocalDateTime.of(2026, 12, 16, 12, 50))
+        WidgetShots.minyanim(app.graph)
+        board(
+            "widget_minyanim",
+            listOf(miniCell(MinyanimWidget(), 4, 2)),
+            listOf(miniCell(MinyanimWidget(), 2, 2), miniCell(MinyanimWidget(), 2, 1)),
+        )
+    }
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
@@ -780,6 +846,17 @@ class WidgetConfigScreenshotTest {
         settings = WidgetSettings(actionIds = listOf("torch", "bluetooth", "note", "shabbat")),
         size = DpSize(170.dp, 170.dp),
         choices = ContentChoices(actions = ActionCatalog.all),
+    )
+
+    /** "זמני היום": a check for each of the zmanim screen's times. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneZmanim() = configShot(
+        name = "widget_config_zmanim",
+        kind = WidgetKind.ZMANIM,
+        settings = WidgetSettings(),
+        size = DpSize(300.dp, 190.dp),
+        choices = ContentChoices(zmanim = DayZmanim.names),
     )
 
     private fun configShot(

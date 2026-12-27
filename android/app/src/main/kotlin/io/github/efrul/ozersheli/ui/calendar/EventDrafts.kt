@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.EventRepeat
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.ui.common.DAY_MORNING
+import java.io.Serializable
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -35,7 +36,11 @@ data class EventDraft(
     val alertStyle: AlertStyle? = null,
     val place: String = "",
     val note: String = "",
-)
+) : Serializable {
+    /** Whether leaving it would lose something: a new event that nothing was written in is not worth asking about. */
+    fun changedFrom(opened: EventDraft): Boolean =
+        if (id == 0L) listOf(title, place, note).any { it.isNotBlank() } else this != opened
+}
 
 /** A new event on [date], at [time] or for the whole day, with what the settings of the calendar give one. */
 internal fun newEvent(date: LocalDate, settings: CalendarSettings, time: LocalTime? = null): EventDraft {

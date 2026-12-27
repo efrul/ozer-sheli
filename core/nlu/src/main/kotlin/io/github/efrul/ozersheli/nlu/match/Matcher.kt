@@ -77,14 +77,12 @@ internal class MatchContext(
     private val commandForms: Set<String> = emptySet(),
     /** Keys of the words that say something in the negative ("לא", "אל"): see [negatesCommand]. */
     private val negations: Set<String> = emptySet(),
-    /** The device's apps, for templates that are only an app slot ([installedApp]). */
-    val apps: InstalledApps = InstalledApps.NONE,
+    /** The names the device knows, by kind ([Known]), for a slot that takes nothing else ([knownName], [exactNames]). */
+    private val names: (kind: String) -> InstalledApps? = { null },
     /** The verbs that each verb form is of (keys): see [isOtherVerb]. */
     private val verbsOf: Map<String, Set<String>> = emptyMap(),
     private val places: PlaceNames = PlaceNames.NONE,
     zmanim: Zmanim? = null,
-    /** The names the device knows, by kind, for slots that take nothing else ([exactNames]). */
-    private val known: Map<String, InstalledApps> = emptyMap(),
 ) {
     /** When the zmanim are, in a request that says a time by one ("שעה לפני הזריחה"). */
     private val zmanim: Zmanim? = zmanim?.takeIf { ZmanTimes.areIn(lattice.tokens.map { it.text }) }
@@ -97,24 +95,39 @@ internal class MatchContext(
 
     /** Whether the input word [text] carries a value on its own ("אתמול", "לעשרים", "15"): see [MeaningfulWords]. */
     fun isValueWord(text: String): Boolean = valueWords.getOrPut(text) { MeaningfulWords.isValue(text) }
-    private val appCache = HashMap<Long, Double>()
+    private val nameCache = HashMap<String, HashMap<Long, Double>>()
+    private val apps = names(Known.APPS) ?: InstalledApps.NONE
+
+    /** Words in the longest name of [kind]. */
+    fun maxWords(kind: String): Int = names(kind)?.maxWords ?: 0
 
     /**
-     * How far the span is from an installed app's name ([InstalledApps.distance]), or null when it names none. The
-     * span must also be a plausible app ([plausibleCapture]): no number, no command verb.
+     * How far the span is from a name of [kind] that the device knows ([InstalledApps.distance]), or null when it is
+     * none. The span must also be a plausible name ([plausibleCapture]): no number, no command verb.
      */
-    fun installedApp(start: Int, end: Int): Double? {
+    fun knownName(kind: String, start: Int, end: Int): Double? {
         val key = (start.toLong() shl 20) or end.toLong()
-        val cached = appCache.getOrPut(key) {
-            val plausible = plausibleCapture(SlotType.APP, start, end)
-            (if (plausible) apps.distance(lattice.spanWords(start, end)) else null) ?: NOT_AN_APP
+        val cached = nameCache.getOrPut(kind) { HashMap() }.getOrPut(key) {
+            val plausible = plausibleCapture(typeOf(kind), start, end)
+            (if (plausible) names(kind)?.distance(lattice.spanWords(start, end)) else null) ?: NO_NAME
         }
         return cached.takeIf { it >= 0.0 }
     }
 
-    /** The names that [spec] takes and nothing else ([Known.EXACT]), or null when any words do. */
+    /** The names that [spec] takes and nothing else ([SlotSpec.knownOnly]), or null when any words do. */
     fun exactNames(spec: SlotSpec): InstalledApps? =
-        spec.known?.takeIf { it in Known.EXACT }?.let { known[it] ?: InstalledApps.NONE }
+        spec.known?.takeIf { spec.knownOnly }?.let { names(it) ?: InstalledApps.NONE }
+
+    /**
+     * What a name of [kind] is like, among the types of slots: "דוד" is a boiler to open, and also someone to call. A note
+     * and an artist are like a list, which may be named for a day ("קניות לשבת") and not for an hour.
+     */
+    private fun typeOf(kind: String): SlotType = when (kind) {
+        Known.APPS -> SlotType.APP
+        Known.CONTACTS -> SlotType.CONTACT
+        Known.STOPS -> SlotType.PLACE
+        else -> SlotType.LIST
+    }
 
     private val fuzzyCache = HashMap<String, HashMap<String, Double>>()
 
@@ -310,6 +323,7 @@ internal class MatchContext(
         }
         if (type == SlotType.PLACE && (keys + keyOf(lattice.tokenOf(start))).any(::isNotOfPlace)) return false
         if (type != SlotType.LIST && keys.indices.any { asksIn(keys, it) }) return false
+        if (type == SlotType.CONTACT && cutsContact(start, end)) return false
         val installed = { type == SlotType.APP && apps.distance(words) != null }
         if (endsWithWhen(words, start, end, type) && !installed()) return false
         if (type == SlotType.PLACE) return isPlaceName(words, keys, start, end, nameStarted)
@@ -320,6 +334,16 @@ internal class MatchContext(
         if (type == SlotType.CONTACT && (first until last).any { tokens[it].type in numeric }) return false
         if ((first until last).all { tokens[it].type in numeric || tokens[it].type == TokenType.PUNCT }) return false
         return HebrewNumbers.parseWords(words) == null
+    }
+
+    /** Whether a known contact is called by the words from [start] and on after [end]: "רונית" of "רונית לב". */
+    private fun cutsContact(start: Int, end: Int): Boolean {
+        val most = maxWords(Known.CONTACTS)
+        if (most < 2 || !lattice.isBoundary(end)) return false
+        val last = minOf(lattice.tokenOf(start) + most, lattice.tokens.size)
+        return (lattice.tokenOf(end) + 1..last).any { token ->
+            knownName(Known.CONTACTS, start, lattice.boundaryNode(token)) == 0.0
+        }
     }
 
     /** Whether the word [key] starts a clause that says when or if: "אמא | כשאני יוצא", "אמא | אם הסוללה חלשה". */
@@ -821,7 +845,7 @@ internal class MatchContext(
         const val BY_ZMAN = 0.1
 
         /** [installedApp]'s cache entry for a span that names no installed app. */
-        const val NOT_AN_APP = -1.0
+        const val NO_NAME = -1.0
 
         val NONE = Any()
 
@@ -1051,8 +1075,8 @@ internal class Matcher(private val ctx: MatchContext) {
     private lateinit var done: BooleanArray
     private var scope = 0
 
-    /** The template is only an app slot ([CompiledTemplate.onlyApp]): it reads the request as a name, or not at all. */
-    private var onlyApp = false
+    /** The template is only a slot of names ([CompiledTemplate.onlyName]): it reads the request as one, or not at all. */
+    private var onlyName: String? = null
 
     /** Only a path that finds every word, letter and slot that the template must have is looked for ([search]). */
     private var wholeOnly = false
@@ -1060,7 +1084,7 @@ internal class Matcher(private val ctx: MatchContext) {
     fun match(template: CompiledTemplate): TemplateMatch? {
         this.template = template
         scope = template.scope
-        onlyApp = template.onlyApp
+        onlyName = template.onlyName
         val best = search(whole = false) ?: return null
         // "לעלות על הרכבת מחיפה לכיוון רחובות" reads best as a trip to "עלות על הרכבת" that says nothing of a ride (U13).
         // The best reading that finds all that the template must have, the train from Haifa, is the one that was meant.
@@ -1223,7 +1247,7 @@ internal class Matcher(private val ctx: MatchContext) {
 
     private fun slot(node: TemplateNode, l: Int): Best? {
         val spec = node.slot ?: return null
-        if (onlyApp) return installedApp(node, l)
+        onlyName?.let { return knownName(it, node, l) }
         if (node.keys.isNotEmpty()) return textFrom(node, l)
         if (node.role?.let { ctx.mayStartAt(l, it) } == false) return null
         ctx.exactNames(spec)?.let { return exactName(node, l, it) }
@@ -1256,6 +1280,7 @@ internal class Matcher(private val ctx: MatchContext) {
             } else {
                 if (ctx.weekdayAsNumber(spec.type, l) || ctx.numberBeforeUnit(spec.type, m)) continue
                 val parsed = ctx.parseTyped(scope, l, m, spec) ?: continue
+                if (node.digits?.let { digitsOf(parsed.value) in it } == false) continue
                 val rest = solve(node.id, m) ?: continue
                 val w = TYPED_SLOT_WEIGHT * (1.0 - parsed.penalty)
                 best = offer(
@@ -1387,11 +1412,12 @@ internal class Matcher(private val ctx: MatchContext) {
     }
 
     /**
-     * The slot of a template that is only an app slot: an installed app's name ([MatchContext.installedApp]), weighed
-     * like the template's own words, so that "מחשבון" alone scores as a full match. It counts as a typed value, so a
+     * The slot of a template that is only a slot of names: a name of [kind] ([MatchContext.knownName]), weighed like
+     * the template's own words, so that "מחשבון" alone scores as a full match. It counts as a typed value, so a
      * template that says the same words itself is still the more specific reading ("פנס" of the torch).
      */
-    private fun installedApp(node: TemplateNode, l: Int): Best? {
+    private fun knownName(kind: String, node: TemplateNode, l: Int): Best? {
+        val type = node.slot?.type ?: return null
         val tokens = lattice.tokens
         val firstToken = lattice.tokenOf(l)
         if (firstToken >= tokens.size) return null
@@ -1401,14 +1427,19 @@ internal class Matcher(private val ctx: MatchContext) {
         for (k in firstToken + 1..tokens.size) {
             if (tokens[k - 1].type == TokenType.PUNCT) continue
             words++
-            if (words > ctx.apps.maxWords) break
+            if (words > ctx.maxWords(kind)) break
             val m = lattice.boundaryNode(k)
             if (!lattice.hasContent(l, m)) continue
-            val distance = ctx.installedApp(l, m) ?: continue
+            val distance = ctx.knownName(kind, l, m) ?: continue
             val rest = solve(node.id, m) ?: continue
             val total = WORD_WEIGHT * words
             val matched = total * (1.0 - distance)
-            val value = SlotValue.Entity(SlotType.APP, lattice.spanText(l, m), lattice.spanRaw(l, m))
+            val raw = lattice.spanRaw(l, m)
+            val named = if (type.isEntity) {
+                SlotValue.Entity(type, lattice.spanText(l, m), raw)
+            } else {
+                SlotValue.Text(raw, raw)
+            }
             best = offer(
                 best,
                 rest,
@@ -1417,11 +1448,14 @@ internal class Matcher(private val ctx: MatchContext) {
                 rM = matched,
                 rT = total,
                 typed = 1,
-                capture = CaptureRef(node, l, m, words, ParsedSlot(value, distance)),
+                capture = CaptureRef(node, l, m, words, ParsedSlot(named, distance)),
             )
         }
         return best
     }
+
+    /** How many digits the whole number [value] is written in. */
+    private fun digitsOf(value: SlotValue): Int = (value as? SlotValue.Number)?.value?.toLong().toString().length
 
     private fun materialize(c: CaptureRef): SlotCapture {
         val spec = c.node.slot!!
@@ -1621,7 +1655,7 @@ internal class Matcher(private val ctx: MatchContext) {
     private fun mayLeaveOut(u: LatticeUnit): Boolean = when (u.kind) {
         UnitKind.PUNCT -> true
         UnitKind.FILLER -> u.filler!!.ownedBy(scope)
-        UnitKind.PROCLITIC, UnitKind.WORD -> !onlyApp
+        UnitKind.PROCLITIC, UnitKind.WORD -> onlyName == null
     }
 
     /** What it costs to skip [u], in any template that may ([mayLeaveOut]); below 0 when none may. */

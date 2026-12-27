@@ -25,6 +25,8 @@ import io.github.efrul.ozersheli.widgets.listen.DictateWidget
 import io.github.efrul.ozersheli.widgets.listen.DictateWidgetReceiver
 import io.github.efrul.ozersheli.widgets.listen.SongWidget
 import io.github.efrul.ozersheli.widgets.listen.SongWidgetReceiver
+import io.github.efrul.ozersheli.widgets.minyan.MinyanimWidget
+import io.github.efrul.ozersheli.widgets.minyan.MinyanimWidgetReceiver
 import io.github.efrul.ozersheli.widgets.month.MonthWidget
 import io.github.efrul.ozersheli.widgets.month.MonthWidgetReceiver
 import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
@@ -161,6 +163,14 @@ enum class WidgetKind(
         previewSize = DpSize(300.dp, 190.dp),
         categories = HOME_AND_LOCK_SCREEN,
         create = ::ZmanimWidget,
+    ),
+    MINYANIM(
+        receiver = MinyanimWidgetReceiver::class,
+        label = R.string.widget_minyanim_label,
+        description = R.string.widget_minyanim_description,
+        previewSize = DpSize(300.dp, 170.dp),
+        categories = HOME_AND_LOCK_SCREEN,
+        create = ::MinyanimWidget,
     ),
 
     // Home screen only: it names the user's events by their dots.

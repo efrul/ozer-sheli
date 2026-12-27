@@ -55,7 +55,7 @@ class CallLogReader(private val context: Context, private val zone: () -> ZoneId
                 val kind = kindOf(c.getInt(2)) ?: continue
                 val withheld = c.getInt(5) != CallLog.Calls.PRESENTATION_ALLOWED
                 result += CallEntry(
-                    name = c.getString(1)?.trim()?.takeIf { it.isNotEmpty() },
+                    name = c.getString(1)?.trim()?.takeIf { it.isNotEmpty() }?.let(ContactName::said),
                     number = c.getString(0)?.trim()?.takeIf { it.isNotEmpty() && !withheld },
                     kind = kind,
                     at = LocalDateTime.ofInstant(Instant.ofEpochMilli(c.getLong(3)), zone),
