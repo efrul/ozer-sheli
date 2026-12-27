@@ -95,7 +95,7 @@ fun PlacePanel(
     var name by rememberSaveable(start.id) { mutableStateOf(start.name) }
     var address by rememberSaveable(start.id) { mutableStateOf(start.address.orEmpty()) }
     var saved by rememberSaveable(start.id) { mutableStateOf(start.position?.toString()) }
-    var deleting by remember { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
     val position = SavedPosition.parse(address) ?: saved?.let(SavedPosition::parse)
     val now = start.copy(
         name = name.trim(),

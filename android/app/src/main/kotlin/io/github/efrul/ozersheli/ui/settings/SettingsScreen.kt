@@ -309,15 +309,15 @@ fun SettingsScreen(
         }
     }
     BackHandler(enabled = topic != null || query.isNotEmpty(), onBack = back)
-    var explainStop by remember { mutableStateOf(false) }
-    var pickEngine by remember { mutableStateOf(false) }
-    var pickApp by remember { mutableStateOf<DefaultAppKind?>(null) }
-    var pickHeadset by remember { mutableStateOf(false) }
-    var pickCity by remember { mutableStateOf(false) }
-    var pickChip by remember { mutableStateOf(false) }
+    var explainStop by rememberSaveable { mutableStateOf(false) }
+    var pickEngine by rememberSaveable { mutableStateOf(false) }
+    var pickApp by rememberSaveable { mutableStateOf<DefaultAppKind?>(null) }
+    var pickHeadset by rememberSaveable { mutableStateOf(false) }
+    var pickCity by rememberSaveable { mutableStateOf(false) }
+    var pickChip by rememberSaveable { mutableStateOf(false) }
     var editPlace by rememberSaveable { mutableStateOf<String?>(null) }
-    var showRootLog by remember { mutableStateOf(false) }
-    var confirmClear by remember { mutableStateOf(false) }
+    var showRootLog by rememberSaveable { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
 
     // A topic that is a screen of its own opens it at once; the others are pages here.
     fun open(chosen: SettingsTopic) {

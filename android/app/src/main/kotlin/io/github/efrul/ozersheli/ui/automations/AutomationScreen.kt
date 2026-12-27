@@ -170,6 +170,7 @@ fun AutomationScreen(
                     ) { Text(stringResource(R.string.action_save)) }
 
                     else -> RunNowButton(actions.onRunNow)
+                    else -> RunNowButton(actions.onRunNow)
                 }
                 if (state.saved && !state.gone) {
                     val pin = PageMenuItem(R.string.automation_add_to_home, OzerIcons.Pin) { pinning = true }
