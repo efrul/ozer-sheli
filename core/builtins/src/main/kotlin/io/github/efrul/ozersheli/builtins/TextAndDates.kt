@@ -54,7 +54,8 @@ object SaidName {
         val own = words(name)
         fun has(word: String) = own.any { same(word, it) }
         // "תור" and "פגישה" say what it is, and are often not written: "רופא שיניים".
-        return wanted.all(::has) || wanted.filterNot { stems(it).any(KINDS::contains) }.let { it.isNotEmpty() && it.all(::has) }
+        return wanted.all(::has) ||
+            wanted.filterNot { stems(it).any(KINDS::contains) }.let { it.isNotEmpty() && it.all(::has) }
     }
 
     private fun words(text: String): List<String> = HebrewKeys.key(text).split(' ').filter { it.isNotEmpty() }
