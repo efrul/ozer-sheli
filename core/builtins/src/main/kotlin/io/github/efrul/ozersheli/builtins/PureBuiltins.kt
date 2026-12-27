@@ -523,8 +523,9 @@ object BuiltinCatalog {
                 "gist" to ValueType.TEXT,
             ),
             ToolKind.QUERY,
-            description = "The text of the screen the assistant was opened over, from onHandleAssist when \"use text " +
-                "from screen\" is on, and the phone numbers in it. Kept in memory for the open window only. Since " +
+            description =
+            "The text of the screen under the assistant, from Android when it is the default assistant or " +
+                "from root, and the phone numbers in it. Kept in memory for the open window only. Since " +
                 "0.5 also the street addresses in it, and gist: the line a reminder about it is for.",
             since = "0.3",
         ),
@@ -533,8 +534,17 @@ object BuiltinCatalog {
             "צילום מסך",
             emptyMap(),
             r("name" to ValueType.TEXT, "uri" to ValueType.URL, TEXT to ValueType.TEXT),
-            description = "Saves the screenshot of the screen the assistant was opened over, from onHandleScreenshot " +
-                "when \"use screenshot\" is on, to Pictures/Screenshots. Never the camera.",
+            description =
+            "Saves a picture of the screen under the assistant to Pictures/Screenshots, from Android when " +
+                "it is the default assistant or from root. Never the camera.",
+            since = "0.5",
+        ),
+        spec(
+            "screen.off",
+            "כיבוי המסך",
+            emptyMap(),
+            r(TEXT to ValueType.TEXT),
+            description = "Turns the screen off, as the power button does. Needs root and \"פעולות רוט\" on.",
             since = "0.5",
         ),
         spec("notes.delete", "מחיקת פתק", null, undoable = true),
@@ -741,6 +751,16 @@ object BuiltinCatalog {
                 "what was done, to name when given.",
         ),
         spec(
+            "phone.end",
+            "סיום שיחה",
+            emptyMap(),
+            r("done" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+            description =
+            "Ends the call that goes on, or turns down the one that rings (needs ANSWER_PHONE_CALLS, or " +
+                "root). With no call, done is false and text says so.",
+            since = "0.5",
+        ),
+        spec(
             "events.add",
             "אירוע חדש ביומן של העוזר",
             mapOf(
@@ -834,6 +854,22 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "music.find",
+            "מה זה השם שביקשו לנגן",
+            mapOf(
+                "name" to p(ParamType.TEXT, true),
+                "kind" to p(ParamType.TEXT),
+                "order" to p(ParamType.TEXT),
+                "player" to p(ParamType.TEXT),
+            ),
+            r("kind" to ValueType.TEXT, "search" to ValueType.BOOLEAN),
+            description = "What a name to play is of: a song, an artist, an album, a playlist or a folder, as it was " +
+                "said, as the library of the player has it, or as the user usually means. When none of them tells it " +
+                "asks for the param `kind` of the tool, or lets the player search.",
+            permissions = setOf(READ_MEDIA_AUDIO),
+            since = "0.5",
+        ),
+        spec(
             "music.start",
             "ניגון מהספרייה של הנגן",
             mapOf(
@@ -853,14 +889,19 @@ object BuiltinCatalog {
             ),
             description = "Plays an artist, an album, a playlist or a folder from the library of a player, by its " +
                 "name, also in random order. Several of one name, or none, are items to choose from. For a name " +
-                "alone it only has the text: every player takes that by itself, from the pack.",
+                "alone it only has the text: every player takes that by itself, from the pack (`music.find`).",
             permissions = setOf(READ_MEDIA_AUDIO),
             since = "0.5",
         ),
         spec(
             "music.library",
             "מה יש בנגן",
-            mapOf("kind" to p(ParamType.TEXT, true), "by" to p(ParamType.TEXT), "player" to p(ParamType.TEXT)),
+            mapOf(
+                "kind" to p(ParamType.TEXT, true),
+                "by" to p(ParamType.TEXT),
+                "name" to p(ParamType.TEXT),
+                "player" to p(ParamType.TEXT),
+            ),
             r(
                 "count" to ValueType.INTEGER,
                 "player" to ValueType.TEXT,
@@ -869,7 +910,8 @@ object BuiltinCatalog {
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
-            description = "The artists, albums, playlists or folders of a player, with a request that plays each.",
+            description = "The artists, albums, playlists or folders of a player, with a request that " +
+                "plays each; with `name`, whether there is one of that name.",
             permissions = setOf(READ_MEDIA_AUDIO),
             since = "0.5",
         ),

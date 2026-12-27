@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.platform.voiceReplies
 import io.github.efrul.ozersheli.stt.CuedSpeech
+import io.github.efrul.ozersheli.stt.LongSpeech
 import io.github.efrul.ozersheli.stt.SpeechHints
 import io.github.efrul.ozersheli.stt.SpeechInput
 import io.github.efrul.ozersheli.stt.SpeechPort
@@ -51,7 +52,10 @@ fun AppGraph.newAssistantController(
 )
 
 /** The microphone, with the sound and the vibration that say when it opens and closes (docs/platform/speech.md §4.1). */
-fun AppGraph.speechInput(context: Context): SpeechPort = CuedSpeech(SpeechInput(context, speechEngines), listeningCue)
+fun AppGraph.speechInput(context: Context, long: Boolean = false): SpeechPort {
+    val speech = SpeechInput(context, speechEngines)
+    return CuedSpeech(if (long) LongSpeech(speech) else speech, listeningCue)
+}
 
 /**
  * Words that help the speech engine (docs/platform/speech.md §3): the user's own commands and actions, list names, saved
@@ -192,22 +196,27 @@ fun openIntent(context: Context, chip: ChipItem): Intent? {
 fun AssistantController.openAppIntent(context: Context): Intent {
     val result = state.value.result
     val changed = result?.actions?.contains(ResultAction.UNDO) == true
-    val intent = openIntentFor(context, result?.toolId.takeIf { changed })
+    val intent = openIntentFor(context, result?.place.takeIf { changed })
     if (intent.action == Intent.ACTION_MAIN) shownAnswer()?.let(AnswerHandoff::put)
     return intent
 }
 
-/** The app screen that shows what a tool changed ("פתח" on a result card). */
-fun openIntentFor(context: Context, toolId: String?): Intent {
-    val action = when (toolId?.substringBefore('.')) {
-        "notes" -> MainActivity.ACTION_OPEN_NOTES
-        "reminders", "reminder" -> MainActivity.ACTION_OPEN_REMINDERS
-        "lists", "list" -> MainActivity.ACTION_OPEN_LISTS
-        else -> Intent.ACTION_MAIN
+/** The app screen that shows what a tool changed, and there the very note, list or reminder ("פתח" on a result card). */
+fun openIntentFor(context: Context, place: AnswerPlace?): Intent {
+    val id = place?.id
+    fun screen(action: String) = Intent(context, MainActivity::class.java).setAction(action).toScreen()
+    return when (place?.screen) {
+        AnswerPlace.Screen.NOTES ->
+            if (id == null) screen(MainActivity.ACTION_OPEN_NOTES) else WidgetIntents.openNote(context, id)
+
+        AnswerPlace.Screen.LISTS ->
+            if (id == null) screen(MainActivity.ACTION_OPEN_LISTS) else WidgetIntents.openList(context, id)
+
+        AnswerPlace.Screen.REMINDERS -> screen(MainActivity.ACTION_OPEN_REMINDERS)
+            .apply { if (id != null) putExtra(WidgetIntents.EXTRA_REMINDER_ID, id) }
+
+        null -> screen(Intent.ACTION_MAIN)
     }
-    return Intent(context, MainActivity::class.java)
-        .setAction(action)
-        .toScreen()
 }
 
 fun speechSettingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java)

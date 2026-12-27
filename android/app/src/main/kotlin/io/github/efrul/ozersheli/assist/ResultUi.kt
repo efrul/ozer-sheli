@@ -78,6 +78,14 @@ enum class ResultAction(
         permission = Manifest.permission.CALL_PHONE,
     ),
 
+    /** "לסיים את השיחה". In the same group of permissions as [GRANT_PHONE]: with it Android asks nothing more. */
+    GRANT_END_CALL(
+        R.string.action_grant_end_call,
+        OzerIcons.Call,
+        primary = true,
+        permission = Manifest.permission.ANSWER_PHONE_CALLS,
+    ),
+
     /**
      * Automations and conditions that see Bluetooth devices ("כשאני נכנס לאוטו"), from Android 12. Before it the
      * permission is only a name, and nothing asks for it ([io.github.efrul.ozersheli.platform.CapabilityChecker]).
@@ -197,6 +205,8 @@ data class ResultUi(
     /** Confirmation token for [ResultAction.CONFIRM]. */
     val token: String? = null,
     val toolId: String? = null,
+    /** Where what was done lives in the app: what "פתח" opens. */
+    val place: AnswerPlace? = null,
     /** Simple actions close the overlay by themselves after a few seconds (docs/design/screens.md §3). */
     val autoClose: Boolean = false,
     /** The engine asked a question; the next request answers it. */
@@ -334,6 +344,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             chips = followUps.map { it.toChip() },
             editable = card?.toolId != null,
             toolId = card?.toolId,
+            place = AnswerPlace.of(card?.toolId, card?.data.orEmpty()),
             // "לאיזה נועם?" is answered by a tap on a row, or by its name.
             awaitingAnswer = asksWhich,
         ).closingWhenRead()

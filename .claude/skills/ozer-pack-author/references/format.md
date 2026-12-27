@@ -160,7 +160,8 @@ params:
   name:
     type: text
     known: automations           # engine 0.5: the value is one of the names the phone knows (saved automations); a known
-                                 # name ranks above an equal reading ("תפעילו את בוקר טוב"), an unknown one a little lower
+                                 # name ranks above an equal reading ("תפעילו את בוקר טוב"), an unknown one a little lower.
+                                 # music (engine 0.5, after 0.5.0-beta.2): the artists of the player
   when:
     type: datetime
     as_said: true                # engine 0.5: a day said without a time stays a day, and the value names the calendar

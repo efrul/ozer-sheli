@@ -39,6 +39,10 @@
     <string name="fail_location_access">כדי לענות על זה צריך את המיקום של הטלפון.</string>
     <string name="fail_location_off">המיקום בטלפון כבוי. צריך להדליק אותו ולבקש שוב.</string>
     <string name="fail_no_position">הטלפון לא מצא את המיקום שלו. לרוב זה מסתדר ליד חלון או בחוץ.</string>
+    <string name="fail_screen_own">זה המסך של העוזר עצמו, ואין מתחתיו אפליקציה. זה עובד כשהעוזר נפתח מעל האפליקציה שרוצים.</string>
+    <string name="fail_screen_not_assistant">אנדרואיד מראה את המסך רק לעוזר ברירת המחדל. אפשר לבחור את העוזר בהגדרות הטלפון, באפליקציות ברירת המחדל. בטלפון עם רוט מספיק להפעיל ״פעולות רוט״ בהגדרות של העוזר.</string>
+    <string name="fail_screen_no_text">אנדרואיד לא העביר את הטקסט של המסך. צריך להפעיל ״שימוש בטקסט מהמסך״ בהגדרות הטלפון, ליד הבחירה של עוזר ברירת המחדל. יש גם אפליקציות שמסתירות את המסך שלהן, כמו בנק.</string>
+    <string name="fail_screen_no_shot">אנדרואיד לא העביר צילום של המסך. צריך להפעיל ״שימוש בצילום מסך״ בהגדרות הטלפון, ליד הבחירה של עוזר ברירת המחדל. אפשר גם ללחוץ יחד על לחצן ההפעלה ועל הנמכת הקול.</string>
     <string name="fail_moovidos_denied">מובידוס לא מאשרת לעוזר לקבל ממנה נתונים. אפשר לאשר כשהיא שואלת, או בהגדרות שלה.</string>
     <string name="fail_moovidos_to">מובידוס לא מכירה את היעד הזה. עדיף לומר כתובת, שכונה או שם של תחנה.</string>
     <string name="fail_moovidos_from">מובידוס לא מכירה את נקודת המוצא הזו. עדיף לומר כתובת, שכונה או שם של תחנה.</string>
@@ -48,6 +52,7 @@
     <string name="fail_moovidos_timeout">מובידוס לא ענתה בזמן. אפשר לבקש שוב.</string>
     <string name="fail_moovidos_old">הגרסה של מובידוס בטלפון לא יודעת לענות לעוזר. צריך לעדכן אותה.</string>
     <string name="action_grant_phone">הרשאה לחייג</string>
+    <string name="action_grant_end_call">הרשאה לסיים שיחות</string>
     <string name="action_grant_bluetooth">גישה לבלוטות׳</string>
     <string name="action_grant_music">גישה למוזיקה</string>
     <string name="action_grant_background_location">גישה למיקום גם ברקע</string>
@@ -676,6 +681,9 @@
     <string name="settings_default_apps">אפליקציות</string>
     <string name="settings_default_navigation">ניווט</string>
     <string name="settings_default_music">נגן מוזיקה</string>
+    <string name="settings_default_music_kind">כשמבקשים לנגן רק בשם</string>
+    <string name="settings_default_music_kind_unset">לפי מה שיש בנגן</string>
+    <string name="settings_default_music_kind_body">שם שיש בנגן רק כאמן מתנגן כאמן, וכך גם אלבום ותיקייה. הבחירה קובעת כשהשם מתאים לכמה דברים, או כשהנגן לא מראה מה יש בו. בלי בחירה, אשאל.</string>
     <string name="settings_default_messages">הודעות</string>
     <string name="settings_default_calendar">יומן</string>
     <string name="settings_default_timer">טיימר</string>
@@ -864,6 +872,7 @@
     <string name="access_call_log">יומן השיחות</string>
     <string name="access_sms">שליחת הודעות</string>
     <string name="access_phone">חיוג</string>
+    <string name="access_end_call">סיום שיחות</string>
     <string name="access_calendar">היומן שבטלפון</string>
     <string name="access_location">מיקום</string>
     <string name="access_background_location">מיקום כל הזמן</string>

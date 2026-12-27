@@ -129,7 +129,7 @@ interface NoteEditorActions {
  * "החזרה" stand in place of the pin and the reminder as long as it goes on.
  *
  * [labelsInUse] are all labels there are. While it is dictated into, [heard] is what was heard so far, and [level] how
- * loud the voice is.
+ * loud the voice is; it [goesOn] when something was already written in this dictation.
  */
 @Composable
 fun NoteEditorScreen(
@@ -141,6 +141,7 @@ fun NoteEditorScreen(
     labelsInUse: List<String> = emptyList(),
     heard: String? = null,
     level: () -> Float = { 0f },
+    goesOn: Boolean = false,
     canDictate: Boolean = true,
 ) {
     val tint = OzerTheme.noteTint(draft.color)
@@ -172,7 +173,7 @@ fun NoteEditorScreen(
                         // The last line can be scrolled above the tools.
                         .padding(start = 16.dp, end = 16.dp, bottom = if (keyboard) 12.dp else TOOLS_ROOM),
                 ) {
-                    NoteText(draft, actions, paper, fields, scroll, heard, level)
+                    NoteText(draft, actions, paper, fields, scroll, heard, level, goesOn)
                     NoteChips(draft, actions, now, zone, paper, onSheet = { sheet = it })
                 }
             }

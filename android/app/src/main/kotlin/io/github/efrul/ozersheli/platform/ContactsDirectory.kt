@@ -68,7 +68,8 @@ class ContactsDirectory private constructor(
         return source.phones().groupBy { it.contactId to it.name }.flatMap { (contact, phones) ->
             val full = normalize(contact.second)
             val nicks = nicknames[contact.first].orEmpty().map(::normalize).filter { it.isNotEmpty() }
-            phones.map { Named(it, full, nicks) }
+            val said = ContactName.said(contact.second)
+            phones.map { Named(it.copy(name = said), full, nicks) }
         }
     }
 

@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
+import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -73,6 +74,32 @@ class AnswerHandoffTest {
         advanceUntilIdle()
         assertEquals(Intent.ACTION_MAIN, read.openAppIntent(app).action)
         assertEquals("ברשימה: חלב, לחם.", AnswerHandoff.take()?.state?.result?.title)
+    }
+
+    @Test
+    fun `what was changed is opened itself, and what is gone is its screen`() = runTest {
+        suspend fun opened(toolId: String, data: Map<String, Any?>): Intent {
+            val c = controller(Response.Done("נעשה.", ResultCard("כלי", toolId = toolId, data = data), undoable = true))
+            c.submitText("בקשה")
+            advanceUntilIdle()
+            return c.openAppIntent(app)
+        }
+
+        val list = opened("lists.add", mapOf("list" to "קניות", "listId" to 4L))
+        assertEquals(WidgetIntents.ACTION_OPEN_LIST, list.action)
+        assertEquals(4L, list.getLongExtra(WidgetIntents.EXTRA_LIST_ID, 0L))
+        val note = opened("notes.create", mapOf("id" to 7L))
+        assertEquals(WidgetIntents.ACTION_OPEN_NOTE, note.action)
+        assertEquals(7L, note.getLongExtra(WidgetIntents.EXTRA_NOTE_ID, 0L))
+        assertEquals(7L, opened("screen.note", mapOf("id" to 7L)).getLongExtra(WidgetIntents.EXTRA_NOTE_ID, 0L))
+        val reminder = opened("reminders.create", mapOf("id" to 9L))
+        assertEquals(MainActivity.ACTION_OPEN_REMINDERS, reminder.action)
+        assertEquals(9L, reminder.getLongExtra(WidgetIntents.EXTRA_REMINDER_ID, 0L))
+
+        assertEquals(MainActivity.ACTION_OPEN_NOTES, opened("notes.delete", mapOf("id" to 7L)).action)
+        val done = opened("reminders.cancel", mapOf("id" to 9L))
+        assertEquals(MainActivity.ACTION_OPEN_REMINDERS, done.action)
+        assertEquals(0L, done.getLongExtra(WidgetIntents.EXTRA_REMINDER_ID, 0L))
     }
 
     @Test

@@ -724,8 +724,8 @@ def check(pack, path, strict):
         for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
             if not isinstance(p, dict) or 'known' not in p:
                 continue
-            if p.get('known') != 'automations':
-                r.error(W, f'tool {t.get("id")}: params.{name}.known must be "automations"')
+            if p.get('known') not in ('automations', 'music'):
+                r.error(W, f'tool {t.get("id")}: params.{name}.known must be "automations" or "music"')
             elif p.get('type') != 'text':
                 r.warn(W, f'tool {t.get("id")}: params.{name}.known only affects text params')
             if floor is not None and floor < (0, 5, 0):

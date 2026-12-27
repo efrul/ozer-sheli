@@ -21,15 +21,33 @@ class ScreenContent {
     var screenshot: Bitmap? = null
         private set
 
+    /** What is kept goes on to the activity that the window opens in its place ([handOver]). */
+    @Volatile
+    private var handedOver = false
+
+    /** The text of a screen, or null for one that has none. */
     fun update(text: String?) {
+        handedOver = false
         this.text = text?.takeIf { it.isNotBlank() }
     }
 
     fun update(screenshot: Bitmap?) {
+        handedOver = false
         this.screenshot = screenshot
     }
 
+    /** The window closes, and its activity goes on with the same conversation: about the same screen. */
+    fun handOver() {
+        handedOver = true
+    }
+
+    /** The activity closed: what was handed to it goes too, and not what a window opened since then got. */
+    fun clearHandedOver() {
+        if (handedOver) clear()
+    }
+
     fun clear() {
+        handedOver = false
         text = null
         screenshot = null
     }

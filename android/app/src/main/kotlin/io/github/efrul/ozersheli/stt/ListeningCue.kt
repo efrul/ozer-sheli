@@ -55,7 +55,11 @@ class CuedSpeech(private val speech: SpeechPort, private val cue: ListeningCue) 
                 }
 
                 // Already speaking, so a sound now would only be in the way.
-                SpeechEvent.Speaking, is SpeechEvent.Partial -> if (mic == Mic.WAITING) mic = Mic.OPEN
+                SpeechEvent.Speaking, is SpeechEvent.Partial, is SpeechEvent.Piece -> if (mic ==
+                    Mic.WAITING
+                ) {
+                    mic = Mic.OPEN
+                }
 
                 SpeechEvent.Ended, is SpeechEvent.Final, is SpeechEvent.Error -> close()
             }

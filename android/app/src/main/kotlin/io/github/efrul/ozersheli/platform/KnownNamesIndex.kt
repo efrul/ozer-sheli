@@ -16,7 +16,12 @@ import kotlinx.coroutines.launch
  * called what the user named it, what it does in words, and a command also by the words that run it. The same map until
  * the names change, and none (not known) until the automations first load.
  */
-class KnownNamesIndex(automations: Flow<List<SavedAutomation>>, scope: CoroutineScope) {
+class KnownNamesIndex(
+    automations: Flow<List<SavedAutomation>>,
+    scope: CoroutineScope,
+    /** The artists on the phone ([MusicNames]), or null while none is known. */
+    private val artists: () -> InstalledApps? = { null },
+) {
     @Volatile
     private var names: Map<String, InstalledApps> = emptyMap()
 
@@ -29,7 +34,7 @@ class KnownNamesIndex(automations: Flow<List<SavedAutomation>>, scope: Coroutine
         }
     }
 
-    fun known(): Map<String, InstalledApps> = names
+    fun known(): Map<String, InstalledApps> = artists()?.let { names + (Known.MUSIC to it) } ?: names
 
     private fun called(automation: SavedAutomation): List<String> =
         listOf(automation.name.orEmpty(), automation.title) + SaidCommands.phrases(automation)

@@ -319,7 +319,7 @@ fun OzerNavHost(
         LocalMessages provides messages,
         LocalDateAsking provides rememberDateAsking(graph),
         LocalAlertStyle provides alertStyle,
-        LocalSpeechInput provides remember { { graph.speechInput(context) } },
+        LocalSpeechInput provides remember { { long -> graph.speechInput(context, long) } },
         LocalZmanim provides remember { { PlaceZmanim(graph.zmanimPlace(), graph.clock.zone) } },
     ) {
         Box(propagateMinConstraints = true) {

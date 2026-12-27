@@ -118,6 +118,8 @@ data class ToolOutcome(
     val stepValues: Map<String, Any?> = emptyMap(),
     /** It worked, and the screen that it opens waits for a tap on a notification ([LaunchResult.Waiting]). */
     val waiting: Boolean = false,
+    /** The param that it stopped to ask for ([BuiltinResult.asks]). */
+    val asks: String? = null,
 )
 
 enum class StepStatus { OK, FAILED, SKIPPED, NOT_RUN }
@@ -144,6 +146,8 @@ data class StepReport(
     val missing: MissingCapability? = null,
     /** The screen that the step opens waits for a tap on a notification ([ToolOutcome.waiting]). */
     val waiting: Boolean = false,
+    /** The param that the step stopped to ask for ([ToolOutcome.asks]). */
+    val asks: String? = null,
 )
 
 /** The result of running a plan (plan-ir.md §6). */
@@ -416,6 +420,7 @@ class ToolInvoker(
                     steps = result.steps,
                     stepValues = result.values,
                     waiting = result.ok && result.steps.any { it.waiting },
+                    asks = result.steps.firstNotNullOfOrNull { it.asks },
                 )
             }
         }
@@ -446,6 +451,7 @@ class ToolInvoker(
             undo = result.undo,
             restore = restore,
             waiting = result.ok && result.waiting,
+            asks = result.asks.takeIf { !result.ok && context.mayAsk },
         )
     }
 
@@ -526,6 +532,7 @@ class ToolInvoker(
                     intents = outcome.intents,
                     missing = outcome.missing,
                     waiting = outcome.waiting,
+                    asks = outcome.asks,
                 )
             val value = outcome.data + mapOf("ok" to outcome.ok, "error" to outcome.error)
             val named = listOfNotNull(step.id, step.alias).associateWith { value }

@@ -28,7 +28,7 @@ class KnownNamesTest {
         IntentSpec(
             "music.play",
             sentences = listOf("(תפעיל|תפעילו) את {query}"),
-            slots = mapOf("query" to SlotSpec(SlotType.TEXT, required = true)),
+            slots = mapOf("query" to SlotSpec(SlotType.TEXT, required = true, known = Known.MUSIC)),
         ),
     )
 
@@ -95,6 +95,20 @@ class KnownNamesTest {
         val bare = RecognitionContext(NOW)
         val readings = read("תפעיל את עידן רייכל", bare)
         assertTrue(readings.map { it.toolId }.containsAll(listOf("apps.open", "automations.run", "music.play")))
+    }
+
+    @Test
+    fun `an artist of the phone's player is music without asking, and another is asked about as before`() {
+        val music = context.copy(known = context.known + (Known.MUSIC to InstalledApps(listOf("נגה ברק"))))
+        val readings = read("תפעילו את נגה ברק", music)
+        assertEquals("music.play", readings.first().toolId)
+        assertTrue(config.isClearWinner(readings[0], readings[1]), "$readings")
+        val other = read("תפעיל את עידן רייכל", music)
+        assertEquals(read("תפעיל את עידן רייכל").map { it.score }, other.map { it.score }, "not every name is known")
+        assertEquals("apps.open", read("תפעילו את וייז", music).first().toolId)
+        // A sentence is no name.
+        val tells = read("תפעילו את מה היה אתמול", music)
+        assertTrue(tells.first { it.toolId == "music.play" }.score < config.executeThreshold, "$tells")
     }
 
     @Test

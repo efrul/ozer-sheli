@@ -506,7 +506,7 @@ class DefaultAssistantEngine(
                 val token = remember(Action.Run(plan, label, onRan), now)
                 Response.NeedsConfirmation(Texts.confirm(label), texts.card(last.call, label), token)
             } else {
-                execute(plan, now, label, onRan)
+                execute(plan, now, label, onRan = onRan)
             }
             response.also { rememberSaid(it, now) }
         }
@@ -909,7 +909,17 @@ class DefaultAssistantEngine(
             val card = texts.card(tool.id, summary).copy(data = texts.values(interpretation, now))
             return Response.NeedsConfirmation(Texts.confirm(summary), card, token)
         }
-        val response = execute(plan, now, label)
+        val kept = interpretation.params.keys - read.params.keys
+        var asks: String? = null
+        val response = execute(plan, now, label, kept, mayAsk = true) { report ->
+            asks = report.steps.firstNotNullOfOrNull { it.asks }?.takeIf { it in tool.params }
+        }
+        // The phone did not tell what was meant ("תנגן את ירושלים של זהב", and no song or artist of that name in the
+        // player): the question of that param, whose answer can be kept as well.
+        asks?.let { param ->
+            question = Question(interpretation, utterance, param, confirmed, now)
+            return ask(tool, param, retry = false)
+        }
         lastRun = if (response is Response.Done) LastRun(interpretation, utterance, now, lastUndo) else null
         return response
     }
@@ -1481,7 +1491,7 @@ class DefaultAssistantEngine(
 
     private suspend fun runPending(pending: Pending, now: LocalDateTime): Response =
         when (val action = pending.action) {
-            is Action.Run -> execute(action.plan, now, action.label, action.onRan)
+            is Action.Run -> execute(action.plan, now, action.label, onRan = action.onRan)
 
             is Action.Proceed -> proceed(action.interpretation, action.utterance, now, confirmed = true)
 
@@ -1546,10 +1556,13 @@ class DefaultAssistantEngine(
         plan: Plan,
         now: LocalDateTime,
         label: String,
+        kept: Set<String> = emptySet(),
+        mayAsk: Boolean = false,
         onRan: (suspend (RunReport) -> Unit)? = null,
     ): Response {
         heldBack(plan)?.let { return it }
-        val report = runner.run(plan, BuiltinContext(now, options.dryRun, options.fields.zone))
+        val context = BuiltinContext(now, options.dryRun, options.fields.zone, kept = kept, mayAsk = mayAsk)
+        val report = runner.run(plan, context)
         onRan?.invoke(report)
         val last = plan.steps.lastOrNull()?.call
         if (last != null && last != UNDO) lastTool = last to now

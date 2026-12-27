@@ -10,10 +10,13 @@ import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.executors.ItemSplitter
 import io.github.efrul.ozersheli.surfaces.DictationPlace
 import io.github.efrul.ozersheli.surfaces.DictationShortcuts
+import io.github.efrul.ozersheli.ui.common.Dictated
+import io.github.efrul.ozersheli.ui.common.DictatedWords
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -59,14 +62,44 @@ class ListViewModel(private val graph: AppGraph, private val id: Long, add: Bool
         addItems(text.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() })
     }
 
-    /** Spoken items, split as the assistant splits them: "חלב, ביצים ולחם" is three (the design review, D27). */
-    fun addSpoken(text: String) {
-        addItems(ItemSplitter.split(text))
+    /**
+     * What was dictated: items, split as the assistant splits them, so that "חלב, ביצים ולחם" is three (the design
+     * review, D27), or a correction of the last one.
+     */
+    fun dictated(said: Dictated) {
+        when (said) {
+            is Dictated.Words -> addItems(ItemSplitter.split(said.text))
+
+            Dictated.DropWord -> correct { item ->
+                val left = DictatedWords.withoutLastWord(item.text)
+                if (left.isBlank()) {
+                    graph.lists.removeItems(listOf(item))
+                    added -= item.id
+                } else {
+                    graph.lists.updateItem(item.copy(text = left))
+                }
+            }
+
+            Dictated.DropLine -> correct { item ->
+                graph.lists.removeItems(listOf(item))
+                added -= item.id
+            }
+
+            Dictated.Stop -> Unit
+        }
+    }
+
+    /** What was added here, typed or said, the last one last: only that is corrected by voice. */
+    private val added = mutableListOf<Long>()
+
+    private fun correct(change: suspend (ListItem) -> Unit) = change {
+        val items = graph.lists.all.first().firstOrNull { it.list.id == id }?.open.orEmpty().associateBy { it.id }
+        added.lastOrNull { it in items }?.let { change(items.getValue(it)) }
     }
 
     private fun addItems(items: List<String>) {
         if (items.isEmpty() || state.value.current == null) return
-        change { graph.lists.addItems(id, items) }
+        change { added += graph.lists.addItems(id, items).map { it.id } }
     }
 
     fun toggle(item: ListItem) = change { graph.lists.setDone(item.id, !item.done) }

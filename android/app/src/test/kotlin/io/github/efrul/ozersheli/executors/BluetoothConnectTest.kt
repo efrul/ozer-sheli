@@ -73,6 +73,8 @@ class BluetoothConnectTest {
     private suspend fun ask(device: String? = null, kind: String? = null, on: String = "on"): BuiltinResult =
         connect.invoke(mapOf("device" to device, "kind" to kind, "on" to on), context)
 
+    private fun BuiltinResult.requests() = (data["items"] as List<*>).map { (it as Map<*, *>)["request"] }
+
     private fun BuiltinResult.names() = (data["items"] as List<*>).map { (it as Map<*, *>)["name"] }
 
     @Test
@@ -116,6 +118,38 @@ class BluetoothConnectTest {
         assertEquals(listOf("האוזניות של נועם", "AirPods Pro"), ask(kind = "buds").names())
         phone.devices = phone.devices.filter { it.kind != "headphones" }
         assertEquals("לא מצאתי אוזניות בין המכשירים שמותאמים לטלפון.", ask(kind = "buds").data["text"])
+    }
+
+    /** From the trial of 2026-12-27: a row of "לאיזה מכשיר?" asked the same again, and again. */
+    @Test
+    fun `a device chosen from the rows is that one, also when names share a word or are the same`() = runTest {
+        phone.devices = listOf(
+            PairedDevice("11:22:33:44:55:01", "AirPods Pro", "headphones", connected = false),
+            PairedDevice("11:22:33:44:55:02", "Galaxy Buds2 Pro", "headphones", connected = false),
+            PairedDevice("11:22:33:44:55:03", "Galaxy Buds Pro", "headphones", connected = false),
+            PairedDevice("11:22:33:44:55:04", "JBL Flip", "speaker", connected = false),
+            PairedDevice("11:22:33:44:55:05", "JBL Flip", "speaker", connected = false),
+            PairedDevice("11:22:33:44:55:06", "האוזניות של נועם", "headphones", connected = false),
+            PairedDevice("11:22:33:44:55:07", "הרכב של נועם", "car", connected = false),
+        )
+        // What the pack hears in "להתחבר ל-AirPods Pro" and in "להתחבר לאוזניות של נועם".
+        assertEquals("AirPods Pro", ask("Pro", "airpods").data["name"])
+        assertEquals("האוזניות של נועם", ask("נועם", "headphones").data["name"])
+
+        val pro = ask("Pro")
+        assertEquals(listOf("AirPods Pro", "Galaxy Buds2 Pro", "Galaxy Buds Pro"), pro.names())
+        assertEquals("להתחבר למכשיר שנקרא AirPods Pro", pro.requests().first())
+        val same = ask("JBL")
+        assertEquals(listOf("JBL Flip 55:04", "JBL Flip 55:05"), same.names())
+        assertEquals("להתחבר ל-JBL Flip 55:05", same.requests().last())
+
+        phone.asked.clear()
+        for (name in pro.names() + same.names()) assertEquals("$name", true, ask("$name").data["done"])
+        assertEquals(5, phone.asked.size)
+        assertEquals(
+            "להתנתק ממכשיר שנקרא הרכב של נועם",
+            BluetoothLines.rows(phone.devices, on = false).last()["request"],
+        )
     }
 
     @Test
@@ -230,7 +264,7 @@ class BluetoothConnectTest {
         val first = (list()["items"] as List<*>).first() as Map<*, *>
         assertEquals("רכב · מחובר", first["detail"])
         assertEquals("car", first["icon"])
-        assertEquals("להתנתק מ-Car Multimedia", first["request"])
+        assertEquals("להתנתק ממכשיר שנקרא Car Multimedia", first["request"])
         phone.devices = phone.devices.filter { it.kind == "headphones" }
         assertEquals("שום מכשיר לא מחובר עכשיו. מותאמים לטלפון: האוזניות של נועם.", list()["text"])
         assertEquals("להתחבר לאוזניות של נועם?", list()["ask"])

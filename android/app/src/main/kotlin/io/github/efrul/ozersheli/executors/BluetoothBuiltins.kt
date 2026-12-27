@@ -89,7 +89,7 @@ class BluetoothConnect(private val devices: BluetoothDevices, private val openPa
         on: Boolean,
     ): BuiltinResult {
         val question = if (on) "לאיזה מכשיר להתחבר?" else "מאיזה מכשיר להתנתק?"
-        if (found.isNotEmpty()) return result(false, on, NONE, question).with(found, on)
+        if (found.isNotEmpty()) return result(false, on, NONE, question).with(found, on, paired)
         val said = Args.string(args, "device")
         val kind = Args.string(args, "kind")?.let { DeviceEvents.BLUETOOTH_KINDS[BluetoothLines.kindOf(it)] }
         val none = when {
@@ -99,7 +99,7 @@ class BluetoothConnect(private val devices: BluetoothDevices, private val openPa
         }
         val others = paired.filter { on || it.connected }
         val data = result(false, on, NONE, none)
-        return if (others.isEmpty()) data else data.with(others, on, question)
+        return if (others.isEmpty()) data else data.with(others, on, paired, question)
     }
 
     private fun result(done: Boolean, on: Boolean, via: String, text: String, device: PairedDevice? = null) =
@@ -114,8 +114,12 @@ class BluetoothConnect(private val devices: BluetoothDevices, private val openPa
             },
         )
 
-    private fun BuiltinResult.with(choice: List<PairedDevice>, on: Boolean, ask: String? = null) =
-        copy(data = data + ("items" to BluetoothLines.rows(choice, on)) + ("ask" to ask))
+    private fun BuiltinResult.with(
+        choice: List<PairedDevice>,
+        on: Boolean,
+        paired: List<PairedDevice>,
+        ask: String? = null,
+    ) = copy(data = data + ("items" to BluetoothLines.rows(choice, on, paired)) + ("ask" to ask))
 
     private companion object {
         const val PHONE = "phone"
@@ -170,41 +174,68 @@ internal object BluetoothLines {
 
     /**
      * The devices of [paired] that [said] and [kind] name. The name wins, and then what it is: "רמקול הסלון" is the
-     * speaker that is called "הסלון", and when none is, the speaker. With neither, and among several of one kind, it is
-     * what the request would change: the ones that are not connected, to connect.
+     * speaker that is called "הסלון", and when none is, the speaker. A word that several names share is of the kind that
+     * was said with it: "איירפודס פרו" are not the "Buds Pro". The whole name of a device is that device, whatever others
+     * share with it. With neither, and among several of one kind, it is what the request would change: the ones that are
+     * not connected, to connect.
      */
     fun find(paired: List<PairedDevice>, said: String?, kind: String?, on: Boolean): List<PairedDevice> {
         val words = said?.let(HebrewText::contentWords).orEmpty()
         val what = kind?.let(::kindOf) ?: words.firstNotNullOfOrNull(KINDS::get)
         val ofKind = if (what == null) paired else paired.filter { it.kind == what }
+        val called = called(paired)
         if (said != null) {
-            SaidName.best(said, paired) { listOf(it.name) }.ifEmpty { null }?.let { return it }
+            val full = HebrewText.normalize(said)
+            paired.filter { HebrewText.normalize(called.getValue(it)) == full }.ifEmpty { null }?.let { return it }
+            if (kind in BRANDS) {
+                val branded = SaidName.best("$kind $said", ofKind) { listOf(it.name) }
+                if (branded.size == 1) return branded
+            }
+            SaidName.best(said, paired) { listOf(it.name) }.ifEmpty { null }?.let { found ->
+                return found.filter { it in ofKind }.ifEmpty { found }
+            }
             val name = words.filterNot { it in KINDS }.joinToString(" ")
             if (name.isNotEmpty()) return SaidName.best(name, ofKind) { listOf(it.name) }
         }
-        if (kind in
-            BRANDS
-        ) {
+        if (kind in BRANDS) {
             SaidName.best(kind.orEmpty(), ofKind) { listOf(it.name) }.ifEmpty { null }?.let { return it }
         }
         val changes = ofKind.filter { it.connected != on }
         return if (changes.isEmpty() && (said != null || kind != null)) ofKind.take(1) else changes
     }
 
-    /** A row for each of [devices]; a tap connects it, or with [on] false disconnects it, or what it is not now. */
-    fun rows(devices: List<PairedDevice>, on: Boolean? = null): List<Map<String, Any?>> = devices.map { device ->
+    /** What each of [devices] is called: its name, and with the end of its address when another one has the same name. */
+    private fun called(devices: List<PairedDevice>): Map<PairedDevice, String> {
+        val times = devices.groupingBy { HebrewText.normalize(it.name) }.eachCount()
+        return devices.associateWith { device ->
+            val alone = times[HebrewText.normalize(device.name)] == 1
+            if (alone) device.name else "${device.name} ${device.address.takeLast(ADDRESS_END)}"
+        }
+    }
+
+    /**
+     * A row for each of [devices], out of all the [paired] ones; a tap connects it, or with [on] false disconnects it, or
+     * what it is not now. The request says the whole name, and says that it is a name when a word of it is also what a
+     * device is: "להתחבר ל-AirPods Pro" is heard as headphones called "Pro", and the same question came again.
+     */
+    fun rows(
+        devices: List<PairedDevice>,
+        on: Boolean? = null,
+        paired: List<PairedDevice> = devices,
+    ): List<Map<String, Any?>> = devices.map { device ->
         val connects = on ?: !device.connected
+        val name = called(paired).getValue(device)
+        val isKind = HebrewText.contentWords(name).any { it in KINDS || it in KIND_NAMES }
         mapOf(
-            "name" to device.name,
+            "name" to name,
             "icon" to (device.kind?.takeIf { it in ICONS } ?: "bluetooth"),
             "detail" to listOfNotNull(
                 DeviceEvents.BLUETOOTH_KINDS[device.kind],
                 "מחובר".takeIf { device.connected },
             ).joinToString(" · "),
-            "request" to if (connects) {
-                "להתחבר " + after("ל", device.name)
-            } else {
-                "להתנתק " + after("מ", device.name)
+            "request" to when {
+                connects -> "להתחבר " + if (isKind) "למכשיר שנקרא $name" else after("ל", name)
+                else -> "להתנתק " + if (isKind) "ממכשיר שנקרא $name" else after("מ", name)
             },
         )
     }
@@ -223,6 +254,13 @@ internal object BluetoothLines {
 
     /** Kinds that are first of all a name, as the devices of that brand call themselves, and what they are. */
     private val BRANDS = mapOf("airpods" to "headphones", "buds" to "headphones")
+
+    /** Words for a kind that devices have in their own names. */
+    private val KIND_NAMES =
+        setOf("airpods", "buds", "headphones", "headset", "earbuds", "speaker", "car", "watch", "band")
+
+    /** "55:01" */
+    private const val ADDRESS_END = 5
 
     /** The kinds that have an icon of their own. */
     private val ICONS = setOf("headphones", "car")

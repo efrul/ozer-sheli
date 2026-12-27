@@ -37,6 +37,7 @@ import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.ScreenContent
+import io.github.efrul.ozersheli.platform.ScreenCover
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.widgets.WidgetIntents
@@ -44,12 +45,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 import android.service.voice.VoiceInteractionSession as PlatformSession
 
@@ -78,8 +82,30 @@ class AssistantSession(context: Context) :
 
     /** Null until it was read: in a process that has just started, the window may be shown before that. */
     private val assistantSettings = graph.settings.assistant.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** Opened only to get the screen, for [io.github.efrul.ozersheli.platform.ScreenLook]: nothing is shown. */
+    private var looking = false
+
+    /** This window over the screen that is asked about. Android gives it the screen; with root it also steps aside. */
+    private val cover = object : ScreenCover {
+        override val given = true
+
+        override suspend fun <T> aside(look: suspend () -> T): T = withContext(Dispatchers.Main) {
+            // The window alone: hiding the session would end the conversation.
+            window.hide()
+            try {
+                delay(AWAY_MS)
+                look()
+            } finally {
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) window.show()
+            }
+        }
+    }
     private var panel = Rect()
     private var root: View? = null
+
+    /** The conversation goes on in [AssistActivity], which opens as this window closes. */
+    private var goesOn = false
 
     /** Chips from the screen the window was opened over: read it aloud, and call a number on it (0.3, experimental). */
     private val screenChips = MutableStateFlow<List<ChipItem>>(emptyList())
@@ -150,8 +176,30 @@ class AssistantSession(context: Context) :
         }.also { root = it }
     }
 
+    override fun onPrepareShow(args: Bundle?, showFlags: Int) {
+        super.onPrepareShow(args, showFlags)
+        looking = args?.getString(AssistantService.EXTRA_MODE) == AssistantService.MODE_LOOK
+        setUiEnabled(!looking)
+    }
+
+    /** Until the screen came, its text and its picture, or did not. */
+    private fun getScreen() {
+        graph.screen.clear()
+        scope.launch {
+            withTimeoutOrNull(LOOK_MS) {
+                while (graph.screen.text == null || graph.screen.screenshot == null) delay(LOOK_POLL_MS)
+            }
+            if (looking) hide()
+        }
+    }
+
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
+        if (looking) {
+            getScreen()
+            return
+        }
+        graph.screenLook.cover = cover
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         // Nothing private shows before the user's switch is read.
@@ -200,7 +248,10 @@ class AssistantSession(context: Context) :
      */
     private fun onScreen(structure: AssistStructure?) {
         val text = structure?.let(ScreenContent::textOf)?.takeIf { it.isNotBlank() }
+        // In a split screen each app gives its own, and one that hides itself gives nothing.
+        if (text == null && graph.screen.text != null) return
         graph.screen.update(text)
+        if (looking) return
         screenChips.value = if (text == null) emptyList() else screenChipsFor(text)
     }
 
@@ -232,7 +283,15 @@ class AssistantSession(context: Context) :
     }
 
     override fun onHide() {
-        graph.screen.clear()
+        if (looking) {
+            looking = false
+            super.onHide()
+            return
+        }
+        if (graph.screenLook.cover === cover) graph.screenLook.cover = null
+        // What goes on in the activity, typed or with a permission, goes on about the same screen.
+        if (goesOn) graph.screen.handOver() else graph.screen.clear()
+        goesOn = false
         screenChips.value = emptyList()
         controller.reset()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
@@ -259,7 +318,7 @@ class AssistantSession(context: Context) :
     private fun hasMic() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
 
-    private fun onEvent(event: AssistantEvent) {
+    internal fun onEvent(event: AssistantEvent) {
         when (event) {
             is AssistantEvent.TextChange -> controller.onTextChange(event.text)
 
@@ -311,7 +370,7 @@ class AssistantSession(context: Context) :
         }
         if (controller.onAction(action)) return
         when (action) {
-            ResultAction.OPEN -> launch(openIntentFor(context, controller.state.value.result?.toolId))
+            ResultAction.OPEN -> launch(openIntentFor(context, controller.state.value.result?.place))
             ResultAction.SPEECH_SETTINGS -> launch(speechSettingsIntent(context))
             ResultAction.GRANT_MIC -> openActivity(WidgetIntents.MODE_LISTEN)
             ResultAction.NOTIFICATION_ACCESS -> launch(AndroidNotifications.accessIntent(context))
@@ -341,7 +400,16 @@ class AssistantSession(context: Context) :
             .setAction(WidgetIntents.ACTION_OPEN_ASSISTANT)
             .putExtra(WidgetIntents.EXTRA_MODE, mode)
             .apply { if (!prefill.isNullOrEmpty()) putExtra(AssistActivity.EXTRA_PREFILL, prefill) }
+        goesOn = true
         startAssistantActivity(intent)
         hide()
+    }
+
+    private companion object {
+        /** A window that is taken down is still drawn for a moment. */
+        const val AWAY_MS = 350L
+
+        const val LOOK_MS = 3_000L
+        const val LOOK_POLL_MS = 50L
     }
 }

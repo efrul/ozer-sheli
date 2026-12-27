@@ -109,6 +109,12 @@ object Known {
 
     /** The names of the places the user saved, besides home and work. */
     const val PLACES = "places"
+
+    /**
+     * The artists that the player on the phone was seen to have. Not all music is there, so a name that is none of them
+     * says nothing.
+     */
+    const val MUSIC = "music"
 }
 
 /** One tool as the recognizer sees it. */

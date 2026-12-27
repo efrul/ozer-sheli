@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli
 import android.content.Context
 import io.github.efrul.ozersheli.actions.ActionStates
 import io.github.efrul.ozersheli.actions.runWidgetActionInPlace
+import io.github.efrul.ozersheli.assist.AssistantService
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.Failures
@@ -92,6 +93,7 @@ import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.LockedPhone
 import io.github.efrul.ozersheli.platform.MediaStoreSongs
 import io.github.efrul.ozersheli.platform.MoovidosApi
+import io.github.efrul.ozersheli.platform.MusicNames
 import io.github.efrul.ozersheli.platform.MusicPlayers
 import io.github.efrul.ozersheli.platform.NotificationSource
 import io.github.efrul.ozersheli.platform.PhoneBluetooth
@@ -100,6 +102,7 @@ import io.github.efrul.ozersheli.platform.PositionSource
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
 import io.github.efrul.ozersheli.platform.ScreenContent
+import io.github.efrul.ozersheli.platform.ScreenLook
 import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.platform.SuShell
@@ -371,6 +374,19 @@ open class AppGraph(
     /** The text of the screen the assistant was opened over, while its window is open (`screen.read`). */
     val screen: ScreenContent = ScreenContent()
 
+    /** The same screen however the assistant was opened, for `screen.read` and `screen.capture`. */
+    val screenLook: ScreenLook by lazy {
+        ScreenLook(
+            content = screen,
+            root = root,
+            rootEnabled = { settings.assistant.first().rootActions },
+            isAssistant = AssistantService::running,
+            session = AssistantService::look,
+            ownInSight = screens::ownInSight,
+            dir = java.io.File(context.cacheDir, "screen"),
+        )
+    }
+
     /** The notifications and players of the phone, once the user gives notification access. */
     val notifications: NotificationSource get() = phoneNotifications
     private val phoneNotifications: AndroidNotifications by lazy { AndroidNotifications(context) }
@@ -378,6 +394,11 @@ open class AppGraph(
     /** The players of the phone and their libraries, for "תנגנו את האלבום…" and the order of what plays. */
     val musicPlayers: MusicPlayers by lazy {
         PhoneMusicPlayers(context, phoneNotifications, screens, MediaStoreSongs(context, capabilities), appScope)
+    }
+
+    /** The artists on the phone, for "תפעילו את …". */
+    val musicNames: MusicNames by lazy {
+        MusicNames(File(context.noBackupFilesDir, "artists"), MediaStoreSongs(context, capabilities), appScope)
     }
 
     /** Every root command that ran, newest last. */
@@ -590,8 +611,10 @@ open class AppGraph(
     /** Platform builtins (docs/skills-system/builtins.md): notes, reminders, lists, device, apps, phone. */
     val builtins: List<Builtin> by lazy { platformBuiltins(this) }
 
-    /** The saved automations' names, for "תפעילו את …" (U64). */
-    private val knownNames: KnownNamesIndex by lazy { KnownNamesIndex(automations.automations, appScope) }
+    /** The names of the saved automations and of the artists, for "תפעילו את …" (U64). */
+    private val knownNames: KnownNamesIndex by lazy {
+        KnownNamesIndex(automations.automations, appScope, musicNames::known)
+    }
 
     /** Guesses what the rules do not understand (docs/nlu/learned-layer.md). It outlives an engine: packs change it too. */
     private val learnedLayer: LearnedLayer by lazy {
