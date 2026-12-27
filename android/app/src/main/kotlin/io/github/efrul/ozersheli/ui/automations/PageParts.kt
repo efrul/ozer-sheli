@@ -46,12 +46,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.designsystem.component.isLargeFont
 import io.github.efrul.ozersheli.designsystem.component.GroupGap
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.RowIcon
 import io.github.efrul.ozersheli.designsystem.component.RowTone
+import io.github.efrul.ozersheli.designsystem.component.isLargeFont
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.Access

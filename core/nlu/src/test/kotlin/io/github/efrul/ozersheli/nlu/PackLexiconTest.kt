@@ -3,8 +3,8 @@ package io.github.efrul.ozersheli.nlu
 import io.github.efrul.ozersheli.nlu.Fixtures.context
 import io.github.efrul.ozersheli.nlu.template.TemplateSyntaxException
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -88,7 +88,12 @@ class PackLexiconTest {
                     "calendar.find",
                     sentences = listOf("מתי {what:yearly}"),
                     slots = mapOf("what" to SlotSpec(SlotType.TEXT)),
-                    lexicon = Lexicon(rules = mapOf("yearly" to "(<birthday>|אזכרה)", "birthday" to "(יום הולדת|יומולדת)")),
+                    lexicon = Lexicon(
+                        rules = mapOf(
+                            "yearly" to "(<birthday>|אזכרה)",
+                            "birthday" to "(יום הולדת|יומולדת)",
+                        ),
+                    ),
                 ),
             ),
             Fixtures.global,

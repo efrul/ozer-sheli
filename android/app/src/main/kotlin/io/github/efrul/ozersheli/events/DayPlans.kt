@@ -77,7 +77,9 @@ class DayPlans(
      */
     suspend fun find(today: LocalDate, wanted: (String) -> Boolean): DayPlan? {
         val until = today.plusDays(LOOK_FOR_DAYS)
-        val due = due(today, until).mapValues { (_, all) -> all.filter { wanted(it.title) } }.filterValues { it.isNotEmpty() }
+        val due = due(today, until).mapValues { (_, all) ->
+            all.filter { wanted(it.title) }
+        }.filterValues { it.isNotEmpty() }
         val day = (calendar.daysWith(today, until, wanted) + due.keys).minOrNull()
             ?: calendar.daysWith(today.minusDays(LOOK_FOR_DAYS), today, wanted).maxOrNull()
             ?: return null
