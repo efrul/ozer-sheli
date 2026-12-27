@@ -6,6 +6,8 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Values
 import io.github.efrul.ozersheli.skills.ParamValues
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 /*
@@ -122,6 +124,97 @@ class ConditionIsShabbat(private val place: suspend () -> ZmanimPlace = { Zmanim
                     put("name", end.name)
                 }
             },
+        )
+    }
+}
+
+/**
+ * `condition.zmanim { after, before, light, city, opinion }`: whether it is after one zman, before one, or between the
+ * two, or whether it is dark outside. `after` and `before` are `zmanim.get` ids, as `trigger.zmanim` takes them:
+ *
+ * - `after` alone holds until the end of what people mean by it: a zman of the evening (sunset, candle lighting, the
+ *   end of Shabbat) until the next sunrise, and one of the day until midnight.
+ * - `before` alone is the other way round: a zman of the evening from sunrise on, and one of the day from midnight.
+ * - Both: from `after` until the first `before` that follows it, also across midnight ("בין השקיעה לזריחה").
+ *
+ * `light` instead of them is `dark` (nightfall to sunrise) or `light` (sunrise to sunset). A zman that a day does not
+ * have, such as candle lighting on a Monday, does not hold on it. Times are those `zmanim.get` gives, at `city` or at
+ * [place]. Answers `value` and `text` ("אחרי השקיעה", "כשחשוך בחוץ").
+ */
+class ConditionZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) : Builtin {
+    override val id: String = "condition.zmanim"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val light = Args.text(args, "light")?.lowercase()
+        if (light != null && light !in LIGHT) {
+            throw ArgumentException("'light' is ${LIGHT.keys.joinToString(" or ")}, not '$light'")
+        }
+        val after = if (light != null) LIGHT.getValue(light).first else zman(args, "after")
+        val before = if (light != null) LIGHT.getValue(light).second else zman(args, "before")
+        if (after == null && before == null) throw ArgumentException("'after' or 'before' is missing")
+        val opinion = Args.text(args, "opinion")?.lowercase()?.also {
+            if (it != TriggerTimes.MGA && it != TriggerTimes.GRA) throw ArgumentException("opinion is mga or gra")
+        }
+        val where = ZmanimPlaces.named(Args.text(args, "city"), place)
+        val dates = HebrewDates(where.inIsrael)
+        val now = context.zoned.withZoneSameInstant(where.zone).toLocalDateTime()
+
+        fun of(zman: Zman, date: LocalDate) = TriggerTimes.zmanOf(zman, where, date, dates, opinion)
+
+        fun window(date: LocalDate): Pair<LocalDateTime, LocalDateTime>? {
+            if (after == null) {
+                val zman = before ?: return null
+                val end = of(zman, date) ?: return null
+                val start = if (zman in EVENING) of(Zman.SUNRISE, date) else date.atStartOfDay()
+                return start?.let { it to end }
+            }
+            val start = of(after, date) ?: return null
+            val end = when {
+                before != null -> (0L..1L).firstNotNullOfOrNull { days ->
+                    of(before, date.plusDays(days))?.takeIf { it.isAfter(start) }
+                }
+
+                after in EVENING -> of(Zman.SUNRISE, date.plusDays(1))
+
+                else -> date.plusDays(1).atStartOfDay()
+            }
+            return end?.let { start to it }
+        }
+
+        // What began yesterday evening still holds after midnight.
+        val value = (0L..1L).any { back ->
+            window(now.toLocalDate().minusDays(back))?.let { (from, to) -> !now.isBefore(from) && now.isBefore(to) }
+                ?: false
+        }
+        val text = when {
+            light != null -> LIGHT.getValue(light).third
+            after != null && before != null -> "בין ${after.definite} ל${withoutArticle(before)}"
+            after != null -> "אחרי ${after.definite}"
+            else -> "לפני ${before!!.definite}"
+        }
+        BuiltinResult(data = mapOf("value" to value, "text" to text))
+    }
+
+    private fun zman(args: Map<String, Any?>, name: String): Zman? {
+        val id = Args.text(args, name)?.lowercase() ?: return null
+        return Zman.entries.firstOrNull { it.id == id } ?: throw ArgumentException(
+            "unknown zman '$id' (${Zman.entries.joinToString(", ") { it.id }})",
+        )
+    }
+
+    /** "לשקיעה": ל takes the place of the article. */
+    private fun withoutArticle(zman: Zman) = if (zman.definite == "ה${zman.label}") zman.label else zman.definite
+
+    private companion object {
+        /** The zmanim the night starts with: after them is the whole night, and before them is the day. */
+        val EVENING = setOf(
+            Zman.CANDLE_LIGHTING, Zman.HAVDALAH, Zman.SUNSET, Zman.TZEIT, Zman.TZEIT_RT, Zman.CHATZOT_LAYLA,
+            Zman.FAST_END,
+        )
+
+        val LIGHT = mapOf(
+            "dark" to Triple(Zman.TZEIT, Zman.SUNRISE, "כשחשוך בחוץ"),
+            "light" to Triple(Zman.SUNRISE, Zman.SUNSET, "באור יום"),
         )
     }
 }

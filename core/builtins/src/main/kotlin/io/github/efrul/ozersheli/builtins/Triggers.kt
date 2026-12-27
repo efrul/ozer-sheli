@@ -279,7 +279,7 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
 
     /** "בהדלקת הנרות", "5 דקות לפני הדלקת הנרות", "כל יום שישי, שעה לפני הדלקת הנרות", "ב-24 בדצמבר, בשקיעה". */
     private fun describe(zman: Zman, offset: Long, days: Set<Int>, opinion: String?, date: String?): String {
-        val name = DEFINITE[zman] ?: zman.label
+        val name = zman.definite
         val by = when {
             !zman.twoOpinions -> ""
             opinion == TriggerTimes.GRA -> " לפי הגר״א"
@@ -297,13 +297,6 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
     }
 
     private companion object {
-        /** The zman with the definite article, where its label has none: "לפני השקיעה", not "לפני שקיעה". */
-        val DEFINITE = mapOf(
-            Zman.CANDLE_LIGHTING to "הדלקת הנרות",
-            Zman.SUNRISE to "הזריחה",
-            Zman.SUNSET to "השקיעה",
-        )
-
         /** "בזריחה", "בשקיעה": ב takes the place of the article. */
         val AT = mapOf(Zman.SUNRISE to "בזריחה", Zman.SUNSET to "בשקיעה")
     }

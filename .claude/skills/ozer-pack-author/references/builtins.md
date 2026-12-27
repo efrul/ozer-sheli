@@ -59,6 +59,7 @@ as a `weekdays` param gives them.
 | `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
 | `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |
+| `condition.zmanim` | `after`, `before` (`zmanim.get` ids), or `light`: `dark` or `light`; `city`, `opinion` | `value`, `text` ("אחרי השקיעה"); after a zman of the evening holds until sunrise, after one of the day until midnight | 0.5 |
 
 `candle_lighting` comes on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day in a row,
 `fast_start` and `fast_end` on fast days, and the other zmanim every day; `days: [6]` keeps Friday's candle lighting
@@ -82,6 +83,7 @@ negation holds, no step runs, and the user is told.
 | `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the name; wins over `kind`) | `value`, `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
 | `condition.wifi` | `network` (the network's name) | `value`, `text` ("כשהטלפון מחובר לרשת Home"); with `network` also `permissions` (fine and background location) | 0.4 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` or `normal` | `value`, `text` ("במצב שקט"); vibrate is not silent | 0.4 |
+| `condition.place` | `place` (`home`, `work` or an added place's id), `radius` (whole meters, 50–10,000, default 150) | `value`, `text` ("כשנמצאים בבית"), `permissions` (fine and background location); fails with no position saved for the place | 0.5 |
 
 ## The assistant's own data (platform, on-device database)
 

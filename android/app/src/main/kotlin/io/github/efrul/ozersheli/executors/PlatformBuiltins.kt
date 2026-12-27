@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.TriggerPlace
@@ -13,6 +14,7 @@ import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.AppActions
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.platform.WhereNow
 import kotlinx.coroutines.flow.first
 
 /**
@@ -103,6 +105,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         PlacesSaved(places),
         PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
         TriggerPlace(graph.savedPlaces),
+        ConditionPlace(graph.savedPlaces, WhereNow(graph.location, graph.placeAlerts::isInside)),
         AutomationsPause(pause = true, paused, graph.settings::setAutomationsPaused),
         AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),
         AutomationsList(newestFirst, paused),

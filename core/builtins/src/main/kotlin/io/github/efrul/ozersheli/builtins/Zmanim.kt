@@ -461,6 +461,16 @@ internal enum class Zman(
     CHATZOT_LAYLA("chatzot_layla", "חצות הלילה", Rounding.NEAREST, "0.3"),
     FAST_START("fast_start", "תחילת הצום", Rounding.DOWN, "0.3"),
     FAST_END("fast_end", "סוף הצום", Rounding.UP, "0.3"),
+    ;
+
+    /** With the definite article, where the label has none: "לפני השקיעה", not "לפני שקיעה". */
+    val definite: String
+        get() = when (this) {
+            CANDLE_LIGHTING -> "הדלקת הנרות"
+            SUNRISE -> "הזריחה"
+            SUNSET -> "השקיעה"
+            else -> label
+        }
 }
 
 /** A time by its Hebrew name: "שקיעה" at 16:37, "צאת השבת" at 17:19. */

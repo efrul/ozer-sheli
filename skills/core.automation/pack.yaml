@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.automation
-version: 0.2.0
+version: 0.3.0
 engine: ">=0.5.0"
 name: { he: "אוטומציות: זמנים, תנאים ופקודות", en: "Automations: times, conditions and commands" }
 description: { he: "מתי אוטומציה מופעלת ומתי היא רצה: בשעה קבועה, בימים קבועים, בזמני היום (הדלקת נרות, צאת שבת, שקיעה), לפניהם או אחריהם, ורק בשבת, ביום מסוים או בשעות מסוימות. ופקודות: מה לעשות כשאומרים לעוזר מילים מסוימות. בלי אינטרנט." }
@@ -77,6 +77,10 @@ lists:
   zman_lead:
     - { id: "1800", he: [לפני] }
     - { id: "600", he: [קצת לפני, מעט לפני] }
+  # Dark or light outside, as condition.zmanim takes it.
+  outside_light:
+    - { id: dark, he: [חשוך, חושך, חשוך בחוץ, חושך בחוץ, חשוך כבר] }
+    - { id: light, he: [אור, אור בחוץ, אור יום, יש אור בחוץ, מואר בחוץ, שמש בחוץ, יש שמש] }
   # Whose opinion a zman with two is by: סוף זמן קריאת שמע and סוף זמן תפילה.
   zman_opinion:
     - { id: mga, he: [המג״א, המגא, מג״א, מגן אברהם, המגן אברהם] }
@@ -361,6 +365,60 @@ tools:
       - "בשבע בבוקר"
       - "היום שישי"
       - "שעה לפני השקיעה"
+
+  - id: condition.zmanim
+    kind: condition
+    category: automation/conditions
+    name: { he: "לפי זמני היום" }
+    description: { he: "מתקיים אחרי זמן מזמני היום, לפניו או בין שניים: 'אם זה אחרי השקיעה', 'אם זה לפני הדלקת נרות', וגם 'אם חשוך בחוץ'. אחרי השקיעה הוא כל הלילה, עד הזריחה. לשעות של השעון יש את 'בין שעות', ולרגע של הזמן עצמו את הטריגר של זמני היום." }
+    tags: [shabbat, hebcal]
+    params:
+      after: { type: enum, list: zman, required: false }
+      before: { type: enum, list: zman, required: false }
+      light: { type: enum, list: outside_light, required: false }
+      opinion: { type: enum, list: zman_opinion, required: false }
+    run: { builtin: condition.zmanim }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את זמני היום. כדאי לבחור עיר בהגדרות."
+    sentences:
+      he:
+        - "[(זה|עכשיו|השעה|אנחנו)] [כבר] (אחרי|לאחר) [זמן] {after} [לפי {opinion}]"
+        - "[(זה|עכשיו|השעה|אנחנו)] [עדיין] לפני [זמן] {before} [לפי {opinion}]"
+        - "[(זה|עכשיו|השעה|אנחנו)] בין {after} ל{before} [לפי {opinion}]"
+        - "[(זה|עכשיו|כבר|עדיין|נהיה)] {light}"
+        - "[כבר] (עברה|עבר) [זמן] {after} [לפי {opinion}]"
+    examples:
+      - text: "זה אחרי השקיעה"
+        params: { after: sunset }
+      - text: "עכשיו אחרי צאת הכוכבים"
+        params: { after: tzeit }
+      - text: "זה לפני הדלקת נרות"
+        params: { before: candle_lighting }
+      - text: "עדיין לפני השקיעה"
+        params: { before: sunset }
+      - text: "זה כבר אחרי צאת השבת"
+        params: { after: havdalah }
+      - text: "זה בין השקיעה לזריחה"
+        params: { after: sunset, before: sunrise }
+      - text: "חשוך בחוץ"
+        params: { light: dark }
+      - text: "כבר חושך"
+        params: { light: dark }
+      - text: "יש אור בחוץ"
+        params: { light: light }
+      - text: "עבר סוף זמן קריאת שמע"
+        params: { after: sof_shma }
+      - text: "עכשיו לפני סוף זמן תפילה לפי הגר״א"
+        params: { before: sof_tefila, opinion: gra }
+      - text: "זה אחרי חצות היום"
+        params: { after: chatzot }
+    negatives:
+      - "שעה לפני השקיעה"
+      - "בין שמונה לעשר"
+      - "זה בלילה"
+      - "זה שבת"
+      - "תדליק את האור"
 
   # What makes a command of an automation: its trigger is the words that are said (docs/platform/automation.md §3.2).
   - id: trigger.said

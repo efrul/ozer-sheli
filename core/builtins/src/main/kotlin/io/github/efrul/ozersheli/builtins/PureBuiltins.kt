@@ -62,6 +62,7 @@ object PureBuiltins {
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionIsShabbat(place),
+        ConditionZmanim(place),
     )
 
     /** The standard template filters plus `hebdate`. */
@@ -441,6 +442,23 @@ object BuiltinCatalog {
                 pure = true,
                 since = AUTOMATIONS,
                 description = "From candle lighting on the eve of a Shabbat or holiday until havdalah.",
+            ),
+            spec(
+                "condition.zmanim",
+                "לפי זמני היום",
+                mapOf(
+                    "after" to p(ParamType.TEXT),
+                    "before" to p(ParamType.TEXT),
+                    "light" to p(ParamType.TEXT),
+                    "city" to p(ParamType.TEXT),
+                    "opinion" to p(ParamType.TEXT),
+                ),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = "0.5",
+                description = "after, before: zmanim.get ids. After a zman of the evening holds until sunrise, after " +
+                    "one of the day until midnight; both: between them. light: dark or light, instead of them.",
             ),
         )
 
@@ -1355,6 +1373,17 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "place: home or work, with a position saved for it. state: arrive (default) or leave. " +
                     "radius: whole meters, 50-10000, 150 by default.",
+            ),
+            spec(
+                "condition.place",
+                "כשנמצאים במקום",
+                mapOf("place" to p(ParamType.TEXT, true), "radius" to p(ParamType.INTEGER)),
+                CONDITION_RETURNS + r("permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                permissions = setOf(FINE_LOCATION, BACKGROUND_LOCATION),
+                since = "0.5",
+                description = "Whether the phone is at place, home, work or a place the user added, with a position " +
+                    "saved for it. radius: as in trigger.place.",
             ),
         )
 
