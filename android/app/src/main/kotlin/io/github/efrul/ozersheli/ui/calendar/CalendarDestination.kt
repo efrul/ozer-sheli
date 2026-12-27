@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.ui.common.rememberToday
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -41,12 +42,21 @@ fun CalendarDestination(
 ) {
     val context = LocalContext.current
     val zone = graph.clock.zone
-    val today = remember { LocalDate.now(graph.clock) }
+    val today = rememberToday(graph.clock)
     val prefs = remember { CalendarPrefs.of(context) }
     val settings by graph.settings.calendar.collectAsStateWithLifecycle(initialValue = null)
     var chosen by remember { mutableStateOf<MonthBasis?>(null) }
     var anchor by rememberSaveable { mutableStateOf(start ?: today) }
     var selected by rememberSaveable { mutableStateOf(start ?: today) }
+    // Who left the calendar on today finds it on today, also when that is another day by now.
+    var opened by rememberSaveable { mutableStateOf(today) }
+    LaunchedEffect(today) {
+        if (selected == opened && today != opened) {
+            selected = today
+            anchor = today
+        }
+        opened = today
+    }
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
     val where = place ?: return
     val now = settings ?: return

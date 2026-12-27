@@ -20,6 +20,7 @@ import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.ui.common.LocalMessages
 import io.github.efrul.ozersheli.ui.common.rememberFreeLine
+import io.github.efrul.ozersheli.ui.common.rememberToday
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -41,7 +42,7 @@ fun EventDestination(
 ) {
     val zone = graph.clock.zone
     val scope = rememberCoroutineScope()
-    val today = remember { LocalDate.now(graph.clock) }
+    val today = rememberToday(graph.clock)
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
     // Neither what was written nor what it started from is lost when the screen is turned over.
     var writing by rememberSaveable(stateSaver = EventWriting.Saver) { mutableStateOf<EventWriting?>(null) }

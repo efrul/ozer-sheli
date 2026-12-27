@@ -65,6 +65,7 @@ import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
 import io.github.efrul.ozersheli.ui.common.alertText
 import io.github.efrul.ozersheli.ui.common.dayAlertText
 import io.github.efrul.ozersheli.ui.common.typingArea
+import java.io.Serializable
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -101,10 +102,10 @@ fun EventScreen(
     changed: Boolean = false,
     line: FreeLine = FreeLine(draft.title),
 ) {
-    var question by remember { mutableStateOf<RuleQuestion?>(null) }
-    var picking by remember { mutableStateOf<Picking?>(null) }
+    var question by rememberSaveable { mutableStateOf<RuleQuestion?>(null) }
+    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
     // The alert being chosen: one that is there, or a new one (null).
-    var alerting by remember { mutableStateOf<Alerting?>(null) }
+    var alerting by rememberSaveable { mutableStateOf<Alerting?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     val complete = draft.title.isNotBlank()
     val save: () -> Unit = {
@@ -296,7 +297,7 @@ fun EventScreen(
 private enum class Picking { DATE, START, END, STYLE }
 
 /** The alert whose time is being chosen: [old] is the one that changes, or null for one more. */
-private data class Alerting(val old: Int?)
+private data class Alerting(val old: Int?) : Serializable
 
 /** The date in both calendars and how long until it, and the hours, or the whole day. */
 @Composable
