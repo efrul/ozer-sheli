@@ -3,9 +3,12 @@ package io.github.efrul.ozersheli.cli
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.nio.file.Path
+import kotlin.io.path.writeText
 
 /**
  * Whole conversations with the official packs, as `ozer run --reply` has them: where a question, its answer and the
@@ -26,6 +29,21 @@ class ConversationsTest {
         val last = run.out.substringAfterLast("Reply: ")
         assertTrue(talk.answer in last, run.out)
         if (talk.not != null) assertFalse(talk.not in last, run.out)
+    }
+
+    @Test
+    fun `a file of requests gives a line for each, every one a conversation of its own`(@TempDir dir: Path) {
+        val file = dir.resolve("asked.txt").apply { writeText("מה השעה\n\nתזכיר לי לקנות חלב\tמחר בשמונה\nבשמונה\n") }
+        val run = runCli(Path.of("../.."), "run", "--requests", "$file", "--now", NOW)
+        assertEquals(ExitCode.OK, run.code, run.toString())
+        val lines = run.out.trim().lines()
+        assertEquals("מה השעה\tdoes time.now {}", lines[0])
+        assertEquals("תזכיר לי לקנות חלב|מחר בשמונה", lines[1].split("\t")[0])
+        assertTrue("asks reminders.create.when" in lines[1].split("\t")[1], lines[1])
+        assertTrue(lines[1].split("\t")[2].startsWith("does reminders.create"), lines[1])
+        // The question of the line before is not open here.
+        assertFalse("reminders.create {" in lines[2], lines[2])
+        assertEquals(3, lines.size)
     }
 
     companion object {
