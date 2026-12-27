@@ -77,7 +77,10 @@ fun RemindersScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNew,
-                icon = { Icon(painterResource(OzerIcons.Add), contentDescription = null) },
+                // The button hides its text from TalkBack, so the icon says it.
+                icon = {
+                    Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.reminders_new))
+                },
                 text = { Text(stringResource(R.string.reminders_new)) },
             )
         },

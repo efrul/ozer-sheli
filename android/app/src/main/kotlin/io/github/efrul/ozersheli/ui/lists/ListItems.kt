@@ -259,11 +259,12 @@ private fun Quantity(quantity: String, last: Boolean, onEdit: (() -> Unit)?) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .testTag(QUANTITY_TAG)
+            // Before the tap, or TalkBack would stop at a button without a name.
+            .clearAndSetSemantics {}
             .clip(CircleShape)
             .then(if (onEdit == null) Modifier else Modifier.clickable(onClick = onEdit))
             .heightIn(min = 44.dp)
-            .padding(start = 8.dp, end = if (last) 12.dp else 8.dp)
-            .clearAndSetSemantics {},
+            .padding(start = 8.dp, end = if (last) 12.dp else 8.dp),
     ) {
         Text(
             text = quantity,

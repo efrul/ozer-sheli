@@ -1,7 +1,7 @@
 package io.github.efrul.ozersheli.ui.calendar
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -60,6 +61,7 @@ import io.github.efrul.ozersheli.builtins.HebrewDateParts
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.HebrewYearly
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.designsystem.component.closesOnTap
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -180,10 +182,11 @@ private fun TopPanel(onDismiss: () -> Unit, title: String, content: @Composable 
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        // Beside the panel and not around it: what a name is given to takes in everything under it.
+        Box(Modifier.fillMaxSize().closesOnTap(onDismiss))
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clickable(interactionSource = null, indication = null, onClick = onDismiss)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 10.dp)
@@ -197,7 +200,7 @@ private fun TopPanel(onDismiss: () -> Unit, title: String, content: @Composable 
                 modifier = Modifier
                     .widthIn(max = 420.dp)
                     // A tap between the buttons stays in the panel.
-                    .clickable(interactionSource = null, indication = null, enabled = true, onClick = {})
+                    .pointerInput(Unit) { detectTapGestures { } }
                     .semantics { paneTitle = title },
             ) {
                 Column(
