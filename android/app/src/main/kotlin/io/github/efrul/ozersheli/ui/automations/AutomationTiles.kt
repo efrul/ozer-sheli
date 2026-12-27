@@ -249,6 +249,32 @@ object AutomationTiles {
             ),
             MODE,
         ),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_music_on),
+                OzerIcons.Music,
+                Opens.Options(
+                    listOf(
+                        option(R.string.pick_music_starts, call(MUSIC, "state" to "started"), OzerIcons.Music),
+                        option(R.string.pick_music_stops, call(MUSIC, "state" to "stopped"), OzerIcons.Music),
+                    ),
+                ),
+            ),
+            MUSIC,
+        ),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_installs),
+                OzerIcons.Download,
+                Opens.Options(
+                    listOf(
+                        option(R.string.pick_installed, call(INSTALLS, "state" to "installed"), OzerIcons.Download),
+                        option(R.string.pick_removed, call(INSTALLS, "state" to "removed"), OzerIcons.Delete),
+                    ),
+                ),
+            ),
+            INSTALLS,
+        ),
         happens(R.string.pick_tag, OzerIcons.Smartphone, Happening.TAG),
     )
 
@@ -330,6 +356,8 @@ object AutomationTiles {
 
     private const val PHONE = "condition.phone"
     private const val MODE = "trigger.mode"
+    private const val MUSIC = "trigger.music"
+    private const val INSTALLS = "trigger.installs"
     private const val SCREEN = "trigger.screen.state"
 
     /** Triggers whose moments the app's own tiles offer already, in other words. */
