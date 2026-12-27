@@ -117,12 +117,12 @@ class NotificationsBuiltinsTest {
 
     @Test
     fun `a reply goes to who wrote, and not to who mentioned them`() = runTest {
-        val family = ActiveNotification("k1", whatsapp, "WhatsApp", "משפחה", "אבא: בדרך\nרונית: יופי", at("17:00"), true)
+        val family = "אבא: בדרך\nרונית: יופי"
         val phone = Phone(
             notifications = listOf(
                 ActiveNotification("k3", whatsapp, "WhatsApp", "דני", "ראיתי את אמא שלך", at("19:58"), true),
                 ActiveNotification("k2", whatsapp, "WhatsApp", "אמא", "מתי באים?", at("19:40"), true),
-                family,
+                ActiveNotification("k1", whatsapp, "WhatsApp", "משפחה", family, at("17:00"), true),
             ),
         )
         suspend fun reply(to: String) =

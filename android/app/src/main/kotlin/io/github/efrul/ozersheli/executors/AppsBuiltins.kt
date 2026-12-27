@@ -117,7 +117,9 @@ class PhoneDial(
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val raw = Args.field(args, "number", "phone")?.toString() ?: Args.string(args, "number")
             ?: return BuiltinResult.fail("missing number")
-        val number = raw.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+        // A contact's number may go on after a pause of the dialer, with an extension: "03-5551234,,12".
+        val keys = raw.filter { it.isDigit() || it in "+*#,;" }
+        val number = keys.substringBefore(',').substringBefore(';')
         if (number.isEmpty()) return BuiltinResult.fail("bad number")
         val direct = CallMode.direct(args, directCalls)
         if (direct && !CallMode.allowed(this.context)) {
@@ -134,7 +136,7 @@ class PhoneDial(
             pressed?.let { " אחרי שיענו יוקש $it." }.orEmpty()
         val result = mapOf("number" to number, "direct" to direct, "action" to action, "text" to text)
         if (context.dryRun) return BuiltinResult(data = result)
-        val target = if (pressed == null) number else "$number$PAUSE$pressed"
+        val target = if (pressed == null) keys else "$keys$PAUSE$pressed"
         val intent = Intent(if (direct) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.fromParts("tel", target, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (speaker) intent.putExtra(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true)

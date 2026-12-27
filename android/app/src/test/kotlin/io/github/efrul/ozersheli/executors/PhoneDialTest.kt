@@ -106,6 +106,13 @@ class PhoneDialTest {
     }
 
     @Test
+    fun `an extension of a contact's number is dialed after its pause`() = runTest {
+        val result = dial.invoke(mapOf("number" to "03-5551234,,12"), context)
+        assertEquals("פתחתי חיוג ל-03-555-1234.", result.data["text"])
+        assertEquals("035551234,,12", started().data!!.schemeSpecificPart)
+    }
+
+    @Test
     fun `an emergency number always opens the dialer`() = runTest {
         directCalls = true
         shadowOf(app).grantPermissions(Manifest.permission.CALL_PHONE)
