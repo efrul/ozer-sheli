@@ -102,6 +102,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         BluetoothConnect(graph.bluetooth) { SettingsOpen.open(context, screens, "bluetooth") },
         BluetoothList(graph.bluetooth),
         WikiAnswer(graph.wiki, wikiTalk),
+        WikiFact(graph.wiki, wikiTalk),
         WikiNext(wikiTalk),
         PlacesSaved(places),
         PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),

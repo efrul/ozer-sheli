@@ -18,6 +18,29 @@ lexicon:
       # "מה אתה יודע" without it asks what the assistant can do (assistant.help).
       about: "על"
 
+lists:
+  # What an article says of its subject, as it is asked: the ids are those of wiki.fact.
+  fact:
+    - { id: born_where, he: [איפה נולד, איפה נולדה, היכן נולד, היכן נולדה, באיזו עיר נולד, באיזו עיר נולדה, באיזו מדינה נולד, באיזו מדינה נולדה, מקום הלידה של, מה מקום הלידה של, מהו מקום הלידה של] }
+    - { id: born_when, he: [מתי נולד, מתי נולדה, באיזו שנה נולד, באיזו שנה נולדה, תאריך הלידה של, מה תאריך הלידה של, מהו תאריך הלידה של, שנת הלידה של, מה שנת הלידה של] }
+    - { id: died_where, he: [איפה מת, איפה מתה, איפה נפטר, איפה נפטרה, היכן נפטר, היכן נפטרה, מקום הפטירה של] }
+    - { id: died_when, he: [מתי מת, מתי מתה, מתי נפטר, מתי נפטרה, מתי נהרג, מתי נרצח, באיזו שנה מת, באיזו שנה מתה, באיזו שנה נפטר, באיזו שנה נפטרה, תאריך הפטירה של] }
+    - { id: buried, he: [איפה קבור, איפה קבורה, היכן קבור, היכן קבורה, איפה נקבר, איפה נקברה, איפה הקבר של, מקום הקבורה של] }
+    - { id: age, he: [בן כמה, בת כמה, בן כמה היה, בת כמה הייתה, מה הגיל של, הגיל של, באיזה גיל מת, באיזה גיל מתה, באיזה גיל נפטר, באיזה גיל נפטרה] }
+    - { id: spouse, he: [מי אשתו של, מי הייתה אשתו של, מי בעלה של, מי היה בעלה של, למי נשוי, למי נשואה, בן או בת הזוג של] }
+    - { id: children, he: [מי הילדים של, כמה ילדים היו ל, הילדים של] }
+    - { id: capital, he: [מה בירת, מהי בירת, מה הבירה של, מהי הבירה של, מה עיר הבירה של, מהי עיר הבירה של, עיר הבירה של] }
+    - { id: population, he: [מה האוכלוסייה של, מה מספר התושבים של, מספר התושבים של] }
+    - { id: language, he: [מה השפה הרשמית של, השפה הרשמית של] }
+    - { id: area, he: [מה השטח של, מהו השטח של, השטח של, מה גודל השטח של] }
+    - { id: height, he: [מה הגובה של, מהו הגובה של, מה היה הגובה של, הגובה של, מה גובהו של, מה גובהה של, כמה גבוה, כמה גבוהה] }
+    - { id: length, he: [מה האורך של, מהו האורך של, האורך של, מה אורכו של] }
+    - { id: founded, he: [מתי נוסד, מתי נוסדה, מתי הוקם, מתי הוקמה, מתי קם, מתי קמה, תאריך הייסוד של] }
+  # These are asked of what is in a place: "כמה תושבים יש בצרפת".
+  fact_in:
+    - { id: population, he: [כמה תושבים יש, כמה תושבים, כמה אנשים גרים, כמה אנשים חיים] }
+    - { id: language, he: [איזו שפה מדברים, איזה שפה מדברים, מה השפה הרשמית, באיזו שפה מדברים] }
+
 tools:
   - id: wiki.ask
     kind: query
@@ -95,6 +118,125 @@ tools:
       - "מה זה חתול באנגלית"
       - "כמה זה 15 אחוז מ-200"
       - "תספר לי מה יש לי היום"
+
+  - id: wiki.detail
+    kind: query
+    name: { he: "פרט מוויקיפדיה" }
+    description: { he: "אומר פרט אחד על אדם או מקום מקובץ ויקיפדיה שבטלפון: איפה ומתי נולד או נפטר, בן כמה, איפה קבור, מה הבירה, מה השטח, הגובה או האורך ומתי הוקם. מה שאומרים על מה שיש במקום ('כמה תושבים יש ב') הוא wiki.place. בלי קובץ נפתח חיפוש ברשת." }
+    params:
+      query: { type: text, required: true, ask: { he: "על מי או על מה?" } }
+      what: { type: enum, list: fact, required: true }
+    run:
+      steps:
+        - call: wiki.fact
+          args: { query: "{query}", what: "{what}" }
+          as: w
+        - call: web.search
+          args: { query: "{w.question}" }
+          if: "!w.file"
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אולי אין דפדפן מותקן?"
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "עוד על זה" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.question}" }
+        if: "w.file"
+    sentences:
+      he:
+        - "[~tell [לי|לנו]] {what} {query}"
+        - "{what} {query} (כשהוא|כשהיא) (מת|מתה|נפטר|נפטרה)"
+    examples:
+      - text: "איפה נולד הרמב״ם"
+        params: { what: born_where, query: "הרמב״ם" }
+      - text: "מה בירת צרפת"
+        params: { what: capital, query: "צרפת" }
+      - text: "מתי נולדה גולדה מאיר"
+        params: { what: born_when, query: "גולדה מאיר" }
+      - text: "בן כמה היה הרצל כשהוא מת"
+        params: { what: age, query: "הרצל" }
+      - text: "היכן קבור רבי נחמן?"
+        params: { what: buried }
+      - text: "מה הגובה של הר חרמון"
+        params: { what: height, query: "הר חרמון" }
+      - text: "תגידי לי מה עיר הבירה של דנמרק"
+        params: { what: capital, query: "דנמרק" }
+      - text: "מה האורך של הירדן"
+        params: { what: length, query: "הירדן" }
+      - text: "מתי נפטר ביאליק בבקשה"
+        params: { what: died_when, query: "ביאליק" }
+      - "מה השטח של ישראל"
+      - "מתי הוקמה תל אביב"
+      - "אממ בת כמה הייתה נעמי שמר"
+    negatives:
+      - "מה זה פוטוסינתזה"
+      - "איפה הטלפון שלי"
+      - "מתי שבת"
+      - "איפה נמצא בית הכנסת הקרוב"
+      - "מי היה הרצל"
+
+  - id: wiki.place
+    kind: query
+    name: { he: "תושבים ושפה של מקום" }
+    description: { he: "אומר כמה תושבים יש בעיר או במדינה, ואיזו שפה מדברים בה, מקובץ ויקיפדיה שבטלפון. בלי קובץ נפתח חיפוש ברשת." }
+    params:
+      query: { type: text, required: true, ask: { he: "באיזה מקום?" } }
+      what: { type: enum, list: fact_in, required: true }
+    run:
+      steps:
+        - call: wiki.fact
+          args: { query: "{query}", what: "{what}" }
+          as: w
+        - call: web.search
+          args: { query: "{w.question}" }
+          if: "!w.file"
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אולי אין דפדפן מותקן?"
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "עוד על זה" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.question}" }
+        if: "w.file"
+    sentences:
+      he:
+        - "[~tell [לי|לנו]] {what} ב{query}"
+        - "[~tell [לי|לנו]] {what} (במדינת|בעיר) {query}"
+    examples:
+      - text: "כמה תושבים יש בברזיל"
+        params: { what: population, query: "ברזיל" }
+      - text: "איזו שפה מדברים בשווייץ"
+        params: { what: language, query: "שווייץ" }
+      - text: "כמה אנשים גרים בלונדון"
+        params: { what: population, query: "לונדון" }
+      - "כמה תושבים בחיפה"
+      - "תגידי לי כמה תושבים יש בירושלים"
+      - "כמה אנשים חיים בסין?"
+      - "באיזו שפה מדברים בבלגיה"
+      - "מה השפה הרשמית בקנדה"
+      - "כמה תושבים יש בעיר באר שבע"
+      - "אממ איזו שפה מדברים בהודו בבקשה"
+    negatives:
+      - "כמה אנשים יש ברשימה"
+      - "איזו שפה מוגדרת בטלפון"
+      - "מה בירת ברזיל"
+      - "איפה נולד ברל כצנלסון"
 
   - id: wiki.more
     kind: query

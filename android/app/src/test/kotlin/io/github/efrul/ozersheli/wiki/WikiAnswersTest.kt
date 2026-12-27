@@ -16,6 +16,7 @@ import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.ResolvedIntent
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.executors.WikiAnswer
+import io.github.efrul.ozersheli.executors.WikiFact
 import io.github.efrul.ozersheli.executors.WikiNext
 import io.github.efrul.ozersheli.executors.WikiTalk
 import io.github.efrul.ozersheli.packs.PackStore
@@ -76,7 +77,7 @@ class WikiAnswersTest {
             ApplicationProvider.getApplicationContext<Application>().assets,
             PackStore(File(folder.root, "imported")),
         ).create(
-            listOf(WikiAnswer(source, talk), WikiNext(talk), player),
+            listOf(WikiAnswer(source, talk), WikiFact(source, talk), WikiNext(talk), player),
             launcher,
             AllCapabilities,
             Clock.fixed(Instant.parse("2026-12-27T18:00:00Z"), ZoneId.of("Asia/Jerusalem")),
@@ -132,6 +133,27 @@ class WikiAnswersTest {
         assertEquals("אין ערך על \"הרצל\" בוויקיפדיה שבטלפון.", nothing.say)
         assertEquals("לחפש בגוגל הרצל", nothing.followUps.single().text)
         assertEquals(emptyList<String?>(), searched)
+    }
+
+    @Test
+    fun `one fact of an article is said, and then the article is read from its start`() = runTest {
+        assertEquals("פתחתי חיפוש ברשת.", ask("מה בירת צרפת").say)
+        assertEquals(listOf<String?>("עיר הבירה של צרפת"), searched)
+        file = ZimWriter()
+            .metadata("Title", "ויקיפדיה")
+            .article(
+                "דוד לוי",
+                "<table class='infobox'><tr><th>לידה</th><td>3 במרץ 1950<br>צפת, ישראל</td></tr></table><p>דוד לוי הוא צייר.</p>",
+            )
+            .writeTo(folder.newFile("people.zim"))
+        val born = ask("איפה נולד דוד לוי")
+        assertEquals("מקום הלידה של דוד לוי, מתוך ויקיפדיה.\nצפת, ישראל.", born.say)
+        assertEquals(listOf("עוד על זה", "לחפש ברשת"), born.followUps.map { it.label })
+        assertEquals("לחפש בגוגל מקום הלידה של דוד לוי", born.followUps[1].text)
+        assertEquals("הגיל של דוד לוי, מתוך ויקיפדיה.\n76.", ask("בן כמה דוד לוי היום").say)
+        assertEquals("דוד לוי.\nדוד לוי הוא צייר.", ask("עוד על זה").say)
+        assertEquals("מקום הקבורה של דוד לוי לא כתוב בערך שבקובץ.", ask("איפה קבור דוד לוי").say)
+        assertEquals(1, searched.size)
     }
 
     @Test
