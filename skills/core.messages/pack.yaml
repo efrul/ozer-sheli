@@ -125,6 +125,7 @@ tools:
     sentences:
       he:
         - "~send ל{contact} [הודעה] (ב|דרך|ב-) <whatsapp> [ש]{text}"
+        - "~send ל{contact} <whatsapp> [ש]{text}"
         - "~send [הודעה|הודעת] [ב|דרך] <whatsapp> ל{contact} [ש]{text}"
         - "~send <whatsapp> ל{contact} [ש]{text}"
         - "<whatsapp> ל{contact} [ש]{text}"
@@ -147,6 +148,8 @@ tools:
       - "תכתבי לדנה דרך וואטסאפ שהכל בסדר"
       - text: "תגידי לנועה בווטסאפ שהגעתי"
         params: { contact: "נועה", text: "הגעתי" }
+      - text: "תשלחי לדוד משה וואטסאפ שהכול מוכן"
+        params: { contact: "דוד משה", text: "הכול מוכן" }
       - "תכתוב בווטסאפ לרחל שאני מגיע"
     negatives:
       - "תשלח לאמא הודעה שאני בדרך"

@@ -1407,7 +1407,8 @@ class DefaultAssistantEngine(
         }
         val typed = tool.params.entries.filter { (_, spec) -> !spec.type.slotType.takesAnyWords }
             .sortedByDescending { (name, _) -> glued.getValue(name) }
-        val free = tool.params.entries.filter { (_, spec) -> spec.type.slotType.takesAnyWords }
+        // A param of names that the phone knows takes no other words.
+        val free = tool.params.entries.filter { (_, spec) -> spec.type.slotType.takesAnyWords && !spec.knownOnly }
         val change = typed.firstNotNullOfOrNull { (name, spec) ->
             val value =
                 (
@@ -1520,8 +1521,9 @@ class DefaultAssistantEngine(
             val params = last.interpretation.params.filterKeys { it !in same.params } + same.params
             same.copy(params = params, missing = same.missing.filter { it !in params })
         } else {
-            val (name, spec) = tool.params.entries.filter { (_, spec) -> spec.type.slotType == SlotType.TEXT }
-                .singleOrNull()?.toPair() ?: return null
+            val (name, spec) = tool.params.entries.filter { (_, spec) ->
+                spec.type.slotType == SlotType.TEXT && !spec.knownOnly
+            }.singleOrNull()?.toPair() ?: return null
             if (isVerb(text.substringBefore(' '), order = true)) return null
             // "ומה השעה?" after adding to a list is a question, and no item.
             val other = recognize(text, context).firstOrNull()

@@ -71,6 +71,7 @@ class ConversationsTest {
             // An action once more, with another value.
             "תכוונו שעון לשבע\tולשמונה" to """does alarm.set {"time":"08:00"}""",
             "תפעילו טיימר לעשר דקות\tועוד אחד לעשרים דקות" to """does timer.set {"duration":1200}""",
+            "תוסיפו חלב לרשימה\tוגם ביצים" to """does lists.add {"item":"ביצים"""",
             "תגבירו את הווליום\tעוד קצת" to """does volume.adjust {"direction":"up"}""",
             // A request of its own is no value of the last one.
             "תוסיפו חלב לרשימה\tומה השעה?" to "does time.now {}",

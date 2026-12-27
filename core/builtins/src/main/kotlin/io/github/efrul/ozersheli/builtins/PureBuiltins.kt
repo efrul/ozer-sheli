@@ -1018,8 +1018,8 @@ object BuiltinCatalog {
             "What there is on one day (today by default), all-day things first: the events of the assistant's own " +
                 "calendar, those of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the " +
                 "settings), and since 0.5 the reminders. range: week is the seven days from it, two_days it and the " +
-                "day after it, and next the first event after now. text instead looks for an event or a reminder by its " +
-                "name: the next one in the coming year, or else the last one of the past year.",
+                "day after it, and next the first event after now. text instead looks for an event or a reminder by " +
+                "its name: the next one in the coming year, or else the last one of the past year.",
             since = "0.3",
         ),
         spec(
