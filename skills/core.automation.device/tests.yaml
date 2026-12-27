@@ -171,3 +171,7 @@ tests:
   # "לא" of the trigger's own words, and not its opposite.
   - text: "כשיש שיחה ממספר לא ידוע תדליק את הפנס"
     plan: { kind: automation, trigger: trigger.call.stranger, steps: [torch.set] }
+  - text: "כשאני מצמיד את הטלפון לתג של המיטה תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.nfc, steps: [ringer.set] }
+  - text: "כשאני סורקת תג תדליקי את הפנס"
+    plan: { kind: automation, trigger: trigger.nfc, steps: [torch.set] }

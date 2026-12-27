@@ -56,6 +56,7 @@ private typealias PendingEvent = suspend () -> Map<String, Any?>?
  * - an app in front (`app`): the usage events, asked every [AppInFront.EVERY_MS] while the screen is on;
  * - a notification (`notification`): [OzerNotificationListener], which the system binds, and starts the process for;
  * - a call (`call`): [CallEventReceiver] in the manifest, as Bluetooth;
+ * - an NFC tag (`nfc`): [NfcTagActivity] in the manifest, which has no window;
  * - the phone starting up (`boot`): [io.github.efrul.ozersheli.reminders.SystemEventReceiver], always.
  *
  * The others are registered here and live as long as the process: with the assistant's role the system keeps it, and
@@ -106,6 +107,7 @@ class PhoneEventWatcher(
         notifications(PhoneEvents.NOTIFICATION in watches)
         BluetoothEventReceiver.enable(context, DeviceEvents.BLUETOOTH in watches)
         CallEventReceiver.enable(context, PhoneEvents.CALL in watches)
+        NfcTagActivity.enable(context, PhoneEvents.NFC in watches)
     }
 
     private fun emit(event: Map<String, Any?>) {

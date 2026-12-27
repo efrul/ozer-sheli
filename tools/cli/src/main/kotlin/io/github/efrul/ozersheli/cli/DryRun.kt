@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.TriggerApp
 import io.github.efrul.ozersheli.builtins.TriggerCalendarChange
 import io.github.efrul.ozersheli.builtins.TriggerCalendarEvent
+import io.github.efrul.ozersheli.builtins.TriggerNfc
 import io.github.efrul.ozersheli.builtins.TriggerNotification
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.engine.AutomationSink
@@ -48,7 +49,7 @@ object DryRun {
         val pure = PureBuiltins.specs.map { it.id }.toSet()
         val real = DeviceConditions.all(DeviceState.NONE) + TriggerPlace(SavedPlaces.ANY) +
             TriggerApp(PhoneApps.ANY) + TriggerNotification(PhoneApps.ANY) +
-            TriggerCalendarEvent() + TriggerCalendarChange() +
+            TriggerCalendarEvent() + TriggerCalendarChange() + TriggerNfc() +
             ConditionPlace(SavedPlaces.ANY, PhonePlace.NONE)
         val skip = pure + ENGINE_BUILTINS + real.map { it.id }
         return catalog.values.filter { it.id !in skip }.map(::Stub) + real

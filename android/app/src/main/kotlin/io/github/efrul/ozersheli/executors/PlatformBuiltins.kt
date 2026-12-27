@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.executors
 
+import android.nfc.NfcAdapter
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
@@ -9,6 +10,7 @@ import io.github.efrul.ozersheli.builtins.PhoneApps
 import io.github.efrul.ozersheli.builtins.TriggerApp
 import io.github.efrul.ozersheli.builtins.TriggerCalendarChange
 import io.github.efrul.ozersheli.builtins.TriggerCalendarEvent
+import io.github.efrul.ozersheli.builtins.TriggerNfc
 import io.github.efrul.ozersheli.builtins.TriggerNotification
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -116,6 +118,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TriggerPlace(graph.savedPlaces),
         TriggerApp(phoneApps),
         TriggerNotification(phoneApps),
+        TriggerNfc { NfcAdapter.getDefaultAdapter(context) != null },
         TriggerCalendarEvent(graph.calendarTimes),
         TriggerCalendarChange(graph.calendarTimes),
         SpeechSay(voice),

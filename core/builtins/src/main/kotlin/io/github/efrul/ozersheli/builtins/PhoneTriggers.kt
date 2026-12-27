@@ -27,6 +27,9 @@ object PhoneEvents {
     /** The phone finished starting up. */
     const val BOOT = "boot"
 
+    /** An NFC tag was tapped with the phone: `tag`, its name. */
+    const val NFC = "nfc"
+
     const val UNLOCKED = "unlocked"
     const val ON = "on"
     const val OFF = "off"
@@ -64,7 +67,7 @@ object PhoneEvents {
     const val CONTACTS = "android.permission.READ_CONTACTS"
 
     /** The watches of this object. */
-    val WATCHES: Set<String> = setOf(SCREEN, APP, NOTIFICATION, CALL, BOOT)
+    val WATCHES: Set<String> = setOf(SCREEN, APP, NOTIFICATION, CALL, BOOT, NFC)
 
     /**
      * Whether [event] is the one that a trigger armed with [armed] waits for, both of the same `watch`, one of
@@ -72,6 +75,8 @@ object PhoneEvents {
      */
     internal fun matches(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean = when (text(armed, "watch")) {
         BOOT -> true
+
+        NFC -> text(armed, "tag")?.let { isTag(it, text(event, "tag")) } ?: true
 
         SCREEN -> text(event, "state") == (text(armed, "state") ?: UNLOCKED)
 
@@ -84,6 +89,11 @@ object PhoneEvents {
 
         else -> false
     }
+
+    /** Whether the tag that is called [name] is the one that an automation calls [said]: "המטבח" is "מטבח" too. */
+    fun isTag(said: String, name: String?): Boolean = name != null && tag(said) == tag(name)
+
+    private fun tag(name: String) = People.fold(name).let { if (it.length > 2) it.removePrefix("ה") else it }
 
     private fun isCaller(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean {
         val name = text(event, "from")
@@ -315,6 +325,22 @@ class TriggerBoot : Builtin {
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult =
         DeviceArgs.answer(PhoneEvents.BOOT, "כשהטלפון נדלק אחרי שהיה כבוי")
+}
+
+/**
+ * `trigger.nfc { tag }`: an NFC tag, a sticker of a shekel or two, is tapped with the phone; [present] says whether the
+ * phone has NFC. `tag` is what the user calls it ("המטבח"), and the app learns which tag that is the first time an
+ * unknown one is tapped; without it, any tag. Answers what to watch: `watch: nfc`.
+ */
+class TriggerNfc(private val present: () -> Boolean = { true }) : Builtin {
+    override val id: String = "trigger.nfc"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        if (!present()) return BuiltinResult.fail("no NFC")
+        val tag = Args.text(args, "tag")
+        val text = "כשמצמידים את הטלפון לתג" + tag?.let { " \"$it\"" }.orEmpty()
+        return DeviceArgs.answer(PhoneEvents.NFC, text, mapOf("tag" to tag))
+    }
 }
 
 private object PhoneArgs {

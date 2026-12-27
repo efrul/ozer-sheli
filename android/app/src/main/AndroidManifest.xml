@@ -36,6 +36,8 @@
     <!-- calllog.last ("מי התקשר אליי"). The assistant role grants it on Android 10 and later (AOSP roles.xml); before
          that, and when the app is not the assistant, the result card asks for it. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Automations that wait for an NFC tag to be tapped ("כשאני מצמיד את הטלפון לתג"). Granted without asking. -->
+    <uses-permission android:name="android.permission.NFC" />
     <!-- Automations that wait for a call ("כשאמא מתקשרת"): that the phone rings, is answered and hangs up. Asked before
          such an automation is saved; who calls comes from the call log's permission and the contacts. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
@@ -106,6 +108,9 @@
         android:required="false" />
     <uses-feature
         android:name="android.hardware.camera.flash"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.nfc"
         android:required="false" />
     <uses-feature
         android:name="android.hardware.telephony"
@@ -730,6 +735,28 @@
                 <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
             </intent-filter>
         </receiver>
+
+        <!-- An NFC tag was tapped, for the automations that wait for one. Off until one does, and without a window. A tag
+             with a link or a contact in it goes to the app of that, before this. -->
+        <activity
+            android:name=".automations.NfcTagActivity"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.nfc.action.TECH_DISCOVERED" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.nfc.action.TAG_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.action.TECH_DISCOVERED"
+                android:resource="@xml/nfc_tags" />
+        </activity>
 
         <!-- The phone rings, is answered or hangs up, for the automations that wait for it. Off until one does. Exported
              because the system sends it; the broadcast is protected, so no other app can. -->

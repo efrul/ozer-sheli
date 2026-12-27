@@ -23,6 +23,7 @@ import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.AutomationQueue
 import io.github.efrul.ozersheli.automations.BackgroundListening
 import io.github.efrul.ozersheli.automations.CalendarFollower
+import io.github.efrul.ozersheli.automations.NfcTags
 import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.PlaceAlerts
 import io.github.efrul.ozersheli.automations.PlacePresenceStore
@@ -324,6 +325,15 @@ open class AppGraph(
             geofences = AndroidGeofences(context),
             store = PlacePresenceStore(context.getSharedPreferences("place_presence", Context.MODE_PRIVATE)),
             position = { (location.current() as? PositionSource.Result.Found)?.fix },
+        )
+    }
+
+    /** The NFC tags that automations call by a name (`trigger.nfc`). */
+    val nfcTags: NfcTags by lazy {
+        NfcTags(
+            prefs = context.getSharedPreferences("nfc_tags", Context.MODE_PRIVATE),
+            automations = automations::all,
+            dispatch = { event -> automationEvents.dispatch(event) },
         )
     }
 

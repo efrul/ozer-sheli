@@ -34,6 +34,17 @@ class PhoneTriggersTest {
         DeviceEvents.matches(this, mapOf("watch" to watch) + event)
 
     @Test
+    fun `an NFC tag, by its name or any`() = runTest {
+        val kitchen = armed(TriggerNfc(), "tag" to "המטבח")
+        assertEquals("כשמצמידים את הטלפון לתג \"המטבח\"", kitchen["text"])
+        assertTrue(kitchen.on("nfc", "tag" to "מטבח"))
+        assertFalse(kitchen.on("nfc", "tag" to "אוטו"))
+        assertFalse(kitchen.on("nfc", "tag" to null))
+        assertTrue(armed(TriggerNfc()).on("nfc", "tag" to null))
+        assertFalse(TriggerNfc { false }.invoke(emptyMap(), context).ok)
+    }
+
+    @Test
     fun `the phone is unlocked, or its screen turns on or off`() = runTest {
         val unlocked = armed(TriggerScreen())
         assertEquals("כשפותחים את הטלפון", unlocked["text"])

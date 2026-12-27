@@ -455,6 +455,10 @@
     <string name="listening_wifi">וויפי</string>
     <string name="listening_screen">פתיחת הטלפון</string>
     <string name="listening_app">אפליקציה שנפתחת</string>
+    <!-- After an NFC tag was tapped, over whatever is on screen. -->
+    <string name="nfc_learned">מעכשיו זה התג "%1$s".</string>
+    <string name="nfc_unknown">אין אוטומציה שמחכה לתג הזה.</string>
+    <string name="nfc_changing">אי אפשר לזכור את הכרטיס הזה: המספר שלו משתנה בכל פעם.</string>
     <string name="channel_stopwatch">סטופר</string>
     <string name="channel_stopwatch_description">הסטופר של העוזר, בזמן שהוא פועל</string>
     <string name="stopwatch_running">הסטופר פועל</string>

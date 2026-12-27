@@ -147,7 +147,7 @@ sequenceDiagram
 `USE_FULL_SCREEN_INTENT` (תזכורת או אירוע "במסך מלא, עם צלצול": המסך שלהם נפתח גם כשהטלפון נעול. מאנדרואיד 14 צריך
 לאשר אותה במסך של המערכת, ומבקשים את זה כשבוחרים בה), `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE_*`, `QUERY_ALL_PACKAGES` (אינדקס אפליקציות), `VIBRATE` (הרטט בתחילת
 ההקשבה ובסופה, למי שהפעיל אותו, [speech.md §4.1](speech.md#41-סימן-להקשבה)),
-`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `INTERNET` (בודק עדכונים בלבד), `ACCESS_NETWORK_STATE` (‏"הורדה רק ב-Wi-Fi",
+`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `INTERNET` (בודק עדכונים בלבד), `NFC` (אוטומציה שמחכה לתג), `ACCESS_NETWORK_STATE` (‏"הורדה רק ב-Wi-Fi",
 תנאי הרשת של `WorkManager`, ותנאי הוויפי של אוטומציות), `ACCESS_WIFI_STATE` (לאיזו רשת וויפי הטלפון מחובר, עם הרשאת
 המיקום), `BLUETOOTH` ו-`BLUETOOTH_ADMIN` (עד אנדרואיד 11, במקום `BLUETOOTH_CONNECT`: אילו מכשירי בלוטות' מחוברים, והתחברות אליהם), `REQUEST_INSTALL_PACKAGES` ו-`UPDATE_PACKAGES_WITHOUT_USER_ACTION` (עדכון עצמי,
 [updates.md §5](updates.md#5-התקנת-האפליקציה)), `com.android.alarm.permission.SET_ALARM`,

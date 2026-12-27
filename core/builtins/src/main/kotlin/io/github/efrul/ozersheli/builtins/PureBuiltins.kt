@@ -1452,6 +1452,16 @@ object BuiltinCatalog {
                 description = "state: added, changed or removed; without it, any of them. words: in the event's title.",
             ),
             spec(
+                "trigger.nfc",
+                "כשמצמידים תג NFC",
+                mapOf("tag" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("tag" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                since = "0.5",
+                description = "tag: what the user calls it; the first unknown tag that is tapped gets the name. " +
+                    "Without it, any tag. Fails on a phone without NFC.",
+            ),
+            spec(
                 "trigger.app",
                 "כשפותחים אפליקציה",
                 mapOf("app" to p(ParamType.TEXT, true), "state" to p(ParamType.TEXT)),

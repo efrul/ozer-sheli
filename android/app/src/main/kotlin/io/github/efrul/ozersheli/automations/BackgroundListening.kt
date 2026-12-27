@@ -55,7 +55,7 @@ class BackgroundListening(
 
     companion object {
         /**
-         * What only a running process hears. Bluetooth and calls come to a receiver in the manifest, also while it is
+         * What only a running process hears. Bluetooth, calls and NFC tags come to the manifest, also while it is
          * not, and for a notification the system binds the listener itself.
          */
         val IN_PROCESS: Set<String> = setOf(

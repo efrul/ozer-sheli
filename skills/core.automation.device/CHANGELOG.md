@@ -9,6 +9,7 @@
 - `condition.place`: "אם אני בבית תדליק וויפי", "אם אני לא במשרד…", וגם במקום שנוסף בהגדרות ("אם אני אצל סבתא").
 - הטלפון: `trigger.screen.unlock` ("כשאני פותח את הטלפון"), `trigger.screen.state`, `trigger.phone.start`.
 - אפליקציות: `trigger.app.open` ("כשאני פותח את וייז") ו-`trigger.app.close`.
+- תג NFC: `trigger.nfc` ("כשאני מצמיד את הטלפון לתג של המטבח").
 - הודעות והתראות: `trigger.message` ("כשמגיעה הודעה מאמא תקריא אותה") ו-`trigger.alert` ("כשמגיעה התראה מהבנק").
 - שיחות: `trigger.call.incoming` ("כשאמא מתקשרת"), `trigger.call.stranger` ו-`trigger.call.over`.
 
