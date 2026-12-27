@@ -156,6 +156,16 @@ object MinyanTimes {
     fun zmanName(id: String): String? = zman(id)?.label
 
     /**
+     * The days of a zman, by its [id], that not every day has: candles are lit on a Friday or an eve, and havdalah
+     * ends a Shabbat or a holiday. Null for any other.
+     */
+    fun daysOfZman(id: String?): Set<Int>? = when (id) {
+        Zman.CANDLE_LIGHTING.id -> setOf(FRIDAY)
+        Zman.HAVDALAH.id -> setOf(SHABBAT)
+        else -> null
+    }
+
+    /**
      * Which weekday's prayers [date] has, 1 (Sunday) to 7: a holiday has those of Shabbat and its eve those of Friday, also
      * when it is on another day (ADR-0024). Every other day is itself, a fast and Chol HaMoed too.
      */

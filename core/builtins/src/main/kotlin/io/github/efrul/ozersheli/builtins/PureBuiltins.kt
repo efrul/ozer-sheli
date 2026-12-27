@@ -2013,6 +2013,7 @@ object BuiltinCatalog {
                     "before" to p(ParamType.DURATION),
                     "after" to p(ParamType.DURATION),
                     "days" to p(ParamType.WEEKDAYS),
+                    "day" to p(ParamType.TEXT),
                 ),
                 r(
                     "id" to ValueType.TEXT,
@@ -2024,7 +2025,8 @@ object BuiltinCatalog {
                 undoable = true,
                 since = "0.5",
                 description = "Saves a prayer of a synagogue, and the synagogue when there is none of that name: at " +
-                    "time, or at zman (a zmanim.get id), before or after it. Sunday to Thursday without days.",
+                    "time, or at zman (a zmanim.get id), before or after it. On days or on one day, 1 to 7; without " +
+                    "them Sunday to Thursday, or the day of candle_lighting or havdalah.",
             ),
             spec(
                 "minyanim.remind",

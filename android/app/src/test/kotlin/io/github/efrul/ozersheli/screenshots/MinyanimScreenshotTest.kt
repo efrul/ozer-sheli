@@ -152,6 +152,21 @@ class MinyanimScreenshotTest {
         assertEquals("1,2,3,4,5", minyan.days)
     }
 
+    /** "צאת השבת" is only on Shabbat, and a prayer by it on the weekdays would never come. */
+    @Test
+    fun `a zman that only some days have brings its day`() {
+        var draft by mutableStateOf(ShulDraft.new())
+        compose.setThemed { ShulScreen(draft, { draft = it }, {}, null, {}) }
+        compose.onNodeWithText("הוספת תפילה").performClick()
+        compose.onNodeWithText("ערבית").performClick()
+        compose.onNodeWithText("לפי זמני היום").performClick()
+        compose.onNodeWithText("צאת השבת").performScrollTo().performClick()
+        compose.onNodeWithText("אישור").performClick()
+        compose.waitForIdle()
+        assertEquals("havdalah", draft.minyanim.single().zman)
+        assertEquals("7", draft.minyanim.single().days)
+    }
+
     @Test
     fun `closing after a change asks first`() {
         var closed = false
