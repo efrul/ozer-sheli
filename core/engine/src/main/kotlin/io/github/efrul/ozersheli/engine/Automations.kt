@@ -93,6 +93,8 @@ data class AutomationRun(
     /** The combined `say` of the steps that ran, for a notification. */
     val say: String = "",
     val error: String? = null,
+    /** The steps after a long wait, for the app to keep and run then ([AutomationRunner.resume]). */
+    val later: LaterSteps? = null,
 )
 
 /** The automation as it is after its trigger fired (runs, last run, turned off once done), and the history entry. */
@@ -266,7 +268,37 @@ class AutomationRunner(
         val context = BuiltinContext(now.toLocalDateTime(), dryRun = false, now.zone, now.offset)
         val report = runner.run(automation.plan.copy(trigger = null, conditions = null), context, trigger)
         val outcome = if (report.ok) FireOutcome.MANUAL else FireOutcome.MANUAL_FAILED
-        return AutomationRun(automation.id, now.toInstant(), outcome, trigger, report.steps, report.say, report.error)
+        return AutomationRun(
+            automation.id,
+            now.toInstant(),
+            outcome,
+            trigger,
+            report.steps,
+            report.say,
+            report.error,
+            report.later,
+        )
+    }
+
+    /**
+     * Runs what was left of a run after a long wait ([AutomationRun.later], [RunReport.later]), now that its time has
+     * come. It is the same run going on, so it is not counted again and no rule is checked; the entry is of its own.
+     * [automationId] is blank for steps that a request asked for.
+     */
+    suspend fun resume(automationId: String, later: LaterSteps, now: ZonedDateTime): AutomationRun {
+        val context = BuiltinContext(now.toLocalDateTime(), dryRun = false, now.zone, now.offset)
+        val report = runner.resume(later, context)
+        val outcome = if (report.ok) FireOutcome.RAN else FireOutcome.FAILED
+        return AutomationRun(
+            automationId,
+            now.toInstant(),
+            outcome,
+            later.trigger.orEmpty(),
+            report.steps,
+            report.say,
+            report.error,
+            report.later,
+        )
     }
 
     companion object {
@@ -276,8 +308,16 @@ class AutomationRunner(
          * does a command ([Commands]), whose steps run as the request that said it.
          */
         fun fired(automation: Automation, at: Instant, trigger: Map<String, Any?>, report: RunReport): Fired {
-            fun run(outcome: FireOutcome) =
-                AutomationRun(automation.id, at, outcome, trigger, report.steps, report.say, report.error)
+            fun run(outcome: FireOutcome) = AutomationRun(
+                automation.id,
+                at,
+                outcome,
+                trigger,
+                report.steps,
+                report.say,
+                report.error,
+                report.later,
+            )
             if (!report.conditionsMet) {
                 val outcome = if (report.ok) FireOutcome.CONDITIONS_NOT_MET else FireOutcome.CONDITIONS_FAILED
                 return Fired(automation, run(outcome))

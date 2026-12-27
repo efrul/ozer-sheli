@@ -531,7 +531,7 @@ private fun ReminderPanel(
     onPick: (Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var asking by remember { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     val options = (REMIND_BEFORE.filter { at.minusMinutes(it.toLong()).isAfter(now) } + listOfNotNull(set))
         .distinct().sorted()
     Panel(

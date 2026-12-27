@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.efrul.ozersheli.alerts.Alerts
 import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.ListeningService
+import io.github.efrul.ozersheli.calls.PhoneCallReceiver
 import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
 import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
@@ -46,6 +47,11 @@ class OzerApp :
         graph.appScope.launch { graph.notes.purge() }
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }
+        }
+        // "מציאת הטלפון" hears of calls only while it is on.
+        graph.appScope.launch {
+            graph.settings.assistant.map { it.findPhone }.distinctUntilChanged()
+                .collect { PhoneCallReceiver.enable(this@OzerApp, it) }
         }
         // A zmanim trigger without a city fires at the city in settings: choosing another one, or its height, moves it.
         graph.appScope.launch {

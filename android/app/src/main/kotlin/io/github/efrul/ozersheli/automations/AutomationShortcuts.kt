@@ -48,6 +48,13 @@ object AutomationShortcuts {
         )
     }
 
+    /** Lets a pinned shortcut of [id] run again, after [disable]: the automation was put back. */
+    fun enable(context: Context, id: String) {
+        val key = shortcutId(id)
+        val pinned = ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_PINNED)
+        ShortcutManagerCompat.enableShortcuts(context, pinned.filter { it.id == key })
+    }
+
     internal fun shortcutId(id: String) = "automation:$id"
 
     /** The shortcut that runs [automation], with its name and [icon]. */

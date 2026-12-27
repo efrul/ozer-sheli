@@ -133,4 +133,22 @@ class ZimFileTest {
         assertEquals(listOf<Byte>(1, 2, 3), zim.content(picture).toList())
         assertEquals(Lookup.Nothing, Encyclopedia(zim).find("תמונה.png"))
     }
+
+    @Test
+    fun `entries beside each other are read together`() {
+        var reads = 0
+        val bytes = (1..500).fold(ZimWriter()) { file, i -> file.article("ערך $i", "<p>$i</p>") }.bytes()
+        val file = BytesSource(bytes)
+        val counted = object : ZimSource by file {
+            override fun read(position: Long, target: ByteArray, length: Int) {
+                reads++
+                file.read(position, target, length)
+            }
+        }
+        val zim = ZimFile.open(counted)
+        reads = 0
+        assertEquals(500, zim.startingWith("ערך", 1000).size)
+        assertTrue(reads <= bytes.size / (16 * 1024) + 1, "$reads")
+        assertEquals("<p>7</p>", zim.content(zim.find("ערך 7") ?: zim.find("ערך_7")!!).decodeToString())
+    }
 }

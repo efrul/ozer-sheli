@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.learned.LearningLine
 import io.github.efrul.ozersheli.nlu.learned.NetLearner
 import io.github.efrul.ozersheli.nlu.learned.ToolNet
 import io.github.efrul.ozersheli.nlu.learned.few
+import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import java.nio.file.Files
 import kotlin.io.path.bufferedWriter
 import kotlin.io.path.fileSize
@@ -12,7 +13,8 @@ import kotlin.io.path.outputStream
 /**
  * `ozer learn`: learns the network of the learned layer (docs/nlu/learned-layer.md §3) from the installed packs and from
  * `nlu-data/phrasings`, and writes what the app keeps: the network, and a few of the lines of every tool, which the phone
- * reads when it learns a skill that was added. The build of the app runs it (android/app/build.gradle.kts).
+ * reads when it learns a skill that was added. The build of the app runs it (android/app/build.gradle.kts). `--lines FILE`
+ * keeps all that it learned from, for the experiments of tools/nlu-eval.
  */
 class LearnCommand(private val env: CommandEnv) {
     fun run(): Int {
@@ -28,6 +30,15 @@ class LearnCommand(private val env: CommandEnv) {
         val netFile = out.resolve(NET)
         netFile.outputStream().buffered().use(net::write)
         out.resolve(LINES).bufferedWriter().use { LearningLine.writeAll(lines.few(), it) }
+        env.args.value("lines")?.let(env.workspace::path)?.let { file ->
+            file.toAbsolutePath().parent?.let(Files::createDirectories)
+            file.bufferedWriter().use { out ->
+                for (line in lines) {
+                    val text = HebrewNormalizer.normalize(line.text).text
+                    out.write("${line.tool}\t${if (line.heard) "heard" else "written"}\t$text\n")
+                }
+            }
+        }
         env.console.out.println(
             "Learned ${net.tools.count { !ToolNet.isNone(it) }} tools from ${lines.size} requests in " +
                 "$seconds s: ${env.workspace.display(netFile)}, ${netFile.fileSize() / KILO} KB",

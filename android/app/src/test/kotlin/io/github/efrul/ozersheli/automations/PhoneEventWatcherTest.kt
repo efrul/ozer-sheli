@@ -16,6 +16,7 @@ import android.net.NetworkInfo
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Looper
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.DeviceEvents
@@ -294,6 +295,23 @@ class PhoneEventWatcherTest {
         app.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
         idle()
         assertEquals(listOf("unlocked", "off"), events.map { it["state"] })
+    }
+
+    @Test
+    fun `airplane mode is an event when it changes, and not what it was`() {
+        fun airplane(on: Boolean) {
+            Settings.Global.putInt(app.contentResolver, Settings.Global.AIRPLANE_MODE_ON, if (on) 1 else 0)
+            app.sendBroadcast(Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED))
+            idle()
+        }
+        start()
+        airplane(true)
+        watch(PhoneEvents.MODE)
+        airplane(true)
+        assertTrue(events.toString(), events.isEmpty())
+        airplane(false)
+        airplane(true)
+        assertEquals(listOf("airplane_off", "airplane_on"), events.map { it["state"] })
     }
 
     @Test

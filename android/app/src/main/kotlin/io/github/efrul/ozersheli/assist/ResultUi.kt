@@ -46,6 +46,9 @@ enum class ResultAction(
     TYPE_INSTEAD(R.string.action_type_instead, OzerIcons.Keyboard),
     LISTEN_AGAIN(R.string.action_listen_again, OzerIcons.Mic, primary = true),
     SPEECH_SETTINGS(R.string.action_speech_settings, OzerIcons.Settings),
+
+    /** An automation of a place that was not saved ([Failures.isUnknownPlace]): the settings of the places. */
+    PLACES(R.string.action_places, OzerIcons.Place, primary = true),
     GRANT_MIC(R.string.action_grant_mic, OzerIcons.Mic, primary = true),
     GRANT_CONTACTS(
         R.string.action_grant_contacts,
@@ -148,7 +151,7 @@ enum class ResultAction(
 
     companion object {
         private val SENDS = setOf("sms.compose", "sms.send", "map.send", "notifications.reply")
-        private val DELETES = setOf("notes.delete")
+        private val DELETES = setOf("notes.delete", "automations.delete")
 
         /** The button that lets the tool [toolId] go on, saying what will happen when that is known. */
         fun confirming(toolId: String?): ResultAction = when (toolId) {
@@ -420,6 +423,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
                 when {
                     locked -> ResultAction.UNLOCK
                     Failures.isInTheWords(reason) -> ResultAction.EDIT
+                    Failures.isUnknownPlace(reason) -> ResultAction.PLACES
                     else -> ResultAction.granting(MissingAccess.permission(reason)) ?: ResultAction.RETRY
                 },
             ),

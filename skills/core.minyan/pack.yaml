@@ -232,6 +232,8 @@ tools:
     examples:
       - text: "תוסיפו מנחה באוהל משה בשעה 13:15"
         params: { prayer: mincha, shul: "אוהל משה", time: "13:15" }
+      - text: "תוסיפו שחרית בבית הכנסת אהבת חסד בשעה 07:00"
+        params: { prayer: shacharit, name: "אהבת חסד", time: "07:00" }
       - text: "תוסיף ערבית באוהל משה בימי חול ב-20:15"
         params: { prayer: arvit, shul: "אוהל משה", time: "20:15", days: [1, 2, 3, 4, 5] }
       - text: "תוסיפי מניין לשחרית במניין המרכזי בשש וחצי בבוקר"
@@ -240,8 +242,6 @@ tools:
         params: { prayer: mincha, shul: "אוהל משה", zman: sunset, before: 1200 }
       - text: "תוסיפו ערבית באוהל משה בצאת הכוכבים"
         params: { prayer: arvit, shul: "אוהל משה", zman: tzeit }
-      - text: "תוסיפו שחרית בבית הכנסת אהבת חסד בשעה 07:00"
-        params: { prayer: shacharit, name: "אהבת חסד", time: "07:00" }
       - text: "תוסיף מנחה בבית הכנסת אהבת חסד רבע שעה לפני השקיעה"
         params: { prayer: mincha, name: "אהבת חסד", zman: sunset, before: 900 }
       - text: "תשמור ערבית בבית הכנסת אהבת חסד כל יום בתשע וחצי בערב"

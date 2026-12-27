@@ -98,7 +98,7 @@ class AutomationPageTest {
         val tools = graph.engine.automationTools()
         val ids = tools.map { it.id }.toSet()
         val tiles = AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)
-        assertEquals("26 triggers and 12 conditions, and no tile of a pack twice", 38, tiles.size)
+        assertEquals("26 triggers and 13 conditions, and no tile of a pack twice", 39, tiles.size)
         tiles.flatMap { tile -> (tile.opens as? Opens.Options)?.options.orEmpty() }.forEach { option ->
             assertTrue(option.call.call, option.call.call in ids)
             // A place says itself once its position was saved.

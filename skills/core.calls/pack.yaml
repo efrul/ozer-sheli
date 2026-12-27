@@ -30,7 +30,10 @@ lexicon:
       # Marked with "!" below: "תסיימו את הטיימר" ends no call, and "תענו לשיחה" is not "אל תענו".
       the_call: "(שיחה|השיחה|שיחת הטלפון|השיחה הזאת|השיחה הנוכחית|השיחה הנכנסת)"
       hang_up: "~disconnect"
+      the_numbers: "(המספרים|מספרי הטלפון|מספרי טלפון|הטלפונים)"
       dont_answer: "אל (תענה|תעני|תענו)"
+      then_press: "[ואז|ואחרי זה] (ותקיש|ותקישי|ותקישו|ולהקיש|תקיש|תקישי|תקישו|להקיש|ותלחץ|ותלחצי|ותלחצו|ותלחץ על|ותלחצו על|שלוחה)"
+      once_answered: "(אחרי שעונים|כשעונים|אחרי שיענו|כשיענו|אחרי שענו|אחרי המענה)"
       # Without it "מתי פרשת שמות" would be about the calls of someone by that name.
       called: "(התקשר|התקשרה|התקשרו|צלצל|צלצלה|צלצלו|חיפש|חיפשה|חיפשו|חייג|חייגה|חייגו)"
 
@@ -44,6 +47,17 @@ lists:
            שהתקשרה, שצלצל, שצלצלה, שחיפש, שחיפשה]
     - id: outgoing
       he: [יוצאות, יוצאת, היוצאת, היוצאות, שעשיתי, שהתקשרתי, התקשרתי, חייגתי, צלצלתי]
+  # Which number of the contact: "תתקשרו לאמא בנייד".
+  phone_line:
+    - id: mobile
+      he: [בנייד, לנייד, בסלולרי, לסלולרי, בסלולארי, בפלאפון, לפלאפון, לנייד שלו, לנייד שלה]
+    - id: home
+      he: [בבית, לבית, הביתה, בטלפון של הבית, לטלפון של הבית, לבית שלו, לבית שלה]
+    - id: work
+      he: [בעבודה, לעבודה, במשרד, למשרד, לעבודה שלו, לעבודה שלה]
+  call_speaker:
+    - id: "true"
+      he: [ברמקול, על רמקול, על הרמקול, עם רמקול, בדיבורית, על דיבורית]
   # Several calls, and not the last one alone.
   call_many:
     - id: "true"
@@ -81,18 +95,22 @@ tools:
     description: { he: "מוצא איש קשר לפי שם או כינוי (אמא, דני) ומתקשר אליו: מיד כשההגדרה \"חיוג ישיר\" מופעלת, ואחרת בחייגן." }
     params:
       contact: { type: contact, required: true, ask: { he: "למי להתקשר?" } }
+      line: { type: enum, list: phone_line, required: false }
+      speaker: { type: enum, list: call_speaker, required: false }
+      digits: { type: text, required: false }
     run:
       steps:
         - call: contacts.find
-          args: { query: "{contact.query}" }
+          args: { query: "{contact.query}", line: "{line|default:}" }
           as: c
         - call: phone.dial
-          args: { number: "{c.phone}", name: "{c.name}" }
+          args: { number: "{c.phone}", name: "{c.name}", speaker: "{speaker|default:false}", digits: "{digits|default:}" }
           if: "c.found && !c.ambiguous"
           as: d
-        # "לאיזה נועם?": a row for each contact that the name fits as well, and a tap calls it (U7).
+        # "לאיזה נועם?": a row for each contact that the name fits as well, and a tap calls it (U7). And when the number
+        # that was asked for is not there, the ones that are.
         - call: contacts.find
-          args: { query: "{contact.query}" }
+          args: { query: "{contact.query}", line: "{line|default:}" }
           if: "c.ambiguous"
           as: which
     confirm: ambiguous
@@ -122,6 +140,14 @@ tools:
         - "~call [ל]{contact} [בטלפון|בסלולרי]"
         - "(לדבר|לשוחח) [בטלפון] עם {contact}"
         - "~do [לי] (טלפון|שיחה|צלצול) ל{contact}"
+        # Which number, and on the speaker. Marked with "!", since without them the sentences above are enough.
+        - "(~call|~dial) (ל|אל ){contact} {line!} [{speaker!}]"
+        - "(~call|~dial) (ל|אל ){contact} {speaker!} [{line!}]"
+        - "(שיחה|חיוג) ל{contact} {line!} [{speaker!}]"
+        - "(שיחה|חיוג) ל{contact} {speaker!}"
+        - "~call {speaker!} (ל|אל ){contact}"
+        - "(~call|~dial) (ל|אל ){contact} <then_press!> {digits!} [<once_answered!>]"
+        - "(~call|~dial) (ל|אל ){contact} <once_answered!> <then_press!> {digits!}"
         # Nothing but the verb: what is missing is asked.
         - "(~call|~dial|שיחה|חיוג)"
     examples:
@@ -154,6 +180,24 @@ tools:
         params: { contact: "ליה" }
       - text: "נעמי שמר תחייגי"
         params: { contact: "נעמי שמר" }
+      - text: "תתקשרו לאמא בנייד"
+        params: { contact: "אמא", line: mobile }
+      - text: "תחייג לדני כהן הביתה"
+        params: { contact: "דני כהן", line: home }
+      - text: "תתקשרי לנועם בעבודה"
+        params: { contact: "נועם", line: work }
+      - text: "תתקשר לסבתא ברמקול"
+        params: { contact: "סבתא", speaker: "true" }
+      - text: "תתקשרו לאבא לנייד ברמקול"
+        params: { contact: "אבא", line: mobile, speaker: "true" }
+      - text: "תתקשר בדיבורית לרונית"
+        params: { contact: "רונית", speaker: "true" }
+      - text: "תתקשר לבנק ותקיש 3"
+        params: { contact: "בנק", digits: "3" }
+      - text: "תתקשרו למרפאה ותקישו 2 אחרי שעונים"
+        params: { contact: "מרפאה", digits: "2" }
+      - text: "תתקשרו לבית"
+        params: { contact: "בית" }
       - "תתקשרו"
       - "להתקשר"
     negatives:
@@ -176,16 +220,20 @@ tools:
     description: { he: "מתקשר למספר טלפון שנאמר: מיד כשההגדרה \"חיוג ישיר\" מופעלת, ואחרת בחייגן." }
     params:
       number: { type: phone, required: true, ask: { he: "לאיזה מספר?" } }
+      speaker: { type: enum, list: call_speaker, required: false }
+      digits: { type: text, required: false }
     run:
       builtin: phone.dial
-      args: { number: "{number}" }
+      args: { number: "{number}", speaker: "{speaker|default:false}", digits: "{digits|default:}" }
     confirm: ambiguous
     say:
-      he: "{result.action} ל-{number}."
+      he: "{result.text}"
     sentences:
       he:
-        - "~call ל{number}"
-        - "~dial [ל]{number}"
+        - "~call ל{number} [{speaker!}]"
+        - "~dial [ל]{number} [{speaker!}]"
+        - "(~call|~dial) [ל]{number} <then_press!> {digits!} [<once_answered!>]"
+        - "(~call|~dial) [ל]{number} <once_answered!> <then_press!> {digits!}"
         - "~dial [את] מספר {number}"
         - "~call ל[מספר] {number}"
         - "חיוג [ל][מספר] {number}"
@@ -208,6 +256,12 @@ tools:
         params: { number: "0541234567" }
       - text: "0541234567 חיוג"
         params: { number: "0541234567" }
+      - text: "תתקשר ל-*2700 ותקיש 2"
+        params: { number: "*2700", digits: "2" }
+      - text: "תתקשרו ל-03-5551234 שלוחה 12"
+        params: { number: "035551234", digits: "12" }
+      - text: "תתקשרו ל-0541234567 ברמקול"
+        params: { number: "0541234567", speaker: "true" }
     negatives:
       - "תתקשר לאמא"
       - "תרשום את המספר 0541234567"
@@ -693,11 +747,17 @@ tools:
     params:
       contact: { type: contact, required: true, ask: { he: "של מי המספר?" } }
     run:
-      builtin: contacts.find
-      args: { query: "{contact.query}", require: true }
+      builtin: contacts.numbers
+      args: { query: "{contact.query}" }
     say:
-      he: "המספר של {result.name}: {result.phone}."
+      he: "{result.text}"
       he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    rows:
+      each: result.items
+      icon: call
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
     followups:
       - label: { he: "להתקשר ל-{contact}" }
     sentences:
@@ -743,6 +803,56 @@ tools:
       - "מי התקשר אליי"
       - "תשלח הודעה לאמא"
       - "מה המספר של המשטרה"
+
+  - id: contacts.numbers
+    kind: query
+    name: { he: "כל המספרים בשם" }
+    description: { he: "מראה את כל המספרים של כל אנשי הקשר עם השם שנאמר, שורה לכל מספר, בלי לחייג. נגיעה בשורה מחייגת." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "של מי המספרים?" } }
+    run:
+      builtin: contacts.numbers
+      args: { query: "{contact.query}", all: true }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    rows:
+      each: result.items
+      icon: call
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    sentences:
+      he:
+        - "[מה|מהם|אילו|איזה] [את] כל <the_numbers> (של|אצל) {contact}"
+        - "(~show|~find|~give|~search|~read) [לי|לנו] [את] [כל] <the_numbers> (של|אצל) {contact}"
+        - "(מה|מהם) <the_numbers> (של|אצל) {contact}"
+        - "(אילו|איזה) (מספרים|מספרי טלפון|טלפונים) (יש|יש לי) (ל|של ){contact}"
+        - "כל (אנשי הקשר|הקשרים) (בשם|שקוראים להם) {contact}"
+        - "(~show|~find) [לי|לנו] [את] [כל] (אנשי הקשר|הקשרים) (בשם|שקוראים להם) {contact}"
+    examples:
+      - text: "כל המספרים של נועם"
+        params: { contact: "נועם" }
+      - text: "תראי לי את כל המספרים של דני"
+        params: { contact: "דני" }
+      - text: "מה כל המספרים של אמא"
+        params: { contact: "אמא" }
+      - text: "אילו מספרים יש ליעל כהן"
+        params: { contact: "יעל כהן" }
+      - "תמצאו לי את כל הטלפונים של רונית"
+      - "מהם המספרים של שירה"
+      - "תראה את המספרים של אבא"
+      - "כל מספרי הטלפון של משה לוי"
+      - "תביא לי את כל המספרים של סבתא"
+      - text: "כל אנשי הקשר בשם יוסי"
+        params: { contact: "יוסי" }
+      - "תראה לי את אנשי הקשר בשם אורי"
+      - "איזה מספרים יש לי של הרופא"
+    negatives:
+      - "מה המספר של אמא"
+      - "תתקשר לנועם"
+      - "תראה לי את השיחות של אמא"
+      - "תשמור את המספר 0521234567 בשם נועם"
 
   - id: phone.emergency
     kind: action
