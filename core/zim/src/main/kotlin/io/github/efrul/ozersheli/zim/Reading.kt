@@ -38,7 +38,7 @@ data class Reading(val title: String, val parts: List<String>) {
             return Reading(article.title, parts)
         }
 
-        /** [text] cut after each sentence. A dot of an initial ("א. ב. יהושע"), of a number or in parentheses ends none. */
+        /** [text] cut after each sentence. A dot of an initial ("א. ב. יהושע", "י.ל. פרץ"), of a number or in parentheses ends none. */
         internal fun sentences(text: String): List<String> {
             val sentences = mutableListOf<String>()
             var from = 0
@@ -65,7 +65,7 @@ data class Reading(val title: String, val parts: List<String>) {
 
         private fun wordBefore(text: String, dot: Int): Int {
             var i = dot - 1
-            while (i >= 0 && !text[i].isWhitespace()) i--
+            while (i >= 0 && !text[i].isWhitespace() && text[i] != '.') i--
             return dot - 1 - i
         }
     }

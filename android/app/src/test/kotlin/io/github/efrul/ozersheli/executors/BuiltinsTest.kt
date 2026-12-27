@@ -173,6 +173,26 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `notes read says the last note, or the one that is named`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val read = NotesRead(notes)
+        assertFalse(read.invoke(emptyMap(), BuiltinContext(now)).ok)
+        notes.create(title = "רעיונות", body = "טיול לכנרת")
+        notes.create(title = "אריזה", body = "", rows = rows("מטען", "כובע"))
+        suspend fun said(vararg args: Pair<String, String>) =
+            read.invoke(mapOf(*args), BuiltinContext(now)).data["summary"]
+        assertEquals("אריזה: מטען וכובע", said())
+        assertEquals("אריזה: מטען וכובע", said("note" to "האחרון"))
+        assertEquals("רעיונות: טיול לכנרת", said("note" to "רעיונות"))
+        assertFalse(read.invoke(mapOf("note" to "ביטוח"), BuiltinContext(now)).ok)
+        // A long one stops at the end of a word, and says that there is more.
+        notes.create(title = "", body = "מילה ".repeat(300).trim())
+        val long = read.invoke(emptyMap(), BuiltinContext(now)).data
+        assertEquals(true, long["more"])
+        assertTrue(long["summary"].toString().endsWith("מילה…"))
+    }
+
+    @Test
     fun `a checklist without a title goes by its first row`() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         notes.create(title = "", body = "", rows = rows("לבדוק את המזגן", "להזמין טכנאי"))

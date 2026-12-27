@@ -187,6 +187,14 @@
     <string name="pick_ready_screens">מסכים</string>
     <string name="pick_ready_requests">בקשות</string>
     <string name="pick_ready_starts">האזנה והקלדה</string>
+    <string name="pick_group_time">זמן</string>
+    <string name="pick_group_place">איפה</string>
+    <string name="pick_group_people">הודעות, שיחות ויומן</string>
+    <string name="pick_group_connection">חיבורים וסוללה</string>
+    <string name="pick_group_phone">בטלפון</string>
+    <string name="pick_group_tell">להודיע</string>
+    <string name="pick_group_open">לפתוח</string>
+    <string name="pick_group_more">מחבילות אחרות</string>
     <string name="pick_said">אומרים לעוזר</string>
     <string name="pick_clock">שעה קבועה</string>
     <string name="pick_clock_title">באיזו שעה?</string>

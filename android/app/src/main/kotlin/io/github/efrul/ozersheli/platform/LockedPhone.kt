@@ -33,6 +33,7 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
          */
         val PRIVATE: Set<String> = setOf(
             "notes.search",
+            "notes.read",
             "notes.append",
             "notes.delete",
             "reminders.list",
@@ -55,12 +56,10 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "condition.event",
             // Asked for by hand it says what came; an automation that reads aloud runs also with the phone locked.
             "notifications.aloud",
-            // "אם מחכה לי הודעה מאמא" and "אם יש לי פגישה" tell what is there by what they do.
-            "condition.alert",
-            "condition.event",
             "sms.send",
             "screen.read",
             "clipboard.read",
+            "media.latest",
             "screen.capture",
             "history.last",
             "automations.list",
@@ -70,6 +69,9 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "automations.delete",
             "macro.run",
             "intent.send",
+            // The names of people, and what was asked last.
+            "hearing.list",
+            "hearing.forget",
         )
     }
 }
