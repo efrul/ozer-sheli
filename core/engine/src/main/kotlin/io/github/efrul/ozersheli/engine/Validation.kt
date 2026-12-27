@@ -132,6 +132,19 @@ class EngineChecks(private val filters: TemplateFilters = TemplateFilters.STANDA
             }
             followUp.condition?.let { checks.expression(it, sayNames, at.key("if"), EXPRESSION, tool.id) }
         }
+        // The question at the end of the answer is about a row or a chip (pack-format.md §5.11).
+        tool.ask?.he?.let { ask ->
+            val at = path.key("ask")
+            checks.template(ask, sayNames, at.key("he"), TEMPLATE, tool.id)
+            if (tool.rows?.request == null && tool.followups.none { !it.prefill }) {
+                checks.error(
+                    TEMPLATE,
+                    at,
+                    "`ask` needs something to say yes to: rows with a `request`, or a follow-up",
+                    tool.id,
+                )
+            }
+        }
         // Rows too, with each item of their list as `item` (pack-format.md §5.10).
         tool.rows?.let { rows ->
             val at = path.key("rows")

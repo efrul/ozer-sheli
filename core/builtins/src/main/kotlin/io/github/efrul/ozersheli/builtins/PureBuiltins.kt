@@ -468,6 +468,9 @@ object BuiltinCatalog {
 
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
     private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
+
+    /** For the players that show nobody what they have; Android 12 and before call it READ_EXTERNAL_STORAGE. */
+    private const val READ_MEDIA_AUDIO = "android.permission.READ_MEDIA_AUDIO"
     private const val SEND_SMS = "android.permission.SEND_SMS"
     private const val BLUETOOTH_CONNECT = DeviceEvents.BLUETOOTH_CONNECT
     private const val FINE_LOCATION = DeviceEvents.FINE_LOCATION
@@ -831,6 +834,55 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "music.start",
+            "ניגון מהספרייה של הנגן",
+            mapOf(
+                "name" to p(ParamType.TEXT, true),
+                "kind" to p(ParamType.TEXT),
+                "order" to p(ParamType.TEXT),
+                "player" to p(ParamType.TEXT),
+            ),
+            r(
+                "done" to ValueType.BOOLEAN,
+                "kind" to ValueType.TEXT,
+                "title" to ValueType.TEXT,
+                "player" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                "ask" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            description = "Plays an artist, an album, a playlist or a folder from the library of a player, by its " +
+                "name, also in random order. Several of one name, or none, are items to choose from. For a name " +
+                "alone it only has the text: every player takes that by itself, from the pack.",
+            permissions = setOf(READ_MEDIA_AUDIO),
+            since = "0.5",
+        ),
+        spec(
+            "music.library",
+            "מה יש בנגן",
+            mapOf("kind" to p(ParamType.TEXT, true), "by" to p(ParamType.TEXT), "player" to p(ParamType.TEXT)),
+            r(
+                "count" to ValueType.INTEGER,
+                "player" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                "ask" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "The artists, albums, playlists or folders of a player, with a request that plays each.",
+            permissions = setOf(READ_MEDIA_AUDIO),
+            since = "0.5",
+        ),
+        spec(
+            "music.mode",
+            "סדר אקראי וחזרה",
+            mapOf("mode" to p(ParamType.TEXT, true), "on" to p(ParamType.TEXT), "player" to p(ParamType.TEXT)),
+            r("done" to ValueType.BOOLEAN, "player" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            description = "The order and the repeating of the player that plays: shuffle, in_order, repeat_one or " +
+                "repeat_all, on or off.",
+            since = "0.5",
+        ),
+        spec(
             "device.toggle",
             "הדלקה וכיבוי של הגדרה",
             mapOf("setting" to p(ParamType.TEXT, true), "on" to p(ParamType.TEXT, true)),
@@ -846,6 +898,41 @@ object BuiltinCatalog {
                 "night_light itself: with WRITE_SECURE_SETTINGS, or as root once the user turned root actions on. " +
                 "Fails with no_access otherwise, and the pack opens the panel.",
             since = "0.3",
+        ),
+        spec(
+            "bluetooth.connect",
+            "התחברות למכשיר בלוטות׳",
+            mapOf("device" to p(ParamType.TEXT), "kind" to p(ParamType.TEXT), "on" to p(ParamType.TEXT)),
+            r(
+                "done" to ValueType.BOOLEAN,
+                "name" to ValueType.TEXT,
+                "on" to ValueType.BOOLEAN,
+                "via" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                "ask" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            permissions = setOf("android.permission.BLUETOOTH_CONNECT"),
+            description = "Connects a paired Bluetooth device by its name or by what it is, or disconnects it: up to " +
+                "Android 10 by itself, from Android 11 as root once the user turned root actions on. Otherwise it " +
+                "opens the Bluetooth settings. Several that fit are items to choose from.",
+            since = "0.5",
+        ),
+        spec(
+            "bluetooth.devices",
+            "מכשירי בלוטות׳",
+            emptyMap(),
+            r(
+                "count" to ValueType.INTEGER,
+                "connected" to ValueType.LIST,
+                "items" to ValueType.LIST,
+                "ask" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf("android.permission.BLUETOOTH_CONNECT"),
+            description = "The paired Bluetooth devices, which are connected, and a request that connects each.",
+            since = "0.5",
         ),
         spec(
             "places.saved",
@@ -895,6 +982,7 @@ object BuiltinCatalog {
                 "count" to ValueType.INTEGER,
                 "items" to ValueType.LIST,
                 "rows" to ValueType.LIST,
+                "ask" to ValueType.TEXT,
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
@@ -919,6 +1007,7 @@ object BuiltinCatalog {
                 "time" to ValueType.TEXT,
                 "day" to ValueType.TEXT,
                 "items" to ValueType.LIST,
+                "ask" to ValueType.TEXT,
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,

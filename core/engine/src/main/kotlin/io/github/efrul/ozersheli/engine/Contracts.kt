@@ -194,7 +194,8 @@ data class ResultRow(
 sealed interface Response {
     /**
      * Done, with [followUps]: chips for what people often ask next (pack-format.md §5.9), and [rows]: the answer's
-     * items, one a row, under the first line of [say] (§5.10).
+     * items, one a row, under the first line of [say] (§5.10). [ask] is the question that [say] ends with, about one of
+     * them (§5.11).
      */
     data class Done(
         val say: String,
@@ -202,13 +203,16 @@ sealed interface Response {
         val undoable: Boolean = false,
         val followUps: List<FollowUp> = emptyList(),
         val rows: List<ResultRow> = emptyList(),
+        val ask: String? = null,
     ) : Response {
         /**
          * Whether this asks which of its [rows] was meant ("לאיזה נועם?", with a row for each contact that the name
-         * fits). What is said next may pick one of them, as a tap on it does.
+         * fits), or whether to go on with one of them ([ask]: "לחייג לאחת מהן?"). What is said next may pick one, as a
+         * tap on it does.
          */
         val asksWhich: Boolean
-            get() = rows.any { it.request != null } && say.firstOrNull { it in SENTENCE_ENDS } == '?'
+            get() = ask != null ||
+                (rows.any { it.request != null } && say.firstOrNull { it in SENTENCE_ENDS } == '?')
 
         private companion object {
             const val SENTENCE_ENDS = ".!?\n"

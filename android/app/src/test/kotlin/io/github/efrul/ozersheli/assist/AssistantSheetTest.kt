@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.assist
 
 import android.app.Application
+import android.view.View
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -9,9 +10,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -28,6 +31,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.RisingSheet
@@ -74,7 +79,10 @@ class AssistantSheetTest {
 
     private fun show(state: AssistantUiState) = show { state }
 
+    private var view: View? = null
+
     private fun show(state: () -> AssistantUiState) = compose.setContent {
+        view = LocalView.current
         OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
             AssistantOverlay(
                 state = state(),
@@ -98,7 +106,9 @@ class AssistantSheetTest {
     private val sheet get() = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "תשובה"))
     private val handle get() = compose.onNodeWithContentDescription("ידית גרירה")
 
-    private fun top() = sheet.fetchSemanticsNode().boundsInRoot.top
+    private fun top() = sheet.top()
+
+    private fun SemanticsNodeInteraction.top() = fetchSemanticsNode().boundsInRoot.top
 
     /** The sheet paints its own background, so it also has to choose what is written on it: black was lost in the dark. */
     @Test
@@ -114,6 +124,28 @@ class AssistantSheetTest {
         compose.waitForIdle()
         assertEquals(onSurface, content)
         assertTrue("light text in the dark", content.luminance() > 0.5f)
+    }
+
+    /**
+     * A request that is sent closes the keyboard, and the answer is often there before it is gone. The sheet counted it,
+     * rose too high, and then came down to its place (seen on the owner's phone, 2026-12-27).
+     */
+    @Test
+    fun anAnswerRisesStraightToItsPlaceWhileTheKeyboardCloses() {
+        show(result)
+        compose.waitForIdle()
+        val place = top()
+        compose.runOnUiThread {
+            val keyboard = WindowInsetsCompat.Builder().setInsets(
+                WindowInsetsCompat.Type.ime(),
+                Insets.of(0, 0, 0, 700),
+            )
+                .setVisible(WindowInsetsCompat.Type.ime(), true).build()
+            view!!.rootView.dispatchApplyWindowInsets(keyboard.toWindowInsets()!!)
+        }
+        compose.waitForIdle()
+        assertTrue("the bar stands on the keyboard", compose.onNodeWithText("עוד משהו?").top() < place + 200)
+        assertEquals(place, top(), 1f)
     }
 
     @Test

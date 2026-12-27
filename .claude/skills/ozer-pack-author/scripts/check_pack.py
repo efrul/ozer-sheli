@@ -29,7 +29,7 @@ REFS = os.path.normpath(os.path.join(HERE, '..', 'references'))
 PACK_KEYS = {'format', 'id', 'version', 'engine', 'name', 'description', 'summary', 'category', 'tags', 'author', 'license',
              'homepage', 'permissions', 'overrides', 'lexicon', 'lists', 'tools'}
 TOOL_KEYS = {'id', 'kind', 'name', 'description', 'category', 'tags', 'params', 'returns', 'run', 'confirm', 'say',
-             'requires', 'fallback', 'sentences', 'examples', 'negatives', 'phrasings', 'followups', 'rows'}
+             'requires', 'fallback', 'sentences', 'examples', 'negatives', 'phrasings', 'followups', 'rows', 'ask'}
 FOLLOWUP_KEYS = {'label', 'request', 'prefill', 'if'}
 ROWS_KEYS = {'each', 'title', 'detail', 'value', 'badge', 'icon', 'request'}
 MAX_FOLLOWUPS = 3
@@ -794,6 +794,20 @@ def check(pack, path, strict):
             r.error(tw, 'title is required, a mapping like { he: "{item.name}" }')
         if floor is not None and floor < (0, 5, 0):
             r.error(W, f'tool {t.get("id")}: rows came in engine 0.5.0; start engine at ">=0.5.0"')
+
+    # ask, the question at the end of an answer (format.md §8.3), is about a row or a follow-up.
+    for t in tools:
+        ask = t.get('ask')
+        if ask is None:
+            continue
+        tw = f'tool {t.get("id")} ask'
+        if not isinstance(ask, dict) or not isinstance(ask.get('he'), str):
+            r.error(tw, 'ask is a mapping like { he: "להתקשר בחזרה?" }')
+        chips = [f for f in t.get('followups') or [] if isinstance(f, dict) and not f.get('prefill')]
+        if not (isinstance(t.get('rows'), dict) and t['rows'].get('request')) and not chips:
+            r.error(tw, 'ask needs something to say yes to: rows with a request, or a follow-up')
+        if floor is not None and floor < (0, 5, 0):
+            r.error(W, f'tool {t.get("id")}: ask came in engine 0.5.0; start engine at ">=0.5.0"')
 
     # phrasings: requests for the learned layer only (format.md §10), from engine 0.6 (ozer validate: engine-feature,
     # phrasings).

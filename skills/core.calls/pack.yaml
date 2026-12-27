@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.calls
-version: 0.6.2
+version: 0.6.3
 engine: ">=0.5.0"
 name: { he: "שיחות", en: "Calls" }
 description: { he: "חיוג לאנשי קשר, למספרים ולמוקדי חירום, המספר של איש קשר, ומי התקשר לאחרונה. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
@@ -260,6 +260,7 @@ tools:
       detail: { he: "{item.detail}" }
       icon: call
       request: { he: "להתקשר {item.callTo}" }
+    ask: { he: "{result.ask}" }
     sentences:
       he:
         - "(מי|מי זה|מי זאת) {type} [אליי|אלי|לי|אלינו|לנו|אותי|אותנו] [בטלפון] [עכשיו|קודם|לפני רגע|לאחרונה|אחרון|אחרונה]"
@@ -340,6 +341,7 @@ tools:
       detail: { he: "{item.detail}" }
       icon: call
       request: { he: "להתקשר {item.callTo}" }
+    ask: { he: "{result.ask}" }
     sentences:
       he:
         # Where the name comes first ("מתי יעל התקשרה"), calls.from writes the verbs out: a list slot after a free name
@@ -396,6 +398,7 @@ tools:
       title: { he: "{item.name}" }
       detail: { he: "{item.detail}" }
       request: { he: "{item.request}" }
+    ask: { he: "{result.ask}" }
     followups:
       - label: { he: "להתקשר" }
         request: { he: "להתקשר {result.callTo}" }
@@ -459,6 +462,7 @@ tools:
       detail: { he: "{item.detail}" }
       icon: call
       request: { he: "להתקשר {item.callTo}" }
+    ask: { he: "{result.ask}" }
     sentences:
       he:
         - "(מי|מי זה|מי עוד) {way} [אליי|אלי|לי|אלינו|לנו|אותי|אותנו] [בטלפון] {day}"
@@ -518,6 +522,7 @@ tools:
       detail: { he: "{item.detail}" }
       icon: call
       request: { he: "להתקשר {item.callTo}" }
+    ask: { he: "{result.ask}" }
     sentences:
       he:
         - "(למי|אל מי|למי עוד) [עוד] לא (חזרתי|חזרנו|התקשרתי בחזרה|התקשרנו בחזרה|החזרתי שיחה|החזרנו שיחה) [אליו|אליה|אליהם]"

@@ -2,15 +2,21 @@ package io.github.efrul.ozersheli.assist
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -25,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -58,7 +65,7 @@ import java.time.LocalTime
 /**
  * The sheet an answer comes in (docs/design/screens.md §3): it rises from the bottom of the window, as wide as it is, and
  * goes up to the whole of it or down to close. The command bar stays in its place over it, and [barHeight] is the height
- * that the bar takes with all that is under it. With [dim] the screen behind it is darker. Over another app, [onOpenApp]
+ * of the bar itself, without what is under it. With [dim] the screen behind it is darker. Over another app, [onOpenApp]
  * opens this one with the same answer: a pull up, or a tap on the handle.
  */
 @Composable
@@ -77,11 +84,12 @@ fun AnswerSheet(
     if (state.showsResult) last.state = state
     val shown = last.state
     val result = shown?.result
+    val underBar = rememberUnderBar(typing = state.phase == AssistantPhase.TYPING)
     RisingSheet(
         open = state.showsResult || (waits && result != null),
         onDismiss = { onEvent(AssistantEvent.Dismiss) },
         modifier = modifier,
-        below = barHeight,
+        below = { barHeight() + underBar() },
         dim = dim,
         title = stringResource(R.string.answer_sheet),
         contentKey = result?.copy(autoClose = false),
@@ -98,6 +106,19 @@ fun AnswerSheet(
             )
         }
     }
+}
+
+/**
+ * What is under the bar once the keyboard is where it goes to, in pixels. Sending a request closes the keyboard, and the
+ * answer is often there before it is gone: a sheet that counts it while it goes rises too high, and then comes down.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun rememberUnderBar(typing: Boolean): () -> Int {
+    val density = LocalDensity.current
+    val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val under = if (typing) bars.union(WindowInsets.imeAnimationTarget) else bars
+    return { under.getBottom(density) }
 }
 
 /** What the sheet shows, which it still does while it goes down. */
@@ -185,7 +206,7 @@ private fun RequestLine(heard: String, onEdit: (() -> Unit)?) {
     ) {
         Text(
             text = heard,
-            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+            style = MaterialTheme.typography.bodyMedium.copy(textDirection = answerDirection(heard)),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -220,7 +241,7 @@ private fun AnswerWords(result: ResultUi, heard: String?, onEvent: (AssistantEve
     if (headline.value.isNotEmpty()) {
         Text(
             text = headline.value,
-            style = headlineStyle(headline).copy(textDirection = TextDirection.Content),
+            style = headlineStyle(headline).copy(textDirection = answerDirection(headline.value)),
             modifier = inset.fillMaxWidth(),
         )
     }
@@ -231,7 +252,7 @@ private fun AnswerWords(result: ResultUi, heard: String?, onEvent: (AssistantEve
     (listOfNotNull(result.body) + result.lines).forEach { line ->
         Text(
             text = line,
-            style = rowTitleStyle.copy(textDirection = TextDirection.Content),
+            style = rowTitleStyle.copy(textDirection = answerDirection(line)),
             modifier = inset.padding(top = 6.dp),
         )
     }
@@ -254,7 +275,24 @@ private fun AnswerWords(result: ResultUi, heard: String?, onEvent: (AssistantEve
             }
         }
     }
+    if (result.question != null) {
+        Text(
+            text = result.question,
+            style = rowTitleStyle.copy(
+                fontWeight = FontWeight.SemiBold,
+                textDirection = answerDirection(result.question),
+            ),
+            modifier = inset.padding(top = 14.dp),
+        )
+    }
 }
+
+/**
+ * The direction of [text]. An answer is in Hebrew also when it begins with a name in English ("Samsung Music לא התחיל
+ * לנגן…"), and only what has no Hebrew in it goes by its own letters.
+ */
+internal fun answerDirection(text: String): TextDirection =
+    if (text.any { it in 'א'..'ת' }) TextDirection.Rtl else TextDirection.Content
 
 /** What was done, with a small check: "✓ כיוונתי תזכורת מחר ב-08:00". Without words, the check stands over the title. */
 @Composable

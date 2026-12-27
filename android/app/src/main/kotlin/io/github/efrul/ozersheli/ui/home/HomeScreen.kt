@@ -228,6 +228,7 @@ private fun HomeContent(
     // Read only where the list and the sheet are laid out: the dock goes up with the keyboard, and with a read here the
     // whole dashboard would be composed again on every frame.
     var dockHeight by remember { mutableIntStateOf(0) }
+    var barHeight by remember { mutableIntStateOf(0) }
     val spacing = OzerTheme.spacing
     val fold = remember { HomeFold() }
     val list = rememberLazyListState()
@@ -355,7 +356,7 @@ private fun HomeContent(
             modifier = Modifier.matchParentSize(),
         )
         // An answer rises behind the bar, which stays where it is.
-        AnswerSheet(state = assistant, onEvent = onAssistantEvent, barHeight = { dockHeight })
+        AnswerSheet(state = assistant, onEvent = onAssistantEvent, barHeight = { barHeight })
         // Opaque enough behind the bar that the list below does not show through it; under the "+" menu, the dim covers
         // it all.
         val surface = MaterialTheme.colorScheme.surface
@@ -371,7 +372,8 @@ private fun HomeContent(
                 .fillMaxWidth()
                 .onSizeChanged { dockHeight = it.height }
                 .drawBehind { drawRect(behindBar, alpha = behindBarAlpha) }
-                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .onSizeChanged { barHeight = it.height },
             contentAlignment = Alignment.BottomCenter,
         ) {
             Column(

@@ -65,6 +65,7 @@ class CallLogFindTest {
         )
         assertEquals("יעל כהן", result.data["name"])
         assertEquals("ליעל כהן", result.data["callTo"])
+        assertEquals("three calls, and one to call", "להתקשר ליעל כהן?", result.data["ask"])
         assertEquals(3, result.data["count"])
     }
 

@@ -86,6 +86,9 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
         NotificationsReply(graph.notifications),
         MediaSession(graph.notifications),
+        MusicStart(graph.musicPlayers),
+        MusicLibrary(graph.musicPlayers),
+        MusicMode(graph.musicPlayers),
         ScreenRead(graph.screen),
         ScreenCapture(context, graph.screen),
         DeviceToggle(
@@ -95,6 +98,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
             openPanel = { panel -> SettingsOpen.open(context, screens, panel) },
             states = graph.switchStates,
         ),
+        BluetoothConnect(graph.bluetooth) { SettingsOpen.open(context, screens, "bluetooth") },
+        BluetoothList(graph.bluetooth),
         PlacesSaved(places),
         PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
         TriggerPlace(graph.savedPlaces),

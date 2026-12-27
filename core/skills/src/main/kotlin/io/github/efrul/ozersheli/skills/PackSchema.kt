@@ -272,6 +272,7 @@ internal object PackSchema {
                 "phrasings" to Field(ListShape(nonEmptyText)),
                 "followups" to Field(ListShape(followup)),
                 "rows" to Field(rows),
+                "ask" to Field(localizedText),
             ),
         )
 

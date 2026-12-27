@@ -57,7 +57,17 @@
     <uses-permission
         android:name="android.permission.BLUETOOTH"
         android:maxSdkVersion="30" />
+    <!-- Connecting a paired device, "תתחברו לאוזניות", and turning Bluetooth on for it, up to Android 11. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- "תנגנו את התיקייה שיעורים" in a player that shows nobody what it has (Samsung Music): the assistant finds the
+         folder among the music files and gives the player their list. Asked from the result card, on first use. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <!-- Wi-Fi conditions: whether the phone is on Wi-Fi, and which network (with location). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Automations that wait for the battery, the charger, headphones or Wi-Fi, while the app is not the default

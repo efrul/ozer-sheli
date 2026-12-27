@@ -2,9 +2,7 @@ package io.github.efrul.ozersheli.platform
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
-import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -21,9 +19,6 @@ import io.github.efrul.ozersheli.builtins.BluetoothDevice
 import io.github.efrul.ozersheli.builtins.DeviceEvents
 import io.github.efrul.ozersheli.builtins.DeviceState
 import io.github.efrul.ozersheli.builtins.Read
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.coroutines.resume
 
 /**
  * The phone as device conditions read it (docs/skills-system/builtins.md, "תנאים של המכשיר"): the battery and the
@@ -96,45 +91,15 @@ class AndroidDeviceState(
         if (!capabilities.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
             return Read.Denied(Manifest.permission.BLUETOOTH_CONNECT)
         }
-        val manager = context.getSystemService(BluetoothManager::class.java) ?: return Read.Value(emptyList())
-        val adapter = manager.adapter ?: return Read.Value(emptyList())
         return try {
-            if (!adapter.isEnabled) return Read.Value(emptyList())
-            val devices = LinkedHashMap<String, android.bluetooth.BluetoothDevice>()
-            for (profile in PROFILES) connected(adapter, profile).forEach { devices[it.address] = it }
-            manager.getConnectedDevices(BluetoothProfile.GATT).forEach { devices[it.address] = it }
-            Read.Value(devices.values.map { BluetoothDevice(it.name, it.bluetoothClass?.deviceClass) })
+            Read.Value(
+                BluetoothProfiles(context).connected().map {
+                    BluetoothDevice(it.name, it.bluetoothClass?.deviceClass)
+                },
+            )
         } catch (_: SecurityException) {
             Read.Denied(Manifest.permission.BLUETOOTH_CONNECT)
         }
-    }
-
-    /**
-     * The devices connected over [profile] (A2DP: music; headset: calls, as car kits and headsets connect). The proxy
-     * comes back through a callback; a profile with no device connected is not asked at all. Only [bluetooth] calls
-     * it, after checking BLUETOOTH_CONNECT and inside its catch of SecurityException.
-     */
-    @SuppressLint("MissingPermission")
-    private suspend fun connected(adapter: BluetoothAdapter, profile: Int): List<android.bluetooth.BluetoothDevice> {
-        if (adapter.getProfileConnectionState(profile) != BluetoothAdapter.STATE_CONNECTED) return emptyList()
-        return withTimeoutOrNull(PROXY_TIMEOUT_MS) {
-            suspendCancellableCoroutine { continuation ->
-                val listener = object : BluetoothProfile.ServiceListener {
-                    override fun onServiceConnected(connected: Int, proxy: BluetoothProfile) {
-                        val devices = try {
-                            proxy.connectedDevices
-                        } catch (_: SecurityException) {
-                            emptyList()
-                        }
-                        adapter.closeProfileProxy(connected, proxy)
-                        if (continuation.isActive) continuation.resume(devices)
-                    }
-
-                    override fun onServiceDisconnected(disconnected: Int) = Unit
-                }
-                if (!adapter.getProfileProxy(context, listener, profile)) continuation.resume(emptyList())
-            }
-        }.orEmpty()
     }
 
     override suspend fun wifiConnected(): Read<Boolean> {
@@ -202,9 +167,6 @@ class AndroidDeviceState(
     }
 
     companion object {
-        private val PROFILES = listOf(BluetoothProfile.A2DP, BluetoothProfile.HEADSET)
-        private const val PROXY_TIMEOUT_MS = 2_000L
-
         /** The kind ([DeviceEvents.BLUETOOTH_KINDS]) a Bluetooth output has to be to count as headphones. */
         private const val HEADPHONES = "headphones"
 

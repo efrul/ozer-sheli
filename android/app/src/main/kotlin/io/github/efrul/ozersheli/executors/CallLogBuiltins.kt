@@ -15,8 +15,8 @@ import java.time.LocalDate
 /**
  * `calllog.last`: `type` (`any` by default, `missed`, `incoming`, answered or not, `outgoing`) and `many` ("השיחות
  * האחרונות") → `found`, `name` (the contact, else the number), `number`, `callback` (what to call back: the contact,
- * else the number; none when withheld) and `callTo` ("לאמא"), `kind`, `time`, `day`, `count`, `items`, `rows` and
- * `text`. For `missed`, the missed calls of the last week, up to 3, a line each ("2 שיחות שלא נענו.", "מאמא, היום
+ * else the number; none when withheld) and `callTo` ("לאמא"), `kind`, `time`, `day`, `count`, `items`, `rows`, `ask`
+ * (whether to call one of them, [CallLines.ask]) and `text`. For `missed`, the missed calls of the last week, up to 3, a line each ("2 שיחות שלא נענו.", "מאמא, היום
  * ב-14:32."); with `many` the last ten of that kind; otherwise the last one ("השיחה האחרונה הייתה מאמא, היום ב-14:32 (3
  * דקות)."). `rows` are the calls when there may be several, as `calllog.find` gives them. Without `READ_CALL_LOG` it
  * fails with `permission android.permission.READ_CALL_LOG`.
@@ -37,8 +37,11 @@ class CallLogLast(private val calls: CallHistory) : Builtin {
             val missed = recent.filter { it.kind == CallKind.MISSED && !it.at.toLocalDate().isBefore(weekAgo) }
             val shown = missed.take(MAX_MISSED)
             val text = CallLines.missed(missed.size, shown, today)
+            val all = missed.take(MAX_ROWS)
             val data = data(shown.firstOrNull(), missed.size, shown, today, text)
-            return BuiltinResult(data = data + ("rows" to rows(missed.take(MAX_ROWS), "missed", today)))
+            return BuiltinResult(
+                data = data + ("rows" to rows(all, "missed", today)) + ("ask" to CallLines.ask(all)),
+            )
         }
         val found = recent.filter { it.kind in kinds(type) }
         val last = found.firstOrNull()
@@ -85,6 +88,7 @@ class CallLogLast(private val calls: CallHistory) : Builtin {
             mapOf("name" to CallLines.who(it), "number" to it.number, "kind" to it.kind.name.lowercase())
         },
         "rows" to emptyList<Any>(),
+        "ask" to CallLines.ask(items),
         "text" to text,
     )
 
@@ -126,6 +130,15 @@ internal object CallLines {
     fun from(call: CallEntry): String = hebrewPrefix("מ", who(call))
 
     fun to(call: CallEntry): String = hebrewPrefix("ל", who(call))
+
+    /**
+     * What an answer about [calls] asks at its end: "להתקשר לאמא?" when they are all with one, or else whether to call one
+     * of them. Null when there is nobody to call, as after a withheld number.
+     */
+    fun ask(calls: List<CallEntry>): String? {
+        val whom = calls.filter { it.name != null || it.number != null }.map(::to).distinct()
+        return if (whom.size > 1) "לחייג לאחת מהן?" else whom.singleOrNull()?.let { "להתקשר $it?" }
+    }
 
     /** "היום ב-14:32", "אתמול ב-09:10", "ביום שלישי ב-20:05". */
     fun whenSaid(call: CallEntry, today: LocalDate): String =
@@ -188,8 +201,8 @@ internal object CallLines {
  *
  * → `found`, `count`, `name` (the full name of the newest call, else the number), `number`, `callback`, `callTo`,
  * `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`; newest first, up to 20,
- * what the answer's rows will show) and `text` (a head line, up to 3 lines and "ועוד N."). Nothing found is not a
- * failure. Without `READ_CALL_LOG` it fails like `calllog.last`.
+ * what the answer's rows will show), `ask` ([CallLines.ask]) and `text` (a head line, up to 3 lines and "ועוד N.").
+ * Nothing found is not a failure. Without `READ_CALL_LOG` it fails like `calllog.last`.
  */
 class CallLogFind(private val calls: CallHistory) : Builtin {
     override val id = "calllog.find"
@@ -231,6 +244,7 @@ class CallLogFind(private val calls: CallHistory) : Builtin {
                 "time" to first?.let { HebrewDates.time(it.at.toLocalTime()) },
                 "day" to first?.let { Agenda.dayLabel(it.at.toLocalDate(), today) },
                 "items" to shown.take(MAX_ITEMS).map { CallFindLines.row(it, type, withDay = day == null, today) },
+                "ask" to CallLines.ask(shown.take(MAX_ITEMS).map { it.call }),
                 "text" to text,
             ),
         )

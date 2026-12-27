@@ -114,6 +114,19 @@ class AvailabilityTest {
             params:
               player: { type: enum, list: player, required: false }
             run: { intent: { action: android.intent.action.SEARCH, package: "{player|default:}" } }
+          - id: music.start
+            name: { he: "שיר או אלבום" }
+            params:
+              name: { type: text, required: true }
+              player: { type: enum, list: player, required: false }
+            run:
+              steps:
+                - { call: contacts.find, args: { query: "{name}", app: "{player}" }, as: s }
+                - { call: music.search, args: { q: "{name}", app: "{player|default:}" }, if: "s.search" }
+          - id: music.search
+            name: { he: "חיפוש שיר" }
+            params: { q: { type: text, required: true }, app: { type: text, required: false } }
+            run: { intent: { action: android.intent.action.SEARCH, data: "play:{q}", package: "{app|default:}" } }
           - id: torch.set
             name: { he: "פנס" }
             params:
@@ -171,6 +184,16 @@ class AvailabilityTest {
         assertEquals("osmand", on("test.osmand").default("nav.home", "app"), "the default is not installed")
         assertEquals("waze", on("test.osmand", "test.waze").default("nav.home", "app"))
         assertTrue(on("test.maps", actions = setOf("geo")).takes("nav.home", "app", "test.maps"))
+    }
+
+    /** Music by its name: the library of the player first, and then the player itself, whichever the user chose. */
+    @Test
+    fun `an app that a step only passes on is a choice when the tool it goes to opens it`() {
+        assertEquals(listOf("test.two"), on("test.two").ids("music.start", "player"))
+        assertTrue(on("test.other").takes("music.start", "player", "test.other"))
+        assertFalse(on("test.other").takes("music.start", "player", "test.gone"))
+        assertFalse(on("test.other").runs("music.start"), "nobody takes a name")
+        assertTrue(on("test.other", actions = setOf("play")).runs("music.start"))
     }
 
     @Test

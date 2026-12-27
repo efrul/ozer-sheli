@@ -50,12 +50,22 @@ class Availability(
         val steps = tool.run.steps
             ?: return tool.run.intent?.takeIf { it.packageName.names(param) }?.let { handled(it, scope) } ?: listed
         val choosing = steps.filter { step -> param in step.conditionReferences() }
-        if (choosing.isEmpty()) return listed
+        if (choosing.isEmpty()) return steps.firstNotNullOfOrNull { opens(it, param, id) } ?: listed
         // What the choice surely runs has to run here; of what depends on the steps before it too, one is enough.
         val sure = choosing.filter { it.runsIf(scope, steps) == true }
         val open = choosing.filter { it.runsIf(scope, steps) == null }
         return sure.all { chosen(it, scope, param, id) } &&
             (sure.isNotEmpty() || open.any { chosen(it, scope, param, id) })
+    }
+
+    /**
+     * Whether the app [id] can be opened by the tool that [step] passes [param] on to, one with an intent for the app it
+     * is given; null when the step passes it on to none.
+     */
+    private fun opens(step: StepSpec, param: String, id: String): Boolean? {
+        val tool = registry.tool(step.call)?.tool ?: return null
+        val name = step.args.entries.firstOrNull { (_, value) -> (value as? JsonPrimitive)?.content.names(param) }?.key
+        return name?.takeIf { tool.run.intent?.packageName.names(it) }?.let { takes(tool.id, it, id) }
     }
 
     /**

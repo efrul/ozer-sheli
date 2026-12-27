@@ -50,6 +50,26 @@ class ResultUiTest {
     }
 
     @Test
+    fun `a question at the end of an answer is under it, and waits`() {
+        val rows =
+            listOf(ResultRow("נועם לוי", request = "להתקשר לנועם לוי"), ResultRow("רונית", request = "להתקשר לרונית"))
+        val calls = Response.Done(
+            "השיחות האחרונות:\nנועם לוי, היום.\nרונית, אתמול.\nלחייג לאחת מהן?",
+            rows = rows,
+            ask = "לחייג לאחת מהן?",
+        ).toResultUi("אחר")
+        assertEquals("לחייג לאחת מהן?", calls.question)
+        assertEquals("השיחות האחרונות:", calls.title)
+        assertTrue(calls.asks)
+
+        val last = Response.Done("השיחה האחרונה הייתה מאמא.\nלהתקשר לאמא?", ask = "להתקשר לאמא?").toResultUi("אחר")
+        assertEquals("השיחה האחרונה הייתה מאמא.", last.title)
+        assertEquals("said once", emptyList<String>(), last.lines)
+        assertEquals("להתקשר לאמא?", last.question)
+        assertEquals("it waits for the answer", false, last.autoClose)
+    }
+
+    @Test
     fun `times said in one sentence become rows`() {
         val say = "זמני היום בירושלים, י״ב בטבת: עלות השחר 05:18, " +
             "סוף זמן תפילה 09:24 לפי המג״א ו-10:00 לפי הגר״א, שקיעה 16:39."

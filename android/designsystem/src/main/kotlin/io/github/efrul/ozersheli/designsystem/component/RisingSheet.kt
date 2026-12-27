@@ -513,7 +513,9 @@ private const val FITTED_MOST = 0.86f
 private const val DIM = 0.32f
 private const val FLING = 700
 private const val CLOSE_MS = 180
-private const val STIFFNESS = 500f
+
+/** The sheet is in its place in a sixth of a second: whoever asked waits for what is written on it. */
+private const val STIFFNESS = 1500f
 private val MAX_WIDTH = 640.dp
 private val CORNER = 28.dp
 private val SHADOW = 8.dp
