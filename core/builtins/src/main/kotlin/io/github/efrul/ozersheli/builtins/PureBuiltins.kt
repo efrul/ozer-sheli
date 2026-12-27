@@ -1085,6 +1085,38 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "wiki.answer",
+            "תשובה מוויקיפדיה",
+            mapOf("query" to p(ParamType.TEXT, true)),
+            r(
+                "file" to ValueType.BOOLEAN,
+                "found" to ValueType.BOOLEAN,
+                "title" to ValueType.TEXT,
+                "more" to ValueType.BOOLEAN,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "What the opening of an article says, by its name, out of the file of Wikipedia (ZIM) that " +
+                "the user chose in the settings. Without a file there is no text. Several meanings are items to " +
+                "choose from.",
+            since = "0.5",
+        ),
+        spec(
+            "wiki.next",
+            "המשך הערך",
+            emptyMap(),
+            r(
+                "open" to ValueType.BOOLEAN,
+                "title" to ValueType.TEXT,
+                "more" to ValueType.BOOLEAN,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "The next part of the article that wiki.answer opened in the last few minutes, if one is.",
+            since = "0.5",
+        ),
+        spec(
             "places.saved",
             "כתובת שמורה",
             mapOf("place" to p(ParamType.TEXT, true)),

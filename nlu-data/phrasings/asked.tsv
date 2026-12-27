@@ -4130,7 +4130,7 @@ media.control	תמשיכי את הפודקאסט
 media.control	לפרק הבא
 media.control	הפרק הקודם
 media.control	תעצרו את ההקלטה שמתנגנת
-media.control	המשך
+wiki.more	המשך
 media.control	תפעיל שוב את מה ששמעתי קודם בנגן
 media.control	סיימתי את השיחה, תחזיר את המוזיקה
 media.control	איזה רעש, תסגור את זה
@@ -9834,7 +9834,7 @@ web.search	איך מחשבים פיצויי פיטורים
 web.search	מה הזכויות של שוכר כשיש עובש בדירה
 web.search	כמה זמן יש לערער על דוח חניה
 web.search	איך מגישים תביעה קטנה
-web.search	מה זה קרן השתלמות
+wiki.ask	מה זה קרן השתלמות
 web.search	מדרגות מס הכנסה השנה
 web.search	איך מקבלים החזר מס
 web.search	כמה עולה לפתוח עוסק פטור
@@ -9866,7 +9866,7 @@ web.search	למה ברזל מחליד
 web.search	משפט פיתגורס
 web.search	מה ההבדל בין מיטוזה למיוזה
 web.search	ניתוח של השיר אל הציפור
-web.search	מה זה מטאפורה, לשיעורי בית
+wiki.ask	מה זה מטאפורה, לשיעורי בית
 web.search	איך מחשבים שטח של טרפז
 web.search	מה הבירה של קנדה
 web.search	הנהר הכי ארוך בעולם
@@ -9924,10 +9924,10 @@ web.search	מי המציא את החשמל
 web.search	מי הוא מנכ״ל אפל
 web.search	מי צייר את המונה ליזה
 web.search	מה פירוש המילה פרגמטי
-web.search	מה זה לשון סגי נהור
+wiki.ask	מה זה לשון סגי נהור
 web.search	מילה נרדפת לשמח
 web.search	מאיפה בא הביטוי נפל האסימון
-web.search	מה זה NFT
+wiki.ask	מה זה NFT
 web.search	איך כותבים בעברית תקנית, שני שקלים או שתי שקלים
 web.search	מה מברכים על שוקולד
 web.search	מותר לבשל ביום טוב
@@ -9938,7 +9938,7 @@ web.search	מנהגי שבעה
 web.search	כמה זמן מחכים בין בשר לחלב
 web.search	מה קוראים לתינוקת שנולדה בט״ו בשבט, רעיונות לשמות
 web.search	איך מתכוננים לבר מצווה
-web.search	מה זה עירוב תבשילין
+wiki.ask	מה זה עירוב תבשילין
 web.search	מקווה טהרה בקרבת רעננה שעות
 web.search	נוסח ברכה לחתן וכלה
 web.search	כמה זמן חיה צב
@@ -9970,7 +9970,7 @@ web.search	איזה לפטופ כדאי לסטודנט
 web.search	איך עושים צילום מסך בווינדוס
 web.search	למה הראוטר מהבהב אדום
 web.search	איך מעבירים תמונות מאייפון למחשב
-web.search	מה זה פישינג
+wiki.ask	מה זה פישינג
 web.search	איך פותחים טבלת ציר באקסל
 web.search	תחפש לי ברשת מתנה לאישה בת שישים
 web.search	תגגל קורס בישול בחיפה
@@ -9982,19 +9982,19 @@ web.search	כמה קלוריות שורפים בשעה של הליכה
 web.search	האם דבש מתקלקל
 web.search	איך מנטרלים מלח מרק שיצא מלוח
 web.search	טבלת מידות נעליים לילדים
-web.search	מה המשמעות של השם איתמר
+wiki.ask	מה המשמעות של השם איתמר
 web.search	למה מפהקים
 web.search	איך מחדשים רישיון נשק
 web.search	תוצאות הגרלת דירה בהנחה איך בודקים
 web.search	ביקורות על שואב אבק אלחוטי
-web.search	מה זה תסמונת המתחזה
+wiki.ask	מה זה תסמונת המתחזה
 web.search	סדנאות קרמיקה למבוגרים בתל אביב
 web.search	איפה מוכרים חלקי חילוף לבלנדר
 web.search	המלצה לספר טוב על כלכלה למתחילים
 web.search	איך מגישים ערעור על ציון בבגרות
 web.search	למה יש לי תלתלים ולאחותי לא
 web.search	איפה אפשר לתרום בגדים בקרית אתא
-web.search	מה זה אלגוריתם
+wiki.ask	מה זה אלגוריתם
 web.search	איך משמנים ציר של דלת
 web.search	מה ההבדל בין תמר מג'הול לדקל נור
 web.search	כמה זמן לוקח לריצוף להתייבש
@@ -10561,3 +10561,93 @@ screen.off	לך לישון, תכבה מסך
 screen.off	תנעלי את הנייד שלי
 screen.off	כיבוי מסך עכשיו
 screen.off	סגור מסך
+wiki.ask	מי היה רבי עקיבא
+wiki.ask	קפלר מי זה היה בכלל
+wiki.ask	מה זה בעצם אנזים
+wiki.ask	יש לי מבחן מחר, תסבירי לי מה זאת המהפכה התעשייתית
+wiki.ask	הנכד שואל מה זה קרחון
+wiki.ask	ערך על נחל צין
+wiki.ask	ספרו לי על יהדות תימן
+wiki.ask	ויקיפדיה דוב קוטב
+wiki.ask	תפתח לי בויקיפדיה את מלחמת ששת הימים
+wiki.ask	מה כתוב בויקיפדיה על המשביר לצרכן
+wiki.ask	מי הייתה הנרייטה סאלד
+wiki.ask	מה זה לעזאזל ביטקוין
+wiki.ask	תגיד מה זה סקלרודרמה
+wiki.ask	אני קורא ספר ומוזכר שם הווטיקן, תן לי רקע
+wiki.ask	קצת רקע על העיר צפת
+wiki.ask	מידע על דבורים
+wiki.ask	אפשר הסבר קצר על לוח המזלות
+wiki.ask	מי היו האיסיים
+wiki.ask	מה יודעים על אטלנטיס
+wiki.ask	תלמדי אותי משהו על הירח
+wiki.ask	האינקה, מי הם היו
+wiki.ask	הגדרה של ריבונות
+wiki.ask	מה זה הגולן מבחינה גיאולוגית
+wiki.ask	תן בקצרה מי היה מנדלי מוכר ספרים
+wiki.ask	תקריאי לי מהאנציקלופדיה על פילים
+wiki.ask	מהו חוק יסוד
+wiki.ask	מה זאת אומרת פוסט טראומה
+wiki.ask	תוכלי לספר לי על המלחמה הקרה
+wiki.ask	היי, מה זה אומגה 3
+wiki.ask	נו מי היה הבחור הזה ניקולה טסלה
+wiki.ask	אספרנטו
+wiki.ask	מה זה קינואה
+wiki.ask	הבן שלי צריך לכתוב על הדינוזאורים, מה אתם יודעים עליהם
+wiki.ask	בא לי ללמוד על יוון העתיקה
+wiki.ask	מה הסיפור של מצדה
+wiki.ask	מי זאת הייתה קליאופטרה
+wiki.ask	חפשי באנציקלופדיה פלטינה
+wiki.ask	תסביר בשתי מילים מה זה אלצהיימר
+wiki.ask	מה זה תסריט
+wiki.ask	ויקפדיה רחל המשוררת
+wiki.ask	מה ידוע על המעפילים
+wiki.ask	מהי תורת היחסות
+wiki.ask	הרב קוק מי היה
+wiki.ask	מה זה סוכר חום לעומת לבן
+wiki.ask	רוצה לדעת מה זה דיאליזה, אמרו לסבא
+wiki.ask	תן לי פתיח על קהיר
+wiki.ask	שמעתי ברדיו על הכוזרים, מי הם היו
+wiki.ask	מה זה פלא
+wiki.ask	איש אשכולות, אבא אבן, ספר לי עליו
+wiki.ask	מה זאת קבלה, זו של המקובלים
+wiki.more	תמשיך לקרוא
+wiki.more	ומה עוד
+wiki.more	עוד קצת
+wiki.more	לא, אל תעצור, תמשיכי
+wiki.more	תקריא הלאה
+wiki.more	הלאה, מה היה אחר כך
+wiki.more	יש עוד?
+wiki.more	מה עוד כתוב שם
+wiki.more	ספרי עוד
+wiki.more	מעניין, עוד
+wiki.more	אפשר את החלק הבא
+wiki.more	נו ומה ההמשך
+wiki.more	להמשיך בבקשה
+wiki.more	תן את ההמשך של הערך
+wiki.more	אני רוצה לשמוע עוד על זה
+wiki.more	תמשיכו להקריא לי
+wiki.more	לא סיימת, תמשיך
+wiki.more	פסקה הבאה
+wiki.more	זהו? אין עוד
+wiki.more	עוד עליו
+wiki.more	תרחיבי
+wiki.more	תפרט יותר
+wiki.more	אפשר פירוט
+wiki.more	בוא נמשיך עם זה
+wiki.more	המשך קריאה
+wiki.more	תקראי את השאר
+wiki.more	ואחר כך?
+wiki.more	מה קרה לו בהמשך
+wiki.more	תמשיך מאיפה שהפסקת לקרוא
+wiki.more	כן, תמשיכי לספר
+wiki.more	עוד משהו עליה
+wiki.more	מה עוד יש לך על זה
+wiki.more	אשמח לשמוע את ההמשך
+wiki.more	המשיכי בקריאה
+wiki.more	תספר לי עוד על הנושא הזה
+wiki.more	טוב, הלאה
+wiki.more	תן לי עוד פרטים על זה
+wiki.more	קטע הבא בבקשה
+wiki.more	ההמשך
+wiki.more	עוד מידע

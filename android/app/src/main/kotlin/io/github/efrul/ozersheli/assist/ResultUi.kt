@@ -273,7 +273,8 @@ private const val READING_PER_CHAR_MS = 100L
  * other part, and not one block of text. An answer of one sentence is one part.
  */
 object AnswerParts {
-    private val SENTENCE_END = Regex("(?<=[.!?])\\s+")
+    /** The dot of an initial ("א. ב. יהושע") ends no sentence. */
+    private val SENTENCE_END = Regex("""(?<=[.!?])(?<!(?:^|[\s.(])\p{L}\.)\s+""")
 
     fun of(text: String): List<String> {
         val parts = text.split('\n').flatMap { it.split(SENTENCE_END) }.map { it.trim() }.filter { it.isNotEmpty() }

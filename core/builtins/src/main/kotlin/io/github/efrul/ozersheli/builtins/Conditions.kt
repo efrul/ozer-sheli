@@ -203,7 +203,7 @@ class ConditionZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPla
     }
 
     /** "לשקיעה": ל takes the place of the article. */
-    private fun withoutArticle(zman: Zman) = if (zman.definite() == "ה${zman.label}") zman.label else zman.definite
+    private fun withoutArticle(zman: Zman) = if (zman.definite() == "ה${zman.label}") zman.label else zman.definite()
 
     private companion object {
         /** The zmanim the night starts with: after them is the whole night, and before them is the day. */

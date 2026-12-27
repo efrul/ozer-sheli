@@ -150,6 +150,7 @@ import io.github.efrul.ozersheli.widgets.WidgetEvent
 import io.github.efrul.ozersheli.widgets.WidgetMonth
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
+import io.github.efrul.ozersheli.wiki.OfflineWiki
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -445,6 +446,9 @@ open class AppGraph(
     val root: RootShell by lazy { SuShell(rootLog) }
 
     val secureSettings: SecureSettings by lazy { SecureSettings(context) }
+
+    /** Wikipedia from a file on the phone, for "מי היה הרמב״ם" (ADR-0023). */
+    val wiki: OfflineWiki by lazy { OfflineWiki(context, settings) }
 
     /** The paired Bluetooth devices, for "תתחברו לאוזניות". */
     val bluetooth: BluetoothDevices by lazy {

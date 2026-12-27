@@ -54,6 +54,7 @@ flowchart TB
 | `core:skills` | Kotlin/JVM | מודל החבילה (`ozer-pack/1`), טעינה מ-YAML/JSON/zip, אימות, רישום כלים, אינדקס קטגוריות ותגיות, הרצת דוגמאות כבדיקות | `core:nlu` |
 | `core:engine` | Kotlin/JVM | Plan IR, `PlanRunner`, ממשקי `Executor`, תבניות טקסט ומשתנים (`{c.phone}`), תנאים בטוחים, דוח ביצוע | `core:skills` |
 | `core:builtins` | Kotlin/JVM | יכולות מובנות טהורות: מחשבון, אחוזים, המרות יחידות, סינון והתאמה, תאריכים, לוח עברי (KosherJava) | `core:engine` |
+| `core:zim` | Kotlin/JVM | קריאת קובצי ZIM (ויקיפדיה בלי רשת): חיפוש ערך לפי שם והפניות, וטקסט בלי HTML ([ADR-0023](adr/0023-own-zim-reader.md)) | – |
 | `tools:cli` | Kotlin/JVM app | `ozer`: אימות חבילות, הרצת הבנה על טקסט, הרצת בדיקות החבילות, אריזה ל-`.ozpack` | כל `core:*` |
 | `android:designsystem` | Android lib | ערכת נושא M3 Expressive, סגנונות מוגדרים מראש, גופנים, רכיבים משותפים | – |
 | `android:data` | Android lib | Room (פתקים, תזכורות, רשימות, היסטוריה, אוטומציות), DataStore להגדרות | – |
