@@ -261,6 +261,12 @@
     <string name="pick_minyan_any">כל מניין</string>
     <string name="pick_minyan_where">איפה?</string>
     <string name="pick_minyan_anywhere">בכל מקום</string>
+    <string name="pick_music_on">מוזיקה מתנגנת</string>
+    <string name="pick_music_starts">מתחילה מוזיקה או סרטון</string>
+    <string name="pick_music_stops">המוזיקה נעצרת</string>
+    <string name="pick_installs">התקנת אפליקציה</string>
+    <string name="pick_installed">אפליקציה מותקנת</string>
+    <string name="pick_removed">אפליקציה מוסרת</string>
     <string name="pick_mode">מצב משתנה</string>
     <string name="pick_mode_silent">עובר לשקט</string>
     <string name="pick_mode_vibrate">עובר לרטט</string>
@@ -296,6 +302,14 @@
     <string name="pick_month_last">היום האחרון</string>
     <string name="pick_month_note">נגיעה ביום נוסף בוחרת את כל הימים שביניהם.</string>
     <string name="pick_shabbat">שבת או חג</string>
+    <string name="pick_special_day">יום מיוחד</string>
+    <string name="pick_rosh_chodesh">ראש חודש</string>
+    <string name="pick_holiday_eve">ערב חג</string>
+    <string name="pick_chol_hamoed">חול המועד</string>
+    <string name="pick_fast">צום</string>
+    <string name="pick_chanukah">חנוכה</string>
+    <string name="pick_purim">פורים</string>
+    <string name="pick_omer">ספירת העומר</string>
     <string name="pick_charging">בטעינה</string>
     <string name="pick_battery_low">סוללה נמוכה</string>
     <string name="pick_battery_under">פחות מ-%1$d%%</string>

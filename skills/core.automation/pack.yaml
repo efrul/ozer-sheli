@@ -118,6 +118,42 @@ lists:
     - { id: evening, he: [ערב, הערב] }
     - { id: night, he: [לילה, הלילה, אמצע הלילה] }
 
+  # Months, as condition.date takes them: of the civil calendar, and of the Hebrew one.
+  month:
+    - { id: january, he: [ינואר, חודש ינואר] }
+    - { id: february, he: [פברואר, חודש פברואר] }
+    - { id: march, he: [מרץ, מרס, חודש מרץ] }
+    - { id: april, he: [אפריל, חודש אפריל] }
+    - { id: may, he: [מאי, חודש מאי] }
+    - { id: june, he: [יוני, חודש יוני] }
+    - { id: july, he: [יולי, חודש יולי] }
+    - { id: august, he: [אוגוסט, חודש אוגוסט] }
+    - { id: september, he: [ספטמבר, חודש ספטמבר] }
+    - { id: october, he: [אוקטובר, חודש אוקטובר] }
+    - { id: november, he: [נובמבר, חודש נובמבר] }
+    - { id: december, he: [דצמבר, חודש דצמבר] }
+    - { id: tishrei, he: [תשרי, חודש תשרי, תישרי] }
+    - { id: cheshvan, he: [חשוון, חשון, מרחשוון, חודש חשוון] }
+    - { id: kislev, he: [כסלו, כסליו, חודש כסלו] }
+    - { id: tevet, he: [טבת, חודש טבת] }
+    - { id: shevat, he: [שבט, חודש שבט] }
+    - { id: adar, he: [אדר, חודש אדר] }
+    - { id: nisan, he: [ניסן, חודש ניסן] }
+    - { id: iyar, he: [אייר, חודש אייר] }
+    - { id: sivan, he: [סיוון, סיון, חודש סיוון] }
+    - { id: tammuz, he: [תמוז, חודש תמוז] }
+    - { id: av, he: [חודש אב, מנחם אב] }
+    - { id: elul, he: [אלול, חודש אלול] }
+  # Days that are not of the week, as condition.date takes them. Shabbat and holidays are condition.is_shabbat.
+  special_day:
+    - { id: rosh_chodesh, he: [ראש חודש, ראש חודש היום] }
+    - { id: fast, he: [צום, יום צום, תענית, יום תענית] }
+    - { id: chol_hamoed, he: [חול המועד, חול המועד סוכות, חול המועד פסח, חוה״מ] }
+    - { id: holiday_eve, he: [ערב חג, ערב יום טוב] }
+    - { id: chanukah, he: [חנוכה, ימי חנוכה, ימי החנוכה] }
+    - { id: purim, he: [פורים, יום פורים] }
+    - { id: omer, he: [ספירת העומר, ימי ספירת העומר, ימי הספירה, תקופת הספירה] }
+
   calendar_change:
     - { id: added, he: [נוסף, נוספת, מתווסף, מתווספת, נכנס, נכנסת, נקבע, נקבעת, נקבעה] }
     - { id: changed, he: [משתנה, השתנה, השתנתה, זז, זזה, נדחה, נדחית, מוקדם, מוקדמת] }
@@ -594,6 +630,56 @@ tools:
       - "כל ראשון לחודש בשמונה"
       - "בין שמונה לעשר"
       - "היום סוף שבוע"
+
+  - id: condition.date
+    kind: condition
+    category: automation/conditions
+    name: { he: "בחודש או ביום מיוחד" }
+    description: { he: "מתקיים בחודש לועזי או עברי ('אם זה אלול'), ביום מסוים בו ('אם היום 10 בינואר'), בראש חודש, בצום, בחול המועד, בערב חג, בחנוכה, בפורים ובימי ספירת העומר. ליום של כל חודש יש את 'ביום בחודש', ולשבת ולחג עצמם את 'בשבת או בחג'." }
+    tags: [hebcal, time]
+    params:
+      kind: { type: enum, list: special_day, required: false, ask: { he: "איזה יום מיוחד?" }, suggest: [rosh_chodesh, fast, holiday_eve] }
+      month: { type: enum, list: month, required: false, ask: { he: "באיזה חודש?" } }
+      day: { type: number, required: false, ask: { he: "באיזה יום בחודש?" } }
+    run: { builtin: condition.date }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את התאריך. יום בחודש הוא מספר מ-1 עד 31."
+    sentences:
+      he:
+        - "[(היום|זה|עכשיו|אנחנו)] [(יום|ב|באמצע|בתוך)] {kind}"
+        - "[(היום|זה|עכשיו|אנחנו|החודש)] [(ב|באמצע)] {month}"
+        - "[(היום|זה)] [(יום|תאריך|התאריך)] {day} (ב|ל){month}"
+    examples:
+      - text: "היום ראש חודש"
+        params: { kind: rosh_chodesh }
+      - text: "זה יום צום"
+        params: { kind: fast }
+      - text: "אנחנו בחול המועד"
+        params: { kind: chol_hamoed }
+      - text: "היום ערב חג"
+        params: { kind: holiday_eve }
+      - text: "עכשיו חנוכה"
+        params: { kind: chanukah }
+      - text: "אנחנו בימי ספירת העומר"
+        params: { kind: omer }
+      - text: "זה אלול"
+        params: { month: elul }
+      - text: "אנחנו באוגוסט"
+        params: { month: august }
+      - text: "החודש דצמבר"
+        params: { month: december }
+      - text: "היום 10 בינואר"
+        params: { day: 10, month: january }
+      - text: "זה ה-15 באלול"
+        params: { day: 15, month: elul }
+      - "היום פורים"
+    negatives:
+      - "היום שישי"
+      - "היום ה-15 לחודש"
+      - "זה שבת"
+      - "מתי ראש חודש"
+      - "היום ערב שבת"
 
   - id: condition.event
     kind: condition

@@ -149,4 +149,17 @@ class MinyanimBuiltinsTest {
         assertEquals(before, minyanim.all())
         assertFalse(remove.call().ok)
     }
+
+    @Test
+    fun `a neighborhood is known by its name, and reminds of all that are in it`() = runTest {
+        for (name in listOf("אוהל משה", "היכל שלום")) add.call("prayer" to "mincha", "shul" to name, "time" to "13:15")
+        minyanim.all().forEach { minyanim.save(it.shul.copy(area = "גבעת הזית"), it.minyanim) }
+        assertEquals("גבעת הזית", minyanim.all().names().getValue(KnownKind.SHULS).last().id)
+        val answer = remind.call("shul" to "גבעת הזית", "before" to 600)
+        assertEquals(2L, answer.data["count"])
+        assertEquals("אזכיר 10 דקות לפני כל מניין בגבעת הזית. בשבת ובחג לא תהיה תזכורת.", answer.data["text"])
+        // A neighborhood is not a synagogue to delete.
+        assertEquals(false, remove.call("shul" to "גבעת הזית").data["removed"])
+        assertEquals(2, minyanim.all().size)
+    }
 }

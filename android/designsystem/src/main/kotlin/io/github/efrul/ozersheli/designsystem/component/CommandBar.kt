@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -38,6 +40,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -163,30 +166,40 @@ fun CommandBar(
                     ) {
                         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
                         val caret = colors.primary
-                        Text(
-                            text = text.ifEmpty { stringResource(R.string.ds_command_listening) },
-                            style = textStyle.copy(textDirection = TextDirection.Content),
-                            color = if (text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { layout = it },
-                            modifier = Modifier
+                        // As Text has it: a large font enlarges a big size less, and a line grows as its letters do.
+                        val lines = LISTENING_LINES * (textStyle.lineHeight.value / textStyle.fontSize.value)
+                        val twoLines = with(LocalDensity.current) { textStyle.fontSize.toDp() } * lines
+                        // Of a long request its end shows: the words that are being said now.
+                        Box(
+                            Modifier
                                 .weight(1f)
-                                // The live transcript ends in a cursor, as typed text would (the design review, D38).
-                                .drawWithContent {
-                                    drawContent()
-                                    val result = layout
-                                    if (text.isNotEmpty() && result != null && !result.hasVisualOverflow) {
-                                        val end = result.getCursorRect(text.length)
-                                        val width = 2.dp.toPx()
-                                        drawRect(
-                                            color = caret,
-                                            topLeft = Offset(end.left - width / 2, end.top),
-                                            size = Size(width, end.height),
-                                        )
-                                    }
-                                },
-                        )
+                                .heightIn(max = twoLines)
+                                .clipToBounds()
+                                .wrapContentHeight(Alignment.Bottom, unbounded = true),
+                        ) {
+                            Text(
+                                text = text.ifEmpty { stringResource(R.string.ds_command_listening) },
+                                style = textStyle.copy(textDirection = TextDirection.Content),
+                                color = if (text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
+                                onTextLayout = { layout = it },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    // The live transcript ends in a cursor, as typed text would (the design review, D38).
+                                    .drawWithContent {
+                                        drawContent()
+                                        val result = layout
+                                        if (text.isNotEmpty() && result != null) {
+                                            val end = result.getCursorRect(text.length)
+                                            val width = 2.dp.toPx()
+                                            drawRect(
+                                                color = caret,
+                                                topLeft = Offset(end.left - width / 2, end.top),
+                                                size = Size(width, end.height),
+                                            )
+                                        }
+                                    },
+                            )
+                        }
                         ListeningIndicator(level = level)
                     }
 
@@ -224,6 +237,9 @@ fun CommandBar(
         }
     }
 }
+
+/** How many lines of what is being said are shown. */
+private const val LISTENING_LINES = 2
 
 /**
  * "+". [open], it is filled with primary and turns into "×", as in the sketch's FAB menu. Its colors change with the

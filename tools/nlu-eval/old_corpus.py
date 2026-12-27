@@ -44,6 +44,16 @@ def dated(today):
     return lambda text: "hebcal.convert" if re.search(r"\bמחר\b", text) else today
 
 
+def parasha(text):
+    """The portion of a Shabbat that is named ("בשבת הקרובה") is hebcal.parsha_on, from 2026-12-27."""
+    return "hebcal.parsha_on" if "בשבת הקרובה" in text else "hebcal.parsha"
+
+
+def rosh_chodesh(text):
+    """That of a month that is named ("ראש חודש טבת") is a date to count to, from 2026-12-27."""
+    return "hebcal.until" if re.search(r"ראש חודש (?!הבא|מתי)[א-ת]", text) else "hebcal.next"
+
+
 def call(text):
     return "phone.dial_number" if re.search(r"\d{3}", text) else "phone.call"
 
@@ -150,8 +160,8 @@ LABELS = {
     "hebdate": (dated("hebcal.today"), None),
     "date_convert": ("hebcal.convert", None),
     "holiday": ("hebcal.next", None),
-    "roshchodesh": ("hebcal.next", None),
-    "parasha": ("hebcal.parsha", None),
+    "roshchodesh": (rosh_chodesh, None),
+    "parasha": (parasha, None),
     "zmanim": (zmanim, None),
     "shabbat": (shabbat, None),
     "dafyomi": ("hebcal.daf_yomi", None),

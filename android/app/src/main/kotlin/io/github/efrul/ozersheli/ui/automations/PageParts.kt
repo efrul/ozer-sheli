@@ -241,7 +241,7 @@ fun NameField(name: String, hint: String, onName: (String) -> Unit, modifier: Mo
 fun RunNowButton(onClick: () -> Unit) {
     // Beside its words in a large font there is no room for the name of the screen.
     if (isLargeFont) {
-        FilledTonalIconButton(onClick = onClick) {
+        FilledTonalIconButton(onClick) {
             Icon(painterResource(OzerIcons.Run), stringResource(R.string.automation_run_now))
         }
         return

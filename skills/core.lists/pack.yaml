@@ -325,7 +325,9 @@ tools:
         - "(מה|מה יש|מה כתוב) ב{list}"
         - "(מה|מה יש|מה כתוב|יש משהו) ברשימה"
         - "~show [לי] [את] <list_word> {list}"
-        - "(~read|~tell|~say) [לי] [את] <list_word> {list}"
+        - "~read [לי] [את] <list_word> {list}"
+        # The list must be said: "אפשר להגיד לי את המספר של דני" asks for something else.
+        - "(~tell|~say) [לי] [את] <list_word!> {list}"
         # One list by its name is shown here; "תפתח את הרשימות" is the screen (screens.open of core.assistant).
         - "~open [לי] [את] <list_word> {list}"
         - "~show [לי] [את] הרשימה"
@@ -366,6 +368,7 @@ tools:
       - text: "תגידו לי את רשימת הקניות"
         params: { list: "הקניות" }
     negatives:
+      - "אפשר להגיד לי את המספר של דני"
       - "ארון בגדים"
       - "מה יש לי היום ומחר"
       - "מה התוכניות שלי להיום"

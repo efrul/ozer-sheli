@@ -63,6 +63,8 @@ lexicon:
       phone_open: "(פותח|פותחת|פותחים|פותחות|אפתח|נפתח|פתחתי|פתחנו|משחרר|משחררת|משחררים|פותח נעילה של|פותחת נעילה של|מסיר נעילה של)"
       app_use: "(פותח|פותחת|פותחים|פותחות|אפתח|נפתח|פתחתי|נכנס|נכנסת|נכנסים|נכנסות|אכנס|נכנסתי|מפעיל|מפעילה|מפעילים|מתחיל להשתמש|מתחילה להשתמש)"
       app_leave: "(יוצא|יוצאת|יוצאים|יוצאות|אצא|נצא|יצאתי|סוגר|סוגרת|סוגרים|סוגרות|אסגור|סגרתי|עוזב|עוזבת|עוזבים)"
+      any_app: "(אפליקציה|אפליקציות|יישום|תוכנה)"
+      music_word: "(מוזיקה|מוסיקה|שיר|שירים|נגינה|פודקאסט|סרטון|וידאו)"
       app_word: "(אפליקציה|אפליקציית|יישום|תוכנה)"
       msg_comes: "(מגיעה|מגיעות|הגיעה|הגיעו|תגיע|יגיעו|נכנסת|נכנסות|נכנסה|מתקבלת|מתקבלות|התקבלה|מקבל|מקבלת|מקבלים|מקבלות|קיבלתי|אקבל|נקבל|יש|באה|קופצת|תהיה)"
       msg_word: "(הודעה|הודעת טקסט|הודעה חדשה|הודעות|הודעות חדשות|מסרון|סמס|הודעת סמס|sms)"
@@ -170,6 +172,20 @@ lists:
       he: [הטלפון עובר לרטט, הטלפון עובר למצב רטט, מעביר לרטט, מעבירה לרטט, מעביר את הטלפון לרטט, מעבירה את הטלפון לרטט]
     - id: normal
       he: [הטלפון חוזר לצלצול, הטלפון חוזר למצב רגיל, הטלפון עובר לצלצול, מחזיר צלצול, מחזירה צלצול, מחזיר את הצלצול, מחזירה את הצלצול, הטלפון יוצא ממצב שקט]
+  # Music that begins and stops (trigger.music). What plays now is phone_state.
+  music_change:
+    - id: started
+      he: [אני שומע, אני שומעת, שומעים, מתחילה, מתחיל, מתחילה לנגן, מתחיל לנגן, מתחילה להתנגן, מתחיל להתנגן, התחילה, התחיל, מתחילה לשמוע, מתחיל לשמוע,
+           מתחילים לשמוע, מפעיל, מפעילה, מפעילים, שם, שמה, שמים, מנגן, מנגנת, מדליק, מדליקה]
+    - id: stopped
+      he: [נעצרת, נעצר, נעצרה, נפסקת, נפסק, נפסקה, נגמרת, נגמר, נגמרה, מסתיימת, מסתיים, מפסיקה, מפסיק, מפסיקה להתנגן,
+           מפסיק להתנגן, מפסיק לשמוע, מפסיקה לשמוע, עוצר, עוצרת, עוצרים, מכבה, מכבים]
+  # An app that comes to the phone and leaves it (trigger.installs). With "אני", or "תתקין" would read as "מתקין".
+  app_change:
+    - id: installed
+      he: [אני מתקין, אני מתקינה, מתקינים, מתקינות, התקנתי, מותקנת, מותקן, הותקנה, הותקן, אני מוריד, אני מורידה, מורידים]
+    - id: removed
+      he: [אני מסיר, אני מסירה, מסירים, הסרתי, מוסרת, מוסר, הוסרה, אני מוחק, אני מוחקת, מוחקים, מחקתי, נמחקת, נמחקה]
   # What happens to a call besides ringing (trigger.call).
   call_end:
     - id: ended
@@ -965,6 +981,96 @@ tools:
       - "הטלפון במצב שקט"
       - "תחזיר צלצול"
 
+  - id: trigger.music
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמוזיקה מתחילה או נעצרת" }
+    description: { he: "מפעיל אוטומציה כשמוזיקה, סרטון או פודקאסט מתחילים להתנגן בטלפון, או נעצרים, בכל אפליקציה ('כשמתחילה מוזיקה', 'כשהמוזיקה נעצרת'). לבדיקה אם מוזיקה מתנגנת עכשיו יש את condition.phone." }
+    tags: [music, media]
+    params:
+      state: { type: enum, list: music_change, required: true, ask: { he: "כשהיא מתחילה או כשהיא נעצרת?" }, suggest: [started, stopped] }
+    run: { builtin: trigger.music, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי להקשיב למוזיקה."
+    sentences:
+      he:
+        - "{state!} [לי] [את] <music_word!> [(בטלפון|בנייד)]"
+        - "<music_word!> {state!} [(בטלפון|בנייד)]"
+    examples:
+      - text: "מתחילה מוזיקה"
+        params: { state: started }
+      - text: "המוזיקה מתחילה להתנגן"
+        params: { state: started }
+      - text: "אני שם מוזיקה"
+        params: { state: started }
+      - text: "אני מתחילה לשמוע מוזיקה"
+        params: { state: started }
+      - text: "מתחיל שיר"
+        params: { state: started }
+      - text: "מתחיל להתנגן פודקאסט"
+        params: { state: started }
+      - text: "המוזיקה נעצרת"
+        params: { state: stopped }
+      - text: "המוסיקה נגמרת"
+        params: { state: stopped }
+      - text: "אני מפסיק לשמוע מוזיקה"
+        params: { state: stopped }
+      - text: "אני עוצרת את המוזיקה"
+        params: { state: stopped }
+      - text: "נגמר השיר"
+        params: { state: stopped }
+    negatives:
+      - "תעצור את המוזיקה"
+      - "תפעיל מוזיקה"
+      - "מתנגנת מוזיקה"
+      - "מתחילה הפגישה"
+
+  - id: trigger.installs
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמותקנת או מוסרת אפליקציה" }
+    description: { he: "מפעיל אוטומציה כשמתקינים אפליקציה בטלפון או מסירים אותה ממנו ('כשמותקנת אפליקציה חדשה', 'כשאני מוחק אפליקציה'). עדכון של אפליקציה לא נחשב. לפתיחה של אפליקציה יש את trigger.app.open." }
+    tags: [apps]
+    params:
+      state: { type: enum, list: app_change, required: true, ask: { he: "כשהיא מותקנת או כשהיא מוסרת?" }, suggest: [installed, removed] }
+    run: { builtin: trigger.installs, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי להקשיב להתקנות."
+    sentences:
+      he:
+        - "{state!} [לי] [את] [(איזו|איזושהי)] <any_app!> [חדשה] [(בטלפון|לטלפון|מהטלפון|בנייד|מהנייד)]"
+        - "<any_app!> [חדשה] {state!} [(בטלפון|מהטלפון|בנייד|מהנייד)]"
+    examples:
+      - text: "מותקנת אפליקציה"
+        params: { state: installed }
+      - text: "אני מתקין אפליקציה חדשה"
+        params: { state: installed }
+      - text: "מתקינים אפליקציה בטלפון"
+        params: { state: installed }
+      - text: "אפליקציה חדשה מותקנת"
+        params: { state: installed }
+      - text: "אני מורידה אפליקציה"
+        params: { state: installed }
+      - text: "התקנתי אפליקציה חדשה"
+        params: { state: installed }
+      - text: "אני מוחק אפליקציה"
+        params: { state: removed }
+      - text: "אני מסירה אפליקציה"
+        params: { state: removed }
+      - text: "מוסרת אפליקציה מהטלפון"
+        params: { state: removed }
+      - text: "אפליקציה נמחקת"
+        params: { state: removed }
+    negatives:
+      - "תמחק את האפליקציה"
+      - "תתקין אפליקציה"
+      - "תוריד אפליקציה"
+      - "תסיר אפליקציה"
+      - "אני פותח אפליקציה"
+      - "אני מוחק הודעה"
+
   - id: trigger.nfc
     kind: trigger
     category: automation/triggers
@@ -1579,49 +1685,6 @@ tools:
       - "הטלפון מצלצל"
       - "תעביר את הטלפון לרטט"
 
-  - id: condition.phone
-    kind: condition
-    category: automation/conditions
-    name: { he: "הטלפון נעול, בשיחה או מנגן" }
-    description: { he: "מתקיים לפי מה שהטלפון עושה עכשיו: נעול או פתוח, המסך דלוק או כבוי, בשיחה, מנגן מוזיקה, במצב טיסה, בחיסכון בסוללה או ב'נא לא להפריע' ('אם אני בשיחה', 'אם מתנגנת מוזיקה'). לשקט, רטט וצלצול יש את condition.ringer." }
-    tags: [screen, call, music]
-    params:
-      state: { type: enum, list: phone_state, required: true, ask: { he: "מה הטלפון עושה?" }, suggest: [locked, call, music] }
-    run: { builtin: condition.phone, args: { state: "{state}" } }
-    say:
-      he: "{result.text}"
-      he.fail: "לא הצלחתי לבדוק את מצב הטלפון."
-    sentences:
-      he:
-        - "{state!} [(עכשיו|כרגע)]"
-    examples:
-      - text: "הטלפון נעול"
-        params: { state: locked }
-      - text: "הטלפון פתוח"
-        params: { state: unlocked }
-      - text: "המסך דלוק"
-        params: { state: screen_on }
-      - text: "המסך כבוי"
-        params: { state: screen_off }
-      - text: "אני בשיחה"
-        params: { state: call }
-      - text: "אני מדברת בטלפון עכשיו"
-        params: { state: call }
-      - text: "מתנגנת מוזיקה"
-        params: { state: music }
-      - text: "הטלפון במצב טיסה"
-        params: { state: airplane }
-      - text: "חיסכון בסוללה פועל"
-        params: { state: saver }
-      - text: "נא לא להפריע דלוק"
-        params: { state: dnd }
-      - "אני שומע מוזיקה"
-    negatives:
-      - "תנעל את הטלפון"
-      - "תנגן מוזיקה"
-      - "תפעיל מצב טיסה"
-      - "הטלפון במצב שקט"
-
   - id: condition.alert
     kind: condition
     category: automation/conditions
@@ -1717,6 +1780,49 @@ tools:
       - "וייז נפתח"
       - "הסוללה חלשה"
       - "אני בבית"
+
+  - id: condition.phone
+    kind: condition
+    category: automation/conditions
+    name: { he: "הטלפון נעול, בשיחה או מנגן" }
+    description: { he: "מתקיים לפי מה שהטלפון עושה עכשיו: נעול או פתוח, המסך דלוק או כבוי, בשיחה, מנגן מוזיקה, במצב טיסה, בחיסכון בסוללה או ב'נא לא להפריע' ('אם אני בשיחה', 'אם מתנגנת מוזיקה'). לשקט, רטט וצלצול יש את condition.ringer." }
+    tags: [screen, call, music]
+    params:
+      state: { type: enum, list: phone_state, required: true, ask: { he: "מה הטלפון עושה?" }, suggest: [locked, call, music] }
+    run: { builtin: condition.phone, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את מצב הטלפון."
+    sentences:
+      he:
+        - "{state!} [(עכשיו|כרגע)]"
+    examples:
+      - text: "הטלפון נעול"
+        params: { state: locked }
+      - text: "הטלפון פתוח"
+        params: { state: unlocked }
+      - text: "המסך דלוק"
+        params: { state: screen_on }
+      - text: "המסך כבוי"
+        params: { state: screen_off }
+      - text: "אני בשיחה"
+        params: { state: call }
+      - text: "אני מדברת בטלפון עכשיו"
+        params: { state: call }
+      - text: "מתנגנת מוזיקה"
+        params: { state: music }
+      - text: "הטלפון במצב טיסה"
+        params: { state: airplane }
+      - text: "חיסכון בסוללה פועל"
+        params: { state: saver }
+      - text: "נא לא להפריע דלוק"
+        params: { state: dnd }
+      - "אני שומע מוזיקה"
+    negatives:
+      - "תנעל את הטלפון"
+      - "תנגן מוזיקה"
+      - "תפעיל מצב טיסה"
+      - "הטלפון במצב שקט"
 
   - id: condition.place
     kind: condition

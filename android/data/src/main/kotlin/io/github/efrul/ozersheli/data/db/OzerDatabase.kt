@@ -44,7 +44,8 @@ import io.github.efrul.ozersheli.data.model.TaskList
  * 8 adds `reminders.alertStyle` and `events.alertStyle` (automatic: new nullable columns); 9 adds `notes.archivedAt` and
  * `deletedAt`, the archive and the trash of the notes (automatic, the same way).
  *
- * 10 adds the synagogues and the prayers in them, `shuls` and `minyanim` (ADR-0024; automatic: new tables).
+ * 10 adds the synagogues and the prayers in them, `shuls` and `minyanim` (ADR-0024; automatic: new tables). 11 adds
+ * where each is: `area`, `latitude` and `longitude` (automatic: new nullable columns).
  */
 @Database(
     entities = [
@@ -75,6 +76,7 @@ import io.github.efrul.ozersheli.data.model.TaskList
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @TypeConverters(Converters::class)
@@ -97,7 +99,7 @@ abstract class OzerDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "ozer.db"
-        const val VERSION = 10
+        const val VERSION = 11
 
         fun create(context: Context): OzerDatabase =
             Room.databaseBuilder(context.applicationContext, OzerDatabase::class.java, NAME).build()
