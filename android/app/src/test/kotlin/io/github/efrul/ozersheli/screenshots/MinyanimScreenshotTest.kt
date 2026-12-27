@@ -124,19 +124,19 @@ class MinyanimScreenshotTest {
             WhenPanel(
                 tools = listOf(tool),
                 current = null,
-                preview = { CallPreview(ok = true, data = mapOf("text" to "רבע שעה לפני כל מנחה")) },
+                preview = { CallPreview(ok = true, data = mapOf("text" to "חצי שעה לפני כל מנחה")) },
                 onPick = { picked = it },
                 onDismiss = {},
                 picks = AppPicks(shuls = { listOf("אוהל משה", "המניין המרכזי") }),
             )
         }
         compose.onNodeWithText("מניין").performClick()
-        listOf("מנחה", "המניין המרכזי", "רבע שעה לפני").forEach { compose.onNodeWithText(it).performClick() }
+        listOf("מנחה", "המניין המרכזי", "חצי שעה לפני").forEach { compose.onNodeWithText(it).performClick() }
         // Anywhere again.
         compose.onNodeWithText("בכל מקום").performClick()
         compose.captureScreen("minyanim_trigger")
         compose.onNodeWithText("אישור").performClick()
-        assertEquals(mapOf("prayer" to JsonPrimitive("mincha"), "before" to JsonPrimitive(900)), picked?.args)
+        assertEquals(mapOf("prayer" to JsonPrimitive("mincha"), "before" to JsonPrimitive(1800)), picked?.args)
     }
 
     @Test
