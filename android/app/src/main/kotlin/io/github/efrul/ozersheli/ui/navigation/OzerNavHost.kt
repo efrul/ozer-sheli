@@ -87,6 +87,7 @@ import io.github.efrul.ozersheli.ui.actions.ActionEditScreen
 import io.github.efrul.ozersheli.ui.actions.ActionEditViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationPageDestination
 import io.github.efrul.ozersheli.ui.automations.AutomationsDestination
+import io.github.efrul.ozersheli.ui.backup.rememberBackupActions
 import io.github.efrul.ozersheli.ui.calendar.CalendarDestination
 import io.github.efrul.ozersheli.ui.calendar.EventDestination
 import io.github.efrul.ozersheli.ui.calendar.LocalDateAsking
@@ -747,6 +748,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
     val settings by vm.state.collectAsStateWithLifecycle()
     val alsoSay by vm.alsoSay.collectAsStateWithLifecycle()
     val state = settings.copy(alsoSay = alsoSay)
+    val backup = rememberBackupActions(graph)
     val request = rememberAccessRequest(vm::refresh)
     // Zmanim "לפי המיקום" needs location access: asked when it is chosen, and saved once either kind is granted.
     val activity = LocalActivity.current
@@ -782,6 +784,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
     SettingsScreen(
         state = state,
         actions = SettingsActions(
+            backup = backup,
             onAppDetails = { SystemSettings.openAppDetails(context) },
             onHideStopWarning = vm::hideStopWarning,
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },

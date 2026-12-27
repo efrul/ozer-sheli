@@ -26,6 +26,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.backup.Backup
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
@@ -36,6 +37,7 @@ import io.github.efrul.ozersheli.engine.ChoiceStore
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.VoiceOutput
+import io.github.efrul.ozersheli.ui.backup.RestoreDialog
 import io.github.efrul.ozersheli.ui.settings.DefaultAppChoice
 import io.github.efrul.ozersheli.ui.settings.DefaultAppKind
 import io.github.efrul.ozersheli.ui.settings.DefaultAppOption
@@ -54,6 +56,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Settings (docs/design/screens.md §12): the topics, and the pages of speech, defaults, privacy and about.
@@ -580,6 +583,19 @@ class SettingsScreenshotTest {
         compose.onNodeWithText("גרסה \u20660.4.0-beta.1\u2069").assertIsDisplayed()
         compose.onNodeWithText("רישיונות קוד פתוח").assertExists()
         compose.captureRoot("settings_about")
+        compose.onNodeWithText("שחזור מקובץ").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("ביטול השחזור האחרון").assertDoesNotExist()
+    }
+
+    /** Before a restore: when the backup is from, and what is in it (docs/platform/backup.md). */
+    @Test
+    fun restoreAsksWithWhatIsInTheBackup() {
+        val file = """{"format": "ozer-backup/1", "made": "2026-12-27T18:05:00Z", "database": 9,
+            "tables": {"notes": [{}, {}, {}], "lists": [{}], "reminders": [{}, {}]}}"""
+        val backup = (Backup.read(file) as Backup.Read.Ok).backup
+        compose.setThemed { RestoreDialog(backup, ZoneId.of("Asia/Jerusalem"), onRestore = {}, onDismiss = {}) }
+        compose.onNodeWithText("3 פתקים, רשימה אחת, 2 תזכורות", substring = true).assertIsDisplayed()
+        compose.captureScreen("settings_restore")
     }
 
     /**

@@ -52,6 +52,7 @@
 | [דיבור](platform/speech.md) | מנועי זיהוי, Klomos, n-best, TTS |
 | [אוטומציות](platform/automation.md) | טריגרים, תנאים, מי מריץ, מגבלות |
 | [עדכונים וייבוא](platform/updates.md) | אפליקציה, חבילות, מודלים, ערוצים |
+| [גיבוי ושחזור](platform/backup.md) | מה בקובץ, מה לא, ואיך משחזרים |
 
 ## פיתוח
 
