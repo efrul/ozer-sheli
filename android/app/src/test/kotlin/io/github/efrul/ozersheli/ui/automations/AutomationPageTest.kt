@@ -338,6 +338,29 @@ class AutomationPageTest {
         assertEquals(SavedAutomation.END_RESTORE, saved(vm).first.onEnd)
     }
 
+    /** What puts back at the end does so also when the page was saved before the engine said what the end is. */
+    @Test
+    fun theEndIsKeptWhenThePageIsSavedBeforeTheEngineIsReady() {
+        val first = page(sentence = "כל יום ב-23:00 עד 7:00 תדליק את הפנס")
+        idleUntil { first.state.value.complete && first.state.value.end != null }
+        val (automation, _) = saved(first)
+        assertEquals(SavedAutomation.END_RESTORE, automation.onEnd)
+
+        val ready = CountDownLatch(1)
+        val starting = object : AppGraph(app, WidgetShots.clock, { database }) {
+            override fun createEngine() = ready.await().let { super.createEngine() }
+        }
+        val vm = AutomationPageViewModel(starting, automation.id)
+        scope.launch { vm.state.collect {} }
+        idleUntil { vm.state.value.steps.isNotEmpty() }
+        vm.rename("לילה")
+        vm.save()
+        ready.countDown()
+        val now = { runBlocking { graph.automations.all() }.single() }
+        idleUntil { now().name == "לילה" }
+        assertEquals(SavedAutomation.END_RESTORE, now().onEnd)
+    }
+
     @Test
     fun stepsAreMoved_andKeepTheirIds() {
         val vm = page(sentence = "כשמחברים אוזניות תדליק את הפנס")

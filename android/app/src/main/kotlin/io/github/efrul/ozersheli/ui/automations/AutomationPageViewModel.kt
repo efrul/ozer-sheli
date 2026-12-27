@@ -690,9 +690,10 @@ class AutomationPageViewModel(
     }
 
     private suspend fun store(checked: AutomationCheck.Ok, draft: Draft): SavedAutomation? {
-        val end = draft.how.onEnd.takeIf { state.value.end != null } ?: SavedAutomation.END_KEEP
-        val options = draft.how.copy(onEnd = end)
         val manager = graph.automationManager
+        // Asked for what is saved, and not read off the page: its row comes only after the engine, maybe after "שמירה".
+        val ends = runCatching { manager.end(checked.plan) }.getOrNull()?.restorable.orEmpty().isNotEmpty()
+        val options = draft.how.copy(onEnd = if (ends) draft.how.onEnd else SavedAutomation.END_KEEP)
         val saved = if (id == null) {
             manager.save(checked.plan, checked.text, options)
         } else {
