@@ -76,6 +76,10 @@ class OzerNotificationListener : NotificationListenerService() {
         sbn?.let { hearer?.posted(it) }
     }
 
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        sbn?.let { hearer?.removed(it) }
+    }
+
     override fun onListenerDisconnected() {
         if (current === this) current = null
     }
@@ -99,6 +103,9 @@ class OzerNotificationListener : NotificationListenerService() {
         fun connected(listener: NotificationListenerService)
 
         fun posted(sbn: StatusBarNotification)
+
+        /** It is no longer on the phone. */
+        fun removed(sbn: StatusBarNotification)
     }
 }
 

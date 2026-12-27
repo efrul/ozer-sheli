@@ -50,6 +50,16 @@ internal class NotificationEvents(private val own: String, private val label: (S
         )
     }
 
+    /**
+     * [sbn] left the phone: the same words again are another event. A message has its time, which tells a new one, and
+     * an app may take a conversation away only to show it again.
+     */
+    fun gone(sbn: StatusBarNotification) {
+        val notification = sbn.notification ?: return
+        val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
+        if (chat == null) seen.remove(sbn.key)
+    }
+
     private fun CharSequence?.text(): String? = this?.toString()?.trim()?.take(LONGEST)?.ifEmpty { null }
 
     private companion object {

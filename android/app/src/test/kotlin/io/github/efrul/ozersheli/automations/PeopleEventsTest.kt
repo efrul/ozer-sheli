@@ -82,6 +82,19 @@ class PeopleEventsTest {
     }
 
     @Test
+    fun `the same notice after it was dismissed is another event, and a message is not`() {
+        fun motion() = posted(7, "door") { setContentTitle("דלת").setContentText("זוהתה תנועה") }
+        assertNotNull(events.event(motion()))
+        assertNull(events.event(motion()))
+        events.gone(motion())
+        assertNotNull(events.event(motion()))
+        fun message() = posted(8) { setStyle(chat("אמא" to "אני בדרך")) }
+        assertNotNull(events.event(message()))
+        events.gone(message())
+        assertNull(events.event(message()))
+    }
+
+    @Test
     fun `an app's notice is not a message, and what stays, sums up or is ours is nothing`() {
         val notice = events.event(posted(2, "bank") { setContentTitle("זיכוי").setContentText("נכנסו 100 שקל") })
         assertNull(notice?.get("kind"))

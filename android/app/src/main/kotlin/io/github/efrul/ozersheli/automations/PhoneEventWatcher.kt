@@ -291,6 +291,8 @@ class PhoneEventWatcher(
                 override fun posted(sbn: StatusBarNotification) {
                     made.event(sbn)?.let(::emit)
                 }
+
+                override fun removed(sbn: StatusBarNotification) = made.gone(sbn)
             }
         }
     }
