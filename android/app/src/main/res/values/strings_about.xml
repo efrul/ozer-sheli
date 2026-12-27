@@ -25,6 +25,46 @@
     </plurals>
     <string name="changelog_hide">הסתרה</string>
 
+    <!-- "בדיקת ההבנה" (docs/design/screens.md §9). -->
+    <string name="understanding_title">בדיקת ההבנה</string>
+    <string name="understanding_body">מה קורה עם בקשה, וכמה טוב אני מבין בטלפון הזה</string>
+    <string name="understanding_try">בקשה לבדיקה</string>
+    <string name="understanding_clear">ניקוי הבקשה</string>
+    <string name="understanding_what">כאן אפשר לכתוב בקשה ולראות מה היה קורה איתה. שום דבר לא מתבצע ולא נשמר.</string>
+    <string name="understanding_run">זה מה שיקרה</string>
+    <string name="understanding_ask">קודם תופיע שאלה: האם הכוונה היא</string>
+    <string name="understanding_several">כמה דברים יחד</string>
+    <string name="understanding_nothing">הבקשה לא מובנת</string>
+    <string name="understanding_test">המבחן המובנה</string>
+    <string name="understanding_start">מאות בקשות לדוגמה</string>
+    <string name="understanding_start_body">כמה מהן מובנות נכון, וכמה זמן לוקחת בקשה. שום דבר לא מתבצע.</string>
+    <string name="understanding_start_button">התחלה</string>
+    <string name="understanding_running">המבחן רץ</string>
+    <string name="understanding_progress">%1$d מתוך %2$d בקשות</string>
+    <string name="understanding_stop">עצירה</string>
+    <string name="understanding_percent">%1$d%%</string>
+    <string name="understanding_right">מובנות נכון</string>
+    <string name="understanding_right_body">קורה מה שביקשו, ומה שאין לו כלי לא מתבצע</string>
+    <string name="understanding_asked">מובנות אחרי שאלה</string>
+    <string name="understanding_asked_body">הכוונה הנכונה היא אחת התשובות</string>
+    <string name="understanding_missed">לא מובנות</string>
+    <string name="understanding_missed_body">שום דבר לא קורה</string>
+    <string name="understanding_wrong">מובנות לא נכון</string>
+    <string name="understanding_wrong_body">היה קורה משהו אחר</string>
+    <string name="understanding_time">זמן ההבנה</string>
+    <string name="understanding_time_body">בדרך כלל עד %1$d אלפיות שנייה, וכמעט תמיד עד %2$d</string>
+    <string name="understanding_again">להריץ שוב</string>
+    <plurals name="understanding_requests">
+        <item quantity="one">בקשה אחת נבדקה</item>
+        <item quantity="two">שתי בקשות נבדקו</item>
+        <item quantity="other">%1$d בקשות נבדקו</item>
+    </plurals>
+    <string name="understanding_misses">מה לא הובן מיד</string>
+    <string name="understanding_miss_wrong">הכוונה: %1$s. היה קורה: %2$s</string>
+    <string name="understanding_miss_asked">הכוונה: %1$s, אחרי שאלה</string>
+    <string name="understanding_miss_missed">הכוונה: %1$s</string>
+    <string name="understanding_miss_none">אין לזה כלי. היה קורה: %1$s</string>
+
     <string name="licenses_title">רישיונות קוד פתוח</string>
     <string name="licenses_body">הספריות, הגופנים והנתונים שבאפליקציה</string>
     <string name="licenses_intro">האפליקציה נשענת על עבודה של אנשים אחרים. אלה הרכיבים שבתוכה, והרישיון של כל אחד.</string>

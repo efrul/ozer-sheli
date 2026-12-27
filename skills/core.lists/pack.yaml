@@ -16,6 +16,8 @@ lexicon:
     rules:
       list_word: "(רשימת|רשימה של|הרשימה של)"
       ran_out: "(נגמר|נגמרה|נגמרו)"
+      # Must be said (<to_buy!>): "אני צריך להגיע לרחובות" has the rest of it.
+      to_buy: "לקנות"
     verbs:
       fill: { fut: [תמלא, תמלאי, תמלאו, נמלא], imp: [מלא, מלאי, מלאו], inf: [למלא] }
       dictate: { fut: [תכתיב, תכתיבי, תכתיבו, אכתיב, נכתיב], imp: [הכתב, הכתיבי, הכתיבו], inf: [להכתיב] }
@@ -55,7 +57,8 @@ tools:
         - "~write [את] {item} ב <list_word> {list}"
         - "~put [את] {item} ב <list_word> {list}"
         - "{item} ל <list_word> {list}"
-        - "צריך לקנות {item}"
+        - "[אני|אנחנו] (צריך|צריכה|צריכים|צריכות|חייב|חייבת|חייבים|חייבות) <to_buy!> [את] {item}"
+        - "<to_buy!> {item}"
         - "(~write|~put) ב <list_word> {list} [את] {item}"
         # "תוסיף לרשימת קניות לקנות סוכר": that it is to be bought is said by the list.
         - "(~add|~write|~put) [לי] (לרשימה|לרשימת קניות|לרשימת הקניות|לקניות) לקנות [את] {item}"
@@ -112,7 +115,13 @@ tools:
       - text: "תרשמו לתקן את האופניים בסידורים"
         params: { to: "סידורים", item: "לתקן את האופניים" }
       - "תוסיפו"
+      - text: "לקנות גבינה צהובה"
+        params: { item: "גבינה צהובה" }
+      - text: "אנחנו צריכות לקנות בצל"
+        params: { item: "בצל" }
     negatives:
+      - "איך רשימת הסידורים"
+      - "תכינו רשימה של דברים לטיול"
       - "מה ברשימת הקניות"
       - "תמחק חלב מהרשימה"
       - "תרשום פתק לבדוק את הביטוח"
@@ -167,6 +176,9 @@ tools:
       - "רשימה חדשה"
       - "תפתח לי רשימה חדשה"
       - "תוסיפו רשימה חדשה"
+      - text: "תכינו רשימה של ציוד לטיול"
+        params: { name: "ציוד לטיול" }
+      - "תיצרו רשימה חדשה עבורי"
     negatives:
       - "תפתח את רשימת הקניות"
       - "תוסיף חלב לרשימה"
@@ -314,6 +326,8 @@ tools:
         - "(מה|מה יש|מה כתוב|יש משהו) ברשימה"
         - "~show [לי] [את] <list_word> {list}"
         - "~read [לי] [את] <list_word> {list}"
+        # The list must be said: "אפשר להגיד לי את המספר של דני" asks for something else.
+        - "(~tell|~say) [לי] [את] <list_word!> {list}"
         # One list by its name is shown here; "תפתח את הרשימות" is the screen (screens.open of core.assistant).
         - "~open [לי] [את] <list_word> {list}"
         - "~show [לי] [את] הרשימה"
@@ -351,7 +365,10 @@ tools:
         params: { list: "קניות" }
       - text: "מטלות לשבת"
         params: { list: "מטלות לשבת" }
+      - text: "תגידו לי את רשימת הקניות"
+        params: { list: "הקניות" }
     negatives:
+      - "אפשר להגיד לי את המספר של דני"
       - "ארון בגדים"
       - "מה יש לי היום ומחר"
       - "מה התוכניות שלי להיום"

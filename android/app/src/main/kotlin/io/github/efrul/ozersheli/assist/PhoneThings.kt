@@ -2,9 +2,10 @@ package io.github.efrul.ozersheli.assist
 
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.ShulNames
+import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.executors.AutomationNames
 import io.github.efrul.ozersheli.executors.findPending
-import io.github.efrul.ozersheli.minyan.called
+import io.github.efrul.ozersheli.minyan.at
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.stt.SpeechHints
@@ -12,8 +13,11 @@ import kotlinx.coroutines.flow.first
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 
-/** The kinds of things that a request calls by a name of the user's, and that this phone may not have. */
-enum class Thing { CONTACT, APP, LIST, ITEM, NOTE, AUTOMATION, PLACE, REMINDER, SHUL, ARTIST }
+/**
+ * The kinds of things that a request calls by a name of the user's, and that this phone may not have. A [NOTE] is found
+ * by any word in it, and a [TITLE] is a note only by its title.
+ */
+enum class Thing { CONTACT, APP, LIST, ITEM, NOTE, TITLE, AUTOMATION, PLACE, REMINDER, SHUL, ARTIST }
 
 /**
  * What there is on this phone to ask about, so that nothing is offered about what is not there: a list that nobody
@@ -72,7 +76,11 @@ class ThingsHere(
                 graph.reminders.findPending(mapOf("text" to said), graph.clock.zone) != null
             }
 
-        Thing.SHUL -> graph.minyanim.all().let { if (said.isBlank()) it.isNotEmpty() else it.called(said) != null }
+        Thing.TITLE -> HebrewText.stripArticle(HebrewText.normalize(said)).let { title ->
+            graph.notes.notes.first().any { HebrewText.stripArticle(HebrewText.normalize(it.title)) == title }
+        }
+
+        Thing.SHUL -> graph.minyanim.all().let { if (said.isBlank()) it.isNotEmpty() else it.at(said).isNotEmpty() }
 
         Thing.ARTIST -> artists().let { if (said.isBlank()) it.isNotEmpty() else said in it }
     }
@@ -92,7 +100,7 @@ class ThingsHere(
 
         Thing.ITEM -> openItems(within).second.pick()
 
-        Thing.NOTE -> graph.notes.notes.first().map { it.title }.pick()
+        Thing.NOTE, Thing.TITLE -> graph.notes.notes.first().map { it.title }.pick()
 
         Thing.AUTOMATION -> graph.automations.all().filter { it.enabled }.map { it.name.orEmpty() }.pick()
 

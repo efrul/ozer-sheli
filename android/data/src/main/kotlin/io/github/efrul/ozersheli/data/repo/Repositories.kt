@@ -695,7 +695,13 @@ class HistoryRepository(private val dao: HistoryDao, private val clock: Clock) {
     /** Every entry, oldest first, for the export ("ייצוא היומן"). */
     suspend fun all(): List<HistoryEntry> = dao.all()
 
-    suspend fun delete(id: Long) = dao.delete(id)
+    /** Deletes request [id] and returns it, for "ביטול" ([restore]); null when it was gone already. */
+    suspend fun delete(id: Long): HistoryEntry? = dao.get(id)?.also { dao.delete(id) }
+
+    /** Brings back a request that [delete] returned, as it was and in its place. */
+    suspend fun restore(entry: HistoryEntry) {
+        dao.insert(entry)
+    }
 
     suspend fun deleteOlderThan(days: Long): Int = dao.deleteOlderThan(clock.millis() - days * 86_400_000)
 

@@ -40,6 +40,8 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "reminders.snooze",
             "lists.show",
             "calendar.events",
+            // Deleting, as of a note; the times themselves are on the synagogue's door.
+            "minyanim.remove",
             "calllog.last",
             "calllog.find",
             "contacts.number",
@@ -48,8 +50,14 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "contacts.show",
             "notifications.read",
             "notifications.reply",
+            // Asked by hand, "אם מחכה הודעה מאמא תרטיט" says who wrote, and "אם אני בפגישה" what is in the calendar.
+            "condition.alert",
+            "condition.event",
             // Asked for by hand it says what came; an automation that reads aloud runs also with the phone locked.
             "notifications.aloud",
+            // "אם מחכה לי הודעה מאמא" and "אם יש לי פגישה" tell what is there by what they do.
+            "condition.alert",
+            "condition.event",
             "sms.send",
             "screen.read",
             "clipboard.read",

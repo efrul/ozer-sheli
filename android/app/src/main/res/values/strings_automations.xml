@@ -84,9 +84,12 @@
     <string name="automation_idea_home_when">כשמגיעים הביתה</string>
     <string name="automation_idea_home_do">להחזיר את הצלצול</string>
     <string name="automation_idea_home">כשמגיעים הביתה תחזיר את הצלצול</string>
-    <string name="automation_idea_night_when">כל יום ב-23:00</string>
+    <string name="automation_idea_night_when">כל יום מ-23:00 עד 07:00</string>
     <string name="automation_idea_night_do">לעבור למצב שקט</string>
-    <string name="automation_idea_night">כל לילה באחת עשרה תעבור למצב שקט</string>
+    <string name="automation_idea_night">כל לילה מאחת עשרה בלילה עד שבע בבוקר תעבור למצב שקט</string>
+    <string name="automation_idea_rest_when">מהדלקת נרות עד צאת השבת</string>
+    <string name="automation_idea_rest_do">לעבור למצב שקט</string>
+    <string name="automation_idea_rest">מהדלקת נרות עד צאת השבת תעבור למצב שקט</string>
     <string name="automation_idea_shabbat_when">שעה לפני הדלקת נרות</string>
     <string name="automation_idea_shabbat_do">תזכורת: לכבות את הדוד</string>
     <string name="automation_idea_shabbat">שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד</string>
@@ -307,6 +310,14 @@
     <string name="pick_month_last">היום האחרון</string>
     <string name="pick_month_note">נגיעה ביום נוסף בוחרת את כל הימים שביניהם.</string>
     <string name="pick_shabbat">שבת או חג</string>
+    <string name="pick_special_day">יום מיוחד</string>
+    <string name="pick_rosh_chodesh">ראש חודש</string>
+    <string name="pick_holiday_eve">ערב חג</string>
+    <string name="pick_chol_hamoed">חול המועד</string>
+    <string name="pick_fast">צום</string>
+    <string name="pick_chanukah">חנוכה</string>
+    <string name="pick_purim">פורים</string>
+    <string name="pick_omer">ספירת העומר</string>
     <string name="pick_charging">בטעינה</string>
     <string name="pick_battery_low">סוללה נמוכה</string>
     <string name="pick_battery_under">פחות מ-%1$d%%</string>
@@ -353,6 +364,10 @@
     <string name="pick_words_add">הוספה</string>
     <string name="pick_words_unclear">את זה לא הבנתי כפעולה אחת שלמה. אפשר לנסח אחרת, עם כל הפרטים.</string>
     <!-- The times of the day, in the parts that the picker lists them by. -->
+    <string name="until_none">בלי סוף</string>
+    <string name="until_hour">עד שעה…</string>
+    <string name="until_time">עד %1$s</string>
+    <string name="until_zman">עד %1$s</string>
     <string name="pick_zman_shabbat">שבת וחג</string>
     <string name="pick_candles">הדלקת נרות</string>
     <string name="pick_havdalah">צאת שבת או חג</string>

@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.time.alarms
-version: 0.4.0
+version: 0.5.0
 engine: ">=0.5.0"
 name: { he: "שעונים מעוררים וטיימרים", en: "Alarms & timers" }
 description: { he: "כיוון וביטול של שעון מעורר, מתי הוא מצלצל, טיימרים וסטופר של העוזר עצמו, ומעבר לרשימת השעונים. הטיימרים עובדים גם בלי אפליקציית שעון, ואפשר לבחור שיהיו באפליקציית השעון." }
@@ -18,15 +18,24 @@ lexicon:
         fut: [תדאג, תדאגי, תדאגו]
         inf: [לדאוג]
     rules:
-      # "שאול מעורר" and "ישן מעורר" are how speech recognition hears "שעון מעורר".
-      alarm_word: "(שעון [מעורר]|השכמה|אזעקה|אלרם|אלארם|מעורר|המעורר|שאול מעורר|ישן מעורר|alarm)"
+      # "שאול מעורר", "ישן מעורר" and the like are how speech recognition hears "שעון מעורר".
+      alarm_word: "(שעון [מעורר]|השכמה|אזעקה|אלרם|אלארם|מעורר|המעורר|שאול מעורר|ישן מעורר|שון מעורר|דיון מעורר|עיתון מעורר|שעות מעורר|שעון מעובר|שעון מעודד|שעון מאוחר|שעון מיותר|alarm)"
+      # Getting up, for the alarm of some days of the week: "אנחנו צריכות לקום כל בוקר בשש".
+      only_once: "(רק הפעם|רק פעם אחת|הפעם|לפעם אחת|חד פעמי|רק מחר|רק למחר)"
+      get_up: "(לקום|שאקום|שנקום|להתעורר|שאתעורר)"
       # "שעון עצר" stays a timer: "שעון עצר לחמש דקות" counts down. "סטופר" is the stopwatch.
       timer_word: "(טיימר|שעון עצר)"
       stopwatch_word: "(סטופר|הסטופר|סטופווטש|stopwatch)"
+      have_to: "[אני|אנחנו] (צריך|צריכה|צריכים|צריכות|רוצה|רוצים|רוצות|חייב|חייבת|חייבים)"
       # Must be said (<named!>): the days of "שעון מעורר לשבע בימים ראשון עד חמישי" are no name of the alarm.
       named: "(כותרת|שם|תווית)"
 
 lists:
+  which_alarm:
+    - id: tomorrow
+      he: [מחר, של מחר, מחר בבוקר, של מחר בבוקר, למחר]
+    - id: next
+      he: [הבא, הבאה, הקרוב, הקרובה]
   # Whose timers they are, chosen in the assistant's settings ("ברירות מחדל"): the assistant's own, or the clock app's.
   clock_app:
     - { id: own, he: [בעוזר, העוזר] }
@@ -71,10 +80,12 @@ tools:
         - "<alarm_word> [ל|ב]{time}"
         - "<alarm_word> [מחר] [ב]{time}"
         - "~do [לי|לנו] <alarm_word> (ל|ב){time}"
-        - "(לקום|שאקום|שנקום) [מחר] [ב]{time}"
+        - "[<have_to>] (לקום|שאקום|שנקום) [מחר] [ב]{time}"
         - "~see_to (שאקום|שנקום|להעיר אותי) [מחר] [ב]{time}"
         - "[ל|ב]{time} <alarm_word> [מחר]"
     examples:
+      - text: "אני צריך לקום מחר בשש"
+        params: { time: "06:00" }
       - text: "תעיר אותי בשש וחצי"
         params: { time: "06:30" }
       - text: "תכווני שעון מעורר לרבע לשבע"
@@ -109,9 +120,11 @@ tools:
       - text: "תעיר אותי מחר חצי שעה לפני הנץ"
         now: "2026-12-16T22:00"
         params: { time: "05:58" }
-      # The days are not read, and are asked about; they are no name of the alarm.
-      - text: "שעון מעורר לשבע בימים ראשון עד חמישי"
-        params: { time: "07:00" }
+      - text: "עיתון מעורר לשש וחצי"
+        params: { time: "06:30" }
+      - text: "תעירו אותי בעוד ישר דקות"
+        now: "2026-12-16T13:00"
+        params: { time: "13:10" }
     negatives:
       - "תכוון טיימר לעשר דקות"
       - "תזכיר לי מחר בשבע להתקשר לאמא"
@@ -119,6 +132,103 @@ tools:
       - "תראה לי את השעונים"
       - "תבטל את השעון של שבע"
       - "לא צריך להעיר אותי מחר בשש"
+      - "שעון מעורר לשבע בימים ראשון עד חמישי"
+      - "תעירו אותי כל יום בשבע"
+
+  - id: alarm.set_days
+    kind: action
+    name: { he: "שעון מעורר קבוע" }
+    description: { he: "מכוון שעון מעורר שחוזר בימים קבועים בשבוע ('כל יום בשבע', 'בימים ראשון ושלישי', 'בימי חול'), באפליקציית השעון. לפעם אחת: כיוון שעון מעורר." }
+    tags: [wake]
+    params:
+      days:
+        type: weekdays
+        required: true
+        ask: { he: "באילו ימים?" }
+        suggest: ["כל יום", "בימי חול", "כל יום ראשון"]
+      time:
+        type: time
+        required: true
+        prefer: morning
+        ask: { he: "לאיזו שעה?" }
+        suggest: ["06:30", "07:00", "08:00"]
+      label: { type: text, required: false, default: "" }
+    run:
+      intent:
+        action: android.intent.action.SET_ALARM
+        extras:
+          android.intent.extra.alarm.HOUR: { int: "{time.hour}" }
+          android.intent.extra.alarm.MINUTES: { int: "{time.minute}" }
+          # Sunday is 1, as in Android's Calendar.
+          android.intent.extra.alarm.DAYS: { intList: "{days}" }
+          android.intent.extra.alarm.MESSAGE: "{label}"
+          android.intent.extra.alarm.SKIP_UI: { bool: "true" }
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "כיוונתי שעון מעורר {days|days} ב-{time}."
+      he.fail: "לא הצלחתי לכוון שעון מעורר."
+    fallback: [alarm.set_days_own]
+    sentences:
+      he:
+        - "[~set|~do] [לי|לנו] <alarm_word> [קבוע] {days} [ל|ב]{time}"
+        - "[~set|~do] [לי|לנו] <alarm_word> [קבוע] [ל|ב]{time} {days}"
+        # "כל בוקר" is every day only with "כל" as the days: the part of day belongs to the hour.
+        - "[~set|~do] [לי|לנו] <alarm_word> [קבוע] [ל|ב]{time} {days} (בוקר|ערב|לילה)"
+        - "~wake [אותי|אותנו] [ב]{time} {days} (בוקר|ערב|לילה)"
+        - "[~set|~do] [לי|לנו] <alarm_word> [קבוע] [ל|ב]{time} {days} [עם] <named!> {label}"
+        - "~wake [אותי|אותנו] {days} [ב]{time}"
+        - "~wake [אותי|אותנו] [ב]{time} {days}"
+        - "[~see_to|<have_to>] <get_up> {days} [ב]{time}"
+        - "[~see_to|<have_to>] <get_up> [ב]{time} {days}"
+        - "{days} [ב]{time} (<alarm_word>|<get_up>|~wake [אותי|אותנו])"
+        - "[~set|~do] [לי|לנו] <alarm_word> [קבוע] {days}"
+        - "~wake [אותי|אותנו] {days}"
+    examples:
+      - text: "תעירו אותי כל יום בשבע"
+        params: { days: [1, 2, 3, 4, 5, 6, 7], time: "07:00" }
+      - text: "שעון מעורר בימים ראשון ושלישי בשש וחצי"
+        params: { days: [1, 3], time: "06:30" }
+      - text: "שעון מעורר לשבע בימים ראשון עד חמישי"
+        params: { days: [1, 2, 3, 4, 5], time: "07:00" }
+      - text: "תכווני שעון מעורר לשש כל בוקר"
+        params: { days: [1, 2, 3, 4, 5, 6, 7], time: "06:00" }
+      - text: "תעיר אותי בימי חול בשש ורבע"
+        params: { days: [1, 2, 3, 4, 5], time: "06:15" }
+      - text: "אני צריכה לקום כל יום בחמש וחצי"
+        params: { time: "05:30" }
+      - text: "כל יום שישי בשמונה שעון מעורר"
+        params: { days: [6], time: "08:00" }
+      - "תשימו לי שעון מעורר קבוע לשש ועשרים כל יום"
+      - "תדאגי שאקום כל יום ראשון בשש"
+      - "תעירי אותנו בשבע כל יום"
+      - "שעון מעורר בכל יום שני וחמישי ברבע לשש"
+      - text: "תכוון שעון מעורר לשש בימי חול עם השם תפילה"
+        params: { time: "06:00", label: "תפילה" }
+    negatives:
+      - "תעיר אותי מחר בשבע"
+      - "שעון מעורר לשבע"
+      - "תזכירו לי כל יום בשבע לקחת כדור"
+      - "תבטלו את השעון המעורר של שבע"
+      - "מתי השעון המעורר"
+
+  # On a phone without a clock app, as alarm.set_own: a reminder of those days.
+  - id: alarm.set_days_own
+    kind: action
+    name: { he: "שעון מעורר קבוע של העוזר" }
+    description: { he: "פנימי: מכוון שעון מעורר בימים קבועים כתזכורת שמצלצלת על כל המסך, בטלפון שאין בו אפליקציית שעון." }
+    tags: [wake]
+    params:
+      days: { type: weekdays, required: true }
+      time: { type: time, required: true, prefer: morning }
+      label: { type: text, required: false, default: "" }
+    run:
+      builtin: reminders.create
+      args: { text: "שעון מעורר {label}", when: "{time}", days: "{days}", style: full }
+    confirm: never
+    say:
+      he: "כיוונתי שעון מעורר {days|days} ב-{time}. אין בטלפון אפליקציית שעון, ולכן הוא נשמר בתזכורות."
+      he.fail: "לא הצלחתי לכוון שעון מעורר."
 
   # On a phone without a clock app: a reminder that rings over the whole screen until it is stopped.
   - id: alarm.set_own
@@ -182,6 +292,55 @@ tools:
       - "תבטל את השעון של שבע"
       - "תכבה את הטיימר"
       - "לא צריך חלב"
+
+  - id: alarm.skip
+    kind: action
+    name: { he: "דילוג על השעון המעורר" }
+    description: { he: "מדלג על השעון המעורר של מחר, או על הקרוב, בלי לבטל שעון שחוזר: הוא יצלצל שוב בפעם הבאה. לביטול של שעון: ביטול השעון המעורר." }
+    tags: [wake]
+    params:
+      which: { type: enum, list: which_alarm, required: false, default: next }
+    run:
+      steps:
+        - { call: alarm.next, as: next }
+        # The clock app lets go of an alarm only within a day of it. After midnight "tomorrow" is this morning.
+        - { call: alarm.dismiss, if: "next.in && (which == 'next' || next.day == 'מחר' || now.hour < 4)" }
+    confirm: ambiguous
+    say:
+      he: "דילגתי על השעון המעורר של {next.day} ב-{next.time}. אם הוא חוזר, הוא יצלצל שוב בפעם הבאה."
+      he.fail: "לא דילגתי על שום שעון. אפשר לדלג רק על השעון המעורר הקרוב, ביממה שלפניו."
+    followups:
+      - label: { he: "מתי השעון הבא" }
+        request: { he: "מתי השעון המעורר הבא" }
+    sentences:
+      he:
+        - "~skip [לי|לנו] על <alarm_word> [{which}]"
+        - "~skip [לי|לנו] {which} על <alarm_word>"
+        - "(~cancel|~turn_off) [את] <alarm_word> [{which}] <only_once!>"
+        - "[ש]<alarm_word> [{which}] לא (יצלצל|תצלצל) [{which}] [<only_once!>]"
+        - "(בלי|ללא) <alarm_word> {which!}"
+    examples:
+      - text: "תדלגו על השעון המעורר של מחר"
+        params: { which: tomorrow }
+      - text: "דלגי על השעון של מחר בבוקר"
+        params: { which: tomorrow }
+      - "תדלג על השעון המעורר הבא"
+      - "לדלג על ההשכמה של מחר"
+      - "תדלגי לי על האלרם מחר"
+      - text: "תבטלו את השעון המעורר של מחר רק הפעם"
+        params: { which: tomorrow }
+      - "תכבה את השעון המעורר רק מחר"
+      - "תדלגו על השעון המעורר"
+      - text: "בלי שעון מעורר מחר"
+        params: { which: tomorrow }
+      - "דלג מחר על השעון המעורר"
+      - "השעון המעורר לא יצלצל מחר"
+    negatives:
+      - "תדלגו על השיר"
+      - "תבטלו את השעון המעורר"
+      - "תבטלי את ההשכמה של מחר"
+      - "תכבה את השעון של שבע"
+      - "מתי השעון המעורר של מחר"
 
   - id: alarm.dismiss_at
     kind: action

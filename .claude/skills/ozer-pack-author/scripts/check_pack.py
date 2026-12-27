@@ -55,6 +55,7 @@ FILLER_WORDS = {'בבקשה', 'יאללה', 'אממ', 'תוכל', 'תוכלי', 
 KNOWN_TYPES = {
     'automations': ('text',), 'contacts': ('contact', 'text'), 'stops': ('place', 'text'), 'lists': ('list', 'text'),
     'notes': ('text',), 'artists': ('text',),
+    'addresses': ('place',),
 }
 # Permissions that builtins and well-known intents need (references/builtins.md, android-intents.md).
 BUILTIN_PERMISSIONS = {'contacts.find': ('android.permission.READ_CONTACTS',),

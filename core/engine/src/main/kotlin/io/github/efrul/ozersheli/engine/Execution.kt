@@ -546,7 +546,9 @@ class ToolInvoker(
             val args = step.args.mapValues { (_, v) -> renderArg(v, current) }
             val started = System.nanoTime()
             val left = steps.drop(index + 1)
-            val called = invoke(step.call, args, context, depth + 1, visited)
+            // What the plan said until now; a step of a tool says nothing by itself.
+            val said = if (depth == 0) reports.lastOrNull { !it.say.isNullOrBlank() }?.say else null
+            val called = invoke(step.call, args, said?.let { context.copy(said = it) } ?: context, depth + 1, visited)
             val outcome = when {
                 called.pause == null -> called
 

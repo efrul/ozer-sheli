@@ -80,4 +80,22 @@ class FactTest {
         assertEquals("ירושלים (הכרה חלקית)", Fact.CAPITAL.said(disputed))
         assertEquals("324 מטר", Fact.HEIGHT.said(article("", "גובה" to "324 מטר מטר")))
     }
+
+    @Test
+    fun `who made it, where it is and when it was are in the box too`() {
+        val song = article("שיר.", "מילים" to "נפתלי הרץ אימבר", "לחן" to "שמואל כהן")
+        assertEquals("נפתלי הרץ אימבר", Fact.AUTHOR.said(song))
+        assertEquals("שמואל כהן", Fact.COMPOSER.said(song))
+        val war = article("מלחמה.", "תאריכים" to "5 ביוני 1967 – 10 ביוני 1967 (6 ימים)", "תאריך" to "לא ידוע")
+        assertEquals("5 ביוני 1967 – 10 ביוני 1967 (6 ימים)", Fact.HAPPENED.said(war))
+        val land = article("היא מדינה באפריקה, לחוף הים.")
+        assertEquals("היא מדינה באפריקה, לחוף הים.", Fact.CONTINENT.said(land))
+        assertEquals(null, Fact.ANTHEM.said(land))
+        assertEquals("דוד", Fact.FATHER.said(article("מלך.", "אב" to "דוד", "אם" to "בת שבע")))
+    }
+
+    @Test
+    fun `every fact is found by its id`() {
+        assertEquals(Fact.entries, Fact.entries.map { Fact.of(it.id) })
+    }
 }

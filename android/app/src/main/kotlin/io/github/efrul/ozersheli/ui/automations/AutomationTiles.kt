@@ -322,6 +322,17 @@ object AutomationTiles {
         ),
     )
 
+    /** The days of `condition.date`; its months are said ("אם זה אלול"). */
+    private val SPECIAL_DAYS = linkedMapOf(
+        "rosh_chodesh" to R.string.pick_rosh_chodesh,
+        "holiday_eve" to R.string.pick_holiday_eve,
+        "chol_hamoed" to R.string.pick_chol_hamoed,
+        "fast" to R.string.pick_fast,
+        "chanukah" to R.string.pick_chanukah,
+        "purim" to R.string.pick_purim,
+        "omer" to R.string.pick_omer,
+    )
+
     private val CONDITIONS = listOf(
         OwnGroup(
             R.string.pick_group_time,
@@ -329,6 +340,18 @@ object AutomationTiles {
             Own(PartTile(TileLabel(R.string.pick_days), OzerIcons.Today, Opens.Days), "condition.weekday"),
             Own(PartTile(TileLabel(R.string.pick_monthday), OzerIcons.Month, Opens.MonthDays), "condition.monthday"),
             condition(R.string.pick_shabbat, OzerIcons.Candle, "condition.is_shabbat"),
+            Own(
+                PartTile(
+                    TileLabel(R.string.pick_special_day),
+                    OzerIcons.Candle,
+                    Opens.Options(
+                        SPECIAL_DAYS.map { (kind, label) ->
+                            option(label, call(DATE, "kind" to kind), OzerIcons.Candle)
+                        },
+                    ),
+                ),
+                DATE,
+            ),
             happens(R.string.pick_zman, OzerIcons.Sun, Happening.SUN),
             happens(R.string.pick_event_now, OzerIcons.Today, Happening.EVENT_NOW),
         ),
@@ -414,6 +437,7 @@ object AutomationTiles {
     private const val MODE = "trigger.mode"
     private const val MUSIC = "trigger.music"
     private const val INSTALLS = "trigger.installs"
+    private const val DATE = "condition.date"
     private const val SCREEN = "trigger.screen.state"
 
     /** Triggers whose moments the app's own tiles offer already, in other words. */

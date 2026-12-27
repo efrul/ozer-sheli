@@ -22,6 +22,7 @@ class EncyclopediaTest {
         "רמב\"ם", "תל אביב-יפו", "הכותל המערבי", "פוטוסינתזה", "כהן", "דוד לוי", "ג'ירפה", "Python",
         "תות (פרי)", "תות (להקה)", "רמה (גאוגרפיה)", "רמה (שם)", "אילן א", "אילן ב",
         "הירח", "ירח (להקה)", "ירח (סרט)", "ממלכת טוגו",
+        "ג'ורג' וושינגטון", "ש\"י עגנון", "פאי", "פאי המלך",
     )
 
     private val wiki = names
@@ -31,6 +32,7 @@ class EncyclopediaTest {
         .article("ירח", page(""))
         .article("טוגו", page(""))
         .redirect("נשר הגדול", "רמב\"ם")
+        .redirect("עגנון", "ש\"י עגנון")
         .let { Encyclopedia(ZimFile.open(BytesSource(it.bytes()))) }
 
     private fun title(said: String) = (wiki.find(said) as? Lookup.Found)?.article?.title
@@ -53,7 +55,14 @@ class EncyclopediaTest {
             "ירח" to "הירח",
             "טוגו" to "ממלכת טוגו",
             "ג׳ירפה" to "ג'ירפה",
-            "גירפה" to null,
+            "גירפה" to "ג'ירפה",
+            "גורג וושינגטון" to "ג'ורג' וושינגטון",
+            "שי עגנון" to "ש\"י עגנון",
+            "המספר פאי" to "פאי",
+            "המלך פאי" to "פאי המלך",
+            "המשורר כהן" to null,
+            "המשורר עגנון" to "ש\"י עגנון",
+            "הסופר שי עגנון" to "ש\"י עגנון",
             "ג'ירפות" to null,
             "python" to "Python",
             "כֹּהֵן" to "כהן",
@@ -83,6 +92,29 @@ class EncyclopediaTest {
         val which = wiki.find("רמה") as Lookup.Which
         assertEquals(listOf("רמה (גאוגרפיה)", "רמה (שם)"), which.options.map { it.title })
         assertEquals(listOf("אילן א", "אילן ב"), (wiki.find("אילן") as Lookup.Which).options.map { it.title })
+    }
+
+    @Test
+    fun `a chapter of an article is found by what it is of`() {
+        val land = page(
+            "<p>לוביה היא מדינה.</p><h2>היסטוריה וארכאולוגיה</h2><h3>העת העתיקה</h3><p>בראשית היו שבטים.</p>" +
+                "<h2>כלכלה</h2><p>הכלכלה נשענת על נפט.</p><h3>תחבורה</h3><p>אין בה רכבות.</p>",
+        )
+        val file = ZimWriter().article("לוביה", land).article("כלכלת טוניס", article("כלכלת טוניס"))
+        val wiki = Encyclopedia(ZimFile.open(BytesSource(file.bytes())))
+        fun parts(said: String) = (wiki.find(said) as? Lookup.Found)?.article?.let { it.title to Reading.of(it).parts }
+        assertEquals(
+            "לוביה, כלכלה" to listOf("הכלכלה נשענת על נפט.", "תחבורה: אין בה רכבות."),
+            parts("הכלכלה של לוביה"),
+        )
+        assertEquals(
+            "לוביה, היסטוריה וארכאולוגיה" to listOf("העת העתיקה: בראשית היו שבטים."),
+            parts("ההיסטוריה של לוביה"),
+        )
+        assertEquals("לוביה, תחבורה" to listOf("אין בה רכבות."), parts("התחבורה של לוביה"))
+        assertEquals("כלכלת טוניס", parts("הכלכלה של טוניס")?.first)
+        assertEquals(null, parts("המטבח של לוביה"))
+        assertEquals(null, parts("הכלכלה של ארץ אחרת"))
     }
 
     @Test

@@ -50,6 +50,12 @@ object PhoneEvents {
         "normal" to "כשהטלפון חוזר לצלצל",
     )
 
+    /** The mode that ends each of [MODES] that has an end. */
+    internal val MODE_ENDS: Map<String, String> = mapOf(
+        "airplane_on" to "airplane_off",
+        "saver_on" to "saver_off",
+    )
+
     const val UNLOCKED = "unlocked"
     const val ON = "on"
     const val OFF = "off"
@@ -371,7 +377,8 @@ class TriggerNfc(private val present: () -> Boolean = { true }) : Builtin {
 
 /**
  * `trigger.mode { state }`: the phone goes into a mode or out of it ([PhoneEvents.MODES]: `airplane_on`, `saver_off`,
- * `silent`…). Answers what to watch: `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק").
+ * `silent`…). Answers what to watch: `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק"), and the `end` of one
+ * that goes on until another.
  */
 class TriggerMode : Builtin {
     override val id: String = "trigger.mode"
@@ -380,7 +387,8 @@ class TriggerMode : Builtin {
         val state = Args.requireText(args, "state").lowercase()
         val text = PhoneEvents.MODES[state]
             ?: throw ArgumentException("'state' is ${PhoneEvents.MODES.keys.joinToString(", ")}, not '$state'")
-        DeviceArgs.answer(PhoneEvents.MODE, text, mapOf("state" to state))
+        val end = PhoneEvents.MODE_ENDS[state]?.let { DeviceArgs.TriggerEnd(it, PhoneEvents.MODES.getValue(it)) }
+        DeviceArgs.answer(PhoneEvents.MODE, text, mapOf("state" to state), end = end)
     }
 }
 

@@ -55,6 +55,11 @@ data class BuiltinContext(
      * notification): what the steps read as `{trigger.…}`. Empty outside an automation.
      */
     val trigger: Map<String, Any?> = emptyMap(),
+    /**
+     * What the steps before this one in the same request said: "כמה זה 15 אחוז מ-320? תעתיקו את זה" is about that
+     * answer, and not about the one before the request. Null in the first step.
+     */
+    val said: String? = null,
 ) {
     /** [now] in [zone], at [offset] in the hour that repeats; without [offset], the first of the two. */
     val zoned: ZonedDateTime get() = ZonedDateTime.ofLocal(now, zone, offset)
@@ -329,6 +334,31 @@ interface AssistantEngine {
      * understood, or was an answer to the assistant's own question.
      */
     fun lastUnderstood(): Understood? = null
+
+    /**
+     * What [handle] would do with [text] as a new request, for "בדיקת ההבנה" in the settings: nothing is done, asked or
+     * remembered. Null when this engine reads nothing.
+     */
+    suspend fun meaning(text: String): Meaning? = null
+}
+
+/**
+ * What is done with a request.
+ *
+ * @property readings what it was understood as, best first; for [Does.SEVERAL] the parts, in the order that they are said.
+ *   Empty when it was not understood.
+ */
+data class Meaning(val does: Does, val readings: List<Understood>) {
+    enum class Does {
+        /** The first of [readings] is done, or a value that it lacks is asked for. */
+        RUN,
+
+        /** It is asked whether one of [readings] was meant; with none, it was not understood. */
+        ASK,
+
+        /** Several things, or an automation. */
+        SEVERAL,
+    }
 }
 
 /** How a request was understood: the tool, its values in words ("תזכורת: מחר ב-08:00, לקנות חלב"), and the score. */

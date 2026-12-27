@@ -25,10 +25,10 @@ import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.model.Minyan
 import io.github.efrul.ozersheli.data.model.Shul
 import io.github.efrul.ozersheli.data.model.ShulWithMinyanim
-import io.github.efrul.ozersheli.engine.AutomationParam
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
 import io.github.efrul.ozersheli.engine.PlanCall
+import io.github.efrul.ozersheli.ui.automations.AppPicks
 import io.github.efrul.ozersheli.ui.automations.WhenPanel
 import io.github.efrul.ozersheli.ui.minyan.MinyanimActions
 import io.github.efrul.ozersheli.ui.minyan.MinyanimScreen
@@ -62,7 +62,14 @@ class MinyanimScreenshotTest {
     private val now = LocalDateTime.of(2026, 12, 16, 12, 50).atZone(ZoneId.of("Asia/Jerusalem"))
     private val shuls = listOf(
         ShulWithMinyanim(
-            Shul(id = 1, name = "אוהל משה", address = "רחוב הדוגמה 5", createdAt = 0, updatedAt = 0),
+            Shul(
+                id = 1,
+                name = "אוהל משה",
+                address = "רחוב הדוגמה 5",
+                createdAt = 0,
+                updatedAt = 0,
+                area = "גבעת הזית",
+            ),
             listOf(
                 Minyan(id = 1, shulId = 1, prayer = "shacharit", days = "1,2,3,4,5,6", minute = 390),
                 Minyan(id = 2, shulId = 1, prayer = "mincha", days = "1,2,3,4,5", minute = 795, remindBefore = 15),
@@ -104,21 +111,13 @@ class MinyanimScreenshotTest {
     /** `trigger.minyan` in the editor of an automation: which prayer, where and how long before. */
     @Test
     fun trigger() {
-        fun choices(vararg all: Pair<String, String>) = all.map { (id, label) -> AutomationParam.Choice(id, label) }
-        fun param(name: String, type: String, choices: List<AutomationParam.Choice> = emptyList()) =
-            AutomationParam(name, type, required = false, ask = null, suggest = emptyList(), choices)
         val tool = AutomationTool(
             "trigger.minyan",
             AutomationTool.Kind.TRIGGER,
             "לפני מניין",
             icon = "sensors",
             tags = emptyList(),
-            params = listOf(
-                param("prayer", "enum", choices("shacharit" to "שחרית", "mincha" to "מנחה", "arvit" to "ערבית")),
-                param("shul", "enum", choices("1" to "באוהל משה", "2" to "במניין המרכזי")),
-                param("before", "duration"),
-                param("days", "weekdays"),
-            ),
+            params = emptyList(),
         )
         var picked: PlanCall? = null
         compose.setThemed {
@@ -128,12 +127,13 @@ class MinyanimScreenshotTest {
                 preview = { CallPreview(ok = true, data = mapOf("text" to "רבע שעה לפני כל מנחה")) },
                 onPick = { picked = it },
                 onDismiss = {},
+                picks = AppPicks(shuls = { listOf("אוהל משה", "המניין המרכזי") }),
             )
         }
-        compose.onNodeWithText("לפני מניין").performClick()
-        listOf("מנחה", "במניין המרכזי", "רבע שעה לפני").forEach { compose.onNodeWithText(it).performClick() }
-        // Another tap, and it is any synagogue again.
-        compose.onNodeWithText("במניין המרכזי").performClick()
+        compose.onNodeWithText("מניין").performClick()
+        listOf("מנחה", "המניין המרכזי", "רבע שעה לפני").forEach { compose.onNodeWithText(it).performClick() }
+        // Anywhere again.
+        compose.onNodeWithText("בכל מקום").performClick()
         compose.captureScreen("minyanim_trigger")
         compose.onNodeWithText("אישור").performClick()
         assertEquals(mapOf("prayer" to JsonPrimitive("mincha"), "before" to JsonPrimitive(900)), picked?.args)

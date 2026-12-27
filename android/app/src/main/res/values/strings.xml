@@ -554,8 +554,6 @@
     <string name="list_all_done">הכול סומן</string>
     <string name="list_item_checked">סימנתי את „%1$s”</string>
     <string name="list_item_unchecked">ביטלתי את הסימון של „%1$s”</string>
-    <string name="list_done_show">הצגת המסומנים</string>
-    <string name="list_done_hide">הסתרת המסומנים</string>
     <string name="list_done_header">סומנו (%1$d)</string>
     <string name="list_delete_title">למחוק את הרשימה?</string>
     <string name="list_delete_body">הרשימה וכל הפריטים שבה יימחקו מהמכשיר.</string>
@@ -884,6 +882,7 @@
     <string name="history_run_again">להריץ שוב</string>
     <string name="history_fix">לתקן</string>
     <string name="history_delete">למחוק</string>
+    <string name="history_deleted_said">מחקתי את הבקשה</string>
     <string name="home_open_calendar">פתיחת לוח השנה</string>
     <string name="home_history">היסטוריה</string>
     <string name="settings_updates_row">בדיקת עדכונים</string>

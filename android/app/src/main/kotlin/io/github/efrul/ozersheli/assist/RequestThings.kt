@@ -40,7 +40,6 @@ class RequestThings(
             val thing = when (spec.type) {
                 ParamType.CONTACT -> Thing.CONTACT
                 ParamType.APP -> Thing.APP
-                ParamType.ENUM -> Thing.SHUL.takeIf { registry.takesShuls(toolId, name) }
                 else -> NAMES_ONLY[spec.known].takeIf { spec.knownOnly }
             }
             // A number is dialed as it is.
@@ -91,18 +90,11 @@ class RequestThings(
         else -> ""
     }
 
-    /** Whether [param] of [toolId] is one of the user's synagogues (`known: shuls`, ADR-0024). */
-    private fun SkillRegistry.takesShuls(toolId: String, param: String): Boolean {
-        val tool = tool(toolId) ?: return false
-        val list = tool.tool.params[param]?.list ?: return false
-        return tool.pack?.lists?.get(list).orEmpty().any { it.known == KnownKind.SHULS }
-    }
-
     private companion object {
         /** What a param of names that the phone knows (`known_only`) is: a request with another one is not understood. */
         val NAMES_ONLY = mapOf(
             KnownKind.LISTS to Thing.LIST,
-            KnownKind.NOTES to Thing.NOTE,
+            KnownKind.NOTES to Thing.TITLE,
             KnownKind.ARTISTS to Thing.ARTIST,
         )
 
@@ -118,10 +110,10 @@ class RequestThings(
             "automations.resume" to listOf("" to Thing.AUTOMATION),
             "reminders.complete" to listOf("text" to Thing.REMINDER),
             "places.saved" to listOf("place" to Thing.PLACE),
-            "minyanim.next" to listOf("" to Thing.SHUL),
-            "minyanim.remind" to listOf("" to Thing.SHUL),
-            "minyanim.change" to listOf("" to Thing.SHUL),
-            "minyanim.remove" to listOf("" to Thing.SHUL),
+            "minyanim.next" to listOf("shul" to Thing.SHUL),
+            "minyanim.remind" to listOf("shul" to Thing.SHUL),
+            "minyanim.change" to listOf("shul" to Thing.SHUL),
+            "minyanim.remove" to listOf("shul" to Thing.SHUL),
             "apps.open" to listOf("app" to Thing.APP),
             "apps.actions" to listOf("app" to Thing.APP),
         )

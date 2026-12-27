@@ -21,6 +21,7 @@ import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
+import io.github.efrul.ozersheli.nlu.slots.HouseNumbers
 import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.skills.ConfirmPolicy
 import io.github.efrul.ozersheli.skills.ParamSpec
@@ -241,6 +242,9 @@ class DefaultAssistantEngine(
     /** Whether that is about something private ([PrivacyGate]): said again, it is as private. */
     private var lastSaidPrivate = false
 
+    /** Whether what runs now does something with [lastSaid] ("תעתיקו את התשובה"), which stays the answer after it. */
+    private var aboutSaid = false
+
     /** The last question, confirmation or choice while it is open: "מה אמרת?" asks it again, and it stays open. */
     private var lastOpen: Response? = null
 
@@ -351,7 +355,9 @@ class DefaultAssistantEngine(
             is Response.NeedsConfirmation -> response.summary
             is Response.DidYouMean -> null
         }
-        if (!said.isNullOrBlank()) {
+        val kept = aboutSaid && response is Response.Done
+        aboutSaid = false
+        if (!said.isNullOrBlank() && !kept) {
             lastSaid = said
             lastSaidPrivate = aboutPrivate
         }
@@ -707,6 +713,7 @@ class DefaultAssistantEngine(
                 return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = false)
             }
             pickedWithValue(pendingChoice, text, now)?.let { return it }
+            pickedWay(pendingChoice, text, now)?.let { return it }
         }
         compoundQuestion?.let { asked -> answerCompound(asked, text, now)?.let { return it } }
         planQuestion?.let { asked -> answerPlan(asked, text, now)?.let { return it } }
@@ -742,6 +749,21 @@ class DefaultAssistantEngine(
     }
 
     /**
+     * How to get to an address that was said alone, after it was asked: "ניווט" and "במפה" by a word of an option's name,
+     * and "באוטובוס" by the request that it makes with the address. Null when it is neither.
+     */
+    private suspend fun pickedWay(asked: Choice, text: String, now: LocalDateTime): Response? {
+        if (asked.options.none { it.isAddress }) return null
+        val option = asked.byWord(text)
+        val whole = "ל${asked.utterance} $text"
+        val read = option ?: recognize(whole, recognition(now)).firstOrNull()?.takeIf {
+            it.score >= config.executeThreshold && it.missing.isEmpty() && it.leftOut.isEmpty() && it.unparsed.isEmpty()
+        } ?: return null
+        choice = null
+        return proceed(read, if (option != null) asked.utterance else whole, now, confirmed = false)
+    }
+
+    /**
      * The reply to the choice an automation's trigger was asked for: the automation goes on with it. Null when the reply
      * is a confident new request, which drops the question.
      */
@@ -769,11 +791,43 @@ class DefaultAssistantEngine(
         choice = null
         lastRun = null
         late = null
-        val context = recognition(now, lastTool?.first)
         val hypotheses = (listOf(text) + request.alternatives.map { it.trim() })
             .filter { it.isNotEmpty() }
             .distinct()
             .take(RANK_WEIGHTS.size)
+        val meant = meant(hypotheses, recognition(now, lastTool?.first))
+        return when (meant) {
+            is Meant.Parts -> handleCompound(meant.compound, meant.said, now)
+
+            is Meant.One -> when (val decision = meant.decision) {
+                // "תתקשרו אליו" asks whom to call, and the answer is not read behind "אליו".
+                is Decision.Run -> proceed(
+                    decision.reading,
+                    DialogWords.pointsBack(meant.said)?.takeIf { decision.reading.missing.isNotEmpty() }
+                        ?.let { (verb, _, rest) -> "$verb $rest".trim() } ?: meant.said,
+                    now,
+                    confirmed = false,
+                )
+
+                is Decision.RunPart -> partly(decision.reading, meant.said, now)
+
+                is Decision.Ask -> offer(decision.options, meant.said, now)
+            }
+        }
+    }
+
+    /** What a new request means, and what to do with it: [said] is the speech hypothesis that it was read in. */
+    private sealed interface Meant {
+        val said: String
+
+        data class One(override val said: String, val decision: Decision) : Meant
+
+        /** Several things to do, or an automation. */
+        data class Parts(override val said: String, val compound: CompoundInterpretation) : Meant
+    }
+
+    /** What a request, heard as one of [hypotheses], means. Nothing is done, asked or remembered. */
+    private suspend fun meant(hypotheses: List<String>, context: RecognitionContext): Meant {
         val readings = hypotheses.mapIndexed { i, hypothesis ->
             // "לא תודה" is no undo, whatever else it may be read as (U50).
             val results = recognize(hypothesis, context).filterNot { it.toolId == UNDO && Words.isThanks(hypothesis) }
@@ -787,9 +841,9 @@ class DefaultAssistantEngine(
         val lacks = top != null && (top.missing.isNotEmpty() || top.unparsed.isNotEmpty())
         // With an hour of its own it has when, and what it says of the sun is told and asked about.
         top?.takeIf { it.missing.isNotEmpty() }?.unparsed?.singleOrNull()?.let { zman ->
-            withTheSun(top, best.text, zman, context)?.let { return handleCompound(it, best.text, now) }
+            withTheSun(top, best.text, zman, context)?.let { return Meant.Parts(best.text, it) }
             // "כל יום חצי שעה לפני השקיעה" says when, and what to do is asked first: with it, it is an automation.
-            if (isByTheSun(top, zman)) return proceed(top, best.text, now, confirmed = false)
+            if (isByTheSun(top, zman)) return Meant.One(best.text, Decision.Run(top))
         }
         if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks) {
             val compound = recognizeCompound(best.text, context)
@@ -814,27 +868,38 @@ class DefaultAssistantEngine(
                 else -> compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
             }
             if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
-                val one = if (compound.marked) null else asOne(compound, broken = false, best.results, best.text, now)
-                return one ?: handleCompound(compound, best.text, now)
+                val one = if (compound.marked) {
+                    null
+                } else {
+                    reading {
+                        decisions.asOne(best.text, compound, broken = false, best.results, recognition(context.now))
+                    }
+                }
+                return one?.let { Meant.One(best.text, it) } ?: Meant.Parts(best.text, compound)
             }
         }
         val understood = top != null && top.score >= config.suggestThreshold
         val said = if (understood) best.text else reading { decisions.likeliest(hypotheses, RANK_WEIGHTS) } ?: best.text
         val results = if (understood) best.results else emptyList()
-        val decision = reading { decisions.decide(said, results, context) } ?: Decision.Ask(emptyList())
-        return when (decision) {
-            // "תתקשרו אליו" asks whom to call, and the answer is not read behind "אליו".
-            is Decision.Run -> proceed(
-                decision.reading,
-                DialogWords.pointsBack(said)?.takeIf { decision.reading.missing.isNotEmpty() }
-                    ?.let { (verb, _, rest) -> "$verb $rest".trim() } ?: said,
-                now,
-                confirmed = false,
-            )
+        return Meant.One(said, reading { decisions.decide(said, results, context) } ?: Decision.Ask(emptyList()))
+    }
 
-            is Decision.RunPart -> partly(decision.reading, said, now)
+    override suspend fun meaning(text: String): Meaning = mutex.withLock {
+        val now = LocalDateTime.now(clock)
+        listenFor(listOf(text))
+        fun understood(readings: List<Interpretation>) =
+            readings.map { Understood(it.toolId, texts.interpretation(it, now), it.score) }
+        when (val meant = meant(listOf(text.trim()), recognition(now))) {
+            is Meant.Parts -> {
+                val compound = meant.compound
+                Meaning(Meaning.Does.SEVERAL, understood(listOfNotNull(compound.trigger) + compound.steps))
+            }
 
-            is Decision.Ask -> offer(decision.options, said, now)
+            is Meant.One -> when (val decision = meant.decision) {
+                is Decision.Run -> Meaning(Meaning.Does.RUN, understood(listOf(decision.reading)))
+                is Decision.RunPart -> Meaning(Meaning.Does.ASK, understood(listOf(decision.reading)))
+                is Decision.Ask -> Meaning(Meaning.Does.ASK, understood(decision.options))
+            }
         }
     }
 
@@ -860,10 +925,12 @@ class DefaultAssistantEngine(
 
     /**
      * Whether [compound] is a command said whole: something that is clearly to be done follows its words. "כשאני אומר
-     * לילה טוב" is only the words of one, although "טוב" by itself is a little like "בוקר טוב".
+     * לילה טוב" is only the words of one, although "טוב" by itself is a little like "בוקר טוב". So is "כשאני אומר שלום
+     * בית", although "בית" by itself is the way home: one word at the end is a word of what is said.
      */
     private fun saysCommand(compound: CompoundInterpretation): Boolean = compound.trigger?.toolId == SAID &&
-        complete(compound) && compound.steps.all { it.score >= config.executeThreshold }
+        complete(compound) && compound.steps.all { it.score >= config.executeThreshold } &&
+        compound.said.singleOrNull()?.trim()?.contains(' ') != false
 
     /** Whether [top], which opens a new command, is a guess, and [compound] is clear and speaks of no command. */
     private fun clearerThan(top: Interpretation, compound: CompoundInterpretation): Boolean =
@@ -905,7 +972,7 @@ class DefaultAssistantEngine(
         val value = hypotheses.firstNotNullOfOrNull { parseAnswer(it, spec, listEntries(tool, spec), now) }
         if (value == null) {
             // Chosen from what was only guessed: what the words do say is kept, and the rest is asked for.
-            val said = reading { recognizer.readAs(toolId, text, context) }
+            val said = reading { recognizer.readAs(toolId, text, context, options.guesser) }
             if (said != null && said.params.isNotEmpty()) return proceed(said, text, now, confirmed = false)
             remember(asked, now)
             question = Question(asked, text, param, confirmed = false, now)
@@ -1193,9 +1260,12 @@ class DefaultAssistantEngine(
         // "וקו 86?" after a line at a stop reads as another tool of the pack, one that has less to say.
         val part = fresh?.takeIf { marked && it.toolId != tool.id && it.score >= config.executeThreshold }?.params
             ?.takeIf { it.isNotEmpty() && it.size < known.size && isPartOf(fresh.toolId, it.keys, tool, known.keys) }
-        val sure = fresh != null && fresh.score >= config.executeThreshold && fresh.missing.isEmpty()
+        // "ולתל אביב?" is where the last trip goes now, and not the way there by itself.
+        val another =
+            fresh?.isAddress == true && known.any { (name, _) -> tool.params[name]?.type?.slotType == SlotType.PLACE }
+        val sure = fresh != null && fresh.score >= config.executeThreshold && fresh.missing.isEmpty() && !another
         val change = part ?: typedValue(tool, text, known, now)?.takeIf { marked || !sure }?.let { mapOf(it) }
-            ?: namedValue(tool, text, known, now)?.takeIf { marked && !sure }?.let { mapOf(it) }
+            ?: namedValue(tool, text, known, now)?.takeIf { (marked && !sure) || another }?.let { mapOf(it) }
             ?: return if (marked && !sure) askWhole(last, tool, text, now) else null
         question = null
         choice = null
@@ -1248,7 +1318,7 @@ class DefaultAssistantEngine(
      * The one name or text that the last request had, said again with the letter it had: "ולרונית?" after "מה המספר של
      * דני". Three words at most; more of them say something else.
      */
-    private fun namedValue(
+    private suspend fun namedValue(
         tool: Tool,
         text: String,
         known: Map<String, SlotValue>,
@@ -1261,6 +1331,15 @@ class DefaultAssistantEngine(
         val (name, spec) = tool.params.entries.singleOrNull { (name, spec) ->
             spec.type.slotType.takesAnyWords && name in known
         }?.toPair() ?: return null
+        // "ומאשקלון?" says where from, and "ומודיעין?" is a town.
+        val fresh = if (spec.type.slotType == SlotType.PLACE &&
+            text.startsWith("מ")
+        ) {
+            recognize(text, recognition(now))
+        } else {
+            null
+        }
+        if (fresh != null && fresh.none { it.isAddress }) return null
         val prefix = DialogWords.leadingPrefix(text)?.takeIf { DialogWords.gluedCount(tool, name, it) > 0 }
         val said = if (prefix == null) text.removePrefix("של ") else DialogWords.withoutPrefix(text)
         return parseAnswer(said, spec, listEntries(tool, spec), now)?.let { name to it }
@@ -1483,6 +1562,11 @@ class DefaultAssistantEngine(
         now: LocalDateTime,
         from: LocalDateTime = now,
     ): SlotValue? = options.answers.parse(text, spec, list, now)
+        ?.let {
+            // "הרצל ארבע עשרה" after "לאן לנווט?", as in a request.
+            val isAddress = it is SlotValue.Entity && it.type == SlotType.PLACE && spec.known?.key != Known.STOPS
+            if (isAddress) (it as SlotValue.Entity).copy(query = HouseNumbers.inDigits(it.query)) else it
+        }
         ?: zmanim?.takeIf { spec.type.slotType == SlotType.DATETIME }?.let { ZmanTimes.parse(text, from, it) }
             ?.let { SlotValue.DateTime(it, text) }
 
@@ -1964,15 +2048,15 @@ class DefaultAssistantEngine(
     /** Whether [call], or anything it may call, is private; an answer said again is as private as it was. */
     private fun isPrivate(call: String): Boolean {
         val gate = options.privacy ?: return false
-        return isPrivate(call, gate) || (call == REPEAT && lastSaidPrivate)
+        return mayCall(call) { gate.isPrivate(it) } || (lastSaidPrivate && mayCall(call) { it == REPEAT })
     }
 
-    /** Whether [id], or anything it may call, is private. */
-    private fun isPrivate(id: String, gate: PrivacyGate, seen: Set<String> = emptySet()): Boolean {
-        if (gate.isPrivate(id)) return true
+    /** Whether [id], or anything it may call, is [what]. */
+    private fun mayCall(id: String, seen: Set<String> = emptySet(), what: (String) -> Boolean): Boolean {
+        if (what(id)) return true
         val tool = registry.tool(id)?.tool?.takeIf { id !in seen } ?: return false
         val calls = listOfNotNull(tool.run.builtin) + tool.run.steps.orEmpty().map { it.call } + tool.fallback
-        return calls.any { isPrivate(it, gate, seen + id) }
+        return calls.any { mayCall(it, seen + id, what) }
     }
 
     /**
@@ -1989,6 +2073,7 @@ class DefaultAssistantEngine(
     ): Response {
         heldBack(plan)?.let { return it }
         lastAction = null
+        aboutSaid = plan.steps.singleOrNull()?.let { step -> mayCall(step.call) { it == REPEAT } } == true
         val context = BuiltinContext(now, options.dryRun, options.fields.zone, kept = kept, mayAsk = mayAsk)
         val report = keepLater(runner.run(plan, context), label)
         onRan?.invoke(report)
@@ -2177,7 +2262,7 @@ class DefaultAssistantEngine(
         override val id: String = REPEAT
 
         override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-            val said = lastSaid ?: return BuiltinResult.fail("nothing to repeat")
+            val said = context.said ?: lastSaid ?: return BuiltinResult.fail("nothing to repeat")
             return BuiltinResult(data = mapOf("text" to said))
         }
     }
@@ -2221,6 +2306,14 @@ class DefaultAssistantEngine(
             options.indexOfFirst { it.toolId == text.trim() }.takeIf { it >= 0 }?.let { return it }
             labels.indexOfFirst { isNamed(it, text) }.takeIf { it >= 0 }?.let { return it }
             return Words.ordinal(normalized)?.takeIf { it < options.size }
+        }
+
+        /** The one option that has the word [text] in its name, also after ב: "במפה" and "מפה" are "מקום במפה". */
+        fun byWord(text: String): Interpretation? {
+            val said = words(text).singleOrNull()?.removePrefix("ב") ?: return null
+            return options.filterIndexed { i, _ ->
+                nameOf(labels[i]).any { it.removePrefix("ב") == said }
+            }.singleOrNull()
         }
 
         /** The option whose name [text] says, and what it says after the name: "שלמה ארצי" of "ניגון לפי שם שלמה ארצי". */
