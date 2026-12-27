@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -33,6 +35,7 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -57,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
+import io.github.efrul.ozersheli.designsystem.component.isLargeFont
 import io.github.efrul.ozersheli.designsystem.component.shrinkWhenLarge
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -219,12 +223,20 @@ fun <T> ConnectedChoice(
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
                 modifier = Modifier.semantics { role = Role.RadioButton },
+                contentPadding = if (isLargeFont) {
+                    LARGE_FONT_PADDING
+                } else {
+                    ToggleButtonDefaults.contentPaddingFor(ToggleButtonDefaults.MinHeight)
+                },
             ) {
-                Text(label(option), maxLines = 1)
+                Text(label(option), maxLines = 1, autoSize = shrinkWhenLarge(LocalTextStyle.current))
             }
         }
     }
 }
+
+/** The words need the room more than the space around them does. */
+private val LARGE_FONT_PADDING = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
 
 /** Fills the width with [buttons]: equal shares, or, when a button needs more than its share, what each one needs. */
 @Composable
