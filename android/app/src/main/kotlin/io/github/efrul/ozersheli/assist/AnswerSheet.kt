@@ -238,7 +238,8 @@ private fun AnswerWords(result: ResultUi, heard: String?, onEvent: (AssistantEve
     } else if (headline.label != null && !headline.isFigure) {
         Text(headline.label, style = rowTitleStyle, color = quiet, modifier = inset)
     }
-    if (headline.value.isNotEmpty()) {
+    // "בוצע." alone is what the line with the check says.
+    if (headline.value.isNotEmpty() && !(result.done && headline == Headline(stringResource(R.string.answer_done)))) {
         Text(
             text = headline.value,
             style = headlineStyle(headline).copy(textDirection = answerDirection(headline.value)),
