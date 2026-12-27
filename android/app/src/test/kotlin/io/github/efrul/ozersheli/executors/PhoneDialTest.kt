@@ -8,6 +8,8 @@ import android.content.IntentFilter
 import android.telecom.TelecomManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.Failures
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.platform.MissingAccess
 import kotlinx.coroutines.Dispatchers
@@ -102,7 +104,15 @@ class PhoneDialTest {
         assertEquals("*2700,,012", dialed("012"))
         assertEquals("*2700,,3", dialed("שלוש"))
         assertEquals("*2700", dialed(""))
+        assertEquals("*2700,,123", dialed("אחת שתיים שלוש"))
+        assertEquals("*2700,,34", dialed("שלוש ואז ארבע"))
+        assertEquals("*2700,,05", dialed("אפס חמש"))
+        assertEquals("*2700,,22", dialed("עשרים ושתיים"))
+        assertEquals("*2700,,*", dialed("כוכבית"))
+        assertEquals("*2700,,5#", dialed("5 וסולמית"))
+        assertEquals("not 15", "bad digits", dialed("1 אחרי 5 שניות"))
         assertEquals("bad digits", dialed("משהו"))
+        assertEquals(R.string.fail_press_digits, Failures.text("bad digits"))
     }
 
     @Test

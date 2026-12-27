@@ -128,7 +128,7 @@ class PhoneDial(
         val action = CallMode.action(direct)
         // "פתחתי חיוג לנועם לוי.": the answer when the tool calls a contact by name (since 0.5).
         val pressed = Args.string(args, "digits")?.takeIf { it.isNotBlank() }?.let {
-            digits(it) ?: return BuiltinResult.fail("bad digits")
+            digits(it) ?: return BuiltinResult.fail(BAD_DIGITS)
         }
         val speaker = Args.bool(args, "speaker") == true
         val whom = Args.string(args, "name") ?: CallLines.number(number)
@@ -148,13 +148,32 @@ class PhoneDial(
         }
     }
 
-    /** The keys to press in [said], written as digits or said as a number. */
-    private fun digits(said: String): String? = said.filter { it.isDigit() || it == '*' || it == '#' }
-        .ifEmpty { HebrewNumbers.parse(said)?.takeIf { it >= 0 && it % 1 == 0.0 }?.toLong()?.toString() }
+    /**
+     * The keys to press in [said], written as digits or said: as one number ("עשרים ושתיים") or key after key ("אחת
+     * שתיים שלוש", "שלוש ואז ארבע", "5 סולמית"). Null when a word of it is no key.
+     */
+    private fun digits(said: String): String? {
+        if (said.none(Char::isDigit)) whole(said)?.let { return it }
+        val keys = said.split(' ', ',', '.', '-').filter { it.isNotBlank() && it != "ואז" }.map { word ->
+            when {
+                word.all { it.isDigit() || it == '*' || it == '#' } -> word
+                word.removePrefix("ו") == "כוכבית" -> "*"
+                word.removePrefix("ו") == "סולמית" -> "#"
+                else -> whole(word) ?: return null
+            }
+        }
+        return keys.joinToString("").ifEmpty { null }
+    }
 
-    private companion object {
+    private fun whole(said: String): String? =
+        HebrewNumbers.parse(said)?.takeIf { it >= 0 && it % 1 == 0.0 }?.toLong()?.toString()
+
+    companion object {
+        /** Why a call was not made: what to press was not digits ([io.github.efrul.ozersheli.assist.Failures]). */
+        const val BAD_DIGITS = "bad digits"
+
         /** Two pauses of the dialer, about two seconds each, that start when the call is answered. */
-        const val PAUSE = ",,"
+        private const val PAUSE = ",,"
     }
 }
 
