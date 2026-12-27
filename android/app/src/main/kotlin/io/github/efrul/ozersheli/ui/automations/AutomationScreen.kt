@@ -515,6 +515,7 @@ private fun PagePanel(
             start = open.start,
             current = index?.let { state.steps.getOrNull(it)?.step }?.let { PlanCall(it.call, it.args) },
             picks = actions.picks,
+            trigger = state.trigger?.call,
         )
 
         Picking.What.STEP -> PartMenu(
