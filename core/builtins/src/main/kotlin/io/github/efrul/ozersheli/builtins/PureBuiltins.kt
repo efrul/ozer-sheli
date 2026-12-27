@@ -1645,6 +1645,15 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "timers.change",
+            "הוספת זמן לטיימר, השהיה והמשך",
+            mapOf("do" to p(ParamType.TEXT, true), "by" to p(ParamType.DURATION), "label" to p(ParamType.TEXT)),
+            r("changed" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "do: add (by: how long), pause or resume. The one that is named, or the only one it fits.",
+            since = "0.5",
+        ),
+        spec(
             "timers.left",
             "כמה זמן נשאר בטיימר של העוזר",
             mapOf("label" to p(ParamType.TEXT), "duration" to p(ParamType.DURATION)),
