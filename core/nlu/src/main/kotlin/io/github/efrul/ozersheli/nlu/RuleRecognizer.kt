@@ -18,6 +18,7 @@ import io.github.efrul.ozersheli.nlu.match.ToolNames
 import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HourByEvent
+import io.github.efrul.ozersheli.nlu.slots.HouseNumbers
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.slots.WhenInText
@@ -419,9 +420,19 @@ class RuleRecognizer @JvmOverloads constructor(
         return m.withScore(if (unknown > 0) m.score * UNKNOWN_NAME else m.score, known = found, unknown = unknown)
     }
 
+    /** An address with the number of its house in digits ([HouseNumbers]); a name that the device knows stays as it is. */
+    private fun withHouseInDigits(value: SlotValue, spec: SlotSpec?, m: TemplateMatch): SlotValue =
+        if (value is SlotValue.Entity && spec?.type == SlotType.PLACE && spec.known != Known.STOPS &&
+            m.knownNames == 0
+        ) {
+            value.copy(query = HouseNumbers.inDigits(value.query))
+        } else {
+            value
+        }
+
     private fun toInterpretation(intent: IntentSpec, m: TemplateMatch): Interpretation {
         val params = LinkedHashMap<String, SlotValue>()
-        for (c in m.captures) params[c.name] = c.value
+        for (c in m.captures) params[c.name] = withHouseInDigits(c.value, intent.slots[c.name], m)
         sharePartOfDay(m.captures, params)
         val missing = intent.slots.filter { (name, spec) -> spec.required && name !in params }.keys.toList()
         return Interpretation(

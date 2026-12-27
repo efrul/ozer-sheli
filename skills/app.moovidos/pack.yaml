@@ -166,6 +166,8 @@ tools:
         params: { destination: "קיסריה" }
       - text: "איך מגיעים לגילה באוטובוס"
         params: { destination: "גילה" }
+      - text: "אוטובוס לביאליק עשרים ושתיים"
+        params: { destination: "ביאליק 22" }
       - text: "איך מגיעים באוטובוס לקניון מלחה"
         params: { destination: "קניון מלחה" }
       - text: "איך אני מגיעה לבית ישראל בתחבורה ציבורית"

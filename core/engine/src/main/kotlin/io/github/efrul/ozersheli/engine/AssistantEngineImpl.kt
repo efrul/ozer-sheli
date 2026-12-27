@@ -21,6 +21,7 @@ import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
+import io.github.efrul.ozersheli.nlu.slots.HouseNumbers
 import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.skills.ConfirmPolicy
 import io.github.efrul.ozersheli.skills.ParamSpec
@@ -1358,6 +1359,11 @@ class DefaultAssistantEngine(
         now: LocalDateTime,
         from: LocalDateTime = now,
     ): SlotValue? = options.answers.parse(text, spec, list, now)
+        ?.let {
+            // "הרצל ארבע עשרה" after "לאן לנווט?", as in a request.
+            val isAddress = it is SlotValue.Entity && it.type == SlotType.PLACE && spec.known?.key != Known.STOPS
+            if (isAddress) (it as SlotValue.Entity).copy(query = HouseNumbers.inDigits(it.query)) else it
+        }
         ?: zmanim?.takeIf { spec.type.slotType == SlotType.DATETIME }?.let { ZmanTimes.parse(text, from, it) }
             ?.let { SlotValue.DateTime(it, text) }
 
