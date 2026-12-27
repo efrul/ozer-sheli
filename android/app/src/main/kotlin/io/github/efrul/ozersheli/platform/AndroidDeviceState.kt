@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.platform
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.KeyguardManager
+import android.app.NotificationManager
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
@@ -14,6 +16,8 @@ import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import io.github.efrul.ozersheli.builtins.Battery
 import io.github.efrul.ozersheli.builtins.BluetoothDevice
 import io.github.efrul.ozersheli.builtins.DeviceEvents
@@ -143,6 +147,38 @@ class AndroidDeviceState(
 
             else -> Read.Unknown("the phone did not say which network it is on")
         }
+    }
+
+    override suspend fun phone(state: String): Read<Boolean> {
+        val power = context.getSystemService(PowerManager::class.java)
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        val audio = context.getSystemService(AudioManager::class.java)
+        val now = when (state) {
+            "locked" -> keyguard?.isKeyguardLocked
+
+            "unlocked" -> keyguard?.isKeyguardLocked?.not()
+
+            "screen_on" -> power?.isInteractive
+
+            "screen_off" -> power?.isInteractive?.not()
+
+            // A call of the phone, or of an app such as WhatsApp.
+            "call" -> audio?.mode?.let { it == AudioManager.MODE_IN_CALL || it == AudioManager.MODE_IN_COMMUNICATION }
+
+            "music" -> audio?.isMusicActive
+
+            "airplane" -> Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
+
+            "saver" -> power?.isPowerSaveMode
+
+            "dnd" -> context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter?.let {
+                it != NotificationManager.INTERRUPTION_FILTER_ALL &&
+                    it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+            }
+
+            else -> null
+        }
+        return now?.let { Read.Value(it) } ?: Read.Unknown("the phone does not say '$state'")
     }
 
     private fun locationOn(): Boolean {

@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.assist
 import android.Manifest
 import androidx.annotation.StringRes
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.executors.MusicLines
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.ScreenLook
@@ -16,10 +17,17 @@ internal object Failures {
 
     private val LOCATION = setOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
-    private val WORDS = setOf("${MOOVIDOS}to_not_found", "${MOOVIDOS}from_not_found")
+    private val WORDS = setOf("${MOOVIDOS}to_not_found", "${MOOVIDOS}from_not_found", TriggerPlace.UNKNOWN_WAY)
 
     /** What failed is what was said, a place that nobody knows: the same request again would fail the same way. */
     fun isInTheWords(reason: String?): Boolean = reason in WORDS
+
+    /**
+     * An automation waits for a place ("כשאני מגיע לסבתא") that was not saved, or was saved without where it is
+     * (`trigger.place`, `condition.place`): the settings are where a place is added, also from afar.
+     */
+    fun isUnknownPlace(reason: String?): Boolean =
+        reason != null && (reason.startsWith("no position saved for ") || reason.startsWith("unknown place '"))
 
     /** The text for a failure's `reason`, or null when the tool's own text is the better one. */
     @StringRes

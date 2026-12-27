@@ -62,9 +62,11 @@ object PureBuiltins {
         TriggerScreen(),
         TriggerCall(),
         TriggerBoot(),
+        TriggerMode(),
         StepsWait(),
         ConditionTimeBetween(),
         ConditionWeekday(),
+        ConditionMonthDay(),
         ConditionIsShabbat(place),
         ConditionZmanim(place),
     )
@@ -469,6 +471,16 @@ object BuiltinCatalog {
                     "steps, but for 10 seconds or less.",
             ),
             spec(
+                "trigger.mode",
+                "כשמצב של הטלפון משתנה",
+                mapOf("state" to p(ParamType.TEXT, true)),
+                DEVICE_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: airplane_on, airplane_off, saver_on, saver_off, silent, vibrate or normal.",
+            ),
+            spec(
                 "trigger.boot",
                 "כשהטלפון נדלק",
                 emptyMap(),
@@ -499,6 +511,17 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "days: weekday numbers, Sunday = 1. day: days by name (friday, weekdays, weekend), " +
                     "as a pack's list gives them.",
+            ),
+            spec(
+                "condition.monthday",
+                "ביום בחודש",
+                mapOf("day" to p(ParamType.INTEGER), "to" to p(ParamType.INTEGER), "period" to p(ParamType.TEXT)),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = "0.5",
+                description = "Day day of the month (1-31), or the days from day until to, over the end of the month " +
+                    "too. period (start, middle, end, last) instead of day and to.",
             ),
             spec(
                 "condition.is_shabbat",
@@ -779,6 +802,49 @@ object BuiltinCatalog {
             since = "0.2",
         ),
         spec(
+            "phone.vibrate",
+            "רטט",
+            emptyMap(),
+            description = "Three short buzzes, also in silent mode.",
+            since = "0.5",
+        ),
+        spec(
+            "notify.show",
+            "התראה",
+            mapOf(TEXT to p(ParamType.TEXT, true)),
+            r(TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "A notification that says text, with a sound.",
+            since = "0.5",
+        ),
+        spec(
+            "clipboard.copy",
+            "העתקה ללוח",
+            mapOf(TEXT to p(ParamType.TEXT, true)),
+            r(TEXT to ValueType.TEXT),
+            since = "0.5",
+        ),
+        spec(
+            "rotation.set",
+            "סיבוב המסך",
+            mapOf("state" to p(ParamType.TEXT)),
+            r("state" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            undoable = true,
+            restorable = true,
+            description = "Whether the screen turns with the phone: on (the default) or off.",
+            since = "0.5",
+        ),
+        spec(
+            "screen.timeout",
+            "זמן עד כיבוי המסך",
+            mapOf("duration" to p(ParamType.DURATION, true)),
+            r("seconds" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
+            restorable = true,
+            description = "How long the screen stays on untouched, from 15 seconds to 30 minutes.",
+            since = "0.5",
+        ),
+        spec(
             "battery.status",
             "סוללה",
             emptyMap(),
@@ -952,7 +1018,7 @@ object BuiltinCatalog {
         spec(
             "calendar.events",
             "אירועים ביומן",
-            mapOf("date" to p(ParamType.DATE), "range" to p(ParamType.TEXT)),
+            mapOf("date" to p(ParamType.DATE), "range" to p(ParamType.TEXT), "text" to p(ParamType.TEXT)),
             r(
                 "count" to ValueType.INTEGER,
                 "reminders" to ValueType.INTEGER,
@@ -967,7 +1033,8 @@ object BuiltinCatalog {
             "What there is on one day (today by default), all-day things first: the events of the assistant's own " +
                 "calendar, those of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the " +
                 "settings), and since 0.5 the reminders. range: week is the seven days from it, two_days it and the " +
-                "day after it, and next the first event after now.",
+                "day after it, and next the first event after now. text instead looks for an event or a reminder by " +
+                "its name: the next one in the coming year, or else the last one of the past year.",
             since = "0.3",
         ),
         spec(
@@ -1174,6 +1241,24 @@ object BuiltinCatalog {
             description = "What the opening of an article says, by its name, out of the file of Wikipedia (ZIM) that " +
                 "the user chose in the settings. Without a file there is no text. Several meanings are items to " +
                 "choose from.",
+            since = "0.5",
+        ),
+        spec(
+            "wiki.fact",
+            "פרט מוויקיפדיה",
+            mapOf("query" to p(ParamType.TEXT, true), "what" to p(ParamType.TEXT, true)),
+            r(
+                "file" to ValueType.BOOLEAN,
+                "found" to ValueType.BOOLEAN,
+                "title" to ValueType.TEXT,
+                "question" to ValueType.TEXT,
+                "more" to ValueType.BOOLEAN,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "One thing that an article of the file of Wikipedia says of its subject: where or when " +
+                "they were born or died, their age, the capital of a country, how high a mountain is. As wiki.answer.",
             since = "0.5",
         ),
         spec(
@@ -1583,6 +1668,22 @@ object BuiltinCatalog {
                     "conditions, as \"הרצה עכשיו\" on its page does. When several are called so, runs none (ran: " +
                     "false) and says which. Fails with \"automations.run: not_found\".",
             ),
+            spec(
+                "automations.delete",
+                "מחיקת אוטומציה או פקודה",
+                mapOf("name" to p(ParamType.TEXT, true)),
+                r(
+                    "id" to ValueType.TEXT,
+                    "name" to ValueType.TEXT,
+                    "deleted" to ValueType.BOOLEAN,
+                    TEXT to ValueType.TEXT,
+                ),
+                since = "0.5",
+                description =
+                "Deletes the saved automation or command called name, found as automations.run finds it. " +
+                    "When several are called so, deletes none (deleted: false) and says which. Undo brings it back. " +
+                    "Fails with \"automations.delete: not_found\".",
+            ),
         )
 
     /**
@@ -1779,6 +1880,39 @@ object BuiltinCatalog {
                     "before: a quarter of an hour without one. off stops them.",
             ),
             spec(
+                "minyanim.change",
+                "שינוי תפילה בבית כנסת",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT, true),
+                    "shul" to p(ParamType.TEXT),
+                    "time" to p(ParamType.TIME),
+                    "zman" to p(ParamType.TEXT),
+                    "before" to p(ParamType.DURATION),
+                    "after" to p(ParamType.DURATION),
+                    "days" to p(ParamType.WEEKDAYS),
+                ),
+                r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+                undoable = true,
+                since = "0.5",
+                description = "Moves a saved prayer to another time, zman or days; what is not given stays. With " +
+                    "several such prayers, or none, count is 0 and text says so.",
+            ),
+            spec(
+                "minyanim.remove",
+                "מחיקת תפילה או בית כנסת",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT),
+                    "shul" to p(ParamType.TEXT),
+                    "time" to p(ParamType.TIME),
+                ),
+                r("count" to ValueType.INTEGER, "removed" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+                undoable = true,
+                since = "0.5",
+                description =
+                "Deletes a saved prayer, and without prayer the synagogue shul with all of its prayers. " +
+                    "time: which of several. With several such prayers, or none, removed is false and text says so.",
+            ),
+            spec(
                 "trigger.minyan",
                 "לפני מניין",
                 mapOf(
@@ -1870,6 +2004,16 @@ object BuiltinCatalog {
                 ToolKind.CONDITION,
                 since = AUTOMATIONS,
                 description = "Whether the ringer is in mode: silent, vibrate or normal.",
+            ),
+            spec(
+                "condition.phone",
+                "מצב הטלפון",
+                mapOf("state" to p(ParamType.TEXT, true)),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether the phone is in state: locked, unlocked, screen_on, screen_off, call, music, " +
+                    "airplane, saver or dnd.",
             ),
         )
 }

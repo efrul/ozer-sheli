@@ -34,6 +34,7 @@ import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.RowButton
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.RowTone
+import io.github.efrul.ozersheli.designsystem.component.isLargeFont
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -299,7 +300,8 @@ private fun PausedRow(commands: Boolean, onContinue: () -> Unit) {
             detail = stringResource(
                 if (commands) R.string.automations_paused_but_commands else R.string.automations_paused_all_body,
             ),
-            icon = OzerIcons.Pause,
+            // With a large font the words take the icon's room, so that none is broken in the middle.
+            icon = OzerIcons.Pause.takeUnless { isLargeFont },
             tone = RowTone.HIGHLIGHT,
             strong = true,
             trailing = { RowButton(stringResource(R.string.automations_continue), RowTone.HIGHLIGHT) },

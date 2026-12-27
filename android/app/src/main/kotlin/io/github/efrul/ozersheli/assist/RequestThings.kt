@@ -22,8 +22,9 @@ data class NamedThing(val thing: Thing, val said: String, val param: String? = n
 
 /**
  * What the requests of a tool are about, by the pack's data and not by the tool's id, so that it holds for an imported
- * pack too: its contacts and apps by the type of the param, and the user's own lists, notes, automations and places by
- * what the builtin that it calls does with the name ([NAMES]), or by the names that the param takes ([KNOWN]). [chosen] are the answers the user asked to keep, since
+ * pack too: its contacts and apps by the type of the param, the names it takes only when the phone knows them
+ * ([NAMES_ONLY]), and the user's own lists, notes, automations and places by what the builtin that it calls does with the
+ * name ([NAMES]). [chosen] are the answers the user asked to keep, since
  * what a tool calls depends on them.
  */
 class RequestThings(
@@ -33,14 +34,13 @@ class RequestThings(
 ) {
     /** What a request for [toolId] with [params] is about, each thing once. */
     fun of(toolId: String, params: Map<String, JsonElement>): List<NamedThing> {
-        val registered = registry.tool(toolId) ?: return emptyList()
-        val tool = registered.tool
+        val tool = registry.tool(toolId)?.tool ?: return emptyList()
         val typed = tool.params.mapNotNull { (name, spec) ->
             val said = params[name].text()
             val thing = when (spec.type) {
                 ParamType.CONTACT -> Thing.CONTACT
                 ParamType.APP -> Thing.APP
-                else -> null
+                else -> NAMES_ONLY[spec.known].takeIf { spec.knownOnly }
             }
             // A number is dialed as it is.
             if (thing == null || said.isBlank() ||
@@ -55,14 +55,7 @@ class RequestThings(
         val called = availability.calls(toolId, chosen, params).flatMap { call ->
             NAMES[call.builtin].orEmpty().mapNotNull { (arg, thing) -> named(call, arg, thing, scope) }
         }
-        val known = tool.params.mapNotNull { (name, spec) ->
-            // Without `known_only` another name is understood too. An item of a list that stands for names is only them.
-            val kinds = listOfNotNull(spec.known.takeIf { spec.knownOnly }) +
-                registered.pack?.lists?.get(spec.list).orEmpty().mapNotNull { it.known }
-            val thing = kinds.firstNotNullOfOrNull(KNOWN::get)
-            params[name].text().takeIf { thing != null && it.isNotBlank() }?.let { NamedThing(thing!!, it, name) }
-        }
-        return (typed + called + known).distinctBy { it.thing to it.said }
+        return (typed + called).distinctBy { it.thing to it.said }
     }
 
     /** What [arg] of [call] says; null when it depends on what the steps before it answer. */
@@ -98,6 +91,13 @@ class RequestThings(
     }
 
     private companion object {
+        /** What a param of names that the phone knows (`known_only`) is: a request with another one is not understood. */
+        val NAMES_ONLY = mapOf(
+            KnownKind.LISTS to Thing.LIST,
+            KnownKind.NOTES to Thing.NOTE,
+            KnownKind.ARTISTS to Thing.ARTIST,
+        )
+
         /** What the arguments of the app's builtins name (docs/skills-system/builtins.md). */
         val NAMES: Map<String, List<Pair<String, Thing>>> = mapOf(
             "lists.show" to listOf("list" to Thing.LIST),
@@ -105,20 +105,17 @@ class RequestThings(
             "notes.search" to listOf("query" to Thing.NOTE),
             "notes.delete" to listOf("note" to Thing.NOTE),
             "automations.run" to listOf("name" to Thing.AUTOMATION),
+            "automations.delete" to listOf("name" to Thing.AUTOMATION),
             "automations.pause" to listOf("" to Thing.AUTOMATION),
             "automations.resume" to listOf("" to Thing.AUTOMATION),
             "reminders.complete" to listOf("text" to Thing.REMINDER),
             "places.saved" to listOf("place" to Thing.PLACE),
+            "minyanim.next" to listOf("shul" to Thing.SHUL),
+            "minyanim.remind" to listOf("shul" to Thing.SHUL),
+            "minyanim.change" to listOf("shul" to Thing.SHUL),
+            "minyanim.remove" to listOf("shul" to Thing.SHUL),
             "apps.open" to listOf("app" to Thing.APP),
             "apps.actions" to listOf("app" to Thing.APP),
-        )
-
-        /** What the names are of that a param is one of (`known`), beside what [NAMES] says of the builtins. */
-        val KNOWN: Map<KnownKind, Thing> = mapOf(
-            KnownKind.ARTISTS to Thing.ARTIST,
-            KnownKind.LISTS to Thing.LIST,
-            KnownKind.NOTES to Thing.NOTE,
-            KnownKind.SHULS to Thing.SHUL,
         )
 
         /** A name said with this many digits is a number. */

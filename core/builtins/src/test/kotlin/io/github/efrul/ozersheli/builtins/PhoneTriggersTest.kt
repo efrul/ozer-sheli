@@ -34,6 +34,15 @@ class PhoneTriggersTest {
         DeviceEvents.matches(this, mapOf("watch" to watch) + event)
 
     @Test
+    fun `a mode of the phone that changed`() = runTest {
+        val airplane = armed(TriggerMode(), "state" to "airplane_on")
+        assertEquals("כשמצב טיסה נדלק", airplane["text"])
+        assertTrue(airplane.on("mode", "state" to "airplane_on"))
+        assertFalse(airplane.on("mode", "state" to "airplane_off"))
+        assertFalse(TriggerMode().invoke(mapOf("state" to "loud"), context).ok)
+    }
+
+    @Test
     fun `an NFC tag, by its name or any`() = runTest {
         val kitchen = armed(TriggerNfc(), "tag" to "המטבח")
         assertEquals("כשמצמידים את הטלפון לתג \"המטבח\"", kitchen["text"])

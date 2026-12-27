@@ -18,6 +18,10 @@ lexicon:
         fut: [תערוך, תערכי, תערכו]
         imp: [ערוך, ערכי, ערכו]
         inf: [לערוך]
+      move_minyan:
+        fut: [תזיז, תזיזי, תזיזו, תקדים, תקדימי, תקדימו, תדחה, תדחי, תדחו]
+        imp: [הזז, הזיזי, הזיזו]
+        inf: [להזיז, להקדים, לדחות]
     rules:
       # Not "תפילה" alone: "מתי התפילה הקרובה" is of the zmanim (core.hebcal).
       minyan_word: "(מניין|מנין|מניינים|מנינים|תפילה במניין)"
@@ -226,11 +230,10 @@ tools:
         - "{prayer!} {shul!} [{days}] [ב]{time!} [{days}] (~add|~save|~write)"
         - "{prayer!} <at_shul!> {name!} [{days}] [ב]{time!} [{days}] (~add|~save|~write)"
     examples:
-      # First, for "מה אפשר לבקש": it can be asked also before there is any synagogue.
-      - text: "תוסיפו שחרית בבית הכנסת אהבת חסד בשעה 07:00"
-        params: { prayer: shacharit, name: "אהבת חסד", time: "07:00" }
       - text: "תוסיפו מנחה באוהל משה בשעה 13:15"
         params: { prayer: mincha, shul: "אוהל משה", time: "13:15" }
+      - text: "תוסיפו שחרית בבית הכנסת אהבת חסד בשעה 07:00"
+        params: { prayer: shacharit, name: "אהבת חסד", time: "07:00" }
       - text: "תוסיף ערבית באוהל משה בימי חול ב-20:15"
         params: { prayer: arvit, shul: "אוהל משה", time: "20:15", days: [1, 2, 3, 4, 5] }
       - text: "תוסיפי מניין לשחרית במניין המרכזי בשש וחצי בבוקר"
@@ -328,7 +331,6 @@ tools:
       prayer: { type: enum, list: prayer, required: false }
       shul: { type: enum, list: shul, required: false }
       before: { type: duration, required: false }
-      days: { type: weekdays, required: false }
       off: { type: enum, list: remind_off, required: false }
     run:
       builtin: minyanim.remind
@@ -384,6 +386,121 @@ tools:
       - "תבטל את התזכורת לקנות חלב"
       - "תזכיר לי כל יום בשמונה לקחת כדור"
       - "תבטל את כל התזכורות"
+
+  - id: minyan.change
+    kind: action
+    name: { he: "שינוי שעה של מניין" }
+    description: { he: "משנה את השעה של תפילה ששמורה בבית כנסת, או את זמן היום שלפיו היא נקבעת. השאר נשאר כמו שהיה. תפילה חדשה: הוספת מניין." }
+    params:
+      prayer: { type: enum, list: prayer, required: true }
+      shul: { type: enum, list: shul, required: false }
+      time: { type: time, required: false }
+      zman: { type: enum, list: prayer_zman, required: false }
+      before: { type: duration, required: false }
+      after: { type: duration, required: false }
+    run:
+      builtin: minyanim.change
+      args:
+        prayer: "{prayer}"
+        shul: "{shul|default:}"
+        time: "{time|default:}"
+        zman: "{zman|default:}"
+        before: "{before|default:}"
+        after: "{after|default:}"
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "צריך לומר תפילה ושעה, למשל: לשנות את מנחה באוהל משה ל-13:30."
+    sentences:
+      he:
+        - "(~change|~move|~move_minyan|~update) [לי|לנו] [את] [ה] [(שעה|זמן) של] [ה]{prayer!} [{shul}] ל{time!}"
+        - "(~change|~move|~move_minyan|~update) [לי|לנו] [את] [ה] [(שעה|זמן) של] [ה]{prayer!} [{shul}] (ל|{before} לפני|ל{before} לפני|{after} אחרי|ל{after} אחרי) {zman!}"
+        - "[ה]{prayer!} {shul!} (עבר|עברה|השתנה|השתנתה|זז|זזה|הוקדם|הוקדמה|נדחה|נדחתה) ל{time!}"
+        - "[ה]{prayer!} {shul!} [היא|הוא] (עכשיו|מעכשיו|מהיום|ממחר) [ב]{time!}"
+    examples:
+      - text: "תשנה את מנחה באוהל משה ל-13:30"
+        params: { prayer: mincha, shul: "אוהל משה", time: "13:30" }
+      - text: "תשני את השעה של שחרית באוהל משה לשבע בבוקר"
+        params: { prayer: shacharit, shul: "אוהל משה", time: "07:00" }
+      - text: "לשנות את ערבית במניין המרכזי ל-21:45"
+        params: { prayer: arvit, shul: "המניין המרכזי", time: "21:45" }
+      - text: "תעביר את ערבית באוהל משה לשעה 20:15"
+        params: { prayer: arvit, shul: "אוהל משה", time: "20:15" }
+      - text: "תזיזו את שחרית ל-06:45"
+        params: { prayer: shacharit, time: "06:45" }
+      - text: "תעדכני את מנחה במניין המרכזי ל-16:30"
+        params: { prayer: mincha, shul: "המניין המרכזי", time: "16:30" }
+      - text: "תשנו את מנחה באוהל משה לעשר דקות לפני השקיעה"
+        params: { prayer: mincha, shul: "אוהל משה", zman: sunset, before: 600 }
+      - text: "תשנה את ערבית במניין המרכזי לצאת הכוכבים"
+        params: { prayer: arvit, shul: "המניין המרכזי", zman: tzeit }
+      - text: "מנחה באוהל משה עברה ל-13:20"
+        params: { prayer: mincha, shul: "אוהל משה", time: "13:20" }
+      - text: "שחרית במניין המרכזי מעכשיו ב-08:00"
+        params: { prayer: shacharit, shul: "המניין המרכזי", time: "08:00" }
+      - text: "אפשר לשנות את הזמן של ערבית באוהל משה ל-19:50?"
+        params: { prayer: arvit, shul: "אוהל משה", time: "19:50" }
+    negatives:
+      - "תשנה את השעון המעורר לשבע"
+      - "תעביר את הפגישה לשלוש"
+      - "תוסיף מנחה באוהל משה ב-13:30"
+      - "מתי מנחה באוהל משה"
+      - "תשנה את התזכורת לשמונה"
+
+  - id: minyan.remove
+    kind: action
+    name: { he: "מחיקת מניין" }
+    description: { he: "מוחק תפילה ששמורה בבית כנסת, או בית כנסת שלם עם התפילות שלו, אחרי אישור. אפשר לבטל מיד אחרי. לכיבוי של תזכורת בלבד: תזכורת לפני כל מניין." }
+    params:
+      prayer: { type: enum, list: prayer, required: false }
+      shul: { type: enum, list: shul, required: false }
+      time: { type: time, required: false }
+    run:
+      builtin: minyanim.remove
+      args:
+        prayer: "{prayer|default:}"
+        shul: "{shul|default:}"
+        time: "{time|default:}"
+    confirm: always
+    say:
+      he: "{result.text}"
+      he.fail: "לא מחקתי כלום. אפשר למחוק גם במסך המניינים."
+    sentences:
+      he:
+        - "(~delete|~remove) [לי|לנו] [את] [ה] [(מניין|מנין|תפילה) (של|ל)] [ה]{prayer!} {shul!} [(של|ב) {time}]"
+        # Without a synagogue only with "את": "תמחק מנחה מהיומן" is of the calendar.
+        - "(~delete|~remove) [לי|לנו] את [ה] [(מניין|מנין|תפילה) (של|ל)] [ה]{prayer!}"
+        - "(~delete|~remove) [לי|לנו] [את] [ה] [(מניין|מנין|תפילה) (של|ל)] [ה]{prayer!} (של|ב) {time!} [{shul}]"
+        - "(~delete|~remove) [לי|לנו] את {shul!}"
+        - "(~delete|~remove) [לי|לנו] [את] (בית הכנסת|בית כנסת) {shul!}"
+        - "(מחיקת|הסרת) (מניין|מנין) {prayer!} [{shul}]"
+    examples:
+      - text: "תמחק את מנחה באוהל משה"
+        params: { prayer: mincha, shul: "אוהל משה" }
+      - text: "תמחקי את המניין של ערבית"
+        params: { prayer: arvit }
+      - text: "למחוק את שחרית במניין המרכזי"
+        params: { prayer: shacharit, shul: "המניין המרכזי" }
+      - text: "תסירו את ערבית במניין המרכזי"
+        params: { prayer: arvit, shul: "המניין המרכזי" }
+      - text: "תמחק את בית הכנסת אוהל משה"
+        params: { shul: "אוהל משה" }
+      - text: "תורידי את מנחה של 13:15 באוהל משה"
+        params: { prayer: mincha, time: "13:15", shul: "אוהל משה" }
+      - text: "מחק את מעריב באוהל משה"
+        params: { prayer: arvit, shul: "אוהל משה" }
+      - text: "תמחקו את תפילת שחרית באוהל משה"
+        params: { prayer: shacharit, shul: "אוהל משה" }
+      - text: "אני רוצה למחוק את מנחה באוהל משה"
+        params: { prayer: mincha, shul: "אוהל משה" }
+      - text: "מחיקת מניין מנחה"
+        params: { prayer: mincha }
+    negatives:
+      - "תבטל את התזכורת לפני מנחה"
+      - "תמחק את הפתק על מנחה"
+      - "תמחק מנחה מהיומן"
+      - "תמחק את הרשימה"
+      - "מוחקים את המניין"
 
   - id: minyan.open
     kind: action

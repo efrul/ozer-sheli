@@ -30,8 +30,12 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         if (name.isEmpty()) return Lookup.Nothing
         names(name).firstNotNullOfOrNull(::named)?.let { entry ->
             val found = read(entry)
-            // In a file with the openings only, the lists of the meanings of a name are often empty.
-            return if (found == Lookup.Nothing) meanings(name) else found
+            if (found != Lookup.Nothing) return found
+            // In a file with the openings only, the lists of the meanings of a name are often empty: "שמש", beside
+            // "השמש", the article itself, and "שמש (סמל)".
+            val others = listOf(if (name.startsWith("ה")) name.drop(1) else "ה$name") + STATES.map { it + name }
+            return others.firstNotNullOfOrNull { other -> named(other)?.let(::read)?.takeIf { it is Lookup.Found } }
+                ?: meanings(name, MAX_LISTED)
         }
         val near = nearest(name)
         if (near != null && near.away == 0) return read(near.entry)
@@ -39,8 +43,8 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
     }
 
     /** What titles that begin with [name] can mean: "תות (פרי)", or "הכותל המערבי" for "הכותל". */
-    private fun meanings(name: String): Lookup {
-        val found = longer("$name (").ifEmpty { longer("$name ") }
+    private fun meanings(name: String, most: Int = MAX_LONGER): Lookup {
+        val found = longer("$name (", most).ifEmpty { longer("$name ") }
         return when (found.size) {
             0 -> Lookup.Nothing
             1 -> read(found.single())
@@ -70,14 +74,14 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         ?.takeIf { it.redirect != null || it.isArticle }
 
     /** The articles whose titles start with [beginning]. Empty when there are many: a first name says little. */
-    private fun longer(beginning: String): List<ZimEntry> {
+    private fun longer(beginning: String, most: Int = MAX_LONGER): List<ZimEntry> {
         if (beginning.length < SHORTEST_BEGINNING) return emptyList()
         val found = zim.startingWith(beginning.replace(' ', '_'), MAX_LONGER_NAMES)
         if (found.size == MAX_LONGER_NAMES) return emptyList()
         // Each article once, by the name of it that is first here and not by its title: "תות (פרי)", and not "תחות".
         return found.map { it to zim.resolve(it) }.distinctBy { it.second.index }
             .filter { (_, article) -> article.isArticle && !article.path.endsWith(MEANINGS_OF) }
-            .map { it.first }.takeIf { it.size <= MAX_LONGER }.orEmpty()
+            .map { it.first }.takeIf { it.size <= most }.orEmpty()
     }
 
     private val ZimEntry.isArticle: Boolean get() = mime?.startsWith("text/html") == true
@@ -106,6 +110,9 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         private const val SAME_BEGINNING = 3
         private const val SHORTEST_BEGINNING = 3
         private const val MAX_LONGER = 8
+
+        /** Of a name that the wiki has a list of meanings for: they are its meanings, and not other names. */
+        private const val MAX_LISTED = 20
         private const val MEANINGS_OF = "(פירושונים)"
         private const val MAX_LONGER_NAMES = 40
         private const val MAX_NEAR = 3_000
@@ -121,6 +128,12 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
             "גברת ",
         )
 
+        /** What a state is called in full, when its name alone has more meanings: "סין". */
+        private val STATES = listOf("הרפובליקה העממית של ", "רפובליקת ", "ממלכת ", "מדינת ")
+
+        /** What is said after the name of who died. */
+        private val BLESSINGS = listOf(" ז\"ל", " זצ\"ל", " זצוק\"ל", " זי\"ע", " זיע\"א", " הי\"ד", " ע\"ה")
+
         /** [said] with the quotes that titles have, without vowels and without the marks around it. */
         internal fun plain(said: String): String = said
             .replace(NIQQUD, "")
@@ -130,6 +143,7 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
             .replace(SPACES, " ")
             .trim(' ', '?', '!', '.', ',', ':')
             .let { if (it.count { c -> c == '"' } == 2) it.removeSurrounding("\"") else it }
+            .let { name -> BLESSINGS.firstOrNull(name::endsWith)?.let(name::removeSuffix) ?: name }
 
         /** [name], and what it could be called in its place, the likeliest first. */
         internal fun names(name: String): Sequence<String> = sequence {

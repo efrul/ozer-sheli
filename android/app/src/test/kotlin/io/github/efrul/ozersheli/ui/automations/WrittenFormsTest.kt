@@ -76,6 +76,46 @@ class WrittenFormsTest {
 
     private fun said(text: String) = JsonObject(mapOf("said" to JsonPrimitive(text)))
 
+    private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+
+    private fun said(step: PlanStep) = pieces.step(step, null).text
+
+    @Test
+    fun aWaitIsAReadyTimeOrAnother() {
+        open()
+        tap("המתנה")
+        tap("5 דקות")
+        compose.captureScreen("automation_do_wait")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals("steps.wait", picked.last().call)
+        assertEquals(mapOf("duration" to JsonPrimitive(300)), picked.last().args)
+        assertEquals("להמתין 5 דקות", said(picked.last()))
+    }
+
+    @Test
+    fun aWaitOpensWithItsTime() {
+        open(PlanCall("steps.wait", mapOf("duration" to JsonPrimitive(1200))))
+        compose.onNodeWithText("20 דקות").assertIsSelected()
+    }
+
+    @Test
+    fun smallStepsOfThePhone() {
+        open()
+        tap("אמירה בקול")
+        compose.onNodeWithContentDescription("מה לומר?").performTextReplacement("בוקר טוב {1}")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals("speech.say", picked.last().call)
+        assertEquals(mapOf("text" to words("בוקר טוב {{1}}")), picked.last().args)
+        assertEquals("לומר בקול: בוקר טוב {1}", said(picked.last()))
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        tap("זמן עד כיבוי המסך")
+        tap("10 דקות")
+        assertEquals("לכבות את המסך אחרי 10 דקות", said(picked.last()))
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        tap("רטט קצר")
+        assertEquals("phone.vibrate", picked.last().call)
+    }
+
     /** Seen on the phone: "בעוד עשרים דקות לצאת" was a reminder "לצאת" that came twenty minutes late. */
     @Test
     fun aReminderKeepsItsWords_andItsTimeIsChosenNextToThem() {

@@ -19,6 +19,7 @@ import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.skills.Example
+import io.github.efrul.ozersheli.skills.KnownKind
 import io.github.efrul.ozersheli.skills.PackTester
 import io.github.efrul.ozersheli.skills.ParamValues
 import io.github.efrul.ozersheli.ui.skills.SentencesHere.Companion.renamed
@@ -37,8 +38,9 @@ import org.robolectric.annotation.Config
 class SentencesHereTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val graph = AppGraph(app, databaseFactory = OzerDatabase::inMemory)
-    private val packs =
-        EngineFactory(app.assets, graph.packStore, NluConfig(), NamesOfExamples::lists).loadRegistry()
+    private val packs = EngineFactory(app.assets, graph.packStore, NluConfig()) {
+        KnownInExamples.things(mapOf(KnownKind.SHULS to listOf("היכל שלמה")))
+    }.loadRegistry()
     private val registry = packs.registry
     private val plural = PluralSentences(registry)
     private val asked = SkillsCatalog.build(registry.packs, registry.categories, tester = null, plural)
@@ -73,14 +75,15 @@ class SentencesHereTest {
     private fun examples(toolId: String): List<Example> = registry.tool(toolId)!!.tool.examples
         .take(SkillsCatalog.EXAMPLES_PER_TOOL).map { it.copy(text = plural.of(it.text)) }
 
-    private fun read(text: String, toolId: String, also: Map<String, String> = emptyMap()) = packs.recognizer.recognize(
-        text,
-        RecognitionContext(
-            PackTester.DEFAULT_NOW,
-            kinds = setOf(IntentKind.ACTION, IntentKind.QUERY),
-            known = NamesOfExamples.known(also),
-        ),
-    ).firstOrNull()?.takeIf { it.toolId == toolId && it.score >= NluConfig().suggestThreshold }
+    private fun read(text: String, toolId: String, automations: List<String> = emptyList()) =
+        packs.recognizer.recognize(
+            text,
+            RecognitionContext(
+                PackTester.DEFAULT_NOW,
+                kinds = setOf(IntentKind.ACTION, IntentKind.QUERY),
+                known = KnownInExamples.known(mapOf(Known.AUTOMATIONS to automations, Known.LISTS to listOf("מכולת"))),
+            ),
+        ).firstOrNull()?.takeIf { it.toolId == toolId && it.score >= NluConfig().suggestThreshold }
 
     /** Whether [param] says which app does it, and not only what the same app does. */
     private fun choosesApp(availability: Availability, tool: String, param: String): Boolean =
@@ -119,13 +122,20 @@ class SentencesHereTest {
             val params = examples(tool).first { it.text == text }.params
             assertEquals("$tool: $text", emptyList<Any>(), named.of(tool, params))
         }
-        for (tool in listOf("phone.call", "lists.show", "lists.remove", "notes.search", "automations.run")) {
+        for (tool in listOf(
+            "phone.call",
+            "lists.show",
+            "lists.remove",
+            "notes.search",
+            "automations.run",
+            "music.artist",
+            "minyan.next",
+        )) {
             assertNull(tool, shown[tool])
         }
-        assertNull("no such artist here", shown["music.artist"])
         assertEquals("תריצו מאקרו", shown["macro.run"])
         // What makes the thing is offered: that is how there will be one.
-        assertTrue(shown.keys.containsAll(listOf("lists.add", "notes.create", "reminders.create")))
+        assertTrue(shown.keys.containsAll(listOf("lists.add", "notes.create", "reminders.create", "minyan.add")))
     }
 
     @Test
@@ -138,8 +148,8 @@ class SentencesHereTest {
             Thing.NOTE to "קוד לבניין",
             Thing.AUTOMATION to "לילה טוב",
             Thing.REMINDER to "לקחת תרופה",
-            Thing.ARTIST to "אביב גפן",
-            Thing.SHUL to "אור החיים",
+            Thing.SHUL to "היכל שלמה",
+            Thing.ARTIST to "שרית חדד",
         )
         val sentences = SentencesHere(registry, availability(everything = true), Only(here), emptyMap())
         val shown = asked.mapNotNull { tool -> sentences.of(tool, examples(tool))?.let { tool to it } }.toMap()
@@ -147,9 +157,9 @@ class SentencesHereTest {
         assertEquals("מה ברשימת המכולת", shown["lists.show"])
         assertEquals("תפעילו את האוטומציה לילה טוב", shown["automations.run"])
         assertEquals("אילו פעולות יש למחשבון", shown["apps.actions"])
-        assertEquals("אביב גפן", shown["music.artist"])
-        val also = mapOf(Known.AUTOMATIONS to "לילה טוב", Known.NOTES to "קוד לבניין", Known.ARTISTS to "אביב גפן")
-        val lost = shown.filter { (tool, text) -> read(text, tool, also) == null }
+        assertEquals("שרית חדד", shown["music.artist"])
+        assertTrue(shown["minyan.change"], "בהיכל שלמה" in shown["minyan.change"].orEmpty())
+        val lost = shown.filter { (tool, text) -> read(text, tool, listOf("לילה טוב")) == null }
         assertEquals(lost.toString(), emptySet<String>(), lost.keys)
     }
 

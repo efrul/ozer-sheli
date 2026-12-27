@@ -106,6 +106,8 @@ class PlaceTriggersTest {
                 "state" to "connected",
             ).error,
         )
+        val toward = trigger.answer("place" to "home", "state" to "toward")
+        assertEquals(TriggerPlace.UNKNOWN_WAY, toward.error)
         for (radius in listOf(49, 10_001, 120.5, "קרוב")) {
             assertFalse(trigger.answer("place" to "home", "radius" to radius).ok, "radius $radius")
         }

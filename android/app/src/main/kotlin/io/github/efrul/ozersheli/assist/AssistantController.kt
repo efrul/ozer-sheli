@@ -353,6 +353,7 @@ class AssistantController(
 
             ResultAction.OPEN,
             ResultAction.SPEECH_SETTINGS,
+            ResultAction.PLACES,
             ResultAction.GRANT_MIC,
             ResultAction.GRANT_CONTACTS,
             ResultAction.GRANT_CALENDAR,

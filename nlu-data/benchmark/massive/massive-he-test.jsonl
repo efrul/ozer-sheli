@@ -1859,7 +1859,7 @@
 {"id": "massive-12982", "text": "מה זה כיסי אוויר", "tool": "wiki.ask", "tags": []}
 {"id": "massive-12986", "text": "תבדקי מה ההגדרה של קפריזי", "tool": "wiki.ask", "tags": []}
 {"id": "massive-12987", "text": "האם אתה יכול לזהות את הרגשות שלי על בסיס איך שאני מדבר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12999", "text": "בת כמה שרית חדד", "tool": "web.search", "tags": []}
+{"id": "massive-12999", "text": "בת כמה שרית חדד", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13016", "text": "חפש את ההגדרה של שגיאה", "tool": "web.search", "tags": []}
 {"id": "massive-13023", "text": "הראה לי מתכונים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13031", "text": "מה הפיצרייה הכי קרובה", "tool": "map.nearby", "tags": []}
@@ -1877,10 +1877,10 @@
 {"id": "massive-13099", "text": "מי ראש הממשלה הנוכחי של בריטניה", "tool": "web.search", "tags": []}
 {"id": "massive-13101", "text": "כמה זה אחד ועוד אחד", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13102", "text": "כמה שווה אחד ועוד אחד", "tool": "calc.evaluate", "tags": []}
-{"id": "massive-13115", "text": "מהי בירת ישראל", "tool": "wiki.ask", "tags": []}
+{"id": "massive-13115", "text": "מהי בירת ישראל", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13122", "text": "מה העצרת של עשר", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13124", "text": "מה גודל היקום", "tool": "web.search", "tags": []}
-{"id": "massive-13135", "text": "מהו תאריך הלידה של אקי אבני", "tool": "wiki.ask", "tags": []}
+{"id": "massive-13135", "text": "מהו תאריך הלידה של אקי אבני", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13140", "text": "תסביר לי על הוריקן", "tool": "wiki.ask", "tags": []}
 {"id": "massive-13150", "text": "את יכולה לבשל משהו מיוחד בשביל אשתי ובשבילי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13154", "text": "את יודעת מה מספר הטלפון של גילה שקד", "tool": "web.search", "tags": []}
@@ -1929,7 +1929,7 @@
 {"id": "massive-13407", "text": "מה גורם לאוסטאופורוזיס", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13411", "text": "תראה לי את התשובה לתרגיל מאתיים ארבעים ושש ועוד שש מאות חמישים וארבע", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13412", "text": "כמה זה ארבע ועוד חמש", "tool": "calc.evaluate", "tags": []}
-{"id": "massive-13439", "text": "בת כמה בתיה גור", "tool": "web.search", "tags": []}
+{"id": "massive-13439", "text": "בת כמה בתיה גור", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13451", "text": "אני רוצה שהרובוט שלי יאכיל וילטף לי את הכלב כשאני לא בבית", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13457", "text": "תגיד לי מתי עלי לצאת לאירוע מתוכנן כדי שאגיע בזמן", "tool": "calendar.add", "tags": []}
 {"id": "massive-13459", "text": "כמה זה שתים עשרה חלקי ארבע", "tool": "calc.evaluate", "tags": []}
@@ -1938,7 +1938,7 @@
 {"id": "massive-13467", "text": "זה היה מעולה אם הייתי יכול לתת לך ייעוץ משפטי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13473", "text": "מתי ארצות הברית קיבלה עצמאות", "tool": "web.search", "tags": []}
 {"id": "massive-13486", "text": "את יכולה להראות לי רשימה של כל הפקודות האחרונות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13487", "text": "אולי מהי בירת ישראל", "tool": "wiki.ask", "tags": []}
+{"id": "massive-13487", "text": "אולי מהי בירת ישראל", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13491", "text": "תני לי בבקשה את המספרים הזוכים בלוטו של סוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13494", "text": "תני לי את ההגדרה של מוטיבציה", "tool": "wiki.ask", "tags": []}
 {"id": "massive-13506", "text": "אתה יכול להגיד לי מה השעה", "tool": "time.now", "tags": []}
@@ -1951,11 +1951,11 @@
 {"id": "massive-13547", "text": "איפה תומר חזיקה היה אתמול בלילה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13548", "text": "אני רוצה שתדליק את הטלוויזיה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13552", "text": "כמה זה שש חלקי שתיים", "tool": "calc.evaluate", "tags": []}
-{"id": "massive-13554", "text": "מה הגובה של רן דנקר", "tool": "web.search", "tags": []}
+{"id": "massive-13554", "text": "מה הגובה של רן דנקר", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13567", "text": "ממיר מטבעות בבקשה", "tool": "web.rates", "tags": []}
 {"id": "massive-13575", "text": "מה היה הסרט האחרון שזה בפרס האקדמיה", "tool": "web.search", "tags": []}
-{"id": "massive-13580", "text": "כמה גבוה הר אוורסט", "tool": "web.search", "tags": []}
-{"id": "massive-13591", "text": "מה בירת מצרים", "tool": "web.search", "tags": []}
+{"id": "massive-13580", "text": "כמה גבוה הר אוורסט", "tool": "wiki.detail", "tags": []}
+{"id": "massive-13591", "text": "מה בירת מצרים", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13592", "text": "איפה ניו זילנד ממוקמת על המפה", "tool": "web.search", "tags": []}
 {"id": "massive-13604", "text": "תגיד לי מאיפה סטיב ג'ובס", "tool": "web.search", "tags": []}
 {"id": "massive-13607", "text": "תוכלי לאשר בבקשה האם לאונרדו נשוי", "tool": "web.search", "tags": []}
@@ -1988,7 +1988,7 @@
 {"id": "massive-13741", "text": "מה שער ההמרה של סין", "tool": "web.rates", "tags": []}
 {"id": "massive-13744", "text": "תביאי לי את ערך הוויקיפדיה על ניפוח זכוכית", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13754", "text": "תגיד לי את המחיר הנוכחי של מניית exxon mobil", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13758", "text": "בת כמה נינט טייב", "tool": "web.search", "tags": []}
+{"id": "massive-13758", "text": "בת כמה נינט טייב", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13761", "text": "מה זה פארסק", "tool": "wiki.ask", "tags": []}
 {"id": "massive-13762", "text": "כמה עצים חוטב עץ יכול לחטוב אם חוטב עצים יכול לחטוב עצים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13766", "text": "שתיים כפול שתיים שווה", "tool": "calc.evaluate", "tags": []}
@@ -2037,7 +2037,7 @@
 {"id": "massive-14029", "text": "מה שער ההמרה של דולר אמריקאי ויורו", "tool": "web.rates", "tags": []}
 {"id": "massive-14033", "text": "תגיד לי מתי נתניהו נולד", "tool": "web.search", "tags": []}
 {"id": "massive-14038", "text": "מה המיקום של מולדובה", "tool": "web.search", "tags": []}
-{"id": "massive-14040", "text": "מה הגובה של האלק הוגן", "tool": "web.search", "tags": []}
+{"id": "massive-14040", "text": "מה הגובה של האלק הוגן", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14044", "text": "מה שער החליפין באזור הזה", "tool": "web.rates", "tags": []}
 {"id": "massive-14053", "text": "באיזו שנה משה איבגי התחיל לשחק", "tool": "web.search", "tags": []}
 {"id": "massive-14063", "text": "מתי היה יום ההולדת של אלביס פרסלי", "tool": "web.search", "tags": []}
@@ -2105,7 +2105,7 @@
 {"id": "massive-14419", "text": "האם יש לגל סרט חדש השנה", "tool": "web.search", "tags": []}
 {"id": "massive-14429", "text": "מה זה גלימה", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14437", "text": "תמצאי את שער החליפין מדולר אמריקאי לפאונד", "tool": "web.rates", "tags": []}
-{"id": "massive-14440", "text": "מה עיר הבירה של ישראל", "tool": "web.search", "tags": []}
+{"id": "massive-14440", "text": "מה עיר הבירה של ישראל", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14442", "text": "איפה זה פיג'י", "tool": "web.search", "tags": []}
 {"id": "massive-14444", "text": "מה היה הסרט הראשון של זאב רווח", "tool": "web.search", "tags": []}
 {"id": "massive-14449", "text": "לנועה קירל יש תינוק חדש", "tool": "web.search", "tags": []}
@@ -2147,7 +2147,7 @@
 {"id": "massive-14648", "text": "מתכון בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14653", "text": "מהי אוכלוסיית ישראל", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14658", "text": "מה שער החליפים של יורו ודולר", "tool": "web.rates", "tags": []}
-{"id": "massive-14661", "text": "מה שנת הלידה של בנימין נתניהו", "tool": "web.search", "tags": []}
+{"id": "massive-14661", "text": "מה שנת הלידה של בנימין נתניהו", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14668", "text": "תתארי מוצר xy", "tool": "web.search", "tags": []}
 {"id": "massive-14673", "text": "ספר לי בבקשה על ממלכת החיות ביער האמזונס", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14683", "text": "מה התחביב של ביבי נתניהו", "tool": "web.search", "tags": []}
@@ -2158,7 +2158,7 @@
 {"id": "massive-14705", "text": "אוקיי גוגל איפה גל גדות גרה", "tool": "web.search", "tags": []}
 {"id": "massive-14706", "text": "איפה גל גדות גרה", "tool": "web.search", "tags": []}
 {"id": "massive-14742", "text": "מה שער היורו והדולר האמריקאי עכשיו", "tool": "web.rates", "tags": []}
-{"id": "massive-14746", "text": "מהי בירת קזחסטן", "tool": "wiki.ask", "tags": []}
+{"id": "massive-14746", "text": "מהי בירת קזחסטן", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14757", "text": "תחלקי שבעים ושש לשני חלקים", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-14761", "text": "תן לי את ההגדרה של לנהוג בדוגמטיות", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14762", "text": "שקל ליורו שער המרה", "tool": "web.rates", "tags": []}
@@ -2198,11 +2198,11 @@
 {"id": "massive-14994", "text": "מהו הסרט הבא של משה איבגי", "tool": "web.search", "tags": []}
 {"id": "massive-14995", "text": "מה המשמעות של מצב", "tool": "wiki.ask", "tags": []}
 {"id": "massive-15010", "text": "כמה דולרים אמריקאים שווים באנגליה", "tool": "web.rates", "tags": []}
-{"id": "massive-15020", "text": "בן כמה אבי קושניר", "tool": "web.search", "tags": []}
+{"id": "massive-15020", "text": "בן כמה אבי קושניר", "tool": "wiki.detail", "tags": []}
 {"id": "massive-15032", "text": "כמה זה דולר אחד בפאונד", "tool": "web.rates", "tags": []}
 {"id": "massive-15039", "text": "אולי איפה מתחילים הרי הגולן", "tool": "web.search", "tags": []}
 {"id": "massive-15055", "text": "איזה קוטב קר יותר הדרומי או הצפוני", "tool": "web.search", "tags": []}
-{"id": "massive-15056", "text": "בן כמה החבר החדש של יעל בר זוהר", "tool": "web.search", "tags": []}
+{"id": "massive-15056", "text": "בן כמה החבר החדש של יעל בר זוהר", "tool": "wiki.detail", "tags": []}
 {"id": "massive-15062", "text": "מידע על ליסה אן בבקשה", "tool": "web.search", "tags": []}
 {"id": "massive-15075", "text": "סירי איפה האמריקנים הראשונים התיישבו", "tool": "web.search", "tags": []}
 {"id": "massive-15092", "text": "תתארי טלוויזיית סמסונג", "tool": "web.search", "tags": []}

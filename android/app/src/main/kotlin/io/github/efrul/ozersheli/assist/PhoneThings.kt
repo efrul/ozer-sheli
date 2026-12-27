@@ -13,7 +13,7 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 
 /** The kinds of things that a request calls by a name of the user's, and that this phone may not have. */
-enum class Thing { CONTACT, APP, LIST, ITEM, NOTE, AUTOMATION, PLACE, REMINDER, ARTIST, SHUL }
+enum class Thing { CONTACT, APP, LIST, ITEM, NOTE, AUTOMATION, PLACE, REMINDER, SHUL, ARTIST }
 
 /**
  * What there is on this phone to ask about, so that nothing is offered about what is not there: a list that nobody
@@ -72,18 +72,9 @@ class ThingsHere(
                 graph.reminders.findPending(mapOf("text" to said), graph.clock.zone) != null
             }
 
-        Thing.ARTIST -> graph.musicNames.all().orEmpty().let { all ->
-            if (said.isBlank()) {
-                all.isNotEmpty()
-            } else {
-                said in
-                    all
-            }
-        }
+        Thing.SHUL -> graph.minyanim.all().let { if (said.isBlank()) it.isNotEmpty() else it.called(said) != null }
 
-        Thing.SHUL -> graph.minyanim.all().let { all ->
-            if (said.isBlank()) all.isNotEmpty() else all.called(said) != null
-        }
+        Thing.ARTIST -> artists().let { if (said.isBlank()) it.isNotEmpty() else said in it }
     }
 
     override suspend fun one(thing: Thing, within: String?): String? = when (thing) {
@@ -111,11 +102,14 @@ class ThingsHere(
 
         Thing.REMINDER -> graph.reminders.pendingNow().map { it.text }.pick()
 
-        Thing.ARTIST -> graph.musicNames.all().orEmpty().pick()
-
-        // As for a place, after "ב".
+        // "במניין המרכזי" says "ה" as a letter before it does.
         Thing.SHUL -> graph.minyanim.all().map { ShulNames.bare(it.shul.name) }.filterNot { it.startsWith("ה") }.pick()
+
+        Thing.ARTIST -> artists().pick()
     }
+
+    private suspend fun artists(): List<String> =
+        graph.musicNames.shown.value.ifEmpty { graph.musicNames.all().orEmpty() }
 
     /** The list called [name], and what is still open in it. */
     private suspend fun openItems(name: String?): Pair<Long?, List<String>> {
