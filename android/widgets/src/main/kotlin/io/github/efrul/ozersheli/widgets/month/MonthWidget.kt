@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.MutablePreferences
@@ -68,6 +69,7 @@ import io.github.efrul.ozersheli.widgets.style.WidgetFrame
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
 import io.github.efrul.ozersheli.widgets.style.largeText
+import io.github.efrul.ozersheli.widgets.style.largestText
 import io.github.efrul.ozersheli.widgets.style.rememberTextRoom
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
@@ -226,7 +228,11 @@ private fun MonthContent(month: WidgetMonth?, today: LocalDate) {
     val texts = DayTexts(tile, both = month.subtitle != null, widest)
     WidgetFrame(GlanceModifier.padding(PADDING)) {
         Column(GlanceModifier.fillMaxSize()) {
-            Header(month, today)
+            // The name of the month is read whole, however large the font is.
+            val name = largestText(8, 14) {
+                room.width(month.title, it, FontWeight.Bold) <= size.width - PADDING * 2 - HEADER * 3 - ADD_GAP
+            }
+            Header(month, today, name)
             Spacer(GlanceModifier.height(HEADER_GAP))
             AndroidRemoteViews(
                 remoteViews = MonthGrid(context, widgetPalette, texts).views(month, today),
@@ -241,7 +247,7 @@ private fun MonthContent(month: WidgetMonth?, today: LocalDate) {
  * tap opens the calendar on it. Beside it "+", a new event on today. With large text the other name makes room.
  */
 @Composable
-private fun Header(month: WidgetMonth, today: LocalDate) {
+private fun Header(month: WidgetMonth, today: LocalDate, name: TextUnit) {
     val context = LocalContext.current
     val palette = widgetPalette
     val shown = if (month.weeks.any { week -> week.any { it.inMonth && it.date == today } }) today else month.first
@@ -261,7 +267,7 @@ private fun Header(month: WidgetMonth, today: LocalDate) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(text = month.title, style = WidgetText.title(palette.content, 14.sp), maxLines = 1)
+                    Text(text = month.title, style = WidgetText.title(palette.content, name), maxLines = 1)
                     val subtitle = month.subtitle
                     if (subtitle != null && !largeText()) {
                         Text(text = subtitle, style = WidgetText.label(palette.contentVariant, 11.sp), maxLines = 1)
@@ -270,7 +276,7 @@ private fun Header(month: WidgetMonth, today: LocalDate) {
                 Arrow(OzerIcons.Forward, R.string.widget_month_next, months = 1)
             }
         }
-        Spacer(GlanceModifier.width(6.dp))
+        Spacer(GlanceModifier.width(ADD_GAP))
         AddButton(
             description = context.getString(R.string.widget_month_add),
             onClick = actionStartActivity(WidgetIntents.openCalendar(context, today, create = true)),
@@ -292,6 +298,7 @@ private fun Arrow(@DrawableRes icon: Int, @StringRes label: Int, months: Int) {
 private val PADDING = 8.dp
 private val HEADER = 40.dp
 private val HEADER_GAP = 4.dp
+private val ADD_GAP = 6.dp
 
 /** As in `layout/widget_month_grid` and `layout/widget_month_day`: the names of the days, and around a day's tile. */
 private val WEEKDAYS = 17.dp

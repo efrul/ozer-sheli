@@ -316,12 +316,10 @@ private fun NextUpRow(item: NextUpItem, first: Boolean, now: ZonedDateTime, form
     val color = if (first) palette.highlight.content else palette.onItem
     val variant = if (first) palette.highlight.content else palette.onItemVariant
     val room = rememberTextRoom()
-    val large = if (form == RowForm.NARROW) {
-        largestText(12, WidgetText.ROW_TIME) {
-            room.width(WIDEST_TIME, it, FontWeight.Bold) <= width - NARROW_SIDES - SMALL_BUTTON
-        }
-    } else {
-        WidgetText.ROW_TIME.sp
+    // The time is never cut: with a very large font it is smaller.
+    val beside = if (form == RowForm.NARROW) width - NARROW_SIDES - SMALL_BUTTON else width - ROW_SIDES - BUTTON
+    val large = largestText(LEAST_TIME, WidgetText.ROW_TIME) {
+        room.width(WIDEST_TIME, it, FontWeight.Bold) <= beside
     }
     val time = @Composable { modifier: GlanceModifier ->
         Text(
@@ -483,6 +481,9 @@ private fun NextUpFirst(item: NextUpItem?, now: ZonedDateTime, size: DpSize) {
             val time = largestText(18, WidgetText.ROW_TIME) {
                 room.width(WIDEST_TIME, it, FontWeight.Bold) <= width &&
                     room.line(it, FontWeight.Bold) + room.line(13.sp) * lines <= size.height
+            }.let { time ->
+                if (room.width(WIDEST_TIME, time, FontWeight.Bold) <= width) return@let time
+                largestText(LEAST_TIME, 18) { room.width(WIDEST_TIME, it, FontWeight.Bold) <= width }
             }
             val left = size.height - room.line(time, FontWeight.Bold)
             val text = largestText(13, WidgetText.ROW) {
@@ -494,7 +495,11 @@ private fun NextUpFirst(item: NextUpItem?, now: ZonedDateTime, size: DpSize) {
                     style = WidgetText.display(item.timeColor(now), time),
                     maxLines = 1,
                 )
-                Text(text = title, style = WidgetText.body(palette.content, text), maxLines = lines)
+                Text(
+                    text = title,
+                    style = WidgetText.body(palette.content, text),
+                    maxLines = if (room.line(text) * lines <= left) lines else 1,
+                )
             }
             if (item is NextUpItem.Task) DoneButton(item.id, palette.content)
         }
@@ -617,3 +622,6 @@ private val NARROW_SIDES = 22.dp
 private val SMALL_BUTTON = 32.dp
 private const val TIME_SHARE = 0.3f
 private const val WIDEST_TIME = "20:00"
+
+/** The least size of a time, for where the system font is very large and there is hardly any room. */
+private const val LEAST_TIME = 8
