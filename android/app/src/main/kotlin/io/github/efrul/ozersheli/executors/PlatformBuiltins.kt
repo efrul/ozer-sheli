@@ -13,6 +13,7 @@ import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.AppActions
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.platform.PhoneCall
 import kotlinx.coroutines.flow.first
 
 /**
@@ -60,6 +61,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         AppsFind(graph.appIndex),
         AppsActions(graph.appIndex::resolve, AppActions(context)::of),
         PhoneDial(context, screens, directCalls),
+        PhoneEnd(PhoneCall(context, graph.root, { graph.settings.assistant.first().rootActions }, graph.capabilities)),
         ContactsFind(ContactsDirectory(context)),
         CalendarEvents(plans, dayNames, canConnect = {
             graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
@@ -91,6 +93,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         MusicMode(graph.musicPlayers),
         ScreenRead(graph.screenLook),
         ScreenCapture(context, graph.screenLook),
+        ScreenOff(graph.root) { graph.settings.assistant.first().rootActions },
         DeviceToggle(
             root = graph.root,
             secure = graph.secureSettings,

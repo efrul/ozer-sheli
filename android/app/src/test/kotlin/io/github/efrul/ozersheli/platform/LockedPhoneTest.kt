@@ -194,7 +194,7 @@ class LockedPhoneTest {
             "battery.status", "storage.status", "settings.open", "media.control", "media.session",
             // What the phone plays, and on what: as its own controls on the lock screen.
             "music.start", "music.library", "music.mode", "bluetooth.connect", "bluetooth.devices",
-            "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial",
+            "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial", "phone.end", "screen.off",
             "location.here", "places.saved", "places.remember", "alarm.next",
             "transit.departures", "transit.nearby", "transit.route", "transit.line", "transit.dial",
             "app.query", "content.query", "stopwatch.start", "stopwatch.stop", "stopwatch.status",

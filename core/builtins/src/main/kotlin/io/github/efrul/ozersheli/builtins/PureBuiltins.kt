@@ -533,8 +533,16 @@ object BuiltinCatalog {
             "צילום מסך",
             emptyMap(),
             r("name" to ValueType.TEXT, "uri" to ValueType.URL, TEXT to ValueType.TEXT),
-            description = "Saves the screenshot of the screen the assistant was opened over, from onHandleScreenshot " +
-                "when \"use screenshot\" is on, to Pictures/Screenshots. Never the camera.",
+            description = "Saves a picture of the screen under the assistant to Pictures/Screenshots, from Android when " +
+                "it is the default assistant or from root. Never the camera.",
+            since = "0.5",
+        ),
+        spec(
+            "screen.off",
+            "כיבוי המסך",
+            emptyMap(),
+            r(TEXT to ValueType.TEXT),
+            description = "Turns the screen off, as the power button does. Needs root and \"פעולות רוט\" on.",
             since = "0.5",
         ),
         spec("notes.delete", "מחיקת פתק", null, undoable = true),
@@ -739,6 +747,15 @@ object BuiltinCatalog {
             "Opens the dialer on a number, or calls right away when direct is true or the \"חיוג ישיר\" " +
                 "setting is on (needs CALL_PHONE). direct: false always opens the dialer. Since 0.5, text says " +
                 "what was done, to name when given.",
+        ),
+        spec(
+            "phone.end",
+            "סיום שיחה",
+            emptyMap(),
+            r("done" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+            description = "Ends the call that goes on, or turns down the one that rings (needs ANSWER_PHONE_CALLS, or " +
+                "root). With no call, done is false and text says so.",
+            since = "0.5",
         ),
         spec(
             "events.add",

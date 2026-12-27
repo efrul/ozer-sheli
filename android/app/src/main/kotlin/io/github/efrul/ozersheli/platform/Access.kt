@@ -24,6 +24,7 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
     CALL_LOG(Manifest.permission.READ_CALL_LOG, R.string.access_call_log, OzerIcons.History),
     SMS(Manifest.permission.SEND_SMS, R.string.access_sms, OzerIcons.Chat),
     PHONE(Manifest.permission.CALL_PHONE, R.string.access_phone, OzerIcons.Call),
+    END_CALL(Manifest.permission.ANSWER_PHONE_CALLS, R.string.access_end_call, OzerIcons.Call),
     CALENDAR(Manifest.permission.READ_CALENDAR, R.string.access_calendar, OzerIcons.Month),
     LOCATION(Manifest.permission.ACCESS_FINE_LOCATION, R.string.access_location, OzerIcons.Place),
     BACKGROUND_LOCATION(

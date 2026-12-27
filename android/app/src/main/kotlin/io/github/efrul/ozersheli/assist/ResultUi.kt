@@ -78,6 +78,14 @@ enum class ResultAction(
         permission = Manifest.permission.CALL_PHONE,
     ),
 
+    /** "לסיים את השיחה". In the same group of permissions as [GRANT_PHONE]: with it Android asks nothing more. */
+    GRANT_END_CALL(
+        R.string.action_grant_end_call,
+        OzerIcons.Call,
+        primary = true,
+        permission = Manifest.permission.ANSWER_PHONE_CALLS,
+    ),
+
     /**
      * Automations and conditions that see Bluetooth devices ("כשאני נכנס לאוטו"), from Android 12. Before it the
      * permission is only a name, and nothing asks for it ([io.github.efrul.ozersheli.platform.CapabilityChecker]).
