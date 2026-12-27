@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.view.Display
 import android.view.WindowManager
@@ -461,6 +462,11 @@ class AssistActivity : ComponentActivity() {
 
             ResultAction.NOTIFICATION_ACCESS -> {
                 startActivity(AndroidNotifications.accessIntent(this))
+                finish()
+            }
+
+            ResultAction.USAGE_ACCESS -> {
+                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 finish()
             }
 

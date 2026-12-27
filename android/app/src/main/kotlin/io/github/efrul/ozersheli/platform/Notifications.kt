@@ -63,11 +63,17 @@ interface NotificationSource {
 
 /**
  * The listener the system binds once the user gives notification access (docs/adr/0016-notification-listener.md).
- * It keeps nothing: the assistant reads the active notifications when a request asks for them.
+ * It keeps nothing: the assistant reads the active notifications when a request asks for them, and while an automation
+ * waits for a notification ([io.github.efrul.ozersheli.automations.PhoneEventWatcher]) hears of each new one.
  */
 class OzerNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         current = this
+        hearer?.connected(this)
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        sbn?.let { hearer?.posted(it) }
     }
 
     override fun onListenerDisconnected() {
@@ -77,6 +83,22 @@ class OzerNotificationListener : NotificationListenerService() {
     companion object {
         @Volatile
         internal var current: OzerNotificationListener? = null
+
+        /** Who hears of new notifications; null while no automation waits for one. */
+        @Volatile
+        internal var hearer: Hearer? = null
+            set(value) {
+                field = value
+                value?.let { hearer -> current?.let(hearer::connected) }
+            }
+    }
+
+    /** Hears of new notifications, on the main thread. */
+    internal interface Hearer {
+        /** The listener is bound: what is on the phone now was there before. */
+        fun connected(listener: NotificationListenerService)
+
+        fun posted(sbn: StatusBarNotification)
     }
 }
 

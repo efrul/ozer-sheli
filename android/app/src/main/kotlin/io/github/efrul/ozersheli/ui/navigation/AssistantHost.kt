@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.ui.navigation
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -138,6 +140,11 @@ internal fun rememberAssistantHost(
             ResultAction.NOTIFICATION_ACCESS -> {
                 assistant.reset()
                 context.startActivity(AndroidNotifications.accessIntent(context))
+            }
+
+            ResultAction.USAGE_ACCESS -> {
+                assistant.reset()
+                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             }
 
             else -> action.permission?.let { p -> accessPrompt.ask(p) { access.launch(ResultAction.request(it)) } }

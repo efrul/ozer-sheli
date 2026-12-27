@@ -49,6 +49,10 @@ data class BuiltinContext(
     val kept: Set<String> = emptySet(),
     /** Whether a [BuiltinResult.asks] is asked: the tool runs alone, for someone who is there to answer. */
     val mayAsk: Boolean = false,
+     * What the trigger of the automation that runs answered, with the event it ran on ("from" and "message" of a
+     * notification): what the steps read as `{trigger.…}`. Empty outside an automation.
+     */
+    val trigger: Map<String, Any?> = emptyMap(),
 ) {
     /** [now] in [zone], at [offset] in the hour that repeats; without [offset], the first of the two. */
     val zoned: ZonedDateTime get() = ZonedDateTime.ofLocal(now, zone, offset)

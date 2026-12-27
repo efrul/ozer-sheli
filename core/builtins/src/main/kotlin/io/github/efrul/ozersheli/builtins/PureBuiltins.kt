@@ -59,9 +59,13 @@ object PureBuiltins {
         TriggerBluetooth(),
         TriggerWifi(),
         TriggerSaid(),
+        TriggerScreen(),
+        TriggerCall(),
+        TriggerBoot(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionIsShabbat(place),
+        ConditionZmanim(place),
     )
 
     /** The standard template filters plus `hebdate`. */
@@ -421,6 +425,48 @@ object BuiltinCatalog {
                 description = "A command: its steps run when phrase, or a line of also, is said to the assistant.",
             ),
             spec(
+                "trigger.screen",
+                "כשפותחים את הטלפון",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: unlocked (default), or the screen turns on or off.",
+            ),
+            spec(
+                "trigger.call",
+                "כשיש שיחה",
+                mapOf(
+                    "state" to p(ParamType.TEXT),
+                    "from" to p(ParamType.TEXT),
+                    "number" to p(ParamType.TEXT),
+                    "who" to p(ParamType.TEXT),
+                ),
+                DEVICE_RETURNS + r(
+                    "state" to ValueType.TEXT,
+                    "from" to ValueType.TEXT,
+                    "number" to ValueType.TEXT,
+                    "who" to ValueType.TEXT,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(PhoneEvents.PHONE_STATE, READ_CALL_LOG, READ_CONTACTS),
+                pure = true,
+                since = "0.5",
+                description = "state: ringing (default), answered, ended, missed or outgoing. from, number: one " +
+                    "person; who: unknown, for a number that is not a contact's.",
+            ),
+            spec(
+                "trigger.boot",
+                "כשהטלפון נדלק",
+                emptyMap(),
+                DEVICE_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "When the phone has started up.",
+            ),
+            spec(
                 "condition.time.between",
                 "בין השעות",
                 mapOf("from" to p(ParamType.TIME), "to" to p(ParamType.TIME), "period" to p(ParamType.TEXT)),
@@ -452,6 +498,23 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "From candle lighting on the eve of a Shabbat or holiday until havdalah.",
             ),
+            spec(
+                "condition.zmanim",
+                "לפי זמני היום",
+                mapOf(
+                    "after" to p(ParamType.TEXT),
+                    "before" to p(ParamType.TEXT),
+                    "light" to p(ParamType.TEXT),
+                    "city" to p(ParamType.TEXT),
+                    "opinion" to p(ParamType.TEXT),
+                ),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = "0.5",
+                description = "after, before: zmanim.get ids. After a zman of the evening holds until sunrise, after " +
+                    "one of the day until midnight; both: between them. light: dark or light, instead of them.",
+            ),
         )
 
     /** The version automations come in. */
@@ -476,6 +539,7 @@ object BuiltinCatalog {
             "misheyakir, sof_shma, sof_tefila, mincha_gedola, mincha_ketana, plag, tzeit_rt, chatzot_layla, " +
             "fast_start, fast_end). Jerusalem by default."
 
+    private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
     private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
 
@@ -846,6 +910,26 @@ object BuiltinCatalog {
             description = "The notifications on the phone, newest first, filtered by app or by who wrote; needs " +
                 "notification access, which the user gives in the system settings.",
             since = "0.3",
+        ),
+        spec(
+            "notifications.aloud",
+            "הקראה של מה שהגיע",
+            emptyMap(),
+            r("spoken" to ValueType.BOOLEAN, "from" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            ToolKind.ACTION,
+            description = "Reads aloud the message that the automation ran on (trigger.notification), or the newest " +
+                "notification. Not spoken in silent mode without headphones.",
+            since = "0.5",
+        ),
+        spec(
+            "speech.say",
+            "אמירה בקול",
+            mapOf(TEXT to p(ParamType.TEXT, true)),
+            r("spoken" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+            ToolKind.ACTION,
+            description = "Says text aloud with the phone's Hebrew voice, and waits until it was said. Not spoken in " +
+                "silent mode without headphones. Fails with no_voice when the phone has no Hebrew voice.",
+            since = "0.5",
         ),
         spec(
             "notifications.reply",
@@ -1397,10 +1481,87 @@ object BuiltinCatalog {
 
     /**
      * Arriving at a saved place and leaving it (`PlaceTriggers.kt`), from 0.4. The logic is in the JVM, but the app keeps
-     * where the places are and watches them, so it is not pure: `ozer` runs it with every place saved.
+     * where the places are and watches them, so it is not pure: `ozer` runs it with every place saved. The triggers of
+     * an app and of a notification need the names of the installed apps in the same way.
      */
     private val PLACE_TRIGGERS: List<BuiltinSpec>
         get() = listOf(
+            spec(
+                "trigger.calendar.event",
+                "אירוע ביומן",
+                mapOf("edge" to p(ParamType.TEXT), "before" to p(ParamType.DURATION), "words" to p(ParamType.TEXT)),
+                TRIGGER_RETURNS + r(
+                    "title" to ValueType.TEXT,
+                    "start" to ValueType.TIME,
+                    "end" to ValueType.TIME,
+                    "location" to ValueType.TEXT,
+                    "permissions" to ValueType.LIST,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(READ_CALENDAR),
+                since = "0.5",
+                description = "edge: start (default) or end of an event with a time, or before (a duration) it. " +
+                    "words: in its title. The next event's title, start, end and location are there for the steps.",
+            ),
+            spec(
+                "trigger.calendar.change",
+                "כשמשתנה משהו ביומן",
+                mapOf("state" to p(ParamType.TEXT), "words" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r(
+                    "state" to ValueType.TEXT,
+                    "words" to ValueType.TEXT,
+                    "title" to ValueType.TEXT,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(READ_CALENDAR),
+                since = "0.5",
+                description = "state: added, changed or removed; without it, any of them. words: in the event's title.",
+            ),
+            spec(
+                "trigger.nfc",
+                "כשמצמידים תג NFC",
+                mapOf("tag" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("tag" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                since = "0.5",
+                description = "tag: what the user calls it; the first unknown tag that is tapped gets the name. " +
+                    "Without it, any tag. Fails on a phone without NFC.",
+            ),
+            spec(
+                "trigger.app",
+                "כשפותחים אפליקציה",
+                mapOf("app" to p(ParamType.TEXT, true), "state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("app" to ValueType.TEXT, "label" to ValueType.TEXT, "state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                permissions = setOf(PhoneEvents.USAGE_ACCESS),
+                since = "0.5",
+                description = "app: a name or a package. state: opened (default) or closed. Needs usage access.",
+            ),
+            spec(
+                "trigger.notification",
+                "כשמגיעה הודעה או התראה",
+                mapOf(
+                    "kind" to p(ParamType.TEXT),
+                    "from" to p(ParamType.TEXT),
+                    "app" to p(ParamType.TEXT),
+                    "words" to p(ParamType.TEXT),
+                ),
+                DEVICE_RETURNS + r(
+                    "kind" to ValueType.TEXT,
+                    "from" to ValueType.TEXT,
+                    "app" to ValueType.TEXT,
+                    "words" to ValueType.TEXT,
+                    "label" to ValueType.TEXT,
+                    "message" to ValueType.TEXT,
+                    "chat" to ValueType.TEXT,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(PhoneEvents.NOTIFICATION_ACCESS),
+                since = "0.5",
+                description = "kind: message, for what somebody wrote. from: a person or a group. app: a name or a " +
+                    "package. words: said in it. The event has from, message and label for the steps. Needs " +
+                    "notification access.",
+            ),
             spec(
                 "trigger.place",
                 "כשמגיעים למקום",
@@ -1421,6 +1582,17 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "place: home or work, with a position saved for it. state: arrive (default) or leave. " +
                     "radius: whole meters, 50-10000, 150 by default.",
+            ),
+            spec(
+                "condition.place",
+                "כשנמצאים במקום",
+                mapOf("place" to p(ParamType.TEXT, true), "radius" to p(ParamType.INTEGER)),
+                CONDITION_RETURNS + r("permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                permissions = setOf(FINE_LOCATION, BACKGROUND_LOCATION),
+                since = "0.5",
+                description = "Whether the phone is at place, home, work or a place the user added, with a position " +
+                    "saved for it. radius: as in trigger.place.",
             ),
         )
 

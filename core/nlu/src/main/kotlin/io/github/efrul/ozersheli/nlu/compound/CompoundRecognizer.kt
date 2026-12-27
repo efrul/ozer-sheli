@@ -56,8 +56,8 @@ import kotlin.math.abs
  * A condition can be said in the negative: with a negation word in its clause ("אם זה לא שבת", "אם אין חג"), or after
  * an unless marker ("אלא אם זה שבת"). Its clause is recognized without the word, against condition tools only, and the
  * reading is [Interpretation.negated]. A clause that mixes the two ("אם זה שבת ולא חג"), a trigger said in the
- * negative, and a part that starts with a negation word ("ואל תדליק") are not read, since dropping the word reverses
- * them.
+ * negative (but not "כשמתקשר מספר לא מוכר"), and a part that starts with a negation word ("ואל תדליק") are not read,
+ * since dropping the word reverses them.
  *
  * A later part can refer back with an object pronoun ("תדליק את הפנס ואז תכבי אותו"). Read alone, "תכבי אותו" is a
  * ringing timer, so the part is also read with the pronoun standing for what the previous part acted on, words after its
@@ -584,6 +584,7 @@ internal class CompoundRecognizer(
                     .filter { it.score >= threshold && (role != Role.UNMARKED || saysWhen(tokens, s.token, e, it)) }
                 marked(readings, role)
                     ?.takeIf { !emptyCondition(it) }
+                    ?.takeIf { !negation.inside || saidWith(said, it, context.copy(kinds = allowed)) }
                     ?.let { if (negation.negated) it.copy(negated = true) else it }
             }
         }
@@ -757,12 +758,30 @@ internal class CompoundRecognizer(
      * How a part is said: [negated], the tokens of its negation word, which its reading leaves out ([drop]), and of the
      * ones that join another thing to it ("ולא"), which it reads as "או" ([or]).
      */
-    private class Negation(val negated: Boolean, val drop: Set<Int> = emptySet(), val or: Set<Int> = emptySet())
+    private class Negation(
+        val negated: Boolean,
+        val drop: Set<Int> = emptySet(),
+        val or: Set<Int> = emptySet(),
+        /** The word is inside a trigger clause, which is read only when it is a part of what happens ([saidWith]). */
+        val inside: Boolean = false,
+    )
+
+    /**
+     * Whether the negation word of the trigger clause [said] is a part of what happens and not its opposite: without it
+     * the clause is another trigger than [reading], which is a clear one, or none. "מתקשר מספר לא מוכר" is; "אמא לא מתקשרת" is not.
+     */
+    private fun saidWith(said: String, reading: Interpretation, context: RecognitionContext): Boolean {
+        if (reading.score < config.executeThreshold || reading.missing.isNotEmpty()) return false
+        val without = said.split(' ').filter { HebrewNormalizer.key(it) !in negations }.joinToString(" ")
+        if (without.isBlank()) return false
+        return recognizeSpan(without, context.copy(maxResults = 1)).firstOrNull()?.toolId != reading.toolId
+    }
 
     /**
      * Whether the part from [s] to [e] with [role] is said in the negative, or null when it cannot be read: a part that
      * starts with a negation word ("ואל תדליק", "לא להדליק") would be read as its own opposite, a trigger clause
-     * ("כשאני לא בבית") says something that happens and is not read in the negative, and neither is the clause of an
+     * ("כשאני לא בבית") says something that happens and is not read in the negative, unless the word is a part of what
+     * happens ("כשמתקשר מספר לא מוכר", [saidWith]), and neither is the clause of an
      * unless marker ("אלא אם זה לא שבת"). A condition clause is negated by one negation word ("זה לא שבת"), or by one
      * for each thing it names ("לא שבת ולא חג"); a clause that mixes the two ("שבת ולא חג") is not read, and neither is
      * one where the word ends the clause or comes before a command, since then it is the command's ("אם זה שבת אל
@@ -799,7 +818,10 @@ internal class CompoundRecognizer(
                 }
             }
 
-            Role.TRIGGER, Role.UNLESS, Role.UNMARKED -> null
+            // "כשמתקשר מספר לא מוכר": only when the word is not the clause's own, which its reading tells.
+            Role.TRIGGER -> if (first == s.token || last == e - 1) null else Negation(negated = false, inside = true)
+
+            Role.UNLESS, Role.UNMARKED -> null
         }
     }
 

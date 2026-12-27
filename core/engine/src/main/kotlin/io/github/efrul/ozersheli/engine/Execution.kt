@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.engine
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.Zmanim
 import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
+import io.github.efrul.ozersheli.skills.ConfirmPolicy
 import io.github.efrul.ozersheli.skills.ExtraSpec
 import io.github.efrul.ozersheli.skills.ExtraType
 import io.github.efrul.ozersheli.skills.IntentTargetKind
@@ -274,6 +275,9 @@ class ToolInvoker(
         val builtin = registry.tool(toolId)?.tool?.run?.builtin ?: toolId
         return registry.builtins[builtin]?.restorable == true
     }
+
+    /** Whether [toolId] is asked about each time it is requested (`confirm: always`): it sends, deletes or pays. */
+    fun confirmsAlways(toolId: String): Boolean = registry.tool(toolId)?.tool?.confirm == ConfirmPolicy.ALWAYS
 
     /** Calls [toolId] with [args] (plain values or [EntityValue]s). Never throws, except for cancellation. */
     suspend fun invoke(toolId: String, args: Map<String, Any?>, context: BuiltinContext): ToolOutcome =
@@ -689,7 +693,7 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
                 error = conditions.error,
             )
         }
-        val result = invoker.runSteps(plan.steps, scope, context)
+        val result = invoker.runSteps(plan.steps, scope, context.copy(trigger = trigger.orEmpty()))
         val ran = result.steps.filter { it.status == StepStatus.OK || it.status == StepStatus.FAILED }
         // Several screens that wait for a tap are told of once.
         val say = ran.filterIndexed { i, step -> !step.waiting || ran.indexOfFirst { it.waiting } == i }

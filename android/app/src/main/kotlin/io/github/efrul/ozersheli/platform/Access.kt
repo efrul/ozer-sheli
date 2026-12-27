@@ -25,6 +25,7 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
     SMS(Manifest.permission.SEND_SMS, R.string.access_sms, OzerIcons.Chat),
     PHONE(Manifest.permission.CALL_PHONE, R.string.access_phone, OzerIcons.Call),
     END_CALL(Manifest.permission.ANSWER_PHONE_CALLS, R.string.access_end_call, OzerIcons.Call),
+    PHONE_STATE(Manifest.permission.READ_PHONE_STATE, R.string.access_phone_state, OzerIcons.Call),
     CALENDAR(Manifest.permission.READ_CALENDAR, R.string.access_calendar, OzerIcons.Month),
     LOCATION(Manifest.permission.ACCESS_FINE_LOCATION, R.string.access_location, OzerIcons.Place),
     BACKGROUND_LOCATION(
@@ -43,6 +44,7 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
     ),
     WRITE_SETTINGS(Manifest.permission.WRITE_SETTINGS, R.string.access_write_settings, OzerIcons.Brightness),
     READ_NOTIFICATIONS(AndroidNotifications.ACCESS, R.string.access_read_notifications, OzerIcons.Notifications),
+    USAGE(Manifest.permission.PACKAGE_USAGE_STATS, R.string.access_usage, OzerIcons.Apps),
 
     /** Only for the screens that an automation opens by itself ([Screens]). */
     OVERLAY(Manifest.permission.SYSTEM_ALERT_WINDOW, R.string.access_overlay, OzerIcons.OpenInNew),
@@ -69,6 +71,7 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
         DO_NOT_DISTURB -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
         WRITE_SETTINGS -> Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + context.packageName))
         READ_NOTIFICATIONS -> AndroidNotifications.accessIntent(context)
+        USAGE -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
         OVERLAY -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName))
         else -> null
     }

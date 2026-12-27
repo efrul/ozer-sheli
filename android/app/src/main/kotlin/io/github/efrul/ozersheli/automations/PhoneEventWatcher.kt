@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -14,18 +15,25 @@ import android.net.NetworkRequest
 import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
 import androidx.annotation.MainThread
 import androidx.core.content.ContextCompat
 import io.github.efrul.ozersheli.builtins.DeviceEvents
+import io.github.efrul.ozersheli.builtins.PhoneEvents
 import io.github.efrul.ozersheli.builtins.Read
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
+import io.github.efrul.ozersheli.platform.OzerNotificationListener
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** An event on the phone, made when it is handed on: the Wi-Fi network's name is read then. Null when there is none. */
@@ -43,7 +51,13 @@ private typealias PendingEvent = suspend () -> Map<String, Any?>?
  * - Wi-Fi (`wifi`): a network callback, and the network's name from the Wi-Fi service, which Android tells only with
  *   location;
  * - Bluetooth (`bluetooth`): [BluetoothEventReceiver] in the manifest, which this turns on and off. Android delivers it
- *   also while the app is not running.
+ *   also while the app is not running;
+ * - the phone unlocked, and its screen on and off (`screen`): the screen's broadcasts;
+ * - an app in front (`app`): the usage events, asked every [AppInFront.EVERY_MS] while the screen is on;
+ * - a notification (`notification`): [OzerNotificationListener], which the system binds, and starts the process for;
+ * - a call (`call`): [CallEventReceiver] in the manifest, as Bluetooth;
+ * - an NFC tag (`nfc`): [NfcTagActivity] in the manifest, which has no window;
+ * - the phone starting up (`boot`): [io.github.efrul.ozersheli.reminders.SystemEventReceiver], always.
  *
  * The others are registered here and live as long as the process: with the assistant's role the system keeps it, and
  * otherwise an event while it is not running is missed. An event is a change, so what the phone is like when listening
@@ -60,8 +74,12 @@ class PhoneEventWatcher(
     private val main = Handler(Looper.getMainLooper())
     private var watched: Set<String> = emptySet()
 
+    private var scope: CoroutineScope? = null
+    private var asking: Job? = null
+
     /** Starts listening, in [scope], for as long as it lives. */
     fun start(scope: CoroutineScope): Job = scope.launch {
+        this@PhoneEventWatcher.scope = scope
         launch {
             for (event in events) {
                 try {
@@ -84,11 +102,93 @@ class PhoneEventWatcher(
         power.listen(DeviceEvents.POWER in watches)
         headphones.listen(DeviceEvents.HEADPHONES in watches)
         wifi.listen(DeviceEvents.WIFI in watches)
+        screen.listen(PhoneEvents.SCREEN in watches)
+        apps(PhoneEvents.APP in watches)
+        notifications(PhoneEvents.NOTIFICATION in watches)
         BluetoothEventReceiver.enable(context, DeviceEvents.BLUETOOTH in watches)
+        CallEventReceiver.enable(context, PhoneEvents.CALL in watches)
+        NfcTagActivity.enable(context, PhoneEvents.NFC in watches)
     }
 
     private fun emit(event: Map<String, Any?>) {
         events.trySend { event }
+    }
+
+    /** The phone unlocked, and its screen turned on and off. */
+    private val screen = object : BroadcastReceiver() {
+        private var registered = false
+
+        fun listen(on: Boolean) {
+            if (on == registered) return
+            registered = on
+            if (on) {
+                val filter = IntentFilter().apply { STATES.keys.forEach(::addAction) }
+                ContextCompat.registerReceiver(context, this, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            } else {
+                context.unregisterReceiver(this)
+            }
+        }
+
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!registered) return
+            val state = STATES[intent.action] ?: return
+            emit(mapOf("watch" to PhoneEvents.SCREEN, "state" to state))
+        }
+    }
+
+    /** Asks which apps came to the front while the screen is on, and starts from the one in front now. */
+    private fun apps(on: Boolean) {
+        if (on == (asking != null)) return
+        asking?.cancel()
+        asking = if (!on) {
+            null
+        } else {
+            scope?.launch(Dispatchers.Default) {
+                val front = AppInFront(context.packageName)
+                val power = context.getSystemService(PowerManager::class.java)
+                var from = System.currentTimeMillis() - LOOK_BACK_MS
+                var first = true
+                while (isActive) {
+                    if (power?.isInteractive != false) {
+                        val to = System.currentTimeMillis()
+                        val opened = AppInFront.opened(context, from, to)
+                        // What was opened before listening began is no event: only the last one counts, as the start.
+                        for (app in if (first) opened.takeLast(1) else opened) front.changed(app).forEach(::emit)
+                        first = false
+                        from = to
+                    }
+                    delay(AppInFront.EVERY_MS)
+                }
+            }
+        }
+    }
+
+    /** Hears of each new notification from the listener that the system binds with notification access. */
+    private fun notifications(on: Boolean) {
+        if (on == (OzerNotificationListener.hearer != null)) return
+        OzerNotificationListener.hearer = if (!on) {
+            null
+        } else {
+            object : OzerNotificationListener.Hearer {
+                private val made = NotificationEvents(context.packageName, ::label)
+
+                override fun connected(listener: NotificationListenerService) {
+                    val now = runCatching { listener.activeNotifications }.getOrNull()
+                    made.before(now.orEmpty().toList())
+                }
+
+                override fun posted(sbn: StatusBarNotification) {
+                    made.event(sbn)?.let(::emit)
+                }
+            }
+        }
+    }
+
+    private fun label(packageName: String): String = try {
+        val packages = context.packageManager
+        packages.getApplicationLabel(packages.getApplicationInfo(packageName, 0)).toString()
+    } catch (_: PackageManager.NameNotFoundException) {
+        packageName
     }
 
     /** The battery level and whether it is full while on power, from the battery broadcast. */
@@ -272,5 +372,16 @@ class PhoneEventWatcher(
             }
 
         private suspend fun name(): String? = (deviceState.wifiNetwork() as? Read.Value)?.value
+    }
+
+    private companion object {
+        val STATES = mapOf(
+            Intent.ACTION_USER_PRESENT to PhoneEvents.UNLOCKED,
+            Intent.ACTION_SCREEN_ON to PhoneEvents.ON,
+            Intent.ACTION_SCREEN_OFF to PhoneEvents.OFF,
+        )
+
+        /** How far back to look for the app that is in front when listening begins. */
+        const val LOOK_BACK_MS = 10 * 60_000L
     }
 }

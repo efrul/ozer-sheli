@@ -56,9 +56,18 @@ as a `weekdays` param gives them.
 | `trigger.wifi` | `state`, `network` (the network's name) | `watch: wifi`, `state`, `network`, `text`; with `network` also `permissions` (fine and background location) | 0.4 |
 | `trigger.said` | `phrase` (what is said), `also` (other ways to say it, one on a line) | `watch: said`, `phrases` (all of them), `text` (`כשאומרים "לילה טוב"`): the automation is a command, which runs when a request is one of these; fails when `phrase` has no words | 0.5 |
 | `trigger.place` | `place` (`home`, `work` or the id of a place the user added, with a position saved in the settings or by `places.remember`), `state`: `arrive` (default) or `leave`, `radius` (whole meters 50–10,000, default 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions` (fine and background location); fails with `no position saved for home` | 0.4 |
+| `trigger.screen` | `state`: `unlocked` (default), `on` or `off` | `watch: screen`, `state`, `text` ("כשפותחים את הטלפון") | 0.5 |
+| `trigger.app` | `app` (a name or a package), `state`: `opened` (default) or `closed` | `watch: app`, `app`, `label`, `state`, `text` ("כשפותחים את וייז"), `permissions` (usage access) | 0.5 |
+| `trigger.nfc` | `tag` (optional): what the user calls it; an unknown tag gets the name when it is first tapped | `watch: nfc`, `tag`, `text`; fails with "no NFC" on a phone without it | 0.5 |
+| `trigger.calendar.event` | `edge`: `start` (default) or `end`; `before` (a duration); `words` (in the event's title) | `at`, `next`, `text` ("10 דקות לפני כל אירוע ביומן"), and `title`, `start`, `end`, `location` for `{trigger.…}` | 0.5 |
+| `trigger.calendar.change` | `state`: `added`, `changed` or `removed` (any without it); `words` (not with `removed`) | `watch: calendar`, these, `text` ("כשנוסף אירוע ליומן"); the event has `title` | 0.5 |
+| `trigger.notification` | `kind: message` (only what somebody wrote), `from` (a person or a group), `app` (a name or a package), `words` | `watch: notification`, these, `text` ("כשמגיעה הודעה מאמא"), `permissions` (notification access), `cooldown`; the event has `from`, `message`, `chat`, `label` for `{trigger.…}` | 0.5 |
+| `trigger.call` | `state`: `ringing` (default), `answered`, `ended`, `missed`, `outgoing`; `from`, `number`; `who: unknown` for a number that is not a contact's | `watch: call`, these, `text`, `permissions` (phone state; with a person also the call log and contacts) | 0.5 |
+| `trigger.boot` | – | `watch: boot`, `text`: the phone has started up | 0.5 |
 | `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
 | `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |
+| `condition.zmanim` | `after`, `before` (`zmanim.get` ids), or `light`: `dark` or `light`; `city`, `opinion` | `value`, `text` ("אחרי השקיעה"); after a zman of the evening holds until sunrise, after one of the day until midnight | 0.5 |
 
 `candle_lighting` comes on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day in a row,
 `fast_start` and `fast_end` on fast days, and the other zmanim every day; `days: [6]` keeps Friday's candle lighting
@@ -82,6 +91,7 @@ negation holds, no step runs, and the user is told.
 | `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the name; wins over `kind`) | `value`, `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
 | `condition.wifi` | `network` (the network's name) | `value`, `text` ("כשהטלפון מחובר לרשת Home"); with `network` also `permissions` (fine and background location) | 0.4 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` or `normal` | `value`, `text` ("במצב שקט"); vibrate is not silent | 0.4 |
+| `condition.place` | `place` (`home`, `work` or an added place's id), `radius` (whole meters, 50–10,000, default 150) | `value`, `text` ("כשנמצאים בבית"), `permissions` (fine and background location); fails with no position saved for the place | 0.5 |
 
 ## The assistant's own data (platform, on-device database)
 
@@ -138,6 +148,8 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `calendar.events` | `date` (optional; today without it), and since 0.5 `range` (optional: `week`, seven days from the date, `two_days`, the date and the day after it, or `next`, the next event). The assistant's own calendar, and the phone's when it may be read; since 0.5 the reminders of those days too | `count` (events), `reminders`, `items` (`kind`: event, phone or reminder, `title`, `time`, `end`, `allDay`, `location`), `days`, `day`, `text` | optional: `android.permission.READ_CALENDAR`, for the phone's calendar (since 0.5; needed before) | 0.3 |
 | `events.add` | A new event in the assistant's own calendar: `title`; `when`, a datetime, or a day alone for a whole-day event (use an `as_said` param, so that a Hebrew date is kept by the Hebrew calendar); `repeat`: `yearly`, `monthly`, `weekly`, `daily`. Instead of `when`: `days` (a `weekdays` param) and an optional `time`, for an event of every week; or `repeat: month_end`, `hebrew_month_end` or `hebrew_monthly` (with `day`, 1 by itself) and an optional `time` | `id`, `title`, `date`, `time`, `allDay`, `hebrew`, `when` ("מחר ב-10:00"), `text` ("רשמתי ביומן, מחר ב-10:00: פגישה עם רונית.") | – | 0.5 |
 | `notifications.read` | `app`, `from` (who wrote: part of the title or text), `limit` (5, at most 10) | `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" and a line each) | notification access (a special access the user gives in the system settings; nothing to declare) | 0.3 |
+| `notifications.aloud` | – ; reads aloud the message the automation ran on (`trigger.notification`), or the newest notification | `spoken` (false in silent mode without headphones), `from`, `text` | notification access | 0.5 |
+| `speech.say` | `text`: said aloud, and the next step waits for it | `spoken`, `text`; fails with `no_voice` without a Hebrew voice | – | 0.5 |
 | `notifications.reply` | `from`, `text`, `app` | `to`, `app`, `text`; `confirm: always` (it sends a message) | notification access | 0.3 |
 
 Declare every permission a builtin needs in the pack's `permissions`, or validation fails. A builtin that lacks a

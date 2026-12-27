@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.assist.SuggestionRulesHere
 import io.github.efrul.ozersheli.assist.SuggestionsHere
 import io.github.efrul.ozersheli.assist.names
 import io.github.efrul.ozersheli.automations.AndroidGeofences
+import io.github.efrul.ozersheli.automations.AppCalendarTimes
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
 import io.github.efrul.ozersheli.automations.AutomationEvents
 import io.github.efrul.ozersheli.automations.AutomationManager
@@ -22,11 +23,16 @@ import io.github.efrul.ozersheli.automations.AutomationManager.Companion.watched
 import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.AutomationQueue
 import io.github.efrul.ozersheli.automations.BackgroundListening
+import io.github.efrul.ozersheli.automations.CalendarFollower
+import io.github.efrul.ozersheli.automations.NfcTags
 import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.PlaceAlerts
 import io.github.efrul.ozersheli.automations.PlacePresenceStore
+import io.github.efrul.ozersheli.automations.PrefsCalendarSnapshots
 import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
+import io.github.efrul.ozersheli.automations.WorkPhoneCalendarWatch
+import io.github.efrul.ozersheli.builtins.CalendarTimes
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewYearly
 import io.github.efrul.ozersheli.builtins.MonthDays
@@ -323,6 +329,36 @@ open class AppGraph(
             geofences = AndroidGeofences(context),
             store = PlacePresenceStore(context.getSharedPreferences("place_presence", Context.MODE_PRIVATE)),
             position = { (location.current() as? PositionSource.Result.Found)?.fix },
+        )
+    }
+
+    /** The NFC tags that automations call by a name (`trigger.nfc`). */
+    val nfcTags: NfcTags by lazy {
+        NfcTags(
+            prefs = context.getSharedPreferences("nfc_tags", Context.MODE_PRIVATE),
+            automations = automations::all,
+            dispatch = { event -> automationEvents.dispatch(event) },
+        )
+    }
+
+    /** The events that `trigger.calendar.event` waits for, of both calendars. */
+    val calendarTimes: CalendarTimes by lazy {
+        AppCalendarTimes(calendar, phoneCalendar, phoneShown = { settings.calendar.first().deviceEvents })
+    }
+
+    /** Follows the calendar for the automations that wait for its events or its changes; started with the process. */
+    val calendarFollower: CalendarFollower by lazy {
+        CalendarFollower(
+            followed = automations.automations.map { all -> all.any { it.enabled && CalendarFollower.follows(it) } },
+            ownChanges = events.observeBetween(Instant.EPOCH, Instant.ofEpochMilli(Long.MAX_VALUE / 2)),
+            shown = settings.calendar.map { it.deviceEvents },
+            phoneWatch = WorkPhoneCalendarWatch(context),
+            snapshots = PrefsCalendarSnapshots(context.getSharedPreferences("calendar_seen", Context.MODE_PRIVATE)),
+            calendar = calendar,
+            source = { settings.calendar.first().deviceEvents && phoneCalendar.canRead() },
+            today = { LocalDate.now(clock.withZone(zone())) },
+            dispatch = { event -> automationEvents.dispatch(event) },
+            rearm = { automationManager.rearmFollowing() },
         )
     }
 

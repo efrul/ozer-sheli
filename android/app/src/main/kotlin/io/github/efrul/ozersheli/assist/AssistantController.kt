@@ -363,7 +363,9 @@ class AssistantController(
             ResultAction.GRANT_BLUETOOTH,
             ResultAction.GRANT_MUSIC,
             ResultAction.GRANT_BACKGROUND_LOCATION,
+            ResultAction.GRANT_PHONE_STATE,
             ResultAction.NOTIFICATION_ACCESS,
+            ResultAction.USAGE_ACCESS,
             ResultAction.UNLOCK,
             -> return false
         }

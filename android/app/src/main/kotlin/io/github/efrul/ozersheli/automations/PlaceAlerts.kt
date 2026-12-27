@@ -253,6 +253,11 @@ class PlaceAlerts(
         return mapOf("watch" to DeviceEvents.PLACE, "place" to place, "state" to state, "radius" to radius.toLong())
     }
 
+    /** Whether the phone is within [radius] of [place], when an alert or a position said since its circle was set. */
+    fun isInside(place: String, radius: Int): Boolean? = synchronized(lock) {
+        store.presence(Fence.key(place, radius))?.takeIf { it.sure }?.inside
+    }
+
     private fun inside(fence: Fence, fix: Fix): Boolean = PlacePresence.inside(
         PlacePosition(fence.latitude, fence.longitude),
         fence.radius.toDouble(),

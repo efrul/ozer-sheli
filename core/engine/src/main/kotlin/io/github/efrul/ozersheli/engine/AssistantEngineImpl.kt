@@ -748,8 +748,9 @@ class DefaultAssistantEngine(
                 top == null -> true
 
                 // "כשאני אומר לילה טוב תכבו את הפנס" says the whole command: it is offered for saving, and the tool that
-                // opens a new one to be written by hand is for a request that is not understood to its end.
-                commandAsked -> compound?.let(::saysCommand) == true
+                // opens a new one to be written by hand is for a request that is not understood to its end. Without "אומר"
+                // ("אם אני בבית תדליק וויפי") nobody asked for a command, and parts that are all clear are what was meant.
+                commandAsked -> compound != null && (saysCommand(compound) || clearerThan(top, compound))
 
                 // "תוסיף חלב ותתקשר לאמא": the item took the next request with it, and the recognizer found the two. When
                 // one of them lacks a value it says so, and does not do what was not asked.
@@ -805,6 +806,11 @@ class DefaultAssistantEngine(
      */
     private fun saysCommand(compound: CompoundInterpretation): Boolean = compound.trigger?.toolId == SAID &&
         complete(compound) && compound.steps.all { it.score >= config.executeThreshold }
+
+    /** Whether [top], which opens a new command, is a guess, and [compound] is clear and speaks of no command. */
+    private fun clearerThan(top: Interpretation, compound: CompoundInterpretation): Boolean =
+        top.score < config.executeThreshold && compound.trigger?.toolId != SAID && complete(compound) &&
+            compound.score >= config.executeThreshold
 
     /**
      * Whether every part of [compound] has its required values. The time of a step of an automation may be left to its
