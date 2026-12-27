@@ -63,6 +63,10 @@ Add lasting checks to `tools/apk-run/typed-requests.json`; one-off ones go in a 
   later scenario the command bar therefore talks to the assistant of the first one, with its packs and its data. A
   scenario that adds a pack, or checks the dashboard, comes first or in a file of its own. A phone has one application in
   a process, so this never happens there.
+- From about the eleventh scenario of a file, and now and then before it, a click on the command bar opens no text field
+  ("text field not found"), and the retry alone passes. It comes from the applications that share the process, and not
+  from the app: twenty openings with a request each, as steps of one scenario, pass. Split a long file, or put its
+  requests in one scenario.
 - The dashboard refreshes only after a screenshot.
 - An animation that never ends stalls Robolectric: keep endless animations off when motion is reduced or the value is
   stored (see `WavyProgress`).
