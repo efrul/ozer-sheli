@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.provider.MediaStore
@@ -21,9 +22,11 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
-/** The music of the phone out of a database as Android's, which is asked in SQL. */
+/** The music of the phone out of a database as Android's, which is asked in SQL: that of Android 9, and of today. */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28, 36], application = Application::class)
 class MediaStoreSongsTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val songs = MediaStoreSongs(app, CapabilityChecker(app))
@@ -45,21 +48,32 @@ class MediaStoreSongsTest {
             return true
         }
 
-        override fun query(uri: Uri, columns: Array<String>?, asked: Bundle?, signal: CancellationSignal?): Cursor {
+        /** Before Android 11 it knows nothing of this way, and Android asks it in the older one. */
+        override fun query(uri: Uri, columns: Array<String>?, asked: Bundle?, signal: CancellationSignal?): Cursor? {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return super.query(uri, columns, asked, signal)
             fun said(key: String) = asked?.getString(key)
-            return db.query(
-                uri.lastPathSegment.orEmpty(),
+            return rows(
+                uri,
                 columns,
                 said(ContentResolver.QUERY_ARG_SQL_SELECTION),
                 asked?.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS),
-                said(ContentResolver.QUERY_ARG_SQL_GROUP_BY),
-                null,
                 said(ContentResolver.QUERY_ARG_SQL_SORT_ORDER),
-            ).also { rows += it.count }
+                one = said(ContentResolver.QUERY_ARG_SQL_GROUP_BY),
+            )
         }
 
         override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, sort: String?) =
-            null
+            rows(uri, columns, where, args, sort)
+
+        private fun rows(
+            uri: Uri,
+            columns: Array<String>?,
+            where: String?,
+            args: Array<String>?,
+            sort: String?,
+            one: String? = null,
+        ): Cursor = db.query(uri.lastPathSegment.orEmpty(), columns, where, args, one, null, sort)
+            .also { rows += it.count }
 
         override fun getType(uri: Uri): String? = null
 
@@ -153,7 +167,9 @@ class MediaStoreSongsTest {
         )
     }
 
+    /** Before Android 11 there is no way to ask for one song of each folder. */
     @Test
+    @Config(sdk = [36])
     fun `only what is needed is read, however many songs there are`() = runTest {
         repeat(3000) { file(100 + it, "/storage/emulated/0/Music/אוסף/$it.mp3", "שיר $it", "אמן", "אוסף", 8) }
         val folder = songs.items("folder").first { it.title == "נח" }
