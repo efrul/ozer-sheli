@@ -62,7 +62,79 @@ internal object DialogWords {
                 else -> word
             }
         }
-        return stripped.joinToString(" ").trimEnd('.', '!', '?').ifBlank { null }
+        // "ועוד אחד לעשרים דקות" is another one, for twenty minutes.
+        val another = stripped.size > 1 && stripped[0] in ANOTHER && words[0] in ALSO
+        return stripped.drop(if (another) 1 else 0).joinToString(" ").trimEnd('.', '!', '?').ifBlank { null }
+    }
+
+    private val ANOTHER = setOf("אחד", "אחת")
+
+    /** Openings of a question that asks the last one about something else: "מה עם מחר", "ומה בשבת". */
+    private val ABOUT = listOf(
+        listOf("ומה", "עם"),
+        listOf("ומה", "לגבי"),
+        listOf("ומה"),
+        listOf("מה", "עם"),
+        listOf("מה", "לגבי"),
+    )
+
+    /** What [text] asks the last question about instead ("ומה עם מחר" → "מחר", "ובשבת?" → "בשבת"), or null. */
+    fun about(text: String): String? {
+        val words = words(text).map { it.trimEnd('.', '!', '?') }.filter { it.isNotEmpty() }
+        val opening = ABOUT.firstOrNull { words.size > it.size && words.take(it.size) == it }
+        return if (opening != null) words.drop(opening.size).joinToString(" ") else continuation(text)
+    }
+
+    /** Requests for when the last thing was. */
+    private val WHEN =
+        setOf("מתי זה", "מתי זה יוצא", "מתי זה חל", "מתי זה יהיה", "באיזה יום זה", "באיזה תאריך זה", "באיזו שעה זה")
+
+    /** Whether [text] asks when the thing of the last answer is: "מתי זה?". */
+    fun asksWhen(text: String): Boolean = words(text).joinToString(" ").trimEnd('.', '!', '?').trim() in WHEN
+
+    private val PERSON = setOf("אליו", "אליה", "אליהם", "אליהן", "לו", "לה", "להם", "להן")
+    private val PLACE = setOf("לשם", "שם")
+    private val THING = setOf("אותו", "אותה", "אותם", "אותן")
+
+    /** Whether [word] stands for a person ("אליו") that was named before. */
+    fun isPerson(word: String): Boolean = word in PERSON
+
+    /** Whether [word] stands for a thing ("אותו") that was named before. */
+    fun isThing(word: String): Boolean = word in THING
+
+    /** Whether [word] stands for a place ("לשם") that was named before. */
+    fun isPlace(word: String): Boolean = word in PLACE
+
+    /** What [text] says before "לשם" at its end ("כמה זמן לשם" → "כמה זמן"), or null. */
+    fun beforeThere(text: String): String? {
+        val words = words(text)
+        if (words.size < 2 || words.last().trimEnd('.', '!', '?') != "לשם") return null
+        return words.dropLast(1).joinToString(" ")
+    }
+
+    /** What comes after "כן" in [text] ("כן, שלמה ארצי" → "שלמה ארצי"), or null. */
+    fun afterYes(text: String): String? {
+        val words = words(text)
+        if (words.size < 2 || words.first() != "כן") return null
+        return words.drop(1).joinToString(" ").trimEnd('.', '!', '?').ifBlank { null }
+    }
+
+    private val WHAT = Regex("""(?<=\S)\s*[.!?]\s*מה\s*\?*$""")
+
+    /** [text] without a "מה?" of its own at the end, said to someone else: "תתקשרו לסבתא. מה?". */
+    fun withoutWhat(text: String): String = text.replace(WHAT, "")
+
+    private val MORE = setOf("עוד", "עוד קצת", "עוד פעם", "עוד טיפה", "קצת עוד", "שוב")
+
+    /** Whether [text] asks for more of the same: "עוד קצת". */
+    fun asksMore(text: String): Boolean = words(text).joinToString(" ").trimEnd('.', '!', '?').trim() in MORE
+
+    /** The verb, the word for the last person or place, and the rest of "תשלחו לה הודעה"; null when it is not said so. */
+    fun pointsBack(text: String): Triple<String, String, String>? {
+        val words = words(text)
+        val pronoun = words.getOrNull(1)?.trimEnd('.', '!', '?') ?: return null
+        if (pronoun !in PERSON && pronoun !in PLACE && pronoun !in THING) return null
+        return Triple(words[0], pronoun, words.drop(2).joinToString(" ").trimEnd('.', '!', '?'))
     }
 
     /** Words that ask to keep an answer from now on. */

@@ -46,7 +46,52 @@ class ConversationsTest {
         assertEquals(3, lines.size)
     }
 
+    /** What follows a request may be a part of one, and is read with it (docs/nlu/README.md, "הקשר ודיאלוג"). */
+    @Test
+    fun `what comes after a request goes on from it`(@TempDir dir: Path) {
+        val file = dir.resolve("asked.txt").apply { writeText(FOLLOWED.keys.joinToString("\n")) }
+        val run = runCli(Path.of("../.."), "run", "--requests", "$file", "--now", NOW)
+        val done = run.out.trim().lines().associate { it.substringBefore('\t') to it.substringAfterLast('\t') }
+        val wrong = FOLLOWED.filter { (said, expected) -> done[said.replace('\t', '|')]?.startsWith(expected) != true }
+        assertEquals(emptyMap<String, String>(), wrong.mapValues { (said, _) -> done[said.replace('\t', '|')] })
+    }
+
     companion object {
+        private val FOLLOWED = mapOf(
+            // Another day, place or line of the same question. "מחר?" alone goes on only from a question.
+            "מתי השקיעה\tומחר?" to """does zmanim.get {"date":"2026-12-26","which":"sunset"}""",
+            "מה יש לי היום ביומן\tמחר?" to """does calendar.events {"date":"2026-12-26"}""",
+            "מה יש לי היום ביומן\tומה עם מחרתיים?" to """does calendar.events {"date":"2026-12-27"}""",
+            "קו 71 בתחנה 1234\tובתחנה 5678?" to """does moovidos.stop_line {"code":5678,"line":71}""",
+            "קו 71 בתחנה 1234\tוקו 5?" to """does moovidos.stop_line {"code":1234,"line":5}""",
+            "מה ברשימת הקניות\tובמטלות?" to """does lists.show {"list":{"query":"מטלות"}}""",
+            "מה המספר של דוד\tושל רונית?" to """does contacts.number {"contact":{"query":"רונית"}}""",
+            // The tool of the Hebrew date has no day, and another one of its pack does.
+            "מה התאריך העברי\tומחר?" to """does hebcal.convert {"date":"2026-12-26"}""",
+            // An action once more, with another value.
+            "תכוונו שעון לשבע\tולשמונה" to """does alarm.set {"time":"08:00"}""",
+            "תפעילו טיימר לעשר דקות\tועוד אחד לעשרים דקות" to """does timer.set {"duration":1200}""",
+            "תגבירו את הווליום\tעוד קצת" to """does volume.adjust {"direction":"up"}""",
+            // A request of its own is no value of the last one.
+            "תוסיפו חלב לרשימה\tומה השעה?" to "does time.now {}",
+            "תוסיפו חלב לרשימה\tותמחקו את הביצים" to "offers lists.remove",
+            "מה יש לי ביומן\tפנס" to "does torch.",
+            // Who, where and what was named before.
+            "מה המספר של רונית\tתתקשרו אליה" to """does phone.call {"contact":{"query":"רונית"}}""",
+            "תתקשרו לרונית\tותשלחו לה הודעה שאני בדרך" to "confirms sms.compose: הודעה: רונית, אני בדרך",
+            "תחנה 1234\tלהתקשר אליהם" to """does moovidos.call {"code":1234}""",
+            "תנווטו לחיפה\tתנווטו לשם" to """does navigate.to {"destination":{"query":"חיפה"}}""",
+            "תדליקו את הפנס\tתכבו אותו" to """does torch.set {"state":"off"}""",
+            "תתקשרו אליו" to "asks phone.call.contact",
+            "תתקשרו אליו\tלאמא" to """does phone.call {"contact":{"query":"אמא"}}""",
+            // When it is.
+            "כמה זמן נשאר לפורים\tמתי זה?" to """does hebcal.next {"event":"purim"}""",
+            "מתי השקיעה\tמתי זה?" to "says שקיעה",
+            // "כן" with more, and a "מה?" that is not to the assistant.
+            "תפעילו זוהר כהן\tכן, זוהר כהן" to """does music.play {"query":"זוהר כהן"}""",
+            "תתקשרו לרונית. מה?" to """does phone.call {"contact":{"query":"רונית"}}""",
+        )
+
         private const val NOW = "2026-12-25T09:00"
 
         @JvmStatic
