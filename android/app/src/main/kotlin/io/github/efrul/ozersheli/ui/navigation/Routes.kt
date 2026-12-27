@@ -101,6 +101,14 @@ data class StopwatchRoute(val tab: Int = 0)
 @Serializable
 data class ZmanimRoute(val date: String = "")
 
+/** The prayers of the user's synagogues (screens.md §19). */
+@Serializable
+data object MinyanimRoute
+
+/** A synagogue of the user's to change, or a new one without [id]. */
+@Serializable
+data class ShulRoute(val id: Long = 0L)
+
 /** The skill packs (screens.md §8): what is installed, by topic, updates, and a pack from a file. */
 @Serializable
 data object PacksRoute

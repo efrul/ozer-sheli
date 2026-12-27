@@ -129,6 +129,8 @@ object Known {
      * the kind the sentence does not match.
      */
     val EXACT = setOf(LISTS, NOTES)
+    /** The names of the synagogues the user saved. */
+    const val SHULS = "shuls"
 }
 
 /** One tool as the recognizer sees it. */

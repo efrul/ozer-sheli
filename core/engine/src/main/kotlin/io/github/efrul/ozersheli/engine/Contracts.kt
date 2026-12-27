@@ -49,6 +49,7 @@ data class BuiltinContext(
     val kept: Set<String> = emptySet(),
     /** Whether a [BuiltinResult.asks] is asked: the tool runs alone, for someone who is there to answer. */
     val mayAsk: Boolean = false,
+    /**
      * What the trigger of the automation that runs answered, with the event it ran on ("from" and "message" of a
      * notification): what the steps read as `{trigger.…}`. Empty outside an automation.
      */

@@ -672,7 +672,7 @@ private fun TimeTile(time: LocalTime, onClick: () -> Unit, modifier: Modifier = 
 
 /** The seven days of the week, each a circle that a tap turns on and off. */
 @Composable
-private fun WeekdayCircles(days: Set<Int>, onDays: (Set<Int>) -> Unit) {
+internal fun WeekdayCircles(days: Set<Int>, onDays: (Set<Int>) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier

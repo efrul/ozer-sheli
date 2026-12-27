@@ -266,6 +266,9 @@ enum class KnownKind(val key: String, val ofParams: Boolean) {
     /** The titles of the user's notes, for a text param that is nothing but one of them. */
     @SerialName("notes")
     NOTES(io.github.efrul.ozersheli.nlu.Known.NOTES, ofParams = true),
+    /** The synagogues the user saved, for an item of a list (ADR-0024). */
+    @SerialName("shuls")
+    SHULS(io.github.efrul.ozersheli.nlu.Known.SHULS, ofParams = false),
     ;
 
     companion object {

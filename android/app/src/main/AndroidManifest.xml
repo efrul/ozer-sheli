@@ -219,6 +219,7 @@
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_HISTORY" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_SETTINGS" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_ZMANIM" />
+                <action android:name="io.github.efrul.ozersheli.action.OPEN_MINYANIM" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS" />
                 <action android:name="io.github.efrul.ozersheli.action.NEW_ACTION" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_SKILLS" />
@@ -710,6 +711,10 @@
         <!-- The alerts of the calendar's events, and an alert whose ring ran out (docs/design/screens.md §5, §14). -->
         <receiver
             android:name=".events.EventAlertReceiver"
+            android:exported="false" />
+        <!-- The reminders before a minyan (docs/design/screens.md §19). -->
+        <receiver
+            android:name=".minyan.MinyanAlertReceiver"
             android:exported="false" />
         <receiver
             android:name=".alerts.AlertReceiver"

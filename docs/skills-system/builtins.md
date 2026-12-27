@@ -154,6 +154,20 @@ Waze (`navigate.saved` ב-`core.navigation`).
 ב-`automations.run: failed: <שגיאה>` כשצעד נכשל, וב-`automations.run: nested` בתוך הרצה שהוא עצמו התחיל, כך שאוטומציה
 שמריצה את עצמה, או שתיים שמריצות זו את זו, נעצרות מיד.
 
+### מניינים
+
+בתי הכנסת של המשתמש והתפילות שלהם ([ADR-0024](../adr/0024-own-minyanim.md)), שנשמרים במסך "מניינים" או בקול. `minyanim.next` הוא
+חישוב טהור (`core/builtins/.../Minyanim.kt`), ורץ גם ב-`ozer`, על שני בתי כנסת לדוגמה.
+
+| מזהה | פרמטרים | מחזיר | גרסה |
+|---|---|---|---|
+| `minyanim.next` | `prayer` (`shacharit`, `mincha`, `arvit`), `shul` (מזהה או שם), `after`, `until` (שעות), `date`, `before` (משך, בשביל `remindAt`), `count` (כמה תפילות; בלי: 8) | `text`, `count`, `prayer`, `prayerName`, `shul`, `shulId`, `where` ("באוהל משה"), `time`, `date`, `at`, `remindAt`, `remindText`, ו-`items`: התפילות הבאות. כשאין, `count` הוא 0 ו-`none` אומר למה | 0.5 |
+| `minyanim.add` | `prayer`, `shul`, ו-`time`, או `zman` (מזהה של `zmanim.get`) עם `before` או `after`; `days` (בלי: ימי חול, ראשון עד חמישי) | `id`, `shul`, `shulId`, `added` (`false` כשהיא כבר שמורה), `text`. בית כנסת שאין בשם הזה נוסף. עם ביטול | 0.5 |
+| `minyanim.remind` | `prayer`, `shul`, `before` (בלי: רבע שעה), `off` | `count`, `text`. התזכורת היא לפני כל תפילה כזאת ששמורה, בכל פעם שהיא מגיעה, חוץ משבת וחג. עם ביטול | 0.5 |
+
+המזהים של ה-builtins הם `minyanim.*` ושל הכלים `minyan.*`, כדי שצעד בחבילה שקורא ל-builtin לא יגיע לכלי. שעה בלי חלק של היום
+הולכת לפי התפילה: "מנחה באחת ורבע" היא 13:15 ו"ערבית בתשע" 21:00. חג נחשב כשבת, וערב חג כיום שישי.
+
 ## מכשיר (פלטפורמה)
 
 | מזהה | API | מגבלות | גרסה |
@@ -318,6 +332,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 |---|---|---|---|
 | `trigger.time.at` | `time`, `days` (ימים 1–7, ראשון = 1; בלי: כל יום), `date` (פעם אחת, בתאריך הזה) | `at` (ISO-8601 עם ההפרש מ-UTC, בשביל ה-alarm), `next` (אותו זמן בשעון המקומי), `text` ("בימי חול ב-07:00"), `nextText` ("מחר ב-07:00"). נכשל כשהוא לא מופעל יותר, כמו בתאריך שעבר | 0.4 |
 | `trigger.zmanim` | `event` (מזהה של `zmanim.get`), `offset` (שניות, או ISO-8601: `-PT5M` הוא 5 דקות לפני), או `before` / `after` (משך, כמו שפרמטר `duration` של חבילה נותן אותו: "חצי שעה לפני הדלקת נרות"), `days`, `date` (0.5: הזמן של התאריך הזה, פעם אחת), `city`, `opinion` (`mga` או `gra`; ברירת המחדל: המג״א) | כמו `trigger.time.at` (`text`: "5 דקות לפני הדלקת הנרות"), ועוד `time` ו-`date` של הזמן עצמו, `name` ("הדלקת נרות", "צאת החג", "כניסת יום כיפור"), `event`, `city` | 0.4 |
+| `trigger.minyan` | `prayer`, `shul` (בלי שניהם: כל תפילה ששמורה), `before` (משך; בלי: בזמן התפילה), `days` | כמו `trigger.time.at` (`text`: "רבע שעה לפני מנחה באוהל משה"), ועוד השדות של [`minyanim.next`](#מניינים). הזמן הבא מחושב מהתפילות ששמורות, ושינוי בהן מחשב אותו מחדש. נכשל כשאין תפילה כזאת | 0.5 |
 | `trigger.battery.below` | `percent` (1–99; בלי: 15, כמו האזהרה של אנדרואיד) | `watch: battery_low`, `percent`, `text` ("כשהסוללה יורדת ל-20%"). מופעל כשהסוללה יורדת ל-`percent` או פחות, פעם אחת בכל ירידה: הרמה צריכה לעלות מעליו לפני שהוא מופעל שוב | 0.4 |
 | `trigger.charging` | `state`: `connected` (בלי: חיבור לטעינה), `disconnected`, או `full` (הסוללה התמלאה בזמן טעינה) | `watch: power`, `state`, `text` ("כשמחברים את הטלפון לטעינה", "כשהסוללה מתמלאת") | 0.4 |
 | `trigger.headphones` | `state`: `connected` (בלי) או `disconnected` | `watch: headphones`, `state`, `text` ("כשמחברים אוזניות"). אוזניות חוטיות, USB או בלוטות', אבל לא רכב או רמקול בבלוטות' (ראו "אוזניות" למטה) | 0.4 |

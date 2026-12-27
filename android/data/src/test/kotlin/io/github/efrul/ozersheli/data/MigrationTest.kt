@@ -277,28 +277,28 @@ class MigrationTest {
     // Every version a phone can have opens as the last one, with its data: one test each, so the CI log names them.
 
     @Test
-    fun version1To9_keepsItsData() = opensAsTheLastWithItsData(from = 1)
+    fun version1To10_keepsItsData() = opensAsTheLastWithItsData(from = 1)
 
     @Test
-    fun version2To9_keepsItsData() = opensAsTheLastWithItsData(from = 2)
+    fun version2To10_keepsItsData() = opensAsTheLastWithItsData(from = 2)
 
     @Test
-    fun version3To9_keepsItsData() = opensAsTheLastWithItsData(from = 3)
+    fun version3To10_keepsItsData() = opensAsTheLastWithItsData(from = 3)
 
     @Test
-    fun version4To9_keepsItsData() = opensAsTheLastWithItsData(from = 4)
+    fun version4To10_keepsItsData() = opensAsTheLastWithItsData(from = 4)
 
     @Test
-    fun version5To9_keepsItsData() = opensAsTheLastWithItsData(from = 5)
+    fun version5To10_keepsItsData() = opensAsTheLastWithItsData(from = 5)
 
     @Test
-    fun version6To9_keepsItsData() = opensAsTheLastWithItsData(from = 6)
+    fun version6To10_keepsItsData() = opensAsTheLastWithItsData(from = 6)
 
     @Test
-    fun version7To9_keepsItsData() = opensAsTheLastWithItsData(from = 7)
+    fun version7To10_keepsItsData() = opensAsTheLastWithItsData(from = 7)
 
     @Test
-    fun version8To9_keepsItsData() = opensAsTheLastWithItsData(from = 8)
+    fun version8To10_keepsItsData() = opensAsTheLastWithItsData(from = 8)
 
     /** Notes, reminders, lists and history, and from version 4 an automation with a run, all kept at [LAST]. */
     private fun opensAsTheLastWithItsData(from: Int) {
@@ -454,6 +454,30 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version9To10_keepsTheDataAndAddsEmptySynagogues() = runTest {
+        helper.createDatabase(NAME, 9).use { db ->
+            db.execSQL(
+                "INSERT INTO notes (id, title, body, pinned, createdAt, updatedAt, checklist, archivedAt) " +
+                    "VALUES (3, 'מתכון', 'קמח', 1, 1700000000000, 1700000000000, 0, 1700000000001)",
+            )
+        }
+        helper.runMigrationsAndValidate(NAME, 10, true).use { db ->
+            assertEquals(1, count(db, "notes"))
+            assertEquals(0, count(db, "shuls") + count(db, "minyanim"))
+            db.execSQL("PRAGMA foreign_keys = ON")
+            db.execSQL("INSERT INTO shuls (id, name, createdAt, updatedAt) VALUES (1, 'אוהל משה', 1, 1)")
+            db.execSQL("INSERT INTO minyanim (shulId, prayer, zman, `offset`) VALUES (1, 'mincha', 'sunset', -20)")
+            db.query("SELECT days, minute, remindBefore FROM minyanim").use { row ->
+                assertTrue(row.moveToFirst())
+                assertEquals("every day, without being asked", "", row.getString(0))
+                assertTrue("by a zman and without a reminder", row.isNull(1) && row.isNull(2))
+            }
+            db.execSQL("DELETE FROM shuls WHERE id = 1")
+            assertEquals("the prayers go with their synagogue", 0, count(db, "minyanim"))
+        }
+    }
+
     /** The database the app opens, from the last version's schema, with the entities' defaults. */
     @Test
     fun theLastVersionOpensInRoom() {
@@ -475,6 +499,6 @@ class MigrationTest {
     private companion object {
         const val NAME = "migration-test.db"
         const val BETA_1 = "migration-0.5.0-beta.1.db"
-        const val LAST = 9
+        const val LAST = 10
     }
 }

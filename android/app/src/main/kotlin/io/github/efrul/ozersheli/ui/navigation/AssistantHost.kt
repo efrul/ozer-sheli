@@ -26,7 +26,6 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.actions.asked
 import io.github.efrul.ozersheli.assist.AccessPrompt
-import io.github.efrul.ozersheli.assist.AnswerPlace
 import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.assist.AssistantEvent
 import io.github.efrul.ozersheli.assist.AssistantOverlay
@@ -37,6 +36,7 @@ import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.openIntent
+import io.github.efrul.ozersheli.assist.openIntentFor
 import io.github.efrul.ozersheli.assist.runChipAction
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
@@ -131,7 +131,7 @@ internal fun rememberAssistantHost(
     fun onAction(action: ResultAction) {
         if (assistant.onAction(action)) return
         when (action) {
-            ResultAction.OPEN -> open(screenOf(assistant.state.value.result?.place))
+            ResultAction.OPEN -> open(MainActivity.routeFor(openIntentFor(context, assistant.state.value.result?.place)))
 
             ResultAction.SPEECH_SETTINGS -> open(SettingsRoute)
 
@@ -184,14 +184,6 @@ internal fun rememberAssistantHost(
     // One for as long as the screen is there, so that a letter typed in the bar does not redraw all that takes it.
     val onEvent = remember(assistant, nav) { { event: AssistantEvent -> handle(event) } }
     return AssistantHost(state, { level }, onEvent)
-}
-
-/** The screen that shows what a tool changed ("פתח" on its card), or null. */
-private fun screenOf(place: AnswerPlace?): Any? = when (place?.screen) {
-    AnswerPlace.Screen.NOTES -> place.id?.let { NoteRoute(it) } ?: NotesRoute
-    AnswerPlace.Screen.LISTS -> place.id?.let { ListRoute(it) } ?: ListsRoute()
-    AnswerPlace.Screen.REMINDERS -> RemindersRoute(id = place.id ?: 0L)
-    null -> null
 }
 
 /**

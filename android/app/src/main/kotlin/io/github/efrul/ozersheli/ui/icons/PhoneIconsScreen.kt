@@ -239,6 +239,7 @@ private fun WidgetKind.icon(): Int = when (this) {
     WidgetKind.DIAL -> OzerIcons.Call
     WidgetKind.SONG -> OzerIcons.Music
     WidgetKind.ZMANIM -> OzerIcons.Twilight
+    WidgetKind.MINYANIM -> OzerIcons.Synagogue
     WidgetKind.MONTH -> OzerIcons.Month
 }
 

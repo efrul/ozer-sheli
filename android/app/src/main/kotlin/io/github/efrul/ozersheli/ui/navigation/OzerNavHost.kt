@@ -117,6 +117,8 @@ import io.github.efrul.ozersheli.ui.home.HomeViewModel
 import io.github.efrul.ozersheli.ui.home.SuggestionsDestination
 import io.github.efrul.ozersheli.ui.icons.PhoneIconsDestination
 import io.github.efrul.ozersheli.ui.lists.ListDestination
+import io.github.efrul.ozersheli.ui.minyan.MinyanimDestination
+import io.github.efrul.ozersheli.ui.minyan.ShulDestination
 import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
 import io.github.efrul.ozersheli.ui.notes.NotesDestination
 import io.github.efrul.ozersheli.ui.notes.NotesFilter
@@ -256,7 +258,30 @@ fun OzerNavHost(
                 graph,
                 onBack = { nav.navigateUp() },
                 onPlace = { nav.openSettings(SettingsTopic.CALENDAR) },
+                onMinyanim = { nav.navigate(MinyanimRoute) },
                 start = rememberDay(entry.toRoute<ZmanimRoute>().date),
+            )
+        }
+        composable<MinyanimRoute> { entry ->
+            val deleted by entry.savedStateHandle.getStateFlow(DELETED_SHUL, 0L).collectAsStateWithLifecycle()
+            MinyanimDestination(
+                graph,
+                onBack = { nav.navigateUp() },
+                onEdit = { nav.navigate(ShulRoute(it ?: 0L)) },
+                deleted = deleted,
+                onDeleted = { entry.savedStateHandle[DELETED_SHUL] = 0L },
+            )
+        }
+        composable<ShulRoute> { entry ->
+            val id = entry.toRoute<ShulRoute>().id
+            ShulDestination(
+                graph,
+                id,
+                onClose = { nav.navigateUp() },
+                onDelete = {
+                    nav.previousBackStackEntry?.savedStateHandle?.set(DELETED_SHUL, id)
+                    nav.navigateUp()
+                },
             )
         }
         composable<CalendarRoute> { entry ->
@@ -406,6 +431,9 @@ private fun NavController.openOverDashboard(route: Any) {
 
 /** Where the event editor leaves, for the calendar under it, the day of the event it saved. */
 private const val ADDED_ON = "added_on"
+
+/** Where a synagogue's screen leaves, for the minyanim under it, which one to delete, so that it can be put back there. */
+private const val DELETED_SHUL = "deleted_shul"
 
 /**
  * The day that a route carries as text, or null when it carries none; the same object for as long as the text is the

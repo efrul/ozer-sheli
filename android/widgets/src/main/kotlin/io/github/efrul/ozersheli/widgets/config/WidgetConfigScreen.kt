@@ -255,7 +255,7 @@ private fun LazyListScope.contentSection(
         WidgetKind.ZMANIM -> zmanimSection(settings, choices.zmanim, onChange)
 
         WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE, WidgetKind.SUGGESTIONS,
-        WidgetKind.DICTATE, WidgetKind.SONG, WidgetKind.MONTH,
+        WidgetKind.DICTATE, WidgetKind.SONG, WidgetKind.MINYANIM, WidgetKind.MONTH,
         -> Unit
     }
 }

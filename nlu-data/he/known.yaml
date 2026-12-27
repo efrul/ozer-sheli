@@ -4,6 +4,7 @@
 # The `places` are the ones the user added in the settings, besides home and work: the lists that take them
 # (`known: places`, docs/skills-system/pack-format.md §4) have each under its name as its id.
 # The `lists` and the `notes` are the names of the user's lists and the titles of the notes: "תוסיפו לסידורים …".
+# The `shuls` are the user's synagogues, and `known: shuls` is the same for them (ADR-0024). `ozer run` has their prayers too.
 # Loader: io.github.efrul.ozersheli.nlu.lexicon.KnownNames. The names are made up, as in the packs' examples.
 
 automations:
@@ -33,3 +34,7 @@ notes:
   - רעיונות
   - ספרים לקרוא
   - האחרון
+
+shuls:
+  - אוהל משה
+  - המניין המרכזי

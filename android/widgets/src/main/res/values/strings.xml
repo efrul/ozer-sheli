@@ -101,6 +101,11 @@
     <string name="widget_zmanim_sof_tefila">סוף תפילה</string>
     <string name="widget_zmanim_tzeit_rt">צאת לרבנו תם</string>
     <string name="widget_zmanim_sample_place">ירושלים</string>
+    <string name="widget_minyanim_label">מניינים</string>
+    <string name="widget_minyanim_description">התפילות הקרובות בבתי הכנסת שלכם. המניין הבא מודגש.</string>
+    <string name="widget_minyanim_sample_day">היום</string>
+    <string name="widget_minyanim_none">אין מניינים קרובים</string>
+    <string name="widget_minyanim_add">להוסיף בית כנסת או תפילה</string>
     <string name="widget_month_label">חודש</string>
     <string name="widget_month_description">החודש כמו בלוח השנה, עברי או לועזי, עם מה שיש בכל יום. נגיעה ביום פותחת אותו.</string>
     <string name="widget_month_open">פתיחת היומן</string>
@@ -231,6 +236,12 @@
         <item>פלג המנחה</item>
         <item>שקיעה</item>
         <item>צאת הכוכבים</item>
+    </string-array>
+    <!-- Made-up prayers for the picker preview. -->
+    <string-array name="widget_sample_minyanim">
+        <item>מנחה: אוהל משה</item>
+        <item>מנחה: המניין המרכזי</item>
+        <item>ערבית: אוהל משה</item>
     </string-array>
     <!-- Made-up contacts for the picker preview, as in the sketch widgets-act. -->
     <string-array name="widget_sample_contacts">

@@ -1455,7 +1455,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             since = "0.5",
         ),
-    ) + DEVICE_CONDITIONS + PLACE_TRIGGERS + AUTOMATION_CONTROLS
+    ) + DEVICE_CONDITIONS + PLACE_TRIGGERS + MINYANIM + AUTOMATION_CONTROLS
 
     /**
      * The saved automations by voice, from 0.4 (docs/platform/automation.md §3 and §6): pausing and resuming all of
@@ -1626,6 +1626,110 @@ object BuiltinCatalog {
                 description = "Whether the phone is at place, home, work or a place the user added, with a position " +
                     "saved for it. radius: as in trigger.place.",
             ),
+        )
+
+    /**
+     * The prayers of the user's synagogues (`Minyanim.kt`, ADR-0024). When each comes is worked out in the JVM, but the app
+     * keeps them, so they are not pure: `ozer` runs them with the synagogues of [Minyanim.SAMPLE].
+     */
+    private val MINYANIM: List<BuiltinSpec>
+        get() = listOf(
+            spec(
+                "minyanim.next",
+                "המניין הקרוב",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT),
+                    "shul" to p(ParamType.TEXT),
+                    "after" to p(ParamType.TIME),
+                    "until" to p(ParamType.TIME),
+                    "date" to p(ParamType.DATE),
+                    "before" to p(ParamType.DURATION),
+                    "count" to p(ParamType.INTEGER),
+                ),
+                MINYAN_RETURNS + r(
+                    "count" to ValueType.INTEGER,
+                    "shulId" to ValueType.TEXT,
+                    "at" to ValueType.DATETIME,
+                    "remindAt" to ValueType.DATETIME,
+                    "remindText" to ValueType.TEXT,
+                    "items" to ValueType.LIST,
+                    "none" to ValueType.TEXT,
+                    TEXT to ValueType.TEXT,
+                ),
+                ToolKind.QUERY,
+                since = "0.5",
+                description =
+                "The coming prayers of the user's own synagogues, on the first day that has any. prayer: shacharit, " +
+                    "mincha or arvit. shul: one of them, by its id or name. after and until: hours. before: how " +
+                    "long before the prayer remindAt is, and remindText says that a reminder was set for it. " +
+                    "With none, count is 0 and text says why.",
+            ),
+            spec(
+                "minyanim.add",
+                "הוספת תפילה בבית כנסת",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT, true),
+                    "shul" to p(ParamType.TEXT, true),
+                    "time" to p(ParamType.TIME),
+                    "zman" to p(ParamType.TEXT),
+                    "before" to p(ParamType.DURATION),
+                    "after" to p(ParamType.DURATION),
+                    "days" to p(ParamType.WEEKDAYS),
+                ),
+                r(
+                    "id" to ValueType.TEXT,
+                    "shul" to ValueType.TEXT,
+                    "shulId" to ValueType.TEXT,
+                    "added" to ValueType.BOOLEAN,
+                    TEXT to ValueType.TEXT,
+                ),
+                undoable = true,
+                since = "0.5",
+                description = "Saves a prayer of a synagogue, and the synagogue when there is none of that name: at " +
+                    "time, or at zman (a zmanim.get id), before or after it. Sunday to Thursday without days.",
+            ),
+            spec(
+                "minyanim.remind",
+                "תזכורת לפני כל מניין",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT),
+                    "shul" to p(ParamType.TEXT),
+                    "before" to p(ParamType.DURATION),
+                    "off" to p(ParamType.BOOLEAN),
+                ),
+                r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+                undoable = true,
+                since = "0.5",
+                description =
+                "A reminder before every saved prayer, each time it comes: of prayer, of shul, or of all. " +
+                    "before: a quarter of an hour without one. off stops them.",
+            ),
+            spec(
+                "trigger.minyan",
+                "לפני מניין",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT),
+                    "shul" to p(ParamType.TEXT),
+                    "before" to p(ParamType.DURATION),
+                    "days" to p(ParamType.WEEKDAYS),
+                ),
+                TRIGGER_RETURNS + MINYAN_RETURNS,
+                ToolKind.TRIGGER,
+                since = "0.5",
+                description =
+                "At each coming prayer of the user's own synagogues, or before it: of prayer, of shul, on " +
+                    "days, or of all. Fails when none is saved.",
+            ),
+        )
+
+    private val MINYAN_RETURNS
+        get() = r(
+            "prayer" to ValueType.TEXT,
+            "prayerName" to ValueType.TEXT,
+            "shul" to ValueType.TEXT,
+            "where" to ValueType.TEXT,
+            "time" to ValueType.TIME,
+            "date" to ValueType.DATE,
         )
 
     /**

@@ -3743,7 +3743,6 @@ map.nearby	אני מת לקפה
 map.nearby	יש פה מקום לאכול משהו?
 map.nearby	נגמרו הטיטולים, איפה קונים פה
 map.nearby	בית מרקחת תורן בפתח תקווה
-map.nearby	איפה יש מניין למנחה קרוב
 map.nearby	הכלב שלי צולע, יש מרפאה לחיות בסביבה?
 map.nearby	נקע לי הקרסול, איפה מוקד רפואי קרוב
 map.nearby	אני רוצה לשלוח חבילה, איפה סניף דואר
@@ -10651,3 +10650,194 @@ wiki.more	תן לי עוד פרטים על זה
 wiki.more	קטע הבא בבקשה
 wiki.more	ההמשך
 wiki.more	עוד מידע
+minyan.next	עוד כמה זמן מתחילים להתפלל אצלנו
+minyan.next	פספסתי את מנחה של אחת, יש עוד אחת היום?
+minyan.next	איפה אני תופס ערבית עכשיו
+minyan.next	מתי מתפללים מנחה היום
+minyan.next	מניין
+minyan.next	המניין הבא
+minyan.next	יש מניין מאוחר הערב?
+minyan.next	אני יוצא מהעבודה בשש, איפה יש ערבית אחרי זה
+minyan.next	שחרית מחר בכמה
+minyan.next	באיזו שעה שחרית בבית הכנסת של אבא
+minyan.next	מה השעה של מנחה במניין המרכזי
+minyan.next	אני עוד מספיק מנחה?
+minyan.next	מתי צריך להיות בבית הכנסת
+minyan.next	ערבית מאוחרת איפה
+minyan.next	איזה מניינים יש היום
+minyan.next	מתי מתחילה התפילה בבית הכנסת בשבת בבוקר
+minyan.next	תגידי לי מתי יש תפילה באוהל משה
+minyan.next	בכמה מתפללים היום
+minyan.next	הבן שלי שואל מתי שחרית מחר
+minyan.next	קמתי מאוחר, יש עוד שחרית איפשהו?
+minyan.next	איפה מתפללים ערבית בתשע
+minyan.next	מניין ערבית אחרון הלילה
+minyan.next	כמה זמן יש לי עד מנחה בבית הכנסת
+minyan.next	שעות התפילה אצלנו
+minyan.next	זמני תפילות בבית הכנסת
+minyan.next	מתי מתכנסים לערבית
+minyan.next	יש מנחה לפני ארבע?
+minyan.next	אני צריך להגיד קדיש, מתי המניין הבא
+minyan.next	לומר קדיש היום, איפה ומתי
+minyan.next	מתי ערבית במוצאי שבת
+minyan.next	מנחה בערב שבת באיזו שעה
+minyan.next	תבדוק לי אם יש מניין בעשר בלילה
+minyan.next	איזה בית כנסת מתפלל מנחה בצהריים
+minyan.next	שחרית מוקדם, לפני שש, יש?
+minyan.next	אני תקוע בפגישה עד שמונה, איזה ערבית נשאר לי
+minyan.next	מה לוח התפילות היום
+minyan.next	מתי מתחיל מעריב
+minyan.next	מעריב
+minyan.next	מנחה וערבית היום איפה
+minyan.next	תפילת שחרית ביום שישי מתי
+minyan.next	סבא רוצה לדעת מתי מנחה בבית הכנסת שלו
+minyan.next	אפשר לדעת מתי התפילה הבאה בבית הכנסת
+minyan.next	יש לי זמן לקפה לפני המניין?
+minyan.next	איפה הכי מוקדם שחרית מחר
+minyan.next	מאיזו שעה יש מנחה
+minyan.next	לאן ללכת לערבית
+minyan.next	מתי הולכים לבית הכנסת
+minyan.next	המניין של הלילה מתי הוא
+minyan.next	מה המניין הכי מאוחר לשחרית
+minyan.next	בראש חודש מתי מתחילים שחרית אצלנו
+minyan.next	כל המניינים של מחר
+minyan.next	מתי מנחה ביום ראשון באוהל משה
+minyan.next	אחרי האימון בתשע וחצי, יש איפה להתפלל ערבית?
+minyan.next	מתי תפילה
+minyan.add	תשמור שבאוהל משה מתפללים מנחה באחת ורבע
+minyan.add	בבית הכנסת שלנו ערבית היא בשמונה
+minyan.add	שחרית במניין המרכזי בשש וחצי, תזכור את זה
+minyan.add	תכניס מניין חדש, ערבית בתשע בבית הכנסת הגדול
+minyan.add	יש מנחה חדשה בבית הכנסת, עשרים דקות לפני השקיעה
+minyan.open	תוסיף תפילה
+minyan.add	אני רוצה להכניס את שעות התפילה של בית הכנסת שלי
+minyan.add	הגבאי אמר ששחרית מעכשיו בשבע, תרשום
+minyan.add	תרשמי ערבית בית הכנסת הספרדי 20:15
+minyan.add	פתחו מניין מנחה ליד העבודה, כל יום בשתיים
+minyan.add	להוסיף שחרית של שישי בשמונה באוהל משה
+minyan.add	שחרית ותיקין בהנץ בבית הכנסת, תוסיף
+minyan.open	תוסיף לי בית כנסת
+minyan.open	לשמור מניין
+minyan.add	מנחה בבית הכנסת הישן רבע שעה לפני שקיעה, תשמור לי
+minyan.add	מניין חדש ברחוב שלנו, ערבית בעשר
+minyan.add	תעדכן שיש ערבית מאוחרת בעשר וחצי
+minyan.add	תזין לי שמנחה במשרד היא באחת וחצי
+minyan.add	בשבת שחרית מתחילה בשמונה וחצי, תשמור את זה לבית הכנסת
+minyan.open	הוספת זמן תפילה לבית הכנסת
+minyan.add	אפשר להכניס לך זמנים של מניין?
+minyan.add	תכתוב ערבית אחרי צאת הכוכבים באוהל משה
+minyan.add	אצל השכנים יש מניין שחרית בשש, תוסיף אותו
+minyan.add	תוסיפי את המניין של אבא, מנחה בחמש
+minyan.add	קבוע ערבית בתשע בבית הכנסת של השכונה
+minyan.add	תרשום לך: מנחה, המניין המרכזי, 13:45
+minyan.add	יש לנו עכשיו שני מניינים לשחרית, השני בשמונה, תכניס
+minyan.add	מהיום ערבית באוהל משה עשר דקות אחרי צאת
+minyan.add	תוסיפו מנחה גדולה בבית הכנסת ליד הבית
+minyan.add	בימי שני וחמישי שחרית מתחילה בשש ועשרים, תשמור
+minyan.add	תוסיפ מנחה באוהל משה בשתיים
+minyan.add	בישיבה ערבית בעשר פחות רבע, תזכור
+minyan.add	שמור לי את שעת המנחה בבניין, 14:10
+minyan.add	תכניס שחרית
+minyan.add	עוד מניין לרשימה, ערבית בתשע ורבע
+minyan.add	מצאתי מניין מנחה טוב בקניון באחת וארבעים, תשמור
+minyan.add	תוסיף את בית הכנסת החדש שבו מתפללים ערבית בשבע
+minyan.add	שחרית אצלנו שש ורבע חוץ משבת, תרשום
+minyan.add	תפילת מנחה בבית אבות כל יום בארבע, להוסיף
+minyan.add	בית כנסת אוהל משה מנחה אחת וחמישה תוסיף
+minyan.remind	תגידי לי רבע שעה לפני שמתחילה מנחה
+minyan.remind	שלא אפספס את המניין הבא
+minyan.remind	אל תיתן לי לפספס ערבית היום
+minyan.remind	תזעיק אותי לפני מנחה באוהל משה
+minyan.remind	תצפצף לי כשצריך לצאת לערבית
+minyan.remind	אני חייב להגיע למניין הקרוב, תזכיר
+minyan.remind	תודיע לי עשר דקות לפני שמתפללים
+minyan.remind	תקפיצי לי הודעה לפני המנחה של היום
+minyan.remind	יש לי אזכרה, תזכיר לי לפני ערבית הערב
+minyan.remind	תזכורת למנחה
+minyan.remind	להזכיר מניין
+minyan.remind	לפני המניין תגיד לי
+minyan.remind	תזכיר לי לצאת לבית הכנסת לפני ערבית
+minyan.remind	אני שוקע בעבודה, תגיד לי כשמתקרבת מנחה
+minyan.remind	תזכירו לי חמש דקות לפני המניין הבא
+minyan.remind	צריך להזכיר לי את שחרית מחר, חצי שעה לפני
+minyan.remind	תזכיר לי את המנחה בבית הכנסת הגדול
+minyan.remind	שתהיה לי תזכורת לערבית המאוחרת
+minyan.remind	תזכיר לבעלי שלי לפני המניין
+minyan.remind	תודיעי לי לפני שמתחילים מנחה במניין המרכזי
+minyan.remind	אם אני לא שם עשר דקות לפני ערבית, תזכיר לי
+minyan.remind	תתריע לפני המניין הקרוב
+minyan.remind	תעשה לי צלצול לפני מנחה של אחת
+minyan.remind	לא לשכוח ערבית
+minyan.remind	תזכירי לי ערבית היום, אני תמיד שוכחת להגיד לו
+minyan.remind	רבע שעה לפני שחרית מחר תזכורת בבקשה
+minyan.remind	אני רוצה תזכורת לתפילה הבאה בבית הכנסת
+minyan.remind	מניין הבא תזכיר לי עשרים דקות מראש
+minyan.remind	היום אני חזן בערבית, תזכיר לי חצי שעה לפני
+minyan.remind	תזכיר לי מנחה באוהל משה עשר דקות קודם
+minyan.remind	תזכיר לי לפני ערביט
+minyan.remind	תזכורת אחת למניין של הערב
+minyan.remind	אפשר שתזכיר לי ללכת למנחה היום?
+minyan.remind	תן לי התראה לפני המניין
+minyan.remind	שים תזכורת למניין שחרית של מחר
+minyan.remind	אני צריך לומר קדיש, תזכיר לי לפני המניין הבא
+minyan.remind_always	אני רוצה תזכורת קבועה לפני מנחה
+minyan.remind_always	כל יום תגיד לי רבע שעה לפני ערבית
+minyan.remind_always	שתמיד תזכיר לי את המניינים
+minyan.remind_always	תזכורות למניינים
+minyan.remind_always	תפעיל תזכורות לתפילות בבית הכנסת
+minyan.remind_always	תמיד לפני מנחה תודיע לי
+minyan.remind_always	אני שוכח כל יום מנחה, תזכיר לי בכל פעם
+minyan.remind_always	כל תפילה באוהל משה תן לי התראה עשר דקות קודם
+minyan.remind_always	אל תזכיר לי יותר את המניינים
+minyan.remind_always	די עם התזכורות של המניין
+minyan.remind_always	תפסיקי להודיע לי לפני ערבית
+minyan.remind_always	לכבות תזכורות מניין
+minyan.remind_always	אני כבר לא מתפלל שם, תבטל את התזכורות של המניין המרכזי
+minyan.remind_always	תזכיר לי מנחה כל יום, לא רק היום
+minyan.remind_always	מעכשיו תמיד תזכיר לי לפני שחרית
+minyan.remind_always	בקביעות להזכיר לי ערבית חמש דקות לפני
+minyan.remind_always	קבע תזכורת יומית למניין מנחה
+minyan.remind_always	שיהיה צלצול לפני כל מניין
+minyan.remind_always	התראה קבועה לכל התפילות שלי
+minyan.remind_always	בלי תזכורות למנחה בבקשה
+minyan.remind_always	תוריד את ההתראות לפני התפילות
+minyan.remind_always	נמאס לי מההתראות לפני שחרית
+minyan.remind_always	בכל ערב תזכיר לי את ערבית
+minyan.remind_always	תזכירו לנו תמיד לפני המניין של שחרית
+minyan.remind_always	אני בשנת אבל, תזכיר לי לפני כל מניין
+minyan.remind_always	תודיע לי לפני כל התפילות בבית הכנסת
+minyan.remind_always	לפני כל מנחה עשרים דקות
+minyan.remind_always	תדאג שלא אפספס אף ערבית
+minyan.remind_always	כל בוקר חצי שעה לפני שחרית תזכורת
+minyan.remind_always	תזכורת קבועה מניין
+minyan.remind_always	תשנה את התזכורת של מנחה לעשרים דקות לפני, תמיד
+minyan.remind_always	תבטלי את כל התזכורות של התפילות
+minyan.remind_always	לא צריך תזכורת לשחרית יותר
+minyan.remind_always	אפשר שתזכיר לי לפני כל תפילה?
+minyan.remind_always	אתה יכול להתריע כל פעם לפני המניין
+minyan.remind_always	כל יום אני מאחר לערבית, תתחיל להזכיר לי לפניה
+minyan.remind_always	התזכורות למניין מפריעות לי, תכבה אותן
+minyan.remind_always	תגדיר תזכורת חוזרת לפני מנחה במניין המרכזי
+minyan.remind_always	תזכיר לי לפני כול מנחה
+minyan.remind_always	לפני כל המניינים רבע שעה תזכורת
+minyan.open	איפה רואים את בתי הכנסת שלי
+minyan.open	תראה לי את המסך של המניינים
+minyan.open	מסך מניינים
+minyan.open	אני רוצה לערוך את שעות התפילה ששמרתי
+minyan.open	לשנות את השעה של מנחה באוהל משה
+minyan.open	רשימת בתי הכנסת ששמרתי
+minyan.open	איך אני מוחק בית כנסת
+minyan.open	תפתחי לי את המניינים
+minyan.open	לערוך מניינים
+minyan.open	עברו לשעון קיץ, אני צריך לתקן את זמני המניינים
+minyan.open	בתי הכנסת שלי
+minyan.open	איפה מעדכנים את המניין
+minyan.open	תיכנס למניינים
+minyan.open	למחוק את המניין של ערבית
+minyan.open	הגבאי שינה את השעות, איפה אני מתקן
+minyan.open	לפתוח את רשימת המניינים
+minyan.open	שיניתי בית כנסת, תן לי לעדכן
+minyan.open	תציג את המניינים השמורים
+minyan.open	הכתובת של בית הכנסת לא נכונה, איפה משנים
+minyan.open	נוסף חדר תפילה, איפה כותבים הערה על המניין
+minyan.next	איפה יש מניין למנחה קרוב

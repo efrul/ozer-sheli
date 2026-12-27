@@ -457,8 +457,8 @@ def check(pack, path, strict):
             continue
         # An item that stands for the names the device knows (format.md §4), from engine 0.5.
         for item in (i for i in items if i.get('known')):
-            if item['known'] != 'places':
-                r.error(f'list {lname}', 'known of an item must be "places"')
+            if item['known'] not in ('places', 'shuls'):
+                r.error(f'list {lname}', 'known of an item must be "places" or "shuls"')
             if item.get('id'):
                 r.error(f'list {lname}', 'an item with known takes the ids of the names: leave its id out')
             for form in item.get('he') or []:
