@@ -89,6 +89,7 @@ import io.github.efrul.ozersheli.designsystem.component.SearchPill
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.ChoiceStore
+import io.github.efrul.ozersheli.nlu.HeardFix
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
@@ -143,6 +144,8 @@ data class SettingsUiState(
     val alertStyle: AlertStyle = AlertStyle.SOUND,
     val fullScreenAllowed: Boolean = true,
     val voiceDevices: Set<String> = emptySet(),
+    /** "תיקוני שמיעה" (docs/platform/speech.md §5.2), the newest first. */
+    val hearing: List<HeardFix> = emptyList(),
     /** Wired headphones, then the paired Bluetooth devices, each with whether it is connected now. */
     val voiceOutputs: List<VoiceOutput> = emptyList(),
     /** False from Android 12 until Bluetooth access is given: the paired devices cannot be listed. */
@@ -230,6 +233,8 @@ data class SettingsActions(
     /** Asks for Bluetooth access, so that the paired devices can be listed. */
     val onGrantBluetooth: () -> Unit = {},
     val onListenAfterQuestion: (Boolean) -> Unit = {},
+    /** Keeps a hearing fix in place of another one; null for either is none. */
+    val onHearing: (before: HeardFix?, after: HeardFix?) -> Unit = { _, _ -> },
     val onListeningSound: (Boolean) -> Unit = {},
     val onListeningVibration: (Boolean) -> Unit = {},
     /** Opens what chooses who answers this kind of headset. */
@@ -318,6 +323,8 @@ fun SettingsScreen(
     var pickApp by rememberSaveable { mutableStateOf<DefaultAppKind?>(null) }
     var pickHeadset by rememberSaveable { mutableStateOf(false) }
     var pickCity by rememberSaveable { mutableStateOf(false) }
+    // What is heard, of the fix that is open; empty for a new one.
+    var openFix by rememberSaveable { mutableStateOf<String?>(null) }
     var pickChip by rememberSaveable { mutableStateOf(false) }
     var editPlace by rememberSaveable { mutableStateOf<String?>(null) }
     var showRootLog by rememberSaveable { mutableStateOf(false) }
@@ -415,7 +422,12 @@ fun SettingsScreen(
                             actions = actions,
                             onPickEngine = { pickEngine = true },
                             onPickHeadset = { pickHeadset = true },
+                            onHearing = { topic = SettingsTopic.HEARING },
                         )
+                    }
+
+                    SettingsTopic.HEARING -> item("hearing") {
+                        HearingPage(state.hearing) { openFix = it?.heard.orEmpty() }
                     }
 
                     SettingsTopic.DEFAULTS -> item("defaults") {
@@ -500,6 +512,14 @@ fun SettingsScreen(
             },
             onDismiss = { pickEngine = false },
         )
+    }
+    openFix?.let { heard ->
+        val fix = state.hearing.firstOrNull { it.heard == heard }
+        val keep = { after: HeardFix? ->
+            openFix = null
+            actions.onHearing(fix, after)
+        }
+        HearingDialog(fix, onSave = keep, onDelete = { keep(null) }, onDismiss = { openFix = null })
     }
     if (pickHeadset) {
         // It stays open while Android asks, and then shows who was chosen.
@@ -634,6 +654,7 @@ private fun VoicePage(
     actions: SettingsActions,
     onPickEngine: () -> Unit,
     onPickHeadset: () -> Unit,
+    onHearing: () -> Unit,
 ) {
     RowGroup {
         DefaultAssistantRow(state.isDefaultAssistant, actions.onSetDefaultAssistant)
@@ -682,6 +703,15 @@ private fun VoicePage(
             body = state.engines.firstOrNull { it.flattened == state.engine }?.label
                 ?: stringResource(R.string.settings_engine_default),
             onClick = onPickEngine,
+        )
+        SettingRow(
+            title = stringResource(R.string.hearing_title),
+            body = when (val count = state.hearing.size) {
+                0 -> stringResource(R.string.hearing_none)
+                1 -> stringResource(R.string.hearing_count_one)
+                else -> stringResource(R.string.hearing_count, count)
+            },
+            onClick = onHearing,
         )
     }
     LaunchedEffect(Unit) { actions.onCheckVoice() }

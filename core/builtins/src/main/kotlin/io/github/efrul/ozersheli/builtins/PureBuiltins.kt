@@ -1074,6 +1074,37 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "hearing.fix",
+            "תיקון שמיעה",
+            mapOf("heard" to p(ParamType.TEXT, true), "meant" to p(ParamType.TEXT, true)),
+            r(
+                "heard" to ValueType.TEXT,
+                "meant" to ValueType.TEXT,
+                "again" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            description = "Keeps that what speech recognition writes as heard is meant: from then on it is put right " +
+                "before a spoken request is understood. again is the last request, put right.",
+            since = "0.5",
+        ),
+        spec(
+            "hearing.list",
+            "תיקוני השמיעה",
+            emptyMap(),
+            r("count" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            since = "0.5",
+        ),
+        spec(
+            "hearing.forget",
+            "מחיקת תיקון שמיעה",
+            mapOf("word" to p(ParamType.TEXT, true)),
+            r("removed" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
+            since = "0.5",
+        ),
+        spec(
             "notifications.reply",
             "תשובה להתראה",
             mapOf(

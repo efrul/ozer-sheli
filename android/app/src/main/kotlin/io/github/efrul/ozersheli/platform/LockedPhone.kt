@@ -67,6 +67,9 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "minyanim.remove",
             "macro.run",
             "intent.send",
+            // The names of people, and what was asked last.
+            "hearing.list",
+            "hearing.forget",
         )
     }
 }

@@ -11,6 +11,15 @@ author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: []
 
+lexicon:
+  he:
+    rules:
+      i_said: "אמרתי"
+      i_meant: "(התכוונתי|הכוונה|הכוונה שלי)"
+      when_i_say: "(כשאני|כאשר אני|אם אני) (אומר|אומרת)"
+      is_heard: "((אתה|את|אתם|אתן|העוזר) (שומע|שומעת|שומעים|כותב|כותבת|כותבים)|נשמע|נשמעת|יוצא|נרשם|נכתב)"
+      when_you_hear: "(כשאתה|כשאת|כשאתם|אם אתה|אם את|אם אתם) (שומע|שומעת|שומעים)"
+
 lists:
   # The assistant's own screens. An id ends the name of the action that opens it ("reminders": OPEN_REMINDERS). The
   # calendar, the zmanim, the skills and the automations have tools of their own.
@@ -623,6 +632,126 @@ tools:
       - "תחזור על התזכורת כל יום"
       - "תבטל את זה"
       - "תקריא לי את ההודעה האחרונה"
+
+  - id: hearing.fix
+    kind: action
+    name: { he: "תיקון שמיעה" }
+    description: { he: "שומר מילה שזיהוי הדיבור שומע לא נכון, ומה הכוונה ('אמרתי נועם, לא נועה'). מעכשיו היא מתוקנת בכל בקשה שנאמרת, עוד לפני שהעוזר מבין אותה. מה שמקלידים לא משתנה." }
+    params:
+      meant: { type: text, required: true, ask: { he: "מה הכוונה?" } }
+      heard: { type: text, required: true, ask: { he: "מה נשמע במקום זה?" } }
+    run: { builtin: hearing.fix }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא שמרתי תיקון: צריך שתי מילים שונות שנשמעות דומה. אפשר גם לכתוב אותן בהגדרות, ב\"דיבור והקשבה\"."
+    followups:
+      - label: { he: "{result.again}" }
+        request: { he: "{result.again}" }
+        if: "result.again != ''"
+    sentences:
+      he:
+        - "<i_said!> [לך|לכם] {meant} (לא|ולא) [אמרתי] {heard}"
+        - "(לא|אני לא) <i_said!> {heard} <i_said!> {meant}"
+        - "לא <i_said!> {heard} אלא {meant}"
+        - "<i_meant!> [ל|הייתה ל]{meant} (לא|ולא) [ל]{heard}"
+        - "<when_i_say!> {meant} [זה|זה תמיד] <is_heard!> {heard}"
+        - "<when_you_hear!> {heard} (הכוונה|הכוונה היא|אני מתכוון|אני מתכוונת|התכוונתי|תבין|תביני|תבינו|תשמע|תשמעי|תשמעו) [ל]{meant}"
+        - "[(~add|~create|~save)] תיקון שמיעה"
+        - "(תיקון|לתקן|תתקן|תתקני|תתקנו) [את] [ה](שמיעה|מילה) {heard} ל{meant}"
+    examples:
+      - text: "אמרתי נועם, לא נועה"
+        params: { meant: "נועם", heard: "נועה" }
+      - text: "אמרתי רוני ולא רונית"
+        params: { meant: "רוני", heard: "רונית" }
+      - text: "לא אמרתי דנה, אמרתי דינה"
+        params: { meant: "דינה", heard: "דנה" }
+      - text: "לא אמרתי פרדס אלא פרדסיה"
+        params: { meant: "פרדסיה", heard: "פרדס" }
+      - text: "התכוונתי לאורי ולא לאורית"
+        params: { meant: "אורי", heard: "אורית" }
+      - text: "כשאני אומרת מוביטוס את שומעת מוביט אוס"
+        params: { meant: "מוביטוס", heard: "מוביט אוס" }
+      - text: "כשאתה שומע נועה אני מתכוון לנועם"
+        params: { meant: "נועם", heard: "נועה" }
+      - text: "כשאתם שומעים זכרון תבינו זיכרון יעקב"
+        params: { meant: "זיכרון יעקב", heard: "זכרון" }
+      - text: "כשאני אומר ספריא אתה שומע ספריה"
+        params: { meant: "ספריא", heard: "ספריה" }
+      - "תיקון שמיעה"
+      - "תוסיפו תיקון שמיעה"
+    negatives:
+      - "כשאני אומר לילה טוב תכבו את הוויפי"
+      - "מה אמרת"
+      - "תגידו לנועם שאמרתי לא"
+      - "תבטלו את הפעולה האחרונה"
+
+  - id: hearing.show
+    kind: query
+    name: { he: "תיקוני השמיעה" }
+    description: { he: "אומר אילו מילים שמורות כתיקוני שמיעה, ומה הכוונה בכל אחת." }
+    params: {}
+    run: { builtin: hearing.list }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לקרוא את תיקוני השמיעה."
+    sentences:
+      he:
+        - "[(מה|אילו|איזה)] תיקוני [ה]שמיעה [(יש|שלי|יש לי|השמורים|ששמרתי)]"
+        - "~show [לי|לנו] [את] תיקוני [ה]שמיעה [שלי]"
+        - "(אילו|איזה) מילים [אתה|את|אתם] (שומע|שומעת|שומעים) לא נכון"
+    examples:
+      - "אילו תיקוני שמיעה יש"
+      - "תיקוני שמיעה"
+      - "תיקוני השמיעה שלי"
+      - "תראי לי את תיקוני השמיעה"
+      - "תראו את תיקוני השמיעה שלי"
+      - "מה תיקוני השמיעה שיש לי"
+      - "איזה תיקוני שמיעה שמרתי"
+      - "להראות תיקוני שמיעה"
+      - "אילו מילים אתם שומעים לא נכון"
+      - "איזה מילים את שומעת לא נכון"
+    negatives:
+      - "תיקון שמיעה"
+      - "תמחקו את תיקון השמיעה של נועה"
+      - "מה שמעת"
+
+  - id: hearing.forget
+    kind: action
+    name: { he: "מחיקת תיקון שמיעה" }
+    description: { he: "מוחק תיקון שמיעה, לפי המילה שנשמעה או לפי מה שהייתה הכוונה. אפשר לבטל." }
+    params:
+      word: { type: text, required: true, ask: { he: "של איזו מילה?" } }
+    run: { builtin: hearing.forget }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "אין תיקון שמיעה של \"{word}\". אפשר לשאול \"אילו תיקוני שמיעה יש\"."
+    sentences:
+      he:
+        - "(~delete|~remove|~cancel) [את] [ה]תיקון [ה]שמיעה [(של|למילה|של המילה)] {word}"
+        - "(~delete|~remove|~cancel) [את] [ה]תיקון (של|למילה|של המילה) {word}"
+        - "(~delete|~remove|~cancel) [את] [ה]תיקון [ה]שמיעה"
+        - "(מחיקה|מחיקת|ביטול|הסרת) [של] [ה]תיקון [ה]שמיעה [של] {word}"
+    examples:
+      - text: "תמחקו את תיקון השמיעה של נועה"
+        params: { word: "נועה" }
+      - text: "תבטל את תיקון השמיעה של מוביטוס"
+        params: { word: "מוביטוס" }
+      - text: "תמחקי את התיקון של דינה"
+        params: { word: "דינה" }
+      - text: "תסירו את תיקון השמיעה למילה פרדס"
+        params: { word: "פרדס" }
+      - "תמחק תיקון שמיעה"
+      - "למחוק את תיקון השמיעה של רוני"
+      - "תסיר את תיקון השמיעה של אורי"
+      - "מחיקת תיקון שמיעה של נועה"
+      - "תבטלי את התיקון של המילה ספריא"
+      - "ביטול תיקון השמיעה של נועם"
+    negatives:
+      - "תמחקו את הפתק של נועה"
+      - "תבטלו את הפעולה האחרונה"
+      - "אילו תיקוני שמיעה יש"
 
   - id: assistant.morning
     kind: query
