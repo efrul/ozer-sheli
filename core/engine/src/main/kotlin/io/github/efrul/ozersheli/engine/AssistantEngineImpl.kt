@@ -735,11 +735,34 @@ class DefaultAssistantEngine(
         compoundQuestion = null
         choice = null
         lastRun = null
-        val context = recognition(now, lastTool?.first)
         val hypotheses = (listOf(text) + request.alternatives.map { it.trim() })
             .filter { it.isNotEmpty() }
             .distinct()
             .take(RANK_WEIGHTS.size)
+        val meant = meant(hypotheses, recognition(now, lastTool?.first))
+        return when (meant) {
+            is Meant.Parts -> handleCompound(meant.compound, meant.said, now)
+
+            is Meant.One -> when (val decision = meant.decision) {
+                is Decision.Run -> proceed(decision.reading, meant.said, now, confirmed = false)
+                is Decision.RunPart -> partly(decision.reading, meant.said, now)
+                is Decision.Ask -> offer(decision.options, meant.said, now)
+            }
+        }
+    }
+
+    /** What a new request means, and what to do with it: [said] is the speech hypothesis that it was read in. */
+    private sealed interface Meant {
+        val said: String
+
+        data class One(override val said: String, val decision: Decision) : Meant
+
+        /** Several things to do, or an automation. */
+        data class Parts(override val said: String, val compound: CompoundInterpretation) : Meant
+    }
+
+    /** What a request, heard as one of [hypotheses], means. Nothing is done, asked or remembered. */
+    private suspend fun meant(hypotheses: List<String>, context: RecognitionContext): Meant {
         val readings = hypotheses.mapIndexed { i, hypothesis ->
             // "לא תודה" is no undo, whatever else it may be read as (U50).
             val results = recognize(hypothesis, context).filterNot { it.toolId == UNDO && Words.isThanks(hypothesis) }
@@ -752,9 +775,9 @@ class DefaultAssistantEngine(
         val lacks = top != null && (top.missing.isNotEmpty() || top.unparsed.isNotEmpty())
         // With an hour of its own it has when, and what it says of the sun is told and asked about.
         top?.takeIf { it.missing.isNotEmpty() }?.unparsed?.singleOrNull()?.let { zman ->
-            withTheSun(top, best.text, zman, context)?.let { return handleCompound(it, best.text, now) }
+            withTheSun(top, best.text, zman, context)?.let { return Meant.Parts(best.text, it) }
             // "כל יום חצי שעה לפני השקיעה" says when, and what to do is asked first: with it, it is an automation.
-            if (isByTheSun(top, zman)) return proceed(top, best.text, now, confirmed = false)
+            if (isByTheSun(top, zman)) return Meant.One(best.text, Decision.Run(top))
         }
         if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks) {
             val compound = recognizeCompound(best.text, context)
@@ -779,18 +802,38 @@ class DefaultAssistantEngine(
                 else -> compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
             }
             if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
-                val one = if (compound.marked) null else asOne(compound, broken = false, best.results, best.text, now)
-                return one ?: handleCompound(compound, best.text, now)
+                val one = if (compound.marked) {
+                    null
+                } else {
+                    reading {
+                        decisions.asOne(best.text, compound, broken = false, best.results, recognition(context.now))
+                    }
+                }
+                return one?.let { Meant.One(best.text, it) } ?: Meant.Parts(best.text, compound)
             }
         }
         val understood = top != null && top.score >= config.suggestThreshold
         val said = if (understood) best.text else reading { decisions.likeliest(hypotheses, RANK_WEIGHTS) } ?: best.text
         val results = if (understood) best.results else emptyList()
-        val decision = reading { decisions.decide(said, results, context) } ?: Decision.Ask(emptyList())
-        return when (decision) {
-            is Decision.Run -> proceed(decision.reading, said, now, confirmed = false)
-            is Decision.RunPart -> partly(decision.reading, said, now)
-            is Decision.Ask -> offer(decision.options, said, now)
+        return Meant.One(said, reading { decisions.decide(said, results, context) } ?: Decision.Ask(emptyList()))
+    }
+
+    override suspend fun meaning(text: String): Meaning = mutex.withLock {
+        val now = LocalDateTime.now(clock)
+        listenFor(listOf(text))
+        fun understood(readings: List<Interpretation>) =
+            readings.map { Understood(it.toolId, texts.interpretation(it, now), it.score) }
+        when (val meant = meant(listOf(text.trim()), recognition(now))) {
+            is Meant.Parts -> {
+                val compound = meant.compound
+                Meaning(Meaning.Does.SEVERAL, understood(listOfNotNull(compound.trigger) + compound.steps))
+            }
+
+            is Meant.One -> when (val decision = meant.decision) {
+                is Decision.Run -> Meaning(Meaning.Does.RUN, understood(listOf(decision.reading)))
+                is Decision.RunPart -> Meaning(Meaning.Does.ASK, understood(listOf(decision.reading)))
+                is Decision.Ask -> Meaning(Meaning.Does.ASK, understood(decision.options))
+            }
         }
     }
 
