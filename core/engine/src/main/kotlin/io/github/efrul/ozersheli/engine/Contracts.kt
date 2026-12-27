@@ -336,25 +336,3 @@ interface AssistantEngine {
      */
     suspend fun meaning(text: String): Meaning? = null
 }
-
-/**
- * What is done with a request.
- *
- * @property readings what it was understood as, best first; for [Does.SEVERAL] the parts, in the order that they are said.
- *   Empty when it was not understood.
- */
-data class Meaning(val does: Does, val readings: List<Understood>) {
-    enum class Does {
-        /** The first of [readings] is done, or a value that it lacks is asked for. */
-        RUN,
-
-        /** It is asked whether one of [readings] was meant; with none, it was not understood. */
-        ASK,
-
-        /** Several things, or an automation. */
-        SEVERAL,
-    }
-}
-
-/** How a request was understood: the tool, its values in words ("תזכורת: מחר ב-08:00, לקנות חלב"), and the score. */
-data class Understood(val toolId: String, val summary: String, val score: Double)

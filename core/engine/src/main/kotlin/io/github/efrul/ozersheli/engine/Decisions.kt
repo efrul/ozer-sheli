@@ -31,7 +31,8 @@ sealed interface Decision {
  * understood (docs/nlu/stage1-rules.md §3.2, docs/nlu/learned-layer.md §4). Only a reading of the rules runs. What the
  * [guesser] thinks was meant joins the "did you mean", also when nothing was read, what it finds unlikely leaves it
  * ([NluConfig.offers]), and when it is sure that a reading that would run is not what was meant, it is asked about, together
- * with the tool that the guess has instead of it, if any ([NluConfig.doubts]).
+ * with the tool that the guess has instead of it, if any ([NluConfig.doubts]). When it is sure of what the rules read, but not
+ * surely enough, that runs without a question ([NluConfig.agrees]).
  */
 class Decisions(
     private val recognizer: Recognizer,
@@ -54,11 +55,26 @@ class Decisions(
         val leads = runnerUp == null || runnerUp.score < top.score
         val agreed = other == null || (clear && !doubted)
         if (top.unparsed.isNotEmpty() && top.toolId in registry && leads && agreed) return Decision.RunPart(top)
-        if (!clear) return ask(results, guess, text, context)
+        if (!clear) {
+            return if (leads && isAgreed(text, top, guess)) Decision.Run(top) else ask(results, guess, text, context)
+        }
         if (!doubted) return Decision.Run(top)
         // What the rules read for the other tool goes with it: the stop of "תחייג לתחנת הדקל", and not only that it is a call.
         val readings = listOf(top) + results.filter { it.toolId == other?.toolId }.take(1)
         return ask(readings, guess?.copy(tools = listOfNotNull(other)), text, context)
+    }
+
+    /**
+     * Whether [top], which the rules are not sure enough of to run, is also what the [guess] is sure of
+     * ([NluConfig.agrees]), so that a question would only be in the way: "כמה סוללה", "אפשר לדעת מה השעה". The guess knows
+     * the words of requests and not what they say together, so it does not help a reading that left out a word that may
+     * make it another request ([Interpretation.strange]), nor one that took a free text without the words that say so. A
+     * single word is not enough of a request to be sure of.
+     */
+    private fun isAgreed(text: String, top: Interpretation, guess: Guess?): Boolean {
+        if (!config.agrees(top.toolId, guess) || top.unparsed.isNotEmpty() || top.strange.isNotEmpty()) return false
+        val specificity = top.specificity ?: return false
+        return (specificity.freeWords == 0 || specificity.whole) && text.trim().any { it.isWhitespace() }
     }
 
     /**

@@ -330,6 +330,12 @@ data class Interpretation(
      * docs/nlu/stage1-rules.md §3.2): the assistant says what it understood and asks about the rest.
      */
     val unparsed: List<String> = emptyList(),
+    /**
+     * Words of the request that went nowhere and may make it another one: those that no sentence of any tool has ("סלון"
+     * of "תכבו את האור בסלון", which is not about the torch), "לא", "תבטלו", and what comes after "של". A word that
+     * only this tool has no use for ("אפשר לדעת מה השעה") is none.
+     */
+    val strange: List<String> = emptyList(),
     /** How specific the reading is, when the recognizer knows (the rules engine does). */
     val specificity: Specificity? = null,
     /**
@@ -515,6 +521,8 @@ data class NluConfig(
     val alsoOfferThreshold: Double = 0.02,
     /** When a [Guess] is this sure that the reading that would run is not what was meant, the assistant asks ([doubts]). */
     val askThreshold: Double = 0.90,
+    /** When a [Guess] is this sure of what the rules read, although they are not sure enough to run it, it runs ([agrees]). */
+    val agreeThreshold: Double = 0.90,
 ) {
     /**
      * True when [top] can run without asking "did you mean" (docs/nlu/stage1-rules.md §3.2). It must score at least
@@ -559,6 +567,10 @@ data class NluConfig(
         val leading = guessed.take(1) + read.take(1)
         return (leading + (guessed.drop(1) + read.drop(1)).filter(::mayBe)).distinct().take(MAX_OFFERS)
     }
+
+    /** Whether [guess] is sure that a request is about [toolId]. */
+    fun agrees(toolId: String, guess: Guess?): Boolean =
+        (guess?.tools?.firstOrNull { it.toolId == toolId }?.probability ?: 0.0) >= agreeThreshold
 
     /**
      * Whether [guess] is sure that a request is about another tool than [toolId], which the rules are about to run, or
