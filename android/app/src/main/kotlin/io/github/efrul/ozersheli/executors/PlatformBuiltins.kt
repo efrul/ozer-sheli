@@ -1,18 +1,34 @@
 package io.github.efrul.ozersheli.executors
 
+import android.nfc.NfcAdapter
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.builtins.MinyanNext
+import io.github.efrul.ozersheli.builtins.Minyanim
+import io.github.efrul.ozersheli.builtins.PhoneApp
+import io.github.efrul.ozersheli.builtins.PhoneApps
+import io.github.efrul.ozersheli.builtins.TriggerApp
+import io.github.efrul.ozersheli.builtins.TriggerCalendarChange
+import io.github.efrul.ozersheli.builtins.TriggerCalendarEvent
+import io.github.efrul.ozersheli.builtins.TriggerMinyan
+import io.github.efrul.ozersheli.builtins.TriggerNfc
+import io.github.efrul.ozersheli.builtins.TriggerNotification
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.events.DayPlans
+import io.github.efrul.ozersheli.minyan.rules
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.AppActions
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.platform.PhoneCall
+import io.github.efrul.ozersheli.platform.WhereNow
+import io.github.efrul.ozersheli.tts.PhoneVoice
 import kotlinx.coroutines.flow.first
 
 /**
@@ -29,9 +45,12 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val screens = graph.screens
     val plans = DayPlans(graph.calendar, graph.reminders, zone)
     val places: suspend () -> List<SavedPlace> = graph.settings.places::first
+    val saidMinyanim = Minyanim { graph.minyanim.all().rules() }
     val dayNames: suspend () -> DayNames = {
         DayNames(HebrewDates(graph.zmanimPlace().inIsrael), graph.settings.calendar.first().dates)
     }
+    val phoneApps = PhoneApps { name -> graph.appIndex.resolve(name)?.let { PhoneApp(it.packageName, it.label) } }
+    val voice = PhoneVoice(context)
     val wikiTalk = WikiTalk()
     return listOf(
         NotesCreate(graph.notes),
@@ -61,6 +80,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         AppsFind(graph.appIndex),
         AppsActions(graph.appIndex::resolve, AppActions(context)::of),
         PhoneDial(context, screens, directCalls),
+        PhoneEnd(PhoneCall(context, graph.root, { graph.settings.assistant.first().rootActions }, graph.capabilities)),
         ContactsFind(ContactsDirectory(context)),
         CalendarEvents(plans, dayNames, canConnect = {
             graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
@@ -77,7 +97,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TimersLeft(graph.timers, graph.clock),
         SmsSend(AndroidSms(context, screens)),
         LocationHere(graph.location, graph.transit),
-        TransitDepartures(graph.transit),
+        TransitDepartures(graph.transit, graph.askedStops::add),
         TransitNearby(graph.transit),
         TransitRoute(graph.transit),
         TransitLine(graph.transit),
@@ -87,11 +107,13 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
         NotificationsReply(graph.notifications),
         MediaSession(graph.notifications),
+        MusicFind(graph.musicPlayers, graph.musicNames),
         MusicStart(graph.musicPlayers),
         MusicLibrary(graph.musicPlayers),
         MusicMode(graph.musicPlayers),
-        ScreenRead(graph.screen),
-        ScreenCapture(context, graph.screen),
+        ScreenRead(graph.screenLook),
+        ScreenCapture(context, graph.screenLook),
+        ScreenOff(graph.root) { graph.settings.assistant.first().rootActions },
         DeviceToggle(
             root = graph.root,
             secure = graph.secureSettings,
@@ -107,6 +129,18 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         PlacesSaved(places),
         PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
         TriggerPlace(graph.savedPlaces),
+        TriggerApp(phoneApps),
+        TriggerNotification(phoneApps),
+        TriggerNfc { NfcAdapter.getDefaultAdapter(context) != null },
+        TriggerCalendarEvent(graph.calendarTimes),
+        TriggerCalendarChange(graph.calendarTimes),
+        SpeechSay(voice),
+        NotificationsAloud(voice, graph.notifications),
+        ConditionPlace(graph.savedPlaces, WhereNow(graph.location, graph.placeAlerts::isInside)),
+        MinyanNext(saidMinyanim, graph.zmanimPlace),
+        MinyanimAdd(graph.minyanim, graph::minyanimChanged),
+        MinyanimRemind(graph.minyanim, graph::minyanimChanged),
+        TriggerMinyan(saidMinyanim, graph.zmanimPlace),
         AutomationsPause(pause = true, paused, graph.settings::setAutomationsPaused),
         AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),
         AutomationsList(newestFirst, paused),

@@ -49,8 +49,8 @@ class NotesCreate(private val notes: NotesRepository) : Builtin {
 }
 
 /**
- * `notes.append`: `text` and the note — `id`, or `note` (a title or words from it, "המתכון"); without one, the
- * most recently edited note → `id`, `title`, `text`. Undo restores the previous text.
+ * `notes.append`: `text` and the note — `id`, or `note` (a title or words from it, "המתכון", or "האחרון" for the one
+ * written last); without one, the most recently edited note → `id`, `title`, `text`. Undo restores the previous text.
  */
 class NotesAppend(private val notes: NotesRepository) : Builtin {
     override val id = "notes.append"
@@ -58,7 +58,7 @@ class NotesAppend(private val notes: NotesRepository) : Builtin {
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val text = Args.string(args, "text") ?: return BuiltinResult.fail("missing text")
         val target = Args.long(args, "id")?.let { notes.get(it) }
-            ?: Args.string(args, "note")?.let { notes.findByTitle(it) }
+            ?: Args.string(args, "note")?.let { if (saysLast(it)) notes.latest() else notes.findByTitle(it) }
             ?: Args.string(args, "title")?.let { notes.findByTitle(it) }
             ?: if (args["note"] == null && args["title"] == null) notes.search("").firstOrNull() else null
         target ?: return BuiltinResult.fail("note not found")
@@ -79,7 +79,9 @@ internal fun saysLast(note: String): Boolean =
         words.isNotEmpty() && words.all { it in LAST_WORDS }
     }
 
-private val LAST_WORDS = setOf("האחרון", "האחרונה", "אחרון", "אחרונה", "הפתק", "פתק", "שכתבתי", "ששמרתי")
+private val LAST_WORDS = setOf(
+    "האחרון", "האחרונה", "אחרון", "אחרונה", "הפתק", "פתק", "לפתק", "שכתבתי", "ששמרתי",
+)
 
 /**
  * `notes.delete`: the note — `id`, or `note` (its title or words from it, "החניה", or "האחרון" for the one written

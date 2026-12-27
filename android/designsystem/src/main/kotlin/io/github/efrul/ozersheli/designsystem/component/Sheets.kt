@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.designsystem.R
@@ -188,6 +189,19 @@ private class SheetDrag(
         // In the sheet's own scope: the content may leave the screen before the sheet has settled.
         scope.launch { release(available.y) }
         return available
+    }
+}
+
+/**
+ * The place around what is open, where a tap closes it ([onClose]). TalkBack reads it as "סגירה", after everything else,
+ * as it does the dim behind Material's own sheet.
+ */
+@Composable
+fun Modifier.closesOnTap(onClose: () -> Unit): Modifier {
+    val name = stringResource(R.string.ds_sheet_close)
+    return clickable(interactionSource = null, indication = null, onClick = onClose).semantics {
+        contentDescription = name
+        traversalIndex = 1f
     }
 }
 

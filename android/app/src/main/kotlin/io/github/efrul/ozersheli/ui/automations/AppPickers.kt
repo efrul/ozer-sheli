@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.component.GroupGap
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
@@ -69,6 +70,7 @@ import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.LoadingPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -87,6 +89,8 @@ class AppPicks(
     val opens: suspend (Intent) -> String? = { null },
     /** Does a step now; why it did not work, or null when it did. */
     val onTry: suspend (PlanCall) -> String? = { null },
+    /** The saved places, to navigate to. */
+    val places: suspend () -> List<SavedPlace> = { emptyList() },
 )
 
 /** What this phone has, for the page of an automation and for the editor of an action. */
@@ -101,6 +105,7 @@ fun AppGraph.appPicks(): AppPicks {
             withContext(Dispatchers.IO) { PhoneSetting.entries.filter { it.screen(context) != null } }
         },
         opens = offers::nameOf,
+        places = settings.places::first,
         onTry = { call ->
             val step = PlanStep(id = "s1", call = call.call, args = call.args)
             val said = try {

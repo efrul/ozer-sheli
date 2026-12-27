@@ -14,6 +14,7 @@
 | `actions/MyActionsWidget` | הפעולות שלי (1×1 ומעלה): הפעולות שנבחרו מ-`ActionCatalog`; מתג מתחלף במקום דרך `RunActionCallback`, וכל השאר נשלח לעוזר לפי המזהה |
 | `listen/ListenWidgets` | הכתבה (1×1), חיוג (1×1, סרגל, ומ-2×2 עם אנשי קשר) ושיר (3×1 ומעלה): פותחים את העוזר מקשיב לכלי אחד, דרך הפעולה `Listen` שלהם בקטלוג |
 | `zmanim/ZmanimWidget` | זמני היום (2×1 ומעלה, `ZmanimPlan`): עשרה מהזמנים של היום (`dayZmanim`, מ-`DayZmanim.day` של מסך זמני היום), הבא מודגש; נגיעה פותחת את המסך; מצויר מחדש כשהבא עובר |
+| `minyan/MinyanimWidget` | מניינים (2×1 ומעלה): התפילות הקרובות (`comingMinyanim`), מצוירות ב-`TimesContent` של זמני היום; נגיעה פותחת את מסך המניינים; מצויר מחדש כשהבא עובר (`TimesWidgetReceiver`) |
 | `month/MonthWidget` | חודש (4×3 ומעלה): החודש של הלוח (`month`, מ-`markedMonth` ו-`forWidget` של `ui/calendar`), עם התאריכים שהוא מציג, המילויים והקווים; החיצים משנים את החודש של המופע (`ShownMonth`, `MoveMonthAction`), ונגיעה ביום פותחת אותו (`openCalendar`) |
 | `month/MonthGrid` | הימים של "חודש", כתצוגות משלנו (`layout/widget_month_grid`, `layout/widget_month_day`) ולא של Glance, כדי שהעדכון יהיה קטן מספיק גם באנדרואיד ישן; הצבעים לפי יום ולילה, כמו בשאר הווידג'ט |
 | `WidgetDates` | שעות וימים בעברית: "היום", "מחר", "יום רביעי", "16.12" |

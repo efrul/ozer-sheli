@@ -56,6 +56,19 @@ class WhichContactTest {
         find.invoke(mapOf("query" to query), BuiltinContext(at)).data
 
     @Test
+    fun `a mark before a name in the contacts is neither said nor written`() = runTest {
+        val marked = listOf(
+            ContactPhone(1, ".נועם לוי", "0521112222", primary = false, kind = "נייד"),
+            ContactPhone(2, "- נועם כהן", "035553333", primary = false, kind = "בית"),
+        )
+        val contacts = ContactsFind(ContactsDirectory(Contacts(marked), Memory()))
+        suspend fun find(query: String) = contacts.invoke(mapOf("query" to query), BuiltinContext(now)).data
+        assertEquals("לאיזה נועם? נועם לוי או נועם כהן?", find("נועם")["text"])
+        assertEquals("נועם לוי", find("נועם לוי")["name"])
+        assertEquals("נועם כהן: בית 03-555-3333.", find("נועם כהן")["card"])
+    }
+
+    @Test
     fun `two contacts whose first name it is are asked about, with their kind and number`() = runTest {
         val data = find("נועם")
         assertEquals(true, data["ambiguous"])

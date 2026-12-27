@@ -9,24 +9,24 @@ import android.provider.MediaStore
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
-import io.github.efrul.ozersheli.platform.ScreenContent
+import io.github.efrul.ozersheli.platform.ScreenLook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.format.DateTimeFormatter
 
 /**
- * `screen.capture` (U65): saves the screenshot of the screen the assistant was opened over to Pictures/Screenshots, as
- * a PNG, through `MediaStore` (no permission from Android 10) → `name`, `uri`, `text`. Fails with "no screenshot" when
- * there is none: the window was opened from the app or a widget, or "use screenshot" is off in the phone's assistant
- * settings. Before Android 10 saving would need WRITE_EXTERNAL_STORAGE, which the app does not ask for, so it fails
- * with "needs android 10" there, and the tool says to use the side buttons. Never the camera.
+ * `screen.capture` (U65): saves a picture of the screen under the assistant to Pictures/Screenshots, as a PNG, through
+ * `MediaStore` (no permission from Android 10) → `name`, `uri`, `text`. Without a picture it fails with one of the
+ * reasons of [ScreenLook]. Before Android 10 saving would need WRITE_EXTERNAL_STORAGE, which the app does not ask for,
+ * so it fails with "needs android 10" there, and the tool says to use the side buttons. Never the camera.
  */
-class ScreenCapture(private val context: Context, private val screen: ScreenContent) : Builtin {
+class ScreenCapture(private val context: Context, private val screen: ScreenLook) : Builtin {
     override val id = "screen.capture"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return BuiltinResult.fail(OLD_ANDROID)
-        val shot = screen.screenshot ?: return BuiltinResult.fail("no screenshot")
+        val look = screen.screenshot()
+        val shot = look.value ?: return BuiltinResult.fail(look.reason ?: ScreenLook.NO_SHOT)
         val name = "Screenshot_" + context.now.format(NAME) + "_ozer.png"
         if (context.dryRun) return BuiltinResult(data = mapOf("name" to name, "text" to SAVED))
         val uri = withContext(Dispatchers.IO) { save(shot, name) } ?: return BuiltinResult.fail("could not save")

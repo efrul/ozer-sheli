@@ -39,7 +39,7 @@ internal object WhenInText {
         zmanim: Zmanim? = null,
     ): Interpretation {
         val (slot, spec) = slots.entries.singleOrNull { it.value.type == SlotType.DATETIME && it.value.required }
-            ?: return reading
+            ?: return onDays(reading, slots, now, zmanim)
         return ofMeal(moved(reading, slot, spec, request, now, zmanim), slot, spec, request, now)
     }
 
@@ -64,6 +64,33 @@ internal object WhenInText {
         return reading.copy(params = reading.params + (slot to placed.value(whole, spec.asSaid)))
     }
 
+    /**
+     * [reading] of what comes on days of the week, whose text is only the hour: of "כל יום חצי שעה לפני חצות" what to do is
+     * asked, and nothing is called "חצי שעה לפני חצות". An hour by the sun is no hour of the clock for all the days, so it
+     * is told as left out ([Interpretation.unparsed]).
+     */
+    private fun onDays(
+        reading: Interpretation,
+        slots: Map<String, SlotSpec>,
+        now: LocalDateTime,
+        zmanim: Zmanim?,
+    ): Interpretation {
+        if (reading.params.values.none { it is SlotValue.Weekdays }) return reading
+        val (slot, spec) = slots.entries.singleOrNull { it.value.type == SlotType.TIME && it.value.required }
+            ?: return reading
+        val (field, said) = reading.params.entries.singleOrNull { it.value is SlotValue.Text } ?: return reading
+        if (reading.params[slot] != null) return reading
+        val asked = reading.copy(params = reading.params - field, missing = listOf(field) + reading.missing)
+        HebrewTimes.parse(said.raw, now, spec.prefer)?.let {
+            return asked.copy(
+                params = asked.params + (slot to SlotValue.Time(it, said.raw)),
+                missing = asked.missing - slot,
+            )
+        }
+        val byZman = zmanim != null && ZmanTimes.parse(said.raw, now, zmanim) != null
+        return if (byZman) asked.copy(unparsed = reading.unparsed + said.raw) else reading
+    }
+
     private fun moved(
         reading: Interpretation,
         slot: String,
@@ -76,14 +103,16 @@ internal object WhenInText {
         val text = value.raw
         if (isMatter(text, request) || repeats(text)) return reading
         val given = reading.params[slot]?.raw
-        // "תזכירו לי [ביום שישי] שעה לפני השקיעה": all of it says when, and what to do is asked.
-        if (zmanim != null && ZmanTimes.parse(text, now, zmanim) != null && (given == null || isDay(given, now))) {
-            val all = listOfNotNull(given, text).joinToString(" ")
-            val at = HebrewDateTimes.parseSaid(all, now, spec.prefer, zmanim) ?: return reading
-            return reading.copy(
-                params = reading.params - field + (slot to at.value(all, spec.asSaid)),
-                missing = listOf(field) + reading.missing - slot,
-            )
+        // "תזכירו לי [ביום שישי] שעה לפני השקיעה", "תזכירו לי מחר בשמונה": all of it says when, and what to do is asked.
+        if (HebrewDateTimes.parseSaid(text, now, spec.prefer, zmanim) != null) {
+            val whole = if (given == null) listOf(text) else listOf("$given $text", "$text $given")
+            for (all in whole) {
+                val at = HebrewDateTimes.parseSaid(all, now, spec.prefer, zmanim) ?: continue
+                return reading.copy(
+                    params = reading.params - field + (slot to at.value(all, spec.asSaid)),
+                    missing = listOf(field) + reading.missing - slot,
+                )
+            }
         }
         val said = SaidWhen.of(text, now, spec.prefer, command = false, zmanim = zmanim)
         if (said.repeat != null || said.words.isEmpty() || said.title == text.trim()) return reading

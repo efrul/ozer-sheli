@@ -1,9 +1,21 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.DeviceState
+import io.github.efrul.ozersheli.builtins.MinyanNext
+import io.github.efrul.ozersheli.builtins.Minyanim
+import io.github.efrul.ozersheli.builtins.MonthDays
+import io.github.efrul.ozersheli.builtins.PhoneApps
+import io.github.efrul.ozersheli.builtins.PhonePlace
 import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.builtins.SavedPlaces
+import io.github.efrul.ozersheli.builtins.TriggerApp
+import io.github.efrul.ozersheli.builtins.TriggerCalendarChange
+import io.github.efrul.ozersheli.builtins.TriggerCalendarEvent
+import io.github.efrul.ozersheli.builtins.TriggerMinyan
+import io.github.efrul.ozersheli.builtins.TriggerNfc
+import io.github.efrul.ozersheli.builtins.TriggerNotification
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.engine.AutomationSink
 import io.github.efrul.ozersheli.engine.Builtin
@@ -33,13 +45,18 @@ object DryRun {
     private val ENGINE_BUILTINS = setOf("assistant.help", "assistant.undo")
 
     /**
-     * Stubs for every builtin of the catalog that is not pure, but the device conditions and the place trigger: they
-     * run, on a phone that says nothing and with every place saved, because a dry run only asks them how they say
-     * themselves (`DeviceConditions.kt`, `PlaceTriggers.kt`).
+     * Stubs for every builtin of the catalog that is not pure, but the device conditions, those of a place and those of
+     * an app: they run, on a phone that says nothing and with every place saved and every app installed, because a dry
+     * run only asks them how they say themselves (`DeviceConditions.kt`, `PlaceTriggers.kt`). The prayers of the
+     * synagogues run with [Minyanim.SAMPLE].
      */
     fun platformBuiltins(catalog: Map<String, BuiltinSpec> = PureBuiltins.catalog): List<Builtin> {
         val pure = PureBuiltins.specs.map { it.id }.toSet()
-        val real = DeviceConditions.all(DeviceState.NONE) + TriggerPlace(SavedPlaces.ANY)
+        val real = DeviceConditions.all(DeviceState.NONE) + TriggerPlace(SavedPlaces.ANY) +
+            TriggerApp(PhoneApps.ANY) + TriggerNotification(PhoneApps.ANY) +
+            TriggerCalendarEvent() + TriggerCalendarChange() + TriggerNfc() +
+            ConditionPlace(SavedPlaces.ANY, PhonePlace.NONE) +
+            MinyanNext(Minyanim.SAMPLE) + TriggerMinyan(Minyanim.SAMPLE)
         val skip = pure + ENGINE_BUILTINS + real.map { it.id }
         return catalog.values.filter { it.id !in skip }.map(::Stub) + real
     }
@@ -104,7 +121,25 @@ object DryRun {
 
     private fun sample(spec: BuiltinSpec, args: Map<String, Any?>): Map<String, Any?> = when (spec.id) {
         "contacts.find" -> mapOf("found" to true) + contact(Values.text(args["query"]))
+
+        "lists.add" -> mapOf("list" to Values.text(args["to"]).ifEmpty { Values.text(args["list"]) })
+
+        "lists.create" -> Values.text(args["name"]).let {
+            mapOf("list" to it, "created" to true, "text" to "פתחתי רשימה: $it.", "ask" to "מה להוסיף?")
+        }
+
+        "reminders.create" -> mapOf(
+            "every" to
+                MonthDays.text(
+                    Values.text(args["repeat"]).uppercase(),
+                    Values.text(args["day"]).toDoubleOrNull()?.toInt() ?: 1,
+                ),
+        )
+
+        "notes.append" -> mapOf("title" to Values.text(args["note"]))
+
         "battery.status" -> mapOf("percent" to 80L, "charging" to false)
+
         else -> spec.returns.mapValues { (_, value) -> sample(value.type) }
     }
 

@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.view.Display
 import android.view.WindowManager
@@ -38,13 +39,18 @@ import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.HebrewLocale
+import io.github.efrul.ozersheli.platform.ScreenCover
+import io.github.efrul.ozersheli.platform.ScreenRoot
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.widgets.WidgetIntents
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -77,8 +83,38 @@ class AssistActivity : ComponentActivity() {
      */
     private var locked by mutableStateOf(false)
 
+    /**
+     * Whether what was asked for may be a screen of the app, which opens in place of this window: until that is known
+     * nothing is drawn here, and the assistant is not seen on the way to it. Widgets and icons open a screen themselves;
+     * this is for an icon that was put on the home screen before they did, and for an action that has changed since.
+     */
+    private var opening by mutableStateOf(false)
+
     /** The tool a widget asked to listen for while the microphone permission was asked ([MODE_ACTION]). */
     private var listenFor: String? = null
+
+    /**
+     * This window over the screen that is asked about: Android gives an activity nothing of it. The whole task goes to
+     * the back, so that the app under it is on top, and comes back with the answer.
+     */
+    private val cover = object : ScreenCover {
+        override val given = false
+
+        override suspend fun <T> aside(look: suspend () -> T): T = withContext(Dispatchers.Main) {
+            away = true
+            moveTaskToBack(true)
+            withTimeoutOrNull(AWAY_MS) { while (isStarted()) delay(AWAY_POLL_MS) }
+            delay(SETTLE_MS)
+            try {
+                look()
+            } finally {
+                withContext(NonCancellable) { comeBack() }
+            }
+        }
+    }
+
+    /** The window is off the screen for a moment, for [cover]: a stop does not close it. */
+    private var away = false
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val tool = listenFor.also { listenFor = null }
@@ -126,27 +162,29 @@ class AssistActivity : ComponentActivity() {
         }
         setContent {
             val appearance by graph.appearance.collectAsStateWithLifecycle()
-            OzerAppTheme(appearance) {
-                val state by controller.state.collectAsStateWithLifecycle()
-                val level by controller.level.collectAsStateWithLifecycle()
-                val ranked by remember { graph.suggestions.observe() }.collectAsStateWithLifecycle(emptyList())
-                val create = remember { createMenuItems(this@AssistActivity) }
-                // Whoever asks from a headset touches nothing: the screen stays on until they were heard and answered.
-                val talking = state.speaking || state.phase == AssistantPhase.LISTENING ||
-                    state.phase == AssistantPhase.THINKING
-                SideEffect { window.decorView.keepScreenOn = talking }
-                AssistantOverlay(
-                    state = state,
-                    level = { level },
-                    suggestions = if (locked) emptyList() else ranked.toChips(),
-                    onEvent = ::onEvent,
-                    createItems = create,
-                )
-                LaunchedEffect(state.result) {
-                    val result = state.result
-                    if (result?.autoClose == true) {
-                        awaitRead(this@AssistActivity, result)
-                        finish()
+            if (!opening) {
+                OzerAppTheme(appearance) {
+                    val state by controller.state.collectAsStateWithLifecycle()
+                    val level by controller.level.collectAsStateWithLifecycle()
+                    val ranked by remember { graph.suggestions.observe() }.collectAsStateWithLifecycle(emptyList())
+                    val create = remember { createMenuItems(this@AssistActivity) }
+                    // Whoever asks from a headset touches nothing: the screen stays on until they were heard and answered.
+                    val talking = state.speaking || state.phase == AssistantPhase.LISTENING ||
+                        state.phase == AssistantPhase.THINKING
+                    SideEffect { window.decorView.keepScreenOn = talking }
+                    AssistantOverlay(
+                        state = state,
+                        level = { level },
+                        suggestions = if (locked) emptyList() else ranked.toChips(),
+                        onEvent = ::onEvent,
+                        createItems = create,
+                    )
+                    LaunchedEffect(state.result) {
+                        val result = state.result
+                        if (result?.autoClose == true) {
+                            awaitRead(this@AssistActivity, result)
+                            finish()
+                        }
                     }
                 }
             }
@@ -159,8 +197,37 @@ class AssistActivity : ComponentActivity() {
         handle(intent)
     }
 
+    private fun isStarted() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+    /**
+     * Back over the app. Android lets the default assistant open its window from the back, and any app for some seconds
+     * after its own was opened; past that root does ([ScreenRoot.back]). A window that does not come back is closed.
+     */
+    private suspend fun comeBack() {
+        if (isFinishing) return
+        val back = Intent(this, AssistActivity::class.java)
+            .setAction(WidgetIntents.ACTION_OPEN_ASSISTANT)
+            .putExtra(WidgetIntents.EXTRA_MODE, MODE_BACK)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        startActivity(back)
+        withTimeoutOrNull(BACK_MS) { while (!isStarted()) delay(AWAY_POLL_MS) }
+        if (!isStarted() && graph.settings.assistant.first().rootActions && graph.root.available()) {
+            graph.root.run(ScreenRoot.back(packageName))
+            withTimeoutOrNull(BACK_MS) { while (!isStarted()) delay(AWAY_POLL_MS) }
+        }
+        away = false
+        finishIfStopped()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (graph.screenLook.cover === cover) graph.screenLook.cover = null
+        if (isFinishing) graph.screen.clearHandedOver()
+    }
+
     override fun onStart() {
         super.onStart()
+        graph.screenLook.cover = cover
         // Nothing private shows before the user's switch is read.
         locked = graph.lockedPhone.isLocked()
         lifecycleScope.launch { locked = graph.lockedPhone.isClosed() }
@@ -174,7 +241,7 @@ class AssistActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (isChangingConfigurations || unlocking != null) return
+        if (isChangingConfigurations || unlocking != null || away) return
         val waking = wakingUntil - SystemClock.elapsedRealtime()
         if (waking > 0) {
             // The use review, U6: closed here, a headset's press opened the window for a tenth of a second.
@@ -189,7 +256,7 @@ class AssistActivity : ComponentActivity() {
     }
 
     private fun finishIfStopped() {
-        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) finish()
+        if (!isStarted()) finish()
     }
 
     /**
@@ -212,6 +279,12 @@ class AssistActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
+        // It only came back from the look at the screen under it, and goes on where it was.
+        if (intent?.getStringExtra(WidgetIntents.EXTRA_MODE) == MODE_BACK) {
+            // Nothing to come back to: the process ended meanwhile.
+            if (!away) finish()
+            return
+        }
         val now = SystemClock.elapsedRealtime()
         if (now - lastHandled < DEBOUNCE_MS) return
         lastHandled = now
@@ -241,16 +314,23 @@ class AssistActivity : ComponentActivity() {
             WidgetIntents.MODE_RUN -> {
                 controller.reset()
                 val id = intent?.getStringExtra(WidgetIntents.EXTRA_SUGGESTION_ID)
-                lifecycleScope.launch { graph.runSuggestion(controller, this@AssistActivity, id, opened = ::finish) }
+                opening = true
+                lifecycleScope.launch {
+                    opening = id?.let { graph.suggestions.find(it) }?.action?.does is ActionDoes.OpenScreen
+                    graph.runSuggestion(controller, this@AssistActivity, id, opened = ::finish)
+                }
             }
 
             // "הפעולות שלי": an action that is gone leaves the window open, as above.
             WidgetIntents.MODE_ACTION -> {
                 controller.reset()
                 val id = intent?.getStringExtra(WidgetIntents.EXTRA_ACTION_ID)
+                opening = true
                 lifecycleScope.launch {
+                    val does = graph.widgetAction(id)?.does
+                    opening = does is ActionDoes.OpenScreen
                     // One that listens asks for the microphone first, and then listens for its tool.
-                    val tool = (graph.widgetAction(id)?.does as? ActionDoes.Listen)?.toolId
+                    val tool = (does as? ActionDoes.Listen)?.toolId
                     if (tool != null && !hasMic()) {
                         listenFor = tool
                         micPermission.launch(Manifest.permission.RECORD_AUDIO)
@@ -369,7 +449,7 @@ class AssistActivity : ComponentActivity() {
     private fun hostAction(action: ResultAction) {
         when (action) {
             ResultAction.OPEN -> {
-                startActivity(openIntentFor(this, controller.state.value.result?.toolId))
+                startActivity(openIntentFor(this, controller.state.value.result?.place))
                 finish()
             }
 
@@ -382,6 +462,11 @@ class AssistActivity : ComponentActivity() {
 
             ResultAction.NOTIFICATION_ACCESS -> {
                 startActivity(AndroidNotifications.accessIntent(this))
+                finish()
+            }
+
+            ResultAction.USAGE_ACCESS -> {
+                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 finish()
             }
 
@@ -415,5 +500,15 @@ class AssistActivity : ComponentActivity() {
 
         /** Ask for what the assistant window handed over ([AccessHandoff]), then run its request. */
         const val MODE_GRANT = "grant"
+
+        /** Back on the screen after it stepped aside for a look at what is under it. */
+        const val MODE_BACK = "back"
+
+        private const val AWAY_MS = 1_000L
+        private const val AWAY_POLL_MS = 20L
+
+        /** The app that was under the window draws itself on top again. */
+        private const val SETTLE_MS = 400L
+        private const val BACK_MS = 1_000L
     }
 }

@@ -1023,10 +1023,10 @@ private fun EngineDialog(
 
 /** The second line of a "ברירות מחדל" row. */
 @Composable
-private fun defaultAppLabel(current: DefaultAppChoice.Current): String = when (current) {
+private fun defaultAppLabel(choice: DefaultAppChoice): String = when (val current = choice.current) {
     is DefaultAppChoice.Current.App -> current.label
     DefaultAppChoice.Current.Asks -> stringResource(R.string.settings_default_ask)
-    DefaultAppChoice.Current.Android -> stringResource(R.string.settings_default_android)
+    DefaultAppChoice.Current.Android -> stringResource(choice.kind.unset)
     DefaultAppChoice.Current.Nothing -> stringResource(R.string.settings_default_nothing)
 }
 
@@ -1043,7 +1043,7 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
         text = {
             Column {
                 if (choice.defaultId == null) {
-                    RadioRow(stringResource(R.string.settings_default_android), chosen == null) { onPick(null) }
+                    RadioRow(stringResource(choice.kind.unset), chosen == null) { onPick(null) }
                 }
                 choice.options.forEach { option ->
                     val selected = chosen == option.id || (chosen == null && option.id == choice.defaultId)
@@ -1055,7 +1055,13 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
                     }
                 }
                 Text(
-                    stringResource(R.string.settings_default_installed),
+                    stringResource(
+                        if (choice.kind.apps) {
+                            R.string.settings_default_installed
+                        } else {
+                            R.string.settings_default_music_kind_body
+                        },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
@@ -1137,7 +1143,7 @@ private fun DefaultAppRows(choices: List<DefaultAppChoice>?, onPick: (DefaultApp
             for (choice in choices) {
                 SettingRow(
                     title = stringResource(choice.kind.title),
-                    body = defaultAppLabel(choice.current),
+                    body = defaultAppLabel(choice),
                     onClick = { onPick(choice.kind) }.takeIf { choice.possible },
                 )
             }

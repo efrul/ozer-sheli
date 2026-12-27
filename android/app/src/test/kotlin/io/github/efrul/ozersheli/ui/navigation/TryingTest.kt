@@ -21,17 +21,24 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.assist.AssistantPhase
+import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.newAssistantController
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.engine.PlanJson
+import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.screenshots.Shots
 import io.github.efrul.ozersheli.screenshots.WidgetShots
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -151,5 +158,27 @@ class TryingTest {
         compose.onNodeWithText("תזכורת").performClick()
         compose.onNodeWithContentDescription("על מה להזכיר?").assertExists()
         compose.runOnIdle { assertEquals(AssistantPhase.IDLE, phase) }
+    }
+
+    /** "ניסיון" on the page of a personal action: its steps are not saved, and ask here to be approved. */
+    @Test
+    fun `an action is tried over its page, and asks there first`() {
+        val steps = listOf("7*8", "9*9").mapIndexed { i, sum ->
+            PlanStep("s${i + 1}", "calc.evaluate", mapOf("expression" to JsonPrimitive(sum))) to "חישוב $sum"
+        }
+        val does = ActionDoes.RunPlan(PlanJson.encode(ActionPlans.of(steps, askFirst = true)))
+        val id = runBlocking { graph.personalActions.save(Action("", "חשבונות", "star", does)) }
+        links.open(ActionEditRoute(id))
+        compose.setContent {
+            OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
+                OzerNavHost(graph, assistant, links)
+            }
+        }
+        await("הרצה עכשיו", 10_000)
+        compose.onNodeWithText("הרצה עכשיו").performClick()
+        await("חישוב 7*8, ואז חישוב 9*9", 60_000)
+        compose.runOnIdle { assistant.onAction(ResultAction.CONFIRM) }
+        await("81", 10_000)
+        compose.onNodeWithText("מה יקרה").assertExists()
     }
 }

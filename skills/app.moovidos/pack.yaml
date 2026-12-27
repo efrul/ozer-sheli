@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: app.moovidos
-version: 0.6.0
+version: 0.6.1
 engine: ">=0.5.0"
 name: { he: "מובידוס", en: "Moovidos" }
 description:
@@ -45,6 +45,7 @@ lexicon:
       all_lines: "([כל] (הקווים|האוטובוסים)|קווים|אוטובוסים)"
       # Before a line's number: "קו 40", "אוטובוס 40", "קו אוטובוס 40".
       line_word: "(קו|אוטובוס|קו אוטובוס)"
+      lines_word: "קווים"
       next_word: "(הבא|הבאה|הבאים|הבאות|הקרוב|הקרובה|הקרובים|הקרובות)"
       when_word: "(מתי|באיזו שעה|באיזה שעה|באילו שעות|באיזה שעות|בכמה|(עוד|בעוד|תוך) כמה (זמן|דקות))"
       # What a bus does at a stop, before its line or after it.
@@ -822,11 +823,12 @@ tools:
         המתוכנן, בלי זמן אמת. של קו אחד: moovidos.stop_line. לפתוח את התחנה במובידוס: moovidos.open_stop.
     params:
       code: { type: integer, required: true, ask: { he: "מה מספר התחנה? הוא כתוב על השלט בתחנה." } }
+      lines: { type: text, required: false }
     requires:
       apps: [ari.moovidos.com]
     run:
       builtin: transit.departures
-      args: { stop: "{code}" }
+      args: { stop: "{code}", line: "{lines|default:}" }
     confirm: never
     say:
       he: "{result.text}"
@@ -854,7 +856,19 @@ tools:
         - "<which_ride> (עוברים|עוצרים|יוצאים|עובר|עוצר|יש) (ב|מ) <stop_word> [מספר] {code}"
         - "[<look>] <all_lines> (ב|מ|של) <stop_word> [מספר] {code}"
         - "{code} תחנה"
+        # The number on the stop's sign and nothing else: "2186".
+        - "{code:4-6!}"
+        - "[<look>] [<times_of>] <lines_word!> {lines} (ב|מ|ל|של) <stop_word!> [מספר] {code}"
+        - "[<look>] [<times_of>] <lines_word!> {lines} (ב|מ|ל|של) {code:3-6!}"
     examples:
+      - text: "2186"
+        params: { code: 2186 }
+      - text: "קווים 71 ו-74 בתחנה 2186"
+        params: { code: 2186, lines: "71 ו-74" }
+      - text: "קווים 18 32 ב2186"
+        params: { code: 2186, lines: "18 32" }
+      - text: "תחנה 2 186"
+        params: { code: 2186 }
       - text: "מתי האוטובוס הבא בתחנה 2186"
         params: { code: 2186 }
       - text: "כל הקווים בתחנה 2186"
@@ -923,6 +937,9 @@ tools:
         # "קו 30 6120": the line, then the number on the stop's sign.
         - "<line_word> {line} {code}"
         - "{line} (ב|מ|ל) <stop_word!> [מספר] {code}"
+        - "<line_word> {line} (ב|מ|ל){code:3-6}"
+        # Only the two numbers, "71 2186" and "71 ב-2186": a line has up to three digits, and a stop three or more.
+        - "[(מתי|באיזו שעה)] {line:1-3!} [ב]{code:3-6!}"
         - "(זמני|זמנים|לוח זמנים|יציאות) [יציאה] [של] <line_word> {line} (ב|מ) <stop_word> [מספר] {code}"
     examples:
       - text: "מתי קו 71 מגיע לתחנה 2186"
@@ -944,7 +961,20 @@ tools:
         params: { line: 71, code: 2186 }
       - text: "71 בתחנה 2186"
         params: { line: 71, code: 2186 }
+      - text: "71 2186"
+        params: { line: 71, code: 2186 }
+      - text: "71 ב2186"
+        params: { line: 71, code: 2186 }
+      - text: "מתי 74 ב-3519"
+        params: { line: 74, code: 3519 }
+      - text: "קו שלוש שלוש שלוש תחנה חמש ארבע אחד"
+        params: { line: 333, code: 541 }
+      - text: "קו 71 בתחנה 2, 1, 8, 6"
+        params: { line: 71, code: 2186 }
     negatives:
+      - "2186"
+      - "71 74"
+      - "קווים 71 ו-74 בתחנה 2186"
       - "מתי האוטובוס הבא בתחנה 2186"
       - "קו 71 לגילה"
       - "קו 71"
@@ -958,12 +988,13 @@ tools:
         אומר את זמני היציאה הקרובים בתחנה שנאמר השם שלה ("מה יוצא עכשיו מתחנת הגפן"). מובידוס מחפשת את התחנה לפי
         השם, והזמנים לפי הלוח המתוכנן. עם המספר שעל השלט בתחנה: moovidos.stop.
     params:
-      stop: { type: place, required: true, ask: { he: "באיזו תחנה?" } }
+      stop: { type: place, required: true, known: stops, ask: { he: "באיזו תחנה?" } }
+      lines: { type: text, required: false }
     requires:
       apps: [ari.moovidos.com]
     run:
       builtin: transit.departures
-      args: { stop: "{stop.query}" }
+      args: { stop: "{stop.query}", line: "{lines|default:}" }
     confirm: never
     say:
       he: "{result.text}"
@@ -981,8 +1012,11 @@ tools:
       request: { he: "קו {item.line} תחנה {result.code}" }
     sentences:
       he:
-        # "תחנה הרצל". Not "תחנת הרצל": a "תחנת דלק" is no stop.
         - "תחנה {stop}"
+        - "תחנת {stop}"
+        # A stop that was asked about before, by its name and nothing else.
+        - "{stop}"
+        - "[<look>] [<times_of>] <lines_word!> {lines} (ב|מ|ל|של) <stop_word!> {stop}"
         - "(~show|~check|~find) [לי] [את] (זמני היציאה של|הזמנים של|לוח הזמנים של) <stop_word> {stop}"
         - "(מתי|באיזו שעה|בכמה) [יוצא|יוצאים|עובר|עוברים|מגיע|מגיעים|יש] [<bus_word>] [<next_word>] (ב|מ|ל) <stop_word> {stop}"
         - "(זמני|זמנים|לוח זמנים|יציאות) [יציאה|של|ב|מ] <stop_word> {stop}"
@@ -1020,7 +1054,15 @@ tools:
       - "זמני הרכבות היום"
       - text: "הדקל תחנה"
         params: { stop: "הדקל" }
+      - text: "תחנת הדקל"
+        params: { stop: "הדקל" }
+      - text: "כיכר השעון"
+        params: { stop: "כיכר השעון" }
+      - text: "קווים 4 ו-18 בתחנת הגפן"
+        params: { stop: "הגפן", lines: "4 ו-18" }
     negatives:
+      - "תחנת מוניות"
+      - "כיכר הפרחים"
       - "מתי יום ההולדת של יעל"
       - "מתי האוטובוס הבא בתחנה 2186"
       - "קו 32 בתחנה הדקל"
@@ -1040,7 +1082,7 @@ tools:
     params:
       # Not asked about: without its number the request is another tool's (moovidos.stop_named).
       line: { type: integer, required: true }
-      stop: { type: place, required: true, ask: { he: "באיזו תחנה?" } }
+      stop: { type: place, required: true, known: stops, ask: { he: "באיזו תחנה?" } }
     requires:
       apps: [ari.moovidos.com]
     run:
@@ -1068,9 +1110,13 @@ tools:
         # "קו 12 בגן הוורדים", "קו 12 מגן הוורדים": a stop's name without the word תחנה.
         - "<line_word> {line} (ב|מ){stop}"
         - "(מתי|באיזו שעה) ([<comes>] <line_word> {line} [<next_word>]|<line_word> {line} [<next_word>] <comes>) מ{stop}"
-        # "קו 14 מרכזית": the line's number, then a place, is the line at that stop (U61). A number alone before
-        # "ב…" is not: "3 בבוקר", "10 בלילה" and "9 בריבוע" are a time and a sum. Before "בתחנה" it is a line.
+        # "קו 14 מרכזית": the line's number, then a place, is the line at that stop (U61).
         - "<line_word> {line} {stop}"
+        - "<line_word> {line} <stop_word> {stop}"
+        # A number alone, and a stop that was asked about before: "71 הדקל", "71 בהדקל", "הדקל 71". After ב another name
+        # is a guess, and offered (stage1-rules §2.3). "3 בבוקר" and "9 בריבוע" are a time and a sum.
+        - "{line:1-3!} [ב]{stop!}"
+        - "{stop!} {line:1-3!}"
         - "{line} (ב|מ|ל) <stop_word!> {stop}"
         - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] <line_word> {line} [<next_word>] (ב|מ|ל) <stop_word> {stop}"
         - "(מתי|באיזו שעה) <line_word> {line} [<next_word>] (יוצא|עובר|מגיע) (ב|מ|ל) <stop_word> {stop}"
@@ -1102,9 +1148,20 @@ tools:
         params: { line: 18, stop: "מלחה" }
       - text: "32 בתחנה הדקל"
         params: { line: 32, stop: "הדקל" }
+      - text: "32 בהדקל"
+        params: { line: 32, stop: "הדקל" }
+      - text: "18 כיכר השעון"
+        params: { line: 18, stop: "כיכר השעון" }
+      - text: "כיכר השעון 18"
+        params: { line: 18, stop: "כיכר השעון" }
+      - text: "קו 86 תחנת כיכר השעון"
+        params: { line: 86, stop: "כיכר השעון" }
     negatives:
       - "קו 52 בהדר תחייג"
       - "3 בבוקר"
+      - "10 בלילה"
+      - "9 בריבוע"
+      - "5 תפוחים"
       - "קו 18 בתחנה 2186"
       - "קו 71 לגילה"
       - "קו 71"
@@ -1433,6 +1490,8 @@ tools:
         - "<dial_it!> [<now_word>] [ל|אל] (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
         - "(<line_word> {line}|קווים {lines}|כל הקווים) [(ב|של|ל)] <stop_word> [מספר] {code} <dial_last!> [<now_word>]"
         - "[<center> (ל|של)] <stop_word> [מספר] {code} <dial_last!> [<now_word>]"
+        - "<dial_it!> [<now_word>] [ל|אל] (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל){code:3-6} [<now_word>]"
+        - "(<line_word> {line}|קווים {lines}|כל הקווים) [ב]{code:3-6} <dial_last!> [<now_word>]"
         - "<dial_noun!> [ל|אל] <stop_word> [מספר] {code}"
     examples:
       - text: "תתקשר למוקד של תחנה 2186"
@@ -1462,6 +1521,12 @@ tools:
       - text: "קו 71 תחנה 2186 חיוג"
         params: { code: 2186, line: 71 }
       - text: "חיוג לתחנה 2186"
+        params: { code: 2186 }
+      - text: "תחייג לקו 71 ב2186"
+        params: { code: 2186, line: 71 }
+      - text: "קו 71 2186 תחייג"
+        params: { code: 2186, line: 71 }
+      - text: "תחייג לתחנה 2 186"
         params: { code: 2186 }
     negatives:
       - "תתקשר לאמא"
@@ -1499,7 +1564,8 @@ tools:
         - "<center> (ל|של) (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> {stop}"
         - "(<line_word> {line}|קווים {lines}|כל הקווים) [(ב|של|ל)] <stop_word> {stop} <dial_last!> [<now_word>]"
         # "קו 52 בהדר תחייג": the stop's name without the word תחנה, and the verb last (U53).
-        - "(<line_word> {line}|קווים {lines}) ב{stop} <dial_last!> [<now_word>]"
+        - "(<line_word> {line}|קווים {lines}|כל הקווים) ב{stop} <dial_last!> [<now_word>]"
+        - "<dial_it!> [<now_word>] [ל|אל] (<line_word> {line}|קווים {lines}|כל הקווים) ב{stop} [<now_word>]"
         - "<stop_word> {stop} <dial_last!> [<now_word>]"
         - "<dial_noun!> [ל|אל] תחנה {stop}"
     examples:
@@ -1529,6 +1595,8 @@ tools:
       - text: "תחנה הדקל תחייג"
         params: { stop: "הדקל" }
       - text: "חיוג לתחנה הדקל"
+        params: { stop: "הדקל" }
+      - text: "תחייגו לכל הקווים בהדקל"
         params: { stop: "הדקל" }
     negatives:
       - "תתקשר לתחנת המוניות"

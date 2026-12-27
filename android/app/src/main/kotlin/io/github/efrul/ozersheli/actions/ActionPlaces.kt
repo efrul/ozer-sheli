@@ -26,7 +26,8 @@ import kotlinx.coroutines.flow.first
 /**
  * Where a personal action is shown besides the dashboard (U45, ADR-0019): one of up to three tiles in Quick Settings,
  * and a shortcut on the home screen. A tile is in the system's list of tiles only while an action is chosen for it.
- * Both open it through the assistant window with only its id ([WidgetIntents.runAction]), as the widget does.
+ * Both open it through the assistant window with only its id ([WidgetIntents.runAction]), as the widget does, and a
+ * shortcut to a screen opens the screen.
  */
 object ActionPlaces {
     /** The tile services, by slot ([SettingsRepository.actionTiles]). */
@@ -132,6 +133,6 @@ object ActionPlaces {
             .setShortLabel(action.label)
             .setLongLabel(action.label)
             .setIcon(IconCompat.createWithResource(context, IconGuess.of(action).icon))
-            .setIntent(WidgetIntents.runAction(context, action.id, WidgetIntents.SOURCE_SHORTCUT))
+            .setIntent(WidgetIntents.runAction(context, action, WidgetIntents.SOURCE_SHORTCUT))
             .build()
 }

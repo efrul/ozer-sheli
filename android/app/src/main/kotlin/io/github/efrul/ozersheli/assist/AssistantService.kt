@@ -36,6 +36,9 @@ class AssistantService : VoiceInteractionService() {
     companion object {
         const val EXTRA_MODE = WidgetIntents.EXTRA_MODE
 
+        /** [look]: the session's only work is to get the screen. */
+        const val MODE_LOOK = "look"
+
         @Volatile
         private var active: AssistantService? = null
 
@@ -43,6 +46,19 @@ class AssistantService : VoiceInteractionService() {
         fun show(mode: String?): Boolean {
             val service = active ?: return false
             service.showSession(modeArgs(mode), 0)
+            return true
+        }
+
+        fun running(): Boolean = active != null
+
+        /**
+         * Asks Android for the screen on top, for [io.github.efrul.ozersheli.platform.ScreenLook]: a session that shows
+         * nothing gets it into the app's `ScreenContent`, and closes. False when the app is not the active assistant.
+         */
+        fun look(): Boolean {
+            val service = active ?: return false
+            val what = VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT
+            service.showSession(modeArgs(MODE_LOOK), what)
             return true
         }
 

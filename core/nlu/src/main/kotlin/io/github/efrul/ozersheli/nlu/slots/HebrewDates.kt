@@ -22,7 +22,7 @@ internal data class DateMatch(
  *
  * Examples: "היום", "מחר", "מחרתיים", "ביום שלישי", "שלישי הבא", "בשבת הקרובה", "יום ג׳", "בעוד שלושה ימים", "בעוד שבוע",
  * "15 בינואר", "ה-15 בינואר", "בחמישה עשר בינואר", "15/1", "15.1.2027", "ב-20 לחודש", "בעשירי לחודש", "הראשון בינואר",
- * "בסופ״ש", "בשבוע הבא", "בערב שבת" (Friday).
+ * "בסופ״ש", "בשבוע הבא", "בערב שבת" (Friday), "ראש חודש שבט", "ביום האחרון של החודש" ([MonthEdge]).
  *
  * Policy: a bare weekday or "הקרוב" is the nearest one (today counts); "הבא" skips today and tomorrow; "בשבוע הבא" is
  * that day in the next Sunday-based week. A day and month without a year is the next time that date comes, and a day of
@@ -100,6 +100,7 @@ object HebrewDates {
         while (true) {
             // A Hebrew date first: its day can look like a leading word ("ה׳ בטבת") or a number ("20 בכסלו").
             HebrewCalendarDates.parse(words, p, today)?.let { return it }
+            MonthEdge.parse(words, p, today)?.let { return it }
             if (p < words.size - 1 && SlotWords.key(words[p]) in leading) p++ else break
         }
         return parseFrom(words, p, today)

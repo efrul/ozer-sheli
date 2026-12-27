@@ -1,15 +1,15 @@
 format: ozer-pack/1
 id: core.calls
-version: 0.6.3
+version: 0.7.0
 engine: ">=0.5.0"
 name: { he: "שיחות", en: "Calls" }
-description: { he: "חיוג לאנשי קשר, למספרים ולמוקדי חירום, המספר של איש קשר, ומי התקשר לאחרונה. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
+description: { he: "חיוג לאנשי קשר, למספרים ולמוקדי חירום, המספר של איש קשר, מי התקשר לאחרונה, וסיום של שיחה. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
 summary: { he: "להתקשר, ולשאול מי התקשר, מתי מישהו התקשר ולמי לא חזרתם" }
 category: communication/calls
 tags: [calls, needs-contact]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
-permissions: [android.permission.READ_CONTACTS, android.permission.READ_CALL_LOG]
+permissions: [android.permission.READ_CONTACTS, android.permission.READ_CALL_LOG, android.permission.ANSWER_PHONE_CALLS]
 
 lexicon:
   he:
@@ -18,7 +18,19 @@ lexicon:
         fut: [תשיג, תשיגי, תשיגו]
         imp: [השג, השיגי, השיגו]
         inf: [להשיג]
+      cut_off:
+        fut: [תקטע, תקטעי, תקטעו]
+        imp: [קטע, קטעי, קטעו]
+        inf: [לקטוע]
+      turn_down:                        # "תדחה את השיחה"
+        fut: [תדחה, תדחי, תדחו, תסרב, תסרבי, תסרבו]
+        imp: [דחה, דחי, דחו, סרב, סרבי, סרבו]
+        inf: [לדחות, לסרב]
     rules:
+      # Marked with "!" below: "תסיימו את הטיימר" ends no call, and "תענו לשיחה" is not "אל תענו".
+      the_call: "(שיחה|השיחה|שיחת הטלפון|השיחה הזאת|השיחה הנוכחית|השיחה הנכנסת)"
+      hang_up: "~disconnect"
+      dont_answer: "אל (תענה|תעני|תענו)"
       # Without it "מתי פרשת שמות" would be about the calls of someone by that name.
       called: "(התקשר|התקשרה|התקשרו|צלצל|צלצלה|צלצלו|חיפש|חיפשה|חיפשו|חייג|חייגה|חייגו)"
 
@@ -110,6 +122,8 @@ tools:
         - "~call [ל]{contact} [בטלפון|בסלולרי]"
         - "(לדבר|לשוחח) [בטלפון] עם {contact}"
         - "~do [לי] (טלפון|שיחה|צלצול) ל{contact}"
+        # Nothing but the verb: what is missing is asked.
+        - "(~call|~dial|שיחה|חיוג)"
     examples:
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
@@ -140,6 +154,8 @@ tools:
         params: { contact: "ליה" }
       - text: "נעמי שמר תחייגי"
         params: { contact: "נעמי שמר" }
+      - "תתקשרו"
+      - "להתקשר"
     negatives:
       - "מד״א חיוג"
       - "חיוג למשטרה"
@@ -196,6 +212,49 @@ tools:
       - "תתקשר לאמא"
       - "תרשום את המספר 0541234567"
       - "תשלח הודעה ל-0541234567"
+
+  - id: phone.end
+    kind: action
+    name: { he: "סיום השיחה" }
+    description: { he: "מסיים את שיחת הטלפון שמתנהלת עכשיו, או דוחה שיחה שמצלצלת." }
+    params: {}
+    requires:
+      builtins: [phone.end]
+    run:
+      builtin: phone.end
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לסיים שיחה העוזר צריך הרשאה לזה."
+    sentences:
+      he:
+        - "(~finish|~disconnect|~cut_off|~close|~stop|~turn_down) [לי|לנו] [את] <the_call!>"
+        - "~disconnect [את] הטלפון"
+        - "<hang_up!>"
+        - "(סיום|ניתוק|דחיית) [של] <the_call!>"
+        - "<dont_answer!> [לשיחה|לטלפון|לו|לה]"
+    examples:
+      - "לסיים את השיחה"
+      - "תנתק את השיחה"
+      - "תנתקי"
+      - "תסיימי את השיחה"
+      - "תנתקו את הטלפון"
+      - "נתק את השיחה"
+      - "תדחה את השיחה"
+      - "סיים את השיחה"
+      - "סיום השיחה"
+      - "תסיים שיחה"
+      - "תפסיקי את השיחה"
+      - "אפשר לנתק את השיחה"
+    negatives:
+      - "תנתק מהאוזניות"
+      - "תנתק את הוויפי"
+      - "תענה לשיחה"
+      - "מה השיחה האחרונה"
+      - "תדחה את התזכורת בשעה"
+      - "תכבה את הטלפון"
+      - "תסיים את הטיימר"
+      - "תתקשר לאמא"
 
   - id: calls.log
     kind: action
@@ -555,7 +614,7 @@ tools:
     name: { he: "איש קשר" }
     description: { he: "מי זה איש קשר: השם המלא, סוג המספר והמספר, והשיחות האחרונות איתו. כשכמה אנשי קשר מתאימים, שואל לאיזה. לא מחפש ברשת." }
     params:
-      contact: { type: contact, required: true, ask: { he: "מי?" } }
+      contact: { type: contact, required: true, known: contacts, ask: { he: "מי?" } }
     run:
       steps:
         - call: contacts.find
@@ -590,6 +649,8 @@ tools:
         if: "!c.ambiguous"
     sentences:
       he:
+        # A name from the contacts and nothing else: the card, with a call and a message a tap away.
+        - "{contact}"
         - "(מי זה|מי זאת) {contact}"
         # Only with the words of a contact: "הפרטים של…" or "הכרטיס של…" alone are said of lists and songs too.
         - "(~show|~find|~open) [לי|לנו] [את] (איש הקשר|אשת הקשר|כרטיס איש הקשר|פרטי הקשר של) {contact}"
@@ -609,7 +670,13 @@ tools:
       - "מה יש על רותם באנשי הקשר"
       - "מי זה עידו"
       - "פרטי הקשר של רחל"
+      - text: "רונית לב"
+        params: { contact: "רונית לב" }
+      - text: "דוד משה"
+        params: { contact: "דוד משה" }
     negatives:
+      - "שלומי"
+      - "רונית לב מחר"
       - "מי התקשר אליי"
       - "מה המספר של אמא"
       - "תתקשר לאלון"

@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +47,7 @@ import io.github.efrul.ozersheli.designsystem.component.DragToDismiss
 import io.github.efrul.ozersheli.designsystem.component.ListeningGlow
 import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.designsystem.component.SuggestionChipsRow
+import io.github.efrul.ozersheli.designsystem.component.closesOnTap
 import io.github.efrul.ozersheli.engine.Suggestion
 import kotlinx.coroutines.flow.filterNotNull
 import io.github.efrul.ozersheli.designsystem.R as DsR
@@ -182,7 +182,7 @@ fun AssistantOverlay(
                 Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.32f))
-                    .clickable(interactionSource = null, indication = null) {
+                    .closesOnTap {
                         if (state.createOpen) onEvent(AssistantEvent.Plus) else dismiss()
                     },
             )

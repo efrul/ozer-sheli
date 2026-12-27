@@ -53,7 +53,12 @@ class VoiceSearch(private val speech: SpeechPort?, private val onText: (String) 
                     error = event.error.message
                 }
 
-                SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended, is SpeechEvent.Level -> Unit
+                SpeechEvent.Ready,
+                SpeechEvent.Speaking,
+                SpeechEvent.Ended,
+                is SpeechEvent.Level,
+                is SpeechEvent.Piece,
+                -> Unit
             }
         }
     }
