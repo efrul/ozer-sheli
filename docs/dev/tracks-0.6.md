@@ -307,6 +307,8 @@
   ב-`HappeningFormsTest` ובצילום.
 - [x] מהתור: `condition.event` ("אם אני בפגישה"), `condition.alert` ("אם מחכה לי הודעה מאמא") ו-`condition.app` ("אם וייז על המסך"), עם אריחים.
   נבדק ב-`NowConditionsTest`, ‏`AndroidPhoneScreenTest`, בבדיקות החבילות, ב-`HappeningFormsTest` ובצילום. **עוד לא:** טלפון.
+- [x] הבוררים של "מתי?", "רק אם" ו"מה לעשות?" בקבוצות עם כותרות (`TileGroup`), כמו בתכנון ב-screens.md §7: היו בהם יותר מ-20 אריחים
+  ברצף. נבדק ב-`PickerGroupsTest`, מול כל הכלים של החבילות, ובצילומים.
 - [x] מהתור: המפעילים `trigger.music` ("כשמתחילה מוזיקה", "כשהמוזיקה נעצרת") ו-`trigger.installs` ("כשמותקנת אפליקציה"), עם אריחים. נבדק
   ב-`PhoneEventWatcherTest`, ‏`PhoneTriggersTest`, בבדיקות החבילה וב-`HappeningFormsTest`. **עוד לא:** טלפון. בטבלה של MacroDroid לא נשאר "אפשר" מבוקש,
   חוץ מאינטנט מאפליקציה אחרת, שצריך ADR.
