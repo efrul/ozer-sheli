@@ -175,17 +175,17 @@ tools:
       he.fail: "לא הצלחתי לפתוח את ההודעה ל-{number}."
     sentences:
       he:
-        - "~send <sms_word> (ל|למספר |אל ){number} [ש]{text}"
-        - "~send <sms_word> (ל|למספר |אל ){number}"
-        - "~send (ל|למספר |אל ){number} <sms_word> [ש]{text}"
-        - "~write [<sms_word>] (ל|למספר |אל ){number} [<sms_word>] [ש]{text}"
-        - "<sms_word> (ל|למספר |אל ){number} [ש]{text}"
-        - "<sms_word> (ל|למספר |אל ){number}"
-        - "~send <sms_word> [ב]{app!} (ל|למספר |אל ){number} [ש]{text}"
-        - "~send [<sms_word>] (ל|למספר |אל ){number} {app!} [ש]{text}"
-        - "~send {app!} (ל|למספר |אל ){number} [ש]{text}"
-        - "~send {app!} (ל|למספר |אל ){number}"
-        - "{app!} (ל|למספר |אל ){number} [ש]{text}"
+        - "~send <sms_word> (ל|למספר |אל ){number!} [ש]{text}"
+        - "~send <sms_word> (ל|למספר |אל ){number!}"
+        - "~send (ל|למספר |אל ){number!} <sms_word> [ש]{text}"
+        - "~write [<sms_word>] (ל|למספר |אל ){number!} [<sms_word>] [ש]{text}"
+        - "<sms_word> (ל|למספר |אל ){number!} [ש]{text}"
+        - "<sms_word> (ל|למספר |אל ){number!}"
+        - "~send <sms_word> [ב]{app!} (ל|למספר |אל ){number!} [ש]{text}"
+        - "~send [<sms_word>] (ל|למספר |אל ){number!} {app!} [ש]{text}"
+        - "~send {app!} (ל|למספר |אל ){number!} [ש]{text}"
+        - "~send {app!} (ל|למספר |אל ){number!}"
+        - "{app!} (ל|למספר |אל ){number!} [ש]{text}"
     examples:
       - text: "תשלח הודעה ל-0541234567 שאני בדרך"
         params: { number: "0541234567", text: "אני בדרך" }
