@@ -153,7 +153,7 @@ object PhoneEvents {
         }
         val words = text(armed, "words") ?: return true
         val said = listOfNotNull(text(event, "from"), text(event, "message")).joinToString(" ")
-        return People.fold(words) in People.fold(said)
+        return People.has(said, words)
     }
 
     /** Two ways to write one number: "+972-50-123-4567" and "0501234567" end alike. */
@@ -207,6 +207,10 @@ internal object People {
             }
         }
     }.trim().replace(Regex(" +"), " ")
+
+    /** Whether [text] has [words] in it, however they are written; a sign alone ("❤️") is looked for as it is. */
+    fun has(text: String, words: String): Boolean =
+        fold(words).let { if (it.isEmpty()) words in text else it in fold(text) }
 
     /** Whether somebody shown as [shown] ("אמא ❤️", "דני כהן") is the one who was called [said] ("אמא", "דני"). */
     fun isCalled(shown: String, said: String): Boolean {

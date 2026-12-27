@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.PhoneEvents
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,6 +66,17 @@ class PeopleEventsTest {
         assertNull(events.event(posted(1) { setStyle(chat("אמא" to "אני בדרך", null to "מעולה")) }))
         val next = posted(1) { setStyle(chat("אמא" to "אני בדרך", null to "מעולה", "אמא" to "הגעתי")) }
         assertEquals("הגעתי", events.event(next)?.get("message"))
+    }
+
+    @Test
+    fun `a chat that goes on is remembered, however many others come`() {
+        val mine = posted(1_000) { setStyle(chat("אמא" to "אני בדרך")) }
+        fun others(ids: IntRange) = ids.forEach { events.event(posted(it) { setContentTitle("אחר") }) }
+        assertNotNull(events.event(mine))
+        others(1..199)
+        assertNull(events.event(mine))
+        others(200..201)
+        assertNull(events.event(mine))
     }
 
     @Test

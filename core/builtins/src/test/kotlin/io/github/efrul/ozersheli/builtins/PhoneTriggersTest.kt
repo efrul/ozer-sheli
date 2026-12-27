@@ -121,6 +121,9 @@ class PhoneTriggersTest {
         assertEquals("כשמגיעה התראה עם המילים \"קוד אימות\"", words["text"])
         assertTrue(words.on("notification", "message" to "זה קוד-אימות: 1234"))
         assertFalse(words.on("notification", "message" to "שלום"))
+        val heart = armed(TriggerNotification(apps), "words" to "❤️")
+        assertTrue(heart.on("notification", "message" to "לילה טוב ❤️"))
+        assertFalse(heart.on("notification", "message" to "לילה טוב"))
         assertEquals(
             "כשמגיעה הודעה מדני ב-WhatsApp",
             said(TriggerNotification(apps), "from" to "דני", "app" to "com.whatsapp"),

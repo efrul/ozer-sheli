@@ -73,7 +73,7 @@ object CalendarWatch {
         val state = armed["state"]?.toString()
         if (state != null && state != event["state"]?.toString()) return false
         val words = armed["words"]?.toString() ?: return true
-        return People.fold(words) in People.fold(event["title"]?.toString().orEmpty())
+        return People.has(event["title"]?.toString().orEmpty(), words)
     }
 }
 
@@ -124,7 +124,6 @@ class TriggerCalendarEvent(private val calendar: CalendarTimes = CalendarTimes.E
 
     /** The events that come first after [now], all of one moment; empty when there is none soon. */
     private suspend fun coming(end: Boolean, before: Long, words: String?, now: LocalDateTime): List<Coming> {
-        val wanted = words?.let(People::fold)
         var first: List<Coming> = emptyList()
         // An event is looked for on its own day, and what comes `before` it may be days earlier.
         var day = now.toLocalDate()
@@ -133,7 +132,7 @@ class TriggerCalendarEvent(private val calendar: CalendarTimes = CalendarTimes.E
             val best = first.firstOrNull()?.at
             if (best != null && day.atStartOfDay().minusSeconds(before).isAfter(best)) break
             val found = calendar.on(day)
-                .filter { wanted == null || wanted in People.fold(it.title) }
+                .filter { words == null || People.has(it.title, words) }
                 .mapNotNull { slot ->
                     (if (end) slot.end else slot.start)?.let { Coming(it.minusSeconds(before), slot) }
                 }
