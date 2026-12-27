@@ -147,6 +147,9 @@ import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.ui.skills.skillsScreens
 import io.github.efrul.ozersheli.ui.stopwatch.StopwatchDestination
 import io.github.efrul.ozersheli.ui.toPreset
+import io.github.efrul.ozersheli.ui.understanding.CheckCase
+import io.github.efrul.ozersheli.ui.understanding.UnderstandingScreen
+import io.github.efrul.ozersheli.ui.understanding.UnderstandingViewModel
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
 import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
@@ -154,7 +157,9 @@ import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
 import io.github.efrul.ozersheli.updates.AndroidInstalledApp
 import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.widgets.WidgetIntents
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -236,6 +241,7 @@ fun OzerNavHost(
         }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
         composable<ChangelogRoute> { ChangelogDestination(graph, nav) }
+        composable<UnderstandingRoute> { UnderstandingDestination(graph, nav) }
         composable<LicensesRoute> {
             LicensesScreen(onOpen = { nav.navigate(LicenseRoute(it.name)) }, onBack = { nav.navigateUp() })
         }
@@ -927,6 +933,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onDownloadWiki = { openSite(context, it.url) },
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onChangelog = { nav.navigate(ChangelogRoute) },
+            onUnderstanding = { nav.navigate(UnderstandingRoute) },
             onLicenses = { nav.navigate(LicensesRoute) },
             onSource = { openSite(context, UpdateSources.REPOSITORY) },
             onCustomize = { nav.navigate(CustomizeRoute) },
@@ -960,6 +967,35 @@ private fun ChangelogDestination(graph: AppGraph, nav: NavController) {
     val vm = viewModel { ChangelogViewModel(graph.whatsNew, AndroidInstalledApp(graph.context).versionName) }
     val state by vm.state.collectAsStateWithLifecycle()
     ChangelogScreen(state, onBack = { nav.navigateUp() })
+}
+
+@Composable
+private fun UnderstandingDestination(graph: AppGraph, nav: NavController) {
+    val vm = viewModel {
+        UnderstandingViewModel(
+            meaning = graph.engine::meaning,
+            cases = {
+                withContext(Dispatchers.IO) {
+                    val text = graph.context.assets.open(CheckCase.ASSET).bufferedReader().use { it.readText() }
+                    CheckCase.parse(text)
+                }
+            },
+            toolName = { id ->
+                withContext(Dispatchers.IO) {
+                    graph.engineFactory.loadRegistry().registry.tool(id)?.tool?.name?.text
+                        ?: id
+                }
+            },
+        )
+    }
+    val state by vm.state.collectAsStateWithLifecycle()
+    UnderstandingScreen(
+        state = state,
+        onText = vm::setText,
+        onCheck = vm::check,
+        onStop = vm::stop,
+        onBack = { nav.navigateUp() },
+    )
 }
 
 @Composable

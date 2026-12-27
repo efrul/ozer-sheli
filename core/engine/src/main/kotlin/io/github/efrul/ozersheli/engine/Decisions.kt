@@ -155,7 +155,8 @@ class Decisions(
 
     /** [toolId], which was guessed and not read, with the values that [text] says ([Recognizer.readAs]). */
     private fun readAs(toolId: String, text: String, guess: Guess?, context: RecognitionContext): Interpretation {
-        val read = recognizer.readAs(toolId, text, context) ?: Interpretation(toolId, emptyMap(), 0.0, Source.MODEL)
+        val read =
+            recognizer.readAs(toolId, text, context, guesser) ?: Interpretation(toolId, emptyMap(), 0.0, Source.MODEL)
         // A question for the web is searched as it was asked.
         val query = registry.tool(toolId)?.tool?.params?.keys?.singleOrNull()?.takeIf { toolId == WEB_SEARCH }
         return read.copy(

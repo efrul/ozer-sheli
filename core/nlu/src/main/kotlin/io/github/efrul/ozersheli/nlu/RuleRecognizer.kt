@@ -235,11 +235,18 @@ class RuleRecognizer @JvmOverloads constructor(
         return compound.recognize(text, context, single.firstOrNull())
     }
 
-    override fun readAs(toolId: String, text: String, context: RecognitionContext): Interpretation? {
+    override fun readAs(
+        toolId: String,
+        text: String,
+        context: RecognitionContext,
+        guesser: ToolGuesser?,
+    ): Interpretation? {
         val index = intents.indexOfFirst { it.toolId == toolId }
         val intent = intents.getOrNull(index) ?: return null
         val values = SpokenValues(matchContext(latticeBuilder.build(text), context), intentScope[index], context.known)
-        val params = values.of(intent.slots)
+        val params = values.of(intent.slots) { type, words, taken, most ->
+            guesser?.locate(toolId, type, words, taken, most)
+        }
         // "תחשיכי את הפנס" is about the flashlight, and which way is not known: it is asked, and the tool's default
         // ("פנס" alone turns it on) does not answer it. A value that may come instead does ("בהירות 40").
         val command = commandSlots[toolId]?.takeIf { it !in params }

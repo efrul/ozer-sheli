@@ -1,9 +1,11 @@
 package io.github.efrul.ozersheli.skills
 
 import io.github.efrul.ozersheli.nlu.IntentSpec
+import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.learned.LearningLine
 import io.github.efrul.ozersheli.nlu.learned.SampleRequests
+import io.github.efrul.ozersheli.nlu.learned.ValueLine
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -21,6 +23,29 @@ fun SkillRegistry.learningLines(
         val examples = registered.tool.examples
         val sentences = SampleRequests(intent, globalLexicon, said(intent, examples)).take(made)
         (examples.map { it.text } + registered.tool.phrasings + sentences).map { LearningLine(it, registered.id) }
+    }
+
+/**
+ * What the layer learns from the examples of the packs about where a free text is (docs/nlu/learned-layer.md §5): those
+ * that say their params, for each type of value that is looked for ([ValueLine.slots]).
+ */
+fun SkillRegistry.valueLines(): List<ValueLine> = intentSpecs()
+    .mapNotNull { intent -> tool(intent.toolId)?.takeIf { it.isAskedFor }?.let { it to intent } }
+    .flatMap { (registered, intent) ->
+        registered.tool.examples.filter { it.params.isNotEmpty() }.flatMap { example ->
+            val said = example.params.mapValues { (_, value) -> (value as? JsonPrimitive)?.contentOrNull }
+            valueLines(example.text, registered.id, intent.slots, said)
+        }
+    }
+
+/**
+ * A line for each type of value that [text], a request for [tool], may say, with what it does say: [said], by slot. A type
+ * whose words are also the value of another slot, or that is there more than once, teaches nothing.
+ */
+fun valueLines(text: String, tool: String, slots: Map<String, SlotSpec>, said: Map<String, String?>): List<ValueLine> =
+    ValueLine.slots(slots).mapNotNull { (type, slot) ->
+        val others = said.keys.any { it != slot && slots[it]?.type == type && slots[it]?.known == null }
+        ValueLine(text, tool, type, said[slot]).takeUnless { others || (slot in said && said[slot] == null) }
     }
 
 /** Whether a request can mean this tool. */

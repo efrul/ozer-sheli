@@ -61,6 +61,10 @@ data class UpdatesRoute(val install: Boolean = false)
 @Serializable
 data object ChangelogRoute
 
+/** "בדיקת ההבנה": what a request means, and the built-in test (docs/design/screens.md §9). */
+@Serializable
+data object UnderstandingRoute
+
 /** What is in the app of others, and the license of each (docs/design/screens.md §12). */
 @Serializable
 data object LicensesRoute
