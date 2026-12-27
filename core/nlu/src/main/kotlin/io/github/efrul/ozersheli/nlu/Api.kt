@@ -140,6 +140,13 @@ object Known {
 
     /** The names of the synagogues the user saved. */
     const val SHULS = "shuls"
+
+    /**
+     * Places that are where to go with no other word beside them: a town, a street and a house, a site by its kind. They
+     * are the same on every phone, so the recognizer knows them itself ([RecognitionContext.known] has none). Only a
+     * sentence with no word of its own ("ל{destination}") asks for one: in any other a place may have any name.
+     */
+    const val ADDRESSES = "addresses"
 }
 
 /** One tool as the recognizer sees it. */
@@ -349,6 +356,11 @@ data class Interpretation(
      * may change what is asked ("מה השעה בלונדון").
      */
     val leftOut: List<String> = emptyList(),
+    /**
+     * The request is only where to go ([Known.ADDRESSES]): "חיפה", "הרצל 14 חולון", "מחיפה לירושלים". Tools for that are
+     * alike in it, and are what is offered.
+     */
+    val isAddress: Boolean = false,
 )
 
 /**
@@ -414,12 +426,14 @@ data class RecognitionContext(
  * "מחשבון" alone opens the calculator while "עומר אדם" stays no app (docs/nlu/stage1-rules.md §2.3). Without names it
  * matches nothing. Build it once when the list of apps changes, and pass the same instance with every request.
  */
-class InstalledApps(names: Iterable<String>) {
+open class InstalledApps(names: Iterable<String>) {
     private val keys = HashSet<String>()
     private val skeletons = HashSet<String>()
 
     /** Words in the longest name: no longer span is looked up. */
-    val maxWords: Int
+    open val maxWords: Int get() = longest
+
+    private val longest: Int
 
     init {
         var longest = 0
@@ -430,11 +444,11 @@ class InstalledApps(names: Iterable<String>) {
             skeletonOf(words)?.let { skeletons += it }
             longest = maxOf(longest, words.size)
         }
-        maxWords = longest
+        this.longest = longest
     }
 
     /** True when there are no names: the device's apps are not known. */
-    val isEmpty: Boolean get() = keys.isEmpty()
+    open val isEmpty: Boolean get() = keys.isEmpty()
 
     /**
      * How far [words] (as the tokenizer gives them) are from an installed app's name: 0.0 when they are one exactly,
@@ -442,7 +456,7 @@ class InstalledApps(names: Iterable<String>) {
      * ktiv male and haser; only in names of 5 letters or more, each word at least 4), or null when they name no
      * installed app.
      */
-    fun distance(words: List<String>): Double? {
+    open fun distance(words: List<String>): Double? {
         if (words.isEmpty() || words.size > maxWords) return null
         val keyed = words.map { HebrewNormalizer.key(it) }
         val first = keyed[0]

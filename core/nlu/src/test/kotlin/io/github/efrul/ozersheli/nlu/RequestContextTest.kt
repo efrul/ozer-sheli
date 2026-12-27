@@ -76,13 +76,16 @@ class RequestContextTest {
     @Test
     fun `a name that has a number, a day or a part of the day in it stays whole`() {
         val places = listOf(
-            "באר שבע", "קריית שמונה", "קריית ארבע", "רחוב הרצל 8", "רחוב הרצל שמונה", "רחוב הרצל 15/1", "כביש 6",
+            "באר שבע", "קריית שמונה", "קריית ארבע", "רחוב הרצל 8", "רחוב הרצל 15/1", "כביש 6",
             "שדה בוקר", "ראשון לציון", "בית שמש", "כיכר השבת", "רחוב כ״ט בנובמבר", "רחוב ה׳ באייר", "מועדון הלילה",
         )
         for (place in places) {
             assertEquals(place, named("תנווט ל$place", "navigate.to", "destination"))
             assertEquals(place, named("תנווט ל$place מחר בשמונה", "navigate.to", "destination"))
         }
+        // The number of a house in words is found, and written as a maps app looks for it.
+        assertEquals("רחוב הרצל 8", named("תנווט לרחוב הרצל שמונה", "navigate.to", "destination"))
+        assertEquals("רחוב הרצל 8", named("תנווט לרחוב הרצל שמונה מחר בשמונה", "navigate.to", "destination"))
         // A newspaper, and a person.
         assertEquals("ישראל היום", named("תפתח את ישראל היום", "apps.open", "app"))
         assertEquals("ישראל", named("תתקשר לישראל היום", "phone.call", "contact"))

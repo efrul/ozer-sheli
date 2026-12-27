@@ -21,6 +21,7 @@ import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
+import io.github.efrul.ozersheli.nlu.slots.HouseNumbers
 import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.skills.ConfirmPolicy
 import io.github.efrul.ozersheli.skills.ParamSpec
@@ -707,6 +708,7 @@ class DefaultAssistantEngine(
                 return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = false)
             }
             pickedWithValue(pendingChoice, text, now)?.let { return it }
+            pickedWay(pendingChoice, text, now)?.let { return it }
         }
         compoundQuestion?.let { asked -> answerCompound(asked, text, now)?.let { return it } }
         planQuestion?.let { asked -> answerPlan(asked, text, now)?.let { return it } }
@@ -739,6 +741,21 @@ class DefaultAssistantEngine(
         choice = null
         val whole = option.copy(params = option.params + (name to value), missing = option.missing - name)
         return proceed(whole, "${asked.utterance} $rest", now, confirmed = false)
+    }
+
+    /**
+     * How to get to an address that was said alone, after it was asked: "ניווט" and "במפה" by a word of an option's name,
+     * and "באוטובוס" by the request that it makes with the address. Null when it is neither.
+     */
+    private suspend fun pickedWay(asked: Choice, text: String, now: LocalDateTime): Response? {
+        if (asked.options.none { it.isAddress }) return null
+        val option = asked.byWord(text)
+        val whole = "ל${asked.utterance} $text"
+        val read = option ?: recognize(whole, recognition(now)).firstOrNull()?.takeIf {
+            it.score >= config.executeThreshold && it.missing.isEmpty() && it.leftOut.isEmpty() && it.unparsed.isEmpty()
+        } ?: return null
+        choice = null
+        return proceed(read, if (option != null) asked.utterance else whole, now, confirmed = false)
     }
 
     /**
@@ -1193,9 +1210,12 @@ class DefaultAssistantEngine(
         // "וקו 86?" after a line at a stop reads as another tool of the pack, one that has less to say.
         val part = fresh?.takeIf { marked && it.toolId != tool.id && it.score >= config.executeThreshold }?.params
             ?.takeIf { it.isNotEmpty() && it.size < known.size && isPartOf(fresh.toolId, it.keys, tool, known.keys) }
-        val sure = fresh != null && fresh.score >= config.executeThreshold && fresh.missing.isEmpty()
+        // "ולתל אביב?" is where the last trip goes now, and not the way there by itself.
+        val another =
+            fresh?.isAddress == true && known.any { (name, _) -> tool.params[name]?.type?.slotType == SlotType.PLACE }
+        val sure = fresh != null && fresh.score >= config.executeThreshold && fresh.missing.isEmpty() && !another
         val change = part ?: typedValue(tool, text, known, now)?.takeIf { marked || !sure }?.let { mapOf(it) }
-            ?: namedValue(tool, text, known, now)?.takeIf { marked && !sure }?.let { mapOf(it) }
+            ?: namedValue(tool, text, known, now)?.takeIf { (marked && !sure) || another }?.let { mapOf(it) }
             ?: return if (marked && !sure) askWhole(last, tool, text, now) else null
         question = null
         choice = null
@@ -1248,7 +1268,7 @@ class DefaultAssistantEngine(
      * The one name or text that the last request had, said again with the letter it had: "ולרונית?" after "מה המספר של
      * דני". Three words at most; more of them say something else.
      */
-    private fun namedValue(
+    private suspend fun namedValue(
         tool: Tool,
         text: String,
         known: Map<String, SlotValue>,
@@ -1261,6 +1281,15 @@ class DefaultAssistantEngine(
         val (name, spec) = tool.params.entries.singleOrNull { (name, spec) ->
             spec.type.slotType.takesAnyWords && name in known
         }?.toPair() ?: return null
+        // "ומאשקלון?" says where from, and "ומודיעין?" is a town.
+        val fresh = if (spec.type.slotType == SlotType.PLACE &&
+            text.startsWith("מ")
+        ) {
+            recognize(text, recognition(now))
+        } else {
+            null
+        }
+        if (fresh != null && fresh.none { it.isAddress }) return null
         val prefix = DialogWords.leadingPrefix(text)?.takeIf { DialogWords.gluedCount(tool, name, it) > 0 }
         val said = if (prefix == null) text.removePrefix("של ") else DialogWords.withoutPrefix(text)
         return parseAnswer(said, spec, listEntries(tool, spec), now)?.let { name to it }
@@ -1483,6 +1512,11 @@ class DefaultAssistantEngine(
         now: LocalDateTime,
         from: LocalDateTime = now,
     ): SlotValue? = options.answers.parse(text, spec, list, now)
+        ?.let {
+            // "הרצל ארבע עשרה" after "לאן לנווט?", as in a request.
+            val isAddress = it is SlotValue.Entity && it.type == SlotType.PLACE && spec.known?.key != Known.STOPS
+            if (isAddress) (it as SlotValue.Entity).copy(query = HouseNumbers.inDigits(it.query)) else it
+        }
         ?: zmanim?.takeIf { spec.type.slotType == SlotType.DATETIME }?.let { ZmanTimes.parse(text, from, it) }
             ?.let { SlotValue.DateTime(it, text) }
 
@@ -2221,6 +2255,14 @@ class DefaultAssistantEngine(
             options.indexOfFirst { it.toolId == text.trim() }.takeIf { it >= 0 }?.let { return it }
             labels.indexOfFirst { isNamed(it, text) }.takeIf { it >= 0 }?.let { return it }
             return Words.ordinal(normalized)?.takeIf { it < options.size }
+        }
+
+        /** The one option that has the word [text] in its name, also after ב: "במפה" and "מפה" are "מקום במפה". */
+        fun byWord(text: String): Interpretation? {
+            val said = words(text).singleOrNull()?.removePrefix("ב") ?: return null
+            return options.filterIndexed { i, _ ->
+                nameOf(labels[i]).any { it.removePrefix("ב") == said }
+            }.singleOrNull()
         }
 
         /** The option whose name [text] says, and what it says after the name: "שלמה ארצי" of "ניגון לפי שם שלמה ארצי". */
