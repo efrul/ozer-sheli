@@ -32,8 +32,18 @@ class ArticleTextTest {
             ArticleText.clean("תאודור הרצל (בגרמנית: Theodor Herzl; 2 במאי 1860 – 3 ביולי 1904) היה עיתונאי."),
         )
         assertEquals("דמוקרטיה היא שיטת משטר.", ArticleText.clean("דמוקרטיה (ביוונית: Δημοκρατία) היא שיטת משטר."))
+        assertEquals("רוסיה, מדינה.", ArticleText.clean("רוסיה (ברוסית: Россия, בליטון (רו'): Rossiya; האזנה), מדינה."))
+        assertEquals("סוקרטס (470 (או 469) – 399) היה.", ArticleText.clean("סוקרטס (470 (או 469) – 399) היה."))
         assertEquals("ירושלים (בירת ישראל), עיר.", ArticleText.clean("ירושלים (בירת ישראל) , עיר."))
         assertEquals("כך נטען.", ArticleText.clean("כך נטען[דרוש מקור] ( )."))
+    }
+
+    @Test
+    fun `what a page says of the day it was packed is left out`() {
+        assertEquals(
+            listOf("הלוח העברי הוא לוח שנה.", "עוד."),
+            paragraphs("<p>היום בלוח העברי</p><p>יום שני <a>[ריענון]</a></p><p>הלוח העברי הוא לוח שנה.</p><p>עוד.</p>"),
+        )
     }
 
     @Test
