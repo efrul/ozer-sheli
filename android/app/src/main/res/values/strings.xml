@@ -775,6 +775,11 @@
     <string name="settings_clear_history_body">כל הבקשות השמורות יימחקו מהמכשיר.</string>
     <string name="settings_calls">שיחות</string>
     <string name="settings_direct_calls">חיוג ישיר</string>
+    <string name="settings_find_phone">מציאת הטלפון</string>
+    <string name="settings_find_phone_body">שלוש שיחות מאותו מספר בתוך חמש דקות מצלצלות חזק, גם במצב שקט, עד שעונים או עד שמי שהתקשר מנתק</string>
+    <string name="find_phone_title">מחפשים את הטלפון הזה</string>
+    <string name="find_phone_text">שיחה שלישית מאותו מספר בכמה דקות</string>
+    <string name="find_phone_hush">השתקה</string>
     <string name="action_grant_notifications">גישה להתראות</string>
     <string name="notification_listener_label">עוזר שלי: התראות ונגנים</string>
     <string name="settings_notifications">גישה להתראות</string>

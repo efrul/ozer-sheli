@@ -23,6 +23,9 @@ enum class AlertKind(
     REMINDER(OzerIcons.Reminder, R.string.alert_kind_reminder, Alerts.CHANNEL_REMINDERS),
     EVENT(OzerIcons.Event, R.string.alert_kind_event, Alerts.CHANNEL_EVENTS),
 
+    /** Someone who calls again and again, on a phone that is on silent ([io.github.efrul.ozersheli.calls.FindPhone]). */
+    CALL(OzerIcons.Call, R.string.settings_find_phone, Alerts.CHANNEL_RING),
+
     /** A timer that ended. It always rings, in a channel of its own. */
     TIMER(OzerIcons.Timer, R.string.timer_title, TimerNotifier.CHANNEL_RINGING, TimerNotifier.CHANNEL_RINGING),
 }

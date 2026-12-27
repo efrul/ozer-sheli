@@ -164,6 +164,8 @@ data class SettingsUiState(
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
     val directCalls: Boolean = false,
+    /** "מציאת הטלפון": on only with the setting and its permissions both. */
+    val findPhone: Boolean = false,
     /** Notification access, given in the system settings: notifications.read, notifications.reply, media.session. */
     val notificationAccess: Boolean = false,
     /** Whether the phone has `su`; without it the root row only explains. */
@@ -247,6 +249,7 @@ data class SettingsActions(
     val onClearHistory: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
     val onDirectCalls: (Boolean) -> Unit = {},
+    val onFindPhone: (Boolean) -> Unit = {},
     /** Opens the system screen of notification access. */
     val onNotificationAccess: () -> Unit = {},
     val onRootActions: (Boolean) -> Unit = {},
@@ -414,6 +417,12 @@ fun SettingsScreen(
                                 body = stringResource(R.string.settings_direct_calls_body),
                                 checked = state.directCalls,
                                 onChange = actions.onDirectCalls,
+                            )
+                            SwitchRow(
+                                title = stringResource(R.string.settings_find_phone),
+                                body = stringResource(R.string.settings_find_phone_body),
+                                checked = state.findPhone,
+                                onChange = actions.onFindPhone,
                             )
                         }
                         GroupTitle(stringResource(R.string.settings_places))
