@@ -261,6 +261,12 @@
     <string name="pick_minyan_any">כל מניין</string>
     <string name="pick_minyan_where">איפה?</string>
     <string name="pick_minyan_anywhere">בכל מקום</string>
+    <string name="pick_music_on">מוזיקה מתנגנת</string>
+    <string name="pick_music_starts">מתחילה מוזיקה או סרטון</string>
+    <string name="pick_music_stops">המוזיקה נעצרת</string>
+    <string name="pick_installs">התקנת אפליקציה</string>
+    <string name="pick_installed">אפליקציה מותקנת</string>
+    <string name="pick_removed">אפליקציה מוסרת</string>
     <string name="pick_mode">מצב משתנה</string>
     <string name="pick_mode_silent">עובר לשקט</string>
     <string name="pick_mode_vibrate">עובר לרטט</string>

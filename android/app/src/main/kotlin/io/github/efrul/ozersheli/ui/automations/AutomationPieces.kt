@@ -373,6 +373,8 @@ class AutomationPieces(
             tool == "trigger.screen.unlock" -> OzerIcons.LockOpen
             tool == "trigger.screen.state" || tool == "trigger.phone.start" -> OzerIcons.Smartphone
             tool == "trigger.nfc" || tool == "trigger.mode" -> OzerIcons.Smartphone
+            tool == "trigger.music" -> OzerIcons.Music
+            tool == "trigger.installs" -> OzerIcons.Download
             tool.startsWith("trigger.event") || tool.startsWith("trigger.calendar") -> OzerIcons.Today
             tool == "condition.place" -> OzerIcons.Place
             tool == "condition.zmanim" -> OzerIcons.Sun
