@@ -43,6 +43,24 @@ enum class Fact(
         listOf("תאריך ייסוד", "תאריך הקמה", "ייסוד", "הקמה"),
         "נוסדה?|הוקמה?|קמה|ייסודה|הקמתה",
     ),
+    FOUNDERS("founders", "המייסדים", listOf("מייסדים", "מייסד", "מייסדת"), "ייסדו?|ייסדה|מייסדיה?|מייסדיו"),
+    AUTHOR("author", "המחבר או המחברת", listOf("מאת", "מחבר", "מילים"), "כתבה?|חיברה?|מאת|נכתבה?|מחברו|מחברה"),
+    COMPOSER("composer", "הלחן", listOf("לחן", "מלחין"), "הלחינה?|לחן|הולחן|הולחנה"),
+    FATHER("father", "שם האב", listOf("אב"), "אביו|אביה|בנו של|בתו של"),
+    MOTHER("mother", "שם האם", listOf("אם"), "אימו|אמו|אימה|אמה"),
+    CONTINENT(
+        "continent",
+        "היבשת",
+        listOf("יבשת"),
+        "יבשת|באירופה|באסיה|באפריקה|באוקיאניה|בצפון אמריקה|בדרום אמריקה|במרכז אמריקה",
+    ),
+    ANTHEM("anthem", "ההמנון", listOf("המנון לאומי", "המנון"), "ההמנון|המנונה"),
+    HAPPENED(
+        "happened",
+        "התאריכים",
+        listOf("תאריכים", "תאריך"),
+        "פרצה?|התרחשה?|נמשכה?|התחוללה?|נערכה?|התקיימה?|החלה?|הסתיימה?",
+    ),
     ;
 
     /** What [article] says of it as of [today], and whether it is a whole sentence of the article; null when nothing. */
@@ -59,7 +77,7 @@ enum class Fact(
         AGE -> age(article, today)
         CAPITAL -> row(article)?.replace(COORDINATES, "")?.replace(BIGGEST, "")?.trim(' ', ',')
         POPULATION, AREA, HEIGHT, LENGTH -> row(article)?.replace(RANK, "")?.replace(TWICE, "$1")?.trim()
-        FOUNDED -> row(article)?.takeIf { it.any(Char::isDigit) }
+        FOUNDED, HAPPENED -> row(article)?.takeIf { it.any(Char::isDigit) }
         else -> row(article)
     }
 
@@ -86,7 +104,7 @@ enum class Fact(
         private const val LONGEST = 300
 
         private val NUMBERS =
-            setOf(BORN_WHEN, DIED_WHEN, AGE, POPULATION, AREA, HEIGHT, LENGTH, FOUNDED)
+            setOf(BORN_WHEN, DIED_WHEN, AGE, POPULATION, AREA, HEIGHT, LENGTH, FOUNDED, HAPPENED)
         private val NUMBER = Regex("""\d|מיליון|מיליארד|אלף|אלפים""")
 
         /** Older than anyone who is alive: the article does not say that they died. */
