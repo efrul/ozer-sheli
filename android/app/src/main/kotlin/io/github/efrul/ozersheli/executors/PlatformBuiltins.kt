@@ -4,6 +4,10 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.builtins.PhoneApp
+import io.github.efrul.ozersheli.builtins.PhoneApps
+import io.github.efrul.ozersheli.builtins.TriggerApp
+import io.github.efrul.ozersheli.builtins.TriggerNotification
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
@@ -15,6 +19,7 @@ import io.github.efrul.ozersheli.platform.AppActions
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.platform.WhereNow
+import io.github.efrul.ozersheli.tts.PhoneVoice
 import kotlinx.coroutines.flow.first
 
 /**
@@ -34,6 +39,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val dayNames: suspend () -> DayNames = {
         DayNames(HebrewDates(graph.zmanimPlace().inIsrael), graph.settings.calendar.first().dates)
     }
+    val phoneApps = PhoneApps { name -> graph.appIndex.resolve(name)?.let { PhoneApp(it.packageName, it.label) } }
+    val voice = PhoneVoice(context)
     return listOf(
         NotesCreate(graph.notes),
         NotesAppend(graph.notes),
@@ -105,6 +112,10 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         PlacesSaved(places),
         PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
         TriggerPlace(graph.savedPlaces),
+        TriggerApp(phoneApps),
+        TriggerNotification(phoneApps),
+        SpeechSay(voice),
+        NotificationsAloud(voice, graph.notifications),
         ConditionPlace(graph.savedPlaces, WhereNow(graph.location, graph.placeAlerts::isInside)),
         AutomationsPause(pause = true, paused, graph.settings::setAutomationsPaused),
         AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),

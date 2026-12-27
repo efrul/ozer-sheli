@@ -281,6 +281,14 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             tool.endsWith(".car") -> OzerIcons.Car
             tool.endsWith(".bluetooth") -> OzerIcons.Bluetooth
             tool.endsWith(".wifi") -> OzerIcons.Wifi
+            tool == "trigger.message" -> OzerIcons.Chat
+            tool == "trigger.alert" -> OzerIcons.Notifications
+            tool.startsWith("trigger.call") -> OzerIcons.Call
+            tool.startsWith("trigger.app") -> OzerIcons.Apps
+            tool == "trigger.screen.unlock" -> OzerIcons.LockOpen
+            tool == "trigger.screen.state" || tool == "trigger.phone.start" -> OzerIcons.Smartphone
+            tool == "condition.place" -> OzerIcons.Place
+            tool == "condition.zmanim" -> OzerIcons.Sun
             else -> OzerIcons.Bolt
         }
 

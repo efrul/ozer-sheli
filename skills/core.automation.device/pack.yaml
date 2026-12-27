@@ -3,7 +3,7 @@ id: core.automation.device
 version: 0.3.0
 engine: ">=0.5.0"
 name: { he: "אוטומציות: מה שקורה בטלפון", en: "Automations: phone events and state" }
-description: { he: "מתי אוטומציה מופעלת ומה היא בודקת, לפי מה שקורה בטלפון. מתי: כשהסוללה יורדת או מתמלאת, כשמחברים או מנתקים טעינה או אוזניות, כשנכנסים לרכב או יוצאים ממנו, כשהטלפון מתחבר לרמקול או לשעון בבלוטות', וכשהוא מתחבר לוויפי או מתנתק ממנו. מה היא בודקת: אם הסוללה חלשה, אם הטלפון בטעינה, אם האוזניות מחוברות, אם אנחנו ברכב, אם יש וויפי ואם הטלפון על שקט. בלי אינטרנט." }
+description: { he: "מתי אוטומציה מופעלת ומה היא בודקת, לפי מה שקורה בטלפון. מתי: כשהסוללה יורדת או מתמלאת, כשמחברים או מנתקים טעינה או אוזניות, כשנכנסים לרכב או יוצאים ממנו, כשהטלפון מתחבר לרמקול או לשעון בבלוטות', וכשהוא מתחבר לוויפי או מתנתק ממנו, כשפותחים את הטלפון או אפליקציה, כשמגיעה הודעה או התראה וכשיש שיחה. מה היא בודקת: אם הסוללה חלשה, אם הטלפון בטעינה, אם האוזניות מחוברות, אם אנחנו ברכב, אם יש וויפי ואם הטלפון על שקט. בלי אינטרנט." }
 summary: { he: "אוטומציות לפי הטלפון: סוללה, טעינה, אוזניות, רכב ובלוטות׳" }
 category: automation
 tags: [automation, device, offline]
@@ -12,8 +12,15 @@ homepage: https://github.com/efrul/ozer-sheli
 # Bluetooth: the name and kind of the device that connected (Android 12 and later). Location: the name of a Wi-Fi
 # network, which Android gives only with it, also in the background. The engine asks for each one only when an
 # automation needs it.
+# Usage access tells which app is in front, notification access who wrote, and the state of the phone, the call log and
+# the contacts who calls.
 permissions:
   - android.permission.BLUETOOTH_CONNECT
+  - android.permission.PACKAGE_USAGE_STATS
+  - android.permission.BIND_NOTIFICATION_LISTENER_SERVICE
+  - android.permission.READ_PHONE_STATE
+  - android.permission.READ_CALL_LOG
+  - android.permission.READ_CONTACTS
   - android.permission.ACCESS_FINE_LOCATION
   - android.permission.ACCESS_BACKGROUND_LOCATION
 
@@ -50,6 +57,18 @@ lexicon:
       # הביתה" arrives.
       place_arrive: "(מגיע|מגיעה|מגיעים|מגיעות|אגיע|נגיע|יגיע|תגיע|יגיעו|הגעתי|הגענו|חוזר|חוזרת|חוזרים|חוזרות|אחזור|נחזור|חזרתי|חזרנו|נכנס|נכנסת|נכנסים|נכנסות|אכנס|ניכנס|נכנסתי|נכנסנו|בא|באה|באים|באות|אבוא|נבוא)"
       place_leave: "(יוצא|יוצאת|יוצאים|יוצאות|אצא|נצא|יצאתי|יצאנו|עוזב|עוזבת|עוזבים|עוזבות|אעזוב|נעזוב|עזבתי|עזבנו|הולך|הולכת|הולכים|הולכות|אלך|נלך|חוזר|חוזרת|חוזרים|חוזרות|אחזור|נחזור|נוסע|נוסעת|נוסעים|נוסעות|אסע|ניסע)"
+      # The phone in the hand (trigger.screen), an app (trigger.app), a message (trigger.message) and a call.
+      phone_open: "(פותח|פותחת|פותחים|פותחות|אפתח|נפתח|פתחתי|פתחנו|משחרר|משחררת|משחררים|פותח נעילה של|פותחת נעילה של|מסיר נעילה של)"
+      app_use: "(פותח|פותחת|פותחים|פותחות|אפתח|נפתח|פתחתי|נכנס|נכנסת|נכנסים|נכנסות|אכנס|נכנסתי|מפעיל|מפעילה|מפעילים|מתחיל להשתמש|מתחילה להשתמש)"
+      app_leave: "(יוצא|יוצאת|יוצאים|יוצאות|אצא|נצא|יצאתי|סוגר|סוגרת|סוגרים|סוגרות|אסגור|סגרתי|עוזב|עוזבת|עוזבים)"
+      app_word: "(אפליקציה|אפליקציית|יישום|תוכנה)"
+      msg_comes: "(מגיעה|מגיעות|הגיעה|הגיעו|תגיע|יגיעו|נכנסת|נכנסות|נכנסה|מתקבלת|מתקבלות|התקבלה|מקבל|מקבלת|מקבלים|מקבלות|קיבלתי|אקבל|נקבל|יש|באה|קופצת|תהיה)"
+      msg_word: "(הודעה|הודעת טקסט|הודעה חדשה|הודעות|הודעות חדשות|מסרון|סמס|הודעת סמס|sms)"
+      alert_word: "(התראה|התראה חדשה|התראות|נוטיפיקציה|עדכון|נוטיפיקציות)"
+      msg_writes: "(כותב|כותבת|כותבים|כותבות|כתב|כתבה|כתבו|יכתוב|יכתבו|שולח|שולחת|שולחים|שולחות|שלח|שלחה|שלחו|ישלח|ישלחו)"
+      call_word: "(שיחה|שיחת טלפון|טלפון|צלצול)"
+      calls_me: "(מתקשר|מתקשרת|מתקשרים|מתקשרות|יתקשר|יתקשרו|מטלפן|מטלפנת|מחייג|מחייגת)"
+      stranger: "((מספר|מישהו) (לא מוכר|לא ידוע|זר|שלא באנשי הקשר|שלא מוכר|שאני לא מכיר|שאני לא מכירה)|זר|חסוי|מספר חסוי)"
       place_depart: "(יוצא|יוצאת|יוצאים|יוצאות|אצא|נצא|יצאתי|יצאנו|הולך|הולכת|הולכים|הולכות|אלך|נלך|נוסע|נוסעת|נוסעים|נוסעות|אסע|ניסע|זז|זזה|זזים|אזוז|נזוז)"
 
 lists:
@@ -105,6 +124,18 @@ lists:
       he: [רמקול, רמקולים, רמקול בלוטות׳, רמקול חכם, בידורית, סאונדבר, סאונד בר, מערכת שמע, מערכת סטריאו, סטריאו, speaker]
     - id: watch
       he: [שעון, שעון חכם, שעון יד, צמיד, צמיד כושר, צמיד חכם, סמארטווטש, סמרטווטש, smartwatch, watch]
+  # What the screen does by itself (trigger.screen).
+  screen_state:
+    - id: on
+      he: [נדלק, נדלקת, נדלקה, דולק, מואר, מתעורר]
+    - id: off
+      he: [נכבה, נכבית, כבה, כבוי, נעול, ננעל, ננעלת, נחשך, נחשכת]
+  # What happens to a call besides ringing (trigger.call).
+  call_end:
+    - id: ended
+      he: [מסתיימת, מסתיים, נגמרת, נגמר, נגמרה, הסתיימה, תסתיים, מתנתקת, מתנתק, התנתקה]
+    - id: missed
+      he: [לא נענתה, לא נענית, שלא נענתה, שלא נענית, שלא עניתי לה, שפספסתי, שפיספסתי, שלא נענה, הוחמצה]
   # The ringer mode as condition.ringer checks it, in the words ringer.set (core.device) sets it with.
   ringer_state:
     - id: silent
@@ -660,6 +691,382 @@ tools:
       - "אני יוצא מהבית"
       - "אני מגיע לעבודה"
       - "אני יוצא מהאוטו"
+
+  # The phone in use, and people: what opens, who writes and who calls.
+
+  - id: trigger.screen.unlock
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשפותחים את הטלפון" }
+    description: { he: "מפעיל אוטומציה בכל פעם שפותחים את הנעילה של הטלפון ('כשאני פותח את הטלפון'). למסך שנדלק או נכבה יש את trigger.screen.state, ולפתיחה של אפליקציה את trigger.app.open." }
+    tags: [screen]
+    params: {}
+    run: { builtin: trigger.screen, args: { state: unlocked } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות לפתיחה של הטלפון."
+    sentences:
+      he:
+        - "<phone_open!> [את] [(ה|נעילת ה)] <device_phone> [שלי] [מהנעילה]"
+        - "<device_phone> (נפתח|משתחרר) [מהנעילה]"
+        - "(פותח|פותחת|פותחים|משחרר|משחררת|משחררים|מסיר|מסירה) [את] (נעילה|נעילת המסך|נעילת הטלפון|מסך|נעילה של הטלפון)"
+    examples:
+      - "אני פותח את הטלפון"
+      - "אני פותחת את הטלפון"
+      - "פותחים את הטלפון"
+      - "אפתח את הטלפון"
+      - "אני פותח את הפלאפון"
+      - "אני פותחת את הנייד שלי"
+      - "אני משחרר את הנעילה"
+      - "אנחנו פותחים את המכשיר"
+      - "אני פותח את המסך"
+      - "הטלפון נפתח"
+      - "אני פותח את נעילת המסך"
+    negatives:
+      - "אני פותח את וייז"
+      - "הטלפון נטען"
+      - "תפתח את הגדרות הטלפון"
+      - "המסך נכבה"
+
+  - id: trigger.screen.state
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהמסך נדלק או נכבה" }
+    description: { he: "מפעיל אוטומציה כשהמסך של הטלפון נדלק או נכבה ('כשהמסך נכבה'). לפתיחה של הנעילה יש את trigger.screen.unlock." }
+    tags: [screen]
+    params:
+      state: { type: enum, list: screen_state, required: true, ask: { he: "כשהמסך נדלק, או כשהוא נכבה?" }, suggest: [on, off] }
+    run: { builtin: trigger.screen, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות למסך."
+    sentences:
+      he:
+        - "(מסך|מסך הטלפון|צג|תצוגה) [של הטלפון] {state!}"
+    examples:
+      - text: "המסך נכבה"
+        params: { state: off }
+      - text: "המסך נדלק"
+        params: { state: on }
+      - text: "מסך הטלפון נכבה"
+        params: { state: off }
+      - text: "המסך של הטלפון נדלק"
+        params: { state: on }
+      - text: "המסך ננעל"
+        params: { state: off }
+      - "המסך כבוי"
+      - "התצוגה נכבית"
+      - "המסך דולק"
+      - "המסך נעול"
+      - "המסך מתעורר"
+    negatives:
+      - "תכבה את המסך"
+      - "אני פותח את הטלפון"
+      - "הסוללה נגמרת"
+
+  - id: trigger.app.open
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשפותחים אפליקציה" }
+    description: { he: "מפעיל אוטומציה כשאפליקציה נפתחת ('כשאני פותח את וייז', 'כשאני נכנסת לספוטיפיי'). צריך גישה לנתוני שימוש, שנותנים פעם אחת בהגדרות של אנדרואיד. ליציאה מאפליקציה יש את trigger.app.close." }
+    tags: [apps]
+    params:
+      app: { type: app, required: true, ask: { he: "איזו אפליקציה?" } }
+    run: { builtin: trigger.app, args: { app: "{app.query}", state: opened } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app}."
+    sentences:
+      he:
+        - "<app_use!> [(את|ל|ב)] [<app_word>] [של] {app}"
+        - "<app_word> [של] {app} (נפתחת|נפתח|עולה)"
+        - "{app} (נפתחת|נפתח)"
+    examples:
+      - text: "אני פותח את וייז"
+        params: { app: "וייז" }
+      - text: "אני נכנסת לספוטיפיי"
+        params: { app: "ספוטיפיי" }
+      - text: "פותחים את יוטיוב"
+        params: { app: "יוטיוב" }
+      - "אני פותחת את המצלמה"
+      - "אני נכנס לוואטסאפ"
+      - "אפתח את גוגל מפות"
+      - "אנחנו פותחים את נטפליקס"
+      - "אני פותח את אפליקציית הבנק"
+      - "וייז נפתח"
+      - "אני מפעיל את פנגו"
+      - "אני נכנס לאפליקציה של כללית"
+    negatives:
+      - "אני פותח את הטלפון"
+      - "תפתח את וייז"
+      - "אני נכנס לאוטו"
+      - "אני נכנס הביתה"
+      - "אני יוצא מוייז"
+
+  - id: trigger.app.close
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשיוצאים מאפליקציה" }
+    description: { he: "מפעיל אוטומציה כשיוצאים מאפליקציה, כלומר כשאפליקציה אחרת נפתחת במקומה או כשחוזרים למסך הבית ('כשאני יוצא מוייז'). צריך גישה לנתוני שימוש. לפתיחה יש את trigger.app.open." }
+    tags: [apps]
+    params:
+      app: { type: app, required: true, ask: { he: "איזו אפליקציה?" } }
+    run: { builtin: trigger.app, args: { app: "{app.query}", state: closed } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app}."
+    sentences:
+      he:
+        - "<app_leave!> [(את|מ)] [<app_word>] [של] {app}"
+        - "<app_word> [של] {app} (נסגרת|נסגר)"
+        - "{app} (נסגרת|נסגר)"
+    examples:
+      - text: "אני יוצא מוייז"
+        params: { app: "וייז" }
+      - text: "אני סוגרת את ספוטיפיי"
+        params: { app: "ספוטיפיי" }
+      - "אני סוגר את יוטיוב"
+      - "יוצאים מנטפליקס"
+      - "אני יוצאת מהמצלמה"
+      - "אני סוגר את אפליקציית הבנק"
+      - "וייז נסגר"
+      - "אנחנו סוגרים את נטפליקס"
+      - "אני עוזב את וואטסאפ"
+      - "אסגור את גוגל מפות"
+    negatives:
+      - "אני יוצא מהבית"
+      - "אני יוצא מהאוטו"
+      - "אני פותח את וייז"
+      - "תסגור את וייז"
+
+  - id: trigger.message
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמגיעה הודעה" }
+    description: { he: "מפעיל אוטומציה כשמגיעה הודעה, מכל אחד או מאדם או קבוצה מסוימים, בוואטסאפ, ב-SMS ובכל אפליקציה שמראה הודעות ('כשמגיעה הודעה מאמא', 'כשדני כותב לי'). צריך גישה להתראות. להתראות של אפליקציה, שאינן הודעות, יש את trigger.alert." }
+    tags: [messages, notifications]
+    params:
+      from: { type: contact, required: false }
+      app: { type: app, required: false }
+    run: { builtin: trigger.notification, args: { kind: message, from: "{from.query}", app: "{app.query}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app}."
+    sentences:
+      he:
+        - "<msg_comes!> [לי|לנו|אליי] <msg_word> [חדשה|חדשות] [(ב|מ)(וואטסאפ|ווטסאפ|וואצאפ|טלגרם)]"
+        - "<msg_comes!> [לי|לנו|אליי] <msg_word> [חדשה|חדשות] מ{from}"
+        - "<msg_comes!> [לי|לנו|אליי] <msg_word> [חדשה|חדשות] מ{from} ב{app}"
+        - "{from} <msg_writes!> [לי|לנו|אליי] [<msg_word>]"
+        - "<msg_writes!> (לי|לנו) <msg_word>"
+    examples:
+      - text: "מגיעה הודעה מאמא"
+        params: { from: "אמא" }
+      - text: "אני מקבל הודעה מדני"
+        params: { from: "דני" }
+      - text: "אמא כותבת לי"
+        params: { from: "אמא" }
+      - text: "אבא שולח לי הודעה"
+        params: { from: "אבא" }
+      - text: "נכנסת הודעה מהגן"
+      - "מגיעה הודעה"
+      - "אני מקבלת הודעה חדשה"
+      - "מגיעה הודעה בוואטסאפ"
+      - "יש הודעה חדשה משרה"
+      - text: "מגיעה הודעה מסבתא בוואטסאפ"
+        params: { from: "סבתא" }
+      - "שולחים לי הודעה"
+      - "תגיע הודעה מיוסי"
+      - "קיבלתי מסרון מהבנק"
+    negatives:
+      - "תשלח הודעה לאמא"
+      - "אמא מתקשרת"
+      - "מגיעה התראה מהבנק"
+      - "אני מגיע לאמא"
+
+  - id: trigger.alert
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמגיעה התראה" }
+    description: { he: "מפעיל אוטומציה כשאפליקציה מראה התראה, או כשמגיעה התראה עם מילים מסוימות ('כשמגיעה התראה מהבנק', 'כשמגיעה התראה עם המילה משלוח'). צריך גישה להתראות. להודעות מאנשים יש את trigger.message." }
+    tags: [notifications]
+    params:
+      app: { type: app, required: false }
+      words: { type: text, required: false }
+    run: { builtin: trigger.notification, args: { app: "{app.query}", words: "{words}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app}."
+    sentences:
+      he:
+        - "<msg_comes!> [לי|לנו|אליי] <alert_word>"
+        - "<msg_comes!> [לי|לנו|אליי] <alert_word> (מ|של) [<app_word>] {app}"
+        - "<msg_comes!> [לי|לנו|אליי] (<alert_word>|<msg_word>) (עם|שיש בה|שכתוב בה|שאומרת|שכוללת) [(המילה|המילים|הטקסט)] {words}"
+        - "<alert_word> [של|מ] {app} (מגיעה|קופצת)"
+    examples:
+      - text: "מגיעה התראה מהבנק"
+      - text: "אני מקבל התראה מפנגו"
+        params: { app: "פנגו" }
+      - text: "קופצת התראה של וולט"
+        params: { app: "וולט" }
+      - "מגיעה התראה"
+      - "אני מקבלת התראה חדשה"
+      - text: "מגיעה התראה עם המילה משלוח"
+        params: { words: "משלוח" }
+      - text: "מגיעה הודעה עם המילים קוד אימות"
+        params: { words: "קוד אימות" }
+      - text: "מגיעה התראה שכתוב בה חבילה"
+        params: { words: "חבילה" }
+      - "יש התראה מאפליקציית הבנק"
+      - "תגיע נוטיפיקציה מהיומן"
+      - "הגיעה התראה מביט"
+    negatives:
+      - "מגיעה הודעה מאמא"
+      - "תכבה את ההתראות"
+      - "מה ההתראות שלי"
+      - "הסוללה נגמרת"
+
+  - id: trigger.call.incoming
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמתקשרים אליי" }
+    description: { he: "מפעיל אוטומציה כשהטלפון מצלצל, מכל אחד או מאדם מסוים ('כשיש שיחה נכנסת', 'כשאמא מתקשרת'). צריך גישה למצב הטלפון, ולאדם מסוים גם ליומן השיחות ולאנשי הקשר. למספר שאינו באנשי הקשר יש את trigger.call.stranger, ולסוף של שיחה את trigger.call.over." }
+    tags: [calls]
+    params:
+      from: { type: contact, required: false }
+    run: { builtin: trigger.call, args: { state: ringing, from: "{from.query}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות לשיחה."
+    sentences:
+      he:
+        - "{from} <calls_me!> [אליי|אלי|אלינו|לי]"
+        - "<calls_me!> (אליי|אלי|אלינו|לי)"
+        - "(יש|מגיעה|נכנסת|מקבל|מקבלת|מקבלים|אקבל) [לי|לנו|אליי] <call_word> [נכנסת|נכנס] [מ{from}]"
+        - "{from} (מצלצל|מצלצלת) (אליי|אלי|אלינו)"
+        - "<device_phone> (מצלצל|מצלצלת|יצלצל)"
+    examples:
+      - text: "אמא מתקשרת"
+        params: { from: "אמא" }
+      - text: "דני מתקשר אליי"
+        params: { from: "דני" }
+      - text: "יש שיחה נכנסת מאבא"
+        params: { from: "אבא" }
+      - text: "אני מקבלת שיחה מהמנהל"
+      - "יש שיחה נכנסת"
+      - "מתקשרים אליי"
+      - "הטלפון מצלצל"
+      - "נכנסת שיחה"
+      - "סבתא מצלצלת אליי"
+      - "אני מקבל טלפון מהגן"
+      - "יתקשרו אליי"
+    negatives:
+      - "תתקשר לאמא"
+      - "מי התקשר אליי"
+      - "אמא כותבת לי"
+      - "השיחה מסתיימת"
+      - "תדליק את הפנס"
+
+  - id: trigger.call.stranger
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמתקשר מספר לא מוכר" }
+    description: { he: "מפעיל אוטומציה כשהטלפון מצלצל ממספר שאינו באנשי הקשר, או ממספר חסוי ('כשמתקשר מספר לא מוכר'). צריך גישה למצב הטלפון, ליומן השיחות ולאנשי הקשר. לכל שיחה, או לאדם מסוים, יש את trigger.call.incoming." }
+    tags: [calls]
+    params: {}
+    run: { builtin: trigger.call, args: { state: ringing, who: unknown } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות לשיחה."
+    sentences:
+      he:
+        - "<calls_me!> [אליי|אלי|אלינו|לי] [מ] <stranger!>"
+        - "<stranger!> <calls_me!> [אליי|אלי|אלינו|לי]"
+        - "(יש|מגיעה|נכנסת|מקבל|מקבלת|מקבלים|אקבל) [לי|לנו|אליי] <call_word> [נכנסת] [מ] <stranger!>"
+    examples:
+      - "מתקשר מספר לא מוכר"
+      - "מתקשר אליי מספר לא מוכר"
+      - "מספר לא מוכר מתקשר"
+      - "יש שיחה ממספר לא מוכר"
+      - "אני מקבל שיחה ממספר חסוי"
+      - "מתקשר אליי מישהו שאני לא מכיר"
+      - "נכנסת שיחה ממספר זר"
+      - "מספר חסוי מתקשר אליי"
+      - "מתקשרים אליי ממספר לא ידוע"
+      - "אני מקבלת שיחה נכנסת ממספר לא מוכר"
+    negatives:
+      - "אמא מתקשרת"
+      - "מי התקשר אליי"
+      - "תשמור את המספר"
+
+  - id: trigger.call.over
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כששיחה מסתיימת" }
+    description: { he: "מפעיל אוטומציה כששיחה מסתיימת, או כשהטלפון צלצל ולא ענו ('כשהשיחה מסתיימת', 'כשיש שיחה שלא נענתה'). צריך גישה למצב הטלפון. לצלצול עצמו יש את trigger.call.incoming." }
+    tags: [calls]
+    params:
+      state: { type: enum, list: call_end, required: true, ask: { he: "כשהשיחה מסתיימת, או כשלא עונים לה?" }, suggest: [ended, missed] }
+    run: { builtin: trigger.call, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות לשיחה."
+    sentences:
+      he:
+        - "[יש] [לי] <call_word> {state!}"
+        - "{state!} [לי] <call_word>"
+    examples:
+      - text: "השיחה מסתיימת"
+        params: { state: ended }
+      - text: "שיחה נגמרת"
+        params: { state: ended }
+      - text: "יש שיחה שלא נענתה"
+        params: { state: missed }
+      - "השיחה נגמרה"
+      - "מסתיימת שיחה"
+      - "יש לי שיחה שלא נענתה"
+      - "שיחת טלפון מסתיימת"
+      - "השיחה מתנתקת"
+      - "יש שיחה שפספסתי"
+      - "השיחה תסתיים"
+    negatives:
+      - "מתקשרים אליי"
+      - "תדליק את הפנס"
+      - "הסוללה נגמרת"
+      - "מתי הייתה השיחה האחרונה"
+
+  - id: trigger.phone.start
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהטלפון נדלק" }
+    description: { he: "מפעיל אוטומציה אחרי שהטלפון נדלק או הופעל מחדש ('כשהטלפון נדלק', 'אחרי הפעלה מחדש'). למסך שנדלק יש את trigger.screen.state." }
+    tags: [device]
+    params: {}
+    run: { builtin: trigger.boot, args: {} }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות להדלקה של הטלפון."
+    sentences:
+      he:
+        - "[<device_phone>] (מופעל|הופעל|עולה|עלה) מחדש"
+        - "<device_phone> (נדלק|מופעל|עולה|מסיים לעלות|הופעל)"
+        - "(מדליק|מדליקה|מדליקים|מפעיל מחדש|מפעילה מחדש|מפעילים מחדש) [את] <device_phone> [מחדש]"
+    examples:
+      - "הטלפון נדלק"
+      - "הטלפון מופעל מחדש"
+      - "אני מדליק את הטלפון"
+      - "אני מפעילה מחדש את הטלפון"
+      - "הטלפון עולה מחדש"
+      - "המכשיר נדלק"
+      - "הפלאפון נדלק"
+      - "הטלפון הופעל מחדש"
+      - "אנחנו מדליקים את הטלפון"
+      - "הנייד מופעל"
+    negatives:
+      - "המסך נדלק"
+      - "אני פותח את הטלפון"
+      - "תשתיק את הטלפון"
+      - "הטלפון נטען"
 
   # Conditions: what is so about the phone when a trigger fires, or when a request with "אם" runs. They are said as a
   # state ("הסוללה מתחת ל-20", "הטלפון בטעינה"), and a trigger above reads many of the same words: the marker decides,

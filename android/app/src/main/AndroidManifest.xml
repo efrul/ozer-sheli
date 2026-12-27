@@ -36,8 +36,11 @@
     <!-- calllog.last ("מי התקשר אליי"). The assistant role grants it on Android 10 and later (AOSP roles.xml); before
          that, and when the app is not the assistant, the result card asks for it. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Automations that wait for a call ("כשאמא מתקשרת"): that the phone rings, is answered and hangs up. Asked before
+         such an automation is saved; who calls comes from the call log's permission and the contacts. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- Screen time today, for the tile of "נתונים" on the dashboard (U20). Usage access is turned on by the user in the
-         system settings; a tap on the tile opens that screen while it is off. -->
+         system settings; a tap on the tile opens that screen while it is off. Also automations that wait for an app to be opened (trigger.app). -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
@@ -725,6 +728,17 @@
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
                 <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The phone rings, is answered or hangs up, for the automations that wait for it. Off until one does. Exported
+             because the system sends it; the broadcast is protected, so no other app can. -->
+        <receiver
+            android:name=".automations.CallEventReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
             </intent-filter>
         </receiver>
 

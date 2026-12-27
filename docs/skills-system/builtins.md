@@ -228,6 +228,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `calendar.events` | `date` (רשות; בלעדיו היום), ומ-0.5 `range` (רשות: `week`, שבעת הימים מהתאריך, `month`, החודש שמתחיל בתאריך, `two_days`, התאריך והיום שאחריו, או `next`, האירוע הבא) → `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `date`, `day` ("מחר", "ביום שלישי"), `text` (משפט עם המספר ושורה לכל דבר, של כל היום קודם, עד 8). מ-0.5 גם התזכורות של אותם ימים (`reminders`, כמה הן, ו-`kind` לכל פריט: `event`, `phone` או `reminder`) ו-`days`, הימים לכרטיס. האירועים הם משני היומנים יחד (`AllEvents`): של העוזר תמיד, ושל הטלפון (`CalendarContract.Instances`, לפי יום, כך שאירוע חוזר מופיע כמו ביומן; רק יומנים מוצגים, בלי הזמנות שנדחו) כשיש גישה אליו ו"אירועים מיומן הטלפון" דלוק. אירוע שרשום בשניהם נאמר פעם אחת | רשות: `READ_CALENDAR`, ליומן הטלפון | 0.3 |
 | `events.add` | אירוע חדש ביומן של העוזר ([ADR-0020](../adr/0020-own-calendar-events.md)), בלי אפליקציית יומן, חשבון או הרשאה: `title`, `when` (תאריך ושעה, או יום לבד מפרמטר [`as_said`](pack-format.md#51-פרמטרים), והוא אירוע לכל היום), `repeat` (`yearly`, `monthly`, `weekly`, `daily`). במקום `when`: `days` (ימי השבוע, ראשון הוא 1) ו-`time` (רשות), לאירוע של כל שבוע. האירוע נשמר לפי הלוח שהתאריך נאמר בו, ו"כל שנה" הולך אחריו; ליום שנאמר אחרת ("מחר") זה הלוח שבהגדרות. ההתראה היא זו שבהגדרות, ולאירוע של כל היום בבוקר שלו. → `id`, `title`, `date`, `time`, `allDay`, `hebrew`, `when` ("מחר ב-10:00"), `text` ("רשמתי ביומן, מחר ב-10:00: פגישה עם רונית."). "ביטול" מוחק את האירוע | – | 0.5 |
 | `notifications.read` | `NotificationListenerService.getActiveNotifications` (מאזין ההתראות של העוזר, אחרי שהמשתמש נתן לו גישה להתראות): `app` (חבילה, או חלק משם האפליקציה), `from` (מי שכתב: חלק מהכותרת או מהטקסט), `limit` (5, עד 10) → `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" ושורה לכל אחת, החדשה ראשונה: "וואטסאפ · אמא: אני בדרך"; בלי התראות "אין התראות."). התראות קבועות, סיכומי קבוצה וההתראות של העוזר לא נכנסות. שום דבר לא נשמר. בלי גישה נכשל עם `permission android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`, והכרטיס פותח את המסך שלה | גישה להתראות | 0.3 |
+| `notifications.aloud` | מקריא בקול את ההודעה שהפעילה את האוטומציה (`trigger.notification`), ובלי אחת כזאת את ההתראה החדשה ביותר. מחזיר `spoken`, `from`, `text`. במצב שקט או רטט, בלי אוזניות, לא מקריא, ו-`spoken` הוא `false`. נכשל ב-`no_voice` כשאין בטלפון קול בעברית | 0.5 |
+| `speech.say` | `text`: אומר אותו בקול, ומחכה עד שנאמר. מחזיר `spoken`, `text`, ובאותם כללים | 0.5 |
 | `notifications.reply` | הפעולה עם `RemoteInput` שבהתראה: `from`, `text`, `app` → עונה להתראה החדשה ביותר מ-`from` שיש בה תשובה בכתב, והאפליקציה שלה שולחת → `to`, `app`, `text`. בקטלוג `confirm: always`. בלי התראה כזו נכשל עם `notifications.reply: not_found` | גישה להתראות | 0.3 |
 
 ## תחבורה ציבורית (פלטפורמה)
@@ -310,6 +312,9 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.bluetooth` | `state`, `kind` (`car`, `speaker`, `watch`, `headphones`, לפי הסוג שהמכשיר מדווח), `device` (חלק משם המכשיר; גובר על `kind`) | `watch: bluetooth`, `state`, `kind`, `device`, `text` ("כשהטלפון מתחבר לרכב בבלוטות'"), `permissions`: `BLUETOOTH_CONNECT`, שאנדרואיד 12 ומעלה דורש כדי לראות חיבורי בלוטות' | 0.4 |
 | `trigger.wifi` | `state`, `network` (שם הרשת) | `watch: wifi`, `state`, `network`, `text` ("כשהטלפון מתחבר לרשת Home"); עם `network` גם `permissions`: מיקום מדויק ומיקום ברקע, כי רק איתם אנדרואיד נותן את שם הרשת | 0.4 |
 | `trigger.said` | `phrase` (מה אומרים), `also` (עוד דרכים לומר את זה, אחת בכל שורה) | `watch: said`, `phrases` (כל הדרכים, כל אחת פעם אחת, בלי סימני הפיסוק שמסביב), `text` (`כשאומרים "לילה טוב"`). נכשל כשאין ב-`phrase` אף מילה | 0.5 |
+| `trigger.screen` | `state`: `unlocked` (בלי: פתיחה של הנעילה), `on` או `off` (המסך) | `watch: screen`, `state`, `text` ("כשפותחים את הטלפון") | 0.5 |
+| `trigger.call` | `state`: `ringing` (בלי), `answered`, `ended`, `missed` (צלצל ולא נענה) או `outgoing`; `from` (שם) ו-`number`, לאדם אחד; `who: unknown`, למספר שאינו באנשי הקשר | `watch: call`, מה שנאמר, `text` ("כשיש שיחה נכנסת מאמא"), `permissions`: `READ_PHONE_STATE`, ועם אדם גם `READ_CALL_LOG` ו-`READ_CONTACTS`. באירוע יש `from` ו-`number` | 0.5 |
+| `trigger.boot` | – | `watch: boot`, `text` ("כשהטלפון נדלק אחרי שהיה כבוי") | 0.5 |
 | `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |
 | `condition.is_shabbat` | `city` | `value`, `text` ("בשבת או בחג"); בשבת או בחג גם `until` (סוף השבת, בשעון של המכשיר) ו-`name` ("צאת השבת", "צאת החג") | 0.4 |
@@ -368,6 +373,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
 | `trigger.place` | `place` (`home`, ‏`work` או המזהה של מקום שנוסף, עם מיקום שמור), `state`: `arrive` (בלי) או `leave`, `radius` (מטרים שלמים, 50–10,000; בלי: 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions`: מיקום מדויק ומיקום ברקע, כי רק איתם אנדרואיד אומר לאפליקציה שהטלפון הגיע למקום. בלי מיקום שמור נכשל ב-"no position saved for home" | 0.4 |
+| `trigger.app` | `app` (שם או חבילה), `state`: `opened` (בלי) או `closed` | `watch: app`, `app` (החבילה), `label`, `state`, `text` ("כשפותחים את וייז"), `permissions`: גישה לנתוני שימוש. נכשל ב-"app not found" כשאין אפליקציה כזאת | 0.5 |
+| `trigger.notification` | `kind: message` (רק מה שמישהו כתב), `from` (אדם או קבוצה, לפי השם שבהתראה), `app` (שם או חבילה), `words` (מילים שכתובות בה) | `watch: notification`, אלה, `text` ("כשמגיעה הודעה מאמא"), `permissions`: גישה להתראות, ו-`cooldown` של 2 שניות. באירוע יש `from`, ‏`message`, ‏`chat` ו-`label` (שם האפליקציה), שהצעדים קוראים כ-`{trigger.message}` | 0.5 |
 
 תנאי של מקום בודק אם הטלפון נמצא שם עכשיו ("אם אני בבית"). האפליקציה (`platform/WhereNow`) מבקשת מיקום מ-10 הדקות
 האחרונות. כשאין כזה, למשל בתוך בניין, עונה מה שההתראות על אותו עיגול אמרו לאחרונה, אם אוטומציה אחרת מחכה לו. בלי שניהם
@@ -386,13 +393,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 
 ### פלטפורמה
 
-את האירועים של טריגרי המכשיר האפליקציה שומעת בעצמה ([automation.md §3](../platform/automation.md#3-טריגרים)); כאן הטריגרים
-שהם עצמם קוד של אנדרואיד.
-
-| מזהה | מנגנון | גרסה |
-|---|---|---|
-| `trigger.notification` | `NotificationListenerService` (הגדרה מוגבלת) | 0.7 |
-| `trigger.sms.received` | `SMS_RECEIVED` | 0.7 |
+את האירועים של טריגרי המכשיר האפליקציה שומעת בעצמה ([automation.md §3](../platform/automation.md#3-טריגרים)). הודעת SMS
+היא אירוע של `trigger.notification`, דרך ההתראה של אפליקציית ההודעות, ולכן אין לה טריגר משלה.
 
 ## גרסאות
 

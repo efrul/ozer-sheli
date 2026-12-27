@@ -59,6 +59,9 @@ object PureBuiltins {
         TriggerBluetooth(),
         TriggerWifi(),
         TriggerSaid(),
+        TriggerScreen(),
+        TriggerCall(),
+        TriggerBoot(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionIsShabbat(place),
@@ -410,6 +413,48 @@ object BuiltinCatalog {
                 pure = true,
                 since = "0.5",
                 description = "A command: its steps run when phrase, or a line of also, is said to the assistant.",
+            ),
+            spec(
+                "trigger.screen",
+                "כשפותחים את הטלפון",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: unlocked (default), or the screen turns on or off.",
+            ),
+            spec(
+                "trigger.call",
+                "כשיש שיחה",
+                mapOf(
+                    "state" to p(ParamType.TEXT),
+                    "from" to p(ParamType.TEXT),
+                    "number" to p(ParamType.TEXT),
+                    "who" to p(ParamType.TEXT),
+                ),
+                DEVICE_RETURNS + r(
+                    "state" to ValueType.TEXT,
+                    "from" to ValueType.TEXT,
+                    "number" to ValueType.TEXT,
+                    "who" to ValueType.TEXT,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(PhoneEvents.PHONE_STATE, READ_CALL_LOG, READ_CONTACTS),
+                pure = true,
+                since = "0.5",
+                description = "state: ringing (default), answered, ended, missed or outgoing. from, number: one " +
+                    "person; who: unknown, for a number that is not a contact's.",
+            ),
+            spec(
+                "trigger.boot",
+                "כשהטלפון נדלק",
+                emptyMap(),
+                DEVICE_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "When the phone has started up.",
             ),
             spec(
                 "condition.time.between",
@@ -820,6 +865,26 @@ object BuiltinCatalog {
             description = "The notifications on the phone, newest first, filtered by app or by who wrote; needs " +
                 "notification access, which the user gives in the system settings.",
             since = "0.3",
+        ),
+        spec(
+            "notifications.aloud",
+            "הקראה של מה שהגיע",
+            emptyMap(),
+            r("spoken" to ValueType.BOOLEAN, "from" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            ToolKind.ACTION,
+            description = "Reads aloud the message that the automation ran on (trigger.notification), or the newest " +
+                "notification. Not spoken in silent mode without headphones.",
+            since = "0.5",
+        ),
+        spec(
+            "speech.say",
+            "אמירה בקול",
+            mapOf(TEXT to p(ParamType.TEXT, true)),
+            r("spoken" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+            ToolKind.ACTION,
+            description = "Says text aloud with the phone's Hebrew voice, and waits until it was said. Not spoken in " +
+                "silent mode without headphones. Fails with no_voice when the phone has no Hebrew voice.",
+            since = "0.5",
         ),
         spec(
             "notifications.reply",
@@ -1349,10 +1414,46 @@ object BuiltinCatalog {
 
     /**
      * Arriving at a saved place and leaving it (`PlaceTriggers.kt`), from 0.4. The logic is in the JVM, but the app keeps
-     * where the places are and watches them, so it is not pure: `ozer` runs it with every place saved.
+     * where the places are and watches them, so it is not pure: `ozer` runs it with every place saved. The triggers of
+     * an app and of a notification need the names of the installed apps in the same way.
      */
     private val PLACE_TRIGGERS: List<BuiltinSpec>
         get() = listOf(
+            spec(
+                "trigger.app",
+                "כשפותחים אפליקציה",
+                mapOf("app" to p(ParamType.TEXT, true), "state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("app" to ValueType.TEXT, "label" to ValueType.TEXT, "state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                permissions = setOf(PhoneEvents.USAGE_ACCESS),
+                since = "0.5",
+                description = "app: a name or a package. state: opened (default) or closed. Needs usage access.",
+            ),
+            spec(
+                "trigger.notification",
+                "כשמגיעה הודעה או התראה",
+                mapOf(
+                    "kind" to p(ParamType.TEXT),
+                    "from" to p(ParamType.TEXT),
+                    "app" to p(ParamType.TEXT),
+                    "words" to p(ParamType.TEXT),
+                ),
+                DEVICE_RETURNS + r(
+                    "kind" to ValueType.TEXT,
+                    "from" to ValueType.TEXT,
+                    "app" to ValueType.TEXT,
+                    "words" to ValueType.TEXT,
+                    "label" to ValueType.TEXT,
+                    "message" to ValueType.TEXT,
+                    "chat" to ValueType.TEXT,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(PhoneEvents.NOTIFICATION_ACCESS),
+                since = "0.5",
+                description = "kind: message, for what somebody wrote. from: a person or a group. app: a name or a " +
+                    "package. words: said in it. The event has from, message and label for the steps. Needs " +
+                    "notification access.",
+            ),
             spec(
                 "trigger.place",
                 "כשמגיעים למקום",

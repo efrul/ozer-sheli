@@ -48,6 +48,7 @@
     <string name="fail_moovidos_timeout">מובידוס לא ענתה בזמן. אפשר לבקש שוב.</string>
     <string name="fail_moovidos_old">הגרסה של מובידוס בטלפון לא יודעת לענות לעוזר. צריך לעדכן אותה.</string>
     <string name="action_grant_phone">הרשאה לחייג</string>
+    <string name="action_grant_phone_state">גישה למצב הטלפון</string>
     <string name="action_grant_bluetooth">גישה לבלוטות׳</string>
     <string name="action_grant_music">גישה למוזיקה</string>
     <string name="action_grant_background_location">גישה למיקום גם ברקע</string>
@@ -437,13 +438,15 @@
     <string name="create_automation">אוטומציה</string>
     <string name="create_command">פקודה</string>
     <string name="channel_listening">האזנה ברקע</string>
-    <string name="channel_listening_description">התראה קבועה בזמן שאוטומציות מחכות לסוללה, לטעינה, לאוזניות או לוויפי, כשעוזר שלי אינו העוזר של המערכת</string>
+    <string name="channel_listening_description">התראה קבועה בזמן שאוטומציות מחכות לסוללה, לטעינה, לאוזניות, לוויפי, לפתיחת הטלפון או לאפליקציה, כשעוזר שלי אינו העוזר של המערכת</string>
     <string name="listening_title">האזנה לטלפון בשביל אוטומציות</string>
     <string name="listening_any">אוטומציות שמחכות לאירוע בטלפון</string>
     <string name="listening_battery">סוללה</string>
     <string name="listening_power">טעינה</string>
     <string name="listening_headphones">אוזניות</string>
     <string name="listening_wifi">וויפי</string>
+    <string name="listening_screen">פתיחת הטלפון</string>
+    <string name="listening_app">אפליקציה שנפתחת</string>
     <string name="channel_stopwatch">סטופר</string>
     <string name="channel_stopwatch_description">הסטופר של העוזר, בזמן שהוא פועל</string>
     <string name="stopwatch_running">הסטופר פועל</string>
@@ -760,6 +763,7 @@
     <string name="settings_calls">שיחות</string>
     <string name="settings_direct_calls">חיוג ישיר</string>
     <string name="action_grant_notifications">גישה להתראות</string>
+    <string name="action_grant_usage">גישה לנתוני שימוש</string>
     <string name="notification_listener_label">עוזר שלי: התראות ונגנים</string>
     <string name="settings_notifications">גישה להתראות</string>
     <string name="settings_notifications_on">מופעלת: \"מה ההתראות שלי\", \"תענה ל…\" ו\"מה מתנגן\" עובדים. ההתראות נקראות רק כשמבקשים, ולא נשמרות</string>
@@ -856,6 +860,7 @@
     <string name="access_call_log">יומן השיחות</string>
     <string name="access_sms">שליחת הודעות</string>
     <string name="access_phone">חיוג</string>
+    <string name="access_phone_state">מתי יש שיחה</string>
     <string name="access_calendar">היומן שבטלפון</string>
     <string name="access_location">מיקום</string>
     <string name="access_background_location">מיקום כל הזמן</string>
@@ -866,6 +871,7 @@
     <string name="access_do_not_disturb">נא לא להפריע</string>
     <string name="access_write_settings">שינוי הגדרות הטלפון</string>
     <string name="access_read_notifications">קריאת התראות</string>
+    <string name="access_usage">איזו אפליקציה פתוחה</string>
     <string name="access_overlay">הצגה מעל אפליקציות אחרות</string>
     <string name="packs_search">חיפוש בחבילות</string>
     <string name="packs_filter_missing">חסרה הרשאה</string>

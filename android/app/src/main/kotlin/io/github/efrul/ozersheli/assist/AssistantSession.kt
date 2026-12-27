@@ -11,6 +11,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.provider.Settings
 import android.view.View
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.LaunchedEffect
@@ -315,6 +316,7 @@ class AssistantSession(context: Context) :
             ResultAction.SPEECH_SETTINGS -> launch(speechSettingsIntent(context))
             ResultAction.GRANT_MIC -> openActivity(WidgetIntents.MODE_LISTEN)
             ResultAction.NOTIFICATION_ACCESS -> launch(AndroidNotifications.accessIntent(context))
+            ResultAction.USAGE_ACCESS -> launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             ResultAction.UNLOCK -> handOver(permission = null)
             else -> action.permission?.let(::handOver)
         }

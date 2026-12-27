@@ -208,7 +208,12 @@ class ConditionZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPla
     private companion object {
         /** The zmanim the night starts with: after them is the whole night, and before them is the day. */
         val EVENING = setOf(
-            Zman.CANDLE_LIGHTING, Zman.HAVDALAH, Zman.SUNSET, Zman.TZEIT, Zman.TZEIT_RT, Zman.CHATZOT_LAYLA,
+            Zman.CANDLE_LIGHTING,
+            Zman.HAVDALAH,
+            Zman.SUNSET,
+            Zman.TZEIT,
+            Zman.TZEIT_RT,
+            Zman.CHATZOT_LAYLA,
             Zman.FAST_END,
         )
 
