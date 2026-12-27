@@ -925,10 +925,12 @@ class DefaultAssistantEngine(
 
     /**
      * Whether [compound] is a command said whole: something that is clearly to be done follows its words. "כשאני אומר
-     * לילה טוב" is only the words of one, although "טוב" by itself is a little like "בוקר טוב".
+     * לילה טוב" is only the words of one, although "טוב" by itself is a little like "בוקר טוב". So is "כשאני אומר שלום
+     * בית", although "בית" by itself is the way home: one word at the end is a word of what is said.
      */
     private fun saysCommand(compound: CompoundInterpretation): Boolean = compound.trigger?.toolId == SAID &&
-        complete(compound) && compound.steps.all { it.score >= config.executeThreshold }
+        complete(compound) && compound.steps.all { it.score >= config.executeThreshold } &&
+        compound.said.singleOrNull()?.trim()?.contains(' ') != false
 
     /** Whether [top], which opens a new command, is a guess, and [compound] is clear and speaks of no command. */
     private fun clearerThan(top: Interpretation, compound: CompoundInterpretation): Boolean =

@@ -52,6 +52,7 @@ class CommandsTest {
     private val unread = "כשאני אומר לילה טוב תעשו קסם"
     private val arriving = "כשאני אומר שלום ומגיע הביתה תדליקו את הפנס"
     private val words = "כשאני אומר לילה טוב"
+    private val home = "כשאני אומר שלום בית"
     private val guessed = "כשאני בדלת תכבו את הפנס"
 
     private val saved = mutableListOf<Pair<Plan, AutomationText>>()
@@ -64,7 +65,7 @@ class CommandsTest {
     private val torchOff = interpretation("torch.set", "state" to SlotValue.Enum("off", "תכבו"))
     private val engine = DefaultAssistantEngine(
         TableRecognizer(
-            single = listOf(whole, lacking, unread, arriving, words).associateWith(::newCommand) +
+            single = listOf(whole, lacking, unread, arriving, words, home).associateWith(::newCommand) +
                 (guessed to newCommand(guessed).map { it.copy(score = 0.78) }),
             compound = mapOf(
                 whole to command("לילה טוב", torchOff),
@@ -72,6 +73,8 @@ class CommandsTest {
                     "חלב",
                     Interpretation("reminders.create", emptyMap(), 0.9, missing = listOf("text", "when")),
                 ),
+                // "בית" by itself is the way home.
+                home to command("שלום", torchOff).copy(said = listOf("בית")),
                 arriving to command("שלום", torchOff).copy(
                     trigger = interpretation("trigger.location.arrive", "place" to SlotValue.Text("הביתה")),
                 ),
@@ -116,11 +119,11 @@ class CommandsTest {
 
     @Test
     fun `a command that is not understood to its end opens to be written by hand`() = runTest {
-        for (request in listOf(lacking, unread, arriving, words)) {
+        for (request in listOf(lacking, unread, arriving, words, home)) {
             val answer = assertInstanceOf(Response.Done::class.java, engine.handle(Request(request)))
             assertEquals("פתחתי פקודה חדשה: ${request.removePrefix("כשאני אומר ")}", answer.say)
         }
-        assertEquals(4, opened.calls.size)
+        assertEquals(5, opened.calls.size)
         assertTrue(saved.isEmpty())
         assertNotNull(engine.draft(whole), "a page is filled from one that is")
         assertNull(engine.draft(words))
