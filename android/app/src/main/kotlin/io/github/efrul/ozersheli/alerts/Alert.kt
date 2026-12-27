@@ -23,6 +23,9 @@ enum class AlertKind(
     REMINDER(OzerIcons.Reminder, R.string.alert_kind_reminder, Alerts.CHANNEL_REMINDERS),
     EVENT(OzerIcons.Event, R.string.alert_kind_event, Alerts.CHANNEL_EVENTS),
 
+    /** Before a prayer in one of the user's synagogues (ADR-0024). It comes in the reminders' channel. */
+    MINYAN(OzerIcons.Synagogue, R.string.alert_kind_minyan, Alerts.CHANNEL_REMINDERS),
+
     /** A timer that ended. It always rings, in a channel of its own. */
     TIMER(OzerIcons.Timer, R.string.timer_title, TimerNotifier.CHANNEL_RINGING, TimerNotifier.CHANNEL_RINGING),
 }

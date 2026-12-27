@@ -13,6 +13,7 @@ import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
+import io.github.efrul.ozersheli.data.model.Minyan
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.NoteLabel
@@ -20,6 +21,8 @@ import io.github.efrul.ozersheli.data.model.OpenListItem
 import io.github.efrul.ozersheli.data.model.PersonalAction
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.model.Shul
+import io.github.efrul.ozersheli.data.model.ShulWithMinyanim
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import kotlinx.coroutines.flow.Flow
@@ -428,4 +431,56 @@ interface EventDao {
 
     @Query("DELETE FROM events WHERE id = :id")
     suspend fun delete(id: Long)
+}
+
+@Dao
+interface MinyanDao {
+    /** Every synagogue with its prayers, in the user's order (since version 10, ADR-0024). */
+    @Transaction
+    @Query("SELECT * FROM shuls ORDER BY position, id")
+    fun observeAll(): Flow<List<ShulWithMinyanim>>
+
+    @Transaction
+    @Query("SELECT * FROM shuls ORDER BY position, id")
+    suspend fun all(): List<ShulWithMinyanim>
+
+    @Transaction
+    @Query("SELECT * FROM shuls WHERE id = :id")
+    suspend fun get(id: Long): ShulWithMinyanim?
+
+    @Query("SELECT COALESCE(MAX(position), -1) FROM shuls")
+    suspend fun maxPosition(): Int
+
+    @Insert
+    suspend fun insertShul(shul: Shul): Long
+
+    @Update
+    suspend fun updateShul(shul: Shul)
+
+    @Query("DELETE FROM shuls WHERE id = :id")
+    suspend fun deleteShul(id: Long)
+
+    @Insert
+    suspend fun insertMinyanim(minyanim: List<Minyan>): List<Long>
+
+    @Query("UPDATE minyanim SET remindBefore = :before WHERE id = :id")
+    suspend fun remindBefore(id: Long, before: Int?)
+
+    @Transaction
+    suspend fun remind(before: Map<Long, Int?>) = before.forEach { (id, minutes) -> remindBefore(id, minutes) }
+
+    @Query("DELETE FROM minyanim WHERE id = :id")
+    suspend fun deleteMinyan(id: Long)
+
+    @Query("DELETE FROM minyanim WHERE shulId = :shulId")
+    suspend fun deleteMinyanimOf(shulId: Long)
+
+    /** [shul] as it is now, new when its id is 0, with [minyanim] and no others. Returns its id. */
+    @Transaction
+    suspend fun write(shul: Shul, minyanim: List<Minyan>): Long {
+        val id = if (shul.id == 0L) insertShul(shul) else shul.id.also { updateShul(shul) }
+        deleteMinyanimOf(id)
+        insertMinyanim(minyanim.map { it.copy(shulId = id) })
+        return id
+    }
 }

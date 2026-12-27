@@ -117,6 +117,9 @@ interface ZmanimActions {
     /** Opens the choice of the place (the city in settings). */
     fun place()
 
+    /** Opens the prayers of the user's synagogues (screens.md §19). */
+    fun minyanim()
+
     /**
      * Sets a reminder [minutesBefore] before [row] of [date] (0: at it, negative: after it), or cancels the one set,
      * with null.
@@ -189,6 +192,7 @@ fun ZmanimScreen(
                 onDay = show,
                 onRemind = { reminding = date to it },
                 onPlace = actions::place,
+                onMinyanim = actions::minyanim,
                 onMethods = { methods = true },
                 modifier = Modifier
                     .fillMaxSize()
@@ -240,6 +244,7 @@ private fun DayPage(
     onDay: (LocalDate) -> Unit,
     onRemind: (ZmanRow) -> Unit,
     onPlace: () -> Unit,
+    onMinyanim: () -> Unit,
     onMethods: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -278,6 +283,11 @@ private fun DayPage(
                     onClick = { onDay(candles.toLocalDate()) },
                 )
             }
+            GroupRow(
+                title = stringResource(R.string.minyanim_title),
+                plainIcon = OzerIcons.Synagogue,
+                onClick = onMinyanim,
+            )
             GroupRow(
                 title = stringResource(R.string.zmanim_place),
                 plainIcon = OzerIcons.Place,
@@ -570,7 +580,7 @@ private fun ReminderPanel(
 }
 
 @Composable
-private fun until(left: Duration): String {
+internal fun until(left: Duration): String {
     val minutes = left.plusSeconds(HALF_MINUTE).toMinutes().toInt().coerceAtLeast(1)
     val hours = minutes / 60
     return when {

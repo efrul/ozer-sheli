@@ -59,6 +59,7 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
                     ?: words.singleOrNull()?.let(HebrewNumbers::gematria)?.toDouble()
                     ?: PhoneNumbers.digitByDigit(words)?.takeIf { it.length <= 9 }?.toDouble()
                 )?.let { ParsedSlot(SlotValue.Number(it, raw)) }
+                ?: PhoneNumbers.inParts(words)?.let { ParsedSlot(SlotValue.Number(it.toDouble(), raw), IN_PARTS) }
 
             SlotType.PERCENT -> HebrewNumbers.parsePercentWords(words)?.let { ParsedSlot(SlotValue.Number(it, raw)) }
 
@@ -114,6 +115,9 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
 
         /** The penalty of a length of time without its unit ("טיימר 15"): any reading that knows the unit is better. */
         private const val NO_UNIT = 0.1
+
+        /** The penalty of a number in two groups of digits ("1 202"): two numbers, where a template has two, are better. */
+        private const val IN_PARTS = 0.1
 
         /** True for the typed slots whose values depend on the lexicon of the pack; the others read the same in all of them. */
         fun usesLexicon(type: SlotType): Boolean = type == SlotType.ENUM || type == SlotType.BOOLEAN

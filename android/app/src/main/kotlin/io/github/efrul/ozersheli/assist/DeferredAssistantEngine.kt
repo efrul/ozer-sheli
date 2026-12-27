@@ -72,7 +72,9 @@ class DeferredAssistantEngine(
 
     override suspend fun automationTools(): List<AutomationTool> = engine().automationTools()
 
-    override suspend fun step(text: String): AutomationStep? = engine().step(text)
+    override suspend fun step(text: String, open: Boolean): AutomationStep? = engine().step(text, open)
+
+    override suspend fun questions(call: PlanCall): List<String> = engine().questions(call)
 
     override suspend fun describe(call: PlanCall): String? = engine().describe(call)
 

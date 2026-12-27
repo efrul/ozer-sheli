@@ -24,13 +24,13 @@ internal data class EventWriting(
     /** The event as the editor shows it. */
     val shown: EventDraft
         get() {
-            val said = said ?: return draft
+            val said = said ?: return onMonthEnd(draft)
             var event = draft
             if (Part.DATE !in byHand) said.date?.let { event = event.copy(date = it) }
             if (Part.BASIS !in byHand) said.calendar?.let { event = withBasis(event, it == SaidCalendar.HEBREW) }
             if (Part.HOURS !in byHand) event = withHours(event, said)
             if (Part.REPEAT !in byHand) said.repeat?.let { event = event.copy(repeat = nameOf(it, event.hebrew)) }
-            return event
+            return onMonthEnd(event)
         }
 
     private fun withHours(event: EventDraft, said: SaidWhen): EventDraft {

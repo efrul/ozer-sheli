@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.engine
 
+import java.time.Duration
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -42,6 +43,18 @@ data class BuiltinContext(
      * must not answer a time in the first, which has passed.
      */
     val offset: ZoneOffset? = null,
+    /**
+     * The params of the tool that a kept answer filled ("ברירות מחדל", [ChoiceStore]) and the request did not say: what
+     * the user usually means, and not what was asked for now.
+     */
+    val kept: Set<String> = emptySet(),
+    /** Whether a [BuiltinResult.asks] is asked: the tool runs alone, for someone who is there to answer. */
+    val mayAsk: Boolean = false,
+    /**
+     * What the trigger of the automation that runs answered, with the event it ran on ("from" and "message" of a
+     * notification): what the steps read as `{trigger.…}`. Empty outside an automation.
+     */
+    val trigger: Map<String, Any?> = emptyMap(),
 ) {
     /** [now] in [zone], at [offset] in the hour that repeats; without [offset], the first of the two. */
     val zoned: ZonedDateTime get() = ZonedDateTime.ofLocal(now, zone, offset)
@@ -66,6 +79,17 @@ data class BuiltinResult(
      * tool's own `say`, which would tell of a screen that is not there yet.
      */
     val waiting: Boolean = false,
+    /**
+     * A param of the tool that it cannot go on without, though the request does not have to say it ("שיר, אמן, אלבום או
+     * תיקייה?"): it is asked, and the tool runs again with the answer. Only in a result that failed, and only when
+     * [BuiltinContext.mayAsk].
+     */
+    val asks: String? = null,
+    /**
+     * The steps after this one come only after so long (`steps.wait`, ADR-0027): [PlanRunner] waits, or hands them on to
+     * run later ([LaterSteps]).
+     */
+    val pause: Duration? = null,
 ) {
     companion object {
         fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)
@@ -244,7 +268,8 @@ interface AssistantEngine {
      * path of an understood request: a tool that always asks first still asks ([Response.NeedsConfirmation]), an
      * undoable step can be undone, and [lastUnderstood] names it [label] for history. An open question is dropped.
      * [PlanOptions.confirm] of the plan can say otherwise: always ask, or never, for steps the user already approved
-     * (a command). [onRan] gets the report of the run once there is one, after the confirmation when it asks first.
+     * (a command). A step without a value that its tool cannot do without, "לשאול בכל פעם", is asked about first, as a
+     * request is ([Response.NeedsInput]), and the next request answers it. [onRan] gets the report of the run once there is one, after the confirmation when it asks first.
      * Engines that run no plans answer [Response.Failed].
      */
     suspend fun run(plan: Plan, label: String, onRan: (suspend (RunReport) -> Unit)? = null): Response =
@@ -262,9 +287,13 @@ interface AssistantEngine {
 
     /**
      * [text] understood as one step of an automation, without running it: its call and how it is said ("פנס (תדליק)").
-     * Null when it is not one complete request, such as one that lacks a value or that could be read two ways.
+     * Null when it is not one complete request, such as one that lacks a value or that could be read two ways. With
+     * [open] it may lack values that are asked for when it runs ([questions]): "תשלחו הודעה לאמא".
      */
-    suspend fun step(text: String): AutomationStep? = null
+    suspend fun step(text: String, open: Boolean = false): AutomationStep? = null
+
+    /** What [run] asks about [call] each time, since it was made without it: "מה לכתוב?". */
+    suspend fun questions(call: PlanCall): List<String> = emptyList()
 
     /**
      * How a trigger or a condition [call] says itself ("כשמחברים אוזניות"), from a dry run; null when it cannot say
@@ -284,7 +313,8 @@ interface AssistantEngine {
     /**
      * Whether [plan], an automation built by hand, can be saved, as a request for one is checked: its trigger and
      * conditions are asked as dry runs, and say why when they cannot be ("צריך לשמור קודם איפה הבית"). [steps] say its
-     * steps, one each. Nothing runs and nothing is saved.
+     * steps, one each. A plan without a trigger is an action's, which may ask for what a step lacks. Nothing runs and
+     * nothing is saved.
      */
     suspend fun check(plan: Plan, steps: List<String>): AutomationCheck = AutomationCheck.Failed("לא הצלחתי.")
 

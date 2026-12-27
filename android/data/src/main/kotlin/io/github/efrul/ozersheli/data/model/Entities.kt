@@ -7,6 +7,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import java.io.Serializable
 
 /**
  * A note. [color] is a note-tint id from the design system ("primary", "yellow"…), so it follows the preset.
@@ -83,8 +84,22 @@ data class NoteItem(
 )
 data class NoteLabel(val noteId: Long, val label: String)
 
-/** How a reminder repeats. [HEBREW_YEARLY] is every year on its Hebrew date (`hebrewDay`, `hebrewMonth`), since 0.5. */
-enum class ReminderRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY, HEBREW_YEARLY }
+/**
+ * How a reminder repeats, stored by name. [MONTH_END] is the last day of every month, [HEBREW_MONTHLY] a day of every
+ * Hebrew month (`hebrewDay`) and [HEBREW_MONTH_END] the last day of it. [HEBREW_YEARLY] is every year on its Hebrew date
+ * (`hebrewDay`, `hebrewMonth`), since 0.5.
+ */
+enum class ReminderRepeat {
+    NONE,
+    DAILY,
+    WEEKDAYS,
+    WEEKLY,
+    MONTHLY,
+    MONTH_END,
+    HEBREW_MONTHLY,
+    HEBREW_MONTH_END,
+    HEBREW_YEARLY,
+}
 
 /**
  * How a reminder or the alert of an event comes (docs/design/screens.md §5): only a line in the notification shade
@@ -362,8 +377,9 @@ data class AutomationRestore(
  * A personal action (ADR-0019, docs/design/screens.md §17): its [name], which is also what to say to run it, its [icon]
  * (an icon id of the design system), and what a tap does ([kind], one of the `KIND_` values, with [target] as JSON):
  *
- * - [KIND_RUN_PLAN]: steps in ozer-plan/1. They are kept once, in the automation [automationId], whose plan has no
- *   trigger until "להפעיל לבד" adds one; [target] is null.
+ * - [KIND_RUN_PLAN]: steps in ozer-plan/1, kept in [target] as a plan without a trigger, whose source says each step in
+ *   words. "להפעיל לבד" makes an automation of its own that starts with the same steps. [automationId] is of the time
+ *   when the steps were meant to be kept there, and is not used.
  * - [KIND_OPEN_SCREEN]: `{"screen": "zmanim", "args": {…}}`. [KIND_TOGGLE]: `{"tool": "torch.set", "args": {…}}`.
  *   [KIND_LISTEN]: `{"tool": "notes.create"}`. [KIND_SAY], [KIND_TYPE]: `{"text": "…"}`.
  *
@@ -411,7 +427,21 @@ data class PersonalAction(
     }
 }
 
-enum class EventRepeat { NONE, DAILY, WEEKLY, MONTHLY, YEARLY, HEBREW_YEARLY }
+/**
+ * How an event repeats. [MONTH_END] is the last day of every month, [HEBREW_MONTHLY] a day of every Hebrew month and
+ * [HEBREW_MONTH_END] the last day of it (`MonthDays` in core:builtins). Stored by name.
+ */
+enum class EventRepeat {
+    NONE,
+    DAILY,
+    WEEKLY,
+    MONTHLY,
+    MONTH_END,
+    HEBREW_MONTHLY,
+    HEBREW_MONTH_END,
+    YEARLY,
+    HEBREW_YEARLY,
+}
 
 /**
  * The answer to the question asked once when an event or reminder falls on a Hebrew date that not every year has
@@ -460,3 +490,61 @@ data class CalendarEvent(
         const val BASIS_HEBREW = "hebrew"
     }
 }
+
+/**
+ * A synagogue the user prays in (ADR-0024, docs/design/screens.md §19), since version 10: its [name] as they call it,
+ * [address] when they wrote one, for navigating to it, and a [note] ("הכניסה מהחצר"). [position] orders them as the user
+ * added them. Its prayers are [Minyan] rows.
+ */
+@Entity(tableName = "shuls")
+data class Shul(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val address: String? = null,
+    val note: String? = null,
+    @ColumnInfo(defaultValue = "0") val position: Int = 0,
+    val createdAt: Long,
+    val updatedAt: Long,
+) : Serializable
+
+/**
+ * A prayer in a synagogue, since version 10: [prayer] is `shacharit`, `mincha` or `arvit`, on the weekdays of [days]
+ * ("1,2,3,4,5": Sunday is 1; empty is every day). A holiday counts as Shabbat and its eve as Friday: that is worked out
+ * by core:builtins and not kept here.
+ *
+ * It is at [minute] of the day (13:15 is 795), or when that is null, [offset] minutes from the zman [zman] (a
+ * `zmanim.get` id; negative is before it: "20 דקות לפני השקיעה" is `sunset`, -20). [remindBefore] is how many minutes
+ * before it the phone reminds of it, each time; null for never. Goes with its synagogue.
+ */
+@Entity(
+    tableName = "minyanim",
+    foreignKeys = [
+        ForeignKey(
+            entity = Shul::class,
+            parentColumns = ["id"],
+            childColumns = ["shulId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("shulId")],
+)
+data class Minyan(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val shulId: Long,
+    val prayer: String,
+    @ColumnInfo(defaultValue = "''") val days: String = "",
+    val minute: Int? = null,
+    val zman: String? = null,
+    @ColumnInfo(defaultValue = "0") val offset: Int = 0,
+    val note: String? = null,
+    val remindBefore: Int? = null,
+) : Serializable {
+    /** The weekdays of [days], 1 (Sunday) to 7; empty is every day. */
+    val weekdays: Set<Int> get() = days.split(',').mapNotNullTo(sortedSetOf()) { it.trim().toIntOrNull() }
+}
+
+data class ShulWithMinyanim(
+    @Embedded val shul: Shul,
+    @Relation(parentColumn = "id", entityColumn = "shulId")
+    val minyanim: List<Minyan>,
+)

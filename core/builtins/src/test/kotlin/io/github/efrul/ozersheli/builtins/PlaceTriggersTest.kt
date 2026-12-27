@@ -76,8 +76,8 @@ class PlaceTriggersTest {
         assertEquals("3fa9c1", arrive.data["place"])
         // After it was removed, or for a name in place of its id.
         assertEquals("unknown place 'חדר כושר'", gym.answer("place" to "חדר כושר").error)
-        assertEquals(Places.Words("הסופר", "אל הסופר", "מהסופר"), Places.named("הסופר"))
-        assertEquals(Places.Words("IKEA", "ל-IKEA", "מ-IKEA"), Places.named("IKEA"))
+        assertEquals(Places.Words("הסופר", "אל הסופר", "מהסופר", "ליד הסופר"), Places.named("הסופר"))
+        assertEquals(Places.Words("IKEA", "ל-IKEA", "מ-IKEA", "ב-IKEA"), Places.named("IKEA"))
     }
 
     @Test
@@ -111,6 +111,34 @@ class PlaceTriggersTest {
         }
         assertTrue(trigger.answer("place" to "home", "radius" to 50).ok)
         assertTrue(trigger.answer("place" to "home", "radius" to 10_000).ok)
+    }
+
+    @Test
+    fun `being at a place is read from the phone, within the same radius`() = runTest {
+        var asked: Triple<String, PlacePosition, Int>? = null
+        val phone = PhonePlace { place, position, radius ->
+            asked = Triple(place, position, radius)
+            Read.Value(radius >= 300)
+        }
+        val now = BuiltinContext(LocalDateTime.parse("2026-12-20T10:00"), zone = ZoneId.of("Asia/Jerusalem"))
+        val condition = ConditionPlace(saved, phone)
+        val far = condition.invoke(mapOf("place" to "home"), now)
+        assertEquals(false, far.data["value"])
+        assertEquals("כשנמצאים בבית", far.data["text"])
+        assertEquals(listOf(DeviceEvents.FINE_LOCATION, DeviceEvents.BACKGROUND_LOCATION), far.data["permissions"])
+        assertEquals(Triple("home", home, 150), asked)
+        assertEquals(true, condition.invoke(mapOf("place" to "home", "radius" to 300), now).data["value"])
+        // Dry, it says itself and does not look for the phone.
+        asked = null
+        assertFalse("value" in condition.answer("place" to "home").data)
+        assertNull(asked)
+        assertEquals("no position saved for work", condition.answer("place" to "work").error)
+        assertEquals("unknown place 'gym'", condition.answer("place" to "gym").error)
+        val hidden = ConditionPlace(saved) { _, _, _ -> Read.Denied(DeviceEvents.FINE_LOCATION) }
+        assertEquals(
+            "permission ${DeviceEvents.FINE_LOCATION}",
+            hidden.invoke(mapOf("place" to "home"), now).error,
+        )
     }
 
     @Test

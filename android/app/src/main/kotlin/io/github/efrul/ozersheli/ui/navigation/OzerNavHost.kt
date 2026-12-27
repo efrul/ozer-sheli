@@ -67,6 +67,7 @@ import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.builtins.PlaceZmanim
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeStat
@@ -89,6 +90,7 @@ import io.github.efrul.ozersheli.ui.actions.ActionEditScreen
 import io.github.efrul.ozersheli.ui.actions.ActionEditViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationPageDestination
 import io.github.efrul.ozersheli.ui.automations.AutomationsDestination
+import io.github.efrul.ozersheli.ui.automations.appPicks
 import io.github.efrul.ozersheli.ui.backup.rememberBackupActions
 import io.github.efrul.ozersheli.ui.calendar.CalendarDestination
 import io.github.efrul.ozersheli.ui.calendar.EventDestination
@@ -115,6 +117,8 @@ import io.github.efrul.ozersheli.ui.home.HomeViewModel
 import io.github.efrul.ozersheli.ui.home.SuggestionsDestination
 import io.github.efrul.ozersheli.ui.icons.PhoneIconsDestination
 import io.github.efrul.ozersheli.ui.lists.ListDestination
+import io.github.efrul.ozersheli.ui.minyan.MinyanimDestination
+import io.github.efrul.ozersheli.ui.minyan.ShulDestination
 import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
 import io.github.efrul.ozersheli.ui.notes.NotesDestination
 import io.github.efrul.ozersheli.ui.notes.NotesFilter
@@ -137,6 +141,7 @@ import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.ui.settings.SettingsTopicRoute
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
 import io.github.efrul.ozersheli.ui.settings.openSettings
+import io.github.efrul.ozersheli.ui.settings.rememberWikiPicker
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.ui.skills.skillsScreens
 import io.github.efrul.ozersheli.ui.stopwatch.StopwatchDestination
@@ -237,13 +242,13 @@ fun OzerNavHost(
         composable<HistoryRoute> { HistoryDestination(graph, trying, nav) }
         composable<AutomationsRoute> { AutomationsDestination(graph, nav) }
         composable<AutomationEditRoute> { entry ->
-            AutomationPageDestination(graph, nav, new = entry.toRoute<AutomationEditRoute>())
+            AutomationPageDestination(graph, trying, nav, new = entry.toRoute<AutomationEditRoute>())
         }
         composable<AutomationRoute> { entry ->
-            AutomationPageDestination(graph, nav, id = entry.toRoute<AutomationRoute>().id)
+            AutomationPageDestination(graph, trying, nav, id = entry.toRoute<AutomationRoute>().id)
         }
         composable<ActionEditRoute> { entry ->
-            ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav)
+            ActionEditDestination(graph, trying, entry.toRoute<ActionEditRoute>().id, nav)
         }
         composable<StopwatchRoute> { entry ->
             StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
@@ -253,7 +258,30 @@ fun OzerNavHost(
                 graph,
                 onBack = { nav.navigateUp() },
                 onPlace = { nav.openSettings(SettingsTopic.CALENDAR) },
+                onMinyanim = { nav.navigate(MinyanimRoute) },
                 start = rememberDay(entry.toRoute<ZmanimRoute>().date),
+            )
+        }
+        composable<MinyanimRoute> { entry ->
+            val deleted by entry.savedStateHandle.getStateFlow(DELETED_SHUL, 0L).collectAsStateWithLifecycle()
+            MinyanimDestination(
+                graph,
+                onBack = { nav.navigateUp() },
+                onEdit = { nav.navigate(ShulRoute(it ?: 0L)) },
+                deleted = deleted,
+                onDeleted = { entry.savedStateHandle[DELETED_SHUL] = 0L },
+            )
+        }
+        composable<ShulRoute> { entry ->
+            val id = entry.toRoute<ShulRoute>().id
+            ShulDestination(
+                graph,
+                id,
+                onClose = { nav.navigateUp() },
+                onDelete = {
+                    nav.previousBackStackEntry?.savedStateHandle?.set(DELETED_SHUL, id)
+                    nav.navigateUp()
+                },
             )
         }
         composable<CalendarRoute> { entry ->
@@ -325,7 +353,7 @@ fun OzerNavHost(
         LocalMessages provides messages,
         LocalDateAsking provides rememberDateAsking(graph),
         LocalAlertStyle provides alertStyle,
-        LocalSpeechInput provides remember { { graph.speechInput(context) } },
+        LocalSpeechInput provides remember { { long -> graph.speechInput(context, long) } },
         LocalZmanim provides remember { { PlaceZmanim(graph.zmanimPlace(), graph.clock.zone) } },
     ) {
         Box(propagateMinConstraints = true) {
@@ -404,6 +432,9 @@ private fun NavController.openOverDashboard(route: Any) {
 /** Where the event editor leaves, for the calendar under it, the day of the event it saved. */
 private const val ADDED_ON = "added_on"
 
+/** Where a synagogue's screen leaves, for the minyanim under it, which one to delete, so that it can be put back there. */
+private const val DELETED_SHUL = "deleted_shul"
+
 /**
  * The day that a route carries as text, or null when it carries none; the same object for as long as the text is the
  * same. NavHost composes a screen's entry again when its transition ends and when "back" begins, and with a new object
@@ -419,13 +450,19 @@ private const val FADE_OUT = 140
 private val screenFadeIn = fadeIn(tween(FADE_IN))
 private val screenFadeOut = fadeOut(tween(FADE_OUT))
 
-/** A button of the user's own, new or saved. */
+/** An action of the user's own, new or saved; it is tried in the assistant over it. */
 @Composable
-private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavController) {
+private fun ActionEditDestination(graph: AppGraph, trying: AssistantTry, id: String?, nav: NavController) {
     val vm = viewModel(key = "action-${id ?: "new"}") { ActionEditViewModel(graph, id) }
     val state by vm.state.collectAsStateWithLifecycle()
     val tools by vm.tools.collectAsStateWithLifecycle()
     val grant = rememberAccessRequest(onAnswer = vm::refresh)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    fun run(action: Action?) {
+        if (action == null) return
+        scope.launch { trying.run(graph, action) { screen -> nav.navigate(graph.routeOf(context, screen)) } }
+    }
     LifecycleResumeEffect(vm) {
         vm.refresh()
         onPauseOrDispose { }
@@ -434,23 +471,31 @@ private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavControll
     ActionEditScreen(
         draft = state,
         tools = tools,
+        messages = vm.messages,
         actions = ActionEditActions(
             onName = vm::setName,
             onIcon = vm::setIcon,
+            onAdd = vm::canAdd,
             onChoose = vm::choose,
-            onRequest = vm::setRequest,
+            onStep = { index, step -> vm.setStep(index, step) },
+            onWords = vm::setWords,
+            onRemove = vm::remove,
+            onMove = vm::move,
+            onTryStep = { run(vm.stepToTry(it)) },
             onSwitchMode = vm::setSwitchMode,
+            onAskFirst = vm::setAskFirst,
             onInQuick = vm::setInQuick,
             onInTile = vm::setInTile,
             onInShortcut = vm::setInShortcut,
             onShowWhen = vm::setShowWhen,
             onGrant = grant,
             preview = vm::preview,
-            onTry = vm::tryIt,
-            onTried = vm::clearTried,
+            onTry = { run(vm.state.value.action()) },
             onSave = vm::save,
+            onByItself = { nav.navigate(AutomationEditRoute(action = id)) },
             onDelete = vm::delete,
             onClose = { nav.popBackStack() },
+            picks = remember(graph) { graph.appPicks() },
         ),
     )
 }
@@ -853,6 +898,9 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onListenInBackground = vm::setListenInBackground,
             onOpenAutomations = { nav.navigate(AutomationsRoute) },
             onPauseAutomations = vm::setAutomationsPaused,
+            onPickWiki = rememberWikiPicker(vm::chooseWiki),
+            onForgetWiki = vm::forgetWiki,
+            onDownloadWiki = { openSite(context, it.url) },
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onChangelog = { nav.navigate(ChangelogRoute) },
             onLicenses = { nav.navigate(LicensesRoute) },

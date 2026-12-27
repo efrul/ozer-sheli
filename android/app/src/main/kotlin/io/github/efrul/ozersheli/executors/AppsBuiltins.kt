@@ -275,3 +275,53 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
         const val AMBIGUOUS_RANGE = 0.05
     }
 }
+
+/**
+ * `contacts.numbers { query, all? }` → `count`, `name`, `items` and `text`: every number of the contact that `query` names
+ * ("המספר של אמא: 050-123-4567.", or "המספרים של נועם לוי: נייד …, בית …."), and of each when several fit it as well.
+ * With `all`, of everyone with that name in theirs. `items` (`name`, `detail`, `request`), a row for each number, only
+ * when there are several. No match is a failure, so the tool says its `he.fail`.
+ */
+class ContactsNumbers(private val contacts: ContactsDirectory) : Builtin {
+    override val id = "contacts.numbers"
+    override val permissions: Set<String> = setOf(Manifest.permission.READ_CONTACTS)
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val query = Args.string(args, "query") ?: return BuiltinResult.fail("missing query")
+        if (!contacts.canRead()) return BuiltinResult.fail("permission READ_CONTACTS")
+        val phones = contacts.numbers(query, all = Args.bool(args, "all") == true)
+        val first = phones.firstOrNull() ?: return BuiltinResult.fail("no contact matches $query")
+        val people = phones.groupBy { it.contactId }.values
+        val text = when {
+            phones.size == 1 -> "המספר של ${first.name}: ${CallLines.number(first.number)}."
+
+            people.size == 1 -> "המספרים של ${first.name}: ${phones.joinToString(", ", transform = ::said)}."
+
+            else -> people.joinToString("\n") { of ->
+                "${of.first().name}: ${of.joinToString(", ", transform = ::said)}."
+            }
+        }
+        // A name that is on several rows does not tell which of them to call.
+        val byName = phones.groupingBy { it.name }.eachCount()
+        val rows = if (phones.size == 1) emptyList() else phones
+        return BuiltinResult(
+            data = mapOf(
+                "count" to phones.size,
+                "name" to first.name,
+                "items" to rows.map { phone ->
+                    val number = CallLines.number(phone.number)
+                    val whom = if (byName.getValue(phone.name) > 1) number else phone.name
+                    mapOf(
+                        "name" to phone.name,
+                        "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),
+                        "request" to "להתקשר ${hebrewPrefix("ל", whom)}",
+                    )
+                },
+                "text" to text,
+            ),
+        )
+    }
+
+    private fun said(phone: ContactPhone): String =
+        listOfNotNull(phone.kind, CallLines.number(phone.number)).joinToString(" ")
+}

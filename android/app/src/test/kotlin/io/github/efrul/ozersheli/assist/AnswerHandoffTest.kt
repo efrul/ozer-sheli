@@ -9,6 +9,12 @@ import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
+import io.github.efrul.ozersheli.ui.navigation.EventRoute
+import io.github.efrul.ozersheli.ui.navigation.ListRoute
+import io.github.efrul.ozersheli.ui.navigation.MinyanimRoute
+import io.github.efrul.ozersheli.ui.navigation.NoteRoute
+import io.github.efrul.ozersheli.ui.navigation.NotesRoute
+import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -73,6 +79,25 @@ class AnswerHandoffTest {
         advanceUntilIdle()
         assertEquals(Intent.ACTION_MAIN, read.openAppIntent(app).action)
         assertEquals("ברשימה: חלב, לחם.", AnswerHandoff.take()?.state?.result?.title)
+    }
+
+    @Test
+    fun `what was made opens itself, and what was deleted the screen it was on`() = runTest {
+        suspend fun route(tool: String, vararg data: Pair<String, Any?>): Any? {
+            val c =
+                controller(Response.Done("בוצע.", ResultCard("", toolId = tool, data = mapOf(*data)), undoable = true))
+            c.submitText("בקשה")
+            testScheduler.advanceUntilIdle()
+            return MainActivity.routeFor(c.openAppIntent(app))
+        }
+        assertEquals(NoteRoute(3), route("notes.create", "id" to 3L))
+        assertEquals(NoteRoute(3), route("screen.note", "id" to 3L))
+        assertEquals(NotesRoute, route("notes.delete", "id" to 3L))
+        assertEquals(ListRoute(4), route("lists.add", "listId" to 4L))
+        assertEquals(RemindersRoute(id = 5), route("reminders.create", "id" to 5L))
+        assertEquals(RemindersRoute(), route("reminders.cancel", "id" to 5L))
+        assertEquals(EventRoute(id = 6), route("calendar.add", "id" to 6L))
+        assertEquals(MinyanimRoute, route("minyan.add", "id" to "7"))
     }
 
     @Test

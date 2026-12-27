@@ -24,6 +24,7 @@ class AlarmRestorer(
     private val stopwatch: Stopwatch,
     private val timers: Timers,
     private val events: suspend () -> Unit,
+    private val minyanim: suspend () -> Unit,
     private val wasForceStopped: () -> Boolean,
 ) {
     /**
@@ -51,6 +52,7 @@ class AlarmRestorer(
     suspend fun restore() {
         part("the reminders") { scheduler.rescheduleAll(reminders) }
         part("the events") { events() }
+        part("the minyanim") { minyanim() }
         part("the automations") { automations.restoreAlarms() }
         part("the stopwatch") { stopwatch.restore() }
         part("the timers") { timers.restore() }

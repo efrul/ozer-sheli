@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -97,6 +99,7 @@ internal fun NoteText(
     scroll: ScrollState,
     heard: String?,
     level: () -> Float,
+    goesOn: Boolean = false,
 ) {
     if (!draft.trashed || draft.title.isNotBlank()) {
         PlainField(
@@ -139,6 +142,7 @@ internal fun NoteText(
             style = noteBodyStyle,
             minLines = TEXT_LINES,
             room = TOOLS_ROOM,
+            goesOn = goesOn,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
         )
     } else if (body) {
@@ -305,6 +309,7 @@ private fun ItemRow(
             .padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val name = item.text.ifBlank { stringResource(R.string.note_item) }
         Checkbox(
             checked = item.done,
             onCheckedChange = { done: Boolean ->
@@ -316,7 +321,9 @@ private fun ItemRow(
                 uncheckedColor = content.copy(alpha = 0.8f),
                 checkmarkColor = container,
             ),
-            modifier = if (enabled) Modifier else Modifier.padding(14.dp),
+            modifier = Modifier
+                .padding(if (enabled) 0.dp else 14.dp)
+                .semantics { contentDescription = name },
         )
         CompositionLocalProvider(LocalContentColor provides content.copy(alpha = if (item.done) 0.65f else 1f)) {
             BackspaceAtStart(

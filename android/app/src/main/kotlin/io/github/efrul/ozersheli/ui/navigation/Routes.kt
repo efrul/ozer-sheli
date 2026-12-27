@@ -80,10 +80,10 @@ data object AutomationsRoute
 /**
  * The page of a new automation (U18), filled from [idea], a sentence or a ready idea (U44), when it starts from one.
  * With [command] it is a new command of the user's own (docs/platform/automation.md §3.2): what followed "כשאני אומר",
- * or "" for an empty one.
+ * or "" for an empty one. With [action] it does what that personal action does (U45, "להפעיל לבד").
  */
 @Serializable
-data class AutomationEditRoute(val idea: String? = null, val command: String? = null)
+data class AutomationEditRoute(val idea: String? = null, val command: String? = null, val action: String? = null)
 
 /** The page of one automation, to see and to change it. */
 @Serializable
@@ -100,6 +100,14 @@ data class StopwatchRoute(val tab: Int = 0)
 /** The zmanim of [date] (ISO, "" for today; screens.md §15, U23): a day of the calendar opens its own. */
 @Serializable
 data class ZmanimRoute(val date: String = "")
+
+/** The prayers of the user's synagogues (screens.md §19). */
+@Serializable
+data object MinyanimRoute
+
+/** A synagogue of the user's to change, or a new one without [id]. */
+@Serializable
+data class ShulRoute(val id: Long = 0L)
 
 /** The skill packs (screens.md §8): what is installed, by topic, updates, and a pack from a file. */
 @Serializable

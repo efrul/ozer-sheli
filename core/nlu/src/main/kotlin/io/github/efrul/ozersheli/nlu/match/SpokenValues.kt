@@ -93,7 +93,7 @@ internal class SpokenValues(
         return context.parseTyped(scope, from, to, spec)?.takeIf { it.penalty == 0.0 }?.value
     }
 
-    private fun app(from: Int, to: Int): SlotValue? = context.installedApp(from, to)?.takeIf { it == 0.0 }
+    private fun app(from: Int, to: Int): SlotValue? = context.knownName(Known.APPS, from, to)?.takeIf { it == 0.0 }
         ?.let { SlotValue.Entity(SlotType.APP, lattice.spanText(from, to), lattice.spanRaw(from, to)) }
 
     private fun named(names: InstalledApps, from: Int, to: Int): SlotValue? =

@@ -3743,7 +3743,6 @@ map.nearby	אני מת לקפה
 map.nearby	יש פה מקום לאכול משהו?
 map.nearby	נגמרו הטיטולים, איפה קונים פה
 map.nearby	בית מרקחת תורן בפתח תקווה
-map.nearby	איפה יש מניין למנחה קרוב
 map.nearby	הכלב שלי צולע, יש מרפאה לחיות בסביבה?
 map.nearby	נקע לי הקרסול, איפה מוקד רפואי קרוב
 map.nearby	אני רוצה לשלוח חבילה, איפה סניף דואר
@@ -4130,7 +4129,7 @@ media.control	תמשיכי את הפודקאסט
 media.control	לפרק הבא
 media.control	הפרק הקודם
 media.control	תעצרו את ההקלטה שמתנגנת
-media.control	המשך
+wiki.more	המשך
 media.control	תפעיל שוב את מה ששמעתי קודם בנגן
 media.control	סיימתי את השיחה, תחזיר את המוזיקה
 media.control	איזה רעש, תסגור את זה
@@ -9834,7 +9833,7 @@ web.search	איך מחשבים פיצויי פיטורים
 web.search	מה הזכויות של שוכר כשיש עובש בדירה
 web.search	כמה זמן יש לערער על דוח חניה
 web.search	איך מגישים תביעה קטנה
-web.search	מה זה קרן השתלמות
+wiki.ask	מה זה קרן השתלמות
 web.search	מדרגות מס הכנסה השנה
 web.search	איך מקבלים החזר מס
 web.search	כמה עולה לפתוח עוסק פטור
@@ -9866,7 +9865,7 @@ web.search	למה ברזל מחליד
 web.search	משפט פיתגורס
 web.search	מה ההבדל בין מיטוזה למיוזה
 web.search	ניתוח של השיר אל הציפור
-web.search	מה זה מטאפורה, לשיעורי בית
+wiki.ask	מה זה מטאפורה, לשיעורי בית
 web.search	איך מחשבים שטח של טרפז
 web.search	מה הבירה של קנדה
 web.search	הנהר הכי ארוך בעולם
@@ -9924,10 +9923,10 @@ web.search	מי המציא את החשמל
 web.search	מי הוא מנכ״ל אפל
 web.search	מי צייר את המונה ליזה
 web.search	מה פירוש המילה פרגמטי
-web.search	מה זה לשון סגי נהור
+wiki.ask	מה זה לשון סגי נהור
 web.search	מילה נרדפת לשמח
 web.search	מאיפה בא הביטוי נפל האסימון
-web.search	מה זה NFT
+wiki.ask	מה זה NFT
 web.search	איך כותבים בעברית תקנית, שני שקלים או שתי שקלים
 web.search	מה מברכים על שוקולד
 web.search	מותר לבשל ביום טוב
@@ -9938,7 +9937,7 @@ web.search	מנהגי שבעה
 web.search	כמה זמן מחכים בין בשר לחלב
 web.search	מה קוראים לתינוקת שנולדה בט״ו בשבט, רעיונות לשמות
 web.search	איך מתכוננים לבר מצווה
-web.search	מה זה עירוב תבשילין
+wiki.ask	מה זה עירוב תבשילין
 web.search	מקווה טהרה בקרבת רעננה שעות
 web.search	נוסח ברכה לחתן וכלה
 web.search	כמה זמן חיה צב
@@ -9970,7 +9969,7 @@ web.search	איזה לפטופ כדאי לסטודנט
 web.search	איך עושים צילום מסך בווינדוס
 web.search	למה הראוטר מהבהב אדום
 web.search	איך מעבירים תמונות מאייפון למחשב
-web.search	מה זה פישינג
+wiki.ask	מה זה פישינג
 web.search	איך פותחים טבלת ציר באקסל
 web.search	תחפש לי ברשת מתנה לאישה בת שישים
 web.search	תגגל קורס בישול בחיפה
@@ -9982,19 +9981,19 @@ web.search	כמה קלוריות שורפים בשעה של הליכה
 web.search	האם דבש מתקלקל
 web.search	איך מנטרלים מלח מרק שיצא מלוח
 web.search	טבלת מידות נעליים לילדים
-web.search	מה המשמעות של השם איתמר
+wiki.ask	מה המשמעות של השם איתמר
 web.search	למה מפהקים
 web.search	איך מחדשים רישיון נשק
 web.search	תוצאות הגרלת דירה בהנחה איך בודקים
 web.search	ביקורות על שואב אבק אלחוטי
-web.search	מה זה תסמונת המתחזה
+wiki.ask	מה זה תסמונת המתחזה
 web.search	סדנאות קרמיקה למבוגרים בתל אביב
 web.search	איפה מוכרים חלקי חילוף לבלנדר
 web.search	המלצה לספר טוב על כלכלה למתחילים
 web.search	איך מגישים ערעור על ציון בבגרות
 web.search	למה יש לי תלתלים ולאחותי לא
 web.search	איפה אפשר לתרום בגדים בקרית אתא
-web.search	מה זה אלגוריתם
+wiki.ask	מה זה אלגוריתם
 web.search	איך משמנים ציר של דלת
 web.search	מה ההבדל בין תמר מג'הול לדקל נור
 web.search	כמה זמן לוקח לריצוף להתייבש
@@ -10501,3 +10500,344 @@ music.browse	מה הפלייליסטים שיש
 music.browse	לראות את כל האלבומים בנגן
 music.browse	אילו דיסקים העתקתי לטלפון
 bluetooth.connect	תעביר את המוזיקה לרמקול בסלון
+phone.end	לסיים את השיחה בבקשה
+phone.end	תנתק לו
+phone.end	תנתקי כבר את השיחה הזאת
+phone.end	אני רוצה לנתק
+phone.end	סיימנו לדבר, תנתק
+phone.end	תסגור את השיחה
+phone.end	תסגרי לה את הטלפון
+phone.end	לא רוצה לענות, תדחה
+phone.end	תדחו את השיחה הנכנסת
+phone.end	נתק שיחה
+phone.end	אפשר לסיים את השיחה?
+phone.end	תוריד את השיחה
+phone.end	די עם השיחה, לנתק
+phone.end	תסיימו לי את השיחה עם רונית
+phone.end	דחה שיחה
+phone.end	אל תענה לזה
+phone.end	תשלח אותו לתא הקולי
+phone.end	תפסיק את השיחה עכשיו
+phone.end	נגמרה השיחה, אפשר לנתק
+phone.end	סיים שיחה
+phone.end	תסנן אותו
+phone.end	תסנני את השיחה הזאת
+phone.end	לנתק את הטלפון
+phone.end	ניתוק
+phone.end	תניח את השפופרת
+phone.end	תקטע את השיחה
+phone.end	אני בפגישה, תדחי את השיחה
+phone.end	תנתקו את מי שעל הקו
+phone.end	לסיים שיחה נוכחית
+phone.end	תהרוג את השיחה
+screen.off	תכבה לי את המסך
+screen.off	לכבות מסך
+screen.off	המסך מסנוור, תכבי אותו
+screen.off	תחשיך את המסך לגמרי
+screen.off	תנעלו לי את הטלפון
+screen.off	נעל את המכשיר
+screen.off	לנעול מסך
+screen.off	תכניס את הטלפון לשינה
+screen.off	תרדים את המסך
+screen.off	אני הולך לישון, תכבה את המסך
+screen.off	כבי את המסך בבקשה
+screen.off	שהמסך יכבה
+screen.off	אפשר לנעול את הטלפון?
+screen.off	תסגרי את המסך של הנייד
+screen.off	מסך כבוי
+screen.off	נעילת הטלפון
+screen.off	תנעל
+screen.off	לא צריך את המסך יותר, לכבות
+screen.off	כבו את הצג
+screen.off	תכבה את התצוגה
+screen.off	להחשיך את המסך
+screen.off	תעשה שהטלפון יינעל
+screen.off	תשים את הטלפון במצב שינה
+screen.off	נעל פלאפון
+screen.off	המסך נשאר דלוק, תכבו אותו
+screen.off	תכבי מסך ותנעלי
+screen.off	לך לישון, תכבה מסך
+screen.off	תנעלי את הנייד שלי
+screen.off	כיבוי מסך עכשיו
+screen.off	סגור מסך
+wiki.ask	מי היה רבי עקיבא
+wiki.ask	קפלר מי זה היה בכלל
+wiki.ask	מה זה בעצם אנזים
+wiki.ask	יש לי מבחן מחר, תסבירי לי מה זאת המהפכה התעשייתית
+wiki.ask	הנכד שואל מה זה קרחון
+wiki.ask	ערך על נחל צין
+wiki.ask	ספרו לי על יהדות תימן
+wiki.ask	ויקיפדיה דוב קוטב
+wiki.ask	תפתח לי בויקיפדיה את מלחמת ששת הימים
+wiki.ask	מה כתוב בויקיפדיה על המשביר לצרכן
+wiki.ask	מי הייתה הנרייטה סאלד
+wiki.ask	מה זה לעזאזל ביטקוין
+wiki.ask	תגיד מה זה סקלרודרמה
+wiki.ask	אני קורא ספר ומוזכר שם הווטיקן, תן לי רקע
+wiki.ask	קצת רקע על העיר צפת
+wiki.ask	מידע על דבורים
+wiki.ask	אפשר הסבר קצר על לוח המזלות
+wiki.ask	מי היו האיסיים
+wiki.ask	מה יודעים על אטלנטיס
+wiki.ask	תלמדי אותי משהו על הירח
+wiki.ask	האינקה, מי הם היו
+wiki.ask	הגדרה של ריבונות
+wiki.ask	מה זה הגולן מבחינה גיאולוגית
+wiki.ask	תן בקצרה מי היה מנדלי מוכר ספרים
+wiki.ask	תקריאי לי מהאנציקלופדיה על פילים
+wiki.ask	מהו חוק יסוד
+wiki.ask	מה זאת אומרת פוסט טראומה
+wiki.ask	תוכלי לספר לי על המלחמה הקרה
+wiki.ask	היי, מה זה אומגה 3
+wiki.ask	נו מי היה הבחור הזה ניקולה טסלה
+wiki.ask	אספרנטו
+wiki.ask	מה זה קינואה
+wiki.ask	הבן שלי צריך לכתוב על הדינוזאורים, מה אתם יודעים עליהם
+wiki.ask	בא לי ללמוד על יוון העתיקה
+wiki.ask	מה הסיפור של מצדה
+wiki.ask	מי זאת הייתה קליאופטרה
+wiki.ask	חפשי באנציקלופדיה פלטינה
+wiki.ask	תסביר בשתי מילים מה זה אלצהיימר
+wiki.ask	מה זה תסריט
+wiki.ask	ויקפדיה רחל המשוררת
+wiki.ask	מה ידוע על המעפילים
+wiki.ask	מהי תורת היחסות
+wiki.ask	הרב קוק מי היה
+wiki.ask	מה זה סוכר חום לעומת לבן
+wiki.ask	רוצה לדעת מה זה דיאליזה, אמרו לסבא
+wiki.ask	תן לי פתיח על קהיר
+wiki.ask	שמעתי ברדיו על הכוזרים, מי הם היו
+wiki.ask	מה זה פלא
+wiki.ask	איש אשכולות, אבא אבן, ספר לי עליו
+wiki.ask	מה זאת קבלה, זו של המקובלים
+wiki.more	תמשיך לקרוא
+wiki.more	ומה עוד
+wiki.more	עוד קצת
+wiki.more	לא, אל תעצור, תמשיכי
+wiki.more	תקריא הלאה
+wiki.more	הלאה, מה היה אחר כך
+wiki.more	יש עוד?
+wiki.more	מה עוד כתוב שם
+wiki.more	ספרי עוד
+wiki.more	מעניין, עוד
+wiki.more	אפשר את החלק הבא
+wiki.more	נו ומה ההמשך
+wiki.more	להמשיך בבקשה
+wiki.more	תן את ההמשך של הערך
+wiki.more	אני רוצה לשמוע עוד על זה
+wiki.more	תמשיכו להקריא לי
+wiki.more	לא סיימת, תמשיך
+wiki.more	פסקה הבאה
+wiki.more	זהו? אין עוד
+wiki.more	עוד עליו
+wiki.more	תרחיבי
+wiki.more	תפרט יותר
+wiki.more	אפשר פירוט
+wiki.more	בוא נמשיך עם זה
+wiki.more	המשך קריאה
+wiki.more	תקראי את השאר
+wiki.more	ואחר כך?
+wiki.more	מה קרה לו בהמשך
+wiki.more	תמשיך מאיפה שהפסקת לקרוא
+wiki.more	כן, תמשיכי לספר
+wiki.more	עוד משהו עליה
+wiki.more	מה עוד יש לך על זה
+wiki.more	אשמח לשמוע את ההמשך
+wiki.more	המשיכי בקריאה
+wiki.more	תספר לי עוד על הנושא הזה
+wiki.more	טוב, הלאה
+wiki.more	תן לי עוד פרטים על זה
+wiki.more	קטע הבא בבקשה
+wiki.more	ההמשך
+wiki.more	עוד מידע
+minyan.next	עוד כמה זמן מתחילים להתפלל אצלנו
+minyan.next	פספסתי את מנחה של אחת, יש עוד אחת היום?
+minyan.next	איפה אני תופס ערבית עכשיו
+minyan.next	מתי מתפללים מנחה היום
+minyan.next	מניין
+minyan.next	המניין הבא
+minyan.next	יש מניין מאוחר הערב?
+minyan.next	אני יוצא מהעבודה בשש, איפה יש ערבית אחרי זה
+minyan.next	שחרית מחר בכמה
+minyan.next	באיזו שעה שחרית בבית הכנסת של אבא
+minyan.next	מה השעה של מנחה במניין המרכזי
+minyan.next	אני עוד מספיק מנחה?
+minyan.next	מתי צריך להיות בבית הכנסת
+minyan.next	ערבית מאוחרת איפה
+minyan.next	איזה מניינים יש היום
+minyan.next	מתי מתחילה התפילה בבית הכנסת בשבת בבוקר
+minyan.next	תגידי לי מתי יש תפילה באוהל משה
+minyan.next	בכמה מתפללים היום
+minyan.next	הבן שלי שואל מתי שחרית מחר
+minyan.next	קמתי מאוחר, יש עוד שחרית איפשהו?
+minyan.next	איפה מתפללים ערבית בתשע
+minyan.next	מניין ערבית אחרון הלילה
+minyan.next	כמה זמן יש לי עד מנחה בבית הכנסת
+minyan.next	שעות התפילה אצלנו
+minyan.next	זמני תפילות בבית הכנסת
+minyan.next	מתי מתכנסים לערבית
+minyan.next	יש מנחה לפני ארבע?
+minyan.next	אני צריך להגיד קדיש, מתי המניין הבא
+minyan.next	לומר קדיש היום, איפה ומתי
+minyan.next	מתי ערבית במוצאי שבת
+minyan.next	מנחה בערב שבת באיזו שעה
+minyan.next	תבדוק לי אם יש מניין בעשר בלילה
+minyan.next	איזה בית כנסת מתפלל מנחה בצהריים
+minyan.next	שחרית מוקדם, לפני שש, יש?
+minyan.next	אני תקוע בפגישה עד שמונה, איזה ערבית נשאר לי
+minyan.next	מה לוח התפילות היום
+minyan.next	מתי מתחיל מעריב
+minyan.next	מעריב
+minyan.next	מנחה וערבית היום איפה
+minyan.next	תפילת שחרית ביום שישי מתי
+minyan.next	סבא רוצה לדעת מתי מנחה בבית הכנסת שלו
+minyan.next	אפשר לדעת מתי התפילה הבאה בבית הכנסת
+minyan.next	יש לי זמן לקפה לפני המניין?
+minyan.next	איפה הכי מוקדם שחרית מחר
+minyan.next	מאיזו שעה יש מנחה
+minyan.next	לאן ללכת לערבית
+minyan.next	מתי הולכים לבית הכנסת
+minyan.next	המניין של הלילה מתי הוא
+minyan.next	מה המניין הכי מאוחר לשחרית
+minyan.next	בראש חודש מתי מתחילים שחרית אצלנו
+minyan.next	כל המניינים של מחר
+minyan.next	מתי מנחה ביום ראשון באוהל משה
+minyan.next	אחרי האימון בתשע וחצי, יש איפה להתפלל ערבית?
+minyan.next	מתי תפילה
+minyan.add	תשמור שבאוהל משה מתפללים מנחה באחת ורבע
+minyan.add	בבית הכנסת שלנו ערבית היא בשמונה
+minyan.add	שחרית במניין המרכזי בשש וחצי, תזכור את זה
+minyan.add	תכניס מניין חדש, ערבית בתשע בבית הכנסת הגדול
+minyan.add	יש מנחה חדשה בבית הכנסת, עשרים דקות לפני השקיעה
+minyan.open	תוסיף תפילה
+minyan.add	אני רוצה להכניס את שעות התפילה של בית הכנסת שלי
+minyan.add	הגבאי אמר ששחרית מעכשיו בשבע, תרשום
+minyan.add	תרשמי ערבית בית הכנסת הספרדי 20:15
+minyan.add	פתחו מניין מנחה ליד העבודה, כל יום בשתיים
+minyan.add	להוסיף שחרית של שישי בשמונה באוהל משה
+minyan.add	שחרית ותיקין בהנץ בבית הכנסת, תוסיף
+minyan.open	תוסיף לי בית כנסת
+minyan.open	לשמור מניין
+minyan.add	מנחה בבית הכנסת הישן רבע שעה לפני שקיעה, תשמור לי
+minyan.add	מניין חדש ברחוב שלנו, ערבית בעשר
+minyan.add	תעדכן שיש ערבית מאוחרת בעשר וחצי
+minyan.add	תזין לי שמנחה במשרד היא באחת וחצי
+minyan.add	בשבת שחרית מתחילה בשמונה וחצי, תשמור את זה לבית הכנסת
+minyan.open	הוספת זמן תפילה לבית הכנסת
+minyan.add	אפשר להכניס לך זמנים של מניין?
+minyan.add	תכתוב ערבית אחרי צאת הכוכבים באוהל משה
+minyan.add	אצל השכנים יש מניין שחרית בשש, תוסיף אותו
+minyan.add	תוסיפי את המניין של אבא, מנחה בחמש
+minyan.add	קבוע ערבית בתשע בבית הכנסת של השכונה
+minyan.add	תרשום לך: מנחה, המניין המרכזי, 13:45
+minyan.add	יש לנו עכשיו שני מניינים לשחרית, השני בשמונה, תכניס
+minyan.add	מהיום ערבית באוהל משה עשר דקות אחרי צאת
+minyan.add	תוסיפו מנחה גדולה בבית הכנסת ליד הבית
+minyan.add	בימי שני וחמישי שחרית מתחילה בשש ועשרים, תשמור
+minyan.add	תוסיפ מנחה באוהל משה בשתיים
+minyan.add	בישיבה ערבית בעשר פחות רבע, תזכור
+minyan.add	שמור לי את שעת המנחה בבניין, 14:10
+minyan.add	תכניס שחרית
+minyan.add	עוד מניין לרשימה, ערבית בתשע ורבע
+minyan.add	מצאתי מניין מנחה טוב בקניון באחת וארבעים, תשמור
+minyan.add	תוסיף את בית הכנסת החדש שבו מתפללים ערבית בשבע
+minyan.add	שחרית אצלנו שש ורבע חוץ משבת, תרשום
+minyan.add	תפילת מנחה בבית אבות כל יום בארבע, להוסיף
+minyan.add	בית כנסת אוהל משה מנחה אחת וחמישה תוסיף
+minyan.remind	תגידי לי רבע שעה לפני שמתחילה מנחה
+minyan.remind	שלא אפספס את המניין הבא
+minyan.remind	אל תיתן לי לפספס ערבית היום
+minyan.remind	תזעיק אותי לפני מנחה באוהל משה
+minyan.remind	תצפצף לי כשצריך לצאת לערבית
+minyan.remind	אני חייב להגיע למניין הקרוב, תזכיר
+minyan.remind	תודיע לי עשר דקות לפני שמתפללים
+minyan.remind	תקפיצי לי הודעה לפני המנחה של היום
+minyan.remind	יש לי אזכרה, תזכיר לי לפני ערבית הערב
+minyan.remind	תזכורת למנחה
+minyan.remind	להזכיר מניין
+minyan.remind	לפני המניין תגיד לי
+minyan.remind	תזכיר לי לצאת לבית הכנסת לפני ערבית
+minyan.remind	אני שוקע בעבודה, תגיד לי כשמתקרבת מנחה
+minyan.remind	תזכירו לי חמש דקות לפני המניין הבא
+minyan.remind	צריך להזכיר לי את שחרית מחר, חצי שעה לפני
+minyan.remind	תזכיר לי את המנחה בבית הכנסת הגדול
+minyan.remind	שתהיה לי תזכורת לערבית המאוחרת
+minyan.remind	תזכיר לבעלי שלי לפני המניין
+minyan.remind	תודיעי לי לפני שמתחילים מנחה במניין המרכזי
+minyan.remind	אם אני לא שם עשר דקות לפני ערבית, תזכיר לי
+minyan.remind	תתריע לפני המניין הקרוב
+minyan.remind	תעשה לי צלצול לפני מנחה של אחת
+minyan.remind	לא לשכוח ערבית
+minyan.remind	תזכירי לי ערבית היום, אני תמיד שוכחת להגיד לו
+minyan.remind	רבע שעה לפני שחרית מחר תזכורת בבקשה
+minyan.remind	אני רוצה תזכורת לתפילה הבאה בבית הכנסת
+minyan.remind	מניין הבא תזכיר לי עשרים דקות מראש
+minyan.remind	היום אני חזן בערבית, תזכיר לי חצי שעה לפני
+minyan.remind	תזכיר לי מנחה באוהל משה עשר דקות קודם
+minyan.remind	תזכיר לי לפני ערביט
+minyan.remind	תזכורת אחת למניין של הערב
+minyan.remind	אפשר שתזכיר לי ללכת למנחה היום?
+minyan.remind	תן לי התראה לפני המניין
+minyan.remind	שים תזכורת למניין שחרית של מחר
+minyan.remind	אני צריך לומר קדיש, תזכיר לי לפני המניין הבא
+minyan.remind_always	אני רוצה תזכורת קבועה לפני מנחה
+minyan.remind_always	כל יום תגיד לי רבע שעה לפני ערבית
+minyan.remind_always	שתמיד תזכיר לי את המניינים
+minyan.remind_always	תזכורות למניינים
+minyan.remind_always	תפעיל תזכורות לתפילות בבית הכנסת
+minyan.remind_always	תמיד לפני מנחה תודיע לי
+minyan.remind_always	אני שוכח כל יום מנחה, תזכיר לי בכל פעם
+minyan.remind_always	כל תפילה באוהל משה תן לי התראה עשר דקות קודם
+minyan.remind_always	אל תזכיר לי יותר את המניינים
+minyan.remind_always	די עם התזכורות של המניין
+minyan.remind_always	תפסיקי להודיע לי לפני ערבית
+minyan.remind_always	לכבות תזכורות מניין
+minyan.remind_always	אני כבר לא מתפלל שם, תבטל את התזכורות של המניין המרכזי
+minyan.remind_always	תזכיר לי מנחה כל יום, לא רק היום
+minyan.remind_always	מעכשיו תמיד תזכיר לי לפני שחרית
+minyan.remind_always	בקביעות להזכיר לי ערבית חמש דקות לפני
+minyan.remind_always	קבע תזכורת יומית למניין מנחה
+minyan.remind_always	שיהיה צלצול לפני כל מניין
+minyan.remind_always	התראה קבועה לכל התפילות שלי
+minyan.remind_always	בלי תזכורות למנחה בבקשה
+minyan.remind_always	תוריד את ההתראות לפני התפילות
+minyan.remind_always	נמאס לי מההתראות לפני שחרית
+minyan.remind_always	בכל ערב תזכיר לי את ערבית
+minyan.remind_always	תזכירו לנו תמיד לפני המניין של שחרית
+minyan.remind_always	אני בשנת אבל, תזכיר לי לפני כל מניין
+minyan.remind_always	תודיע לי לפני כל התפילות בבית הכנסת
+minyan.remind_always	לפני כל מנחה עשרים דקות
+minyan.remind_always	תדאג שלא אפספס אף ערבית
+minyan.remind_always	כל בוקר חצי שעה לפני שחרית תזכורת
+minyan.remind_always	תזכורת קבועה מניין
+minyan.remind_always	תשנה את התזכורת של מנחה לעשרים דקות לפני, תמיד
+minyan.remind_always	תבטלי את כל התזכורות של התפילות
+minyan.remind_always	לא צריך תזכורת לשחרית יותר
+minyan.remind_always	אפשר שתזכיר לי לפני כל תפילה?
+minyan.remind_always	אתה יכול להתריע כל פעם לפני המניין
+minyan.remind_always	כל יום אני מאחר לערבית, תתחיל להזכיר לי לפניה
+minyan.remind_always	התזכורות למניין מפריעות לי, תכבה אותן
+minyan.remind_always	תגדיר תזכורת חוזרת לפני מנחה במניין המרכזי
+minyan.remind_always	תזכיר לי לפני כול מנחה
+minyan.remind_always	לפני כל המניינים רבע שעה תזכורת
+minyan.open	איפה רואים את בתי הכנסת שלי
+minyan.open	תראה לי את המסך של המניינים
+minyan.open	מסך מניינים
+minyan.open	אני רוצה לערוך את שעות התפילה ששמרתי
+minyan.open	לשנות את השעה של מנחה באוהל משה
+minyan.open	רשימת בתי הכנסת ששמרתי
+minyan.open	איך אני מוחק בית כנסת
+minyan.open	תפתחי לי את המניינים
+minyan.open	לערוך מניינים
+minyan.open	עברו לשעון קיץ, אני צריך לתקן את זמני המניינים
+minyan.open	בתי הכנסת שלי
+minyan.open	איפה מעדכנים את המניין
+minyan.open	תיכנס למניינים
+minyan.open	למחוק את המניין של ערבית
+minyan.open	הגבאי שינה את השעות, איפה אני מתקן
+minyan.open	לפתוח את רשימת המניינים
+minyan.open	שיניתי בית כנסת, תן לי לעדכן
+minyan.open	תציג את המניינים השמורים
+minyan.open	הכתובת של בית הכנסת לא נכונה, איפה משנים
+minyan.open	נוסף חדר תפילה, איפה כותבים הערה על המניין
+minyan.next	איפה יש מניין למנחה קרוב

@@ -1,36 +1,82 @@
 package io.github.efrul.ozersheli.platform
 
+import android.os.SystemClock
 import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.Known
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 
 /**
- * What the saved automations are called, for every request the assistant reads (U64, docs/nlu/stage1-rules.md §2.3):
- * "תפעילו את בוקר טוב" runs the automation by that name, and a name that is none leaves music first. An automation is
- * called what the user named it, what it does in words, and a command also by the words that run it. The same map until
- * the names change, and none (not known) until the automations first load.
+ * The names the phone knows, for every request the assistant reads (U64, docs/nlu/stage1-rules.md §2.4): "תפעילו את
+ * בוקר טוב" runs the automation by that name, "תוסיפו לסידורים לקנות מתנה" adds to the list by that name, and a name alone
+ * is a contact, a bus stop, a list, a note or an artist.
+ *
+ * What the app keeps itself ([kept]: automations, lists, notes, stops) is known as it changes. What the phone keeps
+ * ([read]: contacts, artists) is read again when a request comes and the last reading is [FRESH_MS] old, so a new
+ * contact is known a few minutes later at most, and access that was just given counts from the next request. A request
+ * never waits for that. A kind that was not read yet, or may not be read, is not known.
+ *
+ * @param kept the names of each kind ([Known]), as they change.
+ * @param read reads the names of a kind, or gives null without access to them.
  */
-class KnownNamesIndex(automations: Flow<List<SavedAutomation>>, scope: CoroutineScope) {
-    @Volatile
-    private var names: Map<String, InstalledApps> = emptyMap()
+class KnownNamesIndex(
+    kept: Map<String, Flow<List<String>>>,
+    private val read: Map<String, suspend () -> List<String>?>,
+    private val scope: CoroutineScope,
+    private val elapsed: () -> Long = SystemClock::elapsedRealtime,
+) {
+    private val names = MutableStateFlow<Map<String, InstalledApps>>(emptyMap())
+    private val lastRead = AtomicLong(NEVER)
 
     init {
-        scope.launch {
-            automations
-                .map { list -> list.flatMap(::called).map { it.trim() }.filter { it.isNotEmpty() }.distinct() }
-                .distinctUntilChanged()
-                .collect { called -> names = mapOf(Known.AUTOMATIONS to InstalledApps(called)) }
-        }
+        for ((kind, flow) in kept) scope.launch { flow.map(::clean).distinctUntilChanged().collect { put(kind, it) } }
+        refresh()
     }
 
-    fun known(): Map<String, InstalledApps> = names
+    fun known(): Map<String, InstalledApps> {
+        refresh()
+        return names.value
+    }
 
-    private fun called(automation: SavedAutomation): List<String> =
-        listOf(automation.name.orEmpty(), automation.title) + SaidCommands.phrases(automation)
+    private fun refresh() {
+        val now = elapsed()
+        val last = lastRead.get()
+        if (last != NEVER && now - last < FRESH_MS) return
+        if (!lastRead.compareAndSet(last, now)) return
+        for ((kind, names) in read) scope.launch { put(kind, runCatching { names() }.getOrNull()?.let(::clean)) }
+    }
+
+    private fun put(kind: String, called: List<String>?) =
+        names.update { if (called == null) it - kind else it + (kind to InstalledApps(called)) }
+
+    private fun clean(called: List<String>): List<String> =
+        called.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    companion object {
+        private const val NEVER = -1L
+        private const val FRESH_MS = 5 * 60_000L
+        private const val LAST_NOTE = "האחרון"
+
+        /**
+         * An automation is called what the user named it, what it does in words, and a command also by the words that
+         * run it.
+         */
+        fun called(automation: SavedAutomation): List<String> =
+            listOf(automation.name.orEmpty(), automation.title) + SaidCommands.phrases(automation)
+
+        /** A name with an article is said after a letter without it: "הבית" of "תוסיפו לבית". */
+        fun withoutArticle(names: List<String>): List<String> =
+            names.flatMap { name -> listOfNotNull(name, name.trim().removePrefix("ה").takeIf { it.length > 2 }) }
+
+        /** The [titles], and the name that every note has in turn ("לפתק האחרון"). */
+        fun ofNotes(titles: List<String>): List<String> = withoutArticle(titles) + LAST_NOTE
+    }
 }

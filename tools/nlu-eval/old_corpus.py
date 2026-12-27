@@ -19,6 +19,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from massive import question  # noqa: E402
+
 OPEN = {"פתח", "פתחי", "תפתח", "תפתחי", "תפתחו", "לפתוח"}
 MODES = ("ברגל", "באופניים", "בתחבורה", "באוטובוס")
 
@@ -111,8 +114,11 @@ def calls_log(text):
 
 def wiki(text):
     """"מי זה …" is a contact (contacts.show): a name goes to the web only when asked to, and contacts.show says how
-    when there is no such contact (U55, from 2026-12-21). Other questions stay web.search."""
-    return "contacts.show" if re.match(r"מי (זה|זאת) ", text) else "web.search"
+    when there is no such contact (U55, from 2026-12-21). What an encyclopedia answers ("מה זה חור שחור") is wiki.ask,
+    from 2026-12-27 (core.wiki). Other questions, and the meaning of a word, stay web.search."""
+    if re.match(r"מי (זה|זאת) ", text):
+        return "contacts.show"
+    return "wiki.ask" if question(text) == "wiki.ask" else "web.search"
 
 
 def out_of_scope(text):

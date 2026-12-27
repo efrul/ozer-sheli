@@ -18,6 +18,7 @@ import io.github.efrul.ozersheli.ui.common.AddBarEvent
 import io.github.efrul.ozersheli.ui.common.AddBarHost
 import io.github.efrul.ozersheli.ui.common.rememberAccessRequest
 import io.github.efrul.ozersheli.ui.common.rememberAddBar
+import io.github.efrul.ozersheli.ui.navigation.AssistantTry
 import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
@@ -86,15 +87,17 @@ fun AutomationsDestination(graph: AppGraph, nav: NavController) {
     )
 }
 
-/** The page of automation [id], or of a [new] one. */
+/** The page of automation [id], or of a [new] one; a step is tried in the assistant over it. */
 @Composable
 fun AutomationPageDestination(
     graph: AppGraph,
+    trying: AssistantTry,
     nav: NavController,
     id: String? = null,
     new: AutomationEditRoute = AutomationEditRoute(),
 ) {
-    val vm = viewModel(key = "automation-$id-$new") { AutomationPageViewModel(graph, id, new.idea, new.command) }
+    val vm =
+        viewModel(key = "automation-$id-$new") { AutomationPageViewModel(graph, id, new.idea, new.command, new.action) }
     val state by vm.state.collectAsStateWithLifecycle()
     val grant = rememberAccessRequest(onAnswer = vm::refresh)
     val context = LocalContext.current
@@ -120,7 +123,10 @@ fun AutomationPageDestination(
                 onStep = { index, step -> vm.setStep(index, step) },
                 onWords = vm::setWords,
                 onRemoveStep = vm::removeStep,
-                onTryStep = vm::tryStep,
+                onMoveSteps = vm::moveSteps,
+                onTryStep = { index ->
+                    vm.stepToTry(index)?.let { (plan, said) -> trying.start { runPlan(plan, said) } }
+                },
                 onRestore = vm::setRestore,
                 onNotify = vm::setNotify,
                 onAskFirst = vm::setAskFirst,

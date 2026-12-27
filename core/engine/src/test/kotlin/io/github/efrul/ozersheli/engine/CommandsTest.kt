@@ -52,6 +52,7 @@ class CommandsTest {
     private val unread = "כשאני אומר לילה טוב תעשו קסם"
     private val arriving = "כשאני אומר שלום ומגיע הביתה תדליקו את הפנס"
     private val words = "כשאני אומר לילה טוב"
+    private val guessed = "כשאני בדלת תכבו את הפנס"
 
     private val saved = mutableListOf<Pair<Plan, AutomationText>>()
     private val sink = object : AutomationSink {
@@ -63,7 +64,8 @@ class CommandsTest {
     private val torchOff = interpretation("torch.set", "state" to SlotValue.Enum("off", "תכבו"))
     private val engine = DefaultAssistantEngine(
         TableRecognizer(
-            single = listOf(whole, lacking, unread, arriving, words).associateWith(::newCommand),
+            single = listOf(whole, lacking, unread, arriving, words).associateWith(::newCommand) +
+                (guessed to newCommand(guessed).map { it.copy(score = 0.78) }),
             compound = mapOf(
                 whole to command("לילה טוב", torchOff),
                 lacking to command(
@@ -72,6 +74,9 @@ class CommandsTest {
                 ),
                 arriving to command("שלום", torchOff).copy(
                     trigger = interpretation("trigger.location.arrive", "place" to SlotValue.Text("הביתה")),
+                ),
+                guessed to command("", torchOff).copy(
+                    trigger = interpretation("trigger.location.arrive", "place" to SlotValue.Text("הדלת")),
                 ),
                 // Only the words of a command, the last of which is a little like a request.
                 words to command("לילה", torchOff.copy(score = 0.67)),
@@ -84,6 +89,13 @@ class CommandsTest {
         clock = Clock.fixed(NOW.atZone(zone).toInstant(), zone),
         options = EngineOptions(automations = sink),
     )
+
+    @Test
+    fun `a clear automation wins over a guess that a new command was asked for`() = runTest {
+        // Nobody said "אומר": opening a new command is only how the words look.
+        val asked = engine.handle(Request(guessed))
+        assertTrue(asked is Response.NeedsConfirmation && "אוטומציה" in asked.summary, "$asked")
+    }
 
     @Test
     fun `a command said whole is offered for saving, and then tried from its answer`() = runTest {

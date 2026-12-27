@@ -8,6 +8,7 @@ object SentenceSyntax {
     /**
      * @property slots slot names in order of appearance.
      * @property heads for each slot that starts with given words, "{title:event_noun}": its name and the rule's.
+     * @property counted the slots with a number of digits, "{code:4-6}".
      * @property minimalPathSlots when some way through the template needs no literal word, verb or rule: the slots on
      *   that way (empty when the template can match empty input); null otherwise.
      * @property mustBeSaid whether a slot or a rule is marked as one that must be said (`{slot!}`, `<rule!>`).
@@ -21,6 +22,7 @@ object SentenceSyntax {
         val minimalPathSlots: List<String>?,
         val mustBeSaid: Boolean,
         val heads: List<Pair<String, String>> = emptyList(),
+        val counted: List<String> = emptyList(),
     )
 
     private sealed interface Node
@@ -40,6 +42,9 @@ object SentenceSyntax {
     private const val SPECIAL = "()[]{}|<>~"
     private const val SAID = "!"
 
+    /** How many digits a number has: "4", "4-6". */
+    private val DIGITS = Regex("\\d{1,2}(-\\d{1,2})?")
+
     fun analyze(template: String): Analysis {
         val parser = Parser(template)
         val root = parser.parseTop()
@@ -49,7 +54,9 @@ object SentenceSyntax {
         collect(root, slots, verbs, rules)
         val (literals, pathSlots) = minimal(root)
         val lone = if (literals == 0) pathSlots else null
-        return Analysis(slots, verbs, rules, parser.errors, parser.warnings, lone, parser.mustBeSaid, parser.heads)
+        return Analysis(
+            slots, verbs, rules, parser.errors, parser.warnings, lone, parser.mustBeSaid, parser.heads, parser.counted,
+        )
     }
 
     private fun collect(
@@ -92,6 +99,7 @@ object SentenceSyntax {
         val errors = mutableListOf<String>()
         val warnings = mutableListOf<String>()
         val heads = mutableListOf<Pair<String, String>>()
+        val counted = mutableListOf<String>()
         var mustBeSaid = false
             private set
 
@@ -181,6 +189,14 @@ object SentenceSyntax {
             val name = body.substringBefore(':')
             val head = if (':' in body) body.substringAfter(':') else null
             pos = end + 1
+            if (PackPatterns.NAME.matches(name) && head != null && DIGITS.matches(head)) {
+                val ends = head.split('-').map { it.toInt() }
+                if (ends.first() < 1 || ends.first() > ends.last()) {
+                    errors += "invalid number of digits '{$body}' at position ${start + 1}"
+                }
+                counted += name
+                return Slot(name, null)
+            }
             if (!PackPatterns.NAME.matches(name) || head?.let { PackPatterns.NAME.matches(it) } == false) {
                 errors += "invalid slot name '{$body}' at position ${start + 1}"
                 return null
