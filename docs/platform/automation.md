@@ -231,6 +231,9 @@ U42 ([screens.md §7](../design/screens.md#עורך-ידני-מתוכנן), [ADR
   לאוטומציה כשהמקום, הכיוון (`arrive` או `leave`) והרדיוס שלו הם שלה. `PlacePresence` מחליט מתי התראה של אנדרואיד היא
   אירוע: הגעה רק כשהטלפון לא היה בפנים, ויציאה רק כשהיה
   ([builtins.md](../skills-system/builtins.md#מקום-corebuiltins-והאפליקציה)).
+- **מה שיש עכשיו** (0.6, `NowConditions.kt`): `condition.event` קורא את אותו יומן של `trigger.calendar.event`, ו-`condition.alert`
+  ו-`condition.app` שואלים את `AndroidPhoneScreen`: ההתראות שמחכות, והאפליקציה האחרונה שנפתחה, חוץ מהעוזר עצמו. במסך כבוי אין
+  אפליקציה על המסך.
 - **תנאי של מקום ושל זמני היום** (0.6): `condition.place` (`PlaceTriggers.kt`) שואל את האפליקציה אם הטלפון בתוך העיגול של
   מקום שמור (`platform/WhereNow`: מיקום מ-10 הדקות האחרונות, או מה שההתראות על המקום אמרו לאחרונה), ו-`condition.zmanim`
   (`Conditions.kt`) אומר אם עכשיו אחרי זמן מזמני היום, לפניו, או בין שניים. "אחרי השקיעה" הוא כל הלילה, עד הזריחה.

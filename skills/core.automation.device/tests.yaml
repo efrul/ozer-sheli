@@ -175,3 +175,11 @@ tests:
     plan: { kind: automation, trigger: trigger.nfc, steps: [ringer.set] }
   - text: "כשאני סורקת תג תדליקי את הפנס"
     plan: { kind: automation, trigger: trigger.nfc, steps: [torch.set] }
+
+  # What is on the phone now: a notification that waits, an app on the screen.
+  - text: "כל ערב בתשע תדליק את הפנס אם מחכה לי הודעה מאמא"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.alert], steps: [torch.set] }
+  - text: "אם וייז פתוח תגביר את הווליום"
+    plan: { kind: immediate, conditions: [condition.app], steps: [volume.adjust] }
+  - text: "כשאני מחבר מטען תשתיק את הטלפון אם יוטיוב לא על המסך"
+    plan: { kind: automation, trigger: trigger.charging, conditions: [not condition.app], steps: [ringer.set] }

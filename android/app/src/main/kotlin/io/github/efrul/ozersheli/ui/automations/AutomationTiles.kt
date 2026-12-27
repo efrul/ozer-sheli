@@ -257,6 +257,9 @@ object AutomationTiles {
         condition(R.string.pick_shabbat, OzerIcons.Candle, "condition.is_shabbat"),
         place(R.string.pick_place, OzerIcons.Place, AT_PLACE),
         happens(R.string.pick_zman, OzerIcons.Sun, Happening.SUN),
+        happens(R.string.pick_event_now, OzerIcons.Today, Happening.EVENT_NOW),
+        happens(R.string.pick_alert_now, OzerIcons.Notifications, Happening.ALERT_NOW),
+        happens(R.string.pick_app_now, OzerIcons.Apps, Happening.APP_NOW),
         condition(R.string.pick_charging, OzerIcons.Charging, "condition.charging"),
         Own(
             PartTile(

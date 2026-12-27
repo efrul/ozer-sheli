@@ -249,6 +249,11 @@
     <string name="pick_now_dnd">נא לא להפריע</string>
     <string name="pick_now_airplane">מצב טיסה</string>
     <string name="pick_now_saver">חיסכון בסוללה</string>
+    <string name="pick_event_now">אירוע עכשיו</string>
+    <string name="pick_alert_now">התראה מחכה</string>
+    <string name="pick_alert_from">ממי? (לא חובה)</string>
+    <string name="pick_alert_now_note">בלי למלא כלום, זו כל התראה או הודעה שמחכה בטלפון. התראות קבועות, כמו של מוזיקה, לא נחשבות.</string>
+    <string name="pick_app_now">אפליקציה פתוחה</string>
     <string name="pick_minyan">מניין</string>
     <string name="pick_minyan_any">כל מניין</string>
     <string name="pick_minyan_where">איפה?</string>

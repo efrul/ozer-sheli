@@ -203,6 +203,33 @@ class HappeningFormsTest {
     }
 
     @Test
+    fun whatIsThereNow_anEventAnAlertOrAnApp() {
+        compose.setThemed {
+            IfPanel(
+                tools = remember { tools(AutomationTool.Kind.CONDITION) },
+                current = null,
+                preview = { CallPreview(ok = true, data = mapOf("text" to "כשיש הודעה מאמא")) },
+                onPick = { picked += it },
+                onDismiss = {},
+                picks = picks,
+            )
+        }
+        tap("אירוע עכשיו")
+        assertEquals(PlanCall("condition.event"), ok())
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        tap("התראה מחכה")
+        assertEquals(PlanCall("condition.alert"), ok())
+        write("ממי? (לא חובה)", "אמא")
+        compose.captureScreen("automation_if_alert")
+        assertEquals(PlanCall("condition.alert", mapOf("from" to named("אמא"))), ok())
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        tap("אפליקציה פתוחה")
+        compose.onNodeWithText("אישור").assertIsNotEnabled()
+        write("איזו אפליקציה?", "Waze")
+        assertEquals(PlanCall("condition.app", mapOf("app" to named("Waze"))), ok())
+    }
+
+    @Test
     fun aConditionIsOfTheSunOrOfAPlace() {
         compose.setThemed {
             IfPanel(

@@ -349,7 +349,7 @@ class AutomationPieces(
         @DrawableRes
         fun conditionIcon(call: PlanCall): Int = when (call.call) {
             "condition.time.between" -> OzerIcons.Schedule
-            "condition.weekday", "condition.monthday" -> OzerIcons.Today
+            "condition.weekday", "condition.monthday", "condition.event" -> OzerIcons.Today
             "condition.is_shabbat" -> OzerIcons.Candle
             "condition.charging" -> OzerIcons.Charging
             "condition.ringer" -> OzerIcons.Volume
@@ -427,7 +427,7 @@ class AutomationPieces(
 
             tool in HEARS_ALERTS -> listOf(Access.READ_NOTIFICATIONS)
 
-            tool.startsWith("trigger.app.") -> listOf(Access.USAGE)
+            tool.startsWith("trigger.app.") || tool == "condition.app" -> listOf(Access.USAGE)
 
             // Whose number it is, is read from the call log and the contacts.
             tool == "trigger.call.stranger" || (tool.startsWith("trigger.call.") && "from" in args) ->
@@ -440,7 +440,7 @@ class AutomationPieces(
 
         private val PLACE = listOf(Access.LOCATION, Access.BACKGROUND_LOCATION)
         private val PHONE = setOf("phone.vibrate", "rotation.set", "rotation.lock", "screen.timeout")
-        private val HEARS_ALERTS = setOf("trigger.message", "trigger.alert")
+        private val HEARS_ALERTS = setOf("trigger.message", "trigger.alert", "condition.alert")
         private val REMINDERS = setOf(
             "reminders.create",
             "reminders.repeat",

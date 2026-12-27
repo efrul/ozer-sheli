@@ -69,6 +69,10 @@ class HappeningPacksTest {
             call("condition.zmanim", "after" to "sunset"),
             call("condition.zmanim", "before" to "sof_shma"),
             call("condition.place", "place" to "home"),
+            call("condition.event"),
+            call("condition.event", "words" to "פגישה"),
+            call("condition.alert"),
+            call("condition.alert", "from" to named("אמא"), "words" to "משלוח"),
         )
         assertEquals(emptyList<PlanCall>(), unsaid(calls))
     }

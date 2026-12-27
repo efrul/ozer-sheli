@@ -39,6 +39,9 @@ enum class Happening(vararg val tools: String) {
     TAG("trigger.nfc"),
     SUN("condition.zmanim"),
     MINYAN("trigger.minyan"),
+    EVENT_NOW("condition.event"),
+    ALERT_NOW("condition.alert"),
+    APP_NOW("condition.app"),
     ;
 
     /** Whether the form shows [call] whole; one that says more, by voice, is chosen anew and not cut. */
@@ -71,6 +74,9 @@ internal fun ColumnScope.HappeningForm(
             Happening.TAG -> TagForm(args, onCall)
             Happening.SUN -> SunForm(args, onCall)
             Happening.MINYAN -> MinyanForm(args, picks, onCall)
+            Happening.EVENT_NOW -> EventNowForm(args, onCall)
+            Happening.ALERT_NOW -> AlertNowForm(args, picks, onCall)
+            Happening.APP_NOW -> AppNowForm(args, picks, onCall)
         }
     }
     val call = made
@@ -263,6 +269,35 @@ private fun SunForm(args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit)
         mapOf("light" to JsonPrimitive(chosen))
     }
     Made(true, Happening.SUN.tools.first(), value, onCall)
+}
+
+/** During any event of the calendar, or one with these words in its name. */
+@Composable
+private fun EventNowForm(args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit) {
+    var words by remember { mutableStateOf(args["words"]?.written().orEmpty()) }
+    TitleField(words, stringResource(R.string.pick_event_words), { words = it })
+    Made(true, Happening.EVENT_NOW.tools.first(), worded("words", words), onCall)
+}
+
+/** While a notification waits: any, or of an app, of a person or with words. */
+@Composable
+private fun AlertNowForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
+    var app by remember { mutableStateOf(args["app"]?.written().orEmpty()) }
+    var from by remember { mutableStateOf(args["from"]?.written().orEmpty()) }
+    var words by remember { mutableStateOf(args["words"]?.written().orEmpty()) }
+    AppField(app, R.string.pick_alert_app, picks, focus = false) { app = it }
+    TitleField(from, stringResource(R.string.pick_alert_from), { from = it })
+    TitleField(words, stringResource(R.string.pick_alert_words), { words = it })
+    FormNote(R.string.pick_alert_now_note)
+    val values = named("app", app) + named("from", from) + worded("words", words)
+    Made(true, Happening.ALERT_NOW.tools.first(), values, onCall)
+}
+
+@Composable
+private fun AppNowForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
+    var app by remember { mutableStateOf(args["app"]?.written().orEmpty()) }
+    AppField(app, R.string.pick_app_which, picks, focus = true) { app = it }
+    Made(app.isNotBlank(), Happening.APP_NOW.tools.first(), named("app", app), onCall)
 }
 
 /** Hands on the call of a form each time that it changes, and null while the form is not [whole]. */

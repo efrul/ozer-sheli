@@ -156,6 +156,7 @@ fun IfPanel(
     onDismiss: () -> Unit,
     title: String = stringResource(R.string.pick_if),
     places: PlacePicks = PlacePicks(),
+    picks: AppPicks = AppPicks(),
 ) {
     PartPanel(
         title = title,
@@ -165,6 +166,7 @@ fun IfPanel(
         onPick = onPick,
         onDismiss = onDismiss,
         places = places,
+        picks = picks,
     )
 }
 

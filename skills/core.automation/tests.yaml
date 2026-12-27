@@ -92,6 +92,12 @@ tests:
   - text: "אם אין חג תזכיר לי לקנות לחם"
     plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [reminders.create] }
 
+  # During an event of the calendar.
+  - text: "אם אני בפגישה תשתיקו את הטלפון"
+    plan: { kind: immediate, conditions: [condition.event], steps: [ringer.set] }
+  - text: "כל ערב בתשע תדליק את הפנס אם אני לא בפגישה"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.event], steps: [torch.set] }
+
   # By the day of the month.
   - text: "כל יום בשמונה בבוקר אם היום הראשון לחודש תזכיר לי לשלם שכירות"
     plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.monthday], steps: [reminders.create] }
