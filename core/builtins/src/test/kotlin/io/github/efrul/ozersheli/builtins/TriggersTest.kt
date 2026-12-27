@@ -256,6 +256,47 @@ class TriggersTest {
     }
 
     @Test
+    @Suppress("UNCHECKED_CAST")
+    fun `an hour can last until another, on the next day too`() = runTest {
+        val night = timeAt("2026-12-16T08:00", "time" to "23:00", "until" to "07:00").data
+        assertEquals("2026-12-16T23:00+02:00", night["at"])
+        assertEquals("מ-23:00 עד 07:00", night["text"])
+        val end = night["end"] as Map<String, Any?>
+        assertEquals("2026-12-17T07:00+02:00", end["at"])
+        assertEquals("ב-07:00", end["text"])
+        val work = timeAt("2026-12-17T08:00", "time" to "09:00", "until" to "17:00", "days" to (1..5).toList()).data
+        assertEquals("בימי חול מ-09:00 עד 17:00", work["text"])
+        assertEquals(null, timeAt("2026-12-16T08:00", "time" to "23:00").data["end"])
+        assertFalse(timeAt("2026-12-16T08:00", "time" to "23:00", "until" to "23:00").ok)
+    }
+
+    @Test
+    @Suppress("UNCHECKED_CAST")
+    fun `a zman can last until another, over a holiday next to Shabbat`() = runTest {
+        fun end(result: BuiltinResult) = result.data["end"] as Map<String, Any?>
+        val shabbat = zmanim("2027-03-18T12:00", "event" to "candle_lighting", "until" to "havdalah")
+        assertEquals("מהדלקת הנרות עד צאת השבת", shabbat.data["text"])
+        assertEquals("2027-03-20T18:27+02:00", end(shabbat)["at"])
+        assertEquals("בצאת השבת", end(shabbat)["text"])
+        // Rosh Hashana 5788 is on Shabbat and Sunday: one stretch from Friday to Sunday night, whichever lighting it is.
+        val friday = zmanim("2027-10-01T12:00", "event" to "candle_lighting", "until" to "havdalah")
+        assertTrue(friday.data["at"].toString().startsWith("2027-10-01T"))
+        assertTrue(end(friday)["at"].toString().startsWith("2027-10-03T"))
+        val second = zmanim("2027-10-02T12:00", "event" to "candle_lighting", "until" to "havdalah")
+        assertTrue(second.data["at"].toString().startsWith("2027-10-02T"))
+        assertEquals(end(friday)["at"], end(second)["at"])
+        assertFalse(zmanim("2027-03-18T12:00", "event" to "sunset", "until" to "sunset").ok)
+        assertFalse(zmanim("2027-03-18T12:00", "event" to "sunset", "until" to "noon").ok)
+    }
+
+    @Test
+    fun `the candles of every Shabbat are lit on its eve`() = runTest {
+        val every = zmanim("2027-03-18T12:00", "event" to "candle_lighting", "days" to listOf(7)).data
+        assertEquals("2027-03-19T17:09+02:00", every["at"])
+        assertEquals("כל יום שישי, בהדלקת הנרות", every["text"])
+    }
+
+    @Test
     fun `before and after are durations on either side of the zman`() = runTest {
         val thursday = "2027-03-18T12:00"
         // As a pack's duration param gives them: seconds, as a number or as text.

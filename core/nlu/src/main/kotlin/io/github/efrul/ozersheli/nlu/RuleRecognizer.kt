@@ -32,6 +32,7 @@ import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import io.github.efrul.ozersheli.nlu.text.KeyboardLayout
 import io.github.efrul.ozersheli.nlu.text.TokenType
 import io.github.efrul.ozersheli.nlu.text.Tokenizer
+import java.time.LocalTime
 import java.util.BitSet
 import java.util.concurrent.ConcurrentHashMap
 
@@ -492,7 +493,8 @@ class RuleRecognizer @JvmOverloads constructor(
     /**
      * A range of two times with a part of day said once, at its end ("בין שבע לתשע בערב"): the part of day is the
      * first one's too, 19:00 to 21:00, and not 07:00 to 21:00. The first takes the reading that comes closest before
-     * the second ("בין עשר לשתים עשרה בלילה" is 22:00 to midnight).
+     * the second ("בין עשר לשתים עשרה בלילה" is 22:00 to midnight). A second hour that could be either half of the day is
+     * the one that comes first after the first: "מאחת עשרה בלילה עד שבע" ends at 07:00, "מתשע עד חמש" at 17:00.
      */
     private fun sharePartOfDay(captures: List<SlotCapture>, params: MutableMap<String, SlotValue>) {
         val times = captures.filter { it.value is SlotValue.Time }
@@ -500,14 +502,23 @@ class RuleRecognizer @JvmOverloads constructor(
             val first = a.value as SlotValue.Time
             val second = b.value as SlotValue.Time
             val clock = HebrewTimes.parseClock(first.raw) ?: continue
-            if (!clock.ambiguous || HebrewTimes.parseClock(second.raw)?.ambiguous != false) continue
+            val last = HebrewTimes.parseClock(second.raw) ?: continue
+            if (last.ambiguous) {
+                val next = HebrewTimes.candidates(last).minByOrNull { minutesUntil(first.time, it) } ?: continue
+                params[b.name] = second.copy(time = next)
+                continue
+            }
+            if (!clock.ambiguous) continue
             val end = second.time
-            val closest = HebrewTimes.candidates(clock).minByOrNull {
-                val gap = java.time.Duration.between(it, end).toMinutes()
-                if (gap > 0) gap else gap + MINUTES_IN_DAY
-            } ?: continue
+            val closest = HebrewTimes.candidates(clock).minByOrNull { minutesUntil(it, end) } ?: continue
             params[a.name] = first.copy(time = closest)
         }
+    }
+
+    /** From [from] to the next time it is [to]; a whole day when they are the same. */
+    private fun minutesUntil(from: LocalTime, to: LocalTime): Long {
+        val gap = java.time.Duration.between(from, to).toMinutes()
+        return if (gap > 0) gap else gap + MINUTES_IN_DAY
     }
 
     /**
