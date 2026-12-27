@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.efrul.ozersheli.actions.ActionStates
 import io.github.efrul.ozersheli.actions.runWidgetActionInPlace
 import io.github.efrul.ozersheli.assist.AssistantService
+import io.github.efrul.ozersheli.assist.ContactAddresses
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.Failures
@@ -552,8 +553,13 @@ open class AppGraph(
 
     /** Neutral names for actions learned from history ("תתקשר לאמא" → "להתקשר לאמא"), from the Hebrew lexicon. */
     private val actionLabels: ActionLabels by lazy {
-        ActionLabels(engineFactory.globalLexicon())
+        ActionLabels(globalLexicon)
     }
+
+    private val globalLexicon by lazy { engineFactory.globalLexicon() }
+
+    /** "נווט לדני": where a contact lives. */
+    private val contactAddresses by lazy { ContactAddresses(ContactsDirectory(context)) { globalLexicon.places } }
 
     /** Suggested actions for the dashboard, the assistant window and the widget (docs/design/screens.md §1). */
     override val suggestions: SuggestionFeed by lazy {
@@ -811,7 +817,7 @@ open class AppGraph(
         choices = SettingsChoices(settings),
         privacy = lockedPhone,
         learned = learnedLayer,
-        entities = PlaceResolver(settings.places::first),
+        entities = PlaceResolver({ contactAddresses.of(it) }, settings.places::first),
     )
 }
 

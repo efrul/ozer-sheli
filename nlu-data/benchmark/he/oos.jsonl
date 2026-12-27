@@ -62,7 +62,7 @@
 {"id": "oos-0075", "text": "תדליק את הטלוויזיה", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0076", "text": "תעלה את החימום באוטו", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0077", "text": "תכתוב לי שיר יום הולדת לאמא", "tool": null, "tags": ["near-miss", "masc"]}
-{"id": "oos-0079", "text": "של מי המספר 052-9988776", "tool": null, "tags": ["near-miss", "digits"]}
+{"id": "oos-0079", "text": "של מי המספר 052-9988776", "tool": "contacts.who", "tags": ["digits"]}
 {"id": "oos-0080", "text": "כמה זמן נשאר לסוף הסרט", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0081", "text": "החג הזה היה ממש כיף", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0082", "text": "שבת שלום", "tool": null, "tags": ["near-miss", "short"]}

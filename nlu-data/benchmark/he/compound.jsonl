@@ -10,7 +10,7 @@
 {"id": "cmp-0010", "text": "שלח אסמס לדני שאני מאחר ונווט לעבודה", "plan": {"kind": "immediate", "steps": ["sms.compose", "navigate.home"]}, "tags": ["sequence", "masc", "english-mix"]}
 {"id": "cmp-0011", "text": "תכבה פנס, תוריד ווליום ותכוון שעון מעורר לחמש וחצי", "plan": {"kind": "immediate", "steps": ["torch.set", "volume.adjust", "alarm.set"]}, "tags": ["sequence", "masc", "english-mix", "words-num"]}
 {"id": "cmp-0012", "text": "לחפש בגוגל מתכון לעוגת גבינה ואז לשים טיימר לשעה", "plan": {"kind": "immediate", "steps": ["web.search", "timer.set"]}, "tags": ["sequence", "infinitive", "english-mix"]}
-{"id": "cmp-0013", "text": "תרשמי שחניתי בקומה 3 ותזכירי לי בעוד שעתיים לחזור לאוטו", "plan": {"kind": "immediate", "steps": ["notes.create", "reminders.create"]}, "tags": ["sequence", "fem", "relative-time", "digits"]}
+{"id": "cmp-0013", "text": "תרשמי שחניתי בקומה 3 ותזכירי לי בעוד שעתיים לחזור לאוטו", "plan": {"kind": "immediate", "steps": ["parking.save", "reminders.create"]}, "tags": ["sequence", "fem", "relative-time", "digits"]}
 {"id": "cmp-0014", "text": "אופס, בטל את זה ותתקשר לאבא במקום", "plan": {"kind": "immediate", "steps": ["assistant.undo", "phone.call"]}, "tags": ["sequence", "masc", "filler"]}
 {"id": "cmp-0015", "text": "מה הפרשה השבוע ומטי יוצאת שבת", "plan": {"kind": "immediate", "steps": ["hebcal.parsha", "zmanim.get"]}, "tags": ["sequence", "asr"]}
 {"id": "cmp-0016", "text": "תפתחי ספוטיפיי, תשימי ווליום על 40 ותעשי פליי", "plan": {"kind": "immediate", "steps": ["apps.open", "volume.set", "media.control"]}, "tags": ["sequence", "fem", "english-mix", "digits"]}

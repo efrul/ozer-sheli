@@ -1,10 +1,12 @@
 package io.github.efrul.ozersheli.executors
 
 import android.Manifest
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.ContactsContract
 import android.telecom.TelecomManager
 import androidx.core.content.ContextCompat
 import io.github.efrul.ozersheli.engine.Builtin
@@ -211,6 +213,8 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                 "name" to best?.name,
                 "phone" to best?.number,
                 "phoneDigits" to best?.digits,
+                "uri" to best?.let { ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, it.contactId) }
+                    ?.toString(),
                 "intl" to best?.international,
                 "count" to matches.size,
                 "matches" to matches.map { mapOf("name" to it.phone.name, "phone" to it.phone.number) },
@@ -333,6 +337,80 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
 
         /** Contacts this close to the best are offered with it. */
         const val AMBIGUOUS_RANGE = 0.05
+    }
+}
+
+/**
+ * `contacts.address { query }` → `count`, `name`, `address` (when there is one), `items` and `text`: where the contact
+ * that `query` names lives ("הכתובת של דני לוי: הרצל 10, חולון."), as their card says. With several addresses, `items`
+ * has a row for each (`name`, `detail`, `request`, the way there). No address is a failure.
+ */
+class ContactsAddress(private val contacts: ContactsDirectory) : Builtin {
+    override val id = "contacts.address"
+    override val permissions: Set<String> = setOf(Manifest.permission.READ_CONTACTS)
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val query = Args.string(args, "query") ?: return BuiltinResult.fail("missing query")
+        if (!contacts.canRead()) return BuiltinResult.fail("permission READ_CONTACTS")
+        val found = contacts.addresses(query, near = true)
+        val first = found.firstOrNull() ?: return BuiltinResult.fail("no address for $query")
+        val only = first.takeIf { found.size == 1 }
+        return BuiltinResult(
+            data = mapOf(
+                "count" to found.size,
+                "name" to first.name,
+                "address" to only?.address,
+                "items" to if (only != null) {
+                    emptyList()
+                } else {
+                    found.map {
+                        mapOf(
+                            "name" to it.address,
+                            "detail" to listOfNotNull(it.name, it.kind).joinToString(" · "),
+                            "request" to "לנווט ${hebrewPrefix("ל", it.address)}",
+                        )
+                    }
+                },
+                "text" to found.groupBy { it.contactId }.values.joinToString("\n") { of ->
+                    val name = of.first().name
+                    if (of.size == 1) {
+                        "הכתובת של $name: ${of.first().address}."
+                    } else {
+                        "הכתובות של $name: " +
+                            of.joinToString("; ") { listOfNotNull(it.kind, it.address).joinToString(" ") } +
+                            "."
+                    }
+                },
+            ),
+        )
+    }
+}
+
+/**
+ * `contacts.who { number }` → `found`, `name`, `number` (in groups) and `text`: whose number it is in the contacts
+ * ("050-123-4567 הוא המספר של דני לוי (נייד)."), or that it is not there.
+ */
+class ContactsWho(private val contacts: ContactsDirectory) : Builtin {
+    override val id = "contacts.who"
+    override val permissions: Set<String> = setOf(Manifest.permission.READ_CONTACTS)
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val number = Args.string(args, "number") ?: return BuiltinResult.fail("missing number")
+        if (!contacts.canRead()) return BuiltinResult.fail("permission READ_CONTACTS")
+        val whose = contacts.whose(number)
+        val shown = CallLines.number(number)
+        return BuiltinResult(
+            data = mapOf(
+                "found" to (whose != null),
+                "name" to whose?.name,
+                "number" to shown,
+                "text" to if (whose == null) {
+                    "$shown לא שמור באנשי הקשר."
+                } else {
+                    "$shown הוא המספר של ${whose.name}${whose.kind?.let { " ($it)" }.orEmpty()}."
+                },
+            ),
+        )
     }
 }
 

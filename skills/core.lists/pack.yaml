@@ -326,6 +326,7 @@ tools:
         - "(מה|מה יש|מה כתוב|יש משהו) ברשימה"
         - "~show [לי] [את] <list_word> {list}"
         - "~read [לי] [את] <list_word> {list}"
+        - "(~read|~tell|~say) [לי|לנו] (מה|מה יש|מה כתוב) ב <list_word!> {list}"
         # The list must be said: "אפשר להגיד לי את המספר של דני" asks for something else.
         - "(~tell|~say) [לי] [את] <list_word!> {list}"
         # One list by its name is shown here; "תפתח את הרשימות" is the screen (screens.open of core.assistant).
