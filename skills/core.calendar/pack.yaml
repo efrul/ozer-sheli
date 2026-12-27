@@ -160,6 +160,8 @@ tools:
         - "<event_word> (חדש|חדשה) (ל|ב) <cal_word> {title} {when}"
         - "<cal_word> {title} {when}"
         - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_noun} {when}"
+        # First the event, and then what to do with it.
+        - "[יש] [לי|לנו] {title:event_name} {when} (~add|~write|~put) [לי|לנו|את זה|אותו|אותה] <to_cal!>"
         - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {when} {title:event_noun}"
         # An event is the calendar's also without its name: "תוסיפו אירוע בט״ו בשבט נטיעות".
         - "(<fix_verb>|~schedule|~add|~create|~write|~put) [לי|לנו] אירוע [חדש] [עם|אצל|ל|של] [{title}] {when}"
@@ -174,6 +176,9 @@ tools:
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {title} {when}"
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {when} {title}"
     examples:
+      - text: "יש ברית של איתי ביום שלישי בעשר תוסיפו ליומן"
+        now: "2026-12-16T14:00"
+        params: { title: "ברית של איתי", when: "2026-12-22T10:00" }
       - text: "תוסיף ליומן צום י״ז בתמוז"
         now: "2026-12-21T10:15"
         params: { title: "צום י״ז בתמוז", when: "2027-07-22" }
@@ -857,9 +862,10 @@ tools:
         - "~show [לי|לנו] [את] [ה] <month_word> [שלי|שלנו] [(של|ל|ב)] [{date}]"
         - "מסך [ה] (יומן|לוח|<month_word>)"
         # The calendar and nothing else is ours, not an app of that name.
-        - "(יומן|היומן) [שלי|שלנו]"
+        - "[כל] (יומן|היומן) [שלי|שלנו]"
         - "(לוח שנה|לוח השנה)"
     examples:
+      - "כל היומן"
       - "תפתחו את היומן"
       - "פתח יומן"
       - "תפתחי לי את לוח השנה"
