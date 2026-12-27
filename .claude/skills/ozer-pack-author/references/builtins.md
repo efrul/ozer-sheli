@@ -23,7 +23,7 @@ dry-run stubs.
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
 | `date.add` | `date`, `duration`, `past` (optional: a date after today is the last one before it) | `date` | 0.1 |
 | `time.now` | – | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר") | 0.1 |
-| `convert.unit` | `value`, `from`, `to`: length, weight, volume (cups and spoons too), temperature, time | `value`, `text` | 0.1 |
+| `convert.unit` | `value`, `from`, `to`: length, weight, volume (cups and spoons too), temperature, time. Since 0.5 the measures of the Sages too (`amah`, `tefach`, `kezayit`, `reviit`…), and then `to` is optional | `value`, `text`; of a measure of the Sages by each opinion with its name, and `opinions`, `said` | 0.1 |
 | `list.filter` | `items[]`, `where` | `items[]` | 0.2 |
 
 ## Hebrew calendar and zmanim (pure, KosherJava)
