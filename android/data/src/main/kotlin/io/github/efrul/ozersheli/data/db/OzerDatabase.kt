@@ -63,7 +63,7 @@ import io.github.efrul.ozersheli.data.model.TaskList
         Shul::class,
         Minyan::class,
     ],
-    version = 10,
+    version = OzerDatabase.VERSION,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -97,6 +97,7 @@ abstract class OzerDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "ozer.db"
+        const val VERSION = 10
 
         fun create(context: Context): OzerDatabase =
             Room.databaseBuilder(context.applicationContext, OzerDatabase::class.java, NAME).build()

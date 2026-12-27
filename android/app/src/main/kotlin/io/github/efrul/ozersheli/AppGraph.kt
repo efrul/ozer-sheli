@@ -37,6 +37,7 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
+import io.github.efrul.ozersheli.data.backup.Backups
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
@@ -126,6 +127,7 @@ import io.github.efrul.ozersheli.stopwatch.Timers
 import io.github.efrul.ozersheli.stt.AndroidListeningCue
 import io.github.efrul.ozersheli.stt.ListeningCue
 import io.github.efrul.ozersheli.stt.SpeechEngines
+import io.github.efrul.ozersheli.ui.backup.AppBackups
 import io.github.efrul.ozersheli.ui.calendar.forWidget
 import io.github.efrul.ozersheli.ui.calendar.markedMonth
 import io.github.efrul.ozersheli.ui.skills.SkillsIndex
@@ -237,6 +239,20 @@ open class AppGraph(
 
     val noteTrash: NoteTrash by lazy { NoteTrash(notes, reminders, SchedulerAlarms(reminderScheduler)) }
 
+    /** Everything that the user made here, to a file and from it (docs/platform/backup.md). */
+    val backups: AppBackups by lazy {
+        AppBackups(
+            Backups(database, context.settingsDataStore, clock, AndroidInstalledApp(context).versionName),
+            before = File(context.noBackupFilesDir, "before-restore.json"),
+            onRestored = {
+                reminderScheduler.passedElsewhere(reminders)
+                alarmRestorer.restore()
+                // The names of the synagogues are known again too, and the automations are armed anew.
+                minyanimChanged()
+            },
+        )
+    }
+
     /** Sets again what a force stop or a reboot clears; [OzerApp] runs it each time the process starts. */
     val alarmRestorer: AlarmRestorer by lazy {
         AlarmRestorer(
@@ -282,7 +298,7 @@ open class AppGraph(
     }
 
     /** Where the receivers hand automation work that needs the engine: WorkManager. */
-    val automationQueue: AutomationQueue by lazy { WorkAutomationQueue(context) }
+    open val automationQueue: AutomationQueue by lazy { WorkAutomationQueue(context) }
 
     /** Hands events on the phone to the automations that wait for them. */
     val automationEvents: AutomationEvents by lazy { AutomationEvents(automations, automationQueue) }
