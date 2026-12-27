@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +42,7 @@ import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.ShowWhen
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.GroupSwitchRow
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
@@ -64,6 +66,7 @@ import io.github.efrul.ozersheli.ui.automations.PageLeaveDialog
 import io.github.efrul.ozersheli.ui.automations.PageMenu
 import io.github.efrul.ozersheli.ui.automations.PageMenuItem
 import io.github.efrul.ozersheli.ui.automations.PartMenu
+import io.github.efrul.ozersheli.ui.automations.PlacePicks
 import io.github.efrul.ozersheli.ui.automations.Preview
 import io.github.efrul.ozersheli.ui.automations.RunNowButton
 import io.github.efrul.ozersheli.ui.automations.StepRowActions
@@ -239,6 +242,7 @@ fun ActionEditScreen(
         )
     }
     if (ruling) {
+        val places by produceState(emptyList<SavedPlace>(), actions.picks) { value = actions.picks.places() }
         IfPanel(
             tools = tools,
             current = draft.edit.showWhen.call(),
@@ -249,6 +253,7 @@ fun ActionEditScreen(
             },
             onDismiss = { ruling = false },
             title = stringResource(R.string.action_edit_when),
+            places = PlacePicks(places),
         )
     }
     if (leaving) {

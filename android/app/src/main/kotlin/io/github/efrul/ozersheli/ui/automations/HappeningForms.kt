@@ -1,0 +1,278 @@
+package io.github.efrul.ozersheli.ui.automations
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.designsystem.component.FilterPill
+import io.github.efrul.ozersheli.designsystem.component.TitleField
+import io.github.efrul.ozersheli.engine.PlanCall
+import io.github.efrul.ozersheli.engine.Template
+import io.github.efrul.ozersheli.platform.AppEntry
+import io.github.efrul.ozersheli.ui.common.OffsetDialog
+import io.github.efrul.ozersheli.ui.common.offsetText
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * What a form of its own asks about: something that happens on the phone, between people or in the calendar, and the
+ * hours that the sun sets (docs/design/screens.md §7). The first of [tools] is the one that has to be there for its tile.
+ */
+enum class Happening(vararg val tools: String) {
+    APP(APP_OPEN, APP_CLOSE),
+    MESSAGE("trigger.message"),
+    ALERT("trigger.alert"),
+    CALL(CALL_IN, CALL_STRANGER, CALL_OVER),
+    CALENDAR(EVENT_START, EVENT_END, CALENDAR_CHANGE),
+    TAG("trigger.nfc"),
+    SUN("condition.zmanim"),
+    ;
+
+    /** Whether the form shows [call] whole; one that says more, by voice, is chosen anew and not cut. */
+    fun holds(call: PlanCall): Boolean = call.call in tools && when (this) {
+        MESSAGE -> "app" !in call.args
+        SUN -> (SUN_SIDES + "light").count { it in call.args } == 1
+        else -> true
+    }
+}
+
+/** The form of [what], with the values of [given] in it. [onMade] gets null while something is missing. */
+@Composable
+internal fun ColumnScope.HappeningForm(
+    what: Happening,
+    given: PlanCall?,
+    picks: AppPicks,
+    preview: Preview,
+    onMade: (PlanCall?) -> Unit,
+) {
+    var made by remember { mutableStateOf<PlanCall?>(null) }
+    val args = given?.args.orEmpty()
+    val onCall = { call: PlanCall? -> made = call }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        when (what) {
+            Happening.APP -> AppForm(given?.call, args, picks, onCall)
+            Happening.MESSAGE -> MessageForm(args, onCall)
+            Happening.ALERT -> AlertForm(args, picks, onCall)
+            Happening.CALL -> CallForm(given?.call, args, onCall)
+            Happening.CALENDAR -> CalendarForm(given?.call, args, onCall)
+            Happening.TAG -> TagForm(args, onCall)
+            Happening.SUN -> SunForm(args, onCall)
+        }
+    }
+    val call = made
+    if (call == null) LaunchedEffect(Unit) { onMade(null) } else Said(call, preview, once = false, onMade)
+}
+
+@Composable
+private fun AppForm(tool: String?, args: Map<String, JsonElement>, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
+    var chosen by remember { mutableStateOf(tool ?: APP_OPEN) }
+    var app by remember { mutableStateOf(args["app"]?.written().orEmpty()) }
+    Choices(listOf(APP_OPEN, APP_CLOSE), chosen, {
+        stringResource(if (it == APP_OPEN) R.string.pick_app_opens else R.string.pick_app_closes)
+    }) { chosen = it }
+    AppField(app, R.string.pick_app_which, picks, focus = true) { app = it }
+    Made(app.isNotBlank(), chosen, args - "app" + named("app", app), onCall)
+}
+
+/** The name of an app, with the installed ones that it may be under it. */
+@Composable
+private fun AppField(app: String, label: Int, picks: AppPicks, focus: Boolean, onApp: (String) -> Unit) {
+    val apps by produceState(emptyList<AppEntry>(), picks) { value = picks.apps() }
+    TitleField(app, stringResource(label), onApp, focus = focus)
+    val near = remember(apps, app) {
+        if (app.isBlank()) emptyList() else apps.filter { it.isCalled(app) }.map { it.label }.distinct().take(NEAR)
+    }
+    if (near.isNotEmpty() && near != listOf(app)) Choices(near, app, { it }) { onApp(it) }
+}
+
+@Composable
+private fun MessageForm(args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit) {
+    var from by remember { mutableStateOf(args["from"]?.written().orEmpty()) }
+    var anyone by remember { mutableStateOf("from" !in args) }
+    Choices(listOf(true, false), anyone, {
+        stringResource(if (it) R.string.pick_from_anyone else R.string.pick_from_one)
+    }) { anyone = it }
+    if (!anyone) {
+        TitleField(from, stringResource(R.string.pick_from_who), { from = it }, focus = true)
+        FormNote(R.string.pick_from_note)
+    }
+    val who = if (anyone) emptyMap() else named("from", from)
+    Made(anyone || from.isNotBlank(), Happening.MESSAGE.tools.first(), args - "from" + who, onCall)
+}
+
+/** Of an app, with words in it, or both: one of every alert of the phone would never stop. */
+@Composable
+private fun AlertForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
+    var app by remember { mutableStateOf(args["app"]?.written().orEmpty()) }
+    var words by remember { mutableStateOf(args["words"]?.written().orEmpty()) }
+    AppField(app, R.string.pick_alert_app, picks, focus = true) { app = it }
+    TitleField(words, stringResource(R.string.pick_alert_words), { words = it })
+    FormNote(R.string.pick_alert_note)
+    val values = args - "app" - "words" + named("app", app) + worded("words", words)
+    Made(app.isNotBlank() || words.isNotBlank(), Happening.ALERT.tools.first(), values, onCall)
+}
+
+private enum class Call(val label: Int, val tool: String, val state: String? = null) {
+    ANY(R.string.pick_call_any, CALL_IN),
+    ONE(R.string.pick_from_one, CALL_IN),
+    STRANGER(R.string.pick_call_stranger, CALL_STRANGER),
+    ENDED(R.string.pick_call_ended, CALL_OVER, "ended"),
+    MISSED(R.string.pick_call_missed, CALL_OVER, "missed"),
+}
+
+@Composable
+private fun CallForm(tool: String?, args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit) {
+    var from by remember { mutableStateOf(args["from"]?.written().orEmpty()) }
+    var chosen by remember {
+        mutableStateOf(
+            if ("from" in args) {
+                Call.ONE
+            } else {
+                Call.entries.firstOrNull { it.tool == tool && it.state == args.text("state") } ?: Call.ANY
+            },
+        )
+    }
+    Choices(Call.entries, chosen, { stringResource(it.label) }) { chosen = it }
+    if (chosen == Call.ONE) TitleField(from, stringResource(R.string.pick_call_who), { from = it }, focus = true)
+    val values = when (chosen) {
+        Call.ONE -> named("from", from)
+        else -> chosen.state?.let { mapOf("state" to JsonPrimitive(it)) }.orEmpty()
+    }
+    Made(chosen != Call.ONE || from.isNotBlank(), chosen.tool, values, onCall)
+}
+
+/** An event that starts or ends, some time before it too, or a change in the calendar. */
+@Composable
+private fun CalendarForm(tool: String?, args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit) {
+    var chosen by remember { mutableStateOf(tool ?: EVENT_START) }
+    var before by remember { mutableIntStateOf(args.seconds("before")) }
+    var words by remember { mutableStateOf(args["words"]?.written().orEmpty()) }
+    var change by remember { mutableStateOf(args.text("state")) }
+    var asking by remember { mutableStateOf(false) }
+    Choices(Happening.CALENDAR.tools.asList(), chosen, {
+        stringResource(
+            when (it) {
+                EVENT_START -> R.string.pick_event_starts
+                EVENT_END -> R.string.pick_event_ends
+                else -> R.string.pick_calendar_changes
+            },
+        )
+    }) { chosen = it }
+    if (chosen == CALENDAR_CHANGE) {
+        Choices(CHANGES.keys.toList(), change, { stringResource(CHANGES.getValue(it)) }) { change = it }
+        val state = change?.let { mapOf("state" to JsonPrimitive(it)) }.orEmpty()
+        Made(true, chosen, state, onCall)
+        return
+    }
+    FieldLabel(stringResource(R.string.pick_event_when))
+    Choices(EVENT_BEFORE, before, { offsetText(it) }, more = {
+        val other = before !in EVENT_BEFORE
+        FilterPill(
+            if (other) offsetText(before) else stringResource(R.string.offset_other),
+            other,
+            { asking = true },
+        )
+    }) { before = it }
+    TitleField(words, stringResource(R.string.pick_event_words), { words = it })
+    val ahead = if (before > 0) mapOf("before" to JsonPrimitive(before)) else emptyMap()
+    Made(true, chosen, ahead + worded("words", words), onCall)
+    if (asking) {
+        OffsetDialog(
+            before = before / MINUTE,
+            onBefore = {
+                asking = false
+                before = maxOf(it, 0) * MINUTE
+            },
+            onDismiss = { asking = false },
+        )
+    }
+}
+
+@Composable
+private fun TagForm(args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit) {
+    var name by remember { mutableStateOf(args["tag"]?.written().orEmpty()) }
+    TitleField(name, stringResource(R.string.pick_tag_name), { name = it }, focus = true)
+    FormNote(R.string.pick_tag_note)
+    Made(true, Happening.TAG.tools.first(), worded("tag", name), onCall)
+}
+
+/** After or before one of the day's times, or by whether it is dark outside. */
+@Composable
+private fun SunForm(args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit) {
+    val light = args.text("light")
+    var chosen by remember { mutableStateOf(light ?: SUN_SIDES.firstOrNull { it in args } ?: DARK) }
+    var event by remember {
+        mutableStateOf(
+            ZmanEvent.entries.firstOrNull { it.id == (args.text("after") ?: args.text("before")) } ?: ZmanEvent.SUNSET,
+        )
+    }
+    Choices(SUN_CHOICES.keys.toList(), chosen, { stringResource(SUN_CHOICES.getValue(it)) }) { chosen = it }
+    val byTime = chosen in SUN_SIDES
+    if (byTime) Choices(ZmanEvent.entries, event, { stringResource(it.label) }) { event = it }
+    val value = if (byTime) {
+        // By whose opinion it was said goes on with a time that has two.
+        args.filterKeys { it == "opinion" && event.twoOpinions } + (chosen to JsonPrimitive(event.id))
+    } else {
+        mapOf("light" to JsonPrimitive(chosen))
+    }
+    Made(true, Happening.SUN.tools.first(), value, onCall)
+}
+
+/** Hands on the call of a form each time that it changes, and null while the form is not [whole]. */
+@Composable
+private fun Made(whole: Boolean, tool: String, args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit) {
+    val call = PlanCall(tool, args).takeIf { whole }
+    LaunchedEffect(call) { onCall(call) }
+}
+
+/** Someone or an app that is looked for by its name, as the engine writes one; nothing for a blank name. */
+private fun named(param: String, name: String): Map<String, JsonElement> =
+    if (name.isBlank()) emptyMap() else mapOf(param to JsonObject(mapOf("query" to literal(name))))
+
+private fun worded(param: String, words: String): Map<String, JsonElement> =
+    if (words.isBlank()) emptyMap() else mapOf(param to literal(words))
+
+private const val APP_OPEN = "trigger.app.open"
+private const val APP_CLOSE = "trigger.app.close"
+private const val CALL_IN = "trigger.call.incoming"
+private const val CALL_STRANGER = "trigger.call.stranger"
+private const val CALL_OVER = "trigger.call.over"
+private const val EVENT_START = "trigger.event.start"
+private const val EVENT_END = "trigger.event.end"
+private const val CALENDAR_CHANGE = "trigger.calendar.change"
+
+private const val MINUTE = 60
+private const val DARK = "dark"
+
+/** How many installed apps are offered under a name that is being written. */
+private const val NEAR = 4
+
+/** The ready times before an event, in seconds as the trigger takes them. */
+private val EVENT_BEFORE = listOf(0, 10, 30, 60).map { it * MINUTE }
+
+private val CHANGES: Map<String?, Int> = linkedMapOf(
+    null to R.string.pick_change_any,
+    "added" to R.string.pick_change_added,
+    "changed" to R.string.pick_change_changed,
+    "removed" to R.string.pick_change_removed,
+)
+
+private val SUN_SIDES = listOf("after", "before")
+
+private val SUN_CHOICES = linkedMapOf(
+    DARK to R.string.pick_sun_dark,
+    "light" to R.string.pick_sun_light,
+    "after" to R.string.pick_sun_after,
+    "before" to R.string.pick_sun_before,
+)

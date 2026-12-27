@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
@@ -106,8 +107,8 @@ typealias Preview = suspend (PlanCall) -> CallPreview?
 class PlacePicks(
     val places: List<SavedPlace> = emptyList(),
     val actions: PlaceActions = PlaceActions(),
-    /** Saves a new place, and answers with it as it was saved. */
-    val add: suspend (SavedPlace) -> SavedPlace = { it },
+    /** Saves a new place, and answers with it as it was saved; null where one cannot be added on the way. */
+    val add: (suspend (SavedPlace) -> SavedPlace)? = null,
 )
 
 /**
@@ -122,6 +123,7 @@ fun WhenPanel(
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
     places: PlacePicks = PlacePicks(),
+    picks: AppPicks = AppPicks(),
 ) {
     PartPanel(
         title = stringResource(R.string.pick_when),
@@ -131,6 +133,7 @@ fun WhenPanel(
         onPick = onPick,
         onDismiss = onDismiss,
         places = places,
+        picks = picks,
     )
 }
 
@@ -146,6 +149,7 @@ fun IfPanel(
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
     title: String = stringResource(R.string.pick_if),
+    places: PlacePicks = PlacePicks(),
 ) {
     PartPanel(
         title = title,
@@ -154,6 +158,7 @@ fun IfPanel(
         preview = preview,
         onPick = onPick,
         onDismiss = onDismiss,
+        places = places,
     )
 }
 
@@ -327,9 +332,15 @@ private fun PartPanel(
 
             is Opens.Place -> PlaceList(
                 places = places.places,
-                arriving = opens.tool == AutomationTiles.ARRIVE,
+                said = {
+                    when (opens.tool) {
+                        AutomationTiles.ARRIVE -> it.to
+                        AutomationTiles.AT_PLACE -> it.name
+                        else -> it.from
+                    }
+                },
                 onPlace = { onPick(AutomationTiles.place(opens.tool, it.id)) },
-                onNew = { adding = opens.tool },
+                onNew = places.add?.let { { adding = opens.tool } },
             )
 
             Opens.Clock -> ClockForm(given, preview) { made = it }
@@ -342,6 +353,9 @@ private fun PartPanel(
             Opens.Hours -> HoursForm(given, preview) { made = it }
 
             Opens.Days -> DaysForm(given, preview) { made = it }
+
+            is Opens.Happens ->
+                HappeningForm(opens.what, current?.takeIf(opens.what::holds), picks, preview) { made = it }
 
             is Opens.Values -> ValuesForm(opens.tool, given, preview) { made = it }
 
@@ -371,7 +385,9 @@ private fun PartPanel(
             places = places.places,
             actions = PlaceActions(
                 locate = places.actions.locate,
-                onSave = { new -> scope.launch { onPick(AutomationTiles.place(tool, places.add(new).id)) } },
+                onSave = { new ->
+                    scope.launch { onPick(AutomationTiles.place(tool, (places.add?.invoke(new) ?: new).id)) }
+                },
                 onMap = places.actions.onMap,
             ),
             onDismiss = { adding = null },
@@ -381,23 +397,29 @@ private fun PartPanel(
 
 /** The saved places, as arriving at each or leaving it is said, and a new one. */
 @Composable
-private fun PlaceList(places: List<SavedPlace>, arriving: Boolean, onPlace: (SavedPlace) -> Unit, onNew: () -> Unit) {
+private fun PlaceList(
+    places: List<SavedPlace>,
+    said: (Places.Words) -> String,
+    onPlace: (SavedPlace) -> Unit,
+    onNew: (() -> Unit)?,
+) {
     RowGroup {
         for (place in places) {
-            val said = place.words.run { if (arriving) to else from }
             GroupRow(
-                title = said,
+                title = said(place.words),
                 detail = if (place.position == null) stringResource(R.string.place_unknown) else null,
                 icon = place.icon,
                 onClick = { onPlace(place) },
             )
         }
-        GroupRow(
-            title = stringResource(R.string.place_new),
-            icon = OzerIcons.Add,
-            tone = RowTone.ACTION,
-            onClick = onNew,
-        )
+        if (onNew != null) {
+            GroupRow(
+                title = stringResource(R.string.place_new),
+                icon = OzerIcons.Add,
+                tone = RowTone.ACTION,
+                onClick = onNew,
+            )
+        }
     }
 }
 
@@ -447,6 +469,7 @@ private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     Opens.Days -> call.call == "condition.weekday" && "day" !in call.args
     is Opens.Values -> call.call == tool.id
     is Opens.Text -> what.holds(call)
+    is Opens.Happens -> what.holds(call)
     Opens.ByHand -> AppSteps.isByHand(call)
     else -> false
 }
