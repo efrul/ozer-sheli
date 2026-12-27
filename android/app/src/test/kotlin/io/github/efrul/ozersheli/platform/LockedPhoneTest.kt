@@ -193,8 +193,10 @@ class LockedPhoneTest {
             "torch.set", "volume.set", "volume.adjust", "ringer.set", "dnd.set", "brightness.set", "device.toggle",
             "battery.status", "storage.status", "settings.open", "media.control", "media.session",
             // What the phone plays, and on what: as its own controls on the lock screen.
-            "music.start", "music.library", "music.mode", "bluetooth.connect", "bluetooth.devices",
-            "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial",
+            "music.find", "music.start", "music.library", "music.mode", "bluetooth.connect", "bluetooth.devices",
+            // An encyclopedia says nothing of whoever owns the phone.
+            "wiki.answer", "wiki.next",
+            "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial", "phone.end", "screen.off",
             "location.here", "places.saved", "places.remember", "alarm.next",
             "transit.departures", "transit.nearby", "transit.route", "transit.line", "transit.dial",
             "app.query", "content.query", "stopwatch.start", "stopwatch.stop", "stopwatch.status",
@@ -206,6 +208,9 @@ class LockedPhoneTest {
             "phone.vibrate", "notify.show", "speech.say", "clipboard.copy", "rotation.set", "screen.timeout",
             // Saving an automation tells what it waits for, and not what came.
             "trigger.calendar.event", "trigger.calendar.change", "trigger.nfc", "trigger.app", "trigger.notification",
+            "trigger.minyan",
+            // The prayers of a synagogue are on its door.
+            "minyanim.next", "minyanim.add", "minyanim.remind",
         )
         val platform = BuiltinCatalog.PLATFORM.map { it.id }.toSet()
         assertEquals("not decided yet", emptySet<String>(), platform - LockedPhone.PRIVATE - open)

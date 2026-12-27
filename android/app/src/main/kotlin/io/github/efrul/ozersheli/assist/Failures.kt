@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.executors.MusicLines
 import io.github.efrul.ozersheli.platform.MissingAccess
+import io.github.efrul.ozersheli.platform.ScreenLook
 
 /**
  * What to say when a request failed for a reason that something can be done about: a tool's own `he.fail` is one text
@@ -37,6 +38,10 @@ internal object Failures {
         MissingAccess.permission(reason) in LOCATION -> R.string.fail_location_access
         reason == "location off" -> R.string.fail_location_off
         reason == "no position" -> R.string.fail_no_position
+        reason == ScreenLook.OWN -> R.string.fail_screen_own
+        reason == ScreenLook.NOT_ASSISTANT -> R.string.fail_screen_not_assistant
+        reason == ScreenLook.NO_TEXT -> R.string.fail_screen_no_text
+        reason == ScreenLook.NO_SHOT -> R.string.fail_screen_no_shot
         reason.startsWith(MOOVIDOS) -> moovidos(reason.removePrefix(MOOVIDOS))
         else -> null
     }

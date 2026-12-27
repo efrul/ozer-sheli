@@ -123,6 +123,8 @@ data class ToolOutcome(
     val waiting: Boolean = false,
     /** The steps after it wait for so long ([BuiltinResult.pause]). */
     val pause: Duration? = null,
+    /** The param that it stopped to ask for ([BuiltinResult.asks]). */
+    val asks: String? = null,
 )
 
 /** [LATER]: it comes after a wait, and runs then as a run of its own ([LaterSteps]). */
@@ -163,6 +165,8 @@ data class StepReport(
     val missing: MissingCapability? = null,
     /** The screen that the step opens waits for a tap on a notification ([ToolOutcome.waiting]). */
     val waiting: Boolean = false,
+    /** The param that the step stopped to ask for ([ToolOutcome.asks]). */
+    val asks: String? = null,
 )
 
 /** The result of running a plan (plan-ir.md §6). */
@@ -443,6 +447,7 @@ class ToolInvoker(
                     steps = result.steps,
                     stepValues = result.values,
                     waiting = result.ok && result.steps.any { it.waiting },
+                    asks = result.steps.firstNotNullOfOrNull { it.asks },
                 )
             }
         }
@@ -474,6 +479,7 @@ class ToolInvoker(
             restore = restore,
             waiting = result.ok && result.waiting,
             pause = result.pause.takeIf { result.ok },
+            asks = result.asks.takeIf { !result.ok && context.mayAsk },
         )
     }
 
@@ -577,6 +583,7 @@ class ToolInvoker(
                     intents = outcome.intents,
                     missing = outcome.missing,
                     waiting = outcome.waiting,
+                    asks = outcome.asks,
                 )
             val value = outcome.data + mapOf("ok" to outcome.ok, "error" to outcome.error)
             val named = listOfNotNull(step.id, step.alias).associateWith { value }

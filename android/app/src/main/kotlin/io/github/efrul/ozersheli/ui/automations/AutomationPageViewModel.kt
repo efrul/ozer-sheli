@@ -10,10 +10,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.actions.asks
+import io.github.efrul.ozersheli.actions.stepsOf
 import io.github.efrul.ozersheli.assist.sayText
 import io.github.efrul.ozersheli.assist.words
 import io.github.efrul.ozersheli.automations.AutomationShortcuts
 import io.github.efrul.ozersheli.automations.SaidCommands
+import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.model.AutomationOptions
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.model.options
@@ -143,7 +146,8 @@ data class AutomationPage(
 /**
  * The page of one automation, to see and to change (docs/design/screens.md §7): automation [id], or a new one, empty or
  * from a [sentence] that is understood as a request for an automation. With [command] it is a new command of the
- * user's own: empty, or from what was said after "כשאני אומר", as far as that is understood. What is changed here is
+ * user's own: empty, or from what was said after "כשאני אומר", as far as that is understood. With [action] a new one does
+ * what that personal action does ("להפעיל לבד"), and only waits for its "מתי". What is changed here is
  * kept in a draft until [save], which checks it as the engine checks such a request
  * ([io.github.efrul.ozersheli.engine.AssistantEngine.check]); only the switch, a run by hand and deleting take effect at
  * once.
@@ -153,6 +157,7 @@ class AutomationPageViewModel(
     private val id: String? = null,
     private val sentence: String? = null,
     private val command: String? = null,
+    private val action: String? = null,
 ) : ViewModel() {
     /** The parts as they are on the page now. */
     private data class Draft(
@@ -178,7 +183,11 @@ class AutomationPageViewModel(
     )
 
     private val strings = automationStrings(graph.context)
-    private val pieces = AutomationPieces(graph.context)
+
+    /** The saved places as they are now, for a step that goes to one of them. */
+    @Volatile
+    private var placesNow: List<SavedPlace> = emptyList()
+    private val pieces = AutomationPieces(graph.context) { placesNow }
     private val draft = MutableStateFlow<Draft?>(null)
     private val kept = MutableStateFlow(Draft())
     private val tools = MutableStateFlow<List<AutomationTool>?>(null)
@@ -298,6 +307,7 @@ class AutomationPageViewModel(
 
     init {
         viewModelScope.launch {
+            placesNow = places.first()
             val start = load()
             wasCommand = start.isCommand
             if (wasCommand) show(start.trigger?.let(SaidCommands::phrases).orEmpty())
@@ -305,7 +315,12 @@ class AutomationPageViewModel(
             tools.value = runCatching { graph.engine.automationTools() }.getOrDefault(emptyList())
         }
         // The trigger may wait for the place that was changed.
-        viewModelScope.launch { places.drop(1).collect { refresh() } }
+        viewModelScope.launch {
+            places.drop(1).collect {
+                placesNow = it
+                refresh()
+            }
+        }
     }
 
     private suspend fun load(): Draft {
@@ -326,6 +341,7 @@ class AutomationPageViewModel(
             }
         }
         if (command != null) return newCommand(command)
+        if (action != null) return byItself(action)
         return sentence?.let { understood(it) } ?: Draft()
     }
 
@@ -357,6 +373,22 @@ class AutomationPageViewModel(
         return empty.copy(
             trigger = SaidCommands.trigger(listOf(words)),
             steps = listOfNotNull(step).map { Draft.Step(it.step, it.summary) },
+        )
+    }
+
+    /** What the personal action [id] does, as steps. A request that is more than one step is left to be put in words. */
+    private suspend fun byItself(id: String): Draft {
+        val action = graph.personalActions.get(id) ?: return Draft()
+        name = action.label
+        val all = graph.stepsOf(action.does, open = false)
+        // Nobody is there to answer what a step asks each time, so it waits to be said whole.
+        val (steps, asking) = all.orEmpty().partition { (step, _) -> graph.asks(step).isEmpty() }
+        unclear.value = asking.firstOrNull()?.let { (step, said) -> pieces.step(step, said).text }
+            ?: (action.does as? ActionDoes.Say)?.text.takeIf { all == null }
+        return Draft(
+            steps = steps.mapIndexed { i, (step, said) ->
+                Draft.Step(step.copy(id = "s${i + 1}"), said)
+            },
         )
     }
 
@@ -549,6 +581,9 @@ class AutomationPageViewModel(
 
     fun removeStep(index: Int) = change { d -> d.copy(steps = d.steps.filterIndexed { i, _ -> i != index }) }
 
+    /** The steps by their [ids], in the order they were dragged into. */
+    fun moveSteps(ids: List<String>) = change { d -> d.copy(steps = d.steps.sortedBy { ids.indexOf(it.step.id) }) }
+
     /** "להחזיר למה שהיה", when the trigger ends. */
     fun setRestore(restore: Boolean) = change {
         val end = if (restore) SavedAutomation.END_RESTORE else SavedAutomation.END_KEEP
@@ -561,16 +596,12 @@ class AutomationPageViewModel(
     /** Whether the command waits for an approval each time it is said. */
     fun setAskFirst(ask: Boolean) = change { it.copy(how = it.how.copy(askFirst = ask)) }
 
-    /** Runs the step at [index] now, as a request does, and says what it said. */
-    fun tryStep(index: Int) {
-        val row = state.value.steps.getOrNull(index) ?: return
-        viewModelScope.launch {
-            val said = runCatching {
-                graph.engine.run(Plan(steps = listOf(row.step)), row.piece.text)
-            }.getOrNull()?.sayText()
-            say(said ?: graph.context.getString(R.string.automation_run_now_failed))
-        }
-    }
+    /**
+     * The step at [index] as a plan of its own and what it is called, to be tried in the assistant: there it can ask to
+     * be approved, and shows its card.
+     */
+    fun stepToTry(index: Int): Pair<Plan, String>? =
+        state.value.steps.getOrNull(index)?.let { Plan(steps = listOf(it.step)) to it.piece.text }
 
     /** Saves a new place, for the trigger to wait for. */
     suspend fun addPlace(place: SavedPlace): SavedPlace = graph.savePlace(place)

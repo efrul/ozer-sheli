@@ -3,7 +3,7 @@
 <resources>
     <string name="backup_title">גיבוי</string>
     <string name="backup_save">שמירת גיבוי לקובץ</string>
-    <string name="backup_save_body">פתקים, רשימות, תזכורות, אירועים, אוטומציות, היסטוריה והגדרות</string>
+    <string name="backup_save_body">פתקים, רשימות, תזכורות, אירועים, מניינים, אוטומציות, היסטוריה והגדרות</string>
     <string name="backup_restore">שחזור מקובץ</string>
     <string name="backup_restore_body">מה שבקובץ בא במקום מה שיש כאן</string>
     <string name="backup_undo">ביטול השחזור האחרון</string>

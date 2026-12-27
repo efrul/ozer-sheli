@@ -37,6 +37,7 @@
     <string name="licenses_use_kotlin">שפת התכנות והספריות שלה</string>
     <string name="licenses_use_zmanim">הלוח העברי וזמני היום</string>
     <string name="licenses_note_zmanim">הספרייה נכללת כמו שהיא, בלי שינויים. אפשר לבנות את האפליקציה מקוד המקור עם גרסה אחרת שלה.</string>
+    <string name="licenses_use_zim">פריסת הקבצים של ויקיפדיה בלי רשת</string>
     <string name="licenses_use_colors">ערכות הצבעים</string>
     <string name="licenses_use_packs">קריאת החבילות</string>
     <string name="licenses_use_annotations">קוד קטן שהספריות האחרות צריכות</string>

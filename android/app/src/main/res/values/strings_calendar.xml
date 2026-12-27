@@ -28,6 +28,9 @@
     <string name="calendar_repeat_daily">כל יום</string>
     <string name="calendar_repeat_weekly">כל שבוע</string>
     <string name="calendar_repeat_monthly">כל חודש</string>
+    <string name="calendar_repeat_month_end">בסוף כל חודש</string>
+    <string name="calendar_repeat_hebrew_monthly">כל חודש עברי</string>
+    <string name="calendar_repeat_hebrew_month_end">בסוף כל חודש עברי</string>
     <string name="calendar_repeat_yearly">כל שנה, בלועזי</string>
     <string name="calendar_repeat_hebrew_yearly">כל שנה, בעברי</string>
 
@@ -55,6 +58,8 @@
     <string name="event_edit">עריכת אירוע</string>
     <string name="event_close">סגירה</string>
     <string name="event_delete">מחיקה</string>
+    <string name="event_deleted_said">מחקתי את „%1$s”</string>
+    <string name="event_leave_title">לשמור את האירוע?</string>
     <string name="event_save">שמירה</string>
     <string name="event_details">פרטים</string>
     <string name="event_place">מקום</string>

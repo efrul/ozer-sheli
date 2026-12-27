@@ -105,6 +105,16 @@ class DefaultAppsTest {
     }
 
     @Test
+    fun `what a name alone is of is no app, and is kept as the answer to the question`() {
+        val music = rows(mapOf("core.music/music_named" to "song")).getValue(DefaultAppKind.MUSIC_KIND)
+        assertEquals("core.music/music_named", music.key)
+        assertEquals(listOf("שיר", "אמן", "אלבום", "פלייליסט", "תיקייה"), music.options.map { it.label })
+        assertEquals(Current.App("שיר"), music.current)
+        assertTrue(music.canAsk)
+        assertEquals(Current.Android, rows().getValue(DefaultAppKind.MUSIC_KIND).current)
+    }
+
+    @Test
     fun `any player or calendar that takes the request can be chosen`() {
         app.install("com.example.player", "נגן", takes("android.media.action.MEDIA_PLAY_FROM_SEARCH"))
         app.install(

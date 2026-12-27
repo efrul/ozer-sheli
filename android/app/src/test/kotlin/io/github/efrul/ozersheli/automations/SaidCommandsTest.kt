@@ -195,11 +195,32 @@ class SaidCommandsTest {
     fun `a command is known by its words in every request, beside its name`() = runTest {
         confirm("כשאני אומר לילה טוב תכבה את הפנס")
         confirm("כל יום בשבע בבוקר תדליק את הפנס")
-        val names = KnownNamesIndex(flowOf(repository.all()), backgroundScope)
+        val called = flowOf(repository.all().flatMap(KnownNamesIndex::called))
+        val names = KnownNamesIndex(mapOf(Known.AUTOMATIONS to called), emptyMap(), backgroundScope)
         runCurrent()
         val known = names.known().getValue(Known.AUTOMATIONS)
         assertEquals(0.0, known.distance(listOf("לילה", "טוב"))!!, 0.0)
         assertNull(known.distance(listOf("בוקר", "טוב")))
+    }
+
+    @Test
+    fun `lists and notes are known by their names, also after a letter that takes the article`() = runTest {
+        val names = KnownNamesIndex(
+            mapOf(
+                Known.LISTS to flowOf(KnownNamesIndex.withoutArticle(listOf("הבית", "סידורים"))),
+                Known.NOTES to flowOf(KnownNamesIndex.ofNotes(listOf("רעיונות", ""))),
+            ),
+            emptyMap(),
+            backgroundScope,
+        )
+        runCurrent()
+        val lists = names.known().getValue(Known.LISTS)
+        assertEquals(0.0, lists.distance(listOf("בית"))!!, 0.0)
+        assertEquals(0.0, lists.distance(listOf("הסידורים"))!!, 0.0)
+        assertNull(lists.distance(listOf("רעיונות")))
+        val notes = names.known().getValue(Known.NOTES)
+        assertEquals(0.0, notes.distance(listOf("רעיונות"))!!, 0.0)
+        assertEquals(0.0, notes.distance(listOf("האחרון"))!!, 0.0)
     }
 
     @Test

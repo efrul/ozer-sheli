@@ -16,6 +16,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 
 /**
  * A place for zmanim: coordinates, time zone, the local custom for candle lighting (minutes before sunset) and
@@ -211,6 +212,11 @@ object ZmanimPlaces {
  * has passed. The place is [city], else
  * [place] (the saved location or the city chosen in settings; Jerusalem by default).
  *
+ * The date may also be an `event` of `hebcal.next` ("yom_kippur", or a [Parsha]: its Shabbat), and the candles of a holy
+ * day are those of its eve. With `before` or `after`, as [TriggerZmanim] takes them, it is the time so long beside the
+ * zman ("חצי שעה לפני השקיעה מחר ב-16:17"). With `range` "week" `text` has the seven days of a zman that comes every day,
+ * and with `past` it is the last one there was, and how long ago ("שקיעה, היום ב-16:46 (לפני שעתיים ו-13 דקות)").
+ *
  * Sunrise and sunset are as they are seen from the height of the place, or as on a plain when the user chose so
  * ([ZmanimPlace.byElevation]), and Rabbeinu Tam's nightfall is 72 minutes after that sunset. Everything else is by the
  * sunrise and the sunset of a plain, at the height of the sea, as on Israeli calendars: candle lighting is the place's
@@ -229,64 +235,168 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
             "unknown zman '$which' (${Zman.entries.joinToString(", ") { it.id }})",
         )
         val where = ZmanimPlaces.named(Args.text(args, "city"), place)
-        val today = context.now.toLocalDate()
-        val given = Args.date(args, "date", context.now)
         val dates = HebrewDates(where.inIsrael)
-        val date: LocalDate
-        val opinions: List<Opinion>
-        val name: String
-        when (zman) {
-            Zman.FAST_START, Zman.FAST_END -> {
-                val fast = nextDay(given ?: today) { dates.calendar(it).isTaanis }
-                val time = ZmanimTimes.fast(zman, where, fast, dates)
-                    ?: throw ArgumentException("${zman.id} does not happen on $fast in ${where.name}")
-                date = time.first
-                opinions = listOf(Opinion(null, time.second))
-                name = ZmanimTimes.fastName(zman, fast, dates)
-            }
+        val today = context.now.toLocalDate()
+        val date = Args.date(args, "date", context.now)
+        val event = if (date == null) Args.text(args, "event")?.let { Events.day(it, today, dates) } else null
+        val given = when {
+            zman != Zman.CANDLE_LIGHTING -> date ?: event
 
-            else -> {
-                val day = when (zman) {
-                    Zman.CANDLE_LIGHTING -> nextDay(given ?: today) { dates.calendar(it).hasCandleLighting() }
+            // On a holy day whose own evening has candles (the second night of a holiday) a date is that evening.
+            date != null && dates.calendar(date).hasCandleLighting() -> date
 
-                    Zman.HAVDALAH -> nextDay(given ?: today) {
-                        dates.calendar(it).isAssurBemelacha && !dates.calendar(it.plusDays(1)).isAssurBemelacha
-                    }
-
-                    else -> given ?: today
-                }
-                val times = ZmanimTimes.opinions(zman, where, day, dates)
-                // Without a date, a time that has passed is the next one: "סוף זמן קריאת שמע" asked at night is the
-                // morning's, and "מתי השקיעה" after sunset is tomorrow's.
-                val passed = given == null && zman != Zman.CANDLE_LIGHTING && zman != Zman.HAVDALAH &&
-                    times.isNotEmpty() && times.all { it.time.isBefore(context.now.toLocalTime()) }
-                date = if (passed) day.plusDays(1) else day
-                opinions = if (passed) ZmanimTimes.opinions(zman, where, date, dates) else times
-                if (opinions.isEmpty()) throw ArgumentException("${zman.id} does not happen on $date in ${where.name}")
-                name = when (zman) {
-                    Zman.HAVDALAH -> ZmanimTimes.havdalahName(date, dates)
-                    else -> zman.label
-                }
-            }
+            else -> eveOf(date ?: event, dates)
         }
+        val offset = TriggerArgs.seconds(args, "after") - TriggerArgs.seconds(args, "before")
+        if (Args.text(args, "range") == WEEK && zman.isDaily) {
+            return@guarded week(zman, where, given ?: today, today, dates)
+        }
+        val on = when {
+            Values.truthy(args["past"]) && given == null -> last(zman, where, context.now, dates)
+            else -> next(zman, where, given, context.now, offset, dates)
+        }
+        answer(zman, on, offset, context.now, where, past = Values.truthy(args["past"]))
+    }
+
+    /** A [Zman] on [date], called [name] that day. */
+    private class On(val date: LocalDate, val opinions: List<Opinion>, val name: String)
+
+    /** [zman] of the day [given], or the next one at [now], when it is moved by [offset] seconds. */
+    private fun next(
+        zman: Zman,
+        where: ZmanimPlace,
+        given: LocalDate?,
+        now: LocalDateTime,
+        offset: Long,
+        dates: HebrewDates,
+    ): On {
+        val from = given ?: now.toLocalDate()
+        if (zman == Zman.FAST_START || zman == Zman.FAST_END) {
+            return fast(zman, where, nextDay(from) { dates.calendar(it).isTaanis }, dates)
+        }
+        val day = when (zman) {
+            Zman.CANDLE_LIGHTING -> nextDay(from) { dates.calendar(it).hasCandleLighting() }
+            Zman.HAVDALAH -> nextDay(from) { isLastHoly(it, dates) }
+            else -> from
+        }
+        // Without a date, a time that has passed is the next one: "סוף זמן קריאת שמע" asked at night is the
+        // morning's, and "מתי השקיעה" after sunset is tomorrow's.
+        val times = ZmanimTimes.opinions(zman, where, day, dates)
+        val passed = given == null && zman.isDaily &&
+            times.isNotEmpty() && times.all { day.atTime(it.time).plusSeconds(offset).isBefore(now) }
+        return on(zman, where, if (passed) day.plusDays(1) else day, dates)
+    }
+
+    /** The last [zman] that was before [now]. */
+    private fun last(zman: Zman, where: ZmanimPlace, now: LocalDateTime, dates: HebrewDates): On =
+        generateSequence(now.toLocalDate().plusDays(1)) {
+            it.minusDays(1)
+        }.take(MOST_DAYS_BACK).firstNotNullOfOrNull { day ->
+            val calendar = dates.calendar(day)
+            val comes = when (zman) {
+                Zman.CANDLE_LIGHTING -> calendar.hasCandleLighting()
+                Zman.HAVDALAH -> isLastHoly(day, dates)
+                Zman.FAST_START, Zman.FAST_END -> calendar.isTaanis
+                else -> true
+            }
+            if (!comes) return@firstNotNullOfOrNull null
+            val on = if (zman.isDaily || zman == Zman.CANDLE_LIGHTING || zman == Zman.HAVDALAH) {
+                on(zman, where, day, dates)
+            } else {
+                fast(zman, where, day, dates)
+            }
+            on.takeIf { on.opinions.all { on.date.atTime(it.time).isBefore(now) } }
+        } ?: throw ArgumentException("no ${zman.id} in the last $MOST_DAYS_BACK days")
+
+    private fun on(zman: Zman, where: ZmanimPlace, date: LocalDate, dates: HebrewDates): On {
+        val opinions = ZmanimTimes.opinions(zman, where, date, dates)
+        if (opinions.isEmpty()) throw ArgumentException("${zman.id} does not happen on $date in ${where.name}")
+        return On(date, opinions, if (zman == Zman.HAVDALAH) ZmanimTimes.havdalahName(date, dates) else zman.label)
+    }
+
+    private fun fast(zman: Zman, where: ZmanimPlace, fastDay: LocalDate, dates: HebrewDates): On {
+        val (date, time) = ZmanimTimes.fast(zman, where, fastDay, dates)
+            ?: throw ArgumentException("${zman.id} does not happen on $fastDay in ${where.name}")
+        return On(date, listOf(Opinion(null, time)), ZmanimTimes.fastName(zman, fastDay, dates))
+    }
+
+    /**
+     * The eve of the holy day [given]: the candles of "שבת הבאה" are lit on the Friday before it, and those of a holiday
+     * on the eve of its first day. Any other day is itself.
+     */
+    private fun eveOf(given: LocalDate?, dates: HebrewDates): LocalDate? {
+        var day = given ?: return null
+        while (dates.calendar(day).isAssurBemelacha) day = day.minusDays(1)
+        return day
+    }
+
+    private fun isLastHoly(date: LocalDate, dates: HebrewDates): Boolean =
+        dates.calendar(date).isAssurBemelacha && !dates.calendar(date.plusDays(1)).isAssurBemelacha
+
+    private fun answer(
+        zman: Zman,
+        on: On,
+        offset: Long,
+        now: LocalDateTime,
+        where: ZmanimPlace,
+        past: Boolean,
+    ): BuiltinResult {
+        val today = now.toLocalDate()
+        val side = if (offset < 0) "לפני" else "אחרי"
+        val name = if (offset == 0L) on.name else "${HebrewText.duration(abs(offset))} $side ${zman.definite(on.name)}"
         val label = when {
-            date == today -> name
-            zman == Zman.HAVDALAH && ChronoUnit.DAYS.between(today, date) in 0..6 -> name
-            else -> "$name ${HebrewText.relativeDay(date, today)}"
+            past -> "${on.name}, ${HebrewText.relativeDay(on.date, today)}"
+            on.date == today -> name
+            zman == Zman.HAVDALAH && ChronoUnit.DAYS.between(today, on.date) in 0..6 -> name
+            else -> "$name ${HebrewText.relativeDay(on.date, today)}"
         }
-        val single = opinions.singleOrNull()?.takeIf { it.by == null }
-        val text = single?.let { "$label ב-${Values.hm(it.time)}" }
-            ?: "$label " + opinions.joinToString(", ו") { "לפי ${it.by}: ${Values.hm(it.time)}" }
-        BuiltinResult(
+        fun at(opinion: Opinion): LocalDateTime = on.date.atTime(opinion.time).plusSeconds(offset)
+        fun hm(opinion: Opinion): String = Values.hm(at(opinion).toLocalTime())
+        val single = on.opinions.singleOrNull()?.takeIf { it.by == null }
+        val times = single?.let { "ב-${hm(it)}" } ?: on.opinions.joinToString(", ו") { "לפי ${it.by}: ${hm(it)}" }
+        val ago = Duration.between(at(on.opinions.first()), now).toMinutes()
+        val since = if (past && ago in 1 until MINUTES_IN_DAY) " (לפני ${HebrewText.duration(ago * 60)})" else ""
+        return BuiltinResult(
             data = buildMap {
-                put("time", Values.hm(opinions.first().time))
-                put("text", text)
+                put("time", hm(on.opinions.first()))
+                put("text", "$label $times$since")
                 put("label", label)
                 put("name", name)
-                put("date", date.toString())
+                put("date", on.date.toString())
                 put("city", where.name)
-                for (o in opinions) o.key?.let { put(it, Values.hm(o.time)) }
+                for (o in on.opinions) o.key?.let { put(it, hm(o)) }
             },
+        )
+    }
+
+    /** [zman] of each of the seven days from [from]: "שקיעה: היום 16:46, מחר 16:47, יום שלישי 16:48, …". */
+    private fun week(
+        zman: Zman,
+        where: ZmanimPlace,
+        from: LocalDate,
+        today: LocalDate,
+        dates: HebrewDates,
+    ): BuiltinResult {
+        val days = (0L until DAYS_IN_WEEK).map { on(zman, where, from.plusDays(it), dates) }
+        val lines = days.map { on ->
+            val day = when (ChronoUnit.DAYS.between(today, on.date)) {
+                0L -> "היום"
+                1L -> "מחר"
+                else -> HebrewText.weekday(on.date).let { if (it == "שבת") it else "יום $it" }
+            }
+            "$day ${on.opinions.joinToString(" ו-") { Values.hm(it.time) }}"
+        }
+        val by = days.first().opinions.mapNotNull { it.by }.joinToString(" ו") { "לפי $it" }
+        val name = if (by.isEmpty()) zman.label else "${zman.label} $by"
+        return BuiltinResult(
+            data = mapOf(
+                "time" to Values.hm(days.first().opinions.first().time),
+                "text" to "$name: ${lines.joinToString(", ")}",
+                "label" to zman.label,
+                "name" to zman.label,
+                "date" to from.toString(),
+                "city" to where.name,
+            ),
         )
     }
 
@@ -296,6 +406,12 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
 
     private companion object {
         const val MAX_DAYS = 60
+
+        /** From the Fast of Esther back to the 10th of Tevet, and from the 17th of Tammuz to Esther's. */
+        const val MOST_DAYS_BACK = 200
+        const val WEEK = "week"
+        const val DAYS_IN_WEEK = 7L
+        const val MINUTES_IN_DAY = 24L * 60
     }
 }
 
@@ -463,14 +579,16 @@ internal enum class Zman(
     FAST_END("fast_end", "סוף הצום", Rounding.UP, "0.3"),
     ;
 
-    /** With the definite article, where the label has none: "לפני השקיעה", not "לפני שקיעה". */
-    val definite: String
-        get() = when (this) {
-            CANDLE_LIGHTING -> "הדלקת הנרות"
-            SUNRISE -> "הזריחה"
-            SUNSET -> "השקיעה"
-            else -> label
-        }
+    /** Whether it comes every day, and not only on some of them. */
+    val isDaily: Boolean get() = this != CANDLE_LIGHTING && this != HAVDALAH && this != FAST_START && this != FAST_END
+
+    /** Its [name] with the definite article, where it has none: "לפני השקיעה", not "לפני שקיעה". */
+    fun definite(name: String = label): String = when (this) {
+        CANDLE_LIGHTING -> "הדלקת הנרות"
+        SUNRISE -> "הזריחה"
+        SUNSET -> "השקיעה"
+        else -> name
+    }
 }
 
 /** A time by its Hebrew name: "שקיעה" at 16:37, "צאת השבת" at 17:19. */
@@ -592,4 +710,9 @@ object DayZmanim {
         Zman.ALOT, Zman.MISHEYAKIR, Zman.SUNRISE, Zman.SOF_SHMA, Zman.SOF_TEFILA, Zman.CHATZOT, Zman.MINCHA_GEDOLA,
         Zman.MINCHA_KETANA, Zman.PLAG, Zman.SUNSET, Zman.TZEIT, Zman.TZEIT_RT, Zman.CHATZOT_LAYLA,
     )
+
+    /** The Hebrew name of every zman that [day] can have, by its id, in the day's order: a choice of what to show. */
+    val names: Map<String, String> =
+        LIST.flatMap { if (it == Zman.SUNSET) listOf(Zman.CANDLE_LIGHTING, it) else listOf(it) }
+            .associate { it.id to it.label }
 }

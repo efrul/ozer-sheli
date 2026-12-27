@@ -49,6 +49,7 @@ ozer pack skills/core.notes -o dist/ --sign-key ~/keys/packs.pem   # dist/core.n
 ozer bench --report bench.md          # מבחן ההבנה, ראו docs/nlu/evaluation.md
 ozer learn -o build/learned           # הרשת של השכבה הלומדת, כחצי דקה
 ozer run "נגמר לנו החלב" --learned build/learned   # מה העוזר מציע כשהכללים לא מבינים
+ozer run --requests asked.txt --learned build/learned   # הרבה בקשות יחד: שורה לכל בקשה, וטאב לפני מה שנאמר אחריה
 ozer help run                         # האפשרויות של פקודה
 ```
 

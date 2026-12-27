@@ -122,6 +122,22 @@ class SaidWhenTest {
     }
 
     @Test
+    fun `the last day of every month, and the first of a Hebrew one`() {
+        val end = SaidWhen("סגירת קופה", day(12, 31), SaidCalendar.GREGORIAN, at(17), repeat = Repeat.MONTH_END)
+        assertEquals(end, of("סגירת קופה ביום האחרון של כל חודש בחמש"))
+        assertEquals(end, of("בסוף כל חודש בחמש סגירת קופה"))
+        assertEquals(
+            SaidWhen("יום לימוד", day(1, 8, 2027), SaidCalendar.HEBREW, repeat = Repeat.HEBREW_MONTH_END),
+            of("יום לימוד בסוף כל חודש עברי"),
+        )
+        assertEquals(
+            SaidWhen("סעודה", day(1, 9, 2027), SaidCalendar.HEBREW, repeat = Repeat.HEBREW_MONTHLY),
+            of("סעודה כל ראש חודש"),
+        )
+        assertEquals(SaidWhen("סעודה", day(1, 9, 2027), SaidCalendar.HEBREW), of("סעודה בראש חודש שבט"))
+    }
+
+    @Test
     fun `an event that comes back`() {
         assertEquals(
             SaidWhen("חוג ציור", day(12, 29), time = at(17), repeat = Repeat.WEEKLY),

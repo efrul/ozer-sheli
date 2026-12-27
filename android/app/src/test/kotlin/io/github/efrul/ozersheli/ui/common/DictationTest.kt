@@ -93,4 +93,41 @@ class DictationTest {
         dictation.errorShown()
         assertEquals(null, dictation.error)
     }
+
+    @Test
+    fun `a long one writes each part as it is said, until it is stopped`() {
+        val said = mutableListOf<Dictated>()
+        val long = Dictation(speech, LongDictation { said += it })
+        long.listen()
+        assertFalse(long.goesOn)
+        hear("שלום פסיק")
+        assertEquals("שלום,", long.heard)
+        speech.event(SpeechEvent.Piece(listOf("שלום פסיק")))
+        assertTrue(long.listening && long.goesOn)
+        assertEquals("", long.heard)
+        speech.event(SpeechEvent.Piece(listOf("מה נשמע")))
+        // It is told to stop in a silence, and nothing is wrong with that.
+        long.toggle()
+        speech.event(SpeechEvent.Error(SpeechError.NO_MATCH))
+        assertFalse(long.listening)
+        assertEquals(null, long.error)
+        assertEquals(listOf(Dictated.Words("שלום,", first = true), Dictated.Words("מה נשמע")), said)
+    }
+
+    @Test
+    fun `a long one ends by voice, and what was heard when it is left has its marks`() {
+        val said = mutableListOf<Dictated>()
+        val long = Dictation(speech, LongDictation(rows = { true }) { said += it })
+        long.listen()
+        speech.event(SpeechEvent.Piece(listOf("חלב זהו")))
+        assertFalse(long.listening)
+        assertEquals("cancel", speech.calls.last())
+        long.listen()
+        hear("לחם שורה חדשה ביצים")
+        long.keep()
+        assertEquals(
+            listOf<Dictated>(Dictated.Words("חלב", first = true), Dictated.Words("לחם\nביצים", first = true)),
+            said,
+        )
+    }
 }

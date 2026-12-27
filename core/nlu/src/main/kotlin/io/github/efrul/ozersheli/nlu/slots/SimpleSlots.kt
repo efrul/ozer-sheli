@@ -96,6 +96,17 @@ object PhoneNumbers {
         return sb.toString()
     }
 
+    /**
+     * A number that was written in two groups of digits, as speech recognition hears a number said in parts: "1 202",
+     * "12 02". Only such that say no two numbers: after one digit or two a group of three, or one that starts with 0.
+     */
+    internal fun inParts(words: List<String>): String? {
+        if (words.size != 2 || words.any { w -> w.length !in 1..3 || !w.all { it in '0'..'9' } }) return null
+        val (first, last) = words
+        val oneNumber = (first.length < 3 && last.length == 3) || (last.length == 2 && last[0] == '0')
+        return (first + last).takeIf { oneNumber && first[0] != '0' }
+    }
+
     /** Digits said one by one, possibly mixed with digit groups ("אפס חמש ארבע 123 45 67"), or null. */
     private fun spoken(words: List<String>): String? {
         val sb = StringBuilder()

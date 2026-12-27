@@ -169,9 +169,15 @@ class CalendarFollower(
             combine(followed.distinctUntilChanged(), own) { on, changes -> on to changes }
                 .debounce(SETTLE_MS)
                 .collect { (on, _) ->
-                    phoneWatch.set(on)
                     try {
-                        if (on) changed() else snapshots.set(null)
+                        if (on) {
+                            phoneWatch.set(true)
+                            changed()
+                        } else if (snapshots.get() != null) {
+                            // Most phones follow nothing, and then WorkManager is not started just to say so.
+                            phoneWatch.set(false)
+                            snapshots.set(null)
+                        }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {

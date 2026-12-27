@@ -39,6 +39,10 @@
     <string name="fail_location_access">כדי לענות על זה צריך את המיקום של הטלפון.</string>
     <string name="fail_location_off">המיקום בטלפון כבוי. צריך להדליק אותו ולבקש שוב.</string>
     <string name="fail_no_position">הטלפון לא מצא את המיקום שלו. לרוב זה מסתדר ליד חלון או בחוץ.</string>
+    <string name="fail_screen_own">זה המסך של העוזר עצמו, ואין מתחתיו אפליקציה. זה עובד כשהעוזר נפתח מעל האפליקציה שרוצים.</string>
+    <string name="fail_screen_not_assistant">אנדרואיד מראה את המסך רק לעוזר ברירת המחדל. אפשר לבחור את העוזר בהגדרות הטלפון, באפליקציות ברירת המחדל. בטלפון עם רוט מספיק להפעיל ״פעולות רוט״ בהגדרות של העוזר.</string>
+    <string name="fail_screen_no_text">אנדרואיד לא העביר את הטקסט של המסך. צריך להפעיל ״שימוש בטקסט מהמסך״ בהגדרות הטלפון, ליד הבחירה של עוזר ברירת המחדל. יש גם אפליקציות שמסתירות את המסך שלהן, כמו בנק.</string>
+    <string name="fail_screen_no_shot">אנדרואיד לא העביר צילום של המסך. צריך להפעיל ״שימוש בצילום מסך״ בהגדרות הטלפון, ליד הבחירה של עוזר ברירת המחדל. אפשר גם ללחוץ יחד על לחצן ההפעלה ועל הנמכת הקול.</string>
     <string name="fail_moovidos_denied">מובידוס לא מאשרת לעוזר לקבל ממנה נתונים. אפשר לאשר כשהיא שואלת, או בהגדרות שלה.</string>
     <string name="fail_moovidos_to">מובידוס לא מכירה את היעד הזה. עדיף לומר כתובת, שכונה או שם של תחנה.</string>
     <string name="fail_moovidos_from">מובידוס לא מכירה את נקודת המוצא הזו. עדיף לומר כתובת, שכונה או שם של תחנה.</string>
@@ -48,6 +52,7 @@
     <string name="fail_moovidos_timeout">מובידוס לא ענתה בזמן. אפשר לבקש שוב.</string>
     <string name="fail_moovidos_old">הגרסה של מובידוס בטלפון לא יודעת לענות לעוזר. צריך לעדכן אותה.</string>
     <string name="action_grant_phone">הרשאה לחייג</string>
+    <string name="action_grant_end_call">הרשאה לסיים שיחות</string>
     <string name="action_grant_phone_state">גישה למצב הטלפון</string>
     <string name="action_grant_bluetooth">גישה לבלוטות׳</string>
     <string name="action_grant_music">גישה למוזיקה</string>
@@ -168,7 +173,7 @@
     <string name="greeting_night">לילה טוב</string>
     <string name="home_battery_chip">סוללה: %1$d%%</string>
     <string name="home_suggested_why">למה זה מוצע?</string>
-    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. ב\"עריכה\" קובעים מתי להציע כל פעולה, גם לפי תנאי. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
+    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכול מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. ב\"עריכה\" קובעים מתי להציע כל פעולה, גם לפי תנאי. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
     <string name="home_alarm_chip">שעון מעורר: %1$s</string>
     <string name="home_zman_chip">%1$s. הקשה מציגה את כל הזמנים של היום</string>
     <string name="home_candles_chip">הדלקת נרות: %1$s</string>
@@ -216,19 +221,27 @@
     <string name="action_gone">הפעולה נמחקה</string>
     <!-- A personal tile in Quick Settings, in the system's list before it shows its action. -->
     <string name="tile_action_label">פעולה שלי</string>
-    <string name="action_edit_title">עריכת פעולה</string>
     <string name="action_edit_what">מה יקרה</string>
     <string name="action_edit_try">ניסיון</string>
-    <string name="action_edit_choose">בחירת פעולה</string>
-    <string name="action_edit_pick">בחירה</string>
-    <string name="action_edit_change">החלפה</string>
     <string name="action_edit_switch_over">החלפת מצב</string>
     <string name="action_edit_switch_on">הדלקה</string>
     <string name="action_edit_switch_off">כיבוי</string>
-    <string name="action_edit_request_title">בקשה במילים</string>
-    <string name="action_edit_request">מה לבקש</string>
-    <string name="action_edit_request_hint">כמו שאומרים לעוזר: \"תנווט לעבודה\", \"מצב שקט\".</string>
-    <string name="action_edit_name">שם</string>
+    <!-- Under what happens, when it is not a step: what a tap on it opens. -->
+    <string name="action_edit_request_detail">בקשה לעוזר</string>
+    <string name="action_edit_screen">נפתח מסך באפליקציה</string>
+    <string name="action_edit_listen">העוזר מתחיל להקשיב</string>
+    <string name="action_edit_type">נפתחת המקלדת, עם תחילת הבקשה</string>
+    <!-- "+ פעולה" after a request that is more than one step. -->
+    <string name="action_edit_not_a_step">את הבקשה הזאת לא הבנתי כפעולה אחת, ולכן אי אפשר להוסיף אחריה עוד. אפשר לכתוב כל פעולה בשורה משלה.</string>
+    <string name="action_edit_saved">שמרתי את הפעולה.</string>
+    <string name="action_edit_failed">לא הצלחתי לשמור את הפעולה.</string>
+    <!-- "⋮": a new automation that does the same as the action. -->
+    <string name="action_edit_by_itself">להפעיל לבד</string>
+    <string name="action_edit_leave_new_title">לשמור את הפעולה?</string>
+    <string name="action_edit_asks">העוזר ישאל: %1$s</string>
+    <string name="action_edit_leave_body">אחרת הפעולה תישאר כמו שהייתה.</string>
+    <!-- Under a shortcut that is on the home screen already. -->
+    <string name="action_edit_pinned">כבר במסך הבית, ומוסרים אותו משם</string>
     <string name="action_edit_name_hint">מתחת לאייקון במסך הבית נכנסים בערך 10 תווים. את השם אפשר גם לומר לעוזר.</string>
     <string name="action_edit_where">איפה להציג</string>
     <string name="action_edit_when">מתי להציע</string>
@@ -241,7 +254,6 @@
     <string name="action_when_car_short">ברכב</string>
     <string name="action_when_other_short">התנאי מתקיים</string>
     <string name="action_edit_in_quick">בגישה מהירה, בלוח הבית</string>
-    <string name="action_edit_delete">מחיקה</string>
     <string name="action_edit_delete_title">למחוק את %1$s?</string>
     <string name="home_now_none">אין כרגע הצעות</string>
     <string name="suggest_hide">לא להציע</string>
@@ -405,6 +417,9 @@
     <string name="repeat_weekdays">א׳–ה׳</string>
     <string name="repeat_weekly">כל שבוע</string>
     <string name="repeat_monthly">כל חודש</string>
+    <string name="repeat_month_end">בסוף כל חודש</string>
+    <string name="repeat_hebrew_monthly">כל חודש עברי</string>
+    <string name="repeat_hebrew_month_end">בסוף כל חודש עברי</string>
     <string name="repeat_hebrew_yearly">כל שנה, בתאריך העברי</string>
     <string name="reminder_priority">עדיפות</string>
     <string name="priority_low">נמוכה</string>
@@ -436,6 +451,7 @@
     <string name="channel_quiet_description">תזכורות ואירועים שמופיעים רק בווילון, בלי צליל</string>
     <string name="alert_kind_reminder">תזכורת</string>
     <string name="alert_kind_event">אירוע ביומן</string>
+    <string name="alert_kind_minyan">מניין</string>
     <string name="alert_open_app">פתיחה באפליקציה</string>
     <string name="event_alert_close">סגירה</string>
     <string name="channel_automations">אוטומציות</string>
@@ -666,7 +682,7 @@
     <string name="onboarding_done">סיום</string>
     <string name="onboarding_granted">מוכן</string>
     <string name="onboarding_welcome_title">ברוכים הבאים לעוזר שלי</string>
-    <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכל נשמר רק אצלכם.</string>
+    <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכול נשמר רק אצלכם.</string>
     <string name="onboarding_assistant_title">עוזר ברירת מחדל</string>
     <string name="onboarding_assistant_body">כשעוזר שלי הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב"עוזר שלי".</string>
     <string name="onboarding_assistant_action">בחירת עוזר</string>
@@ -690,6 +706,9 @@
     <string name="settings_default_apps">אפליקציות</string>
     <string name="settings_default_navigation">ניווט</string>
     <string name="settings_default_music">נגן מוזיקה</string>
+    <string name="settings_default_music_kind">כשמבקשים לנגן רק בשם</string>
+    <string name="settings_default_music_kind_unset">לפי מה שיש בנגן</string>
+    <string name="settings_default_music_kind_body">שם שיש בנגן רק כאמן מתנגן כאמן, וכך גם אלבום ותיקייה. הבחירה קובעת כשהשם מתאים לכמה דברים, או כשהנגן לא מראה מה יש בו. בלי בחירה, אשאל.</string>
     <string name="settings_default_messages">הודעות</string>
     <string name="settings_default_calendar">יומן</string>
     <string name="settings_default_timer">טיימר</string>
@@ -879,6 +898,7 @@
     <string name="access_call_log">יומן השיחות</string>
     <string name="access_sms">שליחת הודעות</string>
     <string name="access_phone">חיוג</string>
+    <string name="access_end_call">סיום שיחות</string>
     <string name="access_phone_state">מתי יש שיחה</string>
     <string name="access_calendar">היומן שבטלפון</string>
     <string name="access_location">מיקום</string>

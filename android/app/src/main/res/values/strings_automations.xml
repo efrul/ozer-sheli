@@ -4,6 +4,8 @@
     <!-- What a step does, on its row and in the list. %1$s: "וויפי", "פנס". -->
     <string name="automation_turn_on">להדליק %1$s</string>
     <string name="automation_turn_off">לכבות %1$s</string>
+    <!-- On when it is off, and off when it is on. -->
+    <string name="automation_switch_over">להחליף מצב: %1$s</string>
     <string name="automation_torch">פנס</string>
     <string name="automation_wifi">וויפי</string>
     <string name="automation_bluetooth">בלוטות׳</string>
@@ -26,6 +28,17 @@
     <string name="automation_reminder">תזכורת: %1$s</string>
     <!-- %1$s: "בעוד שעה", "מחר בשמונה", as it was said. -->
     <string name="automation_reminder_later">תזכורת %1$s: %2$s</string>
+    <string name="automation_note">פתק: %1$s</string>
+    <string name="automation_music">לנגן: %1$s</string>
+    <string name="automation_navigate">לנווט %1$s</string>
+    <!-- Steps without a value that is asked for each time. -->
+    <string name="automation_reminder_open">תזכורת</string>
+    <string name="automation_note_open">פתק</string>
+    <string name="automation_music_open">לנגן</string>
+    <string name="automation_navigate_open">לנווט</string>
+    <!-- %1$s: "לאמא", "ל-David". %2$s: what is written. -->
+    <string name="automation_sms">הודעה %1$s: %2$s</string>
+    <string name="automation_whatsapp">וואטסאפ %1$s: %2$s</string>
     <string name="automation_step">פעולה</string>
     <!-- A trigger whose place has no position yet. %1$s: "הביתה", "מהעבודה". -->
     <string name="automation_arrive">כשמגיעים %1$s</string>
@@ -121,6 +134,11 @@
     <string name="automation_leave_new_title">לשמור את האוטומציה?</string>
     <string name="automation_leave_new_body">אחרת מה שנבחר כאן יימחק.</string>
     <string name="automation_leave_discard">לא לשמור</string>
+    <!-- Leaving a page that something is still missing on, so that it cannot be saved. -->
+    <string name="page_leave_title">לצאת בלי לשמור?</string>
+    <string name="page_leave_body">עוד חסר כאן משהו, ולכן אי אפשר לשמור. מה שהשתנה יימחק.</string>
+    <string name="page_leave_stay">להישאר</string>
+    <string name="page_leave_go">יציאה</string>
     <string name="automation_try">ניסיון עכשיו</string>
     <string name="automation_try_remove">הסרה</string>
 
@@ -153,6 +171,12 @@
     <string name="pick_when">מתי?</string>
     <string name="pick_if">רק אם</string>
     <string name="pick_do">מה לעשות?</string>
+    <!-- What the app itself does, on the page of a personal action, in four groups. -->
+    <string name="pick_ready">פעולות מוכנות</string>
+    <string name="pick_ready_switches">מתגים</string>
+    <string name="pick_ready_screens">מסכים</string>
+    <string name="pick_ready_requests">בקשות</string>
+    <string name="pick_ready_starts">האזנה והקלדה</string>
     <string name="pick_said">אומרים לעוזר</string>
     <string name="pick_clock">שעה קבועה</string>
     <string name="pick_clock_title">באיזו שעה?</string>
@@ -198,10 +222,30 @@
     <string name="pick_message">הודעה</string>
     <string name="pick_music">מוזיקה</string>
     <string name="pick_app">אפליקציה</string>
-    <!-- How a request starts, for the rest to be written: with a space at its end, except after a prefix letter. -->
-    <string name="pick_reminder_words">תזכירו לי\u0020</string>
-    <string name="pick_message_words">תשלחו הודעה ל</string>
-    <string name="pick_music_words">תנגנו את\u0020</string>
+    <string name="pick_note">פתק</string>
+    <!-- The words of a step, which are kept as they are written. -->
+    <string name="pick_reminder_text">על מה להזכיר?</string>
+    <string name="pick_message_to">למי?</string>
+    <string name="pick_message_text">מה לכתוב?</string>
+    <string name="pick_note_text">מה לרשום?</string>
+    <string name="pick_music_text">מה לנגן?</string>
+    <string name="pick_written_note">הטקסט נשאר בדיוק כמו שכתוב כאן.</string>
+    <string name="pick_navigate">ניווט</string>
+    <string name="pick_navigate_to">לאן?</string>
+    <string name="pick_navigate_other">מקום אחר</string>
+    <string name="pick_navigate_note">כתובת, או שם של מקום לחיפוש במפה.</string>
+    <string name="pick_ask">לשאול בכל פעם</string>
+    <string name="pick_ask_to">למי</string>
+    <string name="pick_ask_text">מה לכתוב</string>
+    <string name="pick_ask_note">העוזר ישאל כשהפעולה תרוץ.</string>
+    <string name="pick_music_note">שם של שיר, אמן, אלבום או פלייליסט.</string>
+    <string name="pick_message_sms">הודעה</string>
+    <string name="pick_message_whatsapp">וואטסאפ</string>
+    <!-- When the reminder comes, counted from the run. -->
+    <string name="pick_reminder_when">מתי</string>
+    <string name="pick_reminder_now">מיד</string>
+    <string name="pick_reminder_clock">בשעה…</string>
+    <string name="pick_reminder_set">בזמן שנקבע</string>
     <string name="pick_words">לכתוב במילים</string>
     <string name="pick_words_add">הוספה</string>
     <string name="pick_words_unclear">את זה לא הבנתי כפעולה אחת שלמה. אפשר לנסח אחרת, עם כל הפרטים.</string>

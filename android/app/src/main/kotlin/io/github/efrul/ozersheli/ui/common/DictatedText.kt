@@ -41,7 +41,7 @@ import io.github.efrul.ozersheli.designsystem.component.ListeningIndicator
 /**
  * A text while it is dictated into: what was [written], and on the next line the words [heard] so far, marked, with bars
  * that follow the voice ([level]) where the next ones come. That place stays in sight, with [room] under it for what
- * floats there. It stands in place of the field, so that the words are already where they stay when the dictation ends.
+ * floats there. When it [goesOn], after words of the same dictation, they are on the same line. It stands in place of the field, so that the words are already where they stay when the dictation ends.
  */
 @Composable
 internal fun DictatedText(
@@ -52,12 +52,17 @@ internal fun DictatedText(
     modifier: Modifier = Modifier,
     minLines: Int = 1,
     room: Dp = 0.dp,
+    goesOn: Boolean = false,
 ) {
     val color = LocalContentColor.current
     val waiting = stringResource(R.string.note_dictating)
-    val text = remember(written, heard, color, waiting) {
+    val text = remember(written, heard, color, waiting, goesOn) {
         buildAnnotatedString {
-            if (written.isNotBlank()) append(written.trimEnd() + "\n")
+            when {
+                written.isBlank() -> Unit
+                goesOn -> append(DictatedWords.upTo(written, heard))
+                else -> append(written.trimEnd() + "\n")
+            }
             withStyle(SpanStyle(background = color.copy(alpha = 0.12f))) { append(heard) }
             if (heard.isNotEmpty()) append(" ")
             appendInlineContent(VOICE, " ")

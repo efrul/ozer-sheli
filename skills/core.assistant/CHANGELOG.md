@@ -2,6 +2,13 @@
 
 שינויים בחבילה `core.assistant`. הפורמט לפי [Keep a Changelog](https://keepachangelog.com/he/1.1.0/), והגרסאות לפי SemVer.
 
+## [0.8.0] - 2026-12-28
+
+### תוקן
+
+- `screen.read`, ‏`screen.note`, ‏`screen.capture` ו-`screen.remind` עובדים בכל דרך שהעוזר נפתח, גם מווידג'ט, מאוזניות ומהקלדה, ובטלפון
+  עם רוט גם בלי שהעוזר הוא ברירת המחדל.
+
 ## [0.7.0] - 2026-12-22
 
 ### נוסף

@@ -230,6 +230,35 @@
           "name": "typed-automation-saved"
         }
       ]
+    },
+    {
+      "name": "typed minyan",
+      "steps": [
+        {
+          "op": "launch_main"
+        },
+        {
+          "op": "click",
+          "text": "מה לעשות?"
+        },
+        {
+          "op": "set_text",
+          "desc": "הקלדת בקשה",
+          "value": "להוסיף ערבית באוהל משה בשמונה וחצי בערב"
+        },
+        {
+          "op": "click",
+          "desc": "שליחה"
+        },
+        {
+          "op": "assert_text",
+          "contains": "ערבית באוהל משה, בימי חול ב-20:30"
+        },
+        {
+          "op": "screenshot",
+          "name": "typed-minyan"
+        }
+      ]
     }
   ]
 }

@@ -188,9 +188,9 @@ class ConditionZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPla
         }
         val text = when {
             light != null -> LIGHT.getValue(light).third
-            after != null && before != null -> "בין ${after.definite} ל${withoutArticle(before)}"
-            after != null -> "אחרי ${after.definite}"
-            else -> "לפני ${before!!.definite}"
+            after != null && before != null -> "בין ${after.definite()} ל${withoutArticle(before)}"
+            after != null -> "אחרי ${after.definite()}"
+            else -> "לפני ${before!!.definite()}"
         }
         BuiltinResult(data = mapOf("value" to value, "text" to text))
     }
@@ -203,7 +203,7 @@ class ConditionZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPla
     }
 
     /** "לשקיעה": ל takes the place of the article. */
-    private fun withoutArticle(zman: Zman) = if (zman.definite == "ה${zman.label}") zman.label else zman.definite
+    private fun withoutArticle(zman: Zman) = if (zman.definite() == "ה${zman.label}") zman.label else zman.definite()
 
     private companion object {
         /** The zmanim the night starts with: after them is the whole night, and before them is the day. */
