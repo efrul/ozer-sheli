@@ -254,6 +254,7 @@ fun ActionEditScreen(
             onDismiss = { ruling = false },
             title = stringResource(R.string.action_edit_when),
             places = PlacePicks(places),
+            picks = actions.picks,
         )
     }
     if (leaving) {

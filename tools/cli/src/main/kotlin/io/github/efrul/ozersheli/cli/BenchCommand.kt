@@ -107,6 +107,13 @@ class BenchCommand(private val env: CommandEnv) {
             console.out.println("  ${BenchMarkdown.groupName(group)} ${lines.size}:")
             DecisionShares.describe(without, with).forEach { console.out.println("    $it") }
         }
+        val values = runner.values(results.map { it.case }.filter { it.tool != null }, learned)
+        if (values.isEmpty()) return
+        console.out.println("The free text of a request whose tool was guessed:")
+        for ((type, shares) in values) {
+            console.out.println("  ${type.name.lowercase()}, ${shares.describe()}")
+            if (env.args.flag("verbose")) shares.misses.forEach { console.out.println("    $it") }
+        }
     }
 
     /**

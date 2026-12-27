@@ -140,6 +140,13 @@ object Known {
 
     /** The names of the synagogues the user saved. */
     const val SHULS = "shuls"
+
+    /**
+     * Places that are where to go with no other word beside them: a town, a street and a house, a site by its kind. They
+     * are the same on every phone, so the recognizer knows them itself ([RecognitionContext.known] has none). Only a
+     * sentence with no word of its own ("ל{destination}") asks for one: in any other a place may have any name.
+     */
+    const val ADDRESSES = "addresses"
 }
 
 /** One tool as the recognizer sees it. */
@@ -349,6 +356,11 @@ data class Interpretation(
      * may change what is asked ("מה השעה בלונדון").
      */
     val leftOut: List<String> = emptyList(),
+    /**
+     * The request is only where to go ([Known.ADDRESSES]): "חיפה", "הרצל 14 חולון", "מחיפה לירושלים". Tools for that are
+     * alike in it, and are what is offered.
+     */
+    val isAddress: Boolean = false,
 )
 
 /**
@@ -414,12 +426,14 @@ data class RecognitionContext(
  * "מחשבון" alone opens the calculator while "עומר אדם" stays no app (docs/nlu/stage1-rules.md §2.3). Without names it
  * matches nothing. Build it once when the list of apps changes, and pass the same instance with every request.
  */
-class InstalledApps(names: Iterable<String>) {
+open class InstalledApps(names: Iterable<String>) {
     private val keys = HashSet<String>()
     private val skeletons = HashSet<String>()
 
     /** Words in the longest name: no longer span is looked up. */
-    val maxWords: Int
+    open val maxWords: Int get() = longest
+
+    private val longest: Int
 
     init {
         var longest = 0
@@ -430,11 +444,11 @@ class InstalledApps(names: Iterable<String>) {
             skeletonOf(words)?.let { skeletons += it }
             longest = maxOf(longest, words.size)
         }
-        maxWords = longest
+        this.longest = longest
     }
 
     /** True when there are no names: the device's apps are not known. */
-    val isEmpty: Boolean get() = keys.isEmpty()
+    open val isEmpty: Boolean get() = keys.isEmpty()
 
     /**
      * How far [words] (as the tokenizer gives them) are from an installed app's name: 0.0 when they are one exactly,
@@ -442,7 +456,7 @@ class InstalledApps(names: Iterable<String>) {
      * ktiv male and haser; only in names of 5 letters or more, each word at least 4), or null when they name no
      * installed app.
      */
-    fun distance(words: List<String>): Double? {
+    open fun distance(words: List<String>): Double? {
         if (words.isEmpty() || words.size > maxWords) return null
         val keyed = words.map { HebrewNormalizer.key(it) }
         val first = keyed[0]
@@ -619,10 +633,15 @@ interface Recognizer {
     /**
      * [text] as a request for [toolId], a tool that was guessed ([ToolGuesser]) and whose sentences do not read it: the
      * values it says in words of their own kind, wherever they stand (a time, a number, an item of a list), and in
-     * [Interpretation.missing] what is left to ask for. A text, a contact or a place is not looked for. The score is 0:
-     * no sentence was matched. Null when the tool is not known.
+     * [Interpretation.missing] what is left to ask for. A text, a contact or a place is where [guesser] finds it
+     * ([ToolGuesser.locate]). The score is 0: no sentence was matched. Null when the tool is not known.
      */
-    fun readAs(toolId: String, text: String, context: RecognitionContext): Interpretation? = null
+    fun readAs(
+        toolId: String,
+        text: String,
+        context: RecognitionContext,
+        guesser: ToolGuesser? = null,
+    ): Interpretation? = null
 }
 
 /**
@@ -631,7 +650,20 @@ interface Recognizer {
  */
 fun interface ToolGuesser {
     fun guess(text: String): Guess
+
+    /**
+     * Where [words], a request for [toolId], say its value of [type], a free text or a name: at most [most] words, and none
+     * of [taken], which say other values. Null when it says none, and when the guesser does not know.
+     */
+    fun locate(toolId: String, type: SlotType, words: List<String>, taken: Set<Int>, most: Int): ValueSpan? = null
 }
+
+/**
+ * The [words] of a request that say a value.
+ *
+ * @property afterLetter whether the value starts after the first letter of the first word: "סבתא" of "לסבתא".
+ */
+data class ValueSpan(val words: IntRange, val afterLetter: Boolean)
 
 /**
  * What a [ToolGuesser] makes of a request.

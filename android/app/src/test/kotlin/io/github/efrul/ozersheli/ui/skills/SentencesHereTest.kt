@@ -14,12 +14,12 @@ import io.github.efrul.ozersheli.engine.CapabilityChecker
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.engine.LaunchResult
 import io.github.efrul.ozersheli.engine.ResolvedIntent
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.skills.Example
-import io.github.efrul.ozersheli.skills.KnownKind
 import io.github.efrul.ozersheli.skills.PackTester
 import io.github.efrul.ozersheli.skills.ParamValues
 import io.github.efrul.ozersheli.ui.skills.SentencesHere.Companion.renamed
@@ -38,9 +38,9 @@ import org.robolectric.annotation.Config
 class SentencesHereTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val graph = AppGraph(app, databaseFactory = OzerDatabase::inMemory)
-    private val packs = EngineFactory(app.assets, graph.packStore, NluConfig()) {
-        KnownInExamples.things(mapOf(KnownKind.SHULS to listOf("היכל שלמה")))
-    }.loadRegistry()
+    private val packs = EngineFactory(app.assets, graph.packStore, names = {
+        NamesOfTheExamples.shuls
+    }).loadRegistry()
     private val registry = packs.registry
     private val plural = PluralSentences(registry)
     private val asked = SkillsCatalog.build(registry.packs, registry.categories, tester = null, plural)
@@ -75,13 +75,13 @@ class SentencesHereTest {
     private fun examples(toolId: String): List<Example> = registry.tool(toolId)!!.tool.examples
         .take(SkillsCatalog.EXAMPLES_PER_TOOL).map { it.copy(text = plural.of(it.text)) }
 
-    private fun read(text: String, toolId: String, automations: List<String> = emptyList()) =
+    private fun read(text: String, toolId: String, automations: List<String> = listOf("בוקר טוב")) =
         packs.recognizer.recognize(
             text,
             RecognitionContext(
                 PackTester.DEFAULT_NOW,
                 kinds = setOf(IntentKind.ACTION, IntentKind.QUERY),
-                known = KnownInExamples.known(mapOf(Known.AUTOMATIONS to automations, Known.LISTS to listOf("מכולת"))),
+                known = NamesOfTheExamples.known + (Known.AUTOMATIONS to InstalledApps(automations)),
             ),
         ).firstOrNull()?.takeIf { it.toolId == toolId && it.score >= NluConfig().suggestThreshold }
 
@@ -115,27 +115,20 @@ class SentencesHereTest {
     @Test
     fun `a phone that has nothing is offered nothing about what it does not have`() = runTest {
         val empty = SentencesHere(registry, availability(everything = true), Only(emptyMap()), emptyMap())
-        val named = RequestThings(registry, availability(everything = true))
+        val things = RequestThings(registry, availability(everything = true))
         val shown = asked.mapNotNull { tool -> empty.of(tool, examples(tool))?.let { tool to it } }.toMap()
         assertTrue("${shown.size} of ${asked.size}", shown.size > asked.size / 2)
         for ((tool, text) in shown) {
             val params = examples(tool).first { it.text == text }.params
-            assertEquals("$tool: $text", emptyList<Any>(), named.of(tool, params))
+            assertEquals("$tool: $text", emptyList<Any>(), things.of(tool, params))
         }
-        for (tool in listOf(
-            "phone.call",
-            "lists.show",
-            "lists.remove",
-            "notes.search",
-            "automations.run",
-            "music.artist",
-            "minyan.next",
-        )) {
+        val named = listOf("phone.call", "lists.show", "lists.remove", "notes.search", "automations.run")
+        for (tool in named + ONLY_KNOWN) {
             assertNull(tool, shown[tool])
         }
         assertEquals("תריצו מאקרו", shown["macro.run"])
         // What makes the thing is offered: that is how there will be one.
-        assertTrue(shown.keys.containsAll(listOf("lists.add", "notes.create", "reminders.create", "minyan.add")))
+        assertTrue(shown.keys.containsAll(listOf("lists.add", "notes.create", "reminders.create")))
     }
 
     @Test
@@ -147,10 +140,10 @@ class SentencesHereTest {
             Thing.ITEM to "עגבניות",
             Thing.NOTE to "קוד לבניין",
             Thing.TITLE to "קוד לבניין",
+            Thing.ARTIST to "אריק איינשטיין",
+            Thing.SHUL to "אוהל משה",
             Thing.AUTOMATION to "לילה טוב",
             Thing.REMINDER to "לקחת תרופה",
-            Thing.SHUL to "היכל שלמה",
-            Thing.ARTIST to "שרית חדד",
         )
         val sentences = SentencesHere(registry, availability(everything = true), Only(here), emptyMap())
         val shown = asked.mapNotNull { tool -> sentences.of(tool, examples(tool))?.let { tool to it } }.toMap()
@@ -158,8 +151,8 @@ class SentencesHereTest {
         assertEquals("מה ברשימת המכולת", shown["lists.show"])
         assertEquals("תפעילו את האוטומציה לילה טוב", shown["automations.run"])
         assertEquals("אילו פעולות יש למחשבון", shown["apps.actions"])
-        assertEquals("שרית חדד", shown["music.artist"])
-        assertTrue(shown["minyan.change"], "בהיכל שלמה" in shown["minyan.change"].orEmpty())
+        assertEquals("אריק איינשטיין", shown["music.artist"])
+        assertEquals("תוסיפו לפתק קוד לבניין טיול לכנרת", shown["notes.append"])
         val lost = shown.filter { (tool, text) -> read(text, tool, listOf("לילה טוב")) == null }
         assertEquals(lost.toString(), emptySet<String>(), lost.keys)
     }
@@ -201,5 +194,10 @@ class SentencesHereTest {
         assertEquals("מה ברשימת דברים לטיול", renamed("מה ברשימת הקניות", "קניות", "דברים לטיול"))
         assertEquals("מה ברשימת הבית", renamed("מה ברשימת הקניות", "קניות", "הבית"))
         assertNull("a word inside another one", renamed("תפתחו את האוטומציה", "אוטו", "רכב"))
+    }
+
+    private companion object {
+        /** Tools about a name that there is, and no other: on a phone without one there is nothing to ask. */
+        val ONLY_KNOWN = listOf("notes.append", "music.artist", "minyan.next", "minyan.remind", "minyan.remind_always")
     }
 }

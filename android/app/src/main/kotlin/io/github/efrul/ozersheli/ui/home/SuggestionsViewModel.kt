@@ -86,9 +86,10 @@ class SuggestionsViewModel(private val graph: AppGraph) : ViewModel() {
     /**
      * When [action] is suggested from now on. A condition of the user's own action is its "מתי להציג", as in its editor.
      * What only a condition can suggest goes off the list without one; anything else is remembered as "לא להציע".
+     * In the app's scope: "ביטול" can be tapped after the screen was left.
      */
     fun setTiming(action: Action, timing: SuggestionTiming, byHabits: Boolean) {
-        viewModelScope.launch {
+        graph.appScope.launch {
             val show = (timing as? SuggestionTiming.Condition)?.show
             if (timing == SuggestionTiming.Never && byHabits) {
                 graph.settings.hideSuggestion(action.id)

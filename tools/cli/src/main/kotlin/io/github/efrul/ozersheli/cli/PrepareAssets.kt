@@ -20,16 +20,31 @@ import kotlin.io.path.writeText
  *     skills/<id>/pack.yaml  → packs/<id>/pack.json
  *     skills/categories.yaml → packs/categories.json
  *     nlu-data/he/<x>.yaml   → nlu/he/<x>.json
+ *     nlu-data/benchmark/he  → nlu/check.tsv
  *
- * Each file is read back and compared with its source, so a difference stops the build and never reaches a phone. The
+ * Each of the first three is read back and compared with its source, so a difference stops the build and never reaches a phone. The
  * app's build runs this (prepareOzerAssets in android/app/build.gradle.kts); it is no command of `ozer`.
  */
 object PrepareAssets {
-    /** `<skills> <nlu-data/he> <output directory>` */
+    /** `<skills> <nlu-data/he> <nlu-data/benchmark/he> <output directory>` */
     @JvmStatic
     fun main(args: Array<String>) {
-        val (skills, lexicon, out) = args.map(Path::of)
+        val (skills, lexicon, benchmark, out) = args.map(Path::of)
         prepare(skills, lexicon, out)
+        check(benchmark, out)
+    }
+
+    /**
+     * The requests of the benchmark for "בדיקת ההבנה" in the app, one in a line: `text`, a tab, and the tool that it is
+     * for. That is empty for a request that no tool does, and for one of several parts it is "+" and the tools of its
+     * steps with commas between them.
+     */
+    fun check(benchmark: Path, out: Path) {
+        val lines = BenchData.load(benchmark).filterNot { it.isFuture }.map { case ->
+            val meant = case.plan?.steps?.joinToString(",", prefix = "+") ?: case.tool.orEmpty()
+            "${case.text}\t$meant"
+        }
+        out.resolve("nlu").createDirectories().resolve("check.tsv").writeText(lines.joinToString("\n"))
     }
 
     /** Throws [IllegalStateException], naming the file, when one cannot be read or would change on the way. */

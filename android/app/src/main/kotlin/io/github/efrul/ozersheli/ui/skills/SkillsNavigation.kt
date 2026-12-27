@@ -18,6 +18,7 @@ import io.github.efrul.ozersheli.ui.navigation.AssistantTry
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
+import io.github.efrul.ozersheli.ui.navigation.MinyanimRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.PacksRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
@@ -126,6 +127,7 @@ private fun SkillDestination(graph: AppGraph, id: String, nav: NavController, on
                         SkillScreen.LISTS -> ListsRoute()
                         SkillScreen.AUTOMATIONS -> AutomationsRoute
                         SkillScreen.CALENDAR -> CalendarRoute()
+                        SkillScreen.MINYANIM -> MinyanimRoute
                     },
                 )
             },

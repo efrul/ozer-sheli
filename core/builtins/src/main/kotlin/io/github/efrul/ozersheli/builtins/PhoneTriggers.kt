@@ -374,14 +374,16 @@ class TriggerMode : Builtin {
     }
 }
 
-private object PhoneArgs {
+internal object PhoneArgs {
     fun oneOf(args: Map<String, Any?>, name: String, default: String, allowed: Collection<String>): String {
         val value = Args.text(args, name)?.lowercase() ?: return default
         if (value !in allowed) throw ArgumentException("'$name' is ${allowed.joinToString(", ")}, not '$value'")
         return value
     }
 
-    /** "מאמא", "מ-JBL": a letter goes on a Hebrew name, and before any other one with a hyphen. */
-    fun prefixed(letter: Char, name: String): String =
-        if (name.firstOrNull()?.let { it in 'א'..'ת' } == true) "$letter$name" else "$letter-$name"
+    /** "מאמא", "מ-JBL": [letters] go on a Hebrew name, and before any other one with a hyphen. */
+    fun prefixed(letters: String, name: String): String =
+        if (name.firstOrNull()?.let { it in 'א'..'ת' } == true) "$letters$name" else "$letters-$name"
+
+    fun prefixed(letter: Char, name: String): String = prefixed(letter.toString(), name)
 }

@@ -31,6 +31,9 @@ lexicon:
       yearly_name: "(יום הולדת|יומולדת|יום נישואין|יום נישואים|יום השנה|אזכרה|יארצייט|יאהרצייט|יורצייט)"
       events_word: "(אירועים|האירועים|פגישות|הפגישות|תורים|התורים)"
       what_word: "(מה|מה יש|מה כתוב|מה רשום|מה מחכה|מה קורה)"
+      birthdays: "(ימי הולדת|ימי ההולדת|יומולדות|היומולדות)"
+      a_birthday: "(יום הולדת|יום ההולדת|יומולדת)"
+      coming: "(הקרובים|קרובים|הבאים|הקרוב|הבא|בקרוב|השבוע|החודש|השנה)"
       fix_verb: "(תקבע|תקבעי|תקבעו|קבע|קבעי|קבעו|לקבוע)"
       # The last is how speech recognition writes "ליומן".
       to_cal: "((ל|ב|אל ) <cal_word>|לה יומן)"
@@ -160,6 +163,8 @@ tools:
         - "<event_word> (חדש|חדשה) (ל|ב) <cal_word> {title} {when}"
         - "<cal_word> {title} {when}"
         - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_noun} {when}"
+        # First the event, and then what to do with it.
+        - "[יש] [לי|לנו] {title:event_name} {when} (~add|~write|~put) [לי|לנו|את זה|אותו|אותה] <to_cal!>"
         - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {when} {title:event_noun}"
         # An event is the calendar's also without its name: "תוסיפו אירוע בט״ו בשבט נטיעות".
         - "(<fix_verb>|~schedule|~add|~create|~write|~put) [לי|לנו] אירוע [חדש] [עם|אצל|ל|של] [{title}] {when}"
@@ -174,6 +179,9 @@ tools:
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {title} {when}"
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {when} {title}"
     examples:
+      - text: "יש ברית של איתי ביום שלישי בעשר תוסיפו ליומן"
+        now: "2026-12-16T14:00"
+        params: { title: "ברית של איתי", when: "2026-12-22T10:00" }
       - text: "תוסיף ליומן צום י״ז בתמוז"
         now: "2026-12-21T10:15"
         params: { title: "צום י״ז בתמוז", when: "2027-07-22" }
@@ -663,6 +671,45 @@ tools:
       - "מתי האוטובוס הבא"
       - "מה יש לי מחר ביומן"
 
+  - id: calendar.birthdays
+    kind: query
+    name: { he: "ימי ההולדת הקרובים" }
+    description: { he: "אומר מתי ימי ההולדת הקרובים שרשומים ביומן, של כולם. ליום ההולדת של מישהו מסוים: מתי האירוע." }
+    run:
+      builtin: calendar.events
+      args: { range: birthdays }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לקרוא את היומן."
+    followups:
+      - label: { he: "להוסיף יום הולדת" }
+        request: { he: "להוסיף ליומן יום הולדת" }
+        prefill: true
+    sentences:
+      he:
+        - "(מתי|מה|אילו|איזה) [הם|יש] [לנו|לי] <birthdays!> [<coming>] [ב<cal_word>]"
+        - "[(~show|~read) [לי|לנו] [את]] <birthdays!> [<coming>] [ב<cal_word>]"
+        - "(מתי|מה|של מי|למי יש) [יש|הוא] <a_birthday!> <coming!>"
+        - "(של מי|למי יש) <a_birthday!> [<coming>|עכשיו]"
+    examples:
+      - "מתי ימי ההולדת הקרובים"
+      - "ימי הולדת קרובים"
+      - "מה ימי ההולדת הקרובים ביומן?"
+      - "אילו ימי הולדת יש החודש"
+      - "תראו לי את ימי ההולדת"
+      - "מתי יום ההולדת הבא"
+      - "למי יש יום הולדת בקרוב"
+      - "של מי יום ההולדת הקרוב"
+      - "תקריאי לי ימי הולדת קרובים"
+      - "ימי הולדת"
+      - "איזה ימי הולדת יש לנו השבוע"
+    negatives:
+      - "מתי יום ההולדת של רותם"
+      - "יום הולדת לרותם בכ״ג בשבט"
+      - "תוסיף ליומן יום הולדת לאמא בי״ז בתמוז"
+      - "מתי החג הבא"
+      - "מה האירוע הקרוב"
+
   - id: calendar.insert
     kind: action
     name: { he: "אירוע חדש באפליקציית היומן" }
@@ -857,9 +904,10 @@ tools:
         - "~show [לי|לנו] [את] [ה] <month_word> [שלי|שלנו] [(של|ל|ב)] [{date}]"
         - "מסך [ה] (יומן|לוח|<month_word>)"
         # The calendar and nothing else is ours, not an app of that name.
-        - "(יומן|היומן) [שלי|שלנו]"
+        - "[כל] (יומן|היומן) [שלי|שלנו]"
         - "(לוח שנה|לוח השנה)"
     examples:
+      - "כל היומן"
       - "תפתחו את היומן"
       - "פתח יומן"
       - "תפתחי לי את לוח השנה"
