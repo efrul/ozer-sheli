@@ -460,3 +460,61 @@ data class CalendarEvent(
         const val BASIS_HEBREW = "hebrew"
     }
 }
+
+/**
+ * A synagogue the user prays in (ADR-0024, docs/design/screens.md §19), since version 10: its [name] as they call it,
+ * [address] when they wrote one, for navigating to it, and a [note] ("הכניסה מהחצר"). [position] orders them as the user
+ * added them. Its prayers are [Minyan] rows.
+ */
+@Entity(tableName = "shuls")
+data class Shul(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val address: String? = null,
+    val note: String? = null,
+    @ColumnInfo(defaultValue = "0") val position: Int = 0,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+/**
+ * A prayer in a synagogue, since version 10: [prayer] is `shacharit`, `mincha` or `arvit`, on the weekdays of [days]
+ * ("1,2,3,4,5": Sunday is 1; empty is every day). A holiday counts as Shabbat and its eve as Friday: that is worked out
+ * by core:builtins and not kept here.
+ *
+ * It is at [minute] of the day (13:15 is 795), or when that is null, [offset] minutes from the zman [zman] (a
+ * `zmanim.get` id; negative is before it: "20 דקות לפני השקיעה" is `sunset`, -20). [remindBefore] is how many minutes
+ * before it the phone reminds of it, each time; null for never. Goes with its synagogue.
+ */
+@Entity(
+    tableName = "minyanim",
+    foreignKeys = [
+        ForeignKey(
+            entity = Shul::class,
+            parentColumns = ["id"],
+            childColumns = ["shulId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("shulId")],
+)
+data class Minyan(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val shulId: Long,
+    val prayer: String,
+    @ColumnInfo(defaultValue = "''") val days: String = "",
+    val minute: Int? = null,
+    val zman: String? = null,
+    @ColumnInfo(defaultValue = "0") val offset: Int = 0,
+    val note: String? = null,
+    val remindBefore: Int? = null,
+) {
+    /** The weekdays of [days], 1 (Sunday) to 7; empty is every day. */
+    val weekdays: Set<Int> get() = days.split(',').mapNotNullTo(sortedSetOf()) { it.trim().toIntOrNull() }
+}
+
+data class ShulWithMinyanim(
+    @Embedded val shul: Shul,
+    @Relation(parentColumn = "id", entityColumn = "shulId")
+    val minyanim: List<Minyan>,
+)
