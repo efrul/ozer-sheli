@@ -1796,6 +1796,35 @@ object BuiltinCatalog {
                 description = "Whether the phone is at place, home, work or a place the user added, with a position " +
                     "saved for it. radius: as in trigger.place.",
             ),
+            spec(
+                "condition.event",
+                "כשיש אירוע ביומן",
+                mapOf("words" to p(ParamType.TEXT)),
+                CONDITION_RETURNS + r("title" to ValueType.TEXT, "permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether an event of the calendar goes on now, with words in its title when they are " +
+                    "given. Not an all-day event.",
+            ),
+            spec(
+                "condition.alert",
+                "כשיש התראה",
+                mapOf("app" to p(ParamType.TEXT), "from" to p(ParamType.TEXT), "words" to p(ParamType.TEXT)),
+                CONDITION_RETURNS + r("permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether a notification waits on the phone now: of app, of a person or a group from, " +
+                    "with words, or any.",
+            ),
+            spec(
+                "condition.app",
+                "כשאפליקציה על המסך",
+                mapOf("app" to p(ParamType.TEXT, true)),
+                CONDITION_RETURNS + r("permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether app, a name or a package, is on the screen now.",
+            ),
         )
 
     /**
