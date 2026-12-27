@@ -223,13 +223,14 @@ object BuiltinCatalog {
         spec(
             "time.now",
             "השעה והתאריך",
-            emptyMap(),
+            mapOf("city" to p(ParamType.TEXT)),
             r(
                 "time" to ValueType.TIME,
                 "date" to ValueType.DATE,
                 "datetime" to ValueType.DATETIME,
                 "weekday" to ValueType.TEXT,
                 TEXT to ValueType.TEXT,
+                "city" to ValueType.TEXT,
             ),
             ToolKind.QUERY,
             pure = true,
@@ -317,6 +318,7 @@ object BuiltinCatalog {
                 "name" to ValueType.TEXT,
                 "date" to ValueType.DATE,
                 "city" to ValueType.TEXT,
+                "place" to ValueType.TEXT,
                 "mga" to ValueType.TIME,
                 "gra" to ValueType.TIME,
             ),
