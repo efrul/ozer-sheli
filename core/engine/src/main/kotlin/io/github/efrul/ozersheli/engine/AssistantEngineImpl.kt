@@ -776,7 +776,7 @@ class DefaultAssistantEngine(
         val value = hypotheses.firstNotNullOfOrNull { parseAnswer(it, spec, listEntries(tool, spec), now) }
         if (value == null) {
             // Chosen from what was only guessed: what the words do say is kept, and the rest is asked for.
-            val said = reading { recognizer.readAs(toolId, text, context) }
+            val said = reading { recognizer.readAs(toolId, text, context, options.guesser) }
             if (said != null && said.params.isNotEmpty()) return proceed(said, text, now, confirmed = false)
             remember(asked, now)
             question = Question(asked, text, param, confirmed = false, now)

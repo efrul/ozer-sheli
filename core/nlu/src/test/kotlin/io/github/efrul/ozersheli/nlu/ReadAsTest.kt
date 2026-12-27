@@ -133,7 +133,7 @@ class ReadAsTest {
     }
 
     @Test
-    fun `what is not said is missing, and free text is not looked for`() {
+    fun `what is not said is missing, and so is free text that nothing finds`() {
         assertEquals(listOf("time"), read("alarm.set", "תדאגי שאני אקום").missing)
         val reminder = read("reminders.create", "שלא אשכח מחר בשמונה את הרופא")
         val at = (reminder.params.getValue("when") as SlotValue.DateTime).dateTime
@@ -142,6 +142,53 @@ class ReadAsTest {
         assertEquals(listOf("contact"), read("phone.call", "אני צריכה לדבר עם אמא").missing)
         // An optional value may simply not be there.
         assertEquals(emptyList<String>(), read("web.weather", "צריך מטרייה?").missing)
+    }
+
+    /** Says that the value is [value], a run of whole words, or without the first letter of the first when [afterLetter]. */
+    private class Says(private val value: String, private val afterLetter: Boolean = false) : ToolGuesser {
+        var taken: Set<Int> = emptySet()
+
+        override fun guess(text: String): Guess = Guess.NOTHING
+
+        override fun locate(
+            toolId: String,
+            type: SlotType,
+            words: List<String>,
+            taken: Set<Int>,
+            most: Int,
+        ): ValueSpan? {
+            this.taken = taken
+            val said = value.split(' ')
+            val first = words.windowed(said.size).indexOf(said).takeIf { it >= 0 } ?: return null
+            return ValueSpan(first until first + said.size, afterLetter)
+        }
+    }
+
+    @Test
+    fun `free text and names are where the layer finds them, in what other values leave`() {
+        val context = RecognitionContext(NOW)
+        val milk = Says("לקנות חלב")
+        val reminder = recognizer.readAs("reminders.create", "אסור לי לשכוח מחר בשמונה, לקנות חלב!", context, milk)!!
+        assertEquals("לקנות חלב", (reminder.params.getValue("text") as SlotValue.Text).value)
+        assertEquals(
+            LocalTime.of(8, 0),
+            (reminder.params.getValue("when") as SlotValue.DateTime).dateTime.toLocalTime(),
+        )
+        assertEquals(emptyList<String>(), reminder.missing)
+        assertEquals(setOf(3, 4), milk.taken, "the words of the time are not free")
+
+        val call = recognizer.readAs(
+            "phone.call",
+            "חייבת לדבר דחוף, אולי לסבתא רחל?",
+            context,
+            Says("לסבתא רחל", true),
+        )!!
+        assertEquals("סבתא רחל", (call.params.getValue("contact") as SlotValue.Entity).query)
+        val none = recognizer.readAs("phone.call", "חייבת לדבר עם מישהו", context, Says("סבתא"))!!
+        assertEquals(listOf("contact"), none.missing)
+        // An automation is one of those that the device knows, and is not guessed.
+        val run = recognizer.readAs("automations.run", "שיהיה פה מצב לילה", context, Says("מצב לילה"))!!
+        assertEquals(listOf("name"), run.missing)
     }
 
     @Test

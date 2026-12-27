@@ -552,10 +552,15 @@ interface Recognizer {
     /**
      * [text] as a request for [toolId], a tool that was guessed ([ToolGuesser]) and whose sentences do not read it: the
      * values it says in words of their own kind, wherever they stand (a time, a number, an item of a list), and in
-     * [Interpretation.missing] what is left to ask for. A text, a contact or a place is not looked for. The score is 0:
-     * no sentence was matched. Null when the tool is not known.
+     * [Interpretation.missing] what is left to ask for. A text, a contact or a place is where [guesser] finds it
+     * ([ToolGuesser.locate]). The score is 0: no sentence was matched. Null when the tool is not known.
      */
-    fun readAs(toolId: String, text: String, context: RecognitionContext): Interpretation? = null
+    fun readAs(
+        toolId: String,
+        text: String,
+        context: RecognitionContext,
+        guesser: ToolGuesser? = null,
+    ): Interpretation? = null
 }
 
 /**
@@ -564,7 +569,20 @@ interface Recognizer {
  */
 fun interface ToolGuesser {
     fun guess(text: String): Guess
+
+    /**
+     * Where [words], a request for [toolId], say its value of [type], a free text or a name: at most [most] words, and none
+     * of [taken], which say other values. Null when it says none, and when the guesser does not know.
+     */
+    fun locate(toolId: String, type: SlotType, words: List<String>, taken: Set<Int>, most: Int): ValueSpan? = null
 }
+
+/**
+ * The [words] of a request that say a value.
+ *
+ * @property afterLetter whether the value starts after the first letter of the first word: "סבתא" of "לסבתא".
+ */
+data class ValueSpan(val words: IntRange, val afterLetter: Boolean)
 
 /**
  * What a [ToolGuesser] makes of a request.
