@@ -162,7 +162,9 @@ internal class CompoundRecognizer(
     /** The segment before the cut ends at token boundary [end]; the next one starts at [next] with [role]. */
     private data class Cut(val end: Int, val next: Pos, val type: CutType, val role: Role, val hard: Boolean)
 
-    private class Segment(val start: Pos, val end: Int, val role: Role, val interpretation: Interpretation)
+    private class Segment(val start: Pos, val end: Int, val role: Role, val interpretation: Interpretation) {
+        val isWait: Boolean get() = role == Role.ACTION && interpretation.toolId == WAIT_TOOL
+    }
 
     /** [score] is what the reading is worth, and [rank] how it compares with the other ways to cut the request. */
     private class Plan(val segments: List<Segment>, val cuts: List<Cut>, val score: Double, val rank: Double) {
@@ -369,6 +371,17 @@ internal class CompoundRecognizer(
         var repeat = false
         var i = 0
         while (i < tokens.size) {
+            // Before the markers: "אחרי שעה" is not "אחרי ש" and a word.
+            val waited = waitAt(tokens, i, afterTrigger = cuts.any { it.type == CutType.TRIGGER })
+            if (waited != null) {
+                // "ואחרי חמש דקות תכבה": the wait is a step of its own, and the command after it another.
+                cuts += Cut(i, Pos(i, waited.offset), CutType.SEQUENCE, Role.ACTION, hard = true)
+                if (waited.end < tokens.size) {
+                    cuts += Cut(waited.end, waited.next, CutType.SEQUENCE, Role.ACTION, hard = true)
+                }
+                i = waited.next.token
+                continue
+            }
             val hits = markers.mapNotNull { m -> matchAt(tokens, i, m)?.let { m to it } }
             if (hits.any { it.first.type == MarkerType.REPEAT }) repeat = true
             val main = hits.firstOrNull { it.first.type != MarkerType.REPEAT }
@@ -451,6 +464,49 @@ internal class CompoundRecognizer(
         }
         cuts.sortWith(compareBy({ it.end }, { it.type.ordinal }))
         return Analysis(cuts.distinctBy { Triple(it.end, it.next, it.role) }, ignored, repeat)
+    }
+
+    /**
+     * How long to wait before the next step: the words from [offset] of a token to [end], and the command after them
+     * from [next].
+     */
+    private class Wait(val offset: Int, val end: Int, val next: Pos)
+
+    /**
+     * A wait between steps that starts at token [i], or null: a word of [WAITS] ("אחרי", "ואחרי", "בעוד") and up to
+     * [MAX_WAIT_WORDS] words, one of them a unit of time, and then a command, or the end of a request that has two
+     * commands already ("תדליק ותכבה אותו אחרי דקה"), or one [afterTrigger] ("כשאני מגיע הביתה תדליק אותו אחרי דקה").
+     */
+    private fun waitAt(tokens: List<Token>, i: Int, afterTrigger: Boolean): Wait? {
+        if (i == 0 || tokens[i].type != TokenType.WORD) return null
+        val key = tokens[i].key
+        val offset = if (key !in WAITS && key.startsWith("ו") && key.substring(1) in WAITS) 1 else 0
+        if (key.substring(offset) !in WAITS) return null
+        var unit = false
+        for (k in i + 1..minOf(tokens.size, i + 1 + MAX_WAIT_WORDS)) {
+            val token = tokens.getOrNull(k)
+            val comma = token != null && token.type == TokenType.PUNCT
+            val command = if (comma) k + 1 else k
+            val next = tokens.getOrNull(command)
+            when {
+                next == null -> {
+                    val enough = commands(tokens, i) >= if (afterTrigger) 1 else 2
+                    return if (unit && enough) Wait(offset, k, Pos(tokens.size, 0)) else null
+                }
+
+                unit && startsCommand(next.key) -> return Wait(offset, k, Pos(command, 0))
+
+                comma -> return null
+            }
+            if (token != null && token.key in UNITS) unit = true
+        }
+        return null
+    }
+
+    /** How many commands there are before token [end]: the first word, and each "ו" + a command verb. */
+    private fun commands(tokens: List<Token>, end: Int): Int = (0 until end).count { k ->
+        val key = tokens[k].key
+        key in commandForms || (k > 0 && key.startsWith("ו") && key.substring(1) in commandForms)
     }
 
     /**
@@ -684,7 +740,7 @@ internal class CompoundRecognizer(
             val segments = ArrayList<Segment>()
             for ((s, e, r) in parts) {
                 val own = segment(s, e, r)
-                val previous = segments.lastOrNull { it.role == Role.ACTION }
+                val previous = segments.lastOrNull { it.role == Role.ACTION && !it.isWait }
                 val referred = if (r == Role.ACTION && previous != null) referring(previous, s, e) else null
                 val interpretation = when {
                     referred == null -> own
@@ -696,7 +752,19 @@ internal class CompoundRecognizer(
                 if (interpretation !== EMPTY) segments += Segment(s, e, r, interpretation)
             }
             if (segments.size < 2 || segments.size > config.maxSegments) return
-            if (segments.none { it.role == Role.ACTION }) return
+            if (segments.none { it.role == Role.ACTION && !it.isWait }) return
+            // A wait said after what waits comes before it: "תדליק ותכבה אותו | אחרי דקה".
+            if (segments.last().isWait) {
+                val at = segments.size - 2
+                val others = segments.count { it.role == Role.ACTION && !it.isWait }
+                val triggered = segments.any { it.role == Role.TRIGGER }
+                if (others < (if (triggered) 1 else 2) || segments[at].role != Role.ACTION ||
+                    segments[at].isWait
+                ) {
+                    return
+                }
+                segments.add(at, segments.removeAt(segments.size - 1))
+            }
             // Without a marker, the split itself is a guess: every part must be clear, not only the trigger, and lack
             // nothing. A time left over at the end of a sequence ("ותכוון חדש לשש וחצי") is the last step's, not a
             // trigger, and so is the hour of a question.
@@ -944,6 +1012,22 @@ internal class CompoundRecognizer(
         val PRONOUNS = listOf("אותו", "אותה", "אותם", "אותן")
 
         val FOR_ME = listOf("לי", "לנו", "אותי", "אותנו")
+
+        /** The tool of a wait between the steps (ADR-0027), which is no action by itself. */
+        const val WAIT_TOOL = "steps.wait"
+        val WAITS: Set<String> = setOf(
+            "אחרי",
+            "לאחר",
+            "כעבור",
+            "בעוד",
+            "תוך",
+        ).mapTo(mutableSetOf(), HebrewNormalizer::key)
+        val UNITS: Set<String> = setOf(
+            "שניה", "שנייה", "שניות", "דקה", "דקות", "דקותיים", "שעה", "שעתיים", "שעות", "רבע", "רגע",
+        ).mapTo(mutableSetOf(), HebrewNormalizer::key)
+
+        /** "אחרי שעה ועשרים וחמש דקות". */
+        const val MAX_WAIT_WORDS = 5
 
         /** How many words may come before the verb of a request ("בבקשה תזכיר לי", "אפשר להזכיר לי"). */
         const val MAX_WORDS_BEFORE_VERB = 2

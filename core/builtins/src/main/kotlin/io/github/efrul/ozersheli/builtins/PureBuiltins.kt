@@ -62,6 +62,7 @@ object PureBuiltins {
         TriggerScreen(),
         TriggerCall(),
         TriggerBoot(),
+        StepsWait(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionIsShabbat(place),
@@ -456,6 +457,16 @@ object BuiltinCatalog {
                 since = "0.5",
                 description = "state: ringing (default), answered, ended, missed or outgoing. from, number: one " +
                     "person; who: unknown, for a number that is not a contact's.",
+            ),
+            spec(
+                "steps.wait",
+                "המתנה",
+                mapOf("duration" to p(ParamType.DURATION, true)),
+                r("seconds" to ValueType.DURATION, "long" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+                pure = true,
+                since = "0.5",
+                description = "The steps after it come only after the duration, up to a day. Not inside a tool's own " +
+                    "steps, but for 10 seconds or less.",
             ),
             spec(
                 "trigger.boot",
