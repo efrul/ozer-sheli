@@ -1,15 +1,18 @@
 format: ozer-pack/1
 id: core.camera
-version: 0.1.3
+version: 0.2.0
 engine: ">=0.5.0"
 name: { he: "מצלמה", en: "Camera" }
-description: { he: "פותח את אפליקציית המצלמה של הטלפון מוכנה לצילום: תמונה, סלפי או וידאו. בלי אינטרנט." }
-summary: { he: "לפתוח את המצלמה לתמונה, לסלפי או לווידאו" }
+description: { he: "פותח את אפליקציית המצלמה של הטלפון מוכנה לצילום: תמונה, סלפי או וידאו. מראה ומשתף את התמונה, הסרטון או צילום המסך האחרונים. בלי אינטרנט." }
+summary: { he: "לצלם תמונה, סלפי או וידאו, ולראות את התמונה האחרונה" }
 category: media
 tags: [camera, offline]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
-permissions: []
+permissions:
+  # Which photo, screenshot or video is the newest. Asked on the first such request, each on its own.
+  - android.permission.READ_MEDIA_IMAGES
+  - android.permission.READ_MEDIA_VIDEO
 
 lexicon:
   he:
@@ -19,6 +22,16 @@ lexicon:
       video_word: "(וידאו|וידיאו|ווידאו|ווידיאו|סרטון|סרטונים|קליפ|video)"
       photo_word: "(תמונה|תמונות|צילום|פוטו|photo)"
       front_word: "(הקדמית|קדמית|הפנימית|של הסלפי)"
+      show_me: "(תראה|תראי|תראו|הראה|הראי|תציג|תציגי|תציגו|הצג|הציגי|הציגו|להראות|להציג|לראות|פתח|תפתח|תפתחי|תפתחו|לפתוח)"
+
+lists:
+  latest:
+    - id: photo
+      he: [התמונה האחרונה, תמונה אחרונה, התמונה האחרונה שלי, התמונה האחרונה שצילמתי, התמונה שצילמתי עכשיו, התמונה שצילמתי, הצילום האחרון]
+    - id: video
+      he: [הסרטון האחרון, סרטון אחרון, הסרטון האחרון שצילמתי, הסרטון שצילמתי, הווידאו האחרון, הוידאו האחרון, הווידאו שצילמתי]
+    - id: screenshot
+      he: [צילום המסך האחרון, צילום מסך אחרון, צילום המסך שעשיתי, הצילום מסך האחרון]
 
 tools:
   - id: camera.photo
@@ -158,3 +171,100 @@ tools:
       - "תקליט אותי"
       - "תחפש ביוטיוב סרטון על חתולים"
       - "תפתח את המצלמה"
+
+  - id: camera.latest
+    kind: action
+    name: { he: "התמונה האחרונה" }
+    description: { he: "פותח את התמונה, הסרטון או צילום המסך האחרונים שבטלפון. לשתף אותם: camera.share_latest. לכל התמונות פותחים את הגלריה." }
+    params:
+      kind: { type: enum, list: latest, required: true }
+    requires:
+      builtins: [media.latest]
+    run:
+      builtin: media.latest
+      args: { kind: "{kind}" }
+    confirm: never
+    say:
+      he: "פתחתי את {kind}, {result.when}."
+      he.fail: "לא מצאתי בטלפון את {kind}."
+    followups:
+      - label: { he: "שיתוף" }
+        request: { he: "תשתפו את {kind}" }
+    sentences:
+      he:
+        - "[<show_me>] [לי|לנו] [את] {kind!}"
+        - "(מה|איפה) {kind!}"
+    examples:
+      - text: "תראה לי את התמונה האחרונה"
+        params: { kind: photo }
+      - text: "תפתחו את צילום המסך האחרון"
+        params: { kind: screenshot }
+      - text: "תראי לנו את הסרטון האחרון"
+        params: { kind: video }
+      - text: "התמונה האחרונה"
+        params: { kind: photo }
+      - text: "אני רוצה לראות את התמונה האחרונה שצילמתי"
+        params: { kind: photo }
+      - text: "הצג את הווידאו האחרון"
+        params: { kind: video }
+      - text: "לפתוח את הצילום האחרון"
+        params: { kind: photo }
+      - text: "איפה צילום המסך האחרון"
+        params: { kind: screenshot }
+      - text: "תפתחי את התמונה שצילמתי עכשיו"
+        params: { kind: photo }
+      - text: "תראו את הסרטון שצילמתי"
+        params: { kind: video }
+    negatives:
+      - "תצלם תמונה"
+      - "תעשה צילום מסך"
+      - "תפתח את הגלריה"
+      - "מה השיחה האחרונה"
+      - "תמחק את הפתק האחרון"
+      - "מה בתמונה"
+
+  - id: camera.share_latest
+    kind: action
+    name: { he: "שיתוף התמונה האחרונה" }
+    description: { he: "פותח את תפריט השיתוף של הטלפון עם התמונה, הסרטון או צילום המסך האחרונים. לאן ולמי בוחרים שם." }
+    params:
+      kind: { type: enum, list: latest, required: true }
+    requires:
+      builtins: [media.latest]
+    run:
+      builtin: media.latest
+      args: { kind: "{kind}", share: true }
+    confirm: never
+    say:
+      he: "פתחתי את השיתוף של {kind}, {result.when}. נשאר לבחור למי."
+      he.fail: "לא מצאתי בטלפון את {kind}."
+    sentences:
+      he:
+        - "(~share|~send) [לי|לנו] [את] {kind!}"
+        - "(שיתוף|שיתוף של) {kind!}"
+    examples:
+      - text: "תשתף את התמונה האחרונה"
+        params: { kind: photo }
+      - text: "תשתפו את צילום המסך האחרון"
+        params: { kind: screenshot }
+      - text: "תשלחי את הסרטון האחרון"
+        params: { kind: video }
+      - text: "שיתוף התמונה האחרונה"
+        params: { kind: photo }
+      - text: "לשתף את התמונה שצילמתי"
+        params: { kind: photo }
+      - text: "תשתפי את הווידאו האחרון"
+        params: { kind: video }
+      - text: "אפשר לשתף את הצילום האחרון"
+        params: { kind: photo }
+      - text: "תשלח את צילום המסך האחרון"
+        params: { kind: screenshot }
+      - text: "שתפו את הסרטון שצילמתי"
+        params: { kind: video }
+      - text: "אני רוצה לשלוח את התמונה האחרונה שצילמתי"
+        params: { kind: photo }
+    negatives:
+      - "תשתף את המיקום שלי"
+      - "תשתף את התשובה"
+      - "תראה לי את התמונה האחרונה"
+      - "תשלח הודעה לאמא"

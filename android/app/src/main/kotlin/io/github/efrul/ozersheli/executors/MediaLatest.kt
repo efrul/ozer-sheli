@@ -1,0 +1,134 @@
+package io.github.efrul.ozersheli.executors
+
+import android.content.ClipData
+import android.content.ContentUris
+import android.content.Context
+import android.content.Intent
+import android.database.Cursor
+import android.net.Uri
+import android.provider.MediaStore
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.platform.CapabilityChecker
+import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.platform.MediaAccess
+import io.github.efrul.ozersheli.platform.MissingAccess
+import io.github.efrul.ozersheli.platform.PhoneSongs
+import io.github.efrul.ozersheli.platform.Screens
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.Instant
+
+/**
+ * `media.latest { kind, share? }`: opens the newest photo, screenshot, video or recording of the phone in the app that
+ * shows it, or with `share` the system's share menu with it → `when` ("היום ב-14:32"), `name`. A photo is one that the
+ * camera took, when there is any, and not a picture that an app saved. Fails with [NONE] when there is nothing of the
+ * kind, and for want of access to it with [MissingAccess.reason], which is asked for then: of photos, of videos and of
+ * sounds each on its own, since Android 13.
+ */
+class MediaLatest(
+    private val context: Context,
+    private val capabilities: CapabilityChecker = CapabilityChecker(context),
+    private val screens: Screens = Screens(context, capabilities),
+) : Builtin {
+    override val id = "media.latest"
+
+    /** The kinds, each with where Android's library has it, and how it is told from others there. */
+    enum class Kind(
+        val id: String,
+        val library: Uri,
+        val type: String,
+        val access: String,
+        /** The first of these that anything fits. */
+        vararg val where: String,
+    ) {
+        PHOTO(
+            "photo",
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            "image/*",
+            MediaAccess.PHOTOS,
+            "$CAMERA AND NOT $SHOT",
+            "NOT $SHOT",
+        ),
+        SCREENSHOT("screenshot", MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*", MediaAccess.PHOTOS, SHOT),
+        VIDEO("video", MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/*", MediaAccess.VIDEOS, CAMERA, "1"),
+        RECORDING("recording", MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "audio/*", PhoneSongs.ACCESS, RECORDED),
+    }
+
+    private class Found(val uri: Uri, val name: String, val at: Instant, val type: String)
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val said = Args.string(args, "kind")
+        val kind = Kind.entries.firstOrNull { it.id == said } ?: return BuiltinResult.fail("unknown kind: $said")
+        if (!capabilities.hasPermission(kind.access)) {
+            return BuiltinResult.fail(PREFIX + MissingAccess.reason(kind.access))
+        }
+        val found = withContext(Dispatchers.IO) { kind.where.firstNotNullOfOrNull { newest(kind, it) } }
+            ?: return BuiltinResult.fail(NONE)
+        val at = found.at.atZone(context.zone)
+        val whenTaken =
+            Agenda.dayLabel(at.toLocalDate(), context.now.toLocalDate()) + " ב-" + HebrewDates.time(at.toLocalTime())
+        val data = mapOf("name" to found.name, "when" to whenTaken)
+        if (context.dryRun) return BuiltinResult(data = data)
+        val intent = if (Args.bool(args, "share") == true) sending(found) else showing(found)
+        return try {
+            screens.open(intent, null, data)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            BuiltinResult.fail("cannot open ${kind.id}: ${e.message}")
+        }
+    }
+
+    private fun showing(found: Found) = Intent(Intent.ACTION_VIEW).setDataAndType(found.uri, found.type)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    private fun sending(found: Found): Intent {
+        val send = Intent(Intent.ACTION_SEND).setType(found.type).putExtra(Intent.EXTRA_STREAM, found.uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // The menu itself reads the picture from here, to show it.
+        send.clipData = ClipData.newRawUri(null, found.uri)
+        return Intent.createChooser(send, context.getString(R.string.share_latest))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    private fun newest(kind: Kind, where: String): Found? {
+        val columns = arrayOf(
+            MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.DATE_ADDED,
+            MediaStore.MediaColumns.MIME_TYPE,
+        )
+        val order = "${MediaStore.MediaColumns.DATE_ADDED} DESC, ${MediaStore.MediaColumns._ID} DESC"
+        // Rows after the first are not read. A limit in the order is refused since Android 11.
+        return context.contentResolver.query(kind.library, columns, where, null, order)?.use { row ->
+            if (!row.moveToFirst()) return null
+            Found(
+                uri = ContentUris.withAppendedId(kind.library, row.getLong(0)),
+                name = row.text(1).orEmpty(),
+                at = Instant.ofEpochSecond(row.getLong(2)),
+                type = row.text(3) ?: kind.type,
+            )
+        }
+    }
+
+    private fun Cursor.text(column: Int): String? = getString(column)?.ifBlank { null }
+
+    companion object {
+        /** What a failure for want of access begins with, for its own words ([io.github.efrul.ozersheli.assist.Failures]). */
+        const val PREFIX = "latest: "
+        const val NONE = "latest: none"
+        private const val PATH = "_data"
+        private const val CAMERA = "$PATH LIKE '%/DCIM/%'"
+
+        /** Samsung keeps them in DCIM/Screenshots, and others in Pictures/Screenshots. */
+        private const val SHOT = "$PATH LIKE '%/Screenshot%'"
+
+        /** The folders of the recorders of phones: Recordings, Voice Recorder, Sounds, sound_recorder. */
+        private const val RECORDED =
+            "($PATH LIKE '%/Recordings/%' OR $PATH LIKE '%recorder/%' OR $PATH LIKE '%/Sounds/%')"
+    }
+}
