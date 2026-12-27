@@ -68,6 +68,7 @@ object HebrewTimes {
     ).map { (ws, p) -> ws.map { SlotWords.key(it) } to p }
 
     private val leading = SlotWords.keys("בשעה", "שעה", "השעה", "ב", "ל", "עד", "בסביבות", "סביבות", "בערך", "על")
+    private val FROM = SlotWords.key("מ")
     private val exactly = SlotWords.key("בדיוק")
     private val minus = SlotWords.key("פחות")
     private val minuteWords = SlotWords.keys("דקות", "דקה")
@@ -286,6 +287,8 @@ object HebrewTimes {
                 p = next
             }
         }
+        // "כל לילה מ-23:00 עד 7:00" says a part of the day before the hour it starts at.
+        if (period != null && p + 1 < to && SlotWords.key(words[p]) == FROM) p++
         while (p < to && SlotWords.key(words[p]) in leading && p + 1 < to) p++
         if (p >= to) {
             return when (period) {

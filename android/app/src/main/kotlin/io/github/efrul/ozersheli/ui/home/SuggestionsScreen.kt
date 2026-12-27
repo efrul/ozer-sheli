@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -42,10 +39,11 @@ import io.github.efrul.ozersheli.ui.automations.PlacePicks
 import io.github.efrul.ozersheli.ui.automations.Preview
 import io.github.efrul.ozersheli.ui.common.AccessRow
 import io.github.efrul.ozersheli.ui.common.LoadingPage
+import io.github.efrul.ozersheli.ui.common.LocalMessages
+import io.github.efrul.ozersheli.ui.common.Messages
 import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.Panel
-import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
 @Immutable
@@ -70,30 +68,28 @@ class SuggestionsActions(
 fun SuggestionsScreen(state: SuggestionsUiState, actions: SuggestionsActions, modifier: Modifier = Modifier) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
-    // The action a condition is being chosen for, and the one it has.
-    var ruling by remember { mutableStateOf<Pair<Action, ShowWhen?>?>(null) }
-    val snackbar = remember { SnackbarHostState() }
+    // The action a condition is being chosen for.
+    var ruling by rememberSaveable { mutableStateOf<String?>(null) }
+    // The app's own, so that "ביטול" is still there once the screen was left; a test of the screen alone has none.
+    val app = LocalMessages.current
     val scope = rememberCoroutineScope()
+    val messages = app ?: remember(scope) { Messages(scope) }
     val resources = LocalResources.current
 
     fun set(row: SuggestionRow, timing: SuggestionTiming) {
         actions.onTiming(row.action, timing, row.choice.byHabits)
         // Without its condition it leaves the list, so that is said, with a way back.
         if (timing != SuggestionTiming.Never || row.choice.byHabits) return
-        scope.launch {
-            val result = snackbar.showSnackbar(
-                message = resources.getString(R.string.suggestions_removed, row.action.label),
-                actionLabel = resources.getString(R.string.action_undo),
-                duration = SnackbarDuration.Long,
-            )
-            if (result == SnackbarResult.ActionPerformed) actions.onTiming(row.action, row.choice.timing, false)
-        }
+        messages.show(
+            text = resources.getString(R.string.suggestions_removed, row.action.label),
+            action = resources.getString(R.string.action_undo),
+        ) { actions.onTiming(row.action, row.choice.timing, false) }
     }
 
     Scaffold(
         modifier = modifier,
         topBar = { OzerTopBar(title = stringResource(R.string.home_suggested), onBack = actions.onBack) },
-        snackbarHost = { OzerSnackbarHost(snackbar) },
+        snackbarHost = { if (app == null) OzerSnackbarHost(messages.host) },
     ) { padding ->
         if (state.loading) {
             LoadingPage(Modifier.padding(padding))
@@ -141,7 +137,7 @@ fun SuggestionsScreen(state: SuggestionsUiState, actions: SuggestionsActions, mo
             },
             onCondition = {
                 chosen = null
-                ruling = row.action to row.show
+                ruling = row.action.id
             },
             onNever = {
                 chosen = null
@@ -159,7 +155,7 @@ fun SuggestionsScreen(state: SuggestionsUiState, actions: SuggestionsActions, mo
             more = state.more,
             onPick = { action ->
                 adding = false
-                ruling = action to null
+                ruling = action.id
             },
             onNewAction = {
                 adding = false
@@ -168,12 +164,13 @@ fun SuggestionsScreen(state: SuggestionsUiState, actions: SuggestionsActions, mo
             onDismiss = { adding = false },
         )
     }
-    ruling?.let { (action, show) ->
-        val byHabits = state.rows.firstOrNull { it.action.id == action.id }?.choice?.byHabits == true
+    val ruled = state.rows.firstOrNull { it.action.id == ruling }
+    (ruled?.action ?: state.more.firstOrNull { it.id == ruling })?.let { action ->
+        val byHabits = ruled?.choice?.byHabits == true
         val places by produceState(emptyList<SavedPlace>(), actions.places) { value = actions.places() }
         IfPanel(
             tools = state.tools,
-            current = show.call(),
+            current = ruled?.show.call(),
             preview = actions.preview,
             onPick = { call ->
                 ruling = null

@@ -30,6 +30,20 @@ object PhoneEvents {
     /** An NFC tag was tapped with the phone: `tag`, its name. */
     const val NFC = "nfc"
 
+    /** A mode of the phone changed: `state` is what it is now, one of the keys of [MODES]. */
+    const val MODE = "mode"
+
+    /** The modes that `trigger.mode` waits for, and how the card says each. */
+    val MODES: Map<String, String> = linkedMapOf(
+        "airplane_on" to "כשמצב טיסה נדלק",
+        "airplane_off" to "כשמצב טיסה נכבה",
+        "saver_on" to "כשחיסכון בסוללה נדלק",
+        "saver_off" to "כשחיסכון בסוללה נכבה",
+        "silent" to "כשהטלפון עובר למצב שקט",
+        "vibrate" to "כשהטלפון עובר לרטט",
+        "normal" to "כשהטלפון חוזר לצלצל",
+    )
+
     const val UNLOCKED = "unlocked"
     const val ON = "on"
     const val OFF = "off"
@@ -67,7 +81,7 @@ object PhoneEvents {
     const val CONTACTS = "android.permission.READ_CONTACTS"
 
     /** The watches of this object. */
-    val WATCHES: Set<String> = setOf(SCREEN, APP, NOTIFICATION, CALL, BOOT, NFC)
+    val WATCHES: Set<String> = setOf(SCREEN, APP, NOTIFICATION, CALL, BOOT, NFC, MODE)
 
     /**
      * Whether [event] is the one that a trigger armed with [armed] waits for, both of the same `watch`, one of
@@ -75,6 +89,8 @@ object PhoneEvents {
      */
     internal fun matches(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean = when (text(armed, "watch")) {
         BOOT -> true
+
+        MODE -> text(event, "state") == text(armed, "state")
 
         NFC -> text(armed, "tag")?.let { isTag(it, text(event, "tag")) } ?: true
 
@@ -343,14 +359,31 @@ class TriggerNfc(private val present: () -> Boolean = { true }) : Builtin {
     }
 }
 
-private object PhoneArgs {
+/**
+ * `trigger.mode { state }`: the phone goes into a mode or out of it ([PhoneEvents.MODES]: `airplane_on`, `saver_off`,
+ * `silent`…). Answers what to watch: `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק").
+ */
+class TriggerMode : Builtin {
+    override val id: String = "trigger.mode"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val state = Args.requireText(args, "state").lowercase()
+        val text = PhoneEvents.MODES[state]
+            ?: throw ArgumentException("'state' is ${PhoneEvents.MODES.keys.joinToString(", ")}, not '$state'")
+        DeviceArgs.answer(PhoneEvents.MODE, text, mapOf("state" to state))
+    }
+}
+
+internal object PhoneArgs {
     fun oneOf(args: Map<String, Any?>, name: String, default: String, allowed: Collection<String>): String {
         val value = Args.text(args, name)?.lowercase() ?: return default
         if (value !in allowed) throw ArgumentException("'$name' is ${allowed.joinToString(", ")}, not '$value'")
         return value
     }
 
-    /** "מאמא", "מ-JBL": a letter goes on a Hebrew name, and before any other one with a hyphen. */
-    fun prefixed(letter: Char, name: String): String =
-        if (name.firstOrNull()?.let { it in 'א'..'ת' } == true) "$letter$name" else "$letter-$name"
+    /** "מאמא", "מ-JBL": [letters] go on a Hebrew name, and before any other one with a hyphen. */
+    fun prefixed(letters: String, name: String): String =
+        if (name.firstOrNull()?.let { it in 'א'..'ת' } == true) "$letters$name" else "$letters-$name"
+
+    fun prefixed(letter: Char, name: String): String = prefixed(letter.toString(), name)
 }

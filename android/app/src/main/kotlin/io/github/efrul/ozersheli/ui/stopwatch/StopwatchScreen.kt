@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -60,6 +61,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.component.WavyProgress
+import io.github.efrul.ozersheli.designsystem.component.isLargeFont
+import io.github.efrul.ozersheli.designsystem.component.shrinkWhenLarge
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.stopwatch.AppTimer
@@ -171,7 +174,7 @@ private fun StopwatchTabContent(state: StopwatchState, now: Long, actions: Stopw
     ) {
         item(key = "ring") {
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val ring = minOf(maxWidth * 0.62f, 240.dp)
+                val ring = minOf(maxWidth * (if (isLargeFont) 0.8f else 0.62f), 240.dp)
                 Box(Modifier.size(ring), contentAlignment = Alignment.Center) {
                     CircularWavyProgressIndicator(
                         progress = { (elapsed % Timers.MINUTE).toFloat() / Timers.MINUTE },
@@ -180,10 +183,14 @@ private fun StopwatchTabContent(state: StopwatchState, now: Long, actions: Stopw
                         waveSpeed = 0.dp,
                         wavelength = WavyProgressIndicatorDefaults.CircularWavelength,
                     )
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.widthIn(max = if (isLargeFont) ring * 0.8f else ring),
+                    ) {
                         Text(
                             Stopwatch.clockText(elapsed),
                             style = MaterialTheme.typography.displayMedium,
+                            autoSize = shrinkWhenLarge(MaterialTheme.typography.displayMedium),
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                         )
@@ -197,6 +204,7 @@ private fun StopwatchTabContent(state: StopwatchState, now: Long, actions: Stopw
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
+                                autoSize = shrinkWhenLarge(MaterialTheme.typography.titleMedium),
                             )
                         } else if (state.active && !state.running) {
                             Text(
@@ -223,7 +231,7 @@ private fun StopwatchTabContent(state: StopwatchState, now: Long, actions: Stopw
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 56.dp),
-                ) { Text(stringResource(R.string.stopwatch_lap), maxLines = 1) }
+                ) { ButtonLabel(stringResource(R.string.stopwatch_lap)) }
                 Button(
                     onClick = if (state.running) actions::pause else actions::start,
                     contentPadding = CompactPadding,
@@ -246,6 +254,7 @@ private fun StopwatchTabContent(state: StopwatchState, now: Long, actions: Stopw
                         ),
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
+                        autoSize = shrinkWhenLarge(MaterialTheme.typography.titleMedium),
                     )
                 }
                 FilledTonalButton(
@@ -255,7 +264,7 @@ private fun StopwatchTabContent(state: StopwatchState, now: Long, actions: Stopw
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 56.dp),
-                ) { Text(stringResource(R.string.stopwatch_reset), maxLines = 1) }
+                ) { ButtonLabel(stringResource(R.string.stopwatch_reset)) }
             }
         }
         val lengths = state.lapLengths
@@ -347,6 +356,14 @@ private fun TimersTabContent(timers: List<AppTimer>, now: Long, actions: Stopwat
     }
 }
 
+/** A word on one of the buttons that share a line: it is never cut. */
+@Composable
+private fun ButtonLabel(text: String) = Text(
+    text,
+    maxLines = 1,
+    autoSize = shrinkWhenLarge(MaterialTheme.typography.labelLarge),
+)
+
 @Composable
 private fun TimerCard(timer: AppTimer, now: Long, actions: StopwatchActions) {
     val name = timer.label ?: stringResource(R.string.timer_title)
@@ -399,18 +416,18 @@ private fun TimerCard(timer: AppTimer, now: Long, actions: StopwatchActions) {
                         onClick = { actions.cancelTimer(timer.id) },
                         contentPadding = CompactPadding,
                         modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.timer_stop), maxLines = 1) }
+                    ) { ButtonLabel(stringResource(R.string.timer_stop)) }
                     FilledTonalButton(
                         onClick = { actions.addMinute(timer.id) },
                         contentPadding = CompactPadding,
                         modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.timer_add_minute), maxLines = 1) }
+                    ) { ButtonLabel(stringResource(R.string.timer_add_minute)) }
                 } else {
                     FilledTonalButton(
                         onClick = { actions.addMinute(timer.id) },
                         contentPadding = CompactPadding,
                         modifier = Modifier.weight(1.2f),
-                    ) { Text(stringResource(R.string.timer_add_minute), maxLines = 1) }
+                    ) { ButtonLabel(stringResource(R.string.timer_add_minute)) }
                     FilledTonalButton(
                         onClick = {
                             if (timer.running) actions.pauseTimer(timer.id) else actions.resumeTimer(timer.id)
@@ -418,16 +435,15 @@ private fun TimerCard(timer: AppTimer, now: Long, actions: StopwatchActions) {
                         contentPadding = CompactPadding,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(
+                        ButtonLabel(
                             stringResource(if (timer.running) R.string.stopwatch_pause else R.string.stopwatch_resume),
-                            maxLines = 1,
                         )
                     }
                     TextButton(
                         onClick = { actions.cancelTimer(timer.id) },
                         contentPadding = CompactPadding,
                         modifier = Modifier.weight(0.9f),
-                    ) { Text(stringResource(R.string.timer_cancel), maxLines = 1) }
+                    ) { ButtonLabel(stringResource(R.string.timer_cancel)) }
                 }
             }
         }

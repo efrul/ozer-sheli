@@ -138,6 +138,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `screen.read` | 0.3 |
 | `screen.capture` | 0.5 |
 | `automations.pause`, `automations.resume`, `automations.list`, `automations.run` | 0.4 |
+| `automations.delete` | 0.5 |
 
 `automations.pause` ו-`automations.resume` מפעילים ומכבים את המתג "השהיית כל האוטומציות" של מסך האוטומציות ושל אריח
 ההגדרות המהירות ([automation.md §6](../platform/automation.md#6-בטיחות)). הם מחזירים `paused` (המצב אחרי), `changed`
@@ -155,6 +156,10 @@ Waze (`navigate.saved` ב-`core.navigation`).
 ב-`automations.run: failed: <שגיאה>` כשצעד נכשל, וב-`automations.run: nested` בתוך הרצה שהוא עצמו התחיל, כך שאוטומציה
 שמריצה את עצמה, או שתיים שמריצות זו את זו, נעצרות מיד.
 
+`automations.delete` מוחק את האוטומציה או הפקודה שנקראת `name`, אחרי אותו חיפוש → `id`, `name`, `deleted` ו-`text` ("מחקתי את
+הפקודה "לילה טוב"."). כשכמה נקראות כך הוא לא מוחק אף אחת (`deleted` false) ואומר מי הן. ביטול מחזיר אותה כמו שהייתה, בלי
+ההיסטוריה של ההרצות. נכשל ב-`automations.delete: not_found`. הכלי שקורא לו שואל תמיד קודם (`confirm: always`).
+
 ### מניינים
 
 בתי הכנסת של המשתמש והתפילות שלהם ([ADR-0024](../adr/0024-own-minyanim.md)), שנשמרים במסך "מניינים" או בקול. `minyanim.next` הוא
@@ -162,9 +167,11 @@ Waze (`navigate.saved` ב-`core.navigation`).
 
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
-| `minyanim.next` | `prayer` (`shacharit`, `mincha`, `arvit`), `shul` (מזהה או שם), `after`, `until` (שעות), `date`, `before` (משך, בשביל `remindAt`), `count` (כמה תפילות; בלי: 8) | `text`, `count`, `prayer`, `prayerName`, `shul`, `shulId`, `where` ("באוהל משה"), `time`, `date`, `at`, `remindAt`, `remindText`, ו-`items`: התפילות הבאות. כשאין, `count` הוא 0 ו-`none` אומר למה | 0.5 |
+| `minyanim.next` | `prayer` (`shacharit`, `mincha`, `arvit`), `shul` (מזהה או שם), `after`, `until` (שעות), `date`, `before` (משך, בשביל `remindAt`), `count` (כמה תפילות; בלי: 5) | `text`, `count`, `prayer`, `prayerName`, `shul`, `shulId`, `where` ("באוהל משה"), `time`, `date`, `at`, `remindAt`, `remindText`, ו-`items`: התפילות הבאות. כשאין, `count` הוא 0 ו-`none` אומר למה | 0.5 |
 | `minyanim.add` | `prayer`, `shul`, ו-`time`, או `zman` (מזהה של `zmanim.get`) עם `before` או `after`; `days` (בלי: ימי חול, ראשון עד חמישי) | `id`, `shul`, `shulId`, `added` (`false` כשהיא כבר שמורה), `text`. בית כנסת שאין בשם הזה נוסף. עם ביטול | 0.5 |
 | `minyanim.remind` | `prayer`, `shul`, `before` (בלי: רבע שעה), `off` | `count`, `text`. התזכורת היא לפני כל תפילה כזאת ששמורה, בכל פעם שהיא מגיעה, חוץ משבת וחג. עם ביטול | 0.5 |
+| `minyanim.change` | `prayer`, `shul` (בלי: כשרק בבית כנסת אחד יש תפילה כזאת), `time`, או `zman` עם `before` או `after`; `days` | `count` (0 כשלא שונה כלום), `text`. מה שלא נאמר נשאר, וגם ההערה והתזכורת. כשיש כמה תפילות כאלה לא משתנה אף אחת, ו-`text` מונה אותן. עם ביטול | 0.5 |
+| `minyanim.remove` | `prayer` (בלי: בית הכנסת כולו), `shul`, `time` (איזו מכמה) | `count`, `removed`, `text`. כשיש כמה תפילות כאלה לא נמחקת אף אחת. עם ביטול | 0.5 |
 
 המזהים של ה-builtins הם `minyanim.*` ושל הכלים `minyan.*`, כדי שצעד בחבילה שקורא ל-builtin לא יגיע לכלי. שעה בלי חלק של היום
 הולכת לפי התפילה: "מנחה באחת ורבע" היא 13:15 ו"ערבית בתשע" 21:00. חג נחשב כשבת, וערב חג כיום שישי.
@@ -178,9 +185,15 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `ringer.set` | `AudioManager.setRingerMode`: `mode` (`silent`, `vibrate`, `normal`) → `mode`, `text` | שקט, ויציאה משקט, דורשים גישת "נא לא להפריע"; רטט לא | 0.2 |
 | `dnd.set` | `NotificationManager.setInterruptionFilter`: `state` (`on`, `off`, `toggle`) → `state`, `text`. "מופעל" הוא הכללים שהמשתמש הגדיר (`PRIORITY`) | דורש גישת "נא לא להפריע" | 0.2 |
 | `brightness.set` | `Settings.System`: `level` (0–100, מיקום המחוון) או `direction` (`up`, `down`, `auto`) → `level`, `auto`, `text` | דורש `WRITE_SETTINGS` | 0.2 |
+| `rotation.set` | `Settings.System`: `state` (`on`, ברירת המחדל, או `off`) → `state`, `text`: האם המסך מסתובב עם הטלפון | דורש `WRITE_SETTINGS` | 0.5 |
+| `screen.timeout` | `Settings.System`: `duration` (15 שניות עד 30 דקות; מעבר לזה הקצה הקרוב) → `seconds`, `text`: אחרי כמה זמן בלי נגיעה המסך נכבה | דורש `WRITE_SETTINGS` | 0.5 |
+| `phone.vibrate` | – : שלוש פעמים קצרות, גם ברקע וגם במצב שקט | `VIBRATE` | 0.5 |
+| `notify.show` | `text` → `text`: התראה עם המילים האלה, בערוץ "התראות שביקשתם" | `POST_NOTIFICATIONS` | 0.5 |
+| `clipboard.copy` | `text` → `text`: מותר גם מהרקע | – | 0.5 |
 | `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS`; מ-0.3 גם `hotspot` (`android.settings.TETHER_SETTINGS`, שאין לו קבוע ציבורי, ואחריו `ACTION_WIRELESS_SETTINGS`). מ-0.5 `panel` הוא כל מזהה של `PhoneSetting`, כ-40 מסכים (נגישות, מקלדת, שפה, VPN, סים, הדפסה ועוד), וכל מה שלא מוכר, או שאין בטלפון הזה, פותח את מסך ההגדרות הראשי. מאוטומציה שרצה ברקע המסך יכול לחכות בהתראה ([automation.md §9](../platform/automation.md#9-מסך-שאוטומציה-פותחת)) | וויפי, NFC, אינטרנט ועוצמה נפתחים כלוח באנדרואיד 10 ומעלה | 0.1 |
 | `battery.status` | `BatteryManager` | – | 0.1 |
-| `storage.status` | `StorageStatsManager` | – | 0.1 |
+| `storage.status` | `StatFs` → `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` ("יש 42 ג׳יגה פנויים מתוך 128 ג׳יגה. 67% תפוסים.") | – | 0.5 |
+| `clipboard.read` | `ClipboardManager` → `found`, `copied`, `text` ("העתקתם: …"). אנדרואיד מרשה את זה רק כשהחלון של העוזר מקדימה. מה שסומן כרגיש (`EXTRA_IS_SENSITIVE`) לא נאמר. פרטי בטלפון נעול | – | 0.5 |
 | `apps.open` | `PackageManager.getLaunchIntentForPackage`. מ-0.5 גם לפי מזהה הפעילות (`package/activity`), כשלחבילה אחת יש כמה אייקונים | מאוטומציה שרצה ברקע המסך יכול לחכות בהתראה | 0.1 |
 | `intent.send` | `uri` (אינטנט כטקסט, `intent:#Intent;…;end`, או קישור), `how` (`screen`, ברירת המחדל, `broadcast` או `service`), `label` (השם שלו) → `label`, `text` ("פתחתי: צ׳אט.", "שלחתי שידור: …", "הפעלתי שירות: …"). האפליקציה בונה את הצעד, ואין לו משפטים ([automation.md §10](../platform/automation.md#10-אפליקציות-מסכים-ואינטנטים-כצעד)) | לא פונה לחלקים פנימיים של העוזר. `ACTION_CALL` צריך `CALL_PHONE` | 0.5 |
 | `apps.find` | אינדקס האפליקציות | – | 0.1 |
@@ -194,6 +207,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `bluetooth.connect` | מכשיר בלוטות׳ שכבר מותאם לטלפון: `device` (השם שנאמר. שם באנגלית נמצא גם לפי איך שהוא נשמע בעברית: "ג'יי בי אל"), `kind` (`headphones`, `car`, `speaker`, `watch`, ובשם של מותג `airpods` ו-`buds`: אוזניות בשם הזה לפני אחרות), `on` (`on`, ברירת המחדל, או `off`) → `done` (האם זה באמת כך עכשיו), `name`, `on`, `via` (`phone`, ‏`panel`, או `none` כשזה כבר היה כך), `items` (כשכמה מתאימים, או אף אחד: `name`, `detail`, `icon`, ו-`request` שמחברת אותו), `ask`, `text` ("התחברתי ל-JBL Flip 5."). שם מלא של מכשיר גובר על מילה שמשותפת לכמה, ולכן `request` של שורה מגיעה תמיד למכשיר של השורה. בלי `device` ו-`kind`, היחיד שיש. בלוטות׳ כבוי נדלק קודם. עד אנדרואיד 10 דרך הפרופילים של השמע; מאנדרואיד 11 רק למערכת מותר, ולכן ברוט (`BluetoothRoot`, [ADR-0017](../adr/0017-root-and-secure-settings.md)). בלי רוט נפתחות הגדרות הבלוטות׳, והתשובה אומרת במה לגעת | `BLUETOOTH_CONNECT` (מאנדרואיד 12) | 0.5 |
 | `bluetooth.devices` | המכשירים שמותאמים לטלפון → `count`, `connected` (השמות של המחוברים), `items` (כמו ב-`bluetooth.connect`, המחוברים ראשונים), `ask` ("להתחבר לאחד מהם?"), `text` ("מחובר עכשיו: JBL Flip 5.") | `BLUETOOTH_CONNECT` (מאנדרואיד 12) | 0.5 |
 | `wiki.answer` | מה כתוב על `query` בקובץ ויקיפדיה (ZIM) שנבחר בהגדרות ([ADR-0023](../adr/0023-own-zim-reader.md)) → `file` (האם נבחר קובץ. בלי קובץ אין `text`, והחבילה מחפשת ברשת), `found`, `title` (השם של הערך), `more` (האם ל"המשך" יש מה לומר), `items` (המשמעויות של שם שיש לו כמה: `name`, `detail`, ו-`request` שפותחת אותה), `text` ("רמב״ם, מתוך ויקיפדיה. …", "לאיזו משמעות של תות הכוונה? …", "אין ערך על … בוויקיפדיה שבטלפון.", או שהקובץ לא במקום שלו). הטקסט הוא הפתיח, עד סוף משפט, בערך 160 עד 420 אותיות. הקובץ נפתח לכל בקשה ונסגר אחריה | – | 0.5 |
+| `wiki.fact` | פרט אחד (`what`) מהערך של `query` ← כמו `wiki.answer`, ועוד `question` ("מקום הלידה של הרצל": מה לחפש ברשת כשאין קובץ). `what`: ‏`born_where`, `born_when`, `died_where`, `died_when`, `buried`, `age`, `spouse`, `children`, `capital`, `population`, `language`, `area`, `height`, `length`, `founded`, `founders`, `author`, `composer`, `father`, `mother`, `continent`, `anthem`, `happened`. התשובה מתיבת המידע של הערך, מהשנים שאחרי השם בפתיח, או מהמשפט שאומר אותה; `found` הוא false כשהיא לא שם. הגיל של מי שחי מחושב להיום. "המשך" אחריה קורא את הערך | – | 0.5 |
 | `wiki.next` | החלק הבא של הערך ש-`wiki.answer` פתח בעשר הדקות האחרונות → `open` (האם יש כזה. בלעדיו אין `text`), `title`, `more`, `text` ("רמב״ם, המשך. …", או "זה כל מה שיש בקובץ על רמב״ם."). מה פתוח נשמר בזיכרון בלבד | – | 0.5 |
 | `media.session` | `MediaSessionManager.getActiveSessions` דרך מאזין ההתראות: בלי `command`, מה מתנגן → `playing`, `title`, `artist`, `app`, `package`, `text` ("מתנגן עכשיו ב-Samsung Music: ירושלים של זהב, נעמי שמר.", או "אף נגן לא מנגן עכשיו."). עם `command` (`play`, `pause`, `next`, `previous`, `stop`) ו-`app` (חבילה, או חלק משם האפליקציה), הפקודה מגיעה לנגן הזה, ולא לנגן שניגן אחרון כמו ב-`media.control` → `done`, `app`. בלי גישה להתראות נכשל עם `permission android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`, והכרטיס פותח את המסך שלה | גישה להתראות | 0.3 |
 | `screen.read` | `onHandleAssist`: הטקסט ומספרי הטלפון של המסך שמעליו נפתח העוזר, ומ-0.5 `addresses`, `address` (הראשונה) ו-`gist` (השורה האחרונה שאומרת משהו, לתזכורת "על זה") ([פירוט](#נתונים-של-העוזר-פלטפורמה-room)) | ניסיוני. בעוזר ברירת המחדל, כשההגדרה "שימוש בטקסט מהמסך" מופעלת, או עם "פעולות רוט" | 0.3 |
@@ -240,14 +254,14 @@ Waze (`navigate.saved` ב-`core.navigation`).
 `ringer.set` ו-`dnd.set` מחזירים גם `restore`: הקריאה שמחזירה את המצב הקודם, כערך (`{"builtin": "volume.set", "args":
 {"level": 46.6, "stream": "media"}}`), שאפשר לשמור במסד. כך אוטומציה שנבחר לה "בסיום: להחזיר למה שהיה" מחזירה אותו
 כשהמפעיל נגמר, גם אם התהליך נהרג בינתיים ([automation.md §3.1](../platform/automation.md#31-בסיום-להחזיר-למה-שהיה)). ב-`BuiltinSpec`
-הם מסומנים `restorable`. ב-`dnd.set` חוזר רק "מופעל" או "כבוי", ולא הכלל המדויק (רק התראות, שקט מוחלט).
+הם מסומנים `restorable`. ב-`ringer.set` וב-`dnd.set` יש שם גם `from`, מה שהצעד קבע (0.6): אם מאז שינו ביד, לא מחזירים. ב-`dnd.set` חוזר רק "מופעל" או "כבוי", ולא הכלל המדויק (רק התראות, שקט מוחלט).
 
 ## תקשורת (פלטפורמה)
 
 | מזהה | API | הרשאה | גרסה |
 |---|---|---|---|
-| `contacts.find` | `ContactsContract`, עם התאמה עמומה וכינויים ("אמא"). `query`, `limit` (1–20, ברירת מחדל 5), ומ-0.3 `require`: כשאין התאמה, הכלי נכשל ואומר את ה-`he.fail` שלו. שם מלא שנאמר כמו שהוא גובר על כינוי, וכינוי על המילה הראשונה (U7). מ-0.5 `ambiguous` כשכמה אנשי קשר מתאימים לשם באותה מידה, עם `text` ("לאיזה נועם? נועם לוי או נועם כהן?") ו-`items` לשורות (`name`, `kind` "נייד", `phone`, `detail`, `request` "להתקשר לנועם לוי"), ו-`card` כשברור מי ("יעל כהן: נייד 052-111-2222."). איש קשר שנבחר בשמו המלא עד 10 דקות אחרי השאלה נזכר לאותו שם, ובפעם הבאה לא שואלים (בהעדפות הפרטיות של האפליקציה: רק השם והמזהה) | `READ_CONTACTS` | 0.1 |
-| `phone.dial` | `number`, `direct` → `ACTION_DIAL` (בלי הרשאה), או `ACTION_CALL` כש-`direct` אמת, או בלי `direct` כשההגדרה "חיוג ישיר" מופעלת; `direct: false` תמיד חייגן (חירום) , ומ-0.5 `name` → `number`, `direct`, `action` ("התקשרתי" או "פתחתי חיוג", ל-`say`), ומ-0.5 `text` ("פתחתי חיוג לנועם לוי.") | `CALL_PHONE` לחיוג ישיר: בלעדיה נכשל עם `permission android.permission.CALL_PHONE`, והכרטיס מבקש אותה | 0.1 |
+| `contacts.find` | `ContactsContract`, עם התאמה עמומה וכינויים ("אמא"). `query`, `limit` (1–20, ברירת מחדל 5), ומ-0.3 `require`: כשאין התאמה, הכלי נכשל ואומר את ה-`he.fail` שלו. שם מלא שנאמר כמו שהוא גובר על כינוי, וכינוי על המילה הראשונה (U7). מ-0.5 `ambiguous` כשכמה אנשי קשר מתאימים לשם באותה מידה, עם `text` ("לאיזה נועם? נועם לוי או נועם כהן?") ו-`items` לשורות (`name`, `kind` "נייד", `phone`, `detail`, `request` "להתקשר לנועם לוי"), ו-`card` כשברור מי ("יעל כהן: נייד 052-111-2222."). מ-0.5 גם `line` (`mobile`, `home`, `work`): המספר הזה שלו, או של איש קשר שזה חלק מהשם שלו ("אמא בית"). כשאין מספר כזה, `ambiguous` עם המספרים שיש, כדי שלא יחויג מספר אחר. איש קשר שנבחר בשמו המלא עד 10 דקות אחרי השאלה נזכר לאותו שם, ובפעם הבאה לא שואלים (בהעדפות הפרטיות של האפליקציה: רק השם והמזהה) | `READ_CONTACTS` | 0.1 |
+| `phone.dial` | `number`, `direct` → `ACTION_DIAL` (בלי הרשאה), או `ACTION_CALL` כש-`direct` אמת, או בלי `direct` כשההגדרה "חיוג ישיר" מופעלת; `direct: false` תמיד חייגן (חירום). מ-0.5 `name`, ‏`speaker` (`EXTRA_START_CALL_WITH_SPEAKERPHONE`) ו-`digits` (המספר נשלח עם שתי השהיות ואחריהן הספרות, שמוקשות אחרי שעונים) → `number`, `direct`, `action` ("התקשרתי" או "פתחתי חיוג", ל-`say`), ומ-0.5 `text` ("פתחתי חיוג לנועם לוי.") | `CALL_PHONE` לחיוג ישיר: בלעדיה נכשל עם `permission android.permission.CALL_PHONE`, והכרטיס מבקש אותה | 0.1 |
 | `phone.end` | `TelecomManager.endCall` (מאנדרואיד 9): מסיים את השיחה שמתנהלת, או דוחה שיחה שמצלצלת → `done`, `text` ("סיימתי את השיחה.", "דחיתי את השיחה.", "אין שיחה עכשיו."). כש"פעולות רוט" מופעלות הוא עובד גם בלי ההרשאה ולפני אנדרואיד 9 (`input keyevent 6`). שיחה באפליקציה אחרת, כמו וואטסאפ, לא תמיד אפשר לסיים מבחוץ, ואז התשובה אומרת לסיים אותה במסך שלה | `ANSWER_PHONE_CALLS`: בלעדיה נכשל עם `permission android.permission.ANSWER_PHONE_CALLS`, והכרטיס מבקש אותה | 0.5 |
 | `sms.send` | `SmsManager.sendMultipartTextMessage`: `number`, `text`, `name` (לתשובה) → `sent`, `opened`, `text` ("שלחתי לאמא: אני בדרך"). מחכה עד 20 שניות לאישור שההודעה יצאה. בלי ההרשאה, או כשהשליחה נכשלת, פותח את ההודעה מוכנה באפליקציית ההודעות (`SENDTO smsto:`). בקטלוג `confirm: always` | `SEND_SMS` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP) | 0.3 |
 | `calllog.last` | `CallLog.Calls`: `type` (`any`, ברירת המחדל, `missed`, `incoming`: גם מה שלא נענה או נדחה, `outgoing`), ומ-0.5 `many` ("השיחות האחרונות": עשר האחרונות מהסוג הזה) → `found`, `name` (איש הקשר, או המספר בקבוצות: "050-123-4567"), `number`, `callback`, `callTo` ("לאמא"; אין למספר חסוי), `kind`, `time`, `day`, `count`, `items`, `text`, ומ-0.5 `rows`: השיחות כמו ב-`items` של `calllog.find`, לשורות שמתקשרות בחזרה, כשיש כמה (`many` או `missed`), ו-`ask`: מה לשאול בסוף, "להתקשר לאמא?" כשיש רק למי אחד, או "לחייג לאחת מהן?" (ריק כשאין למי). ב-`missed` השיחות שלא נענו בשבוע האחרון, עד 3, שורה לכל אחת; אחרת השיחה האחרונה מהסוג הזה, עם משך השיחה. השם מהמטמון של החייגן, בלי הרשאה לאנשי הקשר | `READ_CALL_LOG` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP; בלעדיו הכרטיס מבקש אותה) | 0.3 |
@@ -320,7 +334,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 שלו אחרי קריאה, שהאפליקציה משווה אליהם כל אירוע, `text`, ו-`permissions` כשהאפליקציה צריכה הרשאה כדי לראות את האירוע.
 טריגר שיש לו סוף עונה גם `end`: התשובה של הסוף, עם `state` ו-`text` משלו ("כשמנתקים אוזניות"), שהאפליקציה משווה אליה
 אירועים באותה דרך. יש סוף לחיבור לטעינה, לאוזניות, לבלוטות' ולוויפי (`state: connected`), ולהגעה למקום (הסוף הוא יציאה
-מאותו עיגול). לניתוק, ליציאה, לסוללה חלשה ולזמן אין ([automation.md §3.1](../platform/automation.md#31-בסיום-להחזיר-למה-שהיה)).
+מאותו עיגול). לטריגר של זמן יש סוף עם `until`: `end` עם `at` במקום `state`, והאפליקציה מחמשת לו alarm. לניתוק, ליציאה
+ולסוללה חלשה אין ([automation.md §3.1](../platform/automation.md#31-בסיום-להחזיר-למה-שהיה)).
 העוזר מבקש את ההרשאות האלה לפני שהוא מציע לשמור את האוטומציה, ואוטומציה שמחכה לאירוע חוזרת בכל פעם שהוא קורה.
 האפליקציה משווה כל אירוע לתשובה הזו ב-`DeviceEvents.matches`, בליבה: סוללה כשהרמה יורדת ל-`percent` או פחות
 מרמה שמעליו, ולכן צריך את הרמה הקודמת, ובקריאה הראשונה אחרי שהאפליקציה עלתה אין ירידה; טעינה ואוזניות לפי `state`;
@@ -332,8 +347,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
-| `trigger.time.at` | `time`, `days` (ימים 1–7, ראשון = 1; בלי: כל יום), `date` (פעם אחת, בתאריך הזה) | `at` (ISO-8601 עם ההפרש מ-UTC, בשביל ה-alarm), `next` (אותו זמן בשעון המקומי), `text` ("בימי חול ב-07:00"), `nextText` ("מחר ב-07:00"). נכשל כשהוא לא מופעל יותר, כמו בתאריך שעבר | 0.4 |
-| `trigger.zmanim` | `event` (מזהה של `zmanim.get`), `offset` (שניות, או ISO-8601: `-PT5M` הוא 5 דקות לפני), או `before` / `after` (משך, כמו שפרמטר `duration` של חבילה נותן אותו: "חצי שעה לפני הדלקת נרות"), `days`, `date` (0.5: הזמן של התאריך הזה, פעם אחת), `city`, `opinion` (`mga` או `gra`; ברירת המחדל: המג״א) | כמו `trigger.time.at` (`text`: "5 דקות לפני הדלקת הנרות"), ועוד `time` ו-`date` של הזמן עצמו, `name` ("הדלקת נרות", "צאת החג", "כניסת יום כיפור"), `event`, `city` | 0.4 |
+| `trigger.time.at` | `time`, `days` (ימים 1–7, ראשון = 1; בלי: כל יום), `date` (פעם אחת, בתאריך הזה), `until` (0.6: השעה שבה הוא נגמר, גם למחרת) | `at` (ISO-8601 עם ההפרש מ-UTC, בשביל ה-alarm), `next` (אותו זמן בשעון המקומי), `text` ("בימי חול ב-07:00"), `nextText` ("מחר ב-07:00"), ועם `until` גם `end` (`at`, `text`). נכשל כשהוא לא מופעל יותר, כמו בתאריך שעבר | 0.4 |
+| `trigger.zmanim` | `event` (מזהה של `zmanim.get`), `offset` (שניות, או ISO-8601: `-PT5M` הוא 5 דקות לפני), או `before` / `after` (משך, כמו שפרמטר `duration` של חבילה נותן אותו: "חצי שעה לפני הדלקת נרות"), `days`, `date` (0.5: הזמן של התאריך הזה, פעם אחת), `city`, `opinion` (`mga` או `gra`; ברירת המחדל: המג״א), `until` (0.6: הזמן שבו הוא נגמר, כמו `havdalah`; שבת וחג סמוכים הם רצף אחד) | כמו `trigger.time.at` (`text`: "5 דקות לפני הדלקת הנרות"), ועוד `time` ו-`date` של הזמן עצמו, `name` ("הדלקת נרות", "צאת החג", "כניסת יום כיפור"), `event`, `city` | 0.4 |
 | `trigger.minyan` | `prayer`, `shul` (בלי שניהם: כל תפילה ששמורה), `before` (משך; בלי: בזמן התפילה), `days` | כמו `trigger.time.at` (`text`: "רבע שעה לפני מנחה באוהל משה"), ועוד השדות של [`minyanim.next`](#מניינים). הזמן הבא מחושב מהתפילות ששמורות, ושינוי בהן מחשב אותו מחדש. נכשל כשאין תפילה כזאת | 0.5 |
 | `trigger.battery.below` | `percent` (1–99; בלי: 15, כמו האזהרה של אנדרואיד) | `watch: battery_low`, `percent`, `text` ("כשהסוללה יורדת ל-20%"). מופעל כשהסוללה יורדת ל-`percent` או פחות, פעם אחת בכל ירידה: הרמה צריכה לעלות מעליו לפני שהוא מופעל שוב | 0.4 |
 | `trigger.charging` | `state`: `connected` (בלי: חיבור לטעינה), `disconnected`, או `full` (הסוללה התמלאה בזמן טעינה) | `watch: power`, `state`, `text` ("כשמחברים את הטלפון לטעינה", "כשהסוללה מתמלאת") | 0.4 |
@@ -344,9 +359,11 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.screen` | `state`: `unlocked` (בלי: פתיחה של הנעילה), `on` או `off` (המסך) | `watch: screen`, `state`, `text` ("כשפותחים את הטלפון") | 0.5 |
 | `trigger.call` | `state`: `ringing` (בלי), `answered`, `ended`, `missed` (צלצל ולא נענה) או `outgoing`; `from` (שם) ו-`number`, לאדם אחד; `who: unknown`, למספר שאינו באנשי הקשר | `watch: call`, מה שנאמר, `text` ("כשיש שיחה נכנסת מאמא"), `permissions`: `READ_PHONE_STATE`, ועם אדם גם `READ_CALL_LOG` ו-`READ_CONTACTS`. באירוע יש `from` ו-`number` | 0.5 |
 | `trigger.boot` | – | `watch: boot`, `text` ("כשהטלפון נדלק אחרי שהיה כבוי") | 0.5 |
+| `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate` או `normal` | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק") | 0.5 |
 | `steps.wait` | `duration`: משנייה עד יום. הצעדים שאחריו באים רק אחרי הזמן הזה: עד 10 שניות במקום, ויותר מזה האפליקציה שומרת אותם ([ADR-0027](../adr/0027-waiting-between-steps.md)). בתוך `run.steps` של כלי מותר רק עד 10 שניות, ונכשל כשאין אחריו צעד | `seconds`, `long` (האם נשמר להמשך), `text` ("ההמשך בעוד 5 דקות.", ריק בהמתנה קצרה) | 0.5 |
 | `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |
+| `condition.monthday` | `day` (1–31), `to` (עד איזה יום, כולל; גם מעל סוף החודש), או `period` במקומם (`start` 1–10, `middle` 11–20, `end` מ-21, `last` היום האחרון) | `value`, `text` ("ב-10 לחודש", "בין ה-25 ל-5 לחודש", "בסוף החודש") | 0.5 |
 | `condition.is_shabbat` | `city` | `value`, `text` ("בשבת או בחג"); בשבת או בחג גם `until` (סוף השבת, בשעון של המכשיר) ו-`name` ("צאת השבת", "צאת החג") | 0.4 |
 | `condition.zmanim` | `after`, `before` (מזהים של `zmanim.get`), או `light` במקומם: `dark` (מצאת הכוכבים עד הזריחה) או `light` (מהזריחה עד השקיעה); `city`, `opinion` | `value`, `text` ("אחרי השקיעה", "בין השקיעה לזריחה", "כשחשוך בחוץ"). אחרי זמן של ערב (שקיעה, צאת הכוכבים, הדלקת נרות, צאת השבת) הוא כל הלילה, עד הזריחה, ואחרי זמן של יום הוא עד חצות הלילה. לפני זמן של ערב הוא מהזריחה, ולפני זמן של יום מ-00:00. ביום שאין בו הזמן הזה התנאי לא מתקיים | 0.5 |
 
@@ -367,6 +384,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (חלק משם המכשיר; גובר על `kind`) | `value` (מכשיר כזה מחובר; בלי שניהם, כל מכשיר), `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions`: `BLUETOOTH_CONNECT` | 0.4 |
 | `condition.wifi` | `network` (שם הרשת) | `value` (מחובר לוויפי, או לרשת הזו), `text` ("כשהטלפון מחובר לרשת Home"); עם `network` גם `permissions`: מיקום מדויק ומיקום ברקע | 0.4 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` או `normal`, כמו ב-`ringer.set` | `value`, `text` ("במצב שקט", "במצב רטט", "במצב צלצול"). רטט אינו שקט | 0.4 |
+| `condition.phone` | `state`: `locked`, `unlocked`, `screen_on`, `screen_off`, `call` (גם שיחה באפליקציה), `music`, `airplane`, `saver` או `dnd` | `value`, `text` ("כשהטלפון נעול", "בזמן שיחה"). בלי הרשאה | 0.5 |
 
 הסוג של מכשיר בלוטות' נקבע לפי ה-class שהוא מדווח, לפי המספרים של Bluetooth SIG (`DeviceEvents.bluetoothKind`):
 
@@ -402,7 +420,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
-| `trigger.place` | `place` (`home`, ‏`work` או המזהה של מקום שנוסף, עם מיקום שמור), `state`: `arrive` (בלי) או `leave`, `radius` (מטרים שלמים, 50–10,000; בלי: 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions`: מיקום מדויק ומיקום ברקע, כי רק איתם אנדרואיד אומר לאפליקציה שהטלפון הגיע למקום. בלי מיקום שמור נכשל ב-"no position saved for home" | 0.4 |
+| `trigger.place` | `place` (`home`, ‏`work` או המזהה של מקום שנוסף, עם מיקום שמור), `state`: `arrive` (בלי), `leave`, או `toward` ("כשאני יוצא לסבתא") שתמיד נכשל, כי הטלפון לא יודע לאן יוצאים, `radius` (מטרים שלמים, 50–10,000; בלי: 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions`: מיקום מדויק ומיקום ברקע, כי רק איתם אנדרואיד אומר לאפליקציה שהטלפון הגיע למקום. בלי מיקום שמור נכשל ב-"no position saved for home" | 0.4 |
 | `trigger.app` | `app` (שם או חבילה), `state`: `opened` (בלי) או `closed` | `watch: app`, `app` (החבילה), `label`, `state`, `text` ("כשפותחים את וייז"), `permissions`: גישה לנתוני שימוש. נכשל ב-"app not found" כשאין אפליקציה כזאת | 0.5 |
 | `trigger.nfc` | `tag` (רשות): שם התג, כמו שהמשתמש קורא לו. תג לא מוכר שמצמידים אליו כשאוטומציה מחכה לשם שעוד אין לו תג מקבל את השם | `watch: nfc`, `tag`, `text` ("כשמצמידים את הטלפון לתג "המטבח""). נכשל ב-"no NFC" בטלפון בלי NFC | 0.5 |
 | `trigger.calendar.event` | `edge`: `start` (בלי) או `end`; `before` (משך); `words` (בשם של האירוע). רק אירועים שיש להם שעה, מהיומן של העוזר ומיומן הטלפון | `at` ו-`next` של האירוע הבא ב-35 הימים הקרובים, `text` ("10 דקות לפני כל אירוע ביומן"), `title`, `start`, `end`, `location`, ו-`follows: calendar`: האפליקציה שואלת שוב כשהיומן משתנה. כשאין אירוע, `watch: calendar.event` במקום `at`. `permissions`: `READ_CALENDAR`, כשיומן הטלפון אמור להיות מוצג ואין גישה אליו | 0.5 |
@@ -416,6 +434,9 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
 | `condition.place` | `place`, `radius`, כמו ב-`trigger.place` | `value` (הטלפון בתוך העיגול), `text` ("כשנמצאים בבית"), `permissions`: מיקום מדויק ומיקום ברקע. בלי מיקום שמור נכשל ב-"no position saved for home" | 0.5 |
+| `condition.event` | `words` (מילים בשם האירוע) | `value`, `title` (של האירוע), `text` ("כשיש עכשיו אירוע ביומן"), ו-`permissions` כשחסרה גישה ליומן הטלפון. אירוע בלי סוף הוא שעה, ואירוע של יום שלם לא נחשב | 0.5 |
+| `condition.alert` | `app` (שם או חבילה), `from` (אדם או קבוצה), `words`; בלי כלום, כל התראה | `value`, `text` ("כשיש התראה מוואטסאפ"), `permissions` (גישה להתראות). התראות קבועות ושל העוזר לא נחשבות. נכשל ב-`app not found` כשאין אפליקציה כזאת | 0.5 |
+| `condition.app` | `app` (שם או חבילה) | `value` (על המסך עכשיו; מתחת לעוזר, כשהוא פתוח מעליה), `text` ("כשוייז על המסך"), `permissions` (נתוני שימוש). נכשל ב-`app not found` כשאין אפליקציה כזאת | 0.5 |
 
 אנדרואיד אומר "נכנס" גם על מקום שהטלפון כבר בתוכו, בפעם הראשונה שהוא מוצא אותו שם אחרי שההתראה נקבעה, וזה קורה שוב
 אחרי כל אתחול. לכן התראה היא אירוע רק כשהיא משנה את מה שהיה ידוע (`PlacePresence`): כניסה למקום שהטלפון היה מחוצה לו

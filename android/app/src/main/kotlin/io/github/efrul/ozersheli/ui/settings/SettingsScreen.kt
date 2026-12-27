@@ -165,6 +165,8 @@ data class SettingsUiState(
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
     val directCalls: Boolean = false,
+    /** "מציאת הטלפון": on only with the setting and its permissions both. */
+    val findPhone: Boolean = false,
     /** Notification access, given in the system settings: notifications.read, notifications.reply, media.session. */
     val notificationAccess: Boolean = false,
     /** Whether the phone has `su`; without it the root row only explains. */
@@ -251,6 +253,7 @@ data class SettingsActions(
     val onClearHistory: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
     val onDirectCalls: (Boolean) -> Unit = {},
+    val onFindPhone: (Boolean) -> Unit = {},
     /** Opens the system screen of notification access. */
     val onNotificationAccess: () -> Unit = {},
     val onRootActions: (Boolean) -> Unit = {},
@@ -267,6 +270,7 @@ data class SettingsActions(
     val onDownloadWiki: (WikiDownload) -> Unit = {},
     val onUpdates: () -> Unit = {},
     val onChangelog: () -> Unit = {},
+    val onUnderstanding: () -> Unit = {},
     val onLicenses: () -> Unit = {},
     /** Opens the code of the app, on the web. */
     val onSource: () -> Unit = {},
@@ -309,15 +313,15 @@ fun SettingsScreen(
         }
     }
     BackHandler(enabled = topic != null || query.isNotEmpty(), onBack = back)
-    var explainStop by remember { mutableStateOf(false) }
-    var pickEngine by remember { mutableStateOf(false) }
-    var pickApp by remember { mutableStateOf<DefaultAppKind?>(null) }
-    var pickHeadset by remember { mutableStateOf(false) }
-    var pickCity by remember { mutableStateOf(false) }
-    var pickChip by remember { mutableStateOf(false) }
+    var explainStop by rememberSaveable { mutableStateOf(false) }
+    var pickEngine by rememberSaveable { mutableStateOf(false) }
+    var pickApp by rememberSaveable { mutableStateOf<DefaultAppKind?>(null) }
+    var pickHeadset by rememberSaveable { mutableStateOf(false) }
+    var pickCity by rememberSaveable { mutableStateOf(false) }
+    var pickChip by rememberSaveable { mutableStateOf(false) }
     var editPlace by rememberSaveable { mutableStateOf<String?>(null) }
-    var showRootLog by remember { mutableStateOf(false) }
-    var confirmClear by remember { mutableStateOf(false) }
+    var showRootLog by rememberSaveable { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
 
     // A topic that is a screen of its own opens it at once; the others are pages here.
     fun open(chosen: SettingsTopic) {
@@ -423,6 +427,12 @@ fun SettingsScreen(
                                 body = stringResource(R.string.settings_direct_calls_body),
                                 checked = state.directCalls,
                                 onChange = actions.onDirectCalls,
+                            )
+                            SwitchRow(
+                                title = stringResource(R.string.settings_find_phone),
+                                body = stringResource(R.string.settings_find_phone_body),
+                                checked = state.findPhone,
+                                onChange = actions.onFindPhone,
                             )
                         }
                         GroupTitle(stringResource(R.string.settings_places))
@@ -872,6 +882,11 @@ private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
             title = stringResource(R.string.changelog_title),
             body = stringResource(R.string.changelog_body),
             onClick = actions.onChangelog,
+        )
+        SettingRow(
+            title = stringResource(R.string.understanding_title),
+            body = stringResource(R.string.understanding_body),
+            onClick = actions.onUnderstanding,
         )
         SettingRow(
             title = stringResource(R.string.settings_onboarding),

@@ -6,9 +6,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 /**
  * A picker that is opened right after the app started, before the packs were read (seen on a slow phone: the page has its
@@ -77,6 +81,7 @@ class AutomationPickersTest {
             preview = { CallPreview(ok = true, data = mapOf("text" to "שעה לפני הדלקת הנרות")) },
             onPick = { picked = it },
             onDismiss = {},
+            today = LocalDate.of(2025, 12, 24),
             places = PlacePicks(places, add = { it.copy(id = "new") }),
         )
     }
@@ -107,6 +112,23 @@ class AutomationPickersTest {
         compose.onNodeWithText("חצי שעה לפני").performClick()
         compose.onNodeWithText("אישור").performClick()
         assertEquals(beforeCandles.args + ("before" to JsonPrimitive(1_800)), picked?.args)
+    }
+
+    /** A date and days of the week do not go together: the last one chosen stays. */
+    @Test
+    fun aTimeIsOnADateOrOnDays() {
+        tools = loaded
+        open(current = null)
+        compose.onNodeWithText("שעה קבועה").performClick()
+        compose.onNodeWithText("בתאריך…").performClick()
+        compose.onAllNodesWithText("אישור").onLast().performClick()
+        compose.onNodeWithText("יום רביעי, 24 בדצמבר").assertIsSelected()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(mapOf("time" to JsonPrimitive("07:00"), "date" to JsonPrimitive("2025-12-24")), picked?.args)
+        compose.onNodeWithContentDescription("יום ראשון").performClick()
+        compose.onNodeWithText("בתאריך…").assertIsNotSelected()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(setOf("time", "days"), picked?.args?.keys)
     }
 
     @Test

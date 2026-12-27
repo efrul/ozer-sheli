@@ -19,7 +19,7 @@ import kotlin.math.sqrt
 const val NO_ACCESS = "no access"
 
 /** Opens a settings screen from outside an activity. A new task needs no main thread. */
-private fun Context.openScreen(intent: Intent) {
+internal fun Context.openScreen(intent: Intent) {
     runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
@@ -53,6 +53,8 @@ class RingerSet(private val context: Context) : Builtin {
         val data = mapOf("mode" to name(mode), "text" to text)
         if (context.dryRun) return BuiltinResult(data = data)
         val before = audio.ringerMode
+        // Putting it back when an automation ends, but it was changed by hand since: it stays as it is.
+        if (Args.string(args, RESTORE_FROM)?.let { it != name(before) } == true) return BuiltinResult(data = data)
         val touchesSilent = mode == AudioManager.RINGER_MODE_SILENT || before == AudioManager.RINGER_MODE_SILENT
         if (touchesSilent && !this.context.hasPolicyAccess()) {
             this.context.openScreen(this.context.policyAccessScreen())
@@ -63,7 +65,7 @@ class RingerSet(private val context: Context) : Builtin {
             BuiltinResult(
                 data = data,
                 undo = { runCatching { audio.ringerMode = before } },
-                restore = Restore(id, mapOf("mode" to name(before))),
+                restore = Restore(id, mapOf("mode" to name(before), RESTORE_FROM to name(mode))),
             )
         } catch (e: SecurityException) {
             this.context.openScreen(this.context.policyAccessScreen())
@@ -101,6 +103,7 @@ class DndSet(private val context: Context) : Builtin {
         val text = if (on) "הפעלתי נא לא להפריע." else "כיביתי את נא לא להפריע."
         val data = mapOf("state" to if (on) "on" else "off", "text" to text)
         if (context.dryRun) return BuiltinResult(data = data)
+        if (Args.string(args, RESTORE_FROM)?.let { it != state(wasOn) } == true) return BuiltinResult(data = data)
         if (!manager.isNotificationPolicyAccessGranted) {
             this.context.openScreen(this.context.policyAccessScreen())
             return BuiltinResult.fail(NO_ACCESS)
@@ -115,13 +118,18 @@ class DndSet(private val context: Context) : Builtin {
             BuiltinResult(
                 data = data,
                 undo = { runCatching { manager.setInterruptionFilter(before) } },
-                restore = Restore(id, mapOf("state" to if (wasOn) "on" else "off")),
+                restore = Restore(id, mapOf("state" to state(wasOn), RESTORE_FROM to state(on))),
             )
         } catch (e: SecurityException) {
             BuiltinResult.fail(NO_ACCESS)
         }
     }
+
+    private fun state(on: Boolean) = if (on) "on" else "off"
 }
+
+/** Of a [Restore]: what the step set. What is otherwise by now was changed by hand, and is not put back. */
+private const val RESTORE_FROM = "from"
 
 /**
  * The brightness slider of Android 9+ is not linear: the system maps the slider's position to the setting through a

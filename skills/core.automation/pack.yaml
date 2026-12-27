@@ -33,8 +33,11 @@ lexicon:
         imp: [חדש, חדשי, חדשו]
         inf: [לחדש]
     rules:
+      every_week: "((כל|בכל|מדי) שבוע|[מ] שבוע לשבוע)"
       changes: "(משתנה|השתנה|שינוי|מתעדכן)"
       # An event of the calendar, one or any: "פגישה", "כל אירוע ביומן", "הפגישה הבאה". Birthdays and holidays have no hour.
+      # Being at one (condition.event).
+      at_event: "(בפגישה|בפגישות|בישיבה|בישיבת|באירוע) [ביומן]"
       calendar_event: "(פגישה|פגישות|אירוע|אירועים|ישיבה|ישיבות) [(הבא|הבאה|הקרוב|הקרובה)] [שלי] [(ביומן|מהיומן)]"
       # Who says it, and how: "כשאני אומר", "כשאגיד לך", "כשאומרים", "אם אמרתי". The words that follow are what is said.
       said_by_me: "[(אני|אנחנו)] (אומר|אומרת|אומרים|אומרות|אגיד|נגיד|נאמר|מגיד|מגידה|מגידים|אמרתי|אמרנו|יגידו|יאמרו)"
@@ -102,6 +105,12 @@ lists:
     - { id: friday, he: [שישי, ששי, יום שישי, יום ו׳, ערב שבת] }
     - { id: weekdays, he: [יום חול, ימי חול, חול, אמצע השבוע, אמצע שבוע, יום עבודה, יום עבודה רגיל] }
     - { id: weekend, he: [סוף שבוע, סוף השבוע, סופ״ש, סופש, סופי שבוע] }
+  # Parts of the month, as condition.monthday takes them.
+  month_period:
+    - { id: start, he: [תחילת החודש, תחילת חודש, התחלת החודש] }
+    - { id: middle, he: [אמצע החודש, אמצע חודש] }
+    - { id: end, he: [סוף החודש, סוף חודש] }
+    - { id: last, he: [היום האחרון של החודש, היום האחרון בחודש, יום אחרון בחודש, האחרון לחודש, אחרון לחודש] }
   # Parts of the day, as condition.time.between takes them.
   day_period:
     - { id: morning, he: [בוקר, הבוקר] }
@@ -299,6 +308,8 @@ tools:
       time: { type: time, required: true, prefer: daytime, ask: { he: "באיזו שעה?" }, suggest: ["07:00", "20:00"] }
       days: { type: weekdays, required: false }
       date: { type: date, required: false }
+      # "מאחת עשרה בלילה עד שבע בבוקר": what the steps changed goes back then.
+      until: { type: time, required: false }
     run: { builtin: trigger.time.at }
     say:
       he: "{result.text}"
@@ -310,6 +321,12 @@ tools:
         - "{date} {time}"
         - "{time} {date}"
         - "[(תהיה|יהיה|תגיע|יגיע|מגיעה|מגיע)] [שעה] {time}"
+        - "[{days}] [החל] מ{time} [ו]עד [ל] {until}"
+        # "כל | לילה מ-23:00": the part of the day is the hour's.
+        - "{days} {time} [ו]עד [ל] {until}"
+        - "{date} מ{time} [ו]עד [ל] {until}"
+        - "מ{time} [ו]עד [ל] {until} {days}"
+        - "{days} בין {time} (ל|עד) {until}"
     examples:
       - text: "כל יום בשבע בבוקר"
         params: { time: "07:00" }
@@ -321,6 +338,14 @@ tools:
         params: { time: "14:00" }
       - text: "בשמונה בבוקר כל יום"
         params: { time: "08:00" }
+      - text: "כל לילה מאחת עשרה עד שבע"
+        params: { time: "23:00", until: "07:00" }
+      - text: "כל לילה מ-23:30 עד 6:30"
+        params: { time: "23:30", until: "06:30" }
+      - text: "מעשר בלילה עד שש בבוקר"
+        params: { time: "22:00", until: "06:00" }
+      - text: "בימי חול בין תשע לחמש"
+        params: { time: "09:00", until: "17:00" }
       - text: "מחר בשמונה"
         now: "2026-12-16T14:00"
         params: { time: "08:00", date: "2026-12-17" }
@@ -354,6 +379,8 @@ tools:
       days: { type: weekdays, required: false }
       date: { type: date, required: false }
       opinion: { type: enum, list: zman_opinion, required: false }
+      # "מהדלקת נרות עד צאת השבת": what the steps changed goes back then.
+      until: { type: enum, list: zman, required: false }
     run:
       builtin: trigger.zmanim
       args:
@@ -363,25 +390,32 @@ tools:
         days: "{days}"
         date: "{date}"
         opinion: "{opinion}"
+        until: "{until}"
     say:
       he: "{result.text}"
       he.fail: "ביום הזה אין זמן כזה. אפשר לבקש בלי לומר יום, ואז זו הפעם הקרובה."
     sentences:
       he:
         # "כל בוקר": every day, whichever part of it the zman is in.
-        - "[{days} [(בוקר|ערב|לילה)]] {before} לפני [זמן] [ש]{event} [לפי {opinion}]"
-        - "[{days} [(בוקר|ערב|לילה)]] {after} (אחרי|לאחר|אחר) [זמן] [ש]{event} [לפי {opinion}]"
-        - "[{days} [(בוקר|ערב|לילה)]] {lead} [זמן] [ש]{event} [לפי {opinion}]"
+        - "[({days} [(בוקר|ערב|לילה)]|<every_week>)] {before} לפני [זמן] [ש]{event} [לפי {opinion}]"
+        - "[({days} [(בוקר|ערב|לילה)]|<every_week>)] {after} (אחרי|לאחר|אחר) [זמן] [ש]{event} [לפי {opinion}]"
+        - "[({days} [(בוקר|ערב|לילה)]|<every_week>)] {lead} [זמן] [ש]{event} [לפי {opinion}]"
         - "{date} {before} לפני [זמן] [ש]{event} [לפי {opinion}]"
         - "{date} {after} (אחרי|לאחר|אחר) [זמן] [ש]{event} [לפי {opinion}]"
         - "{date} {lead} [זמן] [ש]{event} [לפי {opinion}]"
         - "{date} (ב|עם|אחרי|בזמן) {event} [לפי {opinion}]"
         - "{days} [(בוקר|ערב|לילה)] [(ב|עם|בזמן)] {event} [לפי {opinion}]"
-        - "[(כל|בכל)] [(ב|עם|בזמן)] {event} [לפי {opinion}]"
+        - "[(כל|בכל|<every_week>)] [(ב|עם|בזמן)] {event} [לפי {opinion}]"
+        - "[({days}|<every_week>)] [(החל|מ זמן)] מ{event} [ו]עד [(ל|זמן)] {until}"
+        - "[({days}|<every_week>)] {before} לפני {event} [ו]עד [(ל|זמן)] {until}"
         # "כשמגיעה השקיעה", "כשמגיע הזמן של צאת השבת": the zman comes, nobody arrives anywhere (U12).
         - "(מגיע|מגיעה|יגיע|תגיע|מתחיל|מתחילה) [הזמן של|זמן|שעת] {event}"
         - "{event} (מגיע|מגיעה|מתחיל|מתחילה)"
     examples:
+      - text: "מהדלקת נרות עד צאת השבת"
+        params: { event: candle_lighting, until: havdalah }
+      - text: "מהשקיעה עד הזריחה"
+        params: { event: sunset, until: sunrise }
       - text: "בהדלקת נרות"
         params: { event: candle_lighting }
       - text: "נכנסת שבת"
@@ -390,6 +424,10 @@ tools:
         params: { event: havdalah }
       - text: "שעה לפני הדלקת נרות"
         params: { event: candle_lighting, before: 3600 }
+      - text: "כל שבוע שעה לפני הדלקת נרות"
+        params: { event: candle_lighting, before: 3600 }
+      - text: "כל שבוע בצאת השבת"
+        params: { event: havdalah }
       - text: "חצי שעה אחרי צאת השבת"
         params: { event: havdalah, after: 1800 }
       - text: "עשר דקות לפני השקיעה"
@@ -506,6 +544,96 @@ tools:
       - "היום שבת"
       - "כל יום שישי בשמונה"
       - "בין שמונה לעשר"
+
+  - id: condition.monthday
+    kind: condition
+    category: automation/conditions
+    name: { he: "ביום בחודש" }
+    description: { he: "מתקיים ביום מסוים בחודש הלועזי ('אם היום העשירי לחודש'), בין שני ימים בו, או בתחילת החודש, באמצע שלו, בסוף שלו או ביום האחרון. לימים בשבוע יש את התנאי 'ביום בשבוע'." }
+    params:
+      day: { type: integer, required: false }
+      to: { type: integer, required: false }
+      period: { type: enum, list: month_period, required: false }
+    run: { builtin: condition.monthday }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק איזה יום בחודש היום."
+    sentences:
+      he:
+        - "[(היום|זה|עכשיו)] [יום] {day} (לחודש|בחודש)"
+        - "[(היום|זה|עכשיו)] בין {day} ל{to} (לחודש|בחודש)"
+        - "[(היום|זה|עכשיו)] מ{day} עד {to} (לחודש|בחודש)"
+        - "[(היום|זה|עכשיו|אנחנו)] [ב]{period}"
+    examples:
+      - text: "היום העשירי לחודש"
+        params: { day: 10 }
+      - text: "היום הראשון לחודש"
+        params: { day: 1 }
+      - text: "היום ה-15 לחודש"
+        params: { day: 15 }
+      - text: "היום 28 לחודש"
+        params: { day: 28 }
+      - text: "זה יום 20 בחודש"
+        params: { day: 20 }
+      - text: "היום בין ה-1 ל-10 לחודש"
+        params: { day: 1, to: 10 }
+      - text: "היום בין 25 ל-5 לחודש"
+        params: { day: 25, to: 5 }
+      - text: "זה מה-1 עד ה-9 לחודש"
+        params: { day: 1, to: 9 }
+      - text: "זה תחילת החודש"
+        params: { period: start }
+      - text: "אנחנו באמצע החודש"
+        params: { period: middle }
+      - text: "עכשיו סוף החודש"
+        params: { period: end }
+      - text: "היום היום האחרון של החודש"
+        params: { period: last }
+    negatives:
+      - "היום ראשון"
+      - "כל ראשון לחודש בשמונה"
+      - "בין שמונה לעשר"
+      - "היום סוף שבוע"
+
+  - id: condition.event
+    kind: condition
+    category: automation/conditions
+    name: { he: "בזמן אירוע ביומן" }
+    description: { he: "מתקיים בזמן פגישה או אירוע שיש להם שעה ביומן ('אם אני בפגישה', 'אם יש לי עכשיו אירוע'), גם רק כשיש בשם שלהם מילים מסוימות. לרגע שבו האירוע מתחיל או נגמר יש את trigger.event.start ואת trigger.event.end." }
+    tags: [calendar]
+    params:
+      words: { type: text, required: false }
+    run: { builtin: condition.event }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לקרוא את היומן."
+    sentences:
+      he:
+        - "[(אני|אנחנו)] [(נמצא|נמצאת|נמצאים|עסוק|עסוקה)] [(עכשיו|כרגע|עדיין)] <at_event!> [(עכשיו|כרגע)]"
+        - "[(אני|אנחנו)] [(עכשיו|כרגע|עדיין)] (באמצע|בזמן|במהלך) <calendar_event!>"
+        - "[יש] [(לי|לנו)] (עכשיו!|כרגע!) <calendar_event>"
+        - "יש [(לי|לנו)] <calendar_event> (עכשיו!|כרגע!)"
+        - "[יש] [(לי|לנו)] (עכשיו!|כרגע!) <calendar_event> (בשם|שנקרא|שנקראת|עם (המילה|המילים|השם)) {words}"
+        - "[(באמצע|בזמן|במהלך|ב)] <calendar_event> (בשם|שנקרא|שנקראת|עם (המילה|המילים|השם)) {words}"
+    examples:
+      - "אני בפגישה"
+      - "אני נמצאת עכשיו בפגישה"
+      - "אנחנו בישיבה"
+      - "אני באמצע פגישה"
+      - "יש לי עכשיו פגישה"
+      - "יש אירוע ביומן עכשיו"
+      - "יש לי כרגע אירוע"
+      - "אני עדיין בישיבה"
+      - "אני עסוק בפגישה"
+      - text: "אני באמצע פגישה עם המילה תקציב"
+        params: { words: "תקציב" }
+      - text: "יש עכשיו אירוע בשם חוג ציור"
+        params: { words: "חוג ציור" }
+    negatives:
+      - "מתחילה פגישה"
+      - "עשר דקות לפני כל פגישה"
+      - "הפגישה נגמרת"
+      - "אני בעבודה"
 
   - id: condition.time.between
     kind: condition
@@ -902,3 +1030,86 @@ tools:
       - "תפעיל את המוזיקה"
       - "תתחיל את השירים של שרית חדד"
       - "תדליק את הפלייליסט שלי"
+
+
+  - id: automations.delete
+    kind: action
+    category: automation
+    name: { he: "מחיקת אוטומציה" }
+    description: { he: "מוחק אוטומציה שמורה לפי השם שלה, או פקודה לפי המילים שלה ('תמחקו את הפקודה לילה טוב'), אחרי אישור. כדי שלא תרוץ בינתיים יש את 'השהיית האוטומציות'." }
+    tags: [automation]
+    params:
+      name: { type: text, required: true, known: automations, ask: { he: "איזו אוטומציה למחוק?" } }
+    run: { builtin: automations.delete }
+    confirm: always
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אוטומציה או פקודה בשם \"{name}\". השמות שלהן נמצאים במסך האוטומציות."
+    sentences:
+      he:
+        - "(~delete|~remove|~cancel) [את] (אוטומציה|פקודה) [(בשם|שנקראת|של)] {name}"
+        - "(~delete|~remove|~cancel) [את] (אוטומציה|פקודה)"
+        - "(מחיקה|מחיקת|ביטול|הסרת) [של] (אוטומציה|פקודה) [(בשם|שנקראת|של)] {name}"
+    examples:
+      - text: "מחק את הפקודה לילה טוב"
+        params: { name: "לילה טוב" }
+      - text: "תמחקי את האוטומציה בוקר טוב"
+        params: { name: "בוקר טוב" }
+      - text: "תמחקו את האוטומציה של הפנס"
+        params: { name: "הפנס" }
+      - text: "תבטל את האוטומציה ניקיון יומי"
+        params: { name: "ניקיון יומי" }
+      - "תסיר את הפקודה יוצאים"
+      - "למחוק את האוטומציה מצב לילה"
+      - "תמחק לי את האוטומציה שנקראת חזרה הביתה"
+      - "אני רוצה למחוק את הפקודה שלום בית"
+      - "מחיקת האוטומציה בוקר טוב"
+      - "תסירי את האוטומציה בשם שבת"
+      - "תמחק את הפקודה"
+    negatives:
+      - "תמחק את הפתק לילה טוב"
+      - "תשהה את האוטומציות"
+      - "תבטל את השעון המעורר"
+      - "תפעיל את האוטומציה בוקר טוב"
+      - "תמחק חלב מרשימת הקניות"
+
+  - id: automations.create
+    kind: action
+    category: automation
+    name: { he: "אוטומציה חדשה" }
+    description: { he: "פותח עמוד של אוטומציה חדשה: מתי, באיזה תנאי ומה לעשות. אוטומציה שנאמרת במשפט אחד ('כשמחברים מטען תנמיכו את הבהירות') נשמרת בלי העמוד, אחרי אישור. פקודה לפי מילים היא 'פקודה חדשה'." }
+    tags: [automation]
+    params: {}
+    run:
+      intent:
+        action: io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS
+        package: io.github.efrul.ozersheli
+        extras:
+          io.github.efrul.ozersheli.extra.CREATE: { bool: "true" }
+        flags: [NEW_TASK]
+    # Nothing is saved until "שמירה" on the page.
+    confirm: never
+    say:
+      he: "פתחתי אוטומציה חדשה. נשאר לבחור מתי ומה לעשות."
+      he.fail: "לא הצלחתי לפתוח אוטומציה חדשה. אפשר להוסיף אחת במסך האוטומציות."
+    sentences:
+      he:
+        - "אוטומציה (חדשה|נוספת)"
+        - "(~add|~create|~open) [לי] [עוד] אוטומציה [(חדשה|נוספת)]"
+        - "(הוספת|הוספה של|יצירת|יצירה של) אוטומציה [חדשה]"
+    examples:
+      - "אוטומציה חדשה"
+      - "תפתח אוטומציה חדשה"
+      - "תיצור אוטומציה"
+      - "תוסיפי אוטומציה חדשה"
+      - "אני רוצה ליצור אוטומציה חדשה"
+      - "תוסיפו לי עוד אוטומציה"
+      - "צור אוטומציה חדשה"
+      - "הוספת אוטומציה"
+      - "יצירת אוטומציה חדשה"
+      - "אוטומציה נוספת"
+    negatives:
+      - "פקודה חדשה"
+      - "תפתח את האוטומציות"
+      - "תפעיל את האוטומציה בוקר טוב"
+      - "רשימה חדשה"

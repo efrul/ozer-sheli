@@ -213,6 +213,7 @@ class TemplateFilters(private val filters: Map<String, TemplateFilter>) {
             mapOf(
                 "url" to TemplateFilter { value, _, _ -> encodeUrl(Values.text(value)) },
                 "digits" to TemplateFilter { value, _, _ -> Values.text(value).filter { it in '0'..'9' } },
+                "intl" to TemplateFilter { value, _, _ -> international(Values.text(value)) },
                 "upper" to TemplateFilter { value, _, _ -> Values.text(value).uppercase(Locale.ROOT) },
                 "lower" to TemplateFilter { value, _, _ -> Values.text(value).lowercase(Locale.ROOT) },
                 "hm" to TemplateFilter { value, _, _ -> hm(value) },
@@ -232,6 +233,22 @@ class TemplateFilters(private val filters: Map<String, TemplateFilter>) {
                 "default" to TemplateFilter { value, arg, _ -> if (isEmpty(value)) arg.orEmpty() else value },
             ),
         )
+
+        /**
+         * A phone number with its country and only digits, as links such as `wa.me` take it: "0541234567" and
+         * "+972 54-123-4567" are "972541234567". A number without a leading zero or plus stays as it is.
+         */
+        fun international(number: String): String {
+            val digits = number.filter { it in '0'..'9' }
+            return when {
+                number.trim().startsWith("+") -> digits
+                digits.startsWith("00") -> digits.drop(2)
+                digits.startsWith("0") -> ISRAEL + digits.drop(1)
+                else -> digits
+            }
+        }
+
+        private const val ISRAEL = "972"
 
         /** Percent-encodes everything but the RFC 3986 unreserved characters; a space becomes `%20`. */
         fun encodeUrl(text: String): String = buildString {

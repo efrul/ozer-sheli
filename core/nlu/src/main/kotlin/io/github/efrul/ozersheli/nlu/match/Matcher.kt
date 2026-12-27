@@ -56,11 +56,13 @@ internal class TemplateMatch(
     val whole: Boolean = false,
     /** Values that are no name of their kind, of those the device knows: an app that is not installed. */
     val unknownNames: Int = 0,
+    /** The runs of [skipped] that come after the first word that was read: what is said of the request, and no lead-in. */
+    val skippedInside: List<List<String>> = emptyList(),
 ) {
     /** The same reading with another [score], and the count of the names in it that the device knows and does not. */
     fun withScore(score: Double, known: Int = knownNames, unknown: Int = unknownNames) = TemplateMatch(
         template, score, captures, userCoverage, refCoverage, typedSlots, freeWords, literalWords, skipped, known,
-        whole, unknown,
+        whole, unknown, skippedInside,
     )
 }
 
@@ -125,7 +127,7 @@ internal class MatchContext(
     private fun typeOf(kind: String): SlotType = when (kind) {
         Known.APPS -> SlotType.APP
         Known.CONTACTS -> SlotType.CONTACT
-        Known.STOPS -> SlotType.PLACE
+        Known.STOPS, Known.ADDRESSES -> SlotType.PLACE
         else -> SlotType.LIST
     }
 
@@ -145,6 +147,11 @@ internal class MatchContext(
             ?.takeUnless { spec.type == SlotType.WEEKDAYS && !saysAllDays(words, end) }
             ?.takeUnless { spec.type in NUMBERS && continuesNumber(start, words) }
             ?.takeUnless { spec.type in HOURS && startsWithNumberOfName(start, words) }
+            // "לביאליק עשרים | ושתיים" is a house, and "בשמונה ועשרים" is one hour.
+            ?.takeUnless {
+                spec.type in HOURS && words.isNotEmpty() && WhenWords.isNumber(words.first()) &&
+                    continuesNumber(start, words)
+            }
             ?.takeUnless { spec.type in WHEN && (tokenBefore(end) in eves || tokenBefore(start) in eves) }
             ?.takeUnless { (spec.type in NUMBERS || spec.type in HOURS) && lattice.tokenOf(start) in inPlaceName }
             ?.takeUnless { spec.type == SlotType.ENUM && !isWholeKnownName(start, end) }
@@ -1105,6 +1112,7 @@ internal class Matcher(private val ctx: MatchContext) {
         if (best.rM <= 0.0 || best.uM <= 0.0) return null
         val refs = ArrayList<CaptureRef>()
         val skipped = ArrayList<LatticeUnit>()
+        val inside = ArrayList<LatticeUnit>()
         var b: Best? = best
         var lead: TemplateNode? = null
         var nameWithoutLead = false
@@ -1115,7 +1123,11 @@ internal class Matcher(private val ctx: MatchContext) {
                 lead = null
                 refs += it
             }
-            b.skipped?.let { skipped += it }
+            b.skipped?.let {
+                skipped += it
+                // Something was matched before this step, when less is left to match than there was at the start.
+                if (b.rM < best.rM) inside += it
+            }
             b = b.next
         }
         val captures = ArrayList<SlotCapture>(refs.size)
@@ -1144,6 +1156,7 @@ internal class Matcher(private val ctx: MatchContext) {
             best.freeWords,
             best.literals,
             skipped = skippedSpans(skipped),
+            skippedInside = skippedSpans(inside),
             whole = best.missed == 0,
         )
     }

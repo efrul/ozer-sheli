@@ -56,6 +56,8 @@ lists:
       he: [הביתה, לבית, הבית, לבית שלי]
     - id: work
       he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי]
+    - known: places
+      he: ["ל{name}", "אל {name}"]
   # Where a trip starts, when it is a place saved in the settings. "מבית שמש" is a city, so only the forms with ה.
   saved_from:
     - id: home
@@ -88,7 +90,7 @@ tools:
     name: { he: "מקום במפה" }
     description: { he: "מראה מקום, כתובת או יישוב במפה, בלי להתחיל ניווט. המיקום הנוכחי: location.map. מה יש בסביבה: map.nearby." }
     params:
-      destination: { type: place, required: true, ask: { he: "איזה מקום להראות?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "איזה מקום להראות?" } }
     run:
       intent:
         action: android.intent.action.VIEW
@@ -119,9 +121,14 @@ tools:
         # "כתובת בית החולים סורוקה", and a business's number in the maps app: its card there has both (U63).
         - "(כתובת|הכתובת|מה הכתובת|מה הכתובת של|כתובת של|הכתובת של) {destination} [(ב|על) <map_word>]"
         - "(מה|איזה) (המספר|מספר|הטלפון|מספר הטלפון) (של|ב){destination} (ב|על) (<map_word>|<gmaps>)"
+        # A place alone: navigate.to and moovidos.route have the same sentence.
+        - "{destination}"
+        - "(איפהזה|היכןזה) {destination}"
     examples:
       - text: "תראה לי את תל אביב במפה"
         params: { destination: "תל אביב" }
+      - text: "איפה זה דיזנגוף סנטר"
+        params: { destination: "דיזנגוף סנטר" }
       - text: "תפתחי במפה את רחוב הרצל 10 חיפה"
         params: { destination: "רחוב הרצל 10 חיפה" }
       - text: "איפה נמצא הר מירון"
@@ -466,8 +473,8 @@ tools:
 
   - id: map.eta_saved
     kind: action
-    name: { he: "זמן הביתה או לעבודה" }
-    description: { he: "פותח ב-Google Maps את הדרך לכתובת של הבית או העבודה ששמורה בהגדרות, עם זמן הנסיעה: מהמיקום הנוכחי, או ממקום שנאמר (\"הביתה מהעבודה\")." }
+    name: { he: "זמן למקום שמור" }
+    description: { he: "פותח ב-Google Maps את הדרך הביתה, לעבודה או למקום אחר ששמור בהגדרות, עם זמן הנסיעה: מהמיקום הנוכחי, או ממקום שנאמר (\"הביתה מהעבודה\")." }
     params:
       place: { type: enum, list: saved_place, required: true }
       # Where the trip starts, when it is not here: a place saved in the settings, or another one.
@@ -490,13 +497,15 @@ tools:
     confirm: never
     say:
       he: "פתחתי בגוגל מפות את הדרך {p.to}. הזמן והמרחק כתובים שם."
-      he.fail: "צריך לשמור קודם את הכתובת של הבית או העבודה בהגדרות, בקטע \"מקומות\"."
+      he.fail: "צריך לשמור קודם את המקום הזה בהגדרות, בקטע \"מקומות\"."
     sentences:
       he:
         - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (מפה|מכאן) {place} [{mode}]"
         - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (({from}|מ{origin}) {place}|{place} ({from}|מ{origin})) [{mode}]"
         - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin}))) [{mode}]"
         - "כמה זמן (נוסעים|הולכים) [{mode}] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin}))) [{mode}]"
+        # Only of a saved place: "כמה זמן לבשל אורז" is no trip.
+        - "כמה זמן [מפה|מכאן] {place}"
         - "(מתי|באיזו שעה|באיזה שעה|תוך כמה זמן|כמה זמן) (אגיע|נגיע|מגיע|מגיעה|מגיעים) {place}"
         - "(<distance>|<how_far>|<how_many_km>) [יש|זה] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin})))"
         - "[האם] יש <congestion> [עכשיו] [בדרך|בנסיעה|בכביש] ({place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin})))"
@@ -508,6 +517,8 @@ tools:
       - text: "כמה זמן נסיעה הביתה"
         params: { place: home }
       - "כמה זמן ייקח לי להגיע למשרד"
+      - text: "כמה זמן לסבא וסבתא"
+        params: { place: סבא וסבתא }
       - "מתי אגיע הביתה"
       - "תוך כמה זמן אנחנו מגיעים הביתה"
       - "יש פקקים בדרך לעבודה"
@@ -611,7 +622,7 @@ tools:
       he.fail: "לא הצלחתי לשלוח את המיקום. צריך ש-{contact} יהיה באנשי הקשר, ושהמיקום יהיה מופעל בטלפון."
     sentences:
       he:
-        - "~send ל{contact} [ב] [<sms_word>] [עם] <my_location>"
+        - "~send ל{contact} [ב] [<sms_word>] [(עם|את)] <my_location>"
         - "~send <my_location> ל{contact} [ב <sms_word>]"
         - "~send <sms_word> ל{contact} עם <my_location>"
         - "~send <sms_word> עם <my_location>"

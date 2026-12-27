@@ -300,6 +300,9 @@ interface HistoryDao {
     @Query("SELECT * FROM history ORDER BY createdAt ASC, id ASC")
     suspend fun all(): List<HistoryEntry>
 
+    @Query("SELECT * FROM history WHERE id = :id")
+    suspend fun get(id: Long): HistoryEntry?
+
     @Query("DELETE FROM history WHERE id = :id")
     suspend fun delete(id: Long)
 }
@@ -459,6 +462,9 @@ interface MinyanDao {
 
     @Insert
     suspend fun insertMinyanim(minyanim: List<Minyan>): List<Long>
+
+    @Update
+    suspend fun updateMinyan(minyan: Minyan)
 
     @Query("UPDATE minyanim SET remindBefore = :before WHERE id = :id")
     suspend fun remindBefore(id: Long, before: Int?)

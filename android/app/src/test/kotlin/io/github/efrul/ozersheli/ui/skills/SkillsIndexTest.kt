@@ -5,8 +5,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.assist.Thing
 import io.github.efrul.ozersheli.assist.ThingsHere
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.Shul
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.RuleRecognizer
@@ -77,15 +79,42 @@ class SkillsIndexTest {
      */
     @Test
     fun `the first example of every tool in the app passes, in the plural`() = runTest {
-        val registry = EngineFactory(app.assets, graph.packStore, NluConfig()).loadRegistry().registry
+        val registry = EngineFactory(app.assets, graph.packStore, NluConfig()) { NamesOfTheExamples.shuls }
+            .loadRegistry().registry
         val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
-        val tester = PackTester(recognizer, toolLookup = { registry.tool(it)?.tool })
+        val tester = PackTester(
+            recognizer,
+            toolLookup = { registry.tool(it)?.tool },
+            known = NamesOfTheExamples.known,
+        )
         val plural = PluralSentences(registry)
         val shown = graph.skills.outline()
         for (pack in registry.packs.map { it.pack }) {
             val sentences = shown.skill(pack.id)?.allSentences.orEmpty().associate { it.toolId to it.text }
             assertEquals(pack.id, SkillsCatalog.verified(pack, tester, plural), sentences)
         }
+    }
+
+    @Test
+    fun `a synagogue, a note and an artist are offered by a name that is here`() = runTest {
+        val tools = listOf("minyan.next", "minyan.remind", "notes.append")
+        suspend fun shown() = graph.skills.here().toList().last().let { all ->
+            tools.map { tool -> all.sentenceFor(tool)?.text }
+        }
+        val things = ThingsHere(graph)
+        assertEquals("a new phone has none of them", listOf(null, null, null), shown())
+        assertEquals(null, things.one(Thing.ARTIST))
+        graph.minyanim.save(Shul(name = "בית הכנסת אהבת חסד", createdAt = 0, updatedAt = 0), emptyList())
+        graph.notes.create(title = "מתכונים", body = "עוגה לפי רעיונות של סבתא")
+        graph.musicNames.saw(listOf("כוורת"))
+        assertEquals(
+            listOf("מתי המניין הקרוב", "תזכירו לי לפני המניין הקרוב", "תוסיפו לפתק מתכונים טיול לכנרת"),
+            shown(),
+        )
+        assertEquals("אהבת חסד", things.one(Thing.SHUL))
+        assertTrue(things.has(Thing.SHUL, "אהבת חסד") && !things.has(Thing.SHUL, "אוהל משה"))
+        assertEquals("כוורת", things.one(Thing.ARTIST))
+        assertTrue(things.has(Thing.ARTIST, "כוורת") && !things.has(Thing.ARTIST, "שלמה ארצי"))
     }
 
     /** From the trial of 2026-12-25: with many contacts the screen took long, for each sentence read all of them. */

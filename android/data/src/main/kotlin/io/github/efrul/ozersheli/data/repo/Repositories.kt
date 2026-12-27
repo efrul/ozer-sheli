@@ -695,7 +695,13 @@ class HistoryRepository(private val dao: HistoryDao, private val clock: Clock) {
     /** Every entry, oldest first, for the export ("ייצוא היומן"). */
     suspend fun all(): List<HistoryEntry> = dao.all()
 
-    suspend fun delete(id: Long) = dao.delete(id)
+    /** Deletes request [id] and returns it, for "ביטול" ([restore]); null when it was gone already. */
+    suspend fun delete(id: Long): HistoryEntry? = dao.get(id)?.also { dao.delete(id) }
+
+    /** Brings back a request that [delete] returned, as it was and in its place. */
+    suspend fun restore(entry: HistoryEntry) {
+        dao.insert(entry)
+    }
 
     suspend fun deleteOlderThan(days: Long): Int = dao.deleteOlderThan(clock.millis() - days * 86_400_000)
 
@@ -899,6 +905,11 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
 
     /** Deletes [id] and its run history; the caller disarms it. */
     suspend fun delete(id: String) = dao.delete(id)
+
+    /** Puts back [automation], which [delete] took away. Its runs and what they kept are gone. */
+    suspend fun restore(automation: SavedAutomation) = db.withTransaction {
+        if (dao.get(automation.id) == null) dao.insert(automation)
+    }
 
     /** [id]'s run history, the latest first. */
     fun runs(id: String, limit: Int = RUNS_SHOWN): Flow<List<AutomationRunEntry>> = dao.observeRuns(id, limit)
