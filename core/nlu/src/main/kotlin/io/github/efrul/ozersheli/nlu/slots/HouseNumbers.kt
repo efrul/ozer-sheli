@@ -12,7 +12,9 @@ object HouseNumbers {
     )
 
     /** A number right after one of these is the name itself: "רחוב מאה שערים", "כיכר שבע". */
-    private val KINDS = SlotWords.keys("רחוב", "רח", "שדרות", "שד", "דרך", "סמטת", "כיכר", "ככר", "שכונת", "שכונה", "שוק", "בית", "ליד")
+    private val KINDS = SlotWords.keys(
+        "רחוב", "רח", "שדרות", "שד", "דרך", "סמטת", "כיכר", "ככר", "שכונת", "שכונה", "שוק", "בית", "ליד",
+    )
 
     /** Towns with a number in their name, by the word before it. */
     private val TOWNS = mapOf(
