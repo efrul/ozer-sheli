@@ -160,4 +160,32 @@ class PlaceTimeTest {
             CalendarModel.localTime(friday, LocalTime.of(16, 0), israel, ZoneId.of("America/New_York")),
         )
     }
+
+    /** The months are pages beside each other: each has its place, through two cycles of 19 Hebrew years. */
+    @Test
+    fun `every month has a page, and the next one is the next page`() {
+        MonthBasis.entries.forEach { basis ->
+            var month = CalendarModel.range(basis, LocalDate.of(1998, 1, 1)).start
+            var page = CalendarModel.page(basis, month)
+            repeat(38 * 12) {
+                assertEquals(month, CalendarModel.at(basis, page))
+                assertEquals(page, CalendarModel.page(basis, CalendarModel.range(basis, month).endInclusive))
+                month = CalendarModel.move(basis, month, 1)
+                page++
+            }
+        }
+    }
+
+    @Test
+    fun `a week and a day have pages too`() {
+        val sunday = LocalDate.of(2026, 12, 20)
+        val page = weekPage(sunday)
+        (0L..6L).forEach { assertEquals(page, weekPage(sunday.plusDays(it))) }
+        assertEquals(page - 1, weekPage(sunday.minusDays(1)))
+        listOf(page, weekPage(LocalDate.of(1948, 5, 14))).forEach {
+            assertEquals(DayOfWeek.SUNDAY, weekAt(it).dayOfWeek)
+            assertEquals(it, weekPage(weekAt(it)))
+        }
+        assertEquals(sunday, dayAt(dayPage(sunday)))
+    }
 }

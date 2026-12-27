@@ -8,6 +8,8 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.automations.AutomationQueue
 import io.github.efrul.ozersheli.data.backup.Backup
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.Minyan
+import io.github.efrul.ozersheli.data.model.Shul
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
 import io.github.efrul.ozersheli.data.prefs.reminderRingsDataStore
 import io.github.efrul.ozersheli.screenshots.WidgetShots
@@ -67,6 +69,17 @@ class AppBackupsTest {
         graph.backups.undo()
         assertEquals(listOf("אחרי הגיבוי"), titles())
         assertFalse(graph.backups.canUndo.value)
+    }
+
+    @Test
+    fun `the synagogues come back with their prayers`() = runBlocking {
+        val minyan = Minyan(shulId = 0, prayer = "mincha", minute = 795)
+        graph.minyanim.save(Shul(name = "אוהל משה", createdAt = 1, updatedAt = 1), listOf(minyan))
+        val before = graph.minyanim.all()
+        val backup = graph.backups.make()
+        graph.minyanim.delete(before.single().shul.id)
+        graph.backups.restore(backup)
+        assertEquals(before, graph.minyanim.all())
     }
 
     @Test

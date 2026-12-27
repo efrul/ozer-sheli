@@ -39,6 +39,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
@@ -75,9 +76,9 @@ import io.github.efrul.ozersheli.data.action.Action as OzerAction
  * have room for their names, as tiles.
  *
  * A switch the app can turn over itself switches in place ([RunActionCallback]), without opening a window, and every
- * tile of a switch says its state in a word ("דולק", "כבוי"), at 1×1 too. Any other action, and a switch Android lets
- * the app only open the settings of, opens the assistant with only the action's id ([WidgetIntents.runAction]), which
- * runs it with `runAction`, as the dashboard does.
+ * tile of a switch says its state in a word ("דולק", "כבוי"), at 1×1 too. A screen opens in the app. Any other action,
+ * and a switch Android lets the app only open the settings of, opens the assistant with only the action's id
+ * ([WidgetIntents.runAction]), which runs it with `runAction`, as the dashboard does.
  */
 class MyActionsWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
@@ -153,7 +154,8 @@ class RunActionCallback : ActionCallback {
 
 /**
  * An action as a tile. [state] is its switch's state in a word, or null when it is not a switch or the state is
- * unknown; [inPlace] when a tap switches it without opening a window. [description] is what TalkBack reads.
+ * unknown; [inPlace] when a tap switches it without opening a window, and [screen] the one that a tap opens, if that is
+ * all it does. [description] is what TalkBack reads.
  */
 internal data class ActionTile(
     val id: String,
@@ -163,6 +165,7 @@ internal data class ActionTile(
     val on: Boolean,
     val inPlace: Boolean,
     val description: String,
+    val screen: AppScreen? = null,
 )
 
 /**
@@ -206,14 +209,15 @@ private fun OzerAction.toTile(states: Map<Switch, SwitchState>, context: Context
         on = state.on == true,
         inPlace = switch != null && state.on != null && !opensSettings,
         description = description,
+        screen = (does as? ActionDoes.OpenScreen)?.screen,
     )
 }
 
-/** What a tap on [tile] does: switch it in place, or open the assistant to run it. */
-private fun ActionTile.onTap(context: Context): Action = if (inPlace) {
-    actionRunCallback<RunActionCallback>(actionParametersOf(RunActionCallback.ActionIdKey to id))
-} else {
-    actionStartActivity(WidgetIntents.runAction(context, id))
+/** What a tap on the tile does: switch it in place, open its screen, or open the assistant to run it. */
+private fun ActionTile.onTap(context: Context): Action = when {
+    inPlace -> actionRunCallback<RunActionCallback>(actionParametersOf(RunActionCallback.ActionIdKey to id))
+    screen != null -> actionStartActivity(WidgetIntents.openScreen(context, screen))
+    else -> actionStartActivity(WidgetIntents.runAction(context, id))
 }
 
 @Composable

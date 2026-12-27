@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.ui.navigation
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -34,6 +36,7 @@ import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.openIntent
+import io.github.efrul.ozersheli.assist.openIntentFor
 import io.github.efrul.ozersheli.assist.runChipAction
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
@@ -128,7 +131,9 @@ internal fun rememberAssistantHost(
     fun onAction(action: ResultAction) {
         if (assistant.onAction(action)) return
         when (action) {
-            ResultAction.OPEN -> open(screenOf(assistant.state.value.result?.toolId))
+            ResultAction.OPEN -> open(
+                MainActivity.routeFor(openIntentFor(context, assistant.state.value.result?.place)),
+            )
 
             ResultAction.SPEECH_SETTINGS -> open(SettingsRoute)
 
@@ -137,6 +142,11 @@ internal fun rememberAssistantHost(
             ResultAction.NOTIFICATION_ACCESS -> {
                 assistant.reset()
                 context.startActivity(AndroidNotifications.accessIntent(context))
+            }
+
+            ResultAction.USAGE_ACCESS -> {
+                assistant.reset()
+                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             }
 
             else -> action.permission?.let { p -> accessPrompt.ask(p) { access.launch(ResultAction.request(it)) } }
@@ -176,14 +186,6 @@ internal fun rememberAssistantHost(
     // One for as long as the screen is there, so that a letter typed in the bar does not redraw all that takes it.
     val onEvent = remember(assistant, nav) { { event: AssistantEvent -> handle(event) } }
     return AssistantHost(state, { level }, onEvent)
-}
-
-/** The screen that shows what a tool changed ("פתח" on its card), or null. */
-private fun screenOf(toolId: String?): Any? = when (toolId?.substringBefore('.')) {
-    "notes" -> NotesRoute
-    "reminders", "reminder" -> RemindersRoute()
-    "lists", "list" -> ListsRoute()
-    else -> null
 }
 
 /**

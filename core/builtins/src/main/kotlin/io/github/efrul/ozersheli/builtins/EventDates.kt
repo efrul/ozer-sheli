@@ -12,6 +12,7 @@ import java.time.temporal.ChronoUnit
  * - [YEARLY]: the same day and month. The 29th of February falls on the 28th in a common year.
  * - [HEBREW_YEARLY]: the same Hebrew day and month, by its rule ([HebrewYearly]). In a leap year an Adar date with
  *   [HebrewYearly.BOTH_ADARS] falls twice.
+ * - The last day of every month, and a day of the Hebrew month: [MonthDays].
  */
 object EventDates {
     const val NONE = "NONE"
@@ -45,6 +46,13 @@ object EventDates {
             }
 
             MONTHLY -> monthly(first, start, until)
+
+            MonthDays.MONTH_END, MonthDays.HEBREW_MONTH_END, MonthDays.HEBREW_MONTHLY -> {
+                val day = hebrewDay ?: HebrewYearly.of(first).first
+                generateSequence(MonthDays.next(repeat, start, day)) { MonthDays.next(repeat, it.plusDays(1), day) }
+                    .takeWhile { it.isBefore(until) }
+                    .toList()
+            }
 
             YEARLY -> yearly(first, start, until)
 

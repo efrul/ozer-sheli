@@ -249,6 +249,10 @@
     <string name="pick_now_dnd">נא לא להפריע</string>
     <string name="pick_now_airplane">מצב טיסה</string>
     <string name="pick_now_saver">חיסכון בסוללה</string>
+    <string name="pick_minyan">מניין</string>
+    <string name="pick_minyan_any">כל מניין</string>
+    <string name="pick_minyan_where">איפה?</string>
+    <string name="pick_minyan_anywhere">בכל מקום</string>
     <string name="pick_mode">מצב משתנה</string>
     <string name="pick_mode_silent">עובר לשקט</string>
     <string name="pick_mode_vibrate">עובר לרטט</string>

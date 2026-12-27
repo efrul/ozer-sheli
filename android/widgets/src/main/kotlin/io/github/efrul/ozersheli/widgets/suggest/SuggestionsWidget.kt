@@ -31,6 +31,8 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
+import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -55,8 +57,8 @@ import kotlinx.coroutines.flow.first
  * Suggested actions (docs/design/widgets.md): the ranking of the dashboard and the assistant window (`SuggestionFeed`), as
  * icons in circles with a label, as many as have room for what they are called.
  *
- * A tap opens the assistant with only the action's id ([WidgetIntents.runSuggestion]); the app finds the action in
- * the ranking again and runs it through the normal request flow, so the widget never carries request text. The
+ * A tap on an action that opens a screen opens it in the app. Any other opens the assistant with only the action's id
+ * ([WidgetIntents.runSuggestion]); the app finds the action in the ranking again and runs it through the normal request flow, so the widget never carries request text. The
  * launcher owns long press, so the "why" of each action is what TalkBack reads for it.
  */
 class SuggestionsWidget : GlanceAppWidget() {
@@ -93,13 +95,25 @@ class SuggestionsWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = SuggestionsWidget()
 }
 
-/** An action as the widget shows it. [why] is the ranking's explanation ("בדרך כלל בשעה הזו"), for TalkBack. */
-internal data class SuggestionTile(val id: String, val label: String, @DrawableRes val icon: Int, val why: String)
+/**
+ * An action as the widget shows it. [why] is the ranking's explanation ("בדרך כלל בשעה הזו"), for TalkBack, and [screen]
+ * the one that a tap opens, if that is all it does.
+ */
+internal data class SuggestionTile(
+    val id: String,
+    val label: String,
+    @DrawableRes val icon: Int,
+    val why: String,
+    val screen: AppScreen? = null,
+)
 
 /** The widget's actions, best first: one per request (as the chips), at most [SuggestionsWidget.MAX_ACTIONS]. */
 internal fun List<RankedSuggestion>.forWidget(): List<SuggestionTile> = distinctBy { it.action.does }
     .take(SuggestionsWidget.MAX_ACTIONS)
-    .map { SuggestionTile(it.id, it.action.label, OzerIcons.byName(it.action.icon), it.explanation) }
+    .map {
+        val screen = (it.action.does as? ActionDoes.OpenScreen)?.screen
+        SuggestionTile(it.id, it.action.label, OzerIcons.byName(it.action.icon), it.explanation, screen)
+    }
 
 /** What TalkBack reads for an action: its label, then why it is suggested. */
 internal fun SuggestionTile.description(): String = if (why.isBlank()) label else "$label. $why"
@@ -199,10 +213,12 @@ internal data class SuggestionFit(
 @Composable
 private fun SuggestionButton(tile: SuggestionTile, index: Int, fit: SuggestionFit, modifier: GlanceModifier) {
     val context = LocalContext.current
+    val opens = tile.screen?.let { WidgetIntents.openScreen(context, it) }
+        ?: WidgetIntents.runSuggestion(context, tile.id)
     Column(
         modifier = modifier
             .padding(start = SuggestionFit.LABEL_SIDES, end = SuggestionFit.LABEL_SIDES, top = fit.above)
-            .tapTarget(actionStartActivity(WidgetIntents.runSuggestion(context, tile.id)), tile.description()),
+            .tapTarget(actionStartActivity(opens), tile.description()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         RoundIcon(icon = tile.icon, index = index, size = fit.circle)

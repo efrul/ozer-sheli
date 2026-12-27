@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.EventRepeat
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
+import io.github.efrul.ozersheli.data.model.Minyan
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.NoteLabel
@@ -21,6 +22,7 @@ import io.github.efrul.ozersheli.data.model.PersonalAction
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.model.Shul
 import io.github.efrul.ozersheli.data.model.TaskList
 
 /**
@@ -41,6 +43,8 @@ import io.github.efrul.ozersheli.data.model.TaskList
  *
  * 8 adds `reminders.alertStyle` and `events.alertStyle` (automatic: new nullable columns); 9 adds `notes.archivedAt` and
  * `deletedAt`, the archive and the trash of the notes (automatic, the same way).
+ *
+ * 10 adds the synagogues and the prayers in them, `shuls` and `minyanim` (ADR-0024; automatic: new tables).
  */
 @Database(
     entities = [
@@ -56,6 +60,8 @@ import io.github.efrul.ozersheli.data.model.TaskList
         AutomationRestore::class,
         PersonalAction::class,
         CalendarEvent::class,
+        Shul::class,
+        Minyan::class,
     ],
     version = OzerDatabase.VERSION,
     exportSchema = true,
@@ -68,6 +74,7 @@ import io.github.efrul.ozersheli.data.model.TaskList
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
     ],
 )
 @TypeConverters(Converters::class)
@@ -86,9 +93,11 @@ abstract class OzerDatabase : RoomDatabase() {
 
     abstract fun events(): EventDao
 
+    abstract fun minyanim(): MinyanDao
+
     companion object {
         const val NAME = "ozer.db"
-        const val VERSION = 9
+        const val VERSION = 10
 
         fun create(context: Context): OzerDatabase =
             Room.databaseBuilder(context.applicationContext, OzerDatabase::class.java, NAME).build()

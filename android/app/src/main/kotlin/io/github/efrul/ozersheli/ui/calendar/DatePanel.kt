@@ -1,6 +1,5 @@
 package io.github.efrul.ozersheli.ui.calendar
 
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -9,16 +8,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
@@ -30,7 +25,6 @@ import io.github.efrul.ozersheli.ui.common.PanelButtons
 import io.github.efrul.ozersheli.ui.common.StepLabels
 import io.github.efrul.ozersheli.ui.common.StepPill
 import java.time.LocalDate
-import kotlin.math.abs
 
 /** How the app asks for a date: the Hebrew calendar of the place ([dates]), and whether it is the one to choose by first. */
 data class DateAsking(val dates: HebrewDates = HebrewDates(), val hebrew: Boolean = true)
@@ -137,34 +131,21 @@ internal fun DatePanel(
                 modifier = inset,
             )
         } else {
-            MonthGrid(
-                month = month,
-                selected = date,
-                today = today,
-                onSelect = { date = it },
-                modifier = Modifier.sideSwipe { forward ->
-                    anchor = CalendarModel.move(basis, anchor, if (forward) 1 else -1)
-                },
+            val page = CalendarModel.page(basis, anchor)
+            MonthPager(
+                pages = rememberPages(basis, page) { anchor = CalendarModel.at(basis, it) },
+                month = { if (it == page) month else CalendarModel.month(basis, CalendarModel.at(basis, it), dates) },
                 size = GridSize.CHOICE,
-                earliest = earliest,
-            )
+            ) { shown ->
+                MonthGrid(
+                    month = shown,
+                    selected = date,
+                    today = today,
+                    onSelect = { date = it },
+                    size = GridSize.CHOICE,
+                    earliest = earliest,
+                )
+            }
         }
     }
 }
-
-/** A sideways swipe goes on or back, as a page turns: toward the start of the line is forward. */
-@Composable
-private fun Modifier.sideSwipe(onStep: (forward: Boolean) -> Unit): Modifier {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val step by rememberUpdatedState(onStep)
-    return pointerInput(rtl) {
-        var moved = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { moved = 0f },
-            onDragEnd = { if (abs(moved) > SIDE_SWIPE.toPx()) step(if (rtl) moved > 0 else moved < 0) },
-            onHorizontalDrag = { _, amount -> moved += amount },
-        )
-    }
-}
-
-private val SIDE_SWIPE = 48.dp

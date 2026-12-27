@@ -28,6 +28,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -57,6 +58,7 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.actions.routeOf
 import io.github.efrul.ozersheli.actions.runAction
+import io.github.efrul.ozersheli.actions.shoppingListId
 import io.github.efrul.ozersheli.assist.AccessPrompt
 import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.assist.AssistantPhase
@@ -115,6 +117,8 @@ import io.github.efrul.ozersheli.ui.home.HomeViewModel
 import io.github.efrul.ozersheli.ui.home.SuggestionsDestination
 import io.github.efrul.ozersheli.ui.icons.PhoneIconsDestination
 import io.github.efrul.ozersheli.ui.lists.ListDestination
+import io.github.efrul.ozersheli.ui.minyan.MinyanimDestination
+import io.github.efrul.ozersheli.ui.minyan.ShulDestination
 import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
 import io.github.efrul.ozersheli.ui.notes.NotesDestination
 import io.github.efrul.ozersheli.ui.notes.NotesFilter
@@ -137,6 +141,7 @@ import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.ui.settings.SettingsTopicRoute
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
 import io.github.efrul.ozersheli.ui.settings.openSettings
+import io.github.efrul.ozersheli.ui.settings.rememberWikiPicker
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.ui.skills.skillsScreens
 import io.github.efrul.ozersheli.ui.stopwatch.StopwatchDestination
@@ -205,9 +210,13 @@ fun OzerNavHost(
         }
         composable<ListRoute> { entry ->
             val route = entry.toRoute<ListRoute>()
+            val context = LocalContext.current
+            val id by produceState(route.id.takeIf { it != ListRoute.SHOPPING }) {
+                if (value == null) value = graph.shoppingListId(context)
+            }
             ListDestination(
                 graph,
-                route.id,
+                id ?: return@composable,
                 onBack = { nav.navigateUp() },
                 onGone = { nav.navigate(ListsRoute()) { popUpTo<ListRoute> { inclusive = true } } },
                 focusAdd = route.focusAdd,
@@ -249,7 +258,30 @@ fun OzerNavHost(
                 graph,
                 onBack = { nav.navigateUp() },
                 onPlace = { nav.openSettings(SettingsTopic.CALENDAR) },
+                onMinyanim = { nav.navigate(MinyanimRoute) },
                 start = rememberDay(entry.toRoute<ZmanimRoute>().date),
+            )
+        }
+        composable<MinyanimRoute> { entry ->
+            val deleted by entry.savedStateHandle.getStateFlow(DELETED_SHUL, 0L).collectAsStateWithLifecycle()
+            MinyanimDestination(
+                graph,
+                onBack = { nav.navigateUp() },
+                onEdit = { nav.navigate(ShulRoute(it ?: 0L)) },
+                deleted = deleted,
+                onDeleted = { entry.savedStateHandle[DELETED_SHUL] = 0L },
+            )
+        }
+        composable<ShulRoute> { entry ->
+            val id = entry.toRoute<ShulRoute>().id
+            ShulDestination(
+                graph,
+                id,
+                onClose = { nav.navigateUp() },
+                onDelete = {
+                    nav.previousBackStackEntry?.savedStateHandle?.set(DELETED_SHUL, id)
+                    nav.navigateUp()
+                },
             )
         }
         composable<CalendarRoute> { entry ->
@@ -321,7 +353,7 @@ fun OzerNavHost(
         LocalMessages provides messages,
         LocalDateAsking provides rememberDateAsking(graph),
         LocalAlertStyle provides alertStyle,
-        LocalSpeechInput provides remember { { graph.speechInput(context) } },
+        LocalSpeechInput provides remember { { long -> graph.speechInput(context, long) } },
         LocalZmanim provides remember { { PlaceZmanim(graph.zmanimPlace(), graph.clock.zone) } },
     ) {
         Box(propagateMinConstraints = true) {
@@ -399,6 +431,9 @@ private fun NavController.openOverDashboard(route: Any) {
 
 /** Where the event editor leaves, for the calendar under it, the day of the event it saved. */
 private const val ADDED_ON = "added_on"
+
+/** Where a synagogue's screen leaves, for the minyanim under it, which one to delete, so that it can be put back there. */
+private const val DELETED_SHUL = "deleted_shul"
 
 /**
  * The day that a route carries as text, or null when it carries none; the same object for as long as the text is the
@@ -853,6 +888,9 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onListenInBackground = vm::setListenInBackground,
             onOpenAutomations = { nav.navigate(AutomationsRoute) },
             onPauseAutomations = vm::setAutomationsPaused,
+            onPickWiki = rememberWikiPicker(vm::chooseWiki),
+            onForgetWiki = vm::forgetWiki,
+            onDownloadWiki = { openSite(context, it.url) },
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onChangelog = { nav.navigate(ChangelogRoute) },
             onLicenses = { nav.navigate(LicensesRoute) },

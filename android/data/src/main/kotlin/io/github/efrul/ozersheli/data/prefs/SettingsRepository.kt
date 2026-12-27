@@ -243,6 +243,7 @@ class SettingsRepository(
         val calendarAlert = intPreferencesKey("calendar.alert")
         val alertStyle = stringPreferencesKey("alerts.style")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
+        val wikiFile = stringPreferencesKey("wiki.file")
         val homeOrder = stringPreferencesKey("home.sections")
         val homeHidden = stringPreferencesKey("home.hidden")
         val homeStats = stringPreferencesKey("home.stats")
@@ -389,6 +390,13 @@ class SettingsRepository(
     }.distinctUntilChanged()
 
     suspend fun setHomeZmanChip(chip: HomeZmanChip) = edit { it[Keys.homeZmanChip] = chip.name }
+
+    /** The address of the Wikipedia file on the phone that answers are read from (ADR-0023); null when none was chosen. */
+    val wikiFile: Flow<String?> = store.data.map { p -> p[Keys.wikiFile] }.distinctUntilChanged()
+
+    suspend fun setWikiFile(uri: String?) = edit {
+        if (uri == null) it.remove(Keys.wikiFile) else it[Keys.wikiFile] = uri
+    }
 
     /** The dashboard's sections in their order, and which are hidden. */
     val homeLayout: Flow<HomeLayout> = store.data.map { p ->

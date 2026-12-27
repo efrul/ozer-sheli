@@ -97,6 +97,7 @@ internal fun NoteText(
     scroll: ScrollState,
     heard: String?,
     level: () -> Float,
+    goesOn: Boolean = false,
 ) {
     if (!draft.trashed || draft.title.isNotBlank()) {
         PlainField(
@@ -139,6 +140,7 @@ internal fun NoteText(
             style = noteBodyStyle,
             minLines = TEXT_LINES,
             room = TOOLS_ROOM,
+            goesOn = goesOn,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
         )
     } else if (body) {

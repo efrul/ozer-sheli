@@ -153,6 +153,7 @@ object AutomationTiles {
         ),
         Own(PartTile(TileLabel(R.string.pick_clock), OzerIcons.Schedule, Opens.Clock), "trigger.time.at"),
         Own(PartTile(TileLabel(R.string.pick_zman), OzerIcons.Candle, Opens.Zman), "trigger.zmanim"),
+        happens(R.string.pick_minyan, OzerIcons.Synagogue, Happening.MINYAN),
         place(R.string.pick_arrive, OzerIcons.Place, ARRIVE),
         place(R.string.pick_leave, OzerIcons.Door, "trigger.place.leave"),
         connection(R.string.pick_car, OzerIcons.Car, "trigger.car", R.string.pick_car_in, R.string.pick_car_out),

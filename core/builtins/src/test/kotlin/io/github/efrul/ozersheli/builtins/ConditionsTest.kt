@@ -139,4 +139,52 @@ class ConditionsTest {
         assertEquals("2026-12-20T00:17", newYork["until"])
         assertFalse(ConditionIsShabbat().invoke(mapOf("city" to "אטלנטיס"), at("2026-12-18T12:00")).ok)
     }
+
+    @Test
+    fun `after and before the zmanim`() = runTest {
+        suspend fun zmanim(now: String, vararg args: Pair<String, Any?>) =
+            ConditionZmanim().invoke(mapOf(*args), at(now)).data
+
+        // Jerusalem, Friday 18.12.2026: sunrise at about 06:31, candles at 15:57, sunset at about 16:38.
+        val after = zmanim("2026-12-18T17:00", "after" to "sunset")
+        assertEquals(true, after["value"])
+        assertEquals("אחרי השקיעה", after["text"])
+        assertEquals(false, zmanim("2026-12-18T16:00", "after" to "sunset")["value"])
+        // The whole night is after sunset, and the morning is not.
+        assertEquals(true, zmanim("2026-12-19T02:00", "after" to "sunset")["value"])
+        assertEquals(false, zmanim("2026-12-19T08:00", "after" to "sunset")["value"])
+        assertEquals(true, zmanim("2026-12-18T12:00", "before" to "sunset")["value"])
+        assertEquals(false, zmanim("2026-12-18T02:00", "before" to "sunset")["value"])
+        assertEquals("לפני השקיעה", zmanim("2026-12-18T12:00", "before" to "sunset")["text"])
+        // A zman of the day holds until midnight, and before it from midnight.
+        assertEquals(true, zmanim("2026-12-18T23:59", "after" to "chatzot")["value"])
+        assertEquals(false, zmanim("2026-12-19T00:01", "after" to "chatzot")["value"])
+        assertEquals(true, zmanim("2026-12-18T00:01", "before" to "sunrise")["value"])
+        assertEquals(false, zmanim("2026-12-18T23:00", "before" to "sunrise")["value"])
+        // Between the two, across midnight or not.
+        val night = arrayOf<Pair<String, Any?>>("after" to "sunset", "before" to "sunrise")
+        assertEquals("בין השקיעה לזריחה", zmanim("2026-12-18T17:00", *night)["text"])
+        assertEquals(true, zmanim("2026-12-19T05:00", *night)["value"])
+        assertEquals(false, zmanim("2026-12-19T12:00", *night)["value"])
+        val candles = zmanim("2026-12-18T12:00", "after" to "sunrise", "before" to "candle_lighting")
+        assertEquals("בין הזריחה להדלקת הנרות", candles["text"])
+        assertEquals(true, candles["value"])
+        // Only on a day that has it.
+        assertEquals(false, zmanim("2026-12-17T12:00", "before" to "candle_lighting")["value"])
+        assertEquals(true, zmanim("2026-12-20T01:00", "after" to "havdalah")["value"])
+        assertEquals(false, zmanim("2026-12-20T20:00", "after" to "havdalah")["value"])
+    }
+
+    @Test
+    fun `dark outside, or light`() = runTest {
+        suspend fun light(now: String, light: String) = ConditionZmanim().invoke(mapOf("light" to light), at(now))
+        assertEquals(true, light("2026-12-18T20:00", "dark").data["value"])
+        assertEquals(true, light("2026-12-19T03:00", "dark").data["value"])
+        assertEquals(false, light("2026-12-18T12:00", "dark").data["value"])
+        assertEquals("כשחשוך בחוץ", light("2026-12-18T12:00", "dark").data["text"])
+        assertEquals(true, light("2026-12-18T12:00", "light").data["value"])
+        assertFalse(light("2026-12-18T12:00", "dim").ok)
+        assertFalse(ConditionZmanim().invoke(emptyMap(), at("2026-12-18T12:00")).ok)
+        assertFalse(ConditionZmanim().invoke(mapOf("after" to "lunch"), at("2026-12-18T12:00")).ok)
+    }
 }

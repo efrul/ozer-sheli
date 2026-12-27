@@ -74,6 +74,9 @@ class CuedSpeechTest {
         )
         assertEquals(listOf("start", "end"), listen(*events))
         assertEquals("the events pass through", events.toList(), heard)
+        // A long dictation goes on after a pause.
+        val piece = SpeechEvent.Piece(listOf("שלום"))
+        assertEquals(listOf("start", "end"), listen(SpeechEvent.Ready, piece, SpeechEvent.Ready, piece, events.last()))
         // Silence, and an engine that says neither that it is ready nor that the speech ended.
         assertEquals(listOf("start", "end"), listen(SpeechEvent.Ready, SpeechEvent.Error(SpeechError.NO_MATCH)))
         assertEquals(

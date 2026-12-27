@@ -359,10 +359,13 @@ class AssistantController(
             ResultAction.GRANT_CALL_LOG,
             ResultAction.GRANT_LOCATION,
             ResultAction.GRANT_PHONE,
+            ResultAction.GRANT_END_CALL,
             ResultAction.GRANT_BLUETOOTH,
             ResultAction.GRANT_MUSIC,
             ResultAction.GRANT_BACKGROUND_LOCATION,
+            ResultAction.GRANT_PHONE_STATE,
             ResultAction.NOTIFICATION_ACCESS,
+            ResultAction.USAGE_ACCESS,
             ResultAction.UNLOCK,
             -> return false
         }
@@ -399,7 +402,7 @@ class AssistantController(
 
     private fun onSpeech(event: SpeechEvent) {
         when (event) {
-            SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended -> Unit
+            SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended, is SpeechEvent.Piece -> Unit
 
             is SpeechEvent.Level -> mutableLevel.value = event.value
 

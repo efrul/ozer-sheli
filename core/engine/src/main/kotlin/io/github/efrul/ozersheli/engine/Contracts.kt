@@ -42,6 +42,18 @@ data class BuiltinContext(
      * must not answer a time in the first, which has passed.
      */
     val offset: ZoneOffset? = null,
+    /**
+     * The params of the tool that a kept answer filled ("ברירות מחדל", [ChoiceStore]) and the request did not say: what
+     * the user usually means, and not what was asked for now.
+     */
+    val kept: Set<String> = emptySet(),
+    /** Whether a [BuiltinResult.asks] is asked: the tool runs alone, for someone who is there to answer. */
+    val mayAsk: Boolean = false,
+    /**
+     * What the trigger of the automation that runs answered, with the event it ran on ("from" and "message" of a
+     * notification): what the steps read as `{trigger.…}`. Empty outside an automation.
+     */
+    val trigger: Map<String, Any?> = emptyMap(),
 ) {
     /** [now] in [zone], at [offset] in the hour that repeats; without [offset], the first of the two. */
     val zoned: ZonedDateTime get() = ZonedDateTime.ofLocal(now, zone, offset)
@@ -66,6 +78,12 @@ data class BuiltinResult(
      * tool's own `say`, which would tell of a screen that is not there yet.
      */
     val waiting: Boolean = false,
+    /**
+     * A param of the tool that it cannot go on without, though the request does not have to say it ("שיר, אמן, אלבום או
+     * תיקייה?"): it is asked, and the tool runs again with the answer. Only in a result that failed, and only when
+     * [BuiltinContext.mayAsk].
+     */
+    val asks: String? = null,
 ) {
     companion object {
         fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)

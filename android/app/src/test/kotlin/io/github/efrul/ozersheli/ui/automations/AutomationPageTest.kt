@@ -98,7 +98,7 @@ class AutomationPageTest {
         val tools = graph.engine.automationTools()
         val ids = tools.map { it.id }.toSet()
         val tiles = AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)
-        assertEquals("eleven triggers and ten conditions, and no tile of a pack twice", 21, tiles.size)
+        assertEquals("not under a tool's name, but in words of the app", emptyList<String>(), named(tiles))
         tiles.flatMap { tile -> (tile.opens as? Opens.Options)?.options.orEmpty() }.forEach { option ->
             assertTrue(option.call.call, option.call.call in ids)
             // A place says itself once its position was saved.
@@ -108,6 +108,9 @@ class AutomationPageTest {
         }
         assertTrue("no actions", tools.none { it.id == "torch.set" })
     }
+
+    /** The [tiles] that have no look of their own here: a new tool of the app's packs should get one. */
+    private fun named(tiles: List<PartTile>) = tiles.map { it.label.text }.filter { it.isNotEmpty() }
 
     @Test
     fun aRequestInWordsIsOneStepOrNone() = runBlocking {

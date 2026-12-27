@@ -7,19 +7,25 @@ import io.github.efrul.ozersheli.engine.DefaultAssistantEngine
 import io.github.efrul.ozersheli.engine.EngineOptions
 import io.github.efrul.ozersheli.engine.ExtraValue
 import io.github.efrul.ozersheli.engine.FollowUp
+import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.ResolvedIntent
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
+import io.github.efrul.ozersheli.engine.Understood
 import io.github.efrul.ozersheli.engine.Values
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.Guess
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
+import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.skills.CanonicalJson
 import io.github.efrul.ozersheli.skills.ParamValues
+import io.github.efrul.ozersheli.skills.SkillRegistry
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -30,6 +36,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.IOException
+import java.nio.file.Path
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -37,6 +45,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.io.path.readLines
 
 /**
  * `ozer run`: what the recognizer understands, the plan, and what the
@@ -47,6 +56,7 @@ class RunCommand(private val env: CommandEnv) {
     private val console = env.console
 
     fun run(): Int {
+        env.args.value("requests")?.let { return runAll(env.workspace.path(it)) }
         val text = env.args.positionals.joinToString(" ").trim()
         if (text.isEmpty()) throw UsageException("run needs the text of a request")
         val now = env.args.value("now")?.let(::parseNow) ?: LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
@@ -67,8 +77,39 @@ class RunCommand(private val env: CommandEnv) {
         val learned = project.learned()
 
         val recorder = DryRun.Recorder()
+        val engine = engine(recognizer, registry, config, recorder, now, apps, known, learned)
+        val turns = runBlocking {
+            suspend fun say(request: Request): List<Response> {
+                val response = engine.handle(request)
+                val confirmed = (response as? Response.NeedsConfirmation)?.let { engine.confirm(it.token) }
+                return listOfNotNull(response, confirmed)
+            }
+            val first = say(Request(text, alternatives, now = now))
+            val next = replies.map { reply -> Turn(reply, say(Request(reply, now = now))) }
+            listOf(Turn(text, first)) + next
+        }
+        val run = Outcome(text, now, alternatives, interpretations, compound, learned?.guess(text), recorder, turns)
+        if (env.args.flag("json")) {
+            console.out.println(PRETTY.encodeToString(JsonElement.serializer(), run.toJson()))
+        } else {
+            print(run)
+        }
+        return ExitCode.OK
+    }
+
+    /** An engine that only shows what it would do, with everything that the options of the command give it. */
+    private fun engine(
+        recognizer: Recognizer,
+        registry: SkillRegistry,
+        config: NluConfig,
+        recorder: DryRun.Recorder,
+        now: LocalDateTime,
+        apps: InstalledApps,
+        known: Map<String, InstalledApps>,
+        learned: ToolGuesser?,
+    ): DefaultAssistantEngine {
         val zone = ZoneId.systemDefault()
-        val engine = DefaultAssistantEngine(
+        return DefaultAssistantEngine(
             recognizer,
             registry,
             PureBuiltins.all(numbers = env.wiring.numbers) + DryRun.platformBuiltins(),
@@ -87,23 +128,64 @@ class RunCommand(private val env: CommandEnv) {
                 ),
             ),
         )
-        val turns = runBlocking {
-            suspend fun say(request: Request): List<Response> {
-                val response = engine.handle(request)
-                val confirmed = (response as? Response.NeedsConfirmation)?.let { engine.confirm(it.token) }
-                return listOfNotNull(response, confirmed)
-            }
-            val first = say(Request(text, alternatives, now = now))
-            val next = replies.map { reply -> Turn(reply, say(Request(reply, now = now))) }
-            listOf(Turn(text, first)) + next
+    }
+
+    /**
+     * `--requests FILE`: every line of the file is a conversation of its own, a request and what is said after it, with
+     * tabs between them. One line for each comes out: the request, and in short what the assistant does with each part.
+     */
+    private fun runAll(file: Path): Int {
+        val now = env.args.value("now")?.let(::parseNow) ?: LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
+        val project = env.project
+        val config = NluConfig()
+        val registry = project.registry(project.installedPacks(), project.categories()?.tree, project.lexicon())
+        val recognizer = project.recognizer(registry, config)
+        val apps = project.installedApps()
+        val known = project.knownNames()
+        val learned = project.learned()
+        val lines = try {
+            file.readLines().map { it.trim() }.filter { it.isNotEmpty() }
+        } catch (e: IOException) {
+            throw CliFailure("cannot read $file: ${e.message}")
         }
-        val run = Outcome(text, now, alternatives, interpretations, compound, learned?.guess(text), recorder, turns)
-        if (env.args.flag("json")) {
-            console.out.println(PRETTY.encodeToString(JsonElement.serializer(), run.toJson()))
-        } else {
-            print(run)
+        runBlocking {
+            for (line in lines) {
+                val recorder = DryRun.Recorder()
+                val engine = engine(recognizer, registry, config, recorder, now, apps, known, learned)
+                val said = line.split('\t').map { it.trim() }.filter { it.isNotEmpty() }
+                val done = said.map { text ->
+                    val before = recorder.plans.size
+                    inShort(
+                        engine.handle(Request(text, now = now)),
+                        recorder.plans.drop(before),
+                        engine.lastUnderstood(),
+                    )
+                }
+                console.out.println((listOf(line.replace('\t', '|')) + done).joinToString("\t"))
+            }
         }
         return ExitCode.OK
+    }
+
+    /** What the assistant does, in a few words: `does alarm.set {"time":"07:00"}`, `offers alarm.set, timer.set`. */
+    private fun inShort(response: Response, plans: List<Plan>, understood: Understood?): String = when (response) {
+        is Response.Done -> if (plans.isEmpty()) {
+            "says ${response.say}"
+        } else {
+            "does " + plans.flatMap { it.steps }.joinToString(", then ") {
+                "${it.call} ${CanonicalJson.encode(Values.toJson(it.args))}"
+            }
+        }
+
+        is Response.NeedsInput -> "asks ${understood?.toolId}.${response.param} (${understood?.summary})"
+
+        is Response.NeedsConfirmation -> "confirms ${understood?.toolId}: ${response.summary.replace('\n', ' ')}"
+
+        is Response.DidYouMean -> "offers " + response.options.joinToString(", ") { "${it.toolId} (${it.label})" }
+
+        is Response.NotUnderstood -> "not understood"
+
+        is Response.Failed -> "fails ${plans.flatMap { it.steps }.joinToString { it.call }} (${response.reason})"
     }
 
     private fun parseNow(text: String): LocalDateTime = try {

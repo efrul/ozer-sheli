@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.builtins.Prayer
 import io.github.efrul.ozersheli.designsystem.component.FilterPill
 import io.github.efrul.ozersheli.designsystem.component.TitleField
 import io.github.efrul.ozersheli.engine.PlanCall
@@ -37,6 +38,7 @@ enum class Happening(vararg val tools: String) {
     CALENDAR(EVENT_START, EVENT_END, CALENDAR_CHANGE),
     TAG("trigger.nfc"),
     SUN("condition.zmanim"),
+    MINYAN("trigger.minyan"),
     ;
 
     /** Whether the form shows [call] whole; one that says more, by voice, is chosen anew and not cut. */
@@ -68,6 +70,7 @@ internal fun ColumnScope.HappeningForm(
             Happening.CALENDAR -> CalendarForm(given?.call, args, onCall)
             Happening.TAG -> TagForm(args, onCall)
             Happening.SUN -> SunForm(args, onCall)
+            Happening.MINYAN -> MinyanForm(args, picks, onCall)
         }
     }
     val call = made
@@ -159,7 +162,6 @@ private fun CalendarForm(tool: String?, args: Map<String, JsonElement>, onCall: 
     var before by remember { mutableIntStateOf(args.seconds("before")) }
     var words by remember { mutableStateOf(args["words"]?.written().orEmpty()) }
     var change by remember { mutableStateOf(args.text("state")) }
-    var asking by remember { mutableStateOf(false) }
     Choices(Happening.CALENDAR.tools.asList(), chosen, {
         stringResource(
             when (it) {
@@ -175,6 +177,16 @@ private fun CalendarForm(tool: String?, args: Map<String, JsonElement>, onCall: 
         Made(true, chosen, state, onCall)
         return
     }
+    Ahead(before) { before = it }
+    TitleField(words, stringResource(R.string.pick_event_words), { words = it })
+    val ahead = if (before > 0) mapOf("before" to JsonPrimitive(before)) else emptyMap()
+    Made(true, chosen, ahead + worded("words", words), onCall)
+}
+
+/** How long before something, in seconds: with it, a ready time or another. */
+@Composable
+private fun Ahead(before: Int, onBefore: (Int) -> Unit) {
+    var asking by remember { mutableStateOf(false) }
     FieldLabel(stringResource(R.string.pick_event_when))
     Choices(EVENT_BEFORE, before, { offsetText(it) }, more = {
         val other = before !in EVENT_BEFORE
@@ -183,20 +195,44 @@ private fun CalendarForm(tool: String?, args: Map<String, JsonElement>, onCall: 
             other,
             { asking = true },
         )
-    }) { before = it }
-    TitleField(words, stringResource(R.string.pick_event_words), { words = it })
-    val ahead = if (before > 0) mapOf("before" to JsonPrimitive(before)) else emptyMap()
-    Made(true, chosen, ahead + worded("words", words), onCall)
+    }, onChoose = onBefore)
     if (asking) {
         OffsetDialog(
             before = before / MINUTE,
             onBefore = {
                 asking = false
-                before = maxOf(it, 0) * MINUTE
+                onBefore(maxOf(it, 0) * MINUTE)
             },
             onDismiss = { asking = false },
         )
     }
+}
+
+/** Before a prayer in the user's synagogues, or as it starts: each one of them, or one prayer or place. */
+@Composable
+private fun MinyanForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
+    val saved by produceState(emptyList<String>(), picks) { value = picks.shuls() }
+    var prayer by remember { mutableStateOf(args.text("prayer")) }
+    var shul by remember { mutableStateOf(args.text("shul")) }
+    var before by remember { mutableIntStateOf(if (args.isEmpty()) MINYAN_BEFORE else args.seconds("before")) }
+    Choices(listOf<Prayer?>(null) + Prayer.entries, prayer?.let(Prayer::of), {
+        it?.label ?: stringResource(R.string.pick_minyan_any)
+    }) { prayer = it?.id }
+    // One synagogue is all there is to choose; the one that was said stays, also under a name that was changed since.
+    val shuls = (saved + listOfNotNull(shul)).distinct()
+    if (shuls.size > 1) {
+        FieldLabel(stringResource(R.string.pick_minyan_where))
+        Choices(listOf<String?>(null) + shuls, shul, {
+            it ?: stringResource(R.string.pick_minyan_anywhere)
+        }) { shul = it }
+    }
+    Ahead(before) { before = it }
+    val values = buildMap {
+        prayer?.let { put("prayer", JsonPrimitive(it)) }
+        shul?.let { put("shul", literal(it)) }
+        if (before > 0) put("before", JsonPrimitive(before))
+    }
+    Made(true, Happening.MINYAN.tools.first(), args - "prayer" - "shul" - "before" + values, onCall)
 }
 
 @Composable
@@ -260,6 +296,7 @@ private const val NEAR = 4
 
 /** The ready times before an event, in seconds as the trigger takes them. */
 private val EVENT_BEFORE = listOf(0, 10, 30, 60).map { it * MINUTE }
+private const val MINYAN_BEFORE = 10 * MINUTE
 
 private val CHANGES: Map<String?, Int> = linkedMapOf(
     null to R.string.pick_change_any,

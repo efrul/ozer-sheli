@@ -36,8 +36,13 @@
     <!-- calllog.last ("מי התקשר אליי"). The assistant role grants it on Android 10 and later (AOSP roles.xml); before
          that, and when the app is not the assistant, the result card asks for it. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Automations that wait for an NFC tag to be tapped ("כשאני מצמיד את הטלפון לתג"). Granted without asking. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <!-- Automations that wait for a call ("כשאמא מתקשרת"): that the phone rings, is answered and hangs up. Asked before
+         such an automation is saved; who calls comes from the call log's permission and the contacts. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- Screen time today, for the tile of "נתונים" on the dashboard (U20). Usage access is turned on by the user in the
-         system settings; a tap on the tile opens that screen while it is off. -->
+         system settings; a tap on the tile opens that screen while it is off. Also automations that wait for an app to be opened (trigger.app). -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
@@ -76,6 +81,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- phone.dial with direct=true ("בלי אישור"), asked on first use. ACTION_DIAL needs nothing. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- phone.end ("לסיים את השיחה"), asked on first use. -->
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <!--
       ringer.set and dnd.set: Do Not Disturb access, which the user grants in a settings screen the builtin opens on
       first use. brightness.set: "modify system settings", granted the same way.
@@ -103,6 +110,9 @@
         android:required="false" />
     <uses-feature
         android:name="android.hardware.camera.flash"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.nfc"
         android:required="false" />
     <uses-feature
         android:name="android.hardware.telephony"
@@ -209,6 +219,7 @@
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_HISTORY" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_SETTINGS" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_ZMANIM" />
+                <action android:name="io.github.efrul.ozersheli.action.OPEN_MINYANIM" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS" />
                 <action android:name="io.github.efrul.ozersheli.action.NEW_ACTION" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_SKILLS" />
@@ -701,6 +712,10 @@
         <receiver
             android:name=".events.EventAlertReceiver"
             android:exported="false" />
+        <!-- The reminders before a minyan (docs/design/screens.md §19). -->
+        <receiver
+            android:name=".minyan.MinyanAlertReceiver"
+            android:exported="false" />
         <receiver
             android:name=".alerts.AlertReceiver"
             android:exported="false" />
@@ -725,6 +740,39 @@
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
                 <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- An NFC tag was tapped, for the automations that wait for one. Off until one does, and without a window. A tag
+             with a link or a contact in it goes to the app of that, before this. -->
+        <activity
+            android:name=".automations.NfcTagActivity"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.nfc.action.TECH_DISCOVERED" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.nfc.action.TAG_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.action.TECH_DISCOVERED"
+                android:resource="@xml/nfc_tags" />
+        </activity>
+
+        <!-- The phone rings, is answered or hangs up, for the automations that wait for it. Off until one does. Exported
+             because the system sends it; the broadcast is protected, so no other app can. -->
+        <receiver
+            android:name=".automations.CallEventReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
             </intent-filter>
         </receiver>
 

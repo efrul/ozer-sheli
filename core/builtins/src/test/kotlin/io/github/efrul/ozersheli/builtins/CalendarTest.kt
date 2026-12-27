@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.File
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -73,6 +75,65 @@ class CalendarTest {
         // A Friday has candle lighting, before sunset.
         val friday = DayZmanim.day(LocalDate.of(2026, 12, 18)).map { it.id }
         assertTrue(friday.indexOf("candle_lighting") in 0 until friday.indexOf("sunset"), "$friday")
+    }
+
+    @Test
+    fun `a zman beside, of a week, of a holiday, and one that was`() = runTest {
+        suspend fun text(vararg args: Pair<String, Any?>): Any? =
+            ZmanimGet().invoke(mapOf("which" to "sunset") + args, wednesday).data["text"]
+        assertEquals("שקיעה ב-16:41", text())
+        assertEquals("חצי שעה לפני השקיעה ב-16:11", text("before" to 1800))
+        // It is 14:00, and three hours before the sunset are over.
+        assertEquals("3 שעות לפני השקיעה מחר ב-13:42", text("before" to "10800"))
+        assertEquals("20 דקות אחרי השקיעה מחרתיים ב-17:02", text("after" to 1200, "date" to "2026-12-18"))
+        assertEquals("שקיעה, אתמול ב-16:41 (לפני 21 שעות ו-19 דקות)", text("past" to true))
+        assertEquals("זריחה, היום ב-06:28 (לפני 7 שעות ו-32 דקות)", text("which" to "sunrise", "past" to true))
+        val week = text("range" to "week").toString()
+        assertTrue(week.startsWith("שקיעה: היום 16:41, מחר 16:42, יום שישי 16:42, שבת 16:43, יום ראשון "), week)
+        assertEquals(7, week.split(", ").size)
+        val shma = text("which" to "sof_shma", "range" to "week").toString()
+        assertTrue(shma.startsWith("סוף זמן קריאת שמע לפי המג״א ולפי הגר״א: היום 08:"), shma)
+        // Candles do not come every day: "השבוע" is the next ones.
+        assertEquals("הדלקת נרות מחרתיים ב-15:57", text("which" to "candle_lighting", "range" to "week"))
+    }
+
+    @Test
+    fun `the candles of a holy day are lit on its eve`() = runTest {
+        suspend fun date(which: String, vararg args: Pair<String, Any?>): Any? =
+            ZmanimGet().invoke(mapOf("which" to which) + args, wednesday).data["date"]
+        assertEquals("2026-12-18", date("candle_lighting", "date" to "2026-12-19"))
+        assertEquals("2026-12-25", date("candle_lighting", "date" to "2026-12-20"))
+        assertEquals("2027-03-05", date("candle_lighting", "event" to "vayakhel"))
+        assertEquals("2027-03-13", date("havdalah", "event" to "pekudei"))
+        assertEquals("2027-10-10", date("candle_lighting", "event" to "yom_kippur"))
+        assertEquals("2027-10-01", date("candle_lighting", "event" to "rosh_hashana"))
+        assertEquals("2027-04-28", date("sunrise", "event" to "shvii_pesach"))
+        assertEquals("2026-12-12", date("havdalah", "past" to true))
+    }
+
+    @Test
+    fun `the day of a portion, and the holiday that was`() = runTest {
+        suspend fun next(vararg args: Pair<String, Any?>) = HebcalNext().invoke(mapOf(*args), wednesday).data
+        val noach = next("event" to "noach")
+        assertEquals(listOf("פרשת נח", "2027-11-06"), listOf(noach["name"], noach["date"]))
+        val gadol = next("event" to "shabbat_hagadol")
+        assertEquals(listOf("שבת הגדול", "2027-04-17"), listOf(gadol["name"], gadol["date"]))
+        val last = next("event" to "holiday", "back" to true)
+        assertEquals(listOf("חנוכה", "2026-12-12", "לפני 4 ימים"), listOf(last["name"], last["date"], last["text"]))
+        assertEquals("2026-04-08", next("event" to "pesach", "back" to true)["date"])
+        // Every portion of the pack is read within a year, and has its Shabbat.
+        for (parsha in Parsha.entries) {
+            val date = LocalDate.parse(next("event" to parsha.id)["date"].toString())
+            assertEquals(DayOfWeek.SATURDAY, date.dayOfWeek, parsha.id)
+        }
+    }
+
+    @Test
+    fun `the pack lists the portions that there are`() {
+        val pack = File("../../skills/core.hebcal/pack.yaml").readLines()
+        val ids = pack.drop(pack.indexOf("  parsha:") + 1).takeWhile { it.startsWith("    ") }
+            .mapNotNull { Regex("- id: (\\w+)").find(it)?.groupValues?.get(1) }
+        assertEquals(Parsha.entries.map { it.id }, ids)
     }
 
     @Test

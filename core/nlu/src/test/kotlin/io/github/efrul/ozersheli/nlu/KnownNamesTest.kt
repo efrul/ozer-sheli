@@ -28,7 +28,7 @@ class KnownNamesTest {
         IntentSpec(
             "music.play",
             sentences = listOf("(תפעיל|תפעילו) את {query}"),
-            slots = mapOf("query" to SlotSpec(SlotType.TEXT, required = true)),
+            slots = mapOf("query" to SlotSpec(SlotType.TEXT, required = true, known = Known.ARTISTS)),
         ),
     )
 
@@ -98,9 +98,162 @@ class KnownNamesTest {
     }
 
     @Test
+    fun `an artist of the phone's player is music without asking, and another is asked about as before`() {
+        val music = context.copy(known = context.known + (Known.ARTISTS to InstalledApps(listOf("נגה ברק"))))
+        val readings = read("תפעילו את נגה ברק", music)
+        assertEquals("music.play", readings.first().toolId)
+        assertTrue(config.isClearWinner(readings[0], readings[1]), "$readings")
+        val other = read("תפעיל את עידן רייכל", music)
+        assertEquals(read("תפעיל את עידן רייכל").map { it.score }, other.map { it.score }, "not every name is known")
+        assertEquals("apps.open", read("תפעילו את וייז", music).first().toolId)
+        // A sentence is no name.
+        val tells = read("תפעילו את מה היה אתמול", music)
+        assertTrue(tells.first { it.toolId == "music.play" }.score < config.executeThreshold, "$tells")
+    }
+
+    @Test
     fun `no automation saved is known too, and leaves music first`() {
         val none = context.copy(known = mapOf(Known.AUTOMATIONS to InstalledApps(emptyList())))
         val readings = read("תפעיל את עידן רייכל", none)
         assertEquals("music.play", readings.first().toolId)
+    }
+
+    @Test
+    fun `a list or a note is only one that there is, and then stands next to a free text`() {
+        val lists = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "lists.add",
+                    sentences = listOf("(תוסיף|תוסיפו) ל{to!} {item}"),
+                    slots = mapOf(
+                        "to" to SlotSpec(SlotType.TEXT, known = Known.LISTS, knownOnly = true),
+                        "item" to SlotSpec(SlotType.TEXT, required = true),
+                    ),
+                ),
+            ),
+            global,
+            config,
+        )
+        val named =
+            RecognitionContext(NOW, known = mapOf(Known.LISTS to InstalledApps(listOf("סידורים", "ציוד לטיול"))))
+        fun values(text: String) = lists.recognize(text, named).firstOrNull()?.params?.mapValues { (_, v) ->
+            (v as SlotValue.Text).value
+        }
+        assertEquals(mapOf("to" to "סידורים", "item" to "לקנות מתנה"), values("תוסיפו לסידורים לקנות מתנה"))
+        assertEquals(mapOf("to" to "ציוד לטיול", "item" to "פנס ומפה"), values("תוסיף לציוד לטיול: פנס ומפה"))
+        assertEquals(null, values("תוסיפו למתנות ספר"))
+        // Names that are not known are no list, and not any words.
+        assertEquals(
+            emptyList<Interpretation>(),
+            lists.recognize("תוסיפו לסידורים לקנות מתנה", RecognitionContext(NOW)),
+        )
+    }
+
+    private val bus = RuleRecognizer(
+        listOf(
+            IntentSpec(
+                "bus.stop",
+                sentences = listOf("תחנה {stop}", "{stop}"),
+                slots = mapOf("stop" to SlotSpec(SlotType.PLACE, required = true, known = Known.STOPS)),
+            ),
+            IntentSpec(
+                "bus.code",
+                sentences = listOf("תחנה {code}", "{code:4-6!}"),
+                slots = mapOf("code" to SlotSpec(SlotType.INTEGER, required = true)),
+            ),
+            IntentSpec(
+                "bus.line",
+                sentences = listOf("{line:1-3!} [ב]{stop!}", "{line:1-3!} [ב]{code:3-6!}"),
+                slots = mapOf(
+                    "line" to SlotSpec(SlotType.INTEGER, required = true),
+                    "stop" to SlotSpec(SlotType.PLACE, known = Known.STOPS),
+                    "code" to SlotSpec(SlotType.INTEGER),
+                ),
+            ),
+        ),
+        global,
+        config,
+    )
+
+    private val stops =
+        RecognitionContext(NOW, known = mapOf(Known.STOPS to InstalledApps(listOf("הדקל", "כיכר השעון"))))
+
+    @Test
+    fun `a known name alone is a request, and another one is not`() {
+        val stop = bus.recognize("כיכר השעון", stops).first()
+        assertEquals("bus.stop", stop.toolId)
+        assertEquals(1.0, stop.score)
+        assertEquals(SlotType.PLACE, (stop.params.getValue("stop") as SlotValue.Entity).type)
+        for (text in listOf("כיכר הפרחים", "כיכר השעון מחר", "ליד כיכר השעון")) {
+            assertTrue(bus.recognize(text, stops).none { it.toolId == "bus.stop" && it.score >= 0.6 }, text)
+        }
+        assertTrue(bus.recognize("כיכר השעון", RecognitionContext(NOW)).isEmpty())
+    }
+
+    @Test
+    fun `without a word of the template a name that is not known is a guess after a letter only`() {
+        assertTrue(bus.recognize("5 כיכר השעון", stops).first().score >= config.executeThreshold)
+        assertTrue(bus.recognize("5 בהדקל", stops).first().score >= config.executeThreshold)
+        val guess = bus.recognize("5 בגן הוורדים", stops).first()
+        assertEquals("bus.line", guess.toolId)
+        assertTrue(guess.score < config.executeThreshold && guess.score >= config.suggestThreshold, "$guess")
+        assertTrue(bus.recognize("5 תפוחים", stops).isEmpty())
+    }
+
+    @Test
+    fun `how many digits a number has tells a line from a stop`() {
+        fun values(text: String) = bus.recognize(text, stops).firstOrNull()?.let { reading ->
+            reading.toolId to reading.params.mapValues { (it.value as SlotValue.Number).value.toInt() }
+        }
+        assertEquals("bus.line" to mapOf("line" to 5, "code" to 1234), values("5 1234"))
+        assertEquals("bus.line" to mapOf("line" to 71, "code" to 541), values("71 541"))
+        assertEquals("bus.code" to mapOf("code" to 1234), values("1234"))
+        assertEquals("bus.code" to mapOf("code" to 1234), values("תחנה 1 234"))
+        assertEquals("bus.code" to mapOf("code" to 1202), values("תחנה 12 02"))
+        assertEquals("bus.code" to mapOf("code" to 40), values("תחנה 40"))
+        assertEquals(null, values("40"))
+    }
+
+    @Test
+    fun `a slot of known names only takes no other name`() {
+        val player = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "music.artist",
+                    sentences = listOf("{artist}", "תפעיל {artist}"),
+                    slots = mapOf(
+                        "artist" to SlotSpec(SlotType.TEXT, required = true, known = Known.ARTISTS, knownOnly = true),
+                    ),
+                ),
+            ),
+            global,
+            config,
+        )
+        val artists = RecognitionContext(NOW, known = mapOf(Known.ARTISTS to InstalledApps(listOf("שלמה ארצי"))))
+        for (text in listOf("שלמה ארצי", "תפעיל שלמה ארצי")) {
+            assertTrue(player.recognize(text, artists).first().score >= config.executeThreshold, text)
+        }
+        assertTrue(player.recognize("תפעיל חיסכון בסוללה", artists).isEmpty())
+        assertTrue(player.recognize("תפעיל שלמה ארצי", RecognitionContext(NOW)).isEmpty())
+    }
+
+    @Test
+    fun `a known name may be a thing for a contact, and have a day for a list`() {
+        fun one(id: String, type: SlotType, kind: String) =
+            IntentSpec(id, sentences = listOf("{name}"), slots = mapOf("name" to SlotSpec(type, true, known = kind)))
+        val names = RuleRecognizer(
+            listOf(
+                one("contact", SlotType.CONTACT, Known.CONTACTS),
+                one("list", SlotType.LIST, Known.LISTS),
+                one("note", SlotType.TEXT, Known.NOTES),
+            ),
+            global,
+            config,
+        )
+        val known = mapOf(Known.CONTACTS to "דוד", Known.LISTS to "מטלות לשבת", Known.NOTES to "מתכון לשבת")
+        val here = RecognitionContext(NOW, known = known.mapValues { InstalledApps(listOf(it.value)) })
+        assertEquals(listOf("contact"), names.recognize("דוד", here).map { it.toolId })
+        assertEquals(listOf("list"), names.recognize("מטלות לשבת", here).map { it.toolId })
+        assertEquals(listOf("note"), names.recognize("מתכון לשבת", here).map { it.toolId })
     }
 }

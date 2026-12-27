@@ -7,6 +7,8 @@ coroutines = "1.11.0"
 serialization = "1.13.0"
 kaml = "0.104.0"
 zmanim = "3.1.0"
+xz = "1.13"
+zstdJni = "1.6.0-3"
 # AndroidX
 composeBom = "2026.12.00"
 material3 = "1.5.0"
@@ -41,6 +43,9 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 kaml = { module = "com.charleskorn.kaml:kaml", version.ref = "kaml" }
 zmanim = { module = "com.kosherjava:zmanim", version.ref = "zmanim" }
+# They only unpack the parts of a ZIM file (docs/adr/0023-own-zim-reader.md).
+xz = { module = "org.tukaani:xz", version.ref = "xz" }
+zstd-jni = { module = "com.github.luben:zstd-jni", version.ref = "zstdJni" }
 
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }

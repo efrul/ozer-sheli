@@ -20,7 +20,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import io.github.efrul.ozersheli.stt.SpeechError
@@ -31,13 +34,24 @@ import io.github.efrul.ozersheli.stt.SpeechPort
  * Dictating into a field (a note, a list, the name of an event; docs/design/screens.md §4): the words heard so far show
  * in [heard] as they come, and the final words go to [onText], which adds them. A speech error is kept in [error] until
  * the screen has shown it.
+ *
+ * A [long] one, into a note or a list, goes on over pauses until it is stopped: each part goes to [LongDictation.onSaid]
+ * as it is said, with its marks and corrections ([DictatedWords]).
  */
-class Dictation(private val speech: SpeechPort?, private val onText: (String) -> Unit) {
+class Dictation(
+    private val speech: SpeechPort?,
+    private val long: LongDictation? = null,
+    private val onText: (String) -> Unit = {},
+) {
     var listening by mutableStateOf(false)
         private set
 
     /** What was heard so far, while listening. */
     var heard by mutableStateOf("")
+        private set
+
+    /** Something was already written in this dictation, and the next words go on after it. */
+    var goesOn by mutableStateOf(false)
         private set
 
     /** How loud the voice is now, 0 to 1. */
@@ -55,7 +69,7 @@ class Dictation(private val speech: SpeechPort?, private val onText: (String) ->
 
     /** The microphone button: listens, or stops and keeps what was heard. */
     fun toggle() {
-        if (listening) stop() else listen()
+        if (listening) back() else listen()
     }
 
     private fun stop() {
@@ -71,45 +85,83 @@ class Dictation(private val speech: SpeechPort?, private val onText: (String) ->
     /** Ends at once, and what was heard so far is kept: the screen is being left. */
     fun keep() {
         if (!listening) return
-        val words = heard.trim()
+        val words = lastHeard.trim()
         speech?.cancel()
         end()
-        if (words.isNotEmpty()) onText(words)
+        if (words.isNotEmpty()) write(words)
+    }
+
+    /** Writes [said], and says whether the dictation goes on after it. */
+    private fun write(said: String): Boolean {
+        val long = long
+        if (long == null) {
+            onText(said)
+            return false
+        }
+        for (part in DictatedWords.read(said, long.rows())) {
+            if (part == Dictated.Stop) return false
+            long.onSaid(if (part is Dictated.Words) part.copy(first = !goesOn) else part)
+            goesOn = true
+        }
+        return true
     }
 
     private fun end() {
         listening = false
         ending = false
         heard = ""
+        lastHeard = ""
         level = 0f
     }
+
+    /** What the engine said last, before [DictatedWords.shown] made it [heard]. */
+    private var lastHeard = ""
 
     /** Listens; the host has made sure of the microphone permission. */
     fun listen() {
         val speech = speech ?: return
         end()
         listening = true
+        goesOn = false
         error = null
         speech.start(emptyList()) { event ->
             when (event) {
-                is SpeechEvent.Partial -> heard = event.text
+                is SpeechEvent.Partial -> {
+                    lastHeard = event.text
+                    heard = if (long == null) event.text else DictatedWords.shown(event.text)
+                }
 
                 is SpeechEvent.Level -> level = event.value
+
+                is SpeechEvent.Piece -> {
+                    heard = ""
+                    lastHeard = ""
+                    val best = event.hypotheses.firstOrNull { it.isNotBlank() }
+                    if (best != null && !write(best.trim())) {
+                        speech.cancel()
+                        end()
+                    }
+                }
 
                 is SpeechEvent.Final -> {
                     end()
                     val best = event.hypotheses.firstOrNull { it.isNotBlank() }
-                    if (best != null) onText(best.trim()) else error = SpeechError.NO_MATCH.message
+                    if (best != null) write(best.trim()) else silent()
                 }
 
                 is SpeechEvent.Error -> {
                     end()
-                    error = event.error.message
+                    if (event.error == SpeechError.NO_MATCH) silent() else error = event.error.message
                 }
 
                 SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended -> Unit
             }
         }
+    }
+
+    /** Nothing was heard, which is worth telling only when nothing was heard before it either. */
+    private fun silent() {
+        if (!goesOn) error = SpeechError.NO_MATCH.message
     }
 
     fun denied() {
@@ -125,6 +177,9 @@ class Dictation(private val speech: SpeechPort?, private val onText: (String) ->
         speech?.release()
     }
 }
+
+/** A dictation that goes on over pauses. In [rows], as in a list, "זהו" ends it too. */
+class LongDictation(val rows: () -> Boolean = { false }, val onSaid: (Dictated) -> Unit)
 
 /** The [state] of a screen's dictation, and its microphone button, which asks for the permission first. */
 class DictationHost(val state: Dictation, val toggle: () -> Unit)
@@ -149,19 +204,48 @@ fun DictateAtOnce(dictation: DictationHost, asked: Boolean, ready: Boolean) {
 
 private const val UNLOCKED_WITHIN_MS = 60_000L
 
-/** Makes the speech input of a field that is dictated into; null, as outside the app, where nothing listens. */
-val LocalSpeechInput = staticCompositionLocalOf<() -> SpeechPort?> { { null } }
+/**
+ * Makes the speech input of a field that is dictated into, for one phrase or for a long dictation; null, as outside the
+ * app, where nothing listens.
+ */
+val LocalSpeechInput = staticCompositionLocalOf<(long: Boolean) -> SpeechPort?> { { null } }
+
+/** A dictation of one phrase, into a field of one line. */
+@Composable
+fun rememberDictation(onText: (String) -> Unit): DictationHost {
+    val speech = LocalSpeechInput.current
+    val said by rememberUpdatedState(onText)
+    return rememberMade { Dictation(speech(false)) { said(it) } }
+}
+
+/**
+ * A long dictation: it goes on until it is stopped, and meanwhile the screen stays on. In [rows] each thing said is an
+ * item of its own.
+ */
+@Composable
+fun rememberLongDictation(rows: Boolean, onSaid: (Dictated) -> Unit): DictationHost {
+    val speech = LocalSpeechInput.current
+    val said by rememberUpdatedState(onSaid)
+    val inRows by rememberUpdatedState(rows)
+    val host = rememberMade { Dictation(speech(true), LongDictation({ inRows }) { said(it) }) }
+    val view = LocalView.current
+    DisposableEffect(host.state.listening) {
+        view.keepScreenOn = host.state.listening
+        onDispose { view.keepScreenOn = false }
+    }
+    // The microphone does not stay open behind another app.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { host.state.keep() }
+    return host
+}
 
 /**
  * A dictation through [LocalSpeechInput] for as long as the screen is there; it tells its own errors, and one "back"
  * while it listens only ends it.
  */
 @Composable
-fun rememberDictation(onText: (String) -> Unit): DictationHost {
+private fun rememberMade(make: () -> Dictation): DictationHost {
     val context = LocalContext.current
-    val speech = LocalSpeechInput.current
-    val said by rememberUpdatedState(onText)
-    val dictation = remember { Dictation(speech()) { said(it) } }
+    val dictation = remember { make() }
     DisposableEffect(dictation) { onDispose { dictation.release() } }
     BackHandler(enabled = dictation.listening, onBack = dictation::back)
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

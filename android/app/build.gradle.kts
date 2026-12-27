@@ -312,6 +312,10 @@ androidComponents {
 
 dependencies {
     implementation(project(":core:builtins")) // pure builtins; brings core:engine, core:skills and core:nlu
+    implementation(project(":core:zim")) // Wikipedia from a file on the phone (ADR-0023)
+    // The native code of zstd for Android is in the .aar; the .jar, for the tests, has that of computers.
+    implementation(libs.zstd.jni) { artifact { type = "aar" } }
+    testRuntimeOnly(libs.zstd.jni)
     implementation(project(":android:designsystem"))
     implementation(project(":android:data"))
     implementation(project(":android:widgets"))
@@ -330,6 +334,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
+    testImplementation(testFixtures(project(":core:zim")))
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)

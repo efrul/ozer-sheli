@@ -54,6 +54,7 @@ flowchart TB
 | `core:skills` | Kotlin/JVM | מודל החבילה (`ozer-pack/1`), טעינה מ-YAML/JSON/zip, אימות, רישום כלים, אינדקס קטגוריות ותגיות, הרצת דוגמאות כבדיקות | `core:nlu` |
 | `core:engine` | Kotlin/JVM | Plan IR, `PlanRunner`, ממשקי `Executor`, תבניות טקסט ומשתנים (`{c.phone}`), תנאים בטוחים, דוח ביצוע | `core:skills` |
 | `core:builtins` | Kotlin/JVM | יכולות מובנות טהורות: מחשבון, אחוזים, המרות יחידות, סינון והתאמה, תאריכים, לוח עברי (KosherJava) | `core:engine` |
+| `core:zim` | Kotlin/JVM | קריאת קובצי ZIM (ויקיפדיה בלי רשת): חיפוש ערך לפי שם והפניות, וטקסט בלי HTML ([ADR-0023](adr/0023-own-zim-reader.md)) | – |
 | `tools:cli` | Kotlin/JVM app | `ozer`: אימות חבילות, הרצת הבנה על טקסט, הרצת בדיקות החבילות, אריזה ל-`.ozpack` | כל `core:*` |
 | `android:designsystem` | Android lib | ערכת נושא M3 Expressive, סגנונות מוגדרים מראש, גופנים, רכיבים משותפים | – |
 | `android:data` | Android lib | Room (פתקים, תזכורות, רשימות, היסטוריה, אוטומציות), DataStore להגדרות | – |
@@ -115,6 +116,7 @@ sequenceDiagram
 | פתקים, תזכורות, רשימות ופריטים, היסטוריה, אוטומציות, פעולות אישיות, אירועי היומן | Room (`android:data`) | גיבוי ושחזור בקובץ JSON ([backup.md](platform/backup.md)) |
 | הגדרות, סגנון עיצוב, סדר הלוח, המקומות השמורים (הכתובת והמיקום של הבית והעבודה) | DataStore | |
 | אילו תזכורות פתוחות כבר צלצלו, ולאיזו שעה | DataStore (`reminder_rings`) | קובץ נפרד מההגדרות. כך קביעה מחדש של התזכורות, בכל הפעלה של התהליך, לא מצלצלת שוב ([automation.md §2](platform/automation.md#2-מי-מריץ-את-המנוע)) |
+| שמות של תחנות שכבר שאלו עליהן ונמצאו | DataStore (`asked_stops`) | 200 האחרונות. מהן "כיכר השעון" לבד הוא בקשה ([stage1-rules.md §2.4](nlu/stage1-rules.md#24-שמות-שהמכשיר-מכיר-known)) |
 | האם הטלפון בתוך המעגל של כל מקום שאוטומציה מחכה לו | SharedPreferences (`place_presence`) | נשמר בין הפעלות, כדי שה"נכנס" שאנדרואיד אומר כשקובעים מעגל לא ייחשב הגעה ([automation.md §8](platform/automation.md#8-מה-מומש)) |
 | חבילות כישורים מותקנות | `filesDir/packs/<id>/<version>/` | כולל `pack.json` קנוני, חתימה ומקור |
 | מודלים מיובאים | `filesDir/models/<id>/` | נבדקים לפי sha256 לפני טעינה |
@@ -146,6 +148,8 @@ sequenceDiagram
 
 גרסה 8 הוסיפה את `alertStyle` לתזכורות ולאירועים: איך להתריע, או ריק כשההגדרה קובעת. גרסה 9 הוסיפה לפתק את `archivedAt`
 ואת `deletedAt`, מתי הועבר לארכיון ומתי נמחק. פתק שנמחק נשאר בטבלה 30 יום, ואז השורה נמחקת.
+גרסה 10 הוסיפה את בתי הכנסת והתפילות שבהם, `shuls` ו-`minyanim` ([ADR-0024](adr/0024-own-minyanim.md)): השעה הקבועה, או
+זמן מזמני היום וההפרש ממנו, הימים, וכמה דקות לפני להזכיר.
 
 החודשים העבריים ממוספרים כמו ב-`JewishCalendar` של KosherJava: ניסן 1 … אדר 12, אדר ב׳ 13. `MigrationTest` בודק את
 ההגירה מכל גרסה קודמת לגרסה האחרונה, עם הנתונים.

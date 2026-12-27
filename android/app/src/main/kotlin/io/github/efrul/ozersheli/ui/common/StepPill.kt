@@ -23,12 +23,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
@@ -78,11 +81,15 @@ internal fun StepPill(
                     title,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.SemiBold,
-                        lineHeight = 20.sp,
+                        lineHeight = 20.sp.within(26.dp),
                     ),
                     maxLines = 1,
                     softWrap = false,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp, stepSize = 0.5.sp),
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp.within(14.dp),
+                        maxFontSize = 16.sp.within(21.dp),
+                        stepSize = 0.5.sp,
+                    ),
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Icon(painterResource(OzerIcons.ExpandMore), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -90,17 +97,33 @@ internal fun StepPill(
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     subtitle,
-                    style = rowDetailStyle.copy(lineHeight = 14.sp),
+                    style = rowDetailStyle.copy(lineHeight = 14.sp.within(19.dp)),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 8.sp.within(11.dp),
+                        maxFontSize = 12.sp.within(16.dp),
+                        stepSize = 0.5.sp,
+                    ),
                 )
             }
         }
         IconButton(onClick = { onStep(true) }, modifier = Modifier.width(ARROW)) {
             Icon(painterResource(OzerIcons.Forward), labels.next)
         }
+    }
+}
+
+/** This size, or as large as fits in [room]: the pill is as high for every font size, and both of its lines are in it. */
+@Composable
+private fun TextUnit.within(room: Dp): TextUnit = with(LocalDensity.current) {
+    if (toDp() >
+        room
+    ) {
+        room.toSp()
+    } else {
+        this@within
     }
 }
 

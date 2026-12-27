@@ -382,6 +382,7 @@ object OzerIcons {
         "calendar_month" -> Month
         "hebcal", "date" -> Today
         "search", "web", "travel_explore" -> Search
+        "wiki" -> Book
         "help" -> Help
         "info" -> Info
         "lightbulb" -> Lightbulb

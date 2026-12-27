@@ -46,7 +46,7 @@ class HappeningFormsTest {
 
     private val picked = mutableListOf<PlanCall>()
     private val apps = listOf("Waze", "WhatsApp", "ספוטיפיי").map { AppEntry(it.lowercase(), "", it, emptyList()) }
-    private val picks = AppPicks(apps = { apps })
+    private val picks = AppPicks(apps = { apps }, shuls = { listOf("אוהל משה", "המניין המרכזי") })
 
     private fun tools(kind: AutomationTool.Kind) = (Happening.entries.flatMap { it.tools.asList() } + MORE).map {
         AutomationTool(it, kind, name = it, icon = null, tags = emptyList(), params = emptyList())
@@ -139,6 +139,21 @@ class HappeningFormsTest {
         tap("היומן משתנה")
         tap("אירוע נמחק")
         assertEquals(PlanCall("trigger.calendar.change", mapOf("state" to words("removed"))), ok())
+    }
+
+    @Test
+    fun aMinyanIsOfAPrayer_somewhere_aWhileAhead() {
+        openWhen()
+        tap("מניין")
+        assertEquals(PlanCall("trigger.minyan", mapOf("before" to JsonPrimitive(600))), ok())
+        tap("מנחה")
+        tap("אוהל משה")
+        compose.captureScreen("automation_when_minyan")
+        tap("חצי שעה לפני")
+        assertEquals(
+            mapOf("prayer" to words("mincha"), "shul" to words("אוהל משה"), "before" to JsonPrimitive(1800)),
+            ok().args,
+        )
     }
 
     @Test

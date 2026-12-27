@@ -61,6 +61,21 @@ class EventsAddTest {
     private fun CalendarEvent.start() = Instant.ofEpochMilli(startAt).atZone(zone).toLocalDateTime().toString()
 
     @Test
+    fun `an event on the last day of every month, and on every first of a Hebrew one`() = runTest {
+        val end = add("title" to "סגירת קופה", "repeat" to "month_end", "time" to "17:00")
+        assertEquals("רשמתי ביומן, ביום האחרון של כל חודש ב-17:00: סגירת קופה.", end.data["text"])
+        assertEquals("2026-12-31T17:00", saved().single().start())
+        end.undo!!.invoke()
+
+        val start = add("title" to "סעודה", "repeat" to "hebrew_monthly", "time" to "")
+        assertEquals("רשמתי ביומן, בכל ראש חודש: סעודה.", start.data["text"])
+        val event = saved().single()
+        assertEquals("2027-01-09T00:00", event.start())
+        assertTrue(event.allDay)
+        assertEquals(1, event.hebrewDay)
+    }
+
+    @Test
     fun `an event with an hour gets the usual alert, and undo takes it back`() = runTest {
         val result = add("title" to "פגישה עם רונית", "when" to "2026-12-23T10:00")
         assertTrue(result.ok)

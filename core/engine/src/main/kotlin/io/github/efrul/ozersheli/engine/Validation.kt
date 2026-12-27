@@ -136,7 +136,7 @@ class EngineChecks(private val filters: TemplateFilters = TemplateFilters.STANDA
         tool.ask?.he?.let { ask ->
             val at = path.key("ask")
             checks.template(ask, sayNames, at.key("he"), TEMPLATE, tool.id)
-            if (tool.rows?.request == null && tool.followups.none { !it.prefill }) {
+            if (tool.rows?.request == null && tool.followups.isEmpty()) {
                 checks.error(
                     TEMPLATE,
                     at,

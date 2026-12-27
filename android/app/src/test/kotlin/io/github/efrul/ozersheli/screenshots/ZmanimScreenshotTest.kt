@@ -246,6 +246,8 @@ class ZmanimScreenshotTest {
     private open class NoActions : ZmanimActions {
         override fun place() = Unit
 
+        override fun minyanim() = Unit
+
         override fun remind(date: LocalDate, row: ZmanRow, minutesBefore: Int?) = Unit
     }
 }

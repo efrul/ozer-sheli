@@ -51,7 +51,7 @@ internal class RowChoice private constructor(
         if (word.length > 2 && word.first() in JOINED) listOf(word, word.drop(1)) else listOf(word)
 
     private fun words(text: String): List<String> = ParamValues.normalizeText(text).split(' ').map {
-        it.trim(',', '.', '?', '!', ':', '·')
+        it.trim(',', '.', '?', '!', ':', '·', '(', ')')
     }.filter { it.isNotEmpty() }
 
     companion object {

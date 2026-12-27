@@ -4,18 +4,19 @@ import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.platform.ScreenContent
+import io.github.efrul.ozersheli.platform.ScreenLook
 
 /**
- * `screen.read`: the text of the screen the assistant was opened over → `text`, and `numbers` (the phone numbers in
- * it); since 0.5 also `addresses` and `address` (the first), and `gist`, the line a reminder "על זה" is about (U33).
- * Fails with "no screen content" when there is none: the window was opened from the app or a widget, or "use text
- * from screen" is off in the phone's assistant settings.
+ * `screen.read`: the text of the screen under the assistant → `text`, and `numbers` (the phone numbers in it); since 0.5
+ * also `addresses` and `address` (the first), and `gist`, the line a reminder "על זה" is about (U33). It fails with one
+ * of the reasons of [ScreenLook].
  */
-class ScreenRead(private val screen: ScreenContent) : Builtin {
+class ScreenRead(private val screen: ScreenLook) : Builtin {
     override val id = "screen.read"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val text = screen.text ?: return BuiltinResult.fail("no screen content")
+        val look = screen.text()
+        val text = look.value ?: return BuiltinResult.fail(look.reason ?: ScreenLook.NO_TEXT)
         return BuiltinResult(
             data = mapOf(
                 "text" to text,
