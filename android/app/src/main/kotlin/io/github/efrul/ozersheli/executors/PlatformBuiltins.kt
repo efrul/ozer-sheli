@@ -112,6 +112,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         StopwatchStatus(graph.stopwatch),
         TimersStart(graph.timers, graph.clock),
         TimersStop(graph.timers, graph.clock),
+        TimersChange(graph.timers, graph.clock),
         TimersLeft(graph.timers, graph.clock),
         SmsSend(AndroidSms(context, screens)),
         LocationHere(graph.location, graph.transit),
