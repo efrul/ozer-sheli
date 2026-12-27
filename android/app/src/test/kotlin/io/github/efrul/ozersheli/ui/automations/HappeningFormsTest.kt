@@ -145,6 +145,15 @@ class HappeningFormsTest {
         assertEquals(PlanCall("trigger.calendar.change", mapOf("state" to words("removed"))), ok())
     }
 
+    /** The triggers take only a time before: "אחרי" used to become the time itself. */
+    @Test
+    fun anEventHasNoAfter() {
+        openWhen()
+        tap("היומן")
+        tap("זמן אחר…")
+        compose.onNodeWithText("אחרי").assertDoesNotExist()
+    }
+
     @Test
     fun aMinyanIsOfAPrayer_somewhere_aWhileAhead() {
         openWhen()

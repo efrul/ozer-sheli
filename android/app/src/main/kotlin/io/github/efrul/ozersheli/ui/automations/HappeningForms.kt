@@ -207,9 +207,11 @@ private fun Ahead(before: Int, onBefore: (Int) -> Unit) {
             before = before / MINUTE,
             onBefore = {
                 asking = false
-                onBefore(maxOf(it, 0) * MINUTE)
+                onBefore(it * MINUTE)
             },
             onDismiss = { asking = false },
+            // The triggers have no "after", and it would be read as the time itself.
+            onlyBefore = true,
         )
     }
 }
