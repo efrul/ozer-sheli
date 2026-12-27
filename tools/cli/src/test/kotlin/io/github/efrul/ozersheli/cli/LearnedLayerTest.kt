@@ -3,8 +3,10 @@ package io.github.efrul.ozersheli.cli
 import io.github.efrul.ozersheli.nlu.learned.LearningLine
 import io.github.efrul.ozersheli.nlu.learned.ToolNet
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -13,8 +15,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.appendText
 import kotlin.io.path.bufferedReader
+import kotlin.io.path.createDirectories
 import kotlin.io.path.inputStream
 import kotlin.io.path.readBytes
+import kotlin.io.path.readLines
 import kotlin.io.path.writeText
 
 /** `ozer learn`, and `--learned` of `ozer run` and `ozer bench`, on the fixture repository. */
@@ -64,6 +68,35 @@ class LearnedLayerTest {
         val bench = runCli(repo, "bench", "--learned", "learned")
         assertTrue(bench.out.contains("What the assistant does, without the learned layer → with it:"), bench.out)
         assertTrue(bench.out.contains(Regex("runs the tool +\\d+\\.\\d% → \\d+\\.\\d%")), bench.out)
+    }
+
+    @Test
+    fun `bench takes guesses made elsewhere, and writes what is done with them`() {
+        val repo = Fixtures.repo(dir)
+        assertEquals(ExitCode.OK, runCli(repo, "learn", "-o", "learned", "--lines", "all.tsv").code)
+        val lines = repo.resolve("all.tsv").readLines()
+        assertTrue("none/coffee\theard\tתכין לי קפה" in lines, lines.toString())
+        assertTrue("sample.note\twritten\tשלא אשכח להתקשר לרופא" in lines, lines.toString())
+
+        runCli(repo, "bench", "--rows", "rows.jsonl")
+        val texts = repo.resolve("rows.jsonl").readLines()
+            .map { Json.parseToJsonElement(it).jsonObject.getValue("text").jsonPrimitive.content }
+        val guesses = texts.joinToString("") {
+            val text = JsonPrimitive(it).toString()
+            """{"text": $text, "tools": {"sample.note": 0.95, "sample.calc": 0.05}, "none": 0.0}""" + "\n"
+        }
+        val file = repo.resolve("guesses").createDirectories().resolve("mine.jsonl")
+        file.writeText(guesses)
+        runCli(repo, "bench", "--learned", "learned", "--guesses", "guesses", "--decisions", "does")
+        assertTrue(repo.resolve("does/alone.jsonl").readLines().size == texts.size)
+        assertTrue(repo.resolve("does/learned.jsonl").readLines().size == texts.size)
+        val does = repo.resolve("does/mine.jsonl").readLines().map { Json.parseToJsonElement(it).jsonObject }
+        assertEquals(texts, does.map { it.getValue("text").jsonPrimitive.content })
+        assertTrue(does.all { it.getValue("does").jsonPrimitive.content in setOf("run", "part", "ask") }, "$does")
+
+        file.writeText("{}\n")
+        val broken = runCli(repo, "bench", "--guesses", "guesses", "--decisions", "does")
+        assertTrue(broken.err.contains("mine.jsonl:1: cannot be read"), broken.err)
     }
 
     @Test
