@@ -9898,7 +9898,7 @@ web.search	אטרקציות לילדים ביום גשום
 web.search	איך מוציאים דרכון לקטין
 web.search	מה שעות הצ'ק אין הנהוגות במלון
 web.search	סרטים מומלצים לכל המשפחה
-web.search	מי שיחק בגבעת חלפון
+wiki.place	מי שיחק בגבעת חלפון
 web.search	על מה הסדרה שטיסל
 web.search	מתי יוצאת העונה הבאה של פאודה
 web.search	מה הסוף של הסרט אינספשן
@@ -9924,7 +9924,7 @@ web.search	מי זה הבעל שם טוב
 web.search	מי זאת מרי קירי
 wiki.detail	מי המציא את החשמל
 web.search	מי הוא מנכ״ל אפל
-web.search	מי צייר את המונה ליזה
+wiki.detail	מי צייר את המונה ליזה
 web.search	מה פירוש המילה פרגמטי
 wiki.ask	מה זה לשון סגי נהור
 web.search	מילה נרדפת לשמח
@@ -11146,3 +11146,45 @@ wiki.detail	מתי התגלה כוכב הלכת אורנוס
 wiki.detail	מתי התגלתה האנטיביוטיקה
 wiki.detail	באיזו שנה הומצא מנוע הקיטור
 wiki.detail	באיזו שנה הומצאה המצלמה
+wiki.detail	מה המטבע של פולין
+wiki.detail	תגיד מה המטבע של הונגריה
+wiki.detail	איזה מטבע יש להודו
+wiki.detail	מהו המטבע של דנמרק
+wiki.detail	מי ביים את רשימת שינדלר
+wiki.detail	מי הבמאי של הסנדק
+wiki.detail	אתה זוכר מי ביים את אי טי
+wiki.detail	מי ביימה את ליידי בירד
+wiki.detail	מי היה הבמאי של שובו של הג'דיי
+wiki.detail	מי השחקנים של סיינפלד
+wiki.detail	מי השחקנים הראשיים של שטיסל
+wiki.detail	מתי יצא הסרט פורסט גאמפ
+wiki.detail	מתי יצא הספר הנסיך הקטן
+wiki.detail	באיזו שנה יצא הסרט מטריקס
+wiki.detail	מתי יצאה הסדרה משחקי הכס
+wiki.detail	מי צייר את גרניקה
+wiki.detail	מי צייר את ליל כוכבים
+wiki.detail	תגידי לי מי צייר את הצעקה
+wiki.detail	מי הצייר של הנערה עם עגיל הפנינה
+wiki.detail	באיזו מדינה נמצאת ברצלונה
+wiki.detail	באיזו מדינה נמצא מגדל פיזה
+wiki.detail	באיזו ארץ נמצאת מכה
+wiki.detail	באיזה מדינה נמצאת קזבלנקה
+wiki.detail	באיזו מדינה נמצאים מפלי הניאגרה
+wiki.place	באיזה מטבע משתמשים ביפן
+wiki.place	איזה מטבע יש בצ'כיה
+wiki.place	מה המטבע בתאילנד
+wiki.place	מי שיחק בפורסט גאמפ
+wiki.place	מי משחקת בבארבי
+wiki.place	מי השחקנים בחברים
+wiki.place	מי מככב בגלדיאטור
+wiki.place	תגיד לי מי שיחק בסנדק
+wiki.place	מי הכוכבים בסקס והעיר הגדולה
+wiki.ask	מי זה היה משה מונטיפיורי
+wiki.ask	מי זאת הייתה רוזה פארקס
+wiki.ask	מי זה היה נפוליאון בכלל
+wiki.ask	מה זאת אומרת אירוניה
+wiki.ask	מה זאת אומרת היפותזה
+wiki.ask	מידע על לוויתנים
+wiki.ask	פרטים על המהפכה הצרפתית
+wiki.ask	תקריאי לי על הנילוס מתוך ויקיפדיה
+wiki.ask	ספר לי על איינשטיין מוויקיפדיה

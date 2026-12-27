@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.zim
 
 import java.io.Closeable
+import java.time.LocalDate
 
 /** What was found for a name that was said. */
 sealed interface Lookup {
@@ -34,6 +35,27 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         val near = nearest(name)
         if (near != null && near.away == 0) return read(near.entry)
         return meanings(name).takeIf { it != Lookup.Nothing } ?: near?.let { read(it.entry) } ?: chapter(name)
+    }
+
+    /**
+     * The article of [said] that says [fact] as of [today]. A name can be of a ship and of the film about it, so when the
+     * first article does not say who played in it, those that are titled as a film are looked at. What [find] gives, when
+     * none of them says it.
+     */
+    fun find(said: String, fact: Fact, today: LocalDate): Lookup {
+        val first = find(said)
+        if (fact.kinds.isEmpty() || (first is Lookup.Found && fact.of(first.article, today) != null)) return first
+        val name = plain(said)
+        val works = names(name).flatMap { one -> fact.kinds.asSequence().map { "$one ($it" } }
+            .flatMap { zim.startingWith(it.replace(' ', '_'), MAX_LONGER) }
+            .distinctBy { zim.resolve(it).index }.take(MAX_LONGER)
+            .mapNotNull { entry -> (read(entry) as? Lookup.Found)?.let { entry to it } }
+            .filter { (_, found) -> fact.of(found.article, today) != null }.toList()
+        return when (works.size) {
+            0 -> first
+            1 -> works.single().second
+            else -> Lookup.Which(name, works.map { it.first.asMeaning() })
+        }
     }
 
     /** "הכלכלה של יפן": the article "כלכלת יפן", or what the article "יפן" says in its chapter "כלכלה". */
