@@ -882,6 +882,7 @@
     <string name="history_run_again">להריץ שוב</string>
     <string name="history_fix">לתקן</string>
     <string name="history_delete">למחוק</string>
+    <string name="history_deleted_said">מחקתי את הבקשה</string>
     <string name="home_open_calendar">פתיחת לוח השנה</string>
     <string name="home_history">היסטוריה</string>
     <string name="settings_updates_row">בדיקת עדכונים</string>
