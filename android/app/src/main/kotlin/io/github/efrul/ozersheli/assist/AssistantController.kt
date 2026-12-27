@@ -363,6 +363,8 @@ class AssistantController(
             ResultAction.GRANT_END_CALL,
             ResultAction.GRANT_BLUETOOTH,
             ResultAction.GRANT_MUSIC,
+            ResultAction.GRANT_PHOTOS,
+            ResultAction.GRANT_VIDEOS,
             ResultAction.GRANT_BACKGROUND_LOCATION,
             ResultAction.GRANT_PHONE_STATE,
             ResultAction.NOTIFICATION_ACCESS,

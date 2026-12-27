@@ -88,6 +88,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         StorageStatusBuiltin(graph.deviceInfo),
         ClipboardRead(context),
         ClipboardWrite(context),
+        MediaLatest(context, graph.capabilities, screens),
         SettingsOpen(context, screens),
         MediaControl(context),
         AppsOpen(context, graph.appIndex, screens),

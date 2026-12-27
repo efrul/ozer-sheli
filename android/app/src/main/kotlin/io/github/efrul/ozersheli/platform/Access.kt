@@ -35,6 +35,8 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
     ),
     BLUETOOTH(Manifest.permission.BLUETOOTH_CONNECT, R.string.access_bluetooth, OzerIcons.Bluetooth),
     MUSIC(PhoneSongs.ACCESS, R.string.access_music, OzerIcons.Music),
+    PHOTOS(Manifest.permission.READ_MEDIA_IMAGES, R.string.access_photos, OzerIcons.Camera),
+    VIDEOS(Manifest.permission.READ_MEDIA_VIDEO, R.string.access_videos, OzerIcons.Camera),
     NOTIFICATIONS(Manifest.permission.POST_NOTIFICATIONS, R.string.access_notifications, OzerIcons.Notifications),
     MICROPHONE(Manifest.permission.RECORD_AUDIO, R.string.access_microphone, OzerIcons.Mic),
     DO_NOT_DISTURB(
