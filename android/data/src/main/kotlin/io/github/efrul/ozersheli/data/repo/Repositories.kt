@@ -129,8 +129,22 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     /** The notes [ids] as they are now, for [putBack] after a change to them. */
     suspend fun get(ids: Collection<Long>): List<Note> = dao.get(ids.toList())
 
-    /** Takes back what was done to several notes: each is again as it was. */
-    suspend fun putBack(notes: List<Note>) = notes.forEach { restore(it) }
+    /**
+     * Takes back what was done to several notes: each is again as it was, but for what was written in it since, and for
+     * a reminder that was set on it since.
+     */
+    suspend fun putBack(notes: List<Note>) = notes.forEach { note ->
+        val written = dao.get(note.id)?.takeIf { it.updatedAt > note.updatedAt } ?: note
+        restore(
+            note.copy(
+                title = written.title,
+                body = written.body,
+                checklist = written.checklist,
+                updatedAt = written.updatedAt,
+                reminderId = note.reminderId ?: written.reminderId,
+            ),
+        )
+    }
 
     suspend fun setPinned(ids: Collection<Long>, pinned: Boolean) = dao.setPinned(ids.toList(), pinned)
 
@@ -573,6 +587,9 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         return dao.allLists().firstOrNull { key.isNotEmpty() && HebrewText.listKey(it.name) == key }
     }
 
+    /** The list of the name [name] as it was typed, a new one when there is none of that very name ([findExactly]). */
+    suspend fun named(name: String): TaskList = findExactly(name) ?: createList(name)
+
     suspend fun findOrCreate(name: String): Pair<TaskList, Boolean> {
         findList(name)?.let { return it to false }
         val clean = HebrewText.listDisplayName(name)
@@ -605,7 +622,14 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
     }
 
     /** Puts items as they were before a change of theirs: checked or not, their text, their list and their place. */
-    suspend fun putBack(items: List<ListItem>) = db.withTransaction { items.forEach { dao.updateItem(it) } }
+    suspend fun putBack(items: List<ListItem>) =
+        db.withTransaction { withLiveList(items).forEach { dao.updateItem(it) } }
+
+    /** Those of [items] whose list is there: an item of one that was deleted since has nowhere to go back to. */
+    private suspend fun withLiveList(items: List<ListItem>): List<ListItem> {
+        val lists = dao.allLists().mapTo(HashSet()) { it.id }
+        return items.filter { it.listId in lists }
+    }
 
     suspend fun toggle(itemId: Long): ListItem? {
         val item = dao.getItem(itemId) ?: return null
@@ -659,8 +683,9 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         done
     }
 
+    /** Puts back items that were removed, unless their list is gone since. */
     suspend fun restoreItems(items: List<ListItem>) {
-        if (items.isNotEmpty()) dao.insertItems(items)
+        db.withTransaction { dao.insertItems(withLiveList(items)) }
     }
 }
 

@@ -7,6 +7,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.time.Instant
 import java.time.format.DateTimeParseException
 
@@ -51,6 +53,21 @@ class Backup internal constructor(internal val content: JsonObject) {
         internal const val SETTINGS = "settings"
 
         private val JSON = Json { prettyPrint = true }
+
+        /** More than any backup is, and what the memory of a phone still has room for. */
+        private const val MOST_BYTES = 32 * 1024 * 1024
+
+        /** What a file says, or null when it is too long to be a backup: a film can be picked too, by mistake. */
+        fun textOf(file: InputStream, most: Int = MOST_BYTES): String? {
+            val read = ByteArrayOutputStream()
+            val part = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val length = file.read(part)
+                if (length < 0) return read.toByteArray().decodeToString()
+                if (read.size() + length > most) return null
+                read.write(part, 0, length)
+            }
+        }
 
         /** Reads a file. */
         fun read(text: String): Read {

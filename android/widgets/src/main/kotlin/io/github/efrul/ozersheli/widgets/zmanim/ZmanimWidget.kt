@@ -20,6 +20,7 @@ import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
@@ -102,6 +103,7 @@ class ZmanimWidget : GlanceAppWidget() {
         val deps = context.widgetDependencies()
         val initialLook = deps.settings.appearance.first()
         val initialPlace = deps.settings.zmanim.first()
+        val widget = runCatching { GlanceAppWidgetManager(context).getAppWidgetId(id) }.getOrDefault(0)
         provideContent {
             val settings = WidgetSettings.from(currentState())
             val appearance by deps.settings.appearance.collectAsState(initialLook)
@@ -122,7 +124,7 @@ class ZmanimWidget : GlanceAppWidget() {
             val next = day.zmanim.firstOrNull { it.at.isAfter(now) }
             LaunchedEffect(next) {
                 val at = next?.at?.atZone(deps.clock.zone)?.toInstant() ?: return@LaunchedEffect
-                TimesWidgetReceiver.redrawAt(context, ZmanimWidgetReceiver::class.java, at)
+                TimesWidgetReceiver.redrawAt(context, ZmanimWidgetReceiver::class.java, at, widget)
             }
             WidgetTheme(settings, appearance) { ZmanimContent(day, next, now) }
         }
@@ -196,12 +198,15 @@ abstract class TimesWidgetReceiver : GlanceAppWidgetReceiver() {
         private val REDRAW_ACTIONS = setOf(Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, ACTION_REDRAW)
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-        /** Redraws the widgets of [receiver] soon after [at]; inexact, without waking the phone; a later call replaces it. */
-        fun redrawAt(context: Context, receiver: Class<out TimesWidgetReceiver>, at: Instant) {
+        /**
+         * Redraws the widgets of [receiver] soon after [at]; inexact, without waking the phone. A later call replaces
+         * it, but not that of another [widget]: where each shows times of its own, each has its next one.
+         */
+        fun redrawAt(context: Context, receiver: Class<out TimesWidgetReceiver>, at: Instant, widget: Int = 0) {
             val alarms = context.getSystemService(AlarmManager::class.java) ?: return
             val intent = Intent(context, receiver).setAction(ACTION_REDRAW)
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            val operation = PendingIntent.getBroadcast(context, 0, intent, flags)
+            val operation = PendingIntent.getBroadcast(context, widget, intent, flags)
             alarms.set(AlarmManager.RTC, at.plusSeconds(REDRAW_DELAY_S).toEpochMilli(), operation)
         }
 

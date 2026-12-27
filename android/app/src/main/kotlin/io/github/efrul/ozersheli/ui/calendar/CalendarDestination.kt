@@ -3,12 +3,14 @@ package io.github.efrul.ozersheli.ui.calendar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.HebrewDates
@@ -57,6 +59,15 @@ fun CalendarDestination(
         }
         opened = today
     }
+    // The phone's calendar does not tell of its changes, which are made in another app: it is read again on the way
+    // back from there.
+    var returns by remember { mutableIntStateOf(0) }
+    var away by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        if (away) returns++
+        onPauseOrDispose { away = true }
+    }
+    val waiting by graph.reminders.pending.collectAsStateWithLifecycle(initialValue = emptyList())
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
     val where = place ?: return
     val now = settings ?: return
@@ -72,7 +83,7 @@ fun CalendarDestination(
         graph.events.observeBetween(dayStart(from, zone), dayStart(until, zone))
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     var others by remember { mutableStateOf(MonthOthers()) }
-    LaunchedEffect(from, until, ours, now) {
+    LaunchedEffect(from, until, ours, now, waiting, returns) {
         others = withContext(Dispatchers.IO) { monthOthers(graph, from, until, zone, now) }
     }
     val byDay = remember(ours, from, until) { CalendarModel.occurrences(ours, from, until, zone) }
@@ -86,7 +97,7 @@ fun CalendarDestination(
     }
     val month = remember(months, page) { months(page) }
     var device by remember { mutableStateOf(emptyMap<LocalDate, List<DayEntry>>()) }
-    LaunchedEffect(selected, now) {
+    LaunchedEffect(selected, now, returns) {
         // The days beside the selected one too, for the finger that turns to them.
         val days = listOf(selected, selected.plusDays(1), selected.minusDays(1))
         device = device.filterKeys { now.deviceEvents && it in days }

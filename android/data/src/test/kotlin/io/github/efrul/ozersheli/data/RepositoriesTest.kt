@@ -170,6 +170,30 @@ class RepositoriesTest {
     }
 
     @Test
+    fun lists_whatIsTakenBackAfterItsListWasDeletedStaysOut() = runTest {
+        val repo = ListsRepository(db, clock)
+        val old = repo.createList("ישן")
+        val shopping = repo.createList("קניות")
+        val (milk, bread) = repo.addItems(old.id, listOf("חלב", "לחם"))
+        repo.removeItems(listOf(bread))
+        repo.moveItems(listOf(milk), shopping.id)
+        repo.deleteList(old.id)
+        repo.putBack(listOf(milk))
+        repo.restoreItems(listOf(bread))
+        assertEquals(listOf("חלב"), repo.get(shopping.id)!!.items.map { it.text })
+    }
+
+    @Test
+    fun lists_aNameThatWasTypedIsTheNameOfTheList() = runTest {
+        val repo = ListsRepository(db, clock)
+        val shopping = repo.createList("קניות")
+        assertEquals(shopping.id, repo.named("קניות").id)
+        assertNotEquals("not the one that it starts like", shopping.id, repo.named("קניות לשבת").id)
+        assertEquals("הורים", repo.named("הורים").name)
+        assertEquals(3, repo.allLists().size)
+    }
+
+    @Test
     fun lists_openItemsByListInOrder() = runTest {
         // The items line of the list cards (the design review, D18): open items only, in each list's order.
         val repo = ListsRepository(db, clock)
@@ -673,6 +697,17 @@ class RepositoriesTest {
         assertEquals(listOf("green", "green", null), listOf(one, two, three).map { notes.get(it.id)!!.color })
         notes.putBack(before)
         assertEquals(before, notes.get(ids))
+    }
+
+    @Test
+    fun notes_whatWasWrittenSinceStaysWhenAChangeIsTakenBack() = runTest {
+        val before = NotesRepository(db.notes(), clock).create("ישן", "")
+        val notes = NotesRepository(db.notes(), Clock.offset(clock, Duration.ofSeconds(5)))
+        notes.setColor(listOf(before.id), "green")
+        notes.archive(listOf(before.id))
+        val written = notes.write(before.id, "חדש", "שורה", "green", pinned = false)!!
+        notes.putBack(listOf(before))
+        assertEquals(written.copy(color = null, archivedAt = null), notes.get(before.id))
     }
 
     @Test
