@@ -364,6 +364,8 @@ class AutomationPieces(
 
             "trigger.minyan" -> OzerIcons.Synagogue
 
+            "trigger.every", "trigger.every.days" -> OzerIcons.Timer
+
             SaidCommands.TOOL -> OzerIcons.Voice
 
             else -> deviceIcon(call.call)

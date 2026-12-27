@@ -182,6 +182,7 @@ object AutomationTiles {
         OwnGroup(
             R.string.pick_group_time,
             Own(PartTile(TileLabel(R.string.pick_zman), OzerIcons.Candle, Opens.Zman), "trigger.zmanim"),
+            happens(R.string.pick_every, OzerIcons.Timer, Happening.EVERY),
             happens(R.string.pick_minyan, OzerIcons.Synagogue, Happening.MINYAN),
         ),
         OwnGroup(

@@ -22,7 +22,8 @@
 
 | MacroDroid | אצלנו | איך |
 |---|---|---|
-| יום ושעה, מרווח קבוע | **יש**, בלי "כל רבע שעה" | `trigger.time.at`. מרווח הוא `AlarmManager` |
+| יום ושעה | **יש** | `trigger.time.at` |
+| מרווח קבוע | **יש** (0.6), מ-10 דקות | `trigger.every`. בטלפון ישן אנדרואיד מעיר בערך פעם ב-9 דקות |
 | זריחה ושקיעה | **יש**, וכל זמני היום | `trigger.zmanim` |
 | סוללה, חשמל, אוזניות | **יש** | `trigger.battery.below`, `trigger.charging`, `trigger.headphones` |
 | בלוטות', וויפי, שם רשת | **יש** | `trigger.bluetooth`, `trigger.wifi` |
