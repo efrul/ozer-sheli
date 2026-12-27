@@ -369,7 +369,7 @@ class AssistActivity : ComponentActivity() {
     private fun hostAction(action: ResultAction) {
         when (action) {
             ResultAction.OPEN -> {
-                startActivity(openIntentFor(this, controller.state.value.result))
+                startActivity(openIntentFor(this, controller.state.value.result?.toolId))
                 finish()
             }
 
