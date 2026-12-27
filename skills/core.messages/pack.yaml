@@ -1,9 +1,9 @@
 format: ozer-pack/1
 id: core.messages
-version: 0.3.1
+version: 0.4.0
 engine: ">=0.5.0"
 name: { he: "הודעות", en: "Messages" }
-description: { he: "שליחת SMS לאיש קשר, תמיד אחרי אישור, ופתיחת הודעת וואטסאפ מוכנה. בלי הרשאה לשלוח SMS, ההודעה נפתחת מוכנה באפליקציית ההודעות." }
+description: { he: "שליחת SMS לאיש קשר או למספר, תמיד אחרי אישור, ופתיחת הודעת וואטסאפ מוכנה. בלי הרשאה לשלוח SMS, ההודעה נפתחת מוכנה באפליקציית ההודעות." }
 summary: { he: "לשלוח הודעה לאיש קשר ב-SMS או בוואטסאפ" }
 category: communication/messages
 tags: [messages, needs-contact]
@@ -144,6 +144,72 @@ tools:
       - "תשלח לאמא הודעה שאני בדרך"
       - "תפתח את וואטסאפ"
       - "תתקשר לאמא בוואטסאפ"
+
+  # To a number that was said, and not to a contact (after 0.5.0-beta.2: the filter "intl").
+  - id: sms.to_number
+    kind: action
+    name: { he: "הודעה למספר" }
+    description: { he: "שולח SMS למספר שנאמר, אחרי אישור, או פותח צ'אט וואטסאפ איתו עם ההודעה מוכנה. לאיש קשר: sms.compose." }
+    params:
+      number: { type: phone, required: true, ask: { he: "לאיזה מספר?" } }
+      text: { type: text, required: true, ask: { he: "מה לכתוב?" } }
+      app:
+        type: enum
+        list: msg_app
+        required: false
+        default: sms
+        ask: { he: "בהודעה או בוואטסאפ?" }
+        suggest: [sms, whatsapp, "תמיד בהודעה", "תמיד בוואטסאפ"]
+    run:
+      steps:
+        - call: sms.send
+          args: { number: "{number}", text: "{text}" }
+          if: "app == 'sms'"
+          as: m
+        - call: whatsapp.open_chat
+          args: { phone: "{number|intl}", text: "{text}" }
+          if: "app == 'whatsapp'"
+    confirm: always
+    say:
+      he: "{m.text|default:פתחתי וואטסאפ עם ההודעה.}"
+      he.fail: "לא הצלחתי לפתוח את ההודעה ל-{number}."
+    sentences:
+      he:
+        - "~send <sms_word> (ל|למספר |אל ){number} [ש]{text}"
+        - "~send <sms_word> (ל|למספר |אל ){number}"
+        - "~send (ל|למספר |אל ){number} <sms_word> [ש]{text}"
+        - "~write [<sms_word>] (ל|למספר |אל ){number} [<sms_word>] [ש]{text}"
+        - "<sms_word> (ל|למספר |אל ){number} [ש]{text}"
+        - "<sms_word> (ל|למספר |אל ){number}"
+        - "~send <sms_word> [ב]{app!} (ל|למספר |אל ){number} [ש]{text}"
+        - "~send [<sms_word>] (ל|למספר |אל ){number} {app!} [ש]{text}"
+        - "~send {app!} (ל|למספר |אל ){number} [ש]{text}"
+        - "~send {app!} (ל|למספר |אל ){number}"
+        - "{app!} (ל|למספר |אל ){number} [ש]{text}"
+    examples:
+      - text: "תשלח הודעה ל-0541234567 שאני בדרך"
+        params: { number: "0541234567", text: "אני בדרך" }
+      - text: "תשלחי סמס למספר 052-1112233 שהגעתי"
+        params: { number: "0521112233", text: "הגעתי" }
+      - text: "תשלחו הודעה לאפס חמש ארבע אחת שתיים שלוש ארבע חמש שש שבע שאני מאחר"
+        params: { number: "0541234567", text: "אני מאחר" }
+      - text: "תשלח וואטסאפ ל-0541234567 שלום"
+        params: { number: "0541234567", text: "שלום", app: whatsapp }
+      - text: "תשלחי ל-0541234567 בוואטסאפ שאני למטה"
+        params: { number: "0541234567", text: "אני למטה", app: whatsapp }
+      - text: "תשלח הודעה למספר 0541234567"
+        params: { number: "0541234567" }
+      - "תכתוב ל-0501234567 שהחבילה הגיעה"
+      - "הודעה ל-0521234567 שהפגישה בחמש"
+      - "תכתבי הודעה למספר 03-5551234 שאני צריכה תור"
+      - "שלח מסרון ל-0531234567 תודה רבה"
+      - "וואטסאפ ל-0521234567 שאני בחניה"
+      - "תשלח לי בבקשה הודעה ל-0541112222 שאני מגיע"
+    negatives:
+      - "תשלח הודעה לאמא שהמספר הוא 0541234567"
+      - "תתקשר ל-0541234567"
+      - "תשמור את המספר 0541234567 בשם רונית"
+      - "תשלח לאמא הודעה שאני בדרך"
 
   - id: sms.open
     kind: action

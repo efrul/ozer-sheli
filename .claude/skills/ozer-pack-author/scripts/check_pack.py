@@ -46,7 +46,7 @@ TEXT_FIELDS = {'', '.query', '.name', '.label', '.text', '.summary'}
 KINDS = {'action', 'query', 'trigger', 'condition'}
 CONFIRM = {'never', 'ambiguous', 'always'}
 EXTRA_TYPES = {'string', 'int', 'long', 'bool', 'double', 'stringList', 'intList'}
-FILTERS = {'url', 'digits', 'upper', 'lower', 'hm', 'date', 'relative', 'day', 'human', 'days', 'hebdate', 'default'}
+FILTERS = {'url', 'digits', 'intl', 'upper', 'lower', 'hm', 'date', 'relative', 'day', 'human', 'days', 'hebdate', 'default'}
 ID_RE = re.compile(r'^[a-z0-9]+(\.[a-z0-9_-]+)+$')
 SEMVER_RE = re.compile(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')
 NOW_RE = re.compile(r'^\d{4}-\d\d-\d\dT\d\d:\d\d')
@@ -558,7 +558,7 @@ def check(pack, path, strict):
             for name, fields, flt in placeholders(data):
                 texty = fields in TEXT_FIELDS and ((params.get(name) or {}).get('type') in FREE_TYPES
                                                    or name not in params)
-                if texty and not re.search(r'\|(url|digits)', flt) and ':' in data:
+                if texty and not re.search(r'\|(url|digits|intl)', flt) and ':' in data:
                     r.hint(TW, f'{{{name}{fields}}} puts text into a URI; add |url')
             if it.get('package') and not (t.get('requires') or {}).get('apps') and not t.get('fallback'):
                 r.hint(TW, f'the intent targets {it["package"]}: add requires.apps and a fallback for phones '

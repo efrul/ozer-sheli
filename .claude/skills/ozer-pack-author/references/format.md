@@ -327,7 +327,7 @@ say:
 ```
 
 Placeholders: `{param}`, `{param.field}`, `{result.field}` (for builtins that return data, or a step's `as` name).
-Filters: `|url`, `|digits`, `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|relative` (מחר ב-08:00,
+Filters: `|url`, `|digits`, `|intl` (a phone number with its country, "972541234567"; since 0.5), `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|relative` (מחר ב-08:00,
 ביום שישי), `|day` (the day alone: היום, מחר, ביום שישי, ב-28 בדצמבר; engine 0.3), `|hebdate` (ו׳ בטבת), `|days` (a
 `weekdays` value as said: "כל יום ראשון", "בימי חול"), `|default:text`.
 
