@@ -29,7 +29,8 @@ data class ListUiState(
     val adding: Boolean = false,
     val loading: Boolean = true,
 ) {
-    /** The items of [current], sorted once for a state and not on every read. */
+    /** The items of [current] in their order, sorted once for a state and not on every read. */
+    val items: List<ListItem> by lazy { current?.sortedItems.orEmpty() }
     val open: List<ListItem> by lazy { current?.open.orEmpty() }
     val done: List<ListItem> by lazy { current?.done.orEmpty() }
 }
@@ -94,7 +95,7 @@ class ListViewModel(private val graph: AppGraph, private val id: Long, add: Bool
         change { graph.lists.moveItems(items, graph.lists.findOrCreate(name).first.id) }
     }
 
-    /** The open items of the list in their new order, after a drag or a TalkBack move. */
+    /** The items of the list in their new order, after a drag or a TalkBack move. */
     fun reorder(list: Long, ids: List<Long>) = change { graph.lists.reorder(list, ids) }
 
     fun rename(list: Long, name: String) {

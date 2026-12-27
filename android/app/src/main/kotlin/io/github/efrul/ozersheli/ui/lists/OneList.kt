@@ -3,10 +3,13 @@
 package io.github.efrul.ozersheli.ui.lists
 
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -18,6 +21,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -30,6 +35,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Shape
@@ -44,14 +50,11 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.designsystem.component.GroupGap
-import io.github.efrul.ozersheli.designsystem.component.GroupRow
-import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.rowShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.ui.common.AddRow
 import io.github.efrul.ozersheli.ui.common.DictationHost
-import io.github.efrul.ozersheli.ui.common.DoneHeader
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.MicButton
 import io.github.efrul.ozersheli.ui.common.Selection
@@ -66,9 +69,6 @@ internal class OpenList(val selection: Selection, counting: MutableState<Boolean
 
     /** The add row was asked for by its button. */
     var adding by mutableStateOf(false)
-
-    /** The checked items are shown under their header. */
-    var showDone by mutableStateOf(false)
 }
 
 /** The [OpenList] of the list [id]; another list starts without a choice, and with its quantities at rest. */
@@ -83,8 +83,9 @@ internal fun rememberOpenList(id: Long?): OpenList {
 internal class RowActions(val onRemove: (ListItem) -> Unit, val onEdit: (ListItem) -> Unit)
 
 /**
- * One list: its open items, which are checked, swiped away and dragged by their handles, the row that adds to them, and
- * the checked ones. The tools float over its end ([ListTools]).
+ * One list: its items, which are checked, swiped away and dragged by their handles, and the row that adds to them. One
+ * that is checked stays in its place, and under the list all of those are cleared ([DoneFooter]). The tools float over
+ * its end ([ListTools]).
  */
 @Composable
 internal fun OneList(
@@ -99,14 +100,14 @@ internal fun OneList(
 ) {
     val listState = rememberLazyListState()
     val drag = remember(listState) { ItemDrag(listState) }
-    val open = drag.arrange(state.open)
-    val latestOpen by rememberUpdatedState(state.open)
-    LaunchedEffect(state.open) { drag.settle(state.open) }
+    val items = drag.arrange(state.items)
+    val latest by rememberUpdatedState(state.items)
+    LaunchedEffect(state.items) { drag.settle(state.items) }
     // Both stay the same when an item changes, for the rows that did not.
     val listId = list.list.id
     val onReorder: (List<Long>) -> Unit = { ids -> actions.onReorder(listId, ids) }
     val move: (ListItem, Int) -> Unit = { item, by ->
-        val ids = drag.arrange(latestOpen).map { it.id }.toMutableList()
+        val ids = drag.arrange(latest).map { it.id }.toMutableList()
         val from = ids.indexOf(item.id)
         val to = (from + by).coerceIn(0, ids.lastIndex)
         if (from >= 0 && to != from) {
@@ -117,9 +118,8 @@ internal fun OneList(
     }
     val choosing = ui.selection.on
     val still = !choosing && !ui.counting
-    val allDone = open.isEmpty() && state.done.isNotEmpty()
     val addField = remember { FocusRequester() }
-    AddRowInSight(state, ui, actions, dictation, listState, addField, at = open.size + if (allDone) 1 else 0)
+    AddRowInSight(state, ui, actions, dictation, listState, addField, at = items.size)
 
     val moveUp = stringResource(R.string.list_item_move_up)
     val moveDown = stringResource(R.string.list_item_move_down)
@@ -128,21 +128,14 @@ internal fun OneList(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 4.dp, bottom = if (WindowInsets.isImeVisible) 12.dp else TOOLS_ROOM),
     ) {
-        if (allDone) {
-            item(key = "all-done") {
-                RowGroup(Modifier.animateItem()) {
-                    GroupRow(title = stringResource(R.string.list_all_done), icon = OzerIcons.Check)
-                }
-            }
-        }
-        itemsIndexed(open, key = { _, item -> item.id }) { index, read ->
+        itemsIndexed(items, key = { _, item -> item.id }) { index, read ->
             // One changed item reads them all again. An item that is the same is kept, and its row does not run again.
             val item = remember(read) { read }
             val dragging = drag.draggingId == item.id
             // The add row is the last of the group.
-            val shape = rowShape(index, open.size + if (choosing) 0 else 1)
+            val shape = rowShape(index, items.size + if (choosing) 0 else 1)
             val first = index == 0
-            val last = index == open.lastIndex
+            val last = index == items.lastIndex
             val moves = remember(item, first, last, still, moveUp, moveDown, move) {
                 listOfNotNull(
                     action(moveUp) { move(item, -1) }.takeIf { still && !first },
@@ -168,13 +161,15 @@ internal fun OneList(
                     actions = actions,
                     rows = rows,
                     moves = moves,
-                    onStep = { up: Boolean -> actions.onStep(item, up) }.takeIf { ui.counting && !choosing },
+                    onStep = { up: Boolean ->
+                        actions.onStep(item, up)
+                    }.takeIf { ui.counting && !choosing && !item.done },
                     dragging = dragging,
                     handle = Modifier.pointerInput(item.id) {
                         dragByHandle(
-                            onStart = { drag.start(item.id, latestOpen) },
+                            onStart = { drag.start(item.id, latest) },
                             onDrag = { drag.drag(it.positionChange().y) },
-                            onEnd = { drag.end(latestOpen)?.let(onReorder) },
+                            onEnd = { drag.end(latest)?.let(onReorder) },
                         )
                     }.takeIf { still },
                 )
@@ -183,7 +178,7 @@ internal fun OneList(
         if (!choosing) {
             item(key = ADD_ROW) {
                 ListAddRow(
-                    first = open.isEmpty(),
+                    first = items.isEmpty(),
                     focus = addField,
                     onAdd = actions.onAdd,
                     dictation = dictation,
@@ -201,28 +196,42 @@ internal fun OneList(
             }
         }
         if (state.done.isNotEmpty()) {
-            item(key = "done-header") {
-                DoneHeader(
+            item(key = "done") {
+                DoneFooter(
                     count = state.done.size,
-                    expanded = ui.showDone,
-                    onToggle = { ui.showDone = !ui.showDone },
+                    all = state.open.isEmpty(),
                     onClear = onClear.takeIf { still },
                     modifier = Modifier.animateItem(),
                 )
             }
-            if (ui.showDone) {
-                itemsIndexed(state.done, key = { _, item -> item.id }) { index, read ->
-                    val item = remember(read) { read }
-                    val shape = rowShape(index, state.done.size)
-                    SwipeToRemove(
-                        shape = shape,
-                        onRemove = { rows.onRemove(item) },
-                        enabled = still,
-                        modifier = Modifier.animateItem(),
-                    ) { ListRow(item, shape, ui, actions, rows) }
-                }
-            }
         }
+    }
+}
+
+/** Under the list: how many of it are checked, or that [all] are, and a button that clears them. */
+@Composable
+private fun DoneFooter(count: Int, all: Boolean, onClear: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(start = OzerTheme.spacing.screen + 6.dp, end = OzerTheme.spacing.screen - 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        val colors = MaterialTheme.colorScheme
+        Text(
+            text = if (all) {
+                stringResource(
+                    R.string.list_all_done,
+                )
+            } else {
+                stringResource(R.string.list_done_header, count)
+            },
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.onSurfaceVariant,
+        )
+        if (onClear != null) TextButton(onClick = onClear) { Text(stringResource(R.string.list_clear_done)) }
     }
 }
 
@@ -234,10 +243,10 @@ private fun ListRow(
     ui: OpenList,
     actions: ListActions,
     rows: RowActions,
-    moves: List<CustomAccessibilityAction> = emptyList(),
-    onStep: ((up: Boolean) -> Unit)? = null,
-    dragging: Boolean = false,
-    handle: Modifier? = null,
+    moves: List<CustomAccessibilityAction>,
+    onStep: ((up: Boolean) -> Unit)?,
+    dragging: Boolean,
+    handle: Modifier?,
 ) {
     val choosing = ui.selection.on
     val edit = action(stringResource(R.string.list_item_edit)) { rows.onEdit(item) }
@@ -256,7 +265,7 @@ private fun ListRow(
     )
 }
 
-/** The row that adds, after the open items; the microphone is at its end while nothing is typed. */
+/** The row that adds, after the items; the microphone is at its end while nothing is typed. */
 @Composable
 private fun ListAddRow(
     first: Boolean,

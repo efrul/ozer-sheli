@@ -83,7 +83,7 @@ internal class ItemDrag(private val listState: LazyListState) {
     }
 
     /**
-     * Moves the dragged row by [dy]. When its middle passes over another open row, the two change places, and the
+     * Moves the dragged row by [dy]. When its middle passes over another row, the two change places, and the
      * offset is corrected by the distance between them, so the row stays under the finger.
      */
     fun drag(dy: Float) {
@@ -163,8 +163,8 @@ internal fun SwipeToRemove(
 }
 
 /**
- * An item: its check box, its text, its quantity if it has one ("×2", "1 ק״ג", the design review, D39), and for an open
- * item a drag handle at the end ([handle] holds the drag). A tap checks it, a long press ([onPick]) starts choosing
+ * An item: its check box, its text, its quantity if it has one ("×2", "1 ק״ג", the design review, D39), and a drag
+ * handle at the end ([handle] holds the drag). A tap checks it, a long press ([onPick]) starts choosing
  * several, and a tap on the quantity ([onEdit]) changes it. There is no remove button on the row: a swipe removes it,
  * and TalkBack has [actions]. TalkBack says the item with its quantity first ("2 חלב").
  *

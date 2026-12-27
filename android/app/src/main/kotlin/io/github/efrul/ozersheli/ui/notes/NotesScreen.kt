@@ -103,8 +103,8 @@ interface NotesActions {
     /** Deletes the lists for good: only notes have a trash. */
     fun deleteLists(lists: List<TaskList>) = Unit
 
-    /** Checks an open item of a list, in its card. */
-    fun check(item: ListItem) = Unit
+    /** Checks an item of a list, or takes its mark away, in its card. */
+    fun check(item: ListItem, done: Boolean) = Unit
 
     /** Checks a row of a note that is a checklist, or takes its mark away, in its card. */
     fun check(row: NoteItem, done: Boolean) = Unit
@@ -403,7 +403,7 @@ private fun Cards(
             list = list,
             onOpen = { if (selection.on) selection.toggle(key) else onOpenList(list.list.id, false) },
             onAdd = { onOpenList(list.list.id, true) },
-            onCheck = { actions.check(it) },
+            onCheck = { actions.check(it, !it.done) },
             modifier = modifier,
             maxRows = if (state.asList) LIST_ROWS else CARD_ROWS,
             chosen = (key in selection).takeIf { selection.on },

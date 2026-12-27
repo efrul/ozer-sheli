@@ -173,8 +173,8 @@ data class TaskListWithItems(
     @Relation(parentColumn = "id", entityColumn = "listId")
     val items: List<ListItem>,
 ) {
-    /** Open items first (in order), then checked ones. */
-    val sortedItems: List<ListItem> get() = items.sortedWith(compareBy<ListItem> { it.done }.thenBy { it.position })
+    /** The items in their order. One that is checked stays in its place among the others. */
+    val sortedItems: List<ListItem> get() = items.sortedWith(compareBy(ListItem::position, ListItem::id))
 }
 
 /** A list with its progress, for the dashboard and the lists overview. */

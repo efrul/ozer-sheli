@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,9 +22,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -47,9 +48,9 @@ import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 
 /**
  * A note in its tint (the tint follows the style preset), for the dashboard grid and the notes screen: its title, which a
- * pin follows when it is pinned, and its text. A checklist shows its first [items] with their checks, open ones first,
- * and with [onCheck] a tap on one changes its check, as in a list's card. At the end come its [reminder] ("מחר 17:30")
- * and its [labels]. A long press is [onPick]; while cards are being chosen, [chosen] says whether this one is.
+ * pin follows when it is pinned, and its text. A checklist shows a few of its [items] ([rememberCardRows]), and with
+ * [onCheck] a tap on a box changes its check, as in a list's card. At the end come its [reminder] ("מחר 17:30") and its
+ * [labels]. A long press is [onPick]; while cards are being chosen, [chosen] says whether this one is.
  */
 @Composable
 fun NoteCard(
@@ -83,7 +84,12 @@ fun NoteCard(
                 .semantics { if (chosen != null) toggleableState = ToggleableState(chosen) },
         ) {
             NoteCardContent(note, maxLines, labels, reminder) {
-                val shown = items.sortedBy { it.done }.take(maxLines.coerceAtMost(CARD_ROWS))
+                val shown = rememberCardRows(
+                    rows = items.sortedBy { it.position },
+                    most = maxLines.coerceAtMost(CARD_ROWS),
+                    id = NoteItem::id,
+                    done = NoteItem::done,
+                )
                 if (onCheck == null) {
                     shown.forEach { SmallRow(it, Modifier.padding(horizontal = SIDE)) }
                 } else {
@@ -93,7 +99,8 @@ fun NoteCard(
                         }
                     }
                 }
-                if (items.size > shown.size) MoreRows(items.size - shown.size, Modifier.padding(horizontal = SIDE))
+                val more = items.count { !it.done } - shown.count { !it.done }
+                if (more > 0) MoreRows(more, Modifier.padding(horizontal = SIDE))
             }
             if (chosen == true) ChosenMark(Modifier.align(Alignment.TopEnd))
         }
@@ -110,8 +117,21 @@ internal fun Modifier.cardTap(role: Role, pickLabel: String, onPick: (() -> Unit
     )
 
 /**
- * A row of a list or of a checklist in its card, high enough for a tap on it, which is [onCheck]; without it, while cards
- * are being chosen, the row is only seen.
+ * The [rows] of a list or of a checklist that its card shows, at [most] so many: the open ones before those that are
+ * checked, each in its own place among the others. They stay the same for as long as the card is there and nothing is
+ * added or taken away, so a row that is checked stays where it is, and does not give its place to the next one.
+ */
+@Composable
+internal fun <T> rememberCardRows(rows: List<T>, most: Int, id: (T) -> Long, done: (T) -> Boolean): List<T> {
+    val shown = remember(rows.map(id), most) {
+        rows.indices.sortedBy { done(rows[it]) }.take(most).sorted()
+    }
+    return shown.map { rows[it] }
+}
+
+/**
+ * A row of a list or of a checklist in its card. Only its box is [onCheck]; the rest of it is the card, which opens.
+ * Without [onCheck], while cards are being chosen, the box is only seen.
  */
 @Composable
 internal fun CardRow(text: String, done: Boolean, onCheck: (() -> Unit)?, onPick: (() -> Unit)?) {
@@ -119,22 +139,21 @@ internal fun CardRow(text: String, done: Boolean, onCheck: (() -> Unit)?, onPick
         Modifier
     } else {
         Modifier
+            .clip(CircleShape)
             .cardTap(Role.Checkbox, stringResource(R.string.notes_pick), onPick, onCheck)
-            .semantics { toggleableState = ToggleableState(done) }
+            .semantics {
+                contentDescription = text
+                toggleableState = ToggleableState(done)
+            }
     }
-    Row(
-        modifier = tap
-            .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .padding(horizontal = 13.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        Icon(
-            painter = painterResource(if (done) OzerIcons.CheckBox else OzerIcons.CheckBoxBlank),
-            contentDescription = null,
-            modifier = Modifier.size(22.dp),
-        )
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(tap.size(48.dp), Alignment.Center) {
+            Icon(
+                painter = painterResource(if (done) OzerIcons.CheckBox else OzerIcons.CheckBoxBlank),
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         Text(
             text = text,
             style = rowTitleStyle.copy(
@@ -146,12 +165,14 @@ internal fun CardRow(text: String, done: Boolean, onCheck: (() -> Unit)?, onPick
             // Half a small screen at a large font holds a word a line: "להחליף / נורה / במטבח".
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.alpha(if (done) 0.65f else 1f),
+            modifier = Modifier
+                .padding(end = 13.dp, top = 4.dp, bottom = 4.dp)
+                .alpha(if (done) 0.65f else 1f),
         )
     }
 }
 
-/** "ועוד 3" after the first rows. */
+/** "ועוד 3" after the rows, for the open ones that are not among them. */
 @Composable
 internal fun MoreRows(count: Int, modifier: Modifier = Modifier) =
     Text(stringResource(R.string.note_more_items, count), style = rowDetailStyle, modifier = modifier)
