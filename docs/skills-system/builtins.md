@@ -37,7 +37,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
 | `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (עם החג: "כ״ה בכסלו תשפ״ז, חנוכה"; אחרי השקיעה: "ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi`, `evening`, `tonight`, `tonightHoliday` | 0.1 |
-| `hebcal.convert` | `date` | `hebrew`, `dafYomi` ("ערכין ל׳") ושאר השדות של `hebcal.today` לתאריך הזה | 0.1 |
+| `hebcal.convert` | `date` | `hebrew`, `dafYomi` ("ערכין ל׳") ושאר השדות של `hebcal.today` לתאריך הזה, ו-`parshaText`: מה קוראים בשבת שלו, גם כשהיא חג ("הקריאה של חול המועד פסח. הפרשה הבאה: אחרי מות") | 0.1 |
 | `hebcal.learning` | `study` (רשות: `rambam`, פרק ליום וגם שלושה, `rambam1`, `rambam3`, `mishna` או `tehillim`; בלעדיו כולם, עם הדף היומי), `date` (רשות; בלעדיו היום) | `text` (שורה לכל לימוד), `dafYomi`, `rambam` ("הלכות נדרים פרק ה׳"), `rambam3`, `mishna` ("נגעים פרק י״א, משניות י״א ו-י״ב"), `tehillim`, `date` | 0.5 |
 | `hebcal.omer` | – | `day` (1–49), `text` ("היום 18 לעומר, שהם שני שבועות וארבעה ימים"), `hebrew` ("י״ח בעומר"), `evening`. מהשקיעה, הספירה של הערב ("הערב סופרים 19 לעומר, …"). נכשל מחוץ לימי הספירה | 0.3 |
 | `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; מ-0.3 גם יום בחודש עברי: `23 shvat`, "כ״ג בשבט"; מ-0.5 גם פרשה או שבת בשם, במזהה שברשימה `parsha` של `core.hebcal`: `noach`, `shabbat_hagadol`), `back` (0.5, רשות: הפעם האחרונה שהייתה, ולא הבאה) | `date`, `daysLeft`, `text`, `name`, `hebrew`, `weekday` | 0.1 |

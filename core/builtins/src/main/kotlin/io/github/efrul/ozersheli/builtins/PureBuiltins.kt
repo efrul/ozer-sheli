@@ -258,7 +258,12 @@ object BuiltinCatalog {
             "hebcal.convert",
             "המרת תאריך",
             mapOf("date" to p(ParamType.DATE, true)),
-            r("hebrew" to ValueType.TEXT, "parsha" to ValueType.TEXT, "holiday" to ValueType.TEXT),
+            r(
+                "hebrew" to ValueType.TEXT,
+                "parsha" to ValueType.TEXT,
+                "parshaText" to ValueType.TEXT,
+                "holiday" to ValueType.TEXT,
+            ),
             ToolKind.QUERY,
             pure = true,
         ),

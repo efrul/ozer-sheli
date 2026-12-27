@@ -291,7 +291,7 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
     private fun last(zman: Zman, where: ZmanimPlace, now: LocalDateTime, dates: HebrewDates): On =
         generateSequence(now.toLocalDate().plusDays(1)) {
             it.minusDays(1)
-        }.take(MOST_DAYS_BACK).firstNotNullOfOrNull { day ->
+        }.take(MOST_DAYS).firstNotNullOfOrNull { day ->
             val calendar = dates.calendar(day)
             val comes = when (zman) {
                 Zman.CANDLE_LIGHTING -> calendar.hasCandleLighting()
@@ -306,7 +306,7 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
                 fast(zman, where, day, dates)
             }
             on.takeIf { on.opinions.all { on.date.atTime(it.time).isBefore(now) } }
-        } ?: throw ArgumentException("no ${zman.id} in the last $MOST_DAYS_BACK days")
+        } ?: throw ArgumentException("no ${zman.id} in the last $MOST_DAYS days")
 
     private fun on(zman: Zman, where: ZmanimPlace, date: LocalDate, dates: HebrewDates): On {
         val opinions = ZmanimTimes.opinions(zman, where, date, dates)
@@ -401,14 +401,12 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
     }
 
     private fun nextDay(from: LocalDate, test: (LocalDate) -> Boolean): LocalDate =
-        generateSequence(from) { it.plusDays(1) }.take(MAX_DAYS).firstOrNull(test)
-            ?: throw ArgumentException("nothing within $MAX_DAYS days")
+        generateSequence(from) { it.plusDays(1) }.take(MOST_DAYS).firstOrNull(test)
+            ?: throw ArgumentException("nothing within $MOST_DAYS days")
 
     private companion object {
-        const val MAX_DAYS = 60
-
-        /** From the Fast of Esther back to the 10th of Tevet, and from the 17th of Tammuz to Esther's. */
-        const val MOST_DAYS_BACK = 200
+        /** Between two fasts, back or ahead: the 10th of Tevet and Esther's, and hers and the 17th of Tammuz. */
+        const val MOST_DAYS = 200
         const val WEEK = "week"
         const val DAYS_IN_WEEK = 7L
         const val MINUTES_IN_DAY = 24L * 60

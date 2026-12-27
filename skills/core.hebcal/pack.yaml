@@ -463,7 +463,7 @@ tools:
       builtin: hebcal.convert
       args: { date: "{date}" }
     say:
-      he: "הפרשה {date|day}: {result.parsha|default:לא נמצאה}."
+      he: "הפרשה {date|day}: {result.parshaText|default:לא נמצאה}."
       he.fail: "לא מצאתי את הפרשה."
     sentences:
       he:
