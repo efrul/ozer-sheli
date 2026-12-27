@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +64,7 @@ import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.RowButton
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.RowTone
+import io.github.efrul.ozersheli.designsystem.component.isLargeFont
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -179,6 +181,11 @@ fun AutomationScreen(
                         enabled = complete && !state.saving,
                         modifier = Modifier.padding(end = if (state.saved) 0.dp else 10.dp),
                     ) { Text(stringResource(R.string.action_save)) }
+
+                    // Beside its words in a large font there is no room for the name of the screen.
+                    isLargeFont -> FilledTonalIconButton(onClick = actions.onRunNow) {
+                        Icon(painterResource(OzerIcons.Run), stringResource(R.string.automation_run_now))
+                    }
 
                     else -> FilledTonalButton(
                         onClick = actions.onRunNow,
