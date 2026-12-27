@@ -136,7 +136,10 @@ class TransitBuiltinsTest {
                 },
             )
         }
-        val result = TransitDepartures(moovidos).invoke(mapOf("stop" to "בסילבר", "line" to "74"), context)
+        val names = mutableListOf<String>()
+        val departures = TransitDepartures(moovidos) { names += it }
+        val result = departures.invoke(mapOf("stop" to "בסילבר", "line" to "74"), context)
+        assertEquals(listOf("סילבר", "סילבר/הדקל"), names)
         assertEquals("בתחנה סילבר/הדקל:\nקו 74 לרמות: ב-09:10", result.data["text"])
         assertEquals(listOf("74 בסילבר", "74 סילבר"), asked)
         // A name that only begins with such a letter is found as it is, or not at all.

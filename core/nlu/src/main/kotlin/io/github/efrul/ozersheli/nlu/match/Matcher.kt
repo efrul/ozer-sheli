@@ -106,11 +106,23 @@ internal class MatchContext(
     fun knownName(kind: String, start: Int, end: Int): Double? {
         val key = (start.toLong() shl 20) or end.toLong()
         val cached = nameCache.getOrPut(kind) { HashMap() }.getOrPut(key) {
-            val plausible = plausibleCapture(SlotType.APP, start, end)
+            val plausible = plausibleCapture(typeOf(kind), start, end)
             (if (plausible) names(kind)?.distance(lattice.spanWords(start, end)) else null) ?: NO_NAME
         }
         return cached.takeIf { it >= 0.0 }
     }
+
+    /**
+     * What a name of [kind] is like, among the types of slots: "דוד" is a boiler to open, and also someone to call. A note
+     * and an artist are like a list, which may be named for a day ("קניות לשבת") and not for an hour.
+     */
+    private fun typeOf(kind: String): SlotType = when (kind) {
+        Known.APPS -> SlotType.APP
+        Known.CONTACTS -> SlotType.CONTACT
+        Known.STOPS -> SlotType.PLACE
+        else -> SlotType.LIST
+    }
+
     private val fuzzyCache = HashMap<String, HashMap<String, Double>>()
 
     /** What a typed value depends on: only for a type that the words of a pack can change does the [scope] count. */

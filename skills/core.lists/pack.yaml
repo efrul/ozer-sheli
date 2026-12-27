@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.lists
-version: 0.2.5
+version: 0.2.6
 engine: ">=0.5.0"
 name: { he: "רשימות", en: "Lists" }
 description: { he: "רשימות קניות ומטלות: הוספה, הסרה והקראה." }
@@ -163,7 +163,7 @@ tools:
     name: { he: "הקראת רשימה" }
     description: { he: "מציג או מקריא את הפריטים ברשימה." }
     params:
-      list: { type: list, required: false, default: "קניות" }
+      list: { type: list, required: false, default: "קניות", known: lists }
     run:
       builtin: lists.show
       args: { list: "{list}" }
@@ -186,6 +186,8 @@ tools:
         - "~read [לי] [את] הרשימה"
         - "מה (צריך|עוד צריך|נשאר) לקנות"
         - "<list_word> {list}"
+        # The name of a list and nothing else.
+        - "{list}"
     examples:
       - text: "מה ברשימת הקניות"
         params: { list: "הקניות" }
@@ -205,7 +207,12 @@ tools:
       - text: "תפתחי את רשימת הקניות"
         params: { list: "הקניות" }
       - "תפתח לי את הרשימה של הסופר"
+      - text: "קניות"
+        params: { list: "קניות" }
+      - text: "מטלות לשבת"
+        params: { list: "מטלות לשבת" }
     negatives:
+      - "ציוד לטיול"
       - "מה יש לי היום ומחר"
       - "מה התוכניות שלי להיום"
       - "תוסיף חלב לרשימה"

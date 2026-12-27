@@ -408,6 +408,33 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `known_only needs the names it is one of`() {
+        fun issues(param: String) = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.names
+                    version: 1.0.0
+                    engine: ">=0.5.0"
+                    name: { he: "א" }
+                    category: tools
+                    tools:
+                      - id: test.names.run
+                        name: { he: "כלי" }
+                        params:
+                          name: { type: text, required: true, $param }
+                        run: { builtin: test.echo }
+                    """.trimIndent(),
+                ),
+            )
+            .issues.filter { it.rule == "param" }.map { it.rule }
+
+        assertEquals(emptyList<String>(), issues("known: artists, known_only: true"))
+        assertEquals(listOf("param"), issues("known_only: true"))
+    }
+
+    @Test
     fun `a text that starts with given words needs engine 0_5, a rule and a text param`() {
         fun issues(engine: String, type: String = "text", rule: String = "noun") = validator
             .validate(

@@ -168,4 +168,47 @@ class KnownNamesTest {
         assertEquals("bus.code" to mapOf("code" to 40), values("תחנה 40"))
         assertEquals(null, values("40"))
     }
+
+    @Test
+    fun `a slot of known names only takes no other name`() {
+        val player = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "music.artist",
+                    sentences = listOf("{artist}", "תפעיל {artist}"),
+                    slots = mapOf(
+                        "artist" to SlotSpec(SlotType.TEXT, required = true, known = Known.ARTISTS, knownOnly = true),
+                    ),
+                ),
+            ),
+            global,
+            config,
+        )
+        val artists = RecognitionContext(NOW, known = mapOf(Known.ARTISTS to InstalledApps(listOf("שלמה ארצי"))))
+        for (text in listOf("שלמה ארצי", "תפעיל שלמה ארצי")) {
+            assertTrue(player.recognize(text, artists).first().score >= config.executeThreshold, text)
+        }
+        assertTrue(player.recognize("תפעיל חיסכון בסוללה", artists).isEmpty())
+        assertTrue(player.recognize("תפעיל שלמה ארצי", RecognitionContext(NOW)).isEmpty())
+    }
+
+    @Test
+    fun `a known name may be a thing for a contact, and have a day for a list`() {
+        fun one(id: String, type: SlotType, kind: String) =
+            IntentSpec(id, sentences = listOf("{name}"), slots = mapOf("name" to SlotSpec(type, true, known = kind)))
+        val names = RuleRecognizer(
+            listOf(
+                one("contact", SlotType.CONTACT, Known.CONTACTS),
+                one("list", SlotType.LIST, Known.LISTS),
+                one("note", SlotType.TEXT, Known.NOTES),
+            ),
+            global,
+            config,
+        )
+        val known = mapOf(Known.CONTACTS to "דוד", Known.LISTS to "מטלות לשבת", Known.NOTES to "מתכון לשבת")
+        val here = RecognitionContext(NOW, known = known.mapValues { InstalledApps(listOf(it.value)) })
+        assertEquals(listOf("contact"), names.recognize("דוד", here).map { it.toolId })
+        assertEquals(listOf("list"), names.recognize("מטלות לשבת", here).map { it.toolId })
+        assertEquals(listOf("note"), names.recognize("מתכון לשבת", here).map { it.toolId })
+    }
 }

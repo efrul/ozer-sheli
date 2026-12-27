@@ -163,6 +163,7 @@ params:
                                  # stops (place), lists, notes, artists. A known name ranks above an equal reading
                                  # ("תפעילו את בוקר טוב"), an unknown one a little lower. A sentence that is only this
                                  # slot ("{contact}") matches a known name and nothing else
+    known_only: true             # with `known`: no other name matches in any sentence, so "תפעילו {artist}" is safe
   when:
     type: datetime
     as_said: true                # engine 0.5: a day said without a time stays a day, and the value names the calendar

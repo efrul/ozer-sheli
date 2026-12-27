@@ -77,6 +77,11 @@ data class SlotSpec(
      */
     val known: String? = null,
     /**
+     * Whether the value must be one of the [known] names: a reading whose value is none of them is none at all, also
+     * when the device does not say which names there are. For a sentence that would take anything ("תפעילו {artist}").
+     */
+    val knownOnly: Boolean = false,
+    /**
      * For [SlotType.DATETIME]: the value also says how it was said, [SlotValue.DateTime.dayOnly] and
      * [SlotValue.DateTime.calendar]. For what differs without a time, like an event of a calendar. For [SlotType.TEXT]:
      * the value is every word of it, with the fillers at its edges that a text otherwise goes without ("שלום" of

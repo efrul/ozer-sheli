@@ -270,6 +270,49 @@ tools:
       - "איזה אלבומים יש לי"
       - "תוסיף חלב לרשימת הקניות"
 
+  - id: music.artist
+    kind: action
+    name: { he: "ניגון אמן מהטלפון" }
+    description: { he: "מנגן אמן שיש במוזיקה שבטלפון, כשאומרים רק את השם שלו (\"שלמה ארצי\"), או עם \"תפעילו\" לפניו. שיר, אלבום ואמן אחר: music.play." }
+    params:
+      artist: { type: text, required: true, known: artists, known_only: true, ask: { he: "איזה אמן לנגן?" } }
+    run:
+      steps:
+        - { call: music.play, args: { query: "{artist}" } }
+    confirm: never
+    say:
+      he: "ביקשתי לנגן את {artist}."
+      he.fail: "לא מצאתי נגן שמקבל בקשות לפי שם. אפשר לפתוח את אפליקציית המוזיקה ולבחור שם."
+    sentences:
+      he:
+        # Only an artist of the music on the phone, so that a person's name alone plays nothing.
+        - "{artist}"
+        - "(שיר|שירים|השירים|מוזיקה) של {artist}"
+        - "(תפעיל|תפעילי|תפעילו|הפעל|הפעילי|הפעילו) [לי|לנו] {artist}"
+        - "~put [לי|לנו] {artist}"
+    examples:
+      - text: "שלמה ארצי"
+        params: { artist: "שלמה ארצי" }
+      - text: "נעמי שמר"
+        params: { artist: "נעמי שמר" }
+      - "עידן רייכל בבקשה"
+      - text: "שירים של שרית חדד"
+        params: { artist: "שרית חדד" }
+      - "מוזיקה של אייל גולן"
+      - text: "תפעיל שלמה ארצי"
+        params: { artist: "שלמה ארצי" }
+      - "תפעילי לי נעמי שמר"
+      - "תפעילו לנו עידן רייכל"
+      - "תשים לי שרית חדד"
+      - "תשימי אייל גולן"
+      - "שיר של נעמי שמר"
+    negatives:
+      - "רונית לב"
+      - "תנגן את שלמה ארצי"
+      - "תפעיל את עידן רייכל"
+      - "מי זה שלמה ארצי"
+      - "תשים שעון מעורר"
+
   - id: music.search
     kind: action
     name: { he: "בקשה לנגן לפי שם" }

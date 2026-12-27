@@ -38,10 +38,12 @@ import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
+import io.github.efrul.ozersheli.data.prefs.AskedStops
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.ZmanimSettings
+import io.github.efrul.ozersheli.data.prefs.askedStopsDataStore
 import io.github.efrul.ozersheli.data.prefs.reminderRingsDataStore
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
@@ -65,6 +67,7 @@ import io.github.efrul.ozersheli.executors.SchedulerAlarms
 import io.github.efrul.ozersheli.executors.TorchController
 import io.github.efrul.ozersheli.executors.platformBuiltins
 import io.github.efrul.ozersheli.nlu.ActionLabels
+import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.packs.PackKeys
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackStore
@@ -80,6 +83,7 @@ import io.github.efrul.ozersheli.platform.BluetoothDevices
 import io.github.efrul.ozersheli.platform.CalendarReader
 import io.github.efrul.ozersheli.platform.CalendarSource
 import io.github.efrul.ozersheli.platform.CapabilityChecker
+import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.platform.DeviceClock
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
@@ -91,10 +95,12 @@ import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.LockedPhone
 import io.github.efrul.ozersheli.platform.MediaStoreSongs
 import io.github.efrul.ozersheli.platform.MoovidosApi
+import io.github.efrul.ozersheli.platform.MusicKind
 import io.github.efrul.ozersheli.platform.MusicPlayers
 import io.github.efrul.ozersheli.platform.NotificationSource
 import io.github.efrul.ozersheli.platform.PhoneBluetooth
 import io.github.efrul.ozersheli.platform.PhoneMusicPlayers
+import io.github.efrul.ozersheli.platform.PhoneSongs
 import io.github.efrul.ozersheli.platform.PositionSource
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
@@ -357,8 +363,10 @@ open class AppGraph(
 
     /** The players of the phone and their libraries, for "תנגנו את האלבום…" and the order of what plays. */
     val musicPlayers: MusicPlayers by lazy {
-        PhoneMusicPlayers(context, phoneNotifications, screens, MediaStoreSongs(context, capabilities), appScope)
+        PhoneMusicPlayers(context, phoneNotifications, screens, songs, appScope)
     }
+
+    private val songs: PhoneSongs by lazy { MediaStoreSongs(context, capabilities) }
 
     /** Every root command that ran, newest last. */
     val rootLog: RootLog by lazy { RootLog(java.io.File(context.filesDir, "root-actions.log")) }
@@ -572,8 +580,25 @@ open class AppGraph(
     /** Platform builtins (docs/skills-system/builtins.md): notes, reminders, lists, device, apps, phone. */
     val builtins: List<Builtin> by lazy { platformBuiltins(this) }
 
-    /** The saved automations' names, for "תפעילו את …" (U64). */
-    private val knownNames: KnownNamesIndex by lazy { KnownNamesIndex(automations.automations, appScope) }
+    /** The bus stops that were asked about, by their names. */
+    val askedStops: AskedStops by lazy { AskedStops(context.askedStopsDataStore) }
+
+    /** The names of what the phone has, for "תפעילו את …" (U64) and for a name alone. */
+    private val knownNames: KnownNamesIndex by lazy {
+        KnownNamesIndex(
+            kept = mapOf(
+                Known.AUTOMATIONS to automations.automations.map { list -> list.flatMap(KnownNamesIndex::called) },
+                Known.LISTS to lists.summaries.map { all -> all.map { it.name } },
+                Known.NOTES to notes.notes.map { all -> all.map { it.title } },
+                Known.STOPS to askedStops.names,
+            ),
+            read = mapOf(
+                Known.CONTACTS to ContactsDirectory(context)::names,
+                Known.ARTISTS to { songs.takeIf { it.allowed() }?.items(MusicKind.ARTIST.id)?.map { it.title } },
+            ),
+            scope = appScope,
+        )
+    }
 
     /** Guesses what the rules do not understand (docs/nlu/learned-layer.md). It outlives an engine: packs change it too. */
     private val learnedLayer: LearnedLayer by lazy {

@@ -343,6 +343,7 @@ class RuleRecognizer @JvmOverloads constructor(
      * item, and one that is none lowers the score by [UNKNOWN_NAME]. A template that is only a slot of names already
      * matches names only. In one with no word of its own ("{line} ב{stop}") the name alone says what was meant: one
      * that the device does not know is a guess after a letter ("5 בכיכר השעון"), and no match without it ("5 תפוחים").
+     * A slot of known names only ([SlotSpec.knownOnly]) has no guess: another name is no match.
      */
     private fun known(m: TemplateMatch, intent: IntentSpec, context: RecognitionContext): TemplateMatch? {
         if (m.template.onlyName != null) return m
@@ -354,6 +355,7 @@ class RuleRecognizer @JvmOverloads constructor(
             // No apps means they are not known; a kind given with no names (no automation saved) is known and empty.
             val names = context.names(spec.kindOfNames ?: continue)
             if (names == null) {
+                if (spec.knownOnly) return null
                 if (wordless && spec.known != null) unknown++
                 continue
             }
@@ -363,7 +365,9 @@ class RuleRecognizer @JvmOverloads constructor(
                 else -> continue
             }
             val words = Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }.map { it.text }
-            if (names.distance(words) != null) found++ else unknown++
+            val isKnown = names.distance(words) != null
+            if (!isKnown && spec.knownOnly) return null
+            if (isKnown) found++ else unknown++
         }
         if (found == 0 && unknown == 0) return m
         if (wordless && unknown > 0) {

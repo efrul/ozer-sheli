@@ -93,6 +93,7 @@ class SkillRegistry private constructor(
                         list = p.list,
                         prefer = p.prefer?.preference ?: TimePreference.FUTURE,
                         known = p.known?.key,
+                        knownOnly = p.knownOnly,
                         asSaid = p.asSaid,
                         asked = p.ask != null || p.default != null,
                     )

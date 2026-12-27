@@ -676,6 +676,9 @@ class PackValidator(
                     val message = "`known: ${spec.known.name.lowercase()}` is of a param of type $types"
                     warning("param", at.key("known"), message)
                 }
+                if (spec.knownOnly && spec.known == null) {
+                    error("param", at.key("known_only"), "`known_only` needs `known`, the names the value is one of")
+                }
                 if (spec.asSaid && spec.type != ParamType.DATETIME && spec.type != ParamType.TEXT) {
                     warning("param", at.key("as_said"), "`as_said` only affects datetime and text params")
                 }

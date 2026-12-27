@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.notes
-version: 0.3.2
+version: 0.3.3
 engine: ">=0.5.0"
 name: { he: "פתקים", en: "Notes" }
 description: { he: "רישום פתקים מהירים, חיפוש בפתקים ומחיקת פתק." }
@@ -72,7 +72,7 @@ tools:
     name: { he: "חיפוש בפתקים" }
     description: { he: "מחפש פתקים שמכילים מילה או נושא. בלי מילה (\"הצג את הפתקים\") מראה את כל הפתקים, האחרונים קודם." }
     params:
-      query: { type: text, required: false }
+      query: { type: text, required: false, known: notes }
     run:
       builtin: notes.search
       args: { query: "{query|default:}" }
@@ -81,6 +81,8 @@ tools:
       he.fail: "לא הצלחתי לחפש בפתקים."
     sentences:
       he:
+        # The title of a note and nothing else.
+        - "{query}"
         - "(~search|~find) [לי] (ב|בתוך ה)(פתקים|הערות) [שלי] [את|על] {query}"
         - "(מה|מה כבר) (רשמתי|כתבתי) [בפתקים]"
         - "~search [לי] [את] {query} [ב]פתקים"
@@ -130,7 +132,10 @@ tools:
         params: { query: "המזגן" }
       - text: "תפתחי לי את הפתק של מספר הלקוח"
         params: { query: "מספר הלקוח" }
+      - text: "קוד לכספת"
+        params: { query: "קוד לכספת" }
     negatives:
+      - "מידות של הווילון"
       - "תפתח את הפתקים"
       - "תרשום לי פתק לקנות חלב"
       - "תחפש בגוגל מתכון לעוגה"

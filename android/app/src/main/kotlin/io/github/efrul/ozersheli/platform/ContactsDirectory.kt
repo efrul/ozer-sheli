@@ -97,6 +97,17 @@ class ContactsDirectory private constructor(
             .take(limit)
     }
 
+    /**
+     * What the contacts are called, for a name that is a whole request (docs/nlu/stage1-rules.md §2.4): each by its full
+     * name, its first word and its nicknames, and the family words that also find it. Null without access to them.
+     */
+    suspend fun names(): List<String>? = withContext(Dispatchers.IO) {
+        if (!canRead()) return@withContext null
+        val names = read().flatMapTo(LinkedHashSet()) { listOf(it.full, it.full.substringBefore(' ')) + it.nicknames }
+        for (relation in RELATIONS) if (relation.any(names::contains)) names += relation
+        names.filter { it.length > 1 }
+    }
+
     /** Remembers that [query] means the contact [contactId], picked after "לאיזה…?". */
     fun pick(query: String, contactId: Long) = choices.pick(normalize(query), contactId)
 

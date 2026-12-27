@@ -25,21 +25,24 @@ import kotlin.math.roundToInt
 /**
  * `transit.departures`: the next departures at a stop, from Moovidos, by the timetable (Moovidos has no real-time
  * data). `stop` is the code on the stop's sign, or a name to search for; `line` keeps one line, or several ("71 ו-74").
+ * [asked] is told the names of the stop that was found, as it was said and as Moovidos calls it.
  */
-class TransitDepartures(private val api: TransitApi) : Builtin {
+class TransitDepartures(private val api: TransitApi, private val asked: suspend (names: List<String>) -> Unit = {}) :
+    Builtin {
     override val id = "transit.departures"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val stop = Args.string(args, "stop") ?: return BuiltinResult.fail("missing stop")
         val lines = Transit.lines(Args.string(args, "line"))
-        val code =
-            Transit.stopCode(api, stop, lines.firstOrNull()) ?: return BuiltinResult.fail(Transit.failure("not_found"))
-        val query = JSONObject().put("type", "stop").put("code", code)
+        val found = Transit.stop(api, stop, lines.firstOrNull())
+            ?: return BuiltinResult.fail(Transit.failure("not_found"))
+        val query = JSONObject().put("type", "stop").put("code", found.code)
             .put("departures", if (lines.size == 1) NEXT_OF_ONE else NEXT_OF_ALL)
         val data = when (val answer = api.query(query)) {
             is TransitAnswer.Failed -> return BuiltinResult.fail(Transit.failure(answer.error))
             is TransitAnswer.Ok -> answer.data
         }
+        if (!context.dryRun) asked(listOfNotNull(found.said, data.optString("name").takeIf { it.isNotBlank() }))
         return BuiltinResult(data = TransitText.departures(data, context.now, lines))
     }
 
@@ -149,8 +152,8 @@ class TransitDial(
         if (direct && !CallMode.allowed(this.context)) {
             return BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
         }
-        val code =
-            Transit.stopCode(api, stop, lines.firstOrNull()) ?: return BuiltinResult.fail(Transit.failure("not_found"))
+        val code = Transit.stop(api, stop, lines.firstOrNull())?.code
+            ?: return BuiltinResult.fail(Transit.failure("not_found"))
         val query = JSONObject().put("type", "dial").put("code", code)
         if (lines.isNotEmpty()) query.put("line", lines.joinToString("*"))
         val data = when (val answer = api.query(query)) {
@@ -184,16 +187,19 @@ internal object Transit {
     /** The failure reason of a builtin: "moovidos: <error>", for logs; the tool's `he.fail` is what is said. */
     fun failure(error: String) = "moovidos: $error"
 
+    /** A stop's [code], and the name it was found by; null when the code itself was said. */
+    class Stop(val code: String, val said: String? = null)
+
     /**
-     * A stop's code: [stop] itself when it is one, else the first stop Moovidos finds by that name (and [line]). A name
+     * The stop [stop]: by its code when it is one, else the first stop Moovidos finds by that name (and [line]). A name
      * that was not known may still have the letter that came before it in the request ("בשער יפו"): nothing is found by
      * it, and then it is looked for without the letter.
      */
-    suspend fun stopCode(api: TransitApi, stop: String, line: String?): String? {
+    suspend fun stop(api: TransitApi, stop: String, line: String?): Stop? {
         val digits = stop.filterNot(Char::isWhitespace)
-        if (digits.isNotEmpty() && digits.all(Char::isDigit)) return digits
-        return search(api, stop, line)
-            ?: stop.drop(1).takeIf { stop.first() in "במל" && it.length >= MIN_NAME }?.let { search(api, it, line) }
+        if (digits.isNotEmpty() && digits.all(Char::isDigit)) return Stop(digits)
+        val names = listOfNotNull(stop, stop.drop(1).takeIf { stop.first() in "במל" && it.length >= MIN_NAME })
+        return names.firstNotNullOfOrNull { name -> search(api, name, line)?.let { Stop(it, said = name) } }
     }
 
     private const val MIN_NAME = 3

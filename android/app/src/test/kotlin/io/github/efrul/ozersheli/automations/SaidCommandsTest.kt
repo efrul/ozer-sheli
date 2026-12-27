@@ -195,7 +195,8 @@ class SaidCommandsTest {
     fun `a command is known by its words in every request, beside its name`() = runTest {
         confirm("כשאני אומר לילה טוב תכבה את הפנס")
         confirm("כל יום בשבע בבוקר תדליק את הפנס")
-        val names = KnownNamesIndex(flowOf(repository.all()), backgroundScope)
+        val called = flowOf(repository.all().flatMap(KnownNamesIndex::called))
+        val names = KnownNamesIndex(mapOf(Known.AUTOMATIONS to called), emptyMap(), backgroundScope)
         runCurrent()
         val known = names.known().getValue(Known.AUTOMATIONS)
         assertEquals(0.0, known.distance(listOf("לילה", "טוב"))!!, 0.0)

@@ -35,7 +35,7 @@ ROWS_KEYS = {'each', 'title', 'detail', 'value', 'badge', 'icon', 'request'}
 MAX_FOLLOWUPS = 3
 MAX_SUMMARY = 80
 MAX_PHRASINGS = 200
-PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list', 'known', 'as_said'}
+PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list', 'known', 'known_only', 'as_said'}
 PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date', 'datetime', 'weekdays', 'boolean',
                'enum', 'contact', 'app', 'place', 'list', 'phone', 'url', 'expression'}
 # Types whose slot takes any words: they need literal anchors and URL-encoding.
@@ -744,6 +744,12 @@ def check(pack, path, strict):
             if floor is not None and floor < (0, 5, 0):
                 r.error(W, f'tool {t.get("id")}: known came in engine 0.5.0; start engine at ">=0.5.0"')
 
+    # known_only: the value is one of the `known` names, so it needs them (ozer validate: param).
+    for t in tools:
+        for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
+            if isinstance(p, dict) and p.get('known_only') and not p.get('known'):
+                r.error(W, f'tool {t.get("id")}: params.{name}.known_only needs known, the names the value is one of')
+
     # as_said: a day said without a time stays a day, and a text keeps every word, from engine 0.5; only on datetime and
     # text params (ozer validate: engine-feature, param).
     for t in tools:
@@ -761,8 +767,8 @@ def check(pack, path, strict):
         said = t.get('sentences') if isinstance(t.get('sentences'), dict) else {}
         given = [h for s in (said.get('he') or []) if isinstance(s, str) for h in heads(s)]
         for slot, rule in given:
-            if ((t.get('params') or {}).get(slot) or {}).get('type', 'text') != 'text':
-                r.error(W, f'tool {t.get("id")}: {{{slot}:{rule}}}: only a text starts with given words')
+            if ((t.get('params') or {}).get(slot) or {}).get('type', 'text') not in ('text', 'place'):
+                r.error(W, f'tool {t.get("id")}: {{{slot}:{rule}}}: only a text or a place starts with given words')
         if given and floor is not None and floor < (0, 5, 0):
             r.error(W, f'tool {t.get("id")}: {{param:rule}} came in engine 0.5.0; start engine at ">=0.5.0"')
 

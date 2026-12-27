@@ -76,7 +76,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TimersLeft(graph.timers, graph.clock),
         SmsSend(AndroidSms(context, screens)),
         LocationHere(graph.location, graph.transit),
-        TransitDepartures(graph.transit),
+        TransitDepartures(graph.transit, graph.askedStops::add),
         TransitNearby(graph.transit),
         TransitRoute(graph.transit),
         TransitLine(graph.transit),
