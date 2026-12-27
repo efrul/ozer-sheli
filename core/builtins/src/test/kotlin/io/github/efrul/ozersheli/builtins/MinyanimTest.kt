@@ -172,4 +172,49 @@ class MinyanimTest {
         assertEquals("ב-Chabad", ShulNames.at("Chabad"))
         assertEquals("אוהל משה", ShulNames.bare("בית הכנסת אוהל משה"))
     }
+
+    // One in each of two neighborhoods, about 400 meters and 1.7 kilometers from [here], and one that is far away.
+    private val here = arrayOf<Pair<String, Any?>>("lat" to "31.7800", "lon" to "35.2000")
+    private val placed = rules.map {
+        if (it.shul == "אוהל משה") {
+            it.copy(area = "גבעת הזית", position = ShulPosition(31.7950, 35.2000))
+        } else {
+            it.copy(area = "הרובע הצפוני", position = ShulPosition(31.7836, 35.2000))
+        }
+    } + rule(7, "היכל שלום", Prayer.MINCHA, time = "12:55").copy(position = ShulPosition(32.8, 35.0))
+
+    @Test
+    fun `a neighborhood is all the synagogues in it`() = runTest {
+        val near = MinyanNext({ placed })
+        val answer = near.at("${sunday}T12:50", "prayer" to "mincha", "shul" to "גבעת הזית").data
+        assertEquals("מנחה הקרובה בגבעת הזית: היום ב-13:15, באוהל משה, בעוד 25 דקות.", answer["text"])
+        val other = near.at("${sunday}T17:00", "shul" to "הרובע הצפוני").data["text"] as String
+        assertTrue(other.startsWith("המניין הקרוב ברובע הצפוני: ערבית היום ב-21:30, בבית הכנסת הגדול"), other)
+        val every = TriggerMinyan({ placed }).at("${sunday}T12:50", "prayer" to "mincha", "shul" to "גבעת הזית")
+        assertEquals("בשעה של מנחה בגבעת הזית", every.data["text"])
+    }
+
+    @Test
+    fun `near the phone it is the next one of each, the nearest first`() = runTest {
+        val near = MinyanNext({ placed })
+        val answer = near.at("${sunday}T12:50", "prayer" to "mincha", *here).data
+        assertEquals("בית הכנסת הגדול", answer["shul"])
+        assertEquals(400L, answer["meters"])
+        assertEquals(2L, answer["count"])
+        assertEquals(
+            "הכי קרוב: מנחה בבית הכנסת הגדול, 400 מטר מכאן, היום ב-16:23, בעוד 3 שעות ו-33 דקות. " +
+                "עוד: באוהל משה ב-13:15 (1.7 ק״מ).",
+            answer["text"],
+        )
+    }
+
+    @Test
+    fun `without a place, or with none that is near, it says so`() = runTest {
+        assertEquals("position", next.at("${sunday}T12:50", *here).data["none"])
+        val far = MinyanNext({
+            placed
+        }).at("${sunday}T12:50", "prayer" to "mincha", "lat" to 29.55, "lon" to 34.95).data
+        assertEquals("near", far["none"])
+        assertEquals("בבתי הכנסת ששמרתם אין מנחה קרובה לכאן.", far["text"])
+    }
 }

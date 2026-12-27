@@ -55,6 +55,11 @@ data class BuiltinContext(
      * notification): what the steps read as `{trigger.…}`. Empty outside an automation.
      */
     val trigger: Map<String, Any?> = emptyMap(),
+    /**
+     * What the steps before this one in the same request said: "כמה זה 15 אחוז מ-320? תעתיקו את זה" is about that
+     * answer, and not about the one before the request. Null in the first step.
+     */
+    val said: String? = null,
 ) {
     /** [now] in [zone], at [offset] in the hour that repeats; without [offset], the first of the two. */
     val zoned: ZonedDateTime get() = ZonedDateTime.ofLocal(now, zone, offset)

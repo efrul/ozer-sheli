@@ -21,6 +21,7 @@ lexicon:
       # "שאול מעורר", "ישן מעורר" and the like are how speech recognition hears "שעון מעורר".
       alarm_word: "(שעון [מעורר]|השכמה|אזעקה|אלרם|אלארם|מעורר|המעורר|שאול מעורר|ישן מעורר|שון מעורר|דיון מעורר|עיתון מעורר|שעות מעורר|שעון מעובר|שעון מעודד|שעון מאוחר|שעון מיותר|alarm)"
       # Getting up, for the alarm of some days of the week: "אני צריך לקום כל יום בשבע".
+      only_once: "(רק הפעם|רק פעם אחת|הפעם|לפעם אחת|חד פעמי|רק מחר|רק למחר)"
       get_up: "(לקום|שאקום|שנקום|להתעורר|שאתעורר)"
       # "שעון עצר" stays a timer: "שעון עצר לחמש דקות" counts down. "סטופר" is the stopwatch.
       timer_word: "(טיימר|שעון עצר)"
@@ -30,6 +31,11 @@ lexicon:
       named: "(כותרת|שם|תווית)"
 
 lists:
+  which_alarm:
+    - id: tomorrow
+      he: [מחר, של מחר, מחר בבוקר, של מחר בבוקר, למחר]
+    - id: next
+      he: [הבא, הבאה, הקרוב, הקרובה]
   # Whose timers they are, chosen in the assistant's settings ("ברירות מחדל"): the assistant's own, or the clock app's.
   clock_app:
     - { id: own, he: [בעוזר, העוזר] }
@@ -286,6 +292,55 @@ tools:
       - "תבטל את השעון של שבע"
       - "תכבה את הטיימר"
       - "לא צריך חלב"
+
+  - id: alarm.skip
+    kind: action
+    name: { he: "דילוג על השעון המעורר" }
+    description: { he: "מדלג על השעון המעורר של מחר, או על הקרוב, בלי לבטל שעון שחוזר: הוא יצלצל שוב בפעם הבאה. לביטול של שעון: ביטול השעון המעורר." }
+    tags: [wake]
+    params:
+      which: { type: enum, list: which_alarm, required: false, default: next }
+    run:
+      steps:
+        - { call: alarm.next, as: next }
+        # The clock app lets go of an alarm only within a day of it. After midnight "tomorrow" is this morning.
+        - { call: alarm.dismiss, if: "next.in && (which == 'next' || next.day == 'מחר' || now.hour < 4)" }
+    confirm: ambiguous
+    say:
+      he: "דילגתי על השעון המעורר של {next.day} ב-{next.time}. אם הוא חוזר, הוא יצלצל שוב בפעם הבאה."
+      he.fail: "לא דילגתי על שום שעון. אפשר לדלג רק על השעון המעורר הקרוב, ביממה שלפניו."
+    followups:
+      - label: { he: "מתי השעון הבא" }
+        request: { he: "מתי השעון המעורר הבא" }
+    sentences:
+      he:
+        - "~skip [לי|לנו] על <alarm_word> [{which}]"
+        - "~skip [לי|לנו] {which} על <alarm_word>"
+        - "(~cancel|~turn_off) [את] <alarm_word> [{which}] <only_once!>"
+        - "[ש]<alarm_word> [{which}] לא (יצלצל|תצלצל) [{which}] [<only_once!>]"
+        - "(בלי|ללא) <alarm_word> {which!}"
+    examples:
+      - text: "תדלגו על השעון המעורר של מחר"
+        params: { which: tomorrow }
+      - text: "דלגי על השעון של מחר בבוקר"
+        params: { which: tomorrow }
+      - "תדלג על השעון המעורר הבא"
+      - "לדלג על ההשכמה של מחר"
+      - "תדלגי לי על האלרם מחר"
+      - text: "תבטלו את השעון המעורר של מחר רק הפעם"
+        params: { which: tomorrow }
+      - "תכבה את השעון המעורר רק מחר"
+      - "תדלגו על השעון המעורר"
+      - text: "בלי שעון מעורר מחר"
+        params: { which: tomorrow }
+      - "דלג מחר על השעון המעורר"
+      - "השעון המעורר לא יצלצל מחר"
+    negatives:
+      - "תדלגו על השיר"
+      - "תבטלו את השעון המעורר"
+      - "תבטלי את ההשכמה של מחר"
+      - "תכבה את השעון של שבע"
+      - "מתי השעון המעורר של מחר"
 
   - id: alarm.dismiss_at
     kind: action

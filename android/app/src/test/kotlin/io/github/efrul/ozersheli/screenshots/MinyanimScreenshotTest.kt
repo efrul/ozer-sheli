@@ -62,7 +62,14 @@ class MinyanimScreenshotTest {
     private val now = LocalDateTime.of(2026, 12, 16, 12, 50).atZone(ZoneId.of("Asia/Jerusalem"))
     private val shuls = listOf(
         ShulWithMinyanim(
-            Shul(id = 1, name = "אוהל משה", address = "רחוב הדוגמה 5", createdAt = 0, updatedAt = 0),
+            Shul(
+                id = 1,
+                name = "אוהל משה",
+                address = "רחוב הדוגמה 5",
+                createdAt = 0,
+                updatedAt = 0,
+                area = "גבעת הזית",
+            ),
             listOf(
                 Minyan(id = 1, shulId = 1, prayer = "shacharit", days = "1,2,3,4,5,6", minute = 390),
                 Minyan(id = 2, shulId = 1, prayer = "mincha", days = "1,2,3,4,5", minute = 795, remindBefore = 15),
