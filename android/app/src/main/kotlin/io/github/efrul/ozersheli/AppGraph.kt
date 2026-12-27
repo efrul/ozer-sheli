@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli
 import android.content.Context
 import io.github.efrul.ozersheli.actions.ActionStates
 import io.github.efrul.ozersheli.actions.runWidgetActionInPlace
+import io.github.efrul.ozersheli.alerts.Alerts
 import io.github.efrul.ozersheli.assist.AssistantService
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
@@ -263,7 +264,12 @@ open class AppGraph(
         AppBackups(
             Backups(database, context.settingsDataStore, clock, AndroidInstalledApp(context).versionName),
             before = File(context.noBackupFilesDir, "before-restore.json"),
-            onRestored = { rangUntil ->
+            reminders = { reminders.pendingNow().map { it.id } },
+            onRestored = { replaced, rangUntil ->
+                // What is on the phone is of rows that are gone, and their ids may be of others now.
+                replaced.forEach(reminderScheduler::cancel)
+                Alerts.closeOf(context, "reminder-", "event-", "minyan-")
+                eventAlerts.forgetPutOff()
                 reminderScheduler.passedElsewhere(reminders, rangUntil)
                 alarmRestorer.restore()
                 // The names of the synagogues are known again too, and the automations are armed anew.

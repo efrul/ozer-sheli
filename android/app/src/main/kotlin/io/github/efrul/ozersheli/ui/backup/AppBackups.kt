@@ -14,13 +14,15 @@ import java.time.Instant
 
 /**
  * [Backups] in the app: what was here before a restore is kept in [before], and can come back, until the next restore
- * (docs/platform/backup.md). [onRestored] sets the alarms of what came. It gets until when the reminders rang elsewhere:
- * null for a file, whose reminders rang on the phone it was made on, whenever they came due.
+ * (docs/platform/backup.md). [onRestored] sets the alarms of what came. It gets the ids of the [reminders] that were
+ * open here, whose alarms are still set, and until when those that came rang elsewhere: null for a file, whose
+ * reminders rang on the phone it was made on, whenever they came due.
  */
 class AppBackups(
     private val backups: Backups,
     private val before: File,
-    private val onRestored: suspend (rangUntil: Instant?) -> Unit,
+    private val reminders: suspend () -> List<Long>,
+    private val onRestored: suspend (replaced: List<Long>, rangUntil: Instant?) -> Unit,
 ) {
     private val lock = Mutex()
     private val undoable = MutableStateFlow(before.exists())
@@ -36,10 +38,11 @@ class AppBackups(
             // To a file of its own first: a copy that was cut in the middle is worse than the one of the last restore.
             val written = File(before.path + ".new")
             written.writeText(backups.make().text())
+            val replaced = reminders()
             backups.restore(backup)
             check(written.renameTo(before)) { "the previous data was not kept" }
             undoable.value = true
-            onRestored(null)
+            onRestored(replaced, null)
         }
     }
 
@@ -49,11 +52,12 @@ class AppBackups(
             if (!before.exists()) return@withLock
             val read = Backup.read(before.readText())
             check(read is Backup.Read.Ok) { "the previous data can't be read" }
+            val replaced = reminders()
             backups.restore(read.backup)
             before.delete()
             undoable.value = false
             // What came due since it was put aside rang nowhere.
-            onRestored(read.backup.madeAt)
+            onRestored(replaced, read.backup.madeAt)
         }
     }
 }
