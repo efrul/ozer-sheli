@@ -43,6 +43,38 @@ class TextMatch : Builtin {
     }
 }
 
+/**
+ * Whether a thing is the one that was said: "החתונה של דנה" is "חתונה של דנה ומיכאל", and "התור לרופא שיניים" is "רופא
+ * שיניים". Every word that was said is in its name, with or without the letters before it, but for the words that only
+ * link others.
+ */
+object SaidName {
+    fun isIn(said: String, name: String): Boolean {
+        val wanted = words(said).filterNot { it in LINKS }.ifEmpty { return false }
+        val own = words(name)
+        fun has(word: String) = own.any { same(word, it) }
+        // "תור" and "פגישה" say what it is, and are often not written: "רופא שיניים".
+        return wanted.all(::has) || wanted.filterNot { stems(it).any(KINDS::contains) }.let { it.isNotEmpty() && it.all(::has) }
+    }
+
+    private fun words(text: String): List<String> = HebrewKeys.key(text).split(' ').filter { it.isNotEmpty() }
+
+    private fun same(a: String, b: String): Boolean = stems(a).any { stem ->
+        stems(b).any { it == stem || (min(it.length, stem.length) >= LONG && FuzzyMatch.similarity(it, stem) >= ALIKE) }
+    }
+
+    private fun stems(word: String): List<String> =
+        if (word.length > 2 && word[0] in "הלבו") listOf(word, word.substring(1)) else listOf(word)
+
+    private const val LONG = 4
+    private const val ALIKE = 0.75
+
+    private fun keys(vararg words: String): Set<String> = words.mapTo(HashSet(), HebrewKeys::key)
+
+    private val LINKS = keys("של", "עם", "אצל", "את", "אל", "שלי", "שלנו", "לי", "לנו", "יש", "הוא", "היא")
+    private val KINDS = keys("תור", "פגישה", "אירוע")
+}
+
 /** Fuzzy similarity of Hebrew texts, 0..1. */
 object FuzzyMatch {
     /** Scores at or above this count as a match. */
@@ -71,7 +103,7 @@ object FuzzyMatch {
         if (word.length > 3 && word[0] in "ובלמשכה") word.substring(1) else word
     }
 
-    private fun similarity(a: String, b: String): Double {
+    internal fun similarity(a: String, b: String): Double {
         val distance = levenshtein(a, b)
         return 1.0 - distance.toDouble() / max(a.length, b.length)
     }

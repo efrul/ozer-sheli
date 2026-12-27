@@ -1347,13 +1347,14 @@ internal class Matcher(private val ctx: MatchContext) {
         for (u in lattice.unitsFrom[l]) {
             if (u.kind != UnitKind.WORD) continue
             val penalty = wordPenalty(u, node) ?: continue
-            if (ctx.isAsked(l)) return null
+            if (!node.asked && ctx.isAsked(l)) return null
+            val end = endOfHead(u, node) ?: continue
             var words = 0
             for (k in lattice.tokenOf(l) + 1..tokens.size) {
                 if (tokens[k - 1].type == TokenType.PUNCT) continue
                 words++
                 val m = lattice.boundaryNode(k)
-                if (m < u.to || !ctx.plausibleCapture(type, l, m)) continue
+                if (m < end || !ctx.plausibleCapture(type, l, m)) continue
                 val rest = solve(node.id, m) ?: continue
                 val w = WORD_WEIGHT - penalty
                 best = offer(
@@ -1363,7 +1364,9 @@ internal class Matcher(private val ctx: MatchContext) {
                     uT = WORD_WEIGHT + edgeFillerCost(spec, l, m),
                     rM = w,
                     rT = WORD_WEIGHT,
-                    freeWords = words - 1,
+                    // A text that is its first word and nothing else is less than a template with that word: "פגישה מחר" is
+                    // the question of what there is, and no new event of that name.
+                    freeWords = maxOf(words - 1, 1),
                     literals = 1,
                     capture = CaptureRef(node, l, m, words, null),
                     contentWords = if (node.needed) 1 else 0,
@@ -1371,6 +1374,13 @@ internal class Matcher(private val ctx: MatchContext) {
             }
         }
         return best
+    }
+
+    /** Where what a text has to start with ends: after [u], or after the second word of it ("יום ההולדת"); null without it. */
+    private fun endOfHead(u: LatticeUnit, node: TemplateNode): Int? {
+        val seconds = node.seconds[u.key] ?: return u.to
+        return lattice.unitsFrom[u.to]
+            .firstOrNull { it.kind == UnitKind.WORD && (it.key in seconds || it.key.removePrefix(THE) in seconds) }?.to
     }
 
     /**
@@ -1765,6 +1775,9 @@ internal class Matcher(private val ctx: MatchContext) {
     )
 
     internal companion object {
+        /** The article, glued to the word after it. */
+        const val THE = "ה"
+
         const val WORD_WEIGHT = 1.0
 
         /** What leaving out a word that carries a value costs on top of [WORD_WEIGHT] (U12). */

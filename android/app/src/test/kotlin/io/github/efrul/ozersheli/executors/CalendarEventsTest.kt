@@ -82,6 +82,29 @@ class CalendarEventsTest {
     private fun Map<String, Any?>.days() = (this["days"] as List<*>).map { it as Map<*, *> }
 
     @Test
+    fun `an event is found by its name, the next one or else the last one`() = runTest {
+        val wedding = LocalDate.parse("2027-01-19")
+        val flight = LocalDate.parse("2026-12-01")
+        val calendar = FakeCalendar(
+            readable = true,
+            byDay = mapOf(
+                flight to listOf(CalendarEntry("טיסה לרומא", flight.atTime(6, 0))),
+                tomorrow to events,
+                wedding to listOf(CalendarEntry("חתונה של דנה ומיכאל", wedding.atTime(19, 0))),
+                wedding.plusDays(1) to listOf(CalendarEntry("שבע ברכות לדנה", wedding.plusDays(1).atTime(19, 0))),
+            ),
+        )
+        remind("רופא שיניים", "2026-12-20T08:30")
+
+        suspend fun text(said: String) = tool(calendar).invoke(mapOf("text" to said), context).data["text"]
+        assertEquals("חתונה של דנה ומיכאל: ב-19 בינואר ב-19:00, בעוד 34 ימים.", text("חתונה של דנה"))
+        assertEquals("יום הולדת לדנה: מחר.", text("יום ההולדת של דנה"))
+        assertEquals("תזכורת: רופא שיניים: ביום ראשון ב-08:30, בעוד 4 ימים.", text("תור לרופא שיניים"))
+        assertEquals("טיסה לרומא: ב-1 בדצמבר ב-06:00, לפני 15 ימים.", text("הטיסה"))
+        assertEquals("לא מצאתי ביומן \"חתונה של רונית\".", text("חתונה של רונית"))
+    }
+
+    @Test
     fun `a day has its events and its reminders by the hour, all-day first`() = runTest {
         remind("לקחת תרופה", "2026-12-17T12:00")
         remind("לקנות חלב", "2026-12-18T09:00")

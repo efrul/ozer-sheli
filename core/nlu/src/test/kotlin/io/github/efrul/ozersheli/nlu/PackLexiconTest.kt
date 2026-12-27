@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.Fixtures.context
 import io.github.efrul.ozersheli.nlu.template.TemplateSyntaxException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -76,6 +77,31 @@ class PackLexiconTest {
         // What comes after its word is free, and another word does not start it.
         val other = read("תקבע לי שעון מעורר מחר בשתיים")
         assertTrue(other == null || other.score < 0.85, "$other")
+    }
+
+    /** "יום הולדת" of a rule: both words are needed, and "יום" alone starts nothing. */
+    @Test
+    fun `a text can start with two given words`() {
+        val recognizer = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "calendar.find",
+                    sentences = listOf("מתי {what:yearly}"),
+                    slots = mapOf("what" to SlotSpec(SlotType.TEXT)),
+                    lexicon = Lexicon(rules = mapOf("yearly" to "(<birthday>|אזכרה)", "birthday" to "(יום הולדת|יומולדת)")),
+                ),
+            ),
+            Fixtures.global,
+        )
+
+        fun what(text: String) = recognizer.recognize(text, context).firstOrNull()?.takeIf { it.score > 0.9 }
+            ?.let { (it.params["what"] as SlotValue.Text).value }
+
+        assertEquals("יום הולדת של רותם", what("מתי יום הולדת של רותם"))
+        assertEquals("יום ההולדת של רותם", what("מתי יום ההולדת של רותם"))
+        assertEquals("אזכרה של סבא", what("מתי האזכרה של סבא"))
+        assertNull(what("מתי יום הטיול"))
+        assertNull(what("מתי יום"))
     }
 
     @Test
