@@ -22,6 +22,7 @@ import io.github.efrul.ozersheli.executors.WikiTalk
 import io.github.efrul.ozersheli.packs.PackStore
 import io.github.efrul.ozersheli.zim.ChannelSource
 import io.github.efrul.ozersheli.zim.Encyclopedia
+import io.github.efrul.ozersheli.zim.Fact
 import io.github.efrul.ozersheli.zim.ZimFile
 import io.github.efrul.ozersheli.zim.ZimWriter
 import kotlinx.coroutines.test.runTest
@@ -156,13 +157,40 @@ class WikiAnswersTest {
         assertEquals("לחפש בגוגל מקום הלידה של דוד לוי", born.followUps[1].text)
         assertEquals("הגיל של דוד לוי, מתוך ויקיפדיה.\n76.", ask("בן כמה דוד לוי היום").say)
         assertEquals("דוד לוי.\nדוד לוי הוא צייר.", ask("עוד על זה").say)
-        assertEquals("מקום הקבורה של דוד לוי לא כתוב בערך שבקובץ.", ask("איפה קבור דוד לוי").say)
+        assertEquals("בערך שבקובץ לא מצאתי את מקום הקבורה של דוד לוי.", ask("איפה קבור דוד לוי").say)
         assertEquals("מקום הלידה של דוד לוי, מתוך ויקיפדיה.\nצפת, ישראל.", ask("איפה דוד לוי נולד").say)
         assertEquals(
             "התאריכים של מלחמת ששת הימים, מתוך ויקיפדיה.\n5–10 ביוני 1967.",
             ask("מתי הייתה מלחמת ששת הימים").say,
         )
         assertEquals(1, searched.size)
+    }
+
+    @Test
+    fun `a film is asked of, and not a ship of the same name, and a tap on one of a few is understood`() = runTest {
+        fun film(by: String) = "<table class='infobox'><tr><th>בימוי</th><td>$by</td></tr></table><p>סרט.</p>"
+        file = ZimWriter()
+            .metadata("Title", "ויקיפדיה")
+            .article("ספינה", "<p>ספינה היא כלי שיט.</p>")
+            .article("ספינה (סרט)", film("דוד לוי"))
+            .article("מגדל (סרט, 1950)", film("דנה כהן"))
+            .article("מגדל (סרט, 1997)", film("רון לוי"))
+            .writeTo(folder.newFile("films.zim"))
+        assertEquals("הבמאי או הבמאית של ספינה (סרט), מתוך ויקיפדיה.\nדוד לוי.", ask("מי ביים את ספינה").say)
+        assertEquals("לאיזו משמעות של מגדל הכוונה? מגדל (סרט, 1950) ומגדל (סרט, 1997).", ask("מי ביים את מגדל").say)
+        assertEquals(
+            "הבמאי או הבמאית של מגדל (סרט, 1997), מתוך ויקיפדיה.\nרון לוי.",
+            ask("הבמאי או הבמאית של מגדל (סרט, 1997)").say,
+        )
+        assertEquals("בערך שבקובץ לא מצאתי את השחקנים של ספינה.", ask("מי שיחק בספינה").say)
+    }
+
+    @Test
+    fun `every fact can be asked by its label, as the row of a meaning asks it`() = runTest {
+        choose()
+        Fact.entries.forEach { fact ->
+            assertEquals("$fact", "לאיזו משמעות של תות הכוונה? תות (סדרה) ותות (פרי).", ask("${fact.label} של תות").say)
+        }
     }
 
     @Test
