@@ -10,8 +10,39 @@ data class Article(
     /** Set for a page that lists the meanings of a name, in place of an article. */
     val meanings: List<Meaning> = emptyList(),
 ) {
-    /** A paragraph, and the [heading] of the part it is in; null before the first one. */
-    data class Paragraph(val text: String, val heading: String? = null)
+    /**
+     * A paragraph, and the [heading] of the part it is in; null before the first one. [chapter] is the main heading over
+     * it: "היסטוריה" of a paragraph in "התקופה העות'מאנית".
+     */
+    data class Paragraph(val text: String, val heading: String? = null, val chapter: String? = heading)
+
+    /**
+     * What the article says of [subject] in a chapter of its own, "כלכלה" of "יפן", as an article: its title has both
+     * names. Null when no heading has every word of [subject].
+     */
+    fun chapter(subject: String): Article? {
+        val wanted = words(subject)
+        if (wanted.isEmpty()) return null
+        fun first(of: (Paragraph) -> String?) = paragraphs.mapNotNull(of).distinct()
+            .filter { words(it).containsAll(wanted) }
+            .minByOrNull { words(it).size }
+        val main = first { it.chapter }
+        val said = main ?: first { it.heading } ?: return null
+        val part = paragraphs.filter { (if (main != null) it.chapter else it.heading) == said }
+        return Article(
+            title = "$title, $said",
+            // Its own heading was said with the title.
+            paragraphs = part.map { if (it.heading == said) it.copy(heading = null) else it },
+            facts = emptyMap(),
+            meanings = emptyList(),
+        )
+    }
+
+    /** The words of a heading, without the letters that are written with them: "ההיסטוריה" and "והיסטוריה" are one. */
+    private fun words(text: String): Set<String> = text.split(' ', '-', ',').map { it.trim('"', '\'', '(', ')') }
+        .filter { it.isNotEmpty() }
+        .map { word -> word.trimStart('ו', 'ה').ifEmpty { word } }
+        .toSet()
 
     /** One of the meanings of a name: the [path] of its article, its [title], and what the list says of it. */
     data class Meaning(val path: String, val title: String, val text: String)
@@ -30,6 +61,7 @@ object ArticleText {
         private val facts = LinkedHashMap<String, String>()
         private val items = mutableListOf<Article.Meaning>()
         private var heading: String? = null
+        private var chapter: String? = null
         private var over = false
 
         fun read(): Article {
@@ -66,7 +98,7 @@ object ArticleText {
                 tag.name in SKIPPED || isLeftOut(tag) -> walker.skip(tag)
 
                 tag.name == "p" -> inline(walker, tag).text.takeIf { it.length >= SHORTEST }?.let {
-                    paragraphs += Article.Paragraph(it, heading)
+                    paragraphs += Article.Paragraph(it, heading, chapter ?: heading)
                 }
 
                 tag.name == "h2" || tag.name == "h3" -> {
@@ -74,6 +106,7 @@ object ArticleText {
                     // What comes after the article: its sources, and where else to read.
                     if (tag.name == "h2" && said in LAST_HEADINGS) over = true
                     heading = said.ifEmpty { null }
+                    if (tag.name == "h2") chapter = heading
                 }
 
                 tag.name == "li" -> {
