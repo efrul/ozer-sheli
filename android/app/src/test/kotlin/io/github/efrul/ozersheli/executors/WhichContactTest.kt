@@ -133,6 +133,17 @@ class WhichContactTest {
     }
 
     @Test
+    fun `over the lock screen it does not say which numbers there are`() = runTest {
+        val locked = ContactsFind(ContactsDirectory(Contacts(phones), Memory()), closed = { true })
+        suspend fun ask(query: String) =
+            locked.invoke(mapOf("query" to query, "line" to "work"), BuiltinContext(now)).data
+
+        assertEquals("לא מצאתי ליעל ברק מספר בעבודה. יש נייד.", ask("יעל")["text"])
+        assertEquals(emptyList<Any>(), ask("יעל")["items"])
+        assertEquals("לא מצאתי לאלון שחר מספר בעבודה. יש מספר אחר.", ask("נוני")["text"])
+    }
+
+    @Test
     fun `a row dials a number of another country with its plus`() = runTest {
         val abroad = listOf(
             ContactPhone(1, "דוד", "+1 212-555-1234", primary = false, kind = "נייד"),

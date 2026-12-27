@@ -98,7 +98,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         AppsActions(graph.appIndex::resolve, AppActions(context)::of),
         PhoneDial(context, screens, directCalls),
         PhoneEnd(PhoneCall(context, graph.root, { graph.settings.assistant.first().rootActions }, graph.capabilities)),
-        ContactsFind(ContactsDirectory(context)),
+        ContactsFind(ContactsDirectory(context), graph.lockedPhone::isClosed),
         ContactsNumbers(ContactsDirectory(context)),
         CalendarEvents(plans, dayNames, canConnect = {
             graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()

@@ -182,8 +182,14 @@ internal object CallMode {
  * And `line` (`mobile`, `home` or `work`): that number of theirs ("תתקשרו לאמא בבית"). When the contact has none, `text`
  * says so and `items` are the numbers that there are, as when it is not clear who.
  * And `card`, the contact in one line ("יעל כהן: נייד 052-111-2222."), when it is clear who.
+ *
+ * It finds who to call with the phone locked too. So while the phone is [closed], the numbers that there are instead are
+ * not said, only their kinds, as `contacts.number` waits for the phone to be unlocked.
  */
-class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
+class ContactsFind(
+    private val contacts: ContactsDirectory,
+    private val closed: suspend () -> Boolean = { false },
+) : Builtin {
     override val id = "contacts.find"
     override val permissions: Set<String> = setOf(Manifest.permission.READ_CONTACTS)
 
@@ -198,7 +204,7 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
         val matches = contacts.find(query, Args.int(args, "limit")?.coerceIn(1, 20) ?: 5, line)
         if (matches.isEmpty() && line != null) {
             val others = contacts.numbers(query, all = false)
-            if (others.isNotEmpty()) return withoutLine(line, others)
+            if (others.isNotEmpty()) return withoutLine(line, others, hidden = closed())
         }
         val best = matches.firstOrNull()?.phone
         if (best == null && Args.bool(args, "require") == true) return BuiltinResult.fail("no contact matches $query")
@@ -242,13 +248,17 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
         )
     }
 
-    /** "לא מצאתי לנועם לוי מספר בבית. יש נייד 050-123-4567.", with a row for each of [others], the numbers that there are. */
-    private fun withoutLine(line: PhoneLine, others: List<ContactPhone>): BuiltinResult {
+    /**
+     * "לא מצאתי לנועם לוי מספר בבית. יש נייד 050-123-4567.", with a row for each of [others], the numbers that there are.
+     * With [hidden] only which there are, "יש נייד.", and no rows: a number is not said over the lock screen.
+     */
+    private fun withoutLine(line: PhoneLine, others: List<ContactPhone>, hidden: Boolean): BuiltinResult {
         val people = others.map { it.name }.distinct()
         val whom = people.singleOrNull()?.let { " ${hebrewPrefix("ל", it)}" }.orEmpty()
         val there = others.take(3).joinToString(", ") { phone ->
-            listOfNotNull(phone.name.takeIf { people.size > 1 }, phone.kind, CallLines.number(phone.number))
-                .joinToString(" ")
+            val number = CallLines.number(phone.number).takeIf { !hidden }
+            listOfNotNull(phone.name.takeIf { people.size > 1 }, phone.kind, number).joinToString(" ")
+                .ifEmpty { "מספר אחר" }
         }
         return BuiltinResult(
             data = mapOf(
@@ -257,7 +267,7 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                 "count" to others.size,
                 "ambiguous" to true,
                 "text" to "לא מצאתי$whom מספר ב${line.word}. יש $there.",
-                "items" to others.map { phone ->
+                "items" to if (hidden) emptyList() else others.map { phone ->
                     val number = CallLines.number(phone.number)
                     val dial = CallLines.dialed(phone.number)
                     mapOf(
