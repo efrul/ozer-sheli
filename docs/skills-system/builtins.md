@@ -286,7 +286,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `notifications.read` | `NotificationListenerService.getActiveNotifications` (מאזין ההתראות של העוזר, אחרי שהמשתמש נתן לו גישה להתראות): `app` (חבילה, או חלק משם האפליקציה), `from` (מי שכתב: חלק מהכותרת או מהטקסט), `limit` (5, עד 10) → `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" ושורה לכל אחת, החדשה ראשונה: "וואטסאפ · אמא: אני בדרך"; בלי התראות "אין התראות."). התראות קבועות, סיכומי קבוצה וההתראות של העוזר לא נכנסות. שום דבר לא נשמר. בלי גישה נכשל עם `permission android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`, והכרטיס פותח את המסך שלה | גישה להתראות | 0.3 |
 | `notifications.aloud` | מקריא בקול את ההודעה שהפעילה את האוטומציה (`trigger.notification`), ובלי אחת כזאת את ההתראה החדשה ביותר. מחזיר `spoken`, `from`, `text`. במצב שקט או רטט, בלי אוזניות, לא מקריא, ו-`spoken` הוא `false`. נכשל ב-`no_voice` כשאין בטלפון קול בעברית | 0.5 |
 | `speech.say` | `text`: אומר אותו בקול, ומחכה עד שנאמר. מחזיר `spoken`, `text`, ובאותם כללים | 0.5 |
-| `notifications.reply` | הפעולה עם `RemoteInput` שבהתראה: `from`, `text`, `app` → עונה להתראה החדשה ביותר מ-`from` שיש בה תשובה בכתב, והאפליקציה שלה שולחת → `to`, `app`, `text`. בקטלוג `confirm: always`. בלי התראה כזו נכשל עם `notifications.reply: not_found` | גישה להתראות | 0.3 |
+| `notifications.reply` | הפעולה עם `RemoteInput` שבהתראה: `from`, `text`, `app` → עונה להתראה החדשה ביותר מ-`from` (הכותרת שלה, או מי שכתב בקבוצה, ולא מי שרק הוזכר בהודעה) שיש בה תשובה בכתב, והאפליקציה שלה שולחת → `to`, `app`, `text`. בקטלוג `confirm: always`. בלי התראה כזו נכשל עם `notifications.reply: not_found` | גישה להתראות | 0.3 |
 
 ## תחבורה ציבורית (פלטפורמה)
 

@@ -116,6 +116,25 @@ class NotificationsBuiltinsTest {
     }
 
     @Test
+    fun `a reply goes to who wrote, and not to who mentioned them`() = runTest {
+        val family = ActiveNotification("k1", whatsapp, "WhatsApp", "משפחה", "אבא: בדרך\nרונית: יופי", at("17:00"), true)
+        val phone = Phone(
+            notifications = listOf(
+                ActiveNotification("k3", whatsapp, "WhatsApp", "דני", "ראיתי את אמא שלך", at("19:58"), true),
+                ActiveNotification("k2", whatsapp, "WhatsApp", "אמא", "מתי באים?", at("19:40"), true),
+                family,
+            ),
+        )
+        suspend fun reply(to: String) =
+            NotificationsReply(phone).invoke(mapOf("from" to to, "text" to "אני בדרך"), context)
+
+        assertEquals("אמא", reply("אמא").data["to"])
+        assertEquals("in a group", "משפחה", reply("רונית").data["to"])
+        assertEquals("notifications.reply: not_found", reply("שלך").error)
+        assertEquals(listOf("k2" to "אני בדרך", "k1" to "אני בדרך"), phone.replies)
+    }
+
+    @Test
     fun `what is playing, and a command to a player by name`() = runTest {
         val music = Phone(
             playing = listOf(

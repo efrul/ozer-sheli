@@ -183,8 +183,8 @@ internal object CallMode {
  * says so and `items` are the numbers that there are, as when it is not clear who.
  * And `card`, the contact in one line ("יעל כהן: נייד 052-111-2222."), when it is clear who.
  *
- * It finds who to call with the phone locked too. So while the phone is [closed], the numbers that there are instead are
- * not said, only their kinds, as `contacts.number` waits for the phone to be unlocked.
+ * It finds who to call with the phone locked too. So while the phone is [closed], the numbers that there are instead
+ * are not said, only their kinds, as `contacts.number` waits for the phone to be unlocked.
  */
 class ContactsFind(
     private val contacts: ContactsDirectory,
@@ -249,7 +249,7 @@ class ContactsFind(
     }
 
     /**
-     * "לא מצאתי לנועם לוי מספר בבית. יש נייד 050-123-4567.", with a row for each of [others], the numbers that there are.
+     * "לא מצאתי לנועם לוי מספר בבית. יש נייד 050-123-4567.", with a row for each of [others], the numbers there are.
      * With [hidden] only which there are, "יש נייד.", and no rows: a number is not said over the lock screen.
      */
     private fun withoutLine(line: PhoneLine, others: List<ContactPhone>, hidden: Boolean): BuiltinResult {
