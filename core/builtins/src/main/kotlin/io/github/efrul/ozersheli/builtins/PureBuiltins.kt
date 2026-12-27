@@ -674,7 +674,28 @@ object BuiltinCatalog {
             r("percent" to ValueType.INTEGER, "charging" to ValueType.BOOLEAN),
             ToolKind.QUERY,
         ),
-        spec("storage.status", "אחסון", emptyMap(), kind = ToolKind.QUERY),
+        spec(
+            "storage.status",
+            "אחסון",
+            emptyMap(),
+            r(
+                "free" to ValueType.TEXT,
+                "total" to ValueType.TEXT,
+                "usedPercent" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            since = "0.5",
+        ),
+        spec(
+            "clipboard.read",
+            "מה הועתק",
+            emptyMap(),
+            r("found" to ValueType.BOOLEAN, "copied" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            description = "The text on the clipboard. Not what was marked as sensitive, such as a password.",
+            since = "0.5",
+        ),
         spec("settings.open", "הגדרות", mapOf("panel" to p(ParamType.TEXT, true)), opensScreen = true),
         spec("media.control", "שליטה במדיה", mapOf("command" to p(ParamType.TEXT, true))),
         spec(
@@ -729,6 +750,7 @@ object BuiltinCatalog {
                 "query" to p(ParamType.TEXT, true),
                 "limit" to p(ParamType.INTEGER),
                 "require" to p(ParamType.BOOLEAN),
+                "line" to p(ParamType.TEXT),
             ),
             r(
                 "found" to ValueType.BOOLEAN,
@@ -744,7 +766,8 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf(READ_CONTACTS),
             description = "Since 0.5, ambiguous when several contacts fit the name as well, with text and " +
-                "items, a row for each; a full name picked right after is remembered for that name.",
+                "items, a row for each; a full name picked right after is remembered for that name. line (mobile, " +
+                "home or work) is for that number of theirs, and without one, ambiguous with the numbers there are.",
         ),
         spec(
             "phone.dial",
@@ -753,6 +776,8 @@ object BuiltinCatalog {
                 "number" to p(ParamType.PHONE, true),
                 "direct" to p(ParamType.BOOLEAN),
                 "name" to p(ParamType.TEXT),
+                "speaker" to p(ParamType.BOOLEAN),
+                "digits" to p(ParamType.TEXT),
             ),
             r(
                 "number" to ValueType.TEXT,
@@ -764,7 +789,8 @@ object BuiltinCatalog {
             description =
             "Opens the dialer on a number, or calls right away when direct is true or the \"חיוג ישיר\" " +
                 "setting is on (needs CALL_PHONE). direct: false always opens the dialer. Since 0.5, text says " +
-                "what was done, to name when given.",
+                "what was done, to name when given, speaker starts the call on the speaker, and " +
+                "digits are pressed once it is answered.",
         ),
         spec(
             "phone.end",

@@ -54,6 +54,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         DndSet(context),
         BrightnessSet(context),
         BatteryStatusBuiltin(graph.deviceInfo),
+        StorageStatusBuiltin(graph.deviceInfo),
+        ClipboardRead(context),
         SettingsOpen(context, screens),
         MediaControl(context),
         AppsOpen(context, graph.appIndex, screens),

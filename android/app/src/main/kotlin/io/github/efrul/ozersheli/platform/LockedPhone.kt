@@ -50,6 +50,7 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "notifications.reply",
             "sms.send",
             "screen.read",
+            "clipboard.read",
             "screen.capture",
             "history.last",
             "automations.list",
