@@ -88,13 +88,15 @@ negation holds, no step runs, and the user is told.
 | Id | Args | Returns | Undo | Since |
 |---|---|---|---|---|
 | `notes.create` | `text` (the words before a colon become the title: "קוד הכניסה: 4821"), or `title` and `body` | `id`, `title`, `text` | yes | 0.1 |
+| `notes.append` | `text`, and `note` (a title, words of the note, or "האחרון") or `id`; without either, the note edited last | `id`, `title`, `text` | yes | 0.1 |
 | `notes.search` | `query`; without it (0.3): every note, the latest first, and a `summary` that counts them | `count`, `items[]`, `summary` | – | 0.1 |
 | `screen.read` | – (experimental: the screen the assistant was opened over, when "use text from screen" is on) | `text`, `numbers[]`; since 0.5 `addresses[]`, `address`, `gist` (the last line that says something) | – | 0.3 |
 | `screen.capture` | – (the screenshot of the screen the assistant was opened over, when "use screenshot" is on; saved to Pictures/Screenshots) | `name`, `uri`, `text` | – | 0.5 |
 | `reminders.create` | `text`, `when` (datetime, or `HH:mm` for its next occurrence); `style` (0.5: `quiet`, `sound`, `ring` or `full`, over the whole screen; default: as the settings say); to repeat, `days` (a `weekdays` value: all seven daily, Sunday–Thursday on weekdays, any other set weekly per day) or `repeat` (`daily`, `weekdays`, `weekly`, `monthly`); `day` (1–31) puts the first one on that day of the month at the time of `when` (next month once it has passed, the last day of a shorter month), so `day` with `repeat: monthly` is "on the 10th of every month" (it keeps the day: "31" is Feb 28th, then Mar 31st) | `id` | yes | 0.1 |
 | `reminders.list` | `range`: `today`, `tomorrow`, `week` (default: today and the next 7 days) or `all` | `count`, `items[]`, `summary` (none when there are no reminders), and since 0.5 `days[]`, by which the card shows them | – | 0.1 |
 | `reminders.complete` | `id` or `text` (part of the reminder), `at` (0.5, `HH:mm`: only one of that hour); none of them: the next one due | `id`, `text` | yes | 0.1 |
-| `lists.add` | `list` (default "קניות"), `items` ("חלב, לחם וביצים" is split into items; a quantity such as "2 חלב" or "קילו עגבניות" is kept apart from its item and shown at the side of the row) | `added[]` | yes | 0.1 |
+| `lists.add` | `list` (default "קניות"), `to` (the name of a list that there is, before `list`; 0.5), `items` ("חלב, לחם וביצים" is split into items; a quantity such as "2 חלב" or "קילו עגבניות" is kept apart from its item and shown at the side of the row) | `list`, `items[]` | yes | 0.1 |
+| `lists.create` | `name`, with items after a colon ("ציוד לטיול: פנס, מפה"; 0.5) | `list`, `listId`, `created`, `items`, `text`, `ask` | yes | 0.1 |
 | `lists.remove` | `list`, `item` | `removed` | yes | 0.1 |
 | `lists.show` | `list` | `items[]`, `summary` | – | 0.1 |
 | `assistant.help` | `examples` (0.5: a list of `{ text, icon }`, the sentences the answer shows; without it, one sentence of each category) | `examples[]`, `summary` | – | 0.1 |

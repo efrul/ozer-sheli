@@ -718,14 +718,14 @@ def check(pack, path, strict):
         if floor is not None and floor < (0, 5, 0):
             r.error(W, 'summary came in engine 0.5.0; start engine at ">=0.5.0"')
 
-    # known: the names the device knows (saved automations), from engine 0.5; only on text params (ozer validate:
+    # known: the names the device knows (saved automations, lists, notes), from engine 0.5; only on text params (ozer validate:
     # engine-feature, param).
     for t in tools:
         for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
             if not isinstance(p, dict) or 'known' not in p:
                 continue
-            if p.get('known') != 'automations':
-                r.error(W, f'tool {t.get("id")}: params.{name}.known must be "automations"')
+            if p.get('known') not in ('automations', 'lists', 'notes'):
+                r.error(W, f'tool {t.get("id")}: params.{name}.known must be "automations", "lists" or "notes"')
             elif p.get('type') != 'text':
                 r.warn(W, f'tool {t.get("id")}: params.{name}.known only affects text params')
             if floor is not None and floor < (0, 5, 0):
@@ -803,7 +803,7 @@ def check(pack, path, strict):
         tw = f'tool {t.get("id")} ask'
         if not isinstance(ask, dict) or not isinstance(ask.get('he'), str):
             r.error(tw, 'ask is a mapping like { he: "להתקשר בחזרה?" }')
-        chips = [f for f in t.get('followups') or [] if isinstance(f, dict) and not f.get('prefill')]
+        chips = [f for f in t.get('followups') or [] if isinstance(f, dict)]
         if not (isinstance(t.get('rows'), dict) and t['rows'].get('request')) and not chips:
             r.error(tw, 'ask needs something to say yes to: rows with a request, or a follow-up')
         if floor is not None and floor < (0, 5, 0):
