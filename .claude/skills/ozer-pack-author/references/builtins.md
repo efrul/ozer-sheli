@@ -140,6 +140,8 @@ negation holds, no step runs, and the user is told.
 | `battery.status` | – | `percent`, `charging` | – | 0.1 |
 | `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
 | `clipboard.read` | – (what is marked as sensitive, such as a password, is not said) | `found`, `copied`, `text` | – | 0.5 |
+| `clipboard.write` | `text`* | `copied` | – | 0.5 |
+| `history.last` | `query`, `date` | `count`, `text`, `items` (`text`, `detail`): what was asked before | – | 0.5 |
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`; since 0.5 about 40 screens (`accessibility`, `keyboard`, `language`, `vpn`, `sim`, `storage`, `developer`…), as in the list `settings_screen` of `core.device` | `panel` | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |
 | `apps.open` | `app`: name or nickname as spoken | `package` | – | 0.1 |

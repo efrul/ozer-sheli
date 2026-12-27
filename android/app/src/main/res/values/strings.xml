@@ -552,8 +552,6 @@
     <string name="list_all_done">הכול סומן</string>
     <string name="list_item_checked">סימנתי את „%1$s”</string>
     <string name="list_item_unchecked">ביטלתי את הסימון של „%1$s”</string>
-    <string name="list_done_show">הצגת המסומנים</string>
-    <string name="list_done_hide">הסתרת המסומנים</string>
     <string name="list_done_header">סומנו (%1$d)</string>
     <string name="list_delete_title">למחוק את הרשימה?</string>
     <string name="list_delete_body">הרשימה וכל הפריטים שבה יימחקו מהמכשיר.</string>

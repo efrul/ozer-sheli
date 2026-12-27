@@ -127,6 +127,15 @@ object DryRun {
     private fun sample(spec: BuiltinSpec, args: Map<String, Any?>): Map<String, Any?> = when (spec.id) {
         "contacts.find" -> mapOf("found" to true) + contact(Values.text(args["query"]))
 
+        "contacts.numbers" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "text" to "המספר של ${c["name"]}: ${c["phone"]}.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
         "lists.add" -> mapOf("list" to Values.text(args["to"]).ifEmpty { Values.text(args["list"]) })
 
         "lists.create" -> Values.text(args["name"]).let {
@@ -142,15 +151,6 @@ object DryRun {
         )
 
         "notes.append" -> mapOf("title" to Values.text(args["note"]))
-
-        "contacts.numbers" -> contact(Values.text(args["query"])).let { c ->
-            mapOf(
-                "count" to 1L,
-                "name" to c["name"],
-                "text" to "המספר של ${c["name"]}: ${c["phone"]}.",
-                "items" to emptyList<Any>(),
-            )
-        }
 
         "battery.status" -> mapOf("percent" to 80L, "charging" to false)
 
