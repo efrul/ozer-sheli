@@ -20,6 +20,7 @@ class ScreenReadTest {
         val read = ScreenRead(lookAt(screen))
         assertFalse(read.invoke(emptyMap(), context).ok)
 
+        screen.open()
         screen.update("מרפאת השיניים\nלתורים: 02-6543210\nאו בנייד 050-1234567")
         val result = read.invoke(emptyMap(), context)
         assertTrue(result.ok)
