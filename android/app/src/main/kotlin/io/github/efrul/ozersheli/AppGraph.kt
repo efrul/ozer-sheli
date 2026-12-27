@@ -28,6 +28,7 @@ import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.builtins.MinyanTimes
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
@@ -58,6 +59,7 @@ import io.github.efrul.ozersheli.data.suggest.SuggestionSignalsSource
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.Availability
 import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.events.AllEvents
 import io.github.efrul.ozersheli.events.EventAlerts
@@ -67,6 +69,7 @@ import io.github.efrul.ozersheli.executors.TorchController
 import io.github.efrul.ozersheli.executors.platformBuiltins
 import io.github.efrul.ozersheli.minyan.MinyanAlerts
 import io.github.efrul.ozersheli.minyan.names
+import io.github.efrul.ozersheli.minyan.rules
 import io.github.efrul.ozersheli.nlu.ActionLabels
 import io.github.efrul.ozersheli.packs.PackKeys
 import io.github.efrul.ozersheli.packs.PackReader
@@ -140,6 +143,7 @@ import io.github.efrul.ozersheli.updates.WhatsNew
 import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetEvent
+import io.github.efrul.ozersheli.widgets.WidgetMinyanim
 import io.github.efrul.ozersheli.widgets.WidgetMonth
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
@@ -498,6 +502,23 @@ open class AppGraph(
             WidgetZman(zman.id, zman.name, here)
         }.sortedBy { it.at }
     }
+
+    /** The coming prayers, as `minyanim.next` works them out, in the phone's time zone. */
+    override suspend fun comingMinyanim(now: LocalDateTime, zmanim: ZmanimSettings): WidgetMinyanim? {
+        val coming = MinyanTimes.after(now.atZone(clock.zone), minyanim.all().rules(), zmanimPlaceFor(zmanim))
+        val first = coming.firstOrNull() ?: return null
+        val prayers = coming.takeWhile { it.date == first.date }.map { minyan ->
+            WidgetZman(
+                id = "${minyan.rule.id}",
+                name = minyan.rule.prayer.label,
+                at = minyan.at.toLocalDateTime(),
+                where = minyan.rule.shul,
+            )
+        }
+        return WidgetMinyanim(HebrewText.relativeDay(first.date, now.toLocalDate()), prayers.toList())
+    }
+
+    override val minyanimChanges: Flow<Any> get() = minyanim.shuls
 
     /** The calendar's month (`markedMonth`, as the calendar screen draws it) for the month widget. */
     override suspend fun month(today: LocalDate, offset: Int): WidgetMonth? = runCatching {

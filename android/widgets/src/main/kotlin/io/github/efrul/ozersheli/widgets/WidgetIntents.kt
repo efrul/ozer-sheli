@@ -22,6 +22,7 @@ object WidgetIntents {
 
     /** Opens the notes screen (`MainActivity`). */
     const val ACTION_OPEN_NOTES = "io.github.efrul.ozersheli.action.OPEN_NOTES"
+    const val ACTION_OPEN_MINYANIM = "io.github.efrul.ozersheli.action.OPEN_MINYANIM"
 
     /**
      * Opens the calendar on [EXTRA_DATE] (`MainActivity`); with [EXTRA_CREATE], a new event on that day. From the month
@@ -148,6 +149,12 @@ object WidgetIntents {
     /** The day of an [openCalendar] intent, or null when it has none, or one that is not a date. */
     fun dateOf(intent: Intent?): LocalDate? =
         intent?.getStringExtra(EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    /** Opens the prayers of the user's synagogues. */
+    fun openMinyanim(context: Context): Intent = Intent(ACTION_OPEN_MINYANIM)
+        .setPackage(context.packageName)
+        .toScreen()
+        .explicit(context)
 
     fun openNotes(context: Context): Intent = Intent(ACTION_OPEN_NOTES)
         .setPackage(context.packageName)
