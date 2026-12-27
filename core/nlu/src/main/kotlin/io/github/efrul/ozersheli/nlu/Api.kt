@@ -307,7 +307,8 @@ data class Interpretation(
     /**
      * What goes into a list holds the command of another request: "חלב ותתקשר" of "תוסיף חלב ותתקשר לאמא". A list takes
      * any words, so this reading is as clear as that of one item, and the parts of the request are to be looked for as
-     * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5).
+     * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5). So is a text that starts with one: "ותתקשר
+     * לסבתא" of "תבטל את התזכורת ותתקשר לסבתא".
      */
     val mayBeSeveral: Boolean = false,
 )

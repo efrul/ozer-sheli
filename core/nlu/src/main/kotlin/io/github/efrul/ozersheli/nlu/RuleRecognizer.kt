@@ -386,7 +386,8 @@ class RuleRecognizer @JvmOverloads constructor(
                 listItems = listItems(m),
                 whole = m.whole,
             ),
-            mayBeSeveral = intent.slots.values.any { it.type == SlotType.LIST } &&
+            mayBeSeveral = params.values.any { it is SlotValue.Text && startsNext(it.value) } ||
+                intent.slots.values.any { it.type == SlotType.LIST } &&
                 params.values.any { it is SlotValue.Text && holdsCommand(it.value) },
         )
     }
@@ -394,6 +395,10 @@ class RuleRecognizer @JvmOverloads constructor(
     /** Whether a command comes in the middle of [text], what goes into a list: "חלב ותתקשר", "תדליק את הפנס ותוסיף חלב". */
     private fun holdsCommand(text: String): Boolean =
         keysOf(text).drop(1).any { it in commandForms || (it.startsWith("ו") && it.substring(1) in commandForms) }
+
+    /** Whether [text] is the next request, and no value: "ותתקשר לרופא" of "תבטל את התזכורת ותתקשר לרופא". */
+    private fun startsNext(text: String): Boolean =
+        keysOf(text).firstOrNull()?.let { it.startsWith("ו") && it.substring(1) in commandForms } == true
 
     /**
      * A range of two times with a part of day said once, at its end ("בין שבע לתשע בערב"): the part of day is the
