@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -121,11 +122,15 @@ internal fun minyanimUi(now: ZonedDateTime, shuls: List<ShulWithMinyanim>, place
 @Composable
 fun ShulDestination(graph: AppGraph, id: Long, onClose: () -> Unit, onDelete: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var draft by remember { mutableStateOf(if (id == 0L) ShulDraft.new() else null) }
+    // As it was before, to know whether anything changed, and as it is being written.
+    var before by rememberSaveable { mutableStateOf(if (id == 0L) ShulDraft.new() else null) }
+    var draft by rememberSaveable { mutableStateOf(before) }
     LaunchedEffect(id) {
-        if (id == 0L) return@LaunchedEffect
-        val saved = graph.minyanim.get(id)
-        if (saved == null) onClose() else draft = ShulDraft(saved.shul, saved.minyanim)
+        if (draft != null) return@LaunchedEffect
+        val saved = graph.minyanim.get(id)?.let { ShulDraft(it.shul, it.minyanim) }
+        before = saved
+        draft = saved
+        if (saved == null) onClose()
     }
     val shown = draft ?: return
     ShulScreen(
@@ -145,6 +150,7 @@ fun ShulDestination(graph: AppGraph, id: Long, onClose: () -> Unit, onDelete: ()
         },
         onDelete = onDelete.takeUnless { shown.isNew },
         onClose = onClose,
+        changed = shown != before,
     )
 }
 

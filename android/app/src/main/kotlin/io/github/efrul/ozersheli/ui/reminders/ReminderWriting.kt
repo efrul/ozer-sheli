@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.ui.reminders
 
+import androidx.compose.runtime.saveable.listSaver
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.nlu.slots.HebrewDateTimes
@@ -71,6 +72,20 @@ internal data class ReminderWriting(
                 repeat = if (Part.REPEAT in hand) to.repeat else draft.repeat,
             ),
             byHand = hand,
+        )
+    }
+
+    companion object {
+        /** For when the screen is turned over: [said] is read again from the line. */
+        val Saver = listSaver<ReminderWriting, Any>(
+            save = { listOf(it.draft, it.now, ArrayList(it.byHand)) },
+            restore = { (draft, now, byHand) ->
+                ReminderWriting(
+                    draft = draft as ReminderDraft,
+                    now = now as LocalDateTime,
+                    byHand = (byHand as List<*>).filterIsInstance<Part>().toSet(),
+                )
+            },
         )
     }
 }

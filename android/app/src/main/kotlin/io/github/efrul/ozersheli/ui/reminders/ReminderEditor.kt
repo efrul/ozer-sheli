@@ -2,9 +2,11 @@
 
 package io.github.efrul.ozersheli.ui.reminders
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -21,8 +23,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
@@ -59,11 +61,13 @@ import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.AlertStylePanel
 import io.github.efrul.ozersheli.ui.common.AlertStyleRow
 import io.github.efrul.ozersheli.ui.common.FreeTitleField
+import io.github.efrul.ozersheli.ui.common.LeaveDialog
 import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
 import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
 import io.github.efrul.ozersheli.ui.common.TimeDialog
 import io.github.efrul.ozersheli.ui.common.rememberFreeLine
 import io.github.efrul.ozersheli.ui.common.typingArea
+import java.io.Serializable
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -90,7 +94,7 @@ data class ReminderDraft(
     val hebrewMonth: Int? = null,
     /** How it alerts; null for what the settings say. */
     val alertStyle: AlertStyle? = null,
-) {
+) : Serializable {
     val at: LocalDateTime get() = date.atTime(time)
 
     /**
@@ -179,13 +183,15 @@ private fun SystemBarsOverSurface() {
 }
 
 @Composable
-private fun ReminderEditor(
+internal fun ReminderEditor(
     initial: ReminderDraft,
     now: LocalDateTime,
     onSave: (ReminderDraft) -> Unit,
     onClose: () -> Unit,
 ) {
-    var writing by remember(initial) { mutableStateOf(ReminderWriting(initial, now)) }
+    var writing by rememberSaveable(initial, stateSaver = ReminderWriting.Saver) {
+        mutableStateOf(ReminderWriting(initial, now))
+    }
     // A reminder that is there already, and one that a note gave its name, have only a name.
     val free = initial.id == 0L && initial.text.isEmpty()
     val opened = rememberUpdatedState(now)
@@ -199,9 +205,28 @@ private fun ReminderEditor(
     val reminder = writing.copy(said = line.said)
     val draft = reminder.shown.copy(text = line.text)
     val change = { to: ReminderDraft -> writing = reminder.changed(to) }
-    var picking by remember { mutableStateOf<Picking?>(null) }
+    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
     val today = now.toLocalDate()
     val past = !draft.at.isAfter(now)
+    val complete = draft.text.isNotBlank() && !past
+    val save = { onSave(draft.copy(text = line.nameIn(draft.text)).withHebrewRule(initial)) }
+    // A new one that nothing was written in is not worth asking about.
+    val changed = if (free) draft.text.isNotBlank() else draft != initial
+    val close = { if (changed) leaving = true else onClose() }
+    BackHandler(onBack = close)
+    if (leaving) {
+        LeaveDialog(
+            title = stringResource(R.string.reminder_leave_title),
+            onSave = {
+                leaving = false
+                save()
+            },
+            onDiscard = onClose,
+            onDismiss = { leaving = false },
+            canSave = complete,
+        )
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -214,11 +239,11 @@ private fun ReminderEditor(
                     )
                 },
                 expandedHeight = TOP_BAR_HEIGHT,
-                navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.action_cancel), onClose) },
+                navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.action_cancel), close) },
                 actions = {
                     Button(
-                        onClick = { onSave(draft.copy(text = line.nameIn(draft.text)).withHebrewRule(initial)) },
-                        enabled = draft.text.isNotBlank() && !past,
+                        onClick = save,
+                        enabled = complete,
                         modifier = Modifier.padding(end = OzerTheme.spacing.item),
                     ) { Text(stringResource(R.string.action_save)) }
                 },
@@ -229,6 +254,7 @@ private fun ReminderEditor(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .imePadding()
                 .typingArea(),
             contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),

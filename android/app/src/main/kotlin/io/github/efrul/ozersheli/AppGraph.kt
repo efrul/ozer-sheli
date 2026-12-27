@@ -109,7 +109,7 @@ import io.github.efrul.ozersheli.platform.SwitchStates
 import io.github.efrul.ozersheli.platform.TransitApi
 import io.github.efrul.ozersheli.platform.VoiceOutputs
 import io.github.efrul.ozersheli.reminders.AlarmRestorer
-import io.github.efrul.ozersheli.reminders.Notifications
+import io.github.efrul.ozersheli.reminders.ReminderChanges
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.skills.KnownKind
 import io.github.efrul.ozersheli.skills.KnownName
@@ -224,6 +224,11 @@ open class AppGraph(
     /** The reminders before the prayers; told of every change of one ([minyanimChanged]). */
     val minyanAlerts: MinyanAlerts by lazy {
         MinyanAlerts(context, clock, minyanim, zmanimPlace, { settings.alertStyle.first() })
+    }
+
+    /** What a tap on a reminder does, here and on the widget, with a way back. */
+    val reminderChanges: ReminderChanges by lazy {
+        ReminderChanges(context, reminders, notes, reminderScheduler)
     }
 
     val noteTrash: NoteTrash by lazy { NoteTrash(notes, reminders, SchedulerAlarms(reminderScheduler)) }
@@ -509,9 +514,7 @@ open class AppGraph(
     override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
 
     override suspend fun completeReminder(id: Long) {
-        val updated = reminders.complete(id) ?: return
-        if (updated.done) reminderScheduler.cancel(id) else reminderScheduler.schedule(updated)
-        Notifications.cancelReminder(context, id)
+        reminderChanges.complete(id)
     }
 
     /** The phone's calendars (`READ_CALENDAR`), beside our own on the calendar screen. */

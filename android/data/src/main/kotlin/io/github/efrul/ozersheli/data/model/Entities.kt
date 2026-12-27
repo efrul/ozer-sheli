@@ -7,6 +7,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import java.io.Serializable
 
 /**
  * A note. [color] is a note-tint id from the design system ("primary", "yellow"…), so it follows the preset.
@@ -475,7 +476,7 @@ data class Shul(
     @ColumnInfo(defaultValue = "0") val position: Int = 0,
     val createdAt: Long,
     val updatedAt: Long,
-)
+) : Serializable
 
 /**
  * A prayer in a synagogue, since version 10: [prayer] is `shacharit`, `mincha` or `arvit`, on the weekdays of [days]
@@ -508,7 +509,7 @@ data class Minyan(
     @ColumnInfo(defaultValue = "0") val offset: Int = 0,
     val note: String? = null,
     val remindBefore: Int? = null,
-) {
+) : Serializable {
     /** The weekdays of [days], 1 (Sunday) to 7; empty is every day. */
     val weekdays: Set<Int> get() = days.split(',').mapNotNullTo(sortedSetOf()) { it.trim().toIntOrNull() }
 }

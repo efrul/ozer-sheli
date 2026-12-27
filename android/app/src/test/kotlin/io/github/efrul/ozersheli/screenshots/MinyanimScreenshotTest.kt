@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -142,6 +143,17 @@ class MinyanimScreenshotTest {
         assertEquals(-20, minyan.offset)
         assertEquals(null, minyan.minute)
         assertEquals("1,2,3,4,5", minyan.days)
+    }
+
+    @Test
+    fun `closing after a change asks first`() {
+        var closed = false
+        compose.setThemed { ShulScreen(ShulDraft(shuls[0].shul), {}, {}, null, { closed = true }, changed = true) }
+        compose.onNodeWithContentDescription("סגירה").performClick()
+        compose.onNodeWithText("לשמור את בית הכנסת?").assertIsDisplayed()
+        assertEquals(false, closed)
+        compose.onNodeWithText("לא לשמור").performClick()
+        assertEquals(true, closed)
     }
 
     @Composable

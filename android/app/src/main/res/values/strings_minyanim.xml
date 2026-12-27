@@ -23,6 +23,7 @@
 
     <string name="shul_new">בית כנסת חדש</string>
     <string name="shul_edit">עריכה</string>
+    <string name="shul_leave_title">לשמור את בית הכנסת?</string>
     <string name="shul_delete">מחיקת בית הכנסת</string>
     <string name="shul_name">שם בית הכנסת</string>
     <string name="shul_address">כתובת, לניווט</string>

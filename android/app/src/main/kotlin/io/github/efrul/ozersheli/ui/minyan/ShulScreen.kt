@@ -2,9 +2,11 @@
 
 package io.github.efrul.ozersheli.ui.minyan
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -19,7 +21,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -46,6 +48,7 @@ import io.github.efrul.ozersheli.minyan.rule
 import io.github.efrul.ozersheli.ui.automations.WeekdayCircles
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.AlertPanel
+import io.github.efrul.ozersheli.ui.common.LeaveDialog
 import io.github.efrul.ozersheli.ui.common.OffsetDialog
 import io.github.efrul.ozersheli.ui.common.Panel
 import io.github.efrul.ozersheli.ui.common.PanelButtons
@@ -56,10 +59,11 @@ import io.github.efrul.ozersheli.ui.common.alertText
 import io.github.efrul.ozersheli.ui.common.offsetText
 import io.github.efrul.ozersheli.ui.common.typingArea
 import io.github.efrul.ozersheli.ui.zmanim.hm
+import java.io.Serializable
 import java.time.LocalTime
 
 /** A synagogue as it is being written, and its prayers. */
-data class ShulDraft(val shul: Shul, val minyanim: List<Minyan> = emptyList()) {
+data class ShulDraft(val shul: Shul, val minyanim: List<Minyan> = emptyList()) : Serializable {
     val isNew: Boolean get() = shul.id == 0L
 
     companion object {
@@ -69,7 +73,7 @@ data class ShulDraft(val shul: Shul, val minyanim: List<Minyan> = emptyList()) {
 
 /**
  * A new synagogue, or one to change (docs/design/screens.md §19), as an event of the calendar is written: its name, its
- * address and a note, and its prayers, each a row that opens [MinyanForm].
+ * address and a note, and its prayers, each a row that opens [MinyanForm]. Closing it after a change ([changed]) asks first.
  */
 @Composable
 fun ShulScreen(
@@ -79,10 +83,26 @@ fun ShulScreen(
     onDelete: (() -> Unit)?,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    changed: Boolean = false,
 ) {
     // The prayer being changed, by its place in the list; one after the last for a new one.
-    var editing by remember { mutableStateOf<Int?>(null) }
+    var editing by rememberSaveable { mutableStateOf<Int?>(null) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
     val shul = draft.shul
+    val close = { if (changed) leaving = true else onClose() }
+    BackHandler(onBack = close)
+    if (leaving) {
+        LeaveDialog(
+            title = stringResource(R.string.shul_leave_title),
+            onSave = {
+                leaving = false
+                onSave()
+            },
+            onDiscard = onClose,
+            onDismiss = { leaving = false },
+            canSave = shul.name.isNotBlank(),
+        )
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -95,7 +115,7 @@ fun ShulScreen(
                     )
                 },
                 expandedHeight = TOP_BAR_HEIGHT,
-                navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.event_close), onClose) },
+                navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.event_close), close) },
                 actions = {
                     if (onDelete != null) {
                         ActionIcon(OzerIcons.Delete, stringResource(R.string.shul_delete), onDelete)
@@ -113,6 +133,7 @@ fun ShulScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .imePadding()
                 .typingArea(),
             contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
@@ -225,8 +246,8 @@ private fun MinyanForm(
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var minyan by remember { mutableStateOf(start) }
-    var picking by remember { mutableStateOf<Picking?>(null) }
+    var minyan by rememberSaveable { mutableStateOf(start) }
+    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
     val prayer = Prayer.of(minyan.prayer) ?: Prayer.SHACHARIT
     val byZman = minyan.minute == null
     val inset = Modifier
