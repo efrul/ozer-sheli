@@ -275,6 +275,10 @@ enum class KnownKind(val key: String, vararg val paramTypes: ParamType) {
     @SerialName("artists")
     ARTISTS(io.github.efrul.ozersheli.nlu.Known.ARTISTS, ParamType.TEXT),
 
+    /** Towns, streets with a house, and sites by their kind: the same on every phone. */
+    @SerialName("addresses")
+    ADDRESSES(io.github.efrul.ozersheli.nlu.Known.ADDRESSES, ParamType.PLACE),
+
     /** The places the user saved besides home and work, for an item of a list. */
     @SerialName("places")
     PLACES(io.github.efrul.ozersheli.nlu.Known.PLACES),

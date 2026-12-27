@@ -119,7 +119,7 @@ tools:
         ברכב (navigate.to). עם שעה: moovidos.route_at או moovidos.route_by; עם נקודת מוצא: moovidos.route_from. לפתוח
         את המסלול במובידוס: moovidos.open_route.
     params:
-      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "לאן?" } }
     requires:
       apps: [ari.moovidos.com]
     run:
@@ -161,9 +161,17 @@ tools:
         - "(כמה|מה) זמן [<takes>] [<get_there>|<trip_word>] [<start_here>] ל{destination} [<start_here>] <transit_or_app>"
         - "(כמה|מה) זמן [<takes>] [<get_there>|<trip_word>] <transit_or_app> [<start_here>] ל{destination} [<start_here>]"
         - "כמה זמן [<takes>] ל<transit> להגיע [<start_here>] ל{destination}"
+        - "ל{destination} <transit_or_app>"
+        - "<transit_or_app> ל{destination}"
+        # A place alone may be a trip, the way by car or a map: navigate.to and map.show have the same sentence.
+        - "{destination}"
     examples:
       - text: "אנחנו רוצים לנסוע לקיסריה, איזו רכבת לוקחים"
         params: { destination: "קיסריה" }
+      - text: "לחיפה באוטובוס"
+        params: { destination: "חיפה" }
+      - text: "באוטובוס לרחוב הדקל 5"
+        params: { destination: "רחוב הדקל 5" }
       - text: "איך מגיעים לגילה באוטובוס"
         params: { destination: "גילה" }
       - text: "אוטובוס לביאליק עשרים ושתיים"
@@ -262,8 +270,8 @@ tools:
     description:
       he: "אומר את הדרך המומלצת באוטובוס או ברכבת ממקום מוצא שנאמר אל יעד, מהנתונים של מובידוס. בלי מוצא: moovidos.route."
     params:
-      origin: { type: place, required: true, ask: { he: "מאיפה?" } }
-      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      origin: { type: place, required: true, known: addresses, ask: { he: "מאיפה?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "לאן?" } }
       # The hour is optional: without it the trip starts now. "עד תשע" is when to be there.
       by: { type: enum, list: be_there, required: false }
       when: { type: datetime, required: false, prefer: daytime }
@@ -292,6 +300,7 @@ tools:
       he:
         # Where from and where to are said in either order: "מאשקלון ליבנה", "ליבנה מאשקלון".
         - "[איך] <get_there> (מ{origin} ל{destination}|ל{destination} מ{origin}) [<fastest>] <transit_or_app> [<fastest>] [{by}] [{when}]"
+        - "[איך] <get_there> (מ{origin} ל{destination}|ל{destination} מ{origin}) <which_ride> [לקחת|לוקחים]"
         - "[איך] <get_there> (מ{origin} ל{destination}|ל{destination} מ{origin}) [{by}] {when} (<transit_or_app>|<which_ride> [לקחת|לוקחים])"
         - "[איך] <get_there> <transit_or_app> (מ{origin} ל{destination}|ל{destination} מ{origin}) [{by}] [{when}]"
         - "[איך] <get_there> (מ{origin} <transit_or_app> ל{destination}|ל{destination} <transit_or_app> מ{origin}) [{by}] [{when}]"
@@ -313,6 +322,9 @@ tools:
         # When to leave: the answer starts with it.
         - "<when_word> [אנחנו] <to_leave> מ{origin} {by} (ל|ב){destination} [עד|לפני] {when} [<transit_or_app>]"
         - "<when_word> [אנחנו] <to_leave> {by} ל{destination} מ{origin} [עד|לפני] {when} [<transit_or_app>]"
+        # By bus or by car: navigate.route has the same sentence.
+        - "(מ{origin} ל{destination}|ל{destination} מ{origin})"
+        - "<trip_word> (מ{origin} ל{destination}|ל{destination} מ{origin}) <transit>"
     examples:
       - text: "אוטובוס מירושלים לבני ברק"
         params: { origin: "ירושלים", destination: "בני ברק" }
@@ -596,7 +608,7 @@ tools:
       he: "אומר את הדרך המומלצת באוטובוס או ברכבת מהבית או מהעבודה, לפי הכתובת ששמורה בהגדרות, אל יעד שנאמר."
     params:
       from: { type: enum, list: saved_from, required: true }
-      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "לאן?" } }
       # The hour is optional: without it the trip starts now. "עד תשע" is when to be there.
       by: { type: enum, list: be_there, required: false }
       when: { type: datetime, required: false, prefer: daytime }
@@ -637,9 +649,17 @@ tools:
         - "<ride> ({from} ל{destination}|ל{destination} {from}) [<comes>] [<from_now>|[<leaves_at>] {when}|{by} {when}]"
         # When to leave: the answer starts with it.
         - "<when_word> [אנחנו] <to_leave> {from} {by} (ל|ב){destination} [עד|לפני] {when} [<transit_or_app>]"
+        - "({from} ל{destination}|ל{destination} {from})"
+        - "({from} ל{destination}|ל{destination} {from}) <transit_or_app>"
+        - "[איך] <get_there> ({from} ל{destination}|ל{destination} {from}) <which_ride> [לקחת|לוקחים]"
+        - "<trip_word> ({from} ל{destination}|ל{destination} {from}) <transit>"
     examples:
       - text: "מסלול באוטובוס מהבית לטכניון"
         params: { from: home, destination: "טכניון" }
+      - text: "אנחנו רוצים לנסוע לחיפה, מהבית. איזו רכבת לוקחים"
+        params: { from: home, destination: "חיפה" }
+      - text: "מסלול מהעבודה לנתניה אוטובוס"
+        params: { from: work, destination: "נתניה" }
       - text: "איך מגיעים מהעבודה לקניון ברכבת"
         params: { from: work, destination: "קניון" }
       - text: "איזה אוטובוס נוסע מהבית לתחנה המרכזית"
@@ -727,6 +747,7 @@ tools:
         - "<ride> [<start_here>|{from}|מ{origin}] {to} [<start_here>|{from}|מ{origin}] [<comes>] [<from_now>|[<leaves_at>] {when}|{by} {when}]"
         # When to leave: the answer starts with it.
         - "<when_word> [אנחנו] <to_leave> [{from}|מ{origin}] {by} {to} [עד|לפני] {when} [<transit_or_app>]"
+        - "({from} {to}|{to} {from})"
     examples:
       - text: "איך מגיעים הביתה באוטובוס"
         params: { to: home }

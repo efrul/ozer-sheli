@@ -162,7 +162,8 @@ params:
     known: automations           # engine 0.5: the value is one of the names the phone knows: automations (text), contacts,
                                  # stops (place), lists, notes, artists. A known name ranks above an equal reading
                                  # ("תפעילו את בוקר טוב"), an unknown one a little lower. A sentence that is only this
-                                 # slot ("{contact}") matches a known name and nothing else
+                                 # slot ("{contact}") matches a known name and nothing else. `addresses` (place): a town, a
+                                 # street and a house or a site, for a sentence with no word of its own ("ל{destination}")
     known_only: true             # with `known`: no other name matches in any sentence, so "תפעילו {artist}" is safe
   when:
     type: datetime

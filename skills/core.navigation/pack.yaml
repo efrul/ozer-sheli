@@ -42,9 +42,9 @@ lists:
   # Home, work, and the places that were added in the settings or by "תשמרו את המיקום הזה בשם …".
   saved_place:
     - id: home
-      he: [הביתה, לבית, הבית, לבית שלי]
+      he: [הביתה, לבית, הבית, לבית שלי, בית]
     - id: work
-      he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי]
+      he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי, עבודה, משרד]
     - known: places
       he: ["ל{name}", "אל {name}"]
   # The place to save the position as (places.remember), after "בתור", "כ" or "של".
@@ -76,7 +76,7 @@ tools:
     name: { he: "ניווט ליעד" }
     description: { he: "מתחיל ניווט ליעד: כתובת, מקום או עסק." }
     params:
-      destination: { type: place, required: true, ask: { he: "לאן לנווט?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "לאן לנווט?" } }
       # Not said in the request: a request that names an app is the tool of that app. The answer kept in "ברירות מחדל"
       # wins over the default, and "לשאול" asks (docs/skills-system/pack-format.md §5.1).
       app:
@@ -122,9 +122,17 @@ tools:
         - "~do [לי] (ניווט|מסלול) (ל|אל ){destination}"
         # Nothing but the verb: what is missing is asked.
         - "~navigate"
+        # Where to and nothing else: a town, a street and a house. Without "ל" it may be a trip or a map too, so the tools of
+        # those have the same sentence, and the assistant asks which.
+        - "{destination}"
+        - "ל{destination}"
     examples:
       - text: "נווט לקניון עזריאלי"
         params: { destination: "קניון עזריאלי" }
+      - text: "לחיפה"
+        params: { destination: "חיפה" }
+      - text: "לרחוב הדקל 5 בחולון"
+        params: { destination: "רחוב הדקל 5 בחולון" }
       - text: "תנווטי אותי לדיזנגוף סנטר"
         params: { destination: "דיזנגוף סנטר" }
       - text: "תנווטו להרצל ארבע עשרה בחולון"
@@ -168,6 +176,8 @@ tools:
         params: { destination: "עפולה" }
       - "תנווטו"
     negatives:
+      - "לסבתא"
+      - "לשבת"
       - "הדרך הכי מהירה להירדם"
       - "תן לי הוראות הפעלה למדיח"
       - "תני לי הוראות להכנת עוגה"
@@ -261,6 +271,10 @@ tools:
     examples:
       - text: "תנווט הביתה"
         params: { place: home }
+      - text: "בית"
+        params: { place: home }
+      - text: "עבודה"
+        params: { place: work }
       - text: "נווט לעבודה"
         params: { place: work }
       - text: "תנווטי אותי הביתה"
@@ -486,7 +500,7 @@ tools:
     description: { he: "מראה במפות מסלול מהבית או מהעבודה, לפי הכתובת ששמורה בהגדרות, אל יעד שנאמר." }
     params:
       from: { type: enum, list: saved_from, required: true }
-      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "לאן?" } }
       mode: { type: enum, list: travel_mode, required: false, default: driving }
     run:
       steps:
@@ -503,9 +517,13 @@ tools:
         - "~navigate [אותי|אותנו] (ב|עם) <any_app> ({from} ל{destination}|ל{destination} {from}) [{mode}]"
         - "איך ((מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) [{mode}]|{mode}) ({from} ל{destination}|ל{destination} {from}) [{mode}] [(ב|עם) <any_app>] [<fastest>]"
         - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|הוראות|ניווט) [{mode}] ({from} ל{destination}|ל{destination} {from}) [{mode}] [(ב|עם) <any_app>]"
+        - "({from} ל{destination}|ל{destination} {from})"
+        - "({from} ל{destination}|ל{destination} {from}) {mode}"
     examples:
       - text: "מסלול מהבית לקניון הנגב"
         params: { from: home, destination: "קניון הנגב" }
+      - text: "מהעבודה לקניון עזריאלי ברגל"
+        params: { from: work, destination: "קניון עזריאלי", mode: walking }
       - text: "תנווט מהעבודה לחוף הים"
         params: { from: work, destination: "חוף הים" }
       - text: "איך מגיעים מהבית לבית הספר ברגל"
@@ -568,6 +586,7 @@ tools:
         - "איך ((מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) ({mode} {place}|{place} {mode})|{mode} [<from_here>] {place})"
         - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|הוראות|ניווט) ({mode} {place}|{place} {mode}) [(ב|עם) <gmaps>]"
         - "<gmaps> {place}"
+        - "({from} {place}|{place} {from})"
     examples:
       - text: "נווט מהעבודה הביתה"
         params: { place: home, from: work }
@@ -614,8 +633,8 @@ tools:
     name: { he: "מסלול ממקום למקום" }
     description: { he: "פותח ב-Google Maps מסלול מנקודת מוצא ליעד, ברכב או ברגל, באופניים או בתחבורה ציבורית. מהמיקום הנוכחי: ניווט ליעד." }
     params:
-      origin: { type: place, required: true, ask: { he: "מאיפה?" } }
-      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      origin: { type: place, required: true, known: addresses, ask: { he: "מאיפה?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "לאן?" } }
       mode: { type: enum, list: travel_mode, required: false, default: driving }
     requires:
       apps: [com.google.android.apps.maps]
@@ -638,6 +657,9 @@ tools:
         - "~navigate [אותי|אותנו] ל{destination} {mode} מ{origin}"
         - "איך ((מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) [{mode}]|{mode}) (מ{origin} ל{destination}|ל{destination} מ{origin}) [{mode}] [(ב|עם) <any_app>] [<fastest>]"
         - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|הוראות|ניווט) [{mode}] (מ{origin} ל{destination}|ל{destination} מ{origin}) [{mode}] [(ב|עם) <any_app>]"
+        # By car or by bus: moovidos.route_from has the same sentence.
+        - "(מ{origin} ל{destination}|ל{destination} מ{origin})"
+        - "(מ{origin} ל{destination}|ל{destination} מ{origin}) {mode}"
     examples:
       - text: "תנווט מחיפה לתל אביב"
         params: { origin: "חיפה", destination: "תל אביב" }

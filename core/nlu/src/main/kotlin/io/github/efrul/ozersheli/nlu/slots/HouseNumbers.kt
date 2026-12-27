@@ -51,7 +51,9 @@ object HouseNumbers {
         val before = words[i - 1].trimEnd(',')
         val key = SlotWords.key(before)
         if (!before.matches(HEBREW_WORD) || key in KINDS) return false
-        return TOWNS[key]?.contains(SlotWords.key(words[i].trimEnd(','))) != true
+        val number = SlotWords.key(words[i].trimEnd(','))
+        // Also after a letter: "לבאר שבע".
+        return (SlotWords.strippedReadings(key) + key).none { TOWNS[it]?.contains(number) == true }
     }
 
     private fun isPlural(word: String): Boolean =

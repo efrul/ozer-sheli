@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.Source
 import io.github.efrul.ozersheli.nlu.ToolGuesser
+import io.github.efrul.ozersheli.skills.PackValidator
 import io.github.efrul.ozersheli.skills.ParamType
 import io.github.efrul.ozersheli.skills.ParamValues
 import io.github.efrul.ozersheli.skills.SkillRegistry
@@ -122,6 +123,7 @@ class Decisions(
             offered.first().missing.isNotEmpty() -> offered.take(1)
             else -> offered.filter { it.missing.isEmpty() }
         }
+        ofAddress(read, context)?.let { return Decision.Ask(it) }
         val known = guess?.copy(tools = guess.tools.filter { mayOffer(it.toolId) })
         val named = read.filter { isNamed(it, context) }.mapTo(HashSet()) { it.toolId }
         val options = config.offers(read.map { it.toolId }, known, named).map { toolId ->
@@ -131,6 +133,18 @@ class Decisions(
         // הגדרה"), comes after what the request does say.
         val (lacking, whole) = options.partition { it.source == Source.MODEL && lacksChoice(it) }
         return Decision.Ask(whole + lacking)
+    }
+
+    /**
+     * What to offer when the request is only where to go ("הרצל 14 חולון"), or null: the way there, a map and a trip by bus,
+     * those of the assistant's own packs before those of apps. The guess has never seen such a request. Someone who has the
+     * name of a town comes first.
+     */
+    private fun ofAddress(read: List<Interpretation>, context: RecognitionContext): List<Interpretation>? {
+        val (places, others) = read.partition { it.isAddress }
+        if (places.isEmpty() || others.any { it.score > places.first().score }) return null
+        val own = places.sortedBy { registry.tool(it.toolId)?.pack?.id?.let(PackValidator::isReservedId) != true }
+        return (others.filter { isNamed(it, context) }.take(1) + own).take(NluConfig.MAX_OFFERS)
     }
 
     /** Whether [reading] has no value for a required param that is one of a closed list. */
@@ -184,10 +198,11 @@ class Decisions(
     }
 
     /**
-     * Whether [reading] names an app or an automation of this device: the guesser knows only the words of requests, and
+     * Whether [reading] is an address alone, or names an app or an automation of this device: the guesser knows only the words of requests, and
      * is not asked about the names in them.
      */
     private fun isNamed(reading: Interpretation, context: RecognitionContext): Boolean {
+        if (reading.isAddress) return true
         val params = registry.tool(reading.toolId)?.tool?.params ?: return false
         return reading.params.any { (name, value) ->
             val spec = params[name] ?: return@any false

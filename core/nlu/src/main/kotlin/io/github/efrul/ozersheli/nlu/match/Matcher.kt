@@ -121,7 +121,7 @@ internal class MatchContext(
     private fun typeOf(kind: String): SlotType = when (kind) {
         Known.APPS -> SlotType.APP
         Known.CONTACTS -> SlotType.CONTACT
-        Known.STOPS -> SlotType.PLACE
+        Known.STOPS, Known.ADDRESSES -> SlotType.PLACE
         else -> SlotType.LIST
     }
 

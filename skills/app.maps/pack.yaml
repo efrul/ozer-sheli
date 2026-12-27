@@ -88,7 +88,7 @@ tools:
     name: { he: "מקום במפה" }
     description: { he: "מראה מקום, כתובת או יישוב במפה, בלי להתחיל ניווט. המיקום הנוכחי: location.map. מה יש בסביבה: map.nearby." }
     params:
-      destination: { type: place, required: true, ask: { he: "איזה מקום להראות?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "איזה מקום להראות?" } }
     run:
       intent:
         action: android.intent.action.VIEW
@@ -119,9 +119,14 @@ tools:
         # "כתובת בית החולים סורוקה", and a business's number in the maps app: its card there has both (U63).
         - "(כתובת|הכתובת|מה הכתובת|מה הכתובת של|כתובת של|הכתובת של) {destination} [(ב|על) <map_word>]"
         - "(מה|איזה) (המספר|מספר|הטלפון|מספר הטלפון) (של|ב){destination} (ב|על) (<map_word>|<gmaps>)"
+        # A place alone: navigate.to and moovidos.route have the same sentence.
+        - "{destination}"
+        - "(איפהזה|היכןזה) {destination}"
     examples:
       - text: "תראה לי את תל אביב במפה"
         params: { destination: "תל אביב" }
+      - text: "איפה זה דיזנגוף סנטר"
+        params: { destination: "דיזנגוף סנטר" }
       - text: "תפתחי במפה את רחוב הרצל 10 חיפה"
         params: { destination: "רחוב הרצל 10 חיפה" }
       - text: "איפה נמצא הר מירון"

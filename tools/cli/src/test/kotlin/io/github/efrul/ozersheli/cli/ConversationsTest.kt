@@ -84,6 +84,15 @@ class ConversationsTest {
             "תדליקו את הפנס\tתכבו אותו" to """does torch.set {"state":"off"}""",
             "תתקשרו אליו" to "asks phone.call.contact",
             "תתקשרו אליו\tלאמא" to """does phone.call {"contact":{"query":"אמא"}}""",
+            // Where to, and nothing else.
+            "חיפה" to "offers navigate.to (ניווט ליעד: חיפה), map.show (מקום במפה: חיפה), moovidos.route (",
+            "הרצל ארבע עשרה, חולון" to "offers navigate.to (ניווט ליעד: הרצל 14, חולון), map.show",
+            "מחיפה לתל אביב" to "offers navigate.route (מסלול ממקום למקום: חיפה, תל אביב), moovidos.route_from (",
+            "חיפה\tבמפה" to """does map.show {"destination":{"query":"חיפה"}}""",
+            "חיפה\tבאוטובוס" to """does moovidos.route {"destination":{"query":"חיפה"}}""",
+            "מתי הרכבת לחיפה\tולתל אביב?" to """does moovidos.route {"destination":{"query":"תל אביב"}}""",
+            "אוטובוס לחיפה\tומאשקלון?" to
+                """does moovidos.route_from {"destination":{"query":"חיפה"},"origin":{"query":"אשקלון"}}""",
             // When it is.
             "כמה זמן נשאר לפורים\tמתי זה?" to """does hebcal.next {"event":"purim"}""",
             "מתי השקיעה\tמתי זה?" to "says שקיעה",
