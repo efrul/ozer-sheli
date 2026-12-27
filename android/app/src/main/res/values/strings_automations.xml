@@ -337,7 +337,7 @@
     <string name="pick_turn_on">הדלקה</string>
     <string name="pick_turn_off">כיבוי</string>
     <string name="pick_timer">טיימר</string>
-    <string name="pick_player">עצירה או המשך</string>
+    <string name="pick_player">הנגן</string>
     <string name="pick_player_pause">לעצור את המוזיקה</string>
     <string name="pick_player_play">להמשיך את המוזיקה</string>
     <string name="pick_player_next">השיר הבא</string>
