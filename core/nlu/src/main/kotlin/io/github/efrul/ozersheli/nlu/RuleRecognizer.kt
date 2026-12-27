@@ -358,7 +358,14 @@ class RuleRecognizer @JvmOverloads constructor(
                 else -> continue
             }
             val words = Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }.map { it.text }
-            if (names.distance(words) != null) found++ else unknown++
+            when {
+                names.distance(words) != null -> found++
+
+                kind != Known.MUSIC -> unknown++
+
+                // Not all music is known, but "השיר הבא שלי יהיה על אהבה" tells something, and names no song.
+                words.any { it in TELLS } -> return m.withScore(m.score * TELLING, unknown = 1)
+            }
         }
         if (found == 0 && unknown == 0) return m
         // A word of the tool's own besides the verb ("תפעילו את האוטומציה…", "את המאקרו…") says what was meant: an
@@ -663,6 +670,12 @@ class RuleRecognizer @JvmOverloads constructor(
 
         /** The score of a reading that lacks a value which only the request can give ([SlotSpec.asked]). */
         const val UNSAID_VALUE = 0.8
+
+        /** With one of these it is a sentence, and hardly the name of a song. */
+        private val TELLS = setOf("היה", "הייתה", "היתה", "היו", "יהיה", "תהיה", "יהיו")
+
+        /** The score of a reading that takes a sentence for a name: it is asked about, and does not run. */
+        const val TELLING = 0.85
 
         /** Template words of a reading that is only a verb and a name ("תפעילו את …"). */
         private const val NAME_ONLY_WORDS = 2

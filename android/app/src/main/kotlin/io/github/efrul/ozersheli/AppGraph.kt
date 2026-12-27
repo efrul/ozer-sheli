@@ -92,6 +92,7 @@ import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.LockedPhone
 import io.github.efrul.ozersheli.platform.MediaStoreSongs
 import io.github.efrul.ozersheli.platform.MoovidosApi
+import io.github.efrul.ozersheli.platform.MusicNames
 import io.github.efrul.ozersheli.platform.MusicPlayers
 import io.github.efrul.ozersheli.platform.NotificationSource
 import io.github.efrul.ozersheli.platform.PhoneBluetooth
@@ -375,6 +376,11 @@ open class AppGraph(
         PhoneMusicPlayers(context, phoneNotifications, screens, MediaStoreSongs(context, capabilities), appScope)
     }
 
+    /** The artists on the phone, for "תפעילו את …". */
+    val musicNames: MusicNames by lazy {
+        MusicNames(File(context.noBackupFilesDir, "artists"), MediaStoreSongs(context, capabilities), appScope)
+    }
+
     /** Every root command that ran, newest last. */
     val rootLog: RootLog by lazy { RootLog(java.io.File(context.filesDir, "root-actions.log")) }
 
@@ -587,8 +593,10 @@ open class AppGraph(
     /** Platform builtins (docs/skills-system/builtins.md): notes, reminders, lists, device, apps, phone. */
     val builtins: List<Builtin> by lazy { platformBuiltins(this) }
 
-    /** The saved automations' names, for "תפעילו את …" (U64). */
-    private val knownNames: KnownNamesIndex by lazy { KnownNamesIndex(automations.automations, appScope) }
+    /** The names of the saved automations and of the artists, for "תפעילו את …" (U64). */
+    private val knownNames: KnownNamesIndex by lazy {
+        KnownNamesIndex(automations.automations, appScope, musicNames::known)
+    }
 
     /** Guesses what the rules do not understand (docs/nlu/learned-layer.md). It outlives an engine: packs change it too. */
     private val learnedLayer: LearnedLayer by lazy {

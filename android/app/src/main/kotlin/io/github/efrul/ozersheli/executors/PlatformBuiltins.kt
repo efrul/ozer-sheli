@@ -88,6 +88,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
         NotificationsReply(graph.notifications),
         MediaSession(graph.notifications),
+        MusicFind(graph.musicPlayers, graph.musicNames),
         MusicStart(graph.musicPlayers),
         MusicLibrary(graph.musicPlayers),
         MusicMode(graph.musicPlayers),

@@ -673,6 +673,9 @@
     <string name="settings_default_apps">אפליקציות</string>
     <string name="settings_default_navigation">ניווט</string>
     <string name="settings_default_music">נגן מוזיקה</string>
+    <string name="settings_default_music_kind">כשמבקשים לנגן רק בשם</string>
+    <string name="settings_default_music_kind_unset">לפי מה שיש בנגן</string>
+    <string name="settings_default_music_kind_body">שם שיש בנגן רק כאמן מתנגן כאמן, וכך גם אלבום ותיקייה. הבחירה קובעת כשהשם מתאים לכמה דברים, או כשהנגן לא מראה מה יש בו. בלי בחירה, אשאל.</string>
     <string name="settings_default_messages">הודעות</string>
     <string name="settings_default_calendar">יומן</string>
     <string name="settings_default_timer">טיימר</string>

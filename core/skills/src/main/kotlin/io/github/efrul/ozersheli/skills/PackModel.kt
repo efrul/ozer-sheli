@@ -251,6 +251,10 @@ enum class KnownKind(val key: String, val ofParams: Boolean) {
     @SerialName("automations")
     AUTOMATIONS(io.github.efrul.ozersheli.nlu.Known.AUTOMATIONS, ofParams = true),
 
+    /** The artists of the player, for a text param: "תפעילו את <artist>" is music. */
+    @SerialName("music")
+    MUSIC(io.github.efrul.ozersheli.nlu.Known.MUSIC, ofParams = true),
+
     /** The places the user saved besides home and work, for an item of a list. */
     @SerialName("places")
     PLACES(io.github.efrul.ozersheli.nlu.Known.PLACES, ofParams = false),

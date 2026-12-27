@@ -13,6 +13,12 @@ automations:
   - שינה
   - הגעה הביתה
 
+# What the player on the phone has. An artist that is not here still leaves music first, and the assistant asks.
+music:
+  - שלמה ארצי
+  - נעמי שמר
+  - כוורת
+
 places:
   - סבא וסבתא
   - הסטודיו
