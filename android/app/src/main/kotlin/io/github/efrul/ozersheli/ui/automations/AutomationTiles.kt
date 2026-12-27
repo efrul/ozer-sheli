@@ -212,19 +212,6 @@ object AutomationTiles {
         happens(R.string.pick_app, OzerIcons.Apps, Happening.APP),
         Own(
             PartTile(
-                TileLabel(R.string.pick_install),
-                OzerIcons.Apps,
-                Opens.Options(
-                    listOf(
-                        option(R.string.pick_installed, call(INSTALL, "state" to "installed"), OzerIcons.Apps),
-                        option(R.string.pick_removed, call(INSTALL, "state" to "removed"), OzerIcons.Apps),
-                    ),
-                ),
-            ),
-            INSTALL,
-        ),
-        Own(
-            PartTile(
                 TileLabel(R.string.pick_phone),
                 OzerIcons.Smartphone,
                 Opens.Options(
@@ -257,12 +244,36 @@ object AutomationTiles {
                         ),
                         option(R.string.pick_mode_saver_on, call(MODE, "state" to "saver_on"), OzerIcons.Battery),
                         option(R.string.pick_mode_saver_off, call(MODE, "state" to "saver_off"), OzerIcons.Battery),
-                        option(R.string.pick_mode_music_on, call(MODE, "state" to "music_on"), OzerIcons.Music),
-                        option(R.string.pick_mode_music_off, call(MODE, "state" to "music_off"), OzerIcons.Music),
                     ),
                 ),
             ),
             MODE,
+        ),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_music_on),
+                OzerIcons.Music,
+                Opens.Options(
+                    listOf(
+                        option(R.string.pick_music_starts, call(MUSIC, "state" to "started"), OzerIcons.Music),
+                        option(R.string.pick_music_stops, call(MUSIC, "state" to "stopped"), OzerIcons.Music),
+                    ),
+                ),
+            ),
+            MUSIC,
+        ),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_installs),
+                OzerIcons.Download,
+                Opens.Options(
+                    listOf(
+                        option(R.string.pick_installed, call(INSTALLS, "state" to "installed"), OzerIcons.Download),
+                        option(R.string.pick_removed, call(INSTALLS, "state" to "removed"), OzerIcons.Delete),
+                    ),
+                ),
+            ),
+            INSTALLS,
         ),
         happens(R.string.pick_tag, OzerIcons.Smartphone, Happening.TAG),
     )
@@ -366,7 +377,8 @@ object AutomationTiles {
 
     private const val PHONE = "condition.phone"
     private const val MODE = "trigger.mode"
-    private const val INSTALL = "trigger.app.install"
+    private const val MUSIC = "trigger.music"
+    private const val INSTALLS = "trigger.installs"
     private const val DATE = "condition.date"
     private const val SCREEN = "trigger.screen.state"
 

@@ -109,6 +109,7 @@ lists:
 ```
 
 `known: shuls` is the same for the synagogues the user saved (`minyanim.next`): `["ב{name}", "בבית הכנסת {name}"]`.
+Their neighborhoods are in it too, and the value is then the neighborhood's name.
 
 `places.saved` gives the address or the position of the item's `id`. A tool that is only told where to go does not need
 it: a `place` param finds a saved place by itself (§5).

@@ -38,6 +38,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 |---|---|---|---|
 | `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (עם החג: "כ״ה בכסלו תשפ״ז, חנוכה"; אחרי השקיעה: "ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi`, `evening`, `tonight`, `tonightHoliday` | 0.1 |
 | `hebcal.convert` | `date` | `hebrew`, `dafYomi` ("ערכין ל׳") ושאר השדות של `hebcal.today` לתאריך הזה | 0.1 |
+| `hebcal.learning` | `study` (רשות: `rambam`, פרק ליום וגם שלושה, `rambam1`, `rambam3`, `mishna` או `tehillim`; בלעדיו כולם, עם הדף היומי), `date` (רשות; בלעדיו היום) | `text` (שורה לכל לימוד), `dafYomi`, `rambam` ("הלכות נדרים פרק ה׳"), `rambam3`, `mishna` ("נגעים פרק י״א, משניות י״א ו-י״ב"), `tehillim`, `date` | 0.5 |
 | `hebcal.omer` | – | `day` (1–49), `text` ("היום 18 לעומר, שהם שני שבועות וארבעה ימים"), `hebrew` ("י״ח בעומר"), `evening`. מהשקיעה, הספירה של הערב ("הערב סופרים 19 לעומר, …"). נכשל מחוץ לימי הספירה | 0.3 |
 | `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; מ-0.3 גם יום בחודש עברי: `23 shvat`, "כ״ג בשבט"; מ-0.5 גם פרשה או שבת בשם, במזהה שברשימה `parsha` של `core.hebcal`: `noach`, `shabbat_hagadol`), `back` (0.5, רשות: הפעם האחרונה שהייתה, ולא הבאה) | `date`, `daysLeft`, `text`, `name`, `hebrew`, `weekday` | 0.1 |
 | `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`; מ-0.3 גם `alot`, `misheyakir`, `sof_shma`, `sof_tefila`, `mincha_gedola`, `mincha_ketana`, `plag`, `tzeit_rt`, `chatzot_layla`, `fast_start`, `fast_end`), `date` (רשות), `city` (רשות); מ-0.5 גם `event` (כמו ב-`hebcal.next`, במקום `date`), `before` / `after` (משך), `range` (`week`), `past` | `time`, `text`, `label`, `name`, `date`, `city`; ב-`sof_shma` וב-`sof_tefila` גם `mga` ו-`gra` | 0.1 |
@@ -108,7 +109,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 ב-`permission android.permission.ACCESS_FINE_LOCATION`. ביטול מחזיר את המיקום שהיה שמור לפניו, או מוחק את המקום אם הוא חדש. כשהמיקום
 של מקום משתנה, האפליקציה מחמשת מחדש את האוטומציות, כדי שיחכו למקום החדש.
 
-`assistant.repeat` מחזיר `text`: מה שהעוזר אמר או שאל אחרון ("חזור על זה"). בחירה בין אפשרויות ("התכוונתם ל…?") לא
+`assistant.repeat` מחזיר `text`: מה שהעוזר אמר או שאל אחרון ("חזור על זה"), ובצעד של תוכנית את מה שאמר הצעד שלפניו. בחירה בין אפשרויות ("התכוונתם ל…?") לא
 נשמרת. בלי תשובה קודמת הוא נכשל.
 
 `assistant.help` מחזיר `examples`, בקשות להתחיל מהן (לכל אחת `text` ו-`icon`), ו-`summary`, אותן בקשות במשפט אחד. מ-0.5
@@ -130,7 +131,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 שניהם, `list` עם ברירת המחדל ו-`to` כשנאמר שם מוכר (`known: lists`).
 
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
-| `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
+| `assistant.undo`, `assistant.help` | 0.1 |
 | `assistant.repeat` | 0.3 |
 | `places.saved` | 0.3 |
 | `places.remember` | 0.4 |
@@ -166,7 +167,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
-| `minyanim.next` | `prayer` (`shacharit`, `mincha`, `arvit`), `shul` (מזהה או שם), `after`, `until` (שעות), `date`, `before` (משך, בשביל `remindAt`), `count` (כמה תפילות; בלי: 5) | `text`, `count`, `prayer`, `prayerName`, `shul`, `shulId`, `where` ("באוהל משה"), `time`, `date`, `at`, `remindAt`, `remindText`, ו-`items`: התפילות הבאות. כשאין, `count` הוא 0 ו-`none` אומר למה | 0.5 |
+| `minyanim.next` | `prayer` (`shacharit`, `mincha`, `arvit`), `shul` (מזהה או שם, או שכונה), `after`, `until` (שעות), `date`, `before` (משך, בשביל `remindAt`), `count` (כמה תפילות; בלי: 5), `lat` ו-`lon` (רק מה שעד 5 ק״מ משם, התפילה הבאה בכל אחד, מהקרוב לרחוק) | `text`, `count`, `prayer`, `prayerName`, `shul`, `shulId`, `where` ("באוהל משה"), `time`, `date`, `at`, `remindAt`, `remindText`, `meters`, ו-`items`: התפילות הבאות. כשאין, `count` הוא 0 ו-`none` אומר למה | 0.5 |
 | `minyanim.add` | `prayer`, `shul`, ו-`time`, או `zman` (מזהה של `zmanim.get`) עם `before` או `after`; `days` (בלי: ימי חול, ראשון עד חמישי) | `id`, `shul`, `shulId`, `added` (`false` כשהיא כבר שמורה), `text`. בית כנסת שאין בשם הזה נוסף. עם ביטול | 0.5 |
 | `minyanim.remind` | `prayer`, `shul`, `before` (בלי: רבע שעה), `off` | `count`, `text`. התזכורת היא לפני כל תפילה כזאת ששמורה, בכל פעם שהיא מגיעה, חוץ משבת וחג. עם ביטול | 0.5 |
 | `minyanim.change` | `prayer`, `shul` (בלי: כשרק בבית כנסת אחד יש תפילה כזאת), `time`, או `zman` עם `before` או `after`; `days` | `count` (0 כשלא שונה כלום), `text`. מה שלא נאמר נשאר, וגם ההערה והתזכורת. כשיש כמה תפילות כאלה לא משתנה אף אחת, ו-`text` מונה אותן. עם ביטול | 0.5 |
@@ -193,6 +194,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `battery.status` | `BatteryManager` | – | 0.1 |
 | `storage.status` | `StatFs` → `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` ("יש 42 ג׳יגה פנויים מתוך 128 ג׳יגה. 67% תפוסים.") | – | 0.5 |
 | `clipboard.read` | `ClipboardManager` → `found`, `copied`, `text` ("העתקתם: …"). אנדרואיד מרשה את זה רק כשהחלון של העוזר מקדימה. מה שסומן כרגיש (`EXTRA_IS_SENSITIVE`) לא נאמר. פרטי בטלפון נעול | – | 0.5 |
+| `clipboard.write` | מעתיק `text` ללוח, כדי להדביק אותו בכל אפליקציה → `copied` | – | 0.5 |
+| `history.last` | הבקשות הקודמות → `count`, `text` ("ביקשתם אתמול ב-20:15: …") ו-`items` (`text`, `detail`), עד 10. `query` מוצא לפי מילים בבקשה או בתשובה, ו-`date` לפי יום. בלי שניהם נאמרת הבקשה האחרונה. כשההיסטוריה כבויה ואין בה כלום, `text` אומר את זה | – | 0.5 |
 | `apps.open` | `PackageManager.getLaunchIntentForPackage`. מ-0.5 גם לפי מזהה הפעילות (`package/activity`), כשלחבילה אחת יש כמה אייקונים | מאוטומציה שרצה ברקע המסך יכול לחכות בהתראה | 0.1 |
 | `intent.send` | `uri` (אינטנט כטקסט, `intent:#Intent;…;end`, או קישור), `how` (`screen`, ברירת המחדל, `broadcast` או `service`), `label` (השם שלו) → `label`, `text` ("פתחתי: צ׳אט.", "שלחתי שידור: …", "הפעלתי שירות: …"). האפליקציה בונה את הצעד, ואין לו משפטים ([automation.md §10](../platform/automation.md#10-אפליקציות-מסכים-ואינטנטים-כצעד)) | לא פונה לחלקים פנימיים של העוזר. `ACTION_CALL` צריך `CALL_PHONE` | 0.5 |
 | `apps.find` | אינדקס האפליקציות | – | 0.1 |
@@ -358,8 +361,9 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.screen` | `state`: `unlocked` (בלי: פתיחה של הנעילה), `on` או `off` (המסך) | `watch: screen`, `state`, `text` ("כשפותחים את הטלפון") | 0.5 |
 | `trigger.call` | `state`: `ringing` (בלי), `answered`, `ended`, `missed` (צלצל ולא נענה) או `outgoing`; `from` (שם) ו-`number`, לאדם אחד; `who: unknown`, למספר שאינו באנשי הקשר | `watch: call`, מה שנאמר, `text` ("כשיש שיחה נכנסת מאמא"), `permissions`: `READ_PHONE_STATE`, ועם אדם גם `READ_CALL_LOG` ו-`READ_CONTACTS`. באירוע יש `from` ו-`number` | 0.5 |
 | `trigger.boot` | – | `watch: boot`, `text` ("כשהטלפון נדלק אחרי שהיה כבוי") | 0.5 |
-| `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate`, `normal`, `music_on` או `music_off` (אחרי 3 שניות של מוזיקה או של שקט) | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק"), ו-`end` ל-`airplane_on`, `saver_on` ו-`music_on` | 0.5 |
-| `trigger.package` | `state`: `installed` (בלי), `removed` או `any`. עדכון של אפליקציה אינו אירוע | `watch: package`, `state`, `text` ("כשמותקנת אפליקציה"). באירוע יש `app` (החבילה) ו-`label` (השם) | 0.5 |
+| `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate` או `normal` | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק") | 0.5 |
+| `trigger.music` | `state`: `started` (ברירת מחדל) או `stopped` | `watch: music`, `state`, `text` ("כשמתחילה להתנגן מוזיקה"), ובהתחלה גם `end` (כשהיא נעצרת). מוזיקה, סרטון או פודקאסט, בכל אפליקציה | 0.5 |
+| `trigger.installs` | `state`: `installed` (ברירת מחדל) או `removed` | `watch: installs`, `state`, `text` ("כשמותקנת אפליקציה"). עדכון לא נחשב | 0.5 |
 | `steps.wait` | `duration`: משנייה עד יום. הצעדים שאחריו באים רק אחרי הזמן הזה: עד 10 שניות במקום, ויותר מזה האפליקציה שומרת אותם ([ADR-0027](../adr/0027-waiting-between-steps.md)). בתוך `run.steps` של כלי מותר רק עד 10 שניות, ונכשל כשאין אחריו צעד | `seconds`, `long` (האם נשמר להמשך), `text` ("ההמשך בעוד 5 דקות.", ריק בהמתנה קצרה) | 0.5 |
 | `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |

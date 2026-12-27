@@ -11,6 +11,19 @@ author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: []
 
+lexicon:
+  he:
+    verbs:
+      copy:
+        fut: [תעתיק, תעתיקי, תעתיקו]
+        imp: [העתק, העתיקי, העתיקו]
+        inf: [להעתיק]
+    rules:
+      # What the assistant said before. Marked with "!" below: without it "תרשום ש…" is a note of its own.
+      the_answer: "(התשובה|את התשובה|התשובה שלך|את התשובה שלך|התשובה האחרונה|את התשובה האחרונה|מה שאמרת|את מה שאמרת|מה שענית|את מה שענית|התוצאה|את התוצאה)"
+      i_asked: "(שאלתי|שאלנו|ביקשתי|ביקשנו|אמרתי לך|אמרתי לכם)"
+      this_answer: "(זה|את זה|זאת|<the_answer>)"
+
 lists:
   # The assistant's own screens. An id ends the name of the action that opens it ("reminders": OPEN_REMINDERS). The
   # calendar, the zmanim, the skills and the automations have tools of their own.
@@ -117,10 +130,13 @@ tools:
       icon: "{item.icon}"
     sentences:
       he:
+        # "בית" by itself is the way home.
+        - "(שלום|היי|הי|אהלן) בית"
         - "(שלום|היי|הי|אהלן|אהלן וסהלן|הלו|יו|שלום לך|היי עוזר|שלום עוזר|אהלן עוזר)"
         - "(מה נשמע|מה העניינים|מה שלומך|מה קורה|מה המצב|מה איתך|מה הולך|מה שלומכם)"
     examples:
       - "אהלן"
+      - "שלום בית"
       - "היי"
       - "שלום"
       - "מה העניינים"
@@ -623,6 +639,183 @@ tools:
       - "תחזור על התזכורת כל יום"
       - "תבטל את זה"
       - "תקריא לי את ההודעה האחרונה"
+
+  - id: answer.copy
+    kind: action
+    name: { he: "העתקת התשובה" }
+    description: { he: "מעתיק את התשובה האחרונה של העוזר, כדי להדביק אותה בכל אפליקציה. מה כבר הועתק: clipboard.read." }
+    params: {}
+    requires:
+      builtins: [clipboard.write]
+    run:
+      steps:
+        - { call: assistant.repeat, as: a }
+        - { call: clipboard.write, args: { text: "{a.text}" } }
+    confirm: never
+    say:
+      he: "העתקתי את התשובה."
+      he.fail: "עוד לא אמרתי כלום שאפשר להעתיק."
+    sentences:
+      he:
+        - "~copy [לי|לנו] <this_answer!> [ללוח]"
+        - "(העתקה של|העתקת) התשובה"
+    examples:
+      - "תעתיק את התשובה"
+      - "תעתיקו את זה"
+      - "תעתיקי לי את מה שאמרת"
+      - "העתק את התשובה"
+      - "להעתיק את התשובה ללוח"
+      - "תעתיקו את התוצאה"
+      - "אפשר להעתיק את זה"
+      - "תעתיק את מה שענית"
+      - "תעתיק לי את זה בבקשה"
+      - "העתקת התשובה"
+    negatives:
+      - "מה העתקתי"
+      - "תקריא לי את מה שהעתקתי"
+      - "תחזור על התשובה"
+      - "תרשום את זה בפתק"
+      - "תצלם את המסך"
+
+  - id: answer.note
+    kind: action
+    name: { he: "התשובה כפתק" }
+    description: { he: "שומר את התשובה האחרונה של העוזר כפתק. פתק עם מילים אחרות: notes.create. מה שעל המסך: screen.note." }
+    params: {}
+    run:
+      steps:
+        - { call: assistant.repeat, as: a }
+        - { call: notes.create, args: { text: "{a.text}" } }
+    confirm: never
+    say:
+      he: "רשמתי את התשובה בפתק."
+      he.fail: "עוד לא אמרתי כלום שאפשר לרשום. את מה שכתוב באפליקציה אחרת שומרים עם \"תשמרו את מה שעל המסך כפתק\"."
+    sentences:
+      he:
+        - "~write [לי|לנו] <this_answer!> [כפתק|בפתק|בפתקים|לפתקים]"
+        - "~save [לי|לנו] <the_answer!> [כפתק|בפתק|בפתקים|לפתקים]"
+        - "~save [לי|לנו] <this_answer!> (כפתק|בפתק|בפתקים|לפתקים)"
+        - "~do [לי|לנו] מ<this_answer!> פתק"
+    examples:
+      - "תרשום את זה"
+      - "תרשמו את זה בפתק"
+      - "תרשום את התשובה"
+      - "תשמור את זה כפתק"
+      - "תשמרי את התשובה בפתקים"
+      - "תכתוב לי את זה בפתק"
+      - "תשמרו את מה שאמרת בפתק"
+      - "רשום את התשובה"
+      - "לשמור את התשובה"
+      - "תעשה מזה פתק"
+    negatives:
+      - "תרשום פתק לקנות חלב"
+      - "תרשום לי שהקוד של הדלת הוא 4521"
+      - "תשמור את מה שעל המסך כפתק"
+      - "תשמור את המקום הזה"
+      - "תעתיק את זה"
+
+  - id: answer.share
+    kind: action
+    name: { he: "שיתוף התשובה" }
+    description: { he: "פותח את תפריט השיתוף של הטלפון עם התשובה האחרונה של העוזר, ושם בוחרים לאן ולמי." }
+    params: {}
+    run:
+      steps:
+        - { call: assistant.repeat, as: a }
+        - { call: text.share, args: { text: "{a.text}" } }
+    confirm: never
+    say:
+      he: "פתחתי את השיתוף. נשאר לבחור למי."
+      he.fail: "עוד לא אמרתי כלום שאפשר לשתף."
+    sentences:
+      he:
+        - "~share [לי|לנו] <this_answer!>"
+        - "(~share|~send) <the_answer!>"
+        - "(שיתוף|שיתוף של) <the_answer!>"
+    examples:
+      - "תשתף את התשובה"
+      - "תשתפו את זה"
+      - "תשתפי את מה שאמרת"
+      - "תשלחו את התשובה"
+      - "לשתף את התשובה"
+      - "שיתוף התשובה"
+      - "תשתף את התוצאה"
+      - "אפשר לשתף את זה"
+      - "שתפו את התשובה"
+      - "תשתפו את מה שענית"
+    negatives:
+      - "תשתף את המיקום שלי"
+      - "תשלח הודעה לאמא"
+      - "תעתיק את התשובה"
+      - "תשלח מיקום לדני"
+
+  - id: history.find
+    kind: query
+    name: { he: "מה ביקשתי קודם" }
+    description: { he: "אומר מה הייתה הבקשה הקודמת ומה הייתה התשובה, או מוצא בקשות לפי יום או לפי מילה. למסך של ההיסטוריה: screens.open." }
+    params:
+      query: { type: text, required: false }
+      date: { type: date, required: false }
+    requires:
+      builtins: [history.last]
+    run:
+      builtin: history.last
+      args: { query: "{query|default:}", date: "{date|default:}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לקרוא את ההיסטוריה."
+    rows:
+      each: result.items
+      icon: history
+      title: { he: "{item.text}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.text}" }
+    followups:
+      - label: { he: "כל ההיסטוריה" }
+        request: { he: "לפתוח את ההיסטוריה" }
+    sentences:
+      he:
+        - "מה <i_asked!> [אותך|ממך|אתכם|מכם|לך] [קודם|לאחרונה|מקודם|לפני רגע|עכשיו]"
+        - "מה <i_asked!> [אותך|ממך|אתכם|מכם|לך] {date!}"
+        - "(מה הייתה|מה היתה|מה) (הבקשה|השאלה) (האחרונה|הקודמת) [שלי]"
+        - "(מה|מתי|איזה בקשות) <i_asked!> [אותך|ממך] על {query!}"
+        - "(~search|~find) [לי|לנו] (בהיסטוריה|בבקשות|בבקשות הקודמות|בבקשות שלי) [את|על] {query!}"
+    examples:
+      - "מה ביקשתי קודם"
+      - "מה שאלתי אותך קודם"
+      - "מה אמרתי לך קודם"
+      - "מה הייתה הבקשה האחרונה שלי"
+      - "מה השאלה הקודמת"
+      - "מה שאלתי לאחרונה"
+      - "מה ביקשתי אתמול"
+      - "מה שאלתי אותך ביום שלישי"
+      - text: "תחפש בהיסטוריה פיצה"
+        params: { query: "פיצה" }
+      - text: "תחפשו בבקשות הקודמות את התור לרופא"
+        params: { query: "התור לרופא" }
+      - text: "מתי שאלתי על האוטובוס"
+        params: { query: "האוטובוס" }
+    negatives:
+      - "תראה לי את ההיסטוריה"
+      - "מה אמרת"
+      - "מה יש לי אתמול ביומן"
+      - "תחפש בפתקים פיצה"
+      - "מי התקשר קודם"
+
+  - id: text.share
+    kind: action
+    name: { he: "תפריט השיתוף" }
+    description: { he: "כלי פנימי: פותח את תפריט השיתוף של אנדרואיד עם טקסט." }
+    params:
+      text: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.SEND
+        type: text/plain
+        extras:
+          android.intent.extra.TEXT: "{text}"
+        flags: [NEW_TASK]
+    confirm: never
 
   - id: assistant.morning
     kind: query

@@ -58,6 +58,8 @@ class FindPhone(private val context: Context) {
 
     /** On silent, on vibrate, not to be disturbed, or with the ring turned low: a phone that rings anyway is left to. */
     private fun quiet(): Boolean {
+        // Somebody talks on it now, and a call that waits is not of someone who looks for it.
+        if (audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION) return false
         if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return true
         val filter = context.getSystemService(NotificationManager::class.java).currentInterruptionFilter
         if (filter > NotificationManager.INTERRUPTION_FILTER_ALL) return true

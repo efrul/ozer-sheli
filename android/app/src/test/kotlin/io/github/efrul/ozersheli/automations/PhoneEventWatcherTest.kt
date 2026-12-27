@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.ConnectivityManager
@@ -317,44 +318,52 @@ class PhoneEventWatcherTest {
     }
 
     @Test
-    fun `music that goes on for a while starts, and the moment between two songs is no end`() {
+    fun `music that begins and stops, but not a gap between songs`() {
         val audio = app.getSystemService(AudioManager::class.java)
-        fun plays(on: Boolean, seconds: Long) {
-            shadowOf(audio).setIsMusicActive(on)
-            shadowOf(audio).setActivePlaybackConfigurationsFor(emptyList(), true)
+        val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
+        val alert = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
+        fun plays(vararg what: AudioAttributes, seconds: Long) {
+            shadowOf(audio).setActivePlaybackConfigurationsFor(what.toList(), true)
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
         }
         start()
-        watch(PhoneEvents.MODE)
-        plays(true, 1)
-        plays(false, 5)
-        assertTrue("the sound of a message", events.isEmpty())
-        plays(true, 5)
-        plays(false, 1)
-        plays(true, 5)
-        assertEquals(listOf("music_on"), events.map { it["state"] })
-        plays(false, 5)
-        assertEquals(listOf("music_on", "music_off"), events.map { it["state"] })
+        plays(media, seconds = 10)
+        watch(PhoneEvents.MUSIC)
+        plays(media, alert, seconds = 10)
+        plays(seconds = 1)
+        plays(media, seconds = 10)
+        assertTrue(events.toString(), events.isEmpty())
+        plays(alert, seconds = 10)
+        plays(media, seconds = 1)
+        plays(seconds = 10)
+        plays(media, seconds = 10)
+        assertEquals(listOf("stopped", "started"), events.map { it["state"] })
+        watch()
+        plays(seconds = 10)
+        assertEquals(2, events.size)
     }
 
     @Test
     fun `an app that is installed or removed, and not one that is updated`() {
-        fun changed(action: String, replacing: Boolean = false) {
-            app.sendBroadcast(
-                Intent(action, Uri.parse("package:com.waze")).putExtra(Intent.EXTRA_REPLACING, replacing),
-            )
+        fun packages(action: String, updates: Boolean = false) {
+            val app = Uri.parse("package:com.film")
+            this.app.sendBroadcast(Intent(action, app).putExtra(Intent.EXTRA_REPLACING, updates))
             idle()
         }
         start()
-        changed(Intent.ACTION_PACKAGE_ADDED)
-        watch(PhoneEvents.PACKAGE)
-        changed(Intent.ACTION_PACKAGE_REMOVED, replacing = true)
-        changed(Intent.ACTION_PACKAGE_ADDED, replacing = true)
+        packages(Intent.ACTION_PACKAGE_ADDED)
+        watch(PhoneEvents.INSTALLS)
+        packages(Intent.ACTION_PACKAGE_REMOVED, updates = true)
+        packages(Intent.ACTION_PACKAGE_ADDED, updates = true)
         assertTrue(events.toString(), events.isEmpty())
-        changed(Intent.ACTION_PACKAGE_ADDED)
-        changed(Intent.ACTION_PACKAGE_REMOVED)
-        assertEquals(listOf("installed", "removed"), events.map { it["state"] })
-        assertEquals("com.waze", events.first()["app"])
+        packages(Intent.ACTION_PACKAGE_ADDED)
+        packages(Intent.ACTION_PACKAGE_REMOVED)
+        assertEquals(
+            listOf("installed" to "com.film", "removed" to "com.film"),
+            events.map {
+                it["state"] to it["app"]
+            },
+        )
     }
 
     @Test

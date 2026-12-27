@@ -43,6 +43,27 @@ class PhoneTriggersTest {
     }
 
     @Test
+    fun `music begins, and has an end`() = runTest {
+        val begins = armed(TriggerMusic())
+        assertEquals("כשמתחילה להתנגן מוזיקה", begins["text"])
+        assertTrue(begins.on("music", "state" to "started"))
+        assertFalse(begins.on("music", "state" to "stopped"))
+        assertEquals("כשהמוזיקה נעצרת", (begins["end"] as Map<*, *>)["text"])
+        val stops = armed(TriggerMusic(), "state" to "stopped")
+        assertTrue(stops.on("music", "state" to "stopped"))
+        assertFalse("end" in stops)
+    }
+
+    @Test
+    fun `an app is installed or removed`() = runTest {
+        assertTrue(armed(TriggerInstalls()).on("installs", "state" to "installed", "app" to "com.film"))
+        val removed = armed(TriggerInstalls(), "state" to "removed")
+        assertEquals("כשמוסרת אפליקציה", removed["text"])
+        assertFalse(removed.on("installs", "state" to "installed"))
+        assertFalse(TriggerInstalls().invoke(mapOf("state" to "updated"), context).ok)
+    }
+
+    @Test
     fun `an NFC tag, by its name or any`() = runTest {
         val kitchen = armed(TriggerNfc(), "tag" to "המטבח")
         assertEquals("כשמצמידים את הטלפון לתג \"המטבח\"", kitchen["text"])
@@ -146,21 +167,5 @@ class PhoneTriggersTest {
     @Test
     fun `the phone starts up`() = runTest {
         assertTrue(armed(TriggerBoot()).on("boot"))
-    }
-
-    @Test
-    fun `music starts and ends, and an app is installed or removed`() = runTest {
-        val music = armed(TriggerMode(), "state" to "music_on")
-        assertEquals("כשמתחילה מוזיקה", music["text"])
-        assertTrue(music.on("mode", "state" to "music_on"))
-        assertEquals(mapOf("watch" to "mode", "state" to "music_off", "text" to "כשהמוזיקה נעצרת"), music["end"])
-        assertNull(armed(TriggerMode(), "state" to "silent")["end"])
-
-        val installed = armed(TriggerPackage())
-        assertEquals("כשמותקנת אפליקציה", installed["text"])
-        assertTrue(installed.on("package", "state" to "installed", "app" to "com.waze"))
-        assertFalse(installed.on("package", "state" to "removed", "app" to "com.waze"))
-        assertTrue(armed(TriggerPackage(), "state" to "any").on("package", "state" to "removed"))
-        assertFalse(TriggerPackage().invoke(mapOf("state" to "updated"), context).ok)
     }
 }

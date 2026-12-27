@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
@@ -106,6 +107,45 @@ class BuiltinsTest {
         // A title that was given stays, colon or not.
         val given = mapOf("title" to "שער", "body" to "קוד: 12")
         assertEquals("קוד: 12", NotesCreate(notes).invoke(given, BuiltinContext(now)).data["text"])
+    }
+
+    @Test
+    fun `what was asked before, the last one, of a day or by a word`() = runTest {
+        var at = now.minusDays(1)
+        val ticking = object : java.time.Clock() {
+            override fun getZone(): java.time.ZoneId = java.time.ZoneId.systemDefault()
+
+            override fun withZone(zone: java.time.ZoneId) = this
+
+            override fun instant(): java.time.Instant = at.atZone(zone).toInstant()
+        }
+        val history = HistoryRepository(db.history(), ticking)
+        val last = HistoryLast(history) { true }
+        suspend fun ask(vararg args: Pair<String, Any?>) = last.invoke(mapOf(*args), BuiltinContext(now)).data
+        assertEquals("עוד אין בקשות קודמות.", ask()["text"])
+        assertEquals(
+            "ההיסטוריה כבויה בהגדרות, ולכן הבקשות לא נשמרות.",
+            HistoryLast(history) { false }.invoke(emptyMap(), BuiltinContext(now)).data["text"],
+        )
+
+        history.record("איפה יש פיצה", "text", "done", say = "מצאתי שלוש פיצריות")
+        history.record("כמה סוללה יש לי", "text", "done", say = "הסוללה ב-80%.")
+        at = now.minusMinutes(5)
+        history.record("מה השעה", "text", "done", say = "השעה 11:55.")
+        history.record("מה ביקשתי קודם", "text", "done", toolId = "history.find", say = "…")
+
+        val time = "היום ב-%02d:%02d".format(at.hour, at.minute)
+        assertEquals("ביקשתם $time: \"מה השעה\". עניתי: השעה 11:55.", ask("query" to "", "date" to "")["text"])
+        val yesterday = ask("date" to now.toLocalDate().minusDays(1).toString())
+        assertEquals("2 בקשות אתמול. האחרונה: \"כמה סוללה יש לי\".", yesterday["text"])
+        assertEquals(
+            listOf("כמה סוללה יש לי", "איפה יש פיצה"),
+            (yesterday["items"] as List<*>).map {
+                (it as Map<*, *>)["text"]
+            },
+        )
+        assertEquals("by a word of the answer", 1, ask("query" to "פיצריות")["count"])
+        assertEquals("לא מצאתי בקשה קודמת על מטוס.", ask("query" to "מטוס")["text"])
     }
 
     @Test

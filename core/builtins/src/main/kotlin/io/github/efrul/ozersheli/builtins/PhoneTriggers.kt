@@ -33,6 +33,12 @@ object PhoneEvents {
     /** A mode of the phone changed: `state` is what it is now, one of the keys of [MODES]. */
     const val MODE = "mode"
 
+    /** Music, a video or a podcast: `state` is [STARTED] or [STOPPED]. */
+    const val MUSIC = "music"
+
+    /** The apps on the phone: `state` is [INSTALLED] or [REMOVED], `app` (its package) and `label`, when it is known. */
+    const val INSTALLS = "installs"
+
     /** The modes that `trigger.mode` waits for, and how the card says each. */
     val MODES: Map<String, String> = linkedMapOf(
         "airplane_on" to "כשמצב טיסה נדלק",
@@ -42,27 +48,23 @@ object PhoneEvents {
         "silent" to "כשהטלפון עובר למצב שקט",
         "vibrate" to "כשהטלפון עובר לרטט",
         "normal" to "כשהטלפון חוזר לצלצל",
-        "music_on" to "כשמתחילה מוזיקה",
-        "music_off" to "כשהמוזיקה נעצרת",
     )
 
     /** The mode that ends each of [MODES] that has an end. */
     internal val MODE_ENDS: Map<String, String> = mapOf(
         "airplane_on" to "airplane_off",
         "saver_on" to "saver_off",
-        "music_on" to "music_off",
     )
-
-    /** An app was installed or removed: `app`, `label` and `state` ([INSTALLED], [REMOVED]). An update is neither. */
-    const val PACKAGE = "package"
-    const val INSTALLED = "installed"
-    const val REMOVED = "removed"
 
     const val UNLOCKED = "unlocked"
     const val ON = "on"
     const val OFF = "off"
     const val OPENED = "opened"
     const val CLOSED = "closed"
+    const val STARTED = "started"
+    const val STOPPED = "stopped"
+    const val INSTALLED = "installed"
+    const val REMOVED = "removed"
 
     /** A notification with words that somebody wrote, and not a notice of an app. */
     const val MESSAGE = "message"
@@ -95,7 +97,7 @@ object PhoneEvents {
     const val CONTACTS = "android.permission.READ_CONTACTS"
 
     /** The watches of this object. */
-    val WATCHES: Set<String> = setOf(SCREEN, APP, NOTIFICATION, CALL, BOOT, NFC, MODE, PACKAGE)
+    val WATCHES: Set<String> = setOf(SCREEN, APP, NOTIFICATION, CALL, BOOT, NFC, MODE, MUSIC, INSTALLS)
 
     /**
      * Whether [event] is the one that a trigger armed with [armed] waits for, both of the same `watch`, one of
@@ -104,9 +106,7 @@ object PhoneEvents {
     internal fun matches(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean = when (text(armed, "watch")) {
         BOOT -> true
 
-        MODE -> text(event, "state") == text(armed, "state")
-
-        PACKAGE -> text(armed, "state")?.let { it == text(event, "state") } ?: true
+        MODE, MUSIC, INSTALLS -> text(event, "state") == text(armed, "state")
 
         NFC -> text(armed, "tag")?.let { isTag(it, text(event, "tag")) } ?: true
 
@@ -377,7 +377,7 @@ class TriggerNfc(private val present: () -> Boolean = { true }) : Builtin {
 
 /**
  * `trigger.mode { state }`: the phone goes into a mode or out of it ([PhoneEvents.MODES]: `airplane_on`, `saver_off`,
- * `silent`, `music_on`…). Answers what to watch: `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק"), and the `end` of one
+ * `silent`…). Answers what to watch: `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק"), and the `end` of one
  * that goes on until another.
  */
 class TriggerMode : Builtin {
@@ -393,25 +393,39 @@ class TriggerMode : Builtin {
 }
 
 /**
- * `trigger.package { state }`: an app was installed on the phone (`installed`, the default) or removed from it (`removed`);
- * `any` is either. An update of an app is no event. Answers what to watch: `watch: package`, `state`, `text`. The steps
- * read `{trigger.label}`, the app's name, and `{trigger.app}`, its package.
+ * `trigger.music { state }`: music, a video or a podcast begins on the phone (`started`, the default) or stops
+ * (`stopped`), in any app. Answers what to watch: `watch: music`, `state`, `text` ("כשמתחילה להתנגן מוזיקה") and, for the
+ * beginning, `end`: when it stops.
  */
-class TriggerPackage : Builtin {
-    override val id: String = "trigger.package"
+class TriggerMusic : Builtin {
+    override val id: String = "trigger.music"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
-        val state = PhoneArgs.oneOf(args, "state", PhoneEvents.INSTALLED, TEXT.keys)
-        DeviceArgs.answer(PhoneEvents.PACKAGE, TEXT.getValue(state), mapOf("state" to state.takeIf { it != ANY }))
-    }
-
-    private companion object {
-        const val ANY = "any"
-        val TEXT = linkedMapOf(
-            PhoneEvents.INSTALLED to "כשמותקנת אפליקציה",
-            PhoneEvents.REMOVED to "כשמוסרת אפליקציה",
-            ANY to "כשמותקנת או מוסרת אפליקציה",
+        val states = listOf(PhoneEvents.STARTED, PhoneEvents.STOPPED)
+        val state = PhoneArgs.oneOf(args, "state", PhoneEvents.STARTED, states)
+        val started = state == PhoneEvents.STARTED
+        val stops = "כשהמוזיקה נעצרת"
+        DeviceArgs.answer(
+            PhoneEvents.MUSIC,
+            if (started) "כשמתחילה להתנגן מוזיקה" else stops,
+            mapOf("state" to state),
+            end = DeviceArgs.TriggerEnd(PhoneEvents.STOPPED, stops).takeIf { started },
         )
+    }
+}
+
+/**
+ * `trigger.installs { state }`: an app is installed (`installed`, the default) or removed (`removed`); an update is
+ * neither. Answers what to watch: `watch: installs`, `state`, `text` ("כשמותקנת אפליקציה").
+ */
+class TriggerInstalls : Builtin {
+    override val id: String = "trigger.installs"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val states = listOf(PhoneEvents.INSTALLED, PhoneEvents.REMOVED)
+        val state = PhoneArgs.oneOf(args, "state", PhoneEvents.INSTALLED, states)
+        val text = if (state == PhoneEvents.INSTALLED) "כשמותקנת אפליקציה" else "כשמוסרת אפליקציה"
+        DeviceArgs.answer(PhoneEvents.INSTALLS, text, mapOf("state" to state))
     }
 }
 

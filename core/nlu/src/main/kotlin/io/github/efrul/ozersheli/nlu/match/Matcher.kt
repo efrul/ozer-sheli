@@ -302,6 +302,11 @@ internal class MatchContext(
         // A name that is known is one, whatever its words say elsewhere: "אושר עד", "תחנת הדלק".
         if (type == SlotType.PLACE && places.isLongName(keys)) return isPlaceName(words, keys, start, end, nameStarted)
         if (keys.last() in STOP_LAST) return false
+        // "השיר | הזה של מי" names no song.
+        if (keys.first() in THIS_ONE || keyOf(lattice.tokenOf(start)) in THIS_ONE) return false
+        // "תיצרו רשימה עבורי" and "תנגנו שוב" say no name.
+        if (type == SlotType.TEXT && keys.size == 1 && keys[0] in NO_TEXT) return false
+        if (type == SlotType.TEXT && startsAnother(keys, start)) return false
         if (cutsBeside(keys, end)) return false
         if (type == SlotType.TEXT && cutsDuration(words, end)) return false
         if (keys.first() in UNITS_OF_TIME && afterNumber(start)) return false
@@ -343,6 +348,29 @@ internal class MatchContext(
         return HebrewNumbers.parseWords(words) == null
     }
 
+    /**
+     * Whether a free text with the [keys] is the start of a request, and says that it is another one: "איך | רשימת המשימות"
+     * and "תכיני | רשימה של ההתראות" add nothing to a list. A text that is the whole request is not cut from one.
+     */
+    private fun startsAnother(keys: List<String>, start: Int): Boolean =
+        lattice.isBoundary(start) && (QuestionWords.starts(keys.first()) || keys.any { it in commandForms }) &&
+            keys.indices.any { i ->
+                (keys[i] in commandForms || (i == 0 && QuestionWords.starts(keys[i]))) &&
+                    onlyFillersBefore(lattice.boundaryNode(lattice.tokenOf(start) + i))
+            }
+
+    /** Whether nothing but fillers comes before [node]: "היי רובוט | תכיני". */
+    private fun onlyFillersBefore(node: Int): Boolean {
+        val reached = hashSetOf(lattice.boundaryNode(0))
+        for (token in 0 until lattice.tokenOf(node)) {
+            val at = lattice.boundaryNode(token)
+            if (at !in reached) continue
+            if (lattice.tokens[token].type == TokenType.PUNCT) reached += lattice.boundaryNode(token + 1)
+            lattice.unitsFrom[at].filter { it.kind == UnitKind.FILLER }.forEach { reached += it.to }
+        }
+        return node in reached
+    }
+
     /** Whether a known contact is called by the words from [start] and on after [end]: "רונית" of "רונית לב". */
     private fun cutsContact(start: Int, end: Int): Boolean {
         val most = maxWords(Known.CONTACTS)
@@ -373,7 +401,7 @@ internal class MatchContext(
         nameStarted: Boolean,
     ): Boolean {
         val first = lattice.tokenOf(start)
-        if (keyOf(first) in WHICH_ONE || places.isHere(keys.first())) return false
+        if (keyOf(first) in WHICH_ONE || places.isHere(keys.first()) || keys == MY_PLACE) return false
         if (keys.indices.any { tellsOfWay(keys, it) }) return false
         if (SlotWords.matches(keys.last(), PlaceNames.BEFORE_REST_OF_NAME) && wordFrom(end)) return false
         if (!isWholeKnownName(start, end, nameStarted) || !endsBeforeOrigin(keys, first, end)) return false
@@ -888,6 +916,14 @@ internal class MatchContext(
         /** The letters before such a word. After "ה" it has no number: "מהתחנה 8" is at eight. */
         const val NO_ARTICLE: String = "ובלכמ"
 
+        /** Words that point at the one just named: no name starts with them. */
+        private val THIS_ONE: Set<String> = SlotWords.keys("הזה", "הזאת", "הזו", "האלה", "האלו")
+
+        /** Where the one who asks is, as "מכאן": "כמה רחוקה אילת מהמיקום שלי". */
+        private val MY_PLACE: List<String> = listOf("המיקום", "שלי").map(HebrewNormalizer::key)
+        private val NO_TEXT: Set<String> =
+            SlotWords.keys("עבורי", "עבורנו", "בשבילי", "בשבילנו", "אותי", "אותנו", "שוב")
+
         /** Words before the name of a street, which a number after it is a house of, and the most words of such a name. */
         val STREETS: Set<String> = SlotWords.keys("רחוב", "רח׳", "שדרות", "שד׳", "דרך", "סמטת")
         const val STREET_WORDS = 3
@@ -899,7 +935,7 @@ internal class MatchContext(
         val NOT_OF_PLACE: Set<String> = SlotWords.keys(
             "כדי", "כי", "אני", "אנחנו", "צריך", "צריכה", "צריכים", "צריכות", "רוצה", "רוצים", "להגיע", "לנסוע",
             "יוצא", "יוצאת", "יוצאים", "יוצאות", "נוסע", "נוסעת", "נוסעים", "נוסעות", "מגיע", "מגיעה", "מגיעים",
-            "מגיעות", "עולה", "כרטיס", "כרטיסי",
+            "מגיעות", "עולה", "כרטיס", "כרטיסי", "קורה", "משהו",
         )
 
         /** "הכי מהר" and "הכי קצרה" are how to go, and no part of the place ([MatchContext.tellsOfWay]). */

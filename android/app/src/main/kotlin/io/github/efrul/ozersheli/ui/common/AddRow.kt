@@ -88,7 +88,8 @@ internal fun AddRow(
                 onValue = { text = it },
                 hint = if (heard == null) hint else stringResource(R.string.note_dictating),
                 style = rowTitleStyle.copy(textDirection = TextDirection.Content),
-                singleLine = true,
+                // What is heard is seen to its end: a line that nobody types in does not scroll there.
+                singleLine = heard == null,
                 readOnly = heard != null,
                 inSight = after != null,
                 after = after,

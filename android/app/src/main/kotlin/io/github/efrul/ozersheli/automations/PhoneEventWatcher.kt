@@ -56,9 +56,9 @@ private typealias PendingEvent = suspend () -> Map<String, Any?>?
  * - Bluetooth (`bluetooth`): [BluetoothEventReceiver] in the manifest, which this turns on and off. Android delivers it
  *   also while the app is not running;
  * - the phone unlocked, and its screen on and off (`screen`): the screen's broadcasts;
- * - airplane mode, the battery saver and the ringer (`mode`): their broadcasts, and music that starts or stops: the audio
- *   that apps play;
- * - an app installed or removed (`package`): the broadcasts of packages, but not of an app that is updated;
+ * - airplane mode, the battery saver and the ringer (`mode`): their broadcasts;
+ * - media that plays (`music`): [MusicPlaying];
+ * - apps installed and removed (`installs`): the packages' broadcasts;
  * - an app in front (`app`): the usage events, asked every [AppInFront.EVERY_MS] while the screen is on;
  * - a notification (`notification`): [OzerNotificationListener], which the system binds, and starts the process for;
  * - a call (`call`): [CallEventReceiver] in the manifest, as Bluetooth;
@@ -110,8 +110,8 @@ class PhoneEventWatcher(
         wifi.listen(DeviceEvents.WIFI in watches)
         screen.listen(PhoneEvents.SCREEN in watches)
         modes.listen(PhoneEvents.MODE in watches)
-        music.listen(PhoneEvents.MODE in watches)
-        packages.listen(PhoneEvents.PACKAGE in watches)
+        music.listen(PhoneEvents.MUSIC in watches)
+        installs.listen(PhoneEvents.INSTALLS in watches)
         apps(PhoneEvents.APP in watches)
         notifications(PhoneEvents.NOTIFICATION in watches)
         BluetoothEventReceiver.enable(context, DeviceEvents.BLUETOOTH in watches)
@@ -193,43 +193,13 @@ class PhoneEventWatcher(
         }
     }
 
+    private val music = MusicPlaying({ context.getSystemService(AudioManager::class.java) }, main, ::emit)
+
     /**
-     * Music, or another sound of media such as a film, that starts and stops. Only what lasts [SETTLES_MS] counts: a
-     * message's sound is no music, and the moment between two songs is no end.
+     * Apps installed and removed. An update removes the app and installs it again, and is neither. The name of one that is
+     * gone is what it was called when listening began.
      */
-    private val music = object : AudioManager.AudioPlaybackCallback() {
-        private val audio: AudioManager? get() = context.getSystemService(AudioManager::class.java)
-        private var registered = false
-        private var plays = false
-        private val settled = Runnable {
-            val now = audio?.isMusicActive == true
-            if (registered && now != plays) {
-                plays = now
-                emit(mapOf("watch" to PhoneEvents.MODE, "state" to if (now) "music_on" else "music_off"))
-            }
-        }
-
-        fun listen(on: Boolean) {
-            if (on == registered) return
-            val audio = audio ?: return
-            registered = on
-            if (on) {
-                plays = audio.isMusicActive
-                audio.registerAudioPlaybackCallback(this, main)
-            } else {
-                audio.unregisterAudioPlaybackCallback(this)
-                main.removeCallbacks(settled)
-            }
-        }
-
-        override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
-            main.removeCallbacks(settled)
-            main.postDelayed(settled, SETTLES_MS)
-        }
-    }
-
-    /** Apps that are installed and removed. The name of one that is gone is what it was called when listening began. */
-    private val packages = object : BroadcastReceiver() {
+    private val installs = object : BroadcastReceiver() {
         private var registered = false
         private val labels = ConcurrentHashMap<String, String>()
 
@@ -268,7 +238,7 @@ class PhoneEventWatcher(
             } else {
                 labels.remove(app) ?: app
             }
-            emit(mapOf("watch" to PhoneEvents.PACKAGE, "app" to app, "label" to label, "state" to state))
+            emit(mapOf("watch" to PhoneEvents.INSTALLS, "state" to state, "app" to app, "label" to label))
         }
     }
 
@@ -523,9 +493,6 @@ class PhoneEventWatcher(
             PowerManager.ACTION_POWER_SAVE_MODE_CHANGED,
             AudioManager.RINGER_MODE_CHANGED_ACTION,
         )
-
-        /** How long music has to play, or to be silent, to count. */
-        const val SETTLES_MS = 3_000L
 
         /** How far back to look for the app that is in front when listening begins. */
         const val LOOK_BACK_MS = 10 * 60_000L

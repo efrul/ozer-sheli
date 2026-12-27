@@ -95,6 +95,29 @@ class EncyclopediaTest {
     }
 
     @Test
+    fun `a chapter of an article is found by what it is of`() {
+        val land = page(
+            "<p>לוביה היא מדינה.</p><h2>היסטוריה וארכאולוגיה</h2><h3>העת העתיקה</h3><p>בראשית היו שבטים.</p>" +
+                "<h2>כלכלה</h2><p>הכלכלה נשענת על נפט.</p><h3>תחבורה</h3><p>אין בה רכבות.</p>",
+        )
+        val file = ZimWriter().article("לוביה", land).article("כלכלת טוניס", article("כלכלת טוניס"))
+        val wiki = Encyclopedia(ZimFile.open(BytesSource(file.bytes())))
+        fun parts(said: String) = (wiki.find(said) as? Lookup.Found)?.article?.let { it.title to Reading.of(it).parts }
+        assertEquals(
+            "לוביה, כלכלה" to listOf("הכלכלה נשענת על נפט.", "תחבורה: אין בה רכבות."),
+            parts("הכלכלה של לוביה"),
+        )
+        assertEquals(
+            "לוביה, היסטוריה וארכאולוגיה" to listOf("העת העתיקה: בראשית היו שבטים."),
+            parts("ההיסטוריה של לוביה"),
+        )
+        assertEquals("לוביה, תחבורה" to listOf("אין בה רכבות."), parts("התחבורה של לוביה"))
+        assertEquals("כלכלת טוניס", parts("הכלכלה של טוניס")?.first)
+        assertEquals(null, parts("המטבח של לוביה"))
+        assertEquals(null, parts("הכלכלה של ארץ אחרת"))
+    }
+
+    @Test
     fun `counts the letters between two names`() {
         assertEquals(0, Encyclopedia.distance("שלום", "שלום", 2))
         assertEquals(1, Encyclopedia.distance("שלום", "שלם", 2))

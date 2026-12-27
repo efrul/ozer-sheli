@@ -65,8 +65,9 @@ class BackgroundListening(
             DeviceEvents.WIFI,
             PhoneEvents.SCREEN,
             PhoneEvents.MODE,
+            PhoneEvents.MUSIC,
+            PhoneEvents.INSTALLS,
             PhoneEvents.APP,
-            PhoneEvents.PACKAGE,
         )
 
         /**

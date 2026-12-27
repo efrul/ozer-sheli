@@ -95,6 +95,8 @@ fillers:
   - לנו
   - בשבילי
   - בשבילנו
+  - עבורי
+  - עבורנו
 
 # Skipped only at the start of a request, before anything but other fillers and punctuation (U59): "טוב, תזכירו
 # לי…", "היי עוזר, …". Elsewhere they are words: "תרגום של יום טוב", "כשאני אומר שלום בית תתקשרו לנועה".
@@ -120,6 +122,7 @@ leading_fillers:
   - עוזרת
   - עוזר שלי
   - העוזר שלי
+  - רובוט
   - אחי
   - חבר
   - מותק
