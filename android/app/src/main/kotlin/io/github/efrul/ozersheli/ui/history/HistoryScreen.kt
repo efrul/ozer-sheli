@@ -73,7 +73,7 @@ fun HistoryScreen(
         modifier = modifier,
         topBar = {
             OzerTopBar(title = stringResource(R.string.history_title), onBack = actions.onBack) {
-                if (!empty) {
+                if (state.groups.isNotEmpty()) {
                     ActionIcon(OzerIcons.Share, stringResource(R.string.history_export), actions.onExport)
                     ActionIcon(OzerIcons.Delete, stringResource(R.string.history_clear), { confirmClear = true })
                 }

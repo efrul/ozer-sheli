@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "גיבוי" on the page of the app itself, in the settings (docs/design/screens.md §12). -->
+<resources>
+    <string name="backup_title">גיבוי</string>
+    <string name="backup_save">שמירת גיבוי לקובץ</string>
+    <string name="backup_save_body">פתקים, רשימות, תזכורות, אירועים, אוטומציות, היסטוריה והגדרות</string>
+    <string name="backup_restore">שחזור מקובץ</string>
+    <string name="backup_restore_body">מה שבקובץ בא במקום מה שיש כאן</string>
+    <string name="backup_undo">ביטול השחזור האחרון</string>
+    <string name="backup_undo_body">חזרה למה שהיה כאן לפניו</string>
+    <string name="backup_ask">לשחזר את הגיבוי?</string>
+    <string name="backup_ask_of">לשחזר את הגיבוי מ־%1$s, %2$s?</string>
+    <!-- %1$s: what the file has, "12 פתקים, 3 רשימות". -->
+    <string name="backup_ask_body">יש בו %1$s. הוא יבוא במקום כל מה שיש כאן עכשיו. אפשר לבטל אחר כך.</string>
+    <string name="backup_ask_restore">שחזור</string>
+    <string name="backup_has_settings">רק הגדרות</string>
+    <string name="backup_saved">שמרתי את הגיבוי</string>
+    <string name="backup_restored">שחזרתי את הגיבוי</string>
+    <string name="backup_undone">החזרתי את מה שהיה כאן קודם</string>
+    <string name="backup_not_saved">לא הצלחתי לשמור את הגיבוי. אפשר לנסות במקום אחר בטלפון.</string>
+    <string name="backup_not_read">לא הצלחתי לקרוא את הקובץ</string>
+    <string name="backup_not_restored">לא הצלחתי לשחזר. לא השתנה כלום.</string>
+    <string name="backup_other_file">הקובץ הזה הוא לא גיבוי של העוזר</string>
+    <string name="backup_newer">הגיבוי נשמר בגרסה חדשה יותר של העוזר. צריך לעדכן אותו קודם.</string>
+    <plurals name="backup_notes">
+        <item quantity="one">פתק אחד</item>
+        <item quantity="other">%1$d פתקים</item>
+    </plurals>
+    <plurals name="backup_lists">
+        <item quantity="one">רשימה אחת</item>
+        <item quantity="other">%1$d רשימות</item>
+    </plurals>
+    <plurals name="backup_reminders">
+        <item quantity="one">תזכורת אחת</item>
+        <item quantity="other">%1$d תזכורות</item>
+    </plurals>
+    <plurals name="backup_events">
+        <item quantity="one">אירוע אחד</item>
+        <item quantity="other">%1$d אירועים</item>
+    </plurals>
+    <plurals name="backup_automations">
+        <item quantity="one">אוטומציה אחת</item>
+        <item quantity="other">%1$d אוטומציות</item>
+    </plurals>
+</resources>

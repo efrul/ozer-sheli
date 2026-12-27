@@ -50,7 +50,7 @@ ozer-sheli/
 │   ├── design/               שפת העיצוב, מסכים, ווידג'טים
 │   ├── nlu/                  הבנת שפה: כללים, מודל, מבחן
 │   ├── skills-system/        פורמט החבילות, Plan IR, builtins, Intents, חיבור לאפליקציות, אבטחה, מדריך כתיבה
-│   ├── platform/             עוזר ברירת מחדל, דיבור, אוטומציות, עדכונים
+│   ├── platform/             עוזר ברירת מחדל, דיבור, אוטומציות, עדכונים, גיבוי
 │   ├── dev/                  סביבה, בדיקות, שחרור, חובת תיעוד, GitHub
 │   ├── adr/                  החלטות ארכיטקטורה
 │   └── research/             דוחות המחקר (רובם באנגלית), כולל בדיקת האפליקציות במכשיר
@@ -78,7 +78,7 @@ ozer-sheli/
 │
 ├── skills/                   חבילות הכישורים (נתונים). categories.yaml = עץ הקטגוריות
 │   └── <pack-id>/            pack.yaml · README.md · CHANGELOG.md · tests.yaml
-├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog, ozer-log, ozer-app-query
+├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog, ozer-log, ozer-app-query, ozer-backup
 ├── nlu-data/
 │   ├── he/                   פעלים, מילות מילוי, מחברים, שמות אפליקציות, שמות מקומות, בלבולי זיהוי, מלכודות
 │   ├── phrasings/            חומר הלימוד של השכבה הלומדת (0.6): 17,249 בקשות כתובות לכל הכלים, ו-9,798 של אנשים
@@ -136,6 +136,7 @@ ozer-sheli/
 | לשנות את הסטופר או את הטיימרים | `android/app/.../stopwatch` + `ui/stopwatch` (המסך) + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) + [screens.md §16](design/screens.md#16-סטופר-וטיימרים-מתוכנן) |
 | לעדכן את רשימת היישובים של "איפה אני" | `python3 tools/places/build_localities.py` → `core/builtins/src/main/resources/…/localities.tsv` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
 | לשנות את מסך הכישורים: מה מוצג, אילו משפטים, ומה יקרה מתחת להם | `android/app/.../ui/skills` + [screens.md §8](design/screens.md#8-כישורים-ניהול-חבילות) |
+| לשנות את הגיבוי והשחזור | `data/backup` ב-`android/data` + `android/app/.../ui/backup` + [backup.md](platform/backup.md) |
 | לשנות את בודק העדכונים | `android/app/.../updates` + המסך ב-`android/app/.../ui/updates` + [updates.md](platform/updates.md) |
 | לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
 | לשנות את בדיקות ה-CI | `.github/workflows/ci.yml` + `tools/docs-check` + [testing.md](dev/testing.md) |
