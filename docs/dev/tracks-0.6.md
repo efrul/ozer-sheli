@@ -206,6 +206,11 @@
 
 **מחכה לבעל המאגר:** אם לשתף או לייבא רשימת מניינים (קובץ או QR). לא נבנה.
 
+**למסלול י, במיזוג עם `claude/06-screens`** (נוסה בעותק, והבדיקות של הווידג'טים והמניינים עברו): לשמור את שני הצדדים, ובשלושה מקומות לשים לב.
+ב-`ZmanimWidget.kt` נשאר `ZmanimWidgetReceiver : TimesWidgetReceiver()` ולפניו `WEEK`, הגוף של `TimesContent` נשאר שלנו, וב-`ZmanimContent`
+ה-`open` הוא `WidgetIntents.openScreen(context, AppScreen.ZMANIM)`. ב-`MainActivity.kt`, ‏`ACTION_OPEN_ZMANIM` שלהם ו-`ACTION_OPEN_MINYANIM` שלנו.
+ב-`WidgetConfigScreen.kt`, ‏`MINYANIM` נכנס לשורה של `SONG` ו-`MONTH`, שאין להם הגדרות.
+
 **למסלול י:** שורה למפת הדרכים: "מניינים: בתי הכנסת של המשתמש, המניין הקרוב, הוספה בקול, מסך, תזכורת, טריגר ווידג'ט (`claude/06-minyan`)".
 
 ## מסלול י: בדיקה וחיבור
