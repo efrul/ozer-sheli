@@ -37,6 +37,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -192,6 +193,17 @@ class BackupsTest {
         to.backups.restore(read(old))
         assertEquals(listOf(5L), to.notes.search("").map { it.id })
         assertEquals("what the file does not know stays", 1, to.lists.allLists().size)
+    }
+
+    @Test
+    fun `a file too long to be a backup is not read whole`() {
+        val endless = object : InputStream() {
+            override fun read() = 0
+
+            override fun read(b: ByteArray, off: Int, len: Int) = len
+        }
+        assertNull(Backup.textOf(endless, most = 100_000))
+        assertEquals("שלום", Backup.textOf("שלום".byteInputStream()))
     }
 
     @Test
