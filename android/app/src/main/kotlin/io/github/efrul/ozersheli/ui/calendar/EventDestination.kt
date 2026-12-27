@@ -50,6 +50,7 @@ fun EventDestination(
     val messages = LocalMessages.current
     val resources = LocalResources.current
     var stored by remember { mutableStateOf<CalendarEvent?>(null) }
+    var saving by remember { mutableStateOf(false) }
     val settings by graph.settings.calendar.collectAsState(CalendarSettings())
     LaunchedEffect(id) {
         if (id == 0L) {
@@ -93,10 +94,14 @@ fun EventDestination(
         context = context,
         onChange = { writing = event.changed(it) },
         onSave = { saved ->
-            scope.launch {
-                graph.events.save(eventOf(saved.copy(title = line.nameIn(saved.title)), stored, zone))
-                graph.eventAlerts.reschedule()
-                onSaved(saved.date)
+            // The screen is still there until it was saved, and while it fades: a second tap would save another.
+            if (!saving) {
+                saving = true
+                scope.launch {
+                    graph.events.save(eventOf(saved.copy(title = line.nameIn(saved.title)), stored, zone))
+                    graph.eventAlerts.reschedule()
+                    onSaved(saved.date)
+                }
             }
         },
         onDelete = stored?.let { event ->
