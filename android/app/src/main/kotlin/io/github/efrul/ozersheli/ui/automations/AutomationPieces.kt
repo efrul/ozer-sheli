@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.ui.automations
 
+import android.Manifest
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -13,6 +14,7 @@ import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.ConditionNode
+import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanJson
@@ -126,6 +128,22 @@ class AutomationPieces(
         val args = step.args
         return when (step.call) {
             "torch.set" -> switched(args.text("state"), string(R.string.automation_torch))
+
+            "steps.wait" -> args.seconds("duration").takeIf { it > 0 }
+                ?.let { string(R.string.automation_wait, HebrewText.duration(it.toLong())) }
+
+            "speech.say" -> args.plain("text")?.let { string(R.string.automation_speak, it) }
+
+            "notify.show" -> args.plain("text")?.let { string(R.string.automation_alert, it) }
+
+            "clipboard.copy" -> args.plain("text")?.let { string(R.string.automation_copy, it) }
+
+            "phone.vibrate" -> string(R.string.automation_buzz)
+
+            "rotation.set" -> switched(args.text("state"), string(R.string.automation_rotation))
+
+            "screen.timeout" -> args.seconds("duration").takeIf { it > 0 }
+                ?.let { string(R.string.automation_timeout, HebrewText.duration(it.toLong())) }
 
             "torch.toggle" -> string(R.string.automation_switch_over, string(R.string.automation_torch))
 
@@ -360,6 +378,11 @@ class AutomationPieces(
             step.call.startsWith("ringer.") -> OzerIcons.Volume
             step.call.startsWith("dnd.") -> OzerIcons.DoNotDisturb
             step.call.startsWith("brightness.") -> OzerIcons.Brightness
+            step.call == "steps.wait" -> OzerIcons.Timer
+            step.call == "speech.say" || step.call == "notifications.aloud" -> OzerIcons.Speak
+            step.call == "notify.show" -> OzerIcons.Notifications
+            step.call == "clipboard.copy" -> OzerIcons.Copy
+            step.call in PHONE -> OzerIcons.Smartphone
             step.call.startsWith("sms.") || step.call.startsWith("whatsapp.") -> OzerIcons.Chat
             step.call == AppSteps.SETTING -> setting(step.args)?.icon ?: OzerIcons.Settings
             step.call == AppSteps.INTENT -> if (AppSteps.HOW in step.args) OzerIcons.Code else OzerIcons.Shortcut
@@ -393,10 +416,26 @@ class AutomationPieces(
 
             tool.startsWith("calendar.") -> listOf(Access.CALENDAR)
 
+            tool in HEARS_ALERTS -> listOf(Access.READ_NOTIFICATIONS)
+
+            tool.startsWith("trigger.app.") -> Access.of(listOf(Manifest.permission.PACKAGE_USAGE_STATS))
+
+            tool.startsWith("trigger.call.") -> Access.of(
+                listOf(Manifest.permission.READ_PHONE_STATE) +
+                    // Whose number it is, is read from the call log and the contacts.
+                    if ("from" in args || tool == "trigger.call.stranger") {
+                        listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS)
+                    } else {
+                        emptyList()
+                    },
+            )
+
             else -> emptyList()
         }
 
         private val PLACE = listOf(Access.LOCATION, Access.BACKGROUND_LOCATION)
+        private val PHONE = setOf("phone.vibrate", "rotation.set", "rotation.lock", "screen.timeout")
+        private val HEARS_ALERTS = setOf("trigger.message", "trigger.alert")
         private val REMINDERS =
             setOf("reminders.create", "reminders.repeat", "reminders.monthly", "reminders.hebrew_yearly")
     }

@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AutomationTool
+import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanStep
 import kotlinx.serialization.json.JsonPrimitive
@@ -55,6 +56,9 @@ sealed interface Opens {
 
     /** Words that are kept as they are written, and what is chosen next to them. */
     data class Text(val what: Written) : Opens
+
+    /** `steps.wait`: how long. */
+    data object Wait : Opens
 
     /** A tool of an added pack, without a look of its own here: its params, one under another. */
     data class Values(val tool: AutomationTool) : Opens
@@ -217,6 +221,28 @@ object AutomationTiles {
             SCREEN,
             "trigger.phone.start",
         ),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_mode),
+                OzerIcons.DoNotDisturb,
+                Opens.Options(
+                    listOf(
+                        option(R.string.pick_mode_silent, call(MODE, "state" to "silent"), OzerIcons.DoNotDisturb),
+                        option(R.string.pick_mode_vibrate, call(MODE, "state" to "vibrate"), OzerIcons.Smartphone),
+                        option(R.string.pick_mode_ring, call(MODE, "state" to "normal"), OzerIcons.Volume),
+                        option(R.string.pick_mode_airplane_on, call(MODE, "state" to "airplane_on"), OzerIcons.Flight),
+                        option(
+                            R.string.pick_mode_airplane_off,
+                            call(MODE, "state" to "airplane_off"),
+                            OzerIcons.Flight,
+                        ),
+                        option(R.string.pick_mode_saver_on, call(MODE, "state" to "saver_on"), OzerIcons.Battery),
+                        option(R.string.pick_mode_saver_off, call(MODE, "state" to "saver_off"), OzerIcons.Battery),
+                    ),
+                ),
+            ),
+            MODE,
+        ),
         happens(R.string.pick_tag, OzerIcons.Smartphone, Happening.TAG),
     )
 
@@ -293,6 +319,7 @@ object AutomationTiles {
     const val AT_PLACE = "condition.place"
 
     private const val PHONE = "condition.phone"
+    private const val MODE = "trigger.mode"
     private const val SCREEN = "trigger.screen.state"
 
     /** Triggers whose moments the app's own tiles offer already, in other words. */
@@ -334,10 +361,30 @@ object AutomationTiles {
         written(R.string.pick_message, OzerIcons.Chat, Written.MESSAGE),
         written(R.string.pick_navigate, OzerIcons.Navigation, Written.NAVIGATE),
         written(R.string.pick_note, OzerIcons.Note, Written.NOTE),
+        PartTile(TileLabel(R.string.pick_wait), OzerIcons.Timer, Opens.Wait),
+        written(R.string.pick_speak, OzerIcons.Speak, Written.SPEAK),
+        written(R.string.pick_alert, OzerIcons.Notifications, Written.NOTIFY),
         PartTile(TileLabel(R.string.pick_app), OzerIcons.Apps, Opens.Apps),
         PartTile(TileLabel(R.string.phone_settings), OzerIcons.Settings, Opens.Settings),
         switch(R.string.automation_wifi, OzerIcons.Wifi, "setting.switch", "setting" to "wifi"),
         switch(R.string.automation_bluetooth, OzerIcons.Bluetooth, "setting.switch", "setting" to "bluetooth"),
+        PartTile(TileLabel(R.string.pick_buzz), OzerIcons.Smartphone, Opens.Part(PlanCall("phone.vibrate"))),
+        written(R.string.pick_copy, OzerIcons.Copy, Written.COPY),
+        switch(R.string.pick_rotation, OzerIcons.Smartphone, "rotation.set"),
+        PartTile(
+            TileLabel(R.string.pick_timeout),
+            OzerIcons.Smartphone,
+            Opens.Options(
+                listOf(1, 2, 5, 10, 30).map {
+                    val seconds = it * 60
+                    TileOption(
+                        TileLabel(text = HebrewText.duration(seconds.toLong())),
+                        call("screen.timeout", "duration" to seconds),
+                        OzerIcons.Smartphone,
+                    )
+                },
+            ),
+        ),
         PartTile(TileLabel(R.string.pick_intent), OzerIcons.Code, Opens.ByHand),
     )
 

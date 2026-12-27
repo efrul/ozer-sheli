@@ -369,6 +369,8 @@ private fun PartPanel(
                 WrittenForm(opens.what, current?.takeIf(opens.what::holds), asks, saved) { made = it }
             }
 
+            Opens.Wait -> WaitForm(given) { made = it }
+
             Opens.Apps -> when (val chosen = app) {
                 null -> AppList(apps, picks, onApp = { app = it })
                 else -> AppPage(chosen, picks, onPick)
@@ -476,6 +478,7 @@ private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     is Opens.Text -> what.holds(call)
     is Opens.Happens -> what.holds(call)
     Opens.ByHand -> AppSteps.isByHand(call)
+    Opens.Wait -> call.call == WAIT
     else -> false
 }
 

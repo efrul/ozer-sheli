@@ -155,6 +155,14 @@ class HappeningFormsTest {
     }
 
     @Test
+    fun aModeOfThePhoneChanges() {
+        openWhen()
+        tap("מצב משתנה")
+        tap("מצב טיסה נדלק")
+        assertEquals(PlanCall("trigger.mode", mapOf("state" to words("airplane_on"))), picked.last())
+    }
+
+    @Test
     fun aConditionIsOfTheSunOrOfAPlace() {
         compose.setThemed {
             IfPanel(
@@ -195,6 +203,7 @@ class HappeningFormsTest {
     private companion object {
         val MORE =
             listOf(
+                "trigger.mode",
                 "trigger.screen.unlock",
                 "trigger.screen.state",
                 "trigger.phone.start",
