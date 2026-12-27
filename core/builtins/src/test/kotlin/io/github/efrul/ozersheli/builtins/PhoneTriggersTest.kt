@@ -153,6 +153,20 @@ class PhoneTriggersTest {
     }
 
     @Test
+    fun `somebody else's father, or one called Avi, is not Dad`() = runTest {
+        suspend fun calls(from: String, shown: String) =
+            armed(TriggerCall(), "from" to from).on("call", "state" to "ringing", "from" to shown)
+        for (dad in listOf("אבא", "אבא 💙", "אבא נייד", "אבא שלי", "Dad")) assertTrue(calls("אבא", dad), dad)
+        for (other in listOf("אבי לוי", "אבא של יונתן")) assertFalse(calls("אבא", other), other)
+        assertFalse(calls("אמא", "אמי כהן"))
+        assertTrue(calls("אבי", "אבי לוי"))
+        assertFalse(calls("אבי", "אבא"))
+        assertTrue(calls("אבא של יונתן", "אבא של יונתן ❤️"))
+        assertFalse(calls("יונתן", "אבא של יונתן"))
+        assertTrue(calls("יונתן", "הנייד של יונתן"))
+    }
+
+    @Test
     fun `an opened app and an answered call have an end`() = runTest {
         for (trigger in listOf(
             armed(TriggerScreen()),

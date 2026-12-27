@@ -182,10 +182,10 @@ fun interface PhoneApps {
 
 /** Names of people, as a request says them and as a phone shows them. */
 internal object People {
-    /** One person by several names: "אמא" is also "אימא" and "Mom". */
+    /** One person by several names: "אמא" is also "אימא" and "Mom", and not "אמי", which is a first name too. */
     private val SAME = listOf(
-        setOf("אמא", "אימא", "אמי", "mom", "mum", "mother", "ima"),
-        setOf("אבא", "אבי", "dad", "father", "aba", "abba"),
+        setOf("אמא", "אימא", "mom", "mum", "mother", "ima"),
+        setOf("אבא", "dad", "father", "aba", "abba"),
         setOf("סבתא", "savta", "grandma"),
         setOf("סבא", "saba", "grandpa"),
     )
@@ -209,6 +209,8 @@ internal object People {
         val name = " ${fold(shown)} "
         val asked = fold(said).removeSuffix(" שלי")
         if (asked.isEmpty()) return false
+        // "אבא של יונתן" is neither one's own father nor Yonatan: only all of these words are that person.
+        if (SAME.any { same -> same.any { " $it של " in name } }) return " של " in asked && " $asked " in name
         val names = SAME.firstOrNull { asked in it } ?: setOf(asked)
         return names.any { " $it " in name }
     }
