@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.engine.AutomationRunner
 import io.github.efrul.ozersheli.engine.AutomationStep
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
+import io.github.efrul.ozersheli.engine.Meaning
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.Request
@@ -85,6 +86,8 @@ class DeferredAssistantEngine(
     override suspend fun check(plan: Plan, steps: List<String>): AutomationCheck = engine().check(plan, steps)
 
     override suspend fun automations(): AutomationRunner? = engine().automations()
+
+    override suspend fun meaning(text: String): Meaning? = engine().meaning(text)
 
     override fun lastUnderstood(): Understood? = answered?.lastUnderstood()
 

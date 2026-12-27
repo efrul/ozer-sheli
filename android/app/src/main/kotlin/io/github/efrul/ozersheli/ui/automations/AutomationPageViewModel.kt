@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.actions.asks
 import io.github.efrul.ozersheli.actions.stepsOf
 import io.github.efrul.ozersheli.assist.sayText
 import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.automations.AutomationManager
 import io.github.efrul.ozersheli.automations.AutomationShortcuts
 import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.data.action.ActionDoes
@@ -356,6 +357,7 @@ class AutomationPageViewModel(
             ),
             conditions = parts.condition.parts(),
             steps = parts.steps.map { Draft.Step(it.step, it.summary) },
+            how = AutomationManager.byDefault(trigger),
         )
     }
 
@@ -551,7 +553,13 @@ class AutomationPageViewModel(
             ) {
                 d
             } else {
-                d.copy(trigger = trigger, options = d.options.copy(repeat = repeat(trigger)))
+                // One that now lasts until a time puts back then what it changed, unless it is turned off.
+                val lasts = AutomationManager.lasts(trigger) && !AutomationManager.lasts(d.trigger)
+                d.copy(
+                    trigger = trigger,
+                    options = d.options.copy(repeat = repeat(trigger)),
+                    how = if (lasts) d.how.copy(onEnd = SavedAutomation.END_RESTORE) else d.how,
+                )
             }
         }
     }

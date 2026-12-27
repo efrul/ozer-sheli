@@ -22,9 +22,8 @@ data class NamedThing(val thing: Thing, val said: String, val param: String? = n
 
 /**
  * What the requests of a tool are about, by the pack's data and not by the tool's id, so that it holds for an imported
- * pack too: its contacts and apps by the type of the param, the names it takes only when the phone knows them
- * ([NAMES_ONLY]), and the user's own lists, notes, automations and places by what the builtin that it calls does with the
- * name ([NAMES]). [chosen] are the answers the user asked to keep, since
+ * pack too: its contacts and apps by the type of the param, and the user's own lists, notes, automations and places by
+ * what the builtin that it calls does with the name ([NAMES]). [chosen] are the answers the user asked to keep, since
  * what a tool calls depends on them.
  */
 class RequestThings(
@@ -39,9 +38,11 @@ class RequestThings(
             val said = params[name].text()
             val thing = when (spec.type) {
                 ParamType.CONTACT -> Thing.CONTACT
+
                 ParamType.APP -> Thing.APP
-                ParamType.ENUM -> Thing.SHUL.takeIf { registry.takesShuls(toolId, name) }
-                else -> NAMES_ONLY[spec.known].takeIf { spec.knownOnly }
+
+                // The request matches only with a name that there is.
+                else -> spec.known?.takeIf { spec.knownOnly }?.let(KNOWN::get)
             }
             // A number is dialed as it is.
             if (thing == null || said.isBlank() ||
@@ -91,21 +92,7 @@ class RequestThings(
         else -> ""
     }
 
-    /** Whether [param] of [toolId] is one of the user's synagogues (`known: shuls`, ADR-0024). */
-    private fun SkillRegistry.takesShuls(toolId: String, param: String): Boolean {
-        val tool = tool(toolId) ?: return false
-        val list = tool.tool.params[param]?.list ?: return false
-        return tool.pack?.lists?.get(list).orEmpty().any { it.known == KnownKind.SHULS }
-    }
-
     private companion object {
-        /** What a param of names that the phone knows (`known_only`) is: a request with another one is not understood. */
-        val NAMES_ONLY = mapOf(
-            KnownKind.LISTS to Thing.LIST,
-            KnownKind.NOTES to Thing.NOTE,
-            KnownKind.ARTISTS to Thing.ARTIST,
-        )
-
         /** What the arguments of the app's builtins name (docs/skills-system/builtins.md). */
         val NAMES: Map<String, List<Pair<String, Thing>>> = mapOf(
             "lists.show" to listOf("list" to Thing.LIST),
@@ -113,17 +100,23 @@ class RequestThings(
             "notes.search" to listOf("query" to Thing.NOTE),
             "notes.delete" to listOf("note" to Thing.NOTE),
             "automations.run" to listOf("name" to Thing.AUTOMATION),
-            "automations.delete" to listOf("name" to Thing.AUTOMATION),
             "automations.pause" to listOf("" to Thing.AUTOMATION),
             "automations.resume" to listOf("" to Thing.AUTOMATION),
             "reminders.complete" to listOf("text" to Thing.REMINDER),
             "places.saved" to listOf("place" to Thing.PLACE),
-            "minyanim.next" to listOf("" to Thing.SHUL),
-            "minyanim.remind" to listOf("" to Thing.SHUL),
-            "minyanim.change" to listOf("" to Thing.SHUL),
-            "minyanim.remove" to listOf("" to Thing.SHUL),
+            "minyanim.next" to listOf("shul" to Thing.SHUL),
+            "minyanim.remind" to listOf("shul" to Thing.SHUL),
+            "minyanim.change" to listOf("shul" to Thing.SHUL),
+            "minyanim.remove" to listOf("shul" to Thing.SHUL),
             "apps.open" to listOf("app" to Thing.APP),
             "apps.actions" to listOf("app" to Thing.APP),
+        )
+
+        /** What a param is whose value has to be one of the names on this phone (`known_only`). */
+        val KNOWN: Map<KnownKind, Thing> = mapOf(
+            KnownKind.LISTS to Thing.LIST,
+            KnownKind.NOTES to Thing.TITLE,
+            KnownKind.ARTISTS to Thing.ARTIST,
         )
 
         /** A name said with this many digits is a number. */

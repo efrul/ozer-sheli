@@ -109,6 +109,13 @@ internal enum class AutomationIdea(
         OzerIcons.Moon,
         "trigger.time.at",
     ),
+    SHABBAT_REST(
+        R.string.automation_idea_rest_when,
+        R.string.automation_idea_rest_do,
+        R.string.automation_idea_rest,
+        OzerIcons.Candle,
+        "trigger.zmanim",
+    ),
     SHABBAT(
         R.string.automation_idea_shabbat_when,
         R.string.automation_idea_shabbat_do,

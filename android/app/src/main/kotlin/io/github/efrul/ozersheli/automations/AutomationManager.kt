@@ -4,6 +4,7 @@ import android.database.SQLException
 import io.github.efrul.ozersheli.builtins.DeviceEvents
 import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.model.AutomationOptions
+import io.github.efrul.ozersheli.data.model.AutomationRestore
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.AutomationWords
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -20,6 +21,7 @@ import io.github.efrul.ozersheli.engine.LaterSink
 import io.github.efrul.ozersheli.engine.LaterSteps
 import io.github.efrul.ozersheli.engine.NextFire
 import io.github.efrul.ozersheli.engine.Plan
+import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanFormatException
 import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.Restore
@@ -39,6 +41,7 @@ import kotlinx.serialization.json.put
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.UUID
@@ -80,7 +83,8 @@ fun interface AutomationNotifier {
  * - [said] records a command's run (§3.2), which [SaidCommands] runs as the request that said it.
  * - "בסיום" (§3.1): when an automation set to [SavedAutomation.END_RESTORE] runs on a trigger that has an end, what its
  *   steps changed is kept in Room ([AutomationsRepository.keepRestores]) with that end, and when the end comes, [fire]
- *   puts it back and records it. [end] tells the editor whether a trigger has an end, and [setOnEnd] keeps the choice.
+ *   puts it back and records it. An end at a time ("עד 07:00", "עד צאת השבת") has an alarm of its own, whose id starts
+ *   with [END_ALARM]. [end] tells the editor whether a trigger has an end, and [setOnEnd] keeps the choice.
  * - The steps after a long wait (`steps.wait`, ADR-0027) are kept in [laters] with an alarm of their own, whose id starts
  *   with [LaterRun.PREFIX]: [keep] for a request, and [fire] for an automation. Turning an automation off, deleting it
  *   or the end of its trigger takes them away, and so does [cancelLater].
@@ -110,7 +114,7 @@ class AutomationManager(
         save(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool))
 
     private suspend fun save(plan: Plan, words: AutomationWords): Boolean =
-        add(plan, words, AutomationOptions()) != null
+        add(plan, words, byDefault(plan.trigger)) != null
 
     /**
      * Saves a confirmed automation from the editor with how it runs ([options]: "בסיום" and the rest of its page's
@@ -168,6 +172,7 @@ class AutomationManager(
      */
     suspend fun fire(id: String, armedAt: Instant? = null, event: Map<String, Any?>? = null): AutomationRun? {
         if (LaterRun.isLater(id)) return goOn(id)
+        if (id.startsWith(END_ALARM)) return ended(id.removePrefix(END_ALARM))
         val runner = runner() ?: return null
         val saved = lock.withLock {
             val saved = repository.get(id) ?: return null.also { alarms.cancel(id) }
@@ -287,7 +292,34 @@ class AutomationManager(
         val values = run.steps.flatMap { step ->
             step.restore.map { Triple(step.id, it.builtin, Values.toJson(it.args).toString()) }
         }
-        lock.withLock { repository.keepRestores(id, Values.toJson(end).toString(), values) }
+        lock.withLock {
+            // An end that passed unheard, with the alarm lost: what it was to put back waits for this end instead.
+            val unheard = endAt(id)?.takeIf { it <= clock.instant() }?.let { repository.restores(id) }.orEmpty()
+            if (unheard.isNotEmpty()) repository.dropRestores(id)
+            val before = unheard.map { Triple(it.stepId, it.toolId, it.previous) }
+            val again = before.map { it.first }.toSet()
+            val all = before + values.filter { it.first !in again }
+            repository.keepRestores(id, Values.toJson(end).toString(), all)
+            endAt(id)?.let { alarms.set(END_ALARM + id, it) }
+        }
+    }
+
+    /** When the end that automation [id] waits for comes, when it is a time and not an event. Called holding [lock]. */
+    private suspend fun endAt(id: String): Instant? =
+        repository.restoreEnds().firstOrNull { it.automationId == id }?.let(::endTime)
+
+    private fun endTime(end: AutomationRestore): Instant? = (data(end.previous)?.get("at") as? String)?.let {
+        runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull()
+    }
+
+    /** The time that the trigger of automation [id] lasted until has come: puts back what is kept, if it still is. */
+    private suspend fun ended(id: String): AutomationRun? {
+        val at = lock.withLock { endAt(id) } ?: return null
+        if (at > clock.instant()) {
+            alarms.set(END_ALARM + id, at)
+            return null
+        }
+        return putBack(id, runner() ?: return null)
     }
 
     /** Whether [event] is the end that automation [id] waits for to put values back. Called holding [lock]. */
@@ -323,6 +355,8 @@ class AutomationManager(
         // Steps that waited while the phone was off go on now: what began is better finished late ("ואחרי שעה להחזיר
         // צלצול"). Setting an alarm that is in the past sends it at once.
         for (later in laters.all()) alarms.set(later.id, Instant.ofEpochMilli(later.at))
+        // So does what was to be put back at a time that passed.
+        for (end in repository.restoreEnds()) endTime(end)?.let { alarms.set(END_ALARM + end.automationId, it) }
         repository.all().count { saved ->
             val at = saved.nextAt?.takeIf { saved.enabled && it > now } ?: return@count false
             alarms.set(saved.id, Instant.ofEpochMilli(at))
@@ -411,6 +445,7 @@ class AutomationManager(
         cancelLaterOf(id)
         lock.withLock {
             alarms.cancel(id)
+            alarms.cancel(END_ALARM + id)
             repository.delete(id)
         }
     }
@@ -439,6 +474,20 @@ class AutomationManager(
     }
 
     companion object {
+        /** Before an automation's id, in the id of the alarm that puts back what it changed ("בסיום"). */
+        internal const val END_ALARM = "end-"
+
+        /**
+         * How an automation on [trigger] runs unless something else was chosen: one said to last until a time ("מ-23:00 עד 07:00") puts back
+         * then what it changed, for that is what was asked.
+         */
+        internal fun byDefault(trigger: PlanCall?): AutomationOptions = AutomationOptions(
+            onEnd = if (lasts(trigger)) SavedAutomation.END_RESTORE else SavedAutomation.END_KEEP,
+        )
+
+        /** Whether [trigger] was said to last until a time. */
+        internal fun lasts(trigger: PlanCall?): Boolean = trigger?.args?.containsKey("until") == true
+
         /** A wait from this long is shown while it lasts, with a button that cancels it. */
         private val TOLD_FROM: Duration = Duration.ofMinutes(1)
 

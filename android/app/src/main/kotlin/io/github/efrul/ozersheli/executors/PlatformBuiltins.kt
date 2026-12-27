@@ -2,7 +2,11 @@ package io.github.efrul.ozersheli.executors
 
 import android.nfc.NfcAdapter
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.automations.AndroidPhoneScreen
 import io.github.efrul.ozersheli.automations.AutomationShortcuts
+import io.github.efrul.ozersheli.builtins.ConditionAlert
+import io.github.efrul.ozersheli.builtins.ConditionApp
+import io.github.efrul.ozersheli.builtins.ConditionEvent
 import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.HebrewDates
@@ -50,6 +54,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val dayNames: suspend () -> DayNames = {
         DayNames(HebrewDates(graph.zmanimPlace().inIsrael), graph.settings.calendar.first().dates)
     }
+    val screenNow = AndroidPhoneScreen(context, graph.notifications)
     val phoneApps = PhoneApps { name -> graph.appIndex.resolve(name)?.let { PhoneApp(it.packageName, it.label) } }
     val voice = PhoneVoice(context)
     val wikiTalk = WikiTalk()
@@ -146,6 +151,9 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         SpeechSay(voice),
         NotificationsAloud(voice, graph.notifications),
         ConditionPlace(graph.savedPlaces, WhereNow(graph.location, graph.placeAlerts::isInside)),
+        ConditionEvent(graph.calendarTimes),
+        ConditionAlert(phoneApps, screenNow),
+        ConditionApp(phoneApps, screenNow),
         MinyanNext(saidMinyanim, graph.zmanimPlace),
         MinyanimAdd(graph.minyanim, graph::minyanimChanged),
         MinyanimRemind(graph.minyanim, graph::minyanimChanged),

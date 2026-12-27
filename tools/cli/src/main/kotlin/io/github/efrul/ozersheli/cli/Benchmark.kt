@@ -11,7 +11,9 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.ToolGuesser
+import io.github.efrul.ozersheli.nlu.learned.ValueLine
 import io.github.efrul.ozersheli.skills.CanonicalJson
 import io.github.efrul.ozersheli.skills.PackTester
 import io.github.efrul.ozersheli.skills.ParamValues
@@ -302,6 +304,36 @@ class BenchRunner(
         return results.map {
             it.case.tool to decisions.decide(it.case.text, it.readings, context(it.case, SINGLE_KINDS))
         }
+    }
+
+    /** How well [guesser] finds the free texts that [cases] expect, by type. */
+    fun values(cases: List<BenchCase>, guesser: ToolGuesser): Map<SlotType, ValueShares> {
+        val slots = registry.intentSpecs().associate { it.toolId to ValueLine.slots(it.slots) }
+        return ValueLine.TYPES.associateWith { type ->
+            val asked = cases.mapNotNull { case ->
+                slots[case.tool]?.get(type)?.takeIf { it in case.params }?.let {
+                    case to
+                        it
+                }
+            }
+            val misses = ArrayList<String>()
+            var none = 0
+            val right = asked.count { (case, slot) ->
+                val read = recognizer.readAs(case.tool!!, case.text, context(case, SINGLE_KINDS), guesser)
+                val got = read?.let { ParamValues.toJson(it.params)[slot] }
+                val expected = case.params.getValue(slot)
+                val spec = registry.tool(case.tool)?.tool?.params?.get(slot)
+                val found = got != null &&
+                    ParamValues.matches(expected, got, spec?.type, case.now ?: PackTester.DEFAULT_NOW)
+                if (got == null) none++
+                if (!found) {
+                    misses += "${case.id} \"${case.text}\": expected ${CanonicalJson.encode(expected)}, " +
+                        "got ${got?.let(CanonicalJson::encode) ?: "nothing"}"
+                }
+                found
+            }
+            ValueShares(asked.size, right, asked.size - right - none, misses)
+        }.filterValues { it.lines > 0 }
     }
 
     private fun context(case: BenchCase, kinds: Set<IntentKind>?) = RecognitionContext(

@@ -385,6 +385,19 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `the end of a range is the first such hour after its start`() {
+        fun range(text: String): Pair<String, String> {
+            val top = recognizer.recognize(text, context.copy(kinds = setOf(IntentKind.CONDITION))).first()
+            return render(top.params.getValue("from")) to render(top.params.getValue("to"))
+        }
+        assertEquals("23:00" to "07:00", range("בין אחת עשרה בלילה לשבע"))
+        assertEquals("23:00" to "07:00", range("בין 23:00 ל-7:00"))
+        assertEquals("09:00" to "17:00", range("בין תשע בבוקר לחמש"))
+        assertEquals("08:00" to "10:00", range("בין שמונה בבוקר לעשר"))
+        assertEquals("00:00" to "06:00", range("בין שתים עשרה בלילה לשש"))
+    }
+
+    @Test
     fun `filters by kind`() {
         val queries = recognizer.recognize("תדליק את הפנס", context.copy(kinds = setOf(IntentKind.QUERY)))
         assertTrue(queries.none { it.toolId == "torch.set" }, "$queries")
