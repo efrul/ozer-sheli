@@ -1,8 +1,10 @@
 package io.github.efrul.ozersheli.assist
 
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.builtins.ShulNames
 import io.github.efrul.ozersheli.executors.AutomationNames
 import io.github.efrul.ozersheli.executors.findPending
+import io.github.efrul.ozersheli.minyan.called
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.stt.SpeechHints
@@ -11,7 +13,7 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 
 /** The kinds of things that a request calls by a name of the user's, and that this phone may not have. */
-enum class Thing { CONTACT, APP, LIST, ITEM, NOTE, AUTOMATION, PLACE, REMINDER }
+enum class Thing { CONTACT, APP, LIST, ITEM, NOTE, AUTOMATION, PLACE, REMINDER, ARTIST, SHUL }
 
 /**
  * What there is on this phone to ask about, so that nothing is offered about what is not there: a list that nobody
@@ -69,6 +71,19 @@ class ThingsHere(
             } else {
                 graph.reminders.findPending(mapOf("text" to said), graph.clock.zone) != null
             }
+
+        Thing.ARTIST -> graph.musicNames.all().orEmpty().let { all ->
+            if (said.isBlank()) {
+                all.isNotEmpty()
+            } else {
+                said in
+                    all
+            }
+        }
+
+        Thing.SHUL -> graph.minyanim.all().let { all ->
+            if (said.isBlank()) all.isNotEmpty() else all.called(said) != null
+        }
     }
 
     override suspend fun one(thing: Thing, within: String?): String? = when (thing) {
@@ -95,6 +110,11 @@ class ThingsHere(
             .filter { it.isAdded && it.isKnown && !it.name.startsWith("ה") }.map { it.name }.pick()
 
         Thing.REMINDER -> graph.reminders.pendingNow().map { it.text }.pick()
+
+        Thing.ARTIST -> graph.musicNames.all().orEmpty().pick()
+
+        // As for a place, after "ב".
+        Thing.SHUL -> graph.minyanim.all().map { ShulNames.bare(it.shul.name) }.filterNot { it.startsWith("ה") }.pick()
     }
 
     /** The list called [name], and what is still open in it. */

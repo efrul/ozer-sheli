@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.engine.Scope
 import io.github.efrul.ozersheli.engine.Template
 import io.github.efrul.ozersheli.engine.Values
 import io.github.efrul.ozersheli.executors.ListsAdd
+import io.github.efrul.ozersheli.skills.KnownKind
 import io.github.efrul.ozersheli.skills.ParamType
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import kotlinx.serialization.json.JsonElement
@@ -22,7 +23,7 @@ data class NamedThing(val thing: Thing, val said: String, val param: String? = n
 /**
  * What the requests of a tool are about, by the pack's data and not by the tool's id, so that it holds for an imported
  * pack too: its contacts and apps by the type of the param, and the user's own lists, notes, automations and places by
- * what the builtin that it calls does with the name ([NAMES]). [chosen] are the answers the user asked to keep, since
+ * what the builtin that it calls does with the name ([NAMES]), or by the names that the param takes ([KNOWN]). [chosen] are the answers the user asked to keep, since
  * what a tool calls depends on them.
  */
 class RequestThings(
@@ -32,7 +33,8 @@ class RequestThings(
 ) {
     /** What a request for [toolId] with [params] is about, each thing once. */
     fun of(toolId: String, params: Map<String, JsonElement>): List<NamedThing> {
-        val tool = registry.tool(toolId)?.tool ?: return emptyList()
+        val registered = registry.tool(toolId) ?: return emptyList()
+        val tool = registered.tool
         val typed = tool.params.mapNotNull { (name, spec) ->
             val said = params[name].text()
             val thing = when (spec.type) {
@@ -53,7 +55,14 @@ class RequestThings(
         val called = availability.calls(toolId, chosen, params).flatMap { call ->
             NAMES[call.builtin].orEmpty().mapNotNull { (arg, thing) -> named(call, arg, thing, scope) }
         }
-        return (typed + called).distinctBy { it.thing to it.said }
+        val known = tool.params.mapNotNull { (name, spec) ->
+            // Without `known_only` another name is understood too. An item of a list that stands for names is only them.
+            val kinds = listOfNotNull(spec.known.takeIf { spec.knownOnly }) +
+                registered.pack?.lists?.get(spec.list).orEmpty().mapNotNull { it.known }
+            val thing = kinds.firstNotNullOfOrNull(KNOWN::get)
+            params[name].text().takeIf { thing != null && it.isNotBlank() }?.let { NamedThing(thing!!, it, name) }
+        }
+        return (typed + called + known).distinctBy { it.thing to it.said }
     }
 
     /** What [arg] of [call] says; null when it depends on what the steps before it answer. */
@@ -102,6 +111,14 @@ class RequestThings(
             "places.saved" to listOf("place" to Thing.PLACE),
             "apps.open" to listOf("app" to Thing.APP),
             "apps.actions" to listOf("app" to Thing.APP),
+        )
+
+        /** What the names are of that a param is one of (`known`), beside what [NAMES] says of the builtins. */
+        val KNOWN: Map<KnownKind, Thing> = mapOf(
+            KnownKind.ARTISTS to Thing.ARTIST,
+            KnownKind.LISTS to Thing.LIST,
+            KnownKind.NOTES to Thing.NOTE,
+            KnownKind.SHULS to Thing.SHUL,
         )
 
         /** A name said with this many digits is a number. */

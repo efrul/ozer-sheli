@@ -77,9 +77,15 @@ class SkillsIndexTest {
      */
     @Test
     fun `the first example of every tool in the app passes, in the plural`() = runTest {
-        val registry = EngineFactory(app.assets, graph.packStore, NluConfig()).loadRegistry().registry
+        val registry = EngineFactory(
+            app.assets,
+            graph.packStore,
+            NluConfig(),
+            NamesOfExamples::lists,
+        ).loadRegistry().registry
         val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
-        val tester = PackTester(recognizer, toolLookup = { registry.tool(it)?.tool })
+        val known = NamesOfExamples.known()
+        val tester = PackTester(recognizer, toolLookup = { registry.tool(it)?.tool }, known = known)
         val plural = PluralSentences(registry)
         val shown = graph.skills.outline()
         for (pack in registry.packs.map { it.pack }) {
@@ -122,7 +128,12 @@ class SkillsIndexTest {
     /** The rows of "מה אתם יודעים לעשות" are written in the pack, and every one of them has to be a request that runs. */
     @Test
     fun `the examples that help gives are understood`() = runTest {
-        val registry = EngineFactory(app.assets, graph.packStore, NluConfig()).loadRegistry().registry
+        val registry = EngineFactory(
+            app.assets,
+            graph.packStore,
+            NluConfig(),
+            NamesOfExamples::lists,
+        ).loadRegistry().registry
         val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
         for (tool in listOf("assistant.help", "assistant.hello", "assistant.thanks")) {
             val examples = registry.tool(tool)?.tool?.run?.args?.get("examples")?.jsonArray.orEmpty()

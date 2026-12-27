@@ -340,7 +340,8 @@ tools:
         params: { artist: "שלמה ארצי" }
       - text: "נעמי שמר"
         params: { artist: "נעמי שמר" }
-      - "כוורת בבקשה"
+      - text: "כוורת בבקשה"
+        params: { artist: "כוורת" }
       - text: "שירים של שרית חדד"
         params: { artist: "שרית חדד" }
       - "מוזיקה של אייל גולן"
