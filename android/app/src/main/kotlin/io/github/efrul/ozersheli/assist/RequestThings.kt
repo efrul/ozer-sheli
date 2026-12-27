@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.engine.Scope
 import io.github.efrul.ozersheli.engine.Template
 import io.github.efrul.ozersheli.engine.Values
 import io.github.efrul.ozersheli.executors.ListsAdd
+import io.github.efrul.ozersheli.skills.KnownKind
 import io.github.efrul.ozersheli.skills.ParamType
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import kotlinx.serialization.json.JsonElement
@@ -37,8 +38,11 @@ class RequestThings(
             val said = params[name].text()
             val thing = when (spec.type) {
                 ParamType.CONTACT -> Thing.CONTACT
+
                 ParamType.APP -> Thing.APP
-                else -> null
+
+                // The request matches only with a name that there is.
+                else -> spec.known?.takeIf { spec.knownOnly }?.let(KNOWN::get)
             }
             // A number is dialed as it is.
             if (thing == null || said.isBlank() ||
@@ -100,8 +104,17 @@ class RequestThings(
             "automations.resume" to listOf("" to Thing.AUTOMATION),
             "reminders.complete" to listOf("text" to Thing.REMINDER),
             "places.saved" to listOf("place" to Thing.PLACE),
+            "minyanim.next" to listOf("shul" to Thing.SHUL),
+            "minyanim.remind" to listOf("shul" to Thing.SHUL),
             "apps.open" to listOf("app" to Thing.APP),
             "apps.actions" to listOf("app" to Thing.APP),
+        )
+
+        /** What a param is whose value has to be one of the names on this phone (`known_only`). */
+        val KNOWN: Map<KnownKind, Thing> = mapOf(
+            KnownKind.LISTS to Thing.LIST,
+            KnownKind.NOTES to Thing.TITLE,
+            KnownKind.ARTISTS to Thing.ARTIST,
         )
 
         /** A name said with this many digits is a number. */
