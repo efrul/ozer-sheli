@@ -650,7 +650,12 @@ object BuiltinCatalog {
             "notes.read",
             "הקראת פתק",
             mapOf("note" to p(ParamType.TEXT), "id" to p(ParamType.NUMBER)),
-            r("title" to ValueType.TEXT, TEXT to ValueType.TEXT, "summary" to ValueType.TEXT, "more" to ValueType.BOOLEAN),
+            r(
+                "title" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+                "summary" to ValueType.TEXT,
+                "more" to ValueType.BOOLEAN,
+            ),
             ToolKind.QUERY,
             since = "0.5",
         ),
