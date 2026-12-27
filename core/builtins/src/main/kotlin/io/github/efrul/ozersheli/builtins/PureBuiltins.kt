@@ -254,7 +254,8 @@ object BuiltinCatalog {
             ),
             ToolKind.QUERY,
             pure = true,
-            description = "event: shabbat, rosh_chodesh, holiday, a holiday by id or Hebrew name, or a portion of the " +
+            description =
+            "event: shabbat, rosh_chodesh, holiday, a holiday by id or Hebrew name, or a portion of the " +
                 "Torah by id (noach); back: the last one before today.",
         ),
         spec(
@@ -609,7 +610,12 @@ object BuiltinCatalog {
             "lists.create",
             "רשימה חדשה",
             mapOf("name" to p(ParamType.TEXT, true)),
-            r("list" to ValueType.TEXT, "created" to ValueType.BOOLEAN, TEXT to ValueType.TEXT, "ask" to ValueType.TEXT),
+            r(
+                "list" to ValueType.TEXT,
+                "created" to ValueType.BOOLEAN,
+                TEXT to ValueType.TEXT,
+                "ask" to ValueType.TEXT,
+            ),
             undoable = true,
         ),
         spec("lists.clear_done", "ניקוי רשימה", null, undoable = true),
@@ -794,7 +800,7 @@ object BuiltinCatalog {
         spec(
             "calendar.events",
             "אירועים ביומן",
-            mapOf("date" to p(ParamType.DATE), "range" to p(ParamType.TEXT)),
+            mapOf("date" to p(ParamType.DATE), "range" to p(ParamType.TEXT), "text" to p(ParamType.TEXT)),
             r(
                 "count" to ValueType.INTEGER,
                 "reminders" to ValueType.INTEGER,
@@ -809,7 +815,8 @@ object BuiltinCatalog {
             "What there is on one day (today by default), all-day things first: the events of the assistant's own " +
                 "calendar, those of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the " +
                 "settings), and since 0.5 the reminders. range: week is the seven days from it, two_days it and the " +
-                "day after it, and next the first event after now.",
+                "day after it, and next the first event after now. text instead looks for an event or a reminder by its " +
+                "name: the next one in the coming year, or else the last one of the past year.",
             since = "0.3",
         ),
         spec(
