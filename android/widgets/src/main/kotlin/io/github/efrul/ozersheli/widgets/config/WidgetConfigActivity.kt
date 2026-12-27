@@ -119,6 +119,7 @@ class WidgetConfigActivity : ComponentActivity() {
                             notes = notes + archive.filter { it.id == draft.noteId },
                             actions = actions,
                             quickActions = quick,
+                            zmanim = deps.zmanimNames,
                         ),
                         opacityFloor = floor,
                         onChange = { draft = it },

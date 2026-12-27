@@ -48,6 +48,7 @@ enum class NotesSource { PINNED, RECENT }
  * @property noteId the note widget's note; null means automatic (the latest pinned note, or the latest note).
  * @property actionIds the actions of "הפעולות שלי", in their order; empty means its defaults.
  * @property contacts the contacts of "חיוג" from two rows of cells, in their order, at most [MAX_CONTACTS].
+ * @property zmanim the zmanim of "זמני היום", by their `zmanim.get` ids; null means its defaults (`ZmanimWidget.SHOWN`).
  */
 data class WidgetSettings(
     val style: WidgetStyle = WidgetStyle.SYSTEM,
@@ -59,6 +60,7 @@ data class WidgetSettings(
     val captureAction: CaptureAction = CaptureAction.CREATE,
     val actionIds: List<String> = emptyList(),
     val contacts: List<WidgetContact> = emptyList(),
+    val zmanim: Set<String>? = null,
 ) {
     fun writeTo(prefs: MutablePreferences) {
         prefs[StyleKey] = style.name
@@ -71,6 +73,7 @@ data class WidgetSettings(
         prefs.putOrRemove(ActionIdsKey, actionIds.takeIf { it.isNotEmpty() }?.joinToString(ID_SEPARATOR))
         val lines = contacts.map { "${it.name}$FIELD_SEPARATOR${it.number}" }
         prefs.putOrRemove(ContactsKey, lines.takeIf { it.isNotEmpty() }?.joinToString(ID_SEPARATOR))
+        prefs.putOrRemove(ZmanimKey, zmanim?.takeIf { it.isNotEmpty() }?.joinToString(ID_SEPARATOR))
     }
 
     fun toPreferences(): Preferences = mutablePreferencesOf().also(::writeTo)
@@ -89,6 +92,7 @@ data class WidgetSettings(
         private val CaptureActionKey = stringPreferencesKey("capture.action")
         private val ActionIdsKey = stringPreferencesKey("actions.ids")
         private val ContactsKey = stringPreferencesKey("dial.contacts")
+        private val ZmanimKey = stringPreferencesKey("zmanim.ids")
 
         /** The most contacts "חיוג" shows. */
         const val MAX_CONTACTS = 5
@@ -112,6 +116,8 @@ data class WidgetSettings(
                 val (name, number) = line.split(FIELD_SEPARATOR).takeIf { it.size == 2 } ?: return@mapNotNull null
                 WidgetContact.of(name, number)
             }.take(MAX_CONTACTS),
+            zmanim = prefs[ZmanimKey]?.split(ID_SEPARATOR)?.filter { it.isNotBlank() }?.toSet()
+                ?.takeIf { it.isNotEmpty() },
         )
 
         private inline fun <reified E : Enum<E>> enumOf(name: String?): E? =

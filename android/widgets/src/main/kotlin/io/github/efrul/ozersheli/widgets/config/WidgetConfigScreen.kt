@@ -67,6 +67,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.R
 import io.github.efrul.ozersheli.widgets.actions.MyActionsWidget
 import io.github.efrul.ozersheli.widgets.style.drawable
+import io.github.efrul.ozersheli.widgets.zmanim.ZmanimWidget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -75,13 +76,14 @@ import kotlin.math.roundToInt
 
 /**
  * What the content section can offer: the user's lists and notes, and the actions of "הפעולות שלי" with those of
- * "גישה מהירה" ([quickActions]), which it shows until others are chosen.
+ * "גישה מהירה" ([quickActions]), which it shows until others are chosen, and the names of the [zmanim] by their ids.
  */
 data class ContentChoices(
     val lists: List<ListSummary> = emptyList(),
     val notes: List<Note> = emptyList(),
     val actions: List<Action> = emptyList(),
     val quickActions: List<String> = ActionCatalog.QUICK_DEFAULT,
+    val zmanim: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -250,8 +252,10 @@ private fun LazyListScope.contentSection(
 
         WidgetKind.DIAL -> contactsSection(settings, onChange, onAddContact)
 
+        WidgetKind.ZMANIM -> zmanimSection(settings, choices.zmanim, onChange)
+
         WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE, WidgetKind.SUGGESTIONS,
-        WidgetKind.DICTATE, WidgetKind.SONG, WidgetKind.ZMANIM, WidgetKind.MONTH,
+        WidgetKind.DICTATE, WidgetKind.SONG, WidgetKind.MONTH,
         -> Unit
     }
 }
@@ -335,6 +339,38 @@ private fun LazyListScope.actionsSection(
             },
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         ) { Text(action.label) }
+    }
+}
+
+/**
+ * The zmanim of "זמני היום": a check for each one of the zmanim screen's, in the day's order. One always stays checked,
+ * so the widget is never empty.
+ */
+private fun LazyListScope.zmanimSection(
+    settings: WidgetSettings,
+    names: Map<String, String>,
+    onChange: (WidgetSettings) -> Unit,
+) {
+    val chosen = (settings.zmanim ?: ZmanimWidget.SHOWN).filter { it in names }.toSet()
+    sectionTitle("content", R.string.widget_config_zmanim)
+    item(key = "zmanim-hint") {
+        Text(
+            text = stringResource(R.string.widget_config_zmanim_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+    }
+    items(names.toList(), key = { (id, _) -> "zman-$id" }) { (id, name) ->
+        val checked = id in chosen
+        val only = checked && chosen.size == 1
+        ListItem(
+            selected = checked,
+            enabled = !only,
+            onClick = { onChange(settings.copy(zmanim = if (checked) chosen - id else chosen + id)) },
+            leadingContent = { Checkbox(checked = checked, onCheckedChange = null, enabled = !only) },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) { Text(name) }
     }
 }
 

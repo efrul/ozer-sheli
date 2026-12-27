@@ -480,6 +480,8 @@ open class AppGraph(
         }.sortedBy { it.at }
     }
 
+    override val zmanimNames: Map<String, String> get() = DayZmanim.names
+
     /** The calendar's month (`markedMonth`, as the calendar screen draws it) for the month widget. */
     override suspend fun month(today: LocalDate, offset: Int): WidgetMonth? = runCatching {
         val shown = settings.calendar.first()
