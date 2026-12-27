@@ -188,6 +188,46 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `a list said by its name alone goes before the usual one`() = runTest {
+        val lists = ListsRepository(db, clock)
+        lists.createList("סידורים")
+        val args = mapOf("list" to "קניות", "to" to "הסידורים", "items" to "לקנות מתנה")
+        assertEquals("סידורים", ListsAdd(lists).invoke(args, BuiltinContext(now)).data["list"])
+        val shown = ListsShow(lists).invoke(mapOf("list" to "קניות", "to" to "סידורים"), BuiltinContext(now))
+        assertEquals(listOf("לקנות מתנה"), shown.data["items"])
+        // Without one, the list is as it was.
+        val usual = ListsAdd(lists).invoke(args + ("to" to ""), BuiltinContext(now))
+        assertEquals("קניות", usual.data["list"])
+    }
+
+    @Test
+    fun `a new list is one of that very name, with what was said after a colon`() = runTest {
+        val lists = ListsRepository(db, clock)
+        lists.createList("סידורים")
+        val create = ListsCreate(lists)
+        val made = create.invoke(mapOf("name" to "סידורים לחג: יין, חלות"), BuiltinContext(now))
+        assertEquals("סידורים לחג", made.data["list"])
+        assertEquals(true, made.data["created"])
+        assertEquals("פתחתי רשימה: סידורים לחג. הוספתי: יין וחלות.", made.data["text"])
+        val again = create.invoke(mapOf("name" to "הסידורים"), BuiltinContext(now))
+        assertEquals(false, again.data["created"])
+        assertEquals(2, lists.allLists().size)
+        made.undo!!.invoke()
+        assertEquals(listOf("סידורים"), lists.allLists().map { it.name })
+    }
+
+    @Test
+    fun `a line is added to the note written last`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val note = notes.create("רעיונות", "טיול")
+        val append = NotesAppend(notes)
+        val added = append.invoke(mapOf("note" to "האחרון", "text" to "סדנת קדרות"), BuiltinContext(now))
+        assertEquals("רעיונות", added.data["title"])
+        assertEquals("טיול\nסדנת קדרות", notes.get(note.id)!!.body)
+        assertFalse(append.invoke(mapOf("note" to "אופניים", "text" to "גלגל"), BuiltinContext(now)).ok)
+    }
+
+    @Test
     fun `lists keep the quantity said with an item and say it first`() = runTest {
         // The design review, D39: the list shows "×2" at the side of "חלב", and the answers say "2 חלב".
         val lists = ListsRepository(db, clock)

@@ -1,10 +1,10 @@
 format: ozer-pack/1
 id: core.notes
-version: 0.3.2
+version: 0.4.0
 engine: ">=0.5.0"
 name: { he: "פתקים", en: "Notes" }
-description: { he: "רישום פתקים מהירים, חיפוש בפתקים ומחיקת פתק." }
-summary: { he: "לרשום פתק מהיר, ולחפש בפתקים" }
+description: { he: "רישום פתקים מהירים, הוספה לפתק שיש, חיפוש בפתקים ומחיקת פתק." }
+summary: { he: "לרשום פתק מהיר, להוסיף לפתק שיש ולחפש בפתקים" }
 category: productivity/notes
 tags: [notes, capture]
 author: ozer-sheli
@@ -66,6 +66,68 @@ tools:
       - "תקרא לי את הפתקים"
       - "תכתוב תזכורת לקנות חלב"
       - "תמחק את הפתק על החניה"
+
+  - id: notes.append
+    kind: action
+    name: { he: "הוספה לפתק" }
+    description: { he: "מוסיף שורה בסוף פתק שכבר יש, לפי הכותרת שלו ('רעיונות'), או לפתק האחרון. לא פותח פתק חדש." }
+    tags: [capture, hands-free]
+    params:
+      text: { type: text, required: true, ask: { he: "מה להוסיף?" } }
+      note: { type: text, required: true, known: notes, ask: { he: "לאיזה פתק?" }, suggest: ["לפתק האחרון"] }
+    run:
+      builtin: notes.append
+      args: { note: "{note}", text: "{text}" }
+    confirm: never
+    say:
+      he: "הוספתי לפתק {result.title|default:האחרון}: {text}"
+      he.fail: "לא מצאתי פתק בשם הזה, ולא רשמתי כלום."
+    followups:
+      - label: { he: "עוד משהו לפתק" }
+        request: { he: "להוסיף לפתק {result.title}" }
+        prefill: true
+    sentences:
+      he:
+        # The name of the note is one of the titles that there are; without one the assistant asks which.
+        - "(~add|~write|~put|~save) [לי|לנו] (לפתק|בפתק|לפתקית|בפתקית|להערה|בהערה) [של|על] {note!} [ש|את] {text}"
+        - "(~add|~write|~put|~save) [לי|לנו] [את] {text} (לפתק|בפתק|לפתקית|בפתקית|להערה|בהערה) [של|על] {note!}"
+        - "(~add|~write|~put) [לי|לנו] (ל|ב){note!} [ש|את] {text}"
+        - "(~add|~write|~put) [לי|לנו] [את] {text} (ל|ב){note!}"
+        - "~add [לי|לנו] [לפתק|לפתקית|להערה|ל] [של|על] {note!}"
+        - "~add [לי|לנו] (לפתק|לפתקית|להערה) [ש|את] {text}"
+        - "~add [לי|לנו] [את] {text} (לפתק|לפתקית)"
+    examples:
+      - text: "תוסיפו לפתק רעיונות טיול לכנרת"
+        params: { note: "רעיונות", text: "טיול לכנרת" }
+      - text: "תוסיף לפתק רעיונות: מתנה לסבתא"
+        params: { note: "רעיונות", text: "מתנה לסבתא" }
+      - text: "תוסיפי לרעיונות לצבוע את המרפסת"
+        params: { note: "רעיונות", text: "לצבוע את המרפסת" }
+      - text: "תרשום בפתק ספרים לקרוא את הנסיך הקטן"
+        params: { note: "ספרים לקרוא", text: "הנסיך הקטן" }
+      - text: "תוסיפו טיול לכנרת לפתק רעיונות"
+        params: { note: "רעיונות", text: "טיול לכנרת" }
+      - text: "תכתבו ברעיונות ערב משחקים"
+        params: { note: "רעיונות", text: "ערב משחקים" }
+      - text: "תוסיף לפתק האחרון שהחניה בקומה שלוש"
+        params: { note: "האחרון", text: "החניה בקומה שלוש" }
+      - text: "אפשר להוסיף לפתק רעיונות מסיבת הפתעה"
+        params: { note: "רעיונות", text: "מסיבת הפתעה" }
+      - text: "תוסיפי לפתק של רעיונות סדנת קדרות"
+        params: { note: "רעיונות", text: "סדנת קדרות" }
+      - text: "הוסף סדנת בישול לרעיונות"
+        params: { note: "רעיונות", text: "סדנת בישול" }
+      - text: "תוסיפו לפתק רעיונות"
+        params: { note: "רעיונות" }
+      - text: "תוסיפו לפתק לקנות נורות"
+        params: { text: "לקנות נורות" }
+    negatives:
+      - "תרשום פתק לקנות חלב"
+      - "תוסיף חלב לרשימה"
+      - "תוסיפו לסידורים לקנות מתנה"
+      - "תוסיף ליומן פגישה עם דנה מחר"
+      - "תשמור בפתק שמספר הלקוח שלי 778812"
+      - "תחפש בפתקים רעיונות"
 
   - id: notes.search
     kind: query

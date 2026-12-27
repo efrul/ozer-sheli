@@ -327,6 +327,7 @@ class RuleRecognizer @JvmOverloads constructor(
         verbsOf,
         places,
         context.zmanim,
+        context.known,
     )
 
     /** [m], lower when it lacks a value that the request has to say, for the tool has no question for it. */

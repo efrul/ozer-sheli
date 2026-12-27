@@ -73,7 +73,8 @@ data class SlotSpec(
     /**
      * The kind of names the value is ([Known]): with names of that kind in [RecognitionContext.known], a reading whose
      * value is one of them ranks above an equal one, and a reading whose value is none of them ranks lower (U64,
-     * docs/nlu/stage1-rules.md §2.3). An [SlotType.APP] slot is [Known.APPS] without saying so.
+     * docs/nlu/stage1-rules.md §2.4). An [SlotType.APP] slot is [Known.APPS] without saying so. A value of the kinds of
+     * [Known.EXACT] is only ever one of the names.
      */
     val known: String? = null,
     /**
@@ -109,6 +110,19 @@ object Known {
 
     /** The names of the places the user saved, besides home and work. */
     const val PLACES = "places"
+
+    /** The names of the user's lists ("סידורים"). */
+    const val LISTS = "lists"
+
+    /** The titles of the user's notes ("רעיונות"). */
+    const val NOTES = "notes"
+
+    /**
+     * The kinds whose slot takes nothing but one of the names, so that it can stand next to a free text without a word
+     * that says what it is: "תוסיפו לסידורים לקנות מתנה" is the list "סידורים" and what goes into it. Without names of
+     * the kind the sentence does not match.
+     */
+    val EXACT = setOf(LISTS, NOTES)
 }
 
 /** One tool as the recognizer sees it. */

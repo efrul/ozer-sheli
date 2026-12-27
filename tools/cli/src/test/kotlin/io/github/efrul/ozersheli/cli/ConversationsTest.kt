@@ -61,6 +61,12 @@ class ConversationsTest {
             // What comes after the comma is which reminder, and with "ו" it is the next request.
             Talk(listOf("תבטלו את התזכורת, להתקשר לרופא"), "\"text\":\"להתקשר לרופא\"", not = "phone.dial"),
             Talk(listOf("תבטל את התזכורת ותתקשר לסבתא"), "\"name\":\"סבתא\"", not = "\"day\":\"\",\"text\":\"ותתקשר"),
+            // A new list, and one thing after another until "זהו". What there is to do goes into it, and calls nobody.
+            Talk(listOf("רשימה חדשה בית ספר", "מחברות"), "\nעוד משהו?"),
+            Talk(listOf("רשימה חדשה בית ספר", "מחברות", "להתקשר למורה"), "הוספתי: להתקשר למורה."),
+            Talk(listOf("רשימה חדשה בית ספר", "מחברות", "זהו"), "בסדר."),
+            Talk(listOf("רשימה חדשה בית ספר", "מחברות ועפרונות וזהו"), "הוספתי: מחברות ועפרונות.", not = "עוד משהו?"),
+            Talk(listOf("רשימה חדשה בית ספר", "מחברות", "מה השעה"), "time.now"),
             // A number and what it is for, and no bus.
             Talk(listOf("טיימר", "5 לפסטה"), "done", not = "מובידוס"),
             // "לילה" is in the name of the mode, and no part of the day that the hour goes on with.

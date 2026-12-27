@@ -538,6 +538,12 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
             }
     }
 
+    /** The list of that very name, and not one that starts like it: "סידורים לחג" is a new list beside "סידורים". */
+    suspend fun findExactly(name: String): TaskList? {
+        val key = HebrewText.listKey(name)
+        return dao.allLists().firstOrNull { key.isNotEmpty() && HebrewText.listKey(it.name) == key }
+    }
+
     suspend fun findOrCreate(name: String): Pair<TaskList, Boolean> {
         findList(name)?.let { return it to false }
         val clean = HebrewText.listDisplayName(name)

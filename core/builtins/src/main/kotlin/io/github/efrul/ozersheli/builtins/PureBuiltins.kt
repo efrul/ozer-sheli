@@ -485,7 +485,13 @@ object BuiltinCatalog {
             r("id" to ValueType.TEXT),
             undoable = true,
         ),
-        spec("notes.append", "הוספה לפתק", null, undoable = true),
+        spec(
+            "notes.append",
+            "הוספה לפתק",
+            mapOf(TEXT to p(ParamType.TEXT, true), "note" to p(ParamType.TEXT), "id" to p(ParamType.NUMBER)),
+            r("id" to ValueType.INTEGER, "title" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            undoable = true,
+        ),
         spec(
             "notes.search",
             "חיפוש בפתקים",
@@ -571,8 +577,8 @@ object BuiltinCatalog {
         spec(
             "lists.add",
             "הוספה לרשימה",
-            mapOf("list" to p(ParamType.LIST), "items" to p(ParamType.TEXT, true)),
-            r("added" to ValueType.LIST),
+            mapOf("list" to p(ParamType.LIST), "to" to p(ParamType.TEXT), "items" to p(ParamType.TEXT, true)),
+            r("list" to ValueType.TEXT, "items" to ValueType.LIST),
             undoable = true,
         ),
         spec(
@@ -585,11 +591,17 @@ object BuiltinCatalog {
         spec(
             "lists.show",
             "הצגת רשימה",
-            mapOf("list" to p(ParamType.LIST)),
-            r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
+            mapOf("list" to p(ParamType.LIST), "to" to p(ParamType.TEXT)),
+            r("list" to ValueType.TEXT, "items" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),
-        spec("lists.create", "רשימה חדשה", null, undoable = true),
+        spec(
+            "lists.create",
+            "רשימה חדשה",
+            mapOf("name" to p(ParamType.TEXT, true)),
+            r("list" to ValueType.TEXT, "created" to ValueType.BOOLEAN, TEXT to ValueType.TEXT, "ask" to ValueType.TEXT),
+            undoable = true,
+        ),
         spec("lists.clear_done", "ניקוי רשימה", null, undoable = true),
         spec("history.last", "הפעולה האחרונה", null, kind = ToolKind.QUERY),
         spec("assistant.undo", "ביטול", emptyMap()),

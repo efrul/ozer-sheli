@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.nlu.match
 
 import io.github.efrul.ozersheli.nlu.InstalledApps
+import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
@@ -80,6 +81,8 @@ internal class MatchContext(
     private val verbsOf: Map<String, Set<String>> = emptyMap(),
     private val places: PlaceNames = PlaceNames.NONE,
     zmanim: Zmanim? = null,
+    /** The names the device knows, by kind, for slots that take nothing else ([exactNames]). */
+    private val known: Map<String, InstalledApps> = emptyMap(),
 ) {
     /** When the zmanim are, in a request that says a time by one ("שעה לפני הזריחה"). */
     private val zmanim: Zmanim? = zmanim?.takeIf { ZmanTimes.areIn(lattice.tokens.map { it.text }) }
@@ -106,6 +109,11 @@ internal class MatchContext(
         }
         return cached.takeIf { it >= 0.0 }
     }
+
+    /** The names that [spec] takes and nothing else ([Known.EXACT]), or null when any words do. */
+    fun exactNames(spec: SlotSpec): InstalledApps? =
+        spec.known?.takeIf { it in Known.EXACT }?.let { known[it] ?: InstalledApps.NONE }
+
     private val fuzzyCache = HashMap<String, HashMap<String, Double>>()
 
     /** What a typed value depends on: only for a type that the words of a pack can change does the [scope] count. */
@@ -1186,6 +1194,7 @@ internal class Matcher(private val ctx: MatchContext) {
         if (onlyApp) return installedApp(node, l)
         if (node.keys.isNotEmpty()) return textFrom(node, l)
         if (node.role?.let { ctx.mayStartAt(l, it) } == false) return null
+        ctx.exactNames(spec)?.let { return exactName(node, l, it) }
         val free = SlotParsers.isFreeText(spec.type)
         val maxWords = when {
             !free -> ctx.maxWords(spec)
@@ -1229,6 +1238,39 @@ internal class Matcher(private val ctx: MatchContext) {
                     contentWords = if (saysWhichTool(node)) 1 else 0,
                 )
             }
+        }
+        return best
+    }
+
+    /** One of [names] at [l], and nothing else: it weighs like the words of the template, and counts as a typed value. */
+    private fun exactName(node: TemplateNode, l: Int, names: InstalledApps): Best? {
+        val tokens = lattice.tokens
+        val firstToken = lattice.tokenOf(l)
+        if (names.isEmpty || firstToken >= tokens.size) return null
+        if (lattice.isBoundary(l) && tokens[firstToken].type == TokenType.PUNCT) return null
+        var best: Best? = null
+        var words = 0
+        for (k in firstToken + 1..tokens.size) {
+            if (tokens[k - 1].type == TokenType.PUNCT) continue
+            words++
+            if (words > names.maxWords) break
+            val m = lattice.boundaryNode(k)
+            if (!lattice.hasContent(l, m)) continue
+            val distance = names.distance(lattice.spanWords(l, m)) ?: continue
+            val rest = solve(node.id, m) ?: continue
+            val total = WORD_WEIGHT * words
+            val matched = total * (1.0 - distance)
+            val value = SlotValue.Text(lattice.spanText(l, m), lattice.spanRaw(l, m))
+            best = offer(
+                best,
+                rest,
+                uM = matched,
+                uT = total,
+                rM = matched,
+                rT = total,
+                typed = 1,
+                capture = CaptureRef(node, l, m, words, ParsedSlot(value, distance)),
+            )
         }
         return best
     }

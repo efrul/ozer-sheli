@@ -573,7 +573,14 @@ open class AppGraph(
     val builtins: List<Builtin> by lazy { platformBuiltins(this) }
 
     /** The saved automations' names, for "תפעילו את …" (U64). */
-    private val knownNames: KnownNamesIndex by lazy { KnownNamesIndex(automations.automations, appScope) }
+    private val knownNames: KnownNamesIndex by lazy {
+        KnownNamesIndex(
+            automations.automations,
+            appScope,
+            lists = lists.summaries.map { all -> all.map { it.name } },
+            notes = notes.notes,
+        )
+    }
 
     /** Guesses what the rules do not understand (docs/nlu/learned-layer.md). It outlives an engine: packs change it too. */
     private val learnedLayer: LearnedLayer by lazy {
