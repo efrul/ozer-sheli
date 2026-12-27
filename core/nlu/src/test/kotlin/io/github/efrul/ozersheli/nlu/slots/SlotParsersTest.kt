@@ -389,6 +389,20 @@ class HebrewDateTimesTest {
             "ב-15 בינואר בשבע וחצי|2027-01-15T07:30",
             "בראשון לחודש בתשע|2027-01-01T09:00",
             "בעשירי לחודש בשמונה|2027-01-10T08:00",
+            // The week first, and then its day.
+            "בשבוע הבא ביום שלישי בעשר|2026-12-22T10:00",
+            "שבוע הבא ביום ראשון בשמונה בבוקר|2026-12-20T08:00",
+            // The evening after Shabbat, at an hour.
+            "במוצאי שבת בתשע|2026-12-19T21:00",
+            "במוצ״ש בשמונה וחצי|2026-12-19T20:30",
+            "בתשע במוצאי שבת|2026-12-19T21:00",
+            // Half a year is six months, and ten days and a half keep the hour.
+            "בעוד חצי שנה|2027-06-16T14:00",
+            "בעוד שבוע וחצי|2026-12-26T14:00",
+            // The midnight to come.
+            "היום בחצות|2026-12-17T00:00",
+            "הערב בחצות|2026-12-17T00:00",
+            "בסוף היום|2026-12-16T19:00",
         ],
     )
     fun `parses date and time together`(text: String, expected: String) {
@@ -416,6 +430,8 @@ class HebrewDateTimesTest {
     @Test
     fun `rejects non-datetimes`() {
         assertNull(HebrewDateTimes.parse("לקנות חלב", NOW))
+        // Zmanim, and no midnight and no nine in the morning.
+        for (text in listOf("בחצות היום", "במוצאי שבת")) assertNull(HebrewDateTimes.parse(text, NOW), text)
     }
 
     @Test
@@ -430,6 +446,9 @@ class HebrewWeekdaysTest {
     @Test
     fun `parses day sets`() {
         assertEquals(DayOfWeek.entries.toSet(), HebrewWeekdays.parse("כל יום"))
+        assertEquals(HebrewWeekdays.parse("בימי חול"), HebrewWeekdays.parse("כל יום חול"))
+        assertEquals(DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY, HebrewWeekdays.parse("כל יום חוץ משבת"))
+        assertEquals(HebrewWeekdays.parse("בימי חול"), HebrewWeekdays.parse("כל יום חוץ מיום שישי ושבת"))
         assertEquals(
             setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY),
             HebrewWeekdays.parse("בימי חול"),

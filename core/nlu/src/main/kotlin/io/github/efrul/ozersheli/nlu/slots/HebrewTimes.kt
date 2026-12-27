@@ -48,6 +48,9 @@ object HebrewTimes {
         listOf("אחרי", "הצהרים") to PartOfDay.AFTERNOON,
         listOf("בחצות", "הלילה") to PartOfDay.MIDNIGHT,
         listOf("חצות", "הלילה") to PartOfDay.MIDNIGHT,
+        listOf("הערב", "בחצות") to PartOfDay.MIDNIGHT,
+        // Not "היום" with a word left over, which is an hour from now.
+        listOf("בסוף", "היום") to PartOfDay.EVENING,
         listOf("אחה״צ") to PartOfDay.AFTERNOON,
         listOf("בבוקר") to PartOfDay.MORNING,
         listOf("בוקר") to PartOfDay.MORNING,
@@ -73,6 +76,7 @@ object HebrewTimes {
     private val minus = SlotWords.key("פחות")
     private val minuteWords = SlotWords.keys("דקות", "דקה")
     private val zero = SlotWords.key("אפס")
+    private const val DECIMAL = '.'
     private val clockRe = Regex("^(\\d{1,2})[:.](\\d{2})$")
 
     /** Between a distance and the hour that it is from; also what no text ends with before one ("לצאת עשר דקות לפני"). */
@@ -329,6 +333,8 @@ object HebrewTimes {
         // "<hour> [ו<minutes> | <minutes> | וחצי | ורבע | פחות <minutes> | בדיוק]".
         val hourMatch = HebrewNumbers.parsePrefix(words.subList(0, to), p, allowProclitic = true) ?: return null
         if (hourMatch.isFraction) return null
+        // "ב-3.1" is a day of a month, and no six minutes past three.
+        if (words.subList(p, hourMatch.end).any { DECIMAL in it }) return null
         val whole = hourMatch.value.toInt()
         if (whole !in 0..24) return null
         var minute = ((hourMatch.value - whole) * 60).toInt()
