@@ -608,7 +608,14 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
     }
 
     /** Puts items as they were before a change of theirs: checked or not, their text, their list and their place. */
-    suspend fun putBack(items: List<ListItem>) = db.withTransaction { items.forEach { dao.updateItem(it) } }
+    suspend fun putBack(items: List<ListItem>) =
+        db.withTransaction { withLiveList(items).forEach { dao.updateItem(it) } }
+
+    /** Those of [items] whose list is there: an item of one that was deleted since has nowhere to go back to. */
+    private suspend fun withLiveList(items: List<ListItem>): List<ListItem> {
+        val lists = dao.allLists().mapTo(HashSet()) { it.id }
+        return items.filter { it.listId in lists }
+    }
 
     suspend fun toggle(itemId: Long): ListItem? {
         val item = dao.getItem(itemId) ?: return null
@@ -662,8 +669,9 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         done
     }
 
+    /** Puts back items that were removed, unless their list is gone since. */
     suspend fun restoreItems(items: List<ListItem>) {
-        if (items.isNotEmpty()) dao.insertItems(items)
+        db.withTransaction { dao.insertItems(withLiveList(items)) }
     }
 }
 

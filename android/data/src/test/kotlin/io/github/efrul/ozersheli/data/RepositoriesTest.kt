@@ -170,6 +170,20 @@ class RepositoriesTest {
     }
 
     @Test
+    fun lists_whatIsTakenBackAfterItsListWasDeletedStaysOut() = runTest {
+        val repo = ListsRepository(db, clock)
+        val old = repo.createList("ישן")
+        val shopping = repo.createList("קניות")
+        val (milk, bread) = repo.addItems(old.id, listOf("חלב", "לחם"))
+        repo.removeItems(listOf(bread))
+        repo.moveItems(listOf(milk), shopping.id)
+        repo.deleteList(old.id)
+        repo.putBack(listOf(milk))
+        repo.restoreItems(listOf(bread))
+        assertEquals(listOf("חלב"), repo.get(shopping.id)!!.items.map { it.text })
+    }
+
+    @Test
     fun lists_aNameThatWasTypedIsTheNameOfTheList() = runTest {
         val repo = ListsRepository(db, clock)
         val shopping = repo.createList("קניות")
