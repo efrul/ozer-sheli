@@ -2,7 +2,7 @@ package io.github.efrul.ozersheli.ui.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
@@ -26,9 +28,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -36,18 +38,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
@@ -58,7 +62,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
@@ -82,20 +85,39 @@ import java.util.Locale
 import kotlin.math.abs
 
 /**
- * What the calendar screen shows: [month], the [selected] day with its Hebrew date ([selectedHebrew]), its [holiday]
- * and its [entries], and [today]. [dates] is the Hebrew calendar of the place, in Israel or abroad, and [shown] which of
- * the two calendars the days have.
+ * What the calendar screen shows: [month], the [selected] day, what each day has ([entries]), and [today]. The months
+ * beside it are [months], by their place ([CalendarModel.page]). [dates] is the Hebrew calendar of the place, in Israel
+ * or abroad, and [shown] which of the two calendars the days have.
  */
 data class CalendarView(
     val month: CalendarMonth,
     val selected: LocalDate,
-    val selectedHebrew: String,
     val today: LocalDate,
-    val entries: List<DayEntry>,
-    val holiday: String? = null,
+    val entries: (LocalDate) -> List<DayEntry>,
     val dates: HebrewDates = HebrewDates(),
     val shown: CalendarDates = CalendarDates.BOTH,
-)
+    val months: (page: Int) -> CalendarMonth = {
+        CalendarModel.month(month.basis, CalendarModel.at(month.basis, it), dates)
+    },
+) {
+    /** The place of [month] among the months. */
+    val page: Int = CalendarModel.page(month.basis, month.anchor)
+
+    fun monthAt(page: Int): CalendarMonth = if (page == this.page) month else months(page)
+
+    /** The week that begins on [sunday], which may have days of two months. */
+    fun week(sunday: LocalDate): List<CalendarDay> {
+        val days = List(DAYS_IN_WEEK) { sunday.plusDays(it.toLong()) }
+        val of = days.map { CalendarModel.page(month.basis, it) }.distinct().map { monthAt(it) }
+        return days.map { date ->
+            of.firstNotNullOf { month -> month.weeks.flatten().firstOrNull { it.date == date && it.inMonth } }
+        }
+    }
+
+    private companion object {
+        const val DAYS_IN_WEEK = 7
+    }
+}
 
 /** What the calendar screen does; each is one tap. */
 interface CalendarActions {
@@ -127,17 +149,18 @@ interface CalendarActions {
  * month, and under it what the selected day has, by time: our events, the phone's calendar and reminders. The title
  * goes a month back and forward, and opens the choice of a year, a month or a date. The month folds into one week when
  * the list is scrolled, and the day's zmanim have a button of their own. "+" opens a new event on the selected day.
+ *
+ * The month, the week and the day under it turn with the finger, each to the one beside it.
  */
 @Composable
 fun CalendarScreen(view: CalendarView, actions: CalendarActions, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var folded by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
-    val list = rememberLazyListState()
-    val fold = rememberFoldConnection(folded, { list.canScrollBackward }) { folded = it }
-    LaunchedEffect(view.selected) { list.scrollToItem(0) }
+    val months = rememberPages(view.month.basis, view.page) { actions.move(it - view.page) }
+    val days = rememberPages(null, dayPage(view.selected)) { actions.select(dayAt(it)) }
     Scaffold(
         modifier = modifier,
-        topBar = { MonthBar(view, actions, onBack, onPick = { picking = true }) },
+        topBar = { MonthBar(view, months, actions, onBack, onPick = { picking = true }) },
         floatingActionButton = {
             FloatingActionButton(onClick = actions::add, shape = RoundedCornerShape(18.dp)) {
                 Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.calendar_add))
@@ -149,28 +172,9 @@ fun CalendarScreen(view: CalendarView, actions: CalendarActions, onBack: () -> U
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            MonthCard(view, actions, folded, onFold = { folded = it })
-            LazyColumn(
-                state = list,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .nestedScroll(fold),
-                // The last row can be scrolled above the button.
-                contentPadding = PaddingValues(bottom = 88.dp),
-            ) {
-                item(key = "day") { DayLine(view, actions) }
-                item(key = "entries") {
-                    RowGroup {
-                        if (view.entries.isEmpty()) {
-                            GroupRow(
-                                title = stringResource(R.string.calendar_day_empty),
-                                icon = OzerIcons.Event,
-                                faded = true,
-                            )
-                        }
-                        view.entries.forEach { EntryRow(it) { actions.open(it) } }
-                    }
-                }
+            MonthCard(view, months, actions, folded, onFold = { folded = it })
+            HorizontalPager(days, Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
+                DayPage(remember(page) { dayAt(page) }, view, actions, folded, onFold = { folded = it })
             }
         }
     }
@@ -189,6 +193,42 @@ fun CalendarScreen(view: CalendarView, actions: CalendarActions, onBack: () -> U
             },
             onDismiss = { picking = false },
         )
+    }
+}
+
+/** What [day] has, under its dates; the month over it folds when this is scrolled. */
+@Composable
+private fun DayPage(
+    day: LocalDate,
+    view: CalendarView,
+    actions: CalendarActions,
+    folded: Boolean,
+    onFold: (Boolean) -> Unit,
+) {
+    val list = rememberLazyListState()
+    val fold = rememberFoldConnection(folded, { list.canScrollBackward }, onFold)
+    val entries = remember(day, view.entries) { view.entries(day) }
+    LazyColumn(
+        state = list,
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(fold),
+        // The last row can be scrolled above the button.
+        contentPadding = PaddingValues(bottom = 88.dp),
+    ) {
+        item(key = "day") { DayLine(day, view, actions) }
+        item(key = "entries") {
+            RowGroup {
+                if (entries.isEmpty()) {
+                    GroupRow(
+                        title = stringResource(R.string.calendar_day_empty),
+                        icon = OzerIcons.Event,
+                        faded = true,
+                    )
+                }
+                entries.forEach { EntryRow(it) { actions.open(it) } }
+            }
+        }
     }
 }
 
@@ -226,12 +266,22 @@ private fun rememberFoldConnection(
     }
 }
 
-/** The title: the month shown in both calendars between arrows to the months around it; a tap opens the choice. */
+/**
+ * The title: the month shown in both calendars between arrows to the months around it; a tap opens the choice. While
+ * [months] turn it is already of the one that takes up most of the screen.
+ */
 @Composable
-private fun MonthBar(view: CalendarView, actions: CalendarActions, onBack: () -> Unit, onPick: () -> Unit) {
+private fun MonthBar(
+    view: CalendarView,
+    months: PagerState,
+    actions: CalendarActions,
+    onBack: () -> Unit,
+    onPick: () -> Unit,
+) {
+    val month = remember(view, months.currentPage) { view.monthAt(months.currentPage) }
     StepBar(
-        title = view.month.title,
-        subtitle = view.month.subtitle.takeIf { view.shown == CalendarDates.BOTH },
+        title = month.title,
+        subtitle = month.subtitle.takeIf { view.shown == CalendarDates.BOTH },
         labels = StepLabels(
             pick = stringResource(R.string.calendar_pick),
             previous = stringResource(R.string.calendar_previous),
@@ -246,47 +296,72 @@ private fun MonthBar(view: CalendarView, actions: CalendarActions, onBack: () ->
 }
 
 /**
- * The month ([MonthGrid]) and the handle under it. A sideways swipe goes to the month before or after (or the week, when
- * [folded] to the one of the selected day), and one up or down folds the month and opens it, as does the handle.
+ * The [months] ([MonthGrid]) and the handle under them, by which the month folds to the week of the selected day and
+ * opens, as it does when it is pushed up or pulled down. Folded, it is the weeks that turn.
  */
 @Composable
-private fun MonthCard(view: CalendarView, actions: CalendarActions, folded: Boolean, onFold: (Boolean) -> Unit) {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val low = LocalConfiguration.current.screenHeightDp < LOW_SCREEN
-    val current by rememberUpdatedState(view)
-    val isFolded by rememberUpdatedState(folded)
-    val latest by rememberUpdatedState(actions)
-    val swipes = Modifier.pointerInput(rtl) {
-        var moved = Offset.Zero
-        detectDragGestures(
-            onDragStart = { moved = Offset.Zero },
-            onDragEnd = {
-                if (abs(moved.x) > SWIPE.toPx() && abs(moved.x) > abs(moved.y)) {
-                    // Swiping toward the start of the line goes on to the next month, as a page turns.
-                    val forward = if (rtl) moved.x > 0 else moved.x < 0
-                    when {
-                        !isFolded -> latest.move(if (forward) 1 else -1)
-                        forward -> latest.select(current.selected.plusWeeks(1))
-                        else -> latest.select(current.selected.minusWeeks(1))
-                    }
-                } else if (abs(moved.y) > FOLD_AFTER.toPx()) {
-                    onFold(moved.y < 0)
-                }
-            },
-            onDrag = { _, amount -> moved += amount },
+private fun MonthCard(
+    view: CalendarView,
+    months: PagerState,
+    actions: CalendarActions,
+    folded: Boolean,
+    onFold: (Boolean) -> Unit,
+) {
+    val size = if (LocalConfiguration.current.screenHeightDp < LOW_SCREEN) GridSize.LOW else GridSize.REGULAR
+    val fold by rememberUpdatedState(onFold)
+    val pushes = Modifier.pointerInput(Unit) {
+        var moved = 0f
+        detectVerticalDragGestures(
+            onDragStart = { moved = 0f },
+            onDragEnd = { if (abs(moved) > FOLD_AFTER.toPx()) fold(moved < 0) },
+            onVerticalDrag = { _, amount -> moved += amount },
         )
     }
-    Column(swipes) {
-        MonthGrid(
-            month = view.month,
+    // The weeks take the place of the month once it has closed to one of them, which looks the same.
+    var height by remember { mutableIntStateOf(Int.MAX_VALUE) }
+    val week = with(LocalDensity.current) { WEEKDAYS_HEIGHT.roundToPx() + size.week.roundToPx() }
+    val closed = folded && height <= week
+    Column(pushes) {
+        Box {
+            MonthPager(
+                pages = months,
+                month = view::monthAt,
+                size = size,
+                turns = !folded,
+                modifier = Modifier
+                    .onSizeChanged { height = it.height }
+                    .then(if (closed) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier),
+            ) { month ->
+                MonthGrid(
+                    month = month,
+                    selected = view.selected,
+                    today = view.today,
+                    onSelect = actions::select,
+                    shown = view.shown,
+                    size = size,
+                    folded = folded,
+                )
+            }
+            if (closed) WeekPager(view, actions, size)
+        }
+        FoldHandle(folded, onFold)
+    }
+}
+
+@Composable
+private fun WeekPager(view: CalendarView, actions: CalendarActions, size: GridSize) {
+    val page = weekPage(view.selected)
+    val weeks = rememberPages(null, page) { actions.select(view.selected.plusWeeks(it - page.toLong())) }
+    HorizontalPager(weeks, verticalAlignment = Alignment.Top) { at ->
+        WeekGrid(
+            days = remember(at, view) { view.week(weekAt(at)) },
+            basis = view.month.basis,
             selected = view.selected,
             today = view.today,
             onSelect = actions::select,
             shown = view.shown,
-            size = if (low) GridSize.LOW else GridSize.REGULAR,
-            folded = folded,
+            size = size,
         )
-        FoldHandle(folded, onFold)
     }
 }
 
@@ -309,10 +384,11 @@ private fun FoldHandle(folded: Boolean, onFold: (Boolean) -> Unit) {
     }
 }
 
-/** The selected day, by both dates and its holiday, and the button to its zmanim. */
+/** The [day], by both dates and its holiday, and the button to its zmanim. */
 @Composable
-private fun DayLine(view: CalendarView, actions: CalendarActions) {
+private fun DayLine(day: LocalDate, view: CalendarView, actions: CalendarActions) {
     val colors = MaterialTheme.colorScheme
+    val holiday = remember(day, view.dates) { view.dates.holiday(day) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -326,18 +402,18 @@ private fun DayLine(view: CalendarView, actions: CalendarActions) {
                 .weight(1f)
                 .semantics(mergeDescendants = true) { heading() },
         ) {
-            val civil = HebrewText.date(view.selected)
-            val date = if (view.shown.hasHebrew) view.selectedHebrew else civil
+            val civil = HebrewText.date(day)
+            val date = if (view.shown.hasHebrew) view.dates.format(day, withYear = false) else civil
             Text(
-                stringResource(R.string.zmanim_day_other, HebrewText.weekday(view.selected), date),
+                stringResource(R.string.zmanim_day_other, HebrewText.weekday(day), date),
                 style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold),
             )
             val detail = buildAnnotatedString {
                 if (view.shown == CalendarDates.BOTH) append(civil)
-                if (view.holiday != null) {
+                if (holiday != null) {
                     if (length > 0) append(" · ")
                     withStyle(SpanStyle(color = colors.tertiary, fontWeight = FontWeight.Medium)) {
-                        append(view.holiday)
+                        append(holiday)
                     }
                 }
             }
@@ -441,7 +517,6 @@ internal fun hm(time: LocalTime): String = time.format(HM)
 
 private val HEBREW = Locale.forLanguageTag("he")
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
-private val SWIPE = 48.dp
 private val FOLD_AFTER = 20.dp
 
 /** A screen lower than this, in dp, gets lower rows, so that the list under the month has room. */
