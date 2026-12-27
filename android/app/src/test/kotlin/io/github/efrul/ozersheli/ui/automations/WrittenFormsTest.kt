@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.ui.automations
 
 import android.app.Application
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -61,7 +62,7 @@ class WrittenFormsTest {
         SavedPlace("p1", "בית הספר", address = "הרצל 5"),
     )
 
-    private fun open(current: PlanCall? = null, asks: Boolean = false) = compose.setThemed {
+    private fun open(current: PlanCall? = null, asks: Boolean = false, trigger: PlanCall? = null) = compose.setThemed {
         DoPanel(
             onPick = { picked += it },
             onWords = { false },
@@ -69,6 +70,7 @@ class WrittenFormsTest {
             current = current,
             picks = remember { AppPicks(places = { places }) },
             asks = asks,
+            trigger = trigger,
         )
     }
 
@@ -114,6 +116,32 @@ class WrittenFormsTest {
         compose.onNodeWithContentDescription("חזרה").performClick()
         tap("רטט קצר")
         assertEquals("phone.vibrate", picked.last().call)
+    }
+
+    @Test
+    fun aCallIsToWhomIsWritten() {
+        open()
+        tap("שיחה")
+        compose.onNodeWithText("אישור").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("למי להתקשר?").performTextReplacement("סבתא")
+        compose.captureScreen("automation_do_call")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals("phone.call", picked.last().call)
+        assertEquals("להתקשר לסבתא", said(picked.last()))
+    }
+
+    @Test
+    fun theMessageIsReadAloud_onlyWhereOneStartsIt() {
+        open(trigger = PlanCall("trigger.message"))
+        tap("הקראת ההודעה")
+        assertEquals("notifications.aloud", picked.last().call)
+        assertEquals("להקריא את ההודעה", said(picked.last()))
+    }
+
+    @Test
+    fun withoutAMessageThereIsNothingToReadAloud() {
+        open(trigger = PlanCall("trigger.charging"))
+        compose.onAllNodesWithText("הקראת ההודעה").assertCountEquals(0)
     }
 
     /** Seen on the phone: "בעוד עשרים דקות לצאת" was a reminder "לצאת" that came twenty minutes late. */

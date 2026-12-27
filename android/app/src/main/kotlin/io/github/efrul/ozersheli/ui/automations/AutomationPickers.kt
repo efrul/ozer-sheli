@@ -174,7 +174,7 @@ fun IfPanel(
  * "מה לעשות?": a request in words, which [onWords] adds when it is understood as one step, and tiles for what is done
  * most, and for what the phone's apps and settings open ([picks]). With [start] it opens on words that were not
  * understood, to be put another way, and with [current] on the step that is being changed, when it was written by hand.
- * [ready] is what the app itself does, for the page of a personal action, which alone can open a screen or listen.
+ * [trigger] is what starts the automation: a message can be read aloud. [ready] is what the app itself does, for the page of a personal action, which alone can open a screen or listen.
  */
 @Composable
 fun DoPanel(
@@ -188,14 +188,15 @@ fun DoPanel(
     ready: List<Action> = emptyList(),
     onReady: (Action) -> Unit = {},
     asks: Boolean = false,
+    trigger: PlanCall? = null,
 ) {
     var words by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
     var unclear by remember { mutableStateOf(startUnclear) }
     val scope = rememberCoroutineScope()
     PartPanel(
         title = stringResource(R.string.pick_do),
-        tiles = remember(ready.isEmpty()) {
-            if (ready.isEmpty()) AutomationTiles.actions else AutomationTiles.actionsWithReady
+        tiles = remember(ready.isEmpty(), trigger) {
+            if (ready.isEmpty()) AutomationTiles.actions(trigger) else AutomationTiles.actionsWithReady
         },
         current = current,
         preview = { null },
