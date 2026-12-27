@@ -144,8 +144,8 @@ class PrefsCalendarSnapshots(private val prefs: SharedPreferences) : CalendarSna
  * change itself hears what was added, changed or removed ([dispatch]). Nothing is watched otherwise.
  *
  * Android says only that something in the phone's calendar was written, which a sync does also when no event changed.
- * So the events of the next [DAYS] days are compared with what was there the time before, which is kept as their ids
- * and hashes, without a title. What the calendars show when following starts is no change.
+ * So the events of the next [CalendarWatch.DAYS] days are compared with what was there the time before, which is kept
+ * as their ids and hashes, without a title. What the calendars show when following starts is no change.
  */
 class CalendarFollower(
     private val followed: Flow<Boolean>,
@@ -192,7 +192,7 @@ class CalendarFollower(
         val from = today()
         val source = source()
         val last = snapshots.get()
-        val until = from.plusDays(DAYS)
+        val until = from.plusDays(CalendarWatch.DAYS)
         val entries = generateSequence(from) { it.plusDays(1) }.takeWhile { it.isBefore(until) }.toList()
             .flatMap { calendar.events(it) }
         val now = entries.associateBy(::mark)
@@ -223,9 +223,6 @@ class CalendarFollower(
     }
 
     companion object {
-        /** How far ahead changes are told. */
-        const val DAYS = 60L
-
         /** At most this many titles in one event: a calendar that was just connected has many. */
         const val TITLES = 5
         private const val SETTLE_MS = 500L

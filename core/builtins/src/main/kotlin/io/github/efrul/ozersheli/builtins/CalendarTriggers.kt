@@ -59,6 +59,12 @@ object CalendarWatch {
     const val CHANGED = "changed"
     const val REMOVED = "removed"
 
+    /**
+     * How many days ahead the calendar is followed and an event is looked for: with fewer for the trigger, the app
+     * already knew of a later event, saw nothing new in it, and never armed for it.
+     */
+    const val DAYS = 60L
+
     val STATES: Set<String> = setOf(ADDED, CHANGED, REMOVED)
 
     /** Whether [event], a change of the calendar, is the one that a trigger armed with [armed] waits for. */
@@ -77,7 +83,7 @@ object CalendarWatch {
  * hour, so they are not among these.
  *
  * Answers as [TriggerTimeAt] does, and also `title`, `start`, `end` and `location` of the event, for `{trigger.…}`; two
- * events of the same moment come as one, with both titles. When there is none in the next [LOOK_AHEAD_DAYS] days it
+ * events of the same moment come as one, with both titles. When there is none in the next [CalendarWatch.DAYS] days it
  * answers what to watch instead. Either way `follows: calendar` tells the app to ask again when the calendar changes.
  */
 class TriggerCalendarEvent(private val calendar: CalendarTimes = CalendarTimes.EMPTY) : Builtin {
@@ -122,7 +128,7 @@ class TriggerCalendarEvent(private val calendar: CalendarTimes = CalendarTimes.E
         var first: List<Coming> = emptyList()
         // An event is looked for on its own day, and what comes `before` it may be days earlier.
         var day = now.toLocalDate()
-        val last = day.plusDays(LOOK_AHEAD_DAYS)
+        val last = day.plusDays(CalendarWatch.DAYS)
         while (!day.isAfter(last)) {
             val best = first.firstOrNull()?.at
             if (best != null && day.atStartOfDay().minusSeconds(before).isAfter(best)) break
@@ -151,11 +157,6 @@ class TriggerCalendarEvent(private val calendar: CalendarTimes = CalendarTimes.E
             end -> "${HebrewText.duration(before)} לפני הסוף של כל $event"
             else -> "${HebrewText.duration(before)} לפני כל $event"
         }
-    }
-
-    private companion object {
-        /** How far an event is looked for. One that comes later is found when the calendar changes, or by then. */
-        const val LOOK_AHEAD_DAYS = 35L
     }
 }
 
