@@ -175,6 +175,14 @@ class HappeningFormsTest {
         tap("מצב משתנה")
         tap("מצב טיסה נדלק")
         assertEquals(PlanCall("trigger.mode", mapOf("state" to words("airplane_on"))), picked.last())
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        tap("מוזיקה מתנגנת")
+        tap("המוזיקה נעצרת")
+        assertEquals(PlanCall("trigger.music", mapOf("state" to words("stopped"))), picked.last())
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        tap("התקנת אפליקציה")
+        tap("אפליקציה מותקנת")
+        assertEquals(PlanCall("trigger.installs", mapOf("state" to words("installed"))), picked.last())
     }
 
     @Test
@@ -271,6 +279,8 @@ class HappeningFormsTest {
         val MORE =
             listOf(
                 "trigger.mode",
+                "trigger.music",
+                "trigger.installs",
                 "condition.monthday",
                 "trigger.screen.unlock",
                 "trigger.screen.state",

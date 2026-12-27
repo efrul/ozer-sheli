@@ -64,12 +64,15 @@ object PureBuiltins {
         TriggerCall(),
         TriggerBoot(),
         TriggerMode(),
+        TriggerMusic(),
+        TriggerInstalls(),
         StepsWait(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionMonthDay(),
         ConditionIsShabbat(place),
         ConditionZmanim(place),
+        ConditionDate(place),
     )
 
     /** The standard template filters plus `hebdate`. */
@@ -519,6 +522,26 @@ object BuiltinCatalog {
                 description = "state: airplane_on, airplane_off, saver_on, saver_off, silent, vibrate or normal.",
             ),
             spec(
+                "trigger.music",
+                "כשמוזיקה מתחילה או נעצרת",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: started (default) or stopped.",
+            ),
+            spec(
+                "trigger.installs",
+                "כשאפליקציה מותקנת או מוסרת",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: installed (default) or removed. An update is neither.",
+            ),
+            spec(
                 "trigger.boot",
                 "כשהטלפון נדלק",
                 emptyMap(),
@@ -587,6 +610,22 @@ object BuiltinCatalog {
                 since = "0.5",
                 description = "after, before: zmanim.get ids. After a zman of the evening holds until sunrise, after " +
                     "one of the day until midnight; both: between them. light: dark or light, instead of them.",
+            ),
+            spec(
+                "condition.date",
+                "בתאריך או ביום מיוחד",
+                mapOf(
+                    "day" to p(ParamType.NUMBER),
+                    "month" to p(ParamType.TEXT),
+                    "kind" to p(ParamType.TEXT),
+                    "city" to p(ParamType.TEXT),
+                ),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = "0.5",
+                description = "day of the month; month: december, or elul, and then day is of the Hebrew month; " +
+                    "kind: rosh_chodesh, fast, chol_hamoed, holiday_eve, chanukah, purim or omer. All that are given hold.",
             ),
         )
 

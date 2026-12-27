@@ -208,3 +208,8 @@ tests:
   # A message without a word for one.
   - text: "חצי שעה לפני הדלקת נרות תשלח לאמא שבת שלום"
     plan: { kind: automation, trigger: trigger.zmanim, steps: [sms.compose] }
+  # A month, and a special day (condition.date).
+  - text: "אם היום ראש חודש תרטיט"
+    plan: { kind: immediate, conditions: [condition.date], steps: [phone.vibrate] }
+  - text: "כל בוקר בשבע תרטיט אם זה אלול"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.date], steps: [phone.vibrate] }

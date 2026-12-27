@@ -362,12 +362,15 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.call` | `state`: `ringing` (בלי), `answered`, `ended`, `missed` (צלצל ולא נענה) או `outgoing`; `from` (שם) ו-`number`, לאדם אחד; `who: unknown`, למספר שאינו באנשי הקשר | `watch: call`, מה שנאמר, `text` ("כשיש שיחה נכנסת מאמא"), `permissions`: `READ_PHONE_STATE`, ועם אדם גם `READ_CALL_LOG` ו-`READ_CONTACTS`. באירוע יש `from` ו-`number` | 0.5 |
 | `trigger.boot` | – | `watch: boot`, `text` ("כשהטלפון נדלק אחרי שהיה כבוי") | 0.5 |
 | `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate` או `normal` | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק") | 0.5 |
+| `trigger.music` | `state`: `started` (ברירת מחדל) או `stopped` | `watch: music`, `state`, `text` ("כשמתחילה להתנגן מוזיקה"), ובהתחלה גם `end` (כשהיא נעצרת). מוזיקה, סרטון או פודקאסט, בכל אפליקציה | 0.5 |
+| `trigger.installs` | `state`: `installed` (ברירת מחדל) או `removed` | `watch: installs`, `state`, `text` ("כשמותקנת אפליקציה"). עדכון לא נחשב | 0.5 |
 | `steps.wait` | `duration`: משנייה עד יום. הצעדים שאחריו באים רק אחרי הזמן הזה: עד 10 שניות במקום, ויותר מזה האפליקציה שומרת אותם ([ADR-0027](../adr/0027-waiting-between-steps.md)). בתוך `run.steps` של כלי מותר רק עד 10 שניות, ונכשל כשאין אחריו צעד | `seconds`, `long` (האם נשמר להמשך), `text` ("ההמשך בעוד 5 דקות.", ריק בהמתנה קצרה) | 0.5 |
 | `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |
 | `condition.monthday` | `day` (1–31), `to` (עד איזה יום, כולל; גם מעל סוף החודש), או `period` במקומם (`start` 1–10, `middle` 11–20, `end` מ-21, `last` היום האחרון) | `value`, `text` ("ב-10 לחודש", "בין ה-25 ל-5 לחודש", "בסוף החודש") | 0.5 |
 | `condition.is_shabbat` | `city` | `value`, `text` ("בשבת או בחג"); בשבת או בחג גם `until` (סוף השבת, בשעון של המכשיר) ו-`name` ("צאת השבת", "צאת החג") | 0.4 |
 | `condition.zmanim` | `after`, `before` (מזהים של `zmanim.get`), או `light` במקומם: `dark` (מצאת הכוכבים עד הזריחה) או `light` (מהזריחה עד השקיעה); `city`, `opinion` | `value`, `text` ("אחרי השקיעה", "בין השקיעה לזריחה", "כשחשוך בחוץ"). אחרי זמן של ערב (שקיעה, צאת הכוכבים, הדלקת נרות, צאת השבת) הוא כל הלילה, עד הזריחה, ואחרי זמן של יום הוא עד חצות הלילה. לפני זמן של ערב הוא מהזריחה, ולפני זמן של יום מ-00:00. ביום שאין בו הזמן הזה התנאי לא מתקיים | 0.5 |
+| `condition.date` | `month` (`january` עד `december`, או `tishrei` עד `elul`), `day` בחודש הזה (1–31), `kind`: `rosh_chodesh`, `fast`, `chol_hamoed`, `holiday_eve`, `chanukah`, `purim` או `omer`; `city`. לפחות אחד, וכל מה שנאמר צריך להתקיים | `value`, `text` ("בראש חודש", "ב-15 בדצמבר"). לפי התאריך של השעון, גם בערב | 0.5 |
 
 ### תנאים של המכשיר (`core/builtins` והאפליקציה)
 

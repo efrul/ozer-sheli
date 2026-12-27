@@ -33,7 +33,18 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         surname(name)?.let { return it }
         val near = nearest(name)
         if (near != null && near.away == 0) return read(near.entry)
-        return meanings(name).takeIf { it != Lookup.Nothing } ?: near?.let { read(it.entry) } ?: Lookup.Nothing
+        return meanings(name).takeIf { it != Lookup.Nothing } ?: near?.let { read(it.entry) } ?: chapter(name)
+    }
+
+    /** "הכלכלה של יפן": the article "כלכלת יפן", or what the article "יפן" says in its chapter "כלכלה". */
+    private fun chapter(said: String): Lookup {
+        val subject = said.substringBefore(OF)
+        val name = said.substringAfter(OF, "")
+        if (name.isBlank() || subject.count { it == ' ' } >= MOST_WORDS) return Lookup.Nothing
+        val bare = subject.removePrefix("ה")
+        if (bare.endsWith("ה")) named(bare.dropLast(1) + "ת " + name)?.let { return read(it) }
+        val article = (names(name).firstNotNullOfOrNull(::named)?.let(::read) as? Lookup.Found)?.article
+        return article?.chapter(subject)?.let(Lookup::Found) ?: Lookup.Nothing
     }
 
     /** What [entry] is, which is called [name]. */
@@ -117,6 +128,8 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
     }
 
     companion object {
+        private const val OF = " של "
+        private const val MOST_WORDS = 3
         private const val SHORTEST_GUESS = 5
         private const val LONG_NAME = 9
         private const val SAME_BEGINNING = 3
