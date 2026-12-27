@@ -202,9 +202,10 @@ class Backups(
 
         /**
          * Settings that a file does not change: root, which is given on each phone by hand (ADR-0017), where updates
-         * come from, and what this installation already showed.
+         * come from, what this installation already showed, and the Wikipedia file, whose permission is of this phone.
          */
-        val OF_THE_PHONE = listOf("device.root_actions", "updates.", "changelog.", "settings.stop_warning_hidden")
+        val OF_THE_PHONE =
+            listOf("device.root_actions", "updates.", "changelog.", "settings.stop_warning_hidden", "wiki.")
 
         fun ofThePhone(name: String): Boolean = OF_THE_PHONE.any(name::startsWith)
     }
