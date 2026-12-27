@@ -194,6 +194,10 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
         return update(note.copy(reminderId = reminderId))
     }
 
+    /** The notes that reminder [reminderId] is set on. */
+    suspend fun remindedBy(reminderId: Long): List<Long> =
+        dao.all().filter { it.reminderId == reminderId }.map { it.id }
+
     /** The note written last: the one created last, and of those the one with the highest id. */
     suspend fun latest(): Note? =
         dao.all().filter { it.archivedAt == null }.maxWithOrNull(compareBy<Note>({ it.createdAt }, { it.id }))

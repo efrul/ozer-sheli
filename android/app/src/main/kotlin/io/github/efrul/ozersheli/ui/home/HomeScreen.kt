@@ -158,6 +158,7 @@ data class HomeActions(
     /** "גישה מהירה", by the actions' ids, as "עריכה" or a drag left it. */
     val onSetQuick: (List<String>) -> Unit = {},
     val onOpenReminders: () -> Unit = {},
+    val onOpenReminder: (Long) -> Unit = {},
     val onCompleteReminder: (Long) -> Unit = {},
     val onNewReminder: () -> Unit = {},
     val onOpenLists: () -> Unit = {},
@@ -851,7 +852,7 @@ private fun UpcomingRow(item: UpcomingItem, index: Int, count: Int, actions: Hom
         onClick = when {
             alarm -> actions.onAlarms
             event != null -> ({ actions.onOpenEvent(event) })
-            else -> actions.onOpenReminders
+            else -> ({ actions.onOpenReminder(item.id) })
         },
         shape = segmentShape(index, count),
         color = if (first) colors.secondaryContainer else colors.surfaceContainerLow,
