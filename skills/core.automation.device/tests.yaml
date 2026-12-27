@@ -120,14 +120,6 @@ tests:
     plan: { kind: immediate, conditions: [not condition.charging], steps: [reminders.create] }
   - text: "אם הטלפון על שקט תדליק את הפנס"
     plan: { kind: immediate, conditions: [condition.ringer], steps: [torch.set] }
-  - text: "אם אני בשיחה תשתיק את הטלפון"
-    plan: { kind: immediate, conditions: [condition.phone], steps: [ringer.set] }
-  - text: "אם הטלפון נעול תדליק את הפנס"
-    plan: { kind: immediate, conditions: [condition.phone], steps: [torch.set] }
-  - text: "אם לא מתנגנת מוזיקה תגביר את הווליום"
-    plan: { kind: immediate, conditions: [not condition.phone], steps: [volume.adjust] }
-  - text: "כשאני נכנס לאוטו אם אני לא בשיחה תפתח וייז"
-    plan: { kind: automation, trigger: trigger.car, conditions: [not condition.phone], steps: [apps.open] }
   - text: "כשאני נכנס לאוטו, אם האוזניות מחוברות תנגן מוזיקה"
     plan: { kind: automation, trigger: trigger.car, conditions: [condition.headphones], steps: [media.control] }
   - text: "כשאני נכנס לאוטו תפתח את וייז אם הטלפון מחובר לחשמל"

@@ -202,7 +202,7 @@ U42 ([screens.md §7](../design/screens.md#עורך-ידני-מתוכנן), [ADR
   הארגומנטים אחרי קריאה, שהאפליקציה משווה אליהם כל אירוע, ואת ההרשאות שהאפליקציה צריכה כדי לראות את האירוע
   (`BLUETOOTH_CONNECT` לבלוטות'; מיקום מדויק ומיקום ברקע לשם של רשת וויפי).
 - **תנאים של המכשיר** (`core/builtins`, `DeviceConditions.kt`): `condition.battery.below`, `condition.charging`,
-  `condition.headphones`, `condition.bluetooth`, `condition.wifi`, `condition.ringer` ו-`condition.phone`. ההיגיון בליבה, והאפליקציה קוראת
+  `condition.headphones`, `condition.bluetooth`, `condition.wifi` ו-`condition.ringer`. ההיגיון בליבה, והאפליקציה קוראת
   את הטלפון בשבילם (`DeviceState`). בהרצה יבשה הם לא קוראים כלום: הם אומרים את עצמם, ואת ההרשאות שהאפליקציה צריכה כדי
   לקרוא את הטלפון, והעוזר מבקש אותן לפני השמירה כמו את אלה של הטריגר
   ([builtins.md](../skills-system/builtins.md#תנאים-של-המכשיר-corebuiltins-והאפליקציה)). המשפטים שלהם בעברית בחבילה

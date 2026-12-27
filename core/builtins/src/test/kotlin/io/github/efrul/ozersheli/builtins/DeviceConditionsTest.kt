@@ -26,7 +26,6 @@ class DeviceConditionsTest {
         var wifiConnected: Read<Boolean> = Read.Value(false)
         var wifiNetwork: Read<String?> = Read.Value(null)
         var ringer: Read<String> = Read.Value("normal")
-        var holding: Set<PhoneNow> = emptySet()
         var reads = 0
 
         override suspend fun battery() = battery.also { reads++ }
@@ -40,8 +39,6 @@ class DeviceConditionsTest {
         override suspend fun wifiNetwork() = wifiNetwork.also { reads++ }
 
         override suspend fun ringer() = ringer.also { reads++ }
-
-        override suspend fun holds(now: PhoneNow) = Read.Value(now in holding).also { reads++ }
     }
 
     private val phone = Phone()
@@ -178,19 +175,6 @@ class DeviceConditionsTest {
     }
 
     @Test
-    fun `the phone is in a state or not, and a state nobody knows fails`() = runTest {
-        for (now in PhoneNow.entries) {
-            assertEquals(mapOf("text" to now.text), dryRun("condition.phone", "state" to now.id).data)
-        }
-        assertEquals(0, phone.reads)
-        phone.holding = setOf(PhoneNow.CALL)
-        assertEquals(true, check("condition.phone", "state" to "call").value())
-        assertEquals(false, check("condition.phone", "state" to "music").value())
-        assertFalse(check("condition.phone", "state" to "asleep").ok)
-        assertFalse(check("condition.phone").ok)
-    }
-
-    @Test
     fun `NONE says nothing, and the device conditions are in the catalog, not pure, with automations`() = runTest {
         assertEquals(Read.Unknown("no phone"), DeviceState.NONE.battery())
         assertEquals(
@@ -201,7 +185,6 @@ class DeviceConditionsTest {
                 "condition.bluetooth",
                 "condition.wifi",
                 "condition.ringer",
-                "condition.phone",
             ),
             DeviceConditions.ids,
         )
@@ -210,7 +193,7 @@ class DeviceConditionsTest {
             val spec = PureBuiltins.catalog.getValue(id)
             assertFalse(spec.pure, id)
             assertFalse(id in pure, id)
-            assertEquals(if (id == "condition.phone") "0.5" else "0.4", spec.since, id)
+            assertEquals("0.4", spec.since, id)
         }
         assertEquals(
             setOf("android.permission.BLUETOOTH_CONNECT"),

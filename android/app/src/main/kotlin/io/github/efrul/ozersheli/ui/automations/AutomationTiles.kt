@@ -7,7 +7,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.stringResource
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.automations.SaidCommands
-import io.github.efrul.ozersheli.builtins.PhoneNow
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.PlanCall
@@ -256,15 +255,15 @@ object AutomationTiles {
                 OzerIcons.Smartphone,
                 Opens.Options(
                     listOf(
-                        phone(R.string.pick_now_locked, PhoneNow.LOCKED, OzerIcons.Lock),
-                        phone(R.string.pick_now_unlocked, PhoneNow.UNLOCKED, OzerIcons.LockOpen),
-                        phone(R.string.pick_now_screen_on, PhoneNow.SCREEN_ON, OzerIcons.Smartphone),
-                        phone(R.string.pick_now_screen_off, PhoneNow.SCREEN_OFF, OzerIcons.Smartphone),
-                        phone(R.string.pick_now_call, PhoneNow.CALL, OzerIcons.Call),
-                        phone(R.string.pick_now_music, PhoneNow.MUSIC, OzerIcons.Music),
-                        phone(R.string.pick_now_dnd, PhoneNow.DND, OzerIcons.DoNotDisturb),
-                        phone(R.string.pick_now_airplane, PhoneNow.AIRPLANE, OzerIcons.Flight),
-                        phone(R.string.pick_now_saver, PhoneNow.SAVER, OzerIcons.Battery),
+                        phone(R.string.pick_now_locked, "locked", OzerIcons.Lock),
+                        phone(R.string.pick_now_unlocked, "unlocked", OzerIcons.LockOpen),
+                        phone(R.string.pick_now_screen_on, "screen_on", OzerIcons.Smartphone),
+                        phone(R.string.pick_now_screen_off, "screen_off", OzerIcons.Smartphone),
+                        phone(R.string.pick_now_call, "call", OzerIcons.Call),
+                        phone(R.string.pick_now_music, "music", OzerIcons.Music),
+                        phone(R.string.pick_now_dnd, "dnd", OzerIcons.DoNotDisturb),
+                        phone(R.string.pick_now_airplane, "airplane", OzerIcons.Flight),
+                        phone(R.string.pick_now_saver, "saver", OzerIcons.Battery),
                     ),
                 ),
             ),
@@ -272,8 +271,7 @@ object AutomationTiles {
         ),
     )
 
-    private fun phone(@StringRes label: Int, now: PhoneNow, icon: Int) =
-        option(label, call(PHONE, "state" to now.id), icon)
+    private fun phone(@StringRes label: Int, now: String, icon: Int) = option(label, call(PHONE, "state" to now), icon)
 
     /** The three modes of the ringer, for the condition and for the action. */
     private fun ringer(@StringRes label: Int, icon: Int, tool: String) = PartTile(

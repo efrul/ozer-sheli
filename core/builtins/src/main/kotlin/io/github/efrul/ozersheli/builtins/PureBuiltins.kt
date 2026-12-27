@@ -1423,14 +1423,5 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "Whether the ringer is in mode: silent, vibrate or normal.",
             ),
-            spec(
-                "condition.phone",
-                "מה הטלפון עושה עכשיו",
-                mapOf("state" to p(ParamType.TEXT, true)),
-                CONDITION_RETURNS,
-                ToolKind.CONDITION,
-                since = "0.5",
-                description = "Whether the phone is in state: ${PhoneNow.entries.joinToString(", ") { it.id }}.",
-            ),
         )
 }
