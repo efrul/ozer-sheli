@@ -103,7 +103,10 @@ class EncyclopediaTest {
         val file = ZimWriter().article("לוביה", land).article("כלכלת טוניס", article("כלכלת טוניס"))
         val wiki = Encyclopedia(ZimFile.open(BytesSource(file.bytes())))
         fun parts(said: String) = (wiki.find(said) as? Lookup.Found)?.article?.let { it.title to Reading.of(it).parts }
-        assertEquals("לוביה, כלכלה" to listOf("הכלכלה נשענת על נפט.", "תחבורה: אין בה רכבות."), parts("הכלכלה של לוביה"))
+        assertEquals(
+            "לוביה, כלכלה" to listOf("הכלכלה נשענת על נפט.", "תחבורה: אין בה רכבות."),
+            parts("הכלכלה של לוביה"),
+        )
         assertEquals(
             "לוביה, היסטוריה וארכאולוגיה" to listOf("העת העתיקה: בראשית היו שבטים."),
             parts("ההיסטוריה של לוביה"),
