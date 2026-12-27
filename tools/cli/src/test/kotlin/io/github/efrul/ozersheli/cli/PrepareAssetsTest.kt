@@ -36,6 +36,15 @@ class PrepareAssetsTest {
     }
 
     @Test
+    fun `the app gets the requests of the benchmark, each with what it is for`() {
+        PrepareAssets.check(Path.of("../..").resolve("nlu-data/benchmark/he"), dir)
+        val lines = dir.resolve("nlu/check.tsv").readText().lines().map { it.split("\t") }
+        assertTrue(lines.size > 500 && lines.all { it.size == 2 && it[0].isNotBlank() }, "lines: ${lines.size}")
+        assertTrue(listOf("תפתח וייז", "apps.open") in lines)
+        assertTrue(lines.any { it[1].isEmpty() } && lines.any { it[1].startsWith("+") && "," in it[1] })
+    }
+
+    @Test
     fun `a pack that does not load stops the build and is named`() {
         val repo = Fixtures.repo(dir.resolve("repo"))
         val pack = repo.resolve("skills/core.sample/pack.yaml")

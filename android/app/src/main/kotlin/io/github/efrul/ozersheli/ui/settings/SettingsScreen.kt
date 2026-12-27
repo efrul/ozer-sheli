@@ -267,6 +267,7 @@ data class SettingsActions(
     val onDownloadWiki: (WikiDownload) -> Unit = {},
     val onUpdates: () -> Unit = {},
     val onChangelog: () -> Unit = {},
+    val onUnderstanding: () -> Unit = {},
     val onLicenses: () -> Unit = {},
     /** Opens the code of the app, on the web. */
     val onSource: () -> Unit = {},
@@ -872,6 +873,11 @@ private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
             title = stringResource(R.string.changelog_title),
             body = stringResource(R.string.changelog_body),
             onClick = actions.onChangelog,
+        )
+        SettingRow(
+            title = stringResource(R.string.understanding_title),
+            body = stringResource(R.string.understanding_body),
+            onClick = actions.onUnderstanding,
         )
         SettingRow(
             title = stringResource(R.string.settings_onboarding),

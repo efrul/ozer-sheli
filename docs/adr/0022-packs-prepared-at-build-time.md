@@ -27,6 +27,7 @@
   | `skills/<id>/pack.yaml` | `assets/packs/<id>/pack.json` |
   | `skills/categories.yaml` | `assets/packs/categories.json` |
   | `nlu-data/he/<name>.yaml` | `assets/nlu/he/<name>.json` |
+  | `nlu-data/benchmark/he` | `assets/nlu/check.tsv`, הבקשות של [בדיקת ההבנה](../design/screens.md#9-הבנה-ומודלים) (מ-0.6) |
 
 - **הבדיקה בבנייה:** כל קובץ נקרא בחזרה ומושווה למקור שלו, גם בסדר השדות. חבילה שלא נטענת עוצרת את הבנייה, עם שם הקובץ
   והמקום בו. לכן האפליקציה לא בודקת שוב את החבילות המובנות.

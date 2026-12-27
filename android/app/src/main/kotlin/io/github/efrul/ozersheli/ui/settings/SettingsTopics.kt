@@ -191,6 +191,7 @@ val SETTINGS_SEARCH: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(R.string.backup_restore, R.string.backup_restore_body, SettingsTopic.ABOUT),
     SettingsSearchEntry(R.string.settings_onboarding, R.string.settings_onboarding_body, SettingsTopic.ABOUT),
     SettingsSearchEntry(R.string.changelog_title, R.string.changelog_body, SettingsTopic.ABOUT),
+    SettingsSearchEntry(R.string.understanding_title, R.string.understanding_body, SettingsTopic.ABOUT),
     SettingsSearchEntry(R.string.licenses_title, R.string.licenses_body, SettingsTopic.ABOUT),
     SettingsSearchEntry(R.string.about_source, null, SettingsTopic.ABOUT),
     SettingsSearchEntry(R.string.settings_offline, R.string.settings_offline_body, SettingsTopic.ABOUT),
