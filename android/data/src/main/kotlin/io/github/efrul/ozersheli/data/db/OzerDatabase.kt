@@ -57,7 +57,7 @@ import io.github.efrul.ozersheli.data.model.TaskList
         PersonalAction::class,
         CalendarEvent::class,
     ],
-    version = 9,
+    version = OzerDatabase.VERSION,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -88,6 +88,7 @@ abstract class OzerDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "ozer.db"
+        const val VERSION = 9
 
         fun create(context: Context): OzerDatabase =
             Room.databaseBuilder(context.applicationContext, OzerDatabase::class.java, NAME).build()
