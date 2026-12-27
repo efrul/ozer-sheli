@@ -629,8 +629,8 @@ open class AppGraph(
 
     override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
 
-    override suspend fun completeReminder(id: Long) {
-        reminderChanges.complete(id)
+    override suspend fun completeReminder(id: Long, at: Instant) {
+        reminderChanges.complete(id, at.toEpochMilli())
     }
 
     /** The phone's calendars (`READ_CALENDAR`), beside our own on the calendar screen. */

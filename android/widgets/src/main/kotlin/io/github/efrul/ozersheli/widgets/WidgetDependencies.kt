@@ -51,9 +51,10 @@ interface WidgetDependencies {
 
     /**
      * Marks a reminder done from a widget, as the reminders screen does: a repeating reminder moves to its next time
-     * and is armed again, any other one is disarmed, and its notification is cleared.
+     * and is armed again, any other one is disarmed, and its notification is cleared. Nothing changes when it is not at
+     * [at] any more, the time that the widget showed: that time was marked already.
      */
-    suspend fun completeReminder(id: Long)
+    suspend fun completeReminder(id: Long, at: Instant)
 
     /**
      * The calendar's events with a time that start after [now], today and tomorrow, the soonest first: "הבא בתור"
