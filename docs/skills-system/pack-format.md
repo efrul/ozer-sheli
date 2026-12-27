@@ -113,7 +113,7 @@ lists:
 מוצא מקום שמור בעצמו (§5.1).
 
 `known: shuls` עושה אותו דבר לבתי הכנסת שהמשתמש שמר ([ADR-0024](../adr/0024-own-minyanim.md)): `["ב{name}", "בבית הכנסת
-{name}"]`. את התפילות שלהם נותן `minyanim.next` ([builtins.md](builtins.md#מניינים)).
+{name}"]`. גם השכונות שלהם ברשימה, והערך הוא אז שם השכונה. את התפילות שלהם נותן `minyanim.next` ([builtins.md](builtins.md#מניינים)).
 
 ## 5. כלי
 

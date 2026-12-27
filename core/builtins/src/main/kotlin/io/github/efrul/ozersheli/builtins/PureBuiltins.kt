@@ -1805,9 +1805,12 @@ object BuiltinCatalog {
                     "date" to p(ParamType.DATE),
                     "before" to p(ParamType.DURATION),
                     "count" to p(ParamType.INTEGER),
+                    "lat" to p(ParamType.NUMBER),
+                    "lon" to p(ParamType.NUMBER),
                 ),
                 MINYAN_RETURNS + r(
                     "count" to ValueType.INTEGER,
+                    "meters" to ValueType.INTEGER,
                     "shulId" to ValueType.TEXT,
                     "at" to ValueType.DATETIME,
                     "remindAt" to ValueType.DATETIME,
@@ -1820,8 +1823,9 @@ object BuiltinCatalog {
                 since = "0.5",
                 description =
                 "The coming prayers of the user's own synagogues, on the first day that has any. prayer: shacharit, " +
-                    "mincha or arvit. shul: one of them, by its id or name. after and until: hours. before: how " +
-                    "long before the prayer remindAt is, and remindText says that a reminder was set for it. " +
+                    "mincha or arvit. shul: one of them, by its id or name, or the neighborhood of some. after and " +
+                    "until: hours. before: how long before the prayer remindAt is, and remindText says that a " +
+                    "reminder was set for it. lat and lon: the next one in each that is near there, nearest first. " +
                     "With none, count is 0 and text says why.",
             ),
             spec(

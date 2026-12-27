@@ -4,7 +4,7 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.ShulNames
 import io.github.efrul.ozersheli.executors.AutomationNames
 import io.github.efrul.ozersheli.executors.findPending
-import io.github.efrul.ozersheli.minyan.called
+import io.github.efrul.ozersheli.minyan.at
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.stt.SpeechHints
@@ -72,7 +72,7 @@ class ThingsHere(
                 graph.reminders.findPending(mapOf("text" to said), graph.clock.zone) != null
             }
 
-        Thing.SHUL -> graph.minyanim.all().let { if (said.isBlank()) it.isNotEmpty() else it.called(said) != null }
+        Thing.SHUL -> graph.minyanim.all().let { if (said.isBlank()) it.isNotEmpty() else it.at(said).isNotEmpty() }
 
         Thing.ARTIST -> artists().let { if (said.isBlank()) it.isNotEmpty() else said in it }
     }
