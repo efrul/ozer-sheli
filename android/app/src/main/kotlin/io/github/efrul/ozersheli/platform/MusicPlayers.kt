@@ -117,6 +117,9 @@ interface PlayerLink {
     /** Whether the player says what it plays: to an app that it shows its library, or that has notification access. */
     val tells: Boolean
 
+    /** Whether folders are to be looked for inside others, or all of them are on their shelf. */
+    val nested: Boolean
+
     /** What is in [parent] of the library, or on top of it; empty when the player shows none. */
     suspend fun items(parent: String? = null): List<LibraryItem>
 

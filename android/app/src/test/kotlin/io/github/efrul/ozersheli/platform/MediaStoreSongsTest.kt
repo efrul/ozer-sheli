@@ -2,46 +2,64 @@ package io.github.efrul.ozersheli.platform
 
 import android.app.Application
 import android.content.ContentProvider
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.database.Cursor
-import android.database.MatrixCursor
+import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import android.os.Bundle
+import android.os.CancellationSignal
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/** The music files of the phone, out of Android's library of media. */
+/** The music of the phone out of a database as Android's, which is asked in SQL. */
 @RunWith(RobolectricTestRunner::class)
 class MediaStoreSongsTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val songs = MediaStoreSongs(app, CapabilityChecker(app))
 
     class Library : ContentProvider() {
-        override fun onCreate() = true
-
-        override fun query(
-            uri: Uri,
-            columns: Array<String>?,
-            where: String?,
-            args: Array<String>?,
-            sort: String?,
-        ): Cursor {
-            asked = where
-            return MatrixCursor(columns).apply {
-                val card = "/storage/1310-1D44/Music/"
-                addRow(arrayOf<Any?>(7L, "בוקר", "הגפן", "הופעה חיה", 3L, 2001, card + "הגפן/בוקר.mp3"))
-                addRow(arrayOf<Any?>(8L, "הקלטה", "<unknown>", "<unknown>", 4L, 0, card + "הקלטה.mp3"))
-                addRow(arrayOf<Any?>(9L, "בלי קובץ", null, null, 5L, null, null))
-            }
+        override fun onCreate(): Boolean {
+            db = SQLiteDatabase.create(null)
+            db.execSQL(
+                "CREATE TABLE media (_id INTEGER, title TEXT, artist TEXT, album TEXT, album_id INTEGER, " +
+                    "track INTEGER, _data TEXT, bucket_id INTEGER, is_ringtone INTEGER, is_alarm INTEGER, " +
+                    "is_notification INTEGER)",
+            )
+            // As in MediaProvider (audio_artists, audio_albums).
+            db.execSQL("CREATE VIEW artists AS SELECT MIN(artist) AS artist FROM media GROUP BY artist")
+            db.execSQL(
+                "CREATE VIEW albums AS SELECT album_id AS _id, MIN(album) AS album, MIN(artist) AS artist, " +
+                    "COUNT(*) AS numsongs FROM media GROUP BY album_id",
+            )
+            return true
         }
+
+        override fun query(uri: Uri, columns: Array<String>?, asked: Bundle?, signal: CancellationSignal?): Cursor {
+            fun said(key: String) = asked?.getString(key)
+            return db.query(
+                uri.lastPathSegment.orEmpty(),
+                columns,
+                said(ContentResolver.QUERY_ARG_SQL_SELECTION),
+                asked?.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS),
+                said(ContentResolver.QUERY_ARG_SQL_GROUP_BY),
+                null,
+                said(ContentResolver.QUERY_ARG_SQL_SORT_ORDER),
+            ).also { rows += it.count }
+        }
+
+        override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, sort: String?) =
+            null
 
         override fun getType(uri: Uri): String? = null
 
@@ -52,26 +70,97 @@ class MediaStoreSongsTest {
         override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = 0
     }
 
-    @Test
-    fun `each file with what it says of itself, and where it is`() = runTest {
+    private fun file(
+        id: Int,
+        path: String,
+        title: String,
+        artist: String?,
+        album: String,
+        albumId: Int,
+        track: Int = 0,
+    ) = db.execSQL(
+        "INSERT INTO media VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, 0)",
+        arrayOf<Any?>(
+            id,
+            title,
+            artist ?: "<unknown>",
+            album,
+            albumId,
+            track,
+            path,
+            path.substringBeforeLast('/').hashCode(),
+        ),
+    )
+
+    @Before
+    fun library() {
         Robolectric.setupContentProvider(Library::class.java, MediaStore.AUTHORITY)
-        val found = songs.all()
+        val phone = "/storage/emulated/0/Music"
+        file(1, "$phone/שיעורים/נח/שיעור 10.mp3", "שיעור 10", "הרב נועם", "נח", 1, track = 10)
+        file(2, "$phone/שיעורים/נח/שיעור 2.mp3", "שיעור 2", "הרב נועם", "נח", 1, track = 2)
+        file(3, "$phone/שיעורים/פתיחה.mp3", "פתיחה", "הרב נועם", "שיעורים", 2)
+        file(4, "$phone/שיעורים ישנים/ישן.mp3", "ישן", null, "שיעורים ישנים", 3)
+        file(5, "$phone/הגפן/ערב.mp3", "ערב", "הגפן", "הופעה חיה", 4, track = 2)
+        file(6, "$phone/הגפן/בוקר.mp3", "בוקר", "הגפן", "הופעה חיה", 4, track = 1)
+        file(7, "/storage/1310-1D44/גיבוי/ערב.mp3", "ערב", "הגפן", "הופעה חיה", 5)
+        file(8, "/storage/1310-1D44/גיבוי/יחד.mp3", "יחד", "הדקל, הגפן", "יחד", 6)
+        file(9, "/storage/1310-1D44/גיבוי/גפנים.mp3", "גפנים", "הגפנים", "יחד", 6)
+        db.execSQL("INSERT INTO media VALUES (10, 'צלצול', 'הגפן', 'צלצולים', 7, 0, '$phone/r/r.mp3', 7, 1, 0, 0)")
+        rows = 0
+    }
+
+    private suspend fun titles(id: String) = songs.items(id).map { it.title }
+
+    @Test
+    fun `the shelves, with where each folder is and whose each album is`() = runTest {
+        assertEquals(listOf("אמנים", "אלבומים", "תיקיות"), songs.items(null).map { it.title })
+        val folders = songs.items("folder")
         assertEquals(
-            SongFile(7, "בוקר", "הגפן", "הופעה חיה", 3, 2001, "/storage/1310-1D44/Music/הגפן/בוקר.mp3"),
-            found.first(),
+            "the storage itself is not a folder, and neither is one of ringtones",
+            listOf(
+                "גיבוי" to null,
+                "הגפן" to "Music",
+                "נח" to "שיעורים",
+                "שיעורים" to "Music",
+                "שיעורים ישנים" to "Music",
+            ),
+            folders.filter { it.title != "Music" }.map { it.title to it.detail },
         )
         assertEquals(
             "what nobody wrote is not a name",
-            listOf<String?>(null, null),
-            found[1].let {
-                listOf(it.artist, it.album)
-            },
+            listOf("הגפן", "הגפנים", "הדקל, הגפן", "הרב נועם"),
+            titles("artist"),
         )
-        assertEquals("a file that is nowhere is left out", 2, found.size)
-        assertTrue("no ringtones", "is_ringtone" in asked.orEmpty())
-        val folders = SongsLibrary(found).items("folder")
-        assertEquals("the card itself is not a folder", listOf("Music", "הגפן"), folders.map { it.title })
-        assertEquals(listOf(null, "Music"), folders.map { it.detail })
+        val live = songs.items("album").filter { it.title == "הופעה חיה" }
+        assertEquals("the whole copy is first", listOf("album/4", "album/5"), live.map { it.id })
+        assertEquals("הגפן", live.first().detail)
+    }
+
+    @Test
+    fun `the songs of each in their order, with their numbers in the library`() = runTest {
+        val folder = songs.items("folder").first { it.title == "שיעורים" }
+        assertEquals(
+            "2 is before 10, with the folder inside",
+            listOf("שיעור 2", "שיעור 10", "פתיחה"),
+            titles(folder.id),
+        )
+        assertEquals(listOf("2", "1", "3"), songs.items(folder.id).map { it.id })
+        assertEquals("by the tracks", listOf("בוקר", "ערב"), titles("album/4"))
+        assertEquals(
+            "also with others, and not another of a longer name",
+            listOf("ערב", "בוקר", "ערב", "יחד"),
+            titles("artist/הגפן"),
+        )
+    }
+
+    @Test
+    fun `only what is needed is read, however many songs there are`() = runTest {
+        repeat(3000) { file(100 + it, "/storage/emulated/0/Music/אוסף/$it.mp3", "שיר $it", "אמן", "אוסף", 8) }
+        val folder = songs.items("folder").first { it.title == "נח" }
+        assertEquals("a row for each folder", 6, rows)
+        rows = 0
+        assertEquals(2, songs.items(folder.id).size)
+        assertEquals("and the songs of that one", 2, rows)
     }
 
     @Test
@@ -82,6 +171,7 @@ class MediaStoreSongsTest {
     }
 
     private companion object {
-        var asked: String? = null
+        lateinit var db: SQLiteDatabase
+        var rows = 0
     }
 }

@@ -40,7 +40,7 @@ class MusicShelves(private val library: PlayerLink) {
      */
     suspend fun folders(): List<LibraryItem>? {
         val top = shelf(MusicKind.FOLDER) ?: return null
-        if (top.size > STORAGES) return top
+        if (top.size > STORAGES || !library.nested) return top
         val all = ArrayList<LibraryItem>()
         eachLevel(top) { level, look ->
             level.filterTo(all) { folder -> look(folder).any { it.plays && !it.isAllOf(folder) } }
@@ -86,7 +86,7 @@ class MusicShelves(private val library: PlayerLink) {
         eachLevel(top) { level, _ ->
             val here = best(MusicKind.FOLDER, name, level)
             if (here.isNotEmpty() && here.first().score > (found.firstOrNull()?.score ?: 0.0)) found = here
-            found.none { it.score >= SURE }
+            library.nested && found.none { it.score >= SURE }
         }
         return found
     }

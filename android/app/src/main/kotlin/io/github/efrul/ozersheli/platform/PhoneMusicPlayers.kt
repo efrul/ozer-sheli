@@ -30,7 +30,7 @@ import kotlin.coroutines.resume
  * way to a player, one that has already played.
  *
  * Samsung Music shows its library to cars alone, but takes a list of songs from any app ([PLAY_SONGS]). Its library is
- * then made of the music files of the phone ([SongsLibrary]), once the user lets the assistant see them.
+ * then that of the music files of the phone ([PhoneSongs]), once the user lets the assistant see them.
  */
 class PhoneMusicPlayers(
     private val context: Context,
@@ -181,18 +181,16 @@ class PhoneMusicPlayers(
 
     /** The music files of the phone, for a player that takes them ([PLAY_SONGS]). */
     private inner class Files(private val packageName: String) : Library {
-        private var library: SongsLibrary? = null
+        private val read = HashMap<String?, List<LibraryItem>>()
 
-        override suspend fun items(parent: String?): List<LibraryItem> {
-            val made = library ?: withContext(Dispatchers.Default) { SongsLibrary(songs.all()) }.also { library = it }
-            return withContext(Dispatchers.Default) { made.items(parent) }
-        }
+        override suspend fun items(parent: String?): List<LibraryItem> = songs.items(parent).also { read[parent] = it }
 
+        /** Plays all of [id], whose songs were read before it. */
         override fun play(id: String) {
-            val ids = library?.songs(id).orEmpty().map { it.id }
-            val songs = Intent(PLAY_SONGS).setPackage(packageName).putExtra("base_uri", Media.EXTERNAL_CONTENT_URI)
+            val ids = (read[id] ?: listOf(LibraryItem(id, id))).mapNotNull { it.id.toLongOrNull() }
+            val list = Intent(PLAY_SONGS).setPackage(packageName).putExtra("base_uri", Media.EXTERNAL_CONTENT_URI)
                 .putExtra("list", ids.toLongArray()).putExtra("listPosition", 0)
-            if (ids.isNotEmpty()) context.sendBroadcast(songs)
+            if (ids.isNotEmpty()) context.sendBroadcast(list)
         }
     }
 
@@ -202,6 +200,7 @@ class PhoneMusicPlayers(
         private val session: () -> MediaController?,
     ) : PlayerLink {
         override val tells: Boolean get() = library !is Files || trusted()
+        override val nested: Boolean = library !is Files
 
         override suspend fun items(parent: String?): List<LibraryItem> = library?.items(parent).orEmpty()
 
