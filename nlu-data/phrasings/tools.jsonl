@@ -6038,7 +6038,7 @@
 {"tool": "alarm.dismiss", "text": "להוריד את האלרם"}
 {"tool": "alarm.dismiss", "text": "תסגרי את השעון המצלצל"}
 {"tool": "alarm.dismiss", "text": "תעיף את ההשכמה הקרובה"}
-{"tool": "alarm.dismiss", "text": "תדלג על האלרם הבא"}
+{"tool": "alarm.skip", "text": "תדלג על האלרם הבא"}
 {"tool": "alarm.dismiss", "text": "תפסיקו את הצלצול של השעון"}
 {"tool": "alarm.dismiss", "text": "להשבית את המעורר"}
 {"tool": "alarm.dismiss", "text": "בטלי את הקימה של מחר בבוקר"}
@@ -6067,7 +6067,7 @@
 {"tool": "alarm.dismiss", "text": "די, ערתי"}
 {"tool": "alarm.dismiss", "text": "סגור את ההשכמה"}
 {"tool": "alarm.dismiss", "text": "בלי השכמה היום"}
-{"tool": "alarm.dismiss", "text": "דלג על המעורר"}
+{"tool": "alarm.skip", "text": "דלג על המעורר"}
 {"tool": "alarm.dismiss", "text": "תוריד את השעון"}
 {"tool": "alarm.dismiss", "text": "אלארם סטופ"}
 {"tool": "alarm.dismiss", "text": "תכבו את המעורר"}
