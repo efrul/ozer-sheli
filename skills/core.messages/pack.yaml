@@ -50,16 +50,28 @@ tools:
           as: c
         - call: sms.send
           args: { number: "{c.phone}", text: "{text}", name: "{c.name}" }
-          if: "c.found && app == 'sms'"
+          if: "c.found && !c.ambiguous && app == 'sms'"
           as: m
         - call: whatsapp.open_chat
           args: { phone: "{c.intl}", text: "{text}" }
-          if: "c.found && app == 'whatsapp'"
+          if: "c.found && !c.ambiguous && app == 'whatsapp'"
+        # "לאיזה נועם?": nothing is sent before it is clear to whom. A row for each contact that the name fits as well.
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          if: "c.ambiguous"
+          as: which
     # A message that went out cannot be taken back: always a preview first, [ביטול] [אישור].
     confirm: always
     say:
-      he: "{m.text|default:פתחתי וואטסאפ עם ההודעה.}"
+      he: "{result.text|default:פתחתי וואטסאפ עם ההודעה.}"
       he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    rows:
+      each: result.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      # To the number, as sms.to_number, which has the same choice of SMS or WhatsApp and asks before it sends.
+      request: { he: "לשלוח הודעה ל-{item.dial} {text}" }
     sentences:
       he:
         - "~send ל{contact} <sms_word> [ש]{text}"
@@ -128,11 +140,21 @@ tools:
           as: c
         - call: whatsapp.open_chat
           args: { phone: "{c.intl}", text: "{text}" }
-          if: "c.found"
+          if: "c.found && !c.ambiguous"
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          if: "c.ambiguous"
+          as: which
     confirm: never
     say:
-      he: "פתחתי וואטסאפ ל{contact}: {text}"
+      he: "{result.text|default:פתחתי וואטסאפ עם ההודעה.}"
       he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    rows:
+      each: result.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "לשלוח וואטסאפ ל-{item.dial} {text}" }
     sentences:
       he:
         - "~send ל{contact} [הודעה] (ב|דרך|ב-) <whatsapp> [ש]{text}"

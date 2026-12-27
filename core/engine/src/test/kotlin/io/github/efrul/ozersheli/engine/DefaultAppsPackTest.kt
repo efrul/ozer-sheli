@@ -56,6 +56,65 @@ class DefaultAppsPackTest {
     }
 
     @Test
+    fun `nothing is sent while it is not clear to whom`() = runTest {
+        val two = FakeBuiltin("contacts.find") {
+            BuiltinResult(
+                data = mapOf(
+                    "found" to true,
+                    "ambiguous" to true,
+                    "name" to "נועם לוי",
+                    "phone" to "0521112222",
+                    "intl" to "972521112222",
+                    "text" to "לאיזה נועם? נועם לוי או נועם כהן?",
+                    "items" to listOf(
+                        mapOf("name" to "נועם לוי", "detail" to "נייד · 052-111-2222", "dial" to "052-111-2222"),
+                        mapOf("name" to "נועם כהן", "detail" to "בית · 03-555-3333", "dial" to "03-555-3333"),
+                    ),
+                ),
+            )
+        }
+        val here = FakeBuiltin("location.here") { BuiltinResult(data = mapOf("text" to "חיפה", "lat" to 1, "lon" to 2)) }
+        val asks = ToolInvoker(
+            registry = SkillRegistry.build(
+                listOf("core.messages", "app.maps")
+                    .map { InstalledPack(PackLoader.load(Path.of("../../skills", it)).pack!!) },
+            ),
+            builtins = listOf(two, sms, here).associateBy { it.id },
+            launcher = launcher,
+            capabilities = Apps(setOf("com.whatsapp")),
+        )
+        val noam = "contact" to mapOf("query" to "נועם")
+        val text = "text" to "אני מאחר"
+        val requests = mapOf(
+            "sms.compose" to mapOf(noam, text, "app" to "sms"),
+            "whatsapp.send" to mapOf(noam, text),
+            "map.send" to mapOf(noam),
+        )
+        val rows = requests.map { (tool, args) ->
+            val answer = asks.invoke(tool, args, BuiltinContext(EngineFixtures.NOW))
+            assertTrue(answer.ok, answer.error)
+            assertEquals("לאיזה נועם? נועם לוי או נועם כהן?", answer.say, tool)
+            assertEquals(2, answer.rows.size, tool)
+            answer.rows[0].request
+        }
+        assertEquals(
+            listOf(
+                "לשלוח הודעה ל-052-111-2222 אני מאחר",
+                "לשלוח וואטסאפ ל-052-111-2222 אני מאחר",
+                "לשלוח את המיקום שלי לנועם לוי",
+            ),
+            rows,
+        )
+        val byWhatsApp = asks.invoke(
+            "sms.compose",
+            mapOf(noam, text, "app" to "whatsapp"),
+            BuiltinContext(EngineFixtures.NOW),
+        )
+        assertEquals("לאיזה נועם? נועם לוי או נועם כהן?", byWhatsApp.say)
+        assertTrue(sms.calls.isEmpty() && here.calls.isEmpty() && launcher.launched.isEmpty())
+    }
+
+    @Test
     fun `navigation opens the chosen app, and Waze without a choice`() = runTest {
         val destination = "destination" to mapOf("query" to "חיפה")
         assertTrue(run("navigate.to", destination).ok)

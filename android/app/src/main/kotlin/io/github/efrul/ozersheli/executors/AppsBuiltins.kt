@@ -176,7 +176,8 @@ internal object CallMode {
  *
  * Since 0.5 (U7, docs/design/screens.md §18): `ambiguous` when several contacts fit the name as well
  * ([ContactsDirectory.ambiguous]), with `text` ("לאיזה נועם? נועם לוי, נועם כהן או נועם ומיכל?") and `items`, a row
- * for each (`name`, `kind`, `phone`, `detail` "נייד · 050-123-4567", `request` "להתקשר לנועם לוי"). When the next
+ * for each (`name`, `kind`, `phone`, `dial`, the number as a row's own request says it, `detail` "נייד · 050-123-4567",
+ * `request` "להתקשר לנועם לוי"). When the next
  * search, within [PICK_WINDOW_MINUTES], is one of them by its full name, it is remembered as that name's contact.
  * And `line` (`mobile`, `home` or `work`): that number of theirs ("תתקשרו לאמא בבית"). When the contact has none, `text`
  * says so and `items` are the numbers that there are, as when it is not clear who.
@@ -221,9 +222,10 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                 "items" to shown.map { match ->
                     val phone = match.phone
                     val number = CallLines.number(phone.number)
+                    val dial = CallLines.dialed(phone.number)
                     // Two contacts by the same full name are told apart by their numbers.
                     val target = when {
-                        (sameNames[phone.name] ?: 0) > 1 -> CallLines.dialed(phone.number)
+                        (sameNames[phone.name] ?: 0) > 1 -> dial
                         line != null -> "${phone.name} ב${line.word}"
                         else -> phone.name
                     }
@@ -231,6 +233,7 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                         "name" to phone.name,
                         "kind" to phone.kind,
                         "phone" to number,
+                        "dial" to dial,
                         "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),
                         "request" to "להתקשר ${hebrewPrefix("ל", target)}",
                     )
@@ -256,12 +259,14 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                 "text" to "לא מצאתי$whom מספר ב${line.word}. יש $there.",
                 "items" to others.map { phone ->
                     val number = CallLines.number(phone.number)
+                    val dial = CallLines.dialed(phone.number)
                     mapOf(
                         "name" to phone.name,
                         "kind" to phone.kind,
                         "phone" to number,
+                        "dial" to dial,
                         "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),
-                        "request" to "להתקשר ${hebrewPrefix("ל", CallLines.dialed(phone.number))}",
+                        "request" to "להתקשר ${hebrewPrefix("ל", dial)}",
                     )
                 },
             ),
