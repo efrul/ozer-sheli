@@ -104,7 +104,7 @@ interface WidgetDependencies {
      */
     suspend fun month(today: LocalDate, offset: Int = 0): WidgetMonth? = null
 
-    /** Changes to what the month shows (our events); the widget is drawn again after each. */
+    /** Changes to our own events, which the month and "הבא בתור" show; both are drawn again after each. */
     val calendarChanges: Flow<Any> get() = flowOf(Unit)
 }
 

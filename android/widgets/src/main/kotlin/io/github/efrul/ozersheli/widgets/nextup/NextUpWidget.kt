@@ -78,6 +78,7 @@ import io.github.efrul.ozersheli.widgets.widgetDependencies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -107,9 +108,13 @@ class NextUpWidget : GlanceAppWidget() {
             val reminders by deps.reminders.pending.collectAsState(initialReminders)
             // Read on every redraw (each update recomposes): the alarm has no flow, and "today" moves on.
             val now = ZonedDateTime.now(deps.clock)
-            // Nor has the calendar: its events are read again when a redraw comes in another minute.
+            // Nor has the phone's calendar: its events are read again when a redraw comes in another minute.
             val minute = now.toLocalDateTime().truncatedTo(ChronoUnit.MINUTES)
-            val events by produceState(initialEvents, minute) { value = deps.upcomingEvents(minute) }
+            val events by produceState(initialEvents, minute) {
+                value = deps.upcomingEvents(minute)
+                // An update that comes while this one is still alive only draws again: what changed is read from here.
+                deps.calendarChanges.drop(1).collect { value = deps.upcomingEvents(minute) }
+            }
             val items = nextUpItems(reminders, deps.nextAlarm(), events)
             WidgetTheme(settings, appearance) { NextUpContent(items, now) }
         }
