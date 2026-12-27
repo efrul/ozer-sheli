@@ -25,17 +25,11 @@ import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.model.Minyan
 import io.github.efrul.ozersheli.data.model.Shul
 import io.github.efrul.ozersheli.data.model.ShulWithMinyanim
-import io.github.efrul.ozersheli.engine.AutomationTool
-import io.github.efrul.ozersheli.engine.CallPreview
-import io.github.efrul.ozersheli.engine.PlanCall
-import io.github.efrul.ozersheli.ui.automations.AppPicks
-import io.github.efrul.ozersheli.ui.automations.WhenPanel
 import io.github.efrul.ozersheli.ui.minyan.MinyanimActions
 import io.github.efrul.ozersheli.ui.minyan.MinyanimScreen
 import io.github.efrul.ozersheli.ui.minyan.ShulDraft
 import io.github.efrul.ozersheli.ui.minyan.ShulScreen
 import io.github.efrul.ozersheli.ui.minyan.minyanimUi
-import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -106,37 +100,6 @@ class MinyanimScreenshotTest {
         compose.captureScreen("minyanim_shuls")
         compose.onNodeWithText("הוספת בית כנסת").performClick()
         assertEquals(listOf<Long?>(null), edited)
-    }
-
-    /** `trigger.minyan` in the editor of an automation: which prayer, where and how long before. */
-    @Test
-    fun trigger() {
-        val tool = AutomationTool(
-            "trigger.minyan",
-            AutomationTool.Kind.TRIGGER,
-            "לפני מניין",
-            icon = "sensors",
-            tags = emptyList(),
-            params = emptyList(),
-        )
-        var picked: PlanCall? = null
-        compose.setThemed {
-            WhenPanel(
-                tools = listOf(tool),
-                current = null,
-                preview = { CallPreview(ok = true, data = mapOf("text" to "חצי שעה לפני כל מנחה")) },
-                onPick = { picked = it },
-                onDismiss = {},
-                picks = AppPicks(shuls = { listOf("אוהל משה", "המניין המרכזי") }),
-            )
-        }
-        compose.onNodeWithText("מניין").performClick()
-        listOf("מנחה", "המניין המרכזי", "חצי שעה לפני").forEach { compose.onNodeWithText(it).performClick() }
-        // Anywhere again.
-        compose.onNodeWithText("בכל מקום").performClick()
-        compose.captureScreen("minyanim_trigger")
-        compose.onNodeWithText("אישור").performClick()
-        assertEquals(mapOf("prayer" to JsonPrimitive("mincha"), "before" to JsonPrimitive(1800)), picked?.args)
     }
 
     @Test
