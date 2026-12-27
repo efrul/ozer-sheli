@@ -10,8 +10,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -24,6 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.Note
@@ -104,8 +108,8 @@ class NotesScreenTest {
             calls += "delete lists ${lists.joinToString("+") { it.name }}"
         }
 
-        override fun check(item: ListItem) {
-            calls += "check ${item.text}"
+        override fun check(item: ListItem, done: Boolean) {
+            calls += "check ${item.text} $done"
         }
 
         override fun check(row: NoteItem, done: Boolean) {
@@ -205,8 +209,32 @@ class NotesScreenTest {
         compose.onNodeWithText("רעיונות").assertExists()
         compose.onNodeWithText("קניות").performClick()
         tool("הוספה לקניות").performClick()
-        compose.onNodeWithText("קפה").performClick()
-        assertEquals(listOf("open list 1", "open list 1 to add", "check קפה"), calls)
+        box("קפה").performClick()
+        assertEquals(listOf("open list 1", "open list 1 to add", "check קפה true"), calls)
+    }
+
+    /** From the trial of 2026-12-27: the whole row was a check box, and a tap that was to open the list checked an item. */
+    @Test
+    fun `beside its box, a row of a card opens the list or the note`() {
+        rows = listOf(NoteItem(id = 1, noteId = 1, text = "בצל"))
+        open(lists = lists)
+        compose.onNodeWithText("קפה", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("בצל", useUnmergedTree = true).performClick()
+        assertEquals(listOf("open list 1", "open קוד לשער"), calls)
+        box("קפה").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun `a row that is checked in its card stays in its place there`() {
+        val texts = listOf("א1", "א2", "א3", "א4", "א5", "א6", "א7")
+        rows = texts.mapIndexed { i, text -> NoteItem(id = i + 1L, noteId = 1, text = text, position = i) }
+        open()
+        rows = rows.map { it.copy(done = it.id == 2L) }
+        compose.waitForIdle()
+        val shown = texts.take(5).map { box(it).fetchSemanticsNode().positionInRoot.y }
+        assertEquals(shown.sorted(), shown)
+        box("א6").assertDoesNotExist()
+        compose.onNodeWithText("ועוד 2", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -214,11 +242,11 @@ class NotesScreenTest {
         rows =
             listOf(NoteItem(id = 1, noteId = 1, text = "בצל", done = true), NoteItem(id = 2, noteId = 1, text = "שום"))
         open()
-        compose.onNodeWithText("שום").performClick()
-        compose.onNodeWithText("בצל").performClick()
+        box("שום").performClick()
+        box("בצל").performClick()
         assertEquals(listOf("check row שום true", "check row בצל false"), calls)
-        // A long press on a row chooses the note, and then a tap on a row is a tap on the note.
-        compose.onNodeWithText("שום").performTouchInput { longClick() }
+        // A long press on a box chooses the note, and then a tap on it is a tap on the note.
+        box("שום").performTouchInput { longClick() }
         compose.onNodeWithText("אחד נבחר").assertExists()
         compose.onNodeWithText("בצל", useUnmergedTree = true).performClick()
         compose.onNodeWithText("אחד נבחר").assertDoesNotExist()
@@ -322,6 +350,9 @@ class NotesScreenTest {
         compose.onNodeWithText(first).performTouchInput { longClick() }
         more.forEach { compose.onNodeWithText(it).performClick() }
     }
+
+    /** The check box of a row in a card, which is called by its text. */
+    private fun box(text: String) = compose.onNode(isToggleable() and hasContentDescription(text))
 
     private fun tool(name: String) = compose.onNodeWithContentDescription(name)
 

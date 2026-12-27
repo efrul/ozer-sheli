@@ -82,6 +82,13 @@ class AssistActivity : ComponentActivity() {
      */
     private var locked by mutableStateOf(false)
 
+    /**
+     * Whether what was asked for may be a screen of the app, which opens in place of this window: until that is known
+     * nothing is drawn here, and the assistant is not seen on the way to it. Widgets and icons open a screen themselves;
+     * this is for an icon that was put on the home screen before they did, and for an action that has changed since.
+     */
+    private var opening by mutableStateOf(false)
+
     /** The tool a widget asked to listen for while the microphone permission was asked ([MODE_ACTION]). */
     private var listenFor: String? = null
 
@@ -154,27 +161,29 @@ class AssistActivity : ComponentActivity() {
         }
         setContent {
             val appearance by graph.appearance.collectAsStateWithLifecycle()
-            OzerAppTheme(appearance) {
-                val state by controller.state.collectAsStateWithLifecycle()
-                val level by controller.level.collectAsStateWithLifecycle()
-                val ranked by remember { graph.suggestions.observe() }.collectAsStateWithLifecycle(emptyList())
-                val create = remember { createMenuItems(this@AssistActivity) }
-                // Whoever asks from a headset touches nothing: the screen stays on until they were heard and answered.
-                val talking = state.speaking || state.phase == AssistantPhase.LISTENING ||
-                    state.phase == AssistantPhase.THINKING
-                SideEffect { window.decorView.keepScreenOn = talking }
-                AssistantOverlay(
-                    state = state,
-                    level = { level },
-                    suggestions = if (locked) emptyList() else ranked.toChips(),
-                    onEvent = ::onEvent,
-                    createItems = create,
-                )
-                LaunchedEffect(state.result) {
-                    val result = state.result
-                    if (result?.autoClose == true) {
-                        awaitRead(this@AssistActivity, result)
-                        finish()
+            if (!opening) {
+                OzerAppTheme(appearance) {
+                    val state by controller.state.collectAsStateWithLifecycle()
+                    val level by controller.level.collectAsStateWithLifecycle()
+                    val ranked by remember { graph.suggestions.observe() }.collectAsStateWithLifecycle(emptyList())
+                    val create = remember { createMenuItems(this@AssistActivity) }
+                    // Whoever asks from a headset touches nothing: the screen stays on until they were heard and answered.
+                    val talking = state.speaking || state.phase == AssistantPhase.LISTENING ||
+                        state.phase == AssistantPhase.THINKING
+                    SideEffect { window.decorView.keepScreenOn = talking }
+                    AssistantOverlay(
+                        state = state,
+                        level = { level },
+                        suggestions = if (locked) emptyList() else ranked.toChips(),
+                        onEvent = ::onEvent,
+                        createItems = create,
+                    )
+                    LaunchedEffect(state.result) {
+                        val result = state.result
+                        if (result?.autoClose == true) {
+                            awaitRead(this@AssistActivity, result)
+                            finish()
+                        }
                     }
                 }
             }
@@ -304,16 +313,23 @@ class AssistActivity : ComponentActivity() {
             WidgetIntents.MODE_RUN -> {
                 controller.reset()
                 val id = intent?.getStringExtra(WidgetIntents.EXTRA_SUGGESTION_ID)
-                lifecycleScope.launch { graph.runSuggestion(controller, this@AssistActivity, id, opened = ::finish) }
+                opening = true
+                lifecycleScope.launch {
+                    opening = id?.let { graph.suggestions.find(it) }?.action?.does is ActionDoes.OpenScreen
+                    graph.runSuggestion(controller, this@AssistActivity, id, opened = ::finish)
+                }
             }
 
             // "הפעולות שלי": an action that is gone leaves the window open, as above.
             WidgetIntents.MODE_ACTION -> {
                 controller.reset()
                 val id = intent?.getStringExtra(WidgetIntents.EXTRA_ACTION_ID)
+                opening = true
                 lifecycleScope.launch {
+                    val does = graph.widgetAction(id)?.does
+                    opening = does is ActionDoes.OpenScreen
                     // One that listens asks for the microphone first, and then listens for its tool.
-                    val tool = (graph.widgetAction(id)?.does as? ActionDoes.Listen)?.toolId
+                    val tool = (does as? ActionDoes.Listen)?.toolId
                     if (tool != null && !hasMic()) {
                         listenFor = tool
                         micPermission.launch(Manifest.permission.RECORD_AUDIO)

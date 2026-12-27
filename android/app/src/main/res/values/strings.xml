@@ -171,7 +171,7 @@
     <string name="greeting_night">לילה טוב</string>
     <string name="home_battery_chip">סוללה: %1$d%%</string>
     <string name="home_suggested_why">למה זה מוצע?</string>
-    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. ב\"עריכה\" קובעים מתי להציע כל פעולה, גם לפי תנאי. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
+    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכול מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. ב\"עריכה\" קובעים מתי להציע כל פעולה, גם לפי תנאי. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
     <string name="home_alarm_chip">שעון מעורר: %1$s</string>
     <string name="home_zman_chip">%1$s. הקשה מציגה את כל הזמנים של היום</string>
     <string name="home_candles_chip">הדלקת נרות: %1$s</string>
@@ -657,7 +657,7 @@
     <string name="onboarding_done">סיום</string>
     <string name="onboarding_granted">מוכן</string>
     <string name="onboarding_welcome_title">ברוכים הבאים לעוזר שלי</string>
-    <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכל נשמר רק אצלכם.</string>
+    <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכול נשמר רק אצלכם.</string>
     <string name="onboarding_assistant_title">עוזר ברירת מחדל</string>
     <string name="onboarding_assistant_body">כשעוזר שלי הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב"עוזר שלי".</string>
     <string name="onboarding_assistant_action">בחירת עוזר</string>

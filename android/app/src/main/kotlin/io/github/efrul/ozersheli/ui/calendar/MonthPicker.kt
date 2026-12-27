@@ -1,7 +1,7 @@
 package io.github.efrul.ozersheli.ui.calendar
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
@@ -39,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,7 +52,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -60,6 +61,7 @@ import io.github.efrul.ozersheli.builtins.HebrewDateParts
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.HebrewYearly
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.designsystem.component.closesOnTap
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -118,6 +120,12 @@ internal fun MonthPicker(
                     style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold),
                     textAlign = TextAlign.Center,
                     maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp,
+                        maxFontSize = rowTitleStyle.fontSize,
+                        stepSize = 0.5.sp,
+                    ),
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { year++ }, modifier = Modifier.width(38.dp)) {
@@ -180,10 +188,11 @@ private fun TopPanel(onDismiss: () -> Unit, title: String, content: @Composable 
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        // Beside the panel and not around it: what a name is given to takes in everything under it.
+        Box(Modifier.fillMaxSize().closesOnTap(onDismiss))
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clickable(interactionSource = null, indication = null, onClick = onDismiss)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 10.dp)
@@ -197,7 +206,7 @@ private fun TopPanel(onDismiss: () -> Unit, title: String, content: @Composable 
                 modifier = Modifier
                     .widthIn(max = 420.dp)
                     // A tap between the buttons stays in the panel.
-                    .clickable(interactionSource = null, indication = null, enabled = true, onClick = {})
+                    .pointerInput(Unit) { detectTapGestures { } }
                     .semantics { paneTitle = title },
             ) {
                 Column(
@@ -251,7 +260,8 @@ private fun MonthTile(
                     style = rowDetailStyle.copy(fontSize = 11.sp, lineHeight = 14.sp),
                     color = if (chosen) colors.onPrimary else colors.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
                 )
             }
         }

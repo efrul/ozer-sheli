@@ -24,7 +24,12 @@ data class ListsRoute(val create: Boolean = false)
 
 /** One list, ready to add to it by the keyboard ([focusAdd]) or by voice ([dictate]). */
 @Serializable
-data class ListRoute(val id: Long, val focusAdd: Boolean = false, val dictate: Boolean = false)
+data class ListRoute(val id: Long, val focusAdd: Boolean = false, val dictate: Boolean = false) {
+    companion object {
+        /** In place of an [id]: the shopping list, which the screen finds by its name, or makes. */
+        const val SHOPPING = -2L
+    }
+}
 
 @Serializable
 data object CustomizeRoute

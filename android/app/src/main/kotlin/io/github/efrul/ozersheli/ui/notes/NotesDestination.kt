@@ -116,22 +116,10 @@ private class UndoableNotesActions(
 
     override fun deleteLists(lists: List<TaskList>) = vm.deleteLists(lists)
 
-    /** What is checked in a list's card leaves it, so it can be put back too. */
-    override fun check(item: ListItem) {
-        vm.check(item, done = true)
-        checked(item.text) { vm.check(item, done = false) }
-    }
+    /** What is checked stays in its place in the card, where another tap takes the mark away: nothing is said. */
+    override fun check(item: ListItem, done: Boolean) = vm.check(item, done)
 
-    override fun check(row: NoteItem, done: Boolean) {
-        vm.check(row, done)
-        if (done) checked(row.text) { vm.check(row, done = false) }
-    }
-
-    private fun checked(text: String, onUndo: () -> Unit) = messages?.show(
-        resources.getString(R.string.list_item_checked, text),
-        resources.getString(R.string.action_undo),
-        onUndo,
-    )
+    override fun check(row: NoteItem, done: Boolean) = vm.check(row, done)
 
     private fun undoable(said: Int, notes: List<Note>, onUndo: () -> Unit) {
         val text = resources.getQuantityString(said, notes.size, notes.size)

@@ -166,6 +166,31 @@ object CalendarModel {
         return day
     }
 
+    /** The place of the month of [basis] that [date] is in, among all of them in their order. */
+    fun page(basis: MonthBasis, date: LocalDate): Int = when (basis) {
+        MonthBasis.GREGORIAN -> date.year * MONTHS_IN_YEAR + date.monthValue - 1
+
+        MonthBasis.HEBREW -> HebrewDateParts.of(date).let {
+            monthsBefore(it.year) + HebrewDateParts.months(it.year).indexOf(it.month)
+        }
+    }
+
+    /** The first day of the month of [basis] whose [page] this is. */
+    fun at(basis: MonthBasis, page: Int): LocalDate = when (basis) {
+        MonthBasis.GREGORIAN -> LocalDate.of(page.floorDiv(MONTHS_IN_YEAR), page.mod(MONTHS_IN_YEAR) + 1, 1)
+
+        MonthBasis.HEBREW -> {
+            // The year is this one or the one beside it.
+            var year = (page * CYCLE_YEARS + CYCLE_MONTHS) / CYCLE_MONTHS
+            while (monthsBefore(year) > page) year--
+            while (monthsBefore(year + 1) <= page) year++
+            HebrewDateParts(1, HebrewDateParts.months(year)[page - monthsBefore(year)], year).date
+        }
+    }
+
+    /** The Hebrew months before Tishrei of [year], from the first year: 235 of them in every 19 years. */
+    private fun monthsBefore(year: Int): Int = (CYCLE_MONTHS * year - CYCLE_MONTHS + 1).floorDiv(CYCLE_YEARS)
+
     /** The year of [basis] that [date] is in. */
     fun year(basis: MonthBasis, date: LocalDate): Int =
         if (basis == MonthBasis.HEBREW) HebrewDateParts.of(date).year else date.year
@@ -299,5 +324,7 @@ object CalendarModel {
 
     private const val DAYS_IN_WEEK = 7
     private const val MONTHS_IN_YEAR = 12
+    private const val CYCLE_YEARS = 19
+    private const val CYCLE_MONTHS = 235
     private const val MAX_MARKS = 3
 }

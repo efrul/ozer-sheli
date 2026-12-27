@@ -13,7 +13,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,7 +118,7 @@ fun CreateMenuScrim(transition: Transition<Boolean>, onClose: () -> Unit, modifi
             Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
-                .clickable(interactionSource = null, indication = null, onClick = onClose),
+                .closesOnTap(onClose),
         )
     }
 }

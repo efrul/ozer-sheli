@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.ui.common.rememberToday
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -41,53 +42,80 @@ fun CalendarDestination(
 ) {
     val context = LocalContext.current
     val zone = graph.clock.zone
-    val today = remember { LocalDate.now(graph.clock) }
+    val today = rememberToday(graph.clock)
     val prefs = remember { CalendarPrefs.of(context) }
     val settings by graph.settings.calendar.collectAsStateWithLifecycle(initialValue = null)
     var chosen by remember { mutableStateOf<MonthBasis?>(null) }
     var anchor by rememberSaveable { mutableStateOf(start ?: today) }
     var selected by rememberSaveable { mutableStateOf(start ?: today) }
+    // Who left the calendar on today finds it on today, also when that is another day by now.
+    var opened by rememberSaveable { mutableStateOf(today) }
+    LaunchedEffect(today) {
+        if (selected == opened && today != opened) {
+            selected = today
+            anchor = today
+        }
+        opened = today
+    }
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
     val where = place ?: return
     val now = settings ?: return
     val basis = chosen.takeIf { now.dates == CalendarDates.BOTH } ?: CalendarPrefs.basis(prefs, now.dates)
     val dates = remember(where) { HebrewDates(where.inIsrael) }
 
-    val shown = remember(basis, anchor, dates) { CalendarModel.month(basis, anchor, dates) }
-    val from = shown.first
-    val until = shown.last.plusDays(1)
+    // With the months beside it, which are seen as soon as the finger turns to them.
+    val page = CalendarModel.page(basis, anchor)
+    val (from, until) = remember(basis, page) {
+        CalendarModel.at(basis, page - 1).minusDays(WEEK) to CalendarModel.at(basis, page + 2).plusDays(WEEK)
+    }
     val ours by remember(from, until) {
         graph.events.observeBetween(dayStart(from, zone), dayStart(until, zone))
     }.collectAsStateWithLifecycle(initialValue = emptyList())
-    var others by remember(from, until) { mutableStateOf(MonthOthers()) }
+    var others by remember { mutableStateOf(MonthOthers()) }
     LaunchedEffect(from, until, ours, now) {
         others = withContext(Dispatchers.IO) { monthOthers(graph, from, until, zone, now) }
     }
     val byDay = remember(ours, from, until) { CalendarModel.occurrences(ours, from, until, zone) }
-    val month = remember(shown, byDay, others) {
-        CalendarModel.marked(shown) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
+    // The dates of a month are worked out once, and its marks when what is on its days changes.
+    val plain = remember(basis, dates) { mutableMapOf<Int, CalendarMonth>() }
+    val months = remember(basis, dates, byDay, others) {
+        { at: Int ->
+            val month = plain.getOrPut(at) { CalendarModel.month(basis, CalendarModel.at(basis, at), dates) }
+            CalendarModel.marked(month) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
+        }
     }
-    var device by remember(selected) { mutableStateOf(emptyList<DayEntry>()) }
+    val month = remember(months, page) { months(page) }
+    var device by remember { mutableStateOf(emptyMap<LocalDate, List<DayEntry>>()) }
     LaunchedEffect(selected, now) {
-        device = if (now.deviceEvents) withContext(Dispatchers.IO) { deviceEntries(graph, selected) } else emptyList()
+        // The days beside the selected one too, for the finger that turns to them.
+        val days = listOf(selected, selected.plusDays(1), selected.minusDays(1))
+        device = device.filterKeys { now.deviceEvents && it in days }
+        if (!now.deviceEvents) return@LaunchedEffect
+        days.forEach { day ->
+            val entries = withContext(Dispatchers.IO) { deviceEntries(graph, day) }
+            device = device + (day to entries)
+        }
     }
-    // Both stay the same objects until something in them changes, so that the month and the day's list are not composed
+    val entries = remember(byDay, others, device) {
+        { day: LocalDate ->
+            CalendarModel.sorted(
+                byDay[day].orEmpty().map { CalendarModel.entry(it, zone) } +
+                    device[day].orEmpty() +
+                    others.reminders.filter { it.first == day }.map { it.second },
+            )
+        }
+    }
+    // It stays the same object until something in it changes, so that the month and the day's list are not composed
     // again for anything else.
-    val view = remember(month, selected, byDay, others, device, dates, now.dates) {
-        val entries = CalendarModel.sorted(
-            byDay[selected].orEmpty().map { CalendarModel.entry(it, zone) } +
-                device +
-                others.reminders.filter { it.first == selected }.map { it.second },
-        )
+    val view = remember(month, months, selected, entries, dates, now.dates) {
         CalendarView(
             month = month,
             selected = selected,
-            selectedHebrew = dates.format(selected, withYear = false),
             today = today,
             entries = entries,
-            holiday = dates.holiday(selected),
             dates = dates,
             shown = now.dates,
+            months = months,
         )
     }
     val actions = remember(context, prefs, basis, onAdd, onEdit, onReminder, onZmanim, onSettings) {
@@ -142,6 +170,8 @@ fun CalendarDestination(
     }
     CalendarScreen(view = view, actions = actions, onBack = onBack)
 }
+
+private const val WEEK = 7L
 
 private suspend fun deviceEntries(graph: AppGraph, day: LocalDate): List<DayEntry> {
     val calendar = graph.phoneCalendar

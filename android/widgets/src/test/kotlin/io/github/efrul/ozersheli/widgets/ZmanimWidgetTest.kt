@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
 import io.github.efrul.ozersheli.widgets.zmanim.ZmanimDay
+import io.github.efrul.ozersheli.widgets.zmanim.ZmanimWidget
 import io.github.efrul.ozersheli.widgets.zmanim.shortName
 import io.github.efrul.ozersheli.widgets.zmanim.zmanimDay
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -37,11 +39,26 @@ class ZmanimWidgetTest {
         assertEquals(wednesday.plusDays(1), zmanimDay(wednesday.atTime(23, 0), ::day).date)
     }
 
+    /** Only candle lighting was chosen: on Wednesday the widget shows Friday's. */
+    @Test
+    fun aZmanThatIsNotEveryDayIsShownFromItsNextDay() {
+        val friday = wednesday.plusDays(2)
+        val shown = zmanimDay(wednesday.atTime(9, 0)) { date ->
+            val candles = WidgetZman("candle_lighting", "הדלקת נרות", date.atTime(15, 58))
+            day(date).copy(zmanim = listOfNotNull(candles.takeIf { date == friday }))
+        }
+        assertEquals(friday, shown.date)
+    }
+
+    @Test
+    fun midnightIsAmongTheDefaults() = assertTrue("chatzot_layla" in ZmanimWidget.SHOWN)
+
     @Test
     fun theLongNamesAreShortened() {
         val at = wednesday.atTime(9, 3)
         assertEquals("סוף שמע", WidgetZman("sof_shma", "סוף זמן קריאת שמע", at).shortName(context))
         assertEquals("סוף תפילה", WidgetZman("sof_tefila", "סוף זמן תפילה", at).shortName(context))
+        assertEquals("צאת לרבנו תם", WidgetZman("tzeit_rt", "צאת הכוכבים לרבנו תם", at).shortName(context))
         assertEquals("פלג המנחה", WidgetZman("plag", "פלג המנחה", at).shortName(context))
     }
 }

@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.ui.calendar
 
+import androidx.compose.runtime.saveable.listSaver
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.nlu.slots.SaidWhen
@@ -65,6 +66,18 @@ internal data class EventWriting(
     }
 
     companion object {
+        /** For when the screen is turned over: [said] is read again from the line. */
+        val Saver = listSaver<EventWriting?, Any?>(
+            save = { writing -> writing?.let { listOf(it.draft, ArrayList(it.byHand), it.usual) }.orEmpty() },
+            restore = { (draft, byHand, usual) ->
+                EventWriting(
+                    draft = draft as EventDraft,
+                    byHand = (byHand as List<*>).filterIsInstance<Part>().toSet(),
+                    usual = usual as Int?,
+                )
+            },
+        )
+
         private fun nameOf(repeat: SaidWhen.Repeat, hebrew: Boolean): String = when (repeat) {
             SaidWhen.Repeat.YEARLY -> if (hebrew) "HEBREW_YEARLY" else "YEARLY"
             else -> repeat.name

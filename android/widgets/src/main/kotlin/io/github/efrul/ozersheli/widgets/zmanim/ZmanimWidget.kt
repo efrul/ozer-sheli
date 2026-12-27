@@ -39,7 +39,7 @@ import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.R
@@ -103,13 +103,14 @@ class ZmanimWidget : GlanceAppWidget() {
             val place by deps.settings.zmanim.collectAsState(initialPlace)
             // Read on every redraw, so what passed and what is next follow the clock.
             val now = LocalDateTime.now(deps.clock)
-            val day = remember(now.truncatedTo(ChronoUnit.MINUTES), place) {
+            val shown = settings.zmanim ?: SHOWN
+            val day = remember(now.truncatedTo(ChronoUnit.MINUTES), place, shown) {
                 zmanimDay(now) { date ->
                     ZmanimDay(
                         date = date,
                         place = deps.zmanimPlaceName(place),
                         hebrewDate = deps.hebrewDay(date.atTime(NOON), place).dayAndMonth,
-                        zmanim = deps.dayZmanim(date, place).filter { it.id in ZmanimWidget.SHOWN },
+                        zmanim = deps.dayZmanim(date, place).filter { it.id in shown },
                     )
                 }
             }
@@ -133,12 +134,13 @@ class ZmanimWidget : GlanceAppWidget() {
 
     internal companion object {
         /**
-         * The zmanim it shows, of all the day's (`DayZmanim.day`, as on the zmanim screen): the ten of the sketch
-         * `widgets-cal`, from dawn to nightfall, and candle lighting on its days.
+         * The zmanim it shows until others are chosen in its settings, of all the day's (`DayZmanim.day`, as on the zmanim
+         * screen): the ten of the sketch `widgets-cal`, from dawn to nightfall, midnight, and candle lighting on its days.
          */
         val SHOWN = setOf(
             "alot", "sunrise", "sof_shma", "sof_tefila", "chatzot",
             "mincha_gedola", "mincha_ketana", "plag", "sunset", "tzeit", "candle_lighting",
+            "chatzot_layla",
         )
 
         private val NOON = LocalTime.NOON
@@ -146,11 +148,18 @@ class ZmanimWidget : GlanceAppWidget() {
     }
 }
 
-/** Today's zmanim at [now], from [load]; tomorrow's once today's last one has passed, or when today has none. */
+/**
+ * Today's zmanim at [now], from [load]; tomorrow's once today's last one has passed, or when today has none. When only
+ * candle lighting was chosen it is the next day that has it, always within a week.
+ */
 internal fun zmanimDay(now: LocalDateTime, load: (LocalDate) -> ZmanimDay): ZmanimDay {
-    val today = load(now.toLocalDate())
-    return if (today.zmanim.any { it.at.isAfter(now) }) today else load(now.toLocalDate().plusDays(1))
+    val today = now.toLocalDate()
+    return (0L..WEEK).asSequence().map { load(today.plusDays(it)) }.firstOrNull { day ->
+        day.zmanim.any { it.at.isAfter(now) }
+    } ?: load(today)
 }
+
+private const val WEEK = 7L
 
 /**
  * Also redraws when the clock or the time zone changes, and soon after the next zman passes ([redrawAt]), so the next
@@ -196,6 +205,7 @@ class ZmanimWidgetReceiver : GlanceAppWidgetReceiver() {
 internal fun WidgetZman.shortName(context: Context): String = when (id) {
     "sof_shma" -> context.getString(R.string.widget_zmanim_sof_shma)
     "sof_tefila" -> context.getString(R.string.widget_zmanim_sof_tefila)
+    "tzeit_rt" -> context.getString(R.string.widget_zmanim_tzeit_rt)
     else -> name
 }
 
@@ -204,8 +214,7 @@ private fun ZmanimContent(day: ZmanimDay, next: WidgetZman?, now: LocalDateTime)
     val context = LocalContext.current
     val size = LocalSize.current
     val room = rememberTextRoom()
-    // The zmanim screen (U23), through the catalog's action for it, by its id only.
-    val open = actionStartActivity(WidgetIntents.runAction(context, ActionCatalog.ZMANIM))
+    val open = actionStartActivity(WidgetIntents.openScreen(context, AppScreen.ZMANIM))
     val frame = GlanceModifier.tapTarget(open, context.getString(R.string.widget_zmanim_label))
     val from = next?.let(day.zmanim::indexOf)?.coerceAtLeast(0) ?: 0
     if (size.height < STRIP) {
@@ -291,7 +300,7 @@ private fun ZmanimStrip(zmanim: List<WidgetZman>, from: Int, next: WidgetZman?, 
 
 /**
  * One column of the [plan]: the zmanim under each other, the [next] one highlighted, as in the app. A Column of Glance
- * takes ten children, so eleven zmanim (a day with candle lighting) are in two halves of six places.
+ * takes ten children, so eleven zmanim are in two halves of six places.
  */
 @Composable
 private fun ZmanimColumn(
