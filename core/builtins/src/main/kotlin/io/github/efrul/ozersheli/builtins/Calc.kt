@@ -26,10 +26,33 @@ class CalcPercent(private val numbers: (String) -> Double? = { null }) : Builtin
     override val id: String = "calc.percent"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
-        val percent = Args.requireNumber(args, "percent", numbers)
         val of = Args.requireNumber(args, "of", numbers)
-        val value = percent * of / 100
-        BuiltinResult(data = mapOf("value" to Numbers.value(value), "text" to Numbers.format(value)))
+        // "חצי מ-90" is a part of the number, and not half a percent of it.
+        val part = Args.string(args, "part")?.ifBlank { null }
+        val said: String
+        val value = if (part != null) {
+            val (over, under) = part.split('/').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 && it[1] != 0 }
+                ?: return@guarded BuiltinResult.fail("bad part")
+            said = PARTS[part] ?: part
+            of * over / under
+        } else {
+            val percent = Args.requireNumber(args, "percent", numbers)
+            said = "${Numbers.format(percent)}%"
+            percent * of / 100
+        }
+        BuiltinResult(data = mapOf("value" to Numbers.value(value), "text" to Numbers.format(value), "said" to said))
+    }
+
+    private companion object {
+        val PARTS = mapOf(
+            "1/2" to "חצי",
+            "1/3" to "שליש",
+            "1/4" to "רבע",
+            "1/5" to "חמישית",
+            "1/10" to "עשירית",
+            "2/3" to "שני שליש",
+            "3/4" to "שלושת רבעי",
+        )
     }
 }
 

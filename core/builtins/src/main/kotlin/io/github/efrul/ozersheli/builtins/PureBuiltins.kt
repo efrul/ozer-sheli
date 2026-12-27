@@ -156,8 +156,8 @@ object BuiltinCatalog {
         spec(
             "calc.percent",
             "אחוזים",
-            mapOf("percent" to p(ParamType.NUMBER, true), "of" to p(ParamType.NUMBER, true)),
-            r("value" to ValueType.NUMBER, TEXT to ValueType.TEXT),
+            mapOf("percent" to p(ParamType.NUMBER), "part" to p(ParamType.TEXT), "of" to p(ParamType.NUMBER, true)),
+            r("value" to ValueType.NUMBER, TEXT to ValueType.TEXT, "said" to ValueType.TEXT),
             ToolKind.QUERY,
             pure = true,
         ),

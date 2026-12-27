@@ -44,7 +44,8 @@ class OpenDialogTest {
     private val engine = run {
         val lexicon = LexiconYaml.loadDir(Path.of("../../nlu-data/he"))
         val packs = listOf(
-            "core.lists", "core.messages", "core.calls", "core.device", "core.reminders", "core.notes", "core.assistant",
+            "core.lists", "core.messages", "core.calls", "core.device", "core.reminders", "core.notes",
+            "core.assistant",
             "core.automation", "core.automation.device", "core.calendar",
         )
         val registry = SkillRegistry.build(
@@ -69,6 +70,7 @@ class OpenDialogTest {
                 fake("phone.dial") { mapOf("text" to "התקשרתי.") },
                 fake("sms.send") { mapOf("text" to "שלחתי.") },
                 fake("torch.set", undoable = true),
+                fake("setting.switch"),
                 fake("condition.event") { mapOf("value" to true, "text" to "באמצע פגישה") },
                 fake("steps.wait"),
             ),
@@ -165,6 +167,27 @@ class OpenDialogTest {
         window.join()
         assertEquals(listOf("torch.set on", "torch.set off"), ran.filter { it.startsWith("torch") })
         assertInstanceOf(Response.Done::class.java, engine.undo())
+    }
+
+    @Test
+    fun `a second command is about what was said before it`() = runTest {
+        say("תדליק את הפנס ואחרי שתי שניות תכבה")
+        assertEquals(listOf("torch.set on", "torch.set off"), ran.filter { it.startsWith("torch") })
+        ran.clear()
+        // Not the name alone, which would turn Bluetooth on when it is off.
+        say("תכבה וויפי ובלוטוס")
+        assertEquals(listOf("setting.switch wifi off", "setting.switch bluetooth off"), ran.toList())
+    }
+
+    @Test
+    fun `the verb of a message that waits sends it, and no is nobody's name`() = runTest {
+        assertInstanceOf(Response.NeedsConfirmation::class.java, say("תשלח הודעה לאמא שאני בדרך"))
+        say("תשלח")
+        assertTrue(ran.last().startsWith("sms.send"), ran.toString())
+        ran.clear()
+        assertInstanceOf(Response.NeedsInput::class.java, say("תתקשר"))
+        say("לא")
+        assertEquals(emptyList<String>(), ran)
     }
 
     private companion object {

@@ -18,6 +18,15 @@ lexicon:
       percent_word: "(אחוז|אחוזים|%)"
 
 lists:
+  # A part of a number (calc.percent), and not of a percent: "חצי מ-90".
+  part_of:
+    - { id: "1/2", he: [חצי, מחצית] }
+    - { id: "1/3", he: [שליש] }
+    - { id: "1/4", he: [רבע] }
+    - { id: "1/5", he: [חמישית] }
+    - { id: "1/10", he: [עשירית] }
+    - { id: "2/3", he: [שני שליש, שני שלישים] }
+    - { id: "3/4", he: [שלושת רבעי, שלושה רבעים] }
   # The measures of the Sages, each with its size by every opinion (convert.unit). "מיל" is one only here: with another
   # unit beside it, it is a mile.
   sages_measure:
@@ -148,20 +157,24 @@ tools:
   - id: calc.percent
     kind: query
     name: { he: "אחוזים" }
-    description: { he: "מחשב כמה זה X אחוז מ-Y." }
+    description: { he: "מחשב כמה זה X אחוז מ-Y, וגם חצי, רבע ושליש ממספר." }
     params:
-      percent: { type: number, required: true, ask: { he: "כמה אחוזים?" } }
+      # One of the two is always said.
+      percent: { type: number, required: false }
+      part: { type: enum, list: part_of, required: false }
       of: { type: number, required: true, ask: { he: "מאיזה מספר?" } }
     returns:
       value: { type: number }
     run:
       builtin: calc.percent
-      args: { percent: "{percent}", of: "{of}" }
+      args: { percent: "{percent|default:}", part: "{part|default:}", of: "{of}" }
     say:
-      he: "{percent}% מ-{of} זה {result.text}"
+      he: "{result.said} מ-{of} זה {result.text}"
     sentences:
       he:
-        - "כמה (זה|הם|יוצא) {percent} <percent_word!> (מ|מתוך ){of}"
+        - "כמה (זה|הם|יוצא) {percent!} <percent_word!> (מ|מתוך ){of}"
+        - "כמה (זה|הם|יוצא) {part!} (מ|מתוך |של ){of!}"
+        - "[~calculate [לי]] {part!} (מ|מתוך |של ){of!} [זה כמה|כמה זה]"
         - "{percent} <percent_word!> (מ|מתוך ){of}"
         - "~calculate [לי] {percent} <percent_word!> (מ|מתוך ){of}"
         - "{percent} <percent_word!> (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] (זה כמה|כמה זה|כמה יוצא|זה יוצא כמה)"
@@ -183,12 +196,16 @@ tools:
         params: { percent: 30, of: 200 }
       - text: "הנחה של 15 אחוז על 80 שקל"
         params: { percent: 15, of: 80 }
+      - text: "כמה זה חצי מ-90"
+        params: { part: "1/2", of: 90 }
+      - text: "כמה זה שליש של 600"
+        params: { part: "1/3", of: 600 }
+      - text: "רבע מ-1000"
+        params: { part: "1/4", of: 1000 }
     negatives:
       - "כמה זה 15 כפול 4"
       - "כמה אחוז סוללה יש"
       - "תעביר את הווליום לחמישים אחוז"
-      - "כמה זה חצי מ-90"
-      - "רבע מ-1000"
 
   - id: convert.unit
     kind: query

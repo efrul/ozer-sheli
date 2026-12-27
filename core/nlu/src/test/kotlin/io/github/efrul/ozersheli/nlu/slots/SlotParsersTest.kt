@@ -403,6 +403,15 @@ class HebrewDateTimesTest {
             "היום בחצות|2026-12-17T00:00",
             "הערב בחצות|2026-12-17T00:00",
             "בסוף היום|2026-12-16T19:00",
+            // A day of a month with a dot, and no hour and minutes.
+            "ב-7.3 בשמונה בערב|2027-03-07T20:00",
+            "ב-10.12|2027-12-10T09:00",
+            "ב-30 בחודש הבא בעשר|2027-01-30T10:00",
+            "ב-29 בפברואר בעשר|2028-02-29T10:00",
+            // The part of the day after the day is the hour's.
+            "בעשר מחר בבוקר|2026-12-17T10:00",
+            "בשמונה מחר בערב|2026-12-17T20:00",
+            "בליל שבת בעשר|2026-12-18T22:00",
         ],
     )
     fun `parses date and time together`(text: String, expected: String) {
