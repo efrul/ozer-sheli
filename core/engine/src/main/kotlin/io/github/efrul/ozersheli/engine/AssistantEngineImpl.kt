@@ -678,6 +678,8 @@ class DefaultAssistantEngine(
         // With an hour of its own it has when, and what it says of the sun is told and asked about.
         top?.takeIf { it.missing.isNotEmpty() }?.unparsed?.singleOrNull()?.let { zman ->
             withTheSun(top, best.text, zman, context)?.let { return handleCompound(it, best.text, now) }
+            // "כל יום חצי שעה לפני השקיעה" says when, and what to do is asked first: with it, it is an automation.
+            if (isByTheSun(top, zman)) return proceed(top, best.text, now, confirmed = false)
         }
         if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks) {
             val compound = recognizeCompound(best.text, context)
@@ -1199,6 +1201,15 @@ class DefaultAssistantEngine(
             fresh.params.values.any { it is SlotValue.Enum && it.raw.isNotEmpty() && said.startsWith(it.raw) }
     }
 
+    /** Whether the reply [text] is the hour that [asked] is, said by the sun: "חצי שעה לפני השקיעה", which is also a question. */
+    private fun isByTheSun(text: String, asked: ParamSpec, now: LocalDateTime): Boolean =
+        (asked.type == ParamType.TIME || asked.type == ParamType.DATETIME) &&
+            zmanim?.let { ZmanTimes.parse(text, now, it) } != null
+
+    /** Whether [reading] lacks what to do and also its hour, which [said] tells by the sun. */
+    private fun isByTheSun(reading: Interpretation, said: String): Boolean =
+        zmanim != null && reading.missing.size > 1 && ZmanTimes.areIn(said)
+
     /**
      * What repeats on the days of [reading] at an hour that moves with the sun, [zman]: "כל יום שישי לבדוק את השעון" and
      * "עשרים דקות לפני מנחה גדולה" are an automation of every Friday, for no hour of the clock is right for all of them. Null
@@ -1271,7 +1282,9 @@ class DefaultAssistantEngine(
         val fresh = recognize(text, context).firstOrNull()
         val least = if (pending.failed) config.suggestThreshold else config.executeThreshold
         val other = fresh?.takeIf { it.toolId != tool.id && it.score >= least }
-        if (other != null && !isAnswer(text, other, spec) && !isValue(text, other, spec, tool, now)) {
+        val answers = other != null &&
+            (isAnswer(text, other, spec) || isValue(text, other, spec, tool, now) || isByTheSun(text, spec, now))
+        if (other != null && !answers) {
             question = null
             return null
         }
@@ -1299,6 +1312,10 @@ class DefaultAssistantEngine(
         val extra = again?.params.orEmpty().filterKeys { it !in known && it != pending.param }
         val params = known + extra + (pending.param to value)
         val next = pending.interpretation.copy(params = params, missing = emptyList())
+        // "כל יום חצי שעה לפני השקיעה", and what to do was asked: now it is all there, and it is an automation.
+        pending.interpretation.unparsed.singleOrNull()?.takeIf { isByTheSun(pending.interpretation, it) }?.let { zman ->
+            withTheSun(next, combined, zman, context)?.let { return handleCompound(it, combined, now) }
+        }
         return proceed(next, combined, now, pending.confirmed)
     }
 

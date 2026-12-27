@@ -244,7 +244,7 @@ object BuiltinCatalog {
         spec(
             "hebcal.next",
             "החג הבא",
-            mapOf("event" to p(ParamType.TEXT, true)),
+            mapOf("event" to p(ParamType.TEXT, true), "back" to p(ParamType.BOOLEAN)),
             r(
                 "date" to ValueType.DATE,
                 "daysLeft" to ValueType.INTEGER,
@@ -254,12 +254,22 @@ object BuiltinCatalog {
             ),
             ToolKind.QUERY,
             pure = true,
-            description = "event: shabbat, rosh_chodesh, holiday, or a holiday by id or Hebrew name.",
+            description = "event: shabbat, rosh_chodesh, holiday, a holiday by id or Hebrew name, or a portion of the " +
+                "Torah by id (noach); back: the last one before today.",
         ),
         spec(
             "zmanim.get",
             "זמני היום",
-            mapOf("which" to p(ParamType.TEXT, true), "date" to p(ParamType.DATE), "city" to p(ParamType.TEXT)),
+            mapOf(
+                "which" to p(ParamType.TEXT, true),
+                "date" to p(ParamType.DATE),
+                "event" to p(ParamType.TEXT),
+                "before" to p(ParamType.DURATION),
+                "after" to p(ParamType.DURATION),
+                "range" to p(ParamType.TEXT),
+                "past" to p(ParamType.BOOLEAN),
+                "city" to p(ParamType.TEXT),
+            ),
             r(
                 "time" to ValueType.TIME,
                 TEXT to ValueType.TEXT,

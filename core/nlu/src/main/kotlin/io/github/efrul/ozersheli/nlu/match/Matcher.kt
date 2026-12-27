@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.nlu.lattice.LatticeUnit
 import io.github.efrul.ozersheli.nlu.lattice.UnitKind
 import io.github.efrul.ozersheli.nlu.slots.HebrewCalendarDates
 import io.github.efrul.ozersheli.nlu.slots.HebrewDateTimes
+import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
@@ -282,6 +283,7 @@ internal class MatchContext(
         if (type == SlotType.PLACE && places.isLongName(keys)) return isPlaceName(words, keys, start, end, nameStarted)
         if (keys.last() in STOP_LAST) return false
         if (cutsBeside(keys, end)) return false
+        if (type == SlotType.TEXT && cutsDuration(words, end)) return false
         if (keys.first() in UNITS_OF_TIME && afterNumber(start)) return false
         if (afterEvery(start) && repeatsHowOften(words.first(), start)) return false
         if ((afterEveryWeek(start) || afterEveryDay(start)) && startsWithWeekday(words)) return false
@@ -768,6 +770,19 @@ internal class MatchContext(
         return !isWhen(said) && (said + 1..words.size).any(::isWhen)
     }
 
+    /**
+     * Whether [words], up to [end], end inside how long before an hour it is: between a number and its unit ("חצי | שעה לפני
+     * חצות"), or before "לפני" ("חצי שעה | לפני חצות").
+     */
+    private fun cutsDuration(words: List<String>, end: Int): Boolean {
+        val next = nextWord(end)?.let(::keyOf) ?: return false
+        if (next in BESIDE_WHEN) {
+            return (1..minOf(words.size, MOST_LENGTH_WORDS)).any { HebrewDurations.parseWords(words.takeLast(it)) != null }
+        }
+        if (next !in UNITS_OF_TIME) return false
+        return keyOf(lattice.tokenOf(end) - 1) in FRACTIONS || HebrewNumbers.parseWords(words.takeLast(1)) != null
+    }
+
     /** Whether [word], at [node], says how often after "כל": a unit of time, a number, "ראש" (חודש) or "פעם". */
     private fun repeatsHowOften(word: String, node: Int): Boolean {
         if (HebrewNormalizer.key(word) in REPEAT_UNITS) return true
@@ -891,6 +906,12 @@ internal class MatchContext(
         /** Words no capture starts with after a number: what is left of a duration whose number went to a time slot. */
         val UNITS_OF_TIME: Set<String> = setOf("דקות", "דקה", "שניות", "שעות", "שעה", "ימים", "שבועות")
             .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** The words of "עשרים וחמש דקות". */
+        const val MOST_LENGTH_WORDS = 3
+
+        /** "חצי" and "רבע" of an hour. */
+        val FRACTIONS: Set<String> = setOf("חצי", "רבע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /** What follows "כל" when it says how often: "כל שבוע", "כל שעתיים", "כל ראש חודש", "כל פעם ש…". */
         val REPEAT_UNITS: Set<String> = setOf(

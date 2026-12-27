@@ -39,8 +39,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (עם החג: "כ״ה בכסלו תשפ״ז, חנוכה"; אחרי השקיעה: "ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi`, `evening`, `tonight`, `tonightHoliday` | 0.1 |
 | `hebcal.convert` | `date` | `hebrew`, `dafYomi` ("ערכין ל׳") ושאר השדות של `hebcal.today` לתאריך הזה | 0.1 |
 | `hebcal.omer` | – | `day` (1–49), `text` ("היום 18 לעומר, שהם שני שבועות וארבעה ימים"), `hebrew` ("י״ח בעומר"), `evening`. מהשקיעה, הספירה של הערב ("הערב סופרים 19 לעומר, …"). נכשל מחוץ לימי הספירה | 0.3 |
-| `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; מ-0.3 גם יום בחודש עברי: `23 shvat`, "כ״ג בשבט"; בלי: החג הקרוב) | `date`, `daysLeft`, `text`, `name`, `hebrew`, `weekday` | 0.1 |
-| `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`; מ-0.3 גם `alot`, `misheyakir`, `sof_shma`, `sof_tefila`, `mincha_gedola`, `mincha_ketana`, `plag`, `tzeit_rt`, `chatzot_layla`, `fast_start`, `fast_end`), `date` (רשות), `city` (רשות) | `time`, `text`, `label`, `name`, `date`, `city`; ב-`sof_shma` וב-`sof_tefila` גם `mga` ו-`gra` | 0.1 |
+| `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; מ-0.3 גם יום בחודש עברי: `23 shvat`, "כ״ג בשבט"; מ-0.5 גם פרשה או שבת בשם, במזהה שברשימה `parsha` של `core.hebcal`: `noach`, `shabbat_hagadol`), `back` (0.5, רשות: הפעם האחרונה שהייתה, ולא הבאה) | `date`, `daysLeft`, `text`, `name`, `hebrew`, `weekday` | 0.1 |
+| `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`; מ-0.3 גם `alot`, `misheyakir`, `sof_shma`, `sof_tefila`, `mincha_gedola`, `mincha_ketana`, `plag`, `tzeit_rt`, `chatzot_layla`, `fast_start`, `fast_end`), `date` (רשות), `city` (רשות); מ-0.5 גם `event` (כמו ב-`hebcal.next`, במקום `date`), `before` / `after` (משך), `range` (`week`), `past` | `time`, `text`, `label`, `name`, `date`, `city`; ב-`sof_shma` וב-`sof_tefila` גם `mga` ו-`gra` | 0.1 |
 
 ברירת המחדל לזמנים: המיקום השמור האחרון, או עיר שנבחרה בהגדרות, ובלי אף אחד מהם ירושלים. זה עובד בלי רשת. ברירת המחדל לחגים היא לוח ארץ ישראל (`setInIsrael`).
 
@@ -420,6 +420,9 @@ Waze (`navigate.saved` ב-`core.navigation`).
   מ-0.3 `event` יכול להיות גם יום בחודש עברי: מספר או אותיות (עם גרש וגרשיים או בלעדיהם) ואחריו חודש, במזהה של הרשימה
   `hebrew_month` (`tishrei` … `elul`, `adar1`, `adar2`) או בשם עברי ("23 shvat", "כ״ג בשבט", "ז׳ באדר א"). `name` הוא אז
   התאריך העברי ("כ״ג בשבט"). אדר בשנה מעוברת הוא אדר ב׳, ויום שאין בחודש השנה (ל׳ בחשוון קצר) מחפשים בשנה שאחריה.
+- `zmanim.get` (0.5): `event` הוא היום של חג או השבת של פרשה. הדלקת הנרות של יום קודש, ב-`date` או ב-`event`, היא של הערב שלפניו.
+  עם `before` או `after` השעה היא לפני הזמן או אחריו ("חצי שעה לפני השקיעה מחר ב-16:17"). עם `range: week` ‏`text` הוא של שבעה ימים, בזמן
+  שבא כל יום. עם `past` זו הפעם האחרונה שהייתה, ולפני כמה זמן.
 - `zmanim.get` מקבל גם `city` (עיר בישראל או קהילה בחו"ל, בשם עברי או במזהה) ומחזיר גם `date` ו-`city`. בלי `city`, העיר
   שנבחרה בהגדרות האפליקציה, וירושלים כשלא נבחרה (וב-`ozer` תמיד). מ-0.3 אפשר לבחור שם "לפי המיקום" (`ZmanimPlaces.at`):
   המקום האחרון שהטלפון מצא, בלי לחכות, ובאזור הזמן של הטלפון. בישראל `city` הוא היישוב מרשימת "איפה אני", והדלקת הנרות

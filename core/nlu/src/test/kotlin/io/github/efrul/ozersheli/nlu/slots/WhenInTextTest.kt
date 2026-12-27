@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.nlu.TimePreference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /** A time in the middle of the text of a request (docs/nlu/stage1-rules.md §4). */
 class WhenInTextTest {
@@ -41,6 +42,19 @@ class WhenInTextTest {
                 slots = mapOf(
                     "text" to SlotSpec(SlotType.TEXT, required = true),
                     "when" to SlotSpec(SlotType.DATETIME, required = true),
+                ),
+            ),
+            IntentSpec(
+                "reminders.repeat",
+                sentences = listOf(
+                    "~remind [לי|לנו] {days} {at} [ש]{text}",
+                    "~remind [לי|לנו] {days} [ש]{text} {at}",
+                    "~remind [לי|לנו] {days} [ש]{text}",
+                ),
+                slots = mapOf(
+                    "text" to SlotSpec(SlotType.TEXT, required = true),
+                    "days" to SlotSpec(SlotType.WEEKDAYS, required = true),
+                    "at" to SlotSpec(SlotType.TIME, required = true, prefer = TimePreference.DAYTIME),
                 ),
             ),
         ),
@@ -80,6 +94,21 @@ class WhenInTextTest {
         assertEquals("מחר יש מבחן | 2026-12-16T20:00 | ", read("תזכיר לי בשמונה שמחר יש מבחן"))
         assertEquals("יש לי מחר מבחן | null | when", read("תזכיר לי שיש לי מחר מבחן"))
         assertEquals("הפגישה בשמונה | 2026-12-17T09:00 | ", read("תזכירי לי מחר על הפגישה בשמונה"))
+    }
+
+    @Test
+    fun `when all that is said is when, what to do is asked`() {
+        assertEquals("null | 2026-12-17T08:00 | text", read("תזכיר לי מחר בשמונה"))
+        assertEquals("null | 2026-12-17T08:00 | text", read("תזכיר לי בשמונה מחר"))
+        assertEquals("null | 2026-12-17T08:00 | title", read("תקבע לי מחר בשמונה"))
+        // On days of the week, with how long before an hour it is.
+        val daily = reading("תזכיר לי כל יום חצי שעה לפני חצות")
+        assertEquals("reminders.repeat", daily.toolId)
+        assertEquals(listOf("text"), daily.missing)
+        assertEquals(LocalTime.of(23, 30), (daily.params["at"] as SlotValue.Time).time)
+        val whole = reading("תזכיר לי כל יום רבע שעה לפני שמונה לצאת")
+        assertEquals("לצאת", (whole.params["text"] as SlotValue.Text).value)
+        assertEquals(LocalTime.of(7, 45), (whole.params["at"] as SlotValue.Time).time)
     }
 
     @Test
