@@ -147,6 +147,14 @@ object DryRun {
             )
         }
 
+        "alarm.next" -> mapOf(
+            "found" to true,
+            "time" to "06:30",
+            "day" to "מחר",
+            "in" to "11 שעות",
+            "text" to "השעון המעורר הבא: מחר ב-06:30, בעוד 11 שעות.",
+        )
+
         "battery.status" -> mapOf("percent" to 80L, "charging" to false)
 
         else -> spec.returns.mapValues { (_, value) -> sample(value.type) }
