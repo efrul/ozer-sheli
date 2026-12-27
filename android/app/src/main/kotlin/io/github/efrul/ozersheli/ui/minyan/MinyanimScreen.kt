@@ -37,6 +37,7 @@ import io.github.efrul.ozersheli.builtins.ComingMinyan
 import io.github.efrul.ozersheli.builtins.MinyanRule
 import io.github.efrul.ozersheli.builtins.Prayer
 import io.github.efrul.ozersheli.builtins.ShulNames
+import io.github.efrul.ozersheli.data.model.Shul
 import io.github.efrul.ozersheli.data.model.ShulWithMinyanim
 import io.github.efrul.ozersheli.designsystem.component.FilterPill
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
@@ -48,6 +49,7 @@ import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.HebrewText
+import io.github.efrul.ozersheli.minyan.destination
 import io.github.efrul.ozersheli.minyan.rule
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.AlertPanel
@@ -82,7 +84,7 @@ interface MinyanimActions {
     /** Sets how long before each coming of [rule] the phone reminds of it, in minutes; null for never. */
     fun remind(rule: MinyanRule, minutesBefore: Int?)
 
-    fun navigate(address: String)
+    fun navigate(destination: String)
 }
 
 /**
@@ -161,7 +163,7 @@ fun MinyanimScreen(
             minyan = minyan,
             // As it is now: a reminder may have been set on it since the tap.
             rule = coming.firstOrNull { it.rule.id == minyan.rule.id }?.rule ?: minyan.rule,
-            address = ui.shuls.firstOrNull { it.shul.id == minyan.rule.shulId }?.shul?.address?.ifBlank { null },
+            shul = ui.shuls.firstOrNull { it.shul.id == minyan.rule.shulId }?.shul,
             now = ui.now,
             actions = actions,
             onDismiss = { opened = null },
@@ -284,7 +286,7 @@ internal fun List<MinyanRule>.inOrder(): List<MinyanRule> =
 private fun MinyanPanel(
     minyan: ComingMinyan,
     rule: MinyanRule,
-    address: String?,
+    shul: Shul?,
     now: ZonedDateTime,
     actions: MinyanimActions,
     onDismiss: () -> Unit,
@@ -316,14 +318,14 @@ private fun MinyanPanel(
                 plainIcon = if (rule.remindBefore == null) OzerIcons.ReminderAdd else OzerIcons.Notifications,
                 onClick = { reminding = true },
             )
-            if (address != null) {
+            shul?.destination?.let { destination ->
                 GroupRow(
                     title = stringResource(R.string.minyanim_navigate),
-                    detail = address,
+                    detail = shul.address?.ifBlank { null },
                     plainIcon = OzerIcons.Navigation,
                     onClick = {
                         onDismiss()
-                        actions.navigate(address)
+                        actions.navigate(destination)
                     },
                 )
             }

@@ -277,28 +277,28 @@ class MigrationTest {
     // Every version a phone can have opens as the last one, with its data: one test each, so the CI log names them.
 
     @Test
-    fun version1To10_keepsItsData() = opensAsTheLastWithItsData(from = 1)
+    fun version1To11_keepsItsData() = opensAsTheLastWithItsData(from = 1)
 
     @Test
-    fun version2To10_keepsItsData() = opensAsTheLastWithItsData(from = 2)
+    fun version2To11_keepsItsData() = opensAsTheLastWithItsData(from = 2)
 
     @Test
-    fun version3To10_keepsItsData() = opensAsTheLastWithItsData(from = 3)
+    fun version3To11_keepsItsData() = opensAsTheLastWithItsData(from = 3)
 
     @Test
-    fun version4To10_keepsItsData() = opensAsTheLastWithItsData(from = 4)
+    fun version4To11_keepsItsData() = opensAsTheLastWithItsData(from = 4)
 
     @Test
-    fun version5To10_keepsItsData() = opensAsTheLastWithItsData(from = 5)
+    fun version5To11_keepsItsData() = opensAsTheLastWithItsData(from = 5)
 
     @Test
-    fun version6To10_keepsItsData() = opensAsTheLastWithItsData(from = 6)
+    fun version6To11_keepsItsData() = opensAsTheLastWithItsData(from = 6)
 
     @Test
-    fun version7To10_keepsItsData() = opensAsTheLastWithItsData(from = 7)
+    fun version7To11_keepsItsData() = opensAsTheLastWithItsData(from = 7)
 
     @Test
-    fun version8To10_keepsItsData() = opensAsTheLastWithItsData(from = 8)
+    fun version8To11_keepsItsData() = opensAsTheLastWithItsData(from = 8)
 
     /** Notes, reminders, lists and history, and from version 4 an automation with a run, all kept at [LAST]. */
     private fun opensAsTheLastWithItsData(from: Int) {
@@ -478,6 +478,23 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version10To11_keepsTheSynagoguesWithoutAPlace() = runTest {
+        helper.createDatabase(NAME, 10).use { db ->
+            db.execSQL("INSERT INTO shuls (id, name, address, createdAt, updatedAt) VALUES (1, 'אוהל משה', 'א', 1, 1)")
+            db.execSQL("INSERT INTO minyanim (shulId, prayer, zman, `offset`) VALUES (1, 'mincha', 'sunset', -20)")
+        }
+        helper.runMigrationsAndValidate(NAME, 11, true).use { db ->
+            assertEquals(1, count(db, "minyanim"))
+            db.query("SELECT name, address, area, latitude, longitude FROM shuls").use { row ->
+                assertTrue(row.moveToFirst())
+                assertEquals("אוהל משה", row.getString(0))
+                assertEquals("א", row.getString(1))
+                assertTrue((2..4).all(row::isNull))
+            }
+        }
+    }
+
     /** The database the app opens, from the last version's schema, with the entities' defaults. */
     @Test
     fun theLastVersionOpensInRoom() {
@@ -499,6 +516,6 @@ class MigrationTest {
     private companion object {
         const val NAME = "migration-test.db"
         const val BETA_1 = "migration-0.5.0-beta.1.db"
-        const val LAST = 10
+        const val LAST = 11
     }
 }

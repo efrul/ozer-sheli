@@ -5,7 +5,7 @@ import io.github.efrul.ozersheli.builtins.ShulNames
 import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.executors.AutomationNames
 import io.github.efrul.ozersheli.executors.findPending
-import io.github.efrul.ozersheli.minyan.called
+import io.github.efrul.ozersheli.minyan.at
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.stt.SpeechHints
@@ -80,7 +80,7 @@ class ThingsHere(
             graph.notes.notes.first().any { HebrewText.stripArticle(HebrewText.normalize(it.title)) == title }
         }
 
-        Thing.SHUL -> graph.minyanim.all().let { if (said.isBlank()) it.isNotEmpty() else it.called(said) != null }
+        Thing.SHUL -> graph.minyanim.all().let { if (said.isBlank()) it.isNotEmpty() else it.at(said).isNotEmpty() }
 
         Thing.ARTIST -> artists().let { if (said.isBlank()) it.isNotEmpty() else said in it }
     }

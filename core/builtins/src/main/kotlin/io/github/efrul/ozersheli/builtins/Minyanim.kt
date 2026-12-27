@@ -13,6 +13,8 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /*
  * The prayers of the user's synagogues (ADR-0024). The app keeps them; when each comes is worked out here, once for the
@@ -61,6 +63,10 @@ data class MinyanRule(
     val offsetMinutes: Int = 0,
     val note: String? = null,
     val remindBefore: Int? = null,
+    /** The neighborhood of the synagogue, as the user calls it. */
+    val area: String? = null,
+    /** Where the synagogue is, when that was saved. */
+    val position: ShulPosition? = null,
 ) {
     /** "ב-13:15", "20 דקות לפני השקיעה". */
     val timeText: String
@@ -77,6 +83,26 @@ data class MinyanRule(
     private companion object {
         const val SECONDS = 60L
         const val SHABBAT = 7
+    }
+}
+
+/** Where a synagogue is, for the ones near the phone. */
+data class ShulPosition(val latitude: Double, val longitude: Double) {
+    /** How far it is from [other], in meters. */
+    fun metersTo(other: ShulPosition): Int =
+        (Localities.distanceKm(latitude, longitude, other.latitude, other.longitude) * METERS).roundToInt()
+
+    companion object {
+        private const val METERS = 1000
+
+        /** "400 מטר", "1.2 ק״מ": as exact as a walk needs. */
+        fun distance(meters: Int): String = when {
+            meters < NEXT_DOOR -> "פחות מ-$NEXT_DOOR מטר"
+            meters < METERS - NEXT_DOOR / 2 -> "${(meters + NEXT_DOOR / 2) / NEXT_DOOR * NEXT_DOOR} מטר"
+            else -> "%.1f".format(Locale.ROOT, meters / METERS.toDouble()).removeSuffix(".0") + " ק״מ"
+        }
+
+        private const val NEXT_DOOR = 50
     }
 }
 
@@ -103,7 +129,7 @@ fun interface Minyanim {
                 MinyanRule(3, 1, "אוהל משה", Prayer.ARVIT, weekdays, zman = Zman.TZEIT.id),
                 MinyanRule(4, 2, "המניין המרכזי", Prayer.MINCHA, zman = Zman.SUNSET.id, offsetMinutes = -20),
                 MinyanRule(5, 2, "המניין המרכזי", Prayer.ARVIT, weekdays, LocalTime.of(21, 30)),
-            )
+            ).map { if (it.shulId == 1L) it.copy(area = "גבעת הזית") else it }
         }
     }
 }
@@ -233,19 +259,29 @@ object ShulNames {
 
         else -> "ב-$name"
     }
+
+    /** "בגבעת הזית", "בהר נוף", "ברובע היהודי": in the neighborhood [area]. */
+    fun inArea(area: String): String = when {
+        area.startsWith("ה") && area.substringBefore(' ') !in NOT_ARTICLE -> "ב" + area.drop(1)
+        area.firstOrNull()?.let { it in 'א'..'ת' } == true -> "ב$area"
+        else -> "ב-$area"
+    }
 }
 
 /**
- * `minyanim.next { prayer, shul, after, until, date, before, count }`: the coming prayers of the user's synagogues. Without
- * anything it is the next one of all. `prayer` is a [Prayer] id; `shul` one synagogue, by its id or its name; `after` and
+ * `minyanim.next { prayer, shul, after, until, date, before, count, lat, lon }`: the coming prayers of the user's synagogues.
+ * Without anything it is the next one of all. `prayer` is a [Prayer] id; `shul` one synagogue, by its id or its name, or
+ * the neighborhood of some; `after` and
  * `until` are hours ("איפה יש ערבית אחרי תשע"); `date` a day. The prayers are those of the first day that has any, up to
  * `count` ([DEFAULT_COUNT]). `before` is how long before it a reminder is wanted: a prayer that is nearer than that is not
- * the next one.
+ * the next one. With `lat` and `lon` they are of the synagogues that are near there ([NEAR_METERS]), the next one of each,
+ * the nearest first.
  *
  * Answers `text` ("מנחה הקרובה: היום ב-16:20, באוהל משה, בעוד 25 דקות."), `count`, and for the first one `prayer`,
  * `prayerName`, `shul`, `shulId`, `time`, `date`, `at`, `where` ("באוהל משה") and with `before` also `remindAt` and `remindText`. `items` are all
  * of them when there are several: `title` (the synagogue), `detail`, `time`. With none, `count` is 0 and `text` says why:
- * nothing was saved, nobody knows the synagogue, or it has no such prayer.
+ * nothing was saved, nobody knows the synagogue, or it has no such prayer; and `none` says the same in a word: `empty`,
+ * `shul`, `prayer`, `time`, `position` (it was not saved where any of them is) or `near` (none is near).
  */
 class MinyanNext(
     private val minyanim: Minyanim,
@@ -264,10 +300,17 @@ class MinyanNext(
 
         val all = minyanim.all()
         if (all.isEmpty()) return@guarded none(NOTHING_SAVED, "empty")
-        val ofShul = if (said == null) all else MinyanArgs.of(all, said)
+        val here = MinyanArgs.position(args)
+        val ofShul = (if (said == null) all else MinyanArgs.of(all, said)).let { rules ->
+            if (here == null) rules else rules.filter { it.position != null }
+        }
+        if (here != null && ofShul.isEmpty()) return@guarded none(NO_POSITION, "position")
         if (ofShul.isEmpty()) return@guarded none("${ShulNames.at(said.orEmpty())} לא שמורות תפילות.", "shul")
+        if (here != null) return@guarded near(ofShul, here, prayer, from, until, date, count, context)
         val rules = ofShul.filter { prayer == null || it.prayer == prayer }
-        val name = said?.let { ofShul.first().shul }
+        // Of a neighborhood each prayer is said with its synagogue, and of one synagogue without it.
+        val area = said?.let { MinyanArgs.area(all, it) }
+        val name = said?.let { area ?: ofShul.first().shul }
         if (rules.isEmpty()) {
             val where = name?.let { " ${ShulNames.at(it)}" }.orEmpty()
             return@guarded none("לא שמורה תפילת ${prayer?.label}$where.", "prayer")
@@ -285,16 +328,9 @@ class MinyanNext(
         val items = coming.takeWhile { it.date == first.date }.take(count).toList()
         BuiltinResult(
             data = buildMap {
-                put("text", text(items, prayer, name, context.zoned))
+                put("text", text(items, prayer, name.takeIf { area == null }, area, context.zoned))
                 put("count", items.size.toLong())
-                put("prayer", first.rule.prayer.id)
-                put("prayerName", first.rule.prayer.label)
-                put("shul", first.rule.shul)
-                put("shulId", first.rule.shulId.toString())
-                put("where", ShulNames.at(first.rule.shul))
-                put("time", Values.hm(first.time))
-                put("date", first.date.toString())
-                put("at", ParamValues.formatDateTime(first.at.toLocalDateTime()))
+                putAll(first(first))
                 if (before > 0) {
                     val remindAt = first.at.toLocalDateTime().minusSeconds(before)
                     put("remindAt", ParamValues.formatDateTime(remindAt))
@@ -312,15 +348,87 @@ class MinyanNext(
         )
     }
 
+    private fun first(first: ComingMinyan): Map<String, Any?> = mapOf(
+        "prayer" to first.rule.prayer.id,
+        "prayerName" to first.rule.prayer.label,
+        "shul" to first.rule.shul,
+        "shulId" to first.rule.shulId.toString(),
+        "where" to ShulNames.at(first.rule.shul),
+        "time" to Values.hm(first.time),
+        "date" to first.date.toString(),
+        "at" to ParamValues.formatDateTime(first.at.toLocalDateTime()),
+    )
+
+    /** The next prayer in each synagogue near [here], on the first day that has any: the nearest first. */
+    private suspend fun near(
+        of: List<MinyanRule>,
+        here: ShulPosition,
+        prayer: Prayer?,
+        from: LocalTime?,
+        until: LocalTime?,
+        date: LocalDate?,
+        count: Int,
+        context: BuiltinContext,
+    ): BuiltinResult {
+        val meters = of.associate { it.shulId to checkNotNull(it.position).metersTo(here) }
+            .filterValues { it <= NEAR_METERS }
+        val rules = of.filter { it.shulId in meters && (prayer == null || it.prayer == prayer) }
+        if (rules.isEmpty()) {
+            val what = prayer?.let { "${it.label} קרובה" } ?: "מניין קרוב"
+            return none("בבתי הכנסת ששמרתם אין $what לכאן.", "near")
+        }
+        val now = context.zoned
+        val coming = (
+            date?.let { MinyanTimes.on(it, rules, place(), context.zone).asSequence() }
+                ?: MinyanTimes.after(now, rules, place())
+            )
+            .filter { it.at.isAfter(now) }
+            .filter { (from == null || it.time >= from) && (until == null || it.time <= until) }
+        val day = coming.firstOrNull()?.date
+            ?: return none(nothing(prayer, null, from, until, date, context.now), "time")
+        val items = coming.takeWhile { it.date == day }.distinctBy { it.rule.shulId }
+            .sortedBy { meters.getValue(it.rule.shulId) }.take(count).toList()
+        fun far(coming: ComingMinyan) = ShulPosition.distance(meters.getValue(coming.rule.shulId))
+        val first = items.first()
+        val opening = listOfNotNull(
+            "הכי קרוב: ${first.rule.prayer.label} ${ShulNames.at(first.rule.shul)}",
+            "${far(first)} מכאן",
+            HebrewText.dateTime(first.at.toLocalDateTime(), context.now),
+            away(first, now).takeIf { first.date == now.toLocalDate() },
+        ).joinToString(", ") + "."
+        val others = items.drop(1).take(SPOKEN).map { next ->
+            listOfNotNull(
+                next.rule.prayer.label.takeIf { prayer == null },
+                "${ShulNames.at(next.rule.shul)} ב-${Values.hm(next.time)}",
+            ).joinToString(" ") + " (${far(next)})"
+        }
+        return BuiltinResult(
+            data = buildMap {
+                put("text", if (others.isEmpty()) opening else "$opening עוד: ${HebrewText.join(others)}.")
+                put("count", items.size.toLong())
+                putAll(first(first))
+                put("meters", meters.getValue(first.rule.shulId).toLong())
+                if (items.size > 1) put("items", items.map { item(it, prayer, now, far(it)) })
+            },
+        )
+    }
+
     private fun none(text: String, why: String) =
         BuiltinResult(data = mapOf("text" to text, "remindText" to text, "count" to 0L, "none" to why))
 
     /** "מנחה הקרובה: היום ב-16:20, באוהל משה, בעוד 25 דקות. אחריה: ב-16:40 בהיכל שלמה." */
-    private fun text(items: List<ComingMinyan>, prayer: Prayer?, shul: String?, now: ZonedDateTime): String {
+    private fun text(
+        items: List<ComingMinyan>,
+        prayer: Prayer?,
+        shul: String?,
+        area: String?,
+        now: ZonedDateTime,
+    ): String {
         val first = items.first()
         val today = now.toLocalDate()
         val day = HebrewText.dateTime(first.at.toLocalDateTime(), now.toLocalDateTime())
-        val what = if (prayer != null) "${prayer.label} הקרובה" else "המניין הקרוב"
+        val what = (if (prayer != null) "${prayer.label} הקרובה" else "המניין הקרוב") +
+            area?.let { " " + ShulNames.inArea(it) }.orEmpty()
         val opening = listOfNotNull(
             "$what: " + (if (prayer == null) "${first.rule.prayer.label} " else "") + day,
             ShulNames.at(first.rule.shul),
@@ -339,10 +447,16 @@ class MinyanNext(
         return "$opening אחר כך: " + HebrewText.join(others) + (if (more > 0) ", ועוד $more" else "") + "."
     }
 
-    private fun item(coming: ComingMinyan, prayer: Prayer?, now: ZonedDateTime): Map<String, Any?> = mapOf(
+    private fun item(
+        coming: ComingMinyan,
+        prayer: Prayer?,
+        now: ZonedDateTime,
+        far: String? = null,
+    ): Map<String, Any?> = mapOf(
         "title" to coming.rule.shul,
         "detail" to listOfNotNull(
             coming.rule.prayer.label.takeIf { prayer == null },
+            far,
             away(coming, now).takeIf { coming.date == now.toLocalDate() },
             coming.rule.note,
         ).joinToString(" · "),
@@ -376,10 +490,15 @@ class MinyanNext(
 
     companion object {
         const val DEFAULT_COUNT = 5
+
+        /** Farther than this is not near: a long walk, or a few minutes by car. */
+        const val NEAR_METERS = 5_000
         private const val MAX_COUNT = 20
 
         /** How many after the first are said aloud; the rows have them all. */
         private const val SPOKEN = 2
+        private const val NO_POSITION =
+            "עוד לא שמור איפה נמצאים בתי הכנסת. שומרים את זה בעריכה של בית הכנסת, במסך המניינים, כשנמצאים שם."
         private const val NOTHING_SAVED = "עוד לא שמורים מניינים. אפשר לומר למשל: להוסיף מנחה באוהל משה ב-13:15."
     }
 }
@@ -408,8 +527,9 @@ class TriggerMinyan(
             .firstOrNull { days.isEmpty() || ParamValues.weekdayNumber(it.date.dayOfWeek) in days }
             ?: throw ArgumentException("no such minyan")
         val shul = coming.rule.shul
+        val area = said?.let { MinyanArgs.area(rules, it) }
         val what = (prayer?.label ?: if (said == null) "כל מניין" else "תפילה") +
-            (if (said != null) " ${ShulNames.at(shul)}" else "")
+            (if (said != null) " " + (area?.let(ShulNames::inArea) ?: ShulNames.at(shul)) else "")
         val on = if (days.isEmpty() || days.size == 7) "" else "${HebrewText.everyDays(days)}, "
         val text = on + if (before == 0L) "בשעה של $what" else "${HebrewText.duration(before)} לפני $what"
         TriggerArgs.answer(
@@ -441,7 +561,23 @@ object MinyanArgs {
         prayer?.at(time) ?: time
     }
 
-    /** The prayers of the synagogue that [said] is, by its id or its name; empty when it is none of them. */
+    /**
+     * The prayers of the synagogue that [said] is, by its id or its name, or of the synagogues of that neighborhood; empty
+     * when it is none of them.
+     */
     internal fun of(all: List<MinyanRule>, said: String): List<MinyanRule> =
+        shul(all, said).ifEmpty { all.filter { it.area != null && ShulNames.same(it.area, said) } }
+
+    /** The neighborhood that [said] is, as it was saved; null when it is a synagogue, or nothing. */
+    internal fun area(all: List<MinyanRule>, said: String): String? =
+        if (shul(all, said).isEmpty()) of(all, said).firstOrNull()?.area else null
+
+    private fun shul(all: List<MinyanRule>, said: String): List<MinyanRule> =
         all.filter { it.shulId.toString() == said }.ifEmpty { all.filter { ShulNames.same(it.shul, said) } }
+
+    /** The place of `lat` and `lon`; null without both. */
+    internal fun position(args: Map<String, Any?>): ShulPosition? {
+        val latitude = Args.number(args, "lat") ?: return null
+        return ShulPosition(latitude, Args.number(args, "lon") ?: return null)
+    }
 }
