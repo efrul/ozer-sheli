@@ -65,6 +65,7 @@ import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.builtins.PlaceZmanim
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeStat
@@ -87,6 +88,7 @@ import io.github.efrul.ozersheli.ui.actions.ActionEditScreen
 import io.github.efrul.ozersheli.ui.actions.ActionEditViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationPageDestination
 import io.github.efrul.ozersheli.ui.automations.AutomationsDestination
+import io.github.efrul.ozersheli.ui.automations.appPicks
 import io.github.efrul.ozersheli.ui.calendar.CalendarDestination
 import io.github.efrul.ozersheli.ui.calendar.EventDestination
 import io.github.efrul.ozersheli.ui.calendar.LocalDateAsking
@@ -229,13 +231,13 @@ fun OzerNavHost(
         composable<HistoryRoute> { HistoryDestination(graph, trying, nav) }
         composable<AutomationsRoute> { AutomationsDestination(graph, nav) }
         composable<AutomationEditRoute> { entry ->
-            AutomationPageDestination(graph, nav, new = entry.toRoute<AutomationEditRoute>())
+            AutomationPageDestination(graph, trying, nav, new = entry.toRoute<AutomationEditRoute>())
         }
         composable<AutomationRoute> { entry ->
-            AutomationPageDestination(graph, nav, id = entry.toRoute<AutomationRoute>().id)
+            AutomationPageDestination(graph, trying, nav, id = entry.toRoute<AutomationRoute>().id)
         }
         composable<ActionEditRoute> { entry ->
-            ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav)
+            ActionEditDestination(graph, trying, entry.toRoute<ActionEditRoute>().id, nav)
         }
         composable<StopwatchRoute> { entry ->
             StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
@@ -411,13 +413,19 @@ private const val FADE_OUT = 140
 private val screenFadeIn = fadeIn(tween(FADE_IN))
 private val screenFadeOut = fadeOut(tween(FADE_OUT))
 
-/** A button of the user's own, new or saved. */
+/** An action of the user's own, new or saved; it is tried in the assistant over it. */
 @Composable
-private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavController) {
+private fun ActionEditDestination(graph: AppGraph, trying: AssistantTry, id: String?, nav: NavController) {
     val vm = viewModel(key = "action-${id ?: "new"}") { ActionEditViewModel(graph, id) }
     val state by vm.state.collectAsStateWithLifecycle()
     val tools by vm.tools.collectAsStateWithLifecycle()
     val grant = rememberAccessRequest(onAnswer = vm::refresh)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    fun run(action: Action?) {
+        if (action == null) return
+        scope.launch { trying.run(graph, action) { screen -> nav.navigate(graph.routeOf(context, screen)) } }
+    }
     LifecycleResumeEffect(vm) {
         vm.refresh()
         onPauseOrDispose { }
@@ -426,23 +434,31 @@ private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavControll
     ActionEditScreen(
         draft = state,
         tools = tools,
+        messages = vm.messages,
         actions = ActionEditActions(
             onName = vm::setName,
             onIcon = vm::setIcon,
+            onAdd = vm::canAdd,
             onChoose = vm::choose,
-            onRequest = vm::setRequest,
+            onStep = { index, step -> vm.setStep(index, step) },
+            onWords = vm::setWords,
+            onRemove = vm::remove,
+            onMove = vm::move,
+            onTryStep = { run(vm.stepToTry(it)) },
             onSwitchMode = vm::setSwitchMode,
+            onAskFirst = vm::setAskFirst,
             onInQuick = vm::setInQuick,
             onInTile = vm::setInTile,
             onInShortcut = vm::setInShortcut,
             onShowWhen = vm::setShowWhen,
             onGrant = grant,
             preview = vm::preview,
-            onTry = vm::tryIt,
-            onTried = vm::clearTried,
+            onTry = { run(vm.state.value.action()) },
             onSave = vm::save,
+            onByItself = { nav.navigate(AutomationEditRoute(action = id)) },
             onDelete = vm::delete,
             onClose = { nav.popBackStack() },
+            picks = remember(graph) { graph.appPicks() },
         ),
     )
 }

@@ -56,6 +56,9 @@ sealed interface Opens {
     /** A tool of an added pack, without a look of its own here: its params, one under another. */
     data class Values(val tool: AutomationTool) : Opens
 
+    /** What the app itself does, for a personal action to do ([ReadyActions]). */
+    data object Ready : Opens
+
     /** The installed apps, and then what the chosen one opens ([AppPicks]). */
     data object Apps : Opens
 
@@ -277,6 +280,9 @@ object AutomationTiles {
         switch(R.string.automation_bluetooth, OzerIcons.Bluetooth, "setting.switch", "setting" to "bluetooth"),
         PartTile(TileLabel(R.string.pick_intent), OzerIcons.Code, Opens.ByHand),
     )
+
+    /** Before [actions] on the page of a personal action: the app's own ones. */
+    val ready = PartTile(TileLabel(R.string.pick_ready), OzerIcons.Bolt, Opens.Ready)
 
     /** What a tile of [actions] makes, as a step. */
     fun step(call: PlanCall): PlanStep = PlanStep(id = "", call = call.call, args = call.args)

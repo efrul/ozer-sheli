@@ -211,19 +211,26 @@
     <string name="action_gone">הפעולה נמחקה</string>
     <!-- A personal tile in Quick Settings, in the system's list before it shows its action. -->
     <string name="tile_action_label">פעולה שלי</string>
-    <string name="action_edit_title">עריכת פעולה</string>
     <string name="action_edit_what">מה יקרה</string>
     <string name="action_edit_try">ניסיון</string>
-    <string name="action_edit_choose">בחירת פעולה</string>
-    <string name="action_edit_pick">בחירה</string>
-    <string name="action_edit_change">החלפה</string>
     <string name="action_edit_switch_over">החלפת מצב</string>
     <string name="action_edit_switch_on">הדלקה</string>
     <string name="action_edit_switch_off">כיבוי</string>
-    <string name="action_edit_request_title">בקשה במילים</string>
-    <string name="action_edit_request">מה לבקש</string>
-    <string name="action_edit_request_hint">כמו שאומרים לעוזר: \"תנווט לעבודה\", \"מצב שקט\".</string>
-    <string name="action_edit_name">שם</string>
+    <!-- Under what happens, when it is not a step: what a tap on it opens. -->
+    <string name="action_edit_request_detail">בקשה לעוזר</string>
+    <string name="action_edit_screen">נפתח מסך באפליקציה</string>
+    <string name="action_edit_listen">העוזר מתחיל להקשיב</string>
+    <string name="action_edit_type">נפתחת המקלדת, עם תחילת הבקשה</string>
+    <!-- "+ פעולה" after a request that is more than one step. -->
+    <string name="action_edit_not_a_step">את הבקשה הזאת לא הבנתי כפעולה אחת, ולכן אי אפשר להוסיף אחריה עוד. אפשר לכתוב כל פעולה בשורה משלה.</string>
+    <string name="action_edit_saved">שמרתי את הפעולה.</string>
+    <string name="action_edit_failed">לא הצלחתי לשמור את הפעולה.</string>
+    <!-- "⋮": a new automation that does the same as the action. -->
+    <string name="action_edit_by_itself">להפעיל לבד</string>
+    <string name="action_edit_leave_new_title">לשמור את הפעולה?</string>
+    <string name="action_edit_leave_body">אחרת הפעולה תישאר כמו שהייתה.</string>
+    <!-- Under a shortcut that is on the home screen already. -->
+    <string name="action_edit_pinned">כבר במסך הבית, ומוסרים אותו משם</string>
     <string name="action_edit_name_hint">מתחת לאייקון במסך הבית נכנסים בערך 10 תווים. את השם אפשר גם לומר לעוזר.</string>
     <string name="action_edit_where">איפה להציג</string>
     <string name="action_edit_when">מתי להציע</string>
@@ -236,7 +243,6 @@
     <string name="action_when_car_short">ברכב</string>
     <string name="action_when_other_short">התנאי מתקיים</string>
     <string name="action_edit_in_quick">בגישה מהירה, בלוח הבית</string>
-    <string name="action_edit_delete">מחיקה</string>
     <string name="action_edit_delete_title">למחוק את %1$s?</string>
     <string name="home_now_none">אין כרגע הצעות</string>
     <string name="suggest_hide">לא להציע</string>

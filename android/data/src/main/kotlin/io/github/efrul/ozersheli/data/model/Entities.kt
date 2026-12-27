@@ -362,8 +362,9 @@ data class AutomationRestore(
  * A personal action (ADR-0019, docs/design/screens.md §17): its [name], which is also what to say to run it, its [icon]
  * (an icon id of the design system), and what a tap does ([kind], one of the `KIND_` values, with [target] as JSON):
  *
- * - [KIND_RUN_PLAN]: steps in ozer-plan/1. They are kept once, in the automation [automationId], whose plan has no
- *   trigger until "להפעיל לבד" adds one; [target] is null.
+ * - [KIND_RUN_PLAN]: steps in ozer-plan/1, kept in [target] as a plan without a trigger, whose source says each step in
+ *   words. "להפעיל לבד" makes an automation of its own that starts with the same steps. [automationId] is of the time
+ *   when the steps were meant to be kept there, and is not used.
  * - [KIND_OPEN_SCREEN]: `{"screen": "zmanim", "args": {…}}`. [KIND_TOGGLE]: `{"tool": "torch.set", "args": {…}}`.
  *   [KIND_LISTEN]: `{"tool": "notes.create"}`. [KIND_SAY], [KIND_TYPE]: `{"text": "…"}`.
  *

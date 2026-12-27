@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
+import io.github.efrul.ozersheli.actions.asked
 import io.github.efrul.ozersheli.assist.AccessPrompt
 import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.assist.AssistantEvent
@@ -34,6 +35,10 @@ import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.openIntent
 import io.github.efrul.ozersheli.assist.runChipAction
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.AppScreen
+import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
@@ -200,6 +205,16 @@ class AssistantTry(private val assistant: AssistantController) {
         left = false
         on = true
         assistant.request()
+    }
+
+    /** Runs [action] over the screen, as a tap on it does; what a switch did is said here, where it has no tile. */
+    suspend fun run(graph: AppGraph, action: Action, open: suspend (AppScreen) -> Unit) {
+        val does = action.does
+        if (does is ActionDoes.OpenScreen) {
+            open(does.screen)
+        } else {
+            graph.asked(action, InputSource.TYPED, quiet = false)?.let(::start)
+        }
     }
 
     internal fun leave() {

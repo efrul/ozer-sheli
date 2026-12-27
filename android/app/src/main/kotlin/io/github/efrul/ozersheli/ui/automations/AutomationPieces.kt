@@ -116,6 +116,12 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
         return when (step.call) {
             "torch.set" -> switched(args.text("state"), string(R.string.automation_torch))
 
+            "torch.toggle" -> string(R.string.automation_switch_over, string(R.string.automation_torch))
+
+            "setting.toggle" -> SETTINGS[args.text("setting")]?.let { (name, _) ->
+                string(R.string.automation_switch_over, string(name))
+            }
+
             "setting.switch" -> SETTINGS[args.text("setting")]?.let { (name, _) ->
                 switched(args.text("state"), string(name))
             }
@@ -236,8 +242,13 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
         private const val THEN = ", ואז "
 
         /** The steps of [automation] as they were said when it was saved. */
-        fun said(automation: SavedAutomation): List<String> =
-            automation.thenText?.split(THEN)?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+        fun said(automation: SavedAutomation): List<String> = automation.thenText?.let(::parted).orEmpty()
+
+        /** [steps] in one sentence, as the engine joins them; [parted] is the way back. */
+        fun joined(steps: List<String>): String = steps.joinToString(THEN)
+
+        /** The steps that [text] says one after another. */
+        fun parted(text: String): List<String> = text.split(THEN).map { it.trim() }.filter { it.isNotEmpty() }
 
         /**
          * When [automation] fires, as a list says it: "כשמחברים אוזניות" for the "בכל פעם שמחברים אוזניות" that was

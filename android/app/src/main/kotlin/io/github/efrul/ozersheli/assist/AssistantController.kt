@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.assist
 
+import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.InputSource
@@ -437,7 +438,8 @@ class AssistantController(
     /**
      * Runs [plan], an action's (ADR-0019), on the path of a request: [label] stands for the request on the card and in
      * history. A [quiet] run that is done shows nothing, since a switch shows its state on its own tile; one that asks
-     * first or fails shows its card as any request. [after] runs once the engine answered.
+     * first or fails shows its card as any request. [after] runs once the engine answered. A plan that was made to
+     * ask first says what it is about to do, and not only its [label].
      */
     fun runPlan(
         plan: Plan,
@@ -450,7 +452,7 @@ class AssistantController(
         // "אישור" on a card that asks first shows the action's name as what was asked.
         lastRequest = request
         lastPlan = plan to label
-        runEngine(request, quiet, after) { engine.run(plan, label) }
+        runEngine(request, quiet, after) { engine.run(plan, ActionPlans.about(plan) ?: label) }
     }
 
     private fun runEngine(

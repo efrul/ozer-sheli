@@ -4,6 +4,8 @@
     <!-- What a step does, on its row and in the list. %1$s: "וויפי", "פנס". -->
     <string name="automation_turn_on">להדליק %1$s</string>
     <string name="automation_turn_off">לכבות %1$s</string>
+    <!-- On when it is off, and off when it is on. -->
+    <string name="automation_switch_over">להחליף מצב: %1$s</string>
     <string name="automation_torch">פנס</string>
     <string name="automation_wifi">וויפי</string>
     <string name="automation_bluetooth">בלוטות׳</string>
@@ -126,6 +128,11 @@
     <string name="automation_leave_new_title">לשמור את האוטומציה?</string>
     <string name="automation_leave_new_body">אחרת מה שנבחר כאן יימחק.</string>
     <string name="automation_leave_discard">לא לשמור</string>
+    <!-- Leaving a page that something is still missing on, so that it cannot be saved. -->
+    <string name="page_leave_title">לצאת בלי לשמור?</string>
+    <string name="page_leave_body">עוד חסר כאן משהו, ולכן אי אפשר לשמור. מה שהשתנה יימחק.</string>
+    <string name="page_leave_stay">להישאר</string>
+    <string name="page_leave_go">יציאה</string>
     <string name="automation_try">ניסיון עכשיו</string>
     <string name="automation_try_remove">הסרה</string>
 
@@ -158,6 +165,12 @@
     <string name="pick_when">מתי?</string>
     <string name="pick_if">רק אם</string>
     <string name="pick_do">מה לעשות?</string>
+    <!-- What the app itself does, on the page of a personal action, in four groups. -->
+    <string name="pick_ready">פעולות מוכנות</string>
+    <string name="pick_ready_switches">מתגים</string>
+    <string name="pick_ready_screens">מסכים</string>
+    <string name="pick_ready_requests">בקשות</string>
+    <string name="pick_ready_starts">האזנה והקלדה</string>
     <string name="pick_said">אומרים לעוזר</string>
     <string name="pick_clock">שעה קבועה</string>
     <string name="pick_clock_title">באיזו שעה?</string>

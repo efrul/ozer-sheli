@@ -59,9 +59,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.component.FilterPill
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
+import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.PickTile
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.RowTone
@@ -157,6 +160,7 @@ fun IfPanel(
  * "מה לעשות?": a request in words, which [onWords] adds when it is understood as one step, and tiles for what is done
  * most, and for what the phone's apps and settings open ([picks]). With [start] it opens on words that were not
  * understood, to be put another way, and with [current] on the step that is being changed, when it was written by hand.
+ * [ready] is what the app itself does, for the page of a personal action, which alone can open a screen or listen.
  */
 @Composable
 fun DoPanel(
@@ -166,18 +170,24 @@ fun DoPanel(
     start: String = "",
     current: PlanCall? = null,
     picks: AppPicks = AppPicks(),
+    startUnclear: Boolean = start.isNotEmpty(),
+    ready: List<Action> = emptyList(),
+    onReady: (Action) -> Unit = {},
 ) {
     var words by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
-    var unclear by remember { mutableStateOf(start.isNotEmpty()) }
+    var unclear by remember { mutableStateOf(startUnclear) }
     val scope = rememberCoroutineScope()
     PartPanel(
         title = stringResource(R.string.pick_do),
-        tiles = AutomationTiles.actions,
+        tiles = remember(ready.isEmpty()) {
+            listOfNotNull(AutomationTiles.ready.takeIf { ready.isNotEmpty() }) + AutomationTiles.actions
+        },
         current = current,
         preview = { null },
         onPick = { onPick(AutomationTiles.step(it)) },
         onDismiss = onDismiss,
         picks = picks,
+        ready = { ReadyActions(ready, onReady) },
     ) {
         WordsField(
             value = words,
@@ -223,6 +233,7 @@ private fun PartPanel(
     onDismiss: () -> Unit,
     places: PlacePicks = PlacePicks(),
     picks: AppPicks = AppPicks(),
+    ready: @Composable ColumnScope.() -> Unit = {},
     above: @Composable ColumnScope.() -> Unit = {},
 ) {
     // Only with the tiles is it known what [current] opens, and they may come after the panel.
@@ -339,6 +350,8 @@ private fun PartPanel(
 
             Opens.Settings -> SettingList(picks, onPick)
 
+            Opens.Ready -> ready()
+
             Opens.ByHand -> IntentForm(current?.takeIf(AppSteps::isByHand), picks, failed) {
                 made = it
                 failed = null
@@ -381,10 +394,41 @@ private fun PlaceList(places: List<SavedPlace>, arriving: Boolean, onPlace: (Sav
     }
 }
 
+/** The app's own [actions], by what a tap on each does. */
+@Composable
+private fun ReadyActions(actions: List<Action>, onPick: (Action) -> Unit) {
+    val groups = listOf(
+        R.string.pick_ready_switches to actions.filter { it.does is ActionDoes.Toggle },
+        R.string.pick_ready_screens to actions.filter { it.does is ActionDoes.OpenScreen },
+        R.string.pick_ready_requests to actions.filter { it.does is ActionDoes.Say },
+        R.string.pick_ready_starts to actions.filter { it.does is ActionDoes.Listen || it.does is ActionDoes.Type },
+    )
+    Column {
+        for ((title, group) in groups) {
+            if (group.isEmpty()) continue
+            GroupTitle(stringResource(title))
+            RowGroup {
+                for (action in group) {
+                    GroupRow(
+                        title = action.label,
+                        detail = when (val does = action.does) {
+                            is ActionDoes.Say -> "„${does.text}”"
+                            is ActionDoes.Type -> "„${does.prefill.trim()}…”"
+                            else -> null
+                        },
+                        icon = OzerIcons.byName(action.icon),
+                        onClick = { onPick(action) },
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Whether what this opens is a form, which "אישור" picks as it is filled, and not a list, where a touch picks. */
 private val Opens.hasForm: Boolean
     get() = when (this) {
-        is Opens.Options, is Opens.Place, Opens.Apps, Opens.Settings -> false
+        is Opens.Options, is Opens.Place, Opens.Apps, Opens.Settings, Opens.Ready -> false
         else -> true
     }
 
