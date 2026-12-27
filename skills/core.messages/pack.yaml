@@ -15,6 +15,7 @@ lexicon:
   he:
     rules:
       whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
+      that: "ש"
       sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
 
 lists:
@@ -31,7 +32,8 @@ tools:
     description: { he: "שולח SMS לאיש קשר עם הטקסט שנאמר, אחרי אישור. בלי הרשאה לשלוח, ההודעה נפתחת מוכנה באפליקציית ההודעות, לשליחה בלחיצה." }
     params:
       contact: { type: contact, required: true, ask: { he: "למי לשלוח?" } }
-      text: { type: text, required: true, ask: { he: "מה לכתוב?" } }
+      # What is sent is what was said: "אולי מחר" is not "מחר", nor "אני מגיע עכשיו" "אני מגיע".
+      text: { type: text, required: true, as_said: true, ask: { he: "מה לכתוב?" } }
       # Not said: a request that says WhatsApp is whatsapp.send. The answer kept in "ברירות מחדל" wins over the default,
       # and "לשאול" asks (docs/skills-system/pack-format.md §5.1).
       app:
@@ -71,6 +73,8 @@ tools:
         - "(תודיע|תודיעי|תודיעו|הודע|להודיע) ל{contact} ש{text}"
         - "(תעדכן|תעדכני|תעדכנו|עדכן|לעדכן) את {contact} ש{text}"
         - "~write (הודעה|<sms_word>) ל{contact} [ש]{text}"
+        # "תשלח הודעה שאני מאחר": to whom is asked, and nobody is called "שאני".
+        - "~send <sms_word> <that!>{text}"
         # Nothing but the verb: what is missing is asked.
         - "~send [<sms_word>]"
     examples:
@@ -83,6 +87,10 @@ tools:
       - "הודעה לשרה שהפגישה בוטלה"
       - text: "תשלח לאמא שבת שלום"
         params: { contact: "אמא", text: "שבת שלום" }
+      - text: "תשלח הודעה לאמא שאני מגיע עכשיו"
+        params: { contact: "אמא", text: "אני מגיע עכשיו" }
+      - text: "תשלחי הודעה לאמא אולי מחר"
+        params: { contact: "אמא", text: "אולי מחר" }
       - "תשלח סמס ליוסי שאני בחניה"
       - "שלח הודעה לאחותי שתתקשר אליי"
       - "תשלחו הודעה לסבתא שאנחנו מגיעים"
@@ -96,6 +104,8 @@ tools:
       - "תכתוב הודעה לרחל שאני מאחרת"
       - "תשלחי"
       - "תשלח הודעה"
+      - text: "תשלח הודעה שאני מאחר"
+        params: { text: "אני מאחר" }
     negatives:
       - "תשלח לאמא בוואטסאפ שאני בדרך"
       - "תתקשר לאמא"
@@ -109,7 +119,8 @@ tools:
       apps: [com.whatsapp]
     params:
       contact: { type: contact, required: true, ask: { he: "למי לשלוח?" } }
-      text: { type: text, required: true, ask: { he: "מה לכתוב?" } }
+      # What is sent is what was said: "אולי מחר" is not "מחר", nor "אני מגיע עכשיו" "אני מגיע".
+      text: { type: text, required: true, as_said: true, ask: { he: "מה לכתוב?" } }
     run:
       steps:
         - call: contacts.find
@@ -166,7 +177,8 @@ tools:
     description: { he: "שולח SMS למספר שנאמר, אחרי אישור, או פותח צ'אט וואטסאפ איתו עם ההודעה מוכנה. לאיש קשר: sms.compose." }
     params:
       number: { type: phone, required: true, ask: { he: "לאיזה מספר?" } }
-      text: { type: text, required: true, ask: { he: "מה לכתוב?" } }
+      # What is sent is what was said: "אולי מחר" is not "מחר", nor "אני מגיע עכשיו" "אני מגיע".
+      text: { type: text, required: true, as_said: true, ask: { he: "מה לכתוב?" } }
       app:
         type: enum
         list: msg_app

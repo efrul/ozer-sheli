@@ -11,6 +11,12 @@ author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: []
 
+lexicon:
+  he:
+    rules:
+      # Must be said (<percent_word!>): "חצי מ-90" is 45, and not half a percent of it.
+      percent_word: "(אחוז|אחוזים|%)"
+
 lists:
   # The measures of the Sages, each with its size by every opinion (convert.unit). "מיל" is one only here: with another
   # unit beside it, it is a mile.
@@ -155,11 +161,11 @@ tools:
       he: "{percent}% מ-{of} זה {result.text}"
     sentences:
       he:
-        - "כמה (זה|הם|יוצא) {percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
-        - "{percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
-        - "~calculate [לי] {percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
-        - "{percent} (אחוז|אחוזים|%) (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] (זה כמה|כמה זה|כמה יוצא|זה יוצא כמה)"
-        - "(טיפ|הנחה|עמלה|מע״מ) של {percent} (אחוז|אחוזים|%) (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] [כמה (זה|יוצא)]"
+        - "כמה (זה|הם|יוצא) {percent} <percent_word!> (מ|מתוך ){of}"
+        - "{percent} <percent_word!> (מ|מתוך ){of}"
+        - "~calculate [לי] {percent} <percent_word!> (מ|מתוך ){of}"
+        - "{percent} <percent_word!> (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] (זה כמה|כמה זה|כמה יוצא|זה יוצא כמה)"
+        - "(טיפ|הנחה|עמלה|מע״מ) של {percent} <percent_word!> (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] [כמה (זה|יוצא)]"
     examples:
       - text: "כמה זה 15 אחוז מ-240"
         params: { percent: 15, of: 240 }
@@ -181,6 +187,8 @@ tools:
       - "כמה זה 15 כפול 4"
       - "כמה אחוז סוללה יש"
       - "תעביר את הווליום לחמישים אחוז"
+      - "כמה זה חצי מ-90"
+      - "רבע מ-1000"
 
   - id: convert.unit
     kind: query

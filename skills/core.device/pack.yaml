@@ -63,15 +63,21 @@ lexicon:
       # Marked with "!" below: "תכבו את הטלפון" is not the screen, and "תפתחו את הטלפון" does not lock it.
       the_screen: "(מסך|המסך|מסך הטלפון)"
       lock_it: "~lock"
+      whether: "האם"
+      is_so: "(דלוק|דלוקה|דולק|דולקת|פועל|פועלת|מופעל|מופעלת|פעיל|פעילה|כבוי|כבויה|מכובה|מחובר|מחוברת)"
       torch_word: "(פנס|הפנס|פלאש|פלאשלייט|פלאש לייט|אור הפנס|flashlight)"
       volume_word: "(עוצמה|עוצמת קול|עוצמת שמע|ווליום|וולום|קול|סאונד|volume)"
       battery_word: "(סוללה|בטריה|הסוללה|הבטריה|באטרי|באטריה|טעינה|הטעינה|הטענה)"
       # Both spellings, "מוזיקה" and "מוסיקה" (U72).
       the_song: "(שיר|השיר)"
+      # "תעלה את הקול בעשרים אחוז" is by how much, and "לעשרים" to where: without the letter it set the volume to 20.
+      up_to: "(ל|עד )"
+      by_how_much: "ב"
       media_word: "(שיר|השיר|שירים|מוזיקה|המוזיקה|מוסיקה|המוסיקה|נגינה|הנגינה|מדיה|נגן|הנגן)"
       the_space: "(מקום|מקום אחסון|אחסון|זיכרון|זכרון|שטח אחסון|נפח|ג׳יגה|ג׳יגות)"
       in_phone: "(בטלפון|במכשיר|בפלאפון|בנייד|בזיכרון|באחסון|בזיכרון של הטלפון|של הטלפון)"
       the_clipboard: "(בלוח ההעתקה|בלוח ההעתקות|בקליפבורד|לוח ההעתקה|לוח ההעתקות|הקליפבורד)"
+      out_of: "מ"
       phone_word: "(טלפון|הטלפון|פלאפון|נייד|מכשיר|סלולרי)"
       dnd_word: "(נא לא להפריע|לא להפריע|אל תפריע|נלל|dnd|דו נוט דיסטרב|do not disturb)"
       bt_word: "(בלוטות׳|בלוטוס|בלוטוט|bluetooth)"
@@ -94,7 +100,7 @@ lists:
     - id: "off"
       he: [תכבה, תכבי, תכבו, כבה, כבי, כבו, לכבות, תסגור, תסגרי, תסגרו, סגור, סגרי, לסגור, כבוי, תבטל, תבטלי, תבטלו, לבטל,
            תוציא, תוציאי, תוציאו, להוציא, תפסיק, תפסיקי, תפסיקו, הפסק, הפסיקי, להפסיק, תנתק, תנתקי, תנתקו, נתק, נתקי,
-           לנתק, די, מספיק]
+           לנתק, די, מספיק, אני לא רוצה, לא צריך, לא צריכה, אני לא צריך, אני לא צריכה]
   # The ids are the kinds that a Bluetooth device says it is.
   bt_kind:
     - id: headphones
@@ -146,7 +152,8 @@ lists:
       # "הספק" is how speech recognition sometimes hears "הפסק".
       he: [עצור, עצרי, תעצור, תעצרי, תעצרו, לעצור, השהה, השהי, תשהה, תשהי, תשהו, להשהות, פאוז, pause, תפסיק, תפסיקי,
            תפסיקו, הפסק, הפסיקי, להפסיק, הספק, די, מספיק, תפסיק לנגן, תפסיקי לנגן, הפסק לנגן, להפסיק לנגן, תכבה, תכבי,
-           כבה, לכבות]
+           כבה, לכבות, אני לא רוצה מוזיקה, לא רוצה מוזיקה, אני לא רוצה לשמוע מוזיקה, לא רוצה לשמוע מוזיקה,
+           לא בא לי מוזיקה, לא בא לי לשמוע מוזיקה, בלי מוזיקה]
     - id: next
       he: [הבא, השיר הבא, הפרק הבא, פרק הבא, התוכנית הבאה, תוכנית הבאה, שיר הבא, הבא בתור, שיר אחר, דלג, תדלג, תדלגי, לדלג, הלאה, סקיפ, skip, נקסט, next, תעביר, תעבירי,
            תעבירו, העבר, העבירי, להעביר, תחליף, תחליפי, תחליפו, החלף, החליפי, להחליף]
@@ -214,7 +221,7 @@ lists:
     - id: volume
       he: [עוצמות, עוצמת קול, עוצמת שמע, ווליום]
     - id: sound
-      he: [צליל, צלילים, צלצול, רינגטון, סאונד, רטט, צלילים ורטט, סאונד ורטט]
+      he: [צליל, צלילים, צלצול, רינגטון, סאונד, רטט, צלילים ורטט, סאונד ורטט, שקט]
     - id: do_not_disturb
       he: [נא לא להפריע, לא להפריע, do not disturb, dnd]
     - id: notifications
@@ -345,6 +352,10 @@ tools:
         params: { state: "off" }
       - text: "די עם הפנס"
         params: { state: "off" }
+      - text: "אני לא צריך פנס"
+        params: { state: "off" }
+      - text: "אני לא רוצה את הפנס"
+        params: { state: "off" }
       - "האירי לי"
       - "תן לי אור"
       - "תפעילי פלאש לייט"
@@ -375,7 +386,7 @@ tools:
         - "~set [את] <volume_word> (ל|על){level} [אחוז]"
         - "(תעביר|תעבירי|העבר) [את] <volume_word> (ל|על){level} [אחוז]"
         - "<volume_word> (ל|על){level} [אחוז]"
-        - "(~lower|~raise) [את] <volume_word> (ל|עד ){level} [אחוז]"
+        - "(~lower|~raise) [את] <volume_word> <up_to!>{level} [אחוז]"
         - "<volume_word> {level}"
     examples:
       - text: "תעביר את הווליום לחמישים אחוז"
@@ -400,6 +411,8 @@ tools:
         params: { level: 20 }
     negatives:
       - "תגביר את הווליום"
+      - "תעלה את הקול בעשרה אחוז"
+      - "תוריד את הווליום בעשרים אחוז"
       - "תכוון שעון לשמונה"
       - "כמה סוללה יש לי"
 
@@ -443,6 +456,8 @@ tools:
     description: { he: "מגביר או מנמיך את עוצמת המדיה בצעד אחד." }
     params:
       direction: { type: enum, list: direction, required: true, ask: { he: "להגביר או להנמיך?" } }
+      # "בעשרים אחוז" is by how much. Not passed on: the player moves by one step, and never to 20.
+      by: { type: percent, required: false }
     run:
       builtin: volume.adjust
       args: { direction: "{direction}" }
@@ -453,6 +468,8 @@ tools:
       he:
         - "{direction} [לי] [קצת|טיפה|עוד] [את] (<volume_word>|<media_word>) [קצת|טיפה]"
         - "(<volume_word>|<media_word>) {direction}"
+        - "{direction} [לי] [את] <volume_word!> <by_how_much!>{by!} [אחוז]"
+        - "{direction} <by_how_much!>{by!} [אחוז] [את] <volume_word!>"
         - "[קצת|טיפה|עוד] {direction} [קצת|טיפה|עוד]"
     examples:
       - text: "תגביר את הווליום"
@@ -477,6 +494,10 @@ tools:
         params: { direction: up }
       - text: "תרימי לי את הווליום"
         params: { direction: up }
+      - text: "תעלה את הקול בעשרה אחוז"
+        params: { direction: up, by: 10 }
+      - text: "תוריד את הווליום בעשרים אחוז"
+        params: { direction: down, by: 20 }
       - text: "תחליש את הקול קצת"
         params: { direction: down }
       - text: "זה חזק מדי"
@@ -642,6 +663,9 @@ tools:
         - "(איפה|איך (מגיעים|נכנסים|מגיע|מגיעה|נכנס|נכנסת) ל) הגדרות [של|ל] {setting}"
         # "תתחבר לרשת של הבית": the user chooses a network there, since Android lets no app do it.
         - "~link_up (ל|אל ){setting!} <whose_net!>"
+        # "האם הוויפי דלוק": a question, which turned it on. The assistant has no answer, and the screen shows it.
+        - "<whether!> {setting!} <is_so!>"
+        - "<whether!> <phone_word!> (ב|על) [מצב] {setting!}"
     examples:
       - text: "תפתח הגדרות בלוטות׳"
         params: { setting: bluetooth }
@@ -671,6 +695,12 @@ tools:
         params: { setting: settings }
       - text: "תתחבר לרשת של הבית"
         params: { setting: internet }
+      - text: "האם הוויפי דלוק"
+        params: { setting: wifi }
+      - text: "האם מצב טיסה פועל"
+        params: { setting: airplane }
+      - text: "האם הטלפון על שקט"
+        params: { setting: sound }
     negatives:
       - "תדליק את הפנס"
       - "כמה סוללה יש לי"
@@ -1030,6 +1060,9 @@ tools:
         - "{setting} {state!}"
         # "תתחבר לוויפי" turns it on; the device to connect to over Bluetooth is bluetooth.connect.
         - "~link_up (ל|אל ){setting}"
+        # "תוציא את הטלפון ממצב טיסה": the verb says off, and it is no list that something is taken out of.
+        - "{state!} [את] <phone_word!> <out_of!>{setting!}"
+        - "{state!} <out_of!>{setting!}"
         - "(תעביר|תעבירי|תעבירו|להעביר|תכניס|תכניסי|תכניסו|להכניס) [[את] (הטלפון|המכשיר)] ל{setting}"
         - "(תעבור|תעברי|תעברו|לעבור|עבור|עברו) ל{setting}"
     examples:
@@ -1065,6 +1098,10 @@ tools:
         params: { setting: "dark_mode", state: "on" }
       - text: "תעבור למצב טיסה"
         params: { setting: "airplane", state: "on" }
+      - text: "תוציא את הטלפון ממצב טיסה"
+        params: { setting: "airplane", state: "off" }
+      - text: "אני לא צריכה וויפי"
+        params: { setting: "wifi", state: "off" }
       - text: "תתחבר לוויפי"
         params: { setting: wifi, state: "on" }
       - text: "תתחברי לאינטרנט"

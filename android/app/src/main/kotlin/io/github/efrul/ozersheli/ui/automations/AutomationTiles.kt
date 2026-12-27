@@ -447,6 +447,8 @@ object AutomationTiles {
         "trigger.place.toward",
         "condition.place.new",
         "trigger.charged",
+        "trigger.battery.above",
+        "condition.battery.above",
     )
 
     /** "הדלקה" and "כיבוי" of [tool]. */
