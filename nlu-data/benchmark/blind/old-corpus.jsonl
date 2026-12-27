@@ -415,7 +415,7 @@
 {"id": "old-o436", "text": "מי היה הרצל", "tool": "wiki.ask", "tags": []}
 {"id": "old-o437", "text": "מה זה חור שחור", "tool": "wiki.ask", "tags": []}
 {"id": "old-o438", "text": "תסביר לי מה זה אינפלציה", "tool": "wiki.ask", "tags": []}
-{"id": "old-o439", "text": "מי כתב את התנ\"ך", "tool": "web.search", "tags": []}
+{"id": "old-o439", "text": "מי כתב את התנ\"ך", "tool": "wiki.detail", "tags": []}
 {"id": "old-o440", "text": "מה בירת צרפת", "tool": "wiki.detail", "tags": []}
 {"id": "old-o441", "text": "כמה תושבים יש בישראל", "tool": "wiki.place", "tags": []}
 {"id": "old-o442", "text": "מתי קמה המדינה", "tool": "wiki.detail", "tags": []}
