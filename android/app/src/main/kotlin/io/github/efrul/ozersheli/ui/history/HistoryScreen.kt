@@ -4,6 +4,7 @@ package io.github.efrul.ozersheli.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -206,7 +207,8 @@ private fun HistoryRowItem(
                 Text(row.time, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             }
             if (open) {
-                Row(
+                // With large letters on a small phone the three do not fit in one line.
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.padding(start = 20.dp),
                 ) {

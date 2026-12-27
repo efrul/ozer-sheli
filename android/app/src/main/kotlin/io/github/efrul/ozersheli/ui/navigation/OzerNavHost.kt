@@ -127,6 +127,7 @@ import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import io.github.efrul.ozersheli.ui.reminders.ReminderEditorDialog
 import io.github.efrul.ozersheli.ui.reminders.RemindersScreen
 import io.github.efrul.ozersheli.ui.reminders.RemindersViewModel
+import io.github.efrul.ozersheli.ui.reminders.rememberUndoableReminders
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsTopic
@@ -479,6 +480,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
     // The suggested actions are the tiles above (docs/design/screens.md §1), so the dock shows no chips of its own;
     // "+" opens the menu of things to create.
     val create = remember { createMenuItems(context) }
+    val reminders = rememberUndoableReminders(graph)
     LifecycleResumeEffect(Unit) {
         vm.refreshDevice()
         onPauseOrDispose { }
@@ -520,7 +522,8 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onNewAction = { nav.navigate(ActionEditRoute()) },
             onEditAction = { nav.navigate(ActionEditRoute(it)) },
             onOpenReminders = { nav.navigate(RemindersRoute()) },
-            onCompleteReminder = vm::completeReminder,
+            onOpenReminder = { nav.navigate(RemindersRoute(id = it)) },
+            onCompleteReminder = reminders::complete,
             onNewReminder = { nav.navigate(RemindersRoute(create = true)) },
             onOpenLists = { nav.navigate(ListsRoute()) },
             onOpenList = { nav.navigate(ListRoute(it)) },
@@ -582,7 +585,8 @@ private fun RemindersDestination(graph: AppGraph, route: RemindersRoute, nav: Na
     val context = LocalContext.current
     val vm = viewModel { RemindersViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf<ReminderDraft?>(null) }
+    val reminders = rememberUndoableReminders(graph)
+    var editing by rememberSaveable { mutableStateOf<ReminderDraft?>(null) }
     var opened by rememberSaveable { mutableStateOf(false) }
     val notifications =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshPermissions() }
@@ -602,7 +606,7 @@ private fun RemindersDestination(graph: AppGraph, route: RemindersRoute, nav: Na
     }
     RemindersScreen(
         state = state,
-        onToggle = vm::toggleDone,
+        onToggle = { if (it.done) reminders.reopen(it.id) else reminders.complete(it.id) },
         onEdit = { row ->
             editing = ReminderDraft(
                 id = row.id,
@@ -617,7 +621,7 @@ private fun RemindersDestination(graph: AppGraph, route: RemindersRoute, nav: Na
                 alertStyle = row.alertStyle,
             )
         },
-        onDelete = { vm.delete(it.id) },
+        onDelete = { reminders.delete(it.id) },
         onNew = { editing = ReminderDraft.new(LocalDateTime.now(graph.clock)) },
         onAllowNotifications = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

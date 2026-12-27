@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -289,7 +290,7 @@ private fun StopwatchTabContent(state: StopwatchState, now: Long, actions: Stopw
 
 @Composable
 private fun TimersTabContent(timers: List<AppTimer>, now: Long, actions: StopwatchActions) {
-    var creating by remember { mutableStateOf(false) }
+    var creating by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(OzerTheme.spacing.screen),
@@ -435,9 +436,9 @@ private fun TimerCard(timer: AppTimer, now: Long, actions: StopwatchActions) {
 
 @Composable
 private fun NewTimerDialog(onStart: (Long, String?) -> Unit, onDismiss: () -> Unit) {
-    var minutes by remember { mutableStateOf("") }
-    var seconds by remember { mutableStateOf("") }
-    var label by remember { mutableStateOf("") }
+    var minutes by rememberSaveable { mutableStateOf("") }
+    var seconds by rememberSaveable { mutableStateOf("") }
+    var label by rememberSaveable { mutableStateOf("") }
     val millis = ((minutes.toLongOrNull() ?: 0L) * 60 + (seconds.toLongOrNull() ?: 0L)) * 1000
     AlertDialog(
         onDismissRequest = onDismiss,
