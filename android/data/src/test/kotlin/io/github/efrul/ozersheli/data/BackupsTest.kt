@@ -1,0 +1,161 @@
+package io.github.efrul.ozersheli.data
+
+import android.app.Application
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.data.backup.Backup
+import io.github.efrul.ozersheli.data.backup.Backups
+import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.repo.ListsRepository
+import io.github.efrul.ozersheli.data.repo.NotesRepository
+import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+
+/** A backup from one installation, put back in another (docs/platform/backup.md). */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], application = Application::class)
+class BackupsTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val clock = Clock.fixed(Instant.parse("2026-12-27T20:00:00Z"), ZoneId.of("Asia/Jerusalem"))
+
+    private inner class Installation(name: String) {
+        val db = OzerDatabase.inMemory(ApplicationProvider.getApplicationContext())
+        val store = PreferenceDataStoreFactory.create { File(folder.root, "$name.preferences_pb") }
+        val notes = NotesRepository(db.notes(), clock)
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val lists = ListsRepository(db, clock)
+        val backups = Backups(db, store, clock, app = "0.6.0")
+    }
+
+    private val from = Installation("from")
+    private val to = Installation("to")
+
+    @After
+    fun close() {
+        from.db.close()
+        to.db.close()
+    }
+
+    private fun read(text: String): Backup = (Backup.read(text) as Backup.Read.Ok).backup
+
+    @Test
+    fun `everything comes back as it was, in place of what was there`() = runBlocking {
+        val reminder = from.reminders.create("לקחת תרופה", clock.instant(), ReminderRepeat.DAILY)
+        val note = from.notes.create("מתכון", "", rows = listOf(NoteItem(noteId = 0, text = "קמח", position = 0)))
+        from.notes.setLabels(note.id, listOf("מטבח", "אפייה"))
+        from.notes.setReminder(note.id, reminder.id)
+        to.notes.create("פתק אחר", "שהיה שם קודם")
+
+        val backup = read(from.backups.make().text())
+        assertEquals(listOf(1, 1, clock.instant()), listOf(backup.notes, backup.reminders, backup.madeAt))
+        to.backups.restore(backup)
+
+        assertEquals(from.notes.get(listOf(note.id)), to.notes.search(""))
+        assertEquals(from.notes.items(note.id), to.notes.items(note.id))
+        assertEquals(setOf("מטבח", "אפייה"), to.notes.labels(note.id).toSet())
+        assertEquals(reminder, to.reminders.get(reminder.id))
+        val next = to.notes.create("פתק חדש", "")
+        assertTrue("a new note gets an id of its own", next.id > note.id)
+    }
+
+    /** The screens and the widgets follow the tables, and are not told of a restore. */
+    @Test
+    fun `whoever watches a table sees what came`() = runBlocking {
+        from.lists.createList("קניות")
+        val backup = from.backups.make()
+        withTimeout(10_000) {
+            val seen = Channel<List<String>>(Channel.UNLIMITED)
+            val watching = launch { to.lists.summaries.collect { seen.send(it.map { list -> list.name }) } }
+            assertEquals(emptyList<String>(), seen.receive())
+            to.backups.restore(backup)
+            assertEquals(listOf("קניות"), seen.receive())
+            watching.cancel()
+        }
+    }
+
+    @Test
+    fun `the settings come too, but not those of the phone itself`() = runBlocking {
+        val address = stringPreferencesKey("appearance.address")
+        val order = stringSetPreferencesKey("assistant.voice_devices")
+        val alert = intPreferencesKey("calendar.alert")
+        val root = booleanPreferencesKey("device.root_actions")
+        val source = stringPreferencesKey("updates.source")
+        from.store.edit {
+            it[address] = "FEMININE"
+            it[order] = setOf("a", "b")
+            it[root] = true
+            it[source] = "https://example.com"
+        }
+        to.store.edit {
+            it[alert] = 15
+            it[source] = "https://example.org"
+        }
+        val text = from.backups.make().text()
+        assertTrue("root_actions" !in text && "example.com" !in text)
+        val start = "\"settings\": {"
+        to.backups.restore(read(text.replace(start, "$start \"device.root_actions\": {\"boolean\": true},")))
+
+        val now = to.store.data.first()
+        assertEquals("FEMININE", now[address])
+        assertEquals(setOf("a", "b"), now[order])
+        assertNull("it is not in the backup, so it is as at first", now[alert])
+        assertNull(now[root])
+        assertEquals("https://example.org", now[source])
+    }
+
+    @Test
+    fun `a row that does not fit changes nothing`() = runBlocking {
+        to.notes.create("פתק", "שנשאר")
+        from.notes.create("אחר", "")
+        val broken = from.backups.make().text().replace("\"title\": \"אחר\"", "\"title\": null")
+        assertThrows(Exception::class.java) { runBlocking { to.backups.restore(read(broken)) } }
+        assertEquals(listOf("פתק"), to.notes.search("").map { it.title })
+    }
+
+    @Test
+    fun `an older backup without a column or a table fits`() = runBlocking {
+        val old = """{"format": "ozer-backup/1", "database": 6, "tables": {"notes": [
+            {"id": 5, "title": "ישן", "createdAt": 1, "updatedAt": 2, "gone": "x"}]}}"""
+        to.lists.createList("קניות")
+        to.backups.restore(read(old))
+        assertEquals(listOf(5L), to.notes.search("").map { it.id })
+        assertEquals("what the file does not know stays", 1, to.lists.allLists().size)
+    }
+
+    @Test
+    fun `another file, and a backup of a later version, are not read`() {
+        assertEquals(Backup.Read.NotABackup, Backup.read("שלום"))
+        assertEquals(Backup.Read.NotABackup, Backup.read("[1]"))
+        assertEquals(Backup.Read.NotABackup, Backup.read("""{"format": "ozer-log/1"}"""))
+        assertEquals(Backup.Read.Newer, Backup.read("""{"format": "ozer-backup/2"}"""))
+        assertEquals(Backup.Read.Newer, Backup.read("""{"format": "ozer-backup/1", "database": 999}"""))
+    }
+}
