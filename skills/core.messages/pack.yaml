@@ -127,6 +127,7 @@ tools:
         - "~send ל{contact} [הודעה] (ב|דרך|ב-) <whatsapp> [ש]{text}"
         - "~send [הודעה|הודעת] [ב|דרך] <whatsapp> ל{contact} [ש]{text}"
         - "~send <whatsapp> ל{contact} [ש]{text}"
+        - "~send ל{contact} <whatsapp> [ש]{text}"
         - "<whatsapp> ל{contact} [ש]{text}"
         - "~write ל{contact} (ב|דרך) <whatsapp> [ש]{text}"
         - "~tell ל{contact} (ב|דרך) <whatsapp> [ש]{text}"
@@ -139,6 +140,8 @@ tools:
       - text: "וואטסאפ לשרה שהפגישה בוטלה"
         params: { contact: "שרה", text: "הפגישה בוטלה" }
       - "תשלח וואטסאפ ליוסי שאני בחניה"
+      - text: "תשלח לאבא וואטסאפ שאני בדרך"
+        params: { contact: "אבא", text: "אני בדרך" }
       - "תכתוב לאבא בוואטסאפ שאני אגיע בשמונה"
       - "שלח בוואטסאפ לאחותי שתתקשר אליי"
       - "תשלחו לסבתא בווצאפ שאנחנו מגיעים"

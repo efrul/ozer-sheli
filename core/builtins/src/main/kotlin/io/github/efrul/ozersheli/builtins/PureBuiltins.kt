@@ -327,13 +327,18 @@ object BuiltinCatalog {
             spec(
                 "trigger.time.at",
                 "בשעה קבועה",
-                mapOf("time" to p(ParamType.TIME, true), "days" to p(ParamType.WEEKDAYS), "date" to p(ParamType.DATE)),
+                mapOf(
+                    "time" to p(ParamType.TIME, true),
+                    "days" to p(ParamType.WEEKDAYS),
+                    "date" to p(ParamType.DATE),
+                    "until" to p(ParamType.TIME),
+                ),
                 TRIGGER_RETURNS,
                 ToolKind.TRIGGER,
                 pure = true,
                 since = AUTOMATIONS,
                 description = "Every day at time, on the weekdays of days (Sunday = 1), or once on date. " +
-                    "Answers when it fires next.",
+                    "Answers when it fires next. until: the hour it lasts to; what the steps changed goes back then.",
             ),
             spec(
                 "trigger.zmanim",
@@ -347,6 +352,7 @@ object BuiltinCatalog {
                     "date" to p(ParamType.DATE),
                     "city" to p(ParamType.TEXT),
                     "opinion" to p(ParamType.TEXT),
+                    "until" to p(ParamType.TEXT),
                 ),
                 TRIGGER_RETURNS + r(
                     "time" to ValueType.TIME,
@@ -360,7 +366,7 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "event: a zmanim.get id. offset in seconds or ISO-8601, negative is before; " +
                     "or before / after, a duration. Candle lighting on the eve of each Shabbat and holiday, " +
-                    "havdalah at its end.",
+                    "havdalah at its end. until: the zman it lasts to; what the steps changed goes back then.",
             ),
             spec(
                 "trigger.battery.below",

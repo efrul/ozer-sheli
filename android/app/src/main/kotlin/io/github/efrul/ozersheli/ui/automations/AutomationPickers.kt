@@ -456,16 +456,34 @@ private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
 private fun ColumnScope.ClockForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
     var time by remember { mutableStateOf(given.time("time") ?: LocalTime.of(7, 0)) }
     var days by remember { mutableStateOf(if (given.isEmpty()) WEEK else given.days("days")) }
+    var until by remember { mutableStateOf(given.time("until")) }
+    var asking by remember { mutableStateOf(false) }
     val call = PlanCall(
         "trigger.time.at",
         buildMap {
             put("time", JsonPrimitive(HebrewDates.time(time)))
+            until?.takeIf { it != time }?.let { put("until", JsonPrimitive(HebrewDates.time(it))) }
             if (days.isNotEmpty()) put("days", days.json()) else given["date"]?.let { put("date", it) }
         },
     )
     Row(Modifier.fillMaxWidth(), Arrangement.Center) { TimeBox(time, onTime = { time = it }, big = true) }
     WeekdayCircles(days, onDays = { days = it })
+    PillRow {
+        FilterPill(stringResource(R.string.until_none), until == null, { until = null })
+        val label = until?.let { stringResource(R.string.until_time, HebrewDates.time(it)) }
+        FilterPill(label ?: stringResource(R.string.until_hour), until != null, { asking = true })
+    }
     Said(call, preview, once = days.isEmpty(), onMade)
+    if (asking) {
+        TimeDialog(
+            time = until ?: time.plusHours(NIGHT_HOURS),
+            onTime = {
+                asking = false
+                until = it
+            },
+            onDismiss = { asking = false },
+        )
+    }
 }
 
 @Composable
@@ -787,6 +805,9 @@ private val LOADING_HEIGHT = 180.dp
 
 /** The days as the triggers count them: 1 is Sunday. */
 private val WEEK = (1..7).toSet()
+
+/** How long after it starts an hour is offered as the end, before one is chosen: "מ-23:00 עד 07:00". */
+private const val NIGHT_HOURS = 8L
 private val WORKDAYS = (1..5).toSet()
 private val LETTERS = listOf("א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳")
 

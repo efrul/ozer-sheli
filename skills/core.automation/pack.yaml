@@ -300,6 +300,8 @@ tools:
       time: { type: time, required: true, prefer: daytime, ask: { he: "באיזו שעה?" }, suggest: ["07:00", "20:00"] }
       days: { type: weekdays, required: false }
       date: { type: date, required: false }
+      # "מאחת עשרה בלילה עד שבע בבוקר": what the steps changed goes back then.
+      until: { type: time, required: false }
     run: { builtin: trigger.time.at }
     say:
       he: "{result.text}"
@@ -311,6 +313,12 @@ tools:
         - "{date} {time}"
         - "{time} {date}"
         - "[(תהיה|יהיה|תגיע|יגיע|מגיעה|מגיע)] [שעה] {time}"
+        - "[{days}] [החל] מ{time} [ו]עד [ל] {until}"
+        # "כל | לילה מ-23:00": the part of the day is the hour's.
+        - "{days} {time} [ו]עד [ל] {until}"
+        - "{date} מ{time} [ו]עד [ל] {until}"
+        - "מ{time} [ו]עד [ל] {until} {days}"
+        - "{days} בין {time} (ל|עד) {until}"
     examples:
       - text: "כל יום בשבע בבוקר"
         params: { time: "07:00" }
@@ -322,6 +330,14 @@ tools:
         params: { time: "14:00" }
       - text: "בשמונה בבוקר כל יום"
         params: { time: "08:00" }
+      - text: "כל לילה מאחת עשרה עד שבע"
+        params: { time: "23:00", until: "07:00" }
+      - text: "כל לילה מ-23:30 עד 6:30"
+        params: { time: "23:30", until: "06:30" }
+      - text: "מעשר בלילה עד שש בבוקר"
+        params: { time: "22:00", until: "06:00" }
+      - text: "בימי חול בין תשע לחמש"
+        params: { time: "09:00", until: "17:00" }
       - text: "מחר בשמונה"
         now: "2026-12-16T14:00"
         params: { time: "08:00", date: "2026-12-17" }
@@ -355,6 +371,8 @@ tools:
       days: { type: weekdays, required: false }
       date: { type: date, required: false }
       opinion: { type: enum, list: zman_opinion, required: false }
+      # "מהדלקת נרות עד צאת השבת": what the steps changed goes back then.
+      until: { type: enum, list: zman, required: false }
     run:
       builtin: trigger.zmanim
       args:
@@ -364,6 +382,7 @@ tools:
         days: "{days}"
         date: "{date}"
         opinion: "{opinion}"
+        until: "{until}"
     say:
       he: "{result.text}"
       he.fail: "ביום הזה אין זמן כזה. אפשר לבקש בלי לומר יום, ואז זו הפעם הקרובה."
@@ -379,10 +398,16 @@ tools:
         - "{date} (ב|עם|אחרי|בזמן) {event} [לפי {opinion}]"
         - "{days} [(בוקר|ערב|לילה)] [(ב|עם|בזמן)] {event} [לפי {opinion}]"
         - "[(כל|בכל|<every_week>)] [(ב|עם|בזמן)] {event} [לפי {opinion}]"
+        - "[({days}|<every_week>)] [(החל|מ זמן)] מ{event} [ו]עד [(ל|זמן)] {until}"
+        - "[({days}|<every_week>)] {before} לפני {event} [ו]עד [(ל|זמן)] {until}"
         # "כשמגיעה השקיעה", "כשמגיע הזמן של צאת השבת": the zman comes, nobody arrives anywhere (U12).
         - "(מגיע|מגיעה|יגיע|תגיע|מתחיל|מתחילה) [הזמן של|זמן|שעת] {event}"
         - "{event} (מגיע|מגיעה|מתחיל|מתחילה)"
     examples:
+      - text: "מהדלקת נרות עד צאת השבת"
+        params: { event: candle_lighting, until: havdalah }
+      - text: "מהשקיעה עד הזריחה"
+        params: { event: sunset, until: sunrise }
       - text: "בהדלקת נרות"
         params: { event: candle_lighting }
       - text: "נכנסת שבת"
