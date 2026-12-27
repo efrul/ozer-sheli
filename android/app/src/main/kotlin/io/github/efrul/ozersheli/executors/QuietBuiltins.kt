@@ -19,7 +19,7 @@ import kotlin.math.sqrt
 const val NO_ACCESS = "no access"
 
 /** Opens a settings screen from outside an activity. A new task needs no main thread. */
-private fun Context.openScreen(intent: Intent) {
+internal fun Context.openScreen(intent: Intent) {
     runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 

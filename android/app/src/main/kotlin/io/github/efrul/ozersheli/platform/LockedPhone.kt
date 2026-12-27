@@ -47,6 +47,7 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             // It says a number, like contacts.number, and not only through the call log it reads.
             "contacts.show",
             "notifications.read",
+            "notifications.aloud",
             "notifications.reply",
             // Asked for by hand it says what came; an automation that reads aloud runs also with the phone locked.
             "notifications.aloud",
@@ -59,6 +60,7 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             // They do whatever they were built to, reading and sending too. Resuming asks on the tile as well.
             "automations.run",
             "automations.resume",
+            "automations.delete",
             "macro.run",
             "intent.send",
         )

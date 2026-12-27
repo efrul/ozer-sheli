@@ -96,6 +96,7 @@ class RequestThings(
             "notes.search" to listOf("query" to Thing.NOTE),
             "notes.delete" to listOf("note" to Thing.NOTE),
             "automations.run" to listOf("name" to Thing.AUTOMATION),
+            "automations.delete" to listOf("name" to Thing.AUTOMATION),
             "automations.pause" to listOf("" to Thing.AUTOMATION),
             "automations.resume" to listOf("" to Thing.AUTOMATION),
             "reminders.complete" to listOf("text" to Thing.REMINDER),

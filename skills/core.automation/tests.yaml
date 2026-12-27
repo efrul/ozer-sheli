@@ -183,3 +183,10 @@ tests:
   # One command, later: once, at that time.
   - text: "תדליק את הפנס בעוד חמש דקות"
     plan: { kind: automation, trigger: trigger.time.at, steps: [torch.set] }
+
+  # Every week, at a zman of it.
+  - text: "כל שבוע שעה לפני הדלקת נרות תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [torch.set] }
+  # A message without a word for one.
+  - text: "חצי שעה לפני הדלקת נרות תשלח לאמא שבת שלום"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [sms.compose] }

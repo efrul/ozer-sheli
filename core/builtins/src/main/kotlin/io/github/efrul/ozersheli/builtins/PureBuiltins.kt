@@ -62,6 +62,7 @@ object PureBuiltins {
         TriggerScreen(),
         TriggerCall(),
         TriggerBoot(),
+        TriggerMode(),
         StepsWait(),
         ConditionTimeBetween(),
         ConditionWeekday(),
@@ -470,6 +471,16 @@ object BuiltinCatalog {
                     "steps, but for 10 seconds or less.",
             ),
             spec(
+                "trigger.mode",
+                "כשמצב של הטלפון משתנה",
+                mapOf("state" to p(ParamType.TEXT, true)),
+                DEVICE_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: airplane_on, airplane_off, saver_on, saver_off, silent, vibrate or normal.",
+            ),
+            spec(
                 "trigger.boot",
                 "כשהטלפון נדלק",
                 emptyMap(),
@@ -781,6 +792,49 @@ object BuiltinCatalog {
             r("level" to ValueType.INTEGER, "auto" to ValueType.BOOLEAN, "text" to ValueType.TEXT),
             undoable = true,
             since = "0.2",
+        ),
+        spec(
+            "phone.vibrate",
+            "רטט",
+            emptyMap(),
+            description = "Three short buzzes, also in silent mode.",
+            since = "0.5",
+        ),
+        spec(
+            "notify.show",
+            "התראה",
+            mapOf(TEXT to p(ParamType.TEXT, true)),
+            r(TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "A notification that says text, with a sound.",
+            since = "0.5",
+        ),
+        spec(
+            "clipboard.copy",
+            "העתקה ללוח",
+            mapOf(TEXT to p(ParamType.TEXT, true)),
+            r(TEXT to ValueType.TEXT),
+            since = "0.5",
+        ),
+        spec(
+            "rotation.set",
+            "סיבוב המסך",
+            mapOf("state" to p(ParamType.TEXT)),
+            r("state" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            undoable = true,
+            restorable = true,
+            description = "Whether the screen turns with the phone: on (the default) or off.",
+            since = "0.5",
+        ),
+        spec(
+            "screen.timeout",
+            "זמן עד כיבוי המסך",
+            mapOf("duration" to p(ParamType.DURATION, true)),
+            r("seconds" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
+            restorable = true,
+            description = "How long the screen stays on untouched, from 15 seconds to 30 minutes.",
+            since = "0.5",
         ),
         spec(
             "battery.status",
@@ -1581,6 +1635,22 @@ object BuiltinCatalog {
                     "conditions, as \"הרצה עכשיו\" on its page does. When several are called so, runs none (ran: " +
                     "false) and says which. Fails with \"automations.run: not_found\".",
             ),
+            spec(
+                "automations.delete",
+                "מחיקת אוטומציה או פקודה",
+                mapOf("name" to p(ParamType.TEXT, true)),
+                r(
+                    "id" to ValueType.TEXT,
+                    "name" to ValueType.TEXT,
+                    "deleted" to ValueType.BOOLEAN,
+                    TEXT to ValueType.TEXT,
+                ),
+                since = "0.5",
+                description =
+                "Deletes the saved automation or command called name, found as automations.run finds it. " +
+                    "When several are called so, deletes none (deleted: false) and says which. Undo brings it back. " +
+                    "Fails with \"automations.delete: not_found\".",
+            ),
         )
 
     /**
@@ -1868,6 +1938,16 @@ object BuiltinCatalog {
                 ToolKind.CONDITION,
                 since = AUTOMATIONS,
                 description = "Whether the ringer is in mode: silent, vibrate or normal.",
+            ),
+            spec(
+                "condition.phone",
+                "מצב הטלפון",
+                mapOf("state" to p(ParamType.TEXT, true)),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether the phone is in state: locked, unlocked, screen_on, screen_off, call, music, " +
+                    "airplane, saver or dnd.",
             ),
         )
 }

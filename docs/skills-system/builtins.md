@@ -137,6 +137,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `screen.read` | 0.3 |
 | `screen.capture` | 0.5 |
 | `automations.pause`, `automations.resume`, `automations.list`, `automations.run` | 0.4 |
+| `automations.delete` | 0.5 |
 
 `automations.pause` ו-`automations.resume` מפעילים ומכבים את המתג "השהיית כל האוטומציות" של מסך האוטומציות ושל אריח
 ההגדרות המהירות ([automation.md §6](../platform/automation.md#6-בטיחות)). הם מחזירים `paused` (המצב אחרי), `changed`
@@ -153,6 +154,10 @@ Waze (`navigate.saved` ב-`core.navigation`).
 שאפשר יהיה לומר את השם המלא. הוא נכשל ב-`automations.run: not_found` כשאף אחת לא נקראת כך,
 ב-`automations.run: failed: <שגיאה>` כשצעד נכשל, וב-`automations.run: nested` בתוך הרצה שהוא עצמו התחיל, כך שאוטומציה
 שמריצה את עצמה, או שתיים שמריצות זו את זו, נעצרות מיד.
+
+`automations.delete` מוחק את האוטומציה או הפקודה שנקראת `name`, אחרי אותו חיפוש → `id`, `name`, `deleted` ו-`text` ("מחקתי את
+הפקודה "לילה טוב"."). כשכמה נקראות כך הוא לא מוחק אף אחת (`deleted` false) ואומר מי הן. ביטול מחזיר אותה כמו שהייתה, בלי
+ההיסטוריה של ההרצות. נכשל ב-`automations.delete: not_found`. הכלי שקורא לו שואל תמיד קודם (`confirm: always`).
 
 ### מניינים
 
@@ -177,6 +182,11 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `ringer.set` | `AudioManager.setRingerMode`: `mode` (`silent`, `vibrate`, `normal`) → `mode`, `text` | שקט, ויציאה משקט, דורשים גישת "נא לא להפריע"; רטט לא | 0.2 |
 | `dnd.set` | `NotificationManager.setInterruptionFilter`: `state` (`on`, `off`, `toggle`) → `state`, `text`. "מופעל" הוא הכללים שהמשתמש הגדיר (`PRIORITY`) | דורש גישת "נא לא להפריע" | 0.2 |
 | `brightness.set` | `Settings.System`: `level` (0–100, מיקום המחוון) או `direction` (`up`, `down`, `auto`) → `level`, `auto`, `text` | דורש `WRITE_SETTINGS` | 0.2 |
+| `rotation.set` | `Settings.System`: `state` (`on`, ברירת המחדל, או `off`) → `state`, `text`: האם המסך מסתובב עם הטלפון | דורש `WRITE_SETTINGS` | 0.5 |
+| `screen.timeout` | `Settings.System`: `duration` (15 שניות עד 30 דקות; מעבר לזה הקצה הקרוב) → `seconds`, `text`: אחרי כמה זמן בלי נגיעה המסך נכבה | דורש `WRITE_SETTINGS` | 0.5 |
+| `phone.vibrate` | – : שלוש פעמים קצרות, גם ברקע וגם במצב שקט | `VIBRATE` | 0.5 |
+| `notify.show` | `text` → `text`: התראה עם המילים האלה, בערוץ "התראות שביקשתם" | `POST_NOTIFICATIONS` | 0.5 |
+| `clipboard.copy` | `text` → `text`: מותר גם מהרקע | – | 0.5 |
 | `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS`; מ-0.3 גם `hotspot` (`android.settings.TETHER_SETTINGS`, שאין לו קבוע ציבורי, ואחריו `ACTION_WIRELESS_SETTINGS`). מ-0.5 `panel` הוא כל מזהה של `PhoneSetting`, כ-40 מסכים (נגישות, מקלדת, שפה, VPN, סים, הדפסה ועוד), וכל מה שלא מוכר, או שאין בטלפון הזה, פותח את מסך ההגדרות הראשי. מאוטומציה שרצה ברקע המסך יכול לחכות בהתראה ([automation.md §9](../platform/automation.md#9-מסך-שאוטומציה-פותחת)) | וויפי, NFC, אינטרנט ועוצמה נפתחים כלוח באנדרואיד 10 ומעלה | 0.1 |
 | `battery.status` | `BatteryManager` | – | 0.1 |
 | `storage.status` | `StatFs` → `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` ("יש 42 ג׳יגה פנויים מתוך 128 ג׳יגה. 67% תפוסים.") | – | 0.5 |
@@ -344,6 +354,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.screen` | `state`: `unlocked` (בלי: פתיחה של הנעילה), `on` או `off` (המסך) | `watch: screen`, `state`, `text` ("כשפותחים את הטלפון") | 0.5 |
 | `trigger.call` | `state`: `ringing` (בלי), `answered`, `ended`, `missed` (צלצל ולא נענה) או `outgoing`; `from` (שם) ו-`number`, לאדם אחד; `who: unknown`, למספר שאינו באנשי הקשר | `watch: call`, מה שנאמר, `text` ("כשיש שיחה נכנסת מאמא"), `permissions`: `READ_PHONE_STATE`, ועם אדם גם `READ_CALL_LOG` ו-`READ_CONTACTS`. באירוע יש `from` ו-`number` | 0.5 |
 | `trigger.boot` | – | `watch: boot`, `text` ("כשהטלפון נדלק אחרי שהיה כבוי") | 0.5 |
+| `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate` או `normal` | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק") | 0.5 |
 | `steps.wait` | `duration`: משנייה עד יום. הצעדים שאחריו באים רק אחרי הזמן הזה: עד 10 שניות במקום, ויותר מזה האפליקציה שומרת אותם ([ADR-0027](../adr/0027-waiting-between-steps.md)). בתוך `run.steps` של כלי מותר רק עד 10 שניות, ונכשל כשאין אחריו צעד | `seconds`, `long` (האם נשמר להמשך), `text` ("ההמשך בעוד 5 דקות.", ריק בהמתנה קצרה) | 0.5 |
 | `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |
@@ -368,6 +379,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (חלק משם המכשיר; גובר על `kind`) | `value` (מכשיר כזה מחובר; בלי שניהם, כל מכשיר), `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions`: `BLUETOOTH_CONNECT` | 0.4 |
 | `condition.wifi` | `network` (שם הרשת) | `value` (מחובר לוויפי, או לרשת הזו), `text` ("כשהטלפון מחובר לרשת Home"); עם `network` גם `permissions`: מיקום מדויק ומיקום ברקע | 0.4 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` או `normal`, כמו ב-`ringer.set` | `value`, `text` ("במצב שקט", "במצב רטט", "במצב צלצול"). רטט אינו שקט | 0.4 |
+| `condition.phone` | `state`: `locked`, `unlocked`, `screen_on`, `screen_off`, `call` (גם שיחה באפליקציה), `music`, `airplane`, `saver` או `dnd` | `value`, `text` ("כשהטלפון נעול", "בזמן שיחה"). בלי הרשאה | 0.5 |
 
 הסוג של מכשיר בלוטות' נקבע לפי ה-class שהוא מדווח, לפי המספרים של Bluetooth SIG (`DeviceEvents.bluetoothKind`):
 
@@ -403,7 +415,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
-| `trigger.place` | `place` (`home`, ‏`work` או המזהה של מקום שנוסף, עם מיקום שמור), `state`: `arrive` (בלי) או `leave`, `radius` (מטרים שלמים, 50–10,000; בלי: 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions`: מיקום מדויק ומיקום ברקע, כי רק איתם אנדרואיד אומר לאפליקציה שהטלפון הגיע למקום. בלי מיקום שמור נכשל ב-"no position saved for home" | 0.4 |
+| `trigger.place` | `place` (`home`, ‏`work` או המזהה של מקום שנוסף, עם מיקום שמור), `state`: `arrive` (בלי), `leave`, או `toward` ("כשאני יוצא לסבתא") שתמיד נכשל, כי הטלפון לא יודע לאן יוצאים, `radius` (מטרים שלמים, 50–10,000; בלי: 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions`: מיקום מדויק ומיקום ברקע, כי רק איתם אנדרואיד אומר לאפליקציה שהטלפון הגיע למקום. בלי מיקום שמור נכשל ב-"no position saved for home" | 0.4 |
 | `trigger.app` | `app` (שם או חבילה), `state`: `opened` (בלי) או `closed` | `watch: app`, `app` (החבילה), `label`, `state`, `text` ("כשפותחים את וייז"), `permissions`: גישה לנתוני שימוש. נכשל ב-"app not found" כשאין אפליקציה כזאת | 0.5 |
 | `trigger.nfc` | `tag` (רשות): שם התג, כמו שהמשתמש קורא לו. תג לא מוכר שמצמידים אליו כשאוטומציה מחכה לשם שעוד אין לו תג מקבל את השם | `watch: nfc`, `tag`, `text` ("כשמצמידים את הטלפון לתג "המטבח""). נכשל ב-"no NFC" בטלפון בלי NFC | 0.5 |
 | `trigger.calendar.event` | `edge`: `start` (בלי) או `end`; `before` (משך); `words` (בשם של האירוע). רק אירועים שיש להם שעה, מהיומן של העוזר ומיומן הטלפון | `at` ו-`next` של האירוע הבא ב-35 הימים הקרובים, `text` ("10 דקות לפני כל אירוע ביומן"), `title`, `start`, `end`, `location`, ו-`follows: calendar`: האפליקציה שואלת שוב כשהיומן משתנה. כשאין אירוע, `watch: calendar.event` במקום `at`. `permissions`: `READ_CALENDAR`, כשיומן הטלפון אמור להיות מוצג ואין גישה אליו | 0.5 |

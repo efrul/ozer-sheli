@@ -329,7 +329,13 @@ object AutomationTiles {
     private const val SCREEN = "trigger.screen.state"
 
     /** Triggers whose moments the app's own tiles offer already, in other words. */
-    private val SAID_BY_OTHERS = setOf("trigger.place.depart", "trigger.charged")
+    private val SAID_BY_OTHERS = setOf(
+        "trigger.place.depart",
+        "trigger.place.new",
+        "trigger.place.toward",
+        "condition.place.new",
+        "trigger.charged",
+    )
 
     /** "הדלקה" and "כיבוי" of [tool]. */
     private fun switch(@StringRes label: Int, icon: Int, tool: String, vararg args: Pair<String, Any>) = PartTile(

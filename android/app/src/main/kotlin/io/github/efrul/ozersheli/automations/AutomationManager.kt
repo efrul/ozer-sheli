@@ -145,6 +145,12 @@ class AutomationManager(
         return arm(saved.id)
     }
 
+    /** Puts back [automation], which was deleted, as it was; the history of its runs is gone. */
+    suspend fun restore(automation: SavedAutomation): SavedAutomation? {
+        repository.restore(automation)
+        return arm(automation.id)
+    }
+
     /**
      * Arms automation [id] for the first time its trigger fires after now and after [notBefore], or disarms it when
      * there is none. Returns the automation as it is now, or null when it is gone.
