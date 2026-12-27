@@ -122,6 +122,8 @@ tools:
         - "~call [ל]{contact} [בטלפון|בסלולרי]"
         - "(לדבר|לשוחח) [בטלפון] עם {contact}"
         - "~do [לי] (טלפון|שיחה|צלצול) ל{contact}"
+        # Nothing but the verb: what is missing is asked.
+        - "(~call|~dial|שיחה|חיוג)"
     examples:
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
@@ -152,6 +154,8 @@ tools:
         params: { contact: "ליה" }
       - text: "נעמי שמר תחייגי"
         params: { contact: "נעמי שמר" }
+      - "תתקשרו"
+      - "להתקשר"
     negatives:
       - "מד״א חיוג"
       - "חיוג למשטרה"
@@ -610,7 +614,7 @@ tools:
     name: { he: "איש קשר" }
     description: { he: "מי זה איש קשר: השם המלא, סוג המספר והמספר, והשיחות האחרונות איתו. כשכמה אנשי קשר מתאימים, שואל לאיזה. לא מחפש ברשת." }
     params:
-      contact: { type: contact, required: true, ask: { he: "מי?" } }
+      contact: { type: contact, required: true, known: contacts, ask: { he: "מי?" } }
     run:
       steps:
         - call: contacts.find
@@ -645,6 +649,8 @@ tools:
         if: "!c.ambiguous"
     sentences:
       he:
+        # A name from the contacts and nothing else: the card, with a call and a message a tap away.
+        - "{contact}"
         - "(מי זה|מי זאת) {contact}"
         # Only with the words of a contact: "הפרטים של…" or "הכרטיס של…" alone are said of lists and songs too.
         - "(~show|~find|~open) [לי|לנו] [את] (איש הקשר|אשת הקשר|כרטיס איש הקשר|פרטי הקשר של) {contact}"
@@ -664,7 +670,13 @@ tools:
       - "מה יש על רותם באנשי הקשר"
       - "מי זה עידו"
       - "פרטי הקשר של רחל"
+      - text: "רונית לב"
+        params: { contact: "רונית לב" }
+      - text: "דוד משה"
+        params: { contact: "דוד משה" }
     negatives:
+      - "שלומי"
+      - "רונית לב מחר"
       - "מי התקשר אליי"
       - "מה המספר של אמא"
       - "תתקשר לאלון"

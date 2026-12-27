@@ -26,11 +26,16 @@ data class AnswerPlace(val screen: Screen, val id: Long? = null) {
 
                 else -> when (toolId.substringBefore('.')) {
                     "notes" -> AnswerPlace(Screen.NOTES, id)
+
                     "reminders", "reminder" -> AnswerPlace(Screen.REMINDERS, id)
+
                     "lists", "list" -> AnswerPlace(Screen.LISTS, (data["listId"] as? Number)?.toLong())
+
                     // An event that went to the phone's calendar has no id of ours.
                     "calendar" -> id?.let { AnswerPlace(Screen.CALENDAR, it) }
+
                     "minyan" -> AnswerPlace(Screen.MINYANIM)
+
                     else -> null
                 }
             }

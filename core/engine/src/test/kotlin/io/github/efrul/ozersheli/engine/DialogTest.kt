@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.Specificity
 import io.github.efrul.ozersheli.nlu.VerbForms
 import io.github.efrul.ozersheli.nlu.Zmanim
 import io.github.efrul.ozersheli.skills.Sentences
@@ -153,6 +154,35 @@ class DialogTest {
         assertInstanceOf(Response.Failed::class.java, engine.handle(request("נועה")))
         val fresh = engine.handle(request("תרשום פתק לקנות חלב"))
         assertInstanceOf(Response.NeedsConfirmation::class.java, fresh)
+    }
+
+    /** "תפתחו" asks what to open, and "את הפתקים" is the notes screen then, and no app of that name. */
+    @Test
+    fun `an answer to a verb alone may be another request together with it`() = runTest {
+        val alone = Interpretation("phone.call", emptyMap(), 0.95, missing = listOf("contact"))
+        val six = SlotValue.Time(LocalTime.of(6, 0), "לשש")
+        val sure = Specificity(typedSlots = 1, literalWords = 1)
+        val table = TableRecognizer(
+            mapOf(
+                "תתקשר" to listOf(alone),
+                "תתקשר אליי בשש" to listOf(interpretation("alarm.set", "time" to six).copy(specificity = sure)),
+                "תתקשר שיר בשש" to listOf(
+                    interpretation("notes.create", "text" to milk).copy(specificity = sure.copy(freeWords = 2)),
+                ),
+            ),
+        )
+        val dial = FakeBuiltin("phone.dial")
+        val builtins = listOf(notes, contactsFinder(), dial)
+        val engine = DefaultAssistantEngine(table, EngineFixtures.registry(), builtins, launcher, clock = clock)
+        engine.handle(request("תתקשר"))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("אליי בשש")))
+        assertEquals("alarm.set", engine.lastUnderstood()?.toolId)
+
+        // Words that any text would take are no other request.
+        engine.handle(request("תתקשר"))
+        engine.handle(request("שיר בשש"))
+        assertEquals("phone.call", engine.lastUnderstood()?.toolId)
+        assertTrue(notes.calls.isEmpty())
     }
 
     @Test

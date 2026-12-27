@@ -244,32 +244,48 @@ enum class TimePrefer(val preference: TimePreference) {
     CALENDAR(TimePreference.CALENDAR),
 }
 
-/** Kinds of names the device knows (`known:`): what the value of a text param can be, or what an item of a list is. */
+/**
+ * Kinds of names the device knows (`known:`): what the value of a param can be, or what an item of a list is.
+ *
+ * @property paramTypes the types of the params that can hold such a name; none for a kind of list items.
+ */
 @Serializable
-enum class KnownKind(val key: String, val ofParams: Boolean) {
+enum class KnownKind(val key: String, vararg val paramTypes: ParamType) {
     /** The saved automations, for a text param (U64). */
     @SerialName("automations")
-    AUTOMATIONS(io.github.efrul.ozersheli.nlu.Known.AUTOMATIONS, ofParams = true),
+    AUTOMATIONS(io.github.efrul.ozersheli.nlu.Known.AUTOMATIONS, ParamType.TEXT),
 
-    /** The artists of the player, for a text param: "תפעילו את <artist>" is music. */
-    @SerialName("music")
-    MUSIC(io.github.efrul.ozersheli.nlu.Known.MUSIC, ofParams = true),
+    /** The people in the contacts. */
+    @SerialName("contacts")
+    CONTACTS(io.github.efrul.ozersheli.nlu.Known.CONTACTS, ParamType.CONTACT, ParamType.TEXT),
+
+    /** The bus stops the user asked about before: Moovidos finds a stop by its name, and gives no list of them. */
+    @SerialName("stops")
+    STOPS(io.github.efrul.ozersheli.nlu.Known.STOPS, ParamType.PLACE, ParamType.TEXT),
+
+    /** The lists. */
+    @SerialName("lists")
+    LISTS(io.github.efrul.ozersheli.nlu.Known.LISTS, ParamType.LIST, ParamType.TEXT),
+
+    /** The titles of the notes. */
+    @SerialName("notes")
+    NOTES(io.github.efrul.ozersheli.nlu.Known.NOTES, ParamType.TEXT),
+
+    /** The artists in the music on the phone: "תפעילו את <artist>" is music. */
+    @SerialName("artists")
+    ARTISTS(io.github.efrul.ozersheli.nlu.Known.ARTISTS, ParamType.TEXT),
 
     /** The places the user saved besides home and work, for an item of a list. */
     @SerialName("places")
-    PLACES(io.github.efrul.ozersheli.nlu.Known.PLACES, ofParams = false),
+    PLACES(io.github.efrul.ozersheli.nlu.Known.PLACES),
 
-    /** The user's lists, for a text param that is nothing but the name of one. */
-    @SerialName("lists")
-    LISTS(io.github.efrul.ozersheli.nlu.Known.LISTS, ofParams = true),
-
-    /** The titles of the user's notes, for a text param that is nothing but one of them. */
-    @SerialName("notes")
-    NOTES(io.github.efrul.ozersheli.nlu.Known.NOTES, ofParams = true),
     /** The synagogues the user saved, for an item of a list (ADR-0024). */
     @SerialName("shuls")
-    SHULS(io.github.efrul.ozersheli.nlu.Known.SHULS, ofParams = false),
+    SHULS(io.github.efrul.ozersheli.nlu.Known.SHULS),
     ;
+
+    /** Whether it says what a param's value is, and not what an item of a list is. */
+    val ofParams: Boolean get() = paramTypes.isNotEmpty()
 
     companion object {
         /** The names of the kinds of params, or of the kinds of list items, as a pack writes them. */
@@ -292,8 +308,13 @@ data class ParamSpec(
     val default: JsonElement? = null,
     /** For `enum` params: a list name from the pack's `lists` (or a global lexicon list). */
     val list: String? = null,
-    /** For `text` params: the names the value is one of, when the device knows them (`automations`). */
+    /** The names the value is one of, when the device knows them (`automations`, `contacts`). */
     val known: KnownKind? = null,
+    /**
+     * Whether the value must be one of the [known] names: a request with another name does not match (engine 0.5.0).
+     */
+    @SerialName("known_only")
+    val knownOnly: Boolean = false,
     /**
      * For `datetime` params: a day said without a time stays a day, with the calendar it was said by. For `text` params:
      * every word that was said, with the fillers at its edges.

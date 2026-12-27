@@ -48,10 +48,12 @@ import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.backup.Backups
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
+import io.github.efrul.ozersheli.data.prefs.AskedStops
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.ZmanimSettings
+import io.github.efrul.ozersheli.data.prefs.askedStopsDataStore
 import io.github.efrul.ozersheli.data.prefs.reminderRingsDataStore
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
@@ -80,6 +82,7 @@ import io.github.efrul.ozersheli.minyan.MinyanAlerts
 import io.github.efrul.ozersheli.minyan.names
 import io.github.efrul.ozersheli.minyan.rules
 import io.github.efrul.ozersheli.nlu.ActionLabels
+import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.packs.PackKeys
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackStore
@@ -95,6 +98,7 @@ import io.github.efrul.ozersheli.platform.BluetoothDevices
 import io.github.efrul.ozersheli.platform.CalendarReader
 import io.github.efrul.ozersheli.platform.CalendarSource
 import io.github.efrul.ozersheli.platform.CapabilityChecker
+import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.platform.DeviceClock
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
@@ -111,6 +115,7 @@ import io.github.efrul.ozersheli.platform.MusicPlayers
 import io.github.efrul.ozersheli.platform.NotificationSource
 import io.github.efrul.ozersheli.platform.PhoneBluetooth
 import io.github.efrul.ozersheli.platform.PhoneMusicPlayers
+import io.github.efrul.ozersheli.platform.PhoneSongs
 import io.github.efrul.ozersheli.platform.PositionSource
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
@@ -450,13 +455,13 @@ open class AppGraph(
 
     /** The players of the phone and their libraries, for "תנגנו את האלבום…" and the order of what plays. */
     val musicPlayers: MusicPlayers by lazy {
-        PhoneMusicPlayers(context, phoneNotifications, screens, MediaStoreSongs(context, capabilities), appScope)
+        PhoneMusicPlayers(context, phoneNotifications, screens, songs, appScope)
     }
 
     /** The artists on the phone, for "תפעילו את …". */
-    val musicNames: MusicNames by lazy {
-        MusicNames(File(context.noBackupFilesDir, "artists"), MediaStoreSongs(context, capabilities), appScope)
-    }
+    val musicNames: MusicNames by lazy { MusicNames(File(context.noBackupFilesDir, "artists"), songs) }
+
+    private val songs: PhoneSongs by lazy { MediaStoreSongs(context, capabilities) }
 
     /** Every root command that ran, newest last. */
     val rootLog: RootLog by lazy { RootLog(java.io.File(context.filesDir, "root-actions.log")) }
@@ -582,6 +587,7 @@ open class AppGraph(
     }
 
     override val zmanimNames: Map<String, String> get() = DayZmanim.names
+
     /** The coming prayers, as `minyanim.next` works them out, in the phone's time zone. */
     override suspend fun comingMinyanim(now: LocalDateTime, zmanim: ZmanimSettings): WidgetMinyanim? {
         val coming = MinyanTimes.after(now.atZone(clock.zone), minyanim.all().rules(), zmanimPlaceFor(zmanim))
@@ -689,14 +695,24 @@ open class AppGraph(
     /** Platform builtins (docs/skills-system/builtins.md): notes, reminders, lists, device, apps, phone. */
     val builtins: List<Builtin> by lazy { platformBuiltins(this) }
 
-    /** The names of the saved automations, lists, notes and artists, for "תפעילו את …" (U64) and "תוסיפו ל…". */
+    /** The bus stops that were asked about, by their names. */
+    val askedStops: AskedStops by lazy { AskedStops(context.askedStopsDataStore) }
+
+    /** The names of what the phone has, for "תפעילו את …" (U64), "תוסיפו ל…" and for a name alone. */
     private val knownNames: KnownNamesIndex by lazy {
         KnownNamesIndex(
-            automations.automations,
-            appScope,
-            musicNames::known,
-            lists = lists.summaries.map { all -> all.map { it.name } },
-            notes = notes.notes,
+            kept = mapOf(
+                Known.AUTOMATIONS to automations.automations.map { list -> list.flatMap(KnownNamesIndex::called) },
+                Known.LISTS to lists.summaries.map { all -> KnownNamesIndex.withoutArticle(all.map { it.name }) },
+                Known.NOTES to notes.notes.map { all -> KnownNamesIndex.ofNotes(all.map { it.title }) },
+                Known.STOPS to askedStops.names,
+                Known.ARTISTS to musicNames.shown,
+            ),
+            read = mapOf(
+                Known.CONTACTS to ContactsDirectory(context)::names,
+                Known.ARTISTS to musicNames::all,
+            ),
+            scope = appScope,
         )
     }
 

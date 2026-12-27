@@ -121,15 +121,25 @@ object DryRun {
 
     private fun sample(spec: BuiltinSpec, args: Map<String, Any?>): Map<String, Any?> = when (spec.id) {
         "contacts.find" -> mapOf("found" to true) + contact(Values.text(args["query"]))
+
         "lists.add" -> mapOf("list" to Values.text(args["to"]).ifEmpty { Values.text(args["list"]) })
+
         "lists.create" -> Values.text(args["name"]).let {
             mapOf("list" to it, "created" to true, "text" to "פתחתי רשימה: $it.", "ask" to "מה להוסיף?")
         }
+
         "reminders.create" -> mapOf(
-            "every" to MonthDays.text(Values.text(args["repeat"]).uppercase(), Values.text(args["day"]).toDoubleOrNull()?.toInt() ?: 1),
+            "every" to
+                MonthDays.text(
+                    Values.text(args["repeat"]).uppercase(),
+                    Values.text(args["day"]).toDoubleOrNull()?.toInt() ?: 1,
+                ),
         )
+
         "notes.append" -> mapOf("title" to Values.text(args["note"]))
+
         "battery.status" -> mapOf("percent" to 80L, "charging" to false)
+
         else -> spec.returns.mapValues { (_, value) -> sample(value.type) }
     }
 

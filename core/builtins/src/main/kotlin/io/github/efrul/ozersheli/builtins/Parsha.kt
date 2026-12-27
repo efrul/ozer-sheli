@@ -9,7 +9,11 @@ import java.time.DayOfWeek
  * `hebcal.next` ("מתי פרשת נח") and for the zmanim of that Shabbat. Their ids are those of the `parsha` list of
  * core.hebcal.
  */
-internal enum class Parsha(private val parshah: Parshah, private val hebrew: String, private val special: Boolean = false) {
+internal enum class Parsha(
+    private val parshah: Parshah,
+    private val hebrew: String,
+    private val special: Boolean = false,
+) {
     BERESHIT(Parshah.BERESHIS, "בראשית"),
     NOACH(Parshah.NOACH, "נח"),
     LECH_LECHA(Parshah.LECH_LECHA, "לך לך"),

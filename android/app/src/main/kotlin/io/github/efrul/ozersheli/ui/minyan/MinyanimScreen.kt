@@ -181,12 +181,11 @@ private fun NextCard(next: ComingMinyan, prayer: Prayer?, now: ZonedDateTime, on
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = OzerTheme.spacing.screen)
-            .padding(top = 6.dp),
+            .padding(top = 6.dp)
+            .semantics { heading() },
     ) {
         Row(
-            modifier = Modifier
-                .padding(horizontal = 18.dp, vertical = 14.dp)
-                .semantics(mergeDescendants = true) { heading() },
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {

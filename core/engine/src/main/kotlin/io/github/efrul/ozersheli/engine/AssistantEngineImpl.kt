@@ -1371,7 +1371,20 @@ class DefaultAssistantEngine(
             return proceed(fresh.copy(params = params), text, now, pending.confirmed)
         }
         val combined = "${pending.utterance} $text"
-        val again = recognize(combined, context).firstOrNull { it.toolId == tool.id }
+        val readings = recognize(combined, context)
+        val lead = if (Choice.isNamed(tool.name.text, pending.utterance)) leadOf(tool) else null
+        val led = lead?.let { recognize("$it $text", context) }.orEmpty().filter { it.score >= config.suggestThreshold }
+        // Nothing but a verb or the tool's name was said before, and with the answer it is another request: "תפתחו", "את
+        // הפתקים" is the notes screen, and no app called so.
+        val instead = (led.firstOrNull() ?: readings.firstOrNull())?.takeIf {
+            spec.type.slotType.takesAnyWords && pending.interpretation.params.isEmpty() && it.toolId != tool.id &&
+                it.missing.isEmpty() && it.score >= config.executeThreshold && it.specificity?.freeWords == 0
+        }
+        if (instead != null) {
+            question = null
+            return proceed(instead, combined, now, confirmed = false)
+        }
+        val again = led.firstOrNull { it.toolId == tool.id } ?: readings.firstOrNull { it.toolId == tool.id }
         val value = again?.params?.get(pending.param)
             ?: parseAnswer(text, spec, listEntries(tool, spec), now)
         if (value == null) {
@@ -1395,6 +1408,12 @@ class DefaultAssistantEngine(
         }
         return proceed(next, combined, now, pending.confirmed)
     }
+
+    /**
+     * The word that requests of [tool] start with, by its first example ("תנווט"). After its name alone ("ניווט ליעד") an
+     * answer is read behind it: "לרמת גן" is a trip to רמת גן, and "הביתה" one home.
+     */
+    private fun leadOf(tool: Tool): String? = tool.examples.firstOrNull()?.text?.trim()?.substringBefore(' ')
 
     /** Goes on with [picked] as the answer to [pending], and keeps it for the next times when it came with [always]. */
     private suspend fun answered(
@@ -1674,7 +1693,7 @@ class DefaultAssistantEngine(
             // It asks only about what can be done: a row, or else a chip (§5.11). A chip that is finished in the keyboard
             // is finished by the answer: "מה להוסיף?" after a new list.
             val offers = rows.any { it.request != null } || next.any { !it.prefill }
-            val ask = step?.ask?.takeIf { offers || next.isNotEmpty() && goOnWith(next.first().text, step.call, now) }
+            val ask = step?.ask?.takeIf { offers || (next.isNotEmpty() && goOnWith(next.first().text, step.call, now)) }
             return Response.Done(
                 say = listOfNotNull(say, ask).joinToString("\n"),
                 card = card,
@@ -1712,7 +1731,9 @@ class DefaultAssistantEngine(
         }
         val last = Words.beforeEnough(text)
         val said = last ?: text
-        if (isCommand(said) && (recognize(said, recognition(now)).firstOrNull()?.score ?: 0.0) >= config.executeThreshold) {
+        if (isCommand(said) &&
+            (recognize(said, recognition(now)).firstOrNull()?.score ?: 0.0) >= config.executeThreshold
+        ) {
             question = null
             return null
         }
@@ -1724,7 +1745,9 @@ class DefaultAssistantEngine(
             return ask(tool, pending.param, retry = value == null)
         }
         question = null
-        val whole = pending.interpretation.run { copy(params = params + (pending.param to value), missing = emptyList()) }
+        val whole = pending.interpretation.run {
+            copy(params = params + (pending.param to value), missing = emptyList())
+        }
         val response = proceed(whole, "${pending.utterance} $said", now, pending.confirmed)
         if (last == null || response !is Response.Done) return response
         question = null
@@ -2141,8 +2164,8 @@ internal object Words {
 
     /** The last of several things that are asked for one after the other. */
     private val ENOUGH = NONE + setOf(
-        "זהו", "זהו זה", "וזהו", "זה הכול", "זה הכל", "וזה הכול", "וזה הכל", "סיימתי", "סיימנו", "גמרתי", "גמרנו", "מספיק",
-        "די", "זהו תודה", "תודה", "אין עוד", "לא עוד",
+        "זהו", "זהו זה", "וזהו", "זה הכול", "זה הכל", "וזה הכול", "וזה הכל", "סיימתי", "סיימנו", "גמרתי", "גמרנו",
+        "מספיק", "די", "זהו תודה", "תודה", "אין עוד", "לא עוד",
     )
     private val THEN_ENOUGH = listOf("וזהו", "זהו", "וזה הכול", "וזה הכל", "זה הכול", "זה הכל")
 

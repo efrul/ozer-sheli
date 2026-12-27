@@ -137,6 +137,8 @@ tools:
         - "<tell_me!> {text:to_do!} {when}"
         - "<tell_me!> {text:to_do!}"
         - "{when} <tell_me!> {text:to_do!}"
+        # Nothing but the verb: what is missing is asked.
+        - "~remind"
     examples:
       - text: "תזכיר לי מחר בשמונה לקנות חלב"
         now: "2026-12-16T14:00"
@@ -220,6 +222,7 @@ tools:
       - text: "תזכיר לי מחר עשר דקות לפני סוף זמן קריאת שמע לפי הגר״א לקרוא שמע"
         now: "2026-12-16T10:00"
         params: { text: "לקרוא שמע" }
+      - "תזכירו"
     negatives:
       - "תגיד לי למה השמיים כחולים"
       - "תגיד לי לאן מגיע קו 24"

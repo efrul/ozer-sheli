@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.data.db.OzerDatabase
-import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.engine.AllCapabilities
@@ -196,7 +195,8 @@ class SaidCommandsTest {
     fun `a command is known by its words in every request, beside its name`() = runTest {
         confirm("כשאני אומר לילה טוב תכבה את הפנס")
         confirm("כל יום בשבע בבוקר תדליק את הפנס")
-        val names = KnownNamesIndex(flowOf(repository.all()), backgroundScope)
+        val called = flowOf(repository.all().flatMap(KnownNamesIndex::called))
+        val names = KnownNamesIndex(mapOf(Known.AUTOMATIONS to called), emptyMap(), backgroundScope)
         runCurrent()
         val known = names.known().getValue(Known.AUTOMATIONS)
         assertEquals(0.0, known.distance(listOf("לילה", "טוב"))!!, 0.0)
@@ -206,10 +206,12 @@ class SaidCommandsTest {
     @Test
     fun `lists and notes are known by their names, also after a letter that takes the article`() = runTest {
         val names = KnownNamesIndex(
-            flowOf(emptyList()),
+            mapOf(
+                Known.LISTS to flowOf(KnownNamesIndex.withoutArticle(listOf("הבית", "סידורים"))),
+                Known.NOTES to flowOf(KnownNamesIndex.ofNotes(listOf("רעיונות", ""))),
+            ),
+            emptyMap(),
             backgroundScope,
-            lists = flowOf(listOf("הבית", "סידורים")),
-            notes = flowOf(listOf(note("רעיונות"), note(""))),
         )
         runCurrent()
         val lists = names.known().getValue(Known.LISTS)
@@ -220,8 +222,6 @@ class SaidCommandsTest {
         assertEquals(0.0, notes.distance(listOf("רעיונות"))!!, 0.0)
         assertEquals(0.0, notes.distance(listOf("האחרון"))!!, 0.0)
     }
-
-    private fun note(title: String) = Note(title = title, body = "", createdAt = 0, updatedAt = 0)
 
     @Test
     fun `with no command nothing is compared, and an automation is no command`() = runTest {

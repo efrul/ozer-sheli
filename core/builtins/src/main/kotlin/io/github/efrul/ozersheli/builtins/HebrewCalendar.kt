@@ -187,7 +187,9 @@ class HebcalNext(private val dates: HebrewDates = HebrewDates()) : Builtin {
                 // its own name.
                 "name" to when {
                     exact != null -> dates.format(date, withYear = date.isAfter(today.plusYears(1)))
+
                     Events.isDayOfMonth(event) -> dates.format(date, withYear = false)
+
                     else -> dates.holiday(date)?.takeIf { Events.isGeneric(event) }
                         // "ח׳ חנוכה" is the last day of the holiday, which was.
                         ?.let { if (back) it.replace(Regex("^[א-ח]׳ "), "") else it }
@@ -325,7 +327,13 @@ internal object Events {
     /** The next day of [event] from [from] on, or with [back] the last one before it; within a year. */
     fun day(event: String, from: LocalDate, dates: HebrewDates, back: Boolean = false): LocalDate {
         val test = find(event) ?: throw ArgumentException("unknown event '$event'")
-        val days = if (back) generateSequence(from.minusDays(1)) { it.minusDays(1) } else generateSequence(from) { it.plusDays(1) }
+        val days = if (back) {
+            generateSequence(from.minusDays(1)) {
+                it.minusDays(1)
+            }
+        } else {
+            generateSequence(from) { it.plusDays(1) }
+        }
         return days.take(MAX_DAYS).firstOrNull { test(it, dates.calendar(it)) }
             ?: throw ArgumentException("no '$event' within a year")
     }

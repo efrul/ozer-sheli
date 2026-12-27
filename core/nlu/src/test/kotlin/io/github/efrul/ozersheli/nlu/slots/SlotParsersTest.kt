@@ -284,7 +284,15 @@ class HebrewDatesTest {
 
     @Test
     fun `rejects non-dates`() {
-        for (t in listOf("שלום", "בשמונה", "ראש חודש ינואר", "היום האחרון", "סוף")) assertNull(HebrewDates.parse(t, today), t)
+        for (t in listOf(
+            "שלום",
+            "בשמונה",
+            "ראש חודש ינואר",
+            "היום האחרון",
+            "סוף",
+        )) {
+            assertNull(HebrewDates.parse(t, today), t)
+        }
     }
 
     @Test

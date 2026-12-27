@@ -258,7 +258,8 @@ object BuiltinCatalog {
             ),
             ToolKind.QUERY,
             pure = true,
-            description = "event: shabbat, rosh_chodesh, holiday, a holiday by id or Hebrew name, or a portion of the " +
+            description =
+            "event: shabbat, rosh_chodesh, holiday, a holiday by id or Hebrew name, or a portion of the " +
                 "Torah by id (noach); back: the last one before today.",
         ),
         spec(
@@ -683,7 +684,12 @@ object BuiltinCatalog {
             "lists.create",
             "רשימה חדשה",
             mapOf("name" to p(ParamType.TEXT, true)),
-            r("list" to ValueType.TEXT, "created" to ValueType.BOOLEAN, TEXT to ValueType.TEXT, "ask" to ValueType.TEXT),
+            r(
+                "list" to ValueType.TEXT,
+                "created" to ValueType.BOOLEAN,
+                TEXT to ValueType.TEXT,
+                "ask" to ValueType.TEXT,
+            ),
             undoable = true,
         ),
         spec("lists.clear_done", "ניקוי רשימה", null, undoable = true),

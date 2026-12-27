@@ -1,7 +1,7 @@
 package io.github.efrul.ozersheli.platform
 
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -22,21 +22,13 @@ class MusicNamesTest {
         override suspend fun items(parent: String?) = if (parent == "artist") artists else emptyList()
     }
 
-    private fun MusicNames.has(name: String): Boolean = known()?.distance(name.split(' ')) != null
+    private fun MusicNames.has(name: String): Boolean = InstalledApps(shown.value).distance(name.split(' ')) != null
 
-    private suspend fun TestScope.names(songs: Songs): MusicNames {
-        val names = MusicNames(folder.root.resolve("artists"), songs, backgroundScope)
-        // Reading the file is on a thread of its own.
-        repeat(100) {
-            testScheduler.runCurrent()
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { kotlinx.coroutines.delay(2) }
-        }
-        return names
-    }
+    private suspend fun names(songs: Songs) = MusicNames(folder.root.resolve("artists"), songs).also { it.all() }
 
     @Test
     fun `the artists of the files once they may be read, and each of those who play together`() = runTest {
-        assertNull("nothing is known", names(Songs(may = false, "הגפן")).known())
+        assertNull("nothing is known", names(Songs(may = false, "הגפן")).all())
         val names = names(Songs(may = true, "הגפן, נגה ברק", "1", "?"))
         assertEquals(listOf(true, true, false), listOf("הגפן", "נגה ברק", "1").map { names.has(it) })
     }

@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.navigation
-version: 0.7.0
+version: 0.7.1
 engine: ">=0.5.0"
 name: { he: "ניווט", en: "Navigation" }
 description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת, גם בלי אינטרנט (Organic Maps, OsmAnd), או במובידוס, לפי מה שנבחר בהגדרות. ברגל, באופניים ובתחבורה ציבורית, וממקום למקום, ב-Google Maps." }
@@ -120,6 +120,8 @@ tools:
         - "<waze> (ל|אל ){destination}"
         - "(~open|~turn_on) <waze> (ל|אל ){destination}"
         - "~do [לי] (ניווט|מסלול) (ל|אל ){destination}"
+        # Nothing but the verb: what is missing is asked.
+        - "~navigate"
     examples:
       - text: "נווט לקניון עזריאלי"
         params: { destination: "קניון עזריאלי" }
@@ -162,6 +164,7 @@ tools:
         params: { destination: "צפת" }
       - text: "תנווט לכיוון עפולה"
         params: { destination: "עפולה" }
+      - "תנווטו"
     negatives:
       - "הדרך הכי מהירה להירדם"
       - "תן לי הוראות הפעלה למדיח"

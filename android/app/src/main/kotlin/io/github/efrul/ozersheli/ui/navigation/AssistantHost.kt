@@ -131,7 +131,9 @@ internal fun rememberAssistantHost(
     fun onAction(action: ResultAction) {
         if (assistant.onAction(action)) return
         when (action) {
-            ResultAction.OPEN -> open(MainActivity.routeFor(openIntentFor(context, assistant.state.value.result?.place)))
+            ResultAction.OPEN -> open(
+                MainActivity.routeFor(openIntentFor(context, assistant.state.value.result?.place)),
+            )
 
             ResultAction.SPEECH_SETTINGS -> open(SettingsRoute)
 

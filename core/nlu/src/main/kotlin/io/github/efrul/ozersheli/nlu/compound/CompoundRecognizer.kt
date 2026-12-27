@@ -225,7 +225,11 @@ internal class CompoundRecognizer(
      * another request.
      */
     private fun namesAfterComma(plan: Plan, single: Interpretation): Boolean {
-        if (plan.cuts.singleOrNull()?.type != CutType.PUNCT || plan.segments.size != 2 || single.mayBeSeveral) return false
+        if (plan.cuts.singleOrNull()?.type != CutType.PUNCT || plan.segments.size != 2 ||
+            single.mayBeSeveral
+        ) {
+            return false
+        }
         val first = plan.segments.first().interpretation
         return first.toolId == single.toolId && first.params.isEmpty() && single.score >= config.executeThreshold &&
             single.missing.isEmpty() && single.unparsed.isEmpty() && single.params.values.any { it is SlotValue.Text }

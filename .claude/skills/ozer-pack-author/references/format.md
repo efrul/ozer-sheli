@@ -161,11 +161,13 @@ params:
     suggest: ["07:00", "08:00"]  # ready-made answer chips
   name:
     type: text
-    known: automations           # engine 0.5: the value is one of the names the phone knows (saved automations); a known
-                                 # name ranks above an equal reading ("תפעילו את בוקר טוב"), an unknown one a little lower.
-                                 # music (engine 0.5, after 0.5.0-beta.2): the artists of the player
-                                 # `lists` (the user's lists) and `notes` (titles of notes) take a known name and nothing
-                                 # else, so that "ל{to!} {item}" can stand without a word that says it is a list
+    known: automations           # engine 0.5: the value is one of the names the phone knows: automations (text), contacts,
+                                 # stops (place), lists, notes, artists. A known name ranks above an equal reading
+                                 # ("תפעילו את בוקר טוב"), an unknown one a little lower
+                                 # (not an artist: the phone does not know all music). A sentence that is only this
+                                 # slot ("{contact}") matches a known name and nothing else
+    known_only: true             # with `known`: no other name matches in any sentence, so "תפעילו {artist}" is safe,
+                                 # and "~add ל{to!} {item}" can stand without a word that says it is a list
   when:
     type: datetime
     as_said: true                # engine 0.5: a day said without a time stays a day, and the value names the calendar
@@ -488,7 +490,7 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 | `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
 | A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
-| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary`, `known`, `as_said`, `{param:rule}` in a sentence and the `!` of a sentence 0.5.0, `phrasings` 0.6.0 (`engine-feature`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary`, `known`, `as_said`, `{param:rule}` and `{param:4-6}` in a sentence and the `!` of a sentence 0.5.0, `phrasings` 0.6.0 (`engine-feature`) | error |
 | `summary` longer than 80 characters (`summary`) | warning |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |

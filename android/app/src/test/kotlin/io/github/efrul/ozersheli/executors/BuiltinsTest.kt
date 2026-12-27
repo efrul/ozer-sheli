@@ -495,7 +495,8 @@ class BuiltinsTest {
             val second = reminders.nextOccurrence(saved, Instant.ofEpochMilli(saved.triggerAt))
             val third = reminders.nextOccurrence(saved, second)
             result.undo!!.invoke()
-            return result.data["every"] to listOf(saved.triggerAt, second.toEpochMilli(), third.toEpochMilli()).map(::local)
+            return result.data["every"] to
+                listOf(saved.triggerAt, second.toEpochMilli(), third.toEpochMilli()).map(::local)
         }
 
         assertEquals(
