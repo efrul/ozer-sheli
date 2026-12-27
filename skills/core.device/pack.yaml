@@ -56,6 +56,8 @@ lexicon:
         imp: [שלח, שלחי, שלחו, הראה, הצג, הציגי, הקפץ, הקפיצי]
         inf: [לשלוח, להראות, להציג, להקפיץ]
     rules:
+      # Marked with "!" below: "תגיד לי את המספר של דני" is a question, and not words to say.
+      aloud: "(בקול|בקול רם)"
       a_notification: "(התראה|נוטיפיקציה)"
       turning_word: "(סיבוב מסך|סיבוב המסך|סיבוב אוטומטי|סיבוב אוטומטי של המסך|הסיבוב|הסיבוב של המסך|הסיבוב האוטומטי|auto rotate)"
       # Marked with "!" below: "תכבו את הטלפון" is not the screen, and "תפתחו את הטלפון" does not lock it.
@@ -707,7 +709,8 @@ tools:
 
   - id: phone.vibrate
     kind: action
-    name: { he: "רטט" }
+    # Not "רטט": the name alone is a request for the tool, and that word is the mode of the ringer.
+    name: { he: "הרטטת הטלפון" }
     description: { he: "מרטיט את הטלפון שלוש פעמים קצרות, גם במצב שקט. להעביר את הטלפון למצב רטט יש את ringer.set." }
     run: { builtin: phone.vibrate }
     confirm: never
@@ -733,6 +736,7 @@ tools:
     negatives:
       - "תעביר לרטט"
       - "מצב רטט"
+      - "רטט"
       - "תפעיל רטט"
 
   - id: notify.show
@@ -784,8 +788,8 @@ tools:
       he.fail: "אין בטלפון קול בעברית. אפשר להתקין אחד בהגדרות של המרת טקסט לדיבור."
     sentences:
       he:
-        - "~say_aloud [לי|לנו] (בקול|בקול רם) [את] {text}"
-        - "~say_aloud [לי|לנו] {text} (בקול|בקול רם)"
+        - "~say_aloud [לי|לנו] <aloud!> [את] {text}"
+        - "~say_aloud [לי|לנו] {text} <aloud!>"
     examples:
       - text: "תגיד בקול ברוכים הבאים"
         params: { text: "ברוכים הבאים" }
@@ -805,6 +809,8 @@ tools:
       - "תקריא את ההודעה בקול"
       - "תקריא אותה בקול"
       - "תגיד לי מה השעה"
+      - "תגידי לי את המספר של דני"
+      - "תגיד לי את רשימת הקניות"
       - "תגביר את הקול"
 
   - id: clipboard.copy
