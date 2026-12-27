@@ -323,7 +323,11 @@ private fun MinyanForm(
                     FilterPill(
                         MinyanTimes.zmanName(id).orEmpty(),
                         id == minyan.zman,
-                        { minyan = minyan.copy(zman = id) },
+                        {
+                            // "צאת השבת" on the weekdays would never come: the day goes with it.
+                            val ofZman = MinyanTimes.daysOfZman(id)?.let(::daysOf)
+                            minyan = minyan.copy(zman = id, days = ofZman ?: minyan.days)
+                        },
                     )
                 }
             }

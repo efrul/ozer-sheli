@@ -451,6 +451,7 @@ class AutomationPieces(
             "reminders.create",
             "reminders.repeat",
             "reminders.monthly",
+            "reminders.hebrew_monthly",
             "reminders.month_day",
             "reminders.hebrew_yearly",
         )
