@@ -51,6 +51,13 @@ class WidgetIntentsTest {
     }
 
     @Test
+    fun aReminderOpensByItsId() {
+        val intent = WidgetIntents.openReminders(context, id = 7)
+        assertEquals(WidgetIntents.ACTION_OPEN_REMINDERS, intent.action)
+        assertEquals(7L, intent.getLongExtra(WidgetIntents.EXTRA_REMINDER_ID, 0))
+    }
+
+    @Test
     fun aSuggestedActionIsSentByItsIdOnly() {
         val intent = WidgetIntents.runSuggestion(context, "agenda")
 

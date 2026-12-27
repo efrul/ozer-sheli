@@ -204,10 +204,11 @@ object WidgetIntents {
         .toScreen()
         .explicit(context)
 
-    /** Opens the reminders screen; [create] opens its new-reminder sheet. */
-    fun openReminders(context: Context, create: Boolean = false): Intent = Intent(ACTION_OPEN_REMINDERS)
+    /** Opens the reminders screen; [create] opens its new-reminder sheet, and [id] that reminder in its editor. */
+    fun openReminders(context: Context, create: Boolean = false, id: Long = 0): Intent = Intent(ACTION_OPEN_REMINDERS)
         .setPackage(context.packageName)
         .putExtra(EXTRA_CREATE, create)
+        .putExtra(EXTRA_REMINDER_ID, id)
         .toScreen()
         .explicit(context)
 

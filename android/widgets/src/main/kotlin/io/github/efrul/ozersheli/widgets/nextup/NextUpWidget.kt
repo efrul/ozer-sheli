@@ -576,12 +576,12 @@ private fun NextUpItem.subtitle(context: Context, date: LocalDate, today: LocalD
 }
 
 /**
- * A reminder opens the reminders screen; the alarm opens the clock app's alarms, or the app when no clock app shows
+ * A reminder opens in its editor, over the reminders screen; the alarm opens the clock app's alarms, or the app when no clock app shows
  * them (the tap would do nothing otherwise); an event opens in the phone's calendar app, and one of ours in our calendar,
  * on its day.
  */
 private fun NextUpItem.open(context: Context, date: LocalDate): Action = when (this) {
-    is NextUpItem.Task -> actionStartActivity(WidgetIntents.openReminders(context))
+    is NextUpItem.Task -> actionStartActivity(WidgetIntents.openReminders(context, id = id))
 
     is NextUpItem.Event -> actionStartActivity(
         if (own) {
