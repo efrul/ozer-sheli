@@ -44,8 +44,9 @@ class PhoneMusicPlayers(
     override fun missing(app: PlayerApp): String? = PhoneSongs.ACCESS.takeIf { app.takesSongs && !songs.allowed() }
 
     override suspend fun choose(named: String?): PlayerApp? = withContext(Dispatchers.IO) {
+        // Looking at every player, with its label, takes a moment.
+        if (named != null) return@withContext players(named).firstOrNull()
         val all = players()
-        if (named != null) return@withContext all.firstOrNull { it.packageName == named }
         val active = notifications.sessions().sortedByDescending { isPlaying(it) }
         active.firstNotNullOfOrNull { session -> all.firstOrNull { it.packageName == session.packageName } }
             ?: all.firstOrNull { it.packageName == default() }
@@ -57,11 +58,12 @@ class PhoneMusicPlayers(
     }
 
     /** The apps that have a library to show or take a name to play, but for parts of Android that only pass them on. */
-    private fun players(): List<PlayerApp> {
+    private fun players(only: String? = null): List<PlayerApp> {
         val pm = context.packageManager
-        val libraries = pm.queryIntentServices(Intent(LIBRARY), 0).map { it.serviceInfo }
+        val libraries = pm.queryIntentServices(Intent(LIBRARY).setPackage(only), 0).map { it.serviceInfo }
             .filter { it.exported && it.permission == null }.mapTo(HashSet()) { it.packageName }
-        val searches = pm.queryIntentActivities(Intent(SEARCH), 0).mapTo(HashSet()) { it.activityInfo.packageName }
+        val searches = pm.queryIntentActivities(Intent(SEARCH).setPackage(only), 0)
+            .mapTo(HashSet()) { it.activityInfo.packageName }
         return (searches + libraries)
             .filter { it != context.packageName && pm.getLaunchIntentForPackage(it) != null }
             .map { PlayerApp(it, label(it), library = it in libraries, search = it in searches, takesSongs(it)) }
@@ -81,14 +83,15 @@ class PhoneMusicPlayers(
     }
 
     override suspend fun connect(app: PlayerApp): PlayerLink? = withContext(Dispatchers.Main) {
-        val browser = if (app.library) browse(app.packageName) else null
+        // One that takes songs shows its own library to nobody, so it is not asked for it in vain.
+        val files = if (app.takesSongs && songs.allowed()) Files(app.packageName) else null
+        val browser = if (app.library && files == null) browse(app.packageName) else null
         if (browser != null) {
             val session = MediaController(context, browser.sessionToken)
             return@withContext Link(app, Browsed(browser, session)) { session }
         }
         // It starts only when it is asked to play, so its session is looked for each time.
         val session = { notifications.sessions().firstOrNull { it.packageName == app.packageName } }
-        val files = if (app.takesSongs && songs.allowed()) Files(app.packageName) else null
         if (files == null && session() == null) null else Link(app, files, session)
     }
 

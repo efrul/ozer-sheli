@@ -282,9 +282,10 @@ internal class MusicStarter(private val link: PlayerLink) {
     }
 
     private companion object {
-        const val LISTEN_STEP_MS = 250L
-        const val LISTEN_STEPS = 18
-        const val SETTLES = 4
+        /** Often, since the answer waits for it: whoever asked hears the song already. */
+        const val LISTEN_STEP_MS = 40L
+        const val LISTEN_STEPS = 112
+        const val SETTLES = 25
     }
 }
 
