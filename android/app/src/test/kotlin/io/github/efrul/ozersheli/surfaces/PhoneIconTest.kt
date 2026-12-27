@@ -63,7 +63,7 @@ class PhoneIconTest {
     @Test
     fun `the launcher's list has the app and an icon for each thing it does, with its own name and picture`() {
         val whole = listed.single { it.name == AssistantShortcutActivity::class.java.name }
-        assertEquals("עוזר שלי", whole.loadLabel(app.packageManager).toString())
+        assertEquals("גולם", whole.loadLabel(app.packageManager).toString())
         assertTrue("other apps may open it", listed.all { it.exported })
 
         // What the phone's own quick settings have is offered only in the app, so that the list stays short.
