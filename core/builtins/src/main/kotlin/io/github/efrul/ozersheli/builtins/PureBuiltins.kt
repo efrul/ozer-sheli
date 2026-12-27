@@ -1435,6 +1435,39 @@ object BuiltinCatalog {
                     "before: a quarter of an hour without one. off stops them.",
             ),
             spec(
+                "minyanim.change",
+                "שינוי תפילה בבית כנסת",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT, true),
+                    "shul" to p(ParamType.TEXT),
+                    "time" to p(ParamType.TIME),
+                    "zman" to p(ParamType.TEXT),
+                    "before" to p(ParamType.DURATION),
+                    "after" to p(ParamType.DURATION),
+                    "days" to p(ParamType.WEEKDAYS),
+                ),
+                r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+                undoable = true,
+                since = "0.5",
+                description = "Moves a saved prayer to another time, zman or days; what is not given stays. With " +
+                    "several such prayers, or none, count is 0 and text says so.",
+            ),
+            spec(
+                "minyanim.remove",
+                "מחיקת תפילה או בית כנסת",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT),
+                    "shul" to p(ParamType.TEXT),
+                    "time" to p(ParamType.TIME),
+                ),
+                r("count" to ValueType.INTEGER, "removed" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+                undoable = true,
+                since = "0.5",
+                description =
+                "Deletes a saved prayer, and without prayer the synagogue shul with all of its prayers. " +
+                    "time: which of several. With several such prayers, or none, removed is false and text says so.",
+            ),
+            spec(
                 "trigger.minyan",
                 "לפני מניין",
                 mapOf(

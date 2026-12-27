@@ -157,6 +157,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `minyanim.next` | `prayer` (`shacharit`, `mincha`, `arvit`), `shul` (מזהה או שם), `after`, `until` (שעות), `date`, `before` (משך, בשביל `remindAt`), `count` (כמה תפילות; בלי: 5) | `text`, `count`, `prayer`, `prayerName`, `shul`, `shulId`, `where` ("באוהל משה"), `time`, `date`, `at`, `remindAt`, `remindText`, ו-`items`: התפילות הבאות. כשאין, `count` הוא 0 ו-`none` אומר למה | 0.5 |
 | `minyanim.add` | `prayer`, `shul`, ו-`time`, או `zman` (מזהה של `zmanim.get`) עם `before` או `after`; `days` (בלי: ימי חול, ראשון עד חמישי) | `id`, `shul`, `shulId`, `added` (`false` כשהיא כבר שמורה), `text`. בית כנסת שאין בשם הזה נוסף. עם ביטול | 0.5 |
 | `minyanim.remind` | `prayer`, `shul`, `before` (בלי: רבע שעה), `off` | `count`, `text`. התזכורת היא לפני כל תפילה כזאת ששמורה, בכל פעם שהיא מגיעה, חוץ משבת וחג. עם ביטול | 0.5 |
+| `minyanim.change` | `prayer`, `shul` (בלי: כשרק בבית כנסת אחד יש תפילה כזאת), `time`, או `zman` עם `before` או `after`; `days` | `count` (0 כשלא שונה כלום), `text`. מה שלא נאמר נשאר, וגם ההערה והתזכורת. כשיש כמה תפילות כאלה לא משתנה אף אחת, ו-`text` מונה אותן. עם ביטול | 0.5 |
+| `minyanim.remove` | `prayer` (בלי: בית הכנסת כולו), `shul`, `time` (איזו מכמה) | `count`, `removed`, `text`. כשיש כמה תפילות כאלה לא נמחקת אף אחת. עם ביטול | 0.5 |
 
 המזהים של ה-builtins הם `minyanim.*` ושל הכלים `minyan.*`, כדי שצעד בחבילה שקורא ל-builtin לא יגיע לכלי. שעה בלי חלק של היום
 הולכת לפי התפילה: "מנחה באחת ורבע" היא 13:15 ו"ערבית בתשע" 21:00. חג נחשב כשבת, וערב חג כיום שישי.

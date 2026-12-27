@@ -132,7 +132,7 @@ class MinyanimRemind(private val minyanim: MinyanimRepository, private val chang
 }
 
 /** The duration [name], in whole minutes; 0 without one. */
-private fun minutes(args: Map<String, Any?>, name: String): Int {
+internal fun minutes(args: Map<String, Any?>, name: String): Int {
     val value = args[name] ?: return 0
     val element = if (value is Number) JsonPrimitive(value) else JsonPrimitive(value.toString().trim())
     return ((ParamValues.parseDurationSeconds(element) ?: 0L) / 60).toInt()

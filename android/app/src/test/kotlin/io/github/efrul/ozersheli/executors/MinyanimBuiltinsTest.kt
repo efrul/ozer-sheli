@@ -37,6 +37,8 @@ class MinyanimBuiltinsTest {
     private var changes = 0
     private val add = MinyanimAdd(minyanim) { changes++ }
     private val remind = MinyanimRemind(minyanim) { changes++ }
+    private val change = MinyanimChange(minyanim) { changes++ }
+    private val remove = MinyanimRemove(minyanim) { changes++ }
     private val context =
         BuiltinContext(LocalDateTime.parse("2026-12-20T12:50"), zone = ZoneId.of("Asia/Jerusalem"))
 
@@ -99,5 +101,52 @@ class MinyanimBuiltinsTest {
         off.undo?.invoke()
         assertEquals(mapOf("mincha" to 10, "arvit" to null), set())
         assertEquals("לא שמורה תפילת שחרית.", remind.call("prayer" to "shacharit").data["text"])
+    }
+
+    @Test
+    fun `a prayer moves to another time, and keeps its days and its reminder`() = runTest {
+        add.call("prayer" to "mincha", "shul" to "אוהל משה", "time" to "13:15", "days" to listOf(1, 2))
+        remind.call("before" to 600)
+        val before = minyanim.all()
+        val answer = change.call("prayer" to "mincha", "time" to "01:30")
+        assertEquals("שיניתי: מנחה באוהל משה, בימי ראשון ושני ב-13:30.", answer.data["text"])
+        assertEquals(10, minyanim.all().single().minyanim.single().remindBefore)
+        change.call("prayer" to "mincha", "shul" to "אוהל משה", "zman" to "sunset", "before" to 1200)
+        val moved = minyanim.all().single().minyanim.single()
+        assertEquals(listOf(null, "sunset", -20), listOf(moved.minute, moved.zman, moved.offset))
+        answer.undo?.invoke()
+        assertEquals(before.single().minyanim, minyanim.all().single().minyanim)
+        assertFalse(change.call("prayer" to "mincha").ok)
+    }
+
+    @Test
+    fun `of several prayers none is changed or deleted until it is said which`() = runTest {
+        add.call("prayer" to "mincha", "shul" to "אוהל משה", "time" to "13:15")
+        add.call("prayer" to "mincha", "shul" to "היכל שלום", "time" to "16:20")
+        val before = minyanim.all()
+        val which = "שמורות כמה תפילות מנחה: באוהל משה, בימי חול ב-13:15 ובהיכל שלום, בימי חול ב-16:20. " +
+            "אפשר לבחור ביניהן במסך המניינים."
+        assertEquals(which, change.call("prayer" to "mincha", "time" to "14:00").data["text"])
+        assertEquals(which, remove.call("prayer" to "mincha").data["text"])
+        assertEquals(before, minyanim.all())
+        val answer = remove.call("prayer" to "mincha", "time" to "16:20")
+        assertEquals("מחקתי: מנחה בהיכל שלום, בימי חול ב-16:20.", answer.data["text"])
+        assertEquals(listOf(1, 0), minyanim.all().map { it.minyanim.size })
+        answer.undo?.invoke()
+        assertEquals(before, minyanim.all())
+    }
+
+    @Test
+    fun `a synagogue goes with its prayers, and undo brings them back`() = runTest {
+        add.call("prayer" to "mincha", "shul" to "אוהל משה", "time" to "13:15")
+        add.call("prayer" to "arvit", "shul" to "אוהל משה", "time" to "20:00")
+        val before = minyanim.all()
+        assertEquals("לא שמור בית כנסת בשם הגדול.", remove.call("shul" to "הגדול").data["text"])
+        val answer = remove.call("shul" to "בית הכנסת אוהל משה")
+        assertEquals("מחקתי את בית הכנסת אוהל משה ואת 2 התפילות שלו.", answer.data["text"])
+        assertTrue(minyanim.all().isEmpty())
+        answer.undo?.invoke()
+        assertEquals(before, minyanim.all())
+        assertFalse(remove.call().ok)
     }
 }
