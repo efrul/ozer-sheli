@@ -784,6 +784,8 @@ tools:
         - "(~read|~show) [את] (יומן|היומן|קלנדר|הקלנדר|calendar|יומן גוגל|גוגל קלנדר) [שלי] [של] [{date}]"
         - "~read [את] (<cal_word>|<google_word>) [שלי] [של] [{date}]"
         - "(~read|~show) [לי] [את] <events_word> [שלי] [של] [{date}|{range}]"
+        # "ספר לי על הרצל" is of an encyclopedia (wiki.ask).
+        - "~tell [לי|לנו] על (היום|<events_word>) (שלי|שלנו) [{date}|{range}]"
         - "(מה|מתי) [<event_word>|התור|הישיבה] {range} [שלי|שלנו] [ב<cal_word>]"
         - "(<event_word>|התור|הישיבה) {range} [שלי|שלנו]"
         - "(מה|מה יש) (מתוכנן|בתוכנית) [לי|לנו] ([ל]{date}|{range})"
@@ -794,6 +796,8 @@ tools:
         - "[מה|~show [לי] [את]|~read [לי] [את]] סדר יום [שלי|שלנו] [[של|ל]({date}|{range})]"
         - "(מה|מה עוד) <have_to!> <do_it!> [[ל]{date}|{range}]"
     examples:
+      - "ספרי לי על היום שלי"
+      - "ספר לי על הפגישות שלי מחר"
       - text: "מה התוכניות שלי להיום"
         now: "2026-12-16T10:00"
         params: { date: "2026-12-16" }
