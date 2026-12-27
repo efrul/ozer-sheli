@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.data
 
 import android.app.Application
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -34,6 +36,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -138,6 +141,22 @@ class BackupsTest {
         from.notes.create("אחר", "")
         val broken = from.backups.make().text().replace("\"title\": \"אחר\"", "\"title\": null")
         assertThrows(Exception::class.java) { runBlocking { to.backups.restore(read(broken)) } }
+        assertEquals(listOf("פתק"), to.notes.search("").map { it.title })
+    }
+
+    @Test
+    fun `settings that can't be written change nothing in the tables either`() = runBlocking {
+        to.notes.create("פתק", "שנשאר")
+        from.notes.create("אחר", "")
+        val backup = from.backups.make()
+        val full = object : DataStore<Preferences> {
+            override val data = to.store.data
+
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw IOException("no space left")
+        }
+        val backups = Backups(to.db, full, clock, app = "0.6.0")
+        assertThrows(IOException::class.java) { runBlocking { backups.restore(backup) } }
         assertEquals(listOf("פתק"), to.notes.search("").map { it.title })
     }
 

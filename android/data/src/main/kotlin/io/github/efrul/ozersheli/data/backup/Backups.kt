@@ -66,8 +66,9 @@ class Backups(
     }
 
     /**
-     * What is in [backup] in place of what there is now. All of the tables or none: when a row does not fit, nothing
-     * changes and this throws. What belongs to this phone and not to the user stays as it is ([OF_THE_PHONE]).
+     * What is in [backup] in place of what there is now. All of it or nothing: when a row does not fit, or the settings
+     * can't be written, nothing changes and this throws. What belongs to this phone and not to the user stays as it is
+     * ([OF_THE_PHONE]).
      */
     suspend fun restore(backup: Backup) {
         database.withTransaction {
@@ -89,8 +90,9 @@ class Backups(
             db.query("PRAGMA foreign_key_check").use {
                 check(!it.moveToFirst()) { "a row of ${it.getString(0)} points at nothing" }
             }
+            // Last, and before the commit: where the settings can't be written, the tables go back too.
+            backup.settings?.let { from -> settings.edit { putSettings(it, from) } }
         }
-        backup.settings?.let { from -> settings.edit { putSettings(it, from) } }
     }
 
     /** Puts back the rows of [RESTORES] whose automation came back too: at its end, the phone is as it was. */
