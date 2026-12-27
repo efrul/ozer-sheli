@@ -207,11 +207,7 @@ fun AssistantOverlay(
         // A handle above the bar, whatever it shows, except an answer: its sheet has its own handle (the design review,
         // D25). Down closes the window, up opens the app.
         val sheet = state.showsResult || state.waits
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .onSizeChanged { barHeight = it.height },
-        ) {
+        Box(Modifier.align(Alignment.BottomCenter)) {
             DragToDismiss(
                 onDismiss = dismiss.takeIf { !sheet },
                 onExpand = openApp.takeIf { !sheet },
@@ -219,6 +215,7 @@ fun AssistantOverlay(
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     )
+                    .onSizeChanged { barHeight = it.height }
                     .padding(start = 16.dp, end = 16.dp, top = if (sheet) 8.dp else 16.dp, bottom = 14.dp)
                     .widthIn(max = 640.dp)
                     .fillMaxWidth()
