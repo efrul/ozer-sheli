@@ -95,6 +95,19 @@ class PeopleEventsTest {
     }
 
     @Test
+    fun `a call that rings during another one is not known to be answered`() {
+        val calls = CallEventReceiver.Calls(app.getSharedPreferences("waiting", Context.MODE_PRIVATE))
+        val (ringing, offHook) = TelephonyManager.EXTRA_STATE_RINGING to TelephonyManager.EXTRA_STATE_OFFHOOK
+        assertEquals("outgoing" to "052", calls.change(offHook, "052"))
+        assertEquals("ringing" to "050", calls.change(ringing, "050"))
+        assertNull(calls.change(offHook, "050"))
+        assertEquals("ended" to "052", calls.change(TelephonyManager.EXTRA_STATE_IDLE, "052"))
+        // The next one is by itself again.
+        assertEquals("ringing" to "050", calls.change(ringing, "050"))
+        assertEquals("answered" to "050", calls.change(offHook, "050"))
+    }
+
+    @Test
     fun `an app is opened when it takes the place of another, and what comes over it for a moment is not`() {
         val front = AppInFront("our.app")
         assertEquals(emptyList<Any>(), front.changed("home"))

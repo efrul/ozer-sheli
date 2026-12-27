@@ -37,7 +37,7 @@ class CallEventReceiver : BroadcastReceiver() {
 
         @Suppress("DEPRECATION")
         val number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)?.ifBlank { null }
-        val calls = Calls(context.getSharedPreferences("call_state", Context.MODE_PRIVATE))
+        val calls = Calls(store(context))
         val (event, about) = calls.change(state, number) ?: return
         val graph = (context.applicationContext as? OzerApp)?.graph ?: return
         val pending = goAsync()
@@ -71,15 +71,22 @@ class CallEventReceiver : BroadcastReceiver() {
             val before = store.getString(STATE, null) ?: TelephonyManager.EXTRA_STATE_IDLE
             val about = number ?: store.getString(NUMBER, null)
             if (state == before) return null
+            val waiting = store.getBoolean(WAITING, false)
             store.edit {
                 putString(STATE, state)
+                // It rings during another call: when it stops, the phone does not say whether it was answered.
+                val another = before == TelephonyManager.EXTRA_STATE_OFFHOOK
+                putBoolean(WAITING, state == TelephonyManager.EXTRA_STATE_RINGING && another)
                 if (state == TelephonyManager.EXTRA_STATE_IDLE) remove(NUMBER) else putString(NUMBER, about)
             }
             val event = when (state) {
                 TelephonyManager.EXTRA_STATE_RINGING -> return PhoneEvents.RINGING to number
 
-                TelephonyManager.EXTRA_STATE_OFFHOOK ->
-                    if (before == TelephonyManager.EXTRA_STATE_RINGING) PhoneEvents.ANSWERED else PhoneEvents.OUTGOING
+                TelephonyManager.EXTRA_STATE_OFFHOOK -> when {
+                    before != TelephonyManager.EXTRA_STATE_RINGING -> PhoneEvents.OUTGOING
+                    waiting -> return null
+                    else -> PhoneEvents.ANSWERED
+                }
 
                 TelephonyManager.EXTRA_STATE_IDLE ->
                     if (before == TelephonyManager.EXTRA_STATE_RINGING) PhoneEvents.MISSED else PhoneEvents.ENDED
@@ -92,6 +99,7 @@ class CallEventReceiver : BroadcastReceiver() {
         private companion object {
             const val STATE = "state"
             const val NUMBER = "number"
+            const val WAITING = "waiting"
         }
     }
 
@@ -99,7 +107,13 @@ class CallEventReceiver : BroadcastReceiver() {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         /** Turns the receiver on while an automation waits for a call, and off when none does. */
-        fun enable(context: Context, on: Boolean) = ReceiverSwitch.set(context, CallEventReceiver::class.java, on)
+        fun enable(context: Context, on: Boolean) {
+            // What the phone was doing when listening stopped is not what it does when it starts again.
+            if (!on) store(context).edit { clear() }
+            ReceiverSwitch.set(context, CallEventReceiver::class.java, on)
+        }
+
+        private fun store(context: Context) = context.getSharedPreferences("call_state", Context.MODE_PRIVATE)
 
         private fun granted(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
