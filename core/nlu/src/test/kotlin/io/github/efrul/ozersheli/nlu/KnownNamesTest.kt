@@ -120,7 +120,8 @@ class KnownNamesTest {
             global,
             config,
         )
-        val named = RecognitionContext(NOW, known = mapOf(Known.LISTS to InstalledApps(listOf("סידורים", "ציוד לטיול"))))
+        val named =
+            RecognitionContext(NOW, known = mapOf(Known.LISTS to InstalledApps(listOf("סידורים", "ציוד לטיול"))))
         fun values(text: String) = lists.recognize(text, named).firstOrNull()?.params?.mapValues { (_, v) ->
             (v as SlotValue.Text).value
         }
@@ -128,6 +129,9 @@ class KnownNamesTest {
         assertEquals(mapOf("to" to "ציוד לטיול", "item" to "פנס ומפה"), values("תוסיף לציוד לטיול: פנס ומפה"))
         assertEquals(null, values("תוסיפו למתנות ספר"))
         // Names that are not known are no list, and not any words.
-        assertEquals(emptyList<Interpretation>(), lists.recognize("תוסיפו לסידורים לקנות מתנה", RecognitionContext(NOW)))
+        assertEquals(
+            emptyList<Interpretation>(),
+            lists.recognize("תוסיפו לסידורים לקנות מתנה", RecognitionContext(NOW)),
+        )
     }
 }

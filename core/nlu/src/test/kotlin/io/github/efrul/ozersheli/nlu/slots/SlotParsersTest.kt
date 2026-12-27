@@ -99,6 +99,8 @@ class HebrewDurationsTest {
             "דקה|60", "שתי דקות|120", "עשר דקות|600", "10 דקות|600", "רבע שעה|900", "חצי שעה|1800", "שעה|3600",
             "שעתיים|7200", "שעה וחצי|5400", "שעה ועשר דקות|4200", "חצי דקה|30", "שלושים שניות|30", "דקה וחצי|90",
             "שלוש דקות וחצי|210", "יומיים|172800", "שבוע|604800",
+            "ישר דקות|600",
+            "לישר דקות|600",
         ],
     )
     fun `parses durations`(text: String, seconds: Long) {
@@ -284,7 +286,15 @@ class HebrewDatesTest {
 
     @Test
     fun `rejects non-dates`() {
-        for (t in listOf("שלום", "בשמונה", "ראש חודש ינואר", "היום האחרון", "סוף")) assertNull(HebrewDates.parse(t, today), t)
+        for (t in listOf(
+            "שלום",
+            "בשמונה",
+            "ראש חודש ינואר",
+            "היום האחרון",
+            "סוף",
+        )) {
+            assertNull(HebrewDates.parse(t, today), t)
+        }
     }
 
     @Test
