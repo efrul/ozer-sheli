@@ -48,7 +48,7 @@
 {"id": "old-o48", "text": "איזה פרשה קוראים בשבת", "tool": "hebcal.parsha", "tags": []}
 {"id": "old-o49", "text": "פרשת השבוע", "tool": "hebcal.parsha", "tags": ["short"]}
 {"id": "old-o50", "text": "מה פרשת השבוע הבא", "tool": "hebcal.parsha", "tags": []}
-{"id": "old-o51", "text": "איזו פרשה בשבת הקרובה", "tool": "hebcal.parsha", "tags": []}
+{"id": "old-o51", "text": "איזו פרשה בשבת הקרובה", "tool": "hebcal.parsha_on", "tags": []}
 {"id": "old-o52", "text": "מה קוראים השבת בתורה", "tool": "hebcal.parsha", "tags": []}
 {"id": "old-o53", "text": "איזו פרשה קוראים השבוע", "tool": "hebcal.parsha", "tags": []}
 {"id": "old-o54", "text": "תגיד לי מה הפרשה השבוע", "tool": "hebcal.parsha", "tags": []}
@@ -102,7 +102,7 @@
 {"id": "old-o102", "text": "מתי ראש חודש", "tool": "hebcal.next", "tags": []}
 {"id": "old-o103", "text": "מתי ראש חודש הבא", "tool": "hebcal.next", "tags": []}
 {"id": "old-o104", "text": "ראש חודש מתי", "tool": "hebcal.next", "tags": []}
-{"id": "old-o105", "text": "מתי ראש חודש טבת", "tool": "hebcal.next", "tags": []}
+{"id": "old-o105", "text": "מתי ראש חודש טבת", "tool": "hebcal.until", "tags": []}
 {"id": "old-o106", "text": "מה הדף היומי", "tool": "hebcal.daf_yomi", "tags": []}
 {"id": "old-o107", "text": "איזה דף היום", "tool": "hebcal.daf_yomi", "tags": []}
 {"id": "old-o108", "text": "הדף היומי", "tool": "hebcal.daf_yomi", "tags": ["short"]}
