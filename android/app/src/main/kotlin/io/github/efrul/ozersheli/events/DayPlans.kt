@@ -86,6 +86,18 @@ class DayPlans(
         return DayPlan(day, CalendarModel.sorted(events(day).filter { wanted(it.title) } + due[day].orEmpty()))
     }
 
+    /** The next [most] things whose title is [wanted], each on its next day from [today] on, within [LOOK_FOR_DAYS]. */
+    suspend fun next(today: LocalDate, most: Int, wanted: (String) -> Boolean): List<DayPlan> {
+        val until = today.plusDays(LOOK_FOR_DAYS)
+        val due = due(today, until)
+        val told = mutableSetOf<String>()
+        return (calendar.daysWith(today, until, wanted) + due.keys).sorted().map { day ->
+            val all = events(day) + due[day].orEmpty()
+            // What comes every year may come twice within the days that are looked at.
+            DayPlan(day, all.filter { wanted(it.title) && told.size < most && told.add(it.title.trim()) })
+        }.filter { it.entries.isNotEmpty() }
+    }
+
     private suspend fun events(day: LocalDate): List<DayEntry> =
         calendar.events(day).map { CalendarModel.entry(it, day) }
 
