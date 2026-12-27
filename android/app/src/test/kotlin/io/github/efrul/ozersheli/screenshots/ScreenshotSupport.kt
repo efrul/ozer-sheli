@@ -8,8 +8,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
@@ -158,6 +161,7 @@ internal val isInWindow = SemanticsMatcher("is in the window") { it.layoutInfo.i
 internal fun ComposeContentTestRule.captureRoot(name: String) {
     ShotDevice.check { onRoot().captureRoboImage(Shots.path(name)) }
     ShotDevice.check { assertNothingCut(name, cutTexts()) }
+    ShotDevice.check { assertAllNamed(name) }
 }
 
 /**
@@ -170,6 +174,7 @@ internal fun ComposeContentTestRule.captureScreen(name: String) {
     waitForIdle()
     ShotDevice.check { captureScreenRoboImage(Shots.path(name)) }
     ShotDevice.check { assertNothingCut(name, cutTexts()) }
+    ShotDevice.check { assertAllNamed(name) }
 }
 
 /**
@@ -178,6 +183,28 @@ internal fun ComposeContentTestRule.captureScreen(name: String) {
  */
 internal fun assertNothingCut(name: String, texts: List<String>) {
     if (Shots.onMiniPhone) assertEquals("$name: text that is cut", emptyList<String>(), texts - MAY_BE_CUT)
+}
+
+/** Fails when shot [name] has something to tap that TalkBack would call only "button": it has no text and no name. */
+private fun SemanticsNodeInteractionsProvider.assertAllNamed(name: String) {
+    val nameless = onAllNodes(hasClickAction() and !hasAnyName).fetchSemanticsNodes()
+        .filterNot { it.boundsInRoot.isEmpty }
+        // The boxes of a note's checklist have no name yet.
+        .filterNot { name.startsWith("note_editor") && SemanticsProperties.ToggleableState in it.config }
+    assertEquals(
+        "$name: buttons without a name",
+        emptyList<String>(),
+        nameless.map {
+            "${it.boundsInRoot} ${it.config}"
+        },
+    )
+}
+
+private val hasAnyName = SemanticsMatcher("has a name") { node ->
+    val config = node.config
+    val texts = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+        config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+    texts.any { it.isNotBlank() } || SemanticsProperties.EditableText in config
 }
 
 /**

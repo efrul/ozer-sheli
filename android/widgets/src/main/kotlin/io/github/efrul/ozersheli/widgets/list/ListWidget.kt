@@ -6,9 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -235,17 +233,11 @@ private fun ReadyList(list: TaskListWithItems) {
             val width = inner.width - 4.dp - ROW_SIDES * 2 - CHECK
             val left = inner.height - ADD - 8.dp - (if (progress) 10.dp else 0.dp)
 
-            // The rows of a short list are as large as fits, with every item whole; in a narrow widget it is enough that
-            // no word is broken.
-            fun row(text: TextUnit) = maxOf(room.line(text), LEAST_ROW) + rowGap(text) * 2 + 2.dp
-            val text = largestText(13, 19) { text ->
-                if (text.value > 15) {
-                    row(text) * items.size <= left && texts.all { room.width(it, text) <= width }
-                } else {
-                    texts.all { room.wordWidth(it, text) <= width }
-                }
-            }
-            val gap = if (row(text) * items.size <= left) rowGap(text) else 2.dp
+            // As in the app, and smaller only in a narrow widget where a word would be broken.
+            val text = largestText(13, WidgetText.ROW) { text -> texts.all { room.wordWidth(it, text) <= width } }
+            // The rows of a short list breathe.
+            val row = maxOf(room.line(text), LEAST_ROW) + ROOMY_GAP * 2 + 2.dp
+            val gap = if (row * items.size <= left) ROOMY_GAP else 2.dp
             LazyColumn(GlanceModifier.fillMaxSize()) {
                 itemsIndexed(items, itemId = { _, item -> item.id }) { index, item ->
                     Column(GlanceModifier.fillMaxWidth()) {
@@ -287,9 +279,6 @@ private fun ReadyList(list: TaskListWithItems) {
     }
 }
 
-/** Over and under a row, more when its text is larger. */
-private fun rowGap(text: TextUnit): Dp = (2 + (text.value - 15).coerceAtLeast(0f) * 1.5f).dp
-
 /** From this width there is room for how much of the list is done. */
 private val PROGRESS = 170.dp
 private val ADD = 44.dp
@@ -298,6 +287,9 @@ private val ROW_SIDES = 5.dp
 /** The box beside an item, with its gap, and the height it gives to a row. */
 private val CHECK = 32.dp
 private val LEAST_ROW = 32.dp
+
+/** Over and under a row, where the whole list has room for it. */
+private val ROOMY_GAP = 8.dp
 
 /** The picker preview's list (Android 15+), from the sketches. */
 private fun sampleList(context: Context): ListWidgetState {

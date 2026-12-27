@@ -238,6 +238,34 @@ class EngineTest {
         assertInstanceOf(Response.Failed::class.java, engine.run(Plan(emptyList()), "ריק"))
     }
 
+    /** "לשאול בכל פעם" (U45): what a step was made without is asked each time, before the approval and before any step runs. */
+    @Test
+    fun `an action asks for what its steps were made without`() = runTest {
+        val engine = engine()
+        val note = PlanStep("s2", "notes.create")
+        val torchOn = PlanStep("s1", "torch.set", mapOf("state" to JsonPrimitive("on")))
+        assertEquals(listOf("מה לרשום?"), engine.questions(PlanCall(note.call)))
+        assertEquals(emptyList<String>(), engine.questions(PlanCall(torchOn.call, torchOn.args)))
+
+        assertInstanceOf(AutomationCheck.Ok::class.java, engine.check(Plan(listOf(note)), listOf("פתק")))
+        val plan = Plan(listOf(torchOn, note), options = PlanOptions(confirm = ConfirmOption.ALWAYS))
+        val asked = assertInstanceOf(Response.NeedsInput::class.java, engine.run(plan, "פתק באור"))
+        assertEquals("מה לרשום?", asked.question)
+        assertEquals("off", torchState)
+        val approve = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(Request("לקחת מטרייה")))
+        assertTrue("לקחת מטרייה" in approve.summary, approve.summary)
+        assertTrue(notes.calls.isEmpty())
+        engine.confirm(approve.token)
+        assertEquals("on", torchState)
+        assertEquals("לקחת מטרייה", notes.calls.single()["text"])
+
+        // The next time it asks again, and it can be let go.
+        assertInstanceOf(Response.NeedsInput::class.java, engine.run(plan, "פתק באור"))
+        assertInstanceOf(Response.Done::class.java, engine.handle(Request("ביטול")))
+        assertEquals(1, notes.calls.size)
+        assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(Request("לקחת מטרייה")))
+    }
+
     @Test
     fun `holds says whether a plan's conditions hold now, and runs no step`() = runTest {
         var friday = true

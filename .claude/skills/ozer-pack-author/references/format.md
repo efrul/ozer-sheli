@@ -108,6 +108,8 @@ lists:
     - { known: places, he: ["ל{name}", "אל {name}"] }
 ```
 
+`known: shuls` is the same for the synagogues the user saved (`minyanim.next`): `["ב{name}", "בבית הכנסת {name}"]`.
+
 `places.saved` gives the address or the position of the item's `id`. A tool that is only told where to go does not need
 it: a `place` param finds a saved place by itself (§5).
 
@@ -159,9 +161,13 @@ params:
     suggest: ["07:00", "08:00"]  # ready-made answer chips
   name:
     type: text
-    known: automations           # engine 0.5: the value is one of the names the phone knows (saved automations); a known
-                                 # name ranks above an equal reading ("תפעילו את בוקר טוב"), an unknown one a little lower.
-                                 # music (engine 0.5, after 0.5.0-beta.2): the artists of the player
+    known: automations           # engine 0.5: the value is one of the names the phone knows: automations (text), contacts,
+                                 # stops (place), lists, notes, artists. A known name ranks above an equal reading
+                                 # ("תפעילו את בוקר טוב"), an unknown one a little lower
+                                 # (not an artist: the phone does not know all music). A sentence that is only this
+                                 # slot ("{contact}") matches a known name and nothing else
+    known_only: true             # with `known`: no other name matches in any sentence, so "תפעילו {artist}" is safe,
+                                 # and "~add ל{to!} {item}" can stand without a word that says it is a list
   when:
     type: datetime
     as_said: true                # engine 0.5: a day said without a time stays a day, and the value names the calendar
@@ -391,7 +397,10 @@ ask: { he: "{result.ask}" }     # the names of `say`; with a placeholder without
 ```
 
 - It is about the rows that have a `request`, or without rows about the first follow-up that sends one. A tool with neither
-  is an error.
+  is an error, unless it has a `prefill` follow-up: then the question asks for the one value that its request lacks. "עוד
+  משהו?" with `{ request: { he: "להוסיף פריטים לרשימת {result.list}" }, prefill: true }` adds what is said next, and asks
+  again if the tool that ran asks, until "זהו" or "לא". Any words are the value ("להתקשר לרופא"); only a command or a
+  question of a few words is a new request.
 - It is said after `say` and shown under the rows, and the assistant waits. "כן" sends the only request, or asks which when
   there are more; "השנייה" and "לרונית" pick a row; "לא" ends it. Anything else is a new request.
 
@@ -481,7 +490,7 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 | `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
 | A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
-| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary`, `known`, `as_said`, `{param:rule}` in a sentence and the `!` of a sentence 0.5.0, `phrasings` 0.6.0 (`engine-feature`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary`, `known`, `as_said`, `{param:rule}` and `{param:4-6}` in a sentence and the `!` of a sentence 0.5.0, `phrasings` 0.6.0 (`engine-feature`) | error |
 | `summary` longer than 80 characters (`summary`) | warning |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |
@@ -508,7 +517,7 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
   The same for `rows`, from `engine: ">=0.5.0"`.
 - A pack with a `summary` needs `engine: ">=0.5.0"`: older engines refuse the unknown field. The same for `phrasings`,
   from `engine: ">=0.6.0"`.
-- A list item with `known: places` needs `engine: ">=0.5.0"`: in an older engine every item must have an `id`.
+- A list item with `known: places` or `known: shuls` needs `engine: ">=0.5.0"`: in an older engine every item must have an `id`.
 - A pack whose sentences use `{param!}` or `<rule!>` (sentences.md §5) needs `engine: ">=0.5.0"`: older engines, and
   0.5.0-beta.1, read the `!` as a part of the name and refuse the pack.
 - Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A

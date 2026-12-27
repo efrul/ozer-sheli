@@ -205,7 +205,8 @@ class AlarmRestorerTest {
             queue,
             Stopwatch(store, clock, display),
             timers,
-            events = { eventAlerts++ },
+            { eventAlerts++ },
+            {},
             wasForceStopped,
         )
     }

@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.ui.settings
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
@@ -26,6 +27,7 @@ import io.github.efrul.ozersheli.tts.HebrewVoice
 import io.github.efrul.ozersheli.tts.SpeakerPort
 import io.github.efrul.ozersheli.ui.automations.AutomationPieces
 import io.github.efrul.ozersheli.ui.skills.AlsoSayTools
+import io.github.efrul.ozersheli.wiki.WikiFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -55,6 +57,9 @@ class SettingsViewModel(private val graph: AppGraph, private val opened: Setting
 
     /** The same for "הגדרות מאובטחות", which root gives. */
     private val secureRefused = MutableStateFlow(false)
+
+    /** What is wrong with a file of Wikipedia that was picked and does not open, until another is picked. */
+    private val wikiRefused = MutableStateFlow<WikiFile?>(null)
 
     private val pieces = AutomationPieces(graph.context)
 
@@ -150,6 +155,10 @@ class SettingsViewModel(private val graph: AppGraph, private val opened: Setting
         state.copy(calendar = calendar, calendarReadable = graph.phoneCalendar.canRead())
     }.combine(graph.settings.alertStyle) { state, style ->
         state.copy(alertStyle = style, fullScreenAllowed = graph.capabilities.canShowFullScreen())
+    }.combine(combine(graph.settings.wikiFile, refreshes) { _, _ -> graph.wiki.file() }) { state, wiki ->
+        state.copy(wiki = wiki)
+    }.combine(wikiRefused) { state, refused ->
+        state.copy(wikiRefused = refused)
     }.flowOn(Dispatchers.IO).combine(defaultApps) { state, apps ->
         // The packs' files take a while to read: the rest of the screen does not wait for them.
         state.copy(defaultApps = apps)
@@ -341,6 +350,16 @@ class SettingsViewModel(private val graph: AppGraph, private val opened: Setting
             if (!secure.allowNotificationListener()) orElse()
             refresh()
         }
+    }
+
+    /** Takes the file at [uri] as Wikipedia, or says what is wrong with it. */
+    fun chooseWiki(uri: Uri) {
+        viewModelScope.launch { wikiRefused.value = graph.wiki.choose(uri).takeIf { it !is WikiFile.Ready } }
+    }
+
+    fun forgetWiki() {
+        wikiRefused.value = null
+        viewModelScope.launch { graph.wiki.forget() }
     }
 
     fun savePlace(place: SavedPlace) {

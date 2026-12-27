@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,6 +29,8 @@ internal fun OzerMenu(
         modifier = modifier,
         scrollState = scrollState,
         shape = OzerTheme.shapes.card,
+        // As the floating tools. The color of Material's menu is the one of the cards that a menu opens over.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         content = content,
     )
 }

@@ -53,6 +53,7 @@
     <string name="fail_moovidos_old">הגרסה של מובידוס בטלפון לא יודעת לענות לעוזר. צריך לעדכן אותה.</string>
     <string name="action_grant_phone">הרשאה לחייג</string>
     <string name="action_grant_end_call">הרשאה לסיים שיחות</string>
+    <string name="action_grant_phone_state">גישה למצב הטלפון</string>
     <string name="action_grant_bluetooth">גישה לבלוטות׳</string>
     <string name="action_grant_music">גישה למוזיקה</string>
     <string name="action_grant_background_location">גישה למיקום גם ברקע</string>
@@ -171,7 +172,7 @@
     <string name="greeting_night">לילה טוב</string>
     <string name="home_battery_chip">סוללה: %1$d%%</string>
     <string name="home_suggested_why">למה זה מוצע?</string>
-    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. ב\"עריכה\" קובעים מתי להציע כל פעולה, גם לפי תנאי. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
+    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכול מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. ב\"עריכה\" קובעים מתי להציע כל פעולה, גם לפי תנאי. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
     <string name="home_alarm_chip">שעון מעורר: %1$s</string>
     <string name="home_zman_chip">%1$s. הקשה מציגה את כל הזמנים של היום</string>
     <string name="home_candles_chip">הדלקת נרות: %1$s</string>
@@ -219,19 +220,27 @@
     <string name="action_gone">הפעולה נמחקה</string>
     <!-- A personal tile in Quick Settings, in the system's list before it shows its action. -->
     <string name="tile_action_label">פעולה שלי</string>
-    <string name="action_edit_title">עריכת פעולה</string>
     <string name="action_edit_what">מה יקרה</string>
     <string name="action_edit_try">ניסיון</string>
-    <string name="action_edit_choose">בחירת פעולה</string>
-    <string name="action_edit_pick">בחירה</string>
-    <string name="action_edit_change">החלפה</string>
     <string name="action_edit_switch_over">החלפת מצב</string>
     <string name="action_edit_switch_on">הדלקה</string>
     <string name="action_edit_switch_off">כיבוי</string>
-    <string name="action_edit_request_title">בקשה במילים</string>
-    <string name="action_edit_request">מה לבקש</string>
-    <string name="action_edit_request_hint">כמו שאומרים לעוזר: \"תנווט לעבודה\", \"מצב שקט\".</string>
-    <string name="action_edit_name">שם</string>
+    <!-- Under what happens, when it is not a step: what a tap on it opens. -->
+    <string name="action_edit_request_detail">בקשה לעוזר</string>
+    <string name="action_edit_screen">נפתח מסך באפליקציה</string>
+    <string name="action_edit_listen">העוזר מתחיל להקשיב</string>
+    <string name="action_edit_type">נפתחת המקלדת, עם תחילת הבקשה</string>
+    <!-- "+ פעולה" after a request that is more than one step. -->
+    <string name="action_edit_not_a_step">את הבקשה הזאת לא הבנתי כפעולה אחת, ולכן אי אפשר להוסיף אחריה עוד. אפשר לכתוב כל פעולה בשורה משלה.</string>
+    <string name="action_edit_saved">שמרתי את הפעולה.</string>
+    <string name="action_edit_failed">לא הצלחתי לשמור את הפעולה.</string>
+    <!-- "⋮": a new automation that does the same as the action. -->
+    <string name="action_edit_by_itself">להפעיל לבד</string>
+    <string name="action_edit_leave_new_title">לשמור את הפעולה?</string>
+    <string name="action_edit_asks">העוזר ישאל: %1$s</string>
+    <string name="action_edit_leave_body">אחרת הפעולה תישאר כמו שהייתה.</string>
+    <!-- Under a shortcut that is on the home screen already. -->
+    <string name="action_edit_pinned">כבר במסך הבית, ומוסרים אותו משם</string>
     <string name="action_edit_name_hint">מתחת לאייקון במסך הבית נכנסים בערך 10 תווים. את השם אפשר גם לומר לעוזר.</string>
     <string name="action_edit_where">איפה להציג</string>
     <string name="action_edit_when">מתי להציע</string>
@@ -244,7 +253,6 @@
     <string name="action_when_car_short">ברכב</string>
     <string name="action_when_other_short">התנאי מתקיים</string>
     <string name="action_edit_in_quick">בגישה מהירה, בלוח הבית</string>
-    <string name="action_edit_delete">מחיקה</string>
     <string name="action_edit_delete_title">למחוק את %1$s?</string>
     <string name="home_now_none">אין כרגע הצעות</string>
     <string name="suggest_hide">לא להציע</string>
@@ -408,6 +416,9 @@
     <string name="repeat_weekdays">א׳–ה׳</string>
     <string name="repeat_weekly">כל שבוע</string>
     <string name="repeat_monthly">כל חודש</string>
+    <string name="repeat_month_end">בסוף כל חודש</string>
+    <string name="repeat_hebrew_monthly">כל חודש עברי</string>
+    <string name="repeat_hebrew_month_end">בסוף כל חודש עברי</string>
     <string name="repeat_hebrew_yearly">כל שנה, בתאריך העברי</string>
     <string name="reminder_priority">עדיפות</string>
     <string name="priority_low">נמוכה</string>
@@ -439,6 +450,7 @@
     <string name="channel_quiet_description">תזכורות ואירועים שמופיעים רק בווילון, בלי צליל</string>
     <string name="alert_kind_reminder">תזכורת</string>
     <string name="alert_kind_event">אירוע ביומן</string>
+    <string name="alert_kind_minyan">מניין</string>
     <string name="alert_open_app">פתיחה באפליקציה</string>
     <string name="event_alert_close">סגירה</string>
     <string name="channel_automations">אוטומציות</string>
@@ -450,13 +462,19 @@
     <string name="create_automation">אוטומציה</string>
     <string name="create_command">פקודה</string>
     <string name="channel_listening">האזנה ברקע</string>
-    <string name="channel_listening_description">התראה קבועה בזמן שאוטומציות מחכות לסוללה, לטעינה, לאוזניות או לוויפי, כשעוזר שלי אינו העוזר של המערכת</string>
+    <string name="channel_listening_description">התראה קבועה בזמן שאוטומציות מחכות לסוללה, לטעינה, לאוזניות, לוויפי, לפתיחת הטלפון או לאפליקציה, כשעוזר שלי אינו העוזר של המערכת</string>
     <string name="listening_title">האזנה לטלפון בשביל אוטומציות</string>
     <string name="listening_any">אוטומציות שמחכות לאירוע בטלפון</string>
     <string name="listening_battery">סוללה</string>
     <string name="listening_power">טעינה</string>
     <string name="listening_headphones">אוזניות</string>
     <string name="listening_wifi">וויפי</string>
+    <string name="listening_screen">פתיחת הטלפון</string>
+    <string name="listening_app">אפליקציה שנפתחת</string>
+    <!-- After an NFC tag was tapped, over whatever is on screen. -->
+    <string name="nfc_learned">מעכשיו זה התג "%1$s".</string>
+    <string name="nfc_unknown">אין אוטומציה שמחכה לתג הזה.</string>
+    <string name="nfc_changing">אי אפשר לזכור את הכרטיס הזה: המספר שלו משתנה בכל פעם.</string>
     <string name="channel_stopwatch">סטופר</string>
     <string name="channel_stopwatch_description">הסטופר של העוזר, בזמן שהוא פועל</string>
     <string name="stopwatch_running">הסטופר פועל</string>
@@ -657,7 +675,7 @@
     <string name="onboarding_done">סיום</string>
     <string name="onboarding_granted">מוכן</string>
     <string name="onboarding_welcome_title">ברוכים הבאים לעוזר שלי</string>
-    <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכל נשמר רק אצלכם.</string>
+    <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכול נשמר רק אצלכם.</string>
     <string name="onboarding_assistant_title">עוזר ברירת מחדל</string>
     <string name="onboarding_assistant_body">כשעוזר שלי הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב"עוזר שלי".</string>
     <string name="onboarding_assistant_action">בחירת עוזר</string>
@@ -781,6 +799,7 @@
     <string name="find_phone_text">שיחה שלישית מאותו מספר בכמה דקות</string>
     <string name="find_phone_hush">השתקה</string>
     <string name="action_grant_notifications">גישה להתראות</string>
+    <string name="action_grant_usage">גישה לנתוני שימוש</string>
     <string name="notification_listener_label">עוזר שלי: התראות ונגנים</string>
     <string name="settings_notifications">גישה להתראות</string>
     <string name="settings_notifications_on">מופעלת: \"מה ההתראות שלי\", \"תענה ל…\" ו\"מה מתנגן\" עובדים. ההתראות נקראות רק כשמבקשים, ולא נשמרות</string>
@@ -878,6 +897,7 @@
     <string name="access_sms">שליחת הודעות</string>
     <string name="access_phone">חיוג</string>
     <string name="access_end_call">סיום שיחות</string>
+    <string name="access_phone_state">מתי יש שיחה</string>
     <string name="access_calendar">היומן שבטלפון</string>
     <string name="access_location">מיקום</string>
     <string name="access_background_location">מיקום כל הזמן</string>
@@ -888,6 +908,7 @@
     <string name="access_do_not_disturb">נא לא להפריע</string>
     <string name="access_write_settings">שינוי הגדרות הטלפון</string>
     <string name="access_read_notifications">קריאת התראות</string>
+    <string name="access_usage">איזו אפליקציה פתוחה</string>
     <string name="access_overlay">הצגה מעל אפליקציות אחרות</string>
     <string name="packs_search">חיפוש בחבילות</string>
     <string name="packs_filter_missing">חסרה הרשאה</string>

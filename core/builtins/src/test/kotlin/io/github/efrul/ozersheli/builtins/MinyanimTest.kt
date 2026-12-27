@@ -1,0 +1,175 @@
+package io.github.efrul.ozersheli.builtins
+
+import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.engine.BuiltinResult
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
+/** The prayers of the user's synagogues: when each comes, and what is said of it (ADR-0024). */
+class MinyanimTest {
+    private val zone = ZoneId.of("Asia/Jerusalem")
+    private val place = ZmanimPlaces.JERUSALEM
+    private val weekdays = (1..5).toSet()
+
+    private fun rule(
+        id: Long,
+        shul: String,
+        prayer: Prayer,
+        days: Set<Int> = weekdays,
+        time: String? = null,
+        zman: String? = null,
+        offset: Int = 0,
+    ) = MinyanRule(id, shul.length.toLong(), shul, prayer, days, time?.let(LocalTime::parse), zman, offset)
+
+    private val rules = listOf(
+        rule(1, "אוהל משה", Prayer.SHACHARIT, time = "06:30"),
+        rule(2, "אוהל משה", Prayer.MINCHA, time = "13:15"),
+        rule(3, "אוהל משה", Prayer.ARVIT, time = "20:15"),
+        rule(4, "בית הכנסת הגדול", Prayer.MINCHA, setOf(1, 2, 3, 4, 5, 6), zman = "sunset", offset = -20),
+        rule(5, "בית הכנסת הגדול", Prayer.ARVIT, time = "21:30"),
+        rule(6, "בית הכנסת הגדול", Prayer.SHACHARIT, setOf(7), time = "08:30"),
+    )
+    private val next = MinyanNext({ rules })
+    private val trigger = TriggerMinyan({ rules })
+
+    private suspend fun Builtin.at(now: String, vararg args: Pair<String, Any?>): BuiltinResult =
+        invoke(mapOf(*args), BuiltinContext(LocalDateTime.parse(now), dryRun = true, zone = zone))
+
+    // Sunday, 20 December 2026: the sun sets in Jerusalem at 16:39.
+    private val sunday = "2026-12-20"
+
+    @Test
+    fun `the next minyan of all, with those after it on that day`() = runTest {
+        val answer = next.at("${sunday}T12:50").data
+        assertEquals("13:15", answer["time"])
+        assertEquals("mincha", answer["prayer"])
+        assertEquals("אוהל משה", answer["shul"])
+        assertEquals(4L, answer["count"])
+        val text = answer["text"] as String
+        assertTrue(
+            text.startsWith("המניין הקרוב: מנחה היום ב-13:15, באוהל משה, בעוד 25 דקות. אחר כך: מנחה ב-16:"),
+            text,
+        )
+        assertTrue(text.endsWith("ועוד 1."), text)
+        val items = answer["items"] as List<*>
+        assertEquals("אוהל משה", (items.first() as Map<*, *>)["title"])
+        assertEquals("מנחה · בעוד 25 דקות", (items.first() as Map<*, *>)["detail"])
+    }
+
+    @Test
+    fun `one prayer of one synagogue is said alone, however its name is said`() = runTest {
+        for (said in listOf("הגדול", "בית כנסת הגדול", "15")) {
+            val answer = next.at("${sunday}T12:50", "prayer" to "arvit", "shul" to said).data
+            assertEquals("ערבית הקרובה: היום ב-21:30, בבית הכנסת הגדול, בעוד 8 שעות ו-40 דקות.", answer["text"], said)
+            assertNull(answer["items"])
+        }
+    }
+
+    @Test
+    fun `an hour is of the half of the day that the prayer is in`() = runTest {
+        // "איפה יש ערבית אחרי תשע", also when nine was read as the morning's.
+        val answer = next.at("${sunday}T12:50", "prayer" to "arvit", "after" to "09:00").data
+        assertEquals("21:30", answer["time"])
+        assertEquals(LocalTime.of(6, 30), Prayer.SHACHARIT.at(LocalTime.of(18, 30)))
+        assertEquals(LocalTime.of(13, 15), Prayer.MINCHA.at(LocalTime.of(1, 15)))
+        assertEquals(LocalTime.of(12, 30), Prayer.MINCHA.at(LocalTime.of(12, 30)))
+        assertEquals(LocalTime.of(0, 15), Prayer.ARVIT.at(LocalTime.of(0, 15)))
+    }
+
+    @Test
+    fun `a day that has no more of it gives the next one that has`() = runTest {
+        val tomorrow = next.at("${sunday}T22:00").data
+        assertEquals(
+            "המניין הקרוב: שחרית מחר ב-06:30, באוהל משה.",
+            (tomorrow["text"] as String).substringBefore(" אחר"),
+        )
+        val shabbat = next.at("${sunday}T22:00", "prayer" to "shacharit", "shul" to "הגדול").data
+        assertEquals("2026-12-26", shabbat["date"])
+        val asked = next.at("${sunday}T12:00", "prayer" to "mincha", "date" to "2026-12-25").data
+        assertEquals("2026-12-25", asked["date"])
+        assertEquals("הגדול", ShulNames.bare(asked["shul"] as String))
+        assertEquals(1L, asked["count"])
+    }
+
+    @Test
+    fun `a holiday is as Shabbat and its eve as Friday`() {
+        // Pesach 5787: Thursday 22 April 2027, so its eve is a Wednesday; then Friday is Chol HaMoed in Israel.
+        assertEquals(6, MinyanTimes.dayOf(LocalDate.parse("2027-04-21"), place))
+        assertEquals(7, MinyanTimes.dayOf(LocalDate.parse("2027-04-22"), place))
+        assertEquals(6, MinyanTimes.dayOf(LocalDate.parse("2027-04-23"), place))
+        assertEquals(1, MinyanTimes.dayOf(LocalDate.parse("2027-04-25"), place))
+        // A minor holiday and a fast are what they are.
+        assertEquals(1, MinyanTimes.dayOf(LocalDate.parse("2026-12-20"), place))
+    }
+
+    @Test
+    fun `a zman moves with the day, a clock of another place does not`() {
+        val mincha = listOf(rules[3])
+        val winter = MinyanTimes.on(LocalDate.parse("2026-12-20"), mincha, place, zone).single()
+        val summer = MinyanTimes.on(LocalDate.parse("2027-06-20"), mincha, place, zone).single()
+        assertTrue(winter.time < LocalTime.of(16, 30) && summer.time > LocalTime.of(19, 0), "$winter $summer")
+        assertEquals("20 דקות לפני השקיעה", mincha.single().timeText)
+        assertEquals("ב-13:15", rules[1].timeText)
+        assertEquals("בימי חול", rules[1].daysText)
+        // A day without the zman has no such prayer.
+        val candles = listOf(rule(9, "אוהל משה", Prayer.MINCHA, emptySet(), zman = "candle_lighting", offset = 10))
+        assertTrue(MinyanTimes.on(LocalDate.parse("2026-12-20"), candles, place, zone).isEmpty())
+        assertEquals(1, MinyanTimes.on(LocalDate.parse("2026-12-25"), candles, place, zone).size)
+    }
+
+    @Test
+    fun `with nothing to say it says why`() = runTest {
+        suspend fun none(vararg args: Pair<String, Any?>) = next.at("${sunday}T12:00", *args).data
+            .also { assertEquals(0L, it["count"]) }["text"]
+        assertEquals("בהיכל דוד לא שמורות תפילות.", none("shul" to "היכל דוד"))
+        assertEquals("לא מצאתי ערבית אחרי 23:00.", none("prayer" to "arvit", "after" to "23:00"))
+        val saved = MinyanNext({ rules.filter { it.prayer == Prayer.ARVIT } })
+        val answer = saved.at("${sunday}T12:00", "prayer" to "mincha", "shul" to "אוהל משה")
+        assertEquals("לא שמורה תפילת מנחה באוהל משה.", answer.data["text"])
+        assertTrue(
+            (
+                MinyanNext({
+                    emptyList()
+                }).at("${sunday}T12:00").data["text"] as String
+                ).startsWith("עוד לא שמורים"),
+        )
+        assertFalse(next.at("${sunday}T12:00", "prayer" to "musaf").ok)
+    }
+
+    @Test
+    fun `a reminder before it skips a prayer that is too near`() = runTest {
+        val answer = next.at("${sunday}T13:05", "shul" to "אוהל משה", "before" to 900).data
+        assertEquals("20:15", answer["time"])
+        assertEquals("2026-12-20T20:00", answer["remindAt"])
+    }
+
+    @Test
+    fun `the trigger fires before every prayer it waits for`() = runTest {
+        val first = trigger.at("${sunday}T12:50", "prayer" to "mincha", "shul" to "אוהל משה", "before" to 900)
+        assertEquals("רבע שעה לפני מנחה באוהל משה", first.data["text"])
+        assertEquals("2026-12-20T13:00", first.data["next"])
+        assertEquals("13:15", first.data["time"])
+        // Asked when it fired, it is tomorrow's.
+        val second = trigger.at("${sunday}T13:00", "prayer" to "mincha", "shul" to "אוהל משה", "before" to 900)
+        assertEquals("2026-12-21T13:00", second.data["next"])
+        assertEquals("בשעה של כל מניין", trigger.at("${sunday}T12:50").data["text"])
+        assertFalse(TriggerMinyan({ emptyList() }).at("${sunday}T12:50").ok)
+    }
+
+    @Test
+    fun `a name is said after ב as it is spoken`() {
+        assertEquals("באוהל משה", ShulNames.at("אוהל משה"))
+        assertEquals("בבית הכנסת הגדול", ShulNames.at("הגדול"))
+        assertEquals("ב-Chabad", ShulNames.at("Chabad"))
+        assertEquals("אוהל משה", ShulNames.bare("בית הכנסת אוהל משה"))
+    }
+}

@@ -33,13 +33,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
@@ -60,6 +60,7 @@ import io.github.efrul.ozersheli.ui.calendar.gregorianDate
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.AlertStylePanel
 import io.github.efrul.ozersheli.ui.common.AlertStyleRow
+import io.github.efrul.ozersheli.ui.common.BarTitle
 import io.github.efrul.ozersheli.ui.common.FreeTitleField
 import io.github.efrul.ozersheli.ui.common.LeaveDialog
 import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
@@ -232,11 +233,7 @@ internal fun ReminderEditor(
             TopAppBar(
                 title = {
                     val title = if (initial.id == 0L) R.string.reminder_new_title else R.string.reminder_edit_title
-                    Text(
-                        stringResource(title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp),
-                        maxLines = 1,
-                    )
+                    BarTitle(stringResource(title))
                 },
                 expandedHeight = TOP_BAR_HEIGHT,
                 navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.action_cancel), close) },
@@ -427,7 +424,21 @@ fun repeatLabel(repeat: ReminderRepeat): Int = when (repeat) {
     ReminderRepeat.WEEKDAYS -> R.string.repeat_weekdays
     ReminderRepeat.WEEKLY -> R.string.repeat_weekly
     ReminderRepeat.MONTHLY -> R.string.repeat_monthly
+    ReminderRepeat.MONTH_END -> R.string.repeat_month_end
+    ReminderRepeat.HEBREW_MONTHLY -> R.string.repeat_hebrew_monthly
+    ReminderRepeat.HEBREW_MONTH_END -> R.string.repeat_hebrew_month_end
     ReminderRepeat.HEBREW_YEARLY -> R.string.repeat_hebrew_yearly
+}
+
+/**
+ * The reminder on a day its repeat has: "בסוף כל חודש" is on the last day of the month of its date, and on that of the
+ * next one when its hour of this one is not after [now].
+ */
+internal fun ReminderDraft.onMonthEnd(now: LocalDateTime): ReminderDraft {
+    if (repeat != ReminderRepeat.MONTH_END && repeat != ReminderRepeat.HEBREW_MONTH_END) return this
+    val end = MonthDays.next(repeat.name, date) ?: return this
+    val coming = if (end.atTime(time) > now) end else MonthDays.next(repeat.name, end.plusDays(1)) ?: end
+    return copy(date = coming)
 }
 
 /** "נמוכה", "רגילה", "גבוהה": the reminder's priority (docs/design/screens.md §5). */

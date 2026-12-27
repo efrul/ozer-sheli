@@ -69,6 +69,8 @@ tools:
         - "(תודיע|תודיעי|תודיעו|הודע|להודיע) ל{contact} ש{text}"
         - "(תעדכן|תעדכני|תעדכנו|עדכן|לעדכן) את {contact} ש{text}"
         - "~write (הודעה|<sms_word>) ל{contact} [ש]{text}"
+        # Nothing but the verb: what is missing is asked.
+        - "~send [<sms_word>]"
     examples:
       - text: "תשלח לאמא הודעה שאני בדרך"
         params: { contact: "אמא", text: "אני בדרך" }
@@ -88,6 +90,8 @@ tools:
       - "תודיע לאמא שאני בדרך"
       - "תעדכן את משה שאני בפקק"
       - "תכתוב הודעה לרחל שאני מאחרת"
+      - "תשלחי"
+      - "תשלח הודעה"
     negatives:
       - "תשלח לאמא בוואטסאפ שאני בדרך"
       - "תתקשר לאמא"

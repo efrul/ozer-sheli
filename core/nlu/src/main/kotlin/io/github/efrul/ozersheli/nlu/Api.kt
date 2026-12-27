@@ -73,9 +73,16 @@ data class SlotSpec(
     /**
      * The kind of names the value is ([Known]): with names of that kind in [RecognitionContext.known], a reading whose
      * value is one of them ranks above an equal one, and a reading whose value is none of them ranks lower (U64,
-     * docs/nlu/stage1-rules.md §2.3). An [SlotType.APP] slot is [Known.APPS] without saying so.
+     * docs/nlu/stage1-rules.md §2.4). An [SlotType.APP] slot is [Known.APPS] without saying so.
      */
     val known: String? = null,
+    /**
+     * Whether the value must be one of the [known] names: a reading whose value is none of them is none at all, also
+     * when the device does not say which names there are. For a sentence that would take anything ("תפעילו {artist}"),
+     * or with the name next to a free text, without a word that says what it is: "תוסיפו לסידורים לקנות מתנה" is the list
+     * "סידורים" and what goes into it.
+     */
+    val knownOnly: Boolean = false,
     /**
      * For [SlotType.DATETIME]: the value also says how it was said, [SlotValue.DateTime.dayOnly] and
      * [SlotValue.DateTime.calendar]. For what differs without a time, like an event of a calendar. For [SlotType.TEXT]:
@@ -94,7 +101,10 @@ data class SlotSpec(
      * sunset would be the hour of every day.
      */
     val byZmanim: Boolean = false,
-)
+) {
+    /** The kind of names the value is ([Known]), or null when any value goes. */
+    val kindOfNames: String? get() = known ?: if (type == SlotType.APP) Known.APPS else null
+}
 
 /** The calendar a day of a month was said by: "כ״ו בטבת" or "5 בינואר". */
 enum class SaidCalendar { HEBREW, GREGORIAN }
@@ -110,11 +120,26 @@ object Known {
     /** The names of the places the user saved, besides home and work. */
     const val PLACES = "places"
 
+    /** The names of the people in the contacts. */
+    const val CONTACTS = "contacts"
+
+    /** The names of the bus stops the user asked about before. */
+    const val STOPS = "stops"
+
+    /** The names of the user's lists ("סידורים"). */
+    const val LISTS = "lists"
+
+    /** The titles of the user's notes ("רעיונות"). */
+    const val NOTES = "notes"
+
     /**
-     * The artists that the player on the phone was seen to have. Not all music is there, so a name that is none of them
-     * says nothing.
+     * The artists in the music on the phone, and those that its player was seen to have. Not all music is there, so a
+     * name that is none of them says nothing.
      */
-    const val MUSIC = "music"
+    const val ARTISTS = "artists"
+
+    /** The names of the synagogues the user saved. */
+    const val SHULS = "shuls"
 }
 
 /** One tool as the recognizer sees it. */
@@ -131,6 +156,8 @@ data class IntentSpec(
      * ([Lexicon.overlay]): other packs never see its verbs, rules, fillers or lists. Tools of one pack share it.
      */
     val lexicon: Lexicon = Lexicon(),
+    /** What the tool is called: said alone, a name is a request for it ("ניווט ליעד", docs/nlu/stage1-rules.md §2.8). */
+    val names: List<String> = emptyList(),
 )
 
 data class VerbForms(
@@ -313,7 +340,8 @@ data class Interpretation(
     /**
      * What goes into a list holds the command of another request: "חלב ותתקשר" of "תוסיף חלב ותתקשר לאמא". A list takes
      * any words, so this reading is as clear as that of one item, and the parts of the request are to be looked for as
-     * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5).
+     * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5). So is a text that starts with one: "ותתקשר
+     * לסבתא" of "תבטל את התזכורת ותתקשר לסבתא".
      */
     val mayBeSeveral: Boolean = false,
 )
@@ -368,7 +396,10 @@ data class RecognitionContext(
     val known: Map<String, InstalledApps> = emptyMap(),
     /** When the zmanim are where the user is, for a request that says a time by one ("לפני השקיעה"); null: not known. */
     val zmanim: Zmanim? = null,
-)
+) {
+    /** The names of [kind] ([Known]) that the device knows, or null when it does not know them. */
+    fun names(kind: String): InstalledApps? = if (kind == Known.APPS) apps.takeUnless { it.isEmpty } else known[kind]
+}
 
 /**
  * The names of the apps installed on the device, their labels and the names people call them by ("וואטסאפ",

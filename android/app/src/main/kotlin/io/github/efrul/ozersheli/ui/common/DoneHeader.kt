@@ -24,8 +24,8 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 
 /**
- * "סומנו (3)", which shows and hides the checked rows of a list or of a note, with a labelled button that clears them
- * (the design review, D29). Over a note, [color] and [quiet] are the note's own.
+ * "סומנו (3)", which shows and hides the checked rows of a note, with a labelled button that clears them (the design
+ * review, D29). [color] and [quiet] are the note's own.
  */
 @Composable
 internal fun DoneHeader(

@@ -5,7 +5,6 @@ import android.content.Intent
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.actions.intentOf
 import io.github.efrul.ozersheli.actions.runAction
 import io.github.efrul.ozersheli.actions.runByName
 import io.github.efrul.ozersheli.data.action.ActionDoes
@@ -125,7 +124,7 @@ suspend fun AppGraph.runSuggestion(
 ): Boolean {
     val suggestion = id?.let { suggestions.find(it) } ?: return false
     runAction(controller, suggestion.action, source) { screen ->
-        context.startActivity(intentOf(context, screen))
+        context.startActivity(WidgetIntents.openScreen(context, screen))
         opened()
     }
     return true
@@ -201,7 +200,7 @@ fun AssistantController.openAppIntent(context: Context): Intent {
     return intent
 }
 
-/** The app screen that shows what a tool changed, and there the very note, list or reminder ("פתח" on a result card). */
+/** The app screen that shows what a tool changed, and there the very note, list, reminder or event ("פתח" on a result card). */
 fun openIntentFor(context: Context, place: AnswerPlace?): Intent {
     val id = place?.id
     fun screen(action: String) = Intent(context, MainActivity::class.java).setAction(action).toScreen()
@@ -214,6 +213,11 @@ fun openIntentFor(context: Context, place: AnswerPlace?): Intent {
 
         AnswerPlace.Screen.REMINDERS -> screen(MainActivity.ACTION_OPEN_REMINDERS)
             .apply { if (id != null) putExtra(WidgetIntents.EXTRA_REMINDER_ID, id) }
+
+        AnswerPlace.Screen.CALENDAR ->
+            screen(MainActivity.ACTION_OPEN_CALENDAR).putExtra(WidgetIntents.EXTRA_EVENT_ID, id ?: 0L)
+
+        AnswerPlace.Screen.MINYANIM -> screen(MainActivity.ACTION_OPEN_MINYANIM)
 
         null -> screen(Intent.ACTION_MAIN)
     }

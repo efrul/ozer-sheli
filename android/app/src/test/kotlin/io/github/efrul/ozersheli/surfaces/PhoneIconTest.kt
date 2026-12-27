@@ -25,6 +25,7 @@ import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
 import io.github.efrul.ozersheli.ui.navigation.EventRoute
 import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
+import io.github.efrul.ozersheli.ui.navigation.ListRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
 import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
@@ -98,6 +99,7 @@ class PhoneIconTest {
             PhoneIcon.NOTES to NotesRoute,
             PhoneIcon.NOTE to NoteRoute(),
             PhoneIcon.LISTS to ListsRoute(),
+            PhoneIcon.SHOPPING to ListRoute(ListRoute.SHOPPING, focusAdd = true),
             PhoneIcon.CALENDAR to CalendarRoute(),
             PhoneIcon.EVENT to EventRoute(),
             PhoneIcon.ZMANIM to ZmanimRoute(),

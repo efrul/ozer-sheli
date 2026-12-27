@@ -86,6 +86,14 @@ enum class ResultAction(
         permission = Manifest.permission.ANSWER_PHONE_CALLS,
     ),
 
+    /** Automations that wait for a call ("כשאמא מתקשרת"). */
+    GRANT_PHONE_STATE(
+        R.string.action_grant_phone_state,
+        OzerIcons.Call,
+        primary = true,
+        permission = Manifest.permission.READ_PHONE_STATE,
+    ),
+
     /**
      * Automations and conditions that see Bluetooth devices ("כשאני נכנס לאוטו"), from Android 12. Before it the
      * permission is only a name, and nothing asks for it ([io.github.efrul.ozersheli.platform.CapabilityChecker]).
@@ -120,6 +128,14 @@ enum class ResultAction(
         OzerIcons.Settings,
         primary = true,
         permission = AndroidNotifications.ACCESS,
+    ),
+
+    /** Which app is in front ("כשאני פותח את וייז"): a special access too. */
+    USAGE_ACCESS(
+        R.string.action_grant_usage,
+        OzerIcons.Settings,
+        primary = true,
+        permission = Manifest.permission.PACKAGE_USAGE_STATS,
     ),
 
     /** The request waits for the phone to be unlocked ([PrivacyGate.LOCKED]), and runs once it is. */
@@ -257,7 +273,8 @@ private const val READING_PER_CHAR_MS = 100L
  * other part, and not one block of text. An answer of one sentence is one part.
  */
 object AnswerParts {
-    private val SENTENCE_END = Regex("(?<=[.!?])\\s+")
+    /** The dot of an initial ("א. ב. יהושע") ends no sentence. */
+    private val SENTENCE_END = Regex("""(?<=[.!?])(?<!(?:^|[\s.(])\p{L}\.)\s+""")
 
     fun of(text: String): List<String> {
         val parts = text.split('\n').flatMap { it.split(SENTENCE_END) }.map { it.trim() }.filter { it.isNotEmpty() }

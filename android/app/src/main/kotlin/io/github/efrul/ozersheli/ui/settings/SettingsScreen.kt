@@ -106,6 +106,7 @@ import io.github.efrul.ozersheli.ui.places.PlacePanel
 import io.github.efrul.ozersheli.ui.places.icon
 import io.github.efrul.ozersheli.ui.skills.AlsoSay
 import io.github.efrul.ozersheli.updates.UpdateSources
+import io.github.efrul.ozersheli.wiki.WikiFile
 import kotlin.math.roundToInt
 
 @Immutable
@@ -188,6 +189,9 @@ data class SettingsUiState(
     val places: List<SavedPlace> = emptyList(),
     /** How many automations wait for arriving at a place or leaving it, by its id. */
     val placesWaitedFor: Map<String, Int> = emptyMap(),
+    /** The file of Wikipedia, and what is wrong with one that was just picked and was not taken. */
+    val wiki: WikiFile = WikiFile.None,
+    val wikiRefused: WikiFile? = null,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val updateMode: UpdateMode = UpdateMode.AUTOMATIC,
     val version: String = "",
@@ -259,6 +263,11 @@ data class SettingsActions(
     val onOpenAutomations: () -> Unit = {},
     val onPauseAutomations: (Boolean) -> Unit = {},
     val places: PlaceActions = PlaceActions(),
+    /** Opens the picker of files, for the file of Wikipedia. */
+    val onPickWiki: () -> Unit = {},
+    val onForgetWiki: () -> Unit = {},
+    /** Opens in the browser the address that a file of Wikipedia is downloaded from. */
+    val onDownloadWiki: (WikiDownload) -> Unit = {},
     val onUpdates: () -> Unit = {},
     val onChangelog: () -> Unit = {},
     val onLicenses: () -> Unit = {},
@@ -432,6 +441,8 @@ fun SettingsScreen(
                     SettingsTopic.CALENDAR -> item("calendar") {
                         CalendarPage(state, actions, onPickCity = { pickCity = true }, onPickChip = { pickChip = true })
                     }
+
+                    SettingsTopic.WIKI -> item("wiki") { WikiPage(state, actions) }
 
                     // Screens of their own ([open]); a route to one of them goes to its screen too.
                     SettingsTopic.HOME, SettingsTopic.DASHBOARD, SettingsTopic.ICONS, SettingsTopic.AUTOMATIONS,

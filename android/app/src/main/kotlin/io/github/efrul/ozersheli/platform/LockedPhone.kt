@@ -48,6 +48,8 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "contacts.show",
             "notifications.read",
             "notifications.reply",
+            // Asked for by hand it says what came; an automation that reads aloud runs also with the phone locked.
+            "notifications.aloud",
             "sms.send",
             "screen.read",
             "clipboard.read",

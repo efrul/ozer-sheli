@@ -1,0 +1,13 @@
+# Cross-tool tests for core.reminders: what is the reminder's, and what is another request.
+tests:
+  # What comes after the comma is the name of the reminder, also when it would be a request by itself.
+  - text: "תבטלו את התזכורת, להתקשר לרופא"
+    tool: reminders.cancel
+    params: { text: "להתקשר לרופא" }
+  - text: "תמחקי את התזכורת, תתקשרי לסבתא"
+    tool: reminders.cancel
+    params: { text: "תתקשרי לסבתא" }
+  - text: "תבטל את התזכורת ואז תתקשר לסבתא"
+    plan: { steps: [reminders.cancel, phone.call] }
+  - text: "תבטל את התזכורת ותדליק את הפנס"
+    plan: { steps: [reminders.cancel, torch.set] }

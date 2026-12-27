@@ -195,6 +195,21 @@
                 android:resource="@xml/widget_zmanim_info" />
         </receiver>
 
+        <!-- Minyanim 2x1 to 5x2 (ADR-0024): the coming prayers; it redraws when the next passes, or the clock changes. -->
+        <receiver
+            android:name=".minyan.MinyanimWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_minyanim_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_minyanim_info" />
+        </receiver>
+
         <!-- Month 4x3 and 5x3 (U34): the calendar's month; it redraws at midnight and when the clock changes. -->
         <receiver
             android:name=".month.MonthWidgetReceiver"

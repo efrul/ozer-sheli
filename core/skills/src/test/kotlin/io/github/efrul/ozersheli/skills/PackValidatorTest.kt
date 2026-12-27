@@ -408,6 +408,33 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `known_only needs the names it is one of`() {
+        fun issues(param: String) = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.names
+                    version: 1.0.0
+                    engine: ">=0.5.0"
+                    name: { he: "א" }
+                    category: tools
+                    tools:
+                      - id: test.names.run
+                        name: { he: "כלי" }
+                        params:
+                          name: { type: text, required: true, $param }
+                        run: { builtin: test.echo }
+                    """.trimIndent(),
+                ),
+            )
+            .issues.filter { it.rule == "param" }.map { it.rule }
+
+        assertEquals(emptyList<String>(), issues("known: artists, known_only: true"))
+        assertEquals(listOf("param"), issues("known_only: true"))
+    }
+
+    @Test
     fun `a text that starts with given words needs engine 0_5, a rule and a text param`() {
         fun issues(engine: String, type: String = "text", rule: String = "noun") = validator
             .validate(
@@ -437,6 +464,40 @@ class PackValidatorTest {
         assertEquals(listOf("engine-feature"), issues(">=0.4.0"))
         assertEquals(listOf("sentence-slot"), issues(">=0.5.0", type = "contact"))
         assertEquals(1, issues(">=0.5.0", rule = "nope").size)
+    }
+
+    @Test
+    fun `a number of digits and a slot of names alone need engine 0_5 and the right type`() {
+        fun issues(sentence: String, param: String, engine: String = ">=0.5.0") = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.digits
+                    version: 1.0.0
+                    engine: "$engine"
+                    name: { he: "א" }
+                    category: tools
+                    tools:
+                      - id: test.digits.run
+                        name: { he: "כלי" }
+                        params:
+                          it: { type: $param, required: true }
+                        run: { builtin: test.echo }
+                        sentences: { he: ["$sentence"] }
+                    """.trimIndent(),
+                ),
+            )
+            .issues.filter { it.rule != "examples-min" && it.rule != "negatives-recommended" }.map { it.rule }
+
+        assertEquals(emptyList<String>(), issues("{it:4-6!}", "integer"))
+        assertEquals(listOf("engine-feature"), issues("{it:4-6}", "integer", engine = ">=0.4.0"))
+        assertEquals(listOf("sentence-slot"), issues("תחנה {it:4}", "text"))
+        assertEquals(1, issues("{it:6-4}", "integer").size)
+        assertEquals(emptyList<String>(), issues("{it}", "contact, known: contacts"))
+        assertEquals(emptyList<String>(), issues("{it}", "text, known: notes"))
+        assertEquals(listOf("sentence-free-text"), issues("{it}", "text"))
+        assertEquals(listOf("param"), issues("אל {it}", "integer, known: stops"))
     }
 
     @Test

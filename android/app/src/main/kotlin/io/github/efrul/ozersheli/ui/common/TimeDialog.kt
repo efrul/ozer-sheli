@@ -15,7 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -69,7 +69,7 @@ fun HoursDialog(
     clear: String? = null,
     onClear: () -> Unit = onDismiss,
 ) {
-    var ending by remember { mutableStateOf(!start) }
+    var ending by rememberSaveable { mutableStateOf(!start) }
     key(ending) {
         if (ending) {
             TimeDialog(

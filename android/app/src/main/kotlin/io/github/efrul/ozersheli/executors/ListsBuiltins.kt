@@ -9,15 +9,24 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 
 /*
  * Lists builtins. The `list` parameter is a list object (`{id, name}`) or a spoken name: "רשימת הקניות",
- * "הקניות" and "קניות" all find "קניות". Items go out as they are said, with their quantity first ("2 חלב",
+ * "הקניות" and "קניות" all find "קניות". `to` is the name of a list that there is, said without the word "רשימה"
+ * ("לסידורים"), and goes before `list`, which always has a value. Items go out as they are said, with their quantity first ("2 חלב",
  * "קילו עגבניות", see ItemQuantity).
  */
 
 private suspend fun ListsRepository.resolve(args: Map<String, Any?>): TaskList? {
-    Args.field(args, "list", "id")?.toString()?.toLongOrNull()?.let { id -> get(id)?.let { return it.list } }
+    val byName = Args.string(args, "to")?.isNotBlank() == true
+    if (!byName) {
+        Args.field(args, "list", "id")?.toString()?.toLongOrNull()?.let { id ->
+            get(id)?.let { return it.list }
+        }
+    }
     Args.long(args, "listId")?.let { id -> get(id)?.let { return it.list } }
-    return Args.string(args, "list")?.let { findList(it) }
+    return listName(args)?.let { findList(it) }
 }
+
+private fun listName(args: Map<String, Any?>): String? =
+    Args.string(args, "to")?.takeIf { it.isNotBlank() } ?: Args.string(args, "list")
 
 /**
  * `lists.add`: `list` (created when missing), `items` (a list, or text such as "חלב, ביצים ולחם") → `list`,
@@ -29,7 +38,7 @@ class ListsAdd(private val lists: ListsRepository) : Builtin {
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val texts = Args.items(args, "items").ifEmpty { Args.items(args, "item") }
         if (texts.isEmpty()) return BuiltinResult.fail("missing items")
-        val name = Args.string(args, "list") ?: DEFAULT_LIST
+        val name = listName(args) ?: DEFAULT_LIST
         if (context.dryRun) {
             val existing = lists.resolve(args)
             return BuiltinResult(
@@ -88,7 +97,7 @@ class ListsShow(private val lists: ListsRepository) : Builtin {
     override val id = "lists.show"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val name = Args.string(args, "list") ?: ListsAdd.DEFAULT_LIST
+        val name = listName(args) ?: ListsAdd.DEFAULT_LIST
         val list = lists.resolve(args)?.let { lists.get(it.id) }
             ?: return BuiltinResult(data = mapOf("list" to name, "count" to 0, "total" to 0))
         val open = list.sortedItems.filterNot { it.done }.map(ItemQuantity::inline)
@@ -106,26 +115,41 @@ class ListsShow(private val lists: ListsRepository) : Builtin {
     }
 }
 
-/** `lists.create`: `name` (or `list`) → `list`, `listId`, `created` (false if it existed). Undo deletes a new list. */
+/**
+ * `lists.create`: `name` (or `list`), with what goes into it after a colon ("ציוד לטיול: פנס, מפה") → `list`, `listId`,
+ * `created` (false if it existed), `items`, `text` (what was done) and `ask` (what to put in it, or what else). Undo
+ * deletes a new list, and takes the items out of one that was there.
+ */
 class ListsCreate(private val lists: ListsRepository) : Builtin {
     override val id = "lists.create"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val name = Args.string(args, "name") ?: Args.string(args, "list") ?: return BuiltinResult.fail("missing name")
-        if (context.dryRun) {
-            return BuiltinResult(
-                data = mapOf(
-                    "list" to name,
-                    "created" to (lists.findList(name) == null),
-                ),
-            )
-        }
-        val (list, created) = lists.findOrCreate(name)
+        val said = Args.string(args, "name") ?: Args.string(args, "list") ?: return BuiltinResult.fail("missing name")
+        val (title, rest) = titled(said)
+        val name = title.ifEmpty { said }.trim(' ', '"')
+        val texts = if (title.isEmpty()) emptyList() else ItemSplitter.split(rest)
+        if (context.dryRun) return BuiltinResult(data = answer(name, lists.findExactly(name) == null, texts))
+        val existing = lists.findExactly(name)
+        val list = existing ?: lists.createList(name)
+        val added = lists.addItems(list.id, texts)
         return BuiltinResult(
-            data = mapOf("list" to list.name, "listId" to list.id, "created" to created),
-            undo = if (created) ({ lists.deleteList(list.id) }) else null,
+            data = answer(list.name, existing == null, added.map(ItemQuantity::inline)) + ("listId" to list.id),
+            undo = when {
+                existing == null -> ({ lists.deleteList(list.id) })
+                added.isNotEmpty() -> ({ lists.removeItems(added) })
+                else -> null
+            },
         )
     }
+
+    private fun answer(name: String, created: Boolean, items: List<String>): Map<String, Any?> = mapOf(
+        "list" to name,
+        "created" to created,
+        "items" to items,
+        "text" to (if (created) "פתחתי רשימה: $name." else "כבר יש רשימה בשם $name.") +
+            if (items.isEmpty()) "" else " הוספתי: ${hebrewJoin(items)}.",
+        "ask" to if (items.isEmpty()) "מה להוסיף? בסוף אומרים \"זהו\"." else "עוד משהו?",
+    )
 }
 
 /** `lists.clear_done`: `list` → `list`, `count` (items removed). Undo puts them back. */

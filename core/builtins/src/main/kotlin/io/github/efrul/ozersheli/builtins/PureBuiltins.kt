@@ -59,9 +59,13 @@ object PureBuiltins {
         TriggerBluetooth(),
         TriggerWifi(),
         TriggerSaid(),
+        TriggerScreen(),
+        TriggerCall(),
+        TriggerBoot(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionIsShabbat(place),
+        ConditionZmanim(place),
     )
 
     /** The standard template filters plus `hebdate`. */
@@ -244,7 +248,7 @@ object BuiltinCatalog {
         spec(
             "hebcal.next",
             "החג הבא",
-            mapOf("event" to p(ParamType.TEXT, true)),
+            mapOf("event" to p(ParamType.TEXT, true), "back" to p(ParamType.BOOLEAN)),
             r(
                 "date" to ValueType.DATE,
                 "daysLeft" to ValueType.INTEGER,
@@ -254,12 +258,23 @@ object BuiltinCatalog {
             ),
             ToolKind.QUERY,
             pure = true,
-            description = "event: shabbat, rosh_chodesh, holiday, or a holiday by id or Hebrew name.",
+            description =
+            "event: shabbat, rosh_chodesh, holiday, a holiday by id or Hebrew name, or a portion of the " +
+                "Torah by id (noach); back: the last one before today.",
         ),
         spec(
             "zmanim.get",
             "זמני היום",
-            mapOf("which" to p(ParamType.TEXT, true), "date" to p(ParamType.DATE), "city" to p(ParamType.TEXT)),
+            mapOf(
+                "which" to p(ParamType.TEXT, true),
+                "date" to p(ParamType.DATE),
+                "event" to p(ParamType.TEXT),
+                "before" to p(ParamType.DURATION),
+                "after" to p(ParamType.DURATION),
+                "range" to p(ParamType.TEXT),
+                "past" to p(ParamType.BOOLEAN),
+                "city" to p(ParamType.TEXT),
+            ),
             r(
                 "time" to ValueType.TIME,
                 TEXT to ValueType.TEXT,
@@ -411,6 +426,48 @@ object BuiltinCatalog {
                 description = "A command: its steps run when phrase, or a line of also, is said to the assistant.",
             ),
             spec(
+                "trigger.screen",
+                "כשפותחים את הטלפון",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: unlocked (default), or the screen turns on or off.",
+            ),
+            spec(
+                "trigger.call",
+                "כשיש שיחה",
+                mapOf(
+                    "state" to p(ParamType.TEXT),
+                    "from" to p(ParamType.TEXT),
+                    "number" to p(ParamType.TEXT),
+                    "who" to p(ParamType.TEXT),
+                ),
+                DEVICE_RETURNS + r(
+                    "state" to ValueType.TEXT,
+                    "from" to ValueType.TEXT,
+                    "number" to ValueType.TEXT,
+                    "who" to ValueType.TEXT,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(PhoneEvents.PHONE_STATE, READ_CALL_LOG, READ_CONTACTS),
+                pure = true,
+                since = "0.5",
+                description = "state: ringing (default), answered, ended, missed or outgoing. from, number: one " +
+                    "person; who: unknown, for a number that is not a contact's.",
+            ),
+            spec(
+                "trigger.boot",
+                "כשהטלפון נדלק",
+                emptyMap(),
+                DEVICE_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "When the phone has started up.",
+            ),
+            spec(
                 "condition.time.between",
                 "בין השעות",
                 mapOf("from" to p(ParamType.TIME), "to" to p(ParamType.TIME), "period" to p(ParamType.TEXT)),
@@ -442,6 +499,23 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "From candle lighting on the eve of a Shabbat or holiday until havdalah.",
             ),
+            spec(
+                "condition.zmanim",
+                "לפי זמני היום",
+                mapOf(
+                    "after" to p(ParamType.TEXT),
+                    "before" to p(ParamType.TEXT),
+                    "light" to p(ParamType.TEXT),
+                    "city" to p(ParamType.TEXT),
+                    "opinion" to p(ParamType.TEXT),
+                ),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = "0.5",
+                description = "after, before: zmanim.get ids. After a zman of the evening holds until sunrise, after " +
+                    "one of the day until midnight; both: between them. light: dark or light, instead of them.",
+            ),
         )
 
     /** The version automations come in. */
@@ -466,6 +540,7 @@ object BuiltinCatalog {
             "misheyakir, sof_shma, sof_tefila, mincha_gedola, mincha_ketana, plag, tzeit_rt, chatzot_layla, " +
             "fast_start, fast_end). Jerusalem by default."
 
+    private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
     private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
 
@@ -485,7 +560,13 @@ object BuiltinCatalog {
             r("id" to ValueType.TEXT),
             undoable = true,
         ),
-        spec("notes.append", "הוספה לפתק", null, undoable = true),
+        spec(
+            "notes.append",
+            "הוספה לפתק",
+            mapOf(TEXT to p(ParamType.TEXT, true), "note" to p(ParamType.TEXT), "id" to p(ParamType.NUMBER)),
+            r("id" to ValueType.INTEGER, "title" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            undoable = true,
+        ),
         spec(
             "notes.search",
             "חיפוש בפתקים",
@@ -560,7 +641,7 @@ object BuiltinCatalog {
                 "date" to p(ParamType.DATE),
                 "style" to p(ParamType.TEXT),
             ),
-            r("id" to ValueType.TEXT),
+            r("id" to ValueType.TEXT, "every" to ValueType.TEXT),
             undoable = true,
         ),
         spec(
@@ -581,8 +662,8 @@ object BuiltinCatalog {
         spec(
             "lists.add",
             "הוספה לרשימה",
-            mapOf("list" to p(ParamType.LIST), "items" to p(ParamType.TEXT, true)),
-            r("added" to ValueType.LIST),
+            mapOf("list" to p(ParamType.LIST), "to" to p(ParamType.TEXT), "items" to p(ParamType.TEXT, true)),
+            r("list" to ValueType.TEXT, "items" to ValueType.LIST),
             undoable = true,
         ),
         spec(
@@ -595,11 +676,22 @@ object BuiltinCatalog {
         spec(
             "lists.show",
             "הצגת רשימה",
-            mapOf("list" to p(ParamType.LIST)),
-            r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
+            mapOf("list" to p(ParamType.LIST), "to" to p(ParamType.TEXT)),
+            r("list" to ValueType.TEXT, "items" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),
-        spec("lists.create", "רשימה חדשה", null, undoable = true),
+        spec(
+            "lists.create",
+            "רשימה חדשה",
+            mapOf("name" to p(ParamType.TEXT, true)),
+            r(
+                "list" to ValueType.TEXT,
+                "created" to ValueType.BOOLEAN,
+                TEXT to ValueType.TEXT,
+                "ask" to ValueType.TEXT,
+            ),
+            undoable = true,
+        ),
         spec("lists.clear_done", "ניקוי רשימה", null, undoable = true),
         spec("history.last", "הפעולה האחרונה", null, kind = ToolKind.QUERY),
         spec("assistant.undo", "ביטול", emptyMap()),
@@ -810,6 +902,7 @@ object BuiltinCatalog {
                 "when" to p(ParamType.DATETIME),
                 "repeat" to p(ParamType.TEXT),
                 "days" to p(ParamType.WEEKDAYS),
+                "day" to p(ParamType.INTEGER),
                 "time" to p(ParamType.TIME),
             ),
             r(
@@ -826,7 +919,8 @@ object BuiltinCatalog {
             description = "A new event in the assistant's own calendar, with no calendar app, account or permission. " +
                 "A day without an hour (an as_said param) is an event of the whole day, and one said by its Hebrew " +
                 "date is kept and repeats by it. repeat: yearly, monthly, weekly or daily; or days with an optional " +
-                "time, for an event of every week.",
+                "time, for an event of every week; or repeat: month_end, hebrew_month_end or hebrew_monthly (with " +
+                "day) and an optional time.",
             since = "0.5",
         ),
         spec(
@@ -864,6 +958,26 @@ object BuiltinCatalog {
             description = "The notifications on the phone, newest first, filtered by app or by who wrote; needs " +
                 "notification access, which the user gives in the system settings.",
             since = "0.3",
+        ),
+        spec(
+            "notifications.aloud",
+            "הקראה של מה שהגיע",
+            emptyMap(),
+            r("spoken" to ValueType.BOOLEAN, "from" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            ToolKind.ACTION,
+            description = "Reads aloud the message that the automation ran on (trigger.notification), or the newest " +
+                "notification. Not spoken in silent mode without headphones.",
+            since = "0.5",
+        ),
+        spec(
+            "speech.say",
+            "אמירה בקול",
+            mapOf(TEXT to p(ParamType.TEXT, true)),
+            r("spoken" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+            ToolKind.ACTION,
+            description = "Says text aloud with the phone's Hebrew voice, and waits until it was said. Not spoken in " +
+                "silent mode without headphones. Fails with no_voice when the phone has no Hebrew voice.",
+            since = "0.5",
         ),
         spec(
             "notifications.reply",
@@ -1016,6 +1130,38 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf("android.permission.BLUETOOTH_CONNECT"),
             description = "The paired Bluetooth devices, which are connected, and a request that connects each.",
+            since = "0.5",
+        ),
+        spec(
+            "wiki.answer",
+            "תשובה מוויקיפדיה",
+            mapOf("query" to p(ParamType.TEXT, true)),
+            r(
+                "file" to ValueType.BOOLEAN,
+                "found" to ValueType.BOOLEAN,
+                "title" to ValueType.TEXT,
+                "more" to ValueType.BOOLEAN,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "What the opening of an article says, by its name, out of the file of Wikipedia (ZIM) that " +
+                "the user chose in the settings. Without a file there is no text. Several meanings are items to " +
+                "choose from.",
+            since = "0.5",
+        ),
+        spec(
+            "wiki.next",
+            "המשך הערך",
+            emptyMap(),
+            r(
+                "open" to ValueType.BOOLEAN,
+                "title" to ValueType.TEXT,
+                "more" to ValueType.BOOLEAN,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "The next part of the article that wiki.answer opened in the last few minutes, if one is.",
             since = "0.5",
         ),
         spec(
@@ -1357,7 +1503,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             since = "0.5",
         ),
-    ) + DEVICE_CONDITIONS + PLACE_TRIGGERS + AUTOMATION_CONTROLS
+    ) + DEVICE_CONDITIONS + PLACE_TRIGGERS + MINYANIM + AUTOMATION_CONTROLS
 
     /**
      * The saved automations by voice, from 0.4 (docs/platform/automation.md §3 and §6): pausing and resuming all of
@@ -1415,10 +1561,87 @@ object BuiltinCatalog {
 
     /**
      * Arriving at a saved place and leaving it (`PlaceTriggers.kt`), from 0.4. The logic is in the JVM, but the app keeps
-     * where the places are and watches them, so it is not pure: `ozer` runs it with every place saved.
+     * where the places are and watches them, so it is not pure: `ozer` runs it with every place saved. The triggers of
+     * an app and of a notification need the names of the installed apps in the same way.
      */
     private val PLACE_TRIGGERS: List<BuiltinSpec>
         get() = listOf(
+            spec(
+                "trigger.calendar.event",
+                "אירוע ביומן",
+                mapOf("edge" to p(ParamType.TEXT), "before" to p(ParamType.DURATION), "words" to p(ParamType.TEXT)),
+                TRIGGER_RETURNS + r(
+                    "title" to ValueType.TEXT,
+                    "start" to ValueType.TIME,
+                    "end" to ValueType.TIME,
+                    "location" to ValueType.TEXT,
+                    "permissions" to ValueType.LIST,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(READ_CALENDAR),
+                since = "0.5",
+                description = "edge: start (default) or end of an event with a time, or before (a duration) it. " +
+                    "words: in its title. The next event's title, start, end and location are there for the steps.",
+            ),
+            spec(
+                "trigger.calendar.change",
+                "כשמשתנה משהו ביומן",
+                mapOf("state" to p(ParamType.TEXT), "words" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r(
+                    "state" to ValueType.TEXT,
+                    "words" to ValueType.TEXT,
+                    "title" to ValueType.TEXT,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(READ_CALENDAR),
+                since = "0.5",
+                description = "state: added, changed or removed; without it, any of them. words: in the event's title.",
+            ),
+            spec(
+                "trigger.nfc",
+                "כשמצמידים תג NFC",
+                mapOf("tag" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("tag" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                since = "0.5",
+                description = "tag: what the user calls it; the first unknown tag that is tapped gets the name. " +
+                    "Without it, any tag. Fails on a phone without NFC.",
+            ),
+            spec(
+                "trigger.app",
+                "כשפותחים אפליקציה",
+                mapOf("app" to p(ParamType.TEXT, true), "state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("app" to ValueType.TEXT, "label" to ValueType.TEXT, "state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                permissions = setOf(PhoneEvents.USAGE_ACCESS),
+                since = "0.5",
+                description = "app: a name or a package. state: opened (default) or closed. Needs usage access.",
+            ),
+            spec(
+                "trigger.notification",
+                "כשמגיעה הודעה או התראה",
+                mapOf(
+                    "kind" to p(ParamType.TEXT),
+                    "from" to p(ParamType.TEXT),
+                    "app" to p(ParamType.TEXT),
+                    "words" to p(ParamType.TEXT),
+                ),
+                DEVICE_RETURNS + r(
+                    "kind" to ValueType.TEXT,
+                    "from" to ValueType.TEXT,
+                    "app" to ValueType.TEXT,
+                    "words" to ValueType.TEXT,
+                    "label" to ValueType.TEXT,
+                    "message" to ValueType.TEXT,
+                    "chat" to ValueType.TEXT,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(PhoneEvents.NOTIFICATION_ACCESS),
+                since = "0.5",
+                description = "kind: message, for what somebody wrote. from: a person or a group. app: a name or a " +
+                    "package. words: said in it. The event has from, message and label for the steps. Needs " +
+                    "notification access.",
+            ),
             spec(
                 "trigger.place",
                 "כשמגיעים למקום",
@@ -1440,6 +1663,121 @@ object BuiltinCatalog {
                 description = "place: home or work, with a position saved for it. state: arrive (default) or leave. " +
                     "radius: whole meters, 50-10000, 150 by default.",
             ),
+            spec(
+                "condition.place",
+                "כשנמצאים במקום",
+                mapOf("place" to p(ParamType.TEXT, true), "radius" to p(ParamType.INTEGER)),
+                CONDITION_RETURNS + r("permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                permissions = setOf(FINE_LOCATION, BACKGROUND_LOCATION),
+                since = "0.5",
+                description = "Whether the phone is at place, home, work or a place the user added, with a position " +
+                    "saved for it. radius: as in trigger.place.",
+            ),
+        )
+
+    /**
+     * The prayers of the user's synagogues (`Minyanim.kt`, ADR-0024). When each comes is worked out in the JVM, but the app
+     * keeps them, so they are not pure: `ozer` runs them with the synagogues of [Minyanim.SAMPLE].
+     */
+    private val MINYANIM: List<BuiltinSpec>
+        get() = listOf(
+            spec(
+                "minyanim.next",
+                "המניין הקרוב",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT),
+                    "shul" to p(ParamType.TEXT),
+                    "after" to p(ParamType.TIME),
+                    "until" to p(ParamType.TIME),
+                    "date" to p(ParamType.DATE),
+                    "before" to p(ParamType.DURATION),
+                    "count" to p(ParamType.INTEGER),
+                ),
+                MINYAN_RETURNS + r(
+                    "count" to ValueType.INTEGER,
+                    "shulId" to ValueType.TEXT,
+                    "at" to ValueType.DATETIME,
+                    "remindAt" to ValueType.DATETIME,
+                    "remindText" to ValueType.TEXT,
+                    "items" to ValueType.LIST,
+                    "none" to ValueType.TEXT,
+                    TEXT to ValueType.TEXT,
+                ),
+                ToolKind.QUERY,
+                since = "0.5",
+                description =
+                "The coming prayers of the user's own synagogues, on the first day that has any. prayer: shacharit, " +
+                    "mincha or arvit. shul: one of them, by its id or name. after and until: hours. before: how " +
+                    "long before the prayer remindAt is, and remindText says that a reminder was set for it. " +
+                    "With none, count is 0 and text says why.",
+            ),
+            spec(
+                "minyanim.add",
+                "הוספת תפילה בבית כנסת",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT, true),
+                    "shul" to p(ParamType.TEXT, true),
+                    "time" to p(ParamType.TIME),
+                    "zman" to p(ParamType.TEXT),
+                    "before" to p(ParamType.DURATION),
+                    "after" to p(ParamType.DURATION),
+                    "days" to p(ParamType.WEEKDAYS),
+                ),
+                r(
+                    "id" to ValueType.TEXT,
+                    "shul" to ValueType.TEXT,
+                    "shulId" to ValueType.TEXT,
+                    "added" to ValueType.BOOLEAN,
+                    TEXT to ValueType.TEXT,
+                ),
+                undoable = true,
+                since = "0.5",
+                description = "Saves a prayer of a synagogue, and the synagogue when there is none of that name: at " +
+                    "time, or at zman (a zmanim.get id), before or after it. Sunday to Thursday without days.",
+            ),
+            spec(
+                "minyanim.remind",
+                "תזכורת לפני כל מניין",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT),
+                    "shul" to p(ParamType.TEXT),
+                    "before" to p(ParamType.DURATION),
+                    "off" to p(ParamType.BOOLEAN),
+                ),
+                r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+                undoable = true,
+                since = "0.5",
+                description =
+                "A reminder before every saved prayer, each time it comes: of prayer, of shul, or of all. " +
+                    "before: a quarter of an hour without one. off stops them.",
+            ),
+            spec(
+                "trigger.minyan",
+                "לפני מניין",
+                mapOf(
+                    "prayer" to p(ParamType.TEXT),
+                    "shul" to p(ParamType.TEXT),
+                    "before" to p(ParamType.DURATION),
+                    "days" to p(ParamType.WEEKDAYS),
+                ),
+                TRIGGER_RETURNS + MINYAN_RETURNS,
+                ToolKind.TRIGGER,
+                since = "0.5",
+                description =
+                "At each coming prayer of the user's own synagogues, or before it: of prayer, of shul, on " +
+                    "days, or of all. Fails when none is saved.",
+            ),
+        )
+
+    private val MINYAN_RETURNS
+        get() = r(
+            "prayer" to ValueType.TEXT,
+            "prayerName" to ValueType.TEXT,
+            "shul" to ValueType.TEXT,
+            "where" to ValueType.TEXT,
+            "time" to ValueType.TIME,
+            "date" to ValueType.DATE,
         )
 
     /**

@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.ui.navigation
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,8 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
+import io.github.efrul.ozersheli.actions.asked
 import io.github.efrul.ozersheli.assist.AccessPrompt
-import io.github.efrul.ozersheli.assist.AnswerPlace
 import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.assist.AssistantEvent
 import io.github.efrul.ozersheli.assist.AssistantOverlay
@@ -34,7 +36,12 @@ import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.openIntent
+import io.github.efrul.ozersheli.assist.openIntentFor
 import io.github.efrul.ozersheli.assist.runChipAction
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.AppScreen
+import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
@@ -124,7 +131,9 @@ internal fun rememberAssistantHost(
     fun onAction(action: ResultAction) {
         if (assistant.onAction(action)) return
         when (action) {
-            ResultAction.OPEN -> open(screenOf(assistant.state.value.result?.place))
+            ResultAction.OPEN -> open(
+                MainActivity.routeFor(openIntentFor(context, assistant.state.value.result?.place)),
+            )
 
             ResultAction.SPEECH_SETTINGS -> open(SettingsRoute)
 
@@ -133,6 +142,11 @@ internal fun rememberAssistantHost(
             ResultAction.NOTIFICATION_ACCESS -> {
                 assistant.reset()
                 context.startActivity(AndroidNotifications.accessIntent(context))
+            }
+
+            ResultAction.USAGE_ACCESS -> {
+                assistant.reset()
+                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             }
 
             else -> action.permission?.let { p -> accessPrompt.ask(p) { access.launch(ResultAction.request(it)) } }
@@ -174,14 +188,6 @@ internal fun rememberAssistantHost(
     return AssistantHost(state, { level }, onEvent)
 }
 
-/** The screen that shows what a tool changed ("פתח" on its card), or null. */
-private fun screenOf(place: AnswerPlace?): Any? = when (place?.screen) {
-    AnswerPlace.Screen.NOTES -> place.id?.let { NoteRoute(it) } ?: NotesRoute
-    AnswerPlace.Screen.LISTS -> place.id?.let { ListRoute(it) } ?: ListsRoute()
-    AnswerPlace.Screen.REMINDERS -> RemindersRoute(id = place.id ?: 0L)
-    null -> null
-}
-
 /**
  * A request made from a screen that is not the dashboard ("מה אפשר לבקש", history): the assistant comes over that
  * screen, and closing it leads back to it.
@@ -201,6 +207,16 @@ class AssistantTry(private val assistant: AssistantController) {
         left = false
         on = true
         assistant.request()
+    }
+
+    /** Runs [action] over the screen, as a tap on it does; what a switch did is said here, where it has no tile. */
+    suspend fun run(graph: AppGraph, action: Action, open: suspend (AppScreen) -> Unit) {
+        val does = action.does
+        if (does is ActionDoes.OpenScreen) {
+            open(does.screen)
+        } else {
+            graph.asked(action, InputSource.TYPED, quiet = false)?.let(::start)
+        }
     }
 
     internal fun leave() {

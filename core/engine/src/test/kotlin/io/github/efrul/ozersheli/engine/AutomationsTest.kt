@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -161,11 +160,23 @@ class AutomationsTest {
         assertEquals(FireOutcome.COOLDOWN, runner.fire(tenMinutes.automation, at("2026-12-17T07:09")).run.outcome)
         assertEquals(FireOutcome.RAN, runner.fire(tenMinutes.automation, at("2026-12-17T07:10")).run.outcome)
         assertEquals(2 + 2, notes.calls.size)
-        assertEquals(Duration.ofMinutes(10), AutomationRunner.cooldown(tenMinutes.automation.plan))
-        assertEquals(
-            AutomationRunner.DEFAULT_COOLDOWN,
-            AutomationRunner.cooldown(automation("""{ "cooldown": "soon" }""").plan),
+        // One that does not read is as if there were none.
+        val soon = runner.fire(automation("""{ "repeat": "always", "cooldown": "soon" }"""), at("2026-12-17T07:00"))
+        assertEquals(FireOutcome.COOLDOWN, runner.fire(soon.automation, at("2026-12-17T07:00:59")).run.outcome)
+    }
+
+    @Test
+    fun `a trigger may ask for a shorter cooldown, and the plan's own comes first`() = runTest {
+        val message = mapOf("cooldown" to "PT2S")
+        val first = runner.fire(automation(), at("2026-12-17T07:00"), message).automation
+        assertEquals(FireOutcome.COOLDOWN, runner.fire(first, at("2026-12-17T07:00:01"), message).run.outcome)
+        assertEquals(FireOutcome.RAN, runner.fire(first, at("2026-12-17T07:00:02"), message).run.outcome)
+        val own = runner.fire(
+            automation("""{ "repeat": "always", "cooldown": "PT10M" }"""),
+            at("2026-12-17T07:00"),
+            message,
         )
+        assertEquals(FireOutcome.COOLDOWN, runner.fire(own.automation, at("2026-12-17T07:09"), message).run.outcome)
     }
 
     @Test

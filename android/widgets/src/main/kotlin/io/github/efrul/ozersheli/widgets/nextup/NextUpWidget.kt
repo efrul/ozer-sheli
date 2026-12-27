@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -276,14 +275,15 @@ private fun NextUpList(items: List<NextUpItem>, now: ZonedDateTime, size: DpSize
         } else {
             val beside = size.width - ROW_SIDES - BUTTON
             val form = when {
-                beside - room.width(WIDEST_TIME, 16.sp, FontWeight.Bold) - 18.dp >= WIDE_TEXT -> RowForm.WIDE
+                beside - room.width(
+                    WIDEST_TIME,
+                    WidgetText.ROW_TIME.sp,
+                    FontWeight.Bold,
+                ) - 18.dp >= WIDE_TEXT -> RowForm.WIDE
+
                 beside >= COMPACT_TEXT -> RowForm.COMPACT
+
                 else -> RowForm.NARROW
-            }
-            // The rows of a short list are as large as the widget has room for.
-            val text = largestText(15, 18) { text ->
-                val row = maxOf(room.line(text) + room.line(12.sp), BUTTON) + rowGap(text) * 2 + 2.dp
-                row * items.size <= left
             }
             LazyColumn(GlanceModifier.fillMaxSize()) {
                 itemsIndexed(items, itemId = { _, item -> item.key }) { index, item ->
@@ -293,7 +293,7 @@ private fun NextUpList(items: List<NextUpItem>, now: ZonedDateTime, size: DpSize
                             position = ItemPosition.of(index, items.size),
                             tone = if (index == 0) palette.highlight.tone else null,
                         ) {
-                            NextUpRow(item, first = index == 0, now = now, form = form, size = text, width = size.width)
+                            NextUpRow(item, first = index == 0, now = now, form = form, width = size.width)
                         }
                         Spacer(GlanceModifier.height(2.dp))
                     }
@@ -303,15 +303,12 @@ private fun NextUpList(items: List<NextUpItem>, now: ZonedDateTime, size: DpSize
     }
 }
 
-/** Over and under a row of the list, more when its text is larger. */
-private fun rowGap(text: TextUnit): Dp = (6 + (text.value - 15) * 1.5f).dp
-
 /**
- * A row, as on the app's home: the time, red once a reminder's has passed, what it is and when, and "done" (reminders)
+ * A row, as on the app's home and in the same sizes of text: the time, red once a reminder's has passed, what it is and when, and "done" (reminders)
  * or the icon of what it is. The [first] one, the soonest, stands out.
  */
 @Composable
-private fun NextUpRow(item: NextUpItem, first: Boolean, now: ZonedDateTime, form: RowForm, size: TextUnit, width: Dp) {
+private fun NextUpRow(item: NextUpItem, first: Boolean, now: ZonedDateTime, form: RowForm, width: Dp) {
     val context = LocalContext.current
     val palette = widgetPalette
     val today = now.toLocalDate()
@@ -320,9 +317,11 @@ private fun NextUpRow(item: NextUpItem, first: Boolean, now: ZonedDateTime, form
     val variant = if (first) palette.highlight.content else palette.onItemVariant
     val room = rememberTextRoom()
     val large = if (form == RowForm.NARROW) {
-        largestText(12, 16) { room.width(WIDEST_TIME, it, FontWeight.Bold) <= width - NARROW_SIDES - SMALL_BUTTON }
+        largestText(12, WidgetText.ROW_TIME) {
+            room.width(WIDEST_TIME, it, FontWeight.Bold) <= width - NARROW_SIDES - SMALL_BUTTON
+        }
     } else {
-        (size.value + 1).sp
+        WidgetText.ROW_TIME.sp
     }
     val time = @Composable { modifier: GlanceModifier ->
         Text(
@@ -340,7 +339,7 @@ private fun NextUpRow(item: NextUpItem, first: Boolean, now: ZonedDateTime, form
         )
     }
     val title = @Composable { lines: Int ->
-        Text(text = item.title(context), style = WidgetText.body(color, size), maxLines = lines)
+        Text(text = item.title(context), style = WidgetText.body(color, WidgetText.ROW.sp), maxLines = lines)
     }
     val subtitle = @Composable { text: String ->
         Text(text = text, style = WidgetText.label(variant), maxLines = 1)
@@ -352,10 +351,9 @@ private fun NextUpRow(item: NextUpItem, first: Boolean, now: ZonedDateTime, form
             is NextUpItem.Event -> Mark(OzerIcons.Event, variant, side)
         }
     }
-    val gap = rowGap(size)
     val tap = GlanceModifier.fillMaxWidth().tapTarget(item.open(context, at.toLocalDate()), item.title(context))
     if (form == RowForm.NARROW) {
-        Column(tap.padding(start = 10.dp, end = 6.dp, top = 2.dp, bottom = gap)) {
+        Column(tap.padding(start = 10.dp, end = 6.dp, top = 2.dp, bottom = ROW_GAP)) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 time(GlanceModifier.defaultWeight())
                 button(SMALL_BUTTON)
@@ -366,14 +364,14 @@ private fun NextUpRow(item: NextUpItem, first: Boolean, now: ZonedDateTime, form
         return
     }
     Row(
-        modifier = tap.padding(start = 12.dp, end = 6.dp, top = gap, bottom = gap),
+        modifier = tap.padding(start = 12.dp, end = 6.dp, top = ROW_GAP, bottom = ROW_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (form == RowForm.WIDE) {
             time(GlanceModifier)
             Spacer(GlanceModifier.width(12.dp))
             Column(GlanceModifier.defaultWeight()) {
-                title(1)
+                title(2)
                 subtitle(item.subtitle(context, at.toLocalDate(), today))
             }
         } else {
@@ -419,7 +417,7 @@ private fun NextUpLine(item: NextUpItem?, now: ZonedDateTime, size: DpSize) {
         if (item == null) {
             Text(
                 text = context.getString(R.string.widget_next_up_none),
-                style = WidgetText.body(palette.content, 15.sp),
+                style = WidgetText.body(palette.content, WidgetText.ROW.sp),
                 maxLines = 2,
                 modifier = GlanceModifier.defaultWeight(),
             )
@@ -427,11 +425,13 @@ private fun NextUpLine(item: NextUpItem?, now: ZonedDateTime, size: DpSize) {
         } else {
             val at = item.at.atZone(now.zone)
             val title = item.title(context)
-            val time = largestText(18, 30) { room.width(WIDEST_TIME, it, FontWeight.Bold) <= size.width * TIME_SHARE }
+            val time = largestText(18, WidgetText.ROW_TIME) {
+                room.width(WIDEST_TIME, it, FontWeight.Bold) <= size.width * TIME_SHARE
+            }
             val width = size.width - (if (icon) 54.dp else 6.dp) - room.width(WIDEST_TIME, time, FontWeight.Bold) -
                 12.dp - (if (item is NextUpItem.Task) BUTTON else 0.dp)
             val left = size.height - room.line(12.sp, FontWeight.Medium)
-            val text = largestText(15, 19) { room.width(title, it) <= width && room.line(it) <= left }
+            val text = largestText(15, WidgetText.ROW) { room.width(title, it) <= width && room.line(it) <= left }
             Row(
                 modifier = GlanceModifier.defaultWeight().tapTarget(item.open(context, at.toLocalDate()), title),
                 verticalAlignment = Alignment.CenterVertically,
@@ -480,12 +480,12 @@ private fun NextUpFirst(item: NextUpItem?, now: ZonedDateTime, size: DpSize) {
             val title = item.title(context)
             val width = size.width - if (item is NextUpItem.Task) BUTTON else 0.dp
             val lines = room.lines(title, 13.sp, width = width).coerceAtMost(2)
-            val time = largestText(18, 30) {
+            val time = largestText(18, WidgetText.ROW_TIME) {
                 room.width(WIDEST_TIME, it, FontWeight.Bold) <= width &&
                     room.line(it, FontWeight.Bold) + room.line(13.sp) * lines <= size.height
             }
             val left = size.height - room.line(time, FontWeight.Bold)
-            val text = largestText(13, 17) {
+            val text = largestText(13, WidgetText.ROW) {
                 room.height(title, it, width = width) <= left && room.lines(title, it, width = width) <= lines
             }
             Column(GlanceModifier.defaultWeight().tapTarget(item.open(context, at.toLocalDate()), title)) {
@@ -576,12 +576,12 @@ private fun NextUpItem.subtitle(context: Context, date: LocalDate, today: LocalD
 }
 
 /**
- * A reminder opens the reminders screen; the alarm opens the clock app's alarms, or the app when no clock app shows
+ * A reminder opens in its editor, over the reminders screen; the alarm opens the clock app's alarms, or the app when no clock app shows
  * them (the tap would do nothing otherwise); an event opens in the phone's calendar app, and one of ours in our calendar,
  * on its day.
  */
 private fun NextUpItem.open(context: Context, date: LocalDate): Action = when (this) {
-    is NextUpItem.Task -> actionStartActivity(WidgetIntents.openReminders(context))
+    is NextUpItem.Task -> actionStartActivity(WidgetIntents.openReminders(context, id = id))
 
     is NextUpItem.Event -> actionStartActivity(
         if (own) {
@@ -609,6 +609,7 @@ private val COMPACT_TEXT = 100.dp
 
 /** What the two sides of a row take, with the gap before its button. */
 private val ROW_SIDES = 28.dp
+private val ROW_GAP = 8.dp
 private val BUTTON = 40.dp
 
 /** The same in a narrow row, whose button is smaller. */

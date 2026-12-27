@@ -1,9 +1,9 @@
 package io.github.efrul.ozersheli.platform
 
-import io.github.efrul.ozersheli.nlu.InstalledApps
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -16,18 +16,18 @@ import java.io.IOException
  * music files, once the user lets the assistant see them, and those that a player showed ([saw]), which are kept in
  * [file]: to ask a player for them it has to be started, and nobody asked it to play.
  */
-class MusicNames(private val file: File, private val songs: PhoneSongs, scope: CoroutineScope) {
+class MusicNames(private val file: File, private val songs: PhoneSongs) {
     private val writes = Mutex()
+    private val names = MutableStateFlow<List<String>>(emptyList())
 
-    @Volatile
-    private var names: InstalledApps? = null
+    /** The names as they were last read; a player that shows more changes them at once. */
+    val shown: StateFlow<List<String>> = names.asStateFlow()
 
-    init {
-        scope.launch { renew(read()) }
+    /** Reads the names again: the music of the phone changes, and access to it is given. Null while none is known. */
+    suspend fun all(): List<String>? {
+        renew(read())
+        return names.value.ifEmpty { null }
     }
-
-    /** The names, or null while none is known. */
-    fun known(): InstalledApps? = names
 
     /** A player showed that these are its [artists]. */
     suspend fun saw(artists: List<String>) {
@@ -57,7 +57,7 @@ class MusicNames(private val file: File, private val songs: PhoneSongs, scope: C
 
     private suspend fun renew(shown: List<String>) {
         val own = if (songs.allowed()) songs.items(MusicKind.ARTIST.id).flatMap { each(it.title) } else emptyList()
-        names = InstalledApps((shown + own).distinct().take(MAX)).takeUnless { it.isEmpty }
+        names.value = (shown + own).distinct().take(MAX)
     }
 
     /** "הגפן, הדקל" are two artists. A name that is only a number or a letter is of a file that nobody named. */
