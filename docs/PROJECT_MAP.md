@@ -14,6 +14,7 @@ flowchart TB
   end
   subgraph core [core: Kotlin טהור]
     NLU[core:nlu] --> SKL[core:skills] --> ENG[core:engine] --> BI[core:builtins]
+    ZIM[core:zim]
   end
   subgraph android [android: אפליקציה]
     DS[android:designsystem]
@@ -59,7 +60,8 @@ ozer-sheli/
 │   ├── nlu/                  :core:nlu       נרמול עברית, תבניות, התאמה עמומה, משבצות, פיצול בקשות
 │   ├── skills/               :core:skills    מודל החבילה, טעינה, אימות, רישום כלים
 │   ├── engine/               :core:engine    Plan IR, PlanRunner, תבניות טקסט, ביטויים בטוחים
-│   └── builtins/             :core:builtins  מחשבון, אחוזים, תאריכים, לוח עברי (KosherJava), רשימת היישובים
+│   ├── builtins/             :core:builtins  מחשבון, אחוזים, תאריכים, לוח עברי (KosherJava), רשימת היישובים
+│   └── zim/                  :core:zim       קורא קובצי ZIM (ויקיפדיה בלי רשת): חיפוש ערך לפי שם, וטקסט בלי HTML (ADR-0023)
 │
 ├── android/                  האפליקציה
 │   ├── designsystem/         :android:designsystem  ערכת נושא M3 Expressive, סגנונות מוכנים, גופנים, רכיבים
@@ -118,6 +120,7 @@ ozer-sheli/
 | להוסיף יכולת Android חדשה | builtin ב-`android/app/.../executors` + [builtins.md](skills-system/builtins.md) |
 | לשפר את ההבנה העברית | `core/nlu` + `nlu-data/he` + מבחן ב-`nlu-data/benchmark` |
 | לשפר את מה שמוצע כשהכללים לא מבינים | בקשות ב-`nlu-data/phrasings`; הקוד ב-`core/nlu/.../learned`, ההחלטה ב-`Decisions` ב-`core/engine`, והלמידה בטלפון ב-`android/app/.../assist/LearnedLayer.kt` + [learned-layer.md](nlu/learned-layer.md) |
+| לשנות מה נמצא בוויקיפדיה בלי רשת, ואיך ערך הופך לטקסט | `core/zim`: ‏`Encyclopedia` (החיפוש), `ArticleText` (הטקסט), `ZimFile` (הקובץ) + [ADR-0023](adr/0023-own-zim-reader.md) |
 | לשנות צבע, צורה או גופן | `android/designsystem` + [שפת העיצוב](design/README.md) |
 | להוסיף אייקון של 1×1 למסך הבית של הטלפון, או לבחירה של פעולה ואוטומציה | `tools/icons/drawn_icons.py` + `ShortcutIcon.kt` ב-`android/designsystem` + `android/app/.../surfaces/PhoneIcon.kt` ו-`ui/icons` + [assistant.md §6.2](platform/assistant.md#62-אייקונים-וקיצורי-דרך) |
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) + צילומי הייחוס ב-`android/app/src/test/screenshots/` |
