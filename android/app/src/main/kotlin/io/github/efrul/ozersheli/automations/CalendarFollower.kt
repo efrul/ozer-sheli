@@ -197,8 +197,9 @@ class CalendarFollower(
             .flatMap { calendar.events(it) }
         val now = entries.associateBy(::mark)
         if (last != null && last.source == source && last.seen == now.keys) return@withLock
-        snapshots.set(CalendarSnapshot(until, source, now.keys))
+        // Armed first: when that fails, the next look finds the same change and arms again.
         rearm()
+        snapshots.set(CalendarSnapshot(until, source, now.keys))
         // The first look, or a calendar that was turned on or off: nothing in it was changed.
         if (last == null || last.source != source) return@withLock
         // Only days that both looks saw: an event of a day that was too far then is not new.
