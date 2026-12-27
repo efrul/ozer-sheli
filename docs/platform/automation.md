@@ -78,6 +78,7 @@ flowchart LR
 |---|---|---|---|
 | בשעה / בתאריך / כל יום | `setExactAndAllowWhileIdle` / `setAlarmClock` | `USE_EXACT_ALARM` (מוצהרת) | 0.4 |
 | זמני היום והלוח העברי | `AlarmManager`, מחושב ב-KosherJava, מחושב מחדש כל יום | מיקום שמור או עיר | 0.4 |
+| לפני מניין (`trigger.minyan`) | `AlarmManager`, מחושב מהתפילות השמורות ([ADR-0024](../adr/0024-own-minyanim.md)); נקבע מחדש כשהן משתנות | מניין שמור | 0.6 |
 | הגעה / יציאה ממקום | `LocationManager.addProximityAlert` | מיקום מדויק + ברקע, ומיקום שמור של הבית או העבודה | 0.4 |
 | סוללה מתחת ל-X / טעינה | Receiver דינמי במנוע | מנוע רץ | 0.4 |
 | בלוטות' התחבר / התנתק | `ACTION_ACL_CONNECTED` (מניפסט) | `BLUETOOTH_CONNECT` | 0.4 |
