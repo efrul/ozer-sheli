@@ -146,7 +146,7 @@ import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.ui.skills.skillsScreens
 import io.github.efrul.ozersheli.ui.stopwatch.StopwatchDestination
 import io.github.efrul.ozersheli.ui.toPreset
-import io.github.efrul.ozersheli.ui.understanding.CheckCase
+import io.github.efrul.ozersheli.ui.understanding.CheckCases
 import io.github.efrul.ozersheli.ui.understanding.UnderstandingScreen
 import io.github.efrul.ozersheli.ui.understanding.UnderstandingViewModel
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
@@ -942,8 +942,8 @@ private fun UnderstandingDestination(graph: AppGraph, nav: NavController) {
             meaning = graph.engine::meaning,
             cases = {
                 withContext(Dispatchers.IO) {
-                    val text = graph.context.assets.open(CheckCase.ASSET).bufferedReader().use { it.readText() }
-                    CheckCase.parse(text)
+                    val text = graph.context.assets.open(CheckCases.ASSET).bufferedReader().use { it.readText() }
+                    CheckCases.parse(text)
                 }
             },
             toolName = { id ->
