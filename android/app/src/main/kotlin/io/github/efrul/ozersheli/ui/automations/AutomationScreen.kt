@@ -222,7 +222,7 @@ fun AutomationScreen(
         )
     }
     if (leaving) {
-        LeaveDialog(
+        PageLeaveDialog(
             title = when {
                 state.saved -> R.string.automation_leave_title
                 command -> R.string.command_leave_new_title

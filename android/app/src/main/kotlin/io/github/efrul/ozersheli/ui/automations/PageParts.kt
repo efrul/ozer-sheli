@@ -299,7 +299,7 @@ fun TryRow(onClick: () -> Unit) {
  * be saved ([onSave] is null), and it only asks whether to stay.
  */
 @Composable
-fun LeaveDialog(
+fun PageLeaveDialog(
     @StringRes title: Int,
     @StringRes body: Int,
     onSave: (() -> Unit)?,

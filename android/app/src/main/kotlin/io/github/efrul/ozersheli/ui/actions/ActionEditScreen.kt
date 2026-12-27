@@ -59,8 +59,8 @@ import io.github.efrul.ozersheli.ui.automations.AppPicks
 import io.github.efrul.ozersheli.ui.automations.DeleteDialog
 import io.github.efrul.ozersheli.ui.automations.DoPanel
 import io.github.efrul.ozersheli.ui.automations.IfPanel
-import io.github.efrul.ozersheli.ui.automations.LeaveDialog
 import io.github.efrul.ozersheli.ui.automations.NameField
+import io.github.efrul.ozersheli.ui.automations.PageLeaveDialog
 import io.github.efrul.ozersheli.ui.automations.PageMenu
 import io.github.efrul.ozersheli.ui.automations.PageMenuItem
 import io.github.efrul.ozersheli.ui.automations.PartMenu
@@ -252,7 +252,7 @@ fun ActionEditScreen(
         )
     }
     if (leaving) {
-        LeaveDialog(
+        PageLeaveDialog(
             title = if (saved) R.string.automation_leave_title else R.string.action_edit_leave_new_title,
             body = if (saved) R.string.action_edit_leave_body else R.string.automation_leave_new_body,
             onSave = if (draft.complete) {

@@ -132,6 +132,9 @@
     <string name="action_save">שמירה</string>
     <string name="action_speech_settings">הגדרות דיבור</string>
     <string name="action_type_instead">הקלדה במקום</string>
+    <!-- Leaving an editor with changes that were not saved. -->
+    <string name="leave_body">אחרת מה שהשתנה כאן יימחק.</string>
+    <string name="leave_discard">לא לשמור</string>
     <string name="action_undo">ביטול</string>
     <string name="action_unlock">פתיחת הנעילה</string>
     <string name="nav_back">חזרה</string>
@@ -384,6 +387,11 @@
     <string name="reminder_mark_done">סימון „%1$s” כבוצעה</string>
     <string name="reminder_mark_open">סימון „%1$s” כפתוחה</string>
     <string name="reminder_delete">מחיקת „%1$s”</string>
+    <string name="reminder_done_said">סימנתי את „%1$s” כבוצעה</string>
+    <string name="reminder_done_next_said">סימנתי את „%1$s”. הפעם הבאה: %2$s</string>
+    <string name="reminder_open_said">„%1$s” שוב פתוחה</string>
+    <string name="reminder_deleted_said">מחקתי את „%1$s”</string>
+    <string name="reminder_leave_title">לשמור את התזכורת?</string>
     <string name="reminder_new_title">תזכורת חדשה</string>
     <string name="reminder_edit_title">עריכת תזכורת</string>
     <string name="reminder_text_label">על מה להזכיר?</string>
