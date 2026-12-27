@@ -20,7 +20,7 @@ lexicon:
     rules:
       # "שאול מעורר", "ישן מעורר" and the like are how speech recognition hears "שעון מעורר".
       alarm_word: "(שעון [מעורר]|השכמה|אזעקה|אלרם|אלארם|מעורר|המעורר|שאול מעורר|ישן מעורר|שון מעורר|דיון מעורר|עיתון מעורר|שעות מעורר|שעון מעובר|שעון מעודד|שעון מאוחר|שעון מיותר|alarm)"
-      # Getting up, for the alarm of some days of the week: "אני צריך לקום כל יום בשבע".
+      # Getting up, for the alarm of some days of the week: "אנחנו צריכות לקום כל בוקר בשש".
       only_once: "(רק הפעם|רק פעם אחת|הפעם|לפעם אחת|חד פעמי|רק מחר|רק למחר)"
       get_up: "(לקום|שאקום|שנקום|להתעורר|שאתעורר)"
       # "שעון עצר" stays a timer: "שעון עצר לחמש דקות" counts down. "סטופר" is the stopwatch.
