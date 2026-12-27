@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -53,17 +54,22 @@ class AutomationsTest {
     private val silent = FakeBuiltin("trigger.silent")
     private val failing = FakeBuiltin("contacts.find") { BuiltinResult.fail("no permission") }
 
+    private val wait = FakeBuiltin("steps.wait") { args ->
+        BuiltinResult(pause = Duration.ofSeconds((args["duration"] as Number).toLong()))
+    }
+
     private val runner: AutomationRunner = run {
         val time = BuiltinSpec(
             "trigger.time.at",
             ToolKind.TRIGGER,
             params = mapOf("time" to ParamSpec(ParamType.TIME, required = true)),
         )
+        val waiting = BuiltinSpec("steps.wait", params = mapOf("duration" to ParamSpec(ParamType.DURATION)))
         val registry = SkillRegistry.build(
             listOf(InstalledPack(EngineFixtures.pack)),
-            builtins = EngineFixtures.specs + (time.id to time),
+            builtins = EngineFixtures.specs + (time.id to time) + (waiting.id to waiting),
         )
-        val builtins = listOf(clock, notes, batteryBelow, arrive, silent, failing).associateBy { it.id }
+        val builtins = listOf(clock, notes, batteryBelow, arrive, silent, failing, wait).associateBy { it.id }
         val invoker = ToolInvoker(registry, builtins, RecordingLauncher())
         AutomationRunner(invoker, PlanRunner(invoker))
     }
@@ -85,6 +91,47 @@ class AutomationsTest {
     )
 
     private fun at(text: String): ZonedDateTime = LocalDateTime.parse(text).atZone(israel)
+
+    private fun waiting(seconds: Int) = automation(
+        steps = """[ { "id": "s1", "call": "notes.create", "args": { "text": "קודם" } },
+            { "id": "w", "call": "steps.wait", "args": { "duration": $seconds } },
+            { "id": "s2", "call": "notes.create", "args": { "text": "אחרי {s1.text}: {trigger.text}" } } ]""",
+    )
+
+    @Test
+    fun `a short wait is part of the run`() = runTest {
+        val run = runner.fire(waiting(5), at("2026-12-16T07:00")).run
+        assertEquals(FireOutcome.RAN, run.outcome)
+        assertNull(run.later)
+        assertEquals(2, notes.calls.size)
+        assertEquals(5_000, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `the steps after a long wait are left for later, and read what was there before it`() = runTest {
+        val run = runner.fire(waiting(300), at("2026-12-16T07:00"), mapOf("text" to "כל יום ב-07:00")).run
+        assertEquals(FireOutcome.RAN, run.outcome)
+        assertEquals(1, notes.calls.size)
+        assertEquals(listOf(StepStatus.OK, StepStatus.OK, StepStatus.LATER), run.steps.map { it.status })
+        val later = run.later!!
+        assertEquals(Duration.ofMinutes(5), later.after)
+        assertEquals(listOf("s2"), later.plan.steps.map { it.id })
+
+        val rest = runner.resume("a1", later, at("2026-12-16T07:05"))
+        assertEquals(FireOutcome.RAN, rest.outcome)
+        assertEquals("כל יום ב-07:00", later.trigger?.get("text"))
+        assertTrue(notes.calls.last()["text"].toString().endsWith(": כל יום ב-07:00"), notes.calls.last().toString())
+        assertEquals(0, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `a wait with nothing after it fails`() = runTest {
+        val steps = """[ { "id": "s1", "call": "notes.create", "args": { "text": "קודם" } },
+            { "id": "w", "call": "steps.wait", "args": { "duration": 5 } } ]"""
+        val run = runner.fire(automation(steps = steps), at("2026-12-16T07:00")).run
+        assertEquals(FireOutcome.FAILED, run.outcome)
+        assertEquals(StepStatus.FAILED, run.steps.last().status)
+    }
 
     @Test
     fun `next asks the trigger when it fires, as a dry run in the device's zone`() = runTest {

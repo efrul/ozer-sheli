@@ -61,6 +61,15 @@ fun interface AutomationSink {
     suspend fun save(plan: Plan, text: AutomationText): Boolean = save(plan)
 }
 
+/** Keeps the steps of a request that come after a long wait, and runs them then (ADR-0027). */
+fun interface LaterSink {
+    /**
+     * Keeps [later], of the request that is called [label] in the undo ("פנס, ואז פנס"). Returns what takes them back
+     * ("בטל"), or null when they could not be kept.
+     */
+    suspend fun keep(later: LaterSteps, label: String): (suspend () -> Unit)?
+}
+
 /**
  * A confirmed automation in words, in the parts its card shows (docs/design/screens.md §7): when it fires ([trigger]:
  * "כל יום ב-07:00", "בכל פעם שמחברים אוזניות"), its conditions ([conditions]: "רק בימי חול, לא בלילה", null without
@@ -131,6 +140,7 @@ data class EngineOptions(
     val undo: UndoStack = UndoStack(),
     val answers: AnswerParser = SimpleAnswerParser(),
     val automations: AutomationSink? = null,
+    val later: LaterSink? = null,
     val listener: InvocationListener? = null,
     val entities: EntityResolver? = null,
     val apps: () -> InstalledApps = { InstalledApps.NONE },
@@ -1555,7 +1565,7 @@ class DefaultAssistantEngine(
         onRan: (suspend (RunReport) -> Unit)? = null,
     ): Response {
         heldBack(plan)?.let { return it }
-        val report = runner.run(plan, BuiltinContext(now, options.dryRun, options.fields.zone))
+        val report = keepLater(runner.run(plan, BuiltinContext(now, options.dryRun, options.fields.zone)), label)
         onRan?.invoke(report)
         val last = plan.steps.lastOrNull()?.call
         if (last != null && last != UNDO) lastTool = last to now
@@ -1592,6 +1602,20 @@ class DefaultAssistantEngine(
         val failed = report.steps.lastOrNull { it.status == StepStatus.FAILED }
         val say = failed?.say?.takeIf { it.isNotBlank() } ?: Texts.missing(failed?.missing) ?: Texts.FAILED
         return Response.Failed(say, report.error)
+    }
+
+    /** [report] with the steps after a long wait kept for then ([LaterSink]); undoing it takes them back too. */
+    private suspend fun keepLater(report: RunReport, label: String): RunReport {
+        val later = report.later ?: return report
+        val cancel = options.later?.keep(later, label)
+            ?: return report.copy(ok = false, error = "nothing keeps the steps after the wait", undo = null)
+        val undo = report.undo
+        return report.copy(
+            undo = {
+                cancel()
+                undo?.invoke()
+            },
+        )
     }
 
     /**

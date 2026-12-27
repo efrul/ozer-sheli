@@ -24,6 +24,10 @@ lexicon:
         fut: [תפעיל, תפעילי, תפעילו]
         imp: [הפעל, הפעילי, הפעילו]
         inf: [להפעיל]
+      wait_for:                         # "תחכה חמש דקות", between two steps
+        fut: [תחכה, תחכי, תחכו, תמתין, תמתיני, תמתינו]
+        imp: [חכה, חכי, חכו, המתן, המתיני, המתינו]
+        inf: [לחכות, להמתין]
       renew_automations:                # "תחדש את האוטומציות"
         fut: [תחדש, תחדשי, תחדשו]
         imp: [חדש, חדשי, חדשו]
@@ -111,6 +115,50 @@ lists:
     - { id: removed, he: [נמחק, נמחקת, מתבטל, מתבטלת, התבטל, התבטלה, בוטל, בוטלה, מבוטל, מבוטלת] }
 
 tools:
+  - id: steps.wait
+    kind: action
+    category: automation
+    name: { he: "המתנה" }
+    description: { he: "מחכה בין צעד לצעד: 'תדליקו את הפנס, תחכו דקה ותכבו אותו', 'ואחרי חמש דקות'. עד יום אחד. לבקשה אחת לשעה אחרת יש תזכורת או אוטומציה, ולספירה לאחור יש טיימר." }
+    tags: [time]
+    params:
+      duration: { type: duration, required: true, ask: { he: "כמה זמן לחכות?" }, suggest: ["דקה", "חמש דקות"] }
+    confirm: never
+    run: { builtin: steps.wait, args: { duration: "{duration}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "אחרי ההמתנה צריך לבוא עוד משהו, עד יום אחד אחריה. למשל: \"תדליקו את הפנס, תחכו דקה ותכבו אותו\"."
+    sentences:
+      he:
+        - "~wait_for [עוד] {duration}"
+        - "(אחרי|לאחר|כעבור|בעוד|תוך) {duration}"
+        - "(המתנה|השהיה|הפסקה) [של] {duration}"
+    examples:
+      - text: "תחכה חמש דקות"
+        params: { duration: 300 }
+      - text: "תחכי דקה"
+        params: { duration: 60 }
+      - text: "חכה עשר שניות"
+        params: { duration: 10 }
+      - text: "תמתין רבע שעה"
+        params: { duration: 900 }
+      - text: "תחכו עוד שעה"
+        params: { duration: 3600 }
+      - text: "אחרי חמש דקות"
+        params: { duration: 300 }
+      - text: "כעבור שעתיים"
+        params: { duration: 7200 }
+      - text: "בעוד עשרים דקות"
+        params: { duration: 1200 }
+      - "המתנה של דקה"
+      - "להמתין שלושים שניות"
+      - "השהיה של 5 שניות"
+    negatives:
+      - "טיימר לחמש דקות"
+      - "תזכיר לי בעוד שעה"
+      - "כמה זמן לחכות לאוטובוס"
+      - "תעיר אותי בעוד שעה"
+
   - id: trigger.event.start
     kind: trigger
     category: automation/triggers

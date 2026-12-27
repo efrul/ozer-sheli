@@ -64,6 +64,7 @@ as a `weekdays` param gives them.
 | `trigger.notification` | `kind: message` (only what somebody wrote), `from` (a person or a group), `app` (a name or a package), `words` | `watch: notification`, these, `text` ("כשמגיעה הודעה מאמא"), `permissions` (notification access), `cooldown`; the event has `from`, `message`, `chat`, `label` for `{trigger.…}` | 0.5 |
 | `trigger.call` | `state`: `ringing` (default), `answered`, `ended`, `missed`, `outgoing`; `from`, `number`; `who: unknown` for a number that is not a contact's | `watch: call`, these, `text`, `permissions` (phone state; with a person also the call log and contacts) | 0.5 |
 | `trigger.boot` | – | `watch: boot`, `text`: the phone has started up | 0.5 |
+| `steps.wait` | `duration`: a second to a day; the steps after it come then. Inside a tool's own `steps`, up to 10 seconds; fails when no step comes after it | `seconds`, `long`, `text` ("ההמשך בעוד 5 דקות.", empty for a short wait) | 0.5 |
 | `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
 | `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |

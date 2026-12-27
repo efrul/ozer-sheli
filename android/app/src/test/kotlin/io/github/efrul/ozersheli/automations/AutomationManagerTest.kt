@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.automations
 
 import android.app.Application
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.EngineFactory
@@ -64,6 +65,7 @@ class AutomationManagerTest {
     private val notified = mutableListOf<AutomationRun>()
     private val torch = Recording("torch.set")
     private val settings = Waiting("settings.open")
+    private val laters = PrefsLaterRuns(context.getSharedPreferences("later_test", Context.MODE_PRIVATE))
     private var paused = false
     private var deviceZone = zone
 
@@ -78,11 +80,12 @@ class AutomationManagerTest {
             alarms = alarms,
             notifier = { _, run -> notified += run },
             clock = clock,
+            laters = laters,
             zone = { deviceZone },
         )
         val store = PackStore(File(folder.root, "imported"))
         engine = EngineFactory(context.assets, store)
-            .create(listOf(torch, settings), NoLauncher, AllCapabilities, clock, automations = manager)
+            .create(listOf(torch, settings), NoLauncher, AllCapabilities, clock, automations = manager, later = manager)
     }
 
     @After
@@ -311,6 +314,55 @@ class AutomationManagerTest {
 
         manager.setEnabled(headphones.id, false)
         assertTrue(events.dispatch(connected).isEmpty())
+    }
+
+    @Test
+    fun `the steps after a long wait run at their time, also after a restart`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס ואחרי חמש דקות תכבה אותו")
+        val tomorrow = Instant.parse("2026-12-17T05:00:00Z")
+        clock.now = tomorrow
+        assertEquals(FireOutcome.RAN, manager.fire(saved.id, armedAt = tomorrow)?.outcome)
+        assertEquals(1, torch.calls.size)
+        val waiting = laters.all().single()
+        assertEquals(saved.id, waiting.automationId)
+        assertEquals(tomorrow.plusSeconds(300), alarms.armed[waiting.id])
+
+        // A reboot clears the alarms.
+        alarms.armed.clear()
+        manager.restoreAlarms()
+        assertEquals(tomorrow.plusSeconds(300), alarms.armed[waiting.id])
+
+        clock.now = tomorrow.plusSeconds(300)
+        assertEquals(FireOutcome.RAN, manager.fire(waiting.id)?.outcome)
+        assertEquals(listOf("on", "off"), torch.calls.map { it["state"] })
+        assertNull("only once", manager.fire(waiting.id))
+        assertEquals(1, repository.get(saved.id)?.runs)
+        assertEquals(2, repository.runs(saved.id).first().size)
+    }
+
+    @Test
+    fun `turning an automation off takes back the steps that wait`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס ואחרי חמש דקות תכבה אותו")
+        clock.now = Instant.parse("2026-12-17T05:00:00Z")
+        manager.fire(saved.id, armedAt = clock.now)
+        val waiting = laters.all().single().id
+        manager.setEnabled(saved.id, false)
+        assertTrue(laters.all().isEmpty())
+        assertNull(alarms.armed[waiting])
+        assertNull(manager.fire(waiting))
+        assertEquals(1, torch.calls.size)
+    }
+
+    @Test
+    fun `a request waits too, and undoing it takes back what is left`() = runTest {
+        val said = engine.handle(Request("תדליק את הפנס ואחרי שעה תכבה אותו", now = now))
+        assertTrue(said.toString(), said is Response.Done)
+        val waiting = laters.all().single()
+        assertNull(waiting.automationId)
+        assertEquals(clock.now.plusSeconds(3600), alarms.armed[waiting.id])
+        engine.undo()
+        assertTrue(laters.all().isEmpty())
+        assertNull(alarms.armed[waiting.id])
     }
 
     @Test
