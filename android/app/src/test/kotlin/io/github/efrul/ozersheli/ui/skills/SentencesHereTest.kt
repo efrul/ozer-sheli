@@ -158,7 +158,7 @@ class SentencesHereTest {
         assertEquals("תפעילו את האוטומציה לילה טוב", shown["automations.run"])
         assertEquals("אילו פעולות יש למחשבון", shown["apps.actions"])
         assertEquals("שרית חדד", shown["music.artist"])
-        assertTrue(shown["minyan.remind"], "בהיכל שלמה" in shown["minyan.remind"].orEmpty())
+        assertTrue(shown["minyan.change"], "בהיכל שלמה" in shown["minyan.change"].orEmpty())
         val lost = shown.filter { (tool, text) -> read(text, tool, listOf("לילה טוב")) == null }
         assertEquals(lost.toString(), emptySet<String>(), lost.keys)
     }
