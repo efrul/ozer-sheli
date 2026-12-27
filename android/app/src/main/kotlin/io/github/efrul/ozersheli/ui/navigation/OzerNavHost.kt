@@ -133,6 +133,7 @@ import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.ui.settings.SettingsTopicRoute
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
 import io.github.efrul.ozersheli.ui.settings.openSettings
+import io.github.efrul.ozersheli.ui.settings.rememberWikiPicker
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.ui.skills.skillsScreens
 import io.github.efrul.ozersheli.ui.stopwatch.StopwatchDestination
@@ -830,6 +831,9 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onListenInBackground = vm::setListenInBackground,
             onOpenAutomations = { nav.navigate(AutomationsRoute) },
             onPauseAutomations = vm::setAutomationsPaused,
+            onPickWiki = rememberWikiPicker(vm::chooseWiki),
+            onForgetWiki = vm::forgetWiki,
+            onDownloadWiki = { openSite(context, it.url) },
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onChangelog = { nav.navigate(ChangelogRoute) },
             onLicenses = { nav.navigate(LicensesRoute) },

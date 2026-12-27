@@ -35,9 +35,9 @@ object ArticleText {
         fun read(): Article {
             val start = listOf("mw-parser-output", "id=\"mw-content-text\"", "<body").firstNotNullOfOrNull { mark ->
                 html.indexOf(mark).takeIf { it >= 0 }
-            } ?: 0
+            }
             // From after the tag of the mark: the walk starts between tags.
-            val walker = HtmlWalker(html, html.indexOf('>', start) + 1)
+            val walker = HtmlWalker(html, if (start == null) 0 else html.indexOf('>', start) + 1)
             walker.walk(onText = {}, onTag = { tag ->
                 if (!tag.closing) block(walker, tag)
                 !over && paragraphs.size < MAX_PARAGRAPHS

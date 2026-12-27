@@ -75,6 +75,7 @@ class ArticleTextTest {
 
     @Test
     fun `broken HTML is taken as it comes`() {
+        assertEquals("אחת", ArticleText.of("<p>אחת</p>", "ערך").paragraphs.single().text)
         assertEquals(listOf("אחת", "שתיים < שלוש"), paragraphs("<p>אחת</p><p>שתיים < שלוש"))
         val broken = listOf(
             "<p",

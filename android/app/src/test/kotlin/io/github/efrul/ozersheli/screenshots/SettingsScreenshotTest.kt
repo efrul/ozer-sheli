@@ -43,6 +43,8 @@ import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.ui.settings.SettingsUiState
+import io.github.efrul.ozersheli.ui.settings.WikiDownload
+import io.github.efrul.ozersheli.wiki.WikiFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -51,6 +53,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 
 /**
  * Settings (docs/design/screens.md §12): the topics, and the pages of speech, defaults, privacy and about.
@@ -377,6 +380,56 @@ class SettingsScreenshotTest {
         compose.onNodeWithText("יום לפני").performClick()
         assertEquals(24 * 60, calendar.alert)
     }
+
+    /** "ויקיפדיה בלי רשת": the page before a file was picked, and with one, after another that does not open was picked. */
+    @Test
+    fun settingsWiki() {
+        var file by mutableStateOf<WikiFile>(WikiFile.None)
+        var refused by mutableStateOf<WikiFile?>(null)
+        val downloads = mutableListOf<WikiDownload>()
+        var picked = 0
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(
+                    loaded = true,
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    wiki = file,
+                    wikiRefused = refused,
+                ),
+                actions = SettingsActions(
+                    onPickWiki = { picked++ },
+                    onForgetWiki = { file = WikiFile.None },
+                    onDownloadWiki = downloads::add,
+                ),
+                onBack = {},
+            )
+        }
+        compose.onNodeWithText("ויקיפדיה בלי רשת").performClick()
+        compose.captureRoot("settings_wiki_none")
+        compose.onNodeWithText("בחירת קובץ").performClick()
+        assertEquals(1, picked)
+        compose.onNodeWithText("כל הערכים, הפתיח בלבד").performClick()
+        assertEquals(listOf(WikiDownload.OPENINGS), downloads)
+
+        file = WikiFile.Ready("ויקיפדיה", LocalDate.of(2026, 7, 31), 819_746_791)
+        refused = WikiFile.Damaged
+        compose.captureRoot("settings_wiki")
+        refused = null
+        file = WikiFile.Gone
+        compose.onNodeWithText("הקובץ לא נמצא").performClick()
+        assertEquals(2, picked)
+        // The list of topics says it too.
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        compose.onNodeWithText("הקובץ לא נמצא").assertIsDisplayed()
+        compose.onNodeWithText("ויקיפדיה בלי רשת").performClick()
+        compose.onNodeWithText("להפסיק להשתמש בקובץ").performClick()
+        compose.onNodeWithText("בחירת קובץ").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSettingsWiki() = settingsWiki()
 
     /** The zmanim of "לוח שנה וזמנים": sunrise and sunset by the height of the city, which can be written, or of a plain. */
     @Test

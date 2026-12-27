@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.ui.navigation.HomeSetupRoute
 import io.github.efrul.ozersheli.ui.navigation.PacksRoute
 import io.github.efrul.ozersheli.ui.navigation.PhoneIconsRoute
 import io.github.efrul.ozersheli.ui.skills.normalizeForSearch
+import io.github.efrul.ozersheli.wiki.WikiFile
 import kotlinx.serialization.Serializable
 
 /**
@@ -29,6 +30,7 @@ enum class SettingsTopic(@DrawableRes val icon: Int, @StringRes val title: Int, 
     ICONS(OzerIcons.Apps, R.string.settings_topic_icons),
     AUTOMATIONS(OzerIcons.Bolt, R.string.settings_topic_automations),
     CALENDAR(OzerIcons.Month, R.string.settings_topic_calendar),
+    WIKI(OzerIcons.Book, R.string.settings_topic_wiki),
     SKILLS(OzerIcons.Extension, R.string.settings_topic_skills),
     PRIVACY(OzerIcons.Shield, R.string.settings_topic_privacy),
     ABOUT(OzerIcons.Info, R.string.settings_topic_about),
@@ -39,7 +41,7 @@ enum class SettingsTopic(@DrawableRes val icon: Int, @StringRes val title: Int, 
         /** The groups of the list: how the assistant behaves, what it works with, and the app itself. */
         val groups: List<List<SettingsTopic>> = listOf(
             listOf(VOICE, DEFAULTS, HOME, DASHBOARD, ICONS),
-            listOf(AUTOMATIONS, CALENDAR, SKILLS),
+            listOf(AUTOMATIONS, CALENDAR, WIKI, SKILLS),
             listOf(PRIVACY, ABOUT),
         )
 
@@ -54,6 +56,7 @@ enum class SettingsTopic(@DrawableRes val icon: Int, @StringRes val title: Int, 
             "core.notifications" -> PRIVACY
             "core.device" -> ADVANCED
             "core.assistant" -> VOICE
+            "core.wiki" -> WIKI
             else -> null
         }
     }
@@ -71,6 +74,8 @@ fun topicValue(topic: SettingsTopic, state: SettingsUiState): String? = when (to
 
     SettingsTopic.CALENDAR -> state.zmanimCity.name.takeIf { it.isNotBlank() }
 
+    SettingsTopic.WIKI -> (state.wiki as? WikiFile.Ready)?.let { fileSize(it.bytes) }
+
     SettingsTopic.SKILLS -> state.packs.takeIf { it > 0 }?.toString()
 
     SettingsTopic.ABOUT -> state.version.takeIf { it.isNotEmpty() }?.let(::ltr)
@@ -80,13 +85,20 @@ fun topicValue(topic: SettingsTopic, state: SettingsUiState): String? = when (to
 
 /** What a topic is missing, under its name in the error color, or null when all is well. */
 @Composable
-fun topicProblem(topic: SettingsTopic, state: SettingsUiState): String? {
-    if (topic != SettingsTopic.PRIVACY) return null
-    return when (val missing = missingAccess(state)) {
+fun topicProblem(topic: SettingsTopic, state: SettingsUiState): String? = when (topic) {
+    SettingsTopic.PRIVACY -> when (val missing = missingAccess(state)) {
         0 -> null
         1 -> stringResource(R.string.settings_topic_privacy_one)
         else -> stringResource(R.string.settings_topic_privacy_missing, missing)
     }
+
+    SettingsTopic.WIKI -> when (state.wiki) {
+        WikiFile.Gone -> stringResource(R.string.wiki_gone)
+        WikiFile.Damaged -> stringResource(R.string.wiki_damaged)
+        else -> null
+    }
+
+    else -> null
 }
 
 /**
@@ -160,6 +172,8 @@ val SETTINGS_SEARCH: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(R.string.automations_open, null, SettingsTopic.AUTOMATIONS),
     SettingsSearchEntry(R.string.automations_pause_all, R.string.automations_pause_all_body, SettingsTopic.AUTOMATIONS),
     SettingsSearchEntry(R.string.settings_listen, R.string.settings_listen_body, SettingsTopic.AUTOMATIONS),
+    SettingsSearchEntry(R.string.wiki_pick, R.string.wiki_pick_body, SettingsTopic.WIKI),
+    SettingsSearchEntry(R.string.wiki_download, R.string.wiki_download_words, SettingsTopic.WIKI),
     SettingsSearchEntry(R.string.packs_add, null, SettingsTopic.SKILLS),
     SettingsSearchEntry(R.string.onboarding_notifications, null, SettingsTopic.PRIVACY),
     SettingsSearchEntry(R.string.settings_notifications, null, SettingsTopic.PRIVACY),

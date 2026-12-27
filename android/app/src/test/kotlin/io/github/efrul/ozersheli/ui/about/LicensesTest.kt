@@ -31,12 +31,22 @@ class LicensesTest {
         for (component in components) {
             val words = when (component.license) {
                 "Apache License 2.0" -> listOf("Apache License", "END OF TERMS AND CONDITIONS")
+
                 "GNU LGPL 2.1" -> listOf("GNU LESSER GENERAL PUBLIC LICENSE", "END OF TERMS AND CONDITIONS")
+
                 "MIT" -> listOf(component.by.replace("©", "(c)"), "Permission is hereby granted")
-                "BSD 2-Clause", "BSD 3-Clause" -> listOf(component.by, "Redistribution and use in source and binary forms")
+
+                "BSD 2-Clause", "BSD 3-Clause" -> listOf(
+                    component.by,
+                    "Redistribution and use in source and binary forms",
+                )
+
                 "BSD Zero Clause" -> listOf(component.by, "with or without fee is hereby granted")
+
                 "SIL Open Font License 1.1" -> listOf(component.by, "SIL OPEN FONT LICENSE", "TERMINATION")
+
                 "CC BY 4.0" -> listOf(component.name, "creativecommons.org/licenses/by/4.0", "changed")
+
                 else -> error("${component.name}: what does the text of ${component.license} have?")
             }
             val text = licenseText(context, component)
