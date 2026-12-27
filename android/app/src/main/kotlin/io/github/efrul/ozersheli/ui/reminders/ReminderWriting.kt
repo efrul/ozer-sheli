@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.ui.reminders
 
+import androidx.compose.runtime.saveable.listSaver
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.nlu.slots.HebrewDateTimes
@@ -23,12 +24,12 @@ internal data class ReminderWriting(
     /** The reminder as the editor shows it. */
     val shown: ReminderDraft
         get() {
-            val said = said ?: return draft
+            val said = said ?: return draft.onMonthEnd(now)
             var reminder = draft
             if (Part.TIME !in byHand) reminder = reminder.copy(time = said.time ?: timeOn(said.date) ?: draft.time)
             if (Part.DATE !in byHand) reminder = reminder.copy(date = said.date ?: dayOf(said) ?: draft.date)
             if (Part.REPEAT !in byHand) repeatOf(said)?.let { reminder = reminder.copy(repeat = it) }
-            return reminder
+            return reminder.onMonthEnd(now)
         }
 
     /** A day said without an hour is reminded of in its morning, as the assistant does; today, in the next hour. */
@@ -49,6 +50,12 @@ internal data class ReminderWriting(
         SaidWhen.Repeat.WEEKLY -> ReminderRepeat.WEEKLY
 
         SaidWhen.Repeat.MONTHLY -> ReminderRepeat.MONTHLY
+
+        SaidWhen.Repeat.MONTH_END -> ReminderRepeat.MONTH_END
+
+        SaidWhen.Repeat.HEBREW_MONTHLY -> ReminderRepeat.HEBREW_MONTHLY
+
+        SaidWhen.Repeat.HEBREW_MONTH_END -> ReminderRepeat.HEBREW_MONTH_END
 
         // A reminder comes back every year only by the Hebrew date.
         SaidWhen.Repeat.YEARLY -> ReminderRepeat.HEBREW_YEARLY.takeIf { said.calendar != SaidCalendar.GREGORIAN }
@@ -71,6 +78,20 @@ internal data class ReminderWriting(
                 repeat = if (Part.REPEAT in hand) to.repeat else draft.repeat,
             ),
             byHand = hand,
+        )
+    }
+
+    companion object {
+        /** For when the screen is turned over: [said] is read again from the line. */
+        val Saver = listSaver<ReminderWriting, Any>(
+            save = { listOf(it.draft, it.now, ArrayList(it.byHand)) },
+            restore = { (draft, now, byHand) ->
+                ReminderWriting(
+                    draft = draft as ReminderDraft,
+                    now = now as LocalDateTime,
+                    byHand = (byHand as List<*>).filterIsInstance<Part>().toSet(),
+                )
+            },
         )
     }
 }

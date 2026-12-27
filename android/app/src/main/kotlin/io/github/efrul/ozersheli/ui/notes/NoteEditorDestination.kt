@@ -14,7 +14,7 @@ import io.github.efrul.ozersheli.surfaces.DictationPlace
 import io.github.efrul.ozersheli.surfaces.DictationShortcuts
 import io.github.efrul.ozersheli.ui.common.DictateAtOnce
 import io.github.efrul.ozersheli.ui.common.LocalMessages
-import io.github.efrul.ozersheli.ui.common.rememberDictation
+import io.github.efrul.ozersheli.ui.common.rememberLongDictation
 import io.github.efrul.ozersheli.ui.common.shareText
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import kotlinx.coroutines.launch
@@ -36,7 +36,7 @@ fun NoteEditorDestination(
     val vm = viewModel { NoteEditorViewModel(graph, noteId) }
     val draft by vm.draft.collectAsStateWithLifecycle()
     val labels by vm.allLabels.collectAsStateWithLifecycle()
-    val dictation = rememberDictation(vm::append)
+    val dictation = rememberLongDictation(rows = draft.checklist, vm::dictated)
     DictateAtOnce(dictation, dictate, ready = draft.loaded && !draft.trashed)
     val messages = LocalMessages.current
     val resources = LocalResources.current
@@ -133,6 +133,7 @@ fun NoteEditorDestination(
         labelsInUse = labels,
         heard = dictation.state.heard.takeIf { dictation.state.listening },
         level = { dictation.state.level },
+        goesOn = dictation.state.goesOn,
         canDictate = dictation.state.available,
     )
 }

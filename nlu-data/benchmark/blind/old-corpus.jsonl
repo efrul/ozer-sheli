@@ -405,24 +405,24 @@
 {"id": "old-o421", "text": "מה צריך לקנות", "tool": "lists.show", "tags": []}
 {"id": "old-o422", "text": "תראה לי את הקניות", "tool": "lists.show", "tags": []}
 {"id": "old-o423", "text": "הצג את רשימת הקניות", "tool": "lists.show", "tags": []}
-{"id": "old-o429", "text": "מי היה הרמב\"ם", "tool": "web.search", "tags": []}
-{"id": "old-o430", "text": "מה זה פוטוסינתזה", "tool": "web.search", "tags": []}
+{"id": "old-o429", "text": "מי היה הרמב\"ם", "tool": "wiki.ask", "tags": []}
+{"id": "old-o430", "text": "מה זה פוטוסינתזה", "tool": "wiki.ask", "tags": []}
 {"id": "old-o431", "text": "מי זה בן גוריון", "tool": "contacts.show", "tags": []}
-{"id": "old-o432", "text": "מה זאת דמוקרטיה", "tool": "web.search", "tags": []}
+{"id": "old-o432", "text": "מה זאת דמוקרטיה", "tool": "wiki.ask", "tags": []}
 {"id": "old-o433", "text": "מה פירוש המילה אמביוולנטי", "tool": "web.search", "tags": []}
-{"id": "old-o434", "text": "ספר לי על ירושלים", "tool": "web.search", "tags": []}
-{"id": "old-o435", "text": "מה אתה יודע על הכותל", "tool": "web.search", "tags": []}
-{"id": "old-o436", "text": "מי היה הרצל", "tool": "web.search", "tags": []}
-{"id": "old-o437", "text": "מה זה חור שחור", "tool": "web.search", "tags": []}
-{"id": "old-o438", "text": "תסביר לי מה זה אינפלציה", "tool": "web.search", "tags": []}
+{"id": "old-o434", "text": "ספר לי על ירושלים", "tool": "wiki.ask", "tags": []}
+{"id": "old-o435", "text": "מה אתה יודע על הכותל", "tool": "wiki.ask", "tags": []}
+{"id": "old-o436", "text": "מי היה הרצל", "tool": "wiki.ask", "tags": []}
+{"id": "old-o437", "text": "מה זה חור שחור", "tool": "wiki.ask", "tags": []}
+{"id": "old-o438", "text": "תסביר לי מה זה אינפלציה", "tool": "wiki.ask", "tags": []}
 {"id": "old-o439", "text": "מי כתב את התנ\"ך", "tool": "web.search", "tags": []}
-{"id": "old-o440", "text": "מה בירת צרפת", "tool": "web.search", "tags": []}
-{"id": "old-o441", "text": "כמה תושבים יש בישראל", "tool": "web.search", "tags": []}
-{"id": "old-o442", "text": "מתי קמה המדינה", "tool": "web.search", "tags": []}
+{"id": "old-o440", "text": "מה בירת צרפת", "tool": "wiki.detail", "tags": []}
+{"id": "old-o441", "text": "כמה תושבים יש בישראל", "tool": "wiki.place", "tags": []}
+{"id": "old-o442", "text": "מתי קמה המדינה", "tool": "wiki.detail", "tags": []}
 {"id": "old-o443", "text": "מי המציא את הטלפון", "tool": "web.search", "tags": []}
 {"id": "old-o444", "text": "מה המשמעות של המילה אדיב", "tool": "web.search", "tags": []}
-{"id": "old-o445", "text": "מה ההגדרה של פרדוקס", "tool": "web.search", "tags": []}
-{"id": "old-o446", "text": "מה זה פנס", "tool": "web.search", "tags": []}
+{"id": "old-o445", "text": "מה ההגדרה של פרדוקס", "tool": "wiki.ask", "tags": []}
+{"id": "old-o446", "text": "מה זה פנס", "tool": "wiki.ask", "tags": []}
 {"id": "old-o447", "text": "כמה זה 7 כפול 8", "tool": "calc.evaluate", "tags": ["digits"]}
 {"id": "old-o448", "text": "כמה זה שבע כפול שמונה", "tool": "calc.evaluate", "tags": []}
 {"id": "old-o449", "text": "15 אחוז מ-240", "tool": "calc.percent", "tags": ["digits"]}

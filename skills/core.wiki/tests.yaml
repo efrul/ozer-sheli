@@ -1,0 +1,16 @@
+# Cross-tool tests for core.wiki: what is asked of an encyclopedia, and what is asked of the web, the contacts and the player.
+tests:
+  - text: "מה המשמעות של המילה אדיב"
+    tool: web.search
+  - text: "תחפשי לי מידע על פינגווינים"
+    tool: web.search
+  - text: "תחפש ברשת מי היה הרצל"
+    tool: web.search
+  - text: "מי זאת יעל"
+    tool: contacts.show
+  - text: "תמשיך לנגן"
+    tool: media.control
+  - text: "תמשיכו את האוטומציות"
+    tool: automations.resume
+  - text: "מה זה חתול באנגלית"
+    tool: translate.to

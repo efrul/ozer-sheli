@@ -6,6 +6,8 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Values
 import io.github.efrul.ozersheli.skills.ParamValues
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 /*
@@ -101,6 +103,48 @@ class ConditionWeekday : Builtin {
 }
 
 /**
+ * `condition.monthday { day, to, period }`: whether today is day `day` of the month (1–31), or one of the days from
+ * `day` until `to`, both in: 25 to 5 holds over the end of the month. `period` names a part of the month instead
+ * ([PERIODS]: `start` 1–10, `middle` 11–20, `end` 21 and on, `last` the last day). A day that a short month does not
+ * have does not come in it.
+ */
+class ConditionMonthDay : Builtin {
+    override val id: String = "condition.monthday"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val today = context.now.toLocalDate()
+        Args.text(args, "period")?.lowercase()?.let { name ->
+            val (days, text) = PERIODS[name]
+                ?: throw ArgumentException("unknown period '$name' (${PERIODS.keys.joinToString(", ")})")
+            val value = if (days == null) today.dayOfMonth == today.lengthOfMonth() else today.dayOfMonth in days
+            return@guarded BuiltinResult(data = mapOf("value" to value, "text" to text))
+        }
+        val from = day(args, "day") ?: throw ArgumentException("'day' is missing")
+        val to = day(args, "to") ?: from
+        val value = if (from <= to) today.dayOfMonth in from..to else today.dayOfMonth >= from || today.dayOfMonth <= to
+        val text = if (from == to) "ב-$from לחודש" else "בין ה-$from ל-$to לחודש"
+        BuiltinResult(data = mapOf("value" to value, "text" to text))
+    }
+
+    private fun day(args: Map<String, Any?>, name: String): Int? = Args.text(args, name)?.let { said ->
+        said.toDoubleOrNull()?.takeIf { it % 1 == 0.0 }?.toInt()?.takeIf { it in 1..LONGEST_MONTH }
+            ?: throw ArgumentException("'$name' is not a day of a month: $said")
+    }
+
+    companion object {
+        private const val LONGEST_MONTH = 31
+
+        /** The parts of the month `period` names, and how the card says each; the last day has no days of its own. */
+        val PERIODS: Map<String, Pair<IntRange?, String>> = mapOf(
+            "start" to (1..10 to "בתחילת החודש"),
+            "middle" to (11..20 to "באמצע החודש"),
+            "end" to (21..LONGEST_MONTH to "בסוף החודש"),
+            "last" to (null to "ביום האחרון של החודש"),
+        )
+    }
+}
+
+/**
  * `condition.is_shabbat { city }`: whether it is Shabbat or a holiday on which work is forbidden, from candle lighting
  * on its eve until havdalah at its end ([DayZmanim.havdalah]), at `city` or at [place]. While it holds, `until` is
  * when it ends and `name` is "צאת השבת" or "צאת החג".
@@ -122,6 +166,102 @@ class ConditionIsShabbat(private val place: suspend () -> ZmanimPlace = { Zmanim
                     put("name", end.name)
                 }
             },
+        )
+    }
+}
+
+/**
+ * `condition.zmanim { after, before, light, city, opinion }`: whether it is after one zman, before one, or between the
+ * two, or whether it is dark outside. `after` and `before` are `zmanim.get` ids, as `trigger.zmanim` takes them:
+ *
+ * - `after` alone holds until the end of what people mean by it: a zman of the evening (sunset, candle lighting, the
+ *   end of Shabbat) until the next sunrise, and one of the day until midnight.
+ * - `before` alone is the other way round: a zman of the evening from sunrise on, and one of the day from midnight.
+ * - Both: from `after` until the first `before` that follows it, also across midnight ("בין השקיעה לזריחה").
+ *
+ * `light` instead of them is `dark` (nightfall to sunrise) or `light` (sunrise to sunset). A zman that a day does not
+ * have, such as candle lighting on a Monday, does not hold on it. Times are those `zmanim.get` gives, at `city` or at
+ * [place]. Answers `value` and `text` ("אחרי השקיעה", "כשחשוך בחוץ").
+ */
+class ConditionZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) : Builtin {
+    override val id: String = "condition.zmanim"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val light = Args.text(args, "light")?.lowercase()
+        if (light != null && light !in LIGHT) {
+            throw ArgumentException("'light' is ${LIGHT.keys.joinToString(" or ")}, not '$light'")
+        }
+        val after = if (light != null) LIGHT.getValue(light).first else zman(args, "after")
+        val before = if (light != null) LIGHT.getValue(light).second else zman(args, "before")
+        if (after == null && before == null) throw ArgumentException("'after' or 'before' is missing")
+        val opinion = Args.text(args, "opinion")?.lowercase()?.also {
+            if (it != TriggerTimes.MGA && it != TriggerTimes.GRA) throw ArgumentException("opinion is mga or gra")
+        }
+        val where = ZmanimPlaces.named(Args.text(args, "city"), place)
+        val dates = HebrewDates(where.inIsrael)
+        val now = context.zoned.withZoneSameInstant(where.zone).toLocalDateTime()
+
+        fun of(zman: Zman, date: LocalDate) = TriggerTimes.zmanOf(zman, where, date, dates, opinion)
+
+        fun window(date: LocalDate): Pair<LocalDateTime, LocalDateTime>? {
+            if (after == null) {
+                val zman = before ?: return null
+                val end = of(zman, date) ?: return null
+                val start = if (zman in EVENING) of(Zman.SUNRISE, date) else date.atStartOfDay()
+                return start?.let { it to end }
+            }
+            val start = of(after, date) ?: return null
+            val end = when {
+                before != null -> (0L..1L).firstNotNullOfOrNull { days ->
+                    of(before, date.plusDays(days))?.takeIf { it.isAfter(start) }
+                }
+
+                after in EVENING -> of(Zman.SUNRISE, date.plusDays(1))
+
+                else -> date.plusDays(1).atStartOfDay()
+            }
+            return end?.let { start to it }
+        }
+
+        // What began yesterday evening still holds after midnight.
+        val value = (0L..1L).any { back ->
+            window(now.toLocalDate().minusDays(back))?.let { (from, to) -> !now.isBefore(from) && now.isBefore(to) }
+                ?: false
+        }
+        val text = when {
+            light != null -> LIGHT.getValue(light).third
+            after != null && before != null -> "בין ${after.definite()} ל${withoutArticle(before)}"
+            after != null -> "אחרי ${after.definite()}"
+            else -> "לפני ${before!!.definite()}"
+        }
+        BuiltinResult(data = mapOf("value" to value, "text" to text))
+    }
+
+    private fun zman(args: Map<String, Any?>, name: String): Zman? {
+        val id = Args.text(args, name)?.lowercase() ?: return null
+        return Zman.entries.firstOrNull { it.id == id } ?: throw ArgumentException(
+            "unknown zman '$id' (${Zman.entries.joinToString(", ") { it.id }})",
+        )
+    }
+
+    /** "לשקיעה": ל takes the place of the article. */
+    private fun withoutArticle(zman: Zman) = if (zman.definite() == "ה${zman.label}") zman.label else zman.definite()
+
+    private companion object {
+        /** The zmanim the night starts with: after them is the whole night, and before them is the day. */
+        val EVENING = setOf(
+            Zman.CANDLE_LIGHTING,
+            Zman.HAVDALAH,
+            Zman.SUNSET,
+            Zman.TZEIT,
+            Zman.TZEIT_RT,
+            Zman.CHATZOT_LAYLA,
+            Zman.FAST_END,
+        )
+
+        val LIGHT = mapOf(
+            "dark" to Triple(Zman.TZEIT, Zman.SUNRISE, "כשחשוך בחוץ"),
+            "light" to Triple(Zman.SUNRISE, Zman.SUNSET, "באור יום"),
         )
     }
 }

@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.web
-version: 0.2.1
+version: 0.2.2
 engine: ">=0.5.0"
 name: { he: "חיפוש ברשת", en: "Web search" }
 description: { he: "פותח חיפוש ברשת בדפדפן או באפליקציית החיפוש. העוזר עצמו לא ניגש לרשת." }
@@ -20,10 +20,12 @@ lexicon:
         inf: [לגגל]
     rules:
       web_place: "(בגוגל|ברשת|באינטרנט|בגוגל כרום|בדפדפן)"
-      # "מה אתה יודע" without it asks what the assistant can do (assistant.help).
-      about: "על"
       # Questions whose answer is on the internet only: "מה מזג האוויר", "מה שער היורו", "מה החדשות" (U74).
       ask_now: "[~tell] [לי|לנו] [(מה|איך|כמה)] [(יהיה|יהיו|היה|הוא|זה)]"
+      # "שער החליפין", "שערי מט״ח", and what stands between the two currencies of a rate: "הדולר מול היורו".
+      rate: "[ה]שער [ה](חליפין|חילופין|חליפים|המרה|יציג)"
+      against: "(מול|לעומת|ביחס ל|אל מול|ו|ל|ב)"
+      right_now: "(היום|עכשיו|כרגע|הבוקר)"
 
 lists:
   # The currencies whose rate is asked (web.rates). A closed list: as free text, "מה מזג האוויר בתל אביב" and "שער המניה של
@@ -31,7 +33,7 @@ lists:
   currency:
     - { id: usd, he: [דולר, הדולר, דולר אמריקאי, הדולר האמריקאי, דולרים] }
     - { id: eur, he: [יורו, היורו, אירו, האירו] }
-    - { id: gbp, he: [ליש״ט, הליש״ט, לירה שטרלינג, הלירה שטרלינג, פאונד, הפאונד] }
+    - { id: gbp, he: [ליש״ט, הליש״ט, לירה שטרלינג, הלירה שטרלינג, פאונד, הפאונד, פאונד בריטי, הפאונד הבריטי] }
     - { id: jpy, he: [ין, הין, ין יפני, הין היפני] }
     - { id: chf, he: [פרנק, הפרנק, פרנק שווייצרי, הפרנק השווייצרי, פרנק שוויצרי, הפרנק השוויצרי] }
     - { id: cad, he: [דולר קנדי, הדולר הקנדי] }
@@ -43,7 +45,17 @@ lists:
     - { id: jod, he: [דינר, הדינר, דינר ירדני, הדינר הירדני] }
     - { id: btc, he: [ביטקוין, הביטקוין] }
     - { id: eth, he: [את׳ריום, האת׳ריום, אתריום, האתריום] }
+    - { id: inr, he: [רופי, הרופי, רופי הודי, הרופי ההודי] }
+    - { id: thb, he: [באט, הבאט, באט תאילנדי, הבאט התאילנדי] }
+    - { id: pln, he: [זלוטי, הזלוטי] }
+    - { id: huf, he: [פורינט, הפורינט] }
+    - { id: ron, he: [לאו רומני, הלאו הרומני] }
+    - { id: czk, he: [קורונה צ׳כית, הקורונה הצ׳כית, כתר צ׳כי, הכתר הצ׳כי] }
+    - { id: sek, he: [כתר שוודי, הכתר השוודי, קרונה שוודית, הקרונה השוודית] }
+    - { id: mxn, he: [פזו, הפזו, פזו מקסיקני, הפזו המקסיקני, פסו, הפסו] }
     - { id: ils, he: [שקל, השקל] }
+    # No currency in particular: "שערי מט״ח", "מה שער החליפין".
+    - { id: forex, he: [מטבע, המטבע, מטבעות, המטבעות, מט״ח, המט״ח, חליפין, החליפין, חילופין, החילופין] }
 
 tools:
   - id: web.search
@@ -70,12 +82,9 @@ tools:
         - "~google_it [לי] [את] {query}"
         - "~search ב(גוגל|יוטיוב) {query}"
         - "~do [לי] (חיפוש|סרץ'|סרץ|סרצ') [<web_place>] [על|של|ל] {query}"
-        # "מי זה אלון?" is a contact (contacts.show): a name goes to the web only when asked to (U55). With "מי זה" here
-        # too, the two tie and the assistant asks instead of showing the contact.
-        - "(מה זה|מה זאת|מהו|מהי|מי היה|מי הייתה|מי היו) {query}"
-        - "(מה|מהו|מהי) (פירוש המילה|הפירוש של המילה|המשמעות של|ההגדרה של) {query}"
-        - "(~tell|~explain) [לי|לנו] (על|מה זה|מי היה) {query}"
-        - "מה (אתה יודע|את יודעת) <about!> {query}"
+        # "מי היה הרצל" and "מה זה פוטוסינתזה" are wiki.ask, which searches the web itself when there is no Wikipedia on the
+        # phone. The meaning of a word is in a dictionary, and not there.
+        - "(מה|מהו|מהי) (פירוש|הפירוש של|המשמעות של|ההגדרה של) המילה {query}"
         - "~search [לי|לנו] [<web_place>] (מידע|פרטים|עוד מידע|עוד פרטים|כתבות|מאמרים) (על|לגבי|בנושא|של) {query} [<web_place>]"
         # "תחפשי" alone: the search that asks what to look for.
         - "~search [לי|לנו]"
@@ -94,10 +103,8 @@ tools:
       - "חפש בגוגל תרגום של המילה serendipity"
       - text: "תעשי חיפוש על מתכון לשקשוקה"
         params: { query: "מתכון לשקשוקה" }
-      - "מה זה פוטוסינתזה"
-      - "מי היה הרצל"
       - "מה פירוש המילה אמביוולנטי"
-      - "ספרי לי על ירושלים"
+      - "מה המשמעות של המילה אדיב"
       - text: "תחפש לי מידע על דינוזאורים"
         params: { query: "דינוזאורים" }
       - text: "חפשי באינטרנט פרטים על הרכבת לאילת"
@@ -111,6 +118,7 @@ tools:
       - "תנווט למסעדה"
       - "תפתח את כרום"
       - "מי זה אלון"
+      - "מה זה פוטוסינתזה"
 
   - id: web.weather
     kind: query
@@ -154,20 +162,28 @@ tools:
     description: { he: "שאלה על שער של מטבע. העוזר עובד בלי אינטרנט, ולכן עונה שאין לו שערים, ומציע לחפש ברשת. המרה של יחידות (קילומטרים, מעלות) היא חישוב." }
     params:
       currency: { type: enum, list: currency, required: true, ask: { he: "שער של איזה מטבע?" } }
+      to: { type: enum, list: currency }
     run: { builtin: assistant.say }
     say:
       he: "את השער הזה אין לי, כי העוזר עובד בלי אינטרנט. אפשר לחפש אותו ברשת."
     followups:
       - label: { he: "לחפש ברשת" }
-        request: { he: "לחפש בגוגל שער {currency}" }
+        request: { he: "לחפש בגוגל שער {currency} {to|default:}" }
     sentences:
       he:
         # A question word, or "שער" first: "<ask_now>" alone, all of it optional, let "תגיד לו ש…" pass as a rate.
-        - "[~tell [לי|לנו]] (מה|כמה) [(הוא|זה)] [ה]שער {currency} [היום|עכשיו]"
-        - "[~tell [לי|לנו]] (מה|כמה) [(הוא|זה)] השער של {currency} [היום|עכשיו]"
-        - "[ה]שער {currency} [היום|עכשיו]"
+        - "[~tell [לי|לנו]] (מה|כמה) [(הוא|זה)] [ה]שער {currency} [<against> {to}] [<right_now>]"
+        - "[~tell [לי|לנו]] (מה|כמה) [(הוא|זה)] השער של {currency} [<against> {to}] [<right_now>]"
+        - "[ה]שער {currency} [<against> {to}] [<right_now>]"
         - "[מה] [ה]שער [ה]יציג [של] {currency}"
-        - "כמה שווה {currency} (היום|עכשיו|בשקלים)"
+        - "[<ask_now>] <rate> [<right_now>] [(של|בין|מ)] {currency} [<against> {to}] [<right_now>]"
+        - "[<ask_now>] שערי {currency} [<right_now>]"
+        - "[~tell [לי|לנו]] מה (מחיר|המחיר של|הערך של|שווי) {currency} [<against> {to}] [<right_now>]"
+        - "כמה שווה {currency} [אחד] (<right_now>|<against> {to} [<right_now>])"
+        - "כמה {currency} [אחד] שווה [<against> {to}]"
+        - "{currency} [אחד] שווה כמה {to}"
+        - "מ{currency} ל{to}"
+        - "(ממיר|המרת|החלפת|להמיר) {currency}"
     examples:
       - text: "מה שער היורו"
         params: { currency: eur }
@@ -189,9 +205,29 @@ tools:
       - text: "כמה שווה יורו בשקלים"
         params: { currency: eur }
       - "תגיד לי מה שער היורו"
+      - text: "מה שער הדולר מול השקל"
+        params: { currency: usd, to: ils }
+      - text: "שער החליפין בין היורו לדולר"
+        params: { currency: eur, to: usd }
+      - text: "מה שער ההמרה של הליש״ט היום"
+        params: { currency: gbp }
+      - text: "כמה שווה הפרנק לעומת היורו"
+        params: { currency: chf, to: eur }
+      - text: "מה המחיר של ביטקוין בדולרים"
+        params: { currency: btc, to: usd }
+      - text: "כמה זלוטי שווה"
+        params: { currency: pln }
+      - text: "משקל לבאט"
+        params: { currency: ils, to: thb }
+      - "מה שערי המטבע היום"
+      - "שערי מט״ח"
+      - "המרת מטבעות"
     negatives:
-      - "כמה זה 5 מייל בקילומטרים"
+      - "תזכיר לי להמיר כסף לפני הטיסה"
+      - "כמה שקלים הוצאתי היום"
       - "כמה זה 100 דולר בשקלים"
+      - "תפתח את שער החניה"
+      - "כמה זה 5 מייל בקילומטרים"
       - "כמה עולה החשמל"
       - "תפתח את השער"
       - "כמה שווה הבית שלנו"

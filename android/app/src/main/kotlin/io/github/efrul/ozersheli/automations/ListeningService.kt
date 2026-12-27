@@ -15,6 +15,7 @@ import androidx.core.app.ServiceCompat
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.DeviceEvents
+import io.github.efrul.ozersheli.builtins.PhoneEvents
 import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 
 /**
@@ -81,6 +82,9 @@ class ListeningService : Service() {
             DeviceEvents.POWER to R.string.listening_power,
             DeviceEvents.HEADPHONES to R.string.listening_headphones,
             DeviceEvents.WIFI to R.string.listening_wifi,
+            PhoneEvents.SCREEN to R.string.listening_screen,
+            PhoneEvents.MODE to R.string.listening_mode,
+            PhoneEvents.APP to R.string.listening_app,
         )
 
         /** Starts the service listening for [watches] (`watch` of [DeviceEvents]). */

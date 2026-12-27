@@ -95,6 +95,8 @@ import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.VoiceOutput
 import io.github.efrul.ozersheli.stt.SpeechEngine
 import io.github.efrul.ozersheli.tts.HebrewVoice
+import io.github.efrul.ozersheli.ui.backup.BackupActions
+import io.github.efrul.ozersheli.ui.backup.BackupRows
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.NoticeCard
@@ -104,6 +106,7 @@ import io.github.efrul.ozersheli.ui.places.PlacePanel
 import io.github.efrul.ozersheli.ui.places.icon
 import io.github.efrul.ozersheli.ui.skills.AlsoSay
 import io.github.efrul.ozersheli.updates.UpdateSources
+import io.github.efrul.ozersheli.wiki.WikiFile
 import kotlin.math.roundToInt
 
 @Immutable
@@ -162,6 +165,8 @@ data class SettingsUiState(
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
     val directCalls: Boolean = false,
+    /** "מציאת הטלפון": on only with the setting and its permissions both. */
+    val findPhone: Boolean = false,
     /** Notification access, given in the system settings: notifications.read, notifications.reply, media.session. */
     val notificationAccess: Boolean = false,
     /** Whether the phone has `su`; without it the root row only explains. */
@@ -184,6 +189,9 @@ data class SettingsUiState(
     val places: List<SavedPlace> = emptyList(),
     /** How many automations wait for arriving at a place or leaving it, by its id. */
     val placesWaitedFor: Map<String, Int> = emptyMap(),
+    /** The file of Wikipedia, and what is wrong with one that was just picked and was not taken. */
+    val wiki: WikiFile = WikiFile.None,
+    val wikiRefused: WikiFile? = null,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val updateMode: UpdateMode = UpdateMode.AUTOMATIC,
     val version: String = "",
@@ -201,6 +209,8 @@ data class SettingsUiState(
 
 @Immutable
 data class SettingsActions(
+    /** "גיבוי" (docs/platform/backup.md). */
+    val backup: BackupActions = BackupActions(),
     /** Opens the app's own page in the system settings, where its use of the battery is. */
     val onAppDetails: () -> Unit = {},
     /** Hides the warning that the phone stops the app, for good. */
@@ -243,6 +253,7 @@ data class SettingsActions(
     val onClearHistory: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
     val onDirectCalls: (Boolean) -> Unit = {},
+    val onFindPhone: (Boolean) -> Unit = {},
     /** Opens the system screen of notification access. */
     val onNotificationAccess: () -> Unit = {},
     val onRootActions: (Boolean) -> Unit = {},
@@ -252,6 +263,11 @@ data class SettingsActions(
     val onOpenAutomations: () -> Unit = {},
     val onPauseAutomations: (Boolean) -> Unit = {},
     val places: PlaceActions = PlaceActions(),
+    /** Opens the picker of files, for the file of Wikipedia. */
+    val onPickWiki: () -> Unit = {},
+    val onForgetWiki: () -> Unit = {},
+    /** Opens in the browser the address that a file of Wikipedia is downloaded from. */
+    val onDownloadWiki: (WikiDownload) -> Unit = {},
     val onUpdates: () -> Unit = {},
     val onChangelog: () -> Unit = {},
     val onLicenses: () -> Unit = {},
@@ -296,15 +312,15 @@ fun SettingsScreen(
         }
     }
     BackHandler(enabled = topic != null || query.isNotEmpty(), onBack = back)
-    var explainStop by remember { mutableStateOf(false) }
-    var pickEngine by remember { mutableStateOf(false) }
-    var pickApp by remember { mutableStateOf<DefaultAppKind?>(null) }
-    var pickHeadset by remember { mutableStateOf(false) }
-    var pickCity by remember { mutableStateOf(false) }
-    var pickChip by remember { mutableStateOf(false) }
+    var explainStop by rememberSaveable { mutableStateOf(false) }
+    var pickEngine by rememberSaveable { mutableStateOf(false) }
+    var pickApp by rememberSaveable { mutableStateOf<DefaultAppKind?>(null) }
+    var pickHeadset by rememberSaveable { mutableStateOf(false) }
+    var pickCity by rememberSaveable { mutableStateOf(false) }
+    var pickChip by rememberSaveable { mutableStateOf(false) }
     var editPlace by rememberSaveable { mutableStateOf<String?>(null) }
-    var showRootLog by remember { mutableStateOf(false) }
-    var confirmClear by remember { mutableStateOf(false) }
+    var showRootLog by rememberSaveable { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
 
     // A topic that is a screen of its own opens it at once; the others are pages here.
     fun open(chosen: SettingsTopic) {
@@ -411,6 +427,12 @@ fun SettingsScreen(
                                 checked = state.directCalls,
                                 onChange = actions.onDirectCalls,
                             )
+                            SwitchRow(
+                                title = stringResource(R.string.settings_find_phone),
+                                body = stringResource(R.string.settings_find_phone_body),
+                                checked = state.findPhone,
+                                onChange = actions.onFindPhone,
+                            )
                         }
                         GroupTitle(stringResource(R.string.settings_places))
                         PlaceRows(state.places, onPlace = { editPlace = it?.id ?: NEW_PLACE })
@@ -419,6 +441,8 @@ fun SettingsScreen(
                     SettingsTopic.CALENDAR -> item("calendar") {
                         CalendarPage(state, actions, onPickCity = { pickCity = true }, onPickChip = { pickChip = true })
                     }
+
+                    SettingsTopic.WIKI -> item("wiki") { WikiPage(state, actions) }
 
                     // Screens of their own ([open]); a route to one of them goes to its screen too.
                     SettingsTopic.HOME, SettingsTopic.DASHBOARD, SettingsTopic.ICONS, SettingsTopic.AUTOMATIONS,
@@ -880,6 +904,7 @@ private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
             onClick = null,
         )
     }
+    BackupRows(actions.backup)
 }
 
 /** The app itself: its icon, its name, its [version] and what it is. */
@@ -1007,10 +1032,10 @@ private fun EngineDialog(
 
 /** The second line of a "ברירות מחדל" row. */
 @Composable
-private fun defaultAppLabel(current: DefaultAppChoice.Current): String = when (current) {
+private fun defaultAppLabel(choice: DefaultAppChoice): String = when (val current = choice.current) {
     is DefaultAppChoice.Current.App -> current.label
     DefaultAppChoice.Current.Asks -> stringResource(R.string.settings_default_ask)
-    DefaultAppChoice.Current.Android -> stringResource(R.string.settings_default_android)
+    DefaultAppChoice.Current.Android -> stringResource(choice.kind.unset)
     DefaultAppChoice.Current.Nothing -> stringResource(R.string.settings_default_nothing)
 }
 
@@ -1027,7 +1052,7 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
         text = {
             Column {
                 if (choice.defaultId == null) {
-                    RadioRow(stringResource(R.string.settings_default_android), chosen == null) { onPick(null) }
+                    RadioRow(stringResource(choice.kind.unset), chosen == null) { onPick(null) }
                 }
                 choice.options.forEach { option ->
                     val selected = chosen == option.id || (chosen == null && option.id == choice.defaultId)
@@ -1039,7 +1064,13 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
                     }
                 }
                 Text(
-                    stringResource(R.string.settings_default_installed),
+                    stringResource(
+                        if (choice.kind.apps) {
+                            R.string.settings_default_installed
+                        } else {
+                            R.string.settings_default_music_kind_body
+                        },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
@@ -1121,7 +1152,7 @@ private fun DefaultAppRows(choices: List<DefaultAppChoice>?, onPick: (DefaultApp
             for (choice in choices) {
                 SettingRow(
                     title = stringResource(choice.kind.title),
-                    body = defaultAppLabel(choice.current),
+                    body = defaultAppLabel(choice),
                     onClick = { onPick(choice.kind) }.takeIf { choice.possible },
                 )
             }

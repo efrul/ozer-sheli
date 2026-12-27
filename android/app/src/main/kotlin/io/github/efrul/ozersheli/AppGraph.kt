@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli
 import android.content.Context
 import io.github.efrul.ozersheli.actions.ActionStates
 import io.github.efrul.ozersheli.actions.runWidgetActionInPlace
+import io.github.efrul.ozersheli.assist.AssistantService
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.Failures
@@ -14,6 +15,7 @@ import io.github.efrul.ozersheli.assist.SuggestionRulesHere
 import io.github.efrul.ozersheli.assist.SuggestionsHere
 import io.github.efrul.ozersheli.assist.names
 import io.github.efrul.ozersheli.automations.AndroidGeofences
+import io.github.efrul.ozersheli.automations.AppCalendarTimes
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
 import io.github.efrul.ozersheli.automations.AutomationEvents
 import io.github.efrul.ozersheli.automations.AutomationManager
@@ -21,13 +23,21 @@ import io.github.efrul.ozersheli.automations.AutomationManager.Companion.watched
 import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.AutomationQueue
 import io.github.efrul.ozersheli.automations.BackgroundListening
+import io.github.efrul.ozersheli.automations.CalendarFollower
+import io.github.efrul.ozersheli.automations.NfcTags
 import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.PlaceAlerts
 import io.github.efrul.ozersheli.automations.PlacePresenceStore
+import io.github.efrul.ozersheli.automations.PrefsCalendarSnapshots
+import io.github.efrul.ozersheli.automations.PrefsLaterRuns
 import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
+import io.github.efrul.ozersheli.automations.WorkPhoneCalendarWatch
+import io.github.efrul.ozersheli.builtins.CalendarTimes
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.builtins.MinyanTimes
+import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
@@ -36,6 +46,7 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
+import io.github.efrul.ozersheli.data.backup.Backups
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.AskedStops
@@ -51,6 +62,7 @@ import io.github.efrul.ozersheli.data.repo.EventsRepository
 import io.github.efrul.ozersheli.data.repo.HebrewYearlyCalendar
 import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
+import io.github.efrul.ozersheli.data.repo.MinyanimRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
@@ -59,6 +71,7 @@ import io.github.efrul.ozersheli.data.suggest.SuggestionSignalsSource
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.Availability
 import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.events.AllEvents
 import io.github.efrul.ozersheli.events.EventAlerts
@@ -66,6 +79,9 @@ import io.github.efrul.ozersheli.executors.NoteTrash
 import io.github.efrul.ozersheli.executors.SchedulerAlarms
 import io.github.efrul.ozersheli.executors.TorchController
 import io.github.efrul.ozersheli.executors.platformBuiltins
+import io.github.efrul.ozersheli.minyan.MinyanAlerts
+import io.github.efrul.ozersheli.minyan.names
+import io.github.efrul.ozersheli.minyan.rules
 import io.github.efrul.ozersheli.nlu.ActionLabels
 import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.packs.PackKeys
@@ -95,7 +111,7 @@ import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.LockedPhone
 import io.github.efrul.ozersheli.platform.MediaStoreSongs
 import io.github.efrul.ozersheli.platform.MoovidosApi
-import io.github.efrul.ozersheli.platform.MusicKind
+import io.github.efrul.ozersheli.platform.MusicNames
 import io.github.efrul.ozersheli.platform.MusicPlayers
 import io.github.efrul.ozersheli.platform.NotificationSource
 import io.github.efrul.ozersheli.platform.PhoneBluetooth
@@ -105,6 +121,7 @@ import io.github.efrul.ozersheli.platform.PositionSource
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
 import io.github.efrul.ozersheli.platform.ScreenContent
+import io.github.efrul.ozersheli.platform.ScreenLook
 import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.platform.SuShell
@@ -112,8 +129,10 @@ import io.github.efrul.ozersheli.platform.SwitchStates
 import io.github.efrul.ozersheli.platform.TransitApi
 import io.github.efrul.ozersheli.platform.VoiceOutputs
 import io.github.efrul.ozersheli.reminders.AlarmRestorer
-import io.github.efrul.ozersheli.reminders.Notifications
+import io.github.efrul.ozersheli.reminders.ReminderChanges
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
+import io.github.efrul.ozersheli.skills.KnownKind
+import io.github.efrul.ozersheli.skills.KnownName
 import io.github.efrul.ozersheli.stopwatch.AndroidTimerAlarms
 import io.github.efrul.ozersheli.stopwatch.PrefsStopwatchStore
 import io.github.efrul.ozersheli.stopwatch.PrefsTimerStore
@@ -124,6 +143,7 @@ import io.github.efrul.ozersheli.stopwatch.Timers
 import io.github.efrul.ozersheli.stt.AndroidListeningCue
 import io.github.efrul.ozersheli.stt.ListeningCue
 import io.github.efrul.ozersheli.stt.SpeechEngines
+import io.github.efrul.ozersheli.ui.backup.AppBackups
 import io.github.efrul.ozersheli.ui.calendar.forWidget
 import io.github.efrul.ozersheli.ui.calendar.markedMonth
 import io.github.efrul.ozersheli.ui.skills.SkillsIndex
@@ -141,9 +161,11 @@ import io.github.efrul.ozersheli.updates.WhatsNew
 import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetEvent
+import io.github.efrul.ozersheli.widgets.WidgetMinyanim
 import io.github.efrul.ozersheli.widgets.WidgetMonth
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
+import io.github.efrul.ozersheli.wiki.OfflineWiki
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -195,6 +217,9 @@ open class AppGraph(
 
     /** The events of the assistant's own calendar (ADR-0020). */
     val events: EventsRepository by lazy { EventsRepository(database.events(), clock) }
+
+    /** The user's synagogues and the prayers in them (ADR-0024). Whoever changes them tells [minyanimChanged]. */
+    val minyanim: MinyanimRepository by lazy { MinyanimRepository(database.minyanim(), clock) }
     val automations: AutomationsRepository by lazy { AutomationsRepository(database, clock) }
     override val settings: SettingsRepository by lazy {
         val versionName = AndroidInstalledApp(context).versionName
@@ -219,7 +244,31 @@ open class AppGraph(
     /** The alerts of our calendar's events; told of every change of an event. */
     val eventAlerts: EventAlerts by lazy { EventAlerts(context, clock, events, { settings.alertStyle.first() }) }
 
+    /** The reminders before the prayers; told of every change of one ([minyanimChanged]). */
+    val minyanAlerts: MinyanAlerts by lazy {
+        MinyanAlerts(context, clock, minyanim, zmanimPlace, { settings.alertStyle.first() })
+    }
+
+    /** What a tap on a reminder does, here and on the widget, with a way back. */
+    val reminderChanges: ReminderChanges by lazy {
+        ReminderChanges(context, reminders, notes, reminderScheduler)
+    }
+
     val noteTrash: NoteTrash by lazy { NoteTrash(notes, reminders, SchedulerAlarms(reminderScheduler)) }
+
+    /** Everything that the user made here, to a file and from it (docs/platform/backup.md). */
+    val backups: AppBackups by lazy {
+        AppBackups(
+            Backups(database, context.settingsDataStore, clock, AndroidInstalledApp(context).versionName),
+            before = File(context.noBackupFilesDir, "before-restore.json"),
+            onRestored = {
+                reminderScheduler.passedElsewhere(reminders)
+                alarmRestorer.restore()
+                // The names of the synagogues are known again too, and the automations are armed anew.
+                minyanimChanged()
+            },
+        )
+    }
 
     /** Sets again what a force stop or a reboot clears; [OzerApp] runs it each time the process starts. */
     val alarmRestorer: AlarmRestorer by lazy {
@@ -231,6 +280,7 @@ open class AppGraph(
             stopwatch,
             timers,
             events = { eventAlerts.reschedule() },
+            minyanim = { minyanAlerts.reschedule() },
             wasForceStopped = lastExit::wasForceStop,
         )
     }
@@ -253,6 +303,7 @@ open class AppGraph(
             alarms = AutomationAlarmScheduler(context),
             notifier = AutomationNotifications(context),
             clock = clock,
+            laters = PrefsLaterRuns(context.getSharedPreferences("later_runs", Context.MODE_PRIVATE)),
             zone = zone,
         )
     }
@@ -265,7 +316,7 @@ open class AppGraph(
     }
 
     /** Where the receivers hand automation work that needs the engine: WorkManager. */
-    val automationQueue: AutomationQueue by lazy { WorkAutomationQueue(context) }
+    open val automationQueue: AutomationQueue by lazy { WorkAutomationQueue(context) }
 
     /** Hands events on the phone to the automations that wait for them. */
     val automationEvents: AutomationEvents by lazy { AutomationEvents(automations, automationQueue) }
@@ -305,6 +356,36 @@ open class AppGraph(
             geofences = AndroidGeofences(context),
             store = PlacePresenceStore(context.getSharedPreferences("place_presence", Context.MODE_PRIVATE)),
             position = { (location.current() as? PositionSource.Result.Found)?.fix },
+        )
+    }
+
+    /** The NFC tags that automations call by a name (`trigger.nfc`). */
+    val nfcTags: NfcTags by lazy {
+        NfcTags(
+            prefs = context.getSharedPreferences("nfc_tags", Context.MODE_PRIVATE),
+            automations = automations::all,
+            dispatch = { event -> automationEvents.dispatch(event) },
+        )
+    }
+
+    /** The events that `trigger.calendar.event` waits for, of both calendars. */
+    val calendarTimes: CalendarTimes by lazy {
+        AppCalendarTimes(calendar, phoneCalendar, phoneShown = { settings.calendar.first().deviceEvents })
+    }
+
+    /** Follows the calendar for the automations that wait for its events or its changes; started with the process. */
+    val calendarFollower: CalendarFollower by lazy {
+        CalendarFollower(
+            followed = automations.automations.map { all -> all.any { it.enabled && CalendarFollower.follows(it) } },
+            ownChanges = events.observeBetween(Instant.EPOCH, Instant.ofEpochMilli(Long.MAX_VALUE / 2)),
+            shown = settings.calendar.map { it.deviceEvents },
+            phoneWatch = WorkPhoneCalendarWatch(context),
+            snapshots = PrefsCalendarSnapshots(context.getSharedPreferences("calendar_seen", Context.MODE_PRIVATE)),
+            calendar = calendar,
+            source = { settings.calendar.first().deviceEvents && phoneCalendar.canRead() },
+            today = { LocalDate.now(clock.withZone(zone())) },
+            dispatch = { event -> automationEvents.dispatch(event) },
+            rearm = { automationManager.rearmFollowing() },
         )
     }
 
@@ -357,6 +438,19 @@ open class AppGraph(
     /** The text of the screen the assistant was opened over, while its window is open (`screen.read`). */
     val screen: ScreenContent = ScreenContent()
 
+    /** The same screen however the assistant was opened, for `screen.read` and `screen.capture`. */
+    val screenLook: ScreenLook by lazy {
+        ScreenLook(
+            content = screen,
+            root = root,
+            rootEnabled = { settings.assistant.first().rootActions },
+            isAssistant = AssistantService::running,
+            session = AssistantService::look,
+            ownInSight = screens::ownInSight,
+            dir = java.io.File(context.cacheDir, "screen"),
+        )
+    }
+
     /** The notifications and players of the phone, once the user gives notification access. */
     val notifications: NotificationSource get() = phoneNotifications
     private val phoneNotifications: AndroidNotifications by lazy { AndroidNotifications(context) }
@@ -365,6 +459,9 @@ open class AppGraph(
     val musicPlayers: MusicPlayers by lazy {
         PhoneMusicPlayers(context, phoneNotifications, screens, songs, appScope)
     }
+
+    /** The artists on the phone, for "תפעילו את …". */
+    val musicNames: MusicNames by lazy { MusicNames(File(context.noBackupFilesDir, "artists"), songs) }
 
     private val songs: PhoneSongs by lazy { MediaStoreSongs(context, capabilities) }
 
@@ -375,6 +472,9 @@ open class AppGraph(
     val root: RootShell by lazy { SuShell(rootLog) }
 
     val secureSettings: SecureSettings by lazy { SecureSettings(context) }
+
+    /** Wikipedia from a file on the phone, for "מי היה הרמב״ם" (ADR-0023). */
+    val wiki: OfflineWiki by lazy { OfflineWiki(context, settings) }
 
     /** The paired Bluetooth devices, for "תתחברו לאוזניות". */
     val bluetooth: BluetoothDevices by lazy {
@@ -488,6 +588,25 @@ open class AppGraph(
         }.sortedBy { it.at }
     }
 
+    override val zmanimNames: Map<String, String> get() = DayZmanim.names
+
+    /** The coming prayers, as `minyanim.next` works them out, in the phone's time zone. */
+    override suspend fun comingMinyanim(now: LocalDateTime, zmanim: ZmanimSettings): WidgetMinyanim? {
+        val coming = MinyanTimes.after(now.atZone(clock.zone), minyanim.all().rules(), zmanimPlaceFor(zmanim))
+        val first = coming.firstOrNull() ?: return null
+        val prayers = coming.takeWhile { it.date == first.date }.map { minyan ->
+            WidgetZman(
+                id = "${minyan.rule.id}",
+                name = minyan.rule.prayer.label,
+                at = minyan.at.toLocalDateTime(),
+                where = minyan.rule.shul,
+            )
+        }
+        return WidgetMinyanim(HebrewText.relativeDay(first.date, now.toLocalDate()), prayers.toList())
+    }
+
+    override val minyanimChanges: Flow<Any> get() = minyanim.shuls
+
     /** The calendar's month (`markedMonth`, as the calendar screen draws it) for the month widget. */
     override suspend fun month(today: LocalDate, offset: Int): WidgetMonth? = runCatching {
         val shown = settings.calendar.first()
@@ -503,9 +622,7 @@ open class AppGraph(
     override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
 
     override suspend fun completeReminder(id: Long) {
-        val updated = reminders.complete(id) ?: return
-        if (updated.done) reminderScheduler.cancel(id) else reminderScheduler.schedule(updated)
-        Notifications.cancelReminder(context, id)
+        reminderChanges.complete(id)
     }
 
     /** The phone's calendars (`READ_CALENDAR`), beside our own on the calendar screen. */
@@ -538,7 +655,7 @@ open class AppGraph(
 
     /** Reads the packs and builds the engine from them. One for the app, so that the packs are read once. */
     val engineFactory: EngineFactory by lazy {
-        EngineFactory(context.assets, packStore, names = { runBlocking { settings.places.first().names() } })
+        EngineFactory(context.assets, packStore, names = { runBlocking { knownThings() } })
     }
 
     /**
@@ -583,18 +700,19 @@ open class AppGraph(
     /** The bus stops that were asked about, by their names. */
     val askedStops: AskedStops by lazy { AskedStops(context.askedStopsDataStore) }
 
-    /** The names of what the phone has, for "תפעילו את …" (U64) and for a name alone. */
+    /** The names of what the phone has, for "תפעילו את …" (U64), "תוסיפו ל…" and for a name alone. */
     private val knownNames: KnownNamesIndex by lazy {
         KnownNamesIndex(
             kept = mapOf(
                 Known.AUTOMATIONS to automations.automations.map { list -> list.flatMap(KnownNamesIndex::called) },
-                Known.LISTS to lists.summaries.map { all -> all.map { it.name } },
-                Known.NOTES to notes.notes.map { all -> all.map { it.title } },
+                Known.LISTS to lists.summaries.map { all -> KnownNamesIndex.withoutArticle(all.map { it.name }) },
+                Known.NOTES to notes.notes.map { all -> KnownNamesIndex.ofNotes(all.map { it.title }) },
                 Known.STOPS to askedStops.names,
+                Known.ARTISTS to musicNames.shown,
             ),
             read = mapOf(
                 Known.CONTACTS to ContactsDirectory(context)::names,
-                Known.ARTISTS to { songs.takeIf { it.allowed() }?.items(MusicKind.ARTIST.id)?.map { it.title } },
+                Known.ARTISTS to musicNames::all,
             ),
             scope = appScope,
         )
@@ -619,13 +737,13 @@ open class AppGraph(
 
     /**
      * Starts building the engine, and builds it again whenever imported packs change, or the names of the places the user
-     * saved, which the packs' lists have. [OzerApp] calls it once.
+     * saved or of the synagogues, which the packs' lists have. [OzerApp] calls it once.
      */
     fun startEngine() {
         deferredEngine.warmUp()
         appScope.launch {
-            combine(packStore.revision, settings.places) { _, places ->
-                madeOf(places)
+            combine(packStore.revision, settings.places, minyanim.shuls) { revision, places, shuls ->
+                revision to places.names() + shuls.names()
             }.withIndex().collect { (i, of) ->
                 // The first is what the engine that is being built reads.
                 if (i == 0) engineOf.compareAndSet(null, of) else renewEngine(of)
@@ -633,23 +751,36 @@ open class AppGraph(
         }
     }
 
-    /** What the engine in use was made of: the imported packs, and the names of the places. */
+    /** What the engine in use was made of: the imported packs, and the names of the places and the synagogues. */
     private val engineOf = MutableStateFlow<Any?>(null)
 
-    private fun madeOf(places: List<SavedPlace>): Any = packStore.revision.value to places.names()
+    private suspend fun madeOf(): Any = packStore.revision.value to knownThings()
+
+    /** The names of the user's own things that lists of the packs take. */
+    private suspend fun knownThings(): Map<KnownKind, List<KnownName>> =
+        settings.places.first().names() + minyanim.all().names()
 
     private fun renewEngine(of: Any) {
         if (engineOf.getAndUpdate { of } != of) deferredEngine.reload()
     }
 
     /** Saves [place], and what is asked of the [engine] from now on is asked of one that knows its name. */
-    suspend fun savePlace(place: SavedPlace): SavedPlace =
-        settings.savePlace(place).also { renewEngine(madeOf(settings.places.first())) }
+    suspend fun savePlace(place: SavedPlace): SavedPlace = settings.savePlace(place).also { renewEngine(madeOf()) }
 
     /** Removes the place [id] that was added; home and work only lose what was saved for them. */
     suspend fun removePlace(id: String) {
         settings.removePlace(id)
-        renewEngine(madeOf(settings.places.first()))
+        renewEngine(madeOf())
+    }
+
+    /**
+     * After any change of the synagogues or their prayers: what is asked from now on knows their names, the reminders are
+     * set anew, and so are the automations that wait for a minyan.
+     */
+    suspend fun minyanimChanged() {
+        renewEngine(madeOf())
+        minyanAlerts.reschedule()
+        automationQueue.rearmAll()
     }
 
     /**
@@ -663,6 +794,7 @@ open class AppGraph(
         clock,
         zmanimPlace,
         automations = automationManager,
+        later = automationManager,
         apps = appIndex::installedApps,
         known = knownNames::known,
         choices = SettingsChoices(settings),
@@ -687,4 +819,6 @@ internal object HebrewYearlyDates : HebrewYearlyCalendar {
 
     override fun next(day: Int, month: Int, rule: String?, from: LocalDate): LocalDate =
         HebrewYearly.next(day, month, rule, from)
+
+    override fun inMonth(day: Int, from: LocalDate): LocalDate = MonthDays.inHebrewMonth(day, from)
 }

@@ -204,6 +204,26 @@ class SaidCommandsTest {
     }
 
     @Test
+    fun `lists and notes are known by their names, also after a letter that takes the article`() = runTest {
+        val names = KnownNamesIndex(
+            mapOf(
+                Known.LISTS to flowOf(KnownNamesIndex.withoutArticle(listOf("הבית", "סידורים"))),
+                Known.NOTES to flowOf(KnownNamesIndex.ofNotes(listOf("רעיונות", ""))),
+            ),
+            emptyMap(),
+            backgroundScope,
+        )
+        runCurrent()
+        val lists = names.known().getValue(Known.LISTS)
+        assertEquals(0.0, lists.distance(listOf("בית"))!!, 0.0)
+        assertEquals(0.0, lists.distance(listOf("הסידורים"))!!, 0.0)
+        assertNull(lists.distance(listOf("רעיונות")))
+        val notes = names.known().getValue(Known.NOTES)
+        assertEquals(0.0, notes.distance(listOf("רעיונות"))!!, 0.0)
+        assertEquals(0.0, notes.distance(listOf("האחרון"))!!, 0.0)
+    }
+
+    @Test
     fun `with no command nothing is compared, and an automation is no command`() = runTest {
         assertNull(say("לילה טוב"))
         val daily = confirm("כל יום בשבע בבוקר תדליק את הפנס")

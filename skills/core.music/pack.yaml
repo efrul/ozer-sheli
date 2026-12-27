@@ -17,8 +17,11 @@ lexicon:
   he:
     rules:
       song_word: "(שיר|שירים|השיר|השירים|מוזיקה|מוסיקה)"
+      # Where a sentence of its own takes "השיר…" and "שירים של…", which say what the name is of (`music_named`).
+      songs_word: "(שירים|השירים|מוזיקה|מוסיקה)"
       start_it: "(תפעיל|תפעילי|תפעילו|הפעל|הפעילי|הפעילו)"
       all_of: "כל ה"
+      there_is: "(יש|ישנה|ישנו|קיים|קיימת)"
       music_app_word: "(בנגן|בנגן המוזיקה|בנגן המוסיקה|באפליקציית המוזיקה|באפליקציית המוסיקה|במוזיקה|במוסיקה)"
     verbs:
       sound:                            # "תשמיע לי את…": pack-local, so a specific name
@@ -35,6 +38,20 @@ lists:
   music_kind:
     - id: artist
       he: [אמן, אמנית, אומן, אומנית, זמר, זמרת, להקה, להקת, מבצע, הרכב]
+    - id: album
+      he: [אלבום, דיסק, תקליט]
+    - id: playlist
+      he: [פלייליסט, פליי ליסט, פלייליסט השירים, רשימת השמעה, רשימת ההשמעה, רשימת ניגון, רשימת הניגון, רשימת שירים, רשימת השירים,
+           playlist]
+    - id: folder
+      he: [תיקייה, תיקיה, תיקיית, תיקית, ספרייה, folder]
+  # The same for what is played by its name, with a song: it is asked, or kept in the settings ("ברירות מחדל"), when a
+  # name alone does not say it.
+  music_named:
+    - id: song
+      he: [שיר, רצועה]
+    - id: artist
+      he: [אמן, אמנית, אומן, אומנית, זמר, זמרת, להקה, להקת, מבצע, הרכב, שירים של, השירים של, שיר של, השיר של, מוזיקה של, מוסיקה של]
     - id: album
       he: [אלבום, דיסק, תקליט]
     - id: playlist
@@ -98,22 +115,32 @@ tools:
     name: { he: "ניגון לפי שם" }
     description: { he: "מנגן שיר, אמן, אלבום, פלייליסט או תיקייה לפי שם, גם בסדר אקראי. בלי שם (נגן, עצור, השיר הבא) זו שליטה במדיה. סדר אקראי וחזרה של מה שמתנגן: music.order." }
     params:
-      query: { type: text, required: true, ask: { he: "מה לנגן?" } }
-      kind: { type: enum, list: music_kind, required: false }
+      # Music that the player was seen to have: "תפעילו את <artist>" plays without asking.
+      query: { type: text, required: true, known: artists, ask: { he: "מה לנגן?" } }
+      # Asked only when the player does not tell what the name is of, and then an answer can be kept.
+      kind:
+        type: enum
+        list: music_named
+        required: false
+        ask: { he: "שיר, אמן, אלבום או תיקייה?" }
+        suggest: [song, artist, album, folder, "תמיד שיר", "תמיד אמן"]
       order: { type: enum, list: play_order, required: false }
       mix: { type: enum, list: mix_it, required: false }
       # A player named in the request: the request goes to its package. Without it, Android's default or a chooser.
       player: { type: enum, list: music_player, required: false }
     run:
       steps:
-        # A name alone: every player takes it by itself.
+        # What the name is of: as it was said, as the player has it, or as the user usually means.
+        - call: music.find
+          args: { name: "{query}", kind: "{kind}", order: "{order|default:}{mix|default:}", player: "{player}" }
+          as: f
+        # Nobody knows: every player takes a name alone by itself.
         - call: music.search
           args: { query: "{query}", player: "{player|default:}" }
-          if: "!kind && !order && !mix"
-        # What was named by its kind, or in random order, out of the library of the player. For a name alone it only has
-        # the words of the answer.
+          if: "f.search"
+        # Out of the library of the player. For a name that was sent it only has the words of the answer.
         - call: music.start
-          args: { name: "{query}", kind: "{kind}", order: "{order|default:}{mix|default:}", player: "{player}" }
+          args: { name: "{query}", kind: "{f.kind}", order: "{order|default:}{mix|default:}", player: "{player}" }
           as: s
     confirm: never
     say:
@@ -128,53 +155,67 @@ tools:
       request: { he: "{item.request}" }
     sentences:
       he:
-        # No "לי": it is a filler, and as a word of the template it would give "תשירי לי שיר ערש" (sing me a
-        # lullaby) a near match.
-        - "~play [את] <song_word> [של] {query} [<music_app_word>]"
         # An artist, an album, a playlist or a folder.
         - "(~play|~put|~sound) [לי|לנו] [את] [כל] [<song_word>] [(של|מ|ב|שב|מתוך )][ה]{kind!} [(של|בשם)] {query} [<music_app_word>]"
-        - "(~play|~put|~sound) [לי|לנו] [את] {kind!} [(של|בשם)] {query} (ב|עם|דרך) {player}"
-        - "<start_it!> [לי|לנו] [את] {kind!} [(של|בשם)] {query} [<music_app_word>]"
-        - "(~search|~find) [לי|לנו] [את] {kind!} [(של|בשם)] {query} [<music_app_word>]"
-        - "[בא לי] לשמוע [את] {kind!} [(של|בשם)] {query}"
+        - "(~play|~put|~sound) [לי|לנו] [את] [ה]{kind!} [(של|בשם)] {query} (ב|עם|דרך) {player}"
+        - "<start_it!> [לי|לנו] [את] [ה]{kind!} [(של|בשם)] {query} [<music_app_word>]"
+        # With "את ה" or "של": "תמצאי לי שיר השירים פרק ב" is a book.
+        - "(~search|~find) [לי|לנו] את ה{kind!} [(של|בשם)] {query} [<music_app_word>]"
+        - "(~search|~find) [לי|לנו] [את] {kind!} (של|בשם) {query} [<music_app_word>]"
+        - "[בא לי] לשמוע [את] [ה]{kind!} [(של|בשם)] {query}"
+        # "השיר ירושלים של זהב": what it is of says that it is to be played.
+        - "ה{kind!} [בשם] {query} [<music_app_word>]"
         # In random order.
         - "(~play|~put|~sound|<start_it>) [לי|לנו] [את] [<song_word>] [{kind}] [(של|בשם)] {query} {order!}"
         - "{mix!} [לי|לנו] [את] [(<song_word>|{kind})] [(של|בשם)] {query}"
+        # No "לי": it is a filler, and as a word of the template it would give "תשירי לי שיר ערש" (sing me a
+        # lullaby) a near match.
         - "~play [את] {query} [<music_app_word>]"
+        - "~play <music_app_word> [את] [ה]{kind!} [(של|בשם)] {query}"
         # "תשמיע לי את שרית חדד" (U64). Not "תפעיל את…": an app, an automation or a macro of that name would be read
         # as a song, since their names are not known while a request is read.
         # With "את": "תשמיע מוזיקה שקטה" is the player's play (media.control), not a song named "שקטה".
-        - "~sound את [<song_word> [של]] {query} [<music_app_word>]"
+        - "~sound את {query} [<music_app_word>]"
         # "תנגן לעידן רייכל": play (songs) by the artist (U60).
         - "~play ל{query} [<music_app_word>]"
-        - "~play [את] [<song_word> [של]] {query} (ב|עם|דרך) {player}"
-        - "~play (ב|עם|דרך) {player} [את] [<song_word> [של]] {query}"
-        - "~put [את] <song_word> [של] {query}"
+        - "~play [את] {query} (ב|עם|דרך) {player}"
+        - "~play (ב|עם|דרך) {player} [את] {query}"
+        - "~play (ב|עם|דרך) {player} [את] [ה]{kind!} [(של|בשם)] {query}"
+        - "~put [את] <songs_word> [של] {query}"
         # "תפעילו את עידן רייכל": "תפעיל" with a name is music when it is no app or saved automation, whose readings
         # know the device's names and rank above this one for theirs (U64, stage1-rules §2.3).
         - "(תפעיל|תפעילי|תפעילו|הפעל|הפעילי|הפעילו) את {query}"
         # "לשמוע" is the anchor; "אני רוצה" is a filler, and as a word of the template it would take "אני רוצה
         # שהטלפון לא יפריע".
-        - "[בא לי] לשמוע [את] [<song_word> [של]] {query}"
+        - "[בא לי] לשמוע [את] {query}"
         # "Search" or "find" a song: the player searches it and plays it. The song word is the anchor, so "תחפש
         # בפתקים…" and "תמצא את המספר של…" stay with notes and contacts.
         - "(~search|~find) [את] <song_word> [של] {query} [<music_app_word>]"
         - "(~search|~find) [את] <song_word> <music_app_word>"
-        - "<start_it!> [לי] [את] <song_word!> [של] {query}"
+        - "<start_it!> [לי] [את] <songs_word!> [של] {query}"
         # As speech recognition writes "תנגן".
-        - "אתה נגן [את] [<song_word> [של]] {query}"
+        - "אתה נגן [את] {query}"
+        - "אתה נגן [את] [ה]{kind!} [(של|בשם)] {query}"
     examples:
       - text: "תנגן את עומר אדם"
         params: { query: "עומר אדם" }
       - text: "תנגני את השיר ירושלים של זהב"
-        params: { query: "ירושלים של זהב" }
+        params: { kind: song, query: "ירושלים של זהב" }
       - text: "תנגנו שירים של אייל גולן"
-        params: { query: "אייל גולן" }
+        params: { kind: artist, query: "אייל גולן" }
       - text: "תשים לי את האלבום החדש של הדג נחש"
         params: { query: "החדש של הדג נחש" }
       - "בא לי לשמוע את ישי ריבו"
       - text: "תפעיל את עידן רייכל"
         params: { query: "עידן רייכל" }
+      - text: "השיר ירושלים של זהב"
+        params: { kind: song, query: "ירושלים של זהב" }
+      - text: "תפעילו את השיר ירושלים של זהב"
+        params: { kind: song, query: "ירושלים של זהב" }
+      - text: "תפעילו את נעמי שמר"
+        params: { query: "נעמי שמר" }
+      - text: "הזמר שלמה ארצי"
+        params: { kind: artist, query: "שלמה ארצי" }
       - text: "תפעילי לי את שלמה ארצי"
         params: { query: "שלמה ארצי" }
       - "אני רוצה לשמוע שירים של שלמה ארצי"
@@ -249,6 +290,10 @@ tools:
       - "תפעיל את וייז"
       - "תפעילו את בוקר טוב"
       - "תנגן"
+      - "שיר השירים פרק ב"
+      - "השיר הזה"
+      - "השיר הקודם"
+      - "תנגן את השיר הבא"
       - "תמשיכי לנגן"
       - "תנגני את המוזיקה"
       - "השיר הבא"
@@ -295,21 +340,21 @@ tools:
         params: { artist: "שלמה ארצי" }
       - text: "נעמי שמר"
         params: { artist: "נעמי שמר" }
-      - "עידן רייכל בבקשה"
+      - "כוורת בבקשה"
       - text: "שירים של שרית חדד"
         params: { artist: "שרית חדד" }
       - "מוזיקה של אייל גולן"
       - text: "תפעיל שלמה ארצי"
         params: { artist: "שלמה ארצי" }
       - "תפעילי לי נעמי שמר"
-      - "תפעילו לנו עידן רייכל"
+      - "תפעילו לנו כוורת"
       - "תשים לי שרית חדד"
       - "תשימי אייל גולן"
       - "שיר של נעמי שמר"
     negatives:
       - "רונית לב"
       - "תנגן את שלמה ארצי"
-      - "תפעיל את עידן רייכל"
+      - "תפעיל את כוורת"
       - "מי זה שלמה ארצי"
       - "תשים שעון מעורר"
 
@@ -414,10 +459,12 @@ tools:
       # "תנגן פלייליסט": one of them, and nobody said which.
       one: { type: enum, list: music_kind, required: false }
       by: { type: text, required: false }
+      # "יש תיקייה של שיעורים?": whether there is one of that name.
+      name: { type: text, required: false }
       player: { type: enum, list: music_player, required: false }
     run:
       builtin: music.library
-      args: { kind: "{kind|default:}{one|default:}", by: "{by}", player: "{player}" }
+      args: { kind: "{kind|default:}{one|default:}", by: "{by}", name: "{name}", player: "{player}" }
     say:
       he: "{result.text}"
       he.fail: "לא מצאתי נגן מוזיקה שמראה לעוזר מה יש בו."
@@ -439,6 +486,7 @@ tools:
         - "[כל] ה{kind!} [שלי|שלנו] [<music_app_word>|שבנגן|שבטלפון]"
         - "(איזה|אילו|אלו|מה) {kind!} [יש] [לי] (ב|עם|דרך) {player}"
         - "(~play|~put|~start|~choose) [לי|לנו] [איזה|איזשהו|איזושהי] {one!} [<music_app_word>]"
+        - "[האם] <there_is!> [לי|לנו] [<music_app_word>|בטלפון] {one!} [(של|בשם|עם)] {name} [<music_app_word>|בטלפון]"
     examples:
       - text: "איזה פלייליסטים יש לי"
         params: { kind: playlist }
@@ -466,6 +514,12 @@ tools:
         params: { one: album }
       - text: "תשים איזה אלבום"
         params: { one: album }
+      - text: "יש תיקייה של נעמי שמר?"
+        params: { one: folder, name: "נעמי שמר" }
+      - text: "יש לי בנגן אלבום של שלמה ארצי"
+        params: { one: album, name: "שלמה ארצי" }
+      - text: "האם יש פלייליסט בשם אימון"
+        params: { one: playlist, name: "אימון" }
     negatives:
       - "איזה רשימות יש לי"
       - "תנגן את האלבום הופעה חיה"
@@ -488,6 +542,7 @@ tools:
       he:
         - "(מה|איזה שיר|איזה) (מתנגן|מנגן|מנגנים|שומעים|משמיעים) [עכשיו|כרגע] [בנגן]"
         - "(איזה|מה) (שיר|השיר) (זה|הזה|הזאת|עכשיו) [שמתנגן|שמנגן]"
+        - "השיר (הזה|הנוכחי|שמתנגן|שמנגן) [עכשיו]"
         - "(מה|איך) (שם|קוראים ל) (השיר|לשיר) [הזה|שמתנגן|שמנגן]"
         - "מי (שר|שרה|שרים|מבצע) [את] [השיר] [הזה|עכשיו]"
         - "(איזה|איזו|מי) (זמר|זמרת|להקה|אמן|אומן|אמנית) (זה|זאת|זו|שר|שרה|שרים) [עכשיו|כרגע|פה]"

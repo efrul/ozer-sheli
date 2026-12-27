@@ -1,0 +1,95 @@
+package io.github.efrul.ozersheli.zim
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class EncyclopediaTest {
+    private fun page(body: String) = "<html><head><script>var x = '<p>לא</p>'</script></head><body><h1>כותרת</h1>" +
+        "<div class=\"mw-parser-output\">$body</div></body></html>"
+
+    private fun article(name: String) = page("<p><b>$name</b> הוא ערך לבדיקה, ויש בו משפט אחד.</p>")
+
+    private val meanings = page(
+        """<p>האם התכוונתם ל...</p><ul>
+            <li><a href="./%D7%AA%D7%95%D7%AA_(%D7%A4%D7%A8%D7%99)">תות (פרי)</a> – פרי אדום</li>
+            <li><a href="./תות_(להקה)">תות (להקה)</a>, להקה מהצפון</li>
+            <li><a href="./אין_כזה">אין כזה</a></li></ul>
+            <table class="dmbox"><tr><td>פירושונים</td></tr></table>""",
+    )
+
+    private val names = listOf(
+        "רמב\"ם", "תל אביב-יפו", "הכותל המערבי", "פוטוסינתזה", "כהן", "דוד לוי", "ג'ירפה", "Python",
+        "תות (פרי)", "תות (להקה)", "רמה (גאוגרפיה)", "רמה (שם)", "אילן א", "אילן ב",
+        "הירח", "ירח (להקה)", "ירח (סרט)", "ממלכת טוגו",
+    )
+
+    private val wiki = names
+        .fold(ZimWriter()) { file, name -> file.article(name, article(name.substringBefore(" ("))) }
+        .article("תות", meanings)
+        .article("רמה", page(""))
+        .article("ירח", page(""))
+        .article("טוגו", page(""))
+        .redirect("נשר הגדול", "רמב\"ם")
+        .let { Encyclopedia(ZimFile.open(BytesSource(it.bytes()))) }
+
+    private fun title(said: String) = (wiki.find(said) as? Lookup.Found)?.article?.title
+
+    @Test
+    fun `finds an article by what people call it`() {
+        val expected = mapOf(
+            "רמב\"ם" to "רמב\"ם",
+            "הרמב״ם" to "רמב\"ם",
+            "הרמבם" to "רמב\"ם",
+            "רמבם?" to "רמב\"ם",
+            "הנשר הגדול" to "רמב\"ם",
+            "תל אביב יפו" to "תל אביב-יפו",
+            "תל־אביב יפו" to "תל אביב-יפו",
+            "כותל המערבי" to "הכותל המערבי",
+            "הכותל" to "הכותל המערבי",
+            "פוטוסינטזה" to "פוטוסינתזה",
+            "הרב דוד לוי" to "דוד לוי",
+            "דוד לוי ז״ל" to "דוד לוי",
+            "ירח" to "הירח",
+            "טוגו" to "ממלכת טוגו",
+            "ג׳ירפה" to "ג'ירפה",
+            "גירפה" to null,
+            "ג'ירפות" to null,
+            "python" to "Python",
+            "כֹּהֵן" to "כהן",
+            "הרב כהן" to null,
+            "משהו אחר לגמרי" to null,
+            "" to null,
+        )
+        assertEquals(expected, expected.mapValues { title(it.key) })
+    }
+
+    @Test
+    fun `asks which of the meanings that the file has`() {
+        val which = wiki.find("תות") as Lookup.Which
+        assertEquals("תות", which.title)
+        assertEquals(
+            listOf(
+                Article.Meaning("תות_(פרי)", "תות (פרי)", "פרי אדום"),
+                Article.Meaning("תות_(להקה)", "תות (להקה)", "להקה מהצפון"),
+            ),
+            which.options,
+        )
+        assertTrue(wiki.open(which.options[0].path) is Lookup.Found)
+    }
+
+    @Test
+    fun `a list of meanings that came out empty is made of the titles`() {
+        val which = wiki.find("רמה") as Lookup.Which
+        assertEquals(listOf("רמה (גאוגרפיה)", "רמה (שם)"), which.options.map { it.title })
+        assertEquals(listOf("אילן א", "אילן ב"), (wiki.find("אילן") as Lookup.Which).options.map { it.title })
+    }
+
+    @Test
+    fun `counts the letters between two names`() {
+        assertEquals(0, Encyclopedia.distance("שלום", "שלום", 2))
+        assertEquals(1, Encyclopedia.distance("שלום", "שלם", 2))
+        assertEquals(2, Encyclopedia.distance("שבתאי צבי", "שבתי צבא", 2))
+        assertTrue(Encyclopedia.distance("שלום", "כיסא", 2) > 2)
+    }
+}

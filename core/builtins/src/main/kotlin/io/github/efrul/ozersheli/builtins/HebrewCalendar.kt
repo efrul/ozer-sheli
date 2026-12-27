@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewDateFormatter
 import io.github.efrul.ozersheli.engine.HebrewText
+import io.github.efrul.ozersheli.engine.Values
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -157,8 +158,10 @@ class HebcalConvert(private val dates: HebrewDates = HebrewDates()) : Builtin {
  * `hebcal.next { event }` → `date`, `daysLeft`, `text` ("עוד 12 ימים"), `name`, `hebrew`, `weekday`. [event] is
  * `shabbat`, `rosh_chodesh`, `holiday` (the next holiday of any kind), a holiday by id or Hebrew name (`chanukah`,
  * "פסח"), a day of a Hebrew month: "23 shvat", "כ״ג בשבט", "ג׳ תמוז" (its `name` is then the date, "כ״ג בשבט"), or a
- * date as the date slot gives it, `2027-01-05` (its `name` is its Hebrew date; a date that has passed fails).
- * Today counts: during Chanukah, the next Chanukah is today.
+ * date as the date slot gives it, `2027-01-05` (its `name` is its Hebrew date; a date that has passed fails), or a
+ * [Parsha] by its id: the Shabbat it is read on.
+ * Today counts: during Chanukah, the next Chanukah is today. With `back` it is the last one before today, and its last
+ * day: "לפני 16 ימים" after Chanukah.
  */
 class HebcalNext(private val dates: HebrewDates = HebrewDates()) : Builtin {
     override val id: String = "hebcal.next"
@@ -166,16 +169,13 @@ class HebcalNext(private val dates: HebrewDates = HebrewDates()) : Builtin {
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
         val event = Args.requireText(args, "event")
         val today = context.now.toLocalDate()
+        val back = Values.truthy(args["back"])
         // A date the date slot already read ("כ״ו בטבת", "5 בינואר"): count the days to it, however far.
         val exact = runCatching { LocalDate.parse(event.trim()) }.getOrNull()
         val date = if (exact != null) {
             exact.takeIf { !it.isBefore(today) } ?: throw ArgumentException("'$event' has passed")
         } else {
-            val test = Events.find(event) ?: throw ArgumentException("unknown event '$event'")
-            generateSequence(today) { it.plusDays(1) }
-                .take(MAX_DAYS)
-                .firstOrNull { test(it, dates.calendar(it)) }
-                ?: throw ArgumentException("no '$event' within a year")
+            Events.day(event, today, dates, back)
         }
         val days = ChronoUnit.DAYS.between(today, date)
         BuiltinResult(
@@ -187,17 +187,18 @@ class HebcalNext(private val dates: HebrewDates = HebrewDates()) : Builtin {
                 // its own name.
                 "name" to when {
                     exact != null -> dates.format(date, withYear = date.isAfter(today.plusYears(1)))
+
                     Events.isDayOfMonth(event) -> dates.format(date, withYear = false)
-                    else -> dates.holiday(date)?.takeIf { Events.isGeneric(event) } ?: Events.label(event)
+
+                    else -> dates.holiday(date)?.takeIf { Events.isGeneric(event) }
+                        // "ח׳ חנוכה" is the last day of the holiday, which was.
+                        ?.let { if (back) it.replace(Regex("^[א-ח]׳ "), "") else it }
+                        ?: Events.label(event)
                 },
                 "hebrew" to dates.format(date, withYear = true),
                 "weekday" to HebrewText.weekday(date),
             ),
         )
-    }
-
-    private companion object {
-        const val MAX_DAYS = 400
     }
 }
 
@@ -216,6 +217,10 @@ internal object Events {
         JewishCalendar.SHEMINI_ATZERES, JewishCalendar.SIMCHAS_TORAH, JewishCalendar.CHANUKAH, JewishCalendar.PURIM,
         JewishCalendar.PESACH, JewishCalendar.YOM_HAATZMAUT, JewishCalendar.SHAVUOS,
     )
+
+    private val shviiShelPesach: Test = { _, c ->
+        c.yomTovIndex == JewishCalendar.PESACH && c.jewishDayOfMonth == SHVII_SHEL_PESACH
+    }
 
     private val BY_ID: Map<String, Pair<Test, String>> = linkedMapOf(
         "shabbat" to (shabbat to "שבת"),
@@ -237,6 +242,7 @@ internal object Events {
         "shavuot" to (yomTov(JewishCalendar.SHAVUOS) to "שבועות"),
         "tisha_beav" to (yomTov(JewishCalendar.TISHA_BEAV) to "תשעה באב"),
         "tu_beav" to (yomTov(JewishCalendar.TU_BEAV) to "ט״ו באב"),
+        "shvii_pesach" to (shviiShelPesach to "שביעי של פסח"),
     )
 
     private val NAMES: Map<String, String> = mapOf(
@@ -251,6 +257,7 @@ internal object Events {
 
     /** The test for [event] (an id, a Hebrew name or a day of a Hebrew month), or null when it is unknown. */
     fun find(event: String): Test? = idOf(event)?.let { BY_ID.getValue(it).first }
+        ?: Parsha.find(event)?.let { parsha -> { _, c -> parsha.isOn(c) } }
         ?: dayOfMonth(event)?.let { (day, month) -> { _, c -> c.jewishDayOfMonth == day && inMonth(month, c) } }
 
     /** True when [event] is a day of a Hebrew month ("23 shvat", "כ״ג בשבט") rather than a named event. */
@@ -315,9 +322,28 @@ internal object Events {
     }
 
     private const val MAX_DAY = 30
+    private const val SHVII_SHEL_PESACH = 21
+
+    /** The next day of [event] from [from] on, or with [back] the last one before it; within a year. */
+    fun day(event: String, from: LocalDate, dates: HebrewDates, back: Boolean = false): LocalDate {
+        val test = find(event) ?: throw ArgumentException("unknown event '$event'")
+        val days = if (back) {
+            generateSequence(from.minusDays(1)) {
+                it.minusDays(1)
+            }
+        } else {
+            generateSequence(from) { it.plusDays(1) }
+        }
+        return days.take(MAX_DAYS).firstOrNull { test(it, dates.calendar(it)) }
+            ?: throw ArgumentException("no '$event' within a year")
+    }
+
+    /** A Hebrew year of thirteen months, and the days that a portion moves from year to year. */
+    private const val MAX_DAYS = 400
 
     /** The Hebrew name of [event]. */
-    fun label(event: String): String = idOf(event)?.let { BY_ID.getValue(it).second } ?: event
+    fun label(event: String): String =
+        idOf(event)?.let { BY_ID.getValue(it).second } ?: Parsha.find(event)?.label ?: event
 
     /** True for events that stand for several days with names of their own (any holiday, Rosh Chodesh). */
     fun isGeneric(event: String): Boolean = idOf(event) in GENERIC

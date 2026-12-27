@@ -70,6 +70,30 @@ class MusicShelves(private val library: PlayerLink) {
         return found.filter { it.kind == kind }
     }
 
+    /**
+     * What [name] can be, by the shelves it fits best on: an artist, an album, a playlist or a folder, and a song only
+     * when it is none of them, or when it is what is [usual]. Folders inside others are gone over only when nothing else
+     * has that very name, as each is a question to another app.
+     */
+    suspend fun kinds(name: String, usual: MusicKind? = null): Set<MusicKind> {
+        if (usual == MusicKind.SONG && songs(name).isNotEmpty()) return setOf(MusicKind.SONG)
+        val (folders, shelves) = KINDS.partition { it == MusicKind.FOLDER && library.nested && usual != it }
+        var found = shelves.flatMap { find(it, name).orEmpty() }
+        if (found.none { it.score >= SURE }) found = found + folders.flatMap { find(it, name).orEmpty() }
+        val top = found.maxOfOrNull { it.score }
+            ?: return if (songs(name).isEmpty()) emptySet() else setOf(MusicKind.SONG)
+        return found.filter { it.score >= top - CLOSE }.mapTo(LinkedHashSet()) { it.kind }
+    }
+
+    /** The songs that are themselves called [name], and not all those of an artist of that name. */
+    private suspend fun songs(name: String): List<FoundMusic> = find(MusicKind.SONG, name).orEmpty().filter {
+        SaidName.score(name, it.item.title) >= SaidName.MIN ||
+            it.isWhose(name)
+    }
+
+    private fun FoundMusic.isWhose(name: String): Boolean =
+        MusicKind.whose(name).any { (title, _) -> SaidName.score(title, item.title) >= SaidName.MIN }
+
     /** The names on [shelf] that are somewhat like [name], the nearest first, or all of them when they are few. */
     fun near(name: String, shelf: List<LibraryItem>): List<LibraryItem> {
         if (shelf.size <= FEW) return shelf

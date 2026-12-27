@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.ui.common.rememberAccessRequest
 import io.github.efrul.ozersheli.ui.navigation.ActionEditRoute
 import io.github.efrul.ozersheli.ui.navigation.SuggestionsRoute
+import kotlinx.coroutines.flow.first
 
 /** "המסך הראשי" in the settings. */
 @Composable
@@ -53,6 +54,7 @@ internal fun SuggestionsDestination(graph: AppGraph, nav: NavController) {
                 onEditAction = { nav.navigate(ActionEditRoute(it)) },
                 onGrant = grant,
                 preview = vm::preview,
+                places = graph.settings.places::first,
                 onBack = { nav.navigateUp() },
             )
         },

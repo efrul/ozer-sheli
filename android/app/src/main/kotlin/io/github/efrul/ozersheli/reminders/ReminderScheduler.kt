@@ -77,6 +77,14 @@ class ReminderScheduler(private val context: Context, private val clock: Clock, 
     }
 
     /**
+     * After the reminders came from a backup, before they are armed: those whose time passed stay open, and do not all
+     * ring at once now. They rang where the backup was made.
+     */
+    suspend fun passedElsewhere(reminders: RemindersRepository) = lock.withLock {
+        rings.recordAll(reminders.pendingNow().filter(::isDue))
+    }
+
+    /**
      * The alarm of reminder [id] went off: [show]s it, unless it rang for this time already, and arms the next time of
      * a repeating one. [show] returns false when it could not be shown, and then it did not ring.
      */

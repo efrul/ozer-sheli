@@ -16,7 +16,8 @@ import java.util.concurrent.atomic.AtomicLong
 
 /**
  * The names the phone knows, for every request the assistant reads (U64, docs/nlu/stage1-rules.md §2.4): "תפעילו את
- * בוקר טוב" runs the automation by that name, and a name alone is a contact, a bus stop, a list, a note or an artist.
+ * בוקר טוב" runs the automation by that name, "תוסיפו לסידורים לקנות מתנה" adds to the list by that name, and a name alone
+ * is a contact, a bus stop, a list, a note or an artist.
  *
  * What the app keeps itself ([kept]: automations, lists, notes, stops) is known as it changes. What the phone keeps
  * ([read]: contacts, artists) is read again when a request comes and the last reading is [FRESH_MS] old, so a new
@@ -56,13 +57,13 @@ class KnownNamesIndex(
     private fun put(kind: String, called: List<String>?) =
         names.update { if (called == null) it - kind else it + (kind to InstalledApps(called)) }
 
-    private fun clean(called: List<String>): List<String> = called.map {
-        it.trim()
-    }.filter { it.isNotEmpty() }.distinct()
+    private fun clean(called: List<String>): List<String> =
+        called.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
     companion object {
         private const val NEVER = -1L
         private const val FRESH_MS = 5 * 60_000L
+        private const val LAST_NOTE = "האחרון"
 
         /**
          * An automation is called what the user named it, what it does in words, and a command also by the words that
@@ -70,5 +71,12 @@ class KnownNamesIndex(
          */
         fun called(automation: SavedAutomation): List<String> =
             listOf(automation.name.orEmpty(), automation.title) + SaidCommands.phrases(automation)
+
+        /** A name with an article is said after a letter without it: "הבית" of "תוסיפו לבית". */
+        fun withoutArticle(names: List<String>): List<String> =
+            names.flatMap { name -> listOfNotNull(name, name.trim().removePrefix("ה").takeIf { it.length > 2 }) }
+
+        /** The [titles], and the name that every note has in turn ("לפתק האחרון"). */
+        fun ofNotes(titles: List<String>): List<String> = withoutArticle(titles) + LAST_NOTE
     }
 }

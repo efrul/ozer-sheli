@@ -16,9 +16,11 @@ import android.net.NetworkInfo
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Looper
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.DeviceEvents
+import io.github.efrul.ozersheli.builtins.PhoneEvents
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.bluetoothOutput
 import kotlinx.coroutines.CoroutineScope
@@ -282,5 +284,49 @@ class PhoneEventWatcherTest {
 
     private object BluetoothAdapterActions {
         const val STATE_CHANGED = "android.bluetooth.adapter.action.STATE_CHANGED"
+    }
+
+    @Test
+    fun `the phone is unlocked and its screen turns off, while an automation waits for it`() {
+        start()
+        app.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        watch(PhoneEvents.SCREEN)
+        app.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        app.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        idle()
+        assertEquals(listOf("unlocked", "off"), events.map { it["state"] })
+    }
+
+    @Test
+    fun `airplane mode is an event when it changes, and not what it was`() {
+        fun airplane(on: Boolean) {
+            Settings.Global.putInt(app.contentResolver, Settings.Global.AIRPLANE_MODE_ON, if (on) 1 else 0)
+            app.sendBroadcast(Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED))
+            idle()
+        }
+        start()
+        airplane(true)
+        watch(PhoneEvents.MODE)
+        airplane(true)
+        assertTrue(events.toString(), events.isEmpty())
+        airplane(false)
+        airplane(true)
+        assertEquals(listOf("airplane_off", "airplane_on"), events.map { it["state"] })
+    }
+
+    @Test
+    fun `calls reach the app only while an automation waits for one`() {
+        val receiver = ComponentName(app, CallEventReceiver::class.java)
+        start()
+        watch(PhoneEvents.CALL)
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            app.packageManager.getComponentEnabledSetting(receiver),
+        )
+        watch()
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            app.packageManager.getComponentEnabledSetting(receiver),
+        )
     }
 }

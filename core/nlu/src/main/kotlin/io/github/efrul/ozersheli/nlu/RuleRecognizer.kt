@@ -414,13 +414,18 @@ class RuleRecognizer @JvmOverloads constructor(
             }
             val words = Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }.map { it.text }
             val isKnown = names.distance(words) != null
-            if (spec.known == Known.ADDRESSES) {
-                if (wordless && !isKnown) return null
-                if (wordless) addresses++
-                continue
+            when {
+                spec.known == Known.ADDRESSES -> if (wordless) if (isKnown) addresses++ else return null
+
+                isKnown -> found++
+
+                spec.knownOnly -> return null
+
+                spec.known != Known.ARTISTS -> unknown++
+
+                // Not all music is known, but "השיר הבא שלי יהיה על אהבה" tells something, and names no song.
+                words.any { it in TELLS } -> return m.withScore(m.score * TELLING, unknown = 1)
             }
-            if (!isKnown && spec.knownOnly) return null
-            if (isKnown) found++ else unknown++
         }
         if (addresses > 0) {
             // "לחיפה" does not lack where from: it is not asked for that way.
@@ -467,8 +472,11 @@ class RuleRecognizer @JvmOverloads constructor(
                 listItems = listItems(m),
                 whole = m.whole,
             ),
-            mayBeSeveral = intent.slots.values.any { it.type == SlotType.LIST } &&
-                params.values.any { it is SlotValue.Text && holdsCommand(it.value) },
+            mayBeSeveral = params.values.any { it is SlotValue.Text && startsNext(it.value) } ||
+                (
+                    intent.slots.values.any { it.type == SlotType.LIST } &&
+                        params.values.any { it is SlotValue.Text && holdsCommand(it.value) }
+                    ),
             isAddress = m.template.wordless && m.captures.any { intent.slots[it.name]?.known == Known.ADDRESSES },
         )
     }
@@ -476,6 +484,10 @@ class RuleRecognizer @JvmOverloads constructor(
     /** Whether a command comes in the middle of [text], what goes into a list: "חלב ותתקשר", "תדליק את הפנס ותוסיף חלב". */
     private fun holdsCommand(text: String): Boolean =
         keysOf(text).drop(1).any { it in commandForms || (it.startsWith("ו") && it.substring(1) in commandForms) }
+
+    /** Whether [text] is the next request, and no value: "ותתקשר לרופא" of "תבטל את התזכורת ותתקשר לרופא". */
+    private fun startsNext(text: String): Boolean =
+        keysOf(text).firstOrNull()?.let { it.startsWith("ו") && it.substring(1) in commandForms } == true
 
     /**
      * A range of two times with a part of day said once, at its end ("בין שבע לתשע בערב"): the part of day is the
@@ -754,6 +766,12 @@ class RuleRecognizer @JvmOverloads constructor(
 
         /** The score of a reading that lacks a value which only the request can give ([SlotSpec.asked]). */
         const val UNSAID_VALUE = 0.8
+
+        /** With one of these it is a sentence, and hardly the name of a song. */
+        private val TELLS = setOf("היה", "הייתה", "היתה", "היו", "יהיה", "תהיה", "יהיו")
+
+        /** The score of a reading that takes a sentence for a name: it is asked about, and does not run. */
+        const val TELLING = 0.85
 
         /** Template words of a reading that is only a verb and a name ("תפעילו את …"). */
         private const val NAME_ONLY_WORDS = 2

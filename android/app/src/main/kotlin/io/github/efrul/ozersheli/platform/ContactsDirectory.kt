@@ -9,6 +9,24 @@ import io.github.efrul.ozersheli.data.repo.HebrewText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Which number of a contact was asked for: "בנייד", "בבית", "בעבודה". [word] is its [ContactPhone.kind]. */
+enum class PhoneLine(val id: String, val word: String) {
+    MOBILE("mobile", "נייד"),
+    HOME("home", "בית"),
+    WORK("work", "עבודה"),
+    ;
+
+    /** A number with no kind of its own that starts as mobile numbers do in Israel is a mobile one. */
+    fun of(phone: ContactPhone): Boolean = when (phone.kind) {
+        null -> this == MOBILE && phone.international.startsWith("+9725")
+        else -> phone.kind == word
+    }
+
+    companion object {
+        fun of(id: String?): PhoneLine? = entries.firstOrNull { it.id == id }
+    }
+}
+
 /** A phone number of a contact, with its [kind] as the contact card says it ("נייד", "בית", or the user's label). */
 data class ContactPhone(
     val contactId: Long,
@@ -68,34 +86,49 @@ class ContactsDirectory private constructor(
         return source.phones().groupBy { it.contactId to it.name }.flatMap { (contact, phones) ->
             val full = normalize(contact.second)
             val nicks = nicknames[contact.first].orEmpty().map(::normalize).filter { it.isNotEmpty() }
-            phones.map { Named(it, full, nicks) }
+            val said = ContactName.said(contact.second)
+            phones.map { Named(it.copy(name = said), full, nicks) }
         }
     }
 
-    suspend fun find(query: String, limit: Int = 5): List<ContactMatch> = withContext(Dispatchers.IO) {
-        if (!canRead()) return@withContext emptyList()
-        val key = normalize(query)
-        if (key.isEmpty()) return@withContext emptyList()
-        val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
-        // The contact picked before for this very name, after "לאיזה נועם?" (U7), comes first, but only while the name
-        // still fits it: a contact id can name someone else, such as on a new phone that the choice came to in a
-        // backup, and then the assistant would call them without asking.
-        val picked = choices.picked(key)
-        (if (once) kept else read())
-            .map { named ->
-                val score = keys.maxOf { rankOf(it, named.full, named.nicknames) }
-                val remembered = named.phone.contactId == picked && score >= FIRST_WORD
-                ContactMatch(named.phone, if (remembered) FULL_NAME else score, remembered)
-            }
-            .filter { it.score >= MIN_SCORE }
-            .sortedWith(
-                compareByDescending<ContactMatch> { it.remembered }
-                    .thenByDescending { it.score }
-                    .thenByDescending { it.phone.primary },
-            )
-            .distinctBy { it.phone.contactId }
-            .take(limit)
+    /**
+     * The contacts that [query] fits, the best first, one number of each. With [line], only that number of theirs, and a
+     * contact whose own name says it ("אמא בית") comes before them.
+     */
+    suspend fun find(query: String, limit: Int = 5, line: PhoneLine? = null): List<ContactMatch> {
+        if (line == null) return search(query, limit) { true }
+        val named = listOf("$query ${line.word}", "$query ב${line.word}").firstNotNullOfOrNull { name ->
+            search(name, limit) { true }.filter { it.score >= FULL_NAME }.takeIf { it.isNotEmpty() }
+        }
+        return named ?: search(query, limit) { line.of(it) }
     }
+
+    private suspend fun search(query: String, limit: Int, wanted: (ContactPhone) -> Boolean): List<ContactMatch> =
+        withContext(Dispatchers.IO) {
+            if (!canRead()) return@withContext emptyList()
+            val key = normalize(query)
+            if (key.isEmpty()) return@withContext emptyList()
+            val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
+            // The contact picked before for this very name, after "לאיזה נועם?" (U7), comes first, but only while the name
+            // still fits it: a contact id can name someone else, such as on a new phone that the choice came to in a
+            // backup, and then the assistant would call them without asking.
+            val picked = choices.picked(key)
+            (if (once) kept else read())
+                .filter { wanted(it.phone) }
+                .map { named ->
+                    val score = keys.maxOf { rankOf(it, named.full, named.nicknames) }
+                    val remembered = named.phone.contactId == picked && score >= FIRST_WORD
+                    ContactMatch(named.phone, if (remembered) FULL_NAME else score, remembered)
+                }
+                .filter { it.score >= MIN_SCORE }
+                .sortedWith(
+                    compareByDescending<ContactMatch> { it.remembered }
+                        .thenByDescending { it.score }
+                        .thenByDescending { it.phone.primary },
+                )
+                .distinctBy { it.phone.contactId }
+                .take(limit)
+        }
 
     /**
      * What the contacts are called, for a name that is a whole request (docs/nlu/stage1-rules.md §2.4): each by its full
@@ -106,6 +139,26 @@ class ContactsDirectory private constructor(
         val names = read().flatMapTo(LinkedHashSet()) { listOf(it.full, it.full.substringBefore(' ')) + it.nicknames }
         for (relation in RELATIONS) if (relation.any(names::contains)) names += relation
         names.filter { it.length > 1 }
+    }
+
+    /**
+     * Every number of those that [query] names (`contacts.numbers`): of the one that is clearly meant, or of the ones it
+     * fits as well, and with [all] of everyone with that name in theirs ("כל המספרים של נועם").
+     */
+    suspend fun numbers(query: String, all: Boolean, limit: Int = 20): List<ContactPhone> {
+        val matches = find(query, limit)
+        val best = matches.firstOrNull() ?: return emptyList()
+        val meant = when {
+            all -> matches.filter { it.score >= minOf(IN_NAME, best.score - CLOSE) }
+            ambiguous(matches) -> matches.filter { it.score >= best.score - CLOSE }
+            else -> listOf(best)
+        }.map { it.phone.contactId }
+        return withContext(Dispatchers.IO) { if (once) kept else read() }
+            .map { it.phone }
+            .filter { it.contactId in meant }
+            .sortedWith(compareBy<ContactPhone> { meant.indexOf(it.contactId) }.thenByDescending { it.primary })
+            .distinctBy { it.contactId to it.international }
+            .take(limit)
     }
 
     /** Remembers that [query] means the contact [contactId], picked after "לאיזה…?". */
@@ -127,6 +180,9 @@ class ContactsDirectory private constructor(
 
         /** Scores this close are the same answer to the name. */
         private const val CLOSE = 0.015
+
+        /** A name with the word that was said in it, first or later, and not one that only sounds near. */
+        private const val IN_NAME = 0.93
 
         /** The lowest score that counts as a match. */
         const val MIN_SCORE = 0.7

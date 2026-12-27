@@ -28,6 +28,9 @@ sealed interface SpeechEvent {
     /** Hypotheses best first, with confidences when the engine gives them. */
     data class Final(val hypotheses: List<String>, val confidences: List<Float>) : SpeechEvent
 
+    /** The words up to a pause of a long dictation, best first; it goes on listening ([LongSpeech]). */
+    data class Piece(val hypotheses: List<String>) : SpeechEvent
+
     data class Error(val error: SpeechError) : SpeechEvent
 }
 

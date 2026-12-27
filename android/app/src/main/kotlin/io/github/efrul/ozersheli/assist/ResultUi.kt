@@ -46,6 +46,9 @@ enum class ResultAction(
     TYPE_INSTEAD(R.string.action_type_instead, OzerIcons.Keyboard),
     LISTEN_AGAIN(R.string.action_listen_again, OzerIcons.Mic, primary = true),
     SPEECH_SETTINGS(R.string.action_speech_settings, OzerIcons.Settings),
+
+    /** An automation of a place that was not saved ([Failures.isUnknownPlace]): the settings of the places. */
+    PLACES(R.string.action_places, OzerIcons.Place, primary = true),
     GRANT_MIC(R.string.action_grant_mic, OzerIcons.Mic, primary = true),
     GRANT_CONTACTS(
         R.string.action_grant_contacts,
@@ -76,6 +79,22 @@ enum class ResultAction(
         OzerIcons.Call,
         primary = true,
         permission = Manifest.permission.CALL_PHONE,
+    ),
+
+    /** "לסיים את השיחה". In the same group of permissions as [GRANT_PHONE]: with it Android asks nothing more. */
+    GRANT_END_CALL(
+        R.string.action_grant_end_call,
+        OzerIcons.Call,
+        primary = true,
+        permission = Manifest.permission.ANSWER_PHONE_CALLS,
+    ),
+
+    /** Automations that wait for a call ("כשאמא מתקשרת"). */
+    GRANT_PHONE_STATE(
+        R.string.action_grant_phone_state,
+        OzerIcons.Call,
+        primary = true,
+        permission = Manifest.permission.READ_PHONE_STATE,
     ),
 
     /**
@@ -114,6 +133,14 @@ enum class ResultAction(
         permission = AndroidNotifications.ACCESS,
     ),
 
+    /** Which app is in front ("כשאני פותח את וייז"): a special access too. */
+    USAGE_ACCESS(
+        R.string.action_grant_usage,
+        OzerIcons.Settings,
+        primary = true,
+        permission = Manifest.permission.PACKAGE_USAGE_STATS,
+    ),
+
     /** The request waits for the phone to be unlocked ([PrivacyGate.LOCKED]), and runs once it is. */
     UNLOCK(R.string.action_unlock, OzerIcons.LockOpen, primary = true),
 
@@ -124,7 +151,7 @@ enum class ResultAction(
 
     companion object {
         private val SENDS = setOf("sms.compose", "sms.send", "map.send", "notifications.reply")
-        private val DELETES = setOf("notes.delete")
+        private val DELETES = setOf("notes.delete", "automations.delete")
 
         /** The button that lets the tool [toolId] go on, saying what will happen when that is known. */
         fun confirming(toolId: String?): ResultAction = when (toolId) {
@@ -197,6 +224,8 @@ data class ResultUi(
     /** Confirmation token for [ResultAction.CONFIRM]. */
     val token: String? = null,
     val toolId: String? = null,
+    /** Where what was done lives in the app: what "פתח" opens. */
+    val place: AnswerPlace? = null,
     /** Simple actions close the overlay by themselves after a few seconds (docs/design/screens.md §3). */
     val autoClose: Boolean = false,
     /** The engine asked a question; the next request answers it. */
@@ -247,7 +276,8 @@ private const val READING_PER_CHAR_MS = 100L
  * other part, and not one block of text. An answer of one sentence is one part.
  */
 object AnswerParts {
-    private val SENTENCE_END = Regex("(?<=[.!?])\\s+")
+    /** The dot of an initial ("א. ב. יהושע") ends no sentence. */
+    private val SENTENCE_END = Regex("""(?<=[.!?])(?<!(?:^|[\s.(])\p{L}\.)\s+""")
 
     fun of(text: String): List<String> {
         val parts = text.split('\n').flatMap { it.split(SENTENCE_END) }.map { it.trim() }.filter { it.isNotEmpty() }
@@ -334,6 +364,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             chips = followUps.map { it.toChip() },
             editable = card?.toolId != null,
             toolId = card?.toolId,
+            place = AnswerPlace.of(card?.toolId, card?.data.orEmpty()),
             // "לאיזה נועם?" is answered by a tap on a row, or by its name.
             awaitingAnswer = asksWhich,
         ).closingWhenRead()
@@ -392,6 +423,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
                 when {
                     locked -> ResultAction.UNLOCK
                     Failures.isInTheWords(reason) -> ResultAction.EDIT
+                    Failures.isUnknownPlace(reason) -> ResultAction.PLACES
                     else -> ResultAction.granting(MissingAccess.permission(reason)) ?: ResultAction.RETRY
                 },
             ),

@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AutomationTool
+import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanStep
 import kotlinx.serialization.json.JsonPrimitive
@@ -41,7 +42,7 @@ sealed interface Opens {
     /** `trigger.zmanim`: one of the day's times, or a while before or after it. */
     data object Zman : Opens
 
-    /** [tool], `trigger.place.arrive` or `.leave`: one of the saved places, or a new one. */
+    /** [tool], `trigger.place.arrive`, `.leave` or `condition.place`: one of the saved places, or a new one. */
     data class Place(val tool: String) : Opens
 
     /** `condition.time.between`. */
@@ -50,11 +51,23 @@ sealed interface Opens {
     /** `condition.weekday`. */
     data object Days : Opens
 
-    /** The start of a request, which is finished in words ("תזכירו לי "). */
-    data class Words(@param:StringRes val start: Int) : Opens
+    /** `condition.monthday`. */
+    data object MonthDays : Opens
+
+    /** Something that happens, and what may be chosen about it: who wrote, which app. */
+    data class Happens(val what: Happening) : Opens
+
+    /** Words that are kept as they are written, and what is chosen next to them. */
+    data class Text(val what: Written) : Opens
+
+    /** `steps.wait`: how long. */
+    data object Wait : Opens
 
     /** A tool of an added pack, without a look of its own here: its params, one under another. */
     data class Values(val tool: AutomationTool) : Opens
+
+    /** What the app itself does, for a personal action to do ([ReadyActions]). */
+    data object Ready : Opens
 
     /** The installed apps, and then what the chosen one opens ([AppPicks]). */
     data object Apps : Opens
@@ -86,7 +99,9 @@ object AutomationTiles {
         val ids = loaded.mapTo(mutableSetOf()) { it.id }
         val known = own.flatMapTo(mutableSetOf<String>()) { it.tools.asList() } + SAID_BY_OTHERS
         return own.filter { it.tools.first() in ids }.map { it.tile } + loaded.filter { it.id !in known }.map { tool ->
-            val icon = tool.icon?.let(OzerIcons::byName) ?: AutomationPieces.triggerIcon(PlanCall(tool.id))
+            // The one the page shows it with, when it has one, and else the pack's.
+            val icon = AutomationPieces.triggerIcon(PlanCall(tool.id)).takeIf { it != OzerIcons.Bolt }
+                ?: tool.icon?.let(OzerIcons::byName) ?: OzerIcons.Bolt
             val opens = if (tool.params.isEmpty()) Opens.Part(PlanCall(tool.id)) else Opens.Values(tool)
             PartTile(TileLabel(text = tool.name), icon, opens)
         }
@@ -129,6 +144,9 @@ object AutomationTiles {
 
     private fun condition(@StringRes label: Int, icon: Int, tool: String) =
         Own(PartTile(TileLabel(label), icon, Opens.Part(PlanCall(tool))), tool)
+
+    private fun happens(@StringRes label: Int, icon: Int, what: Happening) =
+        Own(PartTile(TileLabel(label), icon, Opens.Happens(what)), *what.tools)
 
     private val TRIGGERS = listOf(
         Own(
@@ -186,12 +204,60 @@ object AutomationTiles {
             R.string.pick_plug,
             R.string.pick_unplug,
         ),
+        happens(R.string.pick_message, OzerIcons.Chat, Happening.MESSAGE),
+        happens(R.string.pick_call, OzerIcons.Call, Happening.CALL),
+        happens(R.string.pick_alert, OzerIcons.Notifications, Happening.ALERT),
+        happens(R.string.pick_calendar, OzerIcons.Today, Happening.CALENDAR),
+        happens(R.string.pick_app, OzerIcons.Apps, Happening.APP),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_phone),
+                OzerIcons.Smartphone,
+                Opens.Options(
+                    listOf(
+                        option(R.string.pick_phone_unlock, call("trigger.screen.unlock"), OzerIcons.LockOpen),
+                        option(R.string.pick_phone_on, call(SCREEN, "state" to "on"), OzerIcons.Smartphone),
+                        option(R.string.pick_phone_off, call(SCREEN, "state" to "off"), OzerIcons.Smartphone),
+                        option(R.string.pick_phone_start, call("trigger.phone.start"), OzerIcons.Bolt),
+                    ),
+                ),
+            ),
+            "trigger.screen.unlock",
+            SCREEN,
+            "trigger.phone.start",
+        ),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_mode),
+                OzerIcons.DoNotDisturb,
+                Opens.Options(
+                    listOf(
+                        option(R.string.pick_mode_silent, call(MODE, "state" to "silent"), OzerIcons.DoNotDisturb),
+                        option(R.string.pick_mode_vibrate, call(MODE, "state" to "vibrate"), OzerIcons.Smartphone),
+                        option(R.string.pick_mode_ring, call(MODE, "state" to "normal"), OzerIcons.Volume),
+                        option(R.string.pick_mode_airplane_on, call(MODE, "state" to "airplane_on"), OzerIcons.Flight),
+                        option(
+                            R.string.pick_mode_airplane_off,
+                            call(MODE, "state" to "airplane_off"),
+                            OzerIcons.Flight,
+                        ),
+                        option(R.string.pick_mode_saver_on, call(MODE, "state" to "saver_on"), OzerIcons.Battery),
+                        option(R.string.pick_mode_saver_off, call(MODE, "state" to "saver_off"), OzerIcons.Battery),
+                    ),
+                ),
+            ),
+            MODE,
+        ),
+        happens(R.string.pick_tag, OzerIcons.Smartphone, Happening.TAG),
     )
 
     private val CONDITIONS = listOf(
         Own(PartTile(TileLabel(R.string.pick_hours), OzerIcons.Schedule, Opens.Hours), "condition.time.between"),
         Own(PartTile(TileLabel(R.string.pick_days), OzerIcons.Today, Opens.Days), "condition.weekday"),
+        Own(PartTile(TileLabel(R.string.pick_monthday), OzerIcons.Month, Opens.MonthDays), "condition.monthday"),
         condition(R.string.pick_shabbat, OzerIcons.Candle, "condition.is_shabbat"),
+        place(R.string.pick_place, OzerIcons.Place, AT_PLACE),
+        happens(R.string.pick_zman, OzerIcons.Sun, Happening.SUN),
         condition(R.string.pick_charging, OzerIcons.Charging, "condition.charging"),
         Own(
             PartTile(
@@ -215,7 +281,29 @@ object AutomationTiles {
         condition(R.string.automation_wifi, OzerIcons.Wifi, "condition.wifi"),
         condition(R.string.automation_bluetooth, OzerIcons.Bluetooth, "condition.bluetooth"),
         Own(ringer(R.string.pick_ringer, OzerIcons.Volume, "condition.ringer"), "condition.ringer"),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_phone),
+                OzerIcons.Smartphone,
+                Opens.Options(
+                    listOf(
+                        phone(R.string.pick_now_locked, "locked", OzerIcons.Lock),
+                        phone(R.string.pick_now_unlocked, "unlocked", OzerIcons.LockOpen),
+                        phone(R.string.pick_now_screen_on, "screen_on", OzerIcons.Smartphone),
+                        phone(R.string.pick_now_screen_off, "screen_off", OzerIcons.Smartphone),
+                        phone(R.string.pick_now_call, "call", OzerIcons.Call),
+                        phone(R.string.pick_now_music, "music", OzerIcons.Music),
+                        phone(R.string.pick_now_dnd, "dnd", OzerIcons.DoNotDisturb),
+                        phone(R.string.pick_now_airplane, "airplane", OzerIcons.Flight),
+                        phone(R.string.pick_now_saver, "saver", OzerIcons.Battery),
+                    ),
+                ),
+            ),
+            PHONE,
+        ),
     )
+
+    private fun phone(@StringRes label: Int, now: String, icon: Int) = option(label, call(PHONE, "state" to now), icon)
 
     /** The three modes of the ringer, for the condition and for the action. */
     private fun ringer(@StringRes label: Int, icon: Int, tool: String) = PartTile(
@@ -233,8 +321,21 @@ object AutomationTiles {
     /** Arriving at a place; any other trigger of a place is of leaving it. */
     const val ARRIVE = "trigger.place.arrive"
 
+    /** Being at a place now. */
+    const val AT_PLACE = "condition.place"
+
+    private const val PHONE = "condition.phone"
+    private const val MODE = "trigger.mode"
+    private const val SCREEN = "trigger.screen.state"
+
     /** Triggers whose moments the app's own tiles offer already, in other words. */
-    private val SAID_BY_OTHERS = setOf("trigger.place.depart", "trigger.charged")
+    private val SAID_BY_OTHERS = setOf(
+        "trigger.place.depart",
+        "trigger.place.new",
+        "trigger.place.toward",
+        "condition.place.new",
+        "trigger.charged",
+    )
 
     /** "הדלקה" and "כיבוי" of [tool]. */
     private fun switch(@StringRes label: Int, icon: Int, tool: String, vararg args: Pair<String, Any>) = PartTile(
@@ -254,28 +355,53 @@ object AutomationTiles {
         Opens.Options(levels.map { option(R.string.pick_percent, call(tool, "level" to it), icon, it) }),
     )
 
-    private fun words(@StringRes label: Int, icon: Int, @StringRes start: Int) =
-        PartTile(TileLabel(label), icon, Opens.Words(start))
+    private fun written(@StringRes label: Int, icon: Int, what: Written) =
+        PartTile(TileLabel(label), icon, Opens.Text(what))
 
     /**
-     * The tiles of "מה לעשות?": what is done most, the beginnings of requests in words, and what is picked from the
-     * phone and its apps. Wi-Fi and Bluetooth come late: Android lets no app switch them by itself, so they only open
+     * The tiles of "מה לעשות?": what is done most, what has words of the user's in it ([Written]), and what is picked
+     * from the phone and its apps. Wi-Fi and Bluetooth come late: Android lets no app switch them by itself, so they only open
      * their panel. An intent is last, for whoever knows what it is.
      */
     val actions: List<PartTile> = listOf(
-        words(R.string.pick_reminder, OzerIcons.Reminder, R.string.pick_reminder_words),
+        written(R.string.pick_reminder, OzerIcons.Reminder, Written.REMINDER),
         ringer(R.string.pick_quiet, OzerIcons.DoNotDisturb, "ringer.set"),
         level(R.string.pick_volume, OzerIcons.Volume, "volume.set", 20, 40, 80),
         level(R.string.pick_brightness, OzerIcons.Brightness, "brightness.set", 30, 60, 100),
         switch(R.string.automation_torch, OzerIcons.Torch, "torch.set"),
-        words(R.string.pick_music, OzerIcons.Music, R.string.pick_music_words),
-        words(R.string.pick_message, OzerIcons.Chat, R.string.pick_message_words),
+        written(R.string.pick_music, OzerIcons.Music, Written.MUSIC),
+        written(R.string.pick_message, OzerIcons.Chat, Written.MESSAGE),
+        written(R.string.pick_navigate, OzerIcons.Navigation, Written.NAVIGATE),
+        written(R.string.pick_note, OzerIcons.Note, Written.NOTE),
+        PartTile(TileLabel(R.string.pick_wait), OzerIcons.Timer, Opens.Wait),
+        written(R.string.pick_speak, OzerIcons.Speak, Written.SPEAK),
+        written(R.string.pick_alert, OzerIcons.Notifications, Written.NOTIFY),
         PartTile(TileLabel(R.string.pick_app), OzerIcons.Apps, Opens.Apps),
         PartTile(TileLabel(R.string.phone_settings), OzerIcons.Settings, Opens.Settings),
         switch(R.string.automation_wifi, OzerIcons.Wifi, "setting.switch", "setting" to "wifi"),
         switch(R.string.automation_bluetooth, OzerIcons.Bluetooth, "setting.switch", "setting" to "bluetooth"),
+        PartTile(TileLabel(R.string.pick_buzz), OzerIcons.Smartphone, Opens.Part(PlanCall("phone.vibrate"))),
+        written(R.string.pick_copy, OzerIcons.Copy, Written.COPY),
+        switch(R.string.pick_rotation, OzerIcons.Smartphone, "rotation.set"),
+        PartTile(
+            TileLabel(R.string.pick_timeout),
+            OzerIcons.Smartphone,
+            Opens.Options(
+                listOf(1, 2, 5, 10, 30).map {
+                    val seconds = it * 60
+                    TileOption(
+                        TileLabel(text = HebrewText.duration(seconds.toLong())),
+                        call("screen.timeout", "duration" to seconds),
+                        OzerIcons.Smartphone,
+                    )
+                },
+            ),
+        ),
         PartTile(TileLabel(R.string.pick_intent), OzerIcons.Code, Opens.ByHand),
     )
+
+    /** Before [actions] on the page of a personal action: the app's own ones. */
+    val ready = PartTile(TileLabel(R.string.pick_ready), OzerIcons.Bolt, Opens.Ready)
 
     /** What a tile of [actions] makes, as a step. */
     fun step(call: PlanCall): PlanStep = PlanStep(id = "", call = call.call, args = call.args)

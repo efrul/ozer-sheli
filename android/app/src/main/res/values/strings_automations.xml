@@ -4,6 +4,8 @@
     <!-- What a step does, on its row and in the list. %1$s: "וויפי", "פנס". -->
     <string name="automation_turn_on">להדליק %1$s</string>
     <string name="automation_turn_off">לכבות %1$s</string>
+    <!-- On when it is off, and off when it is on. -->
+    <string name="automation_switch_over">להחליף מצב: %1$s</string>
     <string name="automation_torch">פנס</string>
     <string name="automation_wifi">וויפי</string>
     <string name="automation_bluetooth">בלוטות׳</string>
@@ -26,6 +28,17 @@
     <string name="automation_reminder">תזכורת: %1$s</string>
     <!-- %1$s: "בעוד שעה", "מחר בשמונה", as it was said. -->
     <string name="automation_reminder_later">תזכורת %1$s: %2$s</string>
+    <string name="automation_note">פתק: %1$s</string>
+    <string name="automation_music">לנגן: %1$s</string>
+    <string name="automation_navigate">לנווט %1$s</string>
+    <!-- Steps without a value that is asked for each time. -->
+    <string name="automation_reminder_open">תזכורת</string>
+    <string name="automation_note_open">פתק</string>
+    <string name="automation_music_open">לנגן</string>
+    <string name="automation_navigate_open">לנווט</string>
+    <!-- %1$s: "לאמא", "ל-David". %2$s: what is written. -->
+    <string name="automation_sms">הודעה %1$s: %2$s</string>
+    <string name="automation_whatsapp">וואטסאפ %1$s: %2$s</string>
     <string name="automation_step">פעולה</string>
     <!-- A trigger whose place has no position yet. %1$s: "הביתה", "מהעבודה". -->
     <string name="automation_arrive">כשמגיעים %1$s</string>
@@ -103,6 +116,13 @@
     <string name="automation_restore">להחזיר למה שהיה</string>
     <!-- %1$s: "כשמנתקים אוזניות", %2$s: "תזכורת: לקחת כביסה". -->
     <string name="automation_restore_not">%1$s. לא יחזור: %2$s</string>
+    <string name="automation_wait">להמתין %1$s</string>
+    <string name="automation_speak">לומר בקול: %1$s</string>
+    <string name="automation_alert">התראה: %1$s</string>
+    <string name="automation_copy">להעתיק ללוח: %1$s</string>
+    <string name="automation_buzz">להרטיט את הטלפון</string>
+    <string name="automation_rotation">סיבוב אוטומטי</string>
+    <string name="automation_timeout">לכבות את המסך אחרי %1$s</string>
     <string name="automation_once">פעם אחת, %1$s</string>
     <!-- %1$s: "הבית", "סבתא". -->
     <string name="automation_place_unknown">עוד לא שמור איפה %1$s</string>
@@ -121,6 +141,11 @@
     <string name="automation_leave_new_title">לשמור את האוטומציה?</string>
     <string name="automation_leave_new_body">אחרת מה שנבחר כאן יימחק.</string>
     <string name="automation_leave_discard">לא לשמור</string>
+    <!-- Leaving a page that something is still missing on, so that it cannot be saved. -->
+    <string name="page_leave_title">לצאת בלי לשמור?</string>
+    <string name="page_leave_body">עוד חסר כאן משהו, ולכן אי אפשר לשמור. מה שהשתנה יימחק.</string>
+    <string name="page_leave_stay">להישאר</string>
+    <string name="page_leave_go">יציאה</string>
     <string name="automation_try">ניסיון עכשיו</string>
     <string name="automation_try_remove">הסרה</string>
 
@@ -153,6 +178,12 @@
     <string name="pick_when">מתי?</string>
     <string name="pick_if">רק אם</string>
     <string name="pick_do">מה לעשות?</string>
+    <!-- What the app itself does, on the page of a personal action, in four groups. -->
+    <string name="pick_ready">פעולות מוכנות</string>
+    <string name="pick_ready_switches">מתגים</string>
+    <string name="pick_ready_screens">מסכים</string>
+    <string name="pick_ready_requests">בקשות</string>
+    <string name="pick_ready_starts">האזנה והקלדה</string>
     <string name="pick_said">אומרים לעוזר</string>
     <string name="pick_clock">שעה קבועה</string>
     <string name="pick_clock_title">באיזו שעה?</string>
@@ -174,11 +205,84 @@
     <string name="pick_battery_full">מלאה</string>
     <string name="pick_charger">מטען</string>
     <string name="pick_hours">בין שעות</string>
+    <string name="pick_call">שיחה</string>
+    <string name="pick_alert">התראה</string>
+    <string name="pick_calendar">היומן</string>
+    <string name="pick_phone">הטלפון</string>
+    <string name="pick_phone_unlock">פותחים את הנעילה</string>
+    <string name="pick_phone_on">המסך נדלק</string>
+    <string name="pick_phone_off">המסך נכבה</string>
+    <string name="pick_phone_start">הטלפון הופעל מחדש</string>
+    <string name="pick_tag">תג NFC</string>
+    <string name="pick_tag_name">שם התג (לא חובה)</string>
+    <string name="pick_tag_note">אחרי השמירה מצמידים את הטלפון לתג, והוא נלמד. בלי שם, כל תג מפעיל.</string>
+    <string name="pick_app_opens">נפתחת</string>
+    <string name="pick_app_closes">נסגרת</string>
+    <string name="pick_app_which">איזו אפליקציה?</string>
+    <string name="pick_from_anyone">מכל אחד</string>
+    <string name="pick_from_one">מאדם מסוים</string>
+    <string name="pick_from_who">ממי?</string>
+    <string name="pick_from_note">השם של האדם או של הקבוצה, כמו שהוא מופיע בהתראה.</string>
+    <string name="pick_alert_app">מאיזו אפליקציה?</string>
+    <string name="pick_alert_words">מילים שכתובות בה</string>
+    <string name="pick_alert_note">מספיק אחד מהשניים.</string>
+    <string name="pick_call_any">כל שיחה נכנסת</string>
+    <string name="pick_call_who">מי מתקשר?</string>
+    <string name="pick_call_stranger">מספר לא מוכר</string>
+    <string name="pick_call_ended">השיחה נגמרת</string>
+    <string name="pick_call_missed">לא נענתה</string>
+    <string name="pick_event_starts">אירוע מתחיל</string>
+    <string name="pick_event_ends">אירוע נגמר</string>
+    <string name="pick_calendar_changes">היומן משתנה</string>
+    <string name="pick_event_when">מתי?</string>
+    <string name="pick_event_words">מילים בשם האירוע (לא חובה)</string>
+    <string name="pick_change_any">כל שינוי</string>
+    <string name="pick_change_added">אירוע נוסף</string>
+    <string name="pick_change_changed">אירוע השתנה</string>
+    <string name="pick_change_removed">אירוע נמחק</string>
+    <string name="pick_now_locked">נעול</string>
+    <string name="pick_now_unlocked">לא נעול</string>
+    <string name="pick_now_screen_on">המסך דלוק</string>
+    <string name="pick_now_screen_off">המסך כבוי</string>
+    <string name="pick_now_call">בזמן שיחה</string>
+    <string name="pick_now_music">מתנגנת מוזיקה</string>
+    <string name="pick_now_dnd">נא לא להפריע</string>
+    <string name="pick_now_airplane">מצב טיסה</string>
+    <string name="pick_now_saver">חיסכון בסוללה</string>
+    <string name="pick_mode">מצב משתנה</string>
+    <string name="pick_mode_silent">עובר לשקט</string>
+    <string name="pick_mode_vibrate">עובר לרטט</string>
+    <string name="pick_mode_ring">חוזר לצלצל</string>
+    <string name="pick_mode_airplane_on">מצב טיסה נדלק</string>
+    <string name="pick_mode_airplane_off">מצב טיסה נכבה</string>
+    <string name="pick_mode_saver_on">חיסכון בסוללה נדלק</string>
+    <string name="pick_mode_saver_off">חיסכון בסוללה נכבה</string>
+    <string name="pick_wait">המתנה</string>
+    <string name="pick_wait_note">הפעולות שאחריה באות כשהזמן עובר.</string>
+    <string name="pick_speak">אמירה בקול</string>
+    <string name="pick_speak_text">מה לומר?</string>
+    <string name="pick_notify_text">מה לכתוב בהתראה?</string>
+    <string name="pick_buzz">רטט קצר</string>
+    <string name="pick_copy">העתקה ללוח</string>
+    <string name="pick_copy_text">מה להעתיק?</string>
+    <string name="pick_rotation">סיבוב המסך</string>
+    <string name="pick_timeout">זמן עד כיבוי המסך</string>
+    <string name="pick_place">מקום</string>
+    <string name="pick_sun_dark">חשוך בחוץ</string>
+    <string name="pick_sun_light">אור בחוץ</string>
+    <string name="pick_sun_after">אחרי…</string>
+    <string name="pick_sun_before">לפני…</string>
     <string name="pick_hours_title">בין אילו שעות?</string>
     <string name="pick_hours_from">מ-</string>
     <string name="pick_hours_to">עד</string>
     <string name="pick_days">ימים בשבוע</string>
     <string name="pick_days_title">באילו ימים?</string>
+    <string name="pick_monthday">יום בחודש</string>
+    <string name="pick_month_start">תחילת החודש</string>
+    <string name="pick_month_middle">אמצע החודש</string>
+    <string name="pick_month_end">סוף החודש</string>
+    <string name="pick_month_last">היום האחרון</string>
+    <string name="pick_month_note">נגיעה ביום נוסף בוחרת את כל הימים שביניהם.</string>
     <string name="pick_shabbat">שבת או חג</string>
     <string name="pick_charging">בטעינה</string>
     <string name="pick_battery_low">סוללה נמוכה</string>
@@ -198,10 +302,30 @@
     <string name="pick_message">הודעה</string>
     <string name="pick_music">מוזיקה</string>
     <string name="pick_app">אפליקציה</string>
-    <!-- How a request starts, for the rest to be written: with a space at its end, except after a prefix letter. -->
-    <string name="pick_reminder_words">תזכירו לי\u0020</string>
-    <string name="pick_message_words">תשלחו הודעה ל</string>
-    <string name="pick_music_words">תנגנו את\u0020</string>
+    <string name="pick_note">פתק</string>
+    <!-- The words of a step, which are kept as they are written. -->
+    <string name="pick_reminder_text">על מה להזכיר?</string>
+    <string name="pick_message_to">למי?</string>
+    <string name="pick_message_text">מה לכתוב?</string>
+    <string name="pick_note_text">מה לרשום?</string>
+    <string name="pick_music_text">מה לנגן?</string>
+    <string name="pick_written_note">הטקסט נשאר בדיוק כמו שכתוב כאן.</string>
+    <string name="pick_navigate">ניווט</string>
+    <string name="pick_navigate_to">לאן?</string>
+    <string name="pick_navigate_other">מקום אחר</string>
+    <string name="pick_navigate_note">כתובת, או שם של מקום לחיפוש במפה.</string>
+    <string name="pick_ask">לשאול בכל פעם</string>
+    <string name="pick_ask_to">למי</string>
+    <string name="pick_ask_text">מה לכתוב</string>
+    <string name="pick_ask_note">העוזר ישאל כשהפעולה תרוץ.</string>
+    <string name="pick_music_note">שם של שיר, אמן, אלבום או פלייליסט.</string>
+    <string name="pick_message_sms">הודעה</string>
+    <string name="pick_message_whatsapp">וואטסאפ</string>
+    <!-- When the reminder comes, counted from the run. -->
+    <string name="pick_reminder_when">מתי</string>
+    <string name="pick_reminder_now">מיד</string>
+    <string name="pick_reminder_clock">בשעה…</string>
+    <string name="pick_reminder_set">בזמן שנקבע</string>
     <string name="pick_words">לכתוב במילים</string>
     <string name="pick_words_add">הוספה</string>
     <string name="pick_words_unclear">את זה לא הבנתי כפעולה אחת שלמה. אפשר לנסח אחרת, עם כל הפרטים.</string>
@@ -231,6 +355,7 @@
     <string name="pick_opinion_mga">לפי המג״א</string>
     <string name="pick_opinion_gra">לפי הגר״א</string>
     <!-- %1$s: "מחר ב-07:00". -->
+    <string name="pick_on_date">בתאריך…</string>
     <string name="pick_next">בפעם הבאה: %1$s</string>
 
     <!-- Said on more than one of these screens, and by a run. -->

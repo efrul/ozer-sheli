@@ -4,6 +4,7 @@ package io.github.efrul.ozersheli.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +25,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,13 +66,13 @@ fun HistoryScreen(
     initiallyOpen: Long? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(initiallyOpen) }
-    var confirmClear by remember { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
     val empty = !state.loading && state.groups.isEmpty()
     Scaffold(
         modifier = modifier,
         topBar = {
             OzerTopBar(title = stringResource(R.string.history_title), onBack = actions.onBack) {
-                if (!empty) {
+                if (state.groups.isNotEmpty()) {
                     ActionIcon(OzerIcons.Share, stringResource(R.string.history_export), actions.onExport)
                     ActionIcon(OzerIcons.Delete, stringResource(R.string.history_clear), { confirmClear = true })
                 }
@@ -206,7 +206,8 @@ private fun HistoryRowItem(
                 Text(row.time, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             }
             if (open) {
-                Row(
+                // With large letters on a small phone the three do not fit in one line.
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.padding(start = 20.dp),
                 ) {

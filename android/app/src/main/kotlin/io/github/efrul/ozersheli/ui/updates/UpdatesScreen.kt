@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -109,7 +108,7 @@ data class UpdatesActions(
  */
 @Composable
 fun UpdatesScreen(state: UpdatesUiState, actions: UpdatesActions, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    var editSource by remember { mutableStateOf(false) }
+    var editSource by rememberSaveable { mutableStateOf(false) }
     val updates = state.updates
     val off = state.settings.mode == UpdateMode.OFF
     Scaffold(

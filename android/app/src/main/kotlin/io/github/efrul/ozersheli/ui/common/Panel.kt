@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +39,7 @@ import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.designsystem.R as DsR
 
 /**
  * A panel that comes up from the bottom over a screen, to pick or to review something (docs/design/README.md, "גיליונות"):
@@ -81,8 +83,10 @@ fun Panel(
 
 @Composable
 private fun PanelHandle() {
+    val name = stringResource(DsR.string.ds_sheet_handle)
     Box(
         Modifier
+            .semantics { contentDescription = name }
             .fillMaxWidth()
             .heightIn(min = 26.dp),
         contentAlignment = Alignment.Center,

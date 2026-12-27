@@ -44,13 +44,13 @@ fun interface SavedPlaces {
 
 /** The places a trigger can wait for, and how the card says arriving at each and leaving it. */
 object Places {
-    /** A saved place: its name, where to ("הביתה") and where from ("מהבית"). */
-    data class Words(val name: String, val to: String, val from: String)
+    /** A saved place: its name, where to ("הביתה"), where from ("מהבית") and being there ("בבית"). */
+    data class Words(val name: String, val to: String, val from: String, val at: String)
 
     /** By id: `home` and `work`, as `places.saved` and the navigation pack's `saved_place` list name them. */
     val ALL: Map<String, Words> = linkedMapOf(
-        "home" to Words("הבית", "הביתה", "מהבית"),
-        "work" to Words("העבודה", "לעבודה", "מהעבודה"),
+        "home" to Words("הבית", "הביתה", "מהבית", "בבית"),
+        "work" to Words("העבודה", "לעבודה", "מהעבודה", "בעבודה"),
     )
 
     private val OTHER_NAMES = mapOf(
@@ -69,12 +69,13 @@ object Places {
 
     /**
      * How a place the user added is said, by its [name]: "לחדר כושר" and "מחדר כושר", "ל-IKEA". A name that starts with ה
-     * may have the article or only look so ("הסופר", "הדר"), and "אל" goes before both.
+     * may have the article or only look so ("הסופר", "הדר"): "אל" goes before both, and "ליד", which a circle around it is anyway.
      */
     fun named(name: String): Words = Words(
         name = name,
         to = if (name.startsWith('ה')) "אל $name" else prefixed('ל', name),
         from = prefixed('מ', name),
+        at = if (name.startsWith('ה')) "ליד $name" else prefixed('ב', name),
     )
 
     private fun prefixed(letter: Char, name: String) =
@@ -129,19 +130,21 @@ object PlacePresence {
  * for it ([SavedPlaces]); `radius` is how far from it still counts as there, in whole meters ([MIN_RADIUS] to
  * [MAX_RADIUS], [DEFAULT_RADIUS] when missing). Answers `watch: place`, `place`, `state`, `radius`, `latitude`,
  * `longitude`, `text` ("כשמגיעים הביתה") and `permissions`. Fails when no position is saved for the place, with "no
- * position saved for <place>", and with "unknown place '<place>'" for one the user removed.
+ * position saved for <place>", and with "unknown place '<place>'" for one the user removed. `state: toward`, leaving
+ * for it, always fails with [UNKNOWN_WAY], so that a tool can say what to ask for instead.
  */
 class TriggerPlace(private val places: SavedPlaces) : Builtin {
     override val id: String = "trigger.place"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
         val place = Args.requireText(args, "place").lowercase()
+        if (Args.text(args, "state")?.lowercase() == TOWARD) return@guarded BuiltinResult.fail(UNKNOWN_WAY)
         val words = places.words(place) ?: throw ArgumentException("unknown place '$place'")
         val state = Args.text(args, "state")?.lowercase() ?: DeviceEvents.ARRIVE
         if (state != DeviceEvents.ARRIVE && state != DeviceEvents.LEAVE) {
             throw ArgumentException("'state' is ${DeviceEvents.ARRIVE} or ${DeviceEvents.LEAVE}, not '$state'")
         }
-        val radius = radius(args)
+        val radius = PlaceArgs.radius(args)
         val position = places.position(place) ?: return@guarded BuiltinResult.fail("no position saved for $place")
         val text = if (state == DeviceEvents.ARRIVE) "כשמגיעים ${words.to}" else "כשיוצאים ${words.from}"
         DeviceArgs.answer(
@@ -159,15 +162,6 @@ class TriggerPlace(private val places: SavedPlaces) : Builtin {
         )
     }
 
-    private fun radius(args: Map<String, Any?>): Int {
-        val meters = Args.number(args, "radius") ?: return DEFAULT_RADIUS
-        if (meters != floor(meters) || meters < MIN_RADIUS || meters > MAX_RADIUS) {
-            val said = Numbers.format(meters)
-            throw ArgumentException("'radius' is whole meters from $MIN_RADIUS to $MAX_RADIUS, not $said")
-        }
-        return meters.toInt()
-    }
-
     companion object {
         /** Wide enough for a position found in the background, from Wi-Fi or cell towers, to land inside it. */
         const val DEFAULT_RADIUS = 150
@@ -176,5 +170,59 @@ class TriggerPlace(private val places: SavedPlaces) : Builtin {
         const val MIN_RADIUS = 50
 
         const val MAX_RADIUS = 10_000
+
+        /** "כשאני יוצא לסבתא": leaving, somewhere, for a place. */
+        private const val TOWARD = "toward"
+
+        /** What `toward` always fails with: a phone knows where it is, and not where it is going. */
+        const val UNKNOWN_WAY = "trigger.place: where to is not known"
+    }
+}
+
+/** Reading the arguments the place trigger and the place condition share. */
+private object PlaceArgs {
+    fun radius(args: Map<String, Any?>): Int {
+        val meters = Args.number(args, "radius") ?: return TriggerPlace.DEFAULT_RADIUS
+        if (meters != floor(meters) || meters < TriggerPlace.MIN_RADIUS || meters > TriggerPlace.MAX_RADIUS) {
+            val said = Numbers.format(meters)
+            throw ArgumentException(
+                "'radius' is whole meters from ${TriggerPlace.MIN_RADIUS} to ${TriggerPlace.MAX_RADIUS}, not $said",
+            )
+        }
+        return meters.toInt()
+    }
+}
+
+/** Whether the phone is at a place now, as [ConditionPlace] asks. The app reads it from Android; tests give it. */
+fun interface PhonePlace {
+    /** Whether the phone is within [radius] meters of [position], the position of [place]. */
+    suspend fun isAt(place: String, position: PlacePosition, radius: Int): Read<Boolean>
+
+    companion object {
+        /** A phone that does not say where it is: for `ozer`, where the condition only runs dry. */
+        val NONE: PhonePlace = PhonePlace { _, _, _ -> Read.Unknown("no phone") }
+    }
+}
+
+/**
+ * `condition.place { place, radius }`: whether the phone is at a saved place now ("אם אני בבית"), within `radius`
+ * meters of it, both as in [TriggerPlace]. Answers `value`, `text` ("כשנמצאים בבית") and `permissions`, and in a dry run
+ * no `value`, as the device conditions do. Fails as [TriggerPlace] does for a place with no position, and when the
+ * phone cannot say where it is.
+ */
+class ConditionPlace(private val places: SavedPlaces, private val phone: PhonePlace) : Builtin {
+    override val id: String = "condition.place"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val place = Args.requireText(args, "place").lowercase()
+        val words = places.words(place) ?: throw ArgumentException("unknown place '$place'")
+        val radius = PlaceArgs.radius(args)
+        val position = places.position(place) ?: return@guarded BuiltinResult.fail("no position saved for $place")
+        val text = "כשנמצאים ${words.at}"
+        val permissions = listOf(DeviceEvents.FINE_LOCATION, DeviceEvents.BACKGROUND_LOCATION)
+        if (context.dryRun) return@guarded DeviceConditions.answer(null, text, permissions = permissions)
+        DeviceConditions.checked(phone.isAt(place, position, radius)) {
+            DeviceConditions.answer(it, text, permissions = permissions)
+        }
     }
 }

@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.executors
 
 import android.Manifest
 import io.github.efrul.ozersheli.builtins.HebrewDateParts
+import io.github.efrul.ozersheli.builtins.MonthDays
+import io.github.efrul.ozersheli.builtins.SaidName
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.engine.Builtin
@@ -21,12 +23,14 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 import io.github.efrul.ozersheli.builtins.HebrewDates as KosherDates
 
 /**
  * `calendar.events`: what there is on a day (docs/design/screens.md §18), the events of both calendars and the
  * reminders. `date` is the day (today by default); `range: week` is the seven days from it, `range: two_days` it and the
  * day after it, and `range: next` the first event after now. A day that is past has only its events: a reminder that came is not one any more.
+ * `text` instead looks for what has that name ([SaidName]): the next one, or else the last one that was.
  *
  * → `count` (events), `reminders` (how many), `items` and `days` for the card ([planData]), `date`, `day` ("מחר"), and
  * `text`: a sentence with how many there are, then a line for each, all-day ones first ("מחר יש 2 אירועים ותזכורת
@@ -44,6 +48,11 @@ class CalendarEvents(
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val now = context.now
         val today = now.toLocalDate()
+        Args.string(args, "text")?.let { said ->
+            val plan = plans.find(today) { SaidName.isIn(said, it) }
+            val at = plan?.date ?: today
+            return result(listOfNotNull(plan), at, Agenda.dayLabel(at, today), Agenda.found(plan, said, today), now)
+        }
         val raw = Args.string(args, "date")
         val day = if (raw == null) today else parseDate(raw, now) ?: return BuiltinResult.fail("bad date: $raw")
         return when (Args.string(args, "range")?.lowercase()) {
@@ -257,6 +266,19 @@ internal object Agenda {
         return "האירוע הבא: ${dayLabel(plan.date, today)}$at, ${what(entry)}."
     }
 
+    /** "חתונה של דנה: ב-19 בינואר ב-19:00, בעוד 23 ימים." */
+    fun found(plan: DayPlan?, said: String, today: LocalDate): String {
+        val entry = plan?.entries?.firstOrNull() ?: return "לא מצאתי ביומן \"$said\"."
+        val at = entry.time?.let { " ב-" + HebrewDates.time(it) }.orEmpty()
+        val days = ChronoUnit.DAYS.between(today, plan.date)
+        val away = when {
+            days > 2 -> ", בעוד $days ימים"
+            days < -1 -> ", לפני " + if (days == -2L) "יומיים" else "${-days} ימים"
+            else -> ""
+        }
+        return "${what(entry)}: ${dayLabel(plan.date, today)}$at$away."
+    }
+
     private fun has(label: String, entries: List<DayEntry>): String {
         val where = if (entries.none { it.source == EntrySource.REMINDER }) " ביומן" else ""
         return "$label יש$where ${countsOf(entries)}."
@@ -315,7 +337,7 @@ internal object Agenda {
         ReminderRepeat.WEEKDAYS.name -> "כל יום חול"
         ReminderRepeat.WEEKLY.name -> "כל שבוע"
         ReminderRepeat.MONTHLY.name -> "כל חודש"
-        else -> null
+        else -> entry.repeat?.let { MonthDays.text(it) }
     }
 
     private fun what(entry: DayEntry): String {

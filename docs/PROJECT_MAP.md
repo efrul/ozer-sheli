@@ -14,6 +14,7 @@ flowchart TB
   end
   subgraph core [core: Kotlin טהור]
     NLU[core:nlu] --> SKL[core:skills] --> ENG[core:engine] --> BI[core:builtins]
+    ZIM[core:zim]
   end
   subgraph android [android: אפליקציה]
     DS[android:designsystem]
@@ -50,7 +51,7 @@ ozer-sheli/
 │   ├── design/               שפת העיצוב, מסכים, ווידג'טים
 │   ├── nlu/                  הבנת שפה: כללים, מודל, מבחן
 │   ├── skills-system/        פורמט החבילות, Plan IR, builtins, Intents, חיבור לאפליקציות, אבטחה, מדריך כתיבה
-│   ├── platform/             עוזר ברירת מחדל, דיבור, אוטומציות, עדכונים
+│   ├── platform/             עוזר ברירת מחדל, דיבור, אוטומציות, עדכונים, גיבוי
 │   ├── dev/                  סביבה, בדיקות, שחרור, חובת תיעוד, GitHub
 │   ├── adr/                  החלטות ארכיטקטורה
 │   └── research/             דוחות המחקר (רובם באנגלית), כולל בדיקת האפליקציות במכשיר
@@ -59,7 +60,8 @@ ozer-sheli/
 │   ├── nlu/                  :core:nlu       נרמול עברית, תבניות, התאמה עמומה, משבצות, פיצול בקשות
 │   ├── skills/               :core:skills    מודל החבילה, טעינה, אימות, רישום כלים
 │   ├── engine/               :core:engine    Plan IR, PlanRunner, תבניות טקסט, ביטויים בטוחים
-│   └── builtins/             :core:builtins  מחשבון, אחוזים, תאריכים, לוח עברי (KosherJava), רשימת היישובים
+│   ├── builtins/             :core:builtins  מחשבון, אחוזים, תאריכים, לוח עברי (KosherJava), רשימת היישובים
+│   └── zim/                  :core:zim       קורא קובצי ZIM (ויקיפדיה בלי רשת): חיפוש ערך לפי שם, וטקסט בלי HTML (ADR-0023)
 │
 ├── android/                  האפליקציה
 │   ├── designsystem/         :android:designsystem  ערכת נושא M3 Expressive, סגנונות מוכנים, גופנים, רכיבים
@@ -67,6 +69,7 @@ ozer-sheli/
 │   ├── widgets/              :android:widgets       ווידג'טים ב-Glance, סגנון לכל מופע ומסך הגדרה משותף
 │   └── app/                  :android:app           מסכים, חלון העוזר (VIS), דיבור, מבצעים, חבילות, עדכונים
 │       ├── src/main/kotlin/…/actions/   הפעולות (ADR-0019): הרצה אחת מכל משטח, תוכניות של מתגים ומצב חי
+│       ├── src/main/kotlin/…/calls/     מציאת הטלפון: שיחות חוזרות מאותו מספר מצלצלות חזק גם בשקט
 │       ├── src/main/kotlin/…/alerts/    ההתראות של תזכורות ואירועים: בשקט, בצליל, בצלצול או במסך מלא
 │       ├── src/main/kotlin/…/events/    אירועי היומן של העוזר (ADR-0020): ה-alarm של ההתראה הבאה, ואירועי יום משני היומנים
 │       ├── src/main/kotlin/…/updates/   בודק העדכונים: update.json, catalog.json, הורדה, אימות, PackageInstaller, ומה חדש אחרי עדכון
@@ -74,11 +77,12 @@ ozer-sheli/
 │       ├── src/main/kotlin/…/ui/about/  "מה חדש" (CHANGELOG.md, ארוז באפליקציה) ו"רישיונות קוד פתוח": רשימת הרכיבים והנוסח של כל רישיון
 │       ├── src/main/kotlin/…/ui/common/ חלקים שכל המסכים משתמשים בהם: גיליון, תפריט, שורת הוספה, בחירת שעה, בקשת הרשאה
 │       ├── src/beside/res/              השם וקיצורי הדרך של גרסת הניסיון שמותקנת ליד הרגילה (release.md §6)
+│       ├── src/main/kotlin/…/wiki/      ויקיפדיה מקובץ בטלפון (ADR-0023): הקובץ שנבחר, מה המצב שלו, והקריאה ממנו
 │       └── src/main/kotlin/…/stopwatch/ הסטופר והטיימרים של העוזר: המצב שנשמר (השהיות, הקפות), ה-alarm של כל טיימר, וההתראות עם הפעולות
 │
 ├── skills/                   חבילות הכישורים (נתונים). categories.yaml = עץ הקטגוריות
 │   └── <pack-id>/            pack.yaml · README.md · CHANGELOG.md · tests.yaml
-├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog, ozer-log, ozer-app-query
+├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog, ozer-log, ozer-app-query, ozer-backup
 ├── nlu-data/
 │   ├── he/                   פעלים, מילות מילוי, מחברים, שמות אפליקציות, שמות מקומות, בלבולי זיהוי, מלכודות
 │   ├── phrasings/            חומר הלימוד של השכבה הלומדת (0.6): 17,249 בקשות כתובות לכל הכלים, ו-9,798 של אנשים
@@ -118,6 +122,7 @@ ozer-sheli/
 | להוסיף יכולת Android חדשה | builtin ב-`android/app/.../executors` + [builtins.md](skills-system/builtins.md) |
 | לשפר את ההבנה העברית | `core/nlu` + `nlu-data/he` + מבחן ב-`nlu-data/benchmark` |
 | לשפר את מה שמוצע כשהכללים לא מבינים | בקשות ב-`nlu-data/phrasings`; הקוד ב-`core/nlu/.../learned`, ההחלטה ב-`Decisions` ב-`core/engine`, והלמידה בטלפון ב-`android/app/.../assist/LearnedLayer.kt` + [learned-layer.md](nlu/learned-layer.md) |
+| לשנות מה נמצא בוויקיפדיה בלי רשת, ואיך ערך הופך לטקסט | `core/zim`: ‏`Encyclopedia` (החיפוש), `ArticleText` (הטקסט), `ZimFile` (הקובץ) + [ADR-0023](adr/0023-own-zim-reader.md) |
 | לשנות צבע, צורה או גופן | `android/designsystem` + [שפת העיצוב](design/README.md) |
 | להוסיף אייקון של 1×1 למסך הבית של הטלפון, או לבחירה של פעולה ואוטומציה | `tools/icons/drawn_icons.py` + `ShortcutIcon.kt` ב-`android/designsystem` + `android/app/.../surfaces/PhoneIcon.kt` ו-`ui/icons` + [assistant.md §6.2](platform/assistant.md#62-אייקונים-וקיצורי-דרך) |
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) + צילומי הייחוס ב-`android/app/src/test/screenshots/` |
@@ -133,9 +138,11 @@ ozer-sheli/
 | לשנות את אירועי היומן של העוזר ואת ההתראות שלהם | `android/app/.../events` + `ui/calendar` (המסכים) + `executors/EventsAdd.kt` + [ADR-0020](adr/0020-own-calendar-events.md) |
 | לשנות את היומן ואת מסך האירוע | `android/app/.../ui/calendar` + `EventsRepository` ב-`android/data/.../repo` + `EventDates` ב-`core/builtins/.../EventDates.kt` + [screens.md §14](design/screens.md#14-יומן-מתוכנן) |
 | לשנות את מסך זמני היום | `android/app/.../ui/zmanim` + `DayZmanim.day` ב-`core/builtins/.../Zmanim.kt` + [screens.md §15](design/screens.md#15-זמני-היום-מתוכנן) |
+| לשנות את המניינים: המסך, החישוב או התזכורות | `android/app/.../ui/minyan` (המסכים) + `Minyanim.kt` ב-`core/builtins` (מתי המניין הבא) + `android/app/.../minyan` (התזכורות) + `executors/MinyanimAdd.kt` + [ADR-0024](adr/0024-own-minyanim.md) + [screens.md §19](design/screens.md#19-מניינים) |
 | לשנות את הסטופר או את הטיימרים | `android/app/.../stopwatch` + `ui/stopwatch` (המסך) + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) + [screens.md §16](design/screens.md#16-סטופר-וטיימרים-מתוכנן) |
 | לעדכן את רשימת היישובים של "איפה אני" | `python3 tools/places/build_localities.py` → `core/builtins/src/main/resources/…/localities.tsv` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
 | לשנות את מסך הכישורים: מה מוצג, אילו משפטים, ומה יקרה מתחת להם | `android/app/.../ui/skills` + [screens.md §8](design/screens.md#8-כישורים-ניהול-חבילות) |
+| לשנות את הגיבוי והשחזור | `data/backup` ב-`android/data` + `android/app/.../ui/backup` + [backup.md](platform/backup.md) |
 | לשנות את בודק העדכונים | `android/app/.../updates` + המסך ב-`android/app/.../ui/updates` + [updates.md](platform/updates.md) |
 | לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
 | לשנות את בדיקות ה-CI | `.github/workflows/ci.yml` + `tools/docs-check` + [testing.md](dev/testing.md) |

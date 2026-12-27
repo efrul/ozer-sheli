@@ -87,6 +87,35 @@ def contact(text):
     return "contacts.number" if re.search(r"מספר|טלפון", text) else None
 
 
+WHAT_IS = re.compile(
+    r"(?<![א-ת])((מה זה|מה זאת|מהו|מהי|מי היה|מי הייתה|מי היו) (?!אומר)"
+    r"|(ספר|ספרי|ספרו|תספר|תספרי|תספרו|לספר) (לי |לנו )?(הכול |הכל |קצת |עוד )?על"
+    r"|(הסבר|הסבירי|תסביר|תסבירי|להסביר) (?!איך|למה|לי איך)"
+    r"|(תן|תני|תנו|לתת) (לי |לנו )?(מידע|פרטים) על|אתה יודע על|את יודעת על"
+    r"|ה?הגדרה של|ה?משמעות של|ויקיפדיה|^הגדר )")
+NOT_AN_ARTICLE = re.compile(r"המילה|מילה|מתכון|מחיר|מניי?[הות]|מכירת|אירוע|יריד|הסרט הבא|מזג|(חפש|חפשי|תחפשי?) |גגל|איך עובד")
+
+
+# One thing that is asked of a person or a place (the lists `fact` and `fact_in` of core.wiki).
+A_FACT = re.compile(
+    r"(?<![א-ת])((איפה|היכן|מתי|באיזו (עיר|מדינה|שנה)|באיזה גיל) (נולד|נפטר|מת|קבור|נקבר|נהרג|נרצח|הוקם|הוקמ|נוסד|קם|קמ)ה? "
+    r"|(בן|בת) כמה (?!בחודש)|(מקום|תאריך|שנת) (הלידה|הפטירה|הקבורה|הייסוד) של "
+    r"|(מה|מהי) (בירת|הבירה של|עיר הבירה של) |(מה|מהו|מה היה) (השטח|הגובה|האורך) של |כמה גבוהה? "
+    r"|מה (האוכלוסייה|מספר התושבים) של )")
+OF_A_PLACE = re.compile(r"כמה תושבים (יש )?ב|כמה אנשים (גרים|חיים) ב|איז[הו] שפה מדברים ב")
+
+
+def question(text):
+    """What an encyclopedia answers ("מה זה פארסק", "ספר לי על ג'איפור") is wiki.ask, from 2026-12-27 (core.wiki), and
+    the meaning of a word, a recipe, a price and any other question are a search. In what the user asked to search
+    ("חפש את ההגדרה של שגיאה") the web is what they asked for."""
+    if A_FACT.search(text):
+        return "wiki.detail"
+    if OF_A_PLACE.search(text):
+        return "wiki.place"
+    return "wiki.ask" if WHAT_IS.search(text) and not NOT_AN_ARTICLE.search(text) else "web.search"
+
+
 # MASSIVE intent -> tool here (a function decides by the text; None leaves the line out), and expected params.
 INTENTS = {
     "alarm_set": ("alarm.set", None),
@@ -105,8 +134,8 @@ INTENTS = {
     "play_podcasts": ("music.play", None),
     "play_audiobook": ("music.play", None),
     "music_query": ("media.now", None),
-    "qa_factoid": ("web.search", None),
-    "qa_definition": ("web.search", None),
+    "qa_factoid": (question, None),
+    "qa_definition": (question, None),
     "qa_maths": ("calc.evaluate", None),
     "email_querycontact": (contact, None),
     "weather_query": ("web.weather", None),

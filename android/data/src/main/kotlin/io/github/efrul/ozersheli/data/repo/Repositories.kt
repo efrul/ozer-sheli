@@ -194,6 +194,10 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
         return update(note.copy(reminderId = reminderId))
     }
 
+    /** The notes that reminder [reminderId] is set on. */
+    suspend fun remindedBy(reminderId: Long): List<Long> =
+        dao.all().filter { it.reminderId == reminderId }.map { it.id }
+
     /** The note written last: the one created last, and of those the one with the highest id. */
     suspend fun latest(): Note? =
         dao.all().filter { it.archivedAt == null }.maxWithOrNull(compareBy<Note>({ it.createdAt }, { it.id }))
@@ -260,6 +264,9 @@ interface HebrewYearlyCalendar {
     fun of(date: LocalDate): Pair<Int, Int>
 
     fun next(day: Int, month: Int, rule: String?, from: LocalDate): LocalDate
+
+    /** The first [day] of a Hebrew month on or after [from]; the last day of a month too short for it. */
+    fun inMonth(day: Int, from: LocalDate): LocalDate
 }
 
 class RemindersRepository(
@@ -279,7 +286,8 @@ class RemindersRepository(
         dao.pendingBetween(from.toEpochMilli(), to.toEpochMilli())
 
     /**
-     * Adds a reminder due at [at]. A monthly one repeats on [dayOfMonth], or on the day of [at] when that is null;
+     * Adds a reminder due at [at]. A monthly one repeats on [dayOfMonth] (of the Hebrew month, for
+     * [ReminderRepeat.HEBREW_MONTHLY]), or on the day of [at] when that is null;
      * [at] is its first time either way.
      */
     suspend fun create(
@@ -299,7 +307,7 @@ class RemindersRepository(
             createdAt = clock.millis(),
             dayOfMonth = if (repeat == ReminderRepeat.MONTHLY) dayOfMonth ?: localDate(at).dayOfMonth else null,
             priority = priority,
-            hebrewDay = hebrewDate?.first,
+            hebrewDay = hebrewDate?.first ?: hebrewDayOf(repeat, at, dayOfMonth),
             hebrewMonth = hebrewDate?.second,
             hebrewRule = hebrewRule.takeIf { hebrewDate != null },
             alertStyle = alertStyle,
@@ -310,6 +318,10 @@ class RemindersRepository(
     /** The Hebrew day and month a yearly Hebrew reminder repeats on: those of [at]. Null for any other. */
     private fun hebrewDateOf(repeat: ReminderRepeat, at: Instant): Pair<Int, Int>? =
         if (repeat == ReminderRepeat.HEBREW_YEARLY) hebrew?.of(localDate(at)) else null
+
+    /** The day of the Hebrew month that a [ReminderRepeat.HEBREW_MONTHLY] reminder repeats on. Null for any other. */
+    private fun hebrewDayOf(repeat: ReminderRepeat, at: Instant, day: Int?): Int? =
+        if (repeat == ReminderRepeat.HEBREW_MONTHLY) day ?: hebrew?.of(localDate(at))?.first else null
 
     suspend fun update(reminder: Reminder) = dao.update(reminder)
 
@@ -349,7 +361,8 @@ class RemindersRepository(
             doneAt = null,
             dayOfMonth = day,
             priority = priority ?: current.priority,
-            hebrewDay = hebrewDate?.first,
+            hebrewDay = hebrewDate?.first
+                ?: hebrewDayOf(repeat, at, current.hebrewDay.takeIf { sameDate && current.repeat == repeat }),
             hebrewMonth = hebrewDate?.second,
             hebrewRule = hebrewRule.takeIf { repeat == ReminderRepeat.HEBREW_YEARLY },
             alertStyle = alertStyle,
@@ -453,6 +466,17 @@ class RemindersRepository(
                     t.with(month.atDay(minOf(reminder.dayOfMonth ?: t.dayOfMonth, month.lengthOfMonth())))
                 }
 
+                ReminderRepeat.MONTH_END -> {
+                    val next = t.plusDays(1)
+                    next.withDayOfMonth(next.toLocalDate().lengthOfMonth())
+                }
+
+                ReminderRepeat.HEBREW_MONTHLY, ReminderRepeat.HEBREW_MONTH_END -> {
+                    val day = if (reminder.repeat == ReminderRepeat.HEBREW_MONTHLY) reminder.hebrewDay else null
+                    hebrew?.let { t.with(it.inMonth(day ?: LAST_HEBREW_DAY, t.toLocalDate().plusDays(1))) }
+                        ?: t.plusMonths(1)
+                }
+
                 ReminderRepeat.HEBREW_YEARLY -> {
                     // On its Hebrew date the next year it comes, at the same time of day. Without the calendar (a
                     // test that gave none), on the same Gregorian date.
@@ -478,6 +502,11 @@ class RemindersRepository(
     }
 
     private fun localDate(at: Instant): LocalDate = at.atZone(clock.zone).toLocalDate()
+
+    private companion object {
+        /** The longest Hebrew month: its day is the last one of any ([HebrewYearlyCalendar.inMonth]). */
+        const val LAST_HEBREW_DAY = 30
+    }
 }
 
 class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
@@ -536,6 +565,12 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
                 HebrewText.listKey(it.name).startsWith(key) ||
                     key.startsWith(HebrewText.listKey(it.name))
             }
+    }
+
+    /** The list of that very name, and not one that starts like it: "סידורים לחג" is a new list beside "סידורים". */
+    suspend fun findExactly(name: String): TaskList? {
+        val key = HebrewText.listKey(name)
+        return dao.allLists().firstOrNull { key.isNotEmpty() && HebrewText.listKey(it.name) == key }
     }
 
     suspend fun findOrCreate(name: String): Pair<TaskList, Boolean> {
@@ -864,6 +899,11 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
 
     /** Deletes [id] and its run history; the caller disarms it. */
     suspend fun delete(id: String) = dao.delete(id)
+
+    /** Puts back [automation], which [delete] took away. Its runs and what they kept are gone. */
+    suspend fun restore(automation: SavedAutomation) = db.withTransaction {
+        if (dao.get(automation.id) == null) dao.insert(automation)
+    }
 
     /** [id]'s run history, the latest first. */
     fun runs(id: String, limit: Int = RUNS_SHOWN): Flow<List<AutomationRunEntry>> = dao.observeRuns(id, limit)

@@ -119,6 +119,9 @@ class TemplatesTest {
         assertEquals(encoded, render("{destination.query|url}"))
         assertEquals("a%20b%26c%3Dd~-_.", Template.parse("{v|url}").render(Scope(mapOf("v" to "a b&c=d~-_."))))
         assertEquals("972501234567", render("{phone|digits}"))
+        for (number in listOf("0541234567", "+972 54-123-4567", "00972541234567", "972541234567")) {
+            assertEquals("972541234567", TemplateFilters.international(number), number)
+        }
         assertEquals("ABC abc", Template.parse("{a|upper} {a|lower}").render(Scope(mapOf("a" to "aBc"))))
         assertEquals("08:00 · 17 בדצמבר", render("{when|hm} · {when|date}"))
         assertEquals("מחר ב-08:00 · מחר", render("{when|relative} · {when.date|relative}"))

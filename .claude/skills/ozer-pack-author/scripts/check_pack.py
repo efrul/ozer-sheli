@@ -46,7 +46,7 @@ TEXT_FIELDS = {'', '.query', '.name', '.label', '.text', '.summary'}
 KINDS = {'action', 'query', 'trigger', 'condition'}
 CONFIRM = {'never', 'ambiguous', 'always'}
 EXTRA_TYPES = {'string', 'int', 'long', 'bool', 'double', 'stringList', 'intList'}
-FILTERS = {'url', 'digits', 'upper', 'lower', 'hm', 'date', 'relative', 'day', 'human', 'days', 'hebdate', 'default'}
+FILTERS = {'url', 'digits', 'intl', 'upper', 'lower', 'hm', 'date', 'relative', 'day', 'human', 'days', 'hebdate', 'default'}
 ID_RE = re.compile(r'^[a-z0-9]+(\.[a-z0-9_-]+)+$')
 SEMVER_RE = re.compile(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')
 NOW_RE = re.compile(r'^\d{4}-\d\d-\d\dT\d\d:\d\d')
@@ -469,8 +469,8 @@ def check(pack, path, strict):
             continue
         # An item that stands for the names the device knows (format.md §4), from engine 0.5.
         for item in (i for i in items if i.get('known')):
-            if item['known'] != 'places':
-                r.error(f'list {lname}', 'known of an item must be "places"')
+            if item['known'] not in ('places', 'shuls'):
+                r.error(f'list {lname}', 'known of an item must be "places" or "shuls"')
             if item.get('id'):
                 r.error(f'list {lname}', 'an item with known takes the ids of the names: leave its id out')
             for form in item.get('he') or []:
@@ -570,7 +570,7 @@ def check(pack, path, strict):
             for name, fields, flt in placeholders(data):
                 texty = fields in TEXT_FIELDS and ((params.get(name) or {}).get('type') in FREE_TYPES
                                                    or name not in params)
-                if texty and not re.search(r'\|(url|digits)', flt) and ':' in data:
+                if texty and not re.search(r'\|(url|digits|intl)', flt) and ':' in data:
                     r.hint(TW, f'{{{name}{fields}}} puts text into a URI; add |url')
             if it.get('package') and not (t.get('requires') or {}).get('apps') and not t.get('fallback'):
                 r.hint(TW, f'the intent targets {it["package"]}: add requires.apps and a fallback for phones '
@@ -730,7 +730,7 @@ def check(pack, path, strict):
         if floor is not None and floor < (0, 5, 0):
             r.error(W, 'summary came in engine 0.5.0; start engine at ">=0.5.0"')
 
-    # known: the names the device knows (saved automations), from engine 0.5; only on text params (ozer validate:
+    # known: the names the device knows (saved automations, lists, notes), from engine 0.5; only on text params (ozer validate:
     # engine-feature, param).
     for t in tools:
         for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
@@ -823,7 +823,7 @@ def check(pack, path, strict):
         tw = f'tool {t.get("id")} ask'
         if not isinstance(ask, dict) or not isinstance(ask.get('he'), str):
             r.error(tw, 'ask is a mapping like { he: "להתקשר בחזרה?" }')
-        chips = [f for f in t.get('followups') or [] if isinstance(f, dict) and not f.get('prefill')]
+        chips = [f for f in t.get('followups') or [] if isinstance(f, dict)]
         if not (isinstance(t.get('rows'), dict) and t['rows'].get('request')) and not chips:
             r.error(tw, 'ask needs something to say yes to: rows with a request, or a follow-up')
         if floor is not None and floor < (0, 5, 0):

@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -84,7 +87,7 @@ class ListDetailTest {
     }
 
     @Test
-    fun draggingTheHandleReordersTheOpenItems() {
+    fun draggingTheHandleReordersTheItems() {
         show()
         // חלב (1), לחם מחמצת (2), עגבניות (3)…: חלב is dragged down past the next row.
         compose.onAllNodesWithTag(DRAG_HANDLE_TAG, useUnmergedTree = true)[0].performTouchInput {
@@ -93,7 +96,7 @@ class ListDetailTest {
             up()
         }
         compose.waitForIdle()
-        assertEquals(listOf(listOf(2L, 1L, 3L, 4L, 5L)), reordered)
+        assertEquals(listOf(MILK_DOWN), reordered)
     }
 
     /** A finger that rests on the handle before it moves drags too: the long press that chooses is the row's. */
@@ -109,7 +112,7 @@ class ListDetailTest {
             up()
         }
         compose.waitForIdle()
-        assertEquals(listOf(listOf(2L, 1L, 3L, 4L, 5L)), reordered)
+        assertEquals(listOf(MILK_DOWN), reordered)
         compose.onNodeWithText("אחד נבחר").assertDoesNotExist()
     }
 
@@ -138,8 +141,7 @@ class ListDetailTest {
     fun talkBackMovesAndRemovesWithActions() {
         show()
         compose.onNodeWithText("חלב").performCustomAccessibilityActionWithLabel("הזזה למטה")
-        assertEquals(listOf(listOf(2L, 1L, 3L, 4L, 5L)), reordered)
-        showChecked()
+        assertEquals(listOf(MILK_DOWN), reordered)
         compose.onNodeWithText("שמן זית").performCustomAccessibilityActionWithLabel("הסרת „שמן זית”")
         assertEquals(listOf("שמן זית"), removed.map { it.text })
     }
@@ -154,10 +156,10 @@ class ListDetailTest {
         state = state.copy(current = SampleData.shopping.copy(items = checked))
         compose.waitForIdle()
         compose.onNodeWithText("חלב").performCustomAccessibilityActionWithLabel("הזזה למטה")
-        assertEquals(listOf(listOf(3L, 1L, 4L, 5L)), reordered)
+        assertEquals(listOf(MILK_DOWN), reordered)
         compose.waitForIdle()
-        compose.onNodeWithText("עגבניות").performCustomAccessibilityActionWithLabel("הזזה למטה")
-        assertEquals(listOf(1L, 3L, 4L, 5L), reordered.last())
+        compose.onNodeWithText("לחם מחמצת").performCustomAccessibilityActionWithLabel("הזזה למטה")
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L), reordered.last())
     }
 
     @Test
@@ -165,25 +167,53 @@ class ListDetailTest {
         // The design review, D39: "חלב" with "×2", "עגבניות" with "1 ק״ג", and "ביצים" (checked) with "12". The
         // quantity itself is out of TalkBack's way (list_shopping.png shows it).
         show()
-        showChecked()
         compose.onAllNodesWithTag(QUANTITY_TAG, useUnmergedTree = true).assertCountEquals(3)
         compose.onNodeWithContentDescription("2 חלב", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("קילו עגבניות", useUnmergedTree = true).assertExists()
     }
 
-    /** The checked items are folded under their header until it is tapped. */
-    private fun showChecked() {
-        compose.onNodeWithText("סומנו (", substring = true).performClick()
+    /** From the trial of 2026-12-27: what was checked went down to a folded group at the end, and out of sight. */
+    @Test
+    fun aCheckedItemStaysInItsPlace() {
+        show()
+        fun places() = SampleData.shopping.items.map { item ->
+            val said = if (item.quantity ==
+                null
+            ) {
+                hasText(item.text)
+            } else {
+                hasContentDescription(item.text, substring = true)
+            }
+            compose.onNode(said and hasNoClickAction(), useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+        }
+        val before = places()
+        assertEquals(before.sorted(), before)
+        val checked = SampleData.shopping.items.map { it.copy(done = it.done || it.text == "לחם מחמצת") }
+        state = state.copy(current = SampleData.shopping.copy(items = checked))
         compose.waitForIdle()
+        assertEquals(before, places())
+        compose.onNodeWithText("סומנו (4)").assertExists()
+        state = state.copy(current = SampleData.shopping.copy(items = checked.map { it.copy(done = true) }))
+        compose.waitForIdle()
+        assertEquals(before, places())
+        compose.onNodeWithText("הכול סומן").assertExists()
     }
 
+    /** From the trial of 2026-12-27: the message stood over the end of the screen until its time was up. */
     @Test
-    fun theCheckedItemsAreHiddenUntilTheirHeaderIsTapped() {
+    fun aSwipeTakesTheMessageAway() {
         show()
-        compose.onNodeWithText("ביצים").assertDoesNotExist()
-        showChecked()
-        compose.onNodeWithText("ביצים").assertExists()
-        compose.onNodeWithText("ניקוי המסומנים").assertExists()
+        compose.onNodeWithText("קפה").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithText("ביטול").assertExists()
+        compose.onNodeWithText("הסרתי את „קפה”").performTouchInput {
+            down(center)
+            repeat(5) { moveBy(Offset(40f, 0f)) }
+            up()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("ביטול").assertDoesNotExist()
+        assertEquals(emptyList<ListItem>(), restored)
     }
 
     @Test
@@ -278,11 +308,11 @@ class ListDetailTest {
         compose.onNodeWithText("בחירת פריטים").assertExists()
         compose.onNodeWithContentDescription("העברה לרשימה אחרת").assertIsNotEnabled()
         compose.onNodeWithContentDescription("בחירת הכול").performClick()
-        compose.onNodeWithText("5 נבחרו").assertExists()
+        compose.onNodeWithText("8 נבחרו").assertExists()
         compose.onNodeWithContentDescription("העברה לרשימה אחרת").performClick()
         val other = SampleData.otherLists.first().list
         compose.onNode(hasText(other.name) and hasAnyAncestor(isDialog())).performClick()
-        assertEquals(listOf("moved ${names(SampleData.shopping.open)} to ${other.id}"), did)
+        assertEquals(listOf("moved ${names(SampleData.shopping.items)} to ${other.id}"), did)
         compose.onNodeWithText("העברתי ל„${other.name}”").assertExists()
     }
 
@@ -299,11 +329,15 @@ class ListDetailTest {
     @Test
     fun clearingTheCheckedOnesCanBeUndone() {
         show()
-        showChecked()
         compose.onNodeWithText("ניקוי המסומנים").performClick()
         assertEquals(SampleData.shopping.done, removed)
         compose.onNodeWithText("ביטול").performClick()
         compose.waitForIdle()
         assertEquals(SampleData.shopping.done, restored)
+    }
+
+    private companion object {
+        /** The items of [SampleData.shopping] after the first, "חלב", goes one down; the checked ones have places too. */
+        val MILK_DOWN = listOf(2L, 1L, 3L, 4L, 5L, 6L, 7L, 8L)
     }
 }

@@ -8,14 +8,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalResources
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
+import io.github.efrul.ozersheli.ui.common.LocalMessages
 import io.github.efrul.ozersheli.ui.common.rememberFreeLine
+import io.github.efrul.ozersheli.ui.common.rememberToday
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -36,22 +42,32 @@ fun EventDestination(
 ) {
     val zone = graph.clock.zone
     val scope = rememberCoroutineScope()
-    val today = remember { LocalDate.now(graph.clock) }
+    val today = rememberToday(graph.clock)
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
-    var writing by remember { mutableStateOf<EventWriting?>(null) }
+    // Neither what was written nor what it started from is lost when the screen is turned over.
+    var writing by rememberSaveable(stateSaver = EventWriting.Saver) { mutableStateOf<EventWriting?>(null) }
+    var opened by rememberSaveable { mutableStateOf<EventDraft?>(null) }
+    val messages = LocalMessages.current
+    val resources = LocalResources.current
     var stored by remember { mutableStateOf<CalendarEvent?>(null) }
     val settings by graph.settings.calendar.collectAsState(CalendarSettings())
     LaunchedEffect(id) {
         if (id == 0L) {
+            if (writing != null) return@LaunchedEffect
             val now = graph.settings.calendar.first()
-            writing = EventWriting(newEvent(date ?: today, now, EVENING), usual = now.alert)
+            val new = newEvent(date ?: today, now, EVENING)
+            opened = new
+            writing = EventWriting(new, usual = now.alert)
         } else {
             val event = graph.events.get(id)
             if (event == null) {
                 onClose()
             } else {
                 stored = event
-                writing = EventWriting(draftOf(event, zone))
+                if (writing != null) return@LaunchedEffect
+                val draft = draftOf(event, zone)
+                opened = draft
+                writing = EventWriting(draft)
             }
         }
     }
@@ -85,14 +101,25 @@ fun EventDestination(
         },
         onDelete = stored?.let { event ->
             {
-                scope.launch {
+                // Not in the screen's own scope: "ביטול" is there after it was left.
+                graph.appScope.launch(Dispatchers.Main) {
                     graph.events.delete(event.id)
                     graph.eventAlerts.reschedule()
                     onClose()
+                    messages?.show(
+                        resources.getString(R.string.event_deleted_said, event.title),
+                        resources.getString(R.string.action_undo),
+                    ) {
+                        graph.appScope.launch {
+                            graph.events.restore(event)
+                            graph.eventAlerts.reschedule()
+                        }
+                    }
                 }
             }
         },
         onClose = onClose,
+        changed = opened?.let(current::changedFrom) == true,
         line = line,
     )
 }

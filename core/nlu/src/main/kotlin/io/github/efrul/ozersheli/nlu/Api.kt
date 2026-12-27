@@ -73,12 +73,14 @@ data class SlotSpec(
     /**
      * The kind of names the value is ([Known]): with names of that kind in [RecognitionContext.known], a reading whose
      * value is one of them ranks above an equal one, and a reading whose value is none of them ranks lower (U64,
-     * docs/nlu/stage1-rules.md §2.3). An [SlotType.APP] slot is [Known.APPS] without saying so.
+     * docs/nlu/stage1-rules.md §2.4). An [SlotType.APP] slot is [Known.APPS] without saying so.
      */
     val known: String? = null,
     /**
      * Whether the value must be one of the [known] names: a reading whose value is none of them is none at all, also
-     * when the device does not say which names there are. For a sentence that would take anything ("תפעילו {artist}").
+     * when the device does not say which names there are. For a sentence that would take anything ("תפעילו {artist}"),
+     * or with the name next to a free text, without a word that says what it is: "תוסיפו לסידורים לקנות מתנה" is the list
+     * "סידורים" and what goes into it.
      */
     val knownOnly: Boolean = false,
     /**
@@ -124,14 +126,20 @@ object Known {
     /** The names of the bus stops the user asked about before. */
     const val STOPS = "stops"
 
-    /** The names of the lists. */
+    /** The names of the user's lists ("סידורים"). */
     const val LISTS = "lists"
 
-    /** The titles of the notes. */
+    /** The titles of the user's notes ("רעיונות"). */
     const val NOTES = "notes"
 
-    /** The artists in the music on the phone. */
+    /**
+     * The artists in the music on the phone, and those that its player was seen to have. Not all music is there, so a
+     * name that is none of them says nothing.
+     */
     const val ARTISTS = "artists"
+
+    /** The names of the synagogues the user saved. */
+    const val SHULS = "shuls"
 
     /**
      * Places that are where to go with no other word beside them: a town, a street and a house, a site by its kind. They
@@ -339,7 +347,8 @@ data class Interpretation(
     /**
      * What goes into a list holds the command of another request: "חלב ותתקשר" of "תוסיף חלב ותתקשר לאמא". A list takes
      * any words, so this reading is as clear as that of one item, and the parts of the request are to be looked for as
-     * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5).
+     * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5). So is a text that starts with one: "ותתקשר
+     * לסבתא" of "תבטל את התזכורת ותתקשר לסבתא".
      */
     val mayBeSeveral: Boolean = false,
     /**

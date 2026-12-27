@@ -35,6 +35,7 @@ class WidgetSettingsTest {
             captureAction = CaptureAction.VOICE,
             actionIds = listOf("torch", "personal.12", "note"),
             contacts = listOf(WidgetContact("אמא", "0501234567"), WidgetContact("דנה כהן", "+972521112233")),
+            zmanim = setOf("sunrise", "chatzot_layla"),
         )
         assertEquals(settings, WidgetSettings.from(settings.toPreferences()))
     }

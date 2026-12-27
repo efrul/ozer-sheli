@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.engine
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.Zmanim
 import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
+import io.github.efrul.ozersheli.skills.ConfirmPolicy
 import io.github.efrul.ozersheli.skills.ExtraSpec
 import io.github.efrul.ozersheli.skills.ExtraType
 import io.github.efrul.ozersheli.skills.IntentTargetKind
@@ -14,10 +15,12 @@ import io.github.efrul.ozersheli.skills.SkillRegistry
 import io.github.efrul.ozersheli.skills.StepSpec
 import io.github.efrul.ozersheli.skills.Tool
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.time.Duration
 
 /** What the device offers: installed apps, granted permissions and the SDK level (`requires`, pack-format.md §5.6). */
 interface CapabilityChecker {
@@ -118,9 +121,27 @@ data class ToolOutcome(
     val stepValues: Map<String, Any?> = emptyMap(),
     /** It worked, and the screen that it opens waits for a tap on a notification ([LaunchResult.Waiting]). */
     val waiting: Boolean = false,
+    /** The param that it stopped to ask for ([BuiltinResult.asks]). */
+    val asks: String? = null,
+    /** The steps after it wait for so long ([BuiltinResult.pause]). */
+    val pause: Duration? = null,
 )
 
-enum class StepStatus { OK, FAILED, SKIPPED, NOT_RUN }
+/** [LATER]: it comes after a wait, and runs then as a run of its own ([LaterSteps]). */
+enum class StepStatus { OK, FAILED, SKIPPED, NOT_RUN, LATER }
+
+/**
+ * What is left of a plan after a `steps.wait` that is too long to wait for in place (ADR-0027): the [plan] of the steps
+ * that are left, to run [after] so long with [PlanRunner.resume]. [values] are the results of the steps before the
+ * wait, and [trigger] what the automation ran on, which the steps that are left still read; both are plain values that
+ * [Values.toJson] keeps, so that the app can store them until then.
+ */
+data class LaterSteps(
+    val after: Duration,
+    val plan: Plan,
+    val values: Map<String, Any?> = emptyMap(),
+    val trigger: Map<String, Any?>? = null,
+)
 
 /** One step of a run: what was called, what happened and how long it took. */
 data class StepReport(
@@ -144,6 +165,8 @@ data class StepReport(
     val missing: MissingCapability? = null,
     /** The screen that the step opens waits for a tap on a notification ([ToolOutcome.waiting]). */
     val waiting: Boolean = false,
+    /** The param that the step stopped to ask for ([ToolOutcome.asks]). */
+    val asks: String? = null,
 )
 
 /** The result of running a plan (plan-ir.md §6). */
@@ -161,6 +184,8 @@ data class RunReport(
     val error: String? = null,
     /** Reverts the whole run, last step first; null when nothing can be undone. */
     val undo: (suspend () -> Unit)? = null,
+    /** The steps after a long wait, for whoever ran the plan to run then; null when nothing is left. */
+    val later: LaterSteps? = null,
 ) {
     val undoable: Boolean get() = undo != null
 }
@@ -271,6 +296,9 @@ class ToolInvoker(
         return registry.builtins[builtin]?.restorable == true
     }
 
+    /** Whether [toolId] is asked about each time it is requested (`confirm: always`): it sends, deletes or pays. */
+    fun confirmsAlways(toolId: String): Boolean = registry.tool(toolId)?.tool?.confirm == ConfirmPolicy.ALWAYS
+
     /** Calls [toolId] with [args] (plain values or [EntityValue]s). Never throws, except for cancellation. */
     suspend fun invoke(toolId: String, args: Map<String, Any?>, context: BuiltinContext): ToolOutcome =
         invoke(toolId, args, context, depth = 0, visited = emptySet())
@@ -281,6 +309,9 @@ class ToolInvoker(
      */
     suspend fun runSteps(steps: List<PlanStep>, scope: Scope, context: BuiltinContext): StepsResult =
         runSteps(steps, scope, context, depth = 0, visited = emptySet(), requireFinal = false)
+
+    /** Whether [pause] is waited for in place: a short one, and any in a dry run, which does not wait at all. */
+    private fun inPlace(pause: Duration, context: BuiltinContext) = context.dryRun || pause <= WAIT_IN_PLACE
 
     /**
      * Renders a JSON argument against [scope]: whole-value templates keep their type, other strings become text. A
@@ -416,6 +447,7 @@ class ToolInvoker(
                     steps = result.steps,
                     stepValues = result.values,
                     waiting = result.ok && result.steps.any { it.waiting },
+                    asks = result.steps.firstNotNullOfOrNull { it.asks },
                 )
             }
         }
@@ -446,6 +478,8 @@ class ToolInvoker(
             undo = result.undo,
             restore = restore,
             waiting = result.ok && result.waiting,
+            asks = result.asks.takeIf { !result.ok && context.mayAsk },
+            pause = result.pause.takeIf { result.ok },
         )
     }
 
@@ -484,7 +518,12 @@ class ToolInvoker(
         val undos = mutableListOf<suspend () -> Unit>()
         var data: Map<String, Any?> = emptyMap()
         var error: String? = null
-        for (step in steps) {
+        var later: Pair<Duration, List<PlanStep>>? = null
+        for ((index, step) in steps.withIndex()) {
+            if (later != null) {
+                reports += StepReport(step.id, step.call, StepStatus.LATER)
+                continue
+            }
             if (error != null) {
                 reports += StepReport(step.id, step.call, StepStatus.NOT_RUN)
                 continue
@@ -506,7 +545,25 @@ class ToolInvoker(
             }
             val args = step.args.mapValues { (_, v) -> renderArg(v, current) }
             val started = System.nanoTime()
-            val outcome = invoke(step.call, args, context, depth + 1, visited)
+            val left = steps.drop(index + 1)
+            val called = invoke(step.call, args, context, depth + 1, visited)
+            val outcome = when {
+                called.pause == null -> called
+
+                left.isEmpty() -> called.failedWait("nothing comes after the wait", context)
+
+                // The steps of a tool are one action, which cannot be left in the middle.
+                depth > 0 && !inPlace(called.pause, context) -> called.failedWait("a long wait inside a tool", context)
+
+                else -> called
+            }
+            outcome.pause?.let { pause ->
+                if (!inPlace(pause, context)) {
+                    later = pause to left
+                } else if (!context.dryRun) {
+                    delay(pause.toMillis())
+                }
+            }
             val millis = (System.nanoTime() - started) / 1_000_000
             reports +=
                 StepReport(
@@ -526,6 +583,7 @@ class ToolInvoker(
                     intents = outcome.intents,
                     missing = outcome.missing,
                     waiting = outcome.waiting,
+                    asks = outcome.asks,
                 )
             val value = outcome.data + mapOf("ok" to outcome.ok, "error" to outcome.error)
             val named = listOfNotNull(step.id, step.alias).associateWith { value }
@@ -546,7 +604,14 @@ class ToolInvoker(
         }
         val undo: (suspend () -> Unit)? =
             if (undos.isEmpty()) null else suspend { undos.asReversed().forEach { it() } }
-        return StepsResult(error == null, reports, data, error, undo, values)
+        return StepsResult(error == null, reports, data, error, undo, values, later)
+    }
+
+    /** This wait, which waits for nothing: its tool's `he.fail` is said. */
+    private fun ToolOutcome.failedWait(error: String, context: BuiltinContext): ToolOutcome {
+        val tool = registry.tool(toolId)?.tool
+        val why = tool?.let { this@ToolInvoker.say.failure(it, Scope.of(emptyMap(), context.now, fields)) }
+        return copy(ok = false, error = error, say = why, pause = null)
     }
 
     /** Params with defaults applied; entity params as resolved [EntityValue]s, and times in words as they are now. */
@@ -634,6 +699,9 @@ class ToolInvoker(
         /** What is said of a screen that could not come up by itself ([LaunchResult.Waiting]). */
         const val WAITS = "הכנתי התראה: נגיעה בה פותחת את המסך."
         private const val MAX_DEPTH = 8
+
+        /** The longest wait that the run itself waits for; after a longer one the rest is a run of its own (ADR-0027). */
+        val WAIT_IN_PLACE: Duration = Duration.ofSeconds(10)
     }
 }
 
@@ -647,6 +715,8 @@ data class StepsResult(
     val undo: (suspend () -> Unit)?,
     /** Every step's result (with `ok` and `error`) by id and `as` name. */
     val values: Map<String, Any?>,
+    /** How long the steps that are left wait, and these steps, when a wait was too long to wait for in place. */
+    val later: Pair<Duration, List<PlanStep>>? = null,
 )
 
 /** A `run.steps` entry as a plan step; steps without an id are named `step1`, `step2`… */
@@ -682,13 +752,45 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
                 error = conditions.error,
             )
         }
-        val result = invoker.runSteps(plan.steps, scope, context)
+        return steps(plan, scope, context, trigger, emptyMap())
+    }
+
+    /**
+     * Runs the steps that waited ([later]) when their time has come, with [context] of that moment: they read the
+     * results of the steps before the wait and the trigger as they were. The conditions were checked before the first
+     * step, and are not checked again. Another long wait among them leaves [RunReport.later] again.
+     */
+    suspend fun resume(later: LaterSteps, context: BuiltinContext): RunReport {
+        val base = later.values + later.trigger?.let { mapOf("trigger" to it) }.orEmpty()
+        return steps(later.plan, Scope.of(base, context.now, fields), context, later.trigger, later.values)
+    }
+
+    private suspend fun steps(
+        plan: Plan,
+        scope: Scope,
+        context: BuiltinContext,
+        trigger: Map<String, Any?>?,
+        before: Map<String, Any?>,
+    ): RunReport {
+        val result = invoker.runSteps(plan.steps, scope, context.copy(trigger = trigger.orEmpty()))
         val ran = result.steps.filter { it.status == StepStatus.OK || it.status == StepStatus.FAILED }
         // Several screens that wait for a tap are told of once.
         val say = ran.filterIndexed { i, step -> !step.waiting || ran.indexOfFirst { it.waiting } == i }
             .mapNotNull { it.say?.takeIf { text -> text.isNotBlank() } }
             .joinToString(" ")
-        return RunReport(plan, result.ok, result.steps, say = say, error = result.error, undo = result.undo)
+        val later = result.later?.let { (after, left) ->
+            val rest = plan.copy(kind = PlanKind.IMMEDIATE, trigger = null, conditions = null, steps = left)
+            LaterSteps(after, rest, before + result.values, trigger)
+        }
+        return RunReport(
+            plan,
+            result.ok,
+            result.steps,
+            say = say,
+            error = result.error,
+            undo = result.undo,
+            later = later,
+        )
     }
 
     /**

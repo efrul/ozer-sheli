@@ -92,6 +92,16 @@ tests:
   - text: "אם אין חג תזכיר לי לקנות לחם"
     plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [reminders.create] }
 
+  # By the day of the month.
+  - text: "כל יום בשמונה בבוקר אם היום הראשון לחודש תזכיר לי לשלם שכירות"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.monthday], steps: [reminders.create] }
+  - text: "אם היום ה-15 לחודש תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.monthday], steps: [torch.set] }
+  - text: "כל ערב בתשע אם זה סוף החודש תזכיר לי להגיש שעות"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.monthday], steps: [reminders.create] }
+  - text: "אם היום לא הראשון לחודש תדליק פנס"
+    plan: { kind: immediate, conditions: [not condition.monthday], steps: [torch.set] }
+
   # The ready ideas of the automations screen (AutomationIdea in the app) that no other test here has.
   - text: "כשאני אומר לילה טוב תעבור למצב שקט ותעביר את הבהירות ל-10 אחוז"
     plan: { kind: automation, trigger: trigger.said, steps: [ringer.set, brightness.set] }
@@ -138,3 +148,45 @@ tests:
     plan: { kind: automation, trigger: trigger.car, steps: [setting.switch] }
   # The idea of Shabbat, "שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד", is a reminder when it is a request (above), and the
   # app drafts an automation from it (AssistantEngine.draft).
+
+  # By the zmanim, and the light outside (condition.zmanim).
+  - text: "אם זה אחרי השקיעה תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.zmanim], steps: [torch.set] }
+  - text: "אם חשוך בחוץ תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.zmanim], steps: [torch.set] }
+
+  # The calendar (trigger.event.*, trigger.calendar.change).
+  - text: "עשר דקות לפני כל פגישה תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.event.start, steps: [ringer.set] }
+  - text: "כשמתחיל אירוע ביומן תשתיקי את הטלפון"
+    plan: { kind: automation, trigger: trigger.event.start, steps: [ringer.set] }
+  - text: "כשהפגישה נגמרת תפעיל צלצול"
+    plan: { kind: automation, trigger: trigger.event.end, steps: [ringer.set] }
+  - text: "כשנוסף אירוע ליומן תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.calendar.change, steps: [torch.set] }
+  # Once, on a date.
+  - text: "ב-3 בינואר בשעה 9 תשתיק את הטלפון"
+    now: "2026-12-16T14:00"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+
+  # A wait between the steps (steps.wait).
+  - text: "תדליק את הפנס ואחרי חמש דקות תכבה אותו"
+    plan: { kind: immediate, steps: [torch.set, steps.wait, torch.set] }
+  - text: "תדליקו את הפנס, תחכו דקה ותכבו אותו"
+    plan: { kind: immediate, steps: [torch.set, steps.wait, torch.set] }
+  - text: "תשתיקי את הטלפון ואחרי שעה תחזירי צלצול"
+    plan: { kind: immediate, steps: [ringer.set, steps.wait, ringer.set] }
+  - text: "כשאני מתחבר לאוטו תפתח את וייז ואחרי עשר שניות תגביר את הווליום"
+    plan: { kind: automation, trigger: trigger.car, steps: [apps.open, steps.wait, volume.adjust] }
+  - text: "כשאני מתחבר לאוטו תדליק את הפנס אחרי שתי דקות"
+    plan: { kind: automation, trigger: trigger.car, steps: [steps.wait, torch.set] }
+  # One command, later: once, at that time.
+  - text: "תדליק את הפנס בעוד חמש דקות"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [torch.set] }
+
+  # Every week, at a zman of it.
+  - text: "כל שבוע שעה לפני הדלקת נרות תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [torch.set] }
+  # A message without a word for one.
+  - text: "חצי שעה לפני הדלקת נרות תשלח לאמא שבת שלום"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [sms.compose] }

@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.assist.newAssistantController
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.engine.InputSource
+import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.flow.first
 
 /**
@@ -30,7 +31,7 @@ suspend fun AppGraph.runWidgetAction(
 ): Boolean {
     val action = widgetAction(id) ?: return false
     runAction(controller, action, InputSource.WIDGET) { screen ->
-        context.startActivity(intentOf(context, screen))
+        context.startActivity(WidgetIntents.openScreen(context, screen))
         opened()
     }
     return true
@@ -47,6 +48,8 @@ suspend fun AppGraph.runWidgetActionInPlace(id: String): Boolean {
     val state = actionStates.read(switch)
     if (state.on == null || state.opensSettings) return false
     val controller = newAssistantController(context, appScope, withSpeech = false)
-    runAction(controller, action, InputSource.WIDGET) { screen -> context.startActivity(intentOf(context, screen)) }
+    runAction(controller, action, InputSource.WIDGET) { screen ->
+        context.startActivity(WidgetIntents.openScreen(context, screen))
+    }
     return true
 }

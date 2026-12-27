@@ -56,6 +56,78 @@ class WhichContactTest {
         find.invoke(mapOf("query" to query), BuiltinContext(at)).data
 
     @Test
+    fun `the number that was asked for, or the ones that there are`() = runTest {
+        val many = listOf(
+            ContactPhone(1, "נועם לוי", "0521112222", primary = true, kind = "נייד"),
+            ContactPhone(1, "נועם לוי", "035553333", primary = false, kind = "בית"),
+            ContactPhone(2, "נועם כהן", "0533334444", primary = false),
+            ContactPhone(3, "יעל ברק", "0544445555", primary = false, kind = "נייד"),
+            ContactPhone(4, "רונית", "0546667777", primary = false, kind = "נייד"),
+            ContactPhone(5, "רונית בית", "036667777", primary = false, kind = "נייד"),
+        )
+        val contacts = ContactsFind(ContactsDirectory(Contacts(many), Memory()))
+        suspend fun ask(query: String, line: String) =
+            contacts.invoke(mapOf("query" to query, "line" to line), BuiltinContext(now)).data
+
+        assertEquals("only one of them has one", "035553333", ask("נועם", "home")["phone"])
+        assertEquals(false, ask("נועם", "home")["ambiguous"])
+        val mobile = ask("נועם", "mobile")
+        assertEquals(true, mobile["ambiguous"])
+        assertEquals(
+            setOf("להתקשר לנועם לוי בנייד", "להתקשר לנועם כהן בנייד"),
+            (mobile["items"] as List<*>).map { (it as Map<*, *>)["request"] }.toSet(),
+        )
+        assertEquals("a contact whose name says it", "036667777", ask("רונית", "home")["phone"])
+        val none = ask("יעל", "work")
+        assertEquals("nobody is called instead", true, none["ambiguous"])
+        assertEquals("לא מצאתי ליעל ברק מספר בעבודה. יש נייד 054-444-5555.", none["text"])
+        assertEquals("להתקשר ל-054-444-5555", ((none["items"] as List<*>).single() as Map<*, *>)["request"])
+        assertEquals(false, ask("מישהו אחר לגמרי", "home")["found"])
+    }
+
+    @Test
+    fun `all the numbers of a name are of everyone with it, a row for each`() = runTest {
+        val many = listOf(
+            ContactPhone(1, "נועם לוי", "0521112222", primary = false, kind = "נייד"),
+            ContactPhone(1, "נועם לוי", "035553333", primary = true, kind = "בית"),
+            ContactPhone(1, "נועם לוי", "+972521112222", primary = false),
+            ContactPhone(2, "נועם", "0533334444", primary = false, kind = "נייד"),
+            ContactPhone(3, "יעל ברק", "0544445555", primary = false, kind = "נייד"),
+        )
+        val numbers = ContactsNumbers(ContactsDirectory(Contacts(many), Memory()))
+        suspend fun ask(query: String, all: Boolean) =
+            numbers.invoke(mapOf("query" to query, "all" to all), BuiltinContext(now))
+
+        val all = ask("נועם", all = true).data
+        assertEquals("נועם: נייד 053-333-4444.\nנועם לוי: בית 03-555-3333, נייד 052-111-2222.", all["text"])
+        assertEquals(
+            listOf("להתקשר לנועם", "להתקשר ל-03-555-3333", "להתקשר ל-052-111-2222"),
+            (all["items"] as List<*>).map { (it as Map<*, *>)["request"] },
+        )
+        // Without "all" it is the contact that is meant.
+        assertEquals("המספר של נועם: 053-333-4444.", ask("נועם", all = false).data["text"])
+        assertEquals(
+            "המספרים של נועם לוי: בית 03-555-3333, נייד 052-111-2222.",
+            ask("נועם לוי", all = false).data["text"],
+        )
+        assertEquals("המספר של יעל ברק: 054-444-5555.", ask("יעל", all = true).data["text"])
+        assertFalse(ask("רונית", all = true).ok)
+    }
+
+    @Test
+    fun `a mark before a name in the contacts is neither said nor written`() = runTest {
+        val marked = listOf(
+            ContactPhone(1, ".נועם לוי", "0521112222", primary = false, kind = "נייד"),
+            ContactPhone(2, "- נועם כהן", "035553333", primary = false, kind = "בית"),
+        )
+        val contacts = ContactsFind(ContactsDirectory(Contacts(marked), Memory()))
+        suspend fun find(query: String) = contacts.invoke(mapOf("query" to query), BuiltinContext(now)).data
+        assertEquals("לאיזה נועם? נועם לוי או נועם כהן?", find("נועם")["text"])
+        assertEquals("נועם לוי", find("נועם לוי")["name"])
+        assertEquals("נועם כהן: בית 03-555-3333.", find("נועם כהן")["card"])
+    }
+
+    @Test
     fun `two contacts whose first name it is are asked about, with their kind and number`() = runTest {
         val data = find("נועם")
         assertEquals(true, data["ambiguous"])

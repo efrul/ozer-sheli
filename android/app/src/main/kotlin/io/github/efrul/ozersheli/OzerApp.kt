@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.efrul.ozersheli.alerts.Alerts
 import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.ListeningService
+import io.github.efrul.ozersheli.calls.PhoneCallReceiver
 import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
 import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
@@ -47,8 +48,18 @@ class OzerApp :
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }
         }
+        // "מציאת הטלפון" hears of calls only while it is on.
+        graph.appScope.launch {
+            graph.settings.assistant.map { it.findPhone }.distinctUntilChanged()
+                .collect { PhoneCallReceiver.enable(this@OzerApp, it) }
+        }
         // A zmanim trigger without a city fires at the city in settings: choosing another one, or its height, moves it.
-        graph.appScope.launch { graph.settings.zmanim.drop(1).collect { graph.automationQueue.rearmAll() } }
+        graph.appScope.launch {
+            graph.settings.zmanim.drop(1).collect {
+                graph.automationQueue.rearmAll()
+                graph.minyanAlerts.reschedule()
+            }
+        }
         // The battery, the charger, headphones, Wi-Fi and Bluetooth, for the automations that wait for them.
         graph.phoneEvents.start(graph.appScope)
         // The saved places they wait for: proximity alerts, set again here since a reboot clears them.
@@ -58,6 +69,8 @@ class OzerApp :
             graph.settings.places.map { places -> places.associate { it.id to it.position } }.distinctUntilChanged()
                 .drop(1).collect { graph.automationQueue.rearmAll() }
         }
+        // The calendar, for the automations that wait for its events.
+        graph.calendarFollower.start(graph.appScope)
         // Without the assistant role, a foreground service keeps that listening while the app is closed.
         graph.backgroundListening.start(graph.appScope)
         WidgetUpdater(this, graph).start(graph.appScope)

@@ -52,6 +52,7 @@ import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.PillRow
 import io.github.efrul.ozersheli.designsystem.component.SearchPill
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
+import io.github.efrul.ozersheli.designsystem.component.twoTilesFit
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.HebrewDates
@@ -103,8 +104,8 @@ interface NotesActions {
     /** Deletes the lists for good: only notes have a trash. */
     fun deleteLists(lists: List<TaskList>) = Unit
 
-    /** Checks an open item of a list, in its card. */
-    fun check(item: ListItem) = Unit
+    /** Checks an item of a list, or takes its mark away, in its card. */
+    fun check(item: ListItem, done: Boolean) = Unit
 
     /** Checks a row of a note that is a checklist, or takes its mark away, in its card. */
     fun check(row: NoteItem, done: Boolean) = Unit
@@ -403,7 +404,7 @@ private fun Cards(
             list = list,
             onOpen = { if (selection.on) selection.toggle(key) else onOpenList(list.list.id, false) },
             onAdd = { onOpenList(list.list.id, true) },
-            onCheck = { actions.check(it) },
+            onCheck = { actions.check(it, !it.done) },
             modifier = modifier,
             maxRows = if (state.asList) LIST_ROWS else CARD_ROWS,
             chosen = (key in selection).takeIf { selection.on },
@@ -426,8 +427,9 @@ private fun Cards(
             onCheck = { row: NoteItem -> actions.check(row, !row.done) }.takeIf { state.filter != NotesFilter.Trash },
         )
     }
+    // With a very large font on a small screen, half of the width breaks words in the middle.
     LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Fixed(if (state.asList) 1 else 2),
+        columns = StaggeredGridCells.Fixed(if (state.asList || !twoTilesFit()) 1 else 2),
         contentPadding = PaddingValues(
             start = OzerTheme.spacing.screen,
             end = OzerTheme.spacing.screen,

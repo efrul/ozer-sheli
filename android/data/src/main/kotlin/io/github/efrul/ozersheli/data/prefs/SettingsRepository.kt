@@ -181,6 +181,8 @@ data class AssistantSettings(
      * numbers always open the dialer.
      */
     val directCalls: Boolean = false,
+    /** "מציאת הטלפון": the third call from one number in five minutes rings loud also on silent. */
+    val findPhone: Boolean = false,
     /** "פעולות רוט": the closed list of device actions may run as root (docs/adr/0017-root-and-secure-settings.md). */
     val rootActions: Boolean = false,
 )
@@ -210,6 +212,7 @@ class SettingsRepository(
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
         val directCalls = booleanPreferencesKey("calls.direct")
+        val findPhone = booleanPreferencesKey("calls.find_phone")
         val homeAddress = stringPreferencesKey("places.home")
         val workAddress = stringPreferencesKey("places.work")
         val homePosition = stringPreferencesKey("places.home.position")
@@ -243,6 +246,7 @@ class SettingsRepository(
         val calendarAlert = intPreferencesKey("calendar.alert")
         val alertStyle = stringPreferencesKey("alerts.style")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
+        val wikiFile = stringPreferencesKey("wiki.file")
         val homeOrder = stringPreferencesKey("home.sections")
         val homeHidden = stringPreferencesKey("home.hidden")
         val homeStats = stringPreferencesKey("home.stats")
@@ -299,6 +303,7 @@ class SettingsRepository(
             privateWhileLocked = p[Keys.privateWhileLocked] ?: false,
             historyEnabled = p[Keys.history] ?: true,
             directCalls = p[Keys.directCalls] ?: false,
+            findPhone = p[Keys.findPhone] ?: false,
             rootActions = p[Keys.rootActions] ?: false,
         )
     }.distinctUntilChanged()
@@ -389,6 +394,13 @@ class SettingsRepository(
     }.distinctUntilChanged()
 
     suspend fun setHomeZmanChip(chip: HomeZmanChip) = edit { it[Keys.homeZmanChip] = chip.name }
+
+    /** The address of the Wikipedia file on the phone that answers are read from (ADR-0023); null when none was chosen. */
+    val wikiFile: Flow<String?> = store.data.map { p -> p[Keys.wikiFile] }.distinctUntilChanged()
+
+    suspend fun setWikiFile(uri: String?) = edit {
+        if (uri == null) it.remove(Keys.wikiFile) else it[Keys.wikiFile] = uri
+    }
 
     /** The dashboard's sections in their order, and which are hidden. */
     val homeLayout: Flow<HomeLayout> = store.data.map { p ->
@@ -547,6 +559,8 @@ class SettingsRepository(
     suspend fun setHistoryEnabled(enabled: Boolean) = edit { it[Keys.history] = enabled }
 
     suspend fun setDirectCalls(enabled: Boolean) = edit { it[Keys.directCalls] = enabled }
+
+    suspend fun setFindPhone(enabled: Boolean) = edit { it[Keys.findPhone] = enabled }
 
     suspend fun setRootActions(enabled: Boolean) = edit { it[Keys.rootActions] = enabled }
 

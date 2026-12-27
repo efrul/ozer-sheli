@@ -271,7 +271,7 @@ enum class KnownKind(val key: String, vararg val paramTypes: ParamType) {
     @SerialName("notes")
     NOTES(io.github.efrul.ozersheli.nlu.Known.NOTES, ParamType.TEXT),
 
-    /** The artists in the music on the phone. */
+    /** The artists in the music on the phone: "תפעילו את <artist>" is music. */
     @SerialName("artists")
     ARTISTS(io.github.efrul.ozersheli.nlu.Known.ARTISTS, ParamType.TEXT),
 
@@ -282,6 +282,10 @@ enum class KnownKind(val key: String, vararg val paramTypes: ParamType) {
     /** The places the user saved besides home and work, for an item of a list. */
     @SerialName("places")
     PLACES(io.github.efrul.ozersheli.nlu.Known.PLACES),
+
+    /** The synagogues the user saved, for an item of a list (ADR-0024). */
+    @SerialName("shuls")
+    SHULS(io.github.efrul.ozersheli.nlu.Known.SHULS),
     ;
 
     /** Whether it says what a param's value is, and not what an item of a list is. */
