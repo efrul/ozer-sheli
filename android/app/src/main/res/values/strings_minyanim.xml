@@ -27,6 +27,8 @@
     <string name="shul_delete">מחיקת בית הכנסת</string>
     <string name="shul_name">שם בית הכנסת</string>
     <string name="shul_address">כתובת, לניווט</string>
+    <string name="shul_area">שכונה, למשל: גבעת הזית</string>
+    <string name="shul_here_body">לשמירה כשנמצאים שם, בשביל ״מניין קרוב אליי״</string>
     <string name="shul_note">הערה</string>
     <string name="shul_prayers">תפילות</string>
     <string name="shul_add_prayer">הוספת תפילה</string>

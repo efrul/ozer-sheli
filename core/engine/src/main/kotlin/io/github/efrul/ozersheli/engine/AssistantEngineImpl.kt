@@ -242,6 +242,9 @@ class DefaultAssistantEngine(
     /** Whether that is about something private ([PrivacyGate]): said again, it is as private. */
     private var lastSaidPrivate = false
 
+    /** Whether what runs now does something with [lastSaid] ("תעתיקו את התשובה"), which stays the answer after it. */
+    private var aboutSaid = false
+
     /** The last question, confirmation or choice while it is open: "מה אמרת?" asks it again, and it stays open. */
     private var lastOpen: Response? = null
 
@@ -352,7 +355,9 @@ class DefaultAssistantEngine(
             is Response.NeedsConfirmation -> response.summary
             is Response.DidYouMean -> null
         }
-        if (!said.isNullOrBlank()) {
+        val kept = aboutSaid && response is Response.Done
+        aboutSaid = false
+        if (!said.isNullOrBlank() && !kept) {
             lastSaid = said
             lastSaidPrivate = aboutPrivate
         }
@@ -920,10 +925,12 @@ class DefaultAssistantEngine(
 
     /**
      * Whether [compound] is a command said whole: something that is clearly to be done follows its words. "כשאני אומר
-     * לילה טוב" is only the words of one, although "טוב" by itself is a little like "בוקר טוב".
+     * לילה טוב" is only the words of one, although "טוב" by itself is a little like "בוקר טוב". So is "כשאני אומר שלום
+     * בית", although "בית" by itself is the way home: one word at the end is a word of what is said.
      */
     private fun saysCommand(compound: CompoundInterpretation): Boolean = compound.trigger?.toolId == SAID &&
-        complete(compound) && compound.steps.all { it.score >= config.executeThreshold }
+        complete(compound) && compound.steps.all { it.score >= config.executeThreshold } &&
+        compound.said.singleOrNull()?.trim()?.contains(' ') != false
 
     /** Whether [top], which opens a new command, is a guess, and [compound] is clear and speaks of no command. */
     private fun clearerThan(top: Interpretation, compound: CompoundInterpretation): Boolean =
@@ -2041,15 +2048,15 @@ class DefaultAssistantEngine(
     /** Whether [call], or anything it may call, is private; an answer said again is as private as it was. */
     private fun isPrivate(call: String): Boolean {
         val gate = options.privacy ?: return false
-        return isPrivate(call, gate) || (call == REPEAT && lastSaidPrivate)
+        return mayCall(call) { gate.isPrivate(it) } || (lastSaidPrivate && mayCall(call) { it == REPEAT })
     }
 
-    /** Whether [id], or anything it may call, is private. */
-    private fun isPrivate(id: String, gate: PrivacyGate, seen: Set<String> = emptySet()): Boolean {
-        if (gate.isPrivate(id)) return true
+    /** Whether [id], or anything it may call, is [what]. */
+    private fun mayCall(id: String, seen: Set<String> = emptySet(), what: (String) -> Boolean): Boolean {
+        if (what(id)) return true
         val tool = registry.tool(id)?.tool?.takeIf { id !in seen } ?: return false
         val calls = listOfNotNull(tool.run.builtin) + tool.run.steps.orEmpty().map { it.call } + tool.fallback
-        return calls.any { isPrivate(it, gate, seen + id) }
+        return calls.any { mayCall(it, seen + id, what) }
     }
 
     /**
@@ -2066,6 +2073,7 @@ class DefaultAssistantEngine(
     ): Response {
         heldBack(plan)?.let { return it }
         lastAction = null
+        aboutSaid = plan.steps.singleOrNull()?.let { step -> mayCall(step.call) { it == REPEAT } } == true
         val context = BuiltinContext(now, options.dryRun, options.fields.zone, kept = kept, mayAsk = mayAsk)
         val report = keepLater(runner.run(plan, context), label)
         onRan?.invoke(report)
@@ -2254,7 +2262,7 @@ class DefaultAssistantEngine(
         override val id: String = REPEAT
 
         override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-            val said = lastSaid ?: return BuiltinResult.fail("nothing to repeat")
+            val said = context.said ?: lastSaid ?: return BuiltinResult.fail("nothing to repeat")
             return BuiltinResult(data = mapOf("text" to said))
         }
     }

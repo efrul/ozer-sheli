@@ -27,6 +27,7 @@ import io.github.efrul.ozersheli.data.model.ShulWithMinyanim
 import io.github.efrul.ozersheli.minyan.MinyanAlerts
 import io.github.efrul.ozersheli.minyan.rules
 import io.github.efrul.ozersheli.ui.common.LoadingPage
+import io.github.efrul.ozersheli.ui.places.rememberLocating
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -94,9 +95,9 @@ fun MinyanimDestination(
             }
         }
 
-        override fun navigate(address: String) {
+        override fun navigate(destination: String) {
             try {
-                context.startActivity(MinyanAlerts.navigation(address))
+                context.startActivity(MinyanAlerts.navigation(destination))
             } catch (_: ActivityNotFoundException) {
                 // No map app: nothing opens, as in an event's place.
             }
@@ -121,6 +122,7 @@ internal fun minyanimUi(now: ZonedDateTime, shuls: List<ShulWithMinyanim>, place
 /** A new synagogue, or the one with [id] to change. [onDelete] closes it for it to be deleted. */
 @Composable
 fun ShulDestination(graph: AppGraph, id: Long, onClose: () -> Unit, onDelete: () -> Unit) {
+    val locate = rememberLocating(graph.location)
     val scope = rememberCoroutineScope()
     // As it was before, to know whether anything changed, and as it is being written.
     var before by rememberSaveable { mutableStateOf(if (id == 0L) ShulDraft.new() else null) }
@@ -141,6 +143,7 @@ fun ShulDestination(graph: AppGraph, id: Long, onClose: () -> Unit, onDelete: ()
                 val shul = shown.shul.copy(
                     name = ShulNames.bare(shown.shul.name),
                     address = shown.shul.address?.trim()?.ifEmpty { null },
+                    area = shown.shul.area?.trim()?.ifEmpty { null },
                     note = shown.shul.note?.trim()?.ifEmpty { null },
                 )
                 graph.minyanim.save(shul, shown.minyanim)
@@ -151,6 +154,7 @@ fun ShulDestination(graph: AppGraph, id: Long, onClose: () -> Unit, onDelete: ()
         onDelete = onDelete.takeUnless { shown.isNew },
         onClose = onClose,
         changed = shown != before,
+        locate = locate,
     )
 }
 
