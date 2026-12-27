@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.cli
 
-import io.github.efrul.ozersheli.builtins.ConditionCalendarEvent
+import io.github.efrul.ozersheli.builtins.ConditionAlert
+import io.github.efrul.ozersheli.builtins.ConditionApp
+import io.github.efrul.ozersheli.builtins.ConditionEvent
 import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.DeviceState
@@ -9,6 +11,7 @@ import io.github.efrul.ozersheli.builtins.Minyanim
 import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.builtins.PhoneApps
 import io.github.efrul.ozersheli.builtins.PhonePlace
+import io.github.efrul.ozersheli.builtins.PhoneScreen
 import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.TriggerApp
@@ -55,8 +58,9 @@ object DryRun {
         val pure = PureBuiltins.specs.map { it.id }.toSet()
         val real = DeviceConditions.all(DeviceState.NONE) + TriggerPlace(SavedPlaces.ANY) +
             TriggerApp(PhoneApps.ANY) + TriggerNotification(PhoneApps.ANY) +
-            TriggerCalendarEvent() + TriggerCalendarChange() + ConditionCalendarEvent() + TriggerNfc() +
-            ConditionPlace(SavedPlaces.ANY, PhonePlace.NONE) +
+            TriggerCalendarEvent() + TriggerCalendarChange() + TriggerNfc() +
+            ConditionPlace(SavedPlaces.ANY, PhonePlace.NONE) + ConditionEvent() +
+            ConditionAlert(PhoneApps.ANY, PhoneScreen.NONE) + ConditionApp(PhoneApps.ANY, PhoneScreen.NONE) +
             MinyanNext(Minyanim.SAMPLE) + TriggerMinyan(Minyanim.SAMPLE)
         val skip = pure + ENGINE_BUILTINS + real.map { it.id }
         return catalog.values.filter { it.id !in skip }.map(::Stub) + real
@@ -138,6 +142,15 @@ object DryRun {
         )
 
         "notes.append" -> mapOf("title" to Values.text(args["note"]))
+
+        "contacts.numbers" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "text" to "המספר של ${c["name"]}: ${c["phone"]}.",
+                "items" to emptyList<Any>(),
+            )
+        }
 
         "battery.status" -> mapOf("percent" to 80L, "charging" to false)
 

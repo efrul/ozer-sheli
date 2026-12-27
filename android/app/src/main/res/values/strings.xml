@@ -456,7 +456,7 @@
     <string name="event_alert_close">סגירה</string>
     <string name="channel_automations">אוטומציות</string>
     <string name="channel_messages">התראות שביקשתם</string>
-    <string name="channel_messages_description">התראה עם המילים שלכם, מבקשה או מאוטומציה</string>
+    <string name="channel_messages_description">התראה עם המילים שנאמרו, מבקשה או מאוטומציה</string>
     <string name="channel_automations_description">התראה שקטה כשאוטומציה רצה, או כשלא הצלחתי להריץ אותה</string>
     <!-- Steps that come after a wait: until when they wait, and that they failed then. -->
     <string name="automation_waiting">ההמשך ב-%1$s</string>
@@ -801,6 +801,11 @@
     <string name="settings_clear_history_body">כל הבקשות השמורות יימחקו מהמכשיר.</string>
     <string name="settings_calls">שיחות</string>
     <string name="settings_direct_calls">חיוג ישיר</string>
+    <string name="settings_find_phone">מציאת הטלפון</string>
+    <string name="settings_find_phone_body">שלוש שיחות מאותו מספר בתוך חמש דקות מצלצלות חזק, גם במצב שקט, עד שעונים או עד שמי שהתקשר מנתק</string>
+    <string name="find_phone_title">מחפשים את הטלפון הזה</string>
+    <string name="find_phone_text">שיחה שלישית מאותו מספר בכמה דקות</string>
+    <string name="find_phone_hush">השתקה</string>
     <string name="action_grant_notifications">גישה להתראות</string>
     <string name="action_grant_usage">גישה לנתוני שימוש</string>
     <string name="notification_listener_label">עוזר שלי: התראות ונגנים</string>
@@ -878,6 +883,7 @@
     <string name="history_run_again">להריץ שוב</string>
     <string name="history_fix">לתקן</string>
     <string name="history_delete">למחוק</string>
+    <string name="history_deleted_said">מחקתי את הבקשה</string>
     <string name="home_open_calendar">פתיחת לוח השנה</string>
     <string name="home_history">היסטוריה</string>
     <string name="settings_updates_row">בדיקת עדכונים</string>

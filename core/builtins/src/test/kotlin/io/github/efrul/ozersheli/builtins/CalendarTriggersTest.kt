@@ -112,26 +112,4 @@ class CalendarTriggersTest {
         assertFalse(armed("state" to "moved").ok)
         assertFalse(armed("state" to "removed", "words" to "רופא").ok)
     }
-
-    @Test
-    fun `an event that takes place now`() = runTest {
-        suspend fun during(calendar: CalendarTimes, now: String, vararg args: Pair<String, Any?>) =
-            ConditionCalendarEvent(calendar).invoke(mapOf(*args), BuiltinContext(LocalDateTime.parse(now)))
-
-        val meeting = during(day, "2026-12-20T10:00").data
-        assertEquals(mapOf("value" to true, "title" to "ישיבת צוות", "text" to "בזמן אירוע ביומן"), meeting)
-        assertEquals(false, during(day, "2026-12-20T11:00").data["value"])
-        assertEquals(true, during(day, "2026-12-20T10:00", "words" to "צוות").data["value"])
-        assertEquals(false, during(day, "2026-12-20T10:00", "words" to "חוג").data["value"])
-        // Without an end it takes an hour, and one that began yesterday goes on.
-        assertEquals(true, during(day, "2026-12-21T08:59").data["value"])
-        assertEquals(false, during(day, "2026-12-21T09:00").data["value"])
-        val party = calendar(slot("מסיבה", "2026-12-20T21:00", "2026-12-21T01:00"), needs = listOf("cal"))
-        assertEquals(true, during(party, "2026-12-21T00:30").data["value"])
-        assertEquals("permission cal", during(party, "2026-12-21T12:00").error)
-        assertEquals(
-            mapOf("text" to "בזמן אירוע ביומן", "permissions" to listOf("cal")),
-            ConditionCalendarEvent(party).invoke(emptyMap(), context).data,
-        )
-    }
 }

@@ -165,7 +165,8 @@ params:
                                  # stops (place), lists, notes, artists. A known name ranks above an equal reading
                                  # ("תפעילו את בוקר טוב"), an unknown one a little lower
                                  # (not an artist: the phone does not know all music). A sentence that is only this
-                                 # slot ("{contact}") matches a known name and nothing else
+                                 # slot ("{contact}") matches a known name and nothing else. `addresses` (place): a town, a
+                                 # street and a house or a site, for a sentence with no word of its own ("ל{destination}")
     known_only: true             # with `known`: no other name matches in any sentence, so "תפעילו {artist}" is safe,
                                  # and "~add ל{to!} {item}" can stand without a word that says it is a list
   when:
@@ -333,7 +334,7 @@ say:
 ```
 
 Placeholders: `{param}`, `{param.field}`, `{result.field}` (for builtins that return data, or a step's `as` name).
-Filters: `|url`, `|digits`, `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|relative` (מחר ב-08:00,
+Filters: `|url`, `|digits`, `|intl` (a phone number with its country, "972541234567"; since 0.5), `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|relative` (מחר ב-08:00,
 ביום שישי), `|day` (the day alone: היום, מחר, ביום שישי, ב-28 בדצמבר; engine 0.3), `|hebdate` (ו׳ בטבת), `|days` (a
 `weekdays` value as said: "כל יום ראשון", "בימי חול"), `|default:text`.
 

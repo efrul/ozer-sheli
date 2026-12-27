@@ -8,7 +8,10 @@ import kotlinx.serialization.json.JsonObject
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
+import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -90,6 +93,7 @@ class BenchCommand(private val env: CommandEnv) {
             )
         }
         env.args.value("rows")?.let { write(workspace.path(it), BenchRows.render(results)) }
+        env.args.value("decisions")?.let { writeDecisions(workspace.path(it), runner, results, learned) }
         return if (regressions.isEmpty()) ExitCode.OK else ExitCode.FAILURE
     }
 
@@ -103,6 +107,33 @@ class BenchCommand(private val env: CommandEnv) {
             console.out.println("  ${BenchMarkdown.groupName(group)} ${lines.size}:")
             DecisionShares.describe(without, with).forEach { console.out.println("    $it") }
         }
+        val values = runner.values(results.map { it.case }.filter { it.tool != null }, learned)
+        if (values.isEmpty()) return
+        console.out.println("The free text of a request whose tool was guessed:")
+        for ((type, shares) in values) {
+            console.out.println("  ${type.name.lowercase()}, ${shares.describe()}")
+            if (env.args.flag("verbose")) shares.misses.forEach { console.out.println("    $it") }
+        }
+    }
+
+    /**
+     * What the assistant does with every single request, into the folder [out]: `alone.jsonl` with the rules alone,
+     * `learned.jsonl` with the learned layer, and a file for each file of guesses in the folder of `--guesses`.
+     */
+    private fun writeDecisions(out: Path, runner: BenchRunner, results: List<CaseResult>, learned: ToolGuesser?) {
+        val single = results.filter { it.case.group != BenchGroup.COMPOUND }
+        val guessers = LinkedHashMap<String, ToolGuesser?>()
+        guessers["alone.jsonl"] = null
+        learned?.let { guessers["learned.jsonl"] = it }
+        env.args.value("guesses")?.let(workspace::path)?.let { dir ->
+            if (!dir.isDirectory()) throw CliFailure("${workspace.display(dir)}: no such directory")
+            dir.listDirectoryEntries("*.jsonl").sorted().forEach { guessers[it.name] = GuessFile.read(it) }
+        }
+        val written = guessers.entries.toList().parallelStream().map { (name, guesser) ->
+            val decisions = runner.decide(single, guesser).map { (_, decision) -> decision }
+            name to BenchRows.renderDecisions(single, decisions)
+        }.toList()
+        written.forEach { (name, text) -> write(out.resolve(name), text) }
     }
 
     private fun readBaseline(file: Path): BenchResults {

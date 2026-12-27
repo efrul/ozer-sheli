@@ -175,6 +175,7 @@ roborazzi {
  * not at every start of the app (ADR-0022):
  *   skills/<id>/pack.yaml, skills/categories.yaml → assets/packs/<id>/pack.json, assets/packs/categories.json
  *   nlu-data/he/<name>.yaml                       → assets/nlu/he/<name>.json
+ *   nlu-data/benchmark/he                         → assets/nlu/check.tsv
  */
 @CacheableTask
 abstract class PrepareOzerAssetsTask : DefaultTask() {
@@ -192,6 +193,9 @@ abstract class PrepareOzerAssetsTask : DefaultTask() {
     @get:Internal
     abstract val lexiconDir: DirectoryProperty
 
+    @get:Internal
+    abstract val benchmarkDir: DirectoryProperty
+
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
@@ -207,7 +211,7 @@ abstract class PrepareOzerAssetsTask : DefaultTask() {
         processes.javaexec {
             classpath = tool
             mainClass.set("io.github.efrul.ozersheli.cli.PrepareAssets")
-            args(skillsDir.get(), lexiconDir.get(), outputDir.get())
+            args(skillsDir.get(), lexiconDir.get(), benchmarkDir.get(), outputDir.get())
         }
     }
 }
@@ -230,9 +234,11 @@ val prepareOzerAssets = tasks.register<PrepareOzerAssetsTask>("prepareOzerAssets
     val root = rootProject.layout.projectDirectory
     skillsDir.set(root.dir("skills"))
     lexiconDir.set(root.dir("nlu-data/he"))
+    benchmarkDir.set(root.dir("nlu-data/benchmark/he"))
     sources.from(
         root.dir("skills").asFileTree.matching { include("categories.yaml", "*/pack.yaml") },
         root.dir("nlu-data/he").asFileTree.matching { include("*.yaml") },
+        root.dir("nlu-data/benchmark/he").asFileTree.matching { include("*.jsonl") },
     )
     tool.from(assetToolClasspath)
 }

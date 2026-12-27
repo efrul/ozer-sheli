@@ -78,6 +78,7 @@ flowchart LR
 |---|---|---|---|
 | בשעה / בתאריך / כל יום | `setExactAndAllowWhileIdle` / `setAlarmClock` | `USE_EXACT_ALARM` (מוצהרת) | 0.4 |
 | זמני היום והלוח העברי | `AlarmManager`, מחושב ב-KosherJava, מחושב מחדש כל יום | מיקום שמור או עיר | 0.4 |
+| לפני מניין (`trigger.minyan`) | `AlarmManager`, מחושב מהתפילות השמורות ([ADR-0024](../adr/0024-own-minyanim.md)); נקבע מחדש כשהן משתנות | מניין שמור | 0.6 |
 | הגעה / יציאה ממקום | `LocationManager.addProximityAlert` | מיקום מדויק + ברקע, ומיקום שמור של הבית או העבודה | 0.4 |
 | סוללה מתחת ל-X / טעינה | Receiver דינמי במנוע | מנוע רץ | 0.4 |
 | בלוטות' התחבר / התנתק | `ACTION_ACL_CONNECTED` (מניפסט) | `BLUETOOTH_CONNECT` | 0.4 |
@@ -228,7 +229,7 @@ U42 ([screens.md §7](../design/screens.md#עורך-ידני-מתוכנן), [ADR
 הליבה של 0.4, ב-JVM.
 
 - **טריגרים של זמן ותנאים טהורים** (`core/builtins`, `Triggers.kt` ו-`Conditions.kt`): `trigger.time.at`,
-  `trigger.zmanim`, `condition.time.between`, `condition.weekday` ו-`condition.is_shabbat`, עם הפרמטרים והתשובות
+  `trigger.zmanim`, `condition.time.between`, `condition.weekday`, `condition.monthday` ו-`condition.is_shabbat`, עם הפרמטרים והתשובות
   ב-[builtins.md](../skills-system/builtins.md#טריגרים-ותנאים). טריגר של זמן עונה מתי הוא מופעל בפעם הבאה (`at`, עם
   ההפרש מ-UTC). שעון הקיץ נבדק בגבולות שלו: שעה שהשעון מדלג עליה, שעה שהוא חוזר עליה, והדלקת נרות וצאת שבת בירושלים,
   בתל אביב ובניו יורק בשבועות שבהם השעון זז, מול KosherJava.
@@ -250,13 +251,15 @@ U42 ([screens.md §7](../design/screens.md#עורך-ידני-מתוכנן), [ADR
   לאוטומציה כשהמקום, הכיוון (`arrive` או `leave`) והרדיוס שלו הם שלה. `PlacePresence` מחליט מתי התראה של אנדרואיד היא
   אירוע: הגעה רק כשהטלפון לא היה בפנים, ויציאה רק כשהיה
   ([builtins.md](../skills-system/builtins.md#מקום-corebuiltins-והאפליקציה)).
+- **מה שיש עכשיו** (0.6, `NowConditions.kt`): `condition.event` קורא את אותו יומן של `trigger.calendar.event`, ו-`condition.alert`
+  ו-`condition.app` שואלים את `AndroidPhoneScreen`: ההתראות שמחכות, והאפליקציה האחרונה שנפתחה, חוץ מהעוזר עצמו. במסך כבוי אין
+  אפליקציה על המסך.
 - **תנאי של מקום ושל זמני היום** (0.6): `condition.place` (`PlaceTriggers.kt`) שואל את האפליקציה אם הטלפון בתוך העיגול של
   מקום שמור (`platform/WhereNow`: מיקום מ-10 הדקות האחרונות, או מה שההתראות על המקום אמרו לאחרונה), ו-`condition.zmanim`
   (`Conditions.kt`) אומר אם עכשיו אחרי זמן מזמני היום, לפניו, או בין שניים. "אחרי השקיעה" הוא כל הלילה, עד הזריחה.
-- **תנאים של תאריך, יומן, אפליקציה והתראות** (0.6): `condition.date` (יום בחודש, חודש לועזי או עברי, ראש חודש, צום וכדומה) הוא חישוב
-  בלבד. `condition.calendar.event` שואל את אותו יומן כמו הטריגרים. `condition.app` קורא את האפליקציה האחרונה שעלתה למסך ב-4 השעות
-  האחרונות, ומדלג על העוזר עצמו, ו-`condition.notification` משווה את ההתראות שבטלפון כמו `trigger.notification`. כשהטלפון נעול,
-  בקשה עם תנאי של התראות או של היומן מחכה לפתיחה (`LockedPhone`); אוטומציה שמורה רצה כרגיל.
+- **תנאי של חודש ושל יום מיוחד** (0.6): `condition.date` (חודש לועזי או עברי, ראש חודש, צום, ערב חג וכדומה) הוא חישוב בלבד, לפי התאריך
+  של השעון. כשהטלפון נעול, בקשה עם `condition.event` או `condition.alert` מחכה לפתיחה (`LockedPhone`), כי התשובה מגלה מה יש
+  ביומן ובהודעות; אוטומציה שמורה רצה כרגיל.
 - **הרצת אוטומציה שמורה** (`core/engine`, `AutomationRunner`). האפליקציה מקבלת אותו מהמנוע (`AssistantEngine.automations()`),
   כדי שאוטומציה תרוץ באותם כלים כמו בקשה:
   - `next` שואל את הטריגר מתי הוא מופעל, בהרצה יבשה ובאזור הזמן של המכשיר: בזמן מסוים (`NextFire.At`, לחמש שם alarm),

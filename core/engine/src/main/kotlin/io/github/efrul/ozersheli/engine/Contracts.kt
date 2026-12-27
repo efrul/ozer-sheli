@@ -80,17 +80,16 @@ data class BuiltinResult(
      */
     val waiting: Boolean = false,
     /**
-     * The steps after this one come only after so long (`steps.wait`, ADR-0027): [PlanRunner] waits, or hands them on to
-     * run later ([LaterSteps]).
-     */
-    val pause: Duration? = null,
-
-    /**
      * A param of the tool that it cannot go on without, though the request does not have to say it ("שיר, אמן, אלבום או
      * תיקייה?"): it is asked, and the tool runs again with the answer. Only in a result that failed, and only when
      * [BuiltinContext.mayAsk].
      */
     val asks: String? = null,
+    /**
+     * The steps after this one come only after so long (`steps.wait`, ADR-0027): [PlanRunner] waits, or hands them on to
+     * run later ([LaterSteps]).
+     */
+    val pause: Duration? = null,
 ) {
     companion object {
         fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)
@@ -330,6 +329,31 @@ interface AssistantEngine {
      * understood, or was an answer to the assistant's own question.
      */
     fun lastUnderstood(): Understood? = null
+
+    /**
+     * What [handle] would do with [text] as a new request, for "בדיקת ההבנה" in the settings: nothing is done, asked or
+     * remembered. Null when this engine reads nothing.
+     */
+    suspend fun meaning(text: String): Meaning? = null
+}
+
+/**
+ * What is done with a request.
+ *
+ * @property readings what it was understood as, best first; for [Does.SEVERAL] the parts, in the order that they are said.
+ *   Empty when it was not understood.
+ */
+data class Meaning(val does: Does, val readings: List<Understood>) {
+    enum class Does {
+        /** The first of [readings] is done, or a value that it lacks is asked for. */
+        RUN,
+
+        /** It is asked whether one of [readings] was meant; with none, it was not understood. */
+        ASK,
+
+        /** Several things, or an automation. */
+        SEVERAL,
+    }
 }
 
 /** How a request was understood: the tool, its values in words ("תזכורת: מחר ב-08:00, לקנות חלב"), and the score. */

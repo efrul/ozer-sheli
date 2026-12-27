@@ -119,7 +119,6 @@ internal fun ColumnScope.ZmanForm(
         )
     }
     var opinion by remember { mutableStateOf(given.text("opinion") ?: OPINIONS.first().first) }
-    var asking by remember { mutableStateOf(false) }
     // What was said to end another zman does not end this one.
     val said = given.text("until")?.takeIf { given.text("event") == event.id }
     var until by remember { mutableStateOf(said) }
@@ -135,10 +134,7 @@ internal fun ColumnScope.ZmanForm(
             (if (event.twoOpinions) mapOf("opinion" to JsonPrimitive(opinion)) else emptyMap()) +
             until?.let { mapOf("until" to JsonPrimitive(it)) }.orEmpty(),
     )
-    Choices(BEFORE, before, { offsetText(it) }, more = {
-        val other = before !in BEFORE
-        FilterPill(if (other) offsetText(before) else stringResource(R.string.offset_other), other, { asking = true })
-    }) { before = it }
+    OffsetChoices(before, onBefore = { before = it })
     if (event.twoOpinions) {
         Choices(
             OPINIONS.map {
@@ -166,12 +162,22 @@ internal fun ColumnScope.ZmanForm(
         ) { until = it?.id }
     }
     Said(call, preview, once = false, onMade)
+}
+
+/** How long before a time of the day, in seconds and negative for after it: the ready ones, or any other. */
+@Composable
+internal fun OffsetChoices(before: Int, onBefore: (Int) -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    Choices(BEFORE, before, { offsetText(it) }, more = {
+        val other = before !in BEFORE
+        FilterPill(if (other) offsetText(before) else stringResource(R.string.offset_other), other, { asking = true })
+    }, onChoose = onBefore)
     if (asking) {
         OffsetDialog(
             before = before / MINUTE,
             onBefore = {
                 asking = false
-                before = it * MINUTE
+                onBefore(it * MINUTE)
             },
             onDismiss = { asking = false },
         )

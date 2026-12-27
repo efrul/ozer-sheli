@@ -33,6 +33,7 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.widgets.R
@@ -43,6 +44,8 @@ import io.github.efrul.ozersheli.widgets.style.PlainIconButton
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
+import io.github.efrul.ozersheli.widgets.style.largestText
+import io.github.efrul.ozersheli.widgets.style.rememberTextRoom
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
@@ -85,7 +88,13 @@ class CommandBarWidgetReceiver : GlanceAppWidgetReceiver() {
 private fun CommandBarContent() {
     val context = LocalContext.current
     val palette = widgetPalette
-    val wide = LocalSize.current.width >= 250.dp
+    val width = LocalSize.current.width
+    val wide = width >= 250.dp
+    val room = rememberTextRoom()
+    val placeholder = context.getString(R.string.widget_command_placeholder)
+    // Beside the mark, "+" and the microphone, or the microphone alone.
+    val left = width - 16.dp - (if (wide) MARK + 8.dp + BUTTON * 2 else 12.dp + BUTTON)
+    val text = largestText(8, 16) { room.width(placeholder, it) <= left }
     fun open(mode: String): Action = actionStartActivity(WidgetIntents.openAssistant(context, mode))
     WidgetFrame(pill = true) {
         Row(
@@ -109,8 +118,8 @@ private fun CommandBarContent() {
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
-                    text = context.getString(R.string.widget_command_placeholder),
-                    style = WidgetText.body(palette.contentVariant, 16.sp),
+                    text = placeholder,
+                    style = WidgetText.body(palette.contentVariant, text),
                     maxLines = 1,
                 )
             }
@@ -130,13 +139,17 @@ private fun CommandBarContent() {
     }
 }
 
+private val MARK = 40.dp
+private val BUTTON = 48.dp
+
 /** The app's mark, "ע" in an M3E Cookie, as in the sketches. */
 @Composable
 private fun AppMark(onClick: Action, description: String) {
     val palette = widgetPalette
+    val room = rememberTextRoom()
     Box(
         modifier = GlanceModifier
-            .size(40.dp)
+            .size(MARK)
             .background(
                 imageProvider = ImageProvider(R.drawable.widget_shape_cookie),
                 contentScale = ContentScale.Fit,
@@ -147,7 +160,7 @@ private fun AppMark(onClick: Action, description: String) {
     ) {
         Text(
             text = LocalContext.current.getString(R.string.widget_mark),
-            style = WidgetText.title(palette.onAccent, 18.sp),
+            style = WidgetText.title(palette.onAccent, largestText(9, 18) { room.line(it, FontWeight.Bold) <= MARK }),
         )
     }
 }

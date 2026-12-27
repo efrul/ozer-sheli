@@ -121,10 +121,10 @@ data class ToolOutcome(
     val stepValues: Map<String, Any?> = emptyMap(),
     /** It worked, and the screen that it opens waits for a tap on a notification ([LaunchResult.Waiting]). */
     val waiting: Boolean = false,
-    /** The steps after it wait for so long ([BuiltinResult.pause]). */
-    val pause: Duration? = null,
     /** The param that it stopped to ask for ([BuiltinResult.asks]). */
     val asks: String? = null,
+    /** The steps after it wait for so long ([BuiltinResult.pause]). */
+    val pause: Duration? = null,
 )
 
 /** [LATER]: it comes after a wait, and runs then as a run of its own ([LaterSteps]). */
@@ -478,8 +478,8 @@ class ToolInvoker(
             undo = result.undo,
             restore = restore,
             waiting = result.ok && result.waiting,
-            pause = result.pause.takeIf { result.ok },
             asks = result.asks.takeIf { !result.ok && context.mayAsk },
+            pause = result.pause.takeIf { result.ok },
         )
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,6 +32,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -47,6 +49,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -60,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
@@ -82,6 +86,7 @@ import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.AppEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.skills.ParamValues
+import io.github.efrul.ozersheli.ui.calendar.DatePanel
 import io.github.efrul.ozersheli.ui.common.HoursDialog
 import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.Panel
@@ -106,8 +111,8 @@ typealias Preview = suspend (PlanCall) -> CallPreview?
 class PlacePicks(
     val places: List<SavedPlace> = emptyList(),
     val actions: PlaceActions = PlaceActions(),
-    /** Saves a new place, and answers with it as it was saved. */
-    val add: suspend (SavedPlace) -> SavedPlace = { it },
+    /** Saves a new place, and answers with it as it was saved; null where one cannot be added on the way. */
+    val add: (suspend (SavedPlace) -> SavedPlace)? = null,
 )
 
 /**
@@ -122,6 +127,8 @@ fun WhenPanel(
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
     places: PlacePicks = PlacePicks(),
+    picks: AppPicks = AppPicks(),
+    today: LocalDate = LocalDate.now(),
 ) {
     PartPanel(
         title = stringResource(R.string.pick_when),
@@ -131,6 +138,8 @@ fun WhenPanel(
         onPick = onPick,
         onDismiss = onDismiss,
         places = places,
+        picks = picks,
+        today = today,
     )
 }
 
@@ -146,6 +155,8 @@ fun IfPanel(
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
     title: String = stringResource(R.string.pick_if),
+    places: PlacePicks = PlacePicks(),
+    picks: AppPicks = AppPicks(),
 ) {
     PartPanel(
         title = title,
@@ -154,6 +165,8 @@ fun IfPanel(
         preview = preview,
         onPick = onPick,
         onDismiss = onDismiss,
+        places = places,
+        picks = picks,
     )
 }
 
@@ -236,6 +249,7 @@ private fun PartPanel(
     onDismiss: () -> Unit,
     places: PlacePicks = PlacePicks(),
     picks: AppPicks = AppPicks(),
+    today: LocalDate = LocalDate.now(),
     asks: Boolean = false,
     ready: @Composable ColumnScope.() -> Unit = {},
     above: @Composable ColumnScope.() -> Unit = {},
@@ -327,12 +341,18 @@ private fun PartPanel(
 
             is Opens.Place -> PlaceList(
                 places = places.places,
-                arriving = opens.tool == AutomationTiles.ARRIVE,
+                said = {
+                    when (opens.tool) {
+                        AutomationTiles.ARRIVE -> it.to
+                        AutomationTiles.AT_PLACE -> it.name
+                        else -> it.from
+                    }
+                },
                 onPlace = { onPick(AutomationTiles.place(opens.tool, it.id)) },
-                onNew = { adding = opens.tool },
+                onNew = places.add?.let { { adding = opens.tool } },
             )
 
-            Opens.Clock -> ClockForm(given, preview) { made = it }
+            Opens.Clock -> ClockForm(given, today, preview) { made = it }
 
             Opens.Zman -> when (val event = zman) {
                 null -> ZmanList(preview, onPick = { zman = it })
@@ -343,12 +363,19 @@ private fun PartPanel(
 
             Opens.Days -> DaysForm(given, preview) { made = it }
 
+            Opens.MonthDays -> MonthDaysForm(given, preview) { made = it }
+
+            is Opens.Happens ->
+                HappeningForm(opens.what, current?.takeIf(opens.what::holds), picks, preview) { made = it }
+
             is Opens.Values -> ValuesForm(opens.tool, given, preview) { made = it }
 
             is Opens.Text -> {
                 val saved by produceState(emptyList<SavedPlace>(), picks) { value = picks.places() }
                 WrittenForm(opens.what, current?.takeIf(opens.what::holds), asks, saved) { made = it }
             }
+
+            Opens.Wait -> WaitForm(given) { made = it }
 
             Opens.Apps -> when (val chosen = app) {
                 null -> AppList(apps, picks, onApp = { app = it })
@@ -371,7 +398,9 @@ private fun PartPanel(
             places = places.places,
             actions = PlaceActions(
                 locate = places.actions.locate,
-                onSave = { new -> scope.launch { onPick(AutomationTiles.place(tool, places.add(new).id)) } },
+                onSave = { new ->
+                    scope.launch { onPick(AutomationTiles.place(tool, (places.add?.invoke(new) ?: new).id)) }
+                },
                 onMap = places.actions.onMap,
             ),
             onDismiss = { adding = null },
@@ -381,23 +410,29 @@ private fun PartPanel(
 
 /** The saved places, as arriving at each or leaving it is said, and a new one. */
 @Composable
-private fun PlaceList(places: List<SavedPlace>, arriving: Boolean, onPlace: (SavedPlace) -> Unit, onNew: () -> Unit) {
+private fun PlaceList(
+    places: List<SavedPlace>,
+    said: (Places.Words) -> String,
+    onPlace: (SavedPlace) -> Unit,
+    onNew: (() -> Unit)?,
+) {
     RowGroup {
         for (place in places) {
-            val said = place.words.run { if (arriving) to else from }
             GroupRow(
-                title = said,
+                title = said(place.words),
                 detail = if (place.position == null) stringResource(R.string.place_unknown) else null,
                 icon = place.icon,
                 onClick = { onPlace(place) },
             )
         }
-        GroupRow(
-            title = stringResource(R.string.place_new),
-            icon = OzerIcons.Add,
-            tone = RowTone.ACTION,
-            onClick = onNew,
-        )
+        if (onNew != null) {
+            GroupRow(
+                title = stringResource(R.string.place_new),
+                icon = OzerIcons.Add,
+                tone = RowTone.ACTION,
+                onClick = onNew,
+            )
+        }
     }
 }
 
@@ -447,15 +482,25 @@ private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     Opens.Days -> call.call == "condition.weekday" && "day" !in call.args
     is Opens.Values -> call.call == tool.id
     is Opens.Text -> what.holds(call)
+    is Opens.Happens -> what.holds(call)
     Opens.ByHand -> AppSteps.isByHand(call)
+    Opens.Wait -> call.call == WAIT
+    Opens.MonthDays -> call.call == "condition.monthday"
     else -> false
 }
 
-/** A time, and the days of the week it comes on; without days it is once. */
+/** A time, and the days of the week it comes on, or the one date; without either it is once, the next time it comes. */
 @Composable
-private fun ColumnScope.ClockForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
+private fun ColumnScope.ClockForm(
+    given: Map<String, JsonElement>,
+    today: LocalDate,
+    preview: Preview,
+    onMade: (PlanCall) -> Unit,
+) {
     var time by remember { mutableStateOf(given.time("time") ?: LocalTime.of(7, 0)) }
     var days by remember { mutableStateOf(if (given.isEmpty()) WEEK else given.days("days")) }
+    var date by remember { mutableStateOf(given.text("date")?.takeIf { days.isEmpty() }) }
+    var dating by remember { mutableStateOf(false) }
     var until by remember { mutableStateOf(given.time("until")) }
     var asking by remember { mutableStateOf(false) }
     val call = PlanCall(
@@ -463,17 +508,43 @@ private fun ColumnScope.ClockForm(given: Map<String, JsonElement>, preview: Prev
         buildMap {
             put("time", JsonPrimitive(HebrewDates.time(time)))
             until?.takeIf { it != time }?.let { put("until", JsonPrimitive(HebrewDates.time(it))) }
-            if (days.isNotEmpty()) put("days", days.json()) else given["date"]?.let { put("date", it) }
+            if (days.isNotEmpty()) put("days", days.json()) else date?.let { put("date", JsonPrimitive(it)) }
         },
     )
     Row(Modifier.fillMaxWidth(), Arrangement.Center) { TimeBox(time, onTime = { time = it }, big = true) }
-    WeekdayCircles(days, onDays = { days = it })
+    WeekdayCircles(days, onDays = {
+        days = it
+        if (it.isNotEmpty()) date = null
+    })
+    Spacer(Modifier.height(12.dp))
+    val on = date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    PillRow {
+        FilterPill(
+            on?.let { "${HebrewDates.weekday(it)}, ${HebrewDates.dayMonth(it)}" }
+                ?: stringResource(R.string.pick_on_date),
+            date != null,
+            { dating = true },
+        )
+    }
     PillRow {
         FilterPill(stringResource(R.string.until_none), until == null, { until = null })
         val label = until?.let { stringResource(R.string.until_time, HebrewDates.time(it)) }
         FilterPill(label ?: stringResource(R.string.until_hour), until != null, { asking = true })
     }
     Said(call, preview, once = days.isEmpty(), onMade)
+    if (dating) {
+        DatePanel(
+            start = on?.takeIf { it >= today } ?: today,
+            today = today,
+            onDate = {
+                dating = false
+                date = it.toString()
+                days = emptySet()
+            },
+            onDismiss = { dating = false },
+            earliest = today,
+        )
+    }
     if (asking) {
         TimeDialog(
             time = until ?: time.plusHours(NIGHT_HOURS),
@@ -538,6 +609,75 @@ private fun ColumnScope.DaysForm(given: Map<String, JsonElement>, preview: Previ
     Said(PlanCall("condition.weekday", mapOf("days" to days.json())), preview, once = false, onMade)
 }
 
+/** A part of the month, a day of it, or the days from one until another, which may go over its end (25 to 5). */
+@Composable
+private fun ColumnScope.MonthDaysForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
+    var period by remember {
+        mutableStateOf(given.text("period") ?: MONTH_PERIODS.keys.first().takeIf { "day" !in given })
+    }
+    var from by remember { mutableIntStateOf(given.day("day") ?: 1) }
+    var to by remember { mutableIntStateOf(given.day("to") ?: from) }
+    Choices(MONTH_PERIODS.keys.toList(), period, { stringResource(MONTH_PERIODS.getValue(it)) }) { period = it }
+    MonthDays(from.takeIf { period == null }, to) { day ->
+        if (period != null || from != to) {
+            from = day
+            period = null
+        }
+        // A second day ends the days that the first one began.
+        to = day
+    }
+    FormNote(R.string.pick_month_note)
+    val args = when {
+        period != null -> mapOf("period" to JsonPrimitive(period))
+        from == to -> mapOf("day" to JsonPrimitive(from))
+        else -> mapOf("day" to JsonPrimitive(from), "to" to JsonPrimitive(to))
+    }
+    Said(PlanCall("condition.monthday", args), preview, once = false, onMade)
+}
+
+/** The days of a month in weeks of seven, those [from] one until [to] another chosen; none while [from] is null. */
+@Composable
+private fun MonthDays(from: Int?, to: Int, onDay: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen).padding(bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        (1..LONGEST_MONTH).chunked(WEEK.count()).forEach { week ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                week.forEach { day ->
+                    val on = from != null && if (from <= to) day in from..to else day >= from || day <= to
+                    Surface(
+                        onClick = { onDay(day) },
+                        shape = CircleShape,
+                        color = if (on) colors.primary else colors.surfaceContainer,
+                        contentColor = if (on) colors.onPrimary else colors.onSurface,
+                        modifier = Modifier.size(42.dp).semantics { selected = on },
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("$day", style = rowTitleStyle.copy(fontSize = 14.sp), maxLines = 1)
+                        }
+                    }
+                }
+                // The last week is short, and its days stay under those above them.
+                repeat(WEEK.count() - week.size) { Spacer(Modifier.size(42.dp)) }
+            }
+        }
+    }
+}
+
+private fun Map<String, JsonElement>.day(name: String): Int? =
+    text(name)?.toDoubleOrNull()?.toInt()?.takeIf { it in 1..LONGEST_MONTH }
+
+private const val LONGEST_MONTH = 31
+
+private val MONTH_PERIODS = linkedMapOf(
+    "start" to R.string.pick_month_start,
+    "middle" to R.string.pick_month_middle,
+    "end" to R.string.pick_month_end,
+    "last" to R.string.pick_month_last,
+)
+
 /** The values of a tool of an added pack, by the type of each. */
 @Composable
 private fun ColumnScope.ValuesForm(
@@ -555,7 +695,10 @@ private fun ColumnScope.ValuesForm(
         when (param.type) {
             "enum" -> {
                 if (param.ask != null) FieldLabel(param.ask!!)
-                Choices(param.choices.map { it.id }, value, { id -> param.label(id) }) { onValue(JsonPrimitive(it)) }
+                Choices(param.choices.map { it.id }, value, { id -> param.label(id) }) {
+                    // What does not have to be said is taken back by another tap: any prayer, and not only "מנחה".
+                    onValue(JsonPrimitive(it).takeUnless { _ -> it == value && !param.required })
+                }
             }
 
             "time" -> {
@@ -563,6 +706,11 @@ private fun ColumnScope.ValuesForm(
                 TimeBox(args.time(param.name) ?: LocalTime.of(7, 0), {
                     onValue(JsonPrimitive(HebrewDates.time(it)))
                 }, inset)
+            }
+
+            // "רבע שעה לפני מנחה". Of any other length of time there is no way to tell what it is.
+            "duration" -> if (param.name == "before") {
+                OffsetChoices(args.seconds(param.name)) { onValue(it.takeIf { s -> s > 0 }?.let(::JsonPrimitive)) }
             }
 
             "weekdays" -> WeekdayCircles(args.days(param.name), onDays = {

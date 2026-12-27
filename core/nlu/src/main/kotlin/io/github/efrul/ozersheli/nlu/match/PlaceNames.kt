@@ -87,6 +87,12 @@ internal class PlaceNames(names: Set<String>) {
     /** Whether [keys] are the whole name of a place, of several words: "אושר עד", "תחנת הדלק". */
     fun isLongName(keys: List<String>): Boolean = keys.size > 1 && keys in names
 
+    /** Whether [keys] are the whole name of a place, also with ה or without it: "חיפה", "באר שבע", "כותל המערבי". */
+    fun isPlace(keys: List<String>): Boolean = keys.isNotEmpty() && (
+        keys in names || (listOf(keys[0].removePrefix("ה")) + keys.drop(1)) in names ||
+            (listOf("ה" + keys[0]) + keys.drop(1)) in names
+        )
+
     /** Whether [keys] end with a name, also after a letter: "הקניון בתל אביב". */
     fun endWithName(keys: List<String>): Boolean = keys.indices.any { it + longestAt(keys, it) == keys.size }
 

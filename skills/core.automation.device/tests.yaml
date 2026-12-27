@@ -205,16 +205,14 @@ tests:
     plan: { kind: automation, trigger: trigger.place.toward, steps: [setting.switch] }
   - text: "אם אני אצל סבתא תדליק וויפי"
     plan: { kind: immediate, conditions: [condition.place.new], steps: [setting.switch] }
-
-  # An app that is open, what waits among the notifications, music that starts, and an app that is installed.
+  # What is on the phone now: a notification that waits, an app on the screen.
+  - text: "כל ערב בתשע תדליק את הפנס אם מחכה לי הודעה מאמא"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.alert], steps: [torch.set] }
   - text: "אם וייז פתוח תגביר את הווליום"
     plan: { kind: immediate, conditions: [condition.app], steps: [volume.adjust] }
-  - text: "כשמחברים אוזניות תגביר את הווליום אם אני משתמש ביוטיוב"
-    plan: { kind: automation, trigger: trigger.headphones, conditions: [condition.app], steps: [volume.adjust] }
-  - text: "כשאני מגיע הביתה תרטיט אם מחכה לי הודעה מאמא"
-    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.message], steps: [phone.vibrate] }
-  - text: "אם יש התראות שלא קראתי תרטיט"
-    plan: { kind: immediate, conditions: [condition.alert], steps: [phone.vibrate] }
+  - text: "כשאני מחבר מטען תשתיק את הטלפון אם יוטיוב לא על המסך"
+    plan: { kind: automation, trigger: trigger.charging, conditions: [not condition.app], steps: [ringer.set] }
+  # Music that starts, and an app that is installed.
   - text: "כשמתחילה מוזיקה תשתיק את הטלפון"
     plan: { kind: automation, trigger: trigger.mode, steps: [ringer.set] }
   - text: "כשמותקנת אפליקציה חדשה תרטיט"

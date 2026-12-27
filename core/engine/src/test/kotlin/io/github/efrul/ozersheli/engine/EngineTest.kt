@@ -377,7 +377,7 @@ class EngineTest {
         assertTrue(reminders.calls.isEmpty())
 
         engine.handle(request("תזכיר לי לקנות חלב"))
-        val late = engine.handle(request("מחר בשמונה", now = NOW.plusSeconds(61)))
+        val late = engine.handle(request("מחר בשמונה", now = NOW.plusMinutes(12)))
         assertInstanceOf(Response.NotUnderstood::class.java, late)
         assertTrue(reminders.calls.isEmpty())
     }

@@ -54,12 +54,6 @@ interface DeviceState {
     /** Whether the phone is in [state], one of [DeviceConditions.PHONE_STATES]. */
     suspend fun phone(state: String): Read<Boolean> = Read.Unknown("the phone does not say")
 
-    /** The package of the app in front now, or that was before the assistant came over it; null when none was lately. */
-    suspend fun appInFront(): Read<String?> = Read.Unknown("the phone does not say")
-
-    /** The notifications that are on the phone now, each with the values of a [PhoneEvents.NOTIFICATION] event. */
-    suspend fun notifications(): Read<List<Map<String, Any?>>> = Read.Unknown("the phone does not say")
-
     companion object {
         /** A phone that says nothing: for `ozer`, where device conditions only run dry. */
         val NONE: DeviceState = object : DeviceState {
@@ -102,8 +96,8 @@ object DeviceConditions {
         "dnd" to "כש\"נא לא להפריע\" פועל",
     )
 
-    /** The device conditions, reading [device]; [apps] are those that a condition names. */
-    fun all(device: DeviceState, apps: PhoneApps = PhoneApps.ANY): List<Builtin> = listOf(
+    /** The device conditions, reading [device]. */
+    fun all(device: DeviceState): List<Builtin> = listOf(
         ConditionBatteryBelow(device),
         ConditionCharging(device),
         ConditionHeadphones(device),
@@ -111,8 +105,6 @@ object DeviceConditions {
         ConditionWifi(device),
         ConditionRinger(device),
         ConditionPhone(device),
-        ConditionApp(device, apps),
-        ConditionNotification(device, apps),
     )
 
     /** The ids of [all]. */
@@ -273,62 +265,5 @@ class ConditionPhone(private val device: DeviceState) : Builtin {
             states[state] ?: throw ArgumentException("unknown state '$state' (${states.keys.joinToString(", ")})")
         if (context.dryRun) return@guarded DeviceConditions.answer(null, text)
         DeviceConditions.checked(device.phone(state)) { DeviceConditions.answer(it, text) }
-    }
-}
-
-/**
- * `condition.app { app }`: whether `app` (its name or its package) is the one in use now, also under the assistant. Fails
- * with `app not found` when [apps] has none by that name. Answers `value`, `text` ("כשהאפליקציה וייז פתוחה") and `permissions`: usage
- * access, which tells which app is in front.
- */
-class ConditionApp(private val device: DeviceState, private val apps: PhoneApps) : Builtin {
-    override val id: String = "condition.app"
-
-    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
-        val app = apps.find(Args.requireText(args, "app")) ?: throw ArgumentException("app not found")
-        val text = "כשהאפליקציה ${app.label} פתוחה"
-        val permissions = listOf(PhoneEvents.USAGE_ACCESS)
-        if (context.dryRun) return@guarded DeviceConditions.answer(null, text, permissions = permissions)
-        DeviceConditions.checked(device.appInFront()) { front ->
-            DeviceConditions.answer(front == app.packageName, text, permissions = permissions)
-        }
-    }
-}
-
-/**
- * `condition.notification { kind, from, app, words }`: whether a notification is on the phone now: any, a message that
- * somebody wrote (`kind: message`), one from a person or a group (`from`), of `app`, or with `words`, as
- * `trigger.notification` reads them. Answers `value`, `text` ("כשיש הודעה
- * מאמא") and `permissions`: notification access.
- */
-class ConditionNotification(private val device: DeviceState, private val apps: PhoneApps) : Builtin {
-    override val id: String = "condition.notification"
-
-    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
-        val kind = Args.text(args, "kind")?.lowercase()
-        if (kind != null && kind != PhoneEvents.MESSAGE) {
-            throw ArgumentException("'kind' is ${PhoneEvents.MESSAGE}, not '$kind'")
-        }
-        val from = Args.text(args, "from")
-        val app = Args.text(args, "app")?.let { apps.find(it) ?: throw ArgumentException("app not found") }
-        val words = Args.text(args, "words")
-        val text = buildString {
-            append(if (kind != null || from != null) "כשיש הודעה" else "כשיש התראה")
-            if (from != null) append(" ${PhoneArgs.prefixed('מ', from)}")
-            if (app != null) append(" ${PhoneArgs.prefixed(if (from == null) 'מ' else 'ב', app.label)}")
-            if (words != null) append(" עם המילים \"$words\"")
-        }
-        val permissions = listOf(PhoneEvents.NOTIFICATION_ACCESS)
-        if (context.dryRun) return@guarded DeviceConditions.answer(null, text, permissions = permissions)
-        val wanted = mapOf(
-            "watch" to PhoneEvents.NOTIFICATION,
-            "kind" to kind,
-            "from" to from,
-            "app" to app?.packageName,
-            "words" to words,
-        )
-        DeviceConditions.checked(device.notifications()) { all ->
-            DeviceConditions.answer(all.any { PhoneEvents.matches(wanted, it) }, text, permissions = permissions)
-        }
     }
 }

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.PhoneThings
 import io.github.efrul.ozersheli.assist.RequestThings
 import io.github.efrul.ozersheli.assist.Thing
@@ -37,7 +38,9 @@ import org.robolectric.annotation.Config
 class SentencesHereTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val graph = AppGraph(app, databaseFactory = OzerDatabase::inMemory)
-    private val packs = graph.engineFactory.loadRegistry()
+    private val packs = EngineFactory(app.assets, graph.packStore, names = {
+        NamesOfTheExamples.shuls
+    }).loadRegistry()
     private val registry = packs.registry
     private val plural = PluralSentences(registry)
     private val asked = SkillsCatalog.build(registry.packs, registry.categories, tester = null, plural)
@@ -78,7 +81,7 @@ class SentencesHereTest {
             RecognitionContext(
                 PackTester.DEFAULT_NOW,
                 kinds = setOf(IntentKind.ACTION, IntentKind.QUERY),
-                known = mapOf(Known.AUTOMATIONS to InstalledApps(automations)),
+                known = NamesOfTheExamples.known + (Known.AUTOMATIONS to InstalledApps(automations)),
             ),
         ).firstOrNull()?.takeIf { it.toolId == toolId && it.score >= NluConfig().suggestThreshold }
 
@@ -112,14 +115,15 @@ class SentencesHereTest {
     @Test
     fun `a phone that has nothing is offered nothing about what it does not have`() = runTest {
         val empty = SentencesHere(registry, availability(everything = true), Only(emptyMap()), emptyMap())
-        val named = RequestThings(registry, availability(everything = true))
+        val things = RequestThings(registry, availability(everything = true))
         val shown = asked.mapNotNull { tool -> empty.of(tool, examples(tool))?.let { tool to it } }.toMap()
         assertTrue("${shown.size} of ${asked.size}", shown.size > asked.size / 2)
         for ((tool, text) in shown) {
             val params = examples(tool).first { it.text == text }.params
-            assertEquals("$tool: $text", emptyList<Any>(), named.of(tool, params))
+            assertEquals("$tool: $text", emptyList<Any>(), things.of(tool, params))
         }
-        for (tool in listOf("phone.call", "lists.show", "lists.remove", "notes.search", "automations.run")) {
+        val named = listOf("phone.call", "lists.show", "lists.remove", "notes.search", "automations.run")
+        for (tool in named + ONLY_KNOWN) {
             assertNull(tool, shown[tool])
         }
         assertEquals("תריצו מאקרו", shown["macro.run"])
@@ -135,6 +139,9 @@ class SentencesHereTest {
             Thing.LIST to "מכולת",
             Thing.ITEM to "עגבניות",
             Thing.NOTE to "קוד לבניין",
+            Thing.TITLE to "קוד לבניין",
+            Thing.ARTIST to "אריק איינשטיין",
+            Thing.SHUL to "אוהל משה",
             Thing.AUTOMATION to "לילה טוב",
             Thing.REMINDER to "לקחת תרופה",
         )
@@ -144,6 +151,8 @@ class SentencesHereTest {
         assertEquals("מה ברשימת המכולת", shown["lists.show"])
         assertEquals("תפעילו את האוטומציה לילה טוב", shown["automations.run"])
         assertEquals("אילו פעולות יש למחשבון", shown["apps.actions"])
+        assertEquals("אריק איינשטיין", shown["music.artist"])
+        assertEquals("תוסיפו לפתק קוד לבניין טיול לכנרת", shown["notes.append"])
         val lost = shown.filter { (tool, text) -> read(text, tool, listOf("לילה טוב")) == null }
         assertEquals(lost.toString(), emptySet<String>(), lost.keys)
     }
@@ -185,5 +194,10 @@ class SentencesHereTest {
         assertEquals("מה ברשימת דברים לטיול", renamed("מה ברשימת הקניות", "קניות", "דברים לטיול"))
         assertEquals("מה ברשימת הבית", renamed("מה ברשימת הקניות", "קניות", "הבית"))
         assertNull("a word inside another one", renamed("תפתחו את האוטומציה", "אוטו", "רכב"))
+    }
+
+    private companion object {
+        /** Tools about a name that there is, and no other: on a phone without one there is nothing to ask. */
+        val ONLY_KNOWN = listOf("notes.append", "music.artist", "minyan.next", "minyan.remind", "minyan.remind_always")
     }
 }

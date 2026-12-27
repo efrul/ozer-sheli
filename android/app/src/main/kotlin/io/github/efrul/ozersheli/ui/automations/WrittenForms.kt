@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,6 +45,9 @@ enum class Written(@param:StringRes val asks: Int, val field: String, vararg val
     MESSAGE(R.string.pick_message_text, "text", "sms.compose", "whatsapp.send"),
     NOTE(R.string.pick_note_text, "text", "notes.create"),
     MUSIC(R.string.pick_music_text, "query", "music.play"),
+    SPEAK(R.string.pick_speak_text, "text", "speech.say"),
+    NOTIFY(R.string.pick_notify_text, "text", "notify.show"),
+    COPY(R.string.pick_copy_text, "text", "clipboard.copy"),
     NAVIGATE(R.string.pick_navigate_to, "destination", "navigate.to", "navigate.home"),
     ;
 
@@ -260,8 +264,40 @@ private fun NavigateForm(given: PlanCall?, asks: Boolean, places: List<SavedPlac
     }
 }
 
+/** How long to wait before the next step, from a second to a day, in seconds as `steps.wait` takes it. */
 @Composable
-private fun FormNote(@StringRes text: Int) = Text(
+internal fun WaitForm(given: Map<String, JsonElement>, onMade: (PlanCall?) -> Unit) {
+    var seconds by remember { mutableIntStateOf(given.seconds("duration").takeIf { it > 0 } ?: WAITS.first()) }
+    var asking by remember { mutableStateOf(false) }
+    LaunchedEffect(seconds) { onMade(PlanCall(WAIT, mapOf("duration" to JsonPrimitive(seconds)))) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Choices(WAITS, seconds, { HebrewText.duration(it.toLong()) }, more = {
+            val other = seconds !in WAITS
+            val label = if (other) HebrewText.duration(seconds.toLong()) else stringResource(R.string.offset_other)
+            FilterPill(label, other, { asking = true })
+        }) { seconds = it }
+        FormNote(R.string.pick_wait_note)
+    }
+    if (asking) {
+        OffsetDialog(
+            before = -(seconds / 60),
+            onBefore = {
+                asking = false
+                if (it != 0) seconds = -it * 60
+            },
+            onDismiss = { asking = false },
+            onlyAfter = true,
+        )
+    }
+}
+
+internal const val WAIT = "steps.wait"
+
+private val WAITS = listOf(10, 30, 60, 5 * 60, 10 * 60, 30 * 60, 60 * 60)
+
+/** A line under a form that says what is not seen in it. */
+@Composable
+internal fun FormNote(@StringRes text: Int) = Text(
     text = stringResource(text),
     style = rowDetailStyle,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -321,7 +357,7 @@ private fun reminderTime(time: JsonElement): String = when (time) {
 }
 
 /** [text] as a value that says just that, braces and all. */
-private fun literal(text: String): JsonElement = JsonPrimitive(Template.literal(text.trim()))
+internal fun literal(text: String): JsonElement = JsonPrimitive(Template.literal(text.trim()))
 
 /** What was written in this value, or said of a contact; null when some of it is filled in only when the step runs. */
 internal fun JsonElement?.written(): String? = when (this) {

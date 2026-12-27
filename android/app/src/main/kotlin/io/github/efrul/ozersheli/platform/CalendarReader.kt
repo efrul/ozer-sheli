@@ -41,6 +41,10 @@ interface CalendarSource {
     suspend fun daysWithEvents(from: LocalDate, until: LocalDate): Set<LocalDate> =
         days(from, until).filterTo(mutableSetOf()) { events(it).isNotEmpty() }
 
+    /** Those of [daysWithEvents] that have an event whose title is [wanted]. */
+    suspend fun daysWith(from: LocalDate, until: LocalDate, wanted: (String) -> Boolean): Set<LocalDate> =
+        daysWithEvents(from, until).filterTo(mutableSetOf()) { day -> events(day).any { wanted(it.title) } }
+
     /**
      * The events with a time that start after [now], today and tomorrow, the soonest first, at most [limit]: the
      * meetings of "הבא בתור" (docs/design/screens.md §1). None without access to the calendar.
@@ -101,11 +105,15 @@ class CalendarReader(private val context: Context) : CalendarSource {
 
     /** One query for all the days: a month is up to 42 of them. */
     override suspend fun daysWithEvents(from: LocalDate, until: LocalDate): Set<LocalDate> =
+        daysWith(from, until) { true }
+
+    override suspend fun daysWith(from: LocalDate, until: LocalDate, wanted: (String) -> Boolean): Set<LocalDate> =
         withContext(Dispatchers.IO) {
             if (!canRead() || !from.isBefore(until)) return@withContext emptySet()
             val result = mutableSetOf<LocalDate>()
             query(from, until.minusDays(1), DAYS, sort = null)?.use { c ->
                 while (c.moveToNext()) {
+                    if (!wanted(c.getString(2).orEmpty())) continue
                     val first = LocalDate.ofEpochDay(c.getLong(0) - EPOCH_JULIAN_DAY)
                     val last = LocalDate.ofEpochDay(c.getLong(1) - EPOCH_JULIAN_DAY)
                     // An event over midnight is on each of its days, also when it began before them.
@@ -156,8 +164,12 @@ class CalendarReader(private val context: Context) : CalendarSource {
             CalendarContract.Instances.END,
         )
 
-        /** What [daysWithEvents] reads. */
-        val DAYS = arrayOf(CalendarContract.Instances.START_DAY, CalendarContract.Instances.END_DAY)
+        /** What [daysWith] reads. */
+        val DAYS = arrayOf(
+            CalendarContract.Instances.START_DAY,
+            CalendarContract.Instances.END_DAY,
+            CalendarContract.Instances.TITLE,
+        )
     }
 }
 

@@ -301,7 +301,8 @@ class RecognizerCommandsTest {
 
         // Every reading, best first, with its values.
         assertEquals(
-            """{"id":"calc-1","group":"core","text":"כמה זה 2 ועוד 3","tool":"sample.calc","executed":true,""" +
+            """{"id":"calc-1","group":"core","text":"כמה זה 2 ועוד 3","normalized":"כמה זה 2 ועוד 3",""" +
+                """"tool":"sample.calc","executed":true,""" +
                 """"readings":[{"tool":"sample.calc","score":0.95,"params":{"expression":"2 ועוד 3"},""" +
                 """"missing":[],"unparsed":[]},{"tool":"sample.note","score":0.4,"params":{"text":"2 ועוד 3"},""" +
                 """"missing":[],"unparsed":[]}]}""",

@@ -1,8 +1,12 @@
 package io.github.efrul.ozersheli.assist
 
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.builtins.ShulNames
+import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.executors.AutomationNames
 import io.github.efrul.ozersheli.executors.findPending
+import io.github.efrul.ozersheli.executors.saysLast
+import io.github.efrul.ozersheli.minyan.called
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.stt.SpeechHints
@@ -11,7 +15,27 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 
 /** The kinds of things that a request calls by a name of the user's, and that this phone may not have. */
-enum class Thing { CONTACT, APP, LIST, ITEM, NOTE, AUTOMATION, PLACE, REMINDER }
+enum class Thing {
+    CONTACT,
+    APP,
+    LIST,
+    ITEM,
+
+    /** A note by any word in it. */
+    NOTE,
+
+    /** A note by its title. */
+    TITLE,
+    AUTOMATION,
+    PLACE,
+    REMINDER,
+
+    /** An artist of the music on the phone. */
+    ARTIST,
+
+    /** A synagogue that the user saved. */
+    SHUL,
+}
 
 /**
  * What there is on this phone to ask about, so that nothing is offered about what is not there: a list that nobody
@@ -57,6 +81,19 @@ class ThingsHere(
                 graph.notes.findByTitle(said) != null || graph.notes.search(said).isNotEmpty()
             }
 
+        Thing.TITLE -> if (said.isBlank() || saysLast(said)) {
+            graph.notes.latest() != null
+        } else {
+            val title = HebrewText.stripArticle(HebrewText.normalize(said))
+            graph.notes.notes.first().any { HebrewText.stripArticle(HebrewText.normalize(it.title)) == title }
+        }
+
+        Thing.ARTIST -> graph.musicNames.all().orEmpty().let { all ->
+            if (said.isBlank()) all.isNotEmpty() else all.any { HebrewText.normalize(it) == HebrewText.normalize(said) }
+        }
+
+        Thing.SHUL -> graph.minyanim.all().let { if (said.isBlank()) it.isNotEmpty() else it.called(said) != null }
+
         Thing.AUTOMATION -> graph.automations.all().let { all ->
             if (said.isBlank()) all.isNotEmpty() else AutomationNames.find(said, all) != AutomationNames.Found.None
         }
@@ -86,7 +123,12 @@ class ThingsHere(
 
         Thing.ITEM -> openItems(within).second.pick()
 
-        Thing.NOTE -> graph.notes.notes.first().map { it.title }.pick()
+        Thing.NOTE, Thing.TITLE -> graph.notes.notes.first().map { it.title }.pick()
+
+        Thing.ARTIST -> graph.musicNames.all().orEmpty().pick()
+
+        // "באוהל משה" and not "בהגדול", as with a place.
+        Thing.SHUL -> graph.minyanim.all().map { ShulNames.bare(it.shul.name) }.filterNot { it.startsWith("ה") }.pick()
 
         Thing.AUTOMATION -> graph.automations.all().filter { it.enabled }.map { it.name.orEmpty() }.pick()
 

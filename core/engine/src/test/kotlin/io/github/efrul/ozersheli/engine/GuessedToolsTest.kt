@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.nlu.LikelyTool
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.Source
+import io.github.efrul.ozersheli.nlu.Specificity
 import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.skills.InstalledPack
 import io.github.efrul.ozersheli.skills.PackLoader
@@ -18,6 +19,7 @@ import io.github.efrul.ozersheli.skills.SkillRegistry
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalTime
@@ -92,6 +94,14 @@ class GuessedToolsTest {
                 interpretation("notes.create", "text" to milk, score = 0.8),
                 interpretation("lists.add", "item" to milk, score = 0.75),
             ),
+            "אפשר להאיר פה" to listOf(
+                interpretation("torch.set", "state" to on, score = 0.78)
+                    .copy(specificity = Specificity(typedSlots = 1, literalWords = 1)),
+            ),
+            "תדליקו פנס" to listOf(
+                interpretation("torch.set", "state" to on, score = 1.0)
+                    .copy(specificity = Specificity(typedSlots = 1, literalWords = 1, whole = true)),
+            ),
             "תזכיר לי לקנות חלב" to listOf(
                 Interpretation("reminders.create", mapOf("text" to milk), 0.92, missing = listOf("when")),
             ),
@@ -164,6 +174,24 @@ class GuessedToolsTest {
         assertTrue(launcher.launched.isEmpty())
         val done = engine.handle(Request(asked.options.first().text, tool = "alarm.set", now = NOW))
         assertEquals("כיוונתי שעון מעורר ל-06:00", assertInstanceOf(Response.Done::class.java, done).say)
+    }
+
+    @Test
+    fun `the meaning of a request is told without doing or remembering anything`() = runTest {
+        guess = likely("alarm.set" to 0.6, "reminders.create" to 0.2)
+        val engine = engine()
+        val asked = engine.meaning("אני חייבת לקום בשש")!!
+        assertEquals(Meaning.Does.ASK, asked.does)
+        assertEquals(listOf("שעון מעורר: 06:00", "תזכורת חדשה"), asked.readings.map { it.summary })
+        guess = Guess.NOTHING
+        assertEquals(Meaning(Meaning.Does.ASK, emptyList()), engine.meaning("אבגדה"))
+        val call = engine.meaning("תתקשר למשטרה")!!
+        assertEquals(Meaning.Does.RUN to "phone.emergency", call.does to call.readings.single().toolId)
+        assertEquals(Meaning.Does.SEVERAL, engine.meaning("כשהשעה שבע תרשום פגישה")!!.does)
+        assertTrue(launcher.launched.isEmpty() && saved.isEmpty())
+        assertNull(engine.lastUnderstood())
+        // Nothing was asked, so that "כן" answers nothing.
+        assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(request("כן")))
     }
 
     @Test
@@ -311,6 +339,20 @@ class GuessedToolsTest {
         guess = likely("notes.create" to 0.001).copy(none = 0.95)
         assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
         assertEquals(3, torch.calls.size)
+    }
+
+    @Test
+    fun `a reading that was not sure runs when the guess is sure of it too`() = runTest {
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request("אפשר להאיר פה")))
+        guess = likely("torch.set" to 0.97)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("אפשר להאיר פה")))
+        assertEquals(1, torch.calls.size)
+    }
+
+    @Test
+    fun `a whole sentence of a tool is not doubted`() = runTest {
+        guess = likely("web.search" to 0.99)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליקו פנס")))
     }
 
     @Test

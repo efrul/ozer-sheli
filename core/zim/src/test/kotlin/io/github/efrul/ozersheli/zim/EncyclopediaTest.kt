@@ -21,13 +21,18 @@ class EncyclopediaTest {
     private val names = listOf(
         "רמב\"ם", "תל אביב-יפו", "הכותל המערבי", "פוטוסינתזה", "כהן", "דוד לוי", "ג'ירפה", "Python",
         "תות (פרי)", "תות (להקה)", "רמה (גאוגרפיה)", "רמה (שם)", "אילן א", "אילן ב",
+        "הירח", "ירח (להקה)", "ירח (סרט)", "ממלכת טוגו",
+        "ג'ורג' וושינגטון", "ש\"י עגנון", "פאי", "פאי המלך",
     )
 
     private val wiki = names
         .fold(ZimWriter()) { file, name -> file.article(name, article(name.substringBefore(" ("))) }
         .article("תות", meanings)
         .article("רמה", page(""))
+        .article("ירח", page(""))
+        .article("טוגו", page(""))
         .redirect("נשר הגדול", "רמב\"ם")
+        .redirect("עגנון", "ש\"י עגנון")
         .let { Encyclopedia(ZimFile.open(BytesSource(it.bytes()))) }
 
     private fun title(said: String) = (wiki.find(said) as? Lookup.Found)?.article?.title
@@ -46,8 +51,18 @@ class EncyclopediaTest {
             "הכותל" to "הכותל המערבי",
             "פוטוסינטזה" to "פוטוסינתזה",
             "הרב דוד לוי" to "דוד לוי",
+            "דוד לוי ז״ל" to "דוד לוי",
+            "ירח" to "הירח",
+            "טוגו" to "ממלכת טוגו",
             "ג׳ירפה" to "ג'ירפה",
-            "גירפה" to null,
+            "גירפה" to "ג'ירפה",
+            "גורג וושינגטון" to "ג'ורג' וושינגטון",
+            "שי עגנון" to "ש\"י עגנון",
+            "המספר פאי" to "פאי",
+            "המלך פאי" to "פאי המלך",
+            "המשורר כהן" to null,
+            "המשורר עגנון" to "ש\"י עגנון",
+            "הסופר שי עגנון" to "ש\"י עגנון",
             "ג'ירפות" to null,
             "python" to "Python",
             "כֹּהֵן" to "כהן",

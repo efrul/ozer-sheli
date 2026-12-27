@@ -13,6 +13,7 @@ import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.ConditionNode
+import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanJson
@@ -126,6 +127,22 @@ class AutomationPieces(
         val args = step.args
         return when (step.call) {
             "torch.set" -> switched(args.text("state"), string(R.string.automation_torch))
+
+            "steps.wait" -> args.seconds("duration").takeIf { it > 0 }
+                ?.let { string(R.string.automation_wait, HebrewText.duration(it.toLong())) }
+
+            "speech.say" -> args.plain("text")?.let { string(R.string.automation_speak, it) }
+
+            "notify.show" -> args.plain("text")?.let { string(R.string.automation_alert, it) }
+
+            "clipboard.copy" -> args.plain("text")?.let { string(R.string.automation_copy, it) }
+
+            "phone.vibrate" -> string(R.string.automation_buzz)
+
+            "rotation.set" -> switched(args.text("state"), string(R.string.automation_rotation))
+
+            "screen.timeout" -> args.seconds("duration").takeIf { it > 0 }
+                ?.let { string(R.string.automation_timeout, HebrewText.duration(it.toLong())) }
 
             "torch.toggle" -> string(R.string.automation_switch_over, string(R.string.automation_torch))
 
@@ -324,6 +341,8 @@ class AutomationPieces(
 
             "trigger.charging", "trigger.charged" -> OzerIcons.Charging
 
+            "trigger.minyan" -> OzerIcons.Synagogue
+
             SaidCommands.TOOL -> OzerIcons.Voice
 
             else -> deviceIcon(call.call)
@@ -332,10 +351,7 @@ class AutomationPieces(
         @DrawableRes
         fun conditionIcon(call: PlanCall): Int = when (call.call) {
             "condition.time.between" -> OzerIcons.Schedule
-            "condition.weekday", "condition.date", "condition.event" -> OzerIcons.Today
-            "condition.app" -> OzerIcons.Apps
-            "condition.message" -> OzerIcons.Chat
-            "condition.alert" -> OzerIcons.Notifications
+            "condition.weekday", "condition.monthday", "condition.date", "condition.event" -> OzerIcons.Today
             "condition.is_shabbat" -> OzerIcons.Candle
             "condition.charging" -> OzerIcons.Charging
             "condition.ringer" -> OzerIcons.Volume
@@ -373,6 +389,11 @@ class AutomationPieces(
             step.call.startsWith("ringer.") -> OzerIcons.Volume
             step.call.startsWith("dnd.") -> OzerIcons.DoNotDisturb
             step.call.startsWith("brightness.") -> OzerIcons.Brightness
+            step.call == "steps.wait" -> OzerIcons.Timer
+            step.call == "speech.say" || step.call == "notifications.aloud" -> OzerIcons.Speak
+            step.call == "notify.show" -> OzerIcons.Notifications
+            step.call == "clipboard.copy" -> OzerIcons.Copy
+            step.call in PHONE -> OzerIcons.Smartphone
             step.call.startsWith("sms.") || step.call.startsWith("whatsapp.") -> OzerIcons.Chat
             step.call == AppSteps.SETTING -> setting(step.args)?.icon ?: OzerIcons.Settings
             step.call == AppSteps.INTENT -> if (AppSteps.HOW in step.args) OzerIcons.Code else OzerIcons.Shortcut
@@ -406,11 +427,24 @@ class AutomationPieces(
 
             tool.startsWith("calendar.") -> listOf(Access.CALENDAR)
 
+            tool in HEARS_ALERTS -> listOf(Access.READ_NOTIFICATIONS)
+
+            tool in SEES_APPS -> listOf(Access.USAGE)
+
+            // Whose number it is, is read from the call log and the contacts.
+            tool == "trigger.call.stranger" || (tool.startsWith("trigger.call.") && "from" in args) ->
+                listOf(Access.PHONE_STATE, Access.CALL_LOG, Access.CONTACTS)
+
+            tool.startsWith("trigger.call.") -> listOf(Access.PHONE_STATE)
+
             else -> emptyList()
         }
 
         private val WRITES_SETTINGS = setOf("brightness.set", "rotation.set", "rotation.lock", "screen.timeout")
         private val PLACE = listOf(Access.LOCATION, Access.BACKGROUND_LOCATION)
+        private val PHONE = setOf("phone.vibrate", "rotation.set", "rotation.lock", "screen.timeout")
+        private val SEES_APPS = setOf("trigger.app.open", "trigger.app.close", "condition.app")
+        private val HEARS_ALERTS = setOf("trigger.message", "trigger.alert", "condition.alert")
         private val REMINDERS = setOf(
             "reminders.create",
             "reminders.repeat",

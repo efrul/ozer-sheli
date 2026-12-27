@@ -28,19 +28,35 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
     fun find(said: String): Lookup {
         val name = plain(said)
         if (name.isEmpty()) return Lookup.Nothing
-        names(name).firstNotNullOfOrNull(::named)?.let { entry ->
-            val found = read(entry)
-            // In a file with the openings only, the lists of the meanings of a name are often empty.
-            return if (found == Lookup.Nothing) meanings(name) else found
-        }
+        (names(name) + marked(name) + unkinded(name)).firstNotNullOfOrNull { one -> named(one)?.let { one to it } }
+            ?.let { (called, entry) -> return listed(called, entry) }
+        surname(name)?.let { return it }
         val near = nearest(name)
         if (near != null && near.away == 0) return read(near.entry)
         return meanings(name).takeIf { it != Lookup.Nothing } ?: near?.let { read(it.entry) } ?: Lookup.Nothing
     }
 
+    /** What [entry] is, which is called [name]. */
+    private fun listed(name: String, entry: ZimEntry): Lookup {
+        val found = read(entry)
+        if (found != Lookup.Nothing) return found
+        // In a file with the openings only, the lists of the meanings of a name are often empty: "שמש", beside
+        // "השמש", the article itself, and "שמש (סמל)".
+        val others = listOf(if (name.startsWith("ה")) name.drop(1) else "ה$name") + STATES.map { it + name }
+        return others.firstNotNullOfOrNull { other -> named(other)?.let(::read)?.takeIf { it is Lookup.Found } }
+            ?: meanings(name, MAX_LISTED)
+    }
+
+    /** "המשורר ביאליק": who is called by the last name alone, and not what the name itself is, as "המשורר כהן" would be. */
+    private fun surname(said: String): Lookup? {
+        val name = ROLES.firstOrNull(said::startsWith)?.let(said::removePrefix)?.takeIf { ' ' !in it } ?: return null
+        val entry = named(name) ?: return null
+        return listed(name, entry).takeIf { entry.redirect != null || it is Lookup.Which }
+    }
+
     /** What titles that begin with [name] can mean: "תות (פרי)", or "הכותל המערבי" for "הכותל". */
-    private fun meanings(name: String): Lookup {
-        val found = longer("$name (").ifEmpty { longer("$name ") }
+    private fun meanings(name: String, most: Int = MAX_LONGER): Lookup {
+        val found = longer("$name (", most).ifEmpty { longer("$name ") }
         return when (found.size) {
             0 -> Lookup.Nothing
             1 -> read(found.single())
@@ -70,14 +86,14 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         ?.takeIf { it.redirect != null || it.isArticle }
 
     /** The articles whose titles start with [beginning]. Empty when there are many: a first name says little. */
-    private fun longer(beginning: String): List<ZimEntry> {
+    private fun longer(beginning: String, most: Int = MAX_LONGER): List<ZimEntry> {
         if (beginning.length < SHORTEST_BEGINNING) return emptyList()
         val found = zim.startingWith(beginning.replace(' ', '_'), MAX_LONGER_NAMES)
         if (found.size == MAX_LONGER_NAMES) return emptyList()
         // Each article once, by the name of it that is first here and not by its title: "תות (פרי)", and not "תחות".
         return found.map { it to zim.resolve(it) }.distinctBy { it.second.index }
             .filter { (_, article) -> article.isArticle && !article.path.endsWith(MEANINGS_OF) }
-            .map { it.first }.takeIf { it.size <= MAX_LONGER }.orEmpty()
+            .map { it.first }.takeIf { it.size <= most }.orEmpty()
     }
 
     private val ZimEntry.isArticle: Boolean get() = mime?.startsWith("text/html") == true
@@ -106,6 +122,9 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         private const val SAME_BEGINNING = 3
         private const val SHORTEST_BEGINNING = 3
         private const val MAX_LONGER = 8
+
+        /** Of a name that the wiki has a list of meanings for: they are its meanings, and not other names. */
+        private const val MAX_LISTED = 20
         private const val MEANINGS_OF = "(פירושונים)"
         private const val MAX_LONGER_NAMES = 40
         private const val MAX_NEAR = 3_000
@@ -116,10 +135,29 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         private val APOSTROPHES = Regex("[\u05F3\u2018\u2019`\u00B4]")
         private val SPACES = Regex("""[\s_]+""")
         private val LETTERS_ALONE = Regex("[א-ת]{2,6}")
+        private const val KING = "המלך "
         private val TITLES = listOf(
             "הרב ", "רבי ", "רב ", "ר' ", "הרבי ", "פרופסור ", "פרופ' ", "דוקטור ", "ד\"ר ", "האדמו\"ר ", "מר ",
             "גברת ",
         )
+        private val ROLES = listOf(
+            "הנשיא ", "השר ", "ראש הממשלה ", KING, "הסופר ", "הסופרת ", "המשורר ", "המשוררת ", "הזמר ", "הזמרת ",
+            "המלחין ", "הצייר ", "המדען ", "הרמטכ\"ל ",
+        )
+
+        /** What is said of a thing before its name: "המספר פאי". */
+        private val KINDS = listOf("העיר ", "המדינה ", "המושג ", "המונח ", "המספר ", "המחלה ", "החג ", "הנהר ", "החיה ")
+
+        /** The letters that a geresh gives another sound, which a recognizer leaves out: "זבוטינסקי". */
+        private const val WITH_GERESH = "גזצ"
+        private const val MAX_GERESH = 4
+        private val SHORT_WORD = Regex("[א-ת]{2,4}")
+
+        /** What a state is called in full, when its name alone has more meanings: "סין". */
+        private val STATES = listOf("הרפובליקה העממית של ", "רפובליקת ", "ממלכת ", "מדינת ")
+
+        /** What is said after the name of who died. */
+        private val BLESSINGS = listOf(" ז\"ל", " זצ\"ל", " זצוק\"ל", " זי\"ע", " זיע\"א", " הי\"ד", " ע\"ה")
 
         /** [said] with the quotes that titles have, without vowels and without the marks around it. */
         internal fun plain(said: String): String = said
@@ -130,11 +168,12 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
             .replace(SPACES, " ")
             .trim(' ', '?', '!', '.', ',', ':')
             .let { if (it.count { c -> c == '"' } == 2) it.removeSurrounding("\"") else it }
+            .let { name -> BLESSINGS.firstOrNull(name::endsWith)?.let(name::removeSuffix) ?: name }
 
         /** [name], and what it could be called in its place, the likeliest first. */
         internal fun names(name: String): Sequence<String> = sequence {
             // "הרב עובדיה יוסף" is "עובדיה יוסף", but "הרב כהן" is not "כהן".
-            val untitled = TITLES.filter(name::startsWith).map { name.removePrefix(it) }.filter { ' ' in it }
+            val untitled = (TITLES + ROLES).filter(name::startsWith).map { name.removePrefix(it) }.filter { ' ' in it }
             val said = (sequenceOf(name) + untitled).flatMap { sequenceOf(it, it.replace('-', ' ')) }.distinct()
             for (one in said) {
                 yield(one)
@@ -159,6 +198,27 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
                 }
             }
         }
+
+        /** [name] with the marks that are not heard: "ז'בוטינסקי", and "ש\"י עגנון" of "שי עגנון". */
+        internal fun marked(name: String): Sequence<String> = sequence {
+            val at = name.indices.filter { name[it] in WITH_GERESH && name.getOrNull(it + 1) != '\'' }
+            if (at.size <= MAX_GERESH) {
+                // Fewer marks first: every letter may have one or not.
+                for (chosen in (1 until (1 shl at.size)).sortedBy(Int::countOneBits)) {
+                    val marks = at.filterIndexed { i, _ -> chosen and (1 shl i) != 0 }.toSet()
+                    yield(name.indices.joinToString("") { if (it in marks) "${name[it]}'" else "${name[it]}" })
+                }
+            }
+            // Of a name without its title or role, too.
+            val alone = (TITLES + ROLES).firstOrNull(name::startsWith)?.let(name::removePrefix) ?: name
+            val first = alone.substringBefore(' ')
+            if (first != alone && SHORT_WORD.matches(first)) yield(abbreviated(first) + alone.removePrefix(first))
+            // "המלך שלמה" is under "שלמה המלך".
+            if (name.startsWith(KING)) yield(name.removePrefix(KING) + " " + KING.trim())
+        }
+
+        private fun unkinded(name: String): Sequence<String> =
+            KINDS.asSequence().filter(name::startsWith).flatMap { names(name.removePrefix(it)) }
 
         private fun abbreviated(word: String): String = word.dropLast(1) + "\"" + word.last()
 

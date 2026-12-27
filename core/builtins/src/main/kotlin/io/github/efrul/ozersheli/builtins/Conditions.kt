@@ -105,6 +105,48 @@ class ConditionWeekday : Builtin {
 }
 
 /**
+ * `condition.monthday { day, to, period }`: whether today is day `day` of the month (1–31), or one of the days from
+ * `day` until `to`, both in: 25 to 5 holds over the end of the month. `period` names a part of the month instead
+ * ([PERIODS]: `start` 1–10, `middle` 11–20, `end` 21 and on, `last` the last day). A day that a short month does not
+ * have does not come in it.
+ */
+class ConditionMonthDay : Builtin {
+    override val id: String = "condition.monthday"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val today = context.now.toLocalDate()
+        Args.text(args, "period")?.lowercase()?.let { name ->
+            val (days, text) = PERIODS[name]
+                ?: throw ArgumentException("unknown period '$name' (${PERIODS.keys.joinToString(", ")})")
+            val value = if (days == null) today.dayOfMonth == today.lengthOfMonth() else today.dayOfMonth in days
+            return@guarded BuiltinResult(data = mapOf("value" to value, "text" to text))
+        }
+        val from = day(args, "day") ?: throw ArgumentException("'day' is missing")
+        val to = day(args, "to") ?: from
+        val value = if (from <= to) today.dayOfMonth in from..to else today.dayOfMonth >= from || today.dayOfMonth <= to
+        val text = if (from == to) "ב-$from לחודש" else "בין ה-$from ל-$to לחודש"
+        BuiltinResult(data = mapOf("value" to value, "text" to text))
+    }
+
+    private fun day(args: Map<String, Any?>, name: String): Int? = Args.text(args, name)?.let { said ->
+        said.toDoubleOrNull()?.takeIf { it % 1 == 0.0 }?.toInt()?.takeIf { it in 1..LONGEST_MONTH }
+            ?: throw ArgumentException("'$name' is not a day of a month: $said")
+    }
+
+    companion object {
+        private const val LONGEST_MONTH = 31
+
+        /** The parts of the month `period` names, and how the card says each; the last day has no days of its own. */
+        val PERIODS: Map<String, Pair<IntRange?, String>> = mapOf(
+            "start" to (1..10 to "בתחילת החודש"),
+            "middle" to (11..20 to "באמצע החודש"),
+            "end" to (21..LONGEST_MONTH to "בסוף החודש"),
+            "last" to (null to "ביום האחרון של החודש"),
+        )
+    }
+}
+
+/**
  * `condition.is_shabbat { city }`: whether it is Shabbat or a holiday on which work is forbidden, from candle lighting
  * on its eve until havdalah at its end ([DayZmanim.havdalah]), at `city` or at [place]. While it holds, `until` is
  * when it ends and `name` is "צאת השבת" or "צאת החג".
@@ -227,8 +269,8 @@ class ConditionZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPla
 }
 
 /**
- * `condition.date { day, month, kind, city }`: whether today is on day `day` of the month, in `month`, or a day of `kind`;
- * with more than one of them, all. `month` is one of [MONTHS] (`december`) or [HEBREW_MONTHS] (`elul`), and `day` is of the
+ * `condition.date { day, month, kind, city }`: whether today is in `month`, on its day `day`, or a day of `kind`; with
+ * both, both. For a day of any month there is [ConditionMonthDay]. `month` is one of [MONTHS] (`december`) or [HEBREW_MONTHS] (`elul`), and `day` is of the
  * Hebrew month with one of those. `kind` is one of [KINDS]: `rosh_chodesh`, `fast`, `chol_hamoed`, `holiday_eve`,
  * `chanukah`, `purim` (the 14th of Adar, and in Jerusalem the 15th too) or `omer`. By the date on the clock, so an evening is still the day it began on; for
  * Shabbat and holidays themselves there is [ConditionIsShabbat]. Answers `value` and `text` ("ב-15 בדצמבר", "בראש חודש").
@@ -248,7 +290,12 @@ class ConditionDate(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
         val kind = Args.text(args, "kind")?.lowercase()?.also {
             if (it !in KINDS) throw ArgumentException("'kind' is ${KINDS.keys.joinToString(", ")}, not '$it'")
         }
-        if (day == null && month == null && kind == null) throw ArgumentException("'day', 'month' or 'kind' is missing")
+        if (month == null && kind == null) throw ArgumentException("'month' or 'kind' is missing")
+        if (day != null &&
+            month == null
+        ) {
+            throw ArgumentException("'day' is of a 'month'; for any month, condition.monthday")
+        }
         val today = context.now.toLocalDate()
         val where = ZmanimPlaces.named(Args.text(args, "city"), place)
         val dates = HebrewDates(where.inIsrael)
@@ -260,7 +307,6 @@ class ConditionDate(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
         val on = when {
             hebrew != null -> if (day == null) "בחודש ${hebrew.second}" else "ב${dates.number(day)} ב${hebrew.second}"
             month != null -> MONTHS.getValue(month).let { if (day == null) "בחודש $it" else "ב-$day ב$it" }
-            day != null -> "ב-$day לחודש"
             else -> null
         }
         val text = listOfNotNull(kind?.let(KINDS::getValue), on).joinToString(", ")

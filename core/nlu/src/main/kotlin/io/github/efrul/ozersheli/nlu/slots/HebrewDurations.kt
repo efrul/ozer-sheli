@@ -66,6 +66,8 @@ object HebrewDurations {
         put(YEAR, "שנתיים", "שנתים")
     }
 
+    private val HEARD_TEN = SlotWords.keys("ישר", "אשר", "העשר")
+
     private val half = SlotWords.key("וחצי")
     private val quarter = SlotWords.key("ורבע")
 
@@ -147,6 +149,11 @@ object HebrewDurations {
                 else -> 0L
             }
             if (implied > 0 && and && !n.isFraction) return Component(n.value * implied, n.end, implied)
+        }
+        // "ישר דקות" is how speech recognition hears "עשר דקות".
+        if (candidates.any { it in HEARD_TEN }) {
+            unitAt(words, p + 1)?.takeIf { !it.singular && it.seconds < HOUR }
+                ?.let { return withFraction(words, p + 2, 10.0 * it.seconds, it.seconds) }
         }
         // A singular unit alone: "שעה", "דקה" [וחצי|ורבע].
         for (k in candidates) {

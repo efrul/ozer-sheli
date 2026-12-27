@@ -2,8 +2,11 @@ package io.github.efrul.ozersheli.executors
 
 import android.nfc.NfcAdapter
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.automations.AndroidPhoneScreen
 import io.github.efrul.ozersheli.automations.AutomationShortcuts
-import io.github.efrul.ozersheli.builtins.ConditionCalendarEvent
+import io.github.efrul.ozersheli.builtins.ConditionAlert
+import io.github.efrul.ozersheli.builtins.ConditionApp
+import io.github.efrul.ozersheli.builtins.ConditionEvent
 import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.HebrewDates
@@ -51,6 +54,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val dayNames: suspend () -> DayNames = {
         DayNames(HebrewDates(graph.zmanimPlace().inIsrael), graph.settings.calendar.first().dates)
     }
+    val screenNow = AndroidPhoneScreen(context, graph.notifications)
     val phoneApps = PhoneApps { name -> graph.appIndex.resolve(name)?.let { PhoneApp(it.packageName, it.label) } }
     val voice = PhoneVoice(context)
     val wikiTalk = WikiTalk()
@@ -80,6 +84,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         NotifyShow(context),
         ClipboardCopy(context),
         BatteryStatusBuiltin(graph.deviceInfo),
+        StorageStatusBuiltin(graph.deviceInfo),
+        ClipboardRead(context),
         SettingsOpen(context, screens),
         MediaControl(context),
         AppsOpen(context, graph.appIndex, screens),
@@ -89,6 +95,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         PhoneDial(context, screens, directCalls),
         PhoneEnd(PhoneCall(context, graph.root, { graph.settings.assistant.first().rootActions }, graph.capabilities)),
         ContactsFind(ContactsDirectory(context)),
+        ContactsNumbers(ContactsDirectory(context)),
         CalendarEvents(plans, dayNames, canConnect = {
             graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
         }),
@@ -131,6 +138,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         BluetoothConnect(graph.bluetooth) { SettingsOpen.open(context, screens, "bluetooth") },
         BluetoothList(graph.bluetooth),
         WikiAnswer(graph.wiki, wikiTalk),
+        WikiFact(graph.wiki, wikiTalk),
         WikiNext(wikiTalk),
         PlacesSaved(places),
         PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
@@ -140,13 +148,17 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TriggerNfc { NfcAdapter.getDefaultAdapter(context) != null },
         TriggerCalendarEvent(graph.calendarTimes),
         TriggerCalendarChange(graph.calendarTimes),
-        ConditionCalendarEvent(graph.calendarTimes),
         SpeechSay(voice),
         NotificationsAloud(voice, graph.notifications),
         ConditionPlace(graph.savedPlaces, WhereNow(graph.location, graph.placeAlerts::isInside)),
+        ConditionEvent(graph.calendarTimes),
+        ConditionAlert(phoneApps, screenNow),
+        ConditionApp(phoneApps, screenNow),
         MinyanNext(saidMinyanim, graph.zmanimPlace),
         MinyanimAdd(graph.minyanim, graph::minyanimChanged),
         MinyanimRemind(graph.minyanim, graph::minyanimChanged),
+        MinyanimChange(graph.minyanim, graph::minyanimChanged),
+        MinyanimRemove(graph.minyanim, graph::minyanimChanged),
         TriggerMinyan(saidMinyanim, graph.zmanimPlace),
         AutomationsPause(pause = true, paused, graph.settings::setAutomationsPaused),
         AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),
@@ -163,5 +175,5 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
                 AutomationShortcuts.enable(context, automation.id)
             },
         ),
-    ) + DeviceConditions.all(AndroidDeviceState(context, graph.capabilities), phoneApps)
+    ) + DeviceConditions.all(AndroidDeviceState(context, graph.capabilities))
 }

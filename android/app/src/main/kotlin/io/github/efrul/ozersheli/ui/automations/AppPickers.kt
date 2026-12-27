@@ -91,6 +91,8 @@ class AppPicks(
     val onTry: suspend (PlanCall) -> String? = { null },
     /** The saved places, to navigate to. */
     val places: suspend () -> List<SavedPlace> = { emptyList() },
+    /** The names of the synagogues that the user added. */
+    val shuls: suspend () -> List<String> = { emptyList() },
 )
 
 /** What this phone has, for the page of an automation and for the editor of an action. */
@@ -106,6 +108,7 @@ fun AppGraph.appPicks(): AppPicks {
         },
         opens = offers::nameOf,
         places = settings.places::first,
+        shuls = { minyanim.all().map { it.shul.name } },
         onTry = { call ->
             val step = PlanStep(id = "s1", call = call.call, args = call.args)
             val said = try {
@@ -157,7 +160,7 @@ internal fun AppList(state: AppListState, picks: AppPicks, onApp: (AppEntry) -> 
     }
 }
 
-private fun AppEntry.isCalled(query: String): Boolean = query.trim().let { said ->
+internal fun AppEntry.isCalled(query: String): Boolean = query.trim().let { said ->
     said.isEmpty() || label.contains(said, ignoreCase = true) || aliases.any { it.contains(said, ignoreCase = true) }
 }
 

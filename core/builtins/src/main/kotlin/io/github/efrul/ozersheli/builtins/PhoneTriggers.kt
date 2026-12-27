@@ -422,7 +422,9 @@ internal object PhoneArgs {
         return value
     }
 
-    /** "מאמא", "מ-JBL": a letter goes on a Hebrew name, and before any other one with a hyphen. */
-    fun prefixed(letter: Char, name: String): String =
-        if (name.firstOrNull()?.let { it in 'א'..'ת' } == true) "$letter$name" else "$letter-$name"
+    /** "מאמא", "מ-JBL": [letters] go on a Hebrew name, and before any other one with a hyphen. */
+    fun prefixed(letters: String, name: String): String =
+        if (name.firstOrNull()?.let { it in 'א'..'ת' } == true) "$letters$name" else "$letters-$name"
+
+    fun prefixed(letter: Char, name: String): String = prefixed(letter.toString(), name)
 }

@@ -5,7 +5,6 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Values
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
@@ -157,38 +156,6 @@ class TriggerCalendarEvent(private val calendar: CalendarTimes = CalendarTimes.E
     private companion object {
         /** How far an event is looked for. One that comes later is found when the calendar changes, or by then. */
         const val LOOK_AHEAD_DAYS = 35L
-    }
-}
-
-/**
- * `condition.calendar.event { words }`: whether an event of the calendar with an hour takes place now; `words` keeps those
- * whose title has them. One without an end takes [USUAL_LENGTH]. Answers `value`, `text` ("בזמן אירוע ביומן"), `title`
- * while it holds, and `permissions`. A dry run reads nothing, as the device conditions.
- */
-class ConditionCalendarEvent(private val calendar: CalendarTimes = CalendarTimes.EMPTY) : Builtin {
-    override val id: String = "condition.calendar.event"
-
-    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
-        val words = Args.text(args, "words")
-        val text = "בזמן אירוע " + words?.let { "עם המילים \"$it\" " }.orEmpty() +
-            if (calendar.withPhone()) "ביומן" else "ביומן של העוזר"
-        val needed = calendar.permissions()
-        if (context.dryRun) return@guarded DeviceConditions.answer(null, text, permissions = needed)
-        val now = context.now
-        val today = now.toLocalDate()
-        val wanted = words?.let(People::fold)
-        // One that began yesterday evening may still go on.
-        val event = (calendar.on(today.minusDays(1)) + calendar.on(today)).firstOrNull { slot ->
-            val end = slot.end ?: slot.start.plus(USUAL_LENGTH)
-            !now.isBefore(slot.start) && now.isBefore(end) && (wanted == null || wanted in People.fold(slot.title))
-        }
-        // The assistant's own events are read without a permission, and one of them is enough.
-        if (event == null && needed.isNotEmpty()) return@guarded BuiltinResult.fail("permission ${needed.first()}")
-        DeviceConditions.answer(event != null, text, mapOf("title" to event?.title), needed)
-    }
-
-    private companion object {
-        val USUAL_LENGTH: Duration = Duration.ofHours(1)
     }
 }
 
