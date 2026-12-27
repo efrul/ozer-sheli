@@ -21,7 +21,10 @@ object PhoneEvents {
     /** A notification of another app came: `app`, `label`, `from`, `chat`, `message`, and `kind` ([MESSAGE]). */
     const val NOTIFICATION = "notification"
 
-    /** A phone call: `state` ([RINGING] and the rest), `number`, and `from`, the contact's name. */
+    /**
+     * A phone call: `state` ([RINGING] and the rest), `number`, and `from`, the contact's name; `unsure` when it could
+     * not be told whether it is a contact's.
+     */
     const val CALL = "call"
 
     /** The phone finished starting up. */
@@ -129,7 +132,8 @@ object PhoneEvents {
 
     private fun isCaller(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean {
         val name = text(event, "from")
-        if (text(armed, "who") == STRANGER) return name == null
+        // Somebody who could not be looked up may be a contact.
+        if (text(armed, "who") == STRANGER) return name == null && text(event, "unsure") != "true"
         val number = text(armed, "number")
         val from = text(armed, "from")
         if (number == null && from == null) return true

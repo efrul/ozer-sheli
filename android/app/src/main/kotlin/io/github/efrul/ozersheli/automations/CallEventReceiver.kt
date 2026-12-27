@@ -44,8 +44,16 @@ class CallEventReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 val from = about?.let { name(context, it) }
+                // A hidden number is a stranger's; who calls from one that could not be looked up is not known.
+                val hidden = about == null && granted(context, Manifest.permission.READ_CALL_LOG)
                 graph.automationEvents.dispatch(
-                    mapOf("watch" to PhoneEvents.CALL, "state" to event, "number" to about, "from" to from),
+                    mapOf(
+                        "watch" to PhoneEvents.CALL,
+                        "state" to event,
+                        "number" to about,
+                        "from" to from?.ifBlank { null },
+                        "unsure" to (from == null && !hidden),
+                    ),
                 )
             } finally {
                 pending.finish()
@@ -96,16 +104,16 @@ class CallEventReceiver : BroadcastReceiver() {
         private fun granted(context: Context, permission: String) =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-        /** The name of the contact with [number], or null when there is none or the contacts may not be read. */
+        /** The name of the contact with [number], "" when there is none, or null when the contacts cannot be read. */
         private fun name(context: Context, number: String): String? {
             if (!granted(context, Manifest.permission.READ_CONTACTS)) return null
             val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
             return try {
                 context.contentResolver.query(uri, arrayOf(PhoneLookup.DISPLAY_NAME), null, null, null)?.use {
-                    if (it.moveToFirst()) it.getString(0) else null
+                    if (it.moveToFirst()) it.getString(0) else ""
                 }
             } catch (_: RuntimeException) {
-                // A contacts provider that failed: the call is from somebody unnamed.
+                // A contacts provider that failed: who it is, is not known.
                 null
             }
         }

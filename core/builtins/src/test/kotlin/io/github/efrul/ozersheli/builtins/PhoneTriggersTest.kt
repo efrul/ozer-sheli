@@ -148,6 +148,8 @@ class PhoneTriggersTest {
         assertEquals("כשיש שיחה נכנסת ממספר לא מוכר", stranger["text"])
         assertTrue(stranger.on("call", "state" to "ringing", "number" to "0520000000"))
         assertFalse(stranger.on("call", "state" to "ringing", "from" to "דני"))
+        assertFalse(stranger.on("call", "state" to "ringing", "number" to "0520000000", "unsure" to true))
+        assertTrue(stranger.on("call", "state" to "ringing", "number" to "0520000000", "unsure" to false))
         assertEquals("כשמסתיימת שיחה עם דני", said(TriggerCall(), "state" to "ended", "from" to "דני"))
         assertEquals("כשמתקשרים לדני", said(TriggerCall(), "state" to "outgoing", "from" to "דני"))
     }
