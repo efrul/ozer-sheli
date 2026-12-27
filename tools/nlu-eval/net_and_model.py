@@ -364,12 +364,12 @@ def main():
 
                 jobs = [(seed, asked, job(asked, use, seed)) for seed in range(args.seeds) for asked, use in groups]
                 guesses = [{} for _ in range(args.seeds)]
-                for (seed, asked, _), (names, P) in zip(jobs, pool.map(learn, [j for _, _, j in jobs])):
+                for (seed, asked, _), (outputs, P) in zip(jobs, pool.map(learn, [j for _, _, j in jobs])):
                     for text, p in zip(asked, P):
                         guesses[seed].setdefault(text, {  # people first: their networks did not see the request
                             "text": text,
-                            "tools": {t: float(x) for t, x in zip(names, p) if not is_none(t) and x > 1e-4},
-                            "none": float(sum(x for t, x in zip(names, p) if is_none(t))),
+                            "tools": {t: float(x) for t, x in zip(outputs, p) if not is_none(t) and x > 1e-4},
+                            "none": float(sum(x for t, x in zip(outputs, p) if is_none(t))),
                         })
                 names.append(spec.split("=")[0].replace("!", "-only"))
                 for seed, guess in enumerate(guesses):
