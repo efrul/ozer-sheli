@@ -463,6 +463,22 @@ class RepositoriesTest {
     }
 
     @Test
+    fun automations_whatLaterStepsChangedIsKeptBesideTheFirst() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        repo.add("{}", "אוטומציה", id = "a1")
+        val end = """{"watch":"headphones","state":"disconnected"}"""
+        suspend fun keep(step: String, builtin: String, args: String) =
+            repo.keepRestores("a1", end, listOf(Triple(step, builtin, args)))
+        assertTrue(keep("s1", "ringer.set", """{"mode":"normal"}"""))
+        // The steps after a wait, and then the first one again before the end came.
+        assertTrue(keep("s3", "torch.set", """{"state":"off"}"""))
+        assertFalse(keep("s1", "ringer.set", """{"mode":"silent"}"""))
+        assertEquals(listOf("s1", "s3"), repo.restores("a1").map { it.stepId })
+        assertEquals("""{"mode":"normal"}""", repo.restores("a1").first().previous)
+        assertEquals(1, repo.restoreEnds().size)
+    }
+
+    @Test
     fun automations_oldRunsArePruned() = runTest {
         val repo = AutomationsRepository(db, clock)
         repo.add("{}", "אוטומציה", id = "a1")
