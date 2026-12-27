@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.calc
-version: 0.3.3
+version: 0.4.0
 engine: ">=0.5.0"
 name: { he: "חישובים", en: "Calculations" }
 description: { he: "מחשבון בדיבור: ארבע פעולות, חזקות, שורשים, אחוזים, המרת יחידות וגימטריה." }
@@ -12,7 +12,34 @@ homepage: https://github.com/efrul/ozer-sheli
 permissions: []
 
 lists:
+  # The measures of the Sages, each with its size by every opinion (convert.unit). "מיל" is one only here: with another
+  # unit beside it, it is a mile.
+  sages_measure:
+    - { id: etzba, he: [אצבע, אצבעות] }
+    - { id: tefach, he: [טפח, טפחים] }
+    - { id: zeret, he: [זרת, זרתות] }
+    - { id: amah, he: [אמה, אמות] }
+    - { id: mil, he: [מיל, מילין, מיל של חז״ל, מיל הלכתי] }
+    - { id: parsa, he: [פרסה, פרסאות] }
+    - { id: kezayit, he: [כזית, כזיתים] }
+    - { id: kebeitza, he: [כביצה] }
+    - { id: reviit, he: [רביעית, רביעיות] }
+    - { id: log, he: [לוג, לוגים] }
+    - { id: kav, he: [קב, קבים] }
+    - { id: seah, he: [סאה, סאים] }
   unit:
+    - { id: etzba, he: [אצבע, אצבעות] }
+    - { id: tefach, he: [טפח, טפחים] }
+    - { id: zeret, he: [זרת, זרתות] }
+    - { id: amah, he: [אמה, אמות] }
+    - { id: mil, he: [מילין, מיל של חז״ל, מיל הלכתי] }
+    - { id: parsa, he: [פרסה, פרסאות] }
+    - { id: kezayit, he: [כזית, כזיתים] }
+    - { id: kebeitza, he: [כביצה] }
+    - { id: reviit, he: [רביעית, רביעיות] }
+    - { id: log, he: [לוג, לוגים] }
+    - { id: kav, he: [קב, קבים] }
+    - { id: seah, he: [סאה, סאים] }
     - id: mm
       he: [מילימטר, מילימטרים, מ"מ]
     - id: cm
@@ -180,6 +207,9 @@ tools:
         - "כמה {to} (זה|הם|יש ב|יש|יוצא) {value} {from}"
         - "כמה {to} (ב|יש ב){value} {from}"
         - "{value} {from} זה כמה {to}"
+        # Without a number it is one: "כמה זה אמה בסנטימטרים".
+        - "[כמה] [זה|הוא|היא|יוצא|יהיה] {from} (ב|ל){to}"
+        - "~convert [לי] [את] {from} (ל|ב){to}"
         - "(מה זה|מה הם) {value} {from} (ב|ל){to}"
         - "כמה {to} (יש|זה|הם|נכנסים) (ב|ל){from} [אחד|אחת]"
     examples:
@@ -197,6 +227,12 @@ tools:
       - "כמה זה 30 מעלות צלזיוס בפרנהייט"
       - "כמה אונקיות הם 200 גרם"
       - "תמיר שישה רגל למטרים"
+      - text: "כמה זה אמה בסנטימטרים"
+        params: { from: amah, to: cm }
+      - text: "כמה טפחים יש באמה"
+        params: { from: amah, to: tefach }
+      - text: "כמה זה שתי רביעיות במיליליטר"
+        params: { value: 2, from: reviit, to: ml }
       - text: "3 כפות במיליליטרים"
         params: { value: 3, from: tbsp, to: ml }
     negatives:
@@ -205,6 +241,60 @@ tools:
       - "כמה זמן נשאר לשבת"
       - "תוסיף שתי כוסות סוכר לרשימת קניות"
       - "כמה קילומטר עד אילת"
+
+  - id: convert.sages
+    kind: query
+    name: { he: "מידות חז״ל" }
+    description: { he: "כמה הן מידות חז״ל במידות של היום: אצבע, טפח, אמה, מיל, כזית, כביצה, רביעית, לוג, סאה. לפי ר׳ חיים נאה, החזון איש, ובאורך גם ר׳ משה פיינשטיין. ליחידה מסוימת: המרת יחידות." }
+    params:
+      value: { type: number, required: false, default: 1 }
+      measure: { type: enum, list: sages_measure, required: true, ask: { he: "איזו מידה?" }, suggest: ["כזית", "רביעית", "אמה"] }
+    returns:
+      value: { type: number }
+      text: { type: text }
+    run:
+      builtin: convert.unit
+      args: { value: "{value}", from: "{measure}" }
+    say:
+      he: "{result.said}: {result.text}."
+      he.fail: "לא הצלחתי להמיר את המידה הזאת."
+    sentences:
+      he:
+        - "(כמה|מה) [זה|הוא|היא|הם|הן|יוצא|שווה|שווים] [{value}] {measure} [היום|במידות של היום|במידות שלנו]"
+        - "(מה|כמה) [הוא|זה] (השיעור|הגודל|הנפח|האורך|המידה) של [{value}] {measure}"
+        - "~convert [לי] [{value}] {measure} [למידות של היום|למידות שלנו]"
+        - "(שיעור|גודל|נפח|אורך|מידת) [של] {measure}"
+        - "(מידות|המרת מידות|~convert) (חז״ל|יהודיות|הלכתיות|של חז״ל)"
+        - "[(אתה|את|אתם) (יודע|יודעת|יודעים)] ~convert (מידות|מידה) (חז״ל|יהודיות|הלכתיות|יהודית|הלכתית)"
+    examples:
+      - text: "כמה זה כזית"
+        params: { measure: kezayit }
+      - text: "כמה זה אמה"
+        params: { measure: amah }
+      - text: "מה השיעור של רביעית"
+        params: { measure: reviit }
+      - text: "כמה זה עשרה טפחים"
+        params: { value: 10, measure: tefach }
+      - text: "כמה הן 40 סאה"
+        params: { value: 40, measure: seah }
+      - text: "כמה זה ארבע אמות במידות של היום"
+        params: { value: 4, measure: amah }
+      - text: "שיעור כביצה"
+        params: { measure: kebeitza }
+      - text: "כמה זה מיל"
+        params: { measure: mil }
+      - "מה האורך של פרסה"
+      - "מה זה טפח"
+      - "תמירו לי שלושה לוגים"
+      - "אפשר להמיר מידות חז״ל?"
+      - "תמירי לי מידות יהודיות"
+    negatives:
+      - "כמה זה אמה בסנטימטרים"
+      - "כמה טפחים יש באמה"
+      - "כמה זה כוס במיליליטר"
+      - "כמה זה 15 כפול 4"
+      - "תתקשרו לאמא"
+      - "מה השעה"
 
   - id: calc.gematria
     kind: query
@@ -232,6 +322,7 @@ tools:
         - "~calculate [לי] [את] (גימטריה|גימטריא) (של|ל)[המילה|השם|הביטוי] {text}"
         - "~calculate [לי] (בגימטריה|בגימטריא) [את] [המילה|השם|הביטוי] {text}"
         - "(גימטריה|גימטריא) (של|ל)[המילה|השם|הביטוי] {text}"
+        - "(כמה|מה) [זה|יוצא|שווה] [המילה|השם|הביטוי] {text} (במספרים|במספר)"
     examples:
       - text: "כמה זה שלום בגימטריה"
         params: { text: "שלום" }
@@ -242,6 +333,8 @@ tools:
       - text: "גימטריה של תורה"
         params: { text: "תורה" }
       - "כמה שווה חי בגימטריה"
+      - text: "כמה זה שמחה במספרים"
+        params: { text: "שמחה" }
       - "תחשבי לי את הגימטריה של ברוך"
       - text: "כמה בגימטריה זה אמת"
         params: { text: "אמת" }

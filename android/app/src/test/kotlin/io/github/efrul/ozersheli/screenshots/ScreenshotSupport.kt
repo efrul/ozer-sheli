@@ -189,8 +189,6 @@ internal fun assertNothingCut(name: String, texts: List<String>) {
 private fun SemanticsNodeInteractionsProvider.assertAllNamed(name: String) {
     val nameless = onAllNodes(hasClickAction() and !hasAnyName).fetchSemanticsNodes()
         .filterNot { it.boundsInRoot.isEmpty }
-        // The boxes of a note's checklist have no name yet.
-        .filterNot { name.startsWith("note_editor") && SemanticsProperties.ToggleableState in it.config }
     assertEquals(
         "$name: buttons without a name",
         emptyList<String>(),

@@ -108,7 +108,7 @@ internal class LetterReader {
 }
 
 /** CRC-32, as in zip files, over the UTF-8 bytes of letters added one at a time: a group's code goes on to the next. */
-private object Crc32 {
+internal object Crc32 {
     private const val POLYNOMIAL = 0xEDB88320.toInt()
     private val table = IntArray(256) { byte ->
         (0 until 8).fold(byte) { code, _ -> if (code and 1 != 0) (code ushr 1) xor POLYNOMIAL else code ushr 1 }

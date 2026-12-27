@@ -93,12 +93,13 @@ internal object HebrewCalendarDates {
     }
 
     /**
-     * Reads a Hebrew date that starts at [p] and runs to the end of [words]: a day, a month and an optional year.
+     * Reads a Hebrew date that starts at [p] and runs to the end of [said]: a day, a month and an optional year.
      * Null when the words are not all one.
      */
-    fun parse(words: List<String>, p: Int, today: LocalDate): DateMatch? {
+    fun parse(said: List<String>, p: Int, today: LocalDate): DateMatch? {
+        if (p >= said.size) return null
+        val words = said.subList(0, p) + apart(said[p]) + said.subList(p + 1, said.size)
         val n = words.size
-        if (p >= n) return null
         for ((day, afterDay) in days(words, p)) {
             val (month, afterMonth) = month(words, afterDay) ?: continue
             if (afterMonth == n) return next(day, month, today)?.let { DateMatch(it, said = SaidCalendar.HEBREW) }
@@ -106,6 +107,13 @@ internal object HebrewCalendarDates {
             return of(day, month, year)?.let { DateMatch(it, said = SaidCalendar.HEBREW) }
         }
         return null
+    }
+
+    /** The day and the month of one [word] that a geresh holds together: "כו׳טבת". */
+    private fun apart(word: String): List<String> {
+        val at = word.indexOfFirst { it == '׳' || it == '\'' }
+        if (at < 1 || monthOf(word.substring(at + 1)) == null) return listOf(word)
+        return listOf(word.substring(0, at + 1), word.substring(at + 1))
     }
 
     /** Every reading of a day of the month at [p], with the index after it. */
@@ -123,6 +131,8 @@ internal object HebrewCalendarDates {
         if (w.length >= 2 && w[0] in "בלמו" && (w.any { it in MARKS } || SlotWords.key(w) !in commonWords)) {
             letters(w.substring(1))?.let { out += it to p + 1 }
         }
+        // "בא ניסן" is ב-א׳ בניסן, as speech recognition writes it. "בא בניסן" is one who came.
+        if (w == "בא" && words.getOrNull(p + 1)?.let { SlotWords.key(it) } in months) out += 1 to p + 1
         w.toIntOrNull()?.let { out += it to p + 1 }
         HebrewNumbers.ordinal(w)?.let { out += it to p + 1 }
         HebrewNumbers.parsePrefix(words, p, allowProclitic = true)?.let { m ->

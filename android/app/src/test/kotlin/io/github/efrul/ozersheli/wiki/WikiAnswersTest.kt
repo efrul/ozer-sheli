@@ -145,6 +145,10 @@ class WikiAnswersTest {
                 "דוד לוי",
                 "<table class='infobox'><tr><th>לידה</th><td>3 במרץ 1950<br>צפת, ישראל</td></tr></table><p>דוד לוי הוא צייר.</p>",
             )
+            .article(
+                "מלחמת ששת הימים",
+                "<table class='infobox'><tr><th>תאריכים</th><td>5–10 ביוני 1967</td></tr></table><p>מלחמה.</p>",
+            )
             .writeTo(folder.newFile("people.zim"))
         val born = ask("איפה נולד דוד לוי")
         assertEquals("מקום הלידה של דוד לוי, מתוך ויקיפדיה.\nצפת, ישראל.", born.say)
@@ -153,6 +157,11 @@ class WikiAnswersTest {
         assertEquals("הגיל של דוד לוי, מתוך ויקיפדיה.\n76.", ask("בן כמה דוד לוי היום").say)
         assertEquals("דוד לוי.\nדוד לוי הוא צייר.", ask("עוד על זה").say)
         assertEquals("מקום הקבורה של דוד לוי לא כתוב בערך שבקובץ.", ask("איפה קבור דוד לוי").say)
+        assertEquals("מקום הלידה של דוד לוי, מתוך ויקיפדיה.\nצפת, ישראל.", ask("איפה דוד לוי נולד").say)
+        assertEquals(
+            "התאריכים של מלחמת ששת הימים, מתוך ויקיפדיה.\n5–10 ביוני 1967.",
+            ask("מתי הייתה מלחמת ששת הימים").say,
+        )
         assertEquals(1, searched.size)
     }
 

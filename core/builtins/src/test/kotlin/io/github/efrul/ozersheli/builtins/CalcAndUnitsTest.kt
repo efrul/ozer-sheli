@@ -122,7 +122,7 @@ class CalcAndUnitsTest {
         val mixed = convert(1, "ק\"ג", "ליטר")
         assertFalse(mixed.ok)
         assertTrue(mixed.error!!.contains("cannot convert"))
-        assertFalse(convert(1, "פרסה", "מטר").ok)
+        assertFalse(convert(1, "שליש", "מטר").ok)
     }
 
     @Test
@@ -142,5 +142,32 @@ class CalcAndUnitsTest {
         assertEquals(596L, gematria("\"ירושלים\"").data["value"])
         assertEquals(236L, gematria("ברוך הבא").data["value"])
         assertFalse(gematria("abc").ok)
+    }
+
+    @Test
+    fun `the measures of the Sages are told by each opinion`() = runTest {
+        suspend fun text(value: Any, from: String, to: String? = null) =
+            ConvertUnit().invoke(mapOf("value" to value, "from" to from, "to" to to), context).data["text"]
+
+        assertEquals(
+            "48 סנטימטרים לפי ר׳ חיים נאה, 54 סנטימטרים לפי ר׳ משה פיינשטיין ו-57.6 סנטימטרים לפי החזון איש",
+            text(1, "אמה"),
+        )
+        assertEquals("86.4 מיליליטר לפי ר׳ חיים נאה ו-149.3 מיליליטר לפי החזון איש", text(1, "רביעית"))
+        assertEquals("28.8 מיליליטר לפי ר׳ חיים נאה ו-49.8 מיליליטר לפי החזון איש", text(1, "כזית", "מ\"ל"))
+        assertEquals("331.8 ליטר לפי ר׳ חיים נאה ו-573.3 ליטר לפי החזון איש", text(40, "סאה"))
+        assertEquals(
+            "960 מטרים לפי ר׳ חיים נאה, 1079.5 מטרים לפי ר׳ משה פיינשטיין ו-1152 מטרים לפי החזון איש",
+            text(1, "mil"),
+        )
+        assertEquals(
+            "2.08 אמות לפי ר׳ חיים נאה, 1.85 אמות לפי ר׳ משה פיינשטיין ו-1.74 אמות לפי החזון איש",
+            text(1, "מטר", "אמות"),
+        )
+        // Between themselves they have one ratio, and "מיל" beside a unit of today is a mile.
+        assertEquals("6 טפחים", text(1, "אמה", "טפחים"))
+        assertEquals("1.61 קילומטרים", text(1, "מיל", "קילומטר"))
+        assertFalse(ConvertUnit().invoke(mapOf("value" to 1, "from" to "מטר"), context).ok)
+        assertFalse(ConvertUnit().invoke(mapOf("value" to 1, "from" to "אמה", "to" to "ליטר"), context).ok)
     }
 }

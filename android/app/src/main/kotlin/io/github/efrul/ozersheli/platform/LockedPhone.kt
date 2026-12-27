@@ -62,6 +62,9 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "automations.run",
             "automations.resume",
             "automations.delete",
+            // They change what was saved, as the notes and the automations. What is there, and more of it, is open.
+            "minyanim.change",
+            "minyanim.remove",
             "macro.run",
             "intent.send",
         )

@@ -166,7 +166,8 @@ params:
                                  # stops (place), lists, notes, artists. A known name ranks above an equal reading
                                  # ("תפעילו את בוקר טוב"), an unknown one a little lower
                                  # (not an artist: the phone does not know all music). A sentence that is only this
-                                 # slot ("{contact}") matches a known name and nothing else
+                                 # slot ("{contact}") matches a known name and nothing else. `addresses` (place): a town, a
+                                 # street and a house or a site, for a sentence with no word of its own ("ל{destination}")
     known_only: true             # with `known`: no other name matches in any sentence, so "תפעילו {artist}" is safe,
                                  # and "~add ל{to!} {item}" can stand without a word that says it is a list
   when:

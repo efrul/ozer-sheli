@@ -370,6 +370,19 @@ class RepositoriesTest {
     }
 
     @Test
+    fun history_aDeletedRequestComesBackInItsPlace() = runTest {
+        val repo = HistoryRepository(db.history(), clock)
+        listOf("פנס", "מה השעה", "מתי השקיעה").forEach { repo.record(it, "TYPED", "done") }
+        val before = repo.recent().first()
+        val deleted = repo.delete(before[1].id)
+        assertEquals(before[1], deleted)
+        assertEquals(2, repo.recent().first().size)
+        assertNull("gone already", repo.delete(before[1].id))
+        repo.restore(deleted!!)
+        assertEquals(before, repo.recent().first())
+    }
+
+    @Test
     fun automations_saveArmFireAndDelete() = runTest {
         val repo = AutomationsRepository(db, clock)
         val plan = """{"ir":"ozer-plan/1","kind":"automation","steps":[]}"""

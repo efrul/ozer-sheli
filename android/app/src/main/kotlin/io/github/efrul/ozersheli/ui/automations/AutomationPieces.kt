@@ -1,6 +1,5 @@
 package io.github.efrul.ozersheli.ui.automations
 
-import android.Manifest
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -352,7 +351,7 @@ class AutomationPieces(
         @DrawableRes
         fun conditionIcon(call: PlanCall): Int = when (call.call) {
             "condition.time.between" -> OzerIcons.Schedule
-            "condition.weekday", "condition.monthday" -> OzerIcons.Today
+            "condition.weekday", "condition.monthday", "condition.event" -> OzerIcons.Today
             "condition.is_shabbat" -> OzerIcons.Candle
             "condition.charging" -> OzerIcons.Charging
             "condition.ringer" -> OzerIcons.Volume
@@ -430,17 +429,13 @@ class AutomationPieces(
 
             tool in HEARS_ALERTS -> listOf(Access.READ_NOTIFICATIONS)
 
-            tool.startsWith("trigger.app.") -> Access.of(listOf(Manifest.permission.PACKAGE_USAGE_STATS))
+            tool.startsWith("trigger.app.") || tool == "condition.app" -> listOf(Access.USAGE)
 
-            tool.startsWith("trigger.call.") -> Access.of(
-                listOf(Manifest.permission.READ_PHONE_STATE) +
-                    // Whose number it is, is read from the call log and the contacts.
-                    if ("from" in args || tool == "trigger.call.stranger") {
-                        listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS)
-                    } else {
-                        emptyList()
-                    },
-            )
+            // Whose number it is, is read from the call log and the contacts.
+            tool == "trigger.call.stranger" || (tool.startsWith("trigger.call.") && "from" in args) ->
+                listOf(Access.PHONE_STATE, Access.CALL_LOG, Access.CONTACTS)
+
+            tool.startsWith("trigger.call.") -> listOf(Access.PHONE_STATE)
 
             else -> emptyList()
         }
@@ -448,7 +443,7 @@ class AutomationPieces(
         private val WRITES_SETTINGS = setOf("brightness.set", "rotation.set", "rotation.lock", "screen.timeout")
         private val PLACE = listOf(Access.LOCATION, Access.BACKGROUND_LOCATION)
         private val PHONE = setOf("phone.vibrate", "rotation.set", "rotation.lock", "screen.timeout")
-        private val HEARS_ALERTS = setOf("trigger.message", "trigger.alert")
+        private val HEARS_ALERTS = setOf("trigger.message", "trigger.alert", "condition.alert")
         private val REMINDERS = setOf(
             "reminders.create",
             "reminders.repeat",

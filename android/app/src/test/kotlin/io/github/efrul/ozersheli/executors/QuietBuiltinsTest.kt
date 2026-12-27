@@ -75,6 +75,25 @@ class QuietBuiltinsTest {
     }
 
     @Test
+    fun `an end of an automation leaves what was changed by hand`() = runTest {
+        shadowOf(notifications).setNotificationPolicyAccessGranted(true)
+        audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+        val silent = RingerSet(app).invoke(mapOf("mode" to "silent"), now)
+        val back = checkNotNull(silent.restore)
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        assertTrue(RingerSet(app).invoke(back.args, now).ok)
+        assertEquals("by hand", AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        audio.ringerMode = AudioManager.RINGER_MODE_SILENT
+        assertTrue(RingerSet(app).invoke(back.args, now).ok)
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+
+        notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+        val off = checkNotNull(DndSet(app).invoke(mapOf("state" to "on"), now).restore)
+        DndSet(app).invoke(off.args, now)
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, notifications.currentInterruptionFilter)
+    }
+
+    @Test
     fun `brightness without permission opens the screen for it`() = runTest {
         val result = BrightnessSet(app, canWrite = { false }).invoke(mapOf("level" to 50), now)
         assertEquals(NO_ACCESS, result.error)
