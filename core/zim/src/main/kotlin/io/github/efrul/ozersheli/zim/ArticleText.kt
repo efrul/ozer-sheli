@@ -64,6 +64,9 @@ object ArticleText {
         private var chapter: String? = null
         private var over = false
 
+        /** How many items of a list were added to the last paragraph, which announced it: "החברים בה הם:". */
+        private var listed = 0
+
         fun read(): Article {
             val start = listOf("mw-parser-output", "id=\"mw-content-text\"", "<body").firstNotNullOfOrNull { mark ->
                 html.indexOf(mark).takeIf { it >= 0 }
@@ -74,6 +77,7 @@ object ArticleText {
                 if (!tag.closing) block(walker, tag)
                 !over && paragraphs.size < MAX_PARAGRAPHS
             })
+            closeList()
             val disambiguation = isDisambiguation()
             return Article(
                 title = title,
@@ -91,7 +95,28 @@ object ArticleText {
             return (listOf(rest) + paragraphs.drop(at + 1)).filter { it.text.length >= SHORTEST }
         }
 
+        /** [item] of a list that the paragraph before it announced is said with it, and any other list is not. */
+        private fun addToList(item: String) {
+            val last = paragraphs.lastOrNull()?.takeIf { it.heading == heading } ?: return
+            val said = item.trimEnd('.', ';', ',', ' ')
+            if (said.isEmpty() || (listed == 0 && !last.text.endsWith(':')) || last.text.endsWith(AND_MORE)) return
+            val longer = last.text + (if (listed == 0) " " else ", ") + said
+            listed++
+            val full = listed > 1 && longer.length > LONGEST_LIST
+            paragraphs[paragraphs.lastIndex] = last.copy(text = if (full) last.text + AND_MORE else longer)
+        }
+
+        /** What was announced and is not a list that can be read, such as a table, leaves no "הם:" at the end. */
+        private fun closeList() {
+            val last = paragraphs.lastOrNull() ?: return
+            if (listed > 0 || last.text.endsWith(':')) {
+                paragraphs[paragraphs.lastIndex] = last.copy(text = last.text.trimEnd(':', ' ') + ".")
+            }
+            listed = 0
+        }
+
         private fun block(walker: HtmlWalker, tag: HtmlWalker.Tag) {
+            if (tag.name in ENDS_LIST) closeList()
             when {
                 tag.name == "table" && INFOBOX in tag.classes -> if (facts.isEmpty()) box(walker) else walker.skip(tag)
 
@@ -111,6 +136,7 @@ object ArticleText {
 
                 tag.name == "li" -> {
                     val item = inline(walker, tag)
+                    addToList(item.text)
                     val path = item.link
                     if (path != null && item.text.isNotEmpty() && items.size < MAX_MEANINGS) {
                         // "תות – צמח ממשפחת התותיים": the title, and then what it is.
@@ -229,7 +255,8 @@ object ArticleText {
         // years stay.
         said = PARENTHESES.replace(said) { match ->
             match.value.drop(1).dropLast(1).split(';')
-                .filterNot { part -> part.any { it.isLetter() && it !in 'א'..'ת' } || part.trim() == LISTEN }
+                .filterNot { part -> part.any { it.isLetter() && it !in 'א'..'ת' } }
+                .filterNot { it.isBlank() || LISTEN.matches(it.trim()) }
                 .joinToString(";").trim()
                 .let { if (it.isEmpty()) " " else "($it)" }
         }
@@ -263,15 +290,18 @@ object ArticleText {
     }
 
     /** The name of a recording of how a name is said. */
-    private const val LISTEN = "האזנה"
+    private val LISTEN = Regex("ל?האזנה( כאן)?")
     private const val REFRESH = "[ריענון]"
     private const val FIRST_FEW = 5
     private const val INFOBOX = "infobox"
     private const val SHORTEST = 2
     private const val MAX_PARAGRAPHS = 400
+    private const val LONGEST_LIST = 300
+    private const val AND_MORE = " ועוד"
     private const val MAX_FACTS = 60
     private const val MAX_MEANINGS = 60
 
+    private val ENDS_LIST = setOf("p", "h2", "h3")
     private val SKIPPED = setOf(
         "script", "style", "table", "figure", "sup", "noscript", "audio", "video", "header", "footer", "nav", "gallery",
         "details", "math", "blockquote",
