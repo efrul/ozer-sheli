@@ -370,7 +370,7 @@ class AssistantSession(context: Context) :
         }
         if (controller.onAction(action)) return
         when (action) {
-            ResultAction.OPEN -> launch(openIntentFor(context, controller.state.value.result?.toolId))
+            ResultAction.OPEN -> launch(openIntentFor(context, controller.state.value.result?.place))
             ResultAction.SPEECH_SETTINGS -> launch(speechSettingsIntent(context))
             ResultAction.GRANT_MIC -> openActivity(WidgetIntents.MODE_LISTEN)
             ResultAction.NOTIFICATION_ACCESS -> launch(AndroidNotifications.accessIntent(context))

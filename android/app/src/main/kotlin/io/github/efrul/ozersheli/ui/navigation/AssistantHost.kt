@@ -23,6 +23,7 @@ import androidx.navigation.NavController
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.assist.AccessPrompt
+import io.github.efrul.ozersheli.assist.AnswerPlace
 import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.assist.AssistantEvent
 import io.github.efrul.ozersheli.assist.AssistantOverlay
@@ -123,7 +124,7 @@ internal fun rememberAssistantHost(
     fun onAction(action: ResultAction) {
         if (assistant.onAction(action)) return
         when (action) {
-            ResultAction.OPEN -> open(screenOf(assistant.state.value.result?.toolId))
+            ResultAction.OPEN -> open(screenOf(assistant.state.value.result?.place))
 
             ResultAction.SPEECH_SETTINGS -> open(SettingsRoute)
 
@@ -174,11 +175,11 @@ internal fun rememberAssistantHost(
 }
 
 /** The screen that shows what a tool changed ("פתח" on its card), or null. */
-private fun screenOf(toolId: String?): Any? = when (toolId?.substringBefore('.')) {
-    "notes" -> NotesRoute
-    "reminders", "reminder" -> RemindersRoute()
-    "lists", "list" -> ListsRoute()
-    else -> null
+private fun screenOf(place: AnswerPlace?): Any? = when (place?.screen) {
+    AnswerPlace.Screen.NOTES -> place.id?.let { NoteRoute(it) } ?: NotesRoute
+    AnswerPlace.Screen.LISTS -> place.id?.let { ListRoute(it) } ?: ListsRoute()
+    AnswerPlace.Screen.REMINDERS -> RemindersRoute(id = place.id ?: 0L)
+    null -> null
 }
 
 /**

@@ -96,7 +96,7 @@ negation holds, no step runs, and the user is told.
 | `reminders.list` | `range`: `today`, `tomorrow`, `week` (default: today and the next 7 days) or `all` | `count`, `items[]`, `summary` (none when there are no reminders), and since 0.5 `days[]`, by which the card shows them | – | 0.1 |
 | `reminders.complete` | `id` or `text` (part of the reminder), `at` (0.5, `HH:mm`: only one of that hour); none of them: the next one due | `id`, `text` | yes | 0.1 |
 | `lists.add` | `list` (default "קניות"), `items` ("חלב, לחם וביצים" is split into items; a quantity such as "2 חלב" or "קילו עגבניות" is kept apart from its item and shown at the side of the row) | `added[]` | yes | 0.1 |
-| `lists.remove` | `list`, `item` | `removed` | yes | 0.1 |
+| `lists.remove` | `list`, `item` | `removed`, `listId` | yes | 0.1 |
 | `lists.show` | `list` | `items[]`, `summary` | – | 0.1 |
 | `assistant.help` | `examples` (0.5: a list of `{ text, icon }`, the sentences the answer shows; without it, one sentence of each category) | `examples[]`, `summary` | – | 0.1 |
 | `assistant.undo` | – | – | – | 0.1 |

@@ -196,22 +196,27 @@ fun openIntent(context: Context, chip: ChipItem): Intent? {
 fun AssistantController.openAppIntent(context: Context): Intent {
     val result = state.value.result
     val changed = result?.actions?.contains(ResultAction.UNDO) == true
-    val intent = openIntentFor(context, result?.toolId.takeIf { changed })
+    val intent = openIntentFor(context, result?.place.takeIf { changed })
     if (intent.action == Intent.ACTION_MAIN) shownAnswer()?.let(AnswerHandoff::put)
     return intent
 }
 
-/** The app screen that shows what a tool changed ("פתח" on a result card). */
-fun openIntentFor(context: Context, toolId: String?): Intent {
-    val action = when (toolId?.substringBefore('.')) {
-        "notes" -> MainActivity.ACTION_OPEN_NOTES
-        "reminders", "reminder" -> MainActivity.ACTION_OPEN_REMINDERS
-        "lists", "list" -> MainActivity.ACTION_OPEN_LISTS
-        else -> Intent.ACTION_MAIN
+/** The app screen that shows what a tool changed, and there the very note, list or reminder ("פתח" on a result card). */
+fun openIntentFor(context: Context, place: AnswerPlace?): Intent {
+    val id = place?.id
+    fun screen(action: String) = Intent(context, MainActivity::class.java).setAction(action).toScreen()
+    return when (place?.screen) {
+        AnswerPlace.Screen.NOTES ->
+            if (id == null) screen(MainActivity.ACTION_OPEN_NOTES) else WidgetIntents.openNote(context, id)
+
+        AnswerPlace.Screen.LISTS ->
+            if (id == null) screen(MainActivity.ACTION_OPEN_LISTS) else WidgetIntents.openList(context, id)
+
+        AnswerPlace.Screen.REMINDERS -> screen(MainActivity.ACTION_OPEN_REMINDERS)
+            .apply { if (id != null) putExtra(WidgetIntents.EXTRA_REMINDER_ID, id) }
+
+        null -> screen(Intent.ACTION_MAIN)
     }
-    return Intent(context, MainActivity::class.java)
-        .setAction(action)
-        .toScreen()
 }
 
 fun speechSettingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java)

@@ -205,6 +205,8 @@ data class ResultUi(
     /** Confirmation token for [ResultAction.CONFIRM]. */
     val token: String? = null,
     val toolId: String? = null,
+    /** Where what was done lives in the app: what "פתח" opens. */
+    val place: AnswerPlace? = null,
     /** Simple actions close the overlay by themselves after a few seconds (docs/design/screens.md §3). */
     val autoClose: Boolean = false,
     /** The engine asked a question; the next request answers it. */
@@ -342,6 +344,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             chips = followUps.map { it.toChip() },
             editable = card?.toolId != null,
             toolId = card?.toolId,
+            place = AnswerPlace.of(card?.toolId, card?.data.orEmpty()),
             // "לאיזה נועם?" is answered by a tap on a row, or by its name.
             awaitingAnswer = asksWhich,
         ).closingWhenRead()
