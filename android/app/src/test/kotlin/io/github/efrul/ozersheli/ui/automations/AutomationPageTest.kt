@@ -5,6 +5,9 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.actions.ActionPlans
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -333,15 +336,36 @@ class AutomationPageTest {
     }
 
     @Test
-    fun aStepIsTried_andSaysWhatItDid() {
-        val vm = page()
-        var said: String? = null
-        scope.launch { said = vm.messages.first() }
-        assertTrue(runBlocking { vm.setWords(null, "כמה זה 2 ועוד 3") })
-        idleUntil { vm.state.value.steps.isNotEmpty() }
-        vm.tryStep(0)
-        idleUntil { said != null }
-        assertTrue(said, "5" in said!!)
+    fun stepsAreMoved_andKeepTheirIds() {
+        val vm = page(sentence = "כשמחברים אוזניות תדליק את הפנס")
+        assertTrue(runBlocking { vm.setWords(null, "תזכיר לי לקחת כביסה") })
+        idleUntil { vm.state.value.steps.size == 2 }
+        vm.moveSteps(vm.state.value.steps.map { it.step.id }.reversed())
+        idleUntil { vm.state.value.steps.first().piece.text == "תזכורת: לקחת כביסה" }
+        val plan = PlanJson.parse(saved(vm).first.plan)
+        assertEquals(listOf("reminders.create", "torch.set"), plan.steps.map { it.call })
+        assertEquals("another step may use the answer of one", 2, plan.steps.map { it.id }.toSet().size)
+    }
+
+    /** "להפעיל לבד": a new automation does what a personal action does, and waits only for its "מתי". */
+    @Test
+    fun aPersonalActionIsMadeToRunByItself() {
+        val work = PlanStep("s2", "navigate.home", mapOf("place" to JsonPrimitive("work")))
+        val steps = listOf(torch.copy(id = "s1") to "להדליק פנס", work to "ניווט (לעבודה)")
+        val does = ActionDoes.RunPlan(PlanJson.encode(ActionPlans.of(steps, askFirst = false)))
+        val action = runBlocking { graph.personalActions.save(Action("", "יוצאים", "home", does)) }
+        val request = runBlocking {
+            graph.personalActions.save(Action("", "ערב", "moon", ActionDoes.Say("תבשלו לי מרק")))
+        }
+        fun of(id: String) = AutomationPageViewModel(graph, action = id).also { vm ->
+            scope.launch { vm.state.collect {} }
+            idleUntil { !vm.state.value.loading }
+        }
+        val vm = of(action)
+        assertEquals("יוצאים", vm.name)
+        assertEquals(listOf("להדליק פנס", "לנווט לעבודה"), vm.state.value.steps.map { it.piece.text })
+        assertNull(vm.state.value.trigger)
+        assertEquals("what is not a step waits to be put in words", "תבשלו לי מרק", of(request).state.value.unclear)
     }
 
     @Test
