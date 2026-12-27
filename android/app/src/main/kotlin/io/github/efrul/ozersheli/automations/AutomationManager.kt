@@ -265,6 +265,22 @@ class AutomationManager(
         for (automation in repository.all()) lock.withLock { armLocked(automation.id, runner, notBefore = null) }
     }
 
+    /**
+     * Arms anew the automations whose trigger follows the calendar ([CalendarFollower.follows]), now that it changed.
+     * One whose time has come is left to its alarm, which arms it again after it ran.
+     */
+    suspend fun rearmFollowing() {
+        val follow = repository.all().filter { it.enabled && CalendarFollower.follows(it) }
+        if (follow.isEmpty()) return
+        val runner = runner()
+        for (saved in follow) {
+            lock.withLock {
+                val at = repository.get(saved.id)?.nextAt
+                if (at == null || at > clock.millis()) armLocked(saved.id, runner, notBefore = null)
+            }
+        }
+    }
+
     /** Turns automation [id] on (and arms it) or off (and disarms it). */
     suspend fun setEnabled(id: String, enabled: Boolean): SavedAutomation? {
         val runner = if (enabled) runner() else null

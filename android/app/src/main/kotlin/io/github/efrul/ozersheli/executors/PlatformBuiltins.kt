@@ -7,6 +7,8 @@ import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.PhoneApp
 import io.github.efrul.ozersheli.builtins.PhoneApps
 import io.github.efrul.ozersheli.builtins.TriggerApp
+import io.github.efrul.ozersheli.builtins.TriggerCalendarChange
+import io.github.efrul.ozersheli.builtins.TriggerCalendarEvent
 import io.github.efrul.ozersheli.builtins.TriggerNotification
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -114,6 +116,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TriggerPlace(graph.savedPlaces),
         TriggerApp(phoneApps),
         TriggerNotification(phoneApps),
+        TriggerCalendarEvent(graph.calendarTimes),
+        TriggerCalendarChange(graph.calendarTimes),
         SpeechSay(voice),
         NotificationsAloud(voice, graph.notifications),
         ConditionPlace(graph.savedPlaces, WhereNow(graph.location, graph.placeAlerts::isInside)),

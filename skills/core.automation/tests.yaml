@@ -144,3 +144,17 @@ tests:
     plan: { kind: immediate, conditions: [condition.zmanim], steps: [torch.set] }
   - text: "אם חשוך בחוץ תדליק את הפנס"
     plan: { kind: immediate, conditions: [condition.zmanim], steps: [torch.set] }
+
+  # The calendar (trigger.event.*, trigger.calendar.change).
+  - text: "עשר דקות לפני כל פגישה תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.event.start, steps: [ringer.set] }
+  - text: "כשמתחיל אירוע ביומן תשתיקי את הטלפון"
+    plan: { kind: automation, trigger: trigger.event.start, steps: [ringer.set] }
+  - text: "כשהפגישה נגמרת תפעיל צלצול"
+    plan: { kind: automation, trigger: trigger.event.end, steps: [ringer.set] }
+  - text: "כשנוסף אירוע ליומן תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.calendar.change, steps: [torch.set] }
+  # Once, on a date.
+  - text: "ב-3 בינואר בשעה 9 תשתיק את הטלפון"
+    now: "2026-12-16T14:00"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }

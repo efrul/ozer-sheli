@@ -287,6 +287,7 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             tool.startsWith("trigger.app") -> OzerIcons.Apps
             tool == "trigger.screen.unlock" -> OzerIcons.LockOpen
             tool == "trigger.screen.state" || tool == "trigger.phone.start" -> OzerIcons.Smartphone
+            tool.startsWith("trigger.event") || tool.startsWith("trigger.calendar") -> OzerIcons.Today
             tool == "condition.place" -> OzerIcons.Place
             tool == "condition.zmanim" -> OzerIcons.Sun
             else -> OzerIcons.Bolt

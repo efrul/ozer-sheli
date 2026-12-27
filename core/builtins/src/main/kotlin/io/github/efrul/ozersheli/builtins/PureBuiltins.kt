@@ -529,6 +529,7 @@ object BuiltinCatalog {
             "misheyakir, sof_shma, sof_tefila, mincha_gedola, mincha_ketana, plag, tzeit_rt, chatzot_layla, " +
             "fast_start, fast_end). Jerusalem by default."
 
+    private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
     private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
 
@@ -1419,6 +1420,37 @@ object BuiltinCatalog {
      */
     private val PLACE_TRIGGERS: List<BuiltinSpec>
         get() = listOf(
+            spec(
+                "trigger.calendar.event",
+                "אירוע ביומן",
+                mapOf("edge" to p(ParamType.TEXT), "before" to p(ParamType.DURATION), "words" to p(ParamType.TEXT)),
+                TRIGGER_RETURNS + r(
+                    "title" to ValueType.TEXT,
+                    "start" to ValueType.TIME,
+                    "end" to ValueType.TIME,
+                    "location" to ValueType.TEXT,
+                    "permissions" to ValueType.LIST,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(READ_CALENDAR),
+                since = "0.5",
+                description = "edge: start (default) or end of an event with a time, or before (a duration) it. " +
+                    "words: in its title. The next event's title, start, end and location are there for the steps.",
+            ),
+            spec(
+                "trigger.calendar.change",
+                "כשמשתנה משהו ביומן",
+                mapOf("state" to p(ParamType.TEXT), "words" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r(
+                    "state" to ValueType.TEXT,
+                    "words" to ValueType.TEXT,
+                    "title" to ValueType.TEXT,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(READ_CALENDAR),
+                since = "0.5",
+                description = "state: added, changed or removed; without it, any of them. words: in the event's title.",
+            ),
             spec(
                 "trigger.app",
                 "כשפותחים אפליקציה",

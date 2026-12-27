@@ -58,6 +58,8 @@ class OzerApp :
             graph.settings.places.map { places -> places.associate { it.id to it.position } }.distinctUntilChanged()
                 .drop(1).collect { graph.automationQueue.rearmAll() }
         }
+        // The calendar, for the automations that wait for its events.
+        graph.calendarFollower.start(graph.appScope)
         // Without the assistant role, a foreground service keeps that listening while the app is closed.
         graph.backgroundListening.start(graph.appScope)
         WidgetUpdater(this, graph).start(graph.appScope)
