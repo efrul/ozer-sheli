@@ -693,7 +693,15 @@ object BuiltinCatalog {
             undoable = true,
         ),
         spec("lists.clear_done", "ניקוי רשימה", null, undoable = true),
-        spec("history.last", "הפעולה האחרונה", null, kind = ToolKind.QUERY),
+        spec(
+            "history.last",
+            "בקשות קודמות",
+            mapOf("query" to p(ParamType.TEXT), "date" to p(ParamType.DATE)),
+            r("count" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            description = "What was asked before: the last request and its answer, or those of a day or a word.",
+            since = "0.5",
+        ),
         spec("assistant.undo", "ביטול", emptyMap()),
         spec(
             "assistant.repeat",
@@ -777,6 +785,13 @@ object BuiltinCatalog {
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
+            since = "0.5",
+        ),
+        spec(
+            "clipboard.write",
+            "העתקה ללוח",
+            mapOf("text" to p(ParamType.TEXT, true)),
+            r("copied" to ValueType.TEXT),
             since = "0.5",
         ),
         spec(

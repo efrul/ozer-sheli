@@ -108,7 +108,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 ב-`permission android.permission.ACCESS_FINE_LOCATION`. ביטול מחזיר את המיקום שהיה שמור לפניו, או מוחק את המקום אם הוא חדש. כשהמיקום
 של מקום משתנה, האפליקציה מחמשת מחדש את האוטומציות, כדי שיחכו למקום החדש.
 
-`assistant.repeat` מחזיר `text`: מה שהעוזר אמר או שאל אחרון ("חזור על זה"). בחירה בין אפשרויות ("התכוונתם ל…?") לא
+`assistant.repeat` מחזיר `text`: מה שהעוזר אמר או שאל אחרון ("חזור על זה"), ובצעד של תוכנית את מה שאמר הצעד שלפניו. בחירה בין אפשרויות ("התכוונתם ל…?") לא
 נשמרת. בלי תשובה קודמת הוא נכשל.
 
 `assistant.help` מחזיר `examples`, בקשות להתחיל מהן (לכל אחת `text` ו-`icon`), ו-`summary`, אותן בקשות במשפט אחד. מ-0.5
@@ -130,7 +130,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 שניהם, `list` עם ברירת המחדל ו-`to` כשנאמר שם מוכר (`known: lists`).
 
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
-| `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
+| `assistant.undo`, `assistant.help` | 0.1 |
 | `assistant.repeat` | 0.3 |
 | `places.saved` | 0.3 |
 | `places.remember` | 0.4 |
@@ -181,6 +181,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `battery.status` | `BatteryManager` | – | 0.1 |
 | `storage.status` | `StatFs` → `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` ("יש 42 ג׳יגה פנויים מתוך 128 ג׳יגה. 67% תפוסים.") | – | 0.5 |
 | `clipboard.read` | `ClipboardManager` → `found`, `copied`, `text` ("העתקתם: …"). אנדרואיד מרשה את זה רק כשהחלון של העוזר מקדימה. מה שסומן כרגיש (`EXTRA_IS_SENSITIVE`) לא נאמר. פרטי בטלפון נעול | – | 0.5 |
+| `clipboard.write` | מעתיק `text` ללוח, כדי להדביק אותו בכל אפליקציה → `copied` | – | 0.5 |
+| `history.last` | הבקשות הקודמות → `count`, `text` ("ביקשתם אתמול ב-20:15: …") ו-`items` (`text`, `detail`), עד 10. `query` מוצא לפי מילים בבקשה או בתשובה, ו-`date` לפי יום. בלי שניהם נאמרת הבקשה האחרונה. כשההיסטוריה כבויה ואין בה כלום, `text` אומר את זה | – | 0.5 |
 | `apps.open` | `PackageManager.getLaunchIntentForPackage`. מ-0.5 גם לפי מזהה הפעילות (`package/activity`), כשלחבילה אחת יש כמה אייקונים | מאוטומציה שרצה ברקע המסך יכול לחכות בהתראה | 0.1 |
 | `intent.send` | `uri` (אינטנט כטקסט, `intent:#Intent;…;end`, או קישור), `how` (`screen`, ברירת המחדל, `broadcast` או `service`), `label` (השם שלו) → `label`, `text` ("פתחתי: צ׳אט.", "שלחתי שידור: …", "הפעלתי שירות: …"). האפליקציה בונה את הצעד, ואין לו משפטים ([automation.md §10](../platform/automation.md#10-אפליקציות-מסכים-ואינטנטים-כצעד)) | לא פונה לחלקים פנימיים של העוזר. `ACTION_CALL` צריך `CALL_PHONE` | 0.5 |
 | `apps.find` | אינדקס האפליקציות | – | 0.1 |

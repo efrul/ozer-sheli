@@ -191,7 +191,7 @@ class LockedPhoneTest {
             "lists.add", "lists.remove", "lists.create", "lists.clear_done", "events.add",
             "assistant.undo", "assistant.repeat", "assistant.help",
             "torch.set", "volume.set", "volume.adjust", "ringer.set", "dnd.set", "brightness.set", "device.toggle",
-            "battery.status", "storage.status", "settings.open", "media.control", "media.session",
+            "battery.status", "storage.status", "clipboard.write", "settings.open", "media.control", "media.session",
             // What the phone plays, and on what: as its own controls on the lock screen.
             "music.find", "music.start", "music.library", "music.mode", "bluetooth.connect", "bluetooth.devices",
             // An encyclopedia says nothing of whoever owns the phone.

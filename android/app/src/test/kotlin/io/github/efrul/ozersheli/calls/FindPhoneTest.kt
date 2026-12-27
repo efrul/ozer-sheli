@@ -80,6 +80,8 @@ class FindPhoneTest {
         assertEquals(List(3) { false }, rings(a to 0, a to minute, a to 2 * minute))
         audio.setStreamVolume(AudioManager.STREAM_RING, 1, 0)
         assertEquals("turned low", listOf(true), rings(a to 3 * minute))
+        audio.mode = AudioManager.MODE_IN_CALL
+        assertEquals("in a call", listOf(false), rings(a to 4 * minute))
     }
 
     @Test
