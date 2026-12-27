@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: app.maps
-version: 0.1.3
+version: 0.1.4
 engine: ">=0.5.0"
 name: { he: "מפות ומקומות", en: "Maps and places" }
 description: { he: "מקום במפה, חיפוש בסביבה, זמן נסיעה, פקקים, ניווט בלי כבישי אגרה, שליחת המיקום, מקום החניה ומקומות שנשמרו, והקלטת מסלול ב-OsmAnd. ניווט רגיל: החבילה \"ניווט\"." }
@@ -53,6 +53,8 @@ lists:
       he: [הביתה, לבית, הבית, לבית שלי]
     - id: work
       he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי]
+    - known: places
+      he: ["ל{name}", "אל {name}"]
   # Where a trip starts, when it is a place saved in the settings. "מבית שמש" is a city, so only the forms with ה.
   saved_from:
     - id: home
@@ -452,8 +454,8 @@ tools:
 
   - id: map.eta_saved
     kind: action
-    name: { he: "זמן הביתה או לעבודה" }
-    description: { he: "פותח ב-Google Maps את הדרך לכתובת של הבית או העבודה ששמורה בהגדרות, עם זמן הנסיעה: מהמיקום הנוכחי, או ממקום שנאמר (\"הביתה מהעבודה\")." }
+    name: { he: "זמן למקום שמור" }
+    description: { he: "פותח ב-Google Maps את הדרך הביתה, לעבודה או למקום אחר ששמור בהגדרות, עם זמן הנסיעה: מהמיקום הנוכחי, או ממקום שנאמר (\"הביתה מהעבודה\")." }
     params:
       place: { type: enum, list: saved_place, required: true }
       # Where the trip starts, when it is not here: a place saved in the settings, or another one.
@@ -476,13 +478,15 @@ tools:
     confirm: never
     say:
       he: "פתחתי בגוגל מפות את הדרך {p.to}. הזמן והמרחק כתובים שם."
-      he.fail: "צריך לשמור קודם את הכתובת של הבית או העבודה בהגדרות, בקטע \"מקומות\"."
+      he.fail: "צריך לשמור קודם את המקום הזה בהגדרות, בקטע \"מקומות\"."
     sentences:
       he:
         - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (מפה|מכאן) {place} [{mode}]"
         - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (({from}|מ{origin}) {place}|{place} ({from}|מ{origin})) [{mode}]"
         - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin}))) [{mode}]"
         - "כמה זמן (נוסעים|הולכים) [{mode}] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin}))) [{mode}]"
+        # Only of a saved place: "כמה זמן לבשל אורז" is no trip.
+        - "כמה זמן [מפה|מכאן] {place}"
         - "(מתי|באיזו שעה|באיזה שעה|תוך כמה זמן|כמה זמן) (אגיע|נגיע|מגיע|מגיעה|מגיעים) {place}"
         - "(<distance>|<how_far>|<how_many_km>) [יש|זה] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin})))"
         - "[האם] יש <congestion> [עכשיו] [בדרך|בנסיעה|בכביש] ({place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin})))"
@@ -494,6 +498,8 @@ tools:
       - text: "כמה זמן נסיעה הביתה"
         params: { place: home }
       - "כמה זמן ייקח לי להגיע למשרד"
+      - text: "כמה זמן לסבא וסבתא"
+        params: { place: סבא וסבתא }
       - "מתי אגיע הביתה"
       - "תוך כמה זמן אנחנו מגיעים הביתה"
       - "יש פקקים בדרך לעבודה"
@@ -597,7 +603,7 @@ tools:
       he.fail: "לא הצלחתי לשלוח את המיקום. צריך ש-{contact} יהיה באנשי הקשר, ושהמיקום יהיה מופעל בטלפון."
     sentences:
       he:
-        - "~send ל{contact} [ב] [<sms_word>] [עם] <my_location>"
+        - "~send ל{contact} [ב] [<sms_word>] [(עם|את)] <my_location>"
         - "~send <my_location> ל{contact} [ב <sms_word>]"
         - "~send <sms_word> ל{contact} עם <my_location>"
         - "~send <sms_word> עם <my_location>"

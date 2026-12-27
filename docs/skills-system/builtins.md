@@ -130,6 +130,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `screen.read` | 0.3 |
 | `screen.capture` | 0.5 |
 | `automations.pause`, `automations.resume`, `automations.list`, `automations.run` | 0.4 |
+| `automations.delete` | 0.5 |
 
 `automations.pause` ו-`automations.resume` מפעילים ומכבים את המתג "השהיית כל האוטומציות" של מסך האוטומציות ושל אריח
 ההגדרות המהירות ([automation.md §6](../platform/automation.md#6-בטיחות)). הם מחזירים `paused` (המצב אחרי), `changed`
@@ -146,6 +147,10 @@ Waze (`navigate.saved` ב-`core.navigation`).
 שאפשר יהיה לומר את השם המלא. הוא נכשל ב-`automations.run: not_found` כשאף אחת לא נקראת כך,
 ב-`automations.run: failed: <שגיאה>` כשצעד נכשל, וב-`automations.run: nested` בתוך הרצה שהוא עצמו התחיל, כך שאוטומציה
 שמריצה את עצמה, או שתיים שמריצות זו את זו, נעצרות מיד.
+
+`automations.delete` מוחק את האוטומציה או הפקודה שנקראת `name`, אחרי אותו חיפוש → `id`, `name`, `deleted` ו-`text` ("מחקתי את
+הפקודה "לילה טוב"."). כשכמה נקראות כך הוא לא מוחק אף אחת (`deleted` false) ואומר מי הן. ביטול מחזיר אותה כמו שהייתה, בלי
+ההיסטוריה של ההרצות. נכשל ב-`automations.delete: not_found`. הכלי שקורא לו שואל תמיד קודם (`confirm: always`).
 
 ## מכשיר (פלטפורמה)
 
@@ -380,7 +385,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
-| `trigger.place` | `place` (`home`, ‏`work` או המזהה של מקום שנוסף, עם מיקום שמור), `state`: `arrive` (בלי) או `leave`, `radius` (מטרים שלמים, 50–10,000; בלי: 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions`: מיקום מדויק ומיקום ברקע, כי רק איתם אנדרואיד אומר לאפליקציה שהטלפון הגיע למקום. בלי מיקום שמור נכשל ב-"no position saved for home" | 0.4 |
+| `trigger.place` | `place` (`home`, ‏`work` או המזהה של מקום שנוסף, עם מיקום שמור), `state`: `arrive` (בלי), `leave`, או `toward` ("כשאני יוצא לסבתא") שתמיד נכשל, כי הטלפון לא יודע לאן יוצאים, `radius` (מטרים שלמים, 50–10,000; בלי: 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions`: מיקום מדויק ומיקום ברקע, כי רק איתם אנדרואיד אומר לאפליקציה שהטלפון הגיע למקום. בלי מיקום שמור נכשל ב-"no position saved for home" | 0.4 |
 | `trigger.app` | `app` (שם או חבילה), `state`: `opened` (בלי) או `closed` | `watch: app`, `app` (החבילה), `label`, `state`, `text` ("כשפותחים את וייז"), `permissions`: גישה לנתוני שימוש. נכשל ב-"app not found" כשאין אפליקציה כזאת | 0.5 |
 | `trigger.nfc` | `tag` (רשות): שם התג, כמו שהמשתמש קורא לו. תג לא מוכר שמצמידים אליו כשאוטומציה מחכה לשם שעוד אין לו תג מקבל את השם | `watch: nfc`, `tag`, `text` ("כשמצמידים את הטלפון לתג "המטבח""). נכשל ב-"no NFC" בטלפון בלי NFC | 0.5 |
 | `trigger.calendar.event` | `edge`: `start` (בלי) או `end`; `before` (משך); `words` (בשם של האירוע). רק אירועים שיש להם שעה, מהיומן של העוזר ומיומן הטלפון | `at` ו-`next` של האירוע הבא ב-35 הימים הקרובים, `text` ("10 דקות לפני כל אירוע ביומן"), `title`, `start`, `end`, `location`, ו-`follows: calendar`: האפליקציה שואלת שוב כשהיומן משתנה. כשאין אירוע, `watch: calendar.event` במקום `at`. `permissions`: `READ_CALENDAR`, כשיומן הטלפון אמור להיות מוצג ואין גישה אליו | 0.5 |

@@ -353,7 +353,8 @@ U42 ([screens.md §7](../design/screens.md#עורך-ידני-מתוכנן), [ADR
 - **בקול** (החבילה [`core.automation`](../../skills/core.automation/README.md#ניהול-האוטומציות)): "תשהו את כל
   האוטומציות" ו"תחדשו את האוטומציות" (`automations.pause`, `automations.resume`, עם ביטול), "אילו אוטומציות יש לי"
   (`automations.list`), "תפתחו את האוטומציות" (intent למסך), ו"תפעילו את האוטומציה בוקר טוב" (`automations.run`), שמוצא
-  אותה לפי השם או לפי המילים שלה ומריץ אותה כמו "הרצה עכשיו", ו"הפקודות שלי" (`commands.list`)
+  אותה לפי השם או לפי המילים שלה ומריץ אותה כמו "הרצה עכשיו", "תמחקו את הפקודה לילה טוב"
+  (`automations.delete`, תמיד אחרי אישור, עם ביטול), "אוטומציה חדשה" (`automations.create`, העמוד הריק), ו"הפקודות שלי" (`commands.list`)
   ([builtins.md](../skills-system/builtins.md#נתונים-של-העוזר-פלטפורמה-room)). אוטומציה שהצעדים שלה מריצים את עצמה, או
   שתיים שמריצות זו את זו, נעצרות מיד (`automations.run: nested`).
 - **אריח בהגדרות המהירות** (`surfaces.AutomationsTileService`): "אוטומציות", דלוק כשהן רצות וכבוי כשהן מושהות, והקשה

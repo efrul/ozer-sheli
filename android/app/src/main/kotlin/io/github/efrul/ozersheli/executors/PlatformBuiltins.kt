@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.executors
 
 import android.nfc.NfcAdapter
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.automations.AutomationShortcuts
 import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.HebrewDates
@@ -133,5 +134,16 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),
         AutomationsList(newestFirst, paused),
         AutomationsRun(newestFirst, graph.automationManager::runNow),
+        AutomationsDelete(
+            newestFirst,
+            delete = { id ->
+                graph.automationManager.delete(id)
+                AutomationShortcuts.disable(context, id)
+            },
+            restore = { automation ->
+                graph.automationManager.restore(automation)
+                AutomationShortcuts.enable(context, automation.id)
+            },
+        ),
     ) + DeviceConditions.all(AndroidDeviceState(context, graph.capabilities))
 }

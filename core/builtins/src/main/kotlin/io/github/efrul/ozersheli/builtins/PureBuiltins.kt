@@ -1476,6 +1476,22 @@ object BuiltinCatalog {
                     "conditions, as \"הרצה עכשיו\" on its page does. When several are called so, runs none (ran: " +
                     "false) and says which. Fails with \"automations.run: not_found\".",
             ),
+            spec(
+                "automations.delete",
+                "מחיקת אוטומציה או פקודה",
+                mapOf("name" to p(ParamType.TEXT, true)),
+                r(
+                    "id" to ValueType.TEXT,
+                    "name" to ValueType.TEXT,
+                    "deleted" to ValueType.BOOLEAN,
+                    TEXT to ValueType.TEXT,
+                ),
+                since = "0.5",
+                description =
+                "Deletes the saved automation or command called name, found as automations.run finds it. " +
+                    "When several are called so, deletes none (deleted: false) and says which. Undo brings it back. " +
+                    "Fails with \"automations.delete: not_found\".",
+            ),
         )
 
     /**

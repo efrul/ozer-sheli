@@ -194,3 +194,14 @@ tests:
     plan: { kind: automation, trigger: trigger.place.arrive, steps: [speech.say] }
   - text: "כשאני נכנס לאוטו תשאיר את המסך דלוק חצי שעה"
     plan: { kind: automation, trigger: trigger.car, steps: [screen.timeout] }
+  # A place that is not saved, against an app that is on the phone.
+  - text: "כשאני מגיע לסבתא תדליק וויפי"
+    plan: { kind: automation, trigger: trigger.place.new, steps: [setting.switch] }
+  - text: "כשאני נכנס לוואטסאפ תשתיק את המוזיקה"
+    plan: { kind: automation, trigger: trigger.app.open, steps: [volume.mute] }
+  - text: "כשאני מגיע לסבא וסבתא תדליק וויפי"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [setting.switch] }
+  - text: "כשאני יוצא לסבתא תדליק וויפי"
+    plan: { kind: automation, trigger: trigger.place.toward, steps: [setting.switch] }
+  - text: "אם אני אצל סבתא תדליק וויפי"
+    plan: { kind: immediate, conditions: [condition.place.new], steps: [setting.switch] }

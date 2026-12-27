@@ -56,6 +56,7 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             // They do whatever they were built to, reading and sending too. Resuming asks on the tile as well.
             "automations.run",
             "automations.resume",
+            "automations.delete",
             "macro.run",
             "intent.send",
         )

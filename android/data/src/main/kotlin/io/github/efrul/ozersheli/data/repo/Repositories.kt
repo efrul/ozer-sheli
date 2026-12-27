@@ -869,6 +869,11 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     /** Deletes [id] and its run history; the caller disarms it. */
     suspend fun delete(id: String) = dao.delete(id)
 
+    /** Puts back [automation], which [delete] took away. Its runs and what they kept are gone. */
+    suspend fun restore(automation: SavedAutomation) = db.withTransaction {
+        if (dao.get(automation.id) == null) dao.insert(automation)
+    }
+
     /** [id]'s run history, the latest first. */
     fun runs(id: String, limit: Int = RUNS_SHOWN): Flow<List<AutomationRunEntry>> = dao.observeRuns(id, limit)
 

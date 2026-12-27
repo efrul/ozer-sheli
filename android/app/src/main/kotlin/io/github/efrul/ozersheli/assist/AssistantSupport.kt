@@ -22,6 +22,7 @@ import io.github.efrul.ozersheli.stt.SpeechInput
 import io.github.efrul.ozersheli.stt.SpeechPort
 import io.github.efrul.ozersheli.tts.AndroidSpeaker
 import io.github.efrul.ozersheli.ui.AddressedStrings
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import kotlinx.coroutines.CancellationException
@@ -209,6 +210,12 @@ fun openIntentFor(context: Context, toolId: String?): Intent {
         .setAction(action)
         .toScreen()
 }
+
+/** Where the saved places are, and where a place is added. */
+fun placesIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
+    .setAction(MainActivity.ACTION_OPEN_SETTINGS)
+    .putExtra(MainActivity.EXTRA_TOPIC, SettingsTopic.DEFAULTS.name)
+    .toScreen()
 
 fun speechSettingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
     .setAction(MainActivity.ACTION_OPEN_SETTINGS)
