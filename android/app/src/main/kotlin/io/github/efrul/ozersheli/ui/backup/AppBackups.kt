@@ -1,0 +1,52 @@
+package io.github.efrul.ozersheli.ui.backup
+
+import io.github.efrul.ozersheli.data.backup.Backup
+import io.github.efrul.ozersheli.data.backup.Backups
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * [Backups] in the app: what was here before a restore is kept in [before], and can come back, until the next restore
+ * (docs/platform/backup.md). [onRestored] sets the alarms of what came.
+ */
+class AppBackups(private val backups: Backups, private val before: File, private val onRestored: suspend () -> Unit) {
+    private val lock = Mutex()
+    private val undoable = MutableStateFlow(before.exists())
+
+    /** Whether there is a restore to take back. */
+    val canUndo: StateFlow<Boolean> = undoable.asStateFlow()
+
+    suspend fun make(): Backup = withContext(Dispatchers.IO) { backups.make() }
+
+    /** Puts [backup] in place of what is here. Nothing changes when this throws. */
+    suspend fun restore(backup: Backup) = withContext(Dispatchers.IO) {
+        lock.withLock {
+            // To a file of its own first: a copy that was cut in the middle is worse than the one of the last restore.
+            val written = File(before.path + ".new")
+            written.writeText(backups.make().text())
+            backups.restore(backup)
+            check(written.renameTo(before)) { "the previous data was not kept" }
+            undoable.value = true
+            onRestored()
+        }
+    }
+
+    /** What was here before the last restore is back. */
+    suspend fun undo() = withContext(Dispatchers.IO) {
+        lock.withLock {
+            if (!before.exists()) return@withLock
+            val read = Backup.read(before.readText())
+            check(read is Backup.Read.Ok) { "the previous data can't be read" }
+            backups.restore(read.backup)
+            before.delete()
+            undoable.value = false
+            onRestored()
+        }
+    }
+}

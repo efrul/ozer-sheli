@@ -37,6 +37,7 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
+import io.github.efrul.ozersheli.data.backup.Backups
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
@@ -109,7 +110,7 @@ import io.github.efrul.ozersheli.platform.SwitchStates
 import io.github.efrul.ozersheli.platform.TransitApi
 import io.github.efrul.ozersheli.platform.VoiceOutputs
 import io.github.efrul.ozersheli.reminders.AlarmRestorer
-import io.github.efrul.ozersheli.reminders.Notifications
+import io.github.efrul.ozersheli.reminders.ReminderChanges
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.stopwatch.AndroidTimerAlarms
 import io.github.efrul.ozersheli.stopwatch.PrefsStopwatchStore
@@ -121,6 +122,7 @@ import io.github.efrul.ozersheli.stopwatch.Timers
 import io.github.efrul.ozersheli.stt.AndroidListeningCue
 import io.github.efrul.ozersheli.stt.ListeningCue
 import io.github.efrul.ozersheli.stt.SpeechEngines
+import io.github.efrul.ozersheli.ui.backup.AppBackups
 import io.github.efrul.ozersheli.ui.calendar.forWidget
 import io.github.efrul.ozersheli.ui.calendar.markedMonth
 import io.github.efrul.ozersheli.ui.skills.SkillsIndex
@@ -216,7 +218,25 @@ open class AppGraph(
     /** The alerts of our calendar's events; told of every change of an event. */
     val eventAlerts: EventAlerts by lazy { EventAlerts(context, clock, events, { settings.alertStyle.first() }) }
 
+    /** What a tap on a reminder does, here and on the widget, with a way back. */
+    val reminderChanges: ReminderChanges by lazy {
+        ReminderChanges(context, reminders, notes, reminderScheduler)
+    }
+
     val noteTrash: NoteTrash by lazy { NoteTrash(notes, reminders, SchedulerAlarms(reminderScheduler)) }
+
+    /** Everything that the user made here, to a file and from it (docs/platform/backup.md). */
+    val backups: AppBackups by lazy {
+        AppBackups(
+            Backups(database, context.settingsDataStore, clock, AndroidInstalledApp(context).versionName),
+            before = File(context.noBackupFilesDir, "before-restore.json"),
+            onRestored = {
+                reminderScheduler.passedElsewhere(reminders)
+                alarmRestorer.restore()
+                automationQueue.rearmAll()
+            },
+        )
+    }
 
     /** Sets again what a force stop or a reboot clears; [OzerApp] runs it each time the process starts. */
     val alarmRestorer: AlarmRestorer by lazy {
@@ -262,7 +282,7 @@ open class AppGraph(
     }
 
     /** Where the receivers hand automation work that needs the engine: WorkManager. */
-    val automationQueue: AutomationQueue by lazy { WorkAutomationQueue(context) }
+    open val automationQueue: AutomationQueue by lazy { WorkAutomationQueue(context) }
 
     /** Hands events on the phone to the automations that wait for them. */
     val automationEvents: AutomationEvents by lazy { AutomationEvents(automations, automationQueue) }
@@ -516,9 +536,7 @@ open class AppGraph(
     override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
 
     override suspend fun completeReminder(id: Long) {
-        val updated = reminders.complete(id) ?: return
-        if (updated.done) reminderScheduler.cancel(id) else reminderScheduler.schedule(updated)
-        Notifications.cancelReminder(context, id)
+        reminderChanges.complete(id)
     }
 
     /** The phone's calendars (`READ_CALENDAR`), beside our own on the calendar screen. */

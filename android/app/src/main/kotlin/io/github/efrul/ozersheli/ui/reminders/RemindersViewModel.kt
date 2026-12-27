@@ -104,24 +104,6 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
         }
     }
 
-    fun toggleDone(row: ReminderRow) {
-        viewModelScope.launch {
-            if (row.done) {
-                graph.reminders.reopen(row.id)?.let { graph.reminderScheduler.schedule(it) }
-            } else {
-                val updated = graph.reminders.complete(row.id) ?: return@launch
-                if (updated.done) graph.reminderScheduler.cancel(row.id) else graph.reminderScheduler.schedule(updated)
-            }
-        }
-    }
-
-    fun delete(id: Long) {
-        viewModelScope.launch {
-            graph.reminderScheduler.cancel(id)
-            graph.reminders.delete(id)
-        }
-    }
-
     suspend fun get(id: Long): Reminder? = graph.reminders.get(id)
 
     companion object {
