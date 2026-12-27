@@ -316,7 +316,7 @@ class NotesViewModel(private val graph: AppGraph, start: NotesFilter = NotesFilt
     /** Gives [onReady] the list of this name, a new one when there is none. */
     fun newList(name: String, onReady: (Long) -> Unit) {
         if (name.isBlank()) return
-        viewModelScope.launch { onReady(graph.lists.findOrCreate(name).first.id) }
+        viewModelScope.launch { onReady(graph.lists.named(name).id) }
     }
 
     /**

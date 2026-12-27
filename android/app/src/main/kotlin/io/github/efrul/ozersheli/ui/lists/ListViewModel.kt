@@ -125,7 +125,7 @@ class ListViewModel(private val graph: AppGraph, private val id: Long, add: Bool
 
     fun moveToNew(items: List<ListItem>, name: String) {
         if (name.isBlank()) return
-        change { graph.lists.moveItems(items, graph.lists.findOrCreate(name).first.id) }
+        change { graph.lists.moveItems(items, graph.lists.named(name).id) }
     }
 
     /** The items of the list in their new order, after a drag or a TalkBack move. */

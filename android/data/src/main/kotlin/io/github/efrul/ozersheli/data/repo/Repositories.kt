@@ -573,6 +573,9 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         return dao.allLists().firstOrNull { key.isNotEmpty() && HebrewText.listKey(it.name) == key }
     }
 
+    /** The list of the name [name] as it was typed, a new one when there is none of that very name ([findExactly]). */
+    suspend fun named(name: String): TaskList = findExactly(name) ?: createList(name)
+
     suspend fun findOrCreate(name: String): Pair<TaskList, Boolean> {
         findList(name)?.let { return it to false }
         val clean = HebrewText.listDisplayName(name)

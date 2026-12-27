@@ -170,6 +170,16 @@ class RepositoriesTest {
     }
 
     @Test
+    fun lists_aNameThatWasTypedIsTheNameOfTheList() = runTest {
+        val repo = ListsRepository(db, clock)
+        val shopping = repo.createList("קניות")
+        assertEquals(shopping.id, repo.named("קניות").id)
+        assertNotEquals("not the one that it starts like", shopping.id, repo.named("קניות לשבת").id)
+        assertEquals("הורים", repo.named("הורים").name)
+        assertEquals(3, repo.allLists().size)
+    }
+
+    @Test
     fun lists_openItemsByListInOrder() = runTest {
         // The items line of the list cards (the design review, D18): open items only, in each list's order.
         val repo = ListsRepository(db, clock)
