@@ -5,8 +5,8 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 
 /*
- * Device conditions (docs/platform/automation.md §4): the battery, the charger, headphones, Bluetooth, Wi-Fi and the
- * ringer, checked when an automation's trigger fires, or when a request with "אם" runs. Each answers `value` and
+ * Device conditions (docs/platform/automation.md §4): the battery, the charger, headphones, Bluetooth, Wi-Fi, the
+ * ringer and what the phone is in the middle of, checked when an automation's trigger fires, or when a request with "אם" runs. Each answers `value` and
  * `text`, as the pure conditions do. The logic is here, in the JVM; the app reads the phone ([DeviceState]).
  *
  * In a dry run (the question before saving an automation, and `ozer`) a device condition reads nothing: it answers its
@@ -32,6 +32,26 @@ data class Battery(val percent: Int, val charging: Boolean)
 /** A connected Bluetooth device: its [name], when Android tells it, and its class ([DeviceEvents.bluetoothKind]). */
 data class BluetoothDevice(val name: String?, val deviceClass: Int?)
 
+/**
+ * What `condition.phone` can ask of the phone, by its [id], and how the card says each ([text]). Android tells all of
+ * them without a permission.
+ */
+enum class PhoneNow(val id: String, val text: String) {
+    SCREEN_ON("screen_on", "כשהמסך דלוק"),
+    SCREEN_OFF("screen_off", "כשהמסך כבוי"),
+    LOCKED("locked", "כשהטלפון נעול"),
+    UNLOCKED("unlocked", "כשהטלפון לא נעול"),
+
+    /** A call of the phone or of an app, once it was answered. */
+    CALL("call", "בזמן שיחה"),
+
+    /** Any app that plays, also a video. */
+    MUSIC("music", "כשמתנגנת מוזיקה"),
+    AIRPLANE("airplane", "במצב טיסה"),
+    SAVER("saver", "במצב חיסכון בסוללה"),
+    DND("dnd", "במצב נא לא להפריע"),
+}
+
 /** What the phone is doing now, as device conditions read it. The app reads it from Android; tests give it. */
 interface DeviceState {
     suspend fun battery(): Read<Battery>
@@ -51,6 +71,9 @@ interface DeviceState {
     /** The ringer mode: one of [DeviceConditions.RINGER_MODES]. */
     suspend fun ringer(): Read<String>
 
+    /** Whether [now] holds: the screen, the lock, a call, music, or a mode of the phone. */
+    suspend fun holds(now: PhoneNow): Read<Boolean>
+
     companion object {
         /** A phone that says nothing: for `ozer`, where device conditions only run dry. */
         val NONE: DeviceState = object : DeviceState {
@@ -67,6 +90,8 @@ interface DeviceState {
             override suspend fun wifiNetwork() = none
 
             override suspend fun ringer() = none
+
+            override suspend fun holds(now: PhoneNow) = none
         }
     }
 }
@@ -88,6 +113,7 @@ object DeviceConditions {
         ConditionBluetooth(device),
         ConditionWifi(device),
         ConditionRinger(device),
+        ConditionPhone(device),
     )
 
     /** The ids of [all]. */
@@ -231,5 +257,18 @@ class ConditionRinger(private val device: DeviceState) : Builtin {
         val text = modes[mode] ?: throw ArgumentException("unknown mode '$mode' (${modes.keys.joinToString(", ")})")
         if (context.dryRun) return@guarded DeviceConditions.answer(null, text)
         DeviceConditions.checked(device.ringer()) { DeviceConditions.answer(it == mode, text) }
+    }
+}
+
+/** `condition.phone { state }`: whether the phone is in `state`, one of [PhoneNow]. Answers `value` and `text`. */
+class ConditionPhone(private val device: DeviceState) : Builtin {
+    override val id: String = "condition.phone"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val state = Args.requireText(args, "state").lowercase()
+        val now = PhoneNow.entries.firstOrNull { it.id == state }
+            ?: throw ArgumentException("unknown state '$state' (${PhoneNow.entries.joinToString(", ") { it.id }})")
+        if (context.dryRun) return@guarded DeviceConditions.answer(null, now.text)
+        DeviceConditions.checked(device.holds(now)) { DeviceConditions.answer(it, now.text) }
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.stringResource
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.automations.SaidCommands
+import io.github.efrul.ozersheli.builtins.PhoneNow
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.PlanCall
@@ -249,7 +250,30 @@ object AutomationTiles {
         condition(R.string.automation_wifi, OzerIcons.Wifi, "condition.wifi"),
         condition(R.string.automation_bluetooth, OzerIcons.Bluetooth, "condition.bluetooth"),
         Own(ringer(R.string.pick_ringer, OzerIcons.Volume, "condition.ringer"), "condition.ringer"),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_phone),
+                OzerIcons.Smartphone,
+                Opens.Options(
+                    listOf(
+                        phone(R.string.pick_now_locked, PhoneNow.LOCKED, OzerIcons.Lock),
+                        phone(R.string.pick_now_unlocked, PhoneNow.UNLOCKED, OzerIcons.LockOpen),
+                        phone(R.string.pick_now_screen_on, PhoneNow.SCREEN_ON, OzerIcons.Smartphone),
+                        phone(R.string.pick_now_screen_off, PhoneNow.SCREEN_OFF, OzerIcons.Smartphone),
+                        phone(R.string.pick_now_call, PhoneNow.CALL, OzerIcons.Call),
+                        phone(R.string.pick_now_music, PhoneNow.MUSIC, OzerIcons.Music),
+                        phone(R.string.pick_now_dnd, PhoneNow.DND, OzerIcons.DoNotDisturb),
+                        phone(R.string.pick_now_airplane, PhoneNow.AIRPLANE, OzerIcons.Flight),
+                        phone(R.string.pick_now_saver, PhoneNow.SAVER, OzerIcons.Battery),
+                    ),
+                ),
+            ),
+            PHONE,
+        ),
     )
+
+    private fun phone(@StringRes label: Int, now: PhoneNow, icon: Int) =
+        option(label, call(PHONE, "state" to now.id), icon)
 
     /** The three modes of the ringer, for the condition and for the action. */
     private fun ringer(@StringRes label: Int, icon: Int, tool: String) = PartTile(
@@ -270,6 +294,7 @@ object AutomationTiles {
     /** Being at a place now. */
     const val AT_PLACE = "condition.place"
 
+    private const val PHONE = "condition.phone"
     private const val SCREEN = "trigger.screen.state"
 
     /** Triggers whose moments the app's own tiles offer already, in other words. */

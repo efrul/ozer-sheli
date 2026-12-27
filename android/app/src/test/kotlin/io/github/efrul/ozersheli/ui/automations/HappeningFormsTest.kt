@@ -176,6 +176,11 @@ class HappeningFormsTest {
         compose.onNodeWithText("מקום חדש").assertDoesNotExist()
         tap("הבית")
         assertEquals(PlanCall("condition.place", mapOf("place" to words("home"))), picked.last())
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        tap("הטלפון")
+        compose.captureScreen("automation_if_phone")
+        tap("בזמן שיחה")
+        assertEquals(PlanCall("condition.phone", mapOf("state" to words("call"))), picked.last())
     }
 
     /** What was said with more than the form shows is not opened in it, and is not cut by "אישור". */
@@ -188,6 +193,13 @@ class HappeningFormsTest {
     }
 
     private companion object {
-        val MORE = listOf("trigger.screen.unlock", "trigger.screen.state", "trigger.phone.start", "condition.place")
+        val MORE =
+            listOf(
+                "trigger.screen.unlock",
+                "trigger.screen.state",
+                "trigger.phone.start",
+                "condition.place",
+                "condition.phone",
+            )
     }
 }

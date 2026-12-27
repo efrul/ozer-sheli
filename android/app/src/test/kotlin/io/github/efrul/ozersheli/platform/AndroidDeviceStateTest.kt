@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.platform
 
 import android.Manifest
 import android.app.Application
+import android.app.KeyguardManager
+import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
@@ -16,10 +18,13 @@ import android.net.NetworkInfo
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.Battery
 import io.github.efrul.ozersheli.builtins.DeviceConditions
+import io.github.efrul.ozersheli.builtins.PhoneNow
 import io.github.efrul.ozersheli.builtins.Read
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import kotlinx.coroutines.test.runTest
@@ -105,6 +110,30 @@ class AndroidDeviceStateTest {
         assertEquals(Read.Value("vibrate"), state.ringer())
         audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
         assertEquals(Read.Value("normal"), state.ringer())
+    }
+
+    @Test
+    fun `what the phone is in the middle of`() = runTest {
+        suspend fun holds(now: PhoneNow) = (state.holds(now) as Read.Value).value
+        val power = shadowOf(app.getSystemService(PowerManager::class.java))
+        val keyguard = shadowOf(app.getSystemService(KeyguardManager::class.java))
+        val notifications = app.getSystemService(NotificationManager::class.java)
+        for (on in listOf(true, false)) {
+            power.setIsInteractive(on)
+            keyguard.setKeyguardLocked(on)
+            audio.mode = if (on) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_RINGTONE
+            shadowOf(audio).setIsMusicActive(on)
+            power.setIsPowerSaveMode(on)
+            Settings.Global.putInt(app.contentResolver, Settings.Global.AIRPLANE_MODE_ON, if (on) 1 else 0)
+            shadowOf(notifications).setNotificationPolicyAccessGranted(true)
+            notifications.setInterruptionFilter(
+                if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL,
+            )
+            for (now in PhoneNow.entries) {
+                val opposite = now == PhoneNow.SCREEN_OFF || now == PhoneNow.UNLOCKED
+                assertEquals(now.id, on != opposite, holds(now))
+            }
+        }
     }
 
     /** A profile proxy that has [devices] connected. */

@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.platform
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.KeyguardManager
+import android.app.NotificationManager
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
@@ -14,16 +16,19 @@ import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import io.github.efrul.ozersheli.builtins.Battery
 import io.github.efrul.ozersheli.builtins.BluetoothDevice
 import io.github.efrul.ozersheli.builtins.DeviceEvents
 import io.github.efrul.ozersheli.builtins.DeviceState
+import io.github.efrul.ozersheli.builtins.PhoneNow
 import io.github.efrul.ozersheli.builtins.Read
 
 /**
  * The phone as device conditions read it (docs/skills-system/builtins.md, "תנאים של המכשיר"): the battery and the
  * charger from the battery broadcast, headphones from the audio outputs, Bluetooth devices from the audio profiles and
- * GATT, Wi-Fi from the networks and the Wi-Fi service, and the ringer. Read on demand, with the permissions
+ * GATT, Wi-Fi from the networks and the Wi-Fi service, the ringer, and each [PhoneNow] from its own service. Read on demand, with the permissions
  * [capabilities] says are granted; nothing leaves the device.
  */
 class AndroidDeviceState(
@@ -166,7 +171,42 @@ class AndroidDeviceState(
         )
     }
 
+    override suspend fun holds(now: PhoneNow): Read<Boolean> = when (now) {
+        PhoneNow.SCREEN_ON -> ask<PowerManager> { it.isInteractive }
+
+        PhoneNow.SCREEN_OFF -> ask<PowerManager> { !it.isInteractive }
+
+        PhoneNow.LOCKED -> ask<KeyguardManager> { it.isKeyguardLocked }
+
+        PhoneNow.UNLOCKED -> ask<KeyguardManager> { !it.isKeyguardLocked }
+
+        PhoneNow.CALL -> ask<AudioManager> { it.mode in CALL_MODES }
+
+        PhoneNow.MUSIC -> ask<AudioManager> { it.isMusicActive }
+
+        PhoneNow.SAVER -> ask<PowerManager> { it.isPowerSaveMode }
+
+        PhoneNow.AIRPLANE ->
+            Read.Value(Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0)
+
+        PhoneNow.DND -> when (context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter) {
+            null, NotificationManager.INTERRUPTION_FILTER_UNKNOWN ->
+                Read.Unknown("the phone did not say whether it may interrupt")
+
+            NotificationManager.INTERRUPTION_FILTER_ALL -> Read.Value(false)
+
+            else -> Read.Value(true)
+        }
+    }
+
+    private inline fun <reified T : Any> ask(holds: (T) -> Boolean): Read<Boolean> =
+        context.getSystemService(T::class.java)?.let { Read.Value(holds(it)) }
+            ?: Read.Unknown("no ${T::class.java.simpleName}")
+
     companion object {
+        /** A call of the phone, and of an app such as WhatsApp. Ringing is not one yet. */
+        private val CALL_MODES = setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION)
+
         /** The kind ([DeviceEvents.BLUETOOTH_KINDS]) a Bluetooth output has to be to count as headphones. */
         private const val HEADPHONES = "headphones"
 

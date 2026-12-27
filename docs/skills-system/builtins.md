@@ -331,6 +331,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (חלק משם המכשיר; גובר על `kind`) | `value` (מכשיר כזה מחובר; בלי שניהם, כל מכשיר), `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions`: `BLUETOOTH_CONNECT` | 0.4 |
 | `condition.wifi` | `network` (שם הרשת) | `value` (מחובר לוויפי, או לרשת הזו), `text` ("כשהטלפון מחובר לרשת Home"); עם `network` גם `permissions`: מיקום מדויק ומיקום ברקע | 0.4 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` או `normal`, כמו ב-`ringer.set` | `value`, `text` ("במצב שקט", "במצב רטט", "במצב צלצול"). רטט אינו שקט | 0.4 |
+| `condition.phone` | `state`: `screen_on`, `screen_off`, `locked`, `unlocked`, `call` (שיחה שנענתה, גם של אפליקציה), `music`, `airplane`, `saver` או `dnd` | `value`, `text` ("בזמן שיחה"). בלי הרשאה | 0.5 |
 
 הסוג של מכשיר בלוטות' נקבע לפי ה-class שהוא מדווח, לפי המספרים של Bluetooth SIG (`DeviceEvents.bluetoothKind`):
 

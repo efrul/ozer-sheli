@@ -233,6 +233,15 @@
     <string name="pick_change_added">אירוע נוסף</string>
     <string name="pick_change_changed">אירוע השתנה</string>
     <string name="pick_change_removed">אירוע נמחק</string>
+    <string name="pick_now_locked">נעול</string>
+    <string name="pick_now_unlocked">לא נעול</string>
+    <string name="pick_now_screen_on">המסך דלוק</string>
+    <string name="pick_now_screen_off">המסך כבוי</string>
+    <string name="pick_now_call">בזמן שיחה</string>
+    <string name="pick_now_music">מתנגנת מוזיקה</string>
+    <string name="pick_now_dnd">נא לא להפריע</string>
+    <string name="pick_now_airplane">מצב טיסה</string>
+    <string name="pick_now_saver">חיסכון בסוללה</string>
     <string name="pick_place">מקום</string>
     <string name="pick_sun_dark">חשוך בחוץ</string>
     <string name="pick_sun_light">אור בחוץ</string>

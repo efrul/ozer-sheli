@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.automation.device
-version: 0.2.1
+version: 0.3.0
 engine: ">=0.5.0"
 name: { he: "אוטומציות: מה שקורה בטלפון", en: "Automations: phone events and state" }
 description: { he: "מתי אוטומציה מופעלת ומה היא בודקת, לפי מה שקורה בטלפון. מתי: כשהסוללה יורדת או מתמלאת, כשמחברים או מנתקים טעינה או אוזניות, כשנכנסים לרכב או יוצאים ממנו, כשהטלפון מתחבר לרמקול או לשעון בבלוטות', וכשהוא מתחבר לוויפי או מתנתק ממנו. מה היא בודקת: אם הסוללה חלשה, אם הטלפון בטעינה, אם האוזניות מחוברות, אם אנחנו ברכב, אם יש וויפי ואם הטלפון על שקט. בלי אינטרנט." }
@@ -115,6 +115,28 @@ lists:
     - id: normal
       # Not "צלצול" or "עם צלצול": "הטלפון מצלצל" (it is ringing) would read as them.
       he: [מצב צלצול, צלצול רגיל, רגיל, מצב רגיל, מצב קולי]
+  # What condition.phone checks. "נא לא להפריע" is not here: in a condition its "לא" would turn it around, so by voice
+  # only the names without it say it.
+  phone_now:
+    - id: screen_on
+      he: [מסך דלוק, מסך דולק, מסך מואר, מסך פועל]
+    - id: screen_off
+      he: [מסך כבוי, מסך מכובה, מסך חשוך]
+    - id: locked
+      he: [נעול, נעולה, מסך נעול]
+    - id: unlocked
+      he: [פתוח, לא נעול, משוחרר מנעילה]
+    - id: call
+      he: [שיחה, שיחת טלפון, באמצע שיחה, אמצע שיחה, מדבר בטלפון, מדברת בטלפון, מדברים בטלפון, תוך כדי שיחה]
+    - id: music
+      he: [מוזיקה מתנגנת, מתנגנת מוזיקה, שיר מתנגן, מתנגן שיר, מוזיקה ברקע, שומע מוזיקה, שומעת מוזיקה, שומעים מוזיקה,
+           מוזיקה פועלת]
+    - id: airplane
+      he: [מצב טיסה, airplane mode, flight mode]
+    - id: saver
+      he: [חיסכון בסוללה, מצב חיסכון, מצב חיסכון בסוללה, חיסכון בחשמל, power saving]
+    - id: dnd
+      he: [dnd, do not disturb, דו נוט דיסטרב]
   # The saved places, as trigger.place watches them and places.remember (core.navigation) saves them, with the prefix
   # each tool reads them with, since a prefix alone weighs little: arriving ("הביתה", "לעבודה"), leaving ("מהבית",
   # "את העבודה"), and leaving for the other one ("יוצא לעבודה" leaves home, "נוסע הביתה" leaves work). The places that
@@ -961,3 +983,54 @@ tools:
       - "תשתיק את הטלפון"
       - "הטלפון מצלצל"
       - "תעביר את הטלפון לרטט"
+
+  - id: condition.phone
+    kind: condition
+    category: automation/conditions
+    name: { he: "מה הטלפון עושה עכשיו" }
+    description: { he: "מתקיים לפי מה שקורה בטלפון ברגע הזה: המסך דלוק או כבוי, הטלפון נעול או פתוח, באמצע שיחה, מתנגנת מוזיקה, מצב טיסה, חיסכון בסוללה או נא לא להפריע ('אם אני בשיחה', 'אם הטלפון נעול'). לשקט ולרטט יש את condition.ringer." }
+    tags: [screen, calls, music]
+    params:
+      state: { type: enum, list: phone_now, required: true, ask: { he: "מה לבדוק?" }, suggest: [locked, call, music] }
+    run: { builtin: condition.phone }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את זה בטלפון."
+    sentences:
+      he:
+        - "[<device_phone>] [(נמצא|עומד|עדיין|עכשיו)] {state}"
+        - "[<device_phone>] [(נמצא|עומד|עדיין|עכשיו)] (ב|על) {state}"
+        - "יש {state}"
+    examples:
+      - text: "המסך דלוק"
+        params: { state: screen_on }
+      - text: "המסך כבוי"
+        params: { state: screen_off }
+      - text: "הטלפון נעול"
+        params: { state: locked }
+      - text: "הטלפון פתוח"
+        params: { state: unlocked }
+      - text: "אני בשיחה"
+        params: { state: call }
+      - text: "אני באמצע שיחה"
+        params: { state: call }
+      - text: "אני מדברת בטלפון"
+        params: { state: call }
+      - text: "מתנגנת מוזיקה"
+        params: { state: music }
+      - text: "אני שומע מוזיקה"
+        params: { state: music }
+      - text: "הטלפון במצב טיסה"
+        params: { state: airplane }
+      - text: "הפלאפון על מצב טיסה"
+        params: { state: airplane }
+      - text: "הטלפון בחיסכון בסוללה"
+        params: { state: saver }
+      - text: "הנייד נעול"
+        params: { state: locked }
+    negatives:
+      - "הטלפון במצב שקט"
+      - "תדליק מצב טיסה"
+      - "תנגן מוזיקה"
+      - "הטלפון בטעינה"
+      - "תנעל את הטלפון"

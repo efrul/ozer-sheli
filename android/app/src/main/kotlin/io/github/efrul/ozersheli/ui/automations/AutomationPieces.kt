@@ -336,6 +336,7 @@ class AutomationPieces(
             "condition.is_shabbat" -> OzerIcons.Candle
             "condition.charging" -> OzerIcons.Charging
             "condition.ringer" -> OzerIcons.Volume
+            "condition.phone" -> OzerIcons.Smartphone
             else -> deviceIcon(call.call)
         }
 

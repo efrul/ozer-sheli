@@ -82,6 +82,7 @@ negation holds, no step runs, and the user is told.
 | `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the name; wins over `kind`) | `value`, `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
 | `condition.wifi` | `network` (the network's name) | `value`, `text` ("כשהטלפון מחובר לרשת Home"); with `network` also `permissions` (fine and background location) | 0.4 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` or `normal` | `value`, `text` ("במצב שקט"); vibrate is not silent | 0.4 |
+| `condition.phone` | `state`: `screen_on`, `screen_off`, `locked`, `unlocked`, `call` (answered, also of an app), `music`, `airplane`, `saver` or `dnd` | `value`, `text` ("בזמן שיחה"); no permission | 0.5 |
 
 ## The assistant's own data (platform, on-device database)
 
