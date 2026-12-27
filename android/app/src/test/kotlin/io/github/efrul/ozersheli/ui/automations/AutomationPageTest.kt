@@ -356,7 +356,7 @@ class AutomationPageTest {
     /** What puts back at the end does so also when the page was saved before the engine said what the end is. */
     @Test
     fun theEndIsKeptWhenThePageIsSavedBeforeTheEngineIsReady() {
-        val first = page(sentence = "כל יום ב-23:00 עד 7:00 תדליק את הפנס")
+        val first = page(sentence = "כל יום מ-23:00 עד 7:00 תדליק את הפנס")
         idleUntil { first.state.value.complete && first.state.value.end != null }
         val (automation, _) = saved(first)
         assertEquals(SavedAutomation.END_RESTORE, automation.onEnd)
