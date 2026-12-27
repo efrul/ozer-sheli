@@ -132,6 +132,42 @@ lists:
       he: [נדלק, נדלקת, נדלקה, דולק, מואר, מתעורר]
     - id: off
       he: [נכבה, נכבית, כבה, כבוי, נעול, ננעל, ננעלת, נחשך, נחשכת]
+  # What condition.phone checks, each as people say it, whole.
+  phone_state:
+    - id: locked
+      he: [הטלפון נעול, הנייד נעול, הפלאפון נעול, המסך נעול, המכשיר נעול]
+    - id: unlocked
+      he: [הטלפון פתוח, הטלפון לא נעול, המכשיר פתוח, הנייד פתוח]
+    - id: screen_on
+      he: [המסך דלוק, המסך של הטלפון דלוק, המסך פועל, מסך הטלפון דלוק]
+    - id: screen_off
+      he: [המסך כבוי, המסך של הטלפון כבוי, מסך הטלפון כבוי]
+    - id: call
+      he: [אני בשיחה, אנחנו בשיחה, אני באמצע שיחה, אני בטלפון עם מישהו, אני מדבר בטלפון, אני מדברת בטלפון, יש שיחה עכשיו, הטלפון בשיחה]
+    - id: music
+      he: [מתנגנת מוזיקה, מתנגנת מוסיקה, מוזיקה מתנגנת, מתנגן שיר, יש מוזיקה, המוזיקה מתנגנת, המוזיקה פועלת, אני שומע מוזיקה, אני שומעת מוזיקה]
+    - id: airplane
+      he: [מצב טיסה דלוק, מצב טיסה פועל, מצב טיסה מופעל, הטלפון במצב טיסה, אני במצב טיסה, המכשיר במצב טיסה]
+    - id: saver
+      he: [חיסכון בסוללה דלוק, חיסכון בסוללה פועל, חיסכון בסוללה מופעל, חסכון בסוללה פועל, הטלפון בחיסכון, הטלפון במצב חיסכון, מצב חיסכון פועל, מצב חיסכון דלוק]
+    - id: dnd
+      he: [נא לא להפריע דלוק, נא לא להפריע פועל, נא לא להפריע מופעל, לא להפריע פועל, לא להפריע דלוק, הטלפון על נא לא להפריע, הטלפון במצב נא לא להפריע]
+  # A mode that changed (trigger.mode). The verb says it changes: "דלוק" is a condition's.
+  mode_change:
+    - id: airplane_on
+      he: [מצב טיסה נדלק, מצב טיסה מופעל, מפעיל מצב טיסה, מפעילה מצב טיסה, מדליק מצב טיסה, מדליקה מצב טיסה, עובר למצב טיסה, עוברת למצב טיסה, הטלפון עובר למצב טיסה]
+    - id: airplane_off
+      he: [מצב טיסה נכבה, מצב טיסה כבה, מכבה מצב טיסה, מכבה את מצב טיסה, יוצא ממצב טיסה, יוצאת ממצב טיסה, הטלפון יוצא ממצב טיסה]
+    - id: saver_on
+      he: [חיסכון בסוללה נדלק, חיסכון בסוללה מופעל, מפעיל חיסכון בסוללה, מפעילה חיסכון בסוללה, הטלפון עובר לחיסכון, הטלפון נכנס לחיסכון בסוללה, הטלפון עובר למצב חיסכון]
+    - id: saver_off
+      he: [חיסכון בסוללה נכבה, מכבה חיסכון בסוללה, מכבה את החיסכון בסוללה, הטלפון יוצא מחיסכון בסוללה, הטלפון יוצא ממצב חיסכון]
+    - id: silent
+      he: [הטלפון עובר לשקט, הטלפון עובר למצב שקט, מעביר לשקט, מעבירה לשקט, מעביר את הטלפון לשקט, מעבירה את הטלפון לשקט, משתיק את הטלפון, משתיקה את הטלפון]
+    - id: vibrate
+      he: [הטלפון עובר לרטט, הטלפון עובר למצב רטט, מעביר לרטט, מעבירה לרטט, מעביר את הטלפון לרטט, מעבירה את הטלפון לרטט]
+    - id: normal
+      he: [הטלפון חוזר לצלצול, הטלפון חוזר למצב רגיל, הטלפון עובר לצלצול, מחזיר צלצול, מחזירה צלצול, מחזיר את הצלצול, מחזירה את הצלצול, הטלפון יוצא ממצב שקט]
   # What happens to a call besides ringing (trigger.call).
   call_end:
     - id: ended
@@ -756,10 +792,10 @@ tools:
         params: { state: on }
       - text: "המסך ננעל"
         params: { state: off }
-      - "המסך כבוי"
+      - "המסך נחשך"
       - "התצוגה נכבית"
       - "המסך דולק"
-      - "המסך נעול"
+      - "המסך של הטלפון נכבה"
       - "המסך מתעורר"
     negatives:
       - "תכבה את המסך"
@@ -804,6 +840,48 @@ tools:
       - "אני נכנס לאוטו"
       - "אני נכנס הביתה"
       - "אני יוצא מוייז"
+
+  - id: trigger.mode
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמצב טיסה, חיסכון או צלצול משתנה" }
+    description: { he: "מפעיל אוטומציה כשהטלפון נכנס למצב או יוצא ממנו: מצב טיסה, חיסכון בסוללה, שקט, רטט או צלצול ('כשמצב טיסה נדלק', 'כשהטלפון עובר לשקט'). לשינוי של המצב יש את setting.switch ו-ringer.set." }
+    tags: [ringer, airplane, battery]
+    params:
+      state: { type: enum, list: mode_change, required: true, ask: { he: "איזה מצב משתנה?" }, suggest: [airplane_on, silent, normal] }
+    run: { builtin: trigger.mode, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות למצב הזה."
+    sentences:
+      he:
+        - "{state!}"
+    examples:
+      - text: "מצב טיסה נדלק"
+        params: { state: airplane_on }
+      - text: "אני מפעיל מצב טיסה"
+        params: { state: airplane_on }
+      - text: "מצב טיסה נכבה"
+        params: { state: airplane_off }
+      - text: "אני יוצאת ממצב טיסה"
+        params: { state: airplane_off }
+      - text: "חיסכון בסוללה נדלק"
+        params: { state: saver_on }
+      - text: "הטלפון יוצא ממצב חיסכון"
+        params: { state: saver_off }
+      - text: "הטלפון עובר לשקט"
+        params: { state: silent }
+      - text: "אני מעבירה את הטלפון לרטט"
+        params: { state: vibrate }
+      - text: "הטלפון חוזר לצלצול"
+        params: { state: normal }
+      - "אני משתיק את הטלפון"
+      - "הטלפון עובר למצב חיסכון"
+    negatives:
+      - "תפעיל מצב טיסה"
+      - "תעביר לשקט"
+      - "הטלפון במצב שקט"
+      - "תחזיר צלצול"
 
   - id: trigger.nfc
     kind: trigger
@@ -1418,6 +1496,49 @@ tools:
       - "תשתיק את הטלפון"
       - "הטלפון מצלצל"
       - "תעביר את הטלפון לרטט"
+
+  - id: condition.phone
+    kind: condition
+    category: automation/conditions
+    name: { he: "הטלפון נעול, בשיחה או מנגן" }
+    description: { he: "מתקיים לפי מה שהטלפון עושה עכשיו: נעול או פתוח, המסך דלוק או כבוי, בשיחה, מנגן מוזיקה, במצב טיסה, בחיסכון בסוללה או ב'נא לא להפריע' ('אם אני בשיחה', 'אם מתנגנת מוזיקה'). לשקט, רטט וצלצול יש את condition.ringer." }
+    tags: [screen, call, music]
+    params:
+      state: { type: enum, list: phone_state, required: true, ask: { he: "מה הטלפון עושה?" }, suggest: [locked, call, music] }
+    run: { builtin: condition.phone, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את מצב הטלפון."
+    sentences:
+      he:
+        - "{state!} [(עכשיו|כרגע)]"
+    examples:
+      - text: "הטלפון נעול"
+        params: { state: locked }
+      - text: "הטלפון פתוח"
+        params: { state: unlocked }
+      - text: "המסך דלוק"
+        params: { state: screen_on }
+      - text: "המסך כבוי"
+        params: { state: screen_off }
+      - text: "אני בשיחה"
+        params: { state: call }
+      - text: "אני מדברת בטלפון עכשיו"
+        params: { state: call }
+      - text: "מתנגנת מוזיקה"
+        params: { state: music }
+      - text: "הטלפון במצב טיסה"
+        params: { state: airplane }
+      - text: "חיסכון בסוללה פועל"
+        params: { state: saver }
+      - text: "נא לא להפריע דלוק"
+        params: { state: dnd }
+      - "אני שומע מוזיקה"
+    negatives:
+      - "תנעל את הטלפון"
+      - "תנגן מוזיקה"
+      - "תפעיל מצב טיסה"
+      - "הטלפון במצב שקט"
 
   - id: condition.place
     kind: condition

@@ -51,6 +51,9 @@ interface DeviceState {
     /** The ringer mode: one of [DeviceConditions.RINGER_MODES]. */
     suspend fun ringer(): Read<String>
 
+    /** Whether the phone is in [state], one of [DeviceConditions.PHONE_STATES]. */
+    suspend fun phone(state: String): Read<Boolean> = Read.Unknown("the phone does not say")
+
     companion object {
         /** A phone that says nothing: for `ozer`, where device conditions only run dry. */
         val NONE: DeviceState = object : DeviceState {
@@ -80,6 +83,19 @@ object DeviceConditions {
         "normal" to "במצב צלצול",
     )
 
+    /** The states of `condition.phone`, and how the card says each. */
+    val PHONE_STATES: Map<String, String> = linkedMapOf(
+        "locked" to "כשהטלפון נעול",
+        "unlocked" to "כשהטלפון פתוח",
+        "screen_on" to "כשהמסך דלוק",
+        "screen_off" to "כשהמסך כבוי",
+        "call" to "בזמן שיחה",
+        "music" to "כשמתנגנת מוזיקה",
+        "airplane" to "במצב טיסה",
+        "saver" to "כשחיסכון בסוללה פועל",
+        "dnd" to "כש\"נא לא להפריע\" פועל",
+    )
+
     /** The device conditions, reading [device]. */
     fun all(device: DeviceState): List<Builtin> = listOf(
         ConditionBatteryBelow(device),
@@ -88,6 +104,7 @@ object DeviceConditions {
         ConditionBluetooth(device),
         ConditionWifi(device),
         ConditionRinger(device),
+        ConditionPhone(device),
     )
 
     /** The ids of [all]. */
@@ -231,5 +248,22 @@ class ConditionRinger(private val device: DeviceState) : Builtin {
         val text = modes[mode] ?: throw ArgumentException("unknown mode '$mode' (${modes.keys.joinToString(", ")})")
         if (context.dryRun) return@guarded DeviceConditions.answer(null, text)
         DeviceConditions.checked(device.ringer()) { DeviceConditions.answer(it == mode, text) }
+    }
+}
+
+/**
+ * `condition.phone { state }`: whether the phone is in `state` ([DeviceConditions.PHONE_STATES]: `locked`, `call`,
+ * `music`…). Answers `value` and `text` ("כשהטלפון נעול"). Android tells all of them without a permission.
+ */
+class ConditionPhone(private val device: DeviceState) : Builtin {
+    override val id: String = "condition.phone"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val states = DeviceConditions.PHONE_STATES
+        val state = Args.requireText(args, "state").lowercase()
+        val text =
+            states[state] ?: throw ArgumentException("unknown state '$state' (${states.keys.joinToString(", ")})")
+        if (context.dryRun) return@guarded DeviceConditions.answer(null, text)
+        DeviceConditions.checked(device.phone(state)) { DeviceConditions.answer(it, text) }
     }
 }

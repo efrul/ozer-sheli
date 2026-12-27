@@ -271,6 +271,7 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             "condition.is_shabbat" -> OzerIcons.Candle
             "condition.charging" -> OzerIcons.Charging
             "condition.ringer" -> OzerIcons.Volume
+            "condition.phone" -> OzerIcons.Smartphone
             else -> deviceIcon(call.call)
         }
 
@@ -287,7 +288,7 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             tool.startsWith("trigger.app") -> OzerIcons.Apps
             tool == "trigger.screen.unlock" -> OzerIcons.LockOpen
             tool == "trigger.screen.state" || tool == "trigger.phone.start" -> OzerIcons.Smartphone
-            tool == "trigger.nfc" -> OzerIcons.Smartphone
+            tool == "trigger.nfc" || tool == "trigger.mode" -> OzerIcons.Smartphone
             tool.startsWith("trigger.event") || tool.startsWith("trigger.calendar") -> OzerIcons.Today
             tool == "condition.place" -> OzerIcons.Place
             tool == "condition.zmanim" -> OzerIcons.Sun
@@ -327,9 +328,9 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
             tool == "dnd.set" -> listOf(Access.DO_NOT_DISTURB)
 
-            tool == "brightness.set" -> listOf(Access.WRITE_SETTINGS)
+            tool in WRITES_SETTINGS -> listOf(Access.WRITE_SETTINGS)
 
-            tool in REMINDERS -> listOf(Access.NOTIFICATIONS)
+            tool == "notify.show" || tool in REMINDERS -> listOf(Access.NOTIFICATIONS)
 
             tool in setOf("sms.compose", "whatsapp.send", "phone.call") -> listOf(Access.CONTACTS)
 
@@ -340,6 +341,7 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             else -> emptyList()
         }
 
+        private val WRITES_SETTINGS = setOf("brightness.set", "rotation.set", "rotation.lock", "screen.timeout")
         private val PLACE = listOf(Access.LOCATION, Access.BACKGROUND_LOCATION)
         private val REMINDERS =
             setOf("reminders.create", "reminders.repeat", "reminders.monthly", "reminders.hebrew_yearly")

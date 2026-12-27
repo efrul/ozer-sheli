@@ -200,7 +200,12 @@ class LockedPhoneTest {
             "app.query", "content.query", "stopwatch.start", "stopwatch.stop", "stopwatch.status",
             "timers.start", "timers.stop", "timers.left",
             "automations.pause", "trigger.place", "condition.battery.below", "condition.charging",
-            "condition.headphones", "condition.bluetooth", "condition.wifi", "condition.ringer",
+            "condition.headphones", "condition.bluetooth", "condition.wifi", "condition.ringer", "condition.phone",
+            "condition.place",
+            // They say what they are told, and show nothing that is on the phone.
+            "phone.vibrate", "notify.show", "speech.say", "clipboard.copy", "rotation.set", "screen.timeout",
+            // Saving an automation tells what it waits for, and not what came.
+            "trigger.calendar.event", "trigger.calendar.change", "trigger.nfc", "trigger.app", "trigger.notification",
         )
         val platform = BuiltinCatalog.PLATFORM.map { it.id }.toSet()
         assertEquals("not decided yet", emptySet<String>(), platform - LockedPhone.PRIVATE - open)

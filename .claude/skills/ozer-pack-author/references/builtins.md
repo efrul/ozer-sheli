@@ -64,6 +64,7 @@ as a `weekdays` param gives them.
 | `trigger.notification` | `kind: message` (only what somebody wrote), `from` (a person or a group), `app` (a name or a package), `words` | `watch: notification`, these, `text` ("כשמגיעה הודעה מאמא"), `permissions` (notification access), `cooldown`; the event has `from`, `message`, `chat`, `label` for `{trigger.…}` | 0.5 |
 | `trigger.call` | `state`: `ringing` (default), `answered`, `ended`, `missed`, `outgoing`; `from`, `number`; `who: unknown` for a number that is not a contact's | `watch: call`, these, `text`, `permissions` (phone state; with a person also the call log and contacts) | 0.5 |
 | `trigger.boot` | – | `watch: boot`, `text`: the phone has started up | 0.5 |
+| `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate` or `normal` | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק") | 0.5 |
 | `steps.wait` | `duration`: a second to a day; the steps after it come then. Inside a tool's own `steps`, up to 10 seconds; fails when no step comes after it | `seconds`, `long`, `text` ("ההמשך בעוד 5 דקות.", empty for a short wait) | 0.5 |
 | `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
@@ -92,6 +93,7 @@ negation holds, no step runs, and the user is told.
 | `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the name; wins over `kind`) | `value`, `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
 | `condition.wifi` | `network` (the network's name) | `value`, `text` ("כשהטלפון מחובר לרשת Home"); with `network` also `permissions` (fine and background location) | 0.4 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` or `normal` | `value`, `text` ("במצב שקט"); vibrate is not silent | 0.4 |
+| `condition.phone` | `state`: `locked`, `unlocked`, `screen_on`, `screen_off`, `call`, `music`, `airplane`, `saver` or `dnd` | `value`, `text` ("כשהטלפון נעול") | 0.5 |
 | `condition.place` | `place` (`home`, `work` or an added place's id), `radius` (whole meters, 50–10,000, default 150) | `value`, `text` ("כשנמצאים בבית"), `permissions` (fine and background location); fails with no position saved for the place | 0.5 |
 
 ## The assistant's own data (platform, on-device database)
@@ -122,6 +124,11 @@ negation holds, no step runs, and the user is told.
 | `ringer.set` | `mode`: `silent` \| `vibrate` \| `normal` | `mode`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
+| `rotation.set` | `state`: `on` (default) \| `off` | `state`, `text` | `android.permission.WRITE_SETTINGS` | 0.5 |
+| `screen.timeout` | `duration`: 15 seconds to 30 minutes | `seconds`, `text` | `android.permission.WRITE_SETTINGS` | 0.5 |
+| `phone.vibrate` | – | – | `android.permission.VIBRATE` | 0.5 |
+| `notify.show` | `text`: a notification that says it, with a sound | `text` | `android.permission.POST_NOTIFICATIONS` | 0.5 |
+| `clipboard.copy` | `text` | `text` | – | 0.5 |
 | `battery.status` | – | `percent`, `charging` | – | 0.1 |
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`; since 0.5 about 40 screens (`accessibility`, `keyboard`, `language`, `vpn`, `sim`, `storage`, `developer`…), as in the list `settings_screen` of `core.device` | `panel` | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |

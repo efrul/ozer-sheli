@@ -438,6 +438,8 @@
     <string name="alert_open_app">פתיחה באפליקציה</string>
     <string name="event_alert_close">סגירה</string>
     <string name="channel_automations">אוטומציות</string>
+    <string name="channel_messages">התראות שביקשתם</string>
+    <string name="channel_messages_description">התראה עם המילים שלכם, מבקשה או מאוטומציה</string>
     <string name="channel_automations_description">התראה שקטה כשאוטומציה רצה, או כשלא הצלחתי להריץ אותה</string>
     <!-- Steps that come after a wait: until when they wait, and that they failed then. -->
     <string name="automation_waiting">ההמשך ב-%1$s</string>
@@ -457,6 +459,7 @@
     <string name="listening_headphones">אוזניות</string>
     <string name="listening_wifi">וויפי</string>
     <string name="listening_screen">פתיחת הטלפון</string>
+    <string name="listening_mode">מצב טיסה, חיסכון וצלצול</string>
     <string name="listening_app">אפליקציה שנפתחת</string>
     <!-- After an NFC tag was tapped, over whatever is on screen. -->
     <string name="nfc_learned">מעכשיו זה התג "%1$s".</string>

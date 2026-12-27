@@ -64,6 +64,7 @@ class BackgroundListening(
             DeviceEvents.HEADPHONES,
             DeviceEvents.WIFI,
             PhoneEvents.SCREEN,
+            PhoneEvents.MODE,
             PhoneEvents.APP,
         )
 
