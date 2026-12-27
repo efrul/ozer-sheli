@@ -117,6 +117,11 @@ Waze (`navigate.saved` ב-`core.navigation`).
 `assistant.repeat` מחזיר `text`: מה שהעוזר אמר או שאל אחרון ("חזור על זה"), ובצעד של תוכנית את מה שאמר הצעד שלפניו. בחירה בין אפשרויות ("התכוונתם ל…?") לא
 נשמרת. בלי תשובה קודמת הוא נכשל.
 
+`hearing.fix` מקבל `heard` ו-`meant`, ושומר שמה שנשמע כ-`heard` הוא `meant`, בכל בקשה שנאמרת מאז
+([speech.md §5.2](../platform/speech.md#52-תיקוני-שמיעה-אישיים)). הוא מחזיר `heard`, `meant`, `text` ו-`again`: הבקשה האחרונה, מתוקנת, או ריק כשהמילה לא
+הייתה בה. הוא נכשל כששתי המילים זהות או לא נשמעות דומה. `hearing.list` מחזיר `count`, `items` ו-`text`, ו-`hearing.forget` מקבל `word`, מה שנשמע או מה
+שהייתה הכוונה, ומחזיר `removed` ו-`text`. לשתי הפעולות יש ביטול.
+
 `assistant.help` מחזיר `examples`, בקשות להתחיל מהן (לכל אחת `text` ו-`icon`), ו-`summary`, אותן בקשות במשפט אחד. מ-0.5
 החבילה יכולה לתת אותן ב-`args`: `examples: [{ text: "תתקשרו לאמא", icon: call }]`. בלי `examples` הוא בוחר משפט אחד מכל
 קטגוריה, בלי אייקון.
@@ -138,6 +143,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
 | `assistant.undo`, `assistant.help` | 0.1 |
 | `assistant.repeat` | 0.3 |
+| `hearing.fix`, `hearing.list`, `hearing.forget` | 0.5 |
 | `places.saved` | 0.3 |
 | `places.remember` | 0.4 |
 | `screen.read` | 0.3 |

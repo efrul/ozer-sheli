@@ -126,6 +126,9 @@ negation holds, no step runs, and the user is told.
 | `assistant.help` | `examples` (0.5: a list of `{ text, icon }`, the sentences the answer shows; without it, one sentence of each category) | `examples[]`, `summary` | – | 0.1 |
 | `assistant.undo` | – | – | – | 0.1 |
 | `assistant.repeat` | – | `text`: what the assistant last said or asked; fails when there is nothing yet | – | 0.3 |
+| `hearing.fix` | `heard`, `meant`: from now on what is heard as `heard` in a spoken request is `meant` | `heard`, `meant`, `text`, `again` (the last request, put right; empty when it had not the word); fails when the words are the same or sound nothing alike | yes | 0.5 |
+| `hearing.list` | – | `count`, `items[]` (`heard`, `meant`), `text` | – | 0.5 |
+| `hearing.forget` | `word`: what is heard, or what is meant | `removed`, `text` | yes | 0.5 |
 
 ## Device (platform)
 
