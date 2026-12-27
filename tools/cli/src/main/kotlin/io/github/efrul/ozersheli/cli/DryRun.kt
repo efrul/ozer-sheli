@@ -2,8 +2,11 @@ package io.github.efrul.ozersheli.cli
 
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.DeviceState
+import io.github.efrul.ozersheli.builtins.MinyanNext
+import io.github.efrul.ozersheli.builtins.Minyanim
 import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.builtins.SavedPlaces
+import io.github.efrul.ozersheli.builtins.TriggerMinyan
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.engine.AutomationSink
 import io.github.efrul.ozersheli.engine.Builtin
@@ -35,11 +38,12 @@ object DryRun {
     /**
      * Stubs for every builtin of the catalog that is not pure, but the device conditions and the place trigger: they
      * run, on a phone that says nothing and with every place saved, because a dry run only asks them how they say
-     * themselves (`DeviceConditions.kt`, `PlaceTriggers.kt`).
+     * themselves (`DeviceConditions.kt`, `PlaceTriggers.kt`). The prayers of the synagogues run with [Minyanim.SAMPLE].
      */
     fun platformBuiltins(catalog: Map<String, BuiltinSpec> = PureBuiltins.catalog): List<Builtin> {
         val pure = PureBuiltins.specs.map { it.id }.toSet()
-        val real = DeviceConditions.all(DeviceState.NONE) + TriggerPlace(SavedPlaces.ANY)
+        val real = DeviceConditions.all(DeviceState.NONE) + TriggerPlace(SavedPlaces.ANY) +
+            MinyanNext(Minyanim.SAMPLE) + TriggerMinyan(Minyanim.SAMPLE)
         val skip = pure + ENGINE_BUILTINS + real.map { it.id }
         return catalog.values.filter { it.id !in skip }.map(::Stub) + real
     }

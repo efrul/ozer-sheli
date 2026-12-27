@@ -133,6 +133,7 @@ ozer-sheli/
 | לשנות את אירועי היומן של העוזר ואת ההתראות שלהם | `android/app/.../events` + `ui/calendar` (המסכים) + `executors/EventsAdd.kt` + [ADR-0020](adr/0020-own-calendar-events.md) |
 | לשנות את היומן ואת מסך האירוע | `android/app/.../ui/calendar` + `EventsRepository` ב-`android/data/.../repo` + `EventDates` ב-`core/builtins/.../EventDates.kt` + [screens.md §14](design/screens.md#14-יומן-מתוכנן) |
 | לשנות את מסך זמני היום | `android/app/.../ui/zmanim` + `DayZmanim.day` ב-`core/builtins/.../Zmanim.kt` + [screens.md §15](design/screens.md#15-זמני-היום-מתוכנן) |
+| לשנות את המניינים: המסך, החישוב או התזכורות | `android/app/.../ui/minyan` (המסכים) + `Minyanim.kt` ב-`core/builtins` (מתי המניין הבא) + `android/app/.../minyan` (התזכורות) + `executors/MinyanimAdd.kt` + [ADR-0024](adr/0024-own-minyanim.md) + [screens.md §19](design/screens.md#19-מניינים) |
 | לשנות את הסטופר או את הטיימרים | `android/app/.../stopwatch` + `ui/stopwatch` (המסך) + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) + [screens.md §16](design/screens.md#16-סטופר-וטיימרים-מתוכנן) |
 | לעדכן את רשימת היישובים של "איפה אני" | `python3 tools/places/build_localities.py` → `core/builtins/src/main/resources/…/localities.tsv` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
 | לשנות את מסך הכישורים: מה מוצג, אילו משפטים, ומה יקרה מתחת להם | `android/app/.../ui/skills` + [screens.md §8](design/screens.md#8-כישורים-ניהול-חבילות) |

@@ -254,6 +254,10 @@ enum class KnownKind(val key: String, val ofParams: Boolean) {
     /** The places the user saved besides home and work, for an item of a list. */
     @SerialName("places")
     PLACES(io.github.efrul.ozersheli.nlu.Known.PLACES, ofParams = false),
+
+    /** The synagogues the user saved, for an item of a list (ADR-0024). */
+    @SerialName("shuls")
+    SHULS(io.github.efrul.ozersheli.nlu.Known.SHULS, ofParams = false),
     ;
 
     companion object {

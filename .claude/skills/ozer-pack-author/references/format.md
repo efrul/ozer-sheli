@@ -108,6 +108,8 @@ lists:
     - { known: places, he: ["ל{name}", "אל {name}"] }
 ```
 
+`known: shuls` is the same for the synagogues the user saved (`minyanim.next`): `["ב{name}", "בבית הכנסת {name}"]`.
+
 `places.saved` gives the address or the position of the item's `id`. A tool that is only told where to go does not need
 it: a `place` param finds a saved place by itself (§5).
 
@@ -507,7 +509,7 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
   The same for `rows`, from `engine: ">=0.5.0"`.
 - A pack with a `summary` needs `engine: ">=0.5.0"`: older engines refuse the unknown field. The same for `phrasings`,
   from `engine: ">=0.6.0"`.
-- A list item with `known: places` needs `engine: ">=0.5.0"`: in an older engine every item must have an `id`.
+- A list item with `known: places` or `known: shuls` needs `engine: ">=0.5.0"`: in an older engine every item must have an `id`.
 - A pack whose sentences use `{param!}` or `<rule!>` (sentences.md §5) needs `engine: ">=0.5.0"`: older engines, and
   0.5.0-beta.1, read the `!` as a part of the name and refuse the pack.
 - Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A

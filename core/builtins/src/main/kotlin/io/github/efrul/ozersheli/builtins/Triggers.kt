@@ -279,32 +279,38 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
 
     /** "בהדלקת הנרות", "5 דקות לפני הדלקת הנרות", "כל יום שישי, שעה לפני הדלקת הנרות", "ב-24 בדצמבר, בשקיעה". */
     private fun describe(zman: Zman, offset: Long, days: Set<Int>, opinion: String?, date: String?): String {
-        val name = DEFINITE[zman] ?: zman.label
         val by = when {
             !zman.twoOpinions -> ""
             opinion == TriggerTimes.GRA -> " לפי הגר״א"
             else -> " לפי המג״א"
         }
-        val whenText = when {
-            offset == 0L -> (AT[zman] ?: "ב$name") + by
-            else -> HebrewText.duration(abs(offset)) + (if (offset < 0) " לפני " else " אחרי ") + name + by
-        }
+        val whenText = ZmanWords.at(zman, offset) + by
         return when {
             date != null -> "ב-$date, $whenText"
             days.isEmpty() || days.size == 7 -> whenText
             else -> "${HebrewText.everyDays(days)}, $whenText"
         }
     }
+}
 
-    private companion object {
-        /** The zman with the definite article, where its label has none: "לפני השקיעה", not "לפני שקיעה". */
-        val DEFINITE = mapOf(
-            Zman.CANDLE_LIGHTING to "הדלקת הנרות",
-            Zman.SUNRISE to "הזריחה",
-            Zman.SUNSET to "השקיעה",
-        )
-
-        /** "בזריחה", "בשקיעה": ב takes the place of the article. */
-        val AT = mapOf(Zman.SUNRISE to "בזריחה", Zman.SUNSET to "בשקיעה")
+/** How a time by a zman is said. */
+internal object ZmanWords {
+    /** "בשקיעה", "20 דקות לפני השקיעה", "שעה אחרי צאת השבת": [offset] seconds from [zman], negative before it. */
+    fun at(zman: Zman, offset: Long): String {
+        val name = DEFINITE[zman] ?: zman.label
+        return when {
+            offset == 0L -> AT[zman] ?: "ב$name"
+            else -> HebrewText.duration(abs(offset)) + (if (offset < 0) " לפני " else " אחרי ") + name
+        }
     }
+
+    /** The zman with the definite article, where its label has none: "לפני השקיעה", not "לפני שקיעה". */
+    private val DEFINITE = mapOf(
+        Zman.CANDLE_LIGHTING to "הדלקת הנרות",
+        Zman.SUNRISE to "הזריחה",
+        Zman.SUNSET to "השקיעה",
+    )
+
+    /** "בזריחה", "בשקיעה": ב takes the place of the article. */
+    private val AT = mapOf(Zman.SUNRISE to "בזריחה", Zman.SUNSET to "בשקיעה")
 }

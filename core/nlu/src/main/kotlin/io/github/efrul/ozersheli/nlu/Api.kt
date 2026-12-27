@@ -109,6 +109,9 @@ object Known {
 
     /** The names of the places the user saved, besides home and work. */
     const val PLACES = "places"
+
+    /** The names of the synagogues the user saved. */
+    const val SHULS = "shuls"
 }
 
 /** One tool as the recognizer sees it. */
