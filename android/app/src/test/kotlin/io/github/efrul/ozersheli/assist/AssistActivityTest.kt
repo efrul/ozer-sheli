@@ -6,7 +6,9 @@ import android.content.Intent
 import android.os.Looper
 import android.os.PowerManager
 import android.speech.RecognizerIntent
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -89,6 +91,19 @@ class AssistActivityTest {
         window.pause().stop()
         pass(seconds = 4)
         assertTrue(window.get().isFinishing)
+    }
+
+    /** An icon from before 0.6 on the home screen still opens this window first (the trial of 2026-12-27). */
+    @Test
+    fun `an action that opens a screen is not seen as the assistant on the way`() {
+        val asked = WidgetIntents.runAction(app, ActionCatalog.ZMANIM)
+        val window = Robolectric.buildActivity(AssistActivity::class.java, asked).setup()
+        compose.waitUntil(timeoutMillis = 10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+            window.get().isFinishing
+        }
+        assertEquals(WidgetIntents.ACTION_OPEN_ZMANIM, shadowOf(app).nextStartedActivity.action)
     }
 
     @Test

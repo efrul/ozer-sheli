@@ -28,6 +28,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -57,6 +58,7 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.actions.routeOf
 import io.github.efrul.ozersheli.actions.runAction
+import io.github.efrul.ozersheli.actions.shoppingListId
 import io.github.efrul.ozersheli.assist.AccessPrompt
 import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.assist.AssistantPhase
@@ -201,9 +203,13 @@ fun OzerNavHost(
         }
         composable<ListRoute> { entry ->
             val route = entry.toRoute<ListRoute>()
+            val context = LocalContext.current
+            val id by produceState(route.id.takeIf { it != ListRoute.SHOPPING }) {
+                if (value == null) value = graph.shoppingListId(context)
+            }
             ListDestination(
                 graph,
-                route.id,
+                id ?: return@composable,
                 onBack = { nav.navigateUp() },
                 onGone = { nav.navigate(ListsRoute()) { popUpTo<ListRoute> { inclusive = true } } },
                 focusAdd = route.focusAdd,

@@ -151,7 +151,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_OPEN_NOTES = WidgetIntents.ACTION_OPEN_NOTES
         const val ACTION_OPEN_REMINDERS = WidgetIntents.ACTION_OPEN_REMINDERS
-        const val ACTION_OPEN_LISTS = "io.github.efrul.ozersheli.action.OPEN_LISTS"
+        const val ACTION_OPEN_LISTS = WidgetIntents.ACTION_OPEN_LISTS
         const val ACTION_OPEN_SETTINGS = "io.github.efrul.ozersheli.action.OPEN_SETTINGS"
         const val ACTION_OPEN_UPDATES = "io.github.efrul.ozersheli.action.OPEN_UPDATES"
 
@@ -159,19 +159,19 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_SKILLS = "io.github.efrul.ozersheli.action.OPEN_SKILLS"
 
         /** History, for an action that opens it (ADR-0019). */
-        const val ACTION_OPEN_HISTORY = "io.github.efrul.ozersheli.action.OPEN_HISTORY"
+        const val ACTION_OPEN_HISTORY = WidgetIntents.ACTION_OPEN_HISTORY
 
         /** The automations screen, or with [EXTRA_AUTOMATION_ID] one automation (a run's notification). */
-        const val ACTION_OPEN_AUTOMATIONS = "io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS"
+        const val ACTION_OPEN_AUTOMATIONS = WidgetIntents.ACTION_OPEN_AUTOMATIONS
         const val EXTRA_AUTOMATION_ID = "io.github.efrul.ozersheli.extra.AUTOMATION_ID"
 
         // The stopwatch screen, on the tab in EXTRA_TAB (0 the stopwatch, 1 the timers), and its timers by name.
-        const val ACTION_OPEN_STOPWATCH = "io.github.efrul.ozersheli.action.OPEN_STOPWATCH"
-        const val ACTION_OPEN_TIMERS = "io.github.efrul.ozersheli.action.OPEN_TIMERS"
+        const val ACTION_OPEN_STOPWATCH = WidgetIntents.ACTION_OPEN_STOPWATCH
+        const val ACTION_OPEN_TIMERS = WidgetIntents.ACTION_OPEN_TIMERS
         const val EXTRA_TAB = "io.github.efrul.ozersheli.extra.TAB"
 
         /** The zmanim screen (U23), for an action, a widget or zmanim.open, with a day in [WidgetIntents.EXTRA_DATE]. */
-        const val ACTION_OPEN_ZMANIM = "io.github.efrul.ozersheli.action.OPEN_ZMANIM"
+        const val ACTION_OPEN_ZMANIM = WidgetIntents.ACTION_OPEN_ZMANIM
         const val ACTION_OPEN_CALENDAR = WidgetIntents.ACTION_OPEN_CALENDAR
 
         /** From the "הקישו להתקנה" notification: install the downloaded version, with the system's confirmation. */
@@ -256,7 +256,11 @@ class MainActivity : ComponentActivity() {
                 val id = intent.getLongExtra(WidgetIntents.EXTRA_LIST_ID, -1)
                 val focusAdd = intent.getBooleanExtra(WidgetIntents.EXTRA_FOCUS_ADD, false)
                 val dictate = intent.getBooleanExtra(WidgetIntents.EXTRA_DICTATE, false)
-                if (id > 0) ListRoute(id, focusAdd, dictate) else ListsRoute(create = focusAdd)
+                when {
+                    id == WidgetIntents.SHOPPING_LIST -> ListRoute(ListRoute.SHOPPING, focusAdd, dictate)
+                    id > 0 -> ListRoute(id, focusAdd, dictate)
+                    else -> ListsRoute(create = focusAdd)
+                }
             }
 
             else -> null

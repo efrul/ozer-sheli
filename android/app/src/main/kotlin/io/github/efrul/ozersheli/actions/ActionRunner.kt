@@ -1,9 +1,7 @@
 package io.github.efrul.ozersheli.actions
 
 import android.content.Context
-import android.content.Intent
 import io.github.efrul.ozersheli.AppGraph
-import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.assist.sayText
@@ -24,7 +22,6 @@ import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
-import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import java.time.LocalDateTime
 
 /**
@@ -101,7 +98,7 @@ suspend fun AppGraph.runByName(context: Context, request: Request): Response? {
         is ActionDoes.Say -> engine.handle(request.copy(text = does.text, alternatives = emptyList()))
 
         is ActionDoes.OpenScreen -> {
-            context.startActivity(intentOf(context, does.screen))
+            context.startActivity(WidgetIntents.openScreen(context, does.screen))
             Response.Done(context.getString(R.string.action_opened, action.label))
         }
 
@@ -125,25 +122,6 @@ suspend fun AppGraph.routeOf(context: Context, screen: AppScreen): Any = when (s
     AppScreen.CALENDAR -> CalendarRoute()
 }
 
-/** The intent that opens [screen] in the app, from outside it: the assistant window, a widget. */
-suspend fun AppGraph.intentOf(context: Context, screen: AppScreen): Intent = when (screen) {
-    AppScreen.NEW_NOTE -> WidgetIntents.openNote(context, null)
-    AppScreen.NEW_REMINDER -> WidgetIntents.openReminders(context, create = true)
-    AppScreen.SHOPPING_LIST -> WidgetIntents.openList(context, shoppingListId(context), focusAdd = true)
-    AppScreen.NOTES -> WidgetIntents.openNotes(context)
-    AppScreen.REMINDERS -> WidgetIntents.openReminders(context)
-    AppScreen.LISTS -> main(context, MainActivity.ACTION_OPEN_LISTS)
-    AppScreen.AUTOMATIONS -> main(context, MainActivity.ACTION_OPEN_AUTOMATIONS)
-    AppScreen.HISTORY -> main(context, MainActivity.ACTION_OPEN_HISTORY)
-    AppScreen.STOPWATCH -> main(context, MainActivity.ACTION_OPEN_STOPWATCH).putExtra(MainActivity.EXTRA_TAB, 0)
-    AppScreen.TIMERS -> main(context, MainActivity.ACTION_OPEN_STOPWATCH).putExtra(MainActivity.EXTRA_TAB, 1)
-    AppScreen.ZMANIM -> main(context, MainActivity.ACTION_OPEN_ZMANIM)
-    AppScreen.CALENDAR -> main(context, MainActivity.ACTION_OPEN_CALENDAR)
-}
-
-private suspend fun AppGraph.shoppingListId(context: Context): Long =
+/** The shopping list, found by its name or made. */
+internal suspend fun AppGraph.shoppingListId(context: Context): Long =
     lists.findOrCreate(context.getString(R.string.shopping_list_name)).first.id
-
-private fun main(context: Context, action: String): Intent = Intent(action)
-    .setClass(context, MainActivity::class.java)
-    .toScreen()

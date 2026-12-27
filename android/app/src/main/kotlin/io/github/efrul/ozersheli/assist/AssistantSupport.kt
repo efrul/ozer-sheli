@@ -5,7 +5,6 @@ import android.content.Intent
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.actions.intentOf
 import io.github.efrul.ozersheli.actions.runAction
 import io.github.efrul.ozersheli.actions.runByName
 import io.github.efrul.ozersheli.data.action.ActionDoes
@@ -121,7 +120,7 @@ suspend fun AppGraph.runSuggestion(
 ): Boolean {
     val suggestion = id?.let { suggestions.find(it) } ?: return false
     runAction(controller, suggestion.action, source) { screen ->
-        context.startActivity(intentOf(context, screen))
+        context.startActivity(WidgetIntents.openScreen(context, screen))
         opened()
     }
     return true
