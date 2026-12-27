@@ -1,6 +1,6 @@
 # עבודה עם סשנים של Claude
 
-> מסמך עבודה. נכתב: 2026-12-19, ‏§1 עודכן: 2026-12-24, ‏§6 נכתב: 2026-12-25, ‏§7 נכתב: 2026-12-27 · קשור: [`AGENTS.md`](../../AGENTS.md) · [שחרור גרסאות](release.md) · [בדיקות](testing.md) · [GitHub](github.md)
+> מסמך עבודה. נכתב: 2026-12-19, ‏§1 עודכן: 2026-12-27, ‏§6 נכתב: 2026-12-25, ‏§7 נכתב: 2026-12-27 · קשור: [`AGENTS.md`](../../AGENTS.md) · [שחרור גרסאות](release.md) · [בדיקות](testing.md) · [GitHub](github.md)
 
 איך סשן של כלי AI עובד במאגר בלי לחזור על מה שכבר נלמד, ומה מצב העבודה כשסשן אחד מעביר לבא אחריו. הכללים עצמם
 ב-[`AGENTS.md`](../../AGENTS.md) ובסקיל [`ozer-dev`](../../.claude/skills/ozer-dev/SKILL.md); כאן ההרגלים שחוסכים זמן.
@@ -8,6 +8,8 @@
 ## 1. סדר העבודה
 
 **הוחלט (2026-12-24), לפי בעל המאגר: ענף אחד, ו-PR אחד בסוף.** זה מחליף את "PR לכל סעיף" ואת [תור המיזוגים](#תור-המיזוגים).
+ב-0.6 (2026-12-27) עובדים כך כמה סשנים במקביל: לכל אחד ענף משלו ו-PR אחד בסוף, אל ענף משותף ולא אל `main`. הכללים והחלוקה
+ב[מסלולים של 0.6](tracks-0.6.md).
 
 - **לפני שמתחילים:** הרשימה ב-[`AGENTS.md`](../../AGENTS.md#before-you-start): מפת הדרכים, האפיון, הסקיצה והמחקר של מה
   שמשנים. בהודעה הראשונה כותבים מה נקרא ומה הוחלט שם.
@@ -42,6 +44,18 @@
 | מה שקורה ברקע | alarms, שידורים, שירותים ואתחול לא רצים ב-APK-Runner. לזה יש אמולטור אנדרואיד 9 במכולה (למטה) |
 | Robolectric במכולה | כש-Maven Central עונה 429 על הקבצים הגדולים של Robolectric, סקריפט init מקומי (לא במאגר) מוריד את הקבוצה `org.robolectric` מהמראה `https://maven-central.storage-download.googleapis.com/maven2/` |
 
+**SDK במכולה חדשה:**
+
+```bash
+mkdir -p ~/android-sdk/cmdline-tools && cd ~/android-sdk/cmdline-tools
+zip=$(curl -s https://dl.google.com/android/repository/repository2-3.xml |
+  grep -oE 'commandlinetools-linux-[0-9]+_latest.zip' | sort -V | tail -1)
+curl -sSfo tools.zip "https://dl.google.com/android/repository/$zip" && unzip -q tools.zip && mv cmdline-tools latest && rm tools.zip
+export ANDROID_HOME=~/android-sdk PATH=~/android-sdk/cmdline-tools/latest/bin:~/android-sdk/platform-tools:~/android-sdk/emulator:$PATH
+yes | sdkmanager --licenses > /dev/null
+sdkmanager "platform-tools" "platforms;android-37.1" "build-tools;36.0.0"
+```
+
 **אמולטור אנדרואיד 9:** AVD בשם `api28`, מתמונת AOSP ‏x86 ‏`default`, כדי ש-`adb root` יעבוד. אין האצת חומרה, ולכן
 האתחול לוקח כשלוש דקות, בניית המנוע כארבע, והפריים הראשון אחרי התקנה עד דקה.
 
@@ -75,6 +89,8 @@ adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
 **המסלולים של 0.5** מוגדרים ב[מפת הדרכים](../roadmap.md#05-סביבה): בסיס אחד, ושבעה מסלולים (ו אחרי א ו-ב, ו-ז לתיקונים מהשימוש), שכל אחד מהם הוא סשן. ההוראות לכל סשן
 ב[המסלולים של 0.5](tracks-0.5.md). מי שלוקח מסלול נרשם כאן.
 
+**המסלולים של 0.6** (2026-12-27): מה כל סשן מחזיק כתוב ב[טבלה שלהם](tracks-0.6.md), ולא כאן.
+
 | סשן | ענף | מה | קבצים |
 |---|---|---|---|
 | מתאם (ענן) | `claude/keen-cannon-l8xsrg` | המיזוגים והגרסאות של 0.5, באישור של בעל המאגר ([לכולם](tracks-0.5.md#לכולם)), הטבלה הזאת ו[המסלולים](tracks-0.5.md). 0.4.0-beta.2 (#85), ‏`VERSION` 0.5.0, ‏0.5.0-alpha.1 (#94), ‏0.5.0-alpha.2 (#126), בדיקת ה-CHANGELOG ב-`docs-check` (#98), התיקונים מהשימוש (#102), המבחן העיוור ו-lint ב-CI (#122), מטמון Gradle לעבודת האנדרואיד (#124), ‏[תור המיזוגים](#תור-המיזוגים) עם PR מאוחד אחד לכל מסלול, ושתי בדיקות חדשות ב-`docs-check`: התנגשות שנשארה, וגרסת החבילה ב-README (#137). ששת ה-PR האחרונים יחד (#147), ו-0.5.0-beta.1 | `docs/dev/agent-sessions.md` §3, ‏`docs/dev/tracks-0.5.md` |
@@ -89,8 +105,7 @@ adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
 | עיצוב מחדש (ענן) | `claude/ui-refresh` | כל המסכים בסגנון אחד: גיליון תשובה, הגדרות, "מה אפשר לבקש", חבילות, יומן, זמני היום, רשימות, פתקים, אוטומציות ותשובות של אוטובוסים, ואחריהם התיקונים מהניסיון בטלפון. הענפים של המודל ושל המהירות (שתי השורות שלידו) כבר ממוזגים לתוכו. בעל המאגר מנסה אותו ב-APK שמותקן ליד הרגיל ([release.md §7](release.md#7-גרסת-ניסיון-ליד-הרגילה)), ורק אז מחליטים על PR. מה שנשאר לפני ה-PR נעשה ב-`claude/finish-0.5`, שהוא ממוזג בתוכו, ולא ממשיכים בענף הזה | `ui/*`, ‏`assist`, ‏`designsystem`, ‏`core/engine`, ‏`skills/app.moovidos` |
 | מהירות (ענן) | `claude/perf-startup`, יוצא מ-`claude/ui-refresh`. שני החלקים הראשונים ממוזגים לתוכו (2026-12-22 ו-2026-12-23), והשלישי (2026-12-23) עוד לא. כולם ב-`claude/finish-0.5`, ולא ממשיכים בענף הזה | פתיחת האפליקציה והבקשה הראשונה, בלי שינוי במראה ובהתנהגות: החבילות והלקסיקון מוכנים כבר בבנייה ([ADR-0022](../adr/0022-packs-prepared-at-build-time.md)), מנוע שנבנה מהר יותר ותופס פחות זיכרון, פרופיל בסיס ([release.md §3](release.md#פרופיל-הבסיס)), ותיקונים קטנים של ציור חוזר ושל שאריות במסכים החדשים. בחלק השני: לוח הבית נשאר בנוי מתחת למסכים ([architecture.md §6](../architecture.md#6-תהליכים-שירותים-וזמן-ריצה)), וגם השבועות של חודש מקופל; הפרופיל מכסה את כל Compose; וכל ערך בבקשה נקרא פעם אחת ([stage1-rules.md §7](../nlu/stage1-rules.md#7-ביצועים)). בחלק השלישי: ההגדרות, "עדכונים" והתאמת הווידג'טים נפתחות כמו שנקבעו, בלי ברירות מחדל לפניהן ([screens.md §12](../design/screens.md#12-הגדרות)), וחלון העוזר מקשיב בעצמו רק כשזה נקבע | `core/nlu`, ‏`core/skills`, ‏`tools/cli`, ‏`EngineFactory.kt`, ‏`android/app/build.gradle.kts`, ‏`baseline-prof.txt`, ומעט ב-`ui/*`, ב-`assist` וב-`designsystem`. בחלק השני: `ui/navigation`, ‏`ui/calendar`, ‏`ui/zmanim`, ‏`HomeViewModel.kt` ו-`core/nlu`. בחלק השלישי: `ui/settings`, ‏`ui/updates`, ‏`AssistantSession.kt` ו-`WidgetConfigActivity.kt` |
 | סיום 0.5 ו-0.6 (ענן) | `claude/finish-0.5` (#151, מוזג), יוצא מ-`claude/perf-startup` (2026-12-24), ולכן כולל גם את `claude/ui-refresh` ואת `claude/awesome-mendel-6fz3af` | להכניס ל-`main` את מה ששלוש השורות שמעליו השאירו, בלי יכולות חדשות חוץ ממה שבעל המאגר ביקש (זמני היום בתזכורות, שקיעה לפי הגובה, חיוג למוקד מתשובות התחבורה, "תחנות קו 71", ואייקון שמכתיב לרשימה או לפתק): הטעויות של [ozer-ishi.md §5](../research/ozer-ishi.md#5-טעויות-שהתגלו-אצלנו) עם בדיקת רגרסיה לכל אחת, צילומי Roborazzi מחדש, כל מה ש-`ci.yml` מריץ, ההגירה של מסד הנתונים מ-0.5.0-beta.1, ה-`CHANGELOG.md`, "מצב" ו"מה כבר נכנס". כל אלה נעשו, וגם מה שנמצא בניסיון הראשון בטלפון. עכשיו ניסיון שני, ואחריו PR אחד על הכול באישור של בעל המאגר ([§1](#1-סדר-העבודה)). מה נבדק ומה הצעד הבא: [§6](#6-העברה-אחרי-הניסיון-הראשון-בטלפון-2026-12-25) | `core/nlu`, ‏`core/engine`, ‏`skills/`, ‏`nlu-data/`, הצילומים שב-`android/*/src/test/screenshots`, והתיעוד |
-| שלוש בקשות אחרי beta.2 (ענן) | `claude/calls-music-bluetooth`, יוצא מ-`main` אחרי #151 | לפי בקשה של בעל המאגר: שאלה אם לחייג אחרי תשובה על שיחות, מכשיר בלוטות׳ לפי שם, ובנגן אמן, אלבום, תיקייה, פלייליסט, סדר אקראי וחזרה ([§6](#אחרי-הגרסה-שלוש-בקשות)) | `core/engine` (`ask`, ‏`RowChoice`, ‏`Availability`), ‏`skills/core.calls`, ‏`skills/core.device`, ‏`skills/core.music`, ‏`platform/Bluetooth*`, ‏`platform/*Music*` |
-| המשך העיצוב (ענן) | `claude/ui-next`, יוצא מ-`claude/calls-music-bluetooth` (2026-12-27) | מה שנשאר מהבקשות של בעל המאגר בסשן העיצוב ([§7](#7-העברה-מסשן-העיצוב-2026-12-27)): פעולה אישית עם כמה צעדים, מפעילים ותנאים כמו ב-MacroDroid, ומעבר על כל מסלול. עוד לא התחיל | `ui/actions`, ‏`ui/automations`, ‏`automations/`, ‏`core/builtins`, ‏`skills/core.automation*` |
+| שלוש בקשות אחרי beta.2 (ענן) | `claude/calls-music-bluetooth` (#153, מוזג), יוצא מ-`main` אחרי #151 | לפי בקשה של בעל המאגר: שאלה אם לחייג אחרי תשובה על שיחות, מכשיר בלוטות׳ לפי שם, ובנגן אמן, אלבום, תיקייה, פלייליסט, סדר אקראי וחזרה ([§6](#אחרי-הגרסה-שלוש-בקשות)) | `core/engine` (`ask`, ‏`RowChoice`, ‏`Availability`), ‏`skills/core.calls`, ‏`skills/core.device`, ‏`skills/core.music`, ‏`platform/Bluetooth*`, ‏`platform/*Music*` |
 
 ### תור המיזוגים
 
@@ -251,8 +266,10 @@ adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
 
 ## 7. העברה מסשן העיצוב (2026-12-27)
 
-**הענף:** `claude/ui-next`. הוא יוצא מ-`claude/calls-music-bluetooth` (`022b5c3d`), ולכן כולל את `main`, את 0.5.0-beta.2 ואת
-[שלוש הבקשות שאחריה](#אחרי-הגרסה-שלוש-בקשות). ממשיכים בו. אם עוד דוחפים ל-`claude/calls-music-bluetooth`, ממזגים משם לכאן.
+**הענף:** `claude/ui-next`, שכולל את `main` אחרי #153, עם 0.5.0-beta.2 ו[שלוש הבקשות שאחריה](#אחרי-הגרסה-שלוש-בקשות).
+
+**הצעד הבא:** כל מה שנשאר כאן, מה שנמצא מאז בטלפון, ו-0.6 עצמה חולקו לעשרה סשנים שעובדים במקביל:
+[המסלולים של 0.6](tracks-0.6.md). כל מסלול יוצא מ-`claude/ui-next`.
 
 **נבדק שהכול בגיט:** כל מה שסשן העיצוב כתב נמצא ב-`main`. שישה קומיטים ו-76 קבצים שהוא לא דחף שוחזרו ב-`claude/finish-0.5`, והקבצים
 של `8027bbd7` זהים למה שנשאר במכולה שלו. חסרו רק דברים שלא נכתבו: מה הוחלט על מה שעוד לא נבנה, והוא כאן, ומה בעל המאגר דחה,
@@ -260,7 +277,7 @@ adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
 
 **מה נשאר מהבקשות שלו,** לפי הסדר:
 
-1. הניסיון הרביעי של `claude/calls-music-bluetooth`, ומה שיימצא בו ([§6](#אחרי-הגרסה-שלוש-בקשות)).
+1. מה שיימצא בטלפון בשלוש הבקשות של #153 ([§6](#אחרי-הגרסה-שלוש-בקשות)).
 2. פעולה אישית עם כמה צעדים, ועורך הפעולה בסגנון של שאר המסכים.
 3. מפעילים, תנאים ופעולות כמו ב-MacroDroid.
 4. מעבר על כל מסלול של המשתמש, בקוד ובאמולטור: כל מסך מכל דרך שמובילה אליו (לוח הבית, בקשה, אייקון, ווידג'ט, התראה), "חזור" ממנו,
