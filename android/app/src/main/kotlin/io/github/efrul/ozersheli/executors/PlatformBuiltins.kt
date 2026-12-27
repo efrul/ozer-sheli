@@ -89,8 +89,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         MusicStart(graph.musicPlayers),
         MusicLibrary(graph.musicPlayers),
         MusicMode(graph.musicPlayers),
-        ScreenRead(graph.screen),
-        ScreenCapture(context, graph.screen),
+        ScreenRead(graph.screenLook),
+        ScreenCapture(context, graph.screenLook),
         DeviceToggle(
             root = graph.root,
             secure = graph.secureSettings,

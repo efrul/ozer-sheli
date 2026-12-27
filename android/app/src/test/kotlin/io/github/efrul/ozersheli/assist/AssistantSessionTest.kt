@@ -81,6 +81,20 @@ class AssistantSessionTest {
     }
 
     @Test
+    fun `what is typed goes on about the screen the window was opened over, and what closes forgets it`() {
+        val typed = open(WidgetIntents.MODE_OPEN)
+        graph.screen.update("שלום")
+        typed.onEvent(AssistantEvent.FieldClick)
+        typed.onHide()
+        assertEquals("שלום", graph.screen.text)
+
+        val closed = open(WidgetIntents.MODE_OPEN)
+        graph.screen.update("שלום")
+        closed.onHide()
+        assertEquals(null, graph.screen.text)
+    }
+
+    @Test
     fun `one that is closed before its settings were read does not listen`() {
         assertEquals(AssistantPhase.IDLE, phase(open().also { it.onHide() }))
     }
