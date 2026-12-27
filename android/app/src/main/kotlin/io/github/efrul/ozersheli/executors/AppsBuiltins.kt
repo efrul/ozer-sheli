@@ -223,7 +223,7 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                     val number = CallLines.number(phone.number)
                     // Two contacts by the same full name are told apart by their numbers.
                     val target = when {
-                        (sameNames[phone.name] ?: 0) > 1 -> number
+                        (sameNames[phone.name] ?: 0) > 1 -> CallLines.dialed(phone.number)
                         line != null -> "${phone.name} ב${line.word}"
                         else -> phone.name
                     }
@@ -261,7 +261,7 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                         "kind" to phone.kind,
                         "phone" to number,
                         "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),
-                        "request" to "להתקשר ${hebrewPrefix("ל", number)}",
+                        "request" to "להתקשר ${hebrewPrefix("ל", CallLines.dialed(phone.number))}",
                     )
                 },
             ),
@@ -370,7 +370,7 @@ class ContactsNumbers(private val contacts: ContactsDirectory) : Builtin {
                 "name" to first.name,
                 "items" to rows.map { phone ->
                     val number = CallLines.number(phone.number)
-                    val whom = if (byName.getValue(phone.name) > 1) number else phone.name
+                    val whom = if (byName.getValue(phone.name) > 1) CallLines.dialed(phone.number) else phone.name
                     mapOf(
                         "name" to phone.name,
                         "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),

@@ -133,6 +133,26 @@ class WhichContactTest {
     }
 
     @Test
+    fun `a row dials a number of another country with its plus`() = runTest {
+        val abroad = listOf(
+            ContactPhone(1, "דוד", "+1 212-555-1234", primary = false, kind = "נייד"),
+            ContactPhone(1, "דוד", "035553333", primary = false, kind = "בית"),
+        )
+        val contacts = ContactsDirectory(Contacts(abroad), Memory())
+        val numbers = ContactsNumbers(contacts).invoke(mapOf("query" to "דוד"), BuiltinContext(now)).data
+        assertEquals("המספרים של דוד: נייד +1 212-555-1234, בית 03-555-3333.", numbers["text"])
+        assertEquals(
+            listOf("להתקשר ל-+12125551234", "להתקשר ל-03-555-3333"),
+            (numbers["items"] as List<*>).map { (it as Map<*, *>)["request"] },
+        )
+        val none = ContactsFind(contacts).invoke(mapOf("query" to "דוד", "line" to "work"), BuiltinContext(now)).data
+        assertEquals("להתקשר ל-+12125551234", ((none["items"] as List<*>)[0] as Map<*, *>)["request"])
+        assertEquals("+12125551234", CallLines.dialed("001 (212) 555-1234"))
+        assertEquals("03-555-3333", CallLines.dialed("03-5553333,,12"))
+        assertEquals("*2700", CallLines.dialed("*2700"))
+    }
+
+    @Test
     fun `a mark before a name in the contacts is neither said nor written`() = runTest {
         val marked = listOf(
             ContactPhone(1, ".נועם לוי", "0521112222", primary = false, kind = "נייד"),
