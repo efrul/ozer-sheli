@@ -50,6 +50,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | מזהה | גרסה |
 |---|---|
 | `notes.create`, `notes.append`, `notes.search`, `notes.open`, `notes.delete` | 0.1 |
+| `notes.read` | 0.5 |
 | `reminders.create`, `reminders.list`, `reminders.complete`, `reminders.snooze`, `reminder.notify` | 0.1 |
 
 `notes.create` מקבל `text`, או `title` ו-`body`. בלי `title`, המילים שלפני נקודתיים הן הכותרת: "קוד הכניסה: 4821" הוא פתק
@@ -75,6 +76,10 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 
 `notes.append` מקבל `text`, ו-`id` או `note` (הכותרת, מילים מהפתק, או "האחרון" מ-0.5), ומחזיר `id`, `title` ו-`text`. בלי אף אחד
 מהם הוא מוסיף לפתק שנערך אחרון, וכשאין פתק כזה הוא נכשל. לפתק שהוא רשימת סימון הוא מוסיף שורה (0.5), ולא טקסט שלא רואים.
+
+`notes.read` (0.5) קורא פתק אחד: `id`, או `note` (הכותרת, מילים מהפתק או "האחרון"), ובלי אף אחד מהם הפתק שנכתב אחרון. הוא מחזיר
+`id`, `title`, `text`, ‏`summary` ("רעיונות: טיול לכנרת"; ברשימת סימון, השורות שלא סומנו), `count` (כמה שורות כאלה) ו-`more` (הפתק ארוך,
+ו-`summary` נקטע). כשאף פתק לא מתאים הוא נכשל.
 
 `notes.delete` (מומש באפליקציה מ-0.3) מקבל `id`, או `note`: הכותרת או מילים מהפתק ("החניה"), ומוחק פתק אחד. "האחרון"
 או "הפתק האחרון" (מ-0.5) הם הפתק שנכתב אחרון, ולא פתק שהמילה כתובה בו. מ-0.5 הפתק עובר לאשפה, ונמחק לגמרי אחרי 30 יום.
@@ -112,6 +117,11 @@ Waze (`navigate.saved` ב-`core.navigation`).
 `assistant.repeat` מחזיר `text`: מה שהעוזר אמר או שאל אחרון ("חזור על זה"), ובצעד של תוכנית את מה שאמר הצעד שלפניו. בחירה בין אפשרויות ("התכוונתם ל…?") לא
 נשמרת. בלי תשובה קודמת הוא נכשל.
 
+`hearing.fix` מקבל `heard` ו-`meant`, ושומר שמה שנשמע כ-`heard` הוא `meant`, בכל בקשה שנאמרת מאז
+([speech.md §5.2](../platform/speech.md#52-תיקוני-שמיעה-אישיים)). הוא מחזיר `heard`, `meant`, `text` ו-`again`: הבקשה האחרונה, מתוקנת, או ריק כשהמילה לא
+הייתה בה. הוא נכשל כששתי המילים זהות או לא נשמעות דומה. `hearing.list` מחזיר `count`, `items` ו-`text`, ו-`hearing.forget` מקבל `word`, מה שנשמע או מה
+שהייתה הכוונה, ומחזיר `removed` ו-`text`. לשתי הפעולות יש ביטול.
+
 `assistant.help` מחזיר `examples`, בקשות להתחיל מהן (לכל אחת `text` ו-`icon`), ו-`summary`, אותן בקשות במשפט אחד. מ-0.5
 החבילה יכולה לתת אותן ב-`args`: `examples: [{ text: "תתקשרו לאמא", icon: call }]`. בלי `examples` הוא בוחר משפט אחד מכל
 קטגוריה, בלי אייקון.
@@ -133,6 +143,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
 | `assistant.undo`, `assistant.help` | 0.1 |
 | `assistant.repeat` | 0.3 |
+| `hearing.fix`, `hearing.list`, `hearing.forget` | 0.5 |
 | `places.saved` | 0.3 |
 | `places.remember` | 0.4 |
 | `screen.read` | 0.3 |
@@ -195,6 +206,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `storage.status` | `StatFs` → `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` ("יש 42 ג׳יגה פנויים מתוך 128 ג׳יגה. 67% תפוסים.") | – | 0.5 |
 | `clipboard.read` | `ClipboardManager` → `found`, `copied`, `text` ("העתקתם: …"). אנדרואיד מרשה את זה רק כשהחלון של העוזר מקדימה. מה שסומן כרגיש (`EXTRA_IS_SENSITIVE`) לא נאמר. פרטי בטלפון נעול | – | 0.5 |
 | `clipboard.write` | מעתיק `text` ללוח, כדי להדביק אותו בכל אפליקציה → `copied` | – | 0.5 |
+| `media.latest` | פותח את האחרון מסוגו בטלפון, לפי `kind`: `photo`, `screenshot`, `video` או `recording`, ועם `share` פותח את תפריט השיתוף איתו → `name`, `when` ("היום ב-14:32"). תמונה וסרטון הם קודם מה שהמצלמה צילמה (`DCIM`), והקלטה היא מתיקיות של מקליטי הקול. נכשל כשאין כזה | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` או `READ_MEDIA_AUDIO`, לפי הסוג (עד אנדרואיד 12, `READ_EXTERNAL_STORAGE`). החבילה מצהירה על אלה שהיא צריכה | 0.5 |
 | `history.last` | הבקשות הקודמות → `count`, `text` ("ביקשתם אתמול ב-20:15: …") ו-`items` (`text`, `detail`), עד 10. `query` מוצא לפי מילים בבקשה או בתשובה, ו-`date` לפי יום. בלי שניהם נאמרת הבקשה האחרונה. כשההיסטוריה כבויה ואין בה כלום, `text` אומר את זה | – | 0.5 |
 | `apps.open` | `PackageManager.getLaunchIntentForPackage`. מ-0.5 גם לפי מזהה הפעילות (`package/activity`), כשלחבילה אחת יש כמה אייקונים | מאוטומציה שרצה ברקע המסך יכול לחכות בהתראה | 0.1 |
 | `intent.send` | `uri` (אינטנט כטקסט, `intent:#Intent;…;end`, או קישור), `how` (`screen`, ברירת המחדל, `broadcast` או `service`), `label` (השם שלו) → `label`, `text` ("פתחתי: צ׳אט.", "שלחתי שידור: …", "הפעלתי שירות: …"). האפליקציה בונה את הצעד, ואין לו משפטים ([automation.md §10](../platform/automation.md#10-אפליקציות-מסכים-ואינטנטים-כצעד)) | לא פונה לחלקים פנימיים של העוזר. `ACTION_CALL` צריך `CALL_PHONE` | 0.5 |
@@ -362,12 +374,15 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.call` | `state`: `ringing` (בלי), `answered`, `ended`, `missed` (צלצל ולא נענה) או `outgoing`; `from` (שם) ו-`number`, לאדם אחד; `who: unknown`, למספר שאינו באנשי הקשר | `watch: call`, מה שנאמר, `text` ("כשיש שיחה נכנסת מאמא"), `permissions`: `READ_PHONE_STATE`, ועם אדם גם `READ_CALL_LOG` ו-`READ_CONTACTS`. באירוע יש `from` ו-`number` | 0.5 |
 | `trigger.boot` | – | `watch: boot`, `text` ("כשהטלפון נדלק אחרי שהיה כבוי") | 0.5 |
 | `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate` או `normal` | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק") | 0.5 |
+| `trigger.music` | `state`: `started` (ברירת מחדל) או `stopped` | `watch: music`, `state`, `text` ("כשמתחילה להתנגן מוזיקה"), ובהתחלה גם `end` (כשהיא נעצרת). מוזיקה, סרטון או פודקאסט, בכל אפליקציה | 0.5 |
+| `trigger.installs` | `state`: `installed` (ברירת מחדל) או `removed` | `watch: installs`, `state`, `text` ("כשמותקנת אפליקציה"). עדכון לא נחשב | 0.5 |
 | `steps.wait` | `duration`: משנייה עד יום. הצעדים שאחריו באים רק אחרי הזמן הזה: עד 10 שניות במקום, ויותר מזה האפליקציה שומרת אותם ([ADR-0027](../adr/0027-waiting-between-steps.md)). בתוך `run.steps` של כלי מותר רק עד 10 שניות, ונכשל כשאין אחריו צעד | `seconds`, `long` (האם נשמר להמשך), `text` ("ההמשך בעוד 5 דקות.", ריק בהמתנה קצרה) | 0.5 |
 | `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |
 | `condition.monthday` | `day` (1–31), `to` (עד איזה יום, כולל; גם מעל סוף החודש), או `period` במקומם (`start` 1–10, `middle` 11–20, `end` מ-21, `last` היום האחרון) | `value`, `text` ("ב-10 לחודש", "בין ה-25 ל-5 לחודש", "בסוף החודש") | 0.5 |
 | `condition.is_shabbat` | `city` | `value`, `text` ("בשבת או בחג"); בשבת או בחג גם `until` (סוף השבת, בשעון של המכשיר) ו-`name` ("צאת השבת", "צאת החג") | 0.4 |
 | `condition.zmanim` | `after`, `before` (מזהים של `zmanim.get`), או `light` במקומם: `dark` (מצאת הכוכבים עד הזריחה) או `light` (מהזריחה עד השקיעה); `city`, `opinion` | `value`, `text` ("אחרי השקיעה", "בין השקיעה לזריחה", "כשחשוך בחוץ"). אחרי זמן של ערב (שקיעה, צאת הכוכבים, הדלקת נרות, צאת השבת) הוא כל הלילה, עד הזריחה, ואחרי זמן של יום הוא עד חצות הלילה. לפני זמן של ערב הוא מהזריחה, ולפני זמן של יום מ-00:00. ביום שאין בו הזמן הזה התנאי לא מתקיים | 0.5 |
+| `condition.date` | `month` (`january` עד `december`, או `tishrei` עד `elul`), `day` בחודש הזה (1–31), `kind`: `rosh_chodesh`, `fast`, `chol_hamoed`, `holiday_eve`, `chanukah`, `purim` או `omer`; `city`. לפחות אחד, וכל מה שנאמר צריך להתקיים | `value`, `text` ("בראש חודש", "ב-15 בדצמבר"). לפי התאריך של השעון, גם בערב | 0.5 |
 
 ### תנאים של המכשיר (`core/builtins` והאפליקציה)
 

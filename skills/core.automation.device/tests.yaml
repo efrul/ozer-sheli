@@ -213,3 +213,14 @@ tests:
     plan: { kind: automation, trigger: trigger.place.toward, steps: [setting.switch] }
   - text: "אם אני אצל סבתא תדליק וויפי"
     plan: { kind: immediate, conditions: [condition.place.new], steps: [setting.switch] }
+  # Music and apps that come and go (trigger.music, trigger.installs).
+  - text: "כשמתחילה מוזיקה תפעיל נא לא להפריע"
+    plan: { kind: automation, trigger: trigger.music, steps: [dnd.set] }
+  - text: "כשהמוזיקה נעצרת תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.music, steps: [torch.set] }
+  - text: "כשאני שם מוזיקה תגביר את הווליום"
+    plan: { kind: automation, trigger: trigger.music, steps: [volume.adjust] }
+  - text: "כשמתקינים אפליקציה חדשה תשלח לי התראה לבדוק הרשאות"
+    plan: { kind: automation, trigger: trigger.installs, steps: [notify.show] }
+  - text: "כשאני מוחק אפליקציה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.installs, steps: [torch.set] }

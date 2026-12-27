@@ -131,7 +131,7 @@ internal object HebrewCalendarDates {
         if (w.length >= 2 && w[0] in "בלמו" && (w.any { it in MARKS } || SlotWords.key(w) !in commonWords)) {
             letters(w.substring(1))?.let { out += it to p + 1 }
         }
-        // "בא ניסן" is ב-א׳ בניסן, as speech recognition writes it. "בא בניסן" is one who came.
+        // "בא אייר" is ב-א׳ באייר, as speech recognition writes it. "בא באייר" is one who came.
         if (w == "בא" && words.getOrNull(p + 1)?.let { SlotWords.key(it) } in months) out += 1 to p + 1
         w.toIntOrNull()?.let { out += it to p + 1 }
         HebrewNumbers.ordinal(w)?.let { out += it to p + 1 }

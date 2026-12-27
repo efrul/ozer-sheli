@@ -148,6 +148,21 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `hearing fixes are kept the newest first, one for each heard word`() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("hearing.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        repo.setHearing("נועה", "נועם")
+        repo.setHearing("מוביט\tאוס", " מוביטוס ")
+        repo.setHearing("נועה", "נעה")
+        assertEquals(listOf("נועה" to "נעה", "מוביט אוס" to "מוביטוס"), repo.hearing.first().toList())
+        repo.setHearing("נועה", null)
+        assertEquals(mapOf("מוביט אוס" to "מוביטוס"), repo.hearing.first())
+    }
+
+    @Test
     fun defaultsAndUpdates() = runTest(UnconfinedTestDispatcher()) {
         val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
         val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {

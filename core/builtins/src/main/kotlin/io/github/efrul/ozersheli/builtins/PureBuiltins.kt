@@ -64,12 +64,15 @@ object PureBuiltins {
         TriggerCall(),
         TriggerBoot(),
         TriggerMode(),
+        TriggerMusic(),
+        TriggerInstalls(),
         StepsWait(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionMonthDay(),
         ConditionIsShabbat(place),
         ConditionZmanim(place),
+        ConditionDate(place),
     )
 
     /** The standard template filters plus `hebdate`. */
@@ -519,6 +522,26 @@ object BuiltinCatalog {
                 description = "state: airplane_on, airplane_off, saver_on, saver_off, silent, vibrate or normal.",
             ),
             spec(
+                "trigger.music",
+                "כשמוזיקה מתחילה או נעצרת",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: started (default) or stopped.",
+            ),
+            spec(
+                "trigger.installs",
+                "כשאפליקציה מותקנת או מוסרת",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: installed (default) or removed. An update is neither.",
+            ),
+            spec(
                 "trigger.boot",
                 "כשהטלפון נדלק",
                 emptyMap(),
@@ -588,6 +611,22 @@ object BuiltinCatalog {
                 description = "after, before: zmanim.get ids. After a zman of the evening holds until sunrise, after " +
                     "one of the day until midnight; both: between them. light: dark or light, instead of them.",
             ),
+            spec(
+                "condition.date",
+                "בתאריך או ביום מיוחד",
+                mapOf(
+                    "day" to p(ParamType.NUMBER),
+                    "month" to p(ParamType.TEXT),
+                    "kind" to p(ParamType.TEXT),
+                    "city" to p(ParamType.TEXT),
+                ),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = "0.5",
+                description = "day of the month; month: december, or elul, and then day is of the Hebrew month; " +
+                    "kind: rosh_chodesh, fast, chol_hamoed, holiday_eve, chanukah, purim or omer. All that are given hold.",
+            ),
         )
 
     /** The version automations come in. */
@@ -645,6 +684,19 @@ object BuiltinCatalog {
             mapOf("query" to p(ParamType.TEXT)),
             r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
+        ),
+        spec(
+            "notes.read",
+            "הקראת פתק",
+            mapOf("note" to p(ParamType.TEXT), "id" to p(ParamType.NUMBER)),
+            r(
+                "title" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+                "summary" to ValueType.TEXT,
+                "more" to ValueType.BOOLEAN,
+            ),
+            ToolKind.QUERY,
+            since = "0.5",
         ),
         spec("notes.open", "פתיחת פתק", null),
         spec(
@@ -903,6 +955,14 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "media.latest",
+            "התמונה או ההקלטה האחרונה",
+            mapOf("kind" to p(ParamType.TEXT, true), "share" to p(ParamType.BOOLEAN)),
+            r("name" to ValueType.TEXT, "when" to ValueType.TEXT),
+            description = "Opens the newest `photo`, `screenshot`, `video` or `recording` of the phone, or shares it.",
+            since = "0.5",
+        ),
+        spec(
             "clipboard.write",
             "העתקה ללוח",
             mapOf("text" to p(ParamType.TEXT, true)),
@@ -1109,6 +1169,37 @@ object BuiltinCatalog {
             ToolKind.ACTION,
             description = "Says text aloud with the phone's Hebrew voice, and waits until it was said. Not spoken in " +
                 "silent mode without headphones. Fails with no_voice when the phone has no Hebrew voice.",
+            since = "0.5",
+        ),
+        spec(
+            "hearing.fix",
+            "תיקון שמיעה",
+            mapOf("heard" to p(ParamType.TEXT, true), "meant" to p(ParamType.TEXT, true)),
+            r(
+                "heard" to ValueType.TEXT,
+                "meant" to ValueType.TEXT,
+                "again" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            description = "Keeps that what speech recognition writes as heard is meant: from then on it is put right " +
+                "before a spoken request is understood. again is the last request, put right.",
+            since = "0.5",
+        ),
+        spec(
+            "hearing.list",
+            "תיקוני השמיעה",
+            emptyMap(),
+            r("count" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            since = "0.5",
+        ),
+        spec(
+            "hearing.forget",
+            "מחיקת תיקון שמיעה",
+            mapOf("word" to p(ParamType.TEXT, true)),
+            r("removed" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
             since = "0.5",
         ),
         spec(

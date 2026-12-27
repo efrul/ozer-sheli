@@ -80,7 +80,9 @@ class HappeningPacksTest {
     @Test
     fun thePacksTakeWhatTheTilesPick(): Unit = runBlocking {
         val tools = graph.engine.automationTools()
-        val calls = (AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)).flatMap { tile ->
+        val calls = (AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)).flatMap {
+            it.tiles
+        }.flatMap { tile ->
             when (val opens = tile.opens) {
                 is Opens.Part -> listOf(opens.call)
                 is Opens.Options -> opens.options.map { it.call }

@@ -205,7 +205,8 @@ class LockedPhoneTest {
             "condition.headphones", "condition.bluetooth", "condition.wifi", "condition.ringer", "condition.phone",
             "condition.place", "condition.app",
             // They say what they are told, and show nothing that is on the phone.
-            "phone.vibrate", "notify.show", "speech.say", "clipboard.copy", "rotation.set", "screen.timeout",
+            "phone.vibrate", "notify.show", "speech.say", "hearing.fix", "clipboard.copy", "rotation.set",
+            "screen.timeout",
             // Saving an automation tells what it waits for, and not what came.
             "trigger.calendar.event", "trigger.calendar.change", "trigger.nfc", "trigger.app", "trigger.notification",
             "trigger.minyan",

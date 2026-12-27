@@ -351,7 +351,7 @@ class AutomationPieces(
         @DrawableRes
         fun conditionIcon(call: PlanCall): Int = when (call.call) {
             "condition.time.between" -> OzerIcons.Schedule
-            "condition.weekday", "condition.monthday", "condition.event" -> OzerIcons.Today
+            "condition.weekday", "condition.monthday", "condition.date", "condition.event" -> OzerIcons.Today
             "condition.is_shabbat" -> OzerIcons.Candle
             "condition.charging" -> OzerIcons.Charging
             "condition.ringer" -> OzerIcons.Volume
@@ -373,6 +373,8 @@ class AutomationPieces(
             tool == "trigger.screen.unlock" -> OzerIcons.LockOpen
             tool == "trigger.screen.state" || tool == "trigger.phone.start" -> OzerIcons.Smartphone
             tool == "trigger.nfc" || tool == "trigger.mode" -> OzerIcons.Smartphone
+            tool == "trigger.music" -> OzerIcons.Music
+            tool == "trigger.installs" -> OzerIcons.Download
             tool.startsWith("trigger.event") || tool.startsWith("trigger.calendar") -> OzerIcons.Today
             tool == "condition.place" -> OzerIcons.Place
             tool == "condition.zmanim" -> OzerIcons.Sun
@@ -429,7 +431,7 @@ class AutomationPieces(
 
             tool in HEARS_ALERTS -> listOf(Access.READ_NOTIFICATIONS)
 
-            tool.startsWith("trigger.app.") || tool == "condition.app" -> listOf(Access.USAGE)
+            tool in SEES_APPS -> listOf(Access.USAGE)
 
             // Whose number it is, is read from the call log and the contacts.
             tool == "trigger.call.stranger" || (tool.startsWith("trigger.call.") && "from" in args) ->
@@ -443,6 +445,7 @@ class AutomationPieces(
         private val WRITES_SETTINGS = setOf("brightness.set", "rotation.set", "rotation.lock", "screen.timeout")
         private val PLACE = listOf(Access.LOCATION, Access.BACKGROUND_LOCATION)
         private val PHONE = setOf("phone.vibrate", "rotation.set", "rotation.lock", "screen.timeout")
+        private val SEES_APPS = setOf("trigger.app.open", "trigger.app.close", "condition.app")
         private val HEARS_ALERTS = setOf("trigger.message", "trigger.alert", "condition.alert")
         private val REMINDERS = setOf(
             "reminders.create",

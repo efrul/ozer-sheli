@@ -67,12 +67,15 @@ as a `weekdays` param gives them.
 | `trigger.call` | `state`: `ringing` (default), `answered`, `ended`, `missed`, `outgoing`; `from`, `number`; `who: unknown` for a number that is not a contact's | `watch: call`, these, `text`, `permissions` (phone state; with a person also the call log and contacts) | 0.5 |
 | `trigger.boot` | – | `watch: boot`, `text`: the phone has started up | 0.5 |
 | `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate` or `normal` | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק") | 0.5 |
+| `trigger.music` | `state`: `started` (default) or `stopped` | `watch: music`, `state`, `text` ("כשמתחילה להתנגן מוזיקה"), and `end` for the beginning; music, a video or a podcast in any app | 0.5 |
+| `trigger.installs` | `state`: `installed` (default) or `removed` | `watch: installs`, `state`, `text` ("כשמותקנת אפליקציה"); an update is neither | 0.5 |
 | `steps.wait` | `duration`: a second to a day; the steps after it come then. Inside a tool's own `steps`, up to 10 seconds; fails when no step comes after it | `seconds`, `long`, `text` ("ההמשך בעוד 5 דקות.", empty for a short wait) | 0.5 |
 | `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
 | `condition.monthday` | `day` (1–31), `to` (the last day of a range, in; over the end of the month too), or instead `period` (`start` 1–10, `middle` 11–20, `end` from 21, `last` the last day) | `value`, `text` ("ב-10 לחודש") | 0.5 |
 | `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |
 | `condition.zmanim` | `after`, `before` (`zmanim.get` ids), or `light`: `dark` or `light`; `city`, `opinion` | `value`, `text` ("אחרי השקיעה"); after a zman of the evening holds until sunrise, after one of the day until midnight | 0.5 |
+| `condition.date` | `month` (`january`…`december`, or `tishrei`…`elul`), `day` of that month (1–31), `kind`: `rosh_chodesh`, `fast`, `chol_hamoed`, `holiday_eve`, `chanukah`, `purim` or `omer`; `city`. All that are given hold | `value`, `text` ("בראש חודש") | 0.5 |
 
 `candle_lighting` comes on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day in a row,
 `fast_start` and `fast_end` on fast days, and the other zmanim every day; `days: [6]` keeps Friday's candle lighting
@@ -109,6 +112,7 @@ negation holds, no step runs, and the user is told.
 | `notes.create` | `text` (the words before a colon become the title: "קוד הכניסה: 4821"), or `title` and `body` | `id`, `title`, `text` | yes | 0.1 |
 | `notes.append` | `text`, and `note` (a title, words of the note, or "האחרון") or `id`; without either, the note edited last | `id`, `title`, `text` | yes | 0.1 |
 | `notes.search` | `query`; without it (0.3): every note, the latest first, and a `summary` that counts them | `count`, `items[]`, `summary` | – | 0.1 |
+| `notes.read` | `note` (the title, words from it, or "האחרון"); without it the note written last | `title`, `text`, `summary` (what to say), `count` (rows left in a checklist), `more` | – | 0.5 |
 | `screen.read` | – (experimental: the screen the assistant was opened over, when "use text from screen" is on) | `text`, `numbers[]`; since 0.5 `addresses[]`, `address`, `gist` (the last line that says something) | – | 0.3 |
 | `screen.capture` | – (the screenshot of the screen the assistant was opened over, when "use screenshot" is on; saved to Pictures/Screenshots) | `name`, `uri`, `text` | – | 0.5 |
 | `screen.off` | – (turns the screen off; fails without root and the user's "פעולות רוט") | `text` | root | 0.5 |
@@ -122,6 +126,9 @@ negation holds, no step runs, and the user is told.
 | `assistant.help` | `examples` (0.5: a list of `{ text, icon }`, the sentences the answer shows; without it, one sentence of each category) | `examples[]`, `summary` | – | 0.1 |
 | `assistant.undo` | – | – | – | 0.1 |
 | `assistant.repeat` | – | `text`: what the assistant last said or asked; fails when there is nothing yet | – | 0.3 |
+| `hearing.fix` | `heard`, `meant`: from now on what is heard as `heard` in a spoken request is `meant` | `heard`, `meant`, `text`, `again` (the last request, put right; empty when it had not the word); fails when the words are the same or sound nothing alike | yes | 0.5 |
+| `hearing.list` | – | `count`, `items[]` (`heard`, `meant`), `text` | – | 0.5 |
+| `hearing.forget` | `word`: what is heard, or what is meant | `removed`, `text` | yes | 0.5 |
 
 ## Device (platform)
 
@@ -142,6 +149,7 @@ negation holds, no step runs, and the user is told.
 | `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
 | `clipboard.read` | – (what is marked as sensitive, such as a password, is not said) | `found`, `copied`, `text` | – | 0.5 |
 | `clipboard.write` | `text`* | `copied` | – | 0.5 |
+| `media.latest` | `kind`* (`photo`, `screenshot`, `video`, `recording`), `share` (opens the share menu instead) | opens the newest one; `name`, `when` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or `READ_MEDIA_AUDIO`, by the kind: the pack declares what it needs | 0.5 |
 | `history.last` | `query`, `date` | `count`, `text`, `items` (`text`, `detail`): what was asked before | – | 0.5 |
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`; since 0.5 about 40 screens (`accessibility`, `keyboard`, `language`, `vpn`, `sim`, `storage`, `developer`…), as in the list `settings_screen` of `core.device` | `panel` | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |

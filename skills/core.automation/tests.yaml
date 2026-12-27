@@ -208,3 +208,13 @@ tests:
   # A message without a word for one.
   - text: "חצי שעה לפני הדלקת נרות תשלח לאמא שבת שלום"
     plan: { kind: automation, trigger: trigger.zmanim, steps: [sms.compose] }
+  # A month, and a special day (condition.date).
+  - text: "אם היום ראש חודש תרטיט"
+    plan: { kind: immediate, conditions: [condition.date], steps: [phone.vibrate] }
+  - text: "כל בוקר בשבע תרטיט אם זה אלול"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.date], steps: [phone.vibrate] }
+  # The condition of a reminder that repeats is asked each time.
+  - text: "תזכיר לי כל יום בשמונה להוציא זבל אם היום שישי"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.weekday], steps: [reminders.create] }
+  - text: "כל בוקר בשבע תזכיר לי לקחת מטריה אם אני לא בבית"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.place], steps: [reminders.create] }
