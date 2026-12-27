@@ -459,6 +459,8 @@ private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavControll
 @Composable
 private fun HistoryDestination(graph: AppGraph, trying: AssistantTry, nav: NavController) {
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val messages = LocalMessages.current
     val vm = viewModel { HistoryViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -467,7 +469,15 @@ private fun HistoryDestination(graph: AppGraph, trying: AssistantTry, nav: NavCo
         actions = HistoryActions(
             onRunAgain = { row -> trying.start { runAgain(row.text, row.toolId) } },
             onFix = { row -> trying.start { startTyping(row.text) } },
-            onDelete = { row -> vm.delete(row.id) },
+            onDelete = { row ->
+                vm.delete(row.id) { undo ->
+                    messages?.show(
+                        resources.getString(R.string.history_deleted_said),
+                        resources.getString(R.string.action_undo),
+                        undo,
+                    )
+                }
+            },
             onExport = { scope.launch { context.startActivity(vm.export()) } },
             onClear = vm::clear,
             onBack = { nav.navigateUp() },

@@ -33,6 +33,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
@@ -146,6 +147,7 @@ private fun HistoryRowItem(
     actions: HistoryActions,
 ) {
     val colors = MaterialTheme.colorScheme
+    val said = stringResource(if (open) R.string.changelog_opened else R.string.changelog_folded)
     Surface(
         onClick = onClick,
         shape = segmentShape(index, count),
@@ -153,7 +155,8 @@ private fun HistoryRowItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = OzerTheme.spacing.screen, vertical = 1.dp)
-            .heightIn(min = 64.dp),
+            .heightIn(min = 64.dp)
+            .semantics { stateDescription = said },
     ) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (open) 4.dp else 12.dp)) {
             Row(verticalAlignment = Alignment.Top) {

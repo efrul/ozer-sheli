@@ -297,6 +297,9 @@ interface HistoryDao {
     @Query("SELECT * FROM history ORDER BY createdAt ASC, id ASC")
     suspend fun all(): List<HistoryEntry>
 
+    @Query("SELECT * FROM history WHERE id = :id")
+    suspend fun get(id: Long): HistoryEntry?
+
     @Query("DELETE FROM history WHERE id = :id")
     suspend fun delete(id: Long)
 }
