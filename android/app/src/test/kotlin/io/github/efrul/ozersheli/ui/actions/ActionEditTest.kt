@@ -41,12 +41,16 @@ import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.screenshots.WidgetShots
+import io.github.efrul.ozersheli.ui.automations.AutomationPageViewModel
 import io.github.efrul.ozersheli.ui.automations.Piece
 import io.github.efrul.ozersheli.ui.automations.STEP_HANDLE_TAG
 import io.github.efrul.ozersheli.ui.automations.StepLine
 import io.github.efrul.ozersheli.ui.automations.StepRowActions
 import io.github.efrul.ozersheli.ui.automations.StepRows
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
@@ -279,6 +283,29 @@ class ActionEditTest {
         vm.choose(null, ActionCatalog.note)
         assertEquals(2, vm.rows().size)
         assertFalse(ActionEdit(parts = listOf(ActionPart.Whole(ActionCatalog.note.does))).goesOn)
+    }
+
+    /** "לשאול בכל פעם": a step may lack what the assistant asks for. An automation has nobody to ask, and wants it said. */
+    @Test
+    fun aStepMayAskEachTime() {
+        val vm = page()
+        runBlocking { vm.setStep(null, quiet) }
+        assertTrue(runBlocking { vm.setWords(null, "תרשום פתק") })
+        assertEquals(listOf("לעבור למצב שקט", "פתק"), vm.rows())
+        assertEquals("העוזר ישאל: מה לרשום?", vm.state.value.lines.last().detail)
+        vm.save()
+        idleUntil { vm.state.value.done }
+        val id = runBlocking { graph.personalActions.all() }.single().id
+        val again = page(id)
+        assertFalse(again.state.value.changed)
+        assertEquals("העוזר ישאל: מה לרשום?", again.state.value.lines.last().detail)
+
+        val automation = AutomationPageViewModel(graph, action = id)
+        val watching = CoroutineScope(Dispatchers.Main).launch { automation.state.collect {} }
+        idleUntil { !automation.state.value.loading && automation.state.value.unclear != null }
+        assertEquals("פתק", automation.state.value.unclear)
+        assertEquals(listOf("לעבור למצב שקט"), automation.state.value.steps.map { it.piece.text })
+        watching.cancel()
     }
 
     /** Leaving asks only when something would be lost, and offers to save only what can be. */

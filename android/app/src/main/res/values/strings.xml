@@ -231,6 +231,7 @@
     <!-- "⋮": a new automation that does the same as the action. -->
     <string name="action_edit_by_itself">להפעיל לבד</string>
     <string name="action_edit_leave_new_title">לשמור את הפעולה?</string>
+    <string name="action_edit_asks">העוזר ישאל: %1$s</string>
     <string name="action_edit_leave_body">אחרת הפעולה תישאר כמו שהייתה.</string>
     <!-- Under a shortcut that is on the home screen already. -->
     <string name="action_edit_pinned">כבר במסך הבית, ומוסרים אותו משם</string>

@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -173,6 +174,7 @@ fun DoPanel(
     startUnclear: Boolean = start.isNotEmpty(),
     ready: List<Action> = emptyList(),
     onReady: (Action) -> Unit = {},
+    asks: Boolean = false,
 ) {
     var words by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
     var unclear by remember { mutableStateOf(startUnclear) }
@@ -188,6 +190,7 @@ fun DoPanel(
         onDismiss = onDismiss,
         picks = picks,
         ready = { ReadyActions(ready, onReady) },
+        asks = asks,
     ) {
         WordsField(
             value = words,
@@ -233,6 +236,7 @@ private fun PartPanel(
     onDismiss: () -> Unit,
     places: PlacePicks = PlacePicks(),
     picks: AppPicks = AppPicks(),
+    asks: Boolean = false,
     ready: @Composable ColumnScope.() -> Unit = {},
     above: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -341,7 +345,10 @@ private fun PartPanel(
 
             is Opens.Values -> ValuesForm(opens.tool, given, preview) { made = it }
 
-            is Opens.Text -> WrittenForm(opens.what, current?.takeIf(opens.what::holds)) { made = it }
+            is Opens.Text -> {
+                val saved by produceState(emptyList<SavedPlace>(), picks) { value = picks.places() }
+                WrittenForm(opens.what, current?.takeIf(opens.what::holds), asks, saved) { made = it }
+            }
 
             Opens.Apps -> when (val chosen = app) {
                 null -> AppList(apps, picks, onApp = { app = it })
@@ -708,16 +715,22 @@ internal fun <T> Choices(
     more: @Composable () -> Unit = {},
     onChoose: (T) -> Unit,
 ) {
+    PillRow {
+        options.forEach { option -> FilterPill(label(option), option == chosen, { onChoose(option) }) }
+        more()
+    }
+}
+
+/** Pills of a form, on as many lines as they need. */
+@Composable
+internal fun PillRow(pills: @Composable () -> Unit) {
     FlowRow(
         modifier = Modifier
             .padding(horizontal = OzerTheme.spacing.screen)
             .padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        options.forEach { option -> FilterPill(label(option), option == chosen, { onChoose(option) }) }
-        more()
-    }
+    ) { pills() }
 }
 
 /** A pill to write a request in, with a check at its end that adds it. */

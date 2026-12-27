@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.actions.asks
 import io.github.efrul.ozersheli.actions.stepsOf
 import io.github.efrul.ozersheli.assist.sayText
 import io.github.efrul.ozersheli.assist.words
@@ -182,7 +183,11 @@ class AutomationPageViewModel(
     )
 
     private val strings = automationStrings(graph.context)
-    private val pieces = AutomationPieces(graph.context)
+
+    /** The saved places as they are now, for a step that goes to one of them. */
+    @Volatile
+    private var placesNow: List<SavedPlace> = emptyList()
+    private val pieces = AutomationPieces(graph.context) { placesNow }
     private val draft = MutableStateFlow<Draft?>(null)
     private val kept = MutableStateFlow(Draft())
     private val tools = MutableStateFlow<List<AutomationTool>?>(null)
@@ -302,6 +307,7 @@ class AutomationPageViewModel(
 
     init {
         viewModelScope.launch {
+            placesNow = places.first()
             val start = load()
             wasCommand = start.isCommand
             if (wasCommand) show(start.trigger?.let(SaidCommands::phrases).orEmpty())
@@ -309,7 +315,12 @@ class AutomationPageViewModel(
             tools.value = runCatching { graph.engine.automationTools() }.getOrDefault(emptyList())
         }
         // The trigger may wait for the place that was changed.
-        viewModelScope.launch { places.drop(1).collect { refresh() } }
+        viewModelScope.launch {
+            places.drop(1).collect {
+                placesNow = it
+                refresh()
+            }
+        }
     }
 
     private suspend fun load(): Draft {
@@ -369,10 +380,13 @@ class AutomationPageViewModel(
     private suspend fun byItself(id: String): Draft {
         val action = graph.personalActions.get(id) ?: return Draft()
         name = action.label
-        val steps = graph.stepsOf(action.does)
-        if (steps == null) unclear.value = (action.does as? ActionDoes.Say)?.text
+        val all = graph.stepsOf(action.does, open = false)
+        // Nobody is there to answer what a step asks each time, so it waits to be said whole.
+        val (steps, asking) = all.orEmpty().partition { (step, _) -> graph.asks(step).isEmpty() }
+        unclear.value = asking.firstOrNull()?.let { (step, said) -> pieces.step(step, said).text }
+            ?: (action.does as? ActionDoes.Say)?.text.takeIf { all == null }
         return Draft(
-            steps = steps.orEmpty().mapIndexed { i, (step, said) ->
+            steps = steps.mapIndexed { i, (step, said) ->
                 Draft.Step(step.copy(id = "s${i + 1}"), said)
             },
         )

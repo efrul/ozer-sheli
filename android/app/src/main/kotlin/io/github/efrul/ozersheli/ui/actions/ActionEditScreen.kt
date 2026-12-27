@@ -379,6 +379,7 @@ private fun DoingPanel(open: Doing, draft: ActionDraft, actions: ActionEditActio
         onDismiss = close,
         start = ((part as? ActionPart.Whole)?.does as? ActionDoes.Say)?.text.orEmpty(),
         startUnclear = false,
+        asks = true,
         current = (part as? ActionPart.Step)?.step?.let { PlanCall(it.call, it.args) },
         picks = actions.picks,
         ready = remember(alone) {

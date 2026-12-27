@@ -10,12 +10,14 @@ import io.github.efrul.ozersheli.actions.ActionPlaces.setTile
 import io.github.efrul.ozersheli.actions.ActionPlaces.tileOf
 import io.github.efrul.ozersheli.actions.ActionPlaces.tilesFull
 import io.github.efrul.ozersheli.actions.ActionPlans
+import io.github.efrul.ozersheli.actions.asks
 import io.github.efrul.ozersheli.actions.stepsOf
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.ShowWhen
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.engine.AutomationCheck
@@ -50,8 +52,8 @@ sealed interface ActionPart {
     /** All of it: a switch, a request in words, or what no step can come after, as opening a screen. */
     data class Whole(val does: ActionDoes) : ActionPart
 
-    /** One of its steps, and how the engine said it when it was understood. */
-    data class Step(val step: PlanStep, val said: String? = null) : ActionPart
+    /** One of its steps, how the engine said it when it was understood, and what it asks each time it runs. */
+    data class Step(val step: PlanStep, val said: String? = null, val asks: List<String> = emptyList()) : ActionPart
 }
 
 /** What is chosen on the page of a personal action, and saved with it. */
@@ -154,7 +156,10 @@ internal fun ready(does: ActionDoes): Action? = when (does) {
 }
 
 class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel() {
-    private val pieces = AutomationPieces(graph.context)
+    /** The saved places, for a step that goes to one of them. */
+    @Volatile
+    private var places: List<SavedPlace> = emptyList()
+    private val pieces = AutomationPieces(graph.context) { places }
     private val draft = MutableStateFlow(
         ActionDraft(
             id = id,
@@ -176,6 +181,7 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
 
     init {
         viewModelScope.launch {
+            places = runCatching { graph.settings.places.first() }.getOrDefault(emptyList())
             if (id == null) {
                 val full = runCatching { graph.tilesFull(null) }.getOrDefault(false)
                 draft.update { it.copy(tilesFull = full) }
@@ -195,7 +201,7 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
         val plan = (action.does as? ActionDoes.RunPlan)?.let { ActionPlans.parse(it.plan) }
         val said = plan?.let(ActionPlans::said).orEmpty()
         val edit = ActionEdit(
-            parts = plan?.steps?.mapIndexed { i, step -> ActionPart.Step(step, said.getOrNull(i)) }
+            parts = plan?.steps?.mapIndexed { i, step -> ActionPart.Step(step, said.getOrNull(i), graph.asks(step)) }
                 ?: listOf(ActionPart.Whole(action.does)),
             askFirst = plan?.options?.confirm == ConfirmOption.ALWAYS,
             inQuick = id in graph.settings.quickActions.first(),
@@ -228,7 +234,13 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
     private fun line(part: ActionPart): StepLine = when (part) {
         is ActionPart.Step -> {
             val piece = pieces.step(part.step, part.said)
-            StepLine(part.step.id, piece, missing = piece.missing(graph))
+            val asks = part.asks.takeIf { it.isNotEmpty() }?.joinToString(" ")
+            StepLine(
+                part.step.id,
+                piece,
+                detail = asks?.let { graph.context.getString(R.string.action_edit_asks, it) },
+                missing = piece.missing(graph),
+            )
         }
 
         is ActionPart.Whole -> {
@@ -318,7 +330,7 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
             change { it.copy(parts = listOf(ActionPart.Whole(ActionDoes.Say(text)))) }
             return true
         }
-        val step = runCatching { graph.engine.step(text) }.getOrNull() ?: return false
+        val step = runCatching { graph.engine.step(text, open = true) }.getOrNull() ?: return false
         setStep(index, step.step, step.summary)
         return true
     }
@@ -338,13 +350,14 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
                     is ActionPart.Step -> listOf(part)
 
                     is ActionPart.Whole ->
-                        graph.stepsOf(part.does)?.map { (own, words) -> ActionPart.Step(own, words) } ?: return
+                        graph.stepsOf(part.does)?.map { (own, words) -> ActionPart.Step(own, words, graph.asks(own)) }
+                            ?: return
                 }
             }
         }
         val at = index?.takeIf { it in steps.indices }
         val id = at?.let { steps[it].step.id } ?: ("s" + ((steps.mapNotNull { it.step.number }.maxOrNull() ?: 0) + 1))
-        val new = ActionPart.Step(step.copy(id = id), said)
+        val new = ActionPart.Step(step.copy(id = id), said, graph.asks(step))
         change {
             it.copy(
                 parts = if (at ==

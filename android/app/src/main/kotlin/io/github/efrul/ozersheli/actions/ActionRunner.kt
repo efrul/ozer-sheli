@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.engine.InputSource
+import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
@@ -81,12 +82,13 @@ suspend fun AppGraph.asked(
 
 /**
  * [does] as steps of a plan, each with how it is said, for another step to come after it or for an automation to do the
- * same. Null for what is more than steps, or something else: a screen, listening, and a request of several steps.
+ * same. Null for what is more than steps, or something else: a screen, listening, and a request of several steps. With
+ * [open] a request may be a step that asks for what it lacks ("לשאול בכל פעם"), as only an action can.
  */
-suspend fun AppGraph.stepsOf(does: ActionDoes): List<Pair<PlanStep, String?>>? = when (does) {
+suspend fun AppGraph.stepsOf(does: ActionDoes, open: Boolean = true): List<Pair<PlanStep, String?>>? = when (does) {
     is ActionDoes.Toggle -> ActionPlans.toggle(does.switch, does.set?.let { !it }, "").steps.map { it to null }
 
-    is ActionDoes.Say -> runCatching { engine.step(does.text) }.getOrNull()?.let { listOf(it.step to it.summary) }
+    is ActionDoes.Say -> runCatching { engine.step(does.text, open) }.getOrNull()?.let { listOf(it.step to it.summary) }
 
     is ActionDoes.RunPlan -> ActionPlans.parse(does.plan)?.let { plan ->
         val said = ActionPlans.said(plan)
@@ -95,6 +97,10 @@ suspend fun AppGraph.stepsOf(does: ActionDoes): List<Pair<PlanStep, String?>>? =
 
     is ActionDoes.OpenScreen, is ActionDoes.Listen, is ActionDoes.Type -> null
 }
+
+/** What [step] asks each time it runs ("מה לכתוב?"), since it was made without it. */
+suspend fun AppGraph.asks(step: PlanStep): List<String> =
+    runCatching { engine.questions(PlanCall(step.call, step.args)) }.getOrDefault(emptyList())
 
 /**
  * What the user made and [request]'s words name, run in its place, with its answer: a command ("כשאני אומר לילה טוב…",

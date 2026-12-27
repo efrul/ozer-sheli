@@ -30,6 +30,12 @@
     <string name="automation_reminder_later">תזכורת %1$s: %2$s</string>
     <string name="automation_note">פתק: %1$s</string>
     <string name="automation_music">לנגן: %1$s</string>
+    <string name="automation_navigate">לנווט %1$s</string>
+    <!-- Steps without a value that is asked for each time. -->
+    <string name="automation_reminder_open">תזכורת</string>
+    <string name="automation_note_open">פתק</string>
+    <string name="automation_music_open">לנגן</string>
+    <string name="automation_navigate_open">לנווט</string>
     <!-- %1$s: "לאמא", "ל-David". %2$s: what is written. -->
     <string name="automation_sms">הודעה %1$s: %2$s</string>
     <string name="automation_whatsapp">וואטסאפ %1$s: %2$s</string>
@@ -224,6 +230,14 @@
     <string name="pick_note_text">מה לרשום?</string>
     <string name="pick_music_text">מה לנגן?</string>
     <string name="pick_written_note">הטקסט נשאר בדיוק כמו שכתוב כאן.</string>
+    <string name="pick_navigate">ניווט</string>
+    <string name="pick_navigate_to">לאן?</string>
+    <string name="pick_navigate_other">מקום אחר</string>
+    <string name="pick_navigate_note">כתובת, או שם של מקום לחיפוש במפה.</string>
+    <string name="pick_ask">לשאול בכל פעם</string>
+    <string name="pick_ask_to">למי</string>
+    <string name="pick_ask_text">מה לכתוב</string>
+    <string name="pick_ask_note">העוזר ישאל כשהפעולה תרוץ.</string>
     <string name="pick_music_note">שם של שיר, אמן, אלבום או פלייליסט.</string>
     <string name="pick_message_sms">הודעה</string>
     <string name="pick_message_whatsapp">וואטסאפ</string>

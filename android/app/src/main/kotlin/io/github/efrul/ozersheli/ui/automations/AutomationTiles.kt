@@ -273,6 +273,7 @@ object AutomationTiles {
         switch(R.string.automation_torch, OzerIcons.Torch, "torch.set"),
         written(R.string.pick_music, OzerIcons.Music, Written.MUSIC),
         written(R.string.pick_message, OzerIcons.Chat, Written.MESSAGE),
+        written(R.string.pick_navigate, OzerIcons.Navigation, Written.NAVIGATE),
         written(R.string.pick_note, OzerIcons.Note, Written.NOTE),
         PartTile(TileLabel(R.string.pick_app), OzerIcons.Apps, Opens.Apps),
         PartTile(TileLabel(R.string.phone_settings), OzerIcons.Settings, Opens.Settings),

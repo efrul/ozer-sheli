@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.automations
 
 import android.app.Application
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -17,6 +18,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.engine.AutomationCheck
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
@@ -53,8 +55,21 @@ class WrittenFormsTest {
     private val pieces = AutomationPieces(app)
     private val picked = mutableListOf<PlanStep>()
 
-    private fun open(current: PlanCall? = null) = compose.setThemed {
-        DoPanel(onPick = { picked += it }, onWords = { false }, onDismiss = {}, current = current)
+    private val places = listOf(
+        SavedPlace(SavedPlace.HOME),
+        SavedPlace(SavedPlace.WORK),
+        SavedPlace("p1", "בית הספר", address = "הרצל 5"),
+    )
+
+    private fun open(current: PlanCall? = null, asks: Boolean = false) = compose.setThemed {
+        DoPanel(
+            onPick = { picked += it },
+            onWords = { false },
+            onDismiss = {},
+            current = current,
+            picks = remember { AppPicks(places = { places }) },
+            asks = asks,
+        )
     }
 
     private fun words(text: String) = JsonPrimitive(text)
@@ -121,6 +136,55 @@ class WrittenFormsTest {
         assertEquals("whatsapp.send", picked.last().call)
         assertEquals(sms.args - "app", picked.last().args)
         assertEquals("וואטסאפ לאמא: אגיע בעוד שעה", pieces.step(picked.last(), null).text)
+    }
+
+    /** "לשאול בכל פעם" (U45), of a personal action: the step is made without the value, and opens without it again. */
+    @Test
+    fun aMessageMayAskWhatToWriteEachTime() {
+        open(asks = true)
+        compose.onNodeWithText("הודעה").performClick()
+        compose.onNodeWithContentDescription("למי?").performTextReplacement("אמא")
+        compose.onNodeWithText("מה לכתוב").performClick()
+        compose.onNodeWithContentDescription("מה לכתוב?").assertDoesNotExist()
+        compose.captureScreen("action_edit_ask")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(mapOf("contact" to words("אמא"), "app" to words("sms")), picked.single().args)
+        assertEquals("הודעה לאמא", pieces.step(picked.single(), null).text)
+        compose.onNodeWithText("למי").performClick()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals("הודעה", pieces.step(picked.last(), null).text)
+    }
+
+    @Test
+    fun aNoteThatAsksOpensSo() {
+        open(PlanCall("notes.create"), asks = true)
+        compose.onNodeWithText("לשאול בכל פעם").assertIsSelected().performClick()
+        compose.onNodeWithText("אישור").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("מה לרשום?").performTextReplacement("חלב")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(mapOf("text" to words("חלב")), picked.single().args)
+    }
+
+    /** An automation has nobody to ask, so there it is not offered. */
+    @Test
+    fun navigatingIsToASavedPlaceOrToWords() {
+        open()
+        compose.onNodeWithText("ניווט").performScrollTo().performClick()
+        compose.onNodeWithText("לשאול בכל פעם").assertDoesNotExist()
+        compose.onNodeWithText("אישור").assertIsNotEnabled()
+        compose.captureScreen("automation_do_navigate")
+        compose.onNodeWithContentDescription("לאן?").performTextReplacement("דיזנגוף סנטר")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals("navigate.to", picked.last().call)
+        assertEquals(mapOf("destination" to JsonObject(mapOf("query" to words("דיזנגוף סנטר")))), picked.last().args)
+        assertEquals("לנווט לדיזנגוף סנטר", pieces.step(picked.last(), null).text)
+        compose.onNodeWithText("הביתה").performClick()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(PlanStep("", "navigate.home", mapOf("place" to words("home"))), picked.last())
+        assertEquals("לנווט הביתה", pieces.step(picked.last(), null).text)
+        compose.onNodeWithText("לבית הספר").performClick()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals("לנווט לבית הספר", AutomationPieces(app) { places }.step(picked.last(), null).text)
     }
 
     @Test

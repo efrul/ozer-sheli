@@ -181,6 +181,8 @@ class EngineChecks(private val filters: TemplateFilters = TemplateFilters.STANDA
 class PlanValidator(
     private val registry: SkillRegistry,
     private val filters: TemplateFilters = TemplateFilters.STANDARD,
+    /** A step may lack a value that its tool has a question for: whoever runs the plan is asked (plan-ir.md §6). */
+    private val asks: Boolean = false,
 ) {
     fun validate(plan: Plan): List<ValidationIssue> {
         val out = mutableListOf<ValidationIssue>()
@@ -292,7 +294,7 @@ class PlanValidator(
             }
         }
         for ((name, spec) in tool.params) {
-            if (spec.required && spec.default == null && name !in call.args) {
+            if (spec.required && spec.default == null && name !in call.args && !(asks && spec.ask != null)) {
                 val message = "'${tool.id}' needs '$name'"
                 out += ValidationIssue(Severity.ERROR, "plan-args", message, argsPath.value)
             }

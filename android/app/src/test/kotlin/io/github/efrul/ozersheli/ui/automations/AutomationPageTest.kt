@@ -350,7 +350,8 @@ class AutomationPageTest {
     /** "להפעיל לבד": a new automation does what a personal action does, and waits only for its "מתי". */
     @Test
     fun aPersonalActionIsMadeToRunByItself() {
-        val steps = listOf(torch.copy(id = "s1") to "להדליק פנס", PlanStep("s2", "navigate.to") to "ניווט לעבודה")
+        val work = PlanStep("s2", "navigate.home", mapOf("place" to JsonPrimitive("work")))
+        val steps = listOf(torch.copy(id = "s1") to "להדליק פנס", work to "ניווט (לעבודה)")
         val does = ActionDoes.RunPlan(PlanJson.encode(ActionPlans.of(steps, askFirst = false)))
         val action = runBlocking { graph.personalActions.save(Action("", "יוצאים", "home", does)) }
         val request = runBlocking {
@@ -362,7 +363,7 @@ class AutomationPageTest {
         }
         val vm = of(action)
         assertEquals("יוצאים", vm.name)
-        assertEquals(listOf("להדליק פנס", "ניווט לעבודה"), vm.state.value.steps.map { it.piece.text })
+        assertEquals(listOf("להדליק פנס", "לנווט לעבודה"), vm.state.value.steps.map { it.piece.text })
         assertNull(vm.state.value.trigger)
         assertEquals("what is not a step waits to be put in words", "תבשלו לי מרק", of(request).state.value.unclear)
     }

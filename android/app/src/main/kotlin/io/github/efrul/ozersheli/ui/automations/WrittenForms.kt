@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.component.FilterPill
 import io.github.efrul.ozersheli.designsystem.component.TitleField
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
@@ -42,7 +44,11 @@ enum class Written(@param:StringRes val asks: Int, val field: String, vararg val
     MESSAGE(R.string.pick_message_text, "text", "sms.compose", "whatsapp.send"),
     NOTE(R.string.pick_note_text, "text", "notes.create"),
     MUSIC(R.string.pick_music_text, "query", "music.play"),
+    NAVIGATE(R.string.pick_navigate_to, "destination", "navigate.to", "navigate.home"),
     ;
+
+    /** What is written in the form, from the top. */
+    val fields: List<String> get() = if (this == MESSAGE) listOf(CONTACT, this.field) else listOf(this.field)
 
     /** Whether [call] is one that the form shows whole: not one with a value that is filled in only when it runs. */
     fun holds(call: PlanCall): Boolean = call.call in tools &&
@@ -53,6 +59,10 @@ enum class Written(@param:StringRes val asks: Int, val field: String, vararg val
         const val CONTACT = "contact"
         const val APP = "app"
         const val WHATSAPP = "whatsapp.send"
+
+        /** Goes to the saved place [PLACE], and not to a destination in words. */
+        const val TO_PLACE = "navigate.home"
+        const val PLACE = "place"
     }
 }
 
@@ -99,10 +109,29 @@ internal object ReminderTimes {
     private const val MOST_MINUTES = 24 * 60
 }
 
-/** The form of [what]: its words, and what is chosen next to them. [onMade] gets null while something is missing. */
+/**
+ * The form of [what]: its words, and what is chosen next to them. [onMade] gets null while something is missing. With
+ * [asks] a value can be left for the assistant to ask about each time ("לשאול בכל פעם"): the step is made without it.
+ */
 @Composable
-internal fun WrittenForm(what: Written, given: PlanCall?, onMade: (PlanCall?) -> Unit) {
+internal fun WrittenForm(
+    what: Written,
+    given: PlanCall?,
+    asks: Boolean = false,
+    places: List<SavedPlace> = emptyList(),
+    onMade: (PlanCall?) -> Unit,
+) {
+    if (what == Written.NAVIGATE) {
+        NavigateForm(given, asks, places, onMade)
+        return
+    }
     val args = given?.args.orEmpty()
+    // The values that are left to be asked about.
+    var open by remember {
+        mutableStateOf(
+            if (given == null) emptySet() else what.fields.filterTo(mutableSetOf()) { it !in args }.toSet(),
+        )
+    }
     var text by remember { mutableStateOf(args[what.field]?.written().orEmpty()) }
     var contact by remember { mutableStateOf(args[Written.CONTACT]?.written().orEmpty()) }
     // A message that was said without its app goes by the one in "ברירות מחדל", and has none chosen here.
@@ -121,15 +150,15 @@ internal fun WrittenForm(what: Written, given: PlanCall?, onMade: (PlanCall?) ->
         call = if (what == Written.MESSAGE && whatsapp == true) Written.WHATSAPP else what.tools.first(),
         // What the form does not ask about (a kind of music) goes on as it was said.
         args = args - Written.APP + buildMap {
-            put(what.field, literal(text))
+            if (what.field !in open) put(what.field, literal(text))
             if (what == Written.REMINDER) put("when", time)
             if (what == Written.MESSAGE) {
-                put(Written.CONTACT, literal(contact))
+                if (Written.CONTACT !in open) put(Written.CONTACT, literal(contact))
                 if (whatsapp == false) put(Written.APP, JsonPrimitive("sms"))
             }
-        },
+        } - open,
     )
-    val whole = text.isNotBlank() && (what != Written.MESSAGE || contact.isNotBlank())
+    val whole = what.fields.all { it in open || (if (it == Written.CONTACT) contact else text).isNotBlank() }
     LaunchedEffect(call, whole) { onMade(call.takeIf { whole }) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -137,24 +166,107 @@ internal fun WrittenForm(what: Written, given: PlanCall?, onMade: (PlanCall?) ->
             Choices(listOf(false, true), whatsapp, {
                 stringResource(if (it) R.string.pick_message_whatsapp else R.string.pick_message_sms)
             }) { whatsapp = it }
-            TitleField(contact, stringResource(R.string.pick_message_to), { contact = it }, focus = true)
+            if (Written.CONTACT !in open) {
+                TitleField(contact, stringResource(R.string.pick_message_to), { contact = it }, focus = true)
+            }
         }
-        TitleField(
-            value = text,
-            label = stringResource(what.asks),
-            onChange = { text = it },
-            focus = what != Written.MESSAGE,
-            singleLine = false,
-        )
+        if (what.field !in open) {
+            TitleField(
+                value = text,
+                label = stringResource(what.asks),
+                onChange = { text = it },
+                focus = what != Written.MESSAGE,
+                singleLine = false,
+            )
+        }
+        if (asks) {
+            LeftToAsk(what, open) { field -> open = if (field in open) open - field else open + field }
+        }
         if (what == Written.REMINDER) ReminderTime(time) { time = it }
-        Text(
-            text = stringResource(if (what == Written.MUSIC) R.string.pick_music_note else R.string.pick_written_note),
-            style = rowDetailStyle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen + 6.dp),
+        FormNote(
+            when {
+                what.field in open -> R.string.pick_ask_note
+                what == Written.MUSIC -> R.string.pick_music_note
+                else -> R.string.pick_written_note
+            },
         )
     }
 }
+
+/** Which values the assistant asks about each time: one of them, or who a message is to and what it says. */
+@Composable
+private fun LeftToAsk(what: Written, open: Set<String>, onAsk: (String) -> Unit) {
+    val several = what.fields.size > 1
+    if (several) FieldLabel(stringResource(R.string.pick_ask))
+    PillRow {
+        what.fields.forEach { field ->
+            val label = when {
+                !several -> R.string.pick_ask
+                field == Written.CONTACT -> R.string.pick_ask_to
+                else -> R.string.pick_ask_text
+            }
+            FilterPill(stringResource(label), field in open, { onAsk(field) })
+        }
+    }
+}
+
+/** Where to: a saved place, words for the map app to look for, or whatever is answered each time. */
+@Composable
+private fun NavigateForm(given: PlanCall?, asks: Boolean, places: List<SavedPlace>, onMade: (PlanCall?) -> Unit) {
+    val args = given?.args.orEmpty()
+    var place by remember { mutableStateOf(args.text(Written.PLACE)) }
+    var open by remember { mutableStateOf(given != null && place == null && Written.NAVIGATE.field !in args) }
+    var text by remember { mutableStateOf(args[Written.NAVIGATE.field]?.written().orEmpty()) }
+    val saved = place
+    // The app that it was said with goes on.
+    val kept = args - Written.NAVIGATE.field - Written.PLACE
+    val call = when {
+        open -> PlanCall(Written.NAVIGATE.tools.first(), kept)
+
+        saved != null -> PlanCall(Written.TO_PLACE, kept + (Written.PLACE to JsonPrimitive(saved)))
+
+        text.isBlank() -> null
+
+        else -> PlanCall(
+            Written.NAVIGATE.tools.first(),
+            kept + (Written.NAVIGATE.field to JsonObject(mapOf("query" to literal(text)))),
+        )
+    }
+    LaunchedEffect(call) { onMade(call) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PillRow {
+            places.forEach { one ->
+                FilterPill(one.words.to, !open && place == one.id, {
+                    open = false
+                    place = one.id
+                })
+            }
+            FilterPill(stringResource(R.string.pick_navigate_other), !open && place == null, {
+                open = false
+                place = null
+            })
+            if (asks) {
+                FilterPill(stringResource(R.string.pick_ask), open, {
+                    open = true
+                    place = null
+                })
+            }
+        }
+        if (!open && place == null) {
+            TitleField(text, stringResource(R.string.pick_navigate_to), { text = it }, focus = true)
+            FormNote(R.string.pick_navigate_note)
+        }
+        if (open) FormNote(R.string.pick_ask_note)
+    }
+}
+
+@Composable
+private fun FormNote(@StringRes text: Int) = Text(
+    text = stringResource(text),
+    style = rowDetailStyle,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen + 6.dp),
+)
 
 /** When the reminder comes: with the run, a while after it, or at an hour of the clock. */
 @Composable

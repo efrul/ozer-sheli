@@ -81,6 +81,8 @@ class AutomationEditingTest {
         assertEquals("reminders.create", step?.call)
         assertEquals(JsonPrimitive("{now}"), step?.args?.get("when"))
         assertNull(engine.step("תזכיר לי מחר"), "what to remind is not known")
+        val open = engine.step("תזכיר לי מחר", open = true)
+        assertEquals(listOf("על מה להזכיר?"), open?.let { engine.questions(PlanCall(it.step.call, it.step.args)) })
         assertNull(engine.step("אולי פתק"), "not sure enough to run by itself")
         assertEquals("notes.create", engine.step("תרשום פתק לקנות חלב")?.step?.call)
         assertEquals(emptyList<Any>(), notes.calls, "a step of an automation does not run while it is written")
