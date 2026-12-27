@@ -119,6 +119,11 @@ negation holds, no step runs, and the user is told.
 | `lists.add` | `list` (default "קניות"), `to` (the name of a list that there is, before `list`; 0.5), `items` ("חלב, לחם וביצים" is split into items; a quantity such as "2 חלב" or "קילו עגבניות" is kept apart from its item and shown at the side of the row) | `list`, `items[]` | yes | 0.1 |
 | `lists.create` | `name`, with items after a colon ("ציוד לטיול: פנס, מפה"; 0.5) | `list`, `listId`, `created`, `items`, `text`, `ask` | yes | 0.1 |
 | `lists.remove` | `list`, `item` | `removed`, `listId` | yes | 0.1 |
+| `lists.all` | – | `count`, `text`, `items[]` (`name`, `detail`, `show`: the request that reads it out) | – | 0.5 |
+| `lists.has` | `item`, `list`, `to` | `found`, `list`, `text` | – | 0.5 |
+| `lists.clear_done` | `list` | `list`, `count`, `text` (0.5) | yes | 0.1 |
+| `lists.change` | `do`: `empty`, `delete` or `rename` (with `name`); `list`, by its very name | `list`, `count`, `text` | yes | 0.5 |
+| `lists.move` | `item`, `to` (made when there is none), `list` (any that has it without one) | `list`, `moved[]`, `text` | yes | 0.5 |
 | `lists.show` | `list` | `items[]`, `summary` | – | 0.1 |
 | `assistant.help` | `examples` (0.5: a list of `{ text, icon }`, the sentences the answer shows; without it, one sentence of each category) | `examples[]`, `summary` | – | 0.1 |
 | `assistant.undo` | – | – | – | 0.1 |

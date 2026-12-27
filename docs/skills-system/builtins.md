@@ -135,7 +135,12 @@ Waze (`navigate.saved` ב-`core.navigation`).
 לשאול אחרי זה). ל-`lists.add` ול-`lists.show` יש מ-0.5 גם `to`: שם של רשימה שיש, שקודם ל-`list`. כך כלי נותן את
 שניהם, `list` עם ברירת המחדל ו-`to` כשנאמר שם מוכר (`known: lists`).
 
+`lists.all` מחזיר `count`, `text` ו-`items` (`name`, `detail`, `show`: הבקשה שמקריאה את הרשימה). `lists.has` אומר אם `item` ברשימה:
+`found` ו-`text`. `lists.change` עושה `do` לרשימה `list`: ‏`empty` (כל הפריטים), `delete` (גם הרשימה) או `rename` (לשם `name`), ורק
+כשזה השם שלה בדיוק. `lists.move` מעביר `item` מ-`list` (או מכל רשימה שהוא בה) לרשימה `to`. ל-`lists.clear_done` יש מ-0.5 גם `text`.
+
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
+| `lists.all`, `lists.has`, `lists.change`, `lists.move` | 0.5 |
 | `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
 | `assistant.repeat` | 0.3 |
 | `places.saved` | 0.3 |

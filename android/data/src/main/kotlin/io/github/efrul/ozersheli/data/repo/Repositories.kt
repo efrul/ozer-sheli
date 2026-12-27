@@ -552,6 +552,12 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
 
     suspend fun deleteList(id: Long) = dao.deleteList(id)
 
+    /** A list that [deleteList] took comes back as it was, with its [items]. */
+    suspend fun restoreList(list: TaskList, items: List<ListItem>) = db.withTransaction {
+        dao.insertList(list)
+        restoreItems(items)
+    }
+
     /**
      * Finds a list by a spoken name: "רשימת הקניות", "הקניות" and "קניות" all find "קניות".
      * Returns null when nothing matches.
