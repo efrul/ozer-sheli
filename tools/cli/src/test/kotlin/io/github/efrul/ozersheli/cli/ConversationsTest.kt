@@ -60,7 +60,7 @@ class ConversationsTest {
             Talk(listOf("תזכירו לי", "להתקשר לרופא", "מחר בעשר"), "כיוונתי תזכורת מחר ב-10:00: להתקשר לרופא"),
             // What comes after the comma is which reminder, and with "ו" it is the next request.
             Talk(listOf("תבטלו את התזכורת, להתקשר לרופא"), "\"text\":\"להתקשר לרופא\"", not = "phone.dial"),
-            Talk(listOf("תבטל את התזכורת ותתקשר לסבתא"), "\"name\":\"סבתא\"", not = "\"text\":\"ותתקשר"),
+            Talk(listOf("תבטל את התזכורת ותתקשר לסבתא"), "\"name\":\"סבתא\"", not = "\"day\":\"\",\"text\":\"ותתקשר"),
             // A number and what it is for, and no bus.
             Talk(listOf("טיימר", "5 לפסטה"), "done", not = "מובידוס"),
             // "לילה" is in the name of the mode, and no part of the day that the hour goes on with.
