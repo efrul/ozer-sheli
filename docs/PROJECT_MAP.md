@@ -69,6 +69,7 @@ ozer-sheli/
 │   ├── widgets/              :android:widgets       ווידג'טים ב-Glance, סגנון לכל מופע ומסך הגדרה משותף
 │   └── app/                  :android:app           מסכים, חלון העוזר (VIS), דיבור, מבצעים, חבילות, עדכונים
 │       ├── src/main/kotlin/…/actions/   הפעולות (ADR-0019): הרצה אחת מכל משטח, תוכניות של מתגים ומצב חי
+│       ├── src/main/kotlin/…/calls/     מציאת הטלפון: שיחות חוזרות מאותו מספר מצלצלות חזק גם בשקט
 │       ├── src/main/kotlin/…/alerts/    ההתראות של תזכורות ואירועים: בשקט, בצליל, בצלצול או במסך מלא
 │       ├── src/main/kotlin/…/events/    אירועי היומן של העוזר (ADR-0020): ה-alarm של ההתראה הבאה, ואירועי יום משני היומנים
 │       ├── src/main/kotlin/…/updates/   בודק העדכונים: update.json, catalog.json, הורדה, אימות, PackageInstaller, ומה חדש אחרי עדכון

@@ -71,6 +71,21 @@ class DayPlans(
         }
     }
 
+    /**
+     * The things whose title is [wanted], on the first day from [today] on that has one, or else on the last one before
+     * it; null when there are none within [LOOK_FOR_DAYS]. A reminder that came is not looked for.
+     */
+    suspend fun find(today: LocalDate, wanted: (String) -> Boolean): DayPlan? {
+        val until = today.plusDays(LOOK_FOR_DAYS)
+        val due = due(today, until).mapValues { (_, all) ->
+            all.filter { wanted(it.title) }
+        }.filterValues { it.isNotEmpty() }
+        val day = (calendar.daysWith(today, until, wanted) + due.keys).minOrNull()
+            ?: calendar.daysWith(today.minusDays(LOOK_FOR_DAYS), today, wanted).maxOrNull()
+            ?: return null
+        return DayPlan(day, CalendarModel.sorted(events(day).filter { wanted(it.title) } + due[day].orEmpty()))
+    }
+
     private suspend fun events(day: LocalDate): List<DayEntry> =
         calendar.events(day).map { CalendarModel.entry(it, day) }
 
@@ -83,6 +98,11 @@ class DayPlans(
                 valueTransform = { (at, reminder) -> CalendarModel.entry(reminder, at, zone) },
             )
             .filterKeys { (from == null || it >= from) && (until == null || it < until) }
+    }
+
+    private companion object {
+        /** A year and a leap month: what comes once a year is there. */
+        const val LOOK_FOR_DAYS = 400L
     }
 }
 

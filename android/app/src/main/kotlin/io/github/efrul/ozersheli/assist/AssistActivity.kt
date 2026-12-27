@@ -458,6 +458,11 @@ class AssistActivity : ComponentActivity() {
                 finish()
             }
 
+            ResultAction.PLACES -> {
+                startActivity(placesIntent(this))
+                finish()
+            }
+
             ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
 
             ResultAction.NOTIFICATION_ACCESS -> {

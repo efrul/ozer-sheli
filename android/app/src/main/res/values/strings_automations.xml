@@ -116,6 +116,13 @@
     <string name="automation_restore">להחזיר למה שהיה</string>
     <!-- %1$s: "כשמנתקים אוזניות", %2$s: "תזכורת: לקחת כביסה". -->
     <string name="automation_restore_not">%1$s. לא יחזור: %2$s</string>
+    <string name="automation_wait">להמתין %1$s</string>
+    <string name="automation_speak">לומר בקול: %1$s</string>
+    <string name="automation_alert">התראה: %1$s</string>
+    <string name="automation_copy">להעתיק ללוח: %1$s</string>
+    <string name="automation_buzz">להרטיט את הטלפון</string>
+    <string name="automation_rotation">סיבוב אוטומטי</string>
+    <string name="automation_timeout">לכבות את המסך אחרי %1$s</string>
     <string name="automation_once">פעם אחת, %1$s</string>
     <!-- %1$s: "הבית", "סבתא". -->
     <string name="automation_place_unknown">עוד לא שמור איפה %1$s</string>
@@ -233,6 +240,33 @@
     <string name="pick_change_added">אירוע נוסף</string>
     <string name="pick_change_changed">אירוע השתנה</string>
     <string name="pick_change_removed">אירוע נמחק</string>
+    <string name="pick_now_locked">נעול</string>
+    <string name="pick_now_unlocked">לא נעול</string>
+    <string name="pick_now_screen_on">המסך דלוק</string>
+    <string name="pick_now_screen_off">המסך כבוי</string>
+    <string name="pick_now_call">בזמן שיחה</string>
+    <string name="pick_now_music">מתנגנת מוזיקה</string>
+    <string name="pick_now_dnd">נא לא להפריע</string>
+    <string name="pick_now_airplane">מצב טיסה</string>
+    <string name="pick_now_saver">חיסכון בסוללה</string>
+    <string name="pick_mode">מצב משתנה</string>
+    <string name="pick_mode_silent">עובר לשקט</string>
+    <string name="pick_mode_vibrate">עובר לרטט</string>
+    <string name="pick_mode_ring">חוזר לצלצל</string>
+    <string name="pick_mode_airplane_on">מצב טיסה נדלק</string>
+    <string name="pick_mode_airplane_off">מצב טיסה נכבה</string>
+    <string name="pick_mode_saver_on">חיסכון בסוללה נדלק</string>
+    <string name="pick_mode_saver_off">חיסכון בסוללה נכבה</string>
+    <string name="pick_wait">המתנה</string>
+    <string name="pick_wait_note">הפעולות שאחריה באות כשהזמן עובר.</string>
+    <string name="pick_speak">אמירה בקול</string>
+    <string name="pick_speak_text">מה לומר?</string>
+    <string name="pick_notify_text">מה לכתוב בהתראה?</string>
+    <string name="pick_buzz">רטט קצר</string>
+    <string name="pick_copy">העתקה ללוח</string>
+    <string name="pick_copy_text">מה להעתיק?</string>
+    <string name="pick_rotation">סיבוב המסך</string>
+    <string name="pick_timeout">זמן עד כיבוי המסך</string>
     <string name="pick_place">מקום</string>
     <string name="pick_sun_dark">חשוך בחוץ</string>
     <string name="pick_sun_light">אור בחוץ</string>
@@ -243,6 +277,12 @@
     <string name="pick_hours_to">עד</string>
     <string name="pick_days">ימים בשבוע</string>
     <string name="pick_days_title">באילו ימים?</string>
+    <string name="pick_monthday">יום בחודש</string>
+    <string name="pick_month_start">תחילת החודש</string>
+    <string name="pick_month_middle">אמצע החודש</string>
+    <string name="pick_month_end">סוף החודש</string>
+    <string name="pick_month_last">היום האחרון</string>
+    <string name="pick_month_note">נגיעה ביום נוסף בוחרת את כל הימים שביניהם.</string>
     <string name="pick_shabbat">שבת או חג</string>
     <string name="pick_charging">בטעינה</string>
     <string name="pick_battery_low">סוללה נמוכה</string>
@@ -315,6 +355,7 @@
     <string name="pick_opinion_mga">לפי המג״א</string>
     <string name="pick_opinion_gra">לפי הגר״א</string>
     <!-- %1$s: "מחר ב-07:00". -->
+    <string name="pick_on_date">בתאריך…</string>
     <string name="pick_next">בפעם הבאה: %1$s</string>
 
     <!-- Said on more than one of these screens, and by a run. -->

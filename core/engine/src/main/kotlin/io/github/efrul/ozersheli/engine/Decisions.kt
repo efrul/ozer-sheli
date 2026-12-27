@@ -13,6 +13,7 @@ import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.skills.ParamType
 import io.github.efrul.ozersheli.skills.ParamValues
 import io.github.efrul.ozersheli.skills.SkillRegistry
+import io.github.efrul.ozersheli.skills.ToolKind
 
 /** What the assistant does with a request for one tool, before any of it runs ([Decisions.decide]). */
 sealed interface Decision {
@@ -45,7 +46,7 @@ class Decisions(
         val guess = guesser?.guess(text)
         if (top == null || top.score < config.suggestThreshold) return ask(emptyList(), guess, text, context)
         val runnerUp = results.drop(1).firstOrNull { it.toolId != top.toolId }
-        val clear = config.isClearWinner(top, runnerUp)
+        val clear = config.isClearWinner(top, runnerUp) || isAgreed(top, guess)
         // Another tool that the guess has for the request. To ask instead of running takes more than to offer.
         val other = guess?.tools?.firstOrNull()
             ?.takeIf { it.probability >= config.offerThreshold && it.toolId != top.toolId && mayOffer(it.toolId) }
@@ -156,9 +157,18 @@ class Decisions(
      */
     private fun isDoubted(reading: Interpretation, guess: Guess?, context: RecognitionContext): Boolean {
         if (reading.toolId == EMERGENCY || isNamed(reading, context)) return false
+        val kind = registry.tool(reading.toolId)?.tool?.kind
+        if ((kind == ToolKind.QUERY || kind == ToolKind.ACTION) && config.isExact(reading)) return false
         val others = guess?.tools.orEmpty()
             .filter { it.toolId == reading.toolId || (mayOffer(it.toolId) && !ofOnePack(it.toolId, reading.toolId)) }
         return config.doubts(reading.toolId, guess?.copy(tools = others))
+    }
+
+    /** Whether the [guess] is sure of [reading] too ([NluConfig.agrees]). */
+    private fun isAgreed(reading: Interpretation, guess: Guess?): Boolean {
+        val kind = registry.tool(reading.toolId)?.tool?.kind ?: return false
+        return (kind == ToolKind.QUERY || kind == ToolKind.ACTION) &&
+            config.agrees(reading, guess, asksOnly = kind == ToolKind.QUERY)
     }
 
     /** Whether [toolId] may be asked about when it was only guessed: installed, and not an emergency call (U13). */

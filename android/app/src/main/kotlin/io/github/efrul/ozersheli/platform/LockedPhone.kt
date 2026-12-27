@@ -52,12 +52,14 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "notifications.aloud",
             "sms.send",
             "screen.read",
+            "clipboard.read",
             "screen.capture",
             "history.last",
             "automations.list",
             // They do whatever they were built to, reading and sending too. Resuming asks on the tile as well.
             "automations.run",
             "automations.resume",
+            "automations.delete",
             "macro.run",
             "intent.send",
         )

@@ -45,6 +45,8 @@ import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
+import io.github.efrul.ozersheli.ui.settings.route
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -136,6 +138,8 @@ internal fun rememberAssistantHost(
             )
 
             ResultAction.SPEECH_SETTINGS -> open(SettingsRoute)
+
+            ResultAction.PLACES -> open(SettingsTopic.DEFAULTS.route)
 
             ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
 

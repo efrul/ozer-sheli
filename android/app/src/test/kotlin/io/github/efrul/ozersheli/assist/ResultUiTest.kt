@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.assist
 
+import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
@@ -263,6 +264,9 @@ class ResultUiTest {
         assertEquals(listOf(ResultAction.EDIT), failed("moovidos: to_not_found").actions)
         assertEquals(listOf(ResultAction.RETRY), failed("moovidos: timeout").actions)
         assertEquals(listOf(ResultAction.GRANT_LOCATION), failed("permission ACCESS_FINE_LOCATION").actions)
+        assertEquals(listOf(ResultAction.PLACES), failed("no position saved for home").actions)
+        assertEquals(listOf(ResultAction.PLACES), failed("unknown place 'סבתא'").actions)
+        assertEquals(listOf(ResultAction.EDIT), failed(TriggerPlace.UNKNOWN_WAY).actions)
         assertTrue(failed("moovidos: timeout").editable)
         assertTrue(Response.NotUnderstood("לא הבנתי.").toResultUi("אחר").editable)
         // What is typed after a question is its answer, and not the request again.

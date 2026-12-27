@@ -570,11 +570,12 @@ fun SearchPill(
 /** Something to pick from in a sheet: an icon and a name on a tile. */
 class PickTile(@DrawableRes val icon: Int, val label: String, val onClick: () -> Unit)
 
-/** [tiles], two in a line. */
+/** [tiles], two in a line, or one where the font is too large for two. */
 @Composable
 fun TileGrid(tiles: List<PickTile>, modifier: Modifier = Modifier) {
+    val columns = if (twoTilesFit()) 2 else 1
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        tiles.chunked(2).forEach { pair ->
+        tiles.chunked(columns).forEach { pair ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { tile ->
                     Surface(
@@ -601,7 +602,7 @@ fun TileGrid(tiles: List<PickTile>, modifier: Modifier = Modifier) {
                         }
                     }
                 }
-                if (pair.size == 1) Box(Modifier.weight(1f))
+                if (pair.size < columns) Box(Modifier.weight(1f))
             }
         }
     }

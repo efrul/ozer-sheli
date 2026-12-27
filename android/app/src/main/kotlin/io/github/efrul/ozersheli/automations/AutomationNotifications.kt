@@ -126,6 +126,9 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
     companion object {
         const val CHANNEL = "automations"
 
+        /** Notifications that a step was asked to show (`notify.show`): heard, as those of any app. */
+        const val MESSAGES = "automation_messages"
+
         /** The outcomes told as "לא הצלחתי להפעיל אוטומציה": a step failed (also in a run by hand), or a condition. */
         private val FAILED = setOf(FireOutcome.FAILED, FireOutcome.CONDITIONS_FAILED, FireOutcome.MANUAL_FAILED)
         private const val TAG = "automation"
@@ -158,6 +161,14 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
                 description = context.getString(R.string.channel_automations_description)
             }
             manager.createNotificationChannel(channel)
+            val messages = NotificationChannel(
+                MESSAGES,
+                context.getString(R.string.channel_messages),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.channel_messages_description)
+            }
+            manager.createNotificationChannel(messages)
         }
     }
 }

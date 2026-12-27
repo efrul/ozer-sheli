@@ -174,6 +174,9 @@ fun SectionCard(
                     text = title,
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
+                    // Beside a badge and "הכל" a word is not broken in the middle.
+                    maxLines = if (isLargeFont) 1 else Int.MAX_VALUE,
+                    autoSize = shrinkWhenLarge(MaterialTheme.typography.titleMediumEmphasized),
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .semantics { heading() },
