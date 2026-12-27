@@ -440,6 +440,40 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `a number of digits and a slot of names alone need engine 0_5 and the right type`() {
+        fun issues(sentence: String, param: String, engine: String = ">=0.5.0") = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.digits
+                    version: 1.0.0
+                    engine: "$engine"
+                    name: { he: "א" }
+                    category: tools
+                    tools:
+                      - id: test.digits.run
+                        name: { he: "כלי" }
+                        params:
+                          it: { type: $param, required: true }
+                        run: { builtin: test.echo }
+                        sentences: { he: ["$sentence"] }
+                    """.trimIndent(),
+                ),
+            )
+            .issues.filter { it.rule != "examples-min" && it.rule != "negatives-recommended" }.map { it.rule }
+
+        assertEquals(emptyList<String>(), issues("{it:4-6!}", "integer"))
+        assertEquals(listOf("engine-feature"), issues("{it:4-6}", "integer", engine = ">=0.4.0"))
+        assertEquals(listOf("sentence-slot"), issues("תחנה {it:4}", "text"))
+        assertEquals(1, issues("{it:6-4}", "integer").size)
+        assertEquals(emptyList<String>(), issues("{it}", "contact, known: contacts"))
+        assertEquals(emptyList<String>(), issues("{it}", "text, known: notes"))
+        assertEquals(listOf("sentence-free-text"), issues("{it}", "text"))
+        assertEquals(listOf("param"), issues("אל {it}", "integer, known: stops"))
+    }
+
+    @Test
     fun `phrasings need engine 0_6 and a tool with sentences, and there are at most 200`() {
         fun issues(engine: String, phrasings: Int = 1, sentences: String = """sentences: { he: ["תגיד שלום"] }""") =
             validator

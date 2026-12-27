@@ -103,4 +103,69 @@ class KnownNamesTest {
         val readings = read("תפעיל את עידן רייכל", none)
         assertEquals("music.play", readings.first().toolId)
     }
+
+    private val bus = RuleRecognizer(
+        listOf(
+            IntentSpec(
+                "bus.stop",
+                sentences = listOf("תחנה {stop}", "{stop}"),
+                slots = mapOf("stop" to SlotSpec(SlotType.PLACE, required = true, known = Known.STOPS)),
+            ),
+            IntentSpec(
+                "bus.code",
+                sentences = listOf("תחנה {code}", "{code:4-6!}"),
+                slots = mapOf("code" to SlotSpec(SlotType.INTEGER, required = true)),
+            ),
+            IntentSpec(
+                "bus.line",
+                sentences = listOf("{line:1-3!} [ב]{stop!}", "{line:1-3!} [ב]{code:3-6!}"),
+                slots = mapOf(
+                    "line" to SlotSpec(SlotType.INTEGER, required = true),
+                    "stop" to SlotSpec(SlotType.PLACE, known = Known.STOPS),
+                    "code" to SlotSpec(SlotType.INTEGER),
+                ),
+            ),
+        ),
+        global,
+        config,
+    )
+
+    private val stops =
+        RecognitionContext(NOW, known = mapOf(Known.STOPS to InstalledApps(listOf("הדקל", "כיכר השעון"))))
+
+    @Test
+    fun `a known name alone is a request, and another one is not`() {
+        val stop = bus.recognize("כיכר השעון", stops).first()
+        assertEquals("bus.stop", stop.toolId)
+        assertEquals(1.0, stop.score)
+        assertEquals(SlotType.PLACE, (stop.params.getValue("stop") as SlotValue.Entity).type)
+        for (text in listOf("כיכר הפרחים", "כיכר השעון מחר", "ליד כיכר השעון")) {
+            assertTrue(bus.recognize(text, stops).none { it.toolId == "bus.stop" && it.score >= 0.6 }, text)
+        }
+        assertTrue(bus.recognize("כיכר השעון", RecognitionContext(NOW)).isEmpty())
+    }
+
+    @Test
+    fun `without a word of the template a name that is not known is a guess after a letter only`() {
+        assertTrue(bus.recognize("5 כיכר השעון", stops).first().score >= config.executeThreshold)
+        assertTrue(bus.recognize("5 בהדקל", stops).first().score >= config.executeThreshold)
+        val guess = bus.recognize("5 בגן הוורדים", stops).first()
+        assertEquals("bus.line", guess.toolId)
+        assertTrue(guess.score < config.executeThreshold && guess.score >= config.suggestThreshold, "$guess")
+        assertTrue(bus.recognize("5 תפוחים", stops).isEmpty())
+    }
+
+    @Test
+    fun `how many digits a number has tells a line from a stop`() {
+        fun values(text: String) = bus.recognize(text, stops).firstOrNull()?.let { reading ->
+            reading.toolId to reading.params.mapValues { (it.value as SlotValue.Number).value.toInt() }
+        }
+        assertEquals("bus.line" to mapOf("line" to 5, "code" to 1234), values("5 1234"))
+        assertEquals("bus.line" to mapOf("line" to 71, "code" to 541), values("71 541"))
+        assertEquals("bus.code" to mapOf("code" to 1234), values("1234"))
+        assertEquals("bus.code" to mapOf("code" to 1234), values("תחנה 1 234"))
+        assertEquals("bus.code" to mapOf("code" to 1202), values("תחנה 12 02"))
+        assertEquals("bus.code" to mapOf("code" to 40), values("תחנה 40"))
+        assertEquals(null, values("40"))
+    }
 }

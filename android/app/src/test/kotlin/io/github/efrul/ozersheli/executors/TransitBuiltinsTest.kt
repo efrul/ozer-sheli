@@ -110,6 +110,15 @@ class TransitBuiltinsTest {
         assertEquals("2186", moovidos.asked.last().getString("code"))
     }
 
+    @Test
+    fun `the departures of several lines`() = runTest {
+        val moovidos = FakeMoovidos(mapOf("stop" to stop))
+        val both = TransitDepartures(moovidos).invoke(mapOf("stop" to "2186", "line" to "74 ו-18"), context)
+        assertEquals("בתחנה סילבר/הדקל:\nקו 74 לרמות: ב-09:10", both.data["text"])
+        val none = TransitDepartures(moovidos).invoke(mapOf("stop" to "2186", "line" to "18 32"), context)
+        assertEquals("בתחנה סילבר/הדקל אין יציאות קרובות של קווים 18 ו-32.", none.data["text"])
+    }
+
     /** "קו 74 בסילבר": of a name that the assistant does not know, the letter before it is taken for a part of it. */
     @Test
     fun `a stop that is not found is looked for without the letter before its name`() = runTest {

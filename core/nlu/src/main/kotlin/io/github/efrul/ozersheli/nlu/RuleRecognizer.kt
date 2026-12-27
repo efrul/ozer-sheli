@@ -303,8 +303,9 @@ class RuleRecognizer @JvmOverloads constructor(
         while (ti >= 0) {
             val t = templates[ti]
             val intent = intents[t.intentIndex]
-            // A template that is only an app slot reads nothing when the device's apps are not known.
-            if ((context.kinds == null || intent.kind in context.kinds) && !(t.onlyApp && context.apps.isEmpty)) {
+            // A template that is only a slot of names reads nothing when the device does not know any.
+            val names = t.onlyName?.let { context.names(it)?.isEmpty == false } ?: true
+            if ((context.kinds == null || intent.kind in context.kinds) && names) {
                 val m = matcher.match(t)?.let { known(said(it, intent), intent, context) }
                 if (m != null) {
                     val prev = bestByIntent[t.intentIndex]
@@ -323,7 +324,7 @@ class RuleRecognizer @JvmOverloads constructor(
         fuzzy,
         commandForms,
         negations,
-        context.apps,
+        context::names,
         verbsOf,
         places,
         context.zmanim,
@@ -339,19 +340,23 @@ class RuleRecognizer @JvmOverloads constructor(
 
     /**
      * [m] with its values checked against the names the device knows (U64): one that is a known name counts as a list
-     * item, and one that is none lowers the score by [UNKNOWN_NAME]. A template that is only an app slot already
-     * matches installed apps only.
+     * item, and one that is none lowers the score by [UNKNOWN_NAME]. A template that is only a slot of names already
+     * matches names only. In one with no word of its own ("{line} ב{stop}") the name alone says what was meant: one
+     * that the device does not know is a guess after a letter ("5 בכיכר השעון"), and no match without it ("5 תפוחים").
      */
-    private fun known(m: TemplateMatch, intent: IntentSpec, context: RecognitionContext): TemplateMatch {
-        if (m.template.onlyApp) return m
+    private fun known(m: TemplateMatch, intent: IntentSpec, context: RecognitionContext): TemplateMatch? {
+        if (m.template.onlyName != null) return m
+        val wordless = m.template.wordless
         var found = 0
         var unknown = 0
         for (c in m.captures) {
             val spec = intent.slots[c.name] ?: continue
-            val kind = spec.known ?: if (spec.type == SlotType.APP) Known.APPS else continue
             // No apps means they are not known; a kind given with no names (no automation saved) is known and empty.
-            val names = (if (kind == Known.APPS) context.apps.takeUnless { it.isEmpty } else context.known[kind])
-                ?: continue
+            val names = context.names(spec.kindOfNames ?: continue)
+            if (names == null) {
+                if (wordless && spec.known != null) unknown++
+                continue
+            }
             val text = when (val v = c.value) {
                 is SlotValue.Text -> v.value
                 is SlotValue.Entity -> v.query
@@ -361,6 +366,9 @@ class RuleRecognizer @JvmOverloads constructor(
             if (names.distance(words) != null) found++ else unknown++
         }
         if (found == 0 && unknown == 0) return m
+        if (wordless && unknown > 0) {
+            return if (m.literalWords > 0) m.withScore(m.score * GUESSED_NAME, unknown = unknown) else null
+        }
         // A word of the tool's own besides the verb ("תפעילו את האוטומציה…", "את המאקרו…") says what was meant: an
         // unknown name lowers only a reading that is the verb and the name.
         if (found == 0 && m.literalWords > NAME_ONLY_WORDS) return m
@@ -660,6 +668,9 @@ class RuleRecognizer @JvmOverloads constructor(
 
         /** The score of a reading whose value is no name of its kind, of those the device knows (U64). */
         const val UNKNOWN_NAME = 0.95
+
+        /** What is left of a reading by a letter and a name that the device does not know: it is offered, not done. */
+        const val GUESSED_NAME = 0.8
 
         /** The score of a reading that lacks a value which only the request can give ([SlotSpec.asked]). */
         const val UNSAID_VALUE = 0.8

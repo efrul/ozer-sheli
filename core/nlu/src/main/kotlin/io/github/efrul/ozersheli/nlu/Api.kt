@@ -94,7 +94,10 @@ data class SlotSpec(
      * sunset would be the hour of every day.
      */
     val byZmanim: Boolean = false,
-)
+) {
+    /** The kind of names the value is ([Known]), or null when any value goes. */
+    val kindOfNames: String? get() = known ?: if (type == SlotType.APP) Known.APPS else null
+}
 
 /** The calendar a day of a month was said by: "כ״ו בטבת" or "5 בינואר". */
 enum class SaidCalendar { HEBREW, GREGORIAN }
@@ -109,6 +112,21 @@ object Known {
 
     /** The names of the places the user saved, besides home and work. */
     const val PLACES = "places"
+
+    /** The names of the people in the contacts. */
+    const val CONTACTS = "contacts"
+
+    /** The names of the bus stops the user asked about before. */
+    const val STOPS = "stops"
+
+    /** The names of the lists. */
+    const val LISTS = "lists"
+
+    /** The titles of the notes. */
+    const val NOTES = "notes"
+
+    /** The artists in the music on the phone. */
+    const val ARTISTS = "artists"
 }
 
 /** One tool as the recognizer sees it. */
@@ -362,7 +380,10 @@ data class RecognitionContext(
     val known: Map<String, InstalledApps> = emptyMap(),
     /** When the zmanim are where the user is, for a request that says a time by one ("לפני השקיעה"); null: not known. */
     val zmanim: Zmanim? = null,
-)
+) {
+    /** The names of [kind] ([Known]) that the device knows, or null when it does not know them. */
+    fun names(kind: String): InstalledApps? = if (kind == Known.APPS) apps.takeUnless { it.isEmpty } else known[kind]
+}
 
 /**
  * The names of the apps installed on the device, their labels and the names people call them by ("וואטסאפ",
