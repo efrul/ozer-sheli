@@ -133,8 +133,8 @@ class DailyLearning(private val dates: HebrewDates = HebrewDates()) {
 
         /** The first chapter of Tehillim of each day of the month. */
         val TEHILLIM = listOf(
-            1, 10, 18, 23, 29, 35, 39, 44, 49, 55, 60, 66, 69, 72, 77, 79, 83, 88, 90, 97, 104, 106, 108, 113, 119, 119, 120,
-            135, 140, 145,
+            1, 10, 18, 23, 29, 35, 39, 44, 49, 55, 60, 66, 69, 72, 77, 79, 83, 88, 90, 97, 104, 106, 108, 113, 119, 119,
+            120, 135, 140, 145,
         )
 
         /** The sections of the Mishneh Torah with how many chapters each has. */
