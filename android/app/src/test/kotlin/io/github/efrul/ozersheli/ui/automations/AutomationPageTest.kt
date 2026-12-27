@@ -97,7 +97,7 @@ class AutomationPageTest {
     fun everyTileOfThePickersIsAToolOfThePacks() = runBlocking {
         val tools = graph.engine.automationTools()
         val ids = tools.map { it.id }.toSet()
-        val tiles = AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)
+        val tiles = (AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)).flatMap { it.tiles }
         assertEquals("not under a tool's name, but in words of the app", emptyList<String>(), named(tiles))
         tiles.flatMap { tile -> (tile.opens as? Opens.Options)?.options.orEmpty() }.forEach { option ->
             assertTrue(option.call.call, option.call.call in ids)

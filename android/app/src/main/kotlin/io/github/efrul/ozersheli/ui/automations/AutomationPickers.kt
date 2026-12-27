@@ -195,7 +195,7 @@ fun DoPanel(
     PartPanel(
         title = stringResource(R.string.pick_do),
         tiles = remember(ready.isEmpty()) {
-            listOfNotNull(AutomationTiles.ready.takeIf { ready.isNotEmpty() }) + AutomationTiles.actions
+            if (ready.isEmpty()) AutomationTiles.actions else AutomationTiles.actionsWithReady
         },
         current = current,
         preview = { null },
@@ -235,14 +235,14 @@ fun DoPanel(
 }
 
 /**
- * A [Panel] with [tiles], and after a tap on one of them what it opens. [above] comes over the tiles. While the [tiles] are null it says that they are on their way. A place
- * that is added on the way ([places]) is the one that is picked. [picks] is what the tiles of apps, of the phone's
- * settings and of intents have to choose from.
+ * A [Panel] with [tiles] in their groups, and after a tap on one of them what it opens. [above] comes over the tiles.
+ * While the [tiles] are null it says that they are on their way. A place that is added on the way ([places]) is the one
+ * that is picked. [picks] is what the tiles of apps, of the phone's settings and of intents have to choose from.
  */
 @Composable
 private fun PartPanel(
     title: String,
-    tiles: List<PartTile>?,
+    tiles: List<TileGroup>?,
     current: PlanCall?,
     preview: Preview,
     onPick: (PlanCall) -> Unit,
@@ -256,7 +256,7 @@ private fun PartPanel(
 ) {
     // Only with the tiles is it known what [current] opens, and they may come after the panel.
     var tile by remember(tiles == null) {
-        mutableStateOf(current?.let { call -> tiles?.firstOrNull { it.opens.asksFor(call) } })
+        mutableStateOf(current?.let { call -> tiles?.flatMap { it.tiles }?.firstOrNull { it.opens.asksFor(call) } })
     }
     val open = tile
     // Of the day's times, the one whose form is open. Until one is chosen they are all listed.
@@ -320,17 +320,20 @@ private fun PartPanel(
             null, is Opens.Part -> {
                 above()
                 if (tiles == null) LoadingPage(Modifier.height(LOADING_HEIGHT))
-                TileGrid(
-                    tiles = tiles.orEmpty().map { each ->
-                        PickTile(each.icon, each.label.said()) {
-                            when (val then = each.opens) {
-                                is Opens.Part -> onPick(then.call)
-                                else -> tile = each
+                tiles.orEmpty().forEach { group ->
+                    group.title?.let { GroupTitle(stringResource(it)) }
+                    TileGrid(
+                        tiles = group.tiles.map { each ->
+                            PickTile(each.icon, each.label.said()) {
+                                when (val then = each.opens) {
+                                    is Opens.Part -> onPick(then.call)
+                                    else -> tile = each
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
-                )
+                        },
+                        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                    )
+                }
             }
 
             is Opens.Options -> RowGroup {

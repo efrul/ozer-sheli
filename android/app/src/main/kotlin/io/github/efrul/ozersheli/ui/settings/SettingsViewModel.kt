@@ -18,6 +18,7 @@ import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.engine.ChoiceStore
+import io.github.efrul.ozersheli.nlu.HeardFix
 import io.github.efrul.ozersheli.packs.BuiltinPacks
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.SecureSettings
@@ -157,6 +158,8 @@ class SettingsViewModel(private val graph: AppGraph, private val opened: Setting
         state.copy(alertStyle = style, fullScreenAllowed = graph.capabilities.canShowFullScreen())
     }.combine(combine(graph.settings.wikiFile, refreshes) { _, _ -> graph.wiki.file() }) { state, wiki ->
         state.copy(wiki = wiki)
+    }.combine(graph.settings.hearing) { state, hearing ->
+        state.copy(hearing = hearing.map { (heard, meant) -> HeardFix(heard, meant) })
     }.combine(wikiRefused) { state, refused ->
         state.copy(wikiRefused = refused)
     }.flowOn(Dispatchers.IO).combine(defaultApps) { state, apps ->
@@ -274,6 +277,14 @@ class SettingsViewModel(private val graph: AppGraph, private val opened: Setting
 
     fun setListenAfterQuestion(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setListenAfterQuestion(enabled) }
+    }
+
+    /** Keeps [after] in place of [before]; null for either is none. */
+    fun setHearing(before: HeardFix?, after: HeardFix?) {
+        viewModelScope.launch {
+            if (before != null && before.heard != after?.heard) graph.settings.setHearing(before.heard, null)
+            if (after != null) graph.settings.setHearing(after.heard, after.meant)
+        }
     }
 
     fun setListeningSound(enabled: Boolean) {

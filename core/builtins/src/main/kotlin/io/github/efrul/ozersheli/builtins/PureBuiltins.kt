@@ -685,6 +685,19 @@ object BuiltinCatalog {
             r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),
+        spec(
+            "notes.read",
+            "הקראת פתק",
+            mapOf("note" to p(ParamType.TEXT), "id" to p(ParamType.NUMBER)),
+            r(
+                "title" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+                "summary" to ValueType.TEXT,
+                "more" to ValueType.BOOLEAN,
+            ),
+            ToolKind.QUERY,
+            since = "0.5",
+        ),
         spec("notes.open", "פתיחת פתק", null),
         spec(
             "apps.actions",
@@ -1156,6 +1169,37 @@ object BuiltinCatalog {
             ToolKind.ACTION,
             description = "Says text aloud with the phone's Hebrew voice, and waits until it was said. Not spoken in " +
                 "silent mode without headphones. Fails with no_voice when the phone has no Hebrew voice.",
+            since = "0.5",
+        ),
+        spec(
+            "hearing.fix",
+            "תיקון שמיעה",
+            mapOf("heard" to p(ParamType.TEXT, true), "meant" to p(ParamType.TEXT, true)),
+            r(
+                "heard" to ValueType.TEXT,
+                "meant" to ValueType.TEXT,
+                "again" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            description = "Keeps that what speech recognition writes as heard is meant: from then on it is put right " +
+                "before a spoken request is understood. again is the last request, put right.",
+            since = "0.5",
+        ),
+        spec(
+            "hearing.list",
+            "תיקוני השמיעה",
+            emptyMap(),
+            r("count" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            since = "0.5",
+        ),
+        spec(
+            "hearing.forget",
+            "מחיקת תיקון שמיעה",
+            mapOf("word" to p(ParamType.TEXT, true)),
+            r("removed" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
             since = "0.5",
         ),
         spec(

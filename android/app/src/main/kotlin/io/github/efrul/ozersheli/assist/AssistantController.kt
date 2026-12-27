@@ -2,12 +2,15 @@ package io.github.efrul.ozersheli.assist
 
 import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.nlu.HeardFix
+import io.github.efrul.ozersheli.nlu.HeardWords
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
@@ -84,6 +87,8 @@ class AssistantController(
      * request as usual.
      */
     private val byName: suspend (Request) -> Response? = { null },
+    /** The personal hearing fixes, which put right what was said and never what was typed (docs/platform/speech.md §5.2). */
+    private val hearing: suspend () -> List<HeardFix> = { emptyList() },
 ) {
     private val mutableState = MutableStateFlow(AssistantUiState())
     val state: StateFlow<AssistantUiState> = mutableState.asStateFlow()
@@ -104,6 +109,12 @@ class AssistantController(
      * answer and by [reset].
      */
     private var listenFor: String? = null
+
+    /** The [hearing] fixes, read again each time that the microphone opens. */
+    private var fixes: List<HeardFix> = emptyList()
+
+    /** The last request that was spoken, until another one is asked: what is typed next may put a word of it right. */
+    private var spoken: Request? = null
 
     /** The request the card on screen answers, for a host that runs it again elsewhere ([AccessHandoff]). */
     val lastAsked: Request? get() = lastRequest
@@ -181,6 +192,7 @@ class AssistantController(
             )
         }
         scope.launch {
+            fixes = orElse(fixes) { hearing() }
             val words = orElse(emptyList()) { biasing() }
             if (state.value.phase == AssistantPhase.LISTENING) mic.start(words, ::onSpeech)
         }
@@ -413,9 +425,9 @@ class AssistantController(
 
             is SpeechEvent.Final -> {
                 mutableLevel.value = 0f
-                submit(
-                    request(event.hypotheses.first(), InputSource.VOICE).copy(alternatives = event.hypotheses.drop(1)),
-                )
+                // What was heard as it is stays the last guess, for a word that was meant this time.
+                val said = (event.hypotheses.map { HeardWords.fix(it, fixes) } + event.hypotheses.first()).distinct()
+                submit(request(said.first(), InputSource.VOICE).copy(alternatives = said.drop(1)))
             }
 
             is SpeechEvent.Error -> if (event.error == SpeechError.NO_MATCH && state.value.result != null) {
@@ -438,7 +450,19 @@ class AssistantController(
         // The answer to a question is that question's, and what is said to one tool ("הכתבה") is that tool's, also when
         // it is the name of an action or a command of the user's own.
         val asked = mutableState.value.result?.awaitingAnswer == true || listenFor != null
-        runEngine(request, back = back) { (if (asked) null else byName(request)) ?: engine.handle(request) }
+        val fix = learned(request)
+        runEngine(request, back = back, learned = fix) {
+            (if (asked) null else byName(request)) ?: engine.handle(request)
+        }
+    }
+
+    /** What [request] says that the one spoken right before it was heard wrong in, when it is typed ([HeardWords]). */
+    private fun learned(request: Request): HeardFix? {
+        val before = spoken
+        spoken = request.takeIf { it.source == InputSource.VOICE }
+        if (before == null || request.source != InputSource.TYPED) return null
+        val said = before.now?.plusMinutes(LEARN_MINUTES) ?: return null
+        return if (request.now?.isAfter(said) == true) null else HeardWords.difference(before.text, request.text)
     }
 
     /**
@@ -466,6 +490,7 @@ class AssistantController(
         quiet: Boolean = false,
         after: () -> Unit = {},
         back: AssistantUiState? = null,
+        learned: HeardFix? = null,
         call: suspend () -> Response,
     ) {
         job?.cancel()
@@ -491,7 +516,7 @@ class AssistantController(
                 if (request != null) scope.launch { orElse(Unit) { onHandled(request, response) } }
                 return@launch
             }
-            val answer = response.toResultUi(otherLabel)
+            val answer = response.toResultUi(otherLabel).offering(learned?.takeIf { response.isUnderstood() })
             // An answer to a tapped row can go back to the card it was on, one card at a time.
             val shown = if (back == null) answer else answer.copy(actions = listOf(ResultAction.BACK) + answer.actions)
             mutableState.value = AssistantUiState(
@@ -507,6 +532,16 @@ class AssistantController(
             // With the voice off the question is only read, so its answer is listened to at once.
             if (!speak(response) { listenForAnswer(shown) }) listenForAnswer(shown)
         }
+    }
+
+    /** Whether the request was understood, so that a word that was put right in it is the right one. */
+    private fun Response.isUnderstood(): Boolean = this is Response.Done || this is Response.NeedsConfirmation
+
+    /** With a last chip that keeps [fix]: the request that does it, "אמרתי נועם, לא נועה". */
+    private fun ResultUi.offering(fix: HeardFix?): ResultUi {
+        if (fix == null) return this
+        val words = "אמרתי ${fix.meant}, לא ${fix.heard}"
+        return copy(chips = chips + ChipItem(words, OzerIcons.Mic, ChipKeys.say(words)))
     }
 
     /** Reads [response] aloud when "תשובה בקול" says so, and [then] goes on. False when there is nothing to say. */
@@ -534,5 +569,8 @@ class AssistantController(
 
     companion object {
         const val HELP_REQUEST = "עזרה"
+
+        /** How long after a request was spoken what is typed may put it right. */
+        private const val LEARN_MINUTES = 2L
     }
 }

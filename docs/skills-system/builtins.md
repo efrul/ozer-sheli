@@ -50,6 +50,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | מזהה | גרסה |
 |---|---|
 | `notes.create`, `notes.append`, `notes.search`, `notes.open`, `notes.delete` | 0.1 |
+| `notes.read` | 0.5 |
 | `reminders.create`, `reminders.list`, `reminders.complete`, `reminders.snooze`, `reminder.notify` | 0.1 |
 
 `notes.create` מקבל `text`, או `title` ו-`body`. בלי `title`, המילים שלפני נקודתיים הן הכותרת: "קוד הכניסה: 4821" הוא פתק
@@ -75,6 +76,10 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 
 `notes.append` מקבל `text`, ו-`id` או `note` (הכותרת, מילים מהפתק, או "האחרון" מ-0.5), ומחזיר `id`, `title` ו-`text`. בלי אף אחד
 מהם הוא מוסיף לפתק שנערך אחרון, וכשאין פתק כזה הוא נכשל. לפתק שהוא רשימת סימון הוא מוסיף שורה (0.5), ולא טקסט שלא רואים.
+
+`notes.read` (0.5) קורא פתק אחד: `id`, או `note` (הכותרת, מילים מהפתק או "האחרון"), ובלי אף אחד מהם הפתק שנכתב אחרון. הוא מחזיר
+`id`, `title`, `text`, ‏`summary` ("רעיונות: טיול לכנרת"; ברשימת סימון, השורות שלא סומנו), `count` (כמה שורות כאלה) ו-`more` (הפתק ארוך,
+ו-`summary` נקטע). כשאף פתק לא מתאים הוא נכשל.
 
 `notes.delete` (מומש באפליקציה מ-0.3) מקבל `id`, או `note`: הכותרת או מילים מהפתק ("החניה"), ומוחק פתק אחד. "האחרון"
 או "הפתק האחרון" (מ-0.5) הם הפתק שנכתב אחרון, ולא פתק שהמילה כתובה בו. מ-0.5 הפתק עובר לאשפה, ונמחק לגמרי אחרי 30 יום.
@@ -112,6 +117,11 @@ Waze (`navigate.saved` ב-`core.navigation`).
 `assistant.repeat` מחזיר `text`: מה שהעוזר אמר או שאל אחרון ("חזור על זה"), ובצעד של תוכנית את מה שאמר הצעד שלפניו. בחירה בין אפשרויות ("התכוונתם ל…?") לא
 נשמרת. בלי תשובה קודמת הוא נכשל.
 
+`hearing.fix` מקבל `heard` ו-`meant`, ושומר שמה שנשמע כ-`heard` הוא `meant`, בכל בקשה שנאמרת מאז
+([speech.md §5.2](../platform/speech.md#52-תיקוני-שמיעה-אישיים)). הוא מחזיר `heard`, `meant`, `text` ו-`again`: הבקשה האחרונה, מתוקנת, או ריק כשהמילה לא
+הייתה בה. הוא נכשל כששתי המילים זהות או לא נשמעות דומה. `hearing.list` מחזיר `count`, `items` ו-`text`, ו-`hearing.forget` מקבל `word`, מה שנשמע או מה
+שהייתה הכוונה, ומחזיר `removed` ו-`text`. לשתי הפעולות יש ביטול.
+
 `assistant.help` מחזיר `examples`, בקשות להתחיל מהן (לכל אחת `text` ו-`icon`), ו-`summary`, אותן בקשות במשפט אחד. מ-0.5
 החבילה יכולה לתת אותן ב-`args`: `examples: [{ text: "תתקשרו לאמא", icon: call }]`. בלי `examples` הוא בוחר משפט אחד מכל
 קטגוריה, בלי אייקון.
@@ -133,6 +143,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
 | `assistant.undo`, `assistant.help` | 0.1 |
 | `assistant.repeat` | 0.3 |
+| `hearing.fix`, `hearing.list`, `hearing.forget` | 0.5 |
 | `places.saved` | 0.3 |
 | `places.remember` | 0.4 |
 | `screen.read` | 0.3 |
@@ -213,7 +224,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `bluetooth.connect` | מכשיר בלוטות׳ שכבר מותאם לטלפון: `device` (השם שנאמר. שם באנגלית נמצא גם לפי איך שהוא נשמע בעברית: "ג'יי בי אל"), `kind` (`headphones`, `car`, `speaker`, `watch`, ובשם של מותג `airpods` ו-`buds`: אוזניות בשם הזה לפני אחרות), `on` (`on`, ברירת המחדל, או `off`) → `done` (האם זה באמת כך עכשיו), `name`, `on`, `via` (`phone`, ‏`panel`, או `none` כשזה כבר היה כך), `items` (כשכמה מתאימים, או אף אחד: `name`, `detail`, `icon`, ו-`request` שמחברת אותו), `ask`, `text` ("התחברתי ל-JBL Flip 5."). שם מלא של מכשיר גובר על מילה שמשותפת לכמה, ולכן `request` של שורה מגיעה תמיד למכשיר של השורה. בלי `device` ו-`kind`, היחיד שיש. בלוטות׳ כבוי נדלק קודם. עד אנדרואיד 10 דרך הפרופילים של השמע; מאנדרואיד 11 רק למערכת מותר, ולכן ברוט (`BluetoothRoot`, [ADR-0017](../adr/0017-root-and-secure-settings.md)). בלי רוט נפתחות הגדרות הבלוטות׳, והתשובה אומרת במה לגעת | `BLUETOOTH_CONNECT` (מאנדרואיד 12) | 0.5 |
 | `bluetooth.devices` | המכשירים שמותאמים לטלפון → `count`, `connected` (השמות של המחוברים), `items` (כמו ב-`bluetooth.connect`, המחוברים ראשונים), `ask` ("להתחבר לאחד מהם?"), `text` ("מחובר עכשיו: JBL Flip 5.") | `BLUETOOTH_CONNECT` (מאנדרואיד 12) | 0.5 |
 | `wiki.answer` | מה כתוב על `query` בקובץ ויקיפדיה (ZIM) שנבחר בהגדרות ([ADR-0023](../adr/0023-own-zim-reader.md)) → `file` (האם נבחר קובץ. בלי קובץ אין `text`, והחבילה מחפשת ברשת), `found`, `title` (השם של הערך), `more` (האם ל"המשך" יש מה לומר), `items` (המשמעויות של שם שיש לו כמה: `name`, `detail`, ו-`request` שפותחת אותה), `text` ("רמב״ם, מתוך ויקיפדיה. …", "לאיזו משמעות של תות הכוונה? …", "אין ערך על … בוויקיפדיה שבטלפון.", או שהקובץ לא במקום שלו). הטקסט הוא הפתיח, עד סוף משפט, בערך 160 עד 420 אותיות. הקובץ נפתח לכל בקשה ונסגר אחריה | – | 0.5 |
-| `wiki.fact` | פרט אחד (`what`) מהערך של `query` ← כמו `wiki.answer`, ועוד `question` ("מקום הלידה של הרצל": מה לחפש ברשת כשאין קובץ). `what`: ‏`born_where`, `born_when`, `died_where`, `died_when`, `buried`, `age`, `spouse`, `children`, `capital`, `population`, `language`, `area`, `height`, `length`, `founded`, `founders`, `author`, `composer`, `father`, `mother`, `continent`, `anthem`, `happened`. התשובה מתיבת המידע של הערך, מהשנים שאחרי השם בפתיח, או מהמשפט שאומר אותה; `found` הוא false כשהיא לא שם. הגיל של מי שחי מחושב להיום. "המשך" אחריה קורא את הערך | – | 0.5 |
+| `wiki.fact` | פרט אחד (`what`) מהערך של `query` ← כמו `wiki.answer`, ועוד `question` ("מקום הלידה של הרצל": מה לחפש ברשת כשאין קובץ). `what`: ‏`born_where`, `born_when`, `died_where`, `died_when`, `buried`, `age`, `spouse`, `children`, `capital`, `population`, `language`, `area`, `height`, `length`, `founded`, `founders`, `author`, `composer`, `inventor`, `invented`, `father`, `mother`, `continent`, `anthem`, `happened`. התשובה מתיבת המידע של הערך, מהשנים שאחרי השם בפתיח, או מהמשפט שאומר אותה; `found` הוא false כשהיא לא שם. הגיל של מי שחי מחושב להיום. "המשך" אחריה קורא את הערך | – | 0.5 |
 | `wiki.next` | החלק הבא של הערך ש-`wiki.answer` פתח בעשר הדקות האחרונות → `open` (האם יש כזה. בלעדיו אין `text`), `title`, `more`, `text` ("רמב״ם, המשך. …", או "זה כל מה שיש בקובץ על רמב״ם."). מה פתוח נשמר בזיכרון בלבד | – | 0.5 |
 | `media.session` | `MediaSessionManager.getActiveSessions` דרך מאזין ההתראות: בלי `command`, מה מתנגן → `playing`, `title`, `artist`, `app`, `package`, `text` ("מתנגן עכשיו ב-Samsung Music: ירושלים של זהב, נעמי שמר.", או "אף נגן לא מנגן עכשיו."). עם `command` (`play`, `pause`, `next`, `previous`, `stop`) ו-`app` (חבילה, או חלק משם האפליקציה), הפקודה מגיעה לנגן הזה, ולא לנגן שניגן אחרון כמו ב-`media.control` → `done`, `app`. בלי גישה להתראות נכשל עם `permission android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`, והכרטיס פותח את המסך שלה | גישה להתראות | 0.3 |
 | `screen.read` | `onHandleAssist`: הטקסט ומספרי הטלפון של המסך שמעליו נפתח העוזר, ומ-0.5 `addresses`, `address` (הראשונה) ו-`gist` (השורה האחרונה שאומרת משהו, לתזכורת "על זה") ([פירוט](#נתונים-של-העוזר-פלטפורמה-room)) | ניסיוני. בעוזר ברירת המחדל, כשההגדרה "שימוש בטקסט מהמסך" מופעלת, או עם "פעולות רוט" | 0.3 |
