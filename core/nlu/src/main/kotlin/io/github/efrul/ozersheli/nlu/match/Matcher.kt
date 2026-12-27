@@ -314,6 +314,7 @@ internal class MatchContext(
         }
         if (type == SlotType.PLACE && (keys + keyOf(lattice.tokenOf(start))).any(::isNotOfPlace)) return false
         if (type != SlotType.LIST && keys.indices.any { asksIn(keys, it) }) return false
+        if (type == SlotType.CONTACT && cutsContact(start, end)) return false
         val installed = { type == SlotType.APP && apps.distance(words) != null }
         if (endsWithWhen(words, start, end, type) && !installed()) return false
         if (type == SlotType.PLACE) return isPlaceName(words, keys, start, end, nameStarted)
@@ -324,6 +325,16 @@ internal class MatchContext(
         if (type == SlotType.CONTACT && (first until last).any { tokens[it].type in numeric }) return false
         if ((first until last).all { tokens[it].type in numeric || tokens[it].type == TokenType.PUNCT }) return false
         return HebrewNumbers.parseWords(words) == null
+    }
+
+    /** Whether a known contact is called by the words from [start] and on after [end]: "רונית" of "רונית לב". */
+    private fun cutsContact(start: Int, end: Int): Boolean {
+        val most = maxWords(Known.CONTACTS)
+        if (most < 2 || !lattice.isBoundary(end)) return false
+        val last = minOf(lattice.tokenOf(start) + most, lattice.tokens.size)
+        return (lattice.tokenOf(end) + 1..last).any { token ->
+            knownName(Known.CONTACTS, start, lattice.boundaryNode(token)) == 0.0
+        }
     }
 
     /** Whether the word [key] starts a clause that says when or if: "אמא | כשאני יוצא", "אמא | אם הסוללה חלשה". */

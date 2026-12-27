@@ -2,6 +2,12 @@
 
 שינויים בחבילה `core.reminders`. הפורמט לפי [Keep a Changelog](https://keepachangelog.com/he/1.1.0/), והגרסאות לפי SemVer.
 
+## [0.2.7] - 2026-12-27
+
+### נוסף
+
+- `reminders.create`: "תזכירו" לבד שואל על מה להזכיר.
+
 ## [0.2.6] - 2026-12-22
 
 ### נוסף

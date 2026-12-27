@@ -110,6 +110,8 @@ tools:
         - "~call [ל]{contact} [בטלפון|בסלולרי]"
         - "(לדבר|לשוחח) [בטלפון] עם {contact}"
         - "~do [לי] (טלפון|שיחה|צלצול) ל{contact}"
+        # Nothing but the verb: what is missing is asked.
+        - "(~call|~dial|שיחה|חיוג)"
     examples:
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
@@ -140,6 +142,8 @@ tools:
         params: { contact: "ליה" }
       - text: "נעמי שמר תחייגי"
         params: { contact: "נעמי שמר" }
+      - "תתקשרו"
+      - "להתקשר"
     negatives:
       - "מד״א חיוג"
       - "חיוג למשטרה"

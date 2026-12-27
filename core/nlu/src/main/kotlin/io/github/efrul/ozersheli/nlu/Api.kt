@@ -148,6 +148,8 @@ data class IntentSpec(
      * ([Lexicon.overlay]): other packs never see its verbs, rules, fillers or lists. Tools of one pack share it.
      */
     val lexicon: Lexicon = Lexicon(),
+    /** What the tool is called: said alone, a name is a request for it ("ניווט ליעד", docs/nlu/stage1-rules.md §2.8). */
+    val names: List<String> = emptyList(),
 )
 
 data class VerbForms(

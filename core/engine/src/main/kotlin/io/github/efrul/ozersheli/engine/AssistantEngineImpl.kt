@@ -1279,7 +1279,20 @@ class DefaultAssistantEngine(
             return proceed(fresh.copy(params = params), text, now, pending.confirmed)
         }
         val combined = "${pending.utterance} $text"
-        val again = recognize(combined, context).firstOrNull { it.toolId == tool.id }
+        val readings = recognize(combined, context)
+        val lead = if (Choice.isNamed(tool.name.text, pending.utterance)) leadOf(tool) else null
+        val led = lead?.let { recognize("$it $text", context) }.orEmpty().filter { it.score >= config.suggestThreshold }
+        // Nothing but a verb or the tool's name was said before, and with the answer it is another request: "תפתחו", "את
+        // הפתקים" is the notes screen, and no app called so.
+        val instead = (led.firstOrNull() ?: readings.firstOrNull())?.takeIf {
+            spec.type.slotType.takesAnyWords && pending.interpretation.params.isEmpty() && it.toolId != tool.id &&
+                it.missing.isEmpty() && it.score >= config.executeThreshold && it.specificity?.freeWords == 0
+        }
+        if (instead != null) {
+            question = null
+            return proceed(instead, combined, now, confirmed = false)
+        }
+        val again = led.firstOrNull { it.toolId == tool.id } ?: readings.firstOrNull { it.toolId == tool.id }
         val value = again?.params?.get(pending.param)
             ?: parseAnswer(text, spec, listEntries(tool, spec), now)
         if (value == null) {
@@ -1299,6 +1312,12 @@ class DefaultAssistantEngine(
         val next = pending.interpretation.copy(params = params, missing = emptyList())
         return proceed(next, combined, now, pending.confirmed)
     }
+
+    /**
+     * The word that requests of [tool] start with, by its first example ("תנווט"). After its name alone ("ניווט ליעד") an
+     * answer is read behind it: "לרמת גן" is a trip to רמת גן, and "הביתה" one home.
+     */
+    private fun leadOf(tool: Tool): String? = tool.examples.firstOrNull()?.text?.trim()?.substringBefore(' ')
 
     /** Goes on with [picked] as the answer to [pending], and keeps it for the next times when it came with [always]. */
     private suspend fun answered(

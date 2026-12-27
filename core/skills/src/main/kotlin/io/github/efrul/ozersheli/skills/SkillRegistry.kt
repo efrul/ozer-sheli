@@ -100,6 +100,7 @@ class SkillRegistry private constructor(
                 },
                 priority = registered.priority,
                 lexicon = packLexicon(registered.pack!!.id),
+                names = listOfNotNull(tool.name.he),
             )
         }
 

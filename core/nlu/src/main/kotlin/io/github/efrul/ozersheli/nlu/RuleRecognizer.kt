@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.nlu.match.PlaceNames
 import io.github.efrul.ozersheli.nlu.match.SlotCapture
 import io.github.efrul.ozersheli.nlu.match.SpokenValues
 import io.github.efrul.ozersheli.nlu.match.TemplateMatch
+import io.github.efrul.ozersheli.nlu.match.ToolNames
 import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HourByEvent
@@ -185,12 +186,37 @@ class RuleRecognizer @JvmOverloads constructor(
                 val spec = slots[reading.toolId].orEmpty()
                 reading.missing.all { spec[it]?.type == SlotType.DATETIME }
             },
-            recognizeSpan = { text, context -> recognize(text, context) },
+            recognizeSpan = ::recognizeSpan,
             hasTriggers = this.intents.any { it.kind == IntentKind.TRIGGER },
         )
     }
 
-    override fun recognize(text: String, context: RecognitionContext): List<Interpretation> =
+    override fun recognize(text: String, context: RecognitionContext): List<Interpretation> {
+        val readings = recognizeSpan(text, context)
+        // What a sentence says in full stays, for a name may also be a request of its own: "עזרה", "מחשבון".
+        val best = readings.firstOrNull()?.takeIf { it.score >= config.executeThreshold }?.specificity
+        if (best != null && best.whole && best.freeWords == 0) return readings
+        val named = names.read(text) { i, spec, words ->
+            val said = Tokenizer.tokenize(words).filter { it.type != TokenType.PUNCT }.map { it.text }
+            parsers[intentScope[i]].parse(spec, said, words, context.now)?.value
+        }.filter { context.kinds == null || kinds[it.toolId] in context.kinds }.map { reading ->
+            // "הדלקה וכיבוי של הגדרה" does not say which of them, and that is asked.
+            val command = commandSlots[reading.toolId]?.takeIf { it !in reading.params && it !in reading.missing }
+            if (reading.params.isEmpty() &&
+                command != null
+            ) {
+                reading.copy(missing = reading.missing + command)
+            } else {
+                reading
+            }
+        }
+        return named.ifEmpty { readings }
+    }
+
+    private val names = ToolNames(this.intents)
+
+    /** The readings of a request, or of a part of one: only a whole request is the name of a tool. */
+    private fun recognizeSpan(text: String, context: RecognitionContext): List<Interpretation> =
         recognizeRanked(text, context).map {
             HourByEvent.leaveOut(it, slots[it.toolId].orEmpty(), text, context.now, context.zmanim)
         }
