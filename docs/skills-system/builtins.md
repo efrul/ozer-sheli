@@ -154,7 +154,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
-| `minyanim.next` | `prayer` (`shacharit`, `mincha`, `arvit`), `shul` (מזהה או שם), `after`, `until` (שעות), `date`, `before` (משך, בשביל `remindAt`), `count` (כמה תפילות; בלי: 8) | `text`, `count`, `prayer`, `prayerName`, `shul`, `shulId`, `where` ("באוהל משה"), `time`, `date`, `at`, `remindAt`, `remindText`, ו-`items`: התפילות הבאות. כשאין, `count` הוא 0 ו-`none` אומר למה | 0.5 |
+| `minyanim.next` | `prayer` (`shacharit`, `mincha`, `arvit`), `shul` (מזהה או שם), `after`, `until` (שעות), `date`, `before` (משך, בשביל `remindAt`), `count` (כמה תפילות; בלי: 5) | `text`, `count`, `prayer`, `prayerName`, `shul`, `shulId`, `where` ("באוהל משה"), `time`, `date`, `at`, `remindAt`, `remindText`, ו-`items`: התפילות הבאות. כשאין, `count` הוא 0 ו-`none` אומר למה | 0.5 |
 | `minyanim.add` | `prayer`, `shul`, ו-`time`, או `zman` (מזהה של `zmanim.get`) עם `before` או `after`; `days` (בלי: ימי חול, ראשון עד חמישי) | `id`, `shul`, `shulId`, `added` (`false` כשהיא כבר שמורה), `text`. בית כנסת שאין בשם הזה נוסף. עם ביטול | 0.5 |
 | `minyanim.remind` | `prayer`, `shul`, `before` (בלי: רבע שעה), `off` | `count`, `text`. התזכורת היא לפני כל תפילה כזאת ששמורה, בכל פעם שהיא מגיעה, חוץ משבת וחג. עם ביטול | 0.5 |
 
