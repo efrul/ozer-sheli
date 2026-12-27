@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.platform.ModeAnswer
 import io.github.efrul.ozersheli.platform.MusicKind
 import io.github.efrul.ozersheli.platform.MusicPlayers
 import io.github.efrul.ozersheli.platform.MusicShelves
+import io.github.efrul.ozersheli.platform.PhoneSongs
 import io.github.efrul.ozersheli.platform.PlayerApp
 import io.github.efrul.ozersheli.platform.PlayerLink
 import io.github.efrul.ozersheli.platform.PlayerNow
@@ -25,8 +26,9 @@ import kotlinx.coroutines.delay
  * [MusicKind]), or with `order` (`shuffle`, `in_order`) anything of that name → `done`, `kind`, `title`, `player` and
  * `text` ("מנגן את האלבום הופעה חיה ב-Musicolet."). It finds the name in the library that the player shows, plays it
  * without opening a screen, and waits to hear that it plays. Several of one name, or none, are `items` to choose from.
- * A player that shows no library is asked in words, and on its own screen when it cannot be reached without one. A
- * folder that the player does not show is played by another player that does, and the answer says so.
+ * A player that shows no library is given the songs themselves when it takes them, or is asked in words, and on its own
+ * screen when it cannot be reached without one. A folder that the player has no way to is played by another player that
+ * has, and the answer says so.
  *
  * A name and nothing more is what every player takes by itself: the pack sends it, and here it only gets the words of
  * the answer.
@@ -48,7 +50,10 @@ class MusicStart(private val players: MusicPlayers) : Builtin {
         }
         val app = players.choose(Args.string(args, "player")) ?: return BuiltinResult.fail("music.start: no_player")
         val request = MusicRequest(app, name, kind, shuffle)
-        return (begin(request) ?: byAnother(request))?.result ?: byScreen(request)
+        begin(request)?.let { return it.result }
+        // Only the files say what is in a folder. An artist or an album is asked for in words without them.
+        if (kind == MusicKind.FOLDER && players.missing(app) != null) return BuiltinResult.fail(MusicLines.NO_FILES)
+        return byAnother(request)?.result ?: byScreen(request)
     }
 
     /** An answer of a player, and whether what was asked for was [found] in it. */
@@ -205,6 +210,10 @@ internal class MusicStarter(private val link: PlayerLink) {
         val words: suspend () -> Boolean = {
             found.kind != MusicKind.FOLDER && link.search(found.name, null, found.kind)
         }
+        if (!link.tells) {
+            // Nobody hears what became of it, so it is only asked, and once.
+            return if (whole() || song()) Started(named = false, order = shuffle?.let { ModeAnswer.NO }) else null
+        }
         // The last way to an artist whose albums are all that the player shows: one of them.
         val oneAlbum: suspend () -> Boolean = {
             val albums = inside.filter { it.opens && found.kind == MusicKind.ARTIST }
@@ -292,6 +301,7 @@ class MusicLibrary(private val players: MusicPlayers) : Builtin {
         val by = Args.string(args, "by")
         val app = players.choose(Args.string(args, "player")) ?: return BuiltinResult.fail("music.library: no_player")
         val own = shelf(app, kind, by)
+        if (own == null && players.missing(app) != null) return BuiltinResult.fail(MusicLines.NO_FILES)
         val (from, items) = own?.let { app to it }
             ?: players.others(app).firstNotNullOfOrNull { other ->
                 shelf(other, kind, by)?.ifEmpty { null }?.let { other to it }
@@ -357,27 +367,25 @@ class MusicMode(private val players: MusicPlayers) : Builtin {
         // Without the trust many players ignore such a command and say nothing, so it is not told as done.
         if (!players.trusted()) return BuiltinResult.fail(MusicLines.UNTRUSTED)
         val link = players.connect(app)
-        if (link == null) {
-            val text = "${app.label} לא מנגן עכשיו. אחרי שמתחילים לנגן בו אפשר לבקש שוב."
-            return BuiltinResult(data = mapOf("done" to false, "player" to app.label, "text" to text))
-        }
         val answer = try {
             when (mode) {
-                "shuffle" -> link.shuffle(on)
-                "in_order" -> link.shuffle(false)
-                "repeat_one" -> link.repeat(if (on) Repeat.ONE else Repeat.NONE)
-                else -> link.repeat(if (on) Repeat.ALL else Repeat.NONE)
+                "shuffle" -> link?.shuffle(on)
+                "in_order" -> link?.shuffle(false)
+                "repeat_one" -> link?.repeat(if (on) Repeat.ONE else Repeat.NONE)
+                else -> link?.repeat(if (on) Repeat.ALL else Repeat.NONE)
             }
         } finally {
-            link.close()
-        }
+            link?.close()
+        } ?: ModeAnswer.AWAY
         val here = hebrewPrefix("ב", app.label)
         val said = when (answer) {
             ModeAnswer.SET -> "$text $here."
             ModeAnswer.PRESSED -> "לחצתי על הכפתור $here. אפשר לבקש שוב כדי להחליף."
             ModeAnswer.NO -> "${app.label} לא נותן לעוזר לשנות את זה."
+            ModeAnswer.AWAY -> "${app.label} לא מנגן עכשיו. אחרי שמתחילים לנגן בו אפשר לבקש שוב."
         }
-        return BuiltinResult(data = mapOf("done" to (answer != ModeAnswer.NO), "player" to app.label, "text" to said))
+        val done = answer == ModeAnswer.SET || answer == ModeAnswer.PRESSED
+        return BuiltinResult(data = mapOf("done" to done, "player" to app.label, "text" to said))
     }
 }
 
@@ -388,6 +396,9 @@ internal object MusicLines {
 
     /** The player takes commands only from an app with notification access, which the card then asks for. */
     val UNTRUSTED = PLAYER + MissingAccess.reason(AndroidNotifications.ACCESS)
+
+    /** The assistant has to see the music files for it, which the card then asks for. */
+    val NO_FILES = PLAYER + MissingAccess.reason(PhoneSongs.ACCESS)
 
     /** What the reason of a failure that is about a player starts with. */
     const val PLAYER = "player: "
@@ -415,7 +426,7 @@ internal object MusicLines {
     }
 
     fun rows(kind: MusicKind, items: List<LibraryItem>): List<Map<String, Any?>> = items.take(MAX_ROWS).map { item ->
-        val by = item.detail?.takeIf { it.isNotBlank() && kind == MusicKind.ALBUM }
+        val by = item.detail?.takeIf { it.isNotBlank() && (kind == MusicKind.ALBUM || kind == MusicKind.FOLDER) }
         val twice = by != null && items.count { it.title == item.title } > 1
         mapOf(
             "name" to item.title,
@@ -461,7 +472,7 @@ internal object MusicLines {
     }
 
     private fun notInOrder(order: ModeAnswer?): String = when (order) {
-        ModeAnswer.NO -> " את הסדר משנים בנגן עצמו."
+        ModeAnswer.NO, ModeAnswer.AWAY -> " את הסדר משנים בנגן עצמו."
         ModeAnswer.PRESSED -> " לחצתי גם על כפתור הסדר שלו."
         ModeAnswer.SET, null -> ""
     }

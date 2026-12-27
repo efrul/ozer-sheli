@@ -9,11 +9,14 @@ import io.github.efrul.ozersheli.platform.ModeAnswer
 import io.github.efrul.ozersheli.platform.MusicKind
 import io.github.efrul.ozersheli.platform.MusicPlayers
 import io.github.efrul.ozersheli.platform.MusicShelves
+import io.github.efrul.ozersheli.platform.PhoneSongs
 import io.github.efrul.ozersheli.platform.PlayerApp
 import io.github.efrul.ozersheli.platform.PlayerLink
 import io.github.efrul.ozersheli.platform.PlayerNow
 import io.github.efrul.ozersheli.platform.Repeat
 import io.github.efrul.ozersheli.platform.Screens
+import io.github.efrul.ozersheli.platform.SongFile
+import io.github.efrul.ozersheli.platform.SongsLibrary
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,6 +60,9 @@ class MusicBuiltinsTest {
         private val empty: Boolean = false,
         /** Its folders begin from the storage, each with a row that plays all that is in it. */
         private val storage: Boolean = false,
+        /** It shows nothing of its own, and is given the music files of the phone. */
+        private val files: SongsLibrary? = null,
+        override val tells: Boolean = true,
     ) : PlayerLink {
         val told = mutableListOf<String>()
         var closed = 0
@@ -71,6 +77,8 @@ class MusicBuiltinsTest {
             fun song(it: Song) = LibraryItem("song/" + it.title, it.title, it.artist, plays = true)
             fun all(id: String, title: String) = LibraryItem("all/$id", "נגן: $title", "תיקיות", plays = true)
             return when {
+                files != null -> files.items(parent)
+
                 !app.library -> emptyList()
 
                 storage && parent == "folders" -> listOf(all("", "Storage"), shelf("at/phone", "אחסון פנימי"))
@@ -138,6 +146,12 @@ class MusicBuiltinsTest {
         override fun play(id: String) {
             told += "play $id"
             if ("id" !in takes) return
+            if (files != null) {
+                val given = files.songs(id)
+                val first = given.first()
+                now = PlayerNow(tells, first.title, first.artist, first.album, given.map { it.title })
+                return
+            }
             val folder = id.removePrefix("all/").takeIf { it != id }
             if (folder == null) return plays(songs.first { it.title == id.removePrefix("song/") }, shown)
             val inside = songs.filter { it.folder == folder || folder == "Music" }
@@ -172,6 +186,7 @@ class MusicBuiltinsTest {
     private class Phone(var player: Player?, var refuses: Boolean = false) : MusicPlayers {
         var others = emptyList<Player>()
         var trusted = true
+        var missing: String? = null
         var opened = Screens.Opened.NOW
         val asked = mutableListOf<String>()
         var named: String? = null
@@ -196,6 +211,8 @@ class MusicBuiltinsTest {
         var startsOnScreen = false
 
         override fun trusted() = trusted
+
+        override fun missing(app: PlayerApp) = missing
     }
 
     private val app = PlayerApp("test.player", "Musicolet", library = true, search = true)
@@ -410,6 +427,72 @@ class MusicBuiltinsTest {
                 "Samsung Music לא מראה לעוזר את האלבומים שלו.",
             albums.data["text"],
         )
+    }
+
+    private fun file(id: Long, path: String, title: String, artist: String?, album: String?, track: Int = 0) =
+        SongFile(id, title, artist, album, albumId = album.hashCode().toLong(), track, "/storage/emulated/0/$path")
+
+    private val files = SongsLibrary(
+        listOf(
+            file(1, "Music/שיעורים/נח/שיעור 10.mp3", "שיעור 10", "הרב נועם", "פרשת נח", track = 10),
+            file(2, "Music/שיעורים/נח/שיעור 2.mp3", "שיעור 2", "הרב נועם", "פרשת נח", track = 2),
+            file(3, "Music/שיעורים/פתיחה.mp3", "פתיחה", "הרב נועם", null),
+            file(4, "Music/הגפן/ערב.mp3", "ערב", "הגפן", "הופעה חיה", track = 2),
+            file(5, "Music/הגפן/בוקר.mp3", "בוקר", "הגפן", "הופעה חיה", track = 1),
+            file(6, "Download/green.mp3", "Green Leaves", "The Palms", "Green"),
+            file(7, "Download/ישן/שיעורים/ישן.mp3", "ישן", null, null),
+            // Another copy of the album, with one song of it.
+            file(8, "Download/ישן/ערב.mp3", "ערב", "הגפן", "הופעה חיה").copy(albumId = 1),
+            file(9, "Download/יחד.mp3", "יחד", "הדקל, הגפן", "יחד"),
+        ),
+    )
+
+    @Test
+    fun `a player that takes songs is given those of the folder, the album or the artist`() = runTest {
+        val player = Player(closed.copy(takesSongs = true), files = files)
+        phone.player = player
+        assertEquals("מנגן את האלבום הופעה חיה ב-Samsung Music.", start("הופעה חיה", "album").data["text"])
+        assertEquals("by the tracks", listOf("בוקר", "ערב"), player.now().queue)
+        assertEquals("מנגן שירים של The Palms ב-Samsung Music.", start("פאלמס", "artist").data["text"])
+        assertEquals("מנגן שירים של הגפן ב-Samsung Music.", start("הגפן", "artist").data["text"])
+        assertEquals("also with another", listOf("ערב", "בוקר", "ערב", "יחד"), player.now().queue)
+        assertEquals("מנגן את התיקייה נח ב-Samsung Music.", start("נח", "folder").data["text"])
+        assertEquals("2 is before 10", listOf("שיעור 2", "שיעור 10"), player.now().queue)
+        // Two folders of one name: which, and each is asked for by the folder that it is in.
+        val which = start("שיעורים", "folder")
+        assertEquals("איזו תיקייה לנגן?", which.data["text"])
+        assertEquals(listOf("ישן", "Music"), which.rows().map { it["detail"] })
+        assertEquals("לנגן את התיקייה שיעורים של Music", which.rows()[1]["request"])
+        assertEquals("מנגן את התיקייה שיעורים ב-Samsung Music.", start("שיעורים של Music", "folder").data["text"])
+        assertEquals("with the folders inside it", listOf("שיעור 2", "שיעור 10", "פתיחה"), player.now().queue)
+        assertEquals("nothing was opened for it", emptyList<String>(), phone.asked)
+        val all = MusicLibrary(phone).invoke(mapOf("kind" to "folder"), context)
+        assertEquals("יש 7 תיקיות ב-Samsung Music: הגפן, ישן, נח ועוד 4.", all.data["text"])
+    }
+
+    @Test
+    fun `a player that nobody hears is only asked, and once`() = runTest {
+        val player = Player(closed.copy(takesSongs = true), files = files, tells = false)
+        phone.player = player
+        phone.trusted = false
+        assertEquals("ביקשתי מ-Samsung Music לנגן את התיקייה נח.", start("נח", "folder").data["text"])
+        assertEquals(1, player.told.size)
+        assertEquals(
+            "ביקשתי מ-Samsung Music לנגן את התיקייה נח. את הסדר משנים בנגן עצמו.",
+            start("נח", "folder", order = "shuffle").data["text"],
+        )
+    }
+
+    @Test
+    fun `a folder of a player that takes songs asks for the music files, and an album does without them`() = runTest {
+        phone.player = Player(closed.copy(takesSongs = true))
+        phone.others = listOf(player)
+        phone.missing = PhoneSongs.ACCESS
+        assertEquals(PhoneSongs.ACCESS, MissingAccess.permission(start("שיעורים", "folder").error))
+        assertEquals("not by another player before that", emptyList<String>(), player.told)
+        val list = MusicLibrary(phone).invoke(mapOf("kind" to "album"), context)
+        assertEquals(PhoneSongs.ACCESS, MissingAccess.permission(list.error))
+        assertEquals("מנגן את האלבום הופעה חיה ב-Samsung Music.", start("הופעה חיה", "album").data["text"])
     }
 
     @Test

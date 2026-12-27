@@ -4,6 +4,7 @@ import android.Manifest
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.platform.MissingAccess
+import io.github.efrul.ozersheli.platform.PhoneSongs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -39,6 +40,7 @@ class AccessPromptTest {
             actions("permission android.permission.ACCESS_FINE_LOCATION"),
         )
         assertEquals(listOf(ResultAction.GRANT_PHONE), actions("permission android.permission.CALL_PHONE"))
+        assertEquals(listOf(ResultAction.GRANT_MUSIC), actions("player: permission ${PhoneSongs.ACCESS}"))
         // An automation whose trigger or condition needs a permission to see the phone, before it is saved.
         assertEquals(
             listOf(ResultAction.GRANT_BLUETOOTH),

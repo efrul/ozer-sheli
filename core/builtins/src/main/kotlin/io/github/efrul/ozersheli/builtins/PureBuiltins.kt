@@ -468,6 +468,9 @@ object BuiltinCatalog {
 
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
     private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
+
+    /** For the players that show nobody what they have; Android 12 and before call it READ_EXTERNAL_STORAGE. */
+    private const val READ_MEDIA_AUDIO = "android.permission.READ_MEDIA_AUDIO"
     private const val SEND_SMS = "android.permission.SEND_SMS"
     private const val BLUETOOTH_CONNECT = DeviceEvents.BLUETOOTH_CONNECT
     private const val FINE_LOCATION = DeviceEvents.FINE_LOCATION
@@ -851,6 +854,7 @@ object BuiltinCatalog {
             description = "Plays an artist, an album, a playlist or a folder from the library of a player, by its " +
                 "name, also in random order. Several of one name, or none, are items to choose from. For a name " +
                 "alone it only has the text: every player takes that by itself, from the pack.",
+            permissions = setOf(READ_MEDIA_AUDIO),
             since = "0.5",
         ),
         spec(
@@ -866,6 +870,7 @@ object BuiltinCatalog {
             ),
             ToolKind.QUERY,
             description = "The artists, albums, playlists or folders of a player, with a request that plays each.",
+            permissions = setOf(READ_MEDIA_AUDIO),
             since = "0.5",
         ),
         spec(

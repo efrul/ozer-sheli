@@ -12,6 +12,7 @@ import android.media.session.PlaybackState
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.MediaStore
+import android.provider.MediaStore.Audio.Media
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -27,14 +28,20 @@ import kotlin.coroutines.resume
  * the connection also gives what controls the player, with no screen and no permission. Many players take commands only
  * from an app that the user trusts with the notifications ([AndroidNotifications]); its active sessions are the second
  * way to a player, one that has already played.
+ *
+ * Samsung Music shows its library to cars alone, but takes a list of songs from any app ([PLAY_SONGS]). Its library is
+ * then made of the music files of the phone ([SongsLibrary]), once the user lets the assistant see them.
  */
 class PhoneMusicPlayers(
     private val context: Context,
     private val notifications: AndroidNotifications,
     private val screens: Screens,
+    private val songs: PhoneSongs,
     private val scope: CoroutineScope,
 ) : MusicPlayers {
     override fun trusted(): Boolean = notifications.allowed()
+
+    override fun missing(app: PlayerApp): String? = PhoneSongs.ACCESS.takeIf { app.takesSongs && !songs.allowed() }
 
     override suspend fun choose(named: String?): PlayerApp? = withContext(Dispatchers.IO) {
         val all = players()
@@ -57,9 +64,12 @@ class PhoneMusicPlayers(
         val searches = pm.queryIntentActivities(Intent(SEARCH), 0).mapTo(HashSet()) { it.activityInfo.packageName }
         return (searches + libraries)
             .filter { it != context.packageName && pm.getLaunchIntentForPackage(it) != null }
-            .map { PlayerApp(it, label(it), library = it in libraries, search = it in searches) }
+            .map { PlayerApp(it, label(it), library = it in libraries, search = it in searches, takesSongs(it)) }
             .sortedBy { it.label }
     }
+
+    private fun takesSongs(packageName: String): Boolean = context.packageManager
+        .queryBroadcastReceivers(Intent(PLAY_SONGS).setPackage(packageName), 0).any { it.activityInfo.exported }
 
     /** The player that Android opens for a name, when the user chose one there. */
     private fun default(): String? = context.packageManager
@@ -72,8 +82,14 @@ class PhoneMusicPlayers(
 
     override suspend fun connect(app: PlayerApp): PlayerLink? = withContext(Dispatchers.Main) {
         val browser = if (app.library) browse(app.packageName) else null
-        if (browser != null) return@withContext Link(app, MediaController(context, browser.sessionToken), browser)
-        notifications.sessions().firstOrNull { it.packageName == app.packageName }?.let { Link(app, it, null) }
+        if (browser != null) {
+            val session = MediaController(context, browser.sessionToken)
+            return@withContext Link(app, Browsed(browser, session)) { session }
+        }
+        // It starts only when it is asked to play, so its session is looked for each time.
+        val session = { notifications.sessions().firstOrNull { it.packageName == app.packageName } }
+        val files = if (app.takesSongs && songs.allowed()) Files(app.packageName) else null
+        if (files == null && session() == null) null else Link(app, files, session)
     }
 
     /** The connection to the library of [packageName]; null when it refuses, or does not answer in time. */
@@ -109,38 +125,41 @@ class PhoneMusicPlayers(
         return screens.open(intent, app.label)
     }
 
-    private inner class Link(
-        override val app: PlayerApp,
-        private val controller: MediaController,
-        private val browser: MediaBrowser?,
-    ) : PlayerLink {
+    /** What a player has, and how something of it is played. */
+    private interface Library {
+        suspend fun items(parent: String?): List<LibraryItem>
+
+        fun play(id: String)
+
+        fun close() = Unit
+    }
+
+    /** The library that a player shows by itself. */
+    private inner class Browsed(private val library: MediaBrowser, private val session: MediaController) : Library {
         private val since = SystemClock.elapsedRealtime()
 
-        override suspend fun items(parent: String?): List<LibraryItem> {
-            val library = browser ?: return emptyList()
-            return withContext(Dispatchers.Main) {
-                val id = parent ?: library.root
-                val says = Channel<List<MediaBrowser.MediaItem>>(Channel.UNLIMITED)
-                val listener = object : MediaBrowser.SubscriptionCallback() {
-                    override fun onChildrenLoaded(of: String, children: List<MediaBrowser.MediaItem>) {
-                        says.trySend(children)
-                    }
+        override suspend fun items(parent: String?): List<LibraryItem> = withContext(Dispatchers.Main) {
+            val id = parent ?: library.root
+            val says = Channel<List<MediaBrowser.MediaItem>>(Channel.UNLIMITED)
+            val listener = object : MediaBrowser.SubscriptionCallback() {
+                override fun onChildrenLoaded(of: String, children: List<MediaBrowser.MediaItem>) {
+                    says.trySend(children)
+                }
 
-                    override fun onError(of: String) {
-                        says.trySend(emptyList())
-                    }
+                override fun onError(of: String) {
+                    says.trySend(emptyList())
                 }
-                library.subscribe(id, listener)
-                // A player that has just started looks for its songs before it shows the top of its library, or shows
-                // empty shelves (Musicolet), and says so again once they are full.
-                var items = withTimeoutOrNull(if (parent == null) TOP_MS else ITEMS_MS) { says.receive() }.orEmpty()
-                while (items.isEmpty()) {
-                    val left = since + FILLS_MS - SystemClock.elapsedRealtime()
-                    items = withTimeoutOrNull(left) { says.receive() } ?: break
-                }
-                library.unsubscribe(id)
-                items.mapNotNull(::item)
             }
+            library.subscribe(id, listener)
+            // A player that has just started looks for its songs before it shows the top of its library, or shows
+            // empty shelves (Musicolet), and says so again once they are full.
+            var items = withTimeoutOrNull(if (parent == null) TOP_MS else ITEMS_MS) { says.receive() }.orEmpty()
+            while (items.isEmpty()) {
+                val left = since + FILLS_MS - SystemClock.elapsedRealtime()
+                items = withTimeoutOrNull(left) { says.receive() } ?: break
+            }
+            library.unsubscribe(id)
+            items.mapNotNull(::item)
         }
 
         private fun item(of: MediaBrowser.MediaItem): LibraryItem? {
@@ -149,7 +168,53 @@ class PhoneMusicPlayers(
             return LibraryItem(id, title, of.description.subtitle?.toString(), of.isPlayable, of.isBrowsable)
         }
 
+        override fun play(id: String) = session.transportControls.playFromMediaId(id, null)
+
+        /** Lets go of the player only after a while: until it plays, the connection is what keeps it running. */
+        override fun close() {
+            scope.launch(Dispatchers.Main) {
+                delay(KEEP_MS)
+                library.disconnect()
+            }
+        }
+    }
+
+    /** The music files of the phone, for a player that takes them ([PLAY_SONGS]). */
+    private inner class Files(private val packageName: String) : Library {
+        private var library: SongsLibrary? = null
+
+        override suspend fun items(parent: String?): List<LibraryItem> {
+            val made = library ?: withContext(Dispatchers.Default) { SongsLibrary(songs.all()) }.also { library = it }
+            return withContext(Dispatchers.Default) { made.items(parent) }
+        }
+
+        override fun play(id: String) {
+            val ids = library?.songs(id).orEmpty().map { it.id }
+            val songs = Intent(PLAY_SONGS).setPackage(packageName).putExtra("base_uri", Media.EXTERNAL_CONTENT_URI)
+                .putExtra("list", ids.toLongArray()).putExtra("listPosition", 0)
+            if (ids.isNotEmpty()) context.sendBroadcast(songs)
+        }
+    }
+
+    private inner class Link(
+        override val app: PlayerApp,
+        private val library: Library?,
+        private val session: () -> MediaController?,
+    ) : PlayerLink {
+        override val tells: Boolean get() = library !is Files || trusted()
+
+        override suspend fun items(parent: String?): List<LibraryItem> = library?.items(parent).orEmpty()
+
+        override fun play(id: String) {
+            library?.play(id)
+        }
+
+        override fun close() {
+            library?.close()
+        }
+
         override fun now(): PlayerNow {
+            val controller = session() ?: return PlayerNow()
             val metadata = controller.metadata
             return PlayerNow(
                 playing = isPlaying(controller),
@@ -162,9 +227,8 @@ class PhoneMusicPlayers(
             )
         }
 
-        override fun play(id: String) = controller.transportControls.playFromMediaId(id, null)
-
         override fun search(name: String, by: String?, kind: MusicKind?): Boolean {
+            val controller = session() ?: return false
             val takes = PlaybackState.ACTION_PLAY_FROM_SEARCH
             if ((controller.playbackState?.actions ?: 0) and takes == 0L) return false
             controller.transportControls.playFromSearch(words(name, by), about(name, by, kind))
@@ -188,7 +252,8 @@ class PhoneMusicPlayers(
          * two messages, and say so in their actions; others may have a button of their own.
          */
         private fun mode(message: String, argument: String, value: Int, actions: Long, own: Regex): ModeAnswer {
-            val state = controller.playbackState ?: return ModeAnswer.NO
+            val controller = session() ?: return ModeAnswer.AWAY
+            val state = controller.playbackState ?: return ModeAnswer.AWAY
             val controls = controller.transportControls
             if (state.actions and actions != 0L) {
                 controls.sendCustomAction(message, Bundle().apply { putInt(argument, value) })
@@ -197,15 +262,6 @@ class PhoneMusicPlayers(
             val button = OwnButton.of(state.customActions.orEmpty(), own, value) ?: return ModeAnswer.NO
             controls.sendCustomAction(button.action, button.extras)
             return if (button.sets) ModeAnswer.SET else ModeAnswer.PRESSED
-        }
-
-        /** Lets go of the player only after a while: until it plays, the connection is what keeps it running. */
-        override fun close() {
-            val open = browser ?: return
-            scope.launch(Dispatchers.Main) {
-                delay(KEEP_MS)
-                open.disconnect()
-            }
         }
     }
 
@@ -233,6 +289,9 @@ class PhoneMusicPlayers(
     private companion object {
         const val LIBRARY = "android.media.browse.MediaBrowserService"
         const val SEARCH = MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH
+
+        /** Samsung Music plays the songs whose ids in Android's library are in `list` (app-integrations.md §4). */
+        const val PLAY_SONGS = "com.samsung.musicplus.intent.action.PLAY_CONTENTS"
 
         // The names are deprecated in the SDK with the playlists of MediaStore, and stay in use for this.
         const val PLAYLIST_TYPE = "vnd.android.cursor.item/playlist"

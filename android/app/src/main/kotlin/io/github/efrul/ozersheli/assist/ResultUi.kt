@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.MissingAccess
+import io.github.efrul.ozersheli.platform.PhoneSongs
 import io.github.efrul.ozersheli.stt.SpeechError
 
 /**
@@ -88,6 +89,9 @@ enum class ResultAction(
         primary = true,
         permission = Manifest.permission.BLUETOOTH_CONNECT,
     ),
+
+    /** The music files of the phone, for a player that shows nobody what it has ([PhoneSongs]). */
+    GRANT_MUSIC(R.string.action_grant_music, OzerIcons.Music, primary = true, permission = PhoneSongs.ACCESS),
 
     /**
      * The name of a Wi-Fi network in the background, after precise location. From Android 11 the request opens the

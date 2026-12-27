@@ -9,7 +9,9 @@ category: media
 tags: [music, offline]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
-permissions: []
+permissions:
+  # To find a folder for a player that shows nobody what it has (Samsung Music). Asked on the first such request.
+  - android.permission.READ_MEDIA_AUDIO
 
 lexicon:
   he:

@@ -51,6 +51,8 @@ data class PlayerApp(
     val library: Boolean,
     /** It takes a request by name (`MEDIA_PLAY_FROM_SEARCH`). */
     val search: Boolean,
+    /** It plays a list of the music files on the phone that another app gives it. */
+    val takesSongs: Boolean = false,
 )
 
 /** Something in the library of a player: a song that plays, or a shelf, an album or a folder that opens. */
@@ -103,11 +105,17 @@ enum class ModeAnswer {
 
     /** The player has no way for it. */
     NO,
+
+    /** The player does not run now, and takes it only once it plays. */
+    AWAY,
 }
 
 /** A connection to a player: what is in its library, and what it is told. */
 interface PlayerLink {
     val app: PlayerApp
+
+    /** Whether the player says what it plays: to an app that it shows its library, or that has notification access. */
+    val tells: Boolean
 
     /** What is in [parent] of the library, or on top of it; empty when the player shows none. */
     suspend fun items(parent: String? = null): List<LibraryItem>
@@ -143,4 +151,7 @@ interface MusicPlayers {
 
     /** Whether the assistant has notification access. Without it, many players take no commands from it. */
     fun trusted(): Boolean
+
+    /** The permission that the assistant needs to give [app] the songs themselves, as long as it does not have it. */
+    fun missing(app: PlayerApp): String?
 }
