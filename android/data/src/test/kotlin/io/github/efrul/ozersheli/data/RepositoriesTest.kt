@@ -684,6 +684,17 @@ class RepositoriesTest {
     }
 
     @Test
+    fun notes_whatWasWrittenSinceStaysWhenAChangeIsTakenBack() = runTest {
+        val before = NotesRepository(db.notes(), clock).create("ישן", "")
+        val notes = NotesRepository(db.notes(), Clock.offset(clock, Duration.ofSeconds(5)))
+        notes.setColor(listOf(before.id), "green")
+        notes.archive(listOf(before.id))
+        val written = notes.write(before.id, "חדש", "שורה", "green", pinned = false)!!
+        notes.putBack(listOf(before))
+        assertEquals(written.copy(color = null, archivedAt = null), notes.get(before.id))
+    }
+
+    @Test
     fun notes_labelsAreRenamedAndDeletedOnEveryNote() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         val (one, two) = listOf("א", "ב").map { notes.create(it, "") }

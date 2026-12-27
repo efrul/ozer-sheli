@@ -129,8 +129,22 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     /** The notes [ids] as they are now, for [putBack] after a change to them. */
     suspend fun get(ids: Collection<Long>): List<Note> = dao.get(ids.toList())
 
-    /** Takes back what was done to several notes: each is again as it was. */
-    suspend fun putBack(notes: List<Note>) = notes.forEach { restore(it) }
+    /**
+     * Takes back what was done to several notes: each is again as it was, but for what was written in it since, and for
+     * a reminder that was set on it since.
+     */
+    suspend fun putBack(notes: List<Note>) = notes.forEach { note ->
+        val written = dao.get(note.id)?.takeIf { it.updatedAt > note.updatedAt } ?: note
+        restore(
+            note.copy(
+                title = written.title,
+                body = written.body,
+                checklist = written.checklist,
+                updatedAt = written.updatedAt,
+                reminderId = note.reminderId ?: written.reminderId,
+            ),
+        )
+    }
 
     suspend fun setPinned(ids: Collection<Long>, pinned: Boolean) = dao.setPinned(ids.toList(), pinned)
 
