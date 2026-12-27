@@ -57,16 +57,16 @@ class MediaStoreSongs(private val context: Context, private val capabilities: Ca
         }
     }
 
-    private fun artists(): List<LibraryItem> =
-        ask(Artists.EXTERNAL_CONTENT_URI, listOf(Artists.ARTIST), sort = Artists.ARTIST)
-            .mapNotNull { (name) -> name?.let { shown(MusicKind.ARTIST, it, it) } }
+    private fun artists(): List<LibraryItem> = ask(Artists.EXTERNAL_CONTENT_URI, listOf(Artists.ARTIST))
+        .mapNotNull { (name) -> name?.let { shown(MusicKind.ARTIST, it, it) } }.sortedBy { it.title }
 
     /** Of copies of one album in several folders, the whole one is first. */
     private fun albums(): List<LibraryItem> = ask(
         Albums.EXTERNAL_CONTENT_URI,
         listOf(Albums._ID, Albums.ALBUM, Albums.ARTIST),
-        sort = "${Albums.ALBUM}, ${Albums.NUMBER_OF_SONGS} DESC",
+        sort = "${Albums.NUMBER_OF_SONGS} DESC",
     ).mapNotNull { (id, name, artist) -> name?.let { shown(MusicKind.ALBUM, id.orEmpty(), it, artist) } }
+        .sortedBy { it.title }
 
     /** Every folder that has music in it, or in a folder inside it, with the one that it is in. */
     private fun folders(): List<LibraryItem> =
@@ -102,8 +102,9 @@ class MediaStoreSongs(private val context: Context, private val capabilities: Ca
 
     private fun song(row: List<String?>) = LibraryItem(row[0].orEmpty(), row[1].orEmpty(), row[2], plays = true)
 
+    /** Names in files often have a space before them, which would put them first in a list. */
     private fun shown(kind: MusicKind, id: String, name: String, detail: String? = null) =
-        LibraryItem("${kind.id}/$id", name, detail, plays = true, opens = true)
+        LibraryItem("${kind.id}/$id", name.trim(), detail?.trim(), plays = true, opens = true)
 
     /** Rows of Android's library, with null for what nobody wrote; with [one], a single row of each, where it can. */
     private fun ask(
