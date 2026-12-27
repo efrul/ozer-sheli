@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.hebcal
-version: 0.7.0
+version: 0.8.0
 engine: ">=0.5.0"                         # hebcal.until reads a Hebrew date in its date slot (U24)
 name: { he: "לוח עברי וזמנים", en: "Hebrew calendar & zmanim" }
 description: { he: "השעה והתאריך, התאריך העברי, פרשת השבוע, הדף היומי, ספירת העומר, חגים, כמה ימים עד תאריך עברי, וכל זמני היום, אחד אחד או כולם יחד: מעלות השחר ועד חצות הלילה, סוף זמן קריאת שמע ותפילה לפי המג\"א ולפי הגר\"א, הדלקת נרות, צאת שבת והצומות. בלי אינטרנט." }
@@ -55,6 +55,158 @@ lists:
       he: [תחילת הצום, כניסת הצום, תחילת התענית, הצום מתחיל, מתחיל הצום, נכנס הצום, הצום נכנס]
     - id: fast_end
       he: [סוף הצום, צאת הצום, יציאת הצום, הצום נגמר, נגמר הצום, יוצא הצום, הצום יוצא, סוף התענית]
+  # The holidays that have a day of their own, for the zmanim of it ("מתי הדלקת נרות בפסח"): the ids of `event`.
+  feast:
+    - id: rosh_hashana
+      he: [ראש השנה]
+    - id: yom_kippur
+      he: [יום כיפור, כיפור, יום הכיפורים]
+    - id: sukkot
+      he: [סוכות, חג הסוכות]
+    - id: simchat_torah
+      he: [שמחת תורה, שמיני עצרת]
+    - id: chanukah
+      he: [חנוכה]
+    - id: purim
+      he: [פורים]
+    - id: pesach
+      he: [פסח, חג הפסח, ליל הסדר]
+    - id: shvii_pesach
+      he: [שביעי של פסח, היום השביעי של פסח, החג השני של פסח, חג שני של פסח]
+    - id: shavuot
+      he: [שבועות, חג השבועות]
+    - id: tisha_beav
+      he: [תשעה באב, ט׳ באב]
+  # The portion of a Shabbat, and the Shabbatot that have a name.
+  parsha:
+    - id: bereshit
+      he: [פרשת בראשית, שבת בראשית]
+    - id: noach
+      he: [פרשת נח]
+    - id: lech_lecha
+      he: [פרשת לך לך, פרשת לך, שבת לך לך]
+    - id: vayera
+      he: [פרשת וירא, שבת וירא]
+    - id: chayei_sara
+      he: [פרשת חיי שרה, שבת חיי שרה]
+    - id: toldot
+      he: [פרשת תולדות, פרשת תולדת, שבת תולדות, שבת תולדת]
+    - id: vayetze
+      he: [פרשת ויצא, שבת ויצא]
+    - id: vayishlach
+      he: [פרשת וישלח, שבת וישלח]
+    - id: vayeshev
+      he: [פרשת וישב, שבת וישב]
+    - id: miketz
+      he: [פרשת מקץ, שבת מקץ]
+    - id: vayigash
+      he: [פרשת ויגש, שבת ויגש]
+    - id: vayechi
+      he: [פרשת ויחי, שבת ויחי]
+    - id: shemot
+      he: [פרשת שמות, שבת שמות]
+    - id: vaera
+      he: [פרשת וארא, שבת וארא]
+    - id: bo
+      he: [פרשת בא]
+    - id: beshalach
+      he: [פרשת בשלח, שבת בשלח]
+    - id: yitro
+      he: [פרשת יתרו, שבת יתרו]
+    - id: mishpatim
+      he: [פרשת משפטים, שבת משפטים]
+    - id: teruma
+      he: [פרשת תרומה, שבת תרומה]
+    - id: tetzaveh
+      he: [פרשת תצוה, פרשת תצווה, שבת תצוה, שבת תצווה]
+    - id: ki_tisa
+      he: [פרשת כי תשא, פרשת כי תישא, שבת כי תשא, שבת כי תישא]
+    - id: vayakhel
+      he: [פרשת ויקהל, שבת ויקהל]
+    - id: pekudei
+      he: [פרשת פקודי, שבת פקודי]
+    - id: vayikra
+      he: [פרשת ויקרא, שבת ויקרא]
+    - id: tzav
+      he: [פרשת צו, שבת צו]
+    - id: shmini
+      he: [פרשת שמיני, שבת שמיני]
+    - id: tazria
+      he: [פרשת תזריע, שבת תזריע]
+    - id: metzora
+      he: [פרשת מצורע, שבת מצורע]
+    - id: acharei_mot
+      he: [פרשת אחרי מות, שבת אחרי מות]
+    - id: kedoshim
+      he: [פרשת קדושים, פרשת קדשים, שבת קדושים, שבת קדשים]
+    - id: emor
+      he: [פרשת אמור, פרשת אמר, שבת אמור, שבת אמר]
+    - id: behar
+      he: [פרשת בהר, שבת בהר]
+    - id: bechukotai
+      he: [פרשת בחוקותי, פרשת בחקתי, פרשת בחוקתי, פרשת בחקותי, שבת בחוקותי, שבת בחקתי, שבת בחוקתי, שבת בחקותי]
+    - id: bamidbar
+      he: [פרשת במדבר, שבת במדבר]
+    - id: naso
+      he: [פרשת נשא, שבת נשא]
+    - id: behaalotcha
+      he: [פרשת בהעלותך, פרשת בהעלתך, שבת בהעלותך, שבת בהעלתך]
+    - id: shlach
+      he: [פרשת שלח, פרשת שלח לך, שבת שלח, שבת שלח לך]
+    - id: korach
+      he: [פרשת קרח, פרשת קורח, שבת קרח, שבת קורח]
+    - id: chukat
+      he: [פרשת חוקת, פרשת חקת, שבת חוקת, שבת חקת]
+    - id: balak
+      he: [פרשת בלק, שבת בלק]
+    - id: pinchas
+      he: [פרשת פנחס, פרשת פינחס, שבת פנחס, שבת פינחס]
+    - id: matot
+      he: [פרשת מטות, שבת מטות]
+    - id: masei
+      he: [פרשת מסעי, שבת מסעי]
+    - id: devarim
+      he: [פרשת דברים, שבת דברים]
+    - id: vaetchanan
+      he: [פרשת ואתחנן, שבת ואתחנן]
+    - id: ekev
+      he: [פרשת עקב, שבת עקב]
+    - id: reeh
+      he: [פרשת ראה, שבת ראה]
+    - id: shoftim
+      he: [פרשת שופטים, פרשת שפטים, שבת שופטים, שבת שפטים]
+    - id: ki_tetze
+      he: [פרשת כי תצא, שבת כי תצא]
+    - id: ki_tavo
+      he: [פרשת כי תבוא, פרשת כי תבא, שבת כי תבוא, שבת כי תבא]
+    - id: nitzavim
+      he: [פרשת ניצבים, פרשת נצבים, שבת ניצבים, שבת נצבים]
+    - id: vayelech
+      he: [פרשת וילך, שבת וילך]
+    - id: haazinu
+      he: [פרשת האזינו, שבת האזינו]
+    - id: shabbat_shkalim
+      he: [שבת שקלים]
+    - id: shabbat_zachor
+      he: [שבת זכור]
+    - id: shabbat_para
+      he: [שבת פרה]
+    - id: shabbat_hachodesh
+      he: [שבת החודש]
+    - id: shabbat_hagadol
+      he: [שבת הגדול]
+    - id: shabbat_chazon
+      he: [שבת חזון]
+    - id: shabbat_nachamu
+      he: [שבת נחמו]
+    - id: shabbat_shuva
+      he: [שבת שובה]
+    - id: shabbat_shira
+      he: [שבת שירה]
+  # The days of a week, for a zman of every one of them.
+  zman_range:
+    - id: week
+      he: [השבוע, כל השבוע, לכל השבוע, בכל השבוע, של כל השבוע, בשבוע הקרוב, לשבוע הקרוב, השבוע הזה, של השבוע]
   hebrew_month:
     - id: tishrei
       he: [תשרי]
@@ -288,6 +440,94 @@ tools:
       - "מתי צאת שבת"
       - "מתי ראש חודש"
 
+  - id: hebcal.parsha_on
+    kind: query
+    name: { he: "הפרשה של שבת אחרת" }
+    description: { he: "איזו פרשה קוראים בתאריך אחר: בעוד שבועיים, בשבת הבאה. הפרשה של השבוע: פרשת השבוע. מתי קוראים פרשה: מתי הפרשה." }
+    params:
+      date: { type: date, required: true, ask: { he: "באיזה תאריך?" } }
+    run:
+      builtin: hebcal.convert
+      args: { date: "{date}" }
+    say:
+      he: "הפרשה {date|day}: {result.parsha|default:לא נמצאה}."
+      he.fail: "לא מצאתי את הפרשה."
+    sentences:
+      he:
+        - "(מה|איזו|איזה) פרשה [קוראים|יש|יוצאת|תהיה|של] {date}"
+        - "(מה|איזו|איזה) פרשת שבוע [קוראים|יש|תהיה|של] {date}"
+        - "מה קוראים (בתורה|בבית הכנסת) {date}"
+    examples:
+      - text: "איזו פרשה בעוד שבועיים"
+        now: "2026-12-16T10:00"
+        params: { date: "2026-12-30" }
+      - text: "מה הפרשה בשבת הבאה"
+        params: { date: "2026-12-19" }
+      - "איזה פרשה קוראים בעוד חודש"
+      - text: "איזו פרשה יוצאת ב-20 בפברואר"
+        now: "2026-12-16T10:00"
+        params: { date: "2027-02-20" }
+      - "מה פרשת השבוע בעוד שבוע"
+      - "איזו פרשה תהיה בכ״ה בשבט"
+      - "איזו פרשה קוראים ב-3 באפריל"
+      - "מה קוראים בתורה ב-15 במאי"
+      - "איזו פרשה יש בעוד שלושה שבועות"
+      - "מה הפרשה של 10 ביולי"
+    negatives:
+      - "מה הפרשה השבוע"
+      - "איזו פרשה קוראים בשבת"
+      - "מתי פרשת נח"
+      - "מה התאריך בשבת"
+
+  - id: hebcal.parsha_when
+    kind: query
+    name: { he: "מתי הפרשה" }
+    description: { he: "באיזו שבת קוראים פרשה, או מתי שבת שיש לה שם (שבת הגדול, שבת זכור), ועוד כמה זמן. איזו פרשה השבוע: פרשת השבוע." }
+    tags: [shabbat]
+    params:
+      parsha: { type: enum, list: parsha, required: true, ask: { he: "איזו פרשה?" } }
+    run:
+      builtin: hebcal.next
+      args: { event: "{parsha}" }
+    say:
+      he: "{result.name}: {result.text}, {result.date|date}, {result.hebrew}."
+      he.fail: "לא מצאתי מתי זה."
+    followups:
+      - label: { he: "הדלקת נרות" }
+        request: { he: "מתי הדלקת נרות ב{result.name}" }
+    sentences:
+      he:
+        - "(מתי|באיזה תאריך|באיזה יום|באיזו שבת|באיזה שבת) [קוראים|יוצאת|יוצא|חלה|תהיה|יהיה|זה|נקרא] [את] {parsha} [השנה]"
+        - "{parsha}"
+        - "{parsha} (מתי|יוצאת מתי|מתי זה|מתי קוראים|באיזה תאריך)"
+        - "כמה (זמן|ימים|שבועות) (נשאר|נשארו|יש|עוד) (ל|עד ){parsha}"
+        - "[עוד] כמה (זמן|ימים|שבועות) (ל|עד ){parsha}"
+        - "(מה|איזה) תאריך [של|יוצא|יוצאת] {parsha}"
+    examples:
+      - text: "מתי פרשת נח"
+        params: { parsha: "noach" }
+      - text: "מתי קוראים את פרשת בשלח"
+        params: { parsha: "beshalach" }
+      - text: "באיזה תאריך יוצאת פרשת כי תשא"
+        params: { parsha: "ki_tisa" }
+      - text: "מתי שבת הגדול"
+        params: { parsha: "shabbat_hagadol" }
+      - "באיזו שבת קוראים את פרשת במדבר"
+      - "עוד כמה זמן לפרשת יתרו"
+      - "פרשת ויקרא מתי"
+      - "כמה שבועות נשארו עד פרשת קרח"
+      - "מתי יוצאת פרשת האזינו השנה"
+      - "מה התאריך של פרשת לך לך"
+      - "מתי שבת זכור"
+      - "מתי פרשת חיי שרה"
+      - text: "שבת הגדול"
+        params: { parsha: "shabbat_hagadol" }
+    negatives:
+      - "מה הפרשה השבוע"
+      - "איזו פרשה בעוד שבועיים"
+      - "מתי שבת"
+      - "מתי הדלקת נרות בפרשת נח"
+
   - id: hebcal.convert
     kind: query
     name: { he: "המרת תאריך" }
@@ -308,6 +548,10 @@ tools:
         - "(מתי|באיזה תאריך) (יוצא|חל|יהיה) {date} (בלועזי|בתאריך הלועזי)"
         - "(איזה|באיזה) יום [בשבוע] (יוצא|יהיה|חל|היה) {date}"
         - "(מה התאריך|איזה תאריך|איזה יום) (של|יוצא|יהיה) {date}"
+        # "מה התאריך בשבת", "מה התאריך ביום שלישי הבא": of another day, and today's is date.today.
+        - "(מה|איזה) תאריך [זה|יש|יוצא|יהיה|היה] {date}"
+        - "(מתי|באיזה תאריך) (זה|יוצא|חל|יהיה) {date} (בלועזי|בתאריך הלועזי|בלועזית)"
+        - "(באיזה|איזה) תאריך (לועזי|בלועזי) (זה|יוצא|חל|יהיה) {date}"
         # A Hebrew date, the other way (U24): "מה התאריך הלועזי של ט״ו בשבט".
         - "(מה|איזה) [ה]תאריך (הלועזי|לועזי|בלועזית|האזרחי) (של|ב|ל|יוצא|יהיה|יש|היה) {date}"
         - "{date} (זה|יוצא|יהיה|היה) (איזה|מה) תאריך (לועזי|בלועזית|בלועזי)"
@@ -350,7 +594,23 @@ tools:
         params: { date: "2027-03-03" }
       - "איזה יום בשבוע יוצא 15 באוגוסט"
       - "מה התאריך של מחר"
+      - text: "מה התאריך בשבת"
+        now: "2026-12-16T10:00"
+        params: { date: "2026-12-19" }
+      - text: "איזה תאריך יוצא ביום שלישי הבא"
+        now: "2026-12-16T10:00"
+        params: { date: "2026-12-22" }
+      - text: "מה התאריך ביום האחרון של שבט"
+        now: "2026-12-16T10:00"
+        params: { date: "2027-02-07" }
+      - text: "מתי זה כ״ו בטבת בלועזי"
+        now: "2026-12-16T10:00"
+        params: { date: "2027-01-05" }
+      - "באיזה תאריך לועזי יוצא ט״ו בשבט"
+      - "איזה תאריך בעוד שבועיים"
     negatives:
+      - "מה התאריך היום"
+      - "איזו פרשה בשבת הבאה"
       - "מה התאריך העברי היום"
       - "מתי ראש השנה"
       - "תזכיר לי ב-25 בדצמבר"
@@ -362,27 +622,37 @@ tools:
     params:
       which: { type: enum, list: zman, required: true, ask: { he: "איזה זמן?" }, suggest: [candle_lighting, havdalah] }
       date: { type: date, required: false }
+      feast: { type: enum, list: feast, required: false }
+      parsha: { type: enum, list: parsha, required: false }
+      range: { type: enum, list: zman_range, required: false }
     run:
       builtin: zmanim.get
-      args: { which: "{which}", date: "{date|default:}" }
+      args:
+        which: "{which}"
+        date: "{date|default:}"
+        event: "{feast|default:}{parsha|default:}"
+        range: "{range|default:}"
     say:
       he: "{result.text}."
       he.fail: "לא הצלחתי לחשב את הזמן. כדאי לבחור עיר בהגדרות."
     followups:
       - label: { he: "כל זמני היום" }
         request: { he: "זמני היום" }
-        if: "!date"
+        if: "!date && !feast && !parsha"
       - label: { he: "כל הזמנים {date|day}" }
         request: { he: "זמני היום {date|day}" }
         if: "date"
     sentences:
       he:
-        - "(מתי|באיזו שעה|באיזה שעה|מה שעת) {which} [<opinion>] [השבוע|הזאת|הזו|הקרובה] [{date}]"
+        - "(מתי|באיזו שעה|באיזה שעה|מה שעת) {which} [<opinion>] [הזאת|הזו|הקרובה] [{date}]"
+        - "[(מתי|באיזו שעה|באיזה שעה|מה שעת|מה|מהם)] [זמן|זמני] {which} [<opinion>] {range}"
+        # Of a holiday or of the Shabbat of a portion: "מתי הדלקת נרות בפרשת ויקהל".
+        - "[(מתי|באיזו שעה|באיזה שעה|מה שעת)] {which} [<opinion>] [ב|של|של שבת|ליל|בערב] ({feast}|{parsha})"
         - "(מתי|מאיזו שעה|מאיזה שעה|מאימתי) (אפשר|מותר|צריך) {which} [{date}]"
         - "עד (מתי|איזו שעה|איזה שעה) (אפשר|מותר|צריך) [ל]{which} [{date}]"
         - "(מתי|באיזו שעה) {which} [ב|של]{date}"
-        - "[מה|מהו|מהם] (זמן|זמני|שעת) {which} [השבוע|הזאת|הזו|הקרובה] [{date}]"
-        - "{which} [<opinion>] [השבוע|הזאת|הזו|הקרובה] [{date}]"
+        - "[מה|מהו|מהם] (זמן|זמני|שעת) {which} [הזאת|הזו|הקרובה] [{date}]"
+        - "{which} [<opinion>] [הזאת|הזו|הקרובה] [{date}]"
         - "עוד כמה זמן (ל{which}|עד {which})"
         - "(מה|באיזו|באיזה) (השעה|שעה) של {which} [{date}]"
     examples:
@@ -440,12 +710,129 @@ tools:
         params: { which: "sof_shma" }
       - text: "נרות"
         params: { which: "candle_lighting" }
+      - text: "מתי השקיעה השבוע"
+        params: { which: "sunset", range: "week" }
+      - text: "זמני הזריחה לכל השבוע"
+        params: { which: "sunrise", range: "week" }
+      - text: "סוף זמן קריאת שמע בשבוע הקרוב"
+        params: { which: "sof_shma", range: "week" }
+      - text: "מתי השקיעה בראש חודש שבט"
+        now: "2026-12-16T10:00"
+        params: { which: "sunset", date: "2027-01-09" }
+      - text: "מתי הדלקת נרות בפרשת ויקהל"
+        params: { which: "candle_lighting", parsha: "vayakhel" }
+      - text: "באיזו שעה יוצאת השבת בפרשת נח"
+        params: { which: "havdalah", parsha: "noach" }
+      - text: "מתי הדלקת נרות ביום כיפור"
+        params: { which: "candle_lighting", feast: "yom_kippur" }
+      - text: "מתי הנץ בשביעי של פסח"
+        params: { which: "sunrise", feast: "shvii_pesach" }
     negatives:
+      - "חצי שעה לפני השקיעה"
+      - "לפני כמה זמן הייתה השקיעה"
       - "מה הפרשה השבוע"
       - "מה התאריך העברי"
       - "תזכיר לי לפני כניסת שבת לכבות את המזגן"
       - "זמני שבת"
       - "כמה זמן נשאר לשבת"
+
+  - id: zmanim.beside
+    kind: query
+    name: { he: "שעה לפני זמן או אחריו" }
+    description: { he: "מתי זה חצי שעה לפני השקיעה, או עשרים דקות אחרי צאת הכוכבים: השעה, של היום או של יום אחר. להזכיר אז: תזכורת חדשה. לעשות משהו בכל פעם כזאת: אוטומציה." }
+    params:
+      before: { type: duration, required: false }
+      after: { type: duration, required: false }
+      which: { type: enum, list: zman, required: true, ask: { he: "לפני איזה זמן?" }, suggest: [sunset, candle_lighting] }
+      date: { type: date, required: false }
+    run:
+      builtin: zmanim.get
+      args: { which: "{which}", date: "{date|default:}", before: "{before|default:}", after: "{after|default:}" }
+    say:
+      he: "{result.text}."
+      he.fail: "לא הצלחתי לחשב את הזמן. כדאי לבחור עיר בהגדרות."
+    followups:
+      - label: { he: "להזכיר לי אז" }
+        request: { he: "להזכיר לי {result.name}" }
+        if: "!date"
+      - label: { he: "להזכיר לי אז" }
+        request: { he: "להזכיר לי {date|day} {result.name}" }
+        if: "date"
+    sentences:
+      he:
+        - "[(מתי|באיזו שעה|באיזה שעה|מה השעה|מתי זה|מתי יוצא|מתי יהיה)] {before} לפני [זמן] {which} [{date}]"
+        - "[(מתי|באיזו שעה|באיזה שעה|מה השעה|מתי זה|מתי יוצא|מתי יהיה)] {after} (אחרי|לאחר) [זמן] {which} [{date}]"
+        - "[(מתי|באיזו שעה|באיזה שעה|מה השעה|מתי זה|מתי יוצא|מתי יהיה)] {date} {before} לפני [זמן] {which}"
+        - "[(מתי|באיזו שעה|באיזה שעה|מה השעה|מתי זה|מתי יוצא|מתי יהיה)] {date} {after} (אחרי|לאחר) [זמן] {which}"
+    examples:
+      - text: "חצי שעה לפני השקיעה"
+        params: { which: "sunset", before: 1800 }
+      - text: "מתי זה חצי שעה לפני השקיעה"
+        params: { which: "sunset", before: 1800 }
+      - text: "עשרים דקות אחרי צאת הכוכבים"
+        params: { which: "tzeit", after: 1200 }
+      - text: "מתי יוצא שעה לפני הדלקת נרות"
+        params: { which: "candle_lighting", before: 3600 }
+      - text: "חצי שעה לפני השקיעה מחר"
+        now: "2026-12-16T10:00"
+        params: { which: "sunset", before: 1800, date: "2026-12-17" }
+      - text: "באיזו שעה יהיה רבע שעה לפני הזריחה ביום שישי"
+        now: "2026-12-16T10:00"
+        params: { which: "sunrise", before: 900, date: "2026-12-18" }
+      - "שעתיים אחרי צאת השבת"
+      - "מה השעה עשר דקות לפני סוף זמן קריאת שמע"
+      - "מתי יהיה 40 דקות לפני הדלקת נרות"
+      - "רבע שעה אחרי הנץ החמה"
+      - text: "מחר עשר דקות לפני הנץ"
+        now: "2026-12-16T10:00"
+        params: { which: "sunrise", before: 600, date: "2026-12-17" }
+    negatives:
+      - "תזכיר לי חצי שעה לפני השקיעה להתפלל מנחה"
+      - "מתי השקיעה"
+      - "כל יום חצי שעה לפני השקיעה תדליקו את הפנס"
+      - "טיימר לחצי שעה"
+
+  - id: zmanim.passed
+    kind: query
+    name: { he: "לפני כמה זמן היה" }
+    description: { he: "מתי היה בפעם האחרונה זמן מזמני היום, ולפני כמה זמן: השקיעה, הזריחה, צאת השבת. מתי הוא יהיה: זמני היום." }
+    params:
+      which: { type: enum, list: zman, required: true, ask: { he: "איזה זמן?" }, suggest: [sunset, sunrise] }
+      date: { type: date, required: false }
+    run:
+      builtin: zmanim.get
+      args: { which: "{which}", date: "{date|default:}", past: true }
+    say:
+      he: "{result.text}."
+      he.fail: "לא הצלחתי לחשב את הזמן. כדאי לבחור עיר בהגדרות."
+    sentences:
+      he:
+        - "לפני כמה (זמן|דקות|שעות) (היה|הייתה|היתה|היו) {which}"
+        - "כמה (זמן|דקות|שעות) (עבר|עברו|חלף|חלפו) (מאז|מ|אחרי) {which}"
+        - "(מתי|באיזו שעה|באיזה שעה) (היה|הייתה|היתה|היו) {which} [{date}]"
+        - "(כבר|האם כבר) (היה|הייתה|היתה|עבר|עברה) {which}"
+    examples:
+      - text: "לפני כמה זמן הייתה השקיעה"
+        params: { which: "sunset" }
+      - text: "כמה זמן עבר מאז צאת הכוכבים"
+        params: { which: "tzeit" }
+      - text: "מתי הייתה הזריחה"
+        params: { which: "sunrise" }
+      - "מתי היתה השקיעה"
+      - "באיזו שעה הייתה צאת השבת"
+      - text: "מתי הייתה השקיעה אתמול"
+        now: "2026-12-16T10:00"
+        params: { which: "sunset", date: "2026-12-15" }
+      - "כמה זמן עבר מהשקיעה"
+      - "לפני כמה דקות הייתה הדלקת נרות"
+      - "כבר עבר סוף זמן קריאת שמע?"
+      - "כמה שעות עברו מאז הזריחה"
+      - "כבר הייתה השקיעה?"
+    negatives:
+      - "מתי השקיעה"
+      - "עוד כמה זמן השקיעה"
+      - "לפני כמה זמן אמא התקשרה"
+      - "מתי היה החג האחרון"
 
   - id: zmanim.shabbat
     kind: query
@@ -750,6 +1137,49 @@ tools:
       - "מה הפרשה השבוע"
       - "איזה תאריך עברי היום"
       - "כמה זמן נשאר לטיימר"
+
+  - id: hebcal.previous
+    kind: query
+    name: { he: "מתי היה החג" }
+    description: { he: "לפני כמה ימים היה חג, ראש חודש או החג האחרון שהיה, ובאיזה תאריך. מתי הוא יהיה: מתי החג הבא." }
+    tags: [holidays]
+    params:
+      event: { type: enum, list: event, required: false, default: holiday }
+    run:
+      builtin: hebcal.next
+      args: { event: "{event}", back: true }
+    say:
+      he: "{result.name}: {result.text}, ביום {result.weekday}, {result.date|date}, {result.hebrew}."
+      he.fail: "לא מצאתי מתי זה היה."
+    sentences:
+      he:
+        - "(מתי|באיזה תאריך|באיזה יום) (היה|הייתה|היתה|היו) {event} [האחרון|האחרונה|הקודם|השנה|שעבר]"
+        - "לפני כמה (זמן|ימים|שבועות) (היה|הייתה|היתה|היו|נגמר|נגמרה) {event}"
+        - "כמה (זמן|ימים|שבועות) (עבר|עברו|חלף|חלפו) (מאז|מ|אחרי) {event}"
+        - "(מה|איזה) [היה] (החג הקודם|חג הקודם|החג האחרון|חג היה לאחרונה|החג שהיה)"
+        - "(החג הקודם|החג האחרון)"
+        - "(מתי|לפני כמה זמן) היה (החג הקודם|החג האחרון)"
+    examples:
+      - text: "מתי היה פסח"
+        params: { event: "pesach" }
+      - text: "לפני כמה זמן היה ראש השנה"
+        params: { event: "rosh_hashana" }
+      - text: "מה היה החג האחרון"
+        params: { event: "holiday" }
+      - "מתי היה החג הקודם"
+      - "כמה ימים עברו מאז יום כיפור"
+      - text: "מתי היה ראש חודש האחרון"
+        params: { event: "rosh_chodesh" }
+      - "מה החג הקודם"
+      - "באיזה תאריך היה פורים"
+      - "לפני כמה ימים נגמר חנוכה"
+      - "כמה זמן עבר מאז שבועות"
+      - "מתי היה ל״ג בעומר"
+    negatives:
+      - "מתי פסח"
+      - "מתי החג הבא"
+      - "כמה זמן נשאר לחנוכה"
+      - "לפני כמה זמן הייתה השקיעה"
 
   - id: hebcal.daf_yomi
     kind: query

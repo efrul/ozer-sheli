@@ -17,7 +17,7 @@ import io.github.efrul.ozersheli.surfaces.DictationPlace
 import io.github.efrul.ozersheli.surfaces.DictationShortcuts
 import io.github.efrul.ozersheli.ui.common.DictateAtOnce
 import io.github.efrul.ozersheli.ui.common.LocalMessages
-import io.github.efrul.ozersheli.ui.common.rememberDictation
+import io.github.efrul.ozersheli.ui.common.rememberLongDictation
 
 /**
  * The page of the list [id]; [focusAdd] opens the keyboard to add to it, and [dictate] listens for what to add. A list
@@ -41,7 +41,7 @@ fun ListDestination(
         if (state.current != null) seen = true
         if (gone) if (seen) onBack() else onGone()
     }
-    val dictation = rememberDictation(vm::addSpoken)
+    val dictation = rememberLongDictation(rows = true, vm::dictated)
     DictateAtOnce(dictation, dictate, ready = state.current != null)
     val context = LocalContext.current
     val messages = LocalMessages.current

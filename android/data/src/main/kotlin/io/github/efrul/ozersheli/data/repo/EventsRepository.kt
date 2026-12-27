@@ -36,4 +36,9 @@ class EventsRepository(private val dao: EventDao, private val clock: Clock) {
     }
 
     suspend fun delete(id: Long) = dao.delete(id)
+
+    /** Brings back [event] as it was before [delete], with its id: what points at it finds it again. */
+    suspend fun restore(event: CalendarEvent) {
+        dao.insert(event)
+    }
 }

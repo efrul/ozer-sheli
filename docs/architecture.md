@@ -54,6 +54,7 @@ flowchart TB
 | `core:skills` | Kotlin/JVM | מודל החבילה (`ozer-pack/1`), טעינה מ-YAML/JSON/zip, אימות, רישום כלים, אינדקס קטגוריות ותגיות, הרצת דוגמאות כבדיקות | `core:nlu` |
 | `core:engine` | Kotlin/JVM | Plan IR, `PlanRunner`, ממשקי `Executor`, תבניות טקסט ומשתנים (`{c.phone}`), תנאים בטוחים, דוח ביצוע | `core:skills` |
 | `core:builtins` | Kotlin/JVM | יכולות מובנות טהורות: מחשבון, אחוזים, המרות יחידות, סינון והתאמה, תאריכים, לוח עברי (KosherJava) | `core:engine` |
+| `core:zim` | Kotlin/JVM | קריאת קובצי ZIM (ויקיפדיה בלי רשת): חיפוש ערך לפי שם והפניות, וטקסט בלי HTML ([ADR-0023](adr/0023-own-zim-reader.md)) | – |
 | `tools:cli` | Kotlin/JVM app | `ozer`: אימות חבילות, הרצת הבנה על טקסט, הרצת בדיקות החבילות, אריזה ל-`.ozpack` | כל `core:*` |
 | `android:designsystem` | Android lib | ערכת נושא M3 Expressive, סגנונות מוגדרים מראש, גופנים, רכיבים משותפים | – |
 | `android:data` | Android lib | Room (פתקים, תזכורות, רשימות, היסטוריה, אוטומציות), DataStore להגדרות | – |
@@ -115,6 +116,7 @@ sequenceDiagram
 | פתקים, תזכורות, רשימות ופריטים, היסטוריה, אוטומציות, פעולות אישיות, אירועי היומן | Room (`android:data`) | גיבוי ושחזור בקובץ JSON ([backup.md](platform/backup.md)) |
 | הגדרות, סגנון עיצוב, סדר הלוח, המקומות השמורים (הכתובת והמיקום של הבית והעבודה) | DataStore | |
 | אילו תזכורות פתוחות כבר צלצלו, ולאיזו שעה | DataStore (`reminder_rings`) | קובץ נפרד מההגדרות. כך קביעה מחדש של התזכורות, בכל הפעלה של התהליך, לא מצלצלת שוב ([automation.md §2](platform/automation.md#2-מי-מריץ-את-המנוע)) |
+| שמות של תחנות שכבר שאלו עליהן ונמצאו | DataStore (`asked_stops`) | 200 האחרונות. מהן "כיכר השעון" לבד הוא בקשה ([stage1-rules.md §2.4](nlu/stage1-rules.md#24-שמות-שהמכשיר-מכיר-known)) |
 | האם הטלפון בתוך המעגל של כל מקום שאוטומציה מחכה לו | SharedPreferences (`place_presence`) | נשמר בין הפעלות, כדי שה"נכנס" שאנדרואיד אומר כשקובעים מעגל לא ייחשב הגעה ([automation.md §8](platform/automation.md#8-מה-מומש)) |
 | חבילות כישורים מותקנות | `filesDir/packs/<id>/<version>/` | כולל `pack.json` קנוני, חתימה ומקור |
 | מודלים מיובאים | `filesDir/models/<id>/` | נבדקים לפי sha256 לפני טעינה |
@@ -138,7 +140,7 @@ sequenceDiagram
 | מה | איפה | מה זה |
 |---|---|---|
 | אירועי היומן ([ADR-0020](adr/0020-own-calendar-events.md)) | `events` | שם, התחלה וסוף, "כל היום", חזרה (`EventRepeat`, כולל `HEBREW_YEARLY`), לפי איזה לוח נבחר, התאריך העברי (יום, חודש ושנה), התשובה לשאלה על אדר או על ל׳ בחודש חסר (`hebrewRule`), מקום, הערה, ותזכורות בדקות לפני |
-| פעולות אישיות ([ADR-0019](adr/0019-one-action-model.md)) | `actions` | שם (גם הבקשה בקול), אייקון, מה קורה בנגיעה (`kind` ו-`target` כ-JSON), מתי להציע (`showWhen`, תנאים של ozer-plan/1), איפה היא (`places`) וסדר. הצעדים של פעולה שמריצה תוכנית נשמרים פעם אחת, באוטומציה בלי מפעיל (`automationId`), ונמחקים איתה |
+| פעולות אישיות ([ADR-0019](adr/0019-one-action-model.md)) | `actions` | שם (גם הבקשה בקול), אייקון, מה קורה בנגיעה (`kind` ו-`target` כ-JSON), מתי להציע (`showWhen`, תנאים של ozer-plan/1), איפה היא (`places`) וסדר. הצעדים של פעולה שמריצה תוכנית נשמרים בה עצמה (`target`), כתוכנית `ozer-plan/1` בלי מפעיל. `automationId` נשאר מהתכנון הקודם ואינו בשימוש |
 | "בסיום" והודעה אחרי הרצה | `automations.onEnd` (`keep` או `restore`), ‏`notifyAfterRun`, ‏`askFirst` | לאוטומציה ישנה: להשאיר, ולהציג הודעה כמו קודם |
 | הערכים הקודמים | `automation_restores` | מה שצעד שינה, כדי להחזיר אותו כשהמפעיל נגמר, גם אחרי שהתהליך נעצר. נמחק כשהוחזר, ועם האוטומציה |
 | שדות הפתק ([screens.md §4](design/screens.md#4-פתקים)) | `notes.checklist`, ‏`notes.reminderId`, ‏`note_items`, ‏`note_labels` | רשימת סימון ושורותיה, התזכורת על הפתק (מתאפסת כשהיא נמחקת), ותוויות לסינון |

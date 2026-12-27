@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
+import io.github.efrul.ozersheli.platform.ContactName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -69,7 +70,11 @@ object SpeechHints {
                     "${ContactsContract.Contacts.STARRED} DESC, ${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} ASC",
                 )?.use { cursor ->
                     buildList {
-                        while (size < limit && cursor.moveToNext()) cursor.getString(0)?.let(::add)
+                        while (size < limit &&
+                            cursor.moveToNext()
+                        ) {
+                            cursor.getString(0)?.let { add(ContactName.said(it)) }
+                        }
                     }
                 }.orEmpty()
             } catch (_: SecurityException) {

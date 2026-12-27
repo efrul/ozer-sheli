@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.ui.notes
 
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.ui.common.Dictated
+import io.github.efrul.ozersheli.ui.common.DictatedWords
 
 /** The note being edited. id 0 = not saved yet. */
 data class NoteDraft(
@@ -112,6 +114,39 @@ internal fun NoteDraft.setRow(row: NoteItem): NoteDraft {
     // What was after the cursor is still after it.
     val rest = old.length - (endOfChange(row.text, old))
     return copy(items = rows, writeIn = Cursor(NoteField.Row(last.id), (last.text.length - rest).coerceAtLeast(0)))
+}
+
+/**
+ * What was dictated: words go to the end of the text, the first ones of a dictation on a line of their own, or each line
+ * of them to a new row of a checklist; and a correction takes back the last word, line or row.
+ */
+internal fun NoteDraft.dictated(said: Dictated): NoteDraft = when (said) {
+    is Dictated.Words ->
+        if (checklist) {
+            said.text.lines().fold(this) { draft, line -> draft.addRow(line.trimStart(',', '.', ' ')) }
+        } else {
+            copy(body = DictatedWords.add(body, said))
+        }
+
+    Dictated.DropWord -> {
+        val row = items.lastOrNull { !it.done }
+        val text = row?.let { DictatedWords.withoutLastWord(it.text) }
+        when {
+            !checklist -> copy(body = DictatedWords.withoutLastWord(body))
+            row == null || text == null -> this
+            text.isBlank() -> removeRow(row.id)
+            else -> copy(items = items.map { if (it.id == row.id) it.copy(text = text) else it })
+        }
+    }
+
+    Dictated.DropLine ->
+        if (checklist) {
+            items.lastOrNull { !it.done }?.let { removeRow(it.id) } ?: this
+        } else {
+            copy(body = DictatedWords.withoutLastLine(body))
+        }
+
+    Dictated.Stop -> this
 }
 
 /** Takes a row out. */

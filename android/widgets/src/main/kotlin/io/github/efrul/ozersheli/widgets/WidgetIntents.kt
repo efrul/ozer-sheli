@@ -4,6 +4,9 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.AppScreen
 import java.time.LocalDate
 
 /**
@@ -33,9 +36,27 @@ object WidgetIntents {
     /** Opens the reminders screen; with [EXTRA_CREATE], its new-reminder sheet (`MainActivity`). */
     const val ACTION_OPEN_REMINDERS = "io.github.efrul.ozersheli.action.OPEN_REMINDERS"
 
+    const val ACTION_OPEN_LISTS = "io.github.efrul.ozersheli.action.OPEN_LISTS"
+
+    /** History, for an action that opens it (ADR-0019). */
+    const val ACTION_OPEN_HISTORY = "io.github.efrul.ozersheli.action.OPEN_HISTORY"
+
+    /** The automations screen, or one automation (`MainActivity.EXTRA_AUTOMATION_ID`). */
+    const val ACTION_OPEN_AUTOMATIONS = "io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS"
+
+    /** The stopwatch screen, on its tab of the stopwatch (or `MainActivity.EXTRA_TAB`), and on the one of the timers. */
+    const val ACTION_OPEN_STOPWATCH = "io.github.efrul.ozersheli.action.OPEN_STOPWATCH"
+    const val ACTION_OPEN_TIMERS = "io.github.efrul.ozersheli.action.OPEN_TIMERS"
+
+    /** The zmanim screen (U23), with a day in [EXTRA_DATE]. */
+    const val ACTION_OPEN_ZMANIM = "io.github.efrul.ozersheli.action.OPEN_ZMANIM"
+
     const val EXTRA_MODE = "io.github.efrul.ozersheli.extra.MODE"
     const val EXTRA_SOURCE = "io.github.efrul.ozersheli.extra.SOURCE"
     const val EXTRA_LIST_ID = "io.github.efrul.ozersheli.extra.LIST_ID"
+
+    /** In place of a list's id in [EXTRA_LIST_ID]: the shopping list, which the app finds by its name, or makes. */
+    const val SHOPPING_LIST = -2L
     const val EXTRA_FOCUS_ADD = "io.github.efrul.ozersheli.extra.FOCUS_ADD"
     const val EXTRA_NOTE_ID = "io.github.efrul.ozersheli.extra.NOTE_ID"
     const val EXTRA_CREATE = "io.github.efrul.ozersheli.extra.CREATE"
@@ -110,7 +131,7 @@ object WidgetIntents {
     /**
      * Opens the assistant to run action [id] of "הפעולות שלי" (ADR-0019). The app looks the id up among its actions, so
      * this intent cannot make the assistant run text of its own. A personal action's tile and its shortcut on the home
-     * screen open it too, with their [source].
+     * screen open it too, with their [source]. An action that opens a screen does not go through it.
      */
     fun runAction(context: Context, id: String, source: String = SOURCE_WIDGET): Intent = Intent(ACTION_OPEN_ASSISTANT)
         .setPackage(context.packageName)
@@ -119,6 +140,35 @@ object WidgetIntents {
         .putExtra(EXTRA_SOURCE, source)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         .explicit(context)
+
+    /**
+     * Runs [action] from outside the app: a screen opens at once ([openScreen]), and anything else in the assistant, by
+     * its id. On the way to a screen the assistant's window was seen for a moment (the trial of 2026-12-27).
+     */
+    fun runAction(context: Context, action: Action, source: String = SOURCE_WIDGET): Intent =
+        when (val does = action.does) {
+            is ActionDoes.OpenScreen -> openScreen(context, does.screen)
+            else -> runAction(context, action.id, source)
+        }
+
+    /** Opens [screen] of the app. */
+    fun openScreen(context: Context, screen: AppScreen): Intent {
+        fun screen(action: String) = Intent(action).setPackage(context.packageName).toScreen().explicit(context)
+        return when (screen) {
+            AppScreen.NEW_NOTE -> openNote(context, noteId = null)
+            AppScreen.NEW_REMINDER -> openReminders(context, create = true)
+            AppScreen.SHOPPING_LIST -> openList(context, SHOPPING_LIST, focusAdd = true)
+            AppScreen.NOTES -> openNotes(context)
+            AppScreen.REMINDERS -> openReminders(context)
+            AppScreen.LISTS -> screen(ACTION_OPEN_LISTS)
+            AppScreen.AUTOMATIONS -> screen(ACTION_OPEN_AUTOMATIONS)
+            AppScreen.HISTORY -> screen(ACTION_OPEN_HISTORY)
+            AppScreen.STOPWATCH -> screen(ACTION_OPEN_STOPWATCH)
+            AppScreen.TIMERS -> screen(ACTION_OPEN_TIMERS)
+            AppScreen.ZMANIM -> screen(ACTION_OPEN_ZMANIM)
+            AppScreen.CALENDAR -> screen(ACTION_OPEN_CALENDAR)
+        }
+    }
 
     /** Opens a list, ready to add to it by the keyboard ([focusAdd]) or by voice ([dictate]). */
     fun openList(context: Context, listId: Long?, focusAdd: Boolean = false, dictate: Boolean = false): Intent =
@@ -161,10 +211,11 @@ object WidgetIntents {
         .toScreen()
         .explicit(context)
 
-    /** Opens the reminders screen; [create] opens its new-reminder sheet. */
-    fun openReminders(context: Context, create: Boolean = false): Intent = Intent(ACTION_OPEN_REMINDERS)
+    /** Opens the reminders screen; [create] opens its new-reminder sheet, and [id] that reminder in its editor. */
+    fun openReminders(context: Context, create: Boolean = false, id: Long = 0): Intent = Intent(ACTION_OPEN_REMINDERS)
         .setPackage(context.packageName)
         .putExtra(EXTRA_CREATE, create)
+        .putExtra(EXTRA_REMINDER_ID, id)
         .toScreen()
         .explicit(context)
 

@@ -82,6 +82,9 @@ interface WidgetDependencies {
      */
     fun dayZmanim(date: LocalDate, zmanim: ZmanimSettings): List<WidgetZman> = emptyList()
 
+    /** The name of every zman that [dayZmanim] can have, by its id, in the day's order: "זמני היום" lets choose of them. */
+    val zmanimNames: Map<String, String> get() = emptyMap()
+
     /** The name of the place chosen for [zmanim], as the widgets write it ("ירושלים"), or null. */
     fun zmanimPlaceName(zmanim: ZmanimSettings): String? = null
 

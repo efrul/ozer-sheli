@@ -106,6 +106,7 @@ import io.github.efrul.ozersheli.ui.places.PlacePanel
 import io.github.efrul.ozersheli.ui.places.icon
 import io.github.efrul.ozersheli.ui.skills.AlsoSay
 import io.github.efrul.ozersheli.updates.UpdateSources
+import io.github.efrul.ozersheli.wiki.WikiFile
 import kotlin.math.roundToInt
 
 @Immutable
@@ -186,6 +187,9 @@ data class SettingsUiState(
     val places: List<SavedPlace> = emptyList(),
     /** How many automations wait for arriving at a place or leaving it, by its id. */
     val placesWaitedFor: Map<String, Int> = emptyMap(),
+    /** The file of Wikipedia, and what is wrong with one that was just picked and was not taken. */
+    val wiki: WikiFile = WikiFile.None,
+    val wikiRefused: WikiFile? = null,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val updateMode: UpdateMode = UpdateMode.AUTOMATIC,
     val version: String = "",
@@ -256,6 +260,11 @@ data class SettingsActions(
     val onOpenAutomations: () -> Unit = {},
     val onPauseAutomations: (Boolean) -> Unit = {},
     val places: PlaceActions = PlaceActions(),
+    /** Opens the picker of files, for the file of Wikipedia. */
+    val onPickWiki: () -> Unit = {},
+    val onForgetWiki: () -> Unit = {},
+    /** Opens in the browser the address that a file of Wikipedia is downloaded from. */
+    val onDownloadWiki: (WikiDownload) -> Unit = {},
     val onUpdates: () -> Unit = {},
     val onChangelog: () -> Unit = {},
     val onLicenses: () -> Unit = {},
@@ -423,6 +432,8 @@ fun SettingsScreen(
                     SettingsTopic.CALENDAR -> item("calendar") {
                         CalendarPage(state, actions, onPickCity = { pickCity = true }, onPickChip = { pickChip = true })
                     }
+
+                    SettingsTopic.WIKI -> item("wiki") { WikiPage(state, actions) }
 
                     // Screens of their own ([open]); a route to one of them goes to its screen too.
                     SettingsTopic.HOME, SettingsTopic.DASHBOARD, SettingsTopic.ICONS, SettingsTopic.AUTOMATIONS,
@@ -1012,10 +1023,10 @@ private fun EngineDialog(
 
 /** The second line of a "ברירות מחדל" row. */
 @Composable
-private fun defaultAppLabel(current: DefaultAppChoice.Current): String = when (current) {
+private fun defaultAppLabel(choice: DefaultAppChoice): String = when (val current = choice.current) {
     is DefaultAppChoice.Current.App -> current.label
     DefaultAppChoice.Current.Asks -> stringResource(R.string.settings_default_ask)
-    DefaultAppChoice.Current.Android -> stringResource(R.string.settings_default_android)
+    DefaultAppChoice.Current.Android -> stringResource(choice.kind.unset)
     DefaultAppChoice.Current.Nothing -> stringResource(R.string.settings_default_nothing)
 }
 
@@ -1032,7 +1043,7 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
         text = {
             Column {
                 if (choice.defaultId == null) {
-                    RadioRow(stringResource(R.string.settings_default_android), chosen == null) { onPick(null) }
+                    RadioRow(stringResource(choice.kind.unset), chosen == null) { onPick(null) }
                 }
                 choice.options.forEach { option ->
                     val selected = chosen == option.id || (chosen == null && option.id == choice.defaultId)
@@ -1044,7 +1055,13 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
                     }
                 }
                 Text(
-                    stringResource(R.string.settings_default_installed),
+                    stringResource(
+                        if (choice.kind.apps) {
+                            R.string.settings_default_installed
+                        } else {
+                            R.string.settings_default_music_kind_body
+                        },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
@@ -1126,7 +1143,7 @@ private fun DefaultAppRows(choices: List<DefaultAppChoice>?, onPick: (DefaultApp
             for (choice in choices) {
                 SettingRow(
                     title = stringResource(choice.kind.title),
-                    body = defaultAppLabel(choice.current),
+                    body = defaultAppLabel(choice),
                     onClick = { onPick(choice.kind) }.takeIf { choice.possible },
                 )
             }

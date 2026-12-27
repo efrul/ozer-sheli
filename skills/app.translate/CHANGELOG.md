@@ -2,6 +2,12 @@
 
 שינויים בחבילה `app.translate`. הפורמט לפי [Keep a Changelog](https://keepachangelog.com/he/1.1.0/), והגרסאות לפי SemVer.
 
+## [0.1.3] - 2026-12-27
+
+### נוסף
+
+- `translate.text`: "תתרגמו" לבד שואל מה לתרגם.
+
 ## [0.1.2] - 2026-12-21
 
 ### שונה

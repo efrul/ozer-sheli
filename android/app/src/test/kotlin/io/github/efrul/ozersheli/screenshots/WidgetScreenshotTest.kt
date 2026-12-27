@@ -31,6 +31,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
@@ -437,11 +438,25 @@ class WidgetScreenshotTest {
         ),
     )
 
-    /** After nightfall it is tomorrow's day, with the first zman marked. */
+    /** After nightfall midnight is marked, and after it it is tomorrow's day, with the first zman marked. */
     @Test
     fun zmanimAtNight() {
         app.clock = WidgetShots.clockAt(LocalDateTime.of(2026, 12, 16, 20, 0))
-        board("widget_zmanim_night", listOf(cell(ZmanimWidget(), 380, 190)))
+        val night = cell(ZmanimWidget(), 380, 190)
+        app.clock = WidgetShots.clockAt(LocalDateTime.of(2026, 12, 16, 23, 40))
+        board("widget_zmanim_night", listOf(night), listOf(cell(ZmanimWidget(), 380, 190)))
+    }
+
+    /** With zmanim chosen in its settings: all the screen's, and three. */
+    @Test
+    fun zmanimChosen() {
+        val all = WidgetSettings(zmanim = DayZmanim.names.keys)
+        val three = WidgetSettings(zmanim = setOf("sof_shma", "sunset", "chatzot_layla"))
+        board(
+            "widget_zmanim_chosen",
+            listOf(cell(ZmanimWidget(), 380, 230, settings = all)),
+            listOf(cell(ZmanimWidget(), 184, 184, settings = three), cell(ZmanimWidget(), 184, 84, settings = three)),
+        )
     }
 
     /** "מניינים" on the sketches' Wednesday at 12:50: today's that are still to come, one row of cells, and none saved. */
@@ -831,6 +846,17 @@ class WidgetConfigScreenshotTest {
         settings = WidgetSettings(actionIds = listOf("torch", "bluetooth", "note", "shabbat")),
         size = DpSize(170.dp, 170.dp),
         choices = ContentChoices(actions = ActionCatalog.all),
+    )
+
+    /** "זמני היום": a check for each of the zmanim screen's times. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneZmanim() = configShot(
+        name = "widget_config_zmanim",
+        kind = WidgetKind.ZMANIM,
+        settings = WidgetSettings(),
+        size = DpSize(300.dp, 190.dp),
+        choices = ContentChoices(zmanim = DayZmanim.names),
     )
 
     private fun configShot(

@@ -40,6 +40,7 @@ object AlsoSayTools {
         "DEFAULTS" to "navigate.to",
         "CALENDAR" to "zmanim.get",
         "AUTOMATIONS" to "automations.list",
+        "WIKI" to "wiki.ask",
         "SKILLS" to "skills.open",
         "PRIVACY" to "notifications.read",
     )

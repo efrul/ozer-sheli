@@ -5,8 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -75,10 +76,8 @@ class CalendarScreenshotTest {
     private fun view(basis: MonthBasis, shown: CalendarDates = CalendarDates.BOTH) = CalendarView(
         month = CalendarModel.month(basis, today, dates, marks),
         selected = today,
-        selectedHebrew = dates.format(today, withYear = false),
         today = today,
-        entries = CalendarModel.sorted(entries),
-        holiday = dates.holiday(today),
+        entries = { if (it == today) CalendarModel.sorted(entries) else emptyList() },
         shown = shown,
     )
 
@@ -112,7 +111,8 @@ class CalendarScreenshotTest {
     @Test
     fun list() {
         compose.setThemed { Month(MonthBasis.GREGORIAN) }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("ישיבת צוות"))
+        val down = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        compose.onNode(hasScrollToNodeAction() and down).performScrollToNode(hasText("ישיבת צוות"))
         compose.captureScreen("calendar_day")
     }
 

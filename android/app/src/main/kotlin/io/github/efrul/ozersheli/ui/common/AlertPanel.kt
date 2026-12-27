@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import io.github.efrul.ozersheli.R
@@ -44,7 +45,7 @@ internal fun AlertPanel(
     allDay: Boolean = false,
     beside: List<Int>? = null,
 ) {
-    var asking by remember { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     val ready = if (allDay) DAY_ALERTS else ALERTS
     val times = (ready + listOfNotNull(chosen)).distinct().sorted() - beside.orEmpty().toSet()
     val options: List<Int?> = if (beside == null) listOf(null) + times else times

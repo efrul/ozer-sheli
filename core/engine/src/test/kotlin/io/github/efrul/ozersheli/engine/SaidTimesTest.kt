@@ -64,6 +64,34 @@ class SaidTimesTest {
         assertEquals("15:00", SaidTimes.read("בעוד שעה", alarm.getValue("time"), now))
     }
 
+    /** As the editor of automations writes the time that is chosen for a reminder (`ReminderTimes` in the app). */
+    @Test
+    fun `a while that was chosen, and an hour of the clock, are read from the run on`() {
+        val spec = params.getValue("when")
+        val run = LocalDateTime.of(2026, 12, 30, 21, 40)
+        for (minutes in 1L..1_440L) {
+            val said = "בעוד " + HebrewText.duration(minutes * 60)
+            assertEquals(run.plusMinutes(minutes).toString(), SaidTimes.read(said, spec, run), said)
+        }
+        // With its part of the day: "בשעה 10:00", said at night, is ten at night.
+        for (from in listOf(run, run.withHour(3), run.withHour(9), run.withHour(13))) {
+            for (hour in 0..23) {
+                val part = when (hour) {
+                    in 1..3 -> " בלילה"
+                    in 4..11 -> " בבוקר"
+                    12 -> " בצהריים"
+                    else -> ""
+                }
+                for (minute in listOf(0, 7, 30, 59)) {
+                    val at = from.toLocalDate().atTime(hour, minute)
+                    val next = if (at > from) at else at.plusDays(1)
+                    val said = "בשעה %02d:%02d%s".format(hour, minute, part)
+                    assertEquals(next.toString(), SaidTimes.read(said, spec, from), "$said, $from")
+                }
+            }
+        }
+    }
+
     /** Sunset is at 16:38 today, and a minute later every day after it. */
     private val zmanim = Zmanim { id, date, _ ->
         val days = ChronoUnit.DAYS.between(now.toLocalDate(), date)

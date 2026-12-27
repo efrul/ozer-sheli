@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -42,11 +41,12 @@ import io.github.efrul.ozersheli.ui.notes.CardRow
 import io.github.efrul.ozersheli.ui.notes.ChosenMark
 import io.github.efrul.ozersheli.ui.notes.MoreRows
 import io.github.efrul.ozersheli.ui.notes.cardTap
+import io.github.efrul.ozersheli.ui.notes.rememberCardRows
 
 /**
- * A list among the notes, in a card like theirs (docs/design/screens.md §4): its name, which opens it, "+", which opens
- * it to add to it, and its first [maxRows] open items, which are checked here. A long press is [onPick]; while cards
- * are being chosen, [chosen] says whether this one is, and a tap anywhere on it is [onOpen].
+ * A list among the notes, in a card like theirs (docs/design/screens.md §4): its name, "+", which opens it to add to it,
+ * and up to [maxRows] of its items ([rememberCardRows]), whose boxes are checked here. A tap anywhere else is [onOpen],
+ * and a long press is [onPick]; while cards are being chosen, [chosen] says whether this one is.
  */
 @Composable
 internal fun ListCard(
@@ -61,8 +61,6 @@ internal fun ListCard(
 ) {
     val tint = OzerTheme.noteTint(null)
     val deeper = remember(tint) { OzerColors.chosen(tint) }
-    val pick = stringResource(R.string.notes_pick)
-    val opens = if (chosen == null) Modifier.cardTap(Role.Button, pick, onPick, onOpen) else Modifier
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = OzerTheme.shapes.note,
@@ -70,29 +68,27 @@ internal fun ListCard(
         contentColor = tint.content,
     ) {
         Box(
-            if (chosen == null) {
-                Modifier
-            } else {
-                Modifier
-                    .cardTap(Role.Checkbox, pick, onPick, onOpen)
-                    .semantics { toggleableState = ToggleableState(chosen) }
-            },
+            Modifier
+                .cardTap(
+                    role = if (chosen == null) Role.Button else Role.Checkbox,
+                    pickLabel = stringResource(R.string.notes_pick),
+                    onPick = onPick,
+                    onClick = onOpen,
+                )
+                .semantics { if (chosen != null) toggleableState = ToggleableState(chosen) },
         ) {
             Column(Modifier.padding(vertical = 4.dp)) {
-                CardTitle(list, onAdd.takeIf { chosen == null }, opens)
-                val open = list.open
-                val shown = open.take(maxRows)
+                CardTitle(list, onAdd.takeIf { chosen == null })
+                val shown = rememberCardRows(list.sortedItems, maxRows, ListItem::id, ListItem::done)
                 shown.forEach { item ->
                     val check = { onCheck(item) }.takeIf { chosen == null }
-                    CardRow(ItemQuantity.inline(item), done = false, onCheck = check, onPick = onPick)
+                    CardRow(ItemQuantity.inline(item), item.done, onCheck = check, onPick = onPick)
                 }
-                val end = opens
-                    .fillMaxWidth()
-                    .padding(horizontal = 15.dp, vertical = 8.dp)
+                val end = Modifier.padding(horizontal = 15.dp, vertical = 8.dp)
+                val more = list.open.size - shown.count { !it.done }
                 when {
                     list.items.isEmpty() -> Text(stringResource(R.string.list_empty_title), end, style = rowDetailStyle)
-                    open.isEmpty() -> Text(stringResource(R.string.list_all_done), end, style = rowDetailStyle)
-                    open.size > shown.size -> MoreRows(open.size - shown.size, end)
+                    more > 0 -> MoreRows(more, end)
                 }
             }
             if (chosen == true) ChosenMark(Modifier.align(Alignment.TopEnd))
@@ -102,9 +98,9 @@ internal fun ListCard(
 
 /** The name of [list], which a pin follows when it is pinned, and "+"; while there is no [onAdd], its room stays. */
 @Composable
-private fun CardTitle(list: TaskListWithItems, onAdd: (() -> Unit)?, modifier: Modifier = Modifier) {
+private fun CardTitle(list: TaskListWithItems, onAdd: (() -> Unit)?) {
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .padding(start = 15.dp, end = 2.dp),
@@ -120,9 +116,7 @@ private fun CardTitle(list: TaskListWithItems, onAdd: (() -> Unit)?, modifier: M
                 style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .semantics { heading() },
+                modifier = Modifier.weight(1f, fill = false),
             )
             if (list.list.pinned) {
                 Icon(

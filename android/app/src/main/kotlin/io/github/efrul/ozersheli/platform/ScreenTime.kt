@@ -14,17 +14,7 @@ import java.time.ZoneId
  * without it [minutesToday] is null.
  */
 class ScreenTime(private val context: Context, private val zone: () -> ZoneId) {
-    fun granted(): Boolean {
-        val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
-        val uid = Process.myUid()
-        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, uid, context.packageName)
-        } else {
-            @Suppress("DEPRECATION")
-            ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, uid, context.packageName)
-        }
-        return mode == AppOpsManager.MODE_ALLOWED
-    }
+    fun granted(): Boolean = granted(context)
 
     fun minutesToday(now: Instant = Instant.now()): Int? {
         if (!granted()) return null
@@ -38,7 +28,20 @@ class ScreenTime(private val context: Context, private val zone: () -> ZoneId) {
         return (millis / MINUTE).toInt()
     }
 
-    private companion object {
-        const val MINUTE = 60_000L
+    companion object {
+        private const val MINUTE = 60_000L
+
+        /** Whether the user gave the app usage access. */
+        fun granted(context: Context): Boolean {
+            val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
+            val uid = Process.myUid()
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, uid, context.packageName)
+            } else {
+                @Suppress("DEPRECATION")
+                ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, uid, context.packageName)
+            }
+            return mode == AppOpsManager.MODE_ALLOWED
+        }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.executors
 
+import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
@@ -51,17 +52,23 @@ private fun repeatOf(value: String?): ReminderRepeat? = when (value?.trim()?.low
     "weekdays", "workdays" -> ReminderRepeat.WEEKDAYS
     "weekly", "week" -> ReminderRepeat.WEEKLY
     "monthly", "month" -> ReminderRepeat.MONTHLY
+    "month_end" -> ReminderRepeat.MONTH_END
+    "hebrew_monthly" -> ReminderRepeat.HEBREW_MONTHLY
+    "hebrew_month_end" -> ReminderRepeat.HEBREW_MONTH_END
     "hebrew_yearly", "hebrew-yearly" -> ReminderRepeat.HEBREW_YEARLY
     else -> null
 }
 
 /**
  * `reminders.create`: `text`, `when` (ISO-8601 date-time, `HH:mm`, or epoch millis), and how it repeats: `repeat`
- * (`none`, `daily`, `weekdays`, `weekly`, `monthly`, `hebrew_yearly`) or `days` (weekday numbers 1–7, Sunday = 1, as a
+ * (`none`, `daily`, `weekdays`, `weekly`, `monthly`, `month_end`, `hebrew_monthly`, `hebrew_month_end`,
+ * `hebrew_yearly`) or `days` (weekday numbers 1–7, Sunday = 1, as a
  * `weekdays` param holds them). `day` (1–31) moves the first reminder to that day of the month, at the time of `when`
  * ([onDayOfMonth]): with `repeat: monthly`, "ב-10 בכל חודש". `date` (ISO-8601) moves it to that date, at the time of
  * `when`: with `repeat: hebrew_yearly`, "כל שנה בכ״ו בטבת", and the reminder repeats on that date's Hebrew day and
- * month. `style` is how it comes (`quiet`, `sound`, `ring`, `full`), instead of the way of the settings. → `id`, `text`,
+ * month. `month_end` and `hebrew_month_end` are the last day of every month, and `hebrew_monthly` is `day` of every
+ * Hebrew month, its 1st without one ([MonthDays]), at the time of `when`; the result then has `every`, which says so ("ביום האחרון של כל
+ * חודש"). `style` is how it comes (`quiet`, `sound`, `ring`, `full`), instead of the way of the settings. → `id`, `text`,
  * `epochMillis`, `time`, `date` of the first reminder ([reminderSchedule]). Fails for a time more than a minute in the
  * past, or a bad `day`. Undo deletes the reminders and their alarms.
  */
@@ -81,7 +88,15 @@ class RemindersCreate(
         } else {
             null
         }
-        if (day != null) {
+        val hebrewDay = day?.coerceAtMost(MonthDays.LAST_HEBREW_DAY) ?: 1
+        val monthly = repeatOf(Args.string(args, "repeat"))?.name?.takeIf { MonthDays.text(it) != null }
+        if (monthly != null) {
+            val time = LocalDateTime.ofInstant(at, zone).toLocalTime()
+            val today = context.now.toLocalDate()
+            // Today's, when the hour is still ahead, and otherwise the next one.
+            val from = if (today.atTime(time).isBefore(context.now)) today.plusDays(1) else today
+            at = MonthDays.next(monthly, from, hebrewDay)!!.atTime(time).atZone(zone).toInstant()
+        } else if (day != null) {
             val time = LocalDateTime.ofInstant(at, zone).toLocalTime()
             at = onDayOfMonth(day, time, context.now).atZone(zone).toInstant()
         }
@@ -98,22 +113,23 @@ class RemindersCreate(
             AlertStyle.entries.firstOrNull { it.name.equals(said, ignoreCase = true) }
                 ?: return BuiltinResult.fail("bad style")
         }
+        val every = mapOf("every" to monthly?.let { MonthDays.text(it, hebrewDay) })
         if (context.dryRun) {
             val (first, repeat) = schedule.first()
             val preview = Reminder(text = text, triggerAt = first.millis(zone), repeat = repeat, createdAt = 0)
-            return BuiltinResult(data = preview.toData(zone))
+            return BuiltinResult(data = preview.toData(zone) + every)
         }
         val created = schedule.map { (first, repeat) ->
             reminders.create(
                 text,
                 Instant.ofEpochMilli(first.millis(zone)),
                 repeat,
-                dayOfMonth = day,
+                dayOfMonth = if (monthly == MonthDays.HEBREW_MONTHLY) hebrewDay else day,
                 alertStyle = style,
             ).also { alarms.schedule(it) }
         }
         return BuiltinResult(
-            data = created.first().toData(zone),
+            data = created.first().toData(zone) + every,
             undo = {
                 for (reminder in created) {
                     alarms.cancel(reminder.id)

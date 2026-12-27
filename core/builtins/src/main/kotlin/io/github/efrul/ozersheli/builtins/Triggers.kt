@@ -297,19 +297,12 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
 internal object ZmanWords {
     /** "בשקיעה", "20 דקות לפני השקיעה", "שעה אחרי צאת השבת": [offset] seconds from [zman], negative before it. */
     fun at(zman: Zman, offset: Long): String {
-        val name = DEFINITE[zman] ?: zman.label
+        val name = zman.definite()
         return when {
             offset == 0L -> AT[zman] ?: "ב$name"
             else -> HebrewText.duration(abs(offset)) + (if (offset < 0) " לפני " else " אחרי ") + name
         }
     }
-
-    /** The zman with the definite article, where its label has none: "לפני השקיעה", not "לפני שקיעה". */
-    private val DEFINITE = mapOf(
-        Zman.CANDLE_LIGHTING to "הדלקת הנרות",
-        Zman.SUNRISE to "הזריחה",
-        Zman.SUNSET to "השקיעה",
-    )
 
     /** "בזריחה", "בשקיעה": ב takes the place of the article. */
     private val AT = mapOf(Zman.SUNRISE to "בזריחה", Zman.SUNSET to "בשקיעה")

@@ -77,7 +77,10 @@ fun RemindersScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNew,
-                icon = { Icon(painterResource(OzerIcons.Add), contentDescription = null) },
+                // The button hides its text from TalkBack, so the icon says it.
+                icon = {
+                    Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.reminders_new))
+                },
                 text = { Text(stringResource(R.string.reminders_new)) },
             )
         },
@@ -93,7 +96,15 @@ fun RemindersScreen(
                     Tab(
                         selected = tab.ordinal == pages.targetPage,
                         onClick = { scope.launch { pages.animateScrollToPage(tab.ordinal) } },
-                        text = { Text(stringResource(tab.label)) },
+                        text = {
+                            // A word that is a little wider than its tab goes over the sides, and is not broken.
+                            Text(
+                                stringResource(tab.label),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Visible,
+                            )
+                        },
                     )
                 }
             }

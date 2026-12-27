@@ -12,8 +12,9 @@ import io.github.efrul.ozersheli.nlu.ListEntry
 import io.github.efrul.ozersheli.skills.SkillRegistry
 
 /**
- * The apps "ברירות מחדל" chooses (U28, docs/design/screens.md §12): the app a pack opens is the answer kept for its
- * param, as "תמיד בגוגל מפות" keeps it (docs/skills-system/pack-format.md §5.1). One row per kind.
+ * What "ברירות מחדל" chooses (U28, docs/design/screens.md §12): the app a pack opens is the answer kept for its
+ * param, as "תמיד בגוגל מפות" keeps it (docs/skills-system/pack-format.md §5.1). One row per kind. [MUSIC_KIND] is no
+ * app, and is kept the same way.
  */
 enum class DefaultAppKind(
     val toolId: String,
@@ -21,6 +22,10 @@ enum class DefaultAppKind(
     @StringRes val title: Int,
     /** What such an app takes, where the pack can open any app that takes it; null where only the pack's are known. */
     val opens: (() -> Intent)? = null,
+    /** What the row says while nothing was chosen and the pack has no default. */
+    @StringRes val unset: Int = R.string.settings_default_android,
+    /** Whether an app is chosen, so only those that are on the phone are listed. */
+    val apps: Boolean = true,
 ) {
     NAVIGATION(
         "navigate.to",
@@ -33,6 +38,15 @@ enum class DefaultAppKind(
         "player",
         R.string.settings_default_music,
         { Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) },
+    ),
+
+    /** What is played for a name alone, when the player does not tell: "תנגנו את ירושלים של זהב". */
+    MUSIC_KIND(
+        "music.play",
+        "kind",
+        R.string.settings_default_music_kind,
+        unset = R.string.settings_default_music_kind_unset,
+        apps = false,
     ),
     MESSAGES("sms.compose", "app", R.string.settings_default_messages),
     CALENDAR(
