@@ -561,12 +561,19 @@ private fun ColumnScope.ClockForm(
 private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
     var from by remember { mutableStateOf(given.time("from") ?: LocalTime.of(17, 0)) }
     var to by remember { mutableStateOf(given.time("to") ?: LocalTime.of(22, 0)) }
-    // The hour being changed: true from the start on, false only the end.
-    var asking by remember { mutableStateOf<Boolean?>(null) }
     val call = PlanCall(
         "condition.time.between",
         mapOf("from" to JsonPrimitive(HebrewDates.time(from)), "to" to JsonPrimitive(HebrewDates.time(to))),
     )
+    FromTo(from, to, onFrom = { from = it }, onTo = { to = it })
+    Said(call, preview, once = false, onMade)
+}
+
+/** Two hours, the start and the end, which a tap changes. */
+@Composable
+internal fun FromTo(from: LocalTime, to: LocalTime, onFrom: (LocalTime) -> Unit, onTo: (LocalTime) -> Unit) {
+    // The hour being changed: true from the start on, false only the end.
+    var asking by remember { mutableStateOf<Boolean?>(null) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -590,15 +597,14 @@ private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Prev
             start = start,
             from = from,
             to = to,
-            onFrom = { from = it },
+            onFrom = onFrom,
             onTo = {
                 asking = null
-                to = it
+                onTo(it)
             },
             onDismiss = { asking = null },
         )
     }
-    Said(call, preview, once = false, onMade)
 }
 
 @Composable
@@ -794,7 +800,7 @@ internal fun ColumnScope.Said(call: PlanCall, preview: Preview, once: Boolean, o
 
 /** A time in large digits, which a tap changes. */
 @Composable
-private fun TimeBox(
+internal fun TimeBox(
     time: LocalTime,
     onTime: (LocalTime) -> Unit,
     modifier: Modifier = Modifier,
@@ -967,5 +973,5 @@ private fun Map<String, JsonElement>.days(name: String): Set<Int> =
 internal fun Map<String, JsonElement>.seconds(name: String): Int =
     get(name)?.let(ParamValues::parseDurationSeconds)?.toInt() ?: 0
 
-private fun Map<String, JsonElement>.time(name: String): LocalTime? =
+internal fun Map<String, JsonElement>.time(name: String): LocalTime? =
     text(name)?.let { runCatching { LocalTime.parse(it) }.getOrNull() }

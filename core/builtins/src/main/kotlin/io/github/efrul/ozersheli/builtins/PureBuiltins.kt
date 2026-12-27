@@ -54,6 +54,7 @@ object PureBuiltins {
         Gematria(),
         TriggerTimeAt(),
         TriggerZmanim(place),
+        TriggerEvery(),
         TriggerBatteryBelow(),
         TriggerCharging(),
         TriggerHeadphones(),
@@ -403,6 +404,26 @@ object BuiltinCatalog {
                 description = "event: a zmanim.get id. offset in seconds or ISO-8601, negative is before; " +
                     "or before / after, a duration. Candle lighting on the eve of each Shabbat and holiday, " +
                     "havdalah at its end. until: the zman it lasts to; what the steps changed goes back then.",
+            ),
+            spec(
+                "trigger.every",
+                "כל כמה זמן",
+                mapOf(
+                    "every" to p(ParamType.TEXT, true),
+                    "from" to p(ParamType.TIME),
+                    "to" to p(ParamType.TIME),
+                    "round" to p(ParamType.TEXT),
+                    "days" to p(ParamType.WEEKDAYS),
+                    "time" to p(ParamType.TIME),
+                    "start" to p(ParamType.DATE),
+                ),
+                TRIGGER_RETURNS + r("repeats" to ValueType.BOOLEAN),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description =
+                "Every so long: 30m, 2h (from 08:00 to 22:00, or from/to, or round: day for the night too), " +
+                    "2d, 2w, 3mo (at time, 08:00 by default, counted from the date start). At least 10 minutes.",
             ),
             spec(
                 "trigger.battery.below",

@@ -491,12 +491,7 @@ class DefaultAssistantEngine(
             return@withLock AutomationCheck.Failed(say)
         }
         val data = trigger?.data.orEmpty()
-        val event = data["at"] == null && data["watch"] != null
-        val saved = if (event && plan.options.repeat == RepeatOption.Once) {
-            plan.copy(options = plan.options.copy(repeat = RepeatOption.Always))
-        } else {
-            plan
-        }
+        val saved = toSave(plan, data)
         val fires = data["text"]?.let { Values.text(it) }?.ifBlank { null }
             ?.let { if (saved.options.repeat == RepeatOption.Once) texts.once(it) else it }
             ?: plan.trigger?.let { texts.toolName(it.call) }
@@ -1982,12 +1977,7 @@ class DefaultAssistantEngine(
             val missing = MissingCapability(MissingCapability.Kind.PERMISSIONS, denied)
             return Response.Failed(Texts.missing(missing) ?: Texts.FAILED, missing.toString())
         }
-        val event = data["at"] == null && data["watch"] != null
-        val saved = if (event && plan.options.repeat == RepeatOption.Once) {
-            plan.copy(options = plan.options.copy(repeat = RepeatOption.Always))
-        } else {
-            plan
-        }
+        val saved = toSave(plan, data)
         val conditions = checks.map { outcome -> outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null } }
         val command = phrase(data)
         val asked = if (command != null) Texts.SAVE_COMMAND else Texts.SAVE_AUTOMATION
@@ -1996,6 +1986,21 @@ class DefaultAssistantEngine(
         val token = remember(Action.Save(saved, text, command), now)
         val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
         return Response.NeedsConfirmation(question, ResultCard(title, question), token)
+    }
+
+    /**
+     * [plan] as it is saved, by what its trigger answered ([data]): one that waits for an event, or says that it
+     * `repeats` ("פעם בשעתיים"), is a rule and not a single time, and what the trigger asks to keep is kept
+     * ([AutomationRunner.keep]).
+     */
+    private fun toSave(plan: Plan, data: Map<String, Any?>): Plan {
+        val rule = (data["at"] == null && data["watch"] != null) || data["repeats"] == true
+        val saved = if (rule && plan.options.repeat == RepeatOption.Once) {
+            plan.copy(options = plan.options.copy(repeat = RepeatOption.Always))
+        } else {
+            plan
+        }
+        return AutomationRunner.keep(saved, data)
     }
 
     /** The words a command waits for, from its trigger's answer ([Commands]); null for any other automation. */

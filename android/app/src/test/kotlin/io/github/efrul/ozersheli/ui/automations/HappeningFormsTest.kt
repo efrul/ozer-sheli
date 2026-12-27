@@ -157,6 +157,18 @@ class HappeningFormsTest {
     }
 
     @Test
+    fun anIntervalIsOfHoursOfTheDay_orOfDaysAtAnHour() {
+        openWhen()
+        tap("כל כמה זמן")
+        val hours = mapOf("from" to words("08:00"), "to" to words("22:00"), "every" to words("1h"))
+        assertEquals(PlanCall("trigger.every", hours), ok())
+        compose.captureScreen("automation_when_every")
+        tap("כל שבועיים")
+        val weeks = mapOf("time" to words("08:00"), "every" to words("2w"))
+        assertEquals(PlanCall("trigger.every.days", weeks), ok())
+    }
+
+    @Test
     fun aTagHasANameOrNone_andThePhoneHasItsMoments() {
         openWhen()
         tap("תג NFC")
