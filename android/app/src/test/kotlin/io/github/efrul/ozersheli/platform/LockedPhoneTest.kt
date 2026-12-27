@@ -194,6 +194,7 @@ class LockedPhoneTest {
             "battery.status", "storage.status", "clipboard.write", "settings.open", "media.control", "media.session",
             // What the phone plays, and on what: as its own controls on the lock screen.
             "music.find", "music.start", "music.library", "music.mode", "bluetooth.connect", "bluetooth.devices",
+            "bluetooth.battery", "wifi.network", "phone.about",
             // An encyclopedia says nothing of whoever owns the phone.
             "wiki.answer", "wiki.fact", "wiki.next",
             "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial", "phone.end", "screen.off",
