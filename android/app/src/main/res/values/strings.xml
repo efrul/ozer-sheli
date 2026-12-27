@@ -426,6 +426,7 @@
     <string name="channel_quiet_description">תזכורות ואירועים שמופיעים רק בווילון, בלי צליל</string>
     <string name="alert_kind_reminder">תזכורת</string>
     <string name="alert_kind_event">אירוע ביומן</string>
+    <string name="alert_kind_minyan">מניין</string>
     <string name="alert_open_app">פתיחה באפליקציה</string>
     <string name="event_alert_close">סגירה</string>
     <string name="channel_automations">אוטומציות</string>

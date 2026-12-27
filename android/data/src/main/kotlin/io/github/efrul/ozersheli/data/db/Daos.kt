@@ -460,6 +460,12 @@ interface MinyanDao {
     @Insert
     suspend fun insertMinyanim(minyanim: List<Minyan>): List<Long>
 
+    @Query("UPDATE minyanim SET remindBefore = :before WHERE id = :id")
+    suspend fun remindBefore(id: Long, before: Int?)
+
+    @Transaction
+    suspend fun remind(before: Map<Long, Int?>) = before.forEach { (id, minutes) -> remindBefore(id, minutes) }
+
     @Query("DELETE FROM minyanim WHERE id = :id")
     suspend fun deleteMinyan(id: Long)
 

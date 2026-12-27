@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The minyanim screens (docs/design/screens.md §19, ADR-0024) and the reminder before a minyan. -->
+<resources>
+    <string name="minyanim_title">מניינים</string>
+    <string name="minyanim_next">המניין הקרוב</string>
+    <string name="minyanim_next_of">%1$s הקרובה</string>
+    <!-- "באוהל משה · בעוד 25 דקות". -->
+    <string name="minyanim_where_and_when">%1$s · %2$s</string>
+    <string name="minyanim_all">הכול</string>
+    <string name="minyanim_shuls">בתי הכנסת שלי</string>
+    <string name="minyanim_add_shul">הוספת בית כנסת</string>
+    <string name="minyanim_empty_title">עוד אין מניינים</string>
+    <string name="minyanim_empty_body">כאן יופיעו התפילות הקרובות בבתי הכנסת שלכם. אפשר גם לומר: ״להוסיף מנחה באוהל משה ב-13:15״.</string>
+    <string name="minyanim_none_soon">בשבועות הקרובים אין תפילה כזאת.</string>
+    <string name="minyanim_no_prayers">בלי תפילות</string>
+    <string name="minyanim_remind">תזכורת לפני המניין</string>
+    <!-- "תזכורת רבע שעה לפני". -->
+    <string name="minyanim_reminder_set">תזכורת %1$s</string>
+    <string name="minyanim_navigate">ניווט לבית הכנסת</string>
+    <string name="minyanim_edit">עריכה</string>
+    <string name="minyanim_shul_deleted">מחקתי את %1$s</string>
+    <string name="minyanim_undo">ביטול</string>
+
+    <string name="shul_new">בית כנסת חדש</string>
+    <string name="shul_edit">עריכה</string>
+    <string name="shul_delete">מחיקת בית הכנסת</string>
+    <string name="shul_name">שם בית הכנסת</string>
+    <string name="shul_address">כתובת, לניווט</string>
+    <string name="shul_note">הערה</string>
+    <string name="shul_prayers">תפילות</string>
+    <string name="shul_add_prayer">הוספת תפילה</string>
+    <string name="shul_days_note">חג נחשב כמו שבת, וערב חג כמו יום שישי. בשבת ובחג לא תהיה תזכורת.</string>
+
+    <string name="minyan_new">תפילה חדשה</string>
+    <string name="minyan_edit">עריכת תפילה</string>
+    <string name="minyan_fixed">שעה קבועה</string>
+    <string name="minyan_by_zman">לפי זמני היום</string>
+    <string name="minyan_time">שעה</string>
+    <string name="minyan_note">הערה, למשל: בקומה השנייה</string>
+    <string name="minyan_reminder">תזכורת</string>
+    <string name="minyan_remove">הסרה</string>
+
+    <!-- "מנחה ב-16:20", over the synagogue's name. -->
+    <string name="minyan_alert_title">%1$s ב-%2$s</string>
+    <string name="minyan_alert_navigate">ניווט</string>
+</resources>

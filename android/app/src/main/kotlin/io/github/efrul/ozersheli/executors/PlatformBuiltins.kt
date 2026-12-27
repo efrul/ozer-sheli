@@ -3,11 +3,15 @@ package io.github.efrul.ozersheli.executors
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.builtins.MinyanNext
+import io.github.efrul.ozersheli.builtins.Minyanim
+import io.github.efrul.ozersheli.builtins.TriggerMinyan
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.events.DayPlans
+import io.github.efrul.ozersheli.minyan.rules
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.AppActions
@@ -29,6 +33,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val screens = graph.screens
     val plans = DayPlans(graph.calendar, graph.reminders, zone)
     val places: suspend () -> List<SavedPlace> = graph.settings.places::first
+    val saidMinyanim = Minyanim { graph.minyanim.all().rules() }
     val dayNames: suspend () -> DayNames = {
         DayNames(HebrewDates(graph.zmanimPlace().inIsrael), graph.settings.calendar.first().dates)
     }
@@ -103,6 +108,10 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         PlacesSaved(places),
         PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
         TriggerPlace(graph.savedPlaces),
+        MinyanNext(saidMinyanim, graph.zmanimPlace),
+        MinyanimAdd(graph.minyanim, graph::minyanimChanged),
+        MinyanimRemind(graph.minyanim, graph::minyanimChanged),
+        TriggerMinyan(saidMinyanim, graph.zmanimPlace),
         AutomationsPause(pause = true, paused, graph.settings::setAutomationsPaused),
         AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),
         AutomationsList(newestFirst, paused),

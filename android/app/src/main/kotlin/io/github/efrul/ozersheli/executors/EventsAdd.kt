@@ -43,7 +43,7 @@ class EventsAdd(
         val title = Args.string(args, "title") ?: return BuiltinResult.fail("missing title")
         val settings = settings()
         val today = context.now.toLocalDate()
-        val days = weekdaysOf(args["days"])
+        val days = Args.weekdays(args, "days")
         val drafts = if (days.isNotEmpty()) {
             weekly(title, days, Args.string(args, "time")?.let(Values::parseTime), today, settings)
         } else {
@@ -120,10 +120,6 @@ class EventsAdd(
     }
 
     /** The numbers of a `weekdays` param: Sunday = 1. */
-    private fun weekdaysOf(value: Any?): Set<Int> = (value as? List<*>).orEmpty()
-        .mapNotNull { it?.toString()?.toDoubleOrNull()?.toInt()?.takeIf { day -> day in 1..DAYS_IN_WEEK } }
-        .toSortedSet()
-
     private companion object {
         const val DAYS_IN_WEEK = 7
 

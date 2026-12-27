@@ -35,6 +35,7 @@ import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
 import io.github.efrul.ozersheli.ui.navigation.HomeRoute
 import io.github.efrul.ozersheli.ui.navigation.ListRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
+import io.github.efrul.ozersheli.ui.navigation.MinyanimRoute
 import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.OzerNavHost
@@ -172,6 +173,9 @@ class MainActivity : ComponentActivity() {
 
         /** The zmanim screen (U23), for an action, a widget or zmanim.open, with a day in [WidgetIntents.EXTRA_DATE]. */
         const val ACTION_OPEN_ZMANIM = "io.github.efrul.ozersheli.action.OPEN_ZMANIM"
+
+        /** The prayers of the user's synagogues, for minyan.open and the reminder before one. */
+        const val ACTION_OPEN_MINYANIM = "io.github.efrul.ozersheli.action.OPEN_MINYANIM"
         const val ACTION_OPEN_CALENDAR = WidgetIntents.ACTION_OPEN_CALENDAR
 
         /** From the "הקישו להתקנה" notification: install the downloaded version, with the system's confirmation. */
@@ -234,6 +238,8 @@ class MainActivity : ComponentActivity() {
             ACTION_OPEN_TIMERS -> StopwatchRoute(tab = 1)
 
             ACTION_OPEN_ZMANIM -> ZmanimRoute(date = WidgetIntents.dateOf(intent)?.toString().orEmpty())
+
+            ACTION_OPEN_MINYANIM -> MinyanimRoute
 
             // From the month widget (U34): a day it was tapped on, and with EXTRA_CREATE a new event on it. From
             // calendar.open of core.calendar, with the day that was said. From an answer, an event of ours by its id.

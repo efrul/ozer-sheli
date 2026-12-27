@@ -47,7 +47,10 @@ class MinyanimRepositoryTest {
         assertEquals(clock.millis(), first.shul.createdAt)
 
         val kept = first.minyanim.single()
-        val changed = repo.save(first.shul.copy(name = "אוהל משה ואהרן"), listOf(kept.copy(remindBefore = 10), mincha(800)))
+        val changed = repo.save(
+            first.shul.copy(name = "אוהל משה ואהרן"),
+            listOf(kept.copy(remindBefore = 10), mincha(800)),
+        )
         assertEquals("a prayer that was there keeps its id", kept.id, changed.minyanim.first { it.minute == 795 }.id)
         assertEquals(10, changed.minyanim.first { it.minute == 795 }.remindBefore)
         assertEquals(listOf("אוהל משה ואהרן", "היכל שלמה"), repo.all().map { it.shul.name })

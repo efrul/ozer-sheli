@@ -38,6 +38,9 @@ class MinyanimRepository(private val dao: MinyanDao, private val clock: Clock) {
     suspend fun add(shulId: Long, minyan: Minyan): Long =
         dao.insertMinyanim(listOf(minyan.copy(id = 0, shulId = shulId))).single()
 
+    /** Sets how long before each prayer, by its id, the phone reminds of it, in minutes; null for never. */
+    suspend fun remind(before: Map<Long, Int?>) = dao.remind(before)
+
     suspend fun deleteMinyan(id: Long) = dao.deleteMinyan(id)
 
     /** Deletes the synagogue [id] and its prayers. */
