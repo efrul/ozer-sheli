@@ -3,13 +3,10 @@
 package io.github.efrul.ozersheli.ui.lists
 
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -21,8 +18,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -35,7 +30,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Shape
@@ -55,6 +49,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.ui.common.AddRow
 import io.github.efrul.ozersheli.ui.common.DictationHost
+import io.github.efrul.ozersheli.ui.common.DoneFooter
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.MicButton
 import io.github.efrul.ozersheli.ui.common.Selection
@@ -201,37 +196,12 @@ internal fun OneList(
                     count = state.done.size,
                     all = state.open.isEmpty(),
                     onClear = onClear.takeIf { still },
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier
+                        .animateItem()
+                        .padding(horizontal = OzerTheme.spacing.screen - 6.dp),
                 )
             }
         }
-    }
-}
-
-/** Under the list: how many of it are checked, or that [all] are, and a button that clears them. */
-@Composable
-private fun DoneFooter(count: Int, all: Boolean, onClear: (() -> Unit)?, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .padding(start = OzerTheme.spacing.screen + 6.dp, end = OzerTheme.spacing.screen - 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        val colors = MaterialTheme.colorScheme
-        Text(
-            text = if (all) {
-                stringResource(
-                    R.string.list_all_done,
-                )
-            } else {
-                stringResource(R.string.list_done_header, count)
-            },
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.onSurfaceVariant,
-        )
-        if (onClear != null) TextButton(onClick = onClear) { Text(stringResource(R.string.list_clear_done)) }
     }
 }
 

@@ -2,13 +2,13 @@ package io.github.efrul.ozersheli.calls
 
 import android.Manifest
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
+import io.github.efrul.ozersheli.automations.ReceiverSwitch
 
 /**
  * A call comes in, is answered or ends (`PHONE_STATE`), for [FindPhone]. In the manifest, since Android delivers it there
@@ -43,17 +43,7 @@ class PhoneCallReceiver : BroadcastReceiver() {
             ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
         }
 
-        fun enable(context: Context, on: Boolean) {
-            val component = ComponentName(context, PhoneCallReceiver::class.java)
-            val state = if (on) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } else {
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            }
-            val packages = context.packageManager
-            if (packages.getComponentEnabledSetting(component) == state) return
-            packages.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
-        }
+        fun enable(context: Context, on: Boolean) = ReceiverSwitch.set(context, PhoneCallReceiver::class.java, on)
     }
 }
 
