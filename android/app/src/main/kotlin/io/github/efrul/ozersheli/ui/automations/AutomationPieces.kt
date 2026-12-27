@@ -331,8 +331,13 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
         }
 
         private val PLACE = listOf(Access.LOCATION, Access.BACKGROUND_LOCATION)
-        private val REMINDERS =
-            setOf("reminders.create", "reminders.repeat", "reminders.monthly", "reminders.hebrew_yearly")
+        private val REMINDERS = setOf(
+            "reminders.create",
+            "reminders.repeat",
+            "reminders.monthly",
+            "reminders.month_day",
+            "reminders.hebrew_yearly",
+        )
     }
 }
 

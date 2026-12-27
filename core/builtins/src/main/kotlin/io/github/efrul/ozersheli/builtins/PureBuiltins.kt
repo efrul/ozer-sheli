@@ -244,7 +244,7 @@ object BuiltinCatalog {
         spec(
             "hebcal.next",
             "החג הבא",
-            mapOf("event" to p(ParamType.TEXT, true)),
+            mapOf("event" to p(ParamType.TEXT, true), "back" to p(ParamType.BOOLEAN)),
             r(
                 "date" to ValueType.DATE,
                 "daysLeft" to ValueType.INTEGER,
@@ -254,12 +254,22 @@ object BuiltinCatalog {
             ),
             ToolKind.QUERY,
             pure = true,
-            description = "event: shabbat, rosh_chodesh, holiday, or a holiday by id or Hebrew name.",
+            description = "event: shabbat, rosh_chodesh, holiday, a holiday by id or Hebrew name, or a portion of the " +
+                "Torah by id (noach); back: the last one before today.",
         ),
         spec(
             "zmanim.get",
             "זמני היום",
-            mapOf("which" to p(ParamType.TEXT, true), "date" to p(ParamType.DATE), "city" to p(ParamType.TEXT)),
+            mapOf(
+                "which" to p(ParamType.TEXT, true),
+                "date" to p(ParamType.DATE),
+                "event" to p(ParamType.TEXT),
+                "before" to p(ParamType.DURATION),
+                "after" to p(ParamType.DURATION),
+                "range" to p(ParamType.TEXT),
+                "past" to p(ParamType.BOOLEAN),
+                "city" to p(ParamType.TEXT),
+            ),
             r(
                 "time" to ValueType.TIME,
                 TEXT to ValueType.TEXT,
@@ -485,7 +495,13 @@ object BuiltinCatalog {
             r("id" to ValueType.TEXT),
             undoable = true,
         ),
-        spec("notes.append", "הוספה לפתק", null, undoable = true),
+        spec(
+            "notes.append",
+            "הוספה לפתק",
+            mapOf(TEXT to p(ParamType.TEXT, true), "note" to p(ParamType.TEXT), "id" to p(ParamType.NUMBER)),
+            r("id" to ValueType.INTEGER, "title" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            undoable = true,
+        ),
         spec(
             "notes.search",
             "חיפוש בפתקים",
@@ -560,7 +576,7 @@ object BuiltinCatalog {
                 "date" to p(ParamType.DATE),
                 "style" to p(ParamType.TEXT),
             ),
-            r("id" to ValueType.TEXT),
+            r("id" to ValueType.TEXT, "every" to ValueType.TEXT),
             undoable = true,
         ),
         spec(
@@ -581,8 +597,8 @@ object BuiltinCatalog {
         spec(
             "lists.add",
             "הוספה לרשימה",
-            mapOf("list" to p(ParamType.LIST), "items" to p(ParamType.TEXT, true)),
-            r("added" to ValueType.LIST),
+            mapOf("list" to p(ParamType.LIST), "to" to p(ParamType.TEXT), "items" to p(ParamType.TEXT, true)),
+            r("list" to ValueType.TEXT, "items" to ValueType.LIST),
             undoable = true,
         ),
         spec(
@@ -595,11 +611,17 @@ object BuiltinCatalog {
         spec(
             "lists.show",
             "הצגת רשימה",
-            mapOf("list" to p(ParamType.LIST)),
-            r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
+            mapOf("list" to p(ParamType.LIST), "to" to p(ParamType.TEXT)),
+            r("list" to ValueType.TEXT, "items" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),
-        spec("lists.create", "רשימה חדשה", null, undoable = true),
+        spec(
+            "lists.create",
+            "רשימה חדשה",
+            mapOf("name" to p(ParamType.TEXT, true)),
+            r("list" to ValueType.TEXT, "created" to ValueType.BOOLEAN, TEXT to ValueType.TEXT, "ask" to ValueType.TEXT),
+            undoable = true,
+        ),
         spec("lists.clear_done", "ניקוי רשימה", null, undoable = true),
         spec("history.last", "הפעולה האחרונה", null, kind = ToolKind.QUERY),
         spec("assistant.undo", "ביטול", emptyMap()),
@@ -768,6 +790,7 @@ object BuiltinCatalog {
                 "when" to p(ParamType.DATETIME),
                 "repeat" to p(ParamType.TEXT),
                 "days" to p(ParamType.WEEKDAYS),
+                "day" to p(ParamType.INTEGER),
                 "time" to p(ParamType.TIME),
             ),
             r(
@@ -784,7 +807,8 @@ object BuiltinCatalog {
             description = "A new event in the assistant's own calendar, with no calendar app, account or permission. " +
                 "A day without an hour (an as_said param) is an event of the whole day, and one said by its Hebrew " +
                 "date is kept and repeats by it. repeat: yearly, monthly, weekly or daily; or days with an optional " +
-                "time, for an event of every week.",
+                "time, for an event of every week; or repeat: month_end, hebrew_month_end or hebrew_monthly (with " +
+                "day) and an optional time.",
             since = "0.5",
         ),
         spec(

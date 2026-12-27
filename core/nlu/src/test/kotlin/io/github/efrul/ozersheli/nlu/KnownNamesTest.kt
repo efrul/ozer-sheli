@@ -117,4 +117,31 @@ class KnownNamesTest {
         val readings = read("תפעיל את עידן רייכל", none)
         assertEquals("music.play", readings.first().toolId)
     }
+
+    @Test
+    fun `a list or a note is only one that there is, and then stands next to a free text`() {
+        val lists = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "lists.add",
+                    sentences = listOf("(תוסיף|תוסיפו) ל{to!} {item}"),
+                    slots = mapOf(
+                        "to" to SlotSpec(SlotType.TEXT, known = Known.LISTS),
+                        "item" to SlotSpec(SlotType.TEXT, required = true),
+                    ),
+                ),
+            ),
+            global,
+            config,
+        )
+        val named = RecognitionContext(NOW, known = mapOf(Known.LISTS to InstalledApps(listOf("סידורים", "ציוד לטיול"))))
+        fun values(text: String) = lists.recognize(text, named).firstOrNull()?.params?.mapValues { (_, v) ->
+            (v as SlotValue.Text).value
+        }
+        assertEquals(mapOf("to" to "סידורים", "item" to "לקנות מתנה"), values("תוסיפו לסידורים לקנות מתנה"))
+        assertEquals(mapOf("to" to "ציוד לטיול", "item" to "פנס ומפה"), values("תוסיף לציוד לטיול: פנס ומפה"))
+        assertEquals(null, values("תוסיפו למתנות ספר"))
+        // Names that are not known are no list, and not any words.
+        assertEquals(emptyList<Interpretation>(), lists.recognize("תוסיפו לסידורים לקנות מתנה", RecognitionContext(NOW)))
+    }
 }

@@ -258,6 +258,14 @@ enum class KnownKind(val key: String, val ofParams: Boolean) {
     /** The places the user saved besides home and work, for an item of a list. */
     @SerialName("places")
     PLACES(io.github.efrul.ozersheli.nlu.Known.PLACES, ofParams = false),
+
+    /** The user's lists, for a text param that is nothing but the name of one. */
+    @SerialName("lists")
+    LISTS(io.github.efrul.ozersheli.nlu.Known.LISTS, ofParams = true),
+
+    /** The titles of the user's notes, for a text param that is nothing but one of them. */
+    @SerialName("notes")
+    NOTES(io.github.efrul.ozersheli.nlu.Known.NOTES, ofParams = true),
     ;
 
     companion object {

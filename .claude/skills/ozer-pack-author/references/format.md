@@ -162,6 +162,8 @@ params:
     known: automations           # engine 0.5: the value is one of the names the phone knows (saved automations); a known
                                  # name ranks above an equal reading ("תפעילו את בוקר טוב"), an unknown one a little lower.
                                  # music (engine 0.5, after 0.5.0-beta.2): the artists of the player
+                                 # `lists` (the user's lists) and `notes` (titles of notes) take a known name and nothing
+                                 # else, so that "ל{to!} {item}" can stand without a word that says it is a list
   when:
     type: datetime
     as_said: true                # engine 0.5: a day said without a time stays a day, and the value names the calendar
@@ -391,7 +393,10 @@ ask: { he: "{result.ask}" }     # the names of `say`; with a placeholder without
 ```
 
 - It is about the rows that have a `request`, or without rows about the first follow-up that sends one. A tool with neither
-  is an error.
+  is an error, unless it has a `prefill` follow-up: then the question asks for the one value that its request lacks. "עוד
+  משהו?" with `{ request: { he: "להוסיף פריטים לרשימת {result.list}" }, prefill: true }` adds what is said next, and asks
+  again if the tool that ran asks, until "זהו" or "לא". Any words are the value ("להתקשר לרופא"); only a command or a
+  question of a few words is a new request.
 - It is said after `say` and shown under the rows, and the assistant waits. "כן" sends the only request, or asks which when
   there are more; "השנייה" and "לרונית" pick a row; "לא" ends it. Anything else is a new request.
 

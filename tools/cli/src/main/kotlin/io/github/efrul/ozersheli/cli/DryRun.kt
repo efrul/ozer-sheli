@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.cli
 
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.DeviceState
+import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.TriggerPlace
@@ -104,6 +105,14 @@ object DryRun {
 
     private fun sample(spec: BuiltinSpec, args: Map<String, Any?>): Map<String, Any?> = when (spec.id) {
         "contacts.find" -> mapOf("found" to true) + contact(Values.text(args["query"]))
+        "lists.add" -> mapOf("list" to Values.text(args["to"]).ifEmpty { Values.text(args["list"]) })
+        "lists.create" -> Values.text(args["name"]).let {
+            mapOf("list" to it, "created" to true, "text" to "פתחתי רשימה: $it.", "ask" to "מה להוסיף?")
+        }
+        "reminders.create" -> mapOf(
+            "every" to MonthDays.text(Values.text(args["repeat"]).uppercase(), Values.text(args["day"]).toDoubleOrNull()?.toInt() ?: 1),
+        )
+        "notes.append" -> mapOf("title" to Values.text(args["note"]))
         "battery.status" -> mapOf("percent" to 80L, "charging" to false)
         else -> spec.returns.mapValues { (_, value) -> sample(value.type) }
     }

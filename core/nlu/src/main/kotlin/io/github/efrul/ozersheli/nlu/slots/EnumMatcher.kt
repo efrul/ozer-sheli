@@ -38,9 +38,12 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
     /** Keys of every synonym word. */
     val vocabulary: Set<String> = phrases.flatMapTo(HashSet()) { it.keys }
 
+    /** The most words that a value is said in: those of the longest phrase, and never less than [MAX_WORDS]. */
+    private val maxWords: Int = maxOf(MAX_WORDS, phrases.maxOfOrNull { it.keys.size } ?: 0)
+
     /** Best entry for [words] (normalized word texts), or null when none is close enough. */
     fun match(words: List<String>): EnumHit? {
-        if (words.isEmpty() || words.size > MAX_WORDS) return null
+        if (words.isEmpty() || words.size > maxWords) return null
         val said = Bare(words.map { HebrewNormalizer.key(it) })
         var best: EnumHit? = null
         for (phrase in phrases) {

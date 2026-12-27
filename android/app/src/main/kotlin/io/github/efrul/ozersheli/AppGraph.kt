@@ -29,6 +29,7 @@ import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
@@ -613,9 +614,15 @@ open class AppGraph(
     /** Platform builtins (docs/skills-system/builtins.md): notes, reminders, lists, device, apps, phone. */
     val builtins: List<Builtin> by lazy { platformBuiltins(this) }
 
-    /** The names of the saved automations and of the artists, for "תפעילו את …" (U64). */
+    /** The names of the saved automations, lists, notes and artists, for "תפעילו את …" (U64) and "תוסיפו ל…". */
     private val knownNames: KnownNamesIndex by lazy {
-        KnownNamesIndex(automations.automations, appScope, musicNames::known)
+        KnownNamesIndex(
+            automations.automations,
+            appScope,
+            musicNames::known,
+            lists = lists.summaries.map { all -> all.map { it.name } },
+            notes = notes.notes,
+        )
     }
 
     /** Guesses what the rules do not understand (docs/nlu/learned-layer.md). It outlives an engine: packs change it too. */
@@ -705,4 +712,6 @@ internal object HebrewYearlyDates : HebrewYearlyCalendar {
 
     override fun next(day: Int, month: Int, rule: String?, from: LocalDate): LocalDate =
         HebrewYearly.next(day, month, rule, from)
+
+    override fun inMonth(day: Int, from: LocalDate): LocalDate = MonthDays.inHebrewMonth(day, from)
 }

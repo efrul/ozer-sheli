@@ -83,8 +83,22 @@ data class NoteItem(
 )
 data class NoteLabel(val noteId: Long, val label: String)
 
-/** How a reminder repeats. [HEBREW_YEARLY] is every year on its Hebrew date (`hebrewDay`, `hebrewMonth`), since 0.5. */
-enum class ReminderRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY, HEBREW_YEARLY }
+/**
+ * How a reminder repeats, stored by name. [MONTH_END] is the last day of every month, [HEBREW_MONTHLY] a day of every
+ * Hebrew month (`hebrewDay`) and [HEBREW_MONTH_END] the last day of it. [HEBREW_YEARLY] is every year on its Hebrew date
+ * (`hebrewDay`, `hebrewMonth`), since 0.5.
+ */
+enum class ReminderRepeat {
+    NONE,
+    DAILY,
+    WEEKDAYS,
+    WEEKLY,
+    MONTHLY,
+    MONTH_END,
+    HEBREW_MONTHLY,
+    HEBREW_MONTH_END,
+    HEBREW_YEARLY,
+}
 
 /**
  * How a reminder or the alert of an event comes (docs/design/screens.md §5): only a line in the notification shade
@@ -411,7 +425,21 @@ data class PersonalAction(
     }
 }
 
-enum class EventRepeat { NONE, DAILY, WEEKLY, MONTHLY, YEARLY, HEBREW_YEARLY }
+/**
+ * How an event repeats. [MONTH_END] is the last day of every month, [HEBREW_MONTHLY] a day of every Hebrew month and
+ * [HEBREW_MONTH_END] the last day of it (`MonthDays` in core:builtins). Stored by name.
+ */
+enum class EventRepeat {
+    NONE,
+    DAILY,
+    WEEKLY,
+    MONTHLY,
+    MONTH_END,
+    HEBREW_MONTHLY,
+    HEBREW_MONTH_END,
+    YEARLY,
+    HEBREW_YEARLY,
+}
 
 /**
  * The answer to the question asked once when an event or reminder falls on a Hebrew date that not every year has

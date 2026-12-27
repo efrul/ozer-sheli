@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.nlu.match
 
 import io.github.efrul.ozersheli.nlu.InstalledApps
+import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
@@ -11,11 +12,13 @@ import io.github.efrul.ozersheli.nlu.lattice.LatticeUnit
 import io.github.efrul.ozersheli.nlu.lattice.UnitKind
 import io.github.efrul.ozersheli.nlu.slots.HebrewCalendarDates
 import io.github.efrul.ozersheli.nlu.slots.HebrewDateTimes
+import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
 import io.github.efrul.ozersheli.nlu.slots.HolyDayEve
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
+import io.github.efrul.ozersheli.nlu.slots.MonthEdge
 import io.github.efrul.ozersheli.nlu.slots.ParsedSlot
 import io.github.efrul.ozersheli.nlu.slots.QuestionWords
 import io.github.efrul.ozersheli.nlu.slots.SaidDateTime
@@ -80,6 +83,8 @@ internal class MatchContext(
     private val verbsOf: Map<String, Set<String>> = emptyMap(),
     private val places: PlaceNames = PlaceNames.NONE,
     zmanim: Zmanim? = null,
+    /** The names the device knows, by kind, for slots that take nothing else ([exactNames]). */
+    private val known: Map<String, InstalledApps> = emptyMap(),
 ) {
     /** When the zmanim are, in a request that says a time by one ("שעה לפני הזריחה"). */
     private val zmanim: Zmanim? = zmanim?.takeIf { ZmanTimes.areIn(lattice.tokens.map { it.text }) }
@@ -106,6 +111,11 @@ internal class MatchContext(
         }
         return cached.takeIf { it >= 0.0 }
     }
+
+    /** The names that [spec] takes and nothing else ([Known.EXACT]), or null when any words do. */
+    fun exactNames(spec: SlotSpec): InstalledApps? =
+        spec.known?.takeIf { it in Known.EXACT }?.let { known[it] ?: InstalledApps.NONE }
+
     private val fuzzyCache = HashMap<String, HashMap<String, Double>>()
 
     /** What a typed value depends on: only for a type that the words of a pack can change does the [scope] count. */
@@ -273,6 +283,7 @@ internal class MatchContext(
         if (type == SlotType.PLACE && places.isLongName(keys)) return isPlaceName(words, keys, start, end, nameStarted)
         if (keys.last() in STOP_LAST) return false
         if (cutsBeside(keys, end)) return false
+        if (type == SlotType.TEXT && cutsDuration(words, end)) return false
         if (keys.first() in UNITS_OF_TIME && afterNumber(start)) return false
         if (afterEvery(start) && repeatsHowOften(words.first(), start)) return false
         if ((afterEveryWeek(start) || afterEveryDay(start)) && startsWithWeekday(words)) return false
@@ -282,6 +293,8 @@ internal class MatchContext(
         if (type == SlotType.TEXT && MeaningfulWords.isRepeat(words)) return false
         if (endsWithProclitic(end) && wordFrom(end)) return false
         if (startsRepeating(words) && !wordBefore(start)) return false
+        // Nor inside "ביום האחרון של כל חודש עברי": "עברי" is of the month, and of no reminder.
+        if (lattice.isBoundary(start) && lattice.tokenOf(start) in inMonthDay) return false
         // Nor does one start inside the name of a place: "חנה" of "פרדס חנה" is no book of the app "פרדס".
         if (lattice.isBoundary(start) && lattice.tokenOf(start) in inNameBefore && !nameStarted) return false
         if (!type.isEntity) return true
@@ -392,6 +405,11 @@ internal class MatchContext(
 
     /** The tokens that a known name goes on with, so no place starts there or ends before: "לציון" of "ראשון לציון". */
     private val inNameBefore: Set<Int> by lazy { ofWords(places::goesOn) }
+
+    /** The tokens after the first of "ביום האחרון של כל חודש עברי" and its like ([MonthEdge]). */
+    private val inMonthDay: Set<Int> by lazy {
+        ofWords { keys, i -> (0 until i).any { from -> (MonthEdge.at(keys, from)?.first ?: 0) > i - from } }
+    }
 
     /** The tokens whose words are [found] among the words of the request. */
     private fun ofWords(found: (keys: List<String>, i: Int) -> Boolean): Set<Int> {
@@ -752,6 +770,19 @@ internal class MatchContext(
         return !isWhen(said) && (said + 1..words.size).any(::isWhen)
     }
 
+    /**
+     * Whether [words], up to [end], end inside how long before an hour it is: between a number and its unit ("חצי | שעה לפני
+     * חצות"), or before "לפני" ("חצי שעה | לפני חצות").
+     */
+    private fun cutsDuration(words: List<String>, end: Int): Boolean {
+        val next = nextWord(end)?.let(::keyOf) ?: return false
+        if (next in BESIDE_WHEN) {
+            return (1..minOf(words.size, MOST_LENGTH_WORDS)).any { HebrewDurations.parseWords(words.takeLast(it)) != null }
+        }
+        if (next !in UNITS_OF_TIME) return false
+        return keyOf(lattice.tokenOf(end) - 1) in FRACTIONS || HebrewNumbers.parseWords(words.takeLast(1)) != null
+    }
+
     /** Whether [word], at [node], says how often after "כל": a unit of time, a number, "ראש" (חודש) or "פעם". */
     private fun repeatsHowOften(word: String, node: Int): Boolean {
         if (HebrewNormalizer.key(word) in REPEAT_UNITS) return true
@@ -875,6 +906,12 @@ internal class MatchContext(
         /** Words no capture starts with after a number: what is left of a duration whose number went to a time slot. */
         val UNITS_OF_TIME: Set<String> = setOf("דקות", "דקה", "שניות", "שעות", "שעה", "ימים", "שבועות")
             .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** The words of "עשרים וחמש דקות". */
+        const val MOST_LENGTH_WORDS = 3
+
+        /** "חצי" and "רבע" of an hour. */
+        val FRACTIONS: Set<String> = setOf("חצי", "רבע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /** What follows "כל" when it says how often: "כל שבוע", "כל שעתיים", "כל ראש חודש", "כל פעם ש…". */
         val REPEAT_UNITS: Set<String> = setOf(
@@ -1186,6 +1223,7 @@ internal class Matcher(private val ctx: MatchContext) {
         if (onlyApp) return installedApp(node, l)
         if (node.keys.isNotEmpty()) return textFrom(node, l)
         if (node.role?.let { ctx.mayStartAt(l, it) } == false) return null
+        ctx.exactNames(spec)?.let { return exactName(node, l, it) }
         val free = SlotParsers.isFreeText(spec.type)
         val maxWords = when {
             !free -> ctx.maxWords(spec)
@@ -1229,6 +1267,39 @@ internal class Matcher(private val ctx: MatchContext) {
                     contentWords = if (saysWhichTool(node)) 1 else 0,
                 )
             }
+        }
+        return best
+    }
+
+    /** One of [names] at [l], and nothing else: it weighs like the words of the template, and counts as a typed value. */
+    private fun exactName(node: TemplateNode, l: Int, names: InstalledApps): Best? {
+        val tokens = lattice.tokens
+        val firstToken = lattice.tokenOf(l)
+        if (names.isEmpty || firstToken >= tokens.size) return null
+        if (lattice.isBoundary(l) && tokens[firstToken].type == TokenType.PUNCT) return null
+        var best: Best? = null
+        var words = 0
+        for (k in firstToken + 1..tokens.size) {
+            if (tokens[k - 1].type == TokenType.PUNCT) continue
+            words++
+            if (words > names.maxWords) break
+            val m = lattice.boundaryNode(k)
+            if (!lattice.hasContent(l, m)) continue
+            val distance = names.distance(lattice.spanWords(l, m)) ?: continue
+            val rest = solve(node.id, m) ?: continue
+            val total = WORD_WEIGHT * words
+            val matched = total * (1.0 - distance)
+            val value = SlotValue.Text(lattice.spanText(l, m), lattice.spanRaw(l, m))
+            best = offer(
+                best,
+                rest,
+                uM = matched,
+                uT = total,
+                rM = matched,
+                rT = total,
+                typed = 1,
+                capture = CaptureRef(node, l, m, words, ParsedSlot(value, distance)),
+            )
         }
         return best
     }

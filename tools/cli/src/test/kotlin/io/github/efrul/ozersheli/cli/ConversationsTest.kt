@@ -57,7 +57,26 @@ class ConversationsTest {
                 listOf("תזכיר לי כל ערב להתפלל מנחה עשרים דקות לפני השקיעה"),
                 "לשמור אוטומציה? בכל פעם, 20 דקות לפני השקיעה: תזכורת חדשה: להתפלל מנחה",
             ),
+            // All that was said is when: what to do is asked, and an hour by the sun makes it an automation.
+            Talk(listOf("תזכירו לי כל יום חצי שעה לפני חצות"), "על מה להזכיר?"),
+            Talk(
+                listOf("תזכירו לי כל יום חצי שעה לפני חצות", "לכבות את האור"),
+                "כיוונתי תזכורת כל יום ב-23:30: לכבות את האור",
+            ),
+            Talk(
+                listOf("תזכירו לי כל יום חצי שעה לפני השקיעה", "להתפלל מנחה"),
+                "לשמור אוטומציה? בכל פעם, חצי שעה לפני השקיעה: תזכורת חדשה: להתפלל מנחה",
+            ),
             Talk(listOf("תזכירו לי", "להתקשר לרופא", "מחר בעשר"), "כיוונתי תזכורת מחר ב-10:00: להתקשר לרופא"),
+            // What comes after the comma is which reminder, and with "ו" it is the next request.
+            Talk(listOf("תבטלו את התזכורת, להתקשר לרופא"), "\"text\":\"להתקשר לרופא\"", not = "phone.dial"),
+            Talk(listOf("תבטל את התזכורת ותתקשר לסבתא"), "\"name\":\"סבתא\"", not = "\"day\":\"\",\"text\":\"ותתקשר"),
+            // A new list, and one thing after another until "זהו". What there is to do goes into it, and calls nobody.
+            Talk(listOf("רשימה חדשה בית ספר", "מחברות"), "\nעוד משהו?"),
+            Talk(listOf("רשימה חדשה בית ספר", "מחברות", "להתקשר למורה"), "הוספתי: להתקשר למורה."),
+            Talk(listOf("רשימה חדשה בית ספר", "מחברות", "זהו"), "בסדר."),
+            Talk(listOf("רשימה חדשה בית ספר", "מחברות ועפרונות וזהו"), "הוספתי: מחברות ועפרונות.", not = "עוד משהו?"),
+            Talk(listOf("רשימה חדשה בית ספר", "מחברות", "מה השעה"), "time.now"),
             // A number and what it is for, and no bus.
             Talk(listOf("טיימר", "5 לפסטה"), "done", not = "מובידוס"),
             // "לילה" is in the name of the mode, and no part of the day that the hour goes on with.

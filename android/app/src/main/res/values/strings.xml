@@ -408,6 +408,9 @@
     <string name="repeat_weekdays">א׳–ה׳</string>
     <string name="repeat_weekly">כל שבוע</string>
     <string name="repeat_monthly">כל חודש</string>
+    <string name="repeat_month_end">בסוף כל חודש</string>
+    <string name="repeat_hebrew_monthly">כל חודש עברי</string>
+    <string name="repeat_hebrew_month_end">בסוף כל חודש עברי</string>
     <string name="repeat_hebrew_yearly">כל שנה, בתאריך העברי</string>
     <string name="reminder_priority">עדיפות</string>
     <string name="priority_low">נמוכה</string>

@@ -205,6 +205,7 @@ internal class CompoundRecognizer(
         val plan = bestPlan(normalized, tokens, analysis, context)?.takeUnless(::repeatsOnce) ?: return null
         val usesMarker = plan.segments.any { it.role != Role.ACTION && it.role != Role.UNMARKED }
         if (!usesMarker) {
+            if (single != null && namesAfterComma(plan, single)) return null
             // A plain sequence, or a trigger clause without a marker, must beat the single reading, unless every part
             // and every cut is clear. The cut of a clause without a marker never is.
             val swallowed = single?.mayBeSeveral == true
@@ -215,6 +216,19 @@ internal class CompoundRecognizer(
             if (!strong && single != null && plan.score <= single.score && !fills(plan, single)) return null
         }
         return build(plan, analysis.repeat, tokens, normalized)
+    }
+
+    /**
+     * Whether what comes after the comma in [plan] is the name of what is before it, and no second request: of "תבטלו את
+     * התזכורת, להתקשר לרופא" the first part alone would cancel whichever reminder is next. So it is when all of it is a
+     * clear request of the same tool ([single]), with a name that the first part leaves out. An "ו" or "ואז" still starts
+     * another request.
+     */
+    private fun namesAfterComma(plan: Plan, single: Interpretation): Boolean {
+        if (plan.cuts.singleOrNull()?.type != CutType.PUNCT || plan.segments.size != 2 || single.mayBeSeveral) return false
+        val first = plan.segments.first().interpretation
+        return first.toolId == single.toolId && first.params.isEmpty() && single.score >= config.executeThreshold &&
+            single.missing.isEmpty() && single.unparsed.isEmpty() && single.params.values.any { it is SlotValue.Text }
     }
 
     /**

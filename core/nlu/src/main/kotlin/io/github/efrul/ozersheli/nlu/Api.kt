@@ -73,7 +73,8 @@ data class SlotSpec(
     /**
      * The kind of names the value is ([Known]): with names of that kind in [RecognitionContext.known], a reading whose
      * value is one of them ranks above an equal one, and a reading whose value is none of them ranks lower (U64,
-     * docs/nlu/stage1-rules.md §2.3). An [SlotType.APP] slot is [Known.APPS] without saying so.
+     * docs/nlu/stage1-rules.md §2.4). An [SlotType.APP] slot is [Known.APPS] without saying so. A value of the kinds of
+     * [Known.EXACT] is only ever one of the names.
      */
     val known: String? = null,
     /**
@@ -115,6 +116,19 @@ object Known {
      * says nothing.
      */
     const val MUSIC = "music"
+
+    /** The names of the user's lists ("סידורים"). */
+    const val LISTS = "lists"
+
+    /** The titles of the user's notes ("רעיונות"). */
+    const val NOTES = "notes"
+
+    /**
+     * The kinds whose slot takes nothing but one of the names, so that it can stand next to a free text without a word
+     * that says what it is: "תוסיפו לסידורים לקנות מתנה" is the list "סידורים" and what goes into it. Without names of
+     * the kind the sentence does not match.
+     */
+    val EXACT = setOf(LISTS, NOTES)
 }
 
 /** One tool as the recognizer sees it. */
@@ -313,7 +327,8 @@ data class Interpretation(
     /**
      * What goes into a list holds the command of another request: "חלב ותתקשר" of "תוסיף חלב ותתקשר לאמא". A list takes
      * any words, so this reading is as clear as that of one item, and the parts of the request are to be looked for as
-     * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5).
+     * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5). So is a text that starts with one: "ותתקשר
+     * לסבתא" of "תבטל את התזכורת ותתקשר לסבתא".
      */
     val mayBeSeveral: Boolean = false,
 )
