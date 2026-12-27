@@ -119,7 +119,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 
 `hearing.fix` מקבל `heard` ו-`meant`, ושומר שמה שנשמע כ-`heard` הוא `meant`, בכל בקשה שנאמרת מאז
 ([speech.md §5.2](../platform/speech.md#52-תיקוני-שמיעה-אישיים)). הוא מחזיר `heard`, `meant`, `text` ו-`again`: הבקשה האחרונה, מתוקנת, או ריק כשהמילה לא
-הייתה בה. הוא נכשל כששתי המילים זהות או לא נשמעות דומה. `hearing.list` מחזיר `count`, `items` ו-`text`, ו-`hearing.forget` מקבל `word`, מה שנשמע או מה
+הייתה בה. הוא נכשל כששתי המילים זהות או לא נשמעות דומה, וכשמה שנשמע הוא מספר או יום. `hearing.list` מחזיר `count`, `items` ו-`text`, ו-`hearing.forget` מקבל `word`, מה שנשמע או מה
 שהייתה הכוונה, ומחזיר `removed` ו-`text`. לשתי הפעולות יש ביטול.
 
 `assistant.help` מחזיר `examples`, בקשות להתחיל מהן (לכל אחת `text` ו-`icon`), ו-`summary`, אותן בקשות במשפט אחד. מ-0.5
