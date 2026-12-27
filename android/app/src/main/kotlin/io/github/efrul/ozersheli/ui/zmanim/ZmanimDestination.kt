@@ -30,7 +30,13 @@ import kotlin.math.abs
  * בעוד 20 דקות"), and the screen shows it on that row.
  */
 @Composable
-fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit, start: LocalDate? = null) {
+fun ZmanimDestination(
+    graph: AppGraph,
+    onBack: () -> Unit,
+    onPlace: () -> Unit,
+    onMinyanim: () -> Unit,
+    start: LocalDate? = null,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val instant by produceState(Instant.now(graph.clock)) {
@@ -54,6 +60,8 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit, 
     val tomorrow = remember(where, today) { ZmanRow.of(DayZmanim.day(today.plusDays(1), where)).firstOrNull() }
     val actions = object : ZmanimActions {
         override fun place() = onPlace()
+
+        override fun minyanim() = onMinyanim()
 
         override fun remind(date: LocalDate, row: ZmanRow, minutesBefore: Int?) {
             scope.launch {

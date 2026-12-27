@@ -20,7 +20,10 @@ import androidx.core.content.ContextCompat
 class CapabilityChecker(private val context: Context) : io.github.efrul.ozersheli.engine.CapabilityChecker {
     private val pm: PackageManager get() = context.packageManager
 
-    /** True for install-time permissions the app declares, and for runtime permissions the user granted. */
+    /**
+     * True for install-time permissions the app declares, for runtime permissions the user granted, and for the special
+     * accesses that automations wait with (notifications, usage) when the user turned them on.
+     */
     override fun hasPermission(permission: String): Boolean = isImplicitlyGranted(permission) ||
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
@@ -83,6 +86,13 @@ class CapabilityChecker(private val context: Context) : io.github.efrul.ozershel
         Manifest.permission.ACCESS_WIFI_STATE,
         "com.android.alarm.permission.SET_ALARM",
         -> true
+
+        // Special accesses: no runtime permission, so checkSelfPermission does not tell them.
+        AndroidNotifications.ACCESS ->
+            context.packageName in
+                NotificationManagerCompat.getEnabledListenerPackages(context)
+
+        Manifest.permission.PACKAGE_USAGE_STATS -> ScreenTime.granted(context)
 
         Manifest.permission.POST_NOTIFICATIONS -> Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
 

@@ -28,6 +28,11 @@ internal object Args {
         else -> v.toString().trim().takeIf { it.isNotEmpty() }
     }
 
+    /** Weekday numbers, Sunday = 1, as a `weekdays` param holds them; empty without any. */
+    fun weekdays(args: Map<String, Any?>, key: String): Set<Int> = (args[key] as? List<*>).orEmpty()
+        .mapNotNull { it?.toString()?.toDoubleOrNull()?.toInt()?.takeIf { day -> day in 1..7 } }
+        .toSortedSet()
+
     fun long(args: Map<String, Any?>, key: String): Long? = when (val v = args[key]) {
         is Number -> v.toLong()
         is String -> v.trim().removeSuffix("%").toDoubleOrNull()?.toLong()

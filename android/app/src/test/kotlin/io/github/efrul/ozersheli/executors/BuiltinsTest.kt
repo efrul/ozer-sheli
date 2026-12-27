@@ -188,6 +188,46 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `a list said by its name alone goes before the usual one`() = runTest {
+        val lists = ListsRepository(db, clock)
+        lists.createList("סידורים")
+        val args = mapOf("list" to "קניות", "to" to "הסידורים", "items" to "לקנות מתנה")
+        assertEquals("סידורים", ListsAdd(lists).invoke(args, BuiltinContext(now)).data["list"])
+        val shown = ListsShow(lists).invoke(mapOf("list" to "קניות", "to" to "סידורים"), BuiltinContext(now))
+        assertEquals(listOf("לקנות מתנה"), shown.data["items"])
+        // Without one, the list is as it was.
+        val usual = ListsAdd(lists).invoke(args + ("to" to ""), BuiltinContext(now))
+        assertEquals("קניות", usual.data["list"])
+    }
+
+    @Test
+    fun `a new list is one of that very name, with what was said after a colon`() = runTest {
+        val lists = ListsRepository(db, clock)
+        lists.createList("סידורים")
+        val create = ListsCreate(lists)
+        val made = create.invoke(mapOf("name" to "סידורים לחג: יין, חלות"), BuiltinContext(now))
+        assertEquals("סידורים לחג", made.data["list"])
+        assertEquals(true, made.data["created"])
+        assertEquals("פתחתי רשימה: סידורים לחג. הוספתי: יין וחלות.", made.data["text"])
+        val again = create.invoke(mapOf("name" to "הסידורים"), BuiltinContext(now))
+        assertEquals(false, again.data["created"])
+        assertEquals(2, lists.allLists().size)
+        made.undo!!.invoke()
+        assertEquals(listOf("סידורים"), lists.allLists().map { it.name })
+    }
+
+    @Test
+    fun `a line is added to the note written last`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val note = notes.create("רעיונות", "טיול")
+        val append = NotesAppend(notes)
+        val added = append.invoke(mapOf("note" to "האחרון", "text" to "סדנת קדרות"), BuiltinContext(now))
+        assertEquals("רעיונות", added.data["title"])
+        assertEquals("טיול\nסדנת קדרות", notes.get(note.id)!!.body)
+        assertFalse(append.invoke(mapOf("note" to "אופניים", "text" to "גלגל"), BuiltinContext(now)).ok)
+    }
+
+    @Test
     fun `lists keep the quantity said with an item and say it first`() = runTest {
         // The design review, D39: the list shows "×2" at the side of "חלב", and the answers say "2 חלב".
         val lists = ListsRepository(db, clock)
@@ -440,6 +480,40 @@ class BuiltinsTest {
             assertFalse("$bad", create.invoke(mapOf("text" to "x", "when" to "08:00", "day" to bad), context).ok)
         }
         assertTrue(reminders.pending.first().isEmpty())
+    }
+
+    @Test
+    fun `reminders create sets one for the last day of every month, and for a day of the Hebrew month`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock, HebrewYearlyDates)
+        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+
+        suspend fun times(repeat: String, day: Int? = null, `when`: String = "20:00"): Pair<Any?, List<String>> {
+            val args = mapOf("text" to "לשלם שכירות", "when" to `when`, "day" to day, "repeat" to repeat)
+            val result = create.invoke(args, context)
+            assertTrue(result.error, result.ok)
+            val saved = reminders.pending.first().single()
+            val second = reminders.nextOccurrence(saved, Instant.ofEpochMilli(saved.triggerAt))
+            val third = reminders.nextOccurrence(saved, second)
+            result.undo!!.invoke()
+            return result.data["every"] to
+                listOf(saved.triggerAt, second.toEpochMilli(), third.toEpochMilli()).map(::local)
+        }
+
+        assertEquals(
+            "ביום האחרון של כל חודש" to listOf("2026-12-31T20:00", "2027-01-31T20:00", "2027-02-28T20:00"),
+            times("month_end"),
+        )
+        assertEquals(
+            "ביום האחרון של כל חודש עברי" to listOf("2027-01-08T20:00", "2027-02-07T20:00", "2027-03-09T20:00"),
+            times("hebrew_month_end"),
+        )
+        assertEquals(
+            "בכל ראש חודש" to listOf("2027-01-09T07:00", "2027-02-08T07:00", "2027-03-10T07:00"),
+            times("hebrew_monthly", `when` = "07:00"),
+        )
+        // Wednesday 2026-12-16 at 12:00 is the 6th of Tevet.
+        assertEquals("2027-01-14T08:00", times("hebrew_monthly", 6, "08:00").second.first())
+        assertEquals("2026-12-16T20:00", times("hebrew_monthly", 6).second.first())
     }
 
     @Test

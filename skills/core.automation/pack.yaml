@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.automation
-version: 0.2.0
+version: 0.3.0
 engine: ">=0.5.0"
 name: { he: "אוטומציות: זמנים, תנאים ופקודות", en: "Automations: times, conditions and commands" }
 description: { he: "מתי אוטומציה מופעלת ומתי היא רצה: בשעה קבועה, בימים קבועים, בזמני היום (הדלקת נרות, צאת שבת, שקיעה), לפניהם או אחריהם, ורק בשבת, ביום מסוים או בשעות מסוימות. ופקודות: מה לעשות כשאומרים לעוזר מילים מסוימות. בלי אינטרנט." }
@@ -9,7 +9,7 @@ category: automation
 tags: [automation, offline]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
-permissions: []
+permissions: [android.permission.READ_CALENDAR]
 
 lexicon:
   he:
@@ -24,11 +24,18 @@ lexicon:
         fut: [תפעיל, תפעילי, תפעילו]
         imp: [הפעל, הפעילי, הפעילו]
         inf: [להפעיל]
+      wait_for:                         # "תחכה חמש דקות", between two steps
+        fut: [תחכה, תחכי, תחכו, תמתין, תמתיני, תמתינו]
+        imp: [חכה, חכי, חכו, המתן, המתיני, המתינו]
+        inf: [לחכות, להמתין]
       renew_automations:                # "תחדש את האוטומציות"
         fut: [תחדש, תחדשי, תחדשו]
         imp: [חדש, חדשי, חדשו]
         inf: [לחדש]
     rules:
+      changes: "(משתנה|השתנה|שינוי|מתעדכן)"
+      # An event of the calendar, one or any: "פגישה", "כל אירוע ביומן", "הפגישה הבאה". Birthdays and holidays have no hour.
+      calendar_event: "(פגישה|פגישות|אירוע|אירועים|ישיבה|ישיבות) [(הבא|הבאה|הקרוב|הקרובה)] [שלי] [(ביומן|מהיומן)]"
       # Who says it, and how: "כשאני אומר", "כשאגיד לך", "כשאומרים", "אם אמרתי". The words that follow are what is said.
       said_by_me: "[(אני|אנחנו)] (אומר|אומרת|אומרים|אומרות|אגיד|נגיד|נאמר|מגיד|מגידה|מגידים|אמרתי|אמרנו|יגידו|יאמרו)"
       heard_from_me: "[(אתה|את|אתם)] (תשמע|תשמעי|תשמעו|שומע|שומעת|שומעים) [(ממני|ממנו|אותי|אותנו)] [(אומר|אומרת|אומרים)]"
@@ -77,6 +84,10 @@ lists:
   zman_lead:
     - { id: "1800", he: [לפני] }
     - { id: "600", he: [קצת לפני, מעט לפני] }
+  # Dark or light outside, as condition.zmanim takes it.
+  outside_light:
+    - { id: dark, he: [חשוך, חושך, חשוך בחוץ, חושך בחוץ, חשוך כבר] }
+    - { id: light, he: [אור, אור בחוץ, אור יום, יש אור בחוץ, מואר בחוץ, שמש בחוץ, יש שמש] }
   # Whose opinion a zman with two is by: סוף זמן קריאת שמע and סוף זמן תפילה.
   zman_opinion:
     - { id: mga, he: [המג״א, המגא, מג״א, מגן אברהם, המגן אברהם] }
@@ -98,7 +109,186 @@ lists:
     - { id: evening, he: [ערב, הערב] }
     - { id: night, he: [לילה, הלילה, אמצע הלילה] }
 
+  calendar_change:
+    - { id: added, he: [נוסף, נוספת, מתווסף, מתווספת, נכנס, נכנסת, נקבע, נקבעת, נקבעה] }
+    - { id: changed, he: [משתנה, השתנה, השתנתה, זז, זזה, נדחה, נדחית, מוקדם, מוקדמת] }
+    - { id: removed, he: [נמחק, נמחקת, מתבטל, מתבטלת, התבטל, התבטלה, בוטל, בוטלה, מבוטל, מבוטלת] }
+
 tools:
+  - id: steps.wait
+    kind: action
+    category: automation
+    name: { he: "המתנה" }
+    description: { he: "מחכה בין צעד לצעד: 'תדליקו את הפנס, תחכו דקה ותכבו אותו', 'ואחרי חמש דקות'. עד יום אחד. לבקשה אחת לשעה אחרת יש תזכורת או אוטומציה, ולספירה לאחור יש טיימר." }
+    tags: [time]
+    params:
+      duration: { type: duration, required: true, ask: { he: "כמה זמן לחכות?" }, suggest: ["דקה", "חמש דקות"] }
+    confirm: never
+    run: { builtin: steps.wait, args: { duration: "{duration}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "אחרי ההמתנה צריך לבוא עוד משהו, עד יום אחד אחריה. למשל: \"תדליקו את הפנס, תחכו דקה ותכבו אותו\"."
+    sentences:
+      he:
+        - "~wait_for [עוד] {duration}"
+        - "(אחרי|לאחר|כעבור|בעוד|תוך) {duration}"
+        - "(המתנה|השהיה|הפסקה) [של] {duration}"
+    examples:
+      - text: "תחכה חמש דקות"
+        params: { duration: 300 }
+      - text: "תחכי דקה"
+        params: { duration: 60 }
+      - text: "חכה עשר שניות"
+        params: { duration: 10 }
+      - text: "תמתין רבע שעה"
+        params: { duration: 900 }
+      - text: "תחכו עוד שעה"
+        params: { duration: 3600 }
+      - text: "אחרי חמש דקות"
+        params: { duration: 300 }
+      - text: "כעבור שעתיים"
+        params: { duration: 7200 }
+      - text: "בעוד עשרים דקות"
+        params: { duration: 1200 }
+      - "המתנה של דקה"
+      - "להמתין שלושים שניות"
+      - "השהיה של 5 שניות"
+    negatives:
+      - "טיימר לחמש דקות"
+      - "תזכיר לי בעוד שעה"
+      - "כמה זמן לחכות לאוטובוס"
+      - "תעיר אותי בעוד שעה"
+
+  - id: trigger.event.start
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמתחיל אירוע ביומן" }
+    description: { he: "מפעיל אוטומציה כשמתחילה פגישה או אירוע ביומן, או קצת לפני זה: 'עשר דקות לפני כל פגישה', 'כשמתחיל אירוע ביומן'. אירוע של יום שלם אינו נחשב, כי אין לו שעה. לסוף של אירוע יש את trigger.event.end." }
+    tags: [calendar, time]
+    params:
+      before: { type: duration, required: false }
+      words: { type: text, required: false }
+    run: { builtin: trigger.calendar.event, args: { edge: start, before: "{before}", words: "{words}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לקרוא את היומן."
+    sentences:
+      he:
+        - "{before} לפני [(כל|תחילת|ההתחלה של)] <calendar_event>"
+        - "{before} לפני [ש]<calendar_event> (מתחיל|מתחילה|מתחילים|מתחילות)"
+        - "{before} לפני [ש](מתחיל|מתחילה) [לי] <calendar_event>"
+        - "(מתחיל|מתחילה|מתחילים|מתחילות) [לי] <calendar_event>"
+        - "<calendar_event> (מתחיל|מתחילה|מתחילים|מתחילות)"
+        - "(יש|מגיע|מגיעה) [לי] <calendar_event>"
+        - "[{before} לפני] [(כל|מתחיל|מתחילה)] <calendar_event> (בשם|שנקרא|שנקראת|עם (המילה|המילים|השם)) {words}"
+    examples:
+      - text: "עשר דקות לפני כל פגישה"
+        params: { before: 600 }
+      - text: "רבע שעה לפני כל אירוע ביומן"
+        params: { before: 900 }
+      - text: "חצי שעה לפני הפגישה הבאה שלי"
+        params: { before: 1800 }
+      - text: "5 דקות לפני שמתחילה פגישה"
+        params: { before: 300 }
+      - "מתחילה פגישה"
+      - "מתחיל לי אירוע ביומן"
+      - "הפגישה מתחילה"
+      - "יש לי פגישה"
+      - text: "שעה לפני אירוע בשם חוג ציור"
+        params: { before: 3600, words: "חוג ציור" }
+      - text: "מתחילה פגישה עם המילה תקציב"
+        params: { words: "תקציב" }
+      - "ישיבה מתחילה"
+    negatives:
+      - "עשר דקות לפני השקיעה"
+      - "הפגישה נגמרת"
+      - "נוסף אירוע ליומן"
+      - "מתחיל הצום"
+      - "כל יום בעשר"
+
+  - id: trigger.event.end
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשנגמר אירוע ביומן" }
+    description: { he: "מפעיל אוטומציה כשנגמרת פגישה או אירוע ביומן, או קצת לפני זה ('כשהפגישה נגמרת', 'חמש דקות לפני סוף הפגישה'). רק לאירוע שיש לו שעת סיום. להתחלה יש את trigger.event.start." }
+    tags: [calendar, time]
+    params:
+      before: { type: duration, required: false }
+      words: { type: text, required: false }
+    run: { builtin: trigger.calendar.event, args: { edge: end, before: "{before}", words: "{words}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לקרוא את היומן."
+    sentences:
+      he:
+        - "[{before} לפני] [ש](נגמר|נגמרת|נגמרים|נגמרות|מסתיים|מסתיימת|מסתיימים|מסתיימות|יסתיים|תסתיים|תיגמר|ייגמר) [לי] <calendar_event>"
+        - "[{before} לפני] [ש]<calendar_event> (נגמר|נגמרת|נגמרים|נגמרות|מסתיים|מסתיימת|מסתיימים|מסתיימות|יסתיים|תסתיים|תיגמר|ייגמר)"
+        - "{before} לפני (סוף|הסוף של|סיום) [כל] <calendar_event>"
+        - "(בסוף|בסיום) [כל] <calendar_event>"
+        - "[{before} לפני] (נגמר|נגמרת|מסתיים|מסתיימת) <calendar_event> (בשם|שנקרא|שנקראת|עם (המילה|המילים|השם)) {words}"
+    examples:
+      - "הפגישה נגמרת"
+      - "נגמרת לי פגישה"
+      - "נגמר אירוע ביומן"
+      - "הישיבה מסתיימת"
+      - "מסתיים אירוע"
+      - text: "חמש דקות לפני סוף הפגישה"
+        params: { before: 300 }
+      - text: "10 דקות לפני שהאירוע נגמר"
+        params: { before: 600 }
+      - "בסוף כל פגישה"
+      - "בסיום הישיבה"
+      - text: "נגמרת פגישה בשם צוות פיתוח"
+        params: { words: "צוות פיתוח" }
+    negatives:
+      - "הפגישה מתחילה"
+      - "הצום נגמר"
+      - "עשר דקות לפני כל פגישה"
+      - "השיחה מסתיימת"
+
+  - id: trigger.calendar.change
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמשתנה משהו ביומן" }
+    description: { he: "מפעיל אוטומציה כשהיומן משתנה: נוסף אירוע, אירוע זז או השתנה, או שהוא נמחק ('כשנוסף אירוע ליומן'). ב-60 הימים הקרובים, ביומן של העוזר וביומן של הטלפון." }
+    tags: [calendar]
+    params:
+      state: { type: enum, list: calendar_change, required: false }
+    run: { builtin: trigger.calendar.change, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לעקוב אחרי היומן."
+    sentences:
+      he:
+        - "{state} [לי] <calendar_event> [חדש|חדשה] [(ל|ב|מ) יומן]"
+        - "<calendar_event> [חדש|חדשה] {state} [(ל|ב|מ) יומן]"
+        - "(יש|מגיע|מגיעה|נכנס|נכנסת) [לי] <calendar_event> (חדש|חדשה) [(ב|ל) יומן]"
+        - "[יש] <changes!> [משהו] (ב) יומן"
+        - "(ה) יומן <changes!>"
+    examples:
+      - text: "נוסף אירוע ליומן"
+        params: { state: added }
+      - text: "נקבעת לי פגישה חדשה"
+        params: { state: added }
+      - text: "אירוע נמחק מהיומן"
+        params: { state: removed }
+      - text: "פגישה מתבטלת"
+        params: { state: removed }
+      - text: "פגישה זזה"
+        params: { state: changed }
+      - text: "משתנה אירוע ביומן"
+        params: { state: changed }
+      - "משתנה משהו ביומן"
+      - "יש שינוי ביומן"
+      - "היומן משתנה"
+      - "יש אירוע חדש ביומן"
+      - "היומן מתעדכן"
+    negatives:
+      - "מתחיל אירוע ביומן"
+      - "הפגישה נגמרת"
+      - "מה יש לי ביומן"
+      - "מגיעה הודעה חדשה"
+
   - id: trigger.time.at
     kind: trigger
     category: automation/triggers
@@ -361,6 +551,60 @@ tools:
       - "בשבע בבוקר"
       - "היום שישי"
       - "שעה לפני השקיעה"
+
+  - id: condition.zmanim
+    kind: condition
+    category: automation/conditions
+    name: { he: "לפי זמני היום" }
+    description: { he: "מתקיים אחרי זמן מזמני היום, לפניו או בין שניים: 'אם זה אחרי השקיעה', 'אם זה לפני הדלקת נרות', וגם 'אם חשוך בחוץ'. אחרי השקיעה הוא כל הלילה, עד הזריחה. לשעות של השעון יש את 'בין שעות', ולרגע של הזמן עצמו את הטריגר של זמני היום." }
+    tags: [shabbat, hebcal]
+    params:
+      after: { type: enum, list: zman, required: false }
+      before: { type: enum, list: zman, required: false }
+      light: { type: enum, list: outside_light, required: false }
+      opinion: { type: enum, list: zman_opinion, required: false }
+    run: { builtin: condition.zmanim }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את זמני היום. כדאי לבחור עיר בהגדרות."
+    sentences:
+      he:
+        - "[(זה|עכשיו|השעה|אנחנו)] [כבר] (אחרי|לאחר) [זמן] {after} [לפי {opinion}]"
+        - "[(זה|עכשיו|השעה|אנחנו)] [עדיין] לפני [זמן] {before} [לפי {opinion}]"
+        - "[(זה|עכשיו|השעה|אנחנו)] בין {after} ל{before} [לפי {opinion}]"
+        - "[(זה|עכשיו|כבר|עדיין|נהיה)] {light}"
+        - "[כבר] (עברה|עבר) [זמן] {after} [לפי {opinion}]"
+    examples:
+      - text: "זה אחרי השקיעה"
+        params: { after: sunset }
+      - text: "עכשיו אחרי צאת הכוכבים"
+        params: { after: tzeit }
+      - text: "זה לפני הדלקת נרות"
+        params: { before: candle_lighting }
+      - text: "עדיין לפני השקיעה"
+        params: { before: sunset }
+      - text: "זה כבר אחרי צאת השבת"
+        params: { after: havdalah }
+      - text: "זה בין השקיעה לזריחה"
+        params: { after: sunset, before: sunrise }
+      - text: "חשוך בחוץ"
+        params: { light: dark }
+      - text: "כבר חושך"
+        params: { light: dark }
+      - text: "יש אור בחוץ"
+        params: { light: light }
+      - text: "עבר סוף זמן קריאת שמע"
+        params: { after: sof_shma }
+      - text: "עכשיו לפני סוף זמן תפילה לפי הגר״א"
+        params: { before: sof_tefila, opinion: gra }
+      - text: "זה אחרי חצות היום"
+        params: { after: chatzot }
+    negatives:
+      - "שעה לפני השקיעה"
+      - "בין שמונה לעשר"
+      - "זה בלילה"
+      - "זה שבת"
+      - "תדליק את האור"
 
   # What makes a command of an automation: its trigger is the words that are said (docs/platform/automation.md §3.2).
   - id: trigger.said

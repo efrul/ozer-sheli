@@ -20,8 +20,6 @@ lexicon:
         inf: [לגגל]
     rules:
       web_place: "(בגוגל|ברשת|באינטרנט|בגוגל כרום|בדפדפן)"
-      # "מה אתה יודע" without it asks what the assistant can do (assistant.help).
-      about: "על"
       # Questions whose answer is on the internet only: "מה מזג האוויר", "מה שער היורו", "מה החדשות" (U74).
       ask_now: "[~tell] [לי|לנו] [(מה|איך|כמה)] [(יהיה|יהיו|היה|הוא|זה)]"
       # "שער החליפין", "שערי מט״ח", and what stands between the two currencies of a rate: "הדולר מול היורו".
@@ -84,12 +82,9 @@ tools:
         - "~google_it [לי] [את] {query}"
         - "~search ב(גוגל|יוטיוב) {query}"
         - "~do [לי] (חיפוש|סרץ'|סרץ|סרצ') [<web_place>] [על|של|ל] {query}"
-        # "מי זה אלון?" is a contact (contacts.show): a name goes to the web only when asked to (U55). With "מי זה" here
-        # too, the two tie and the assistant asks instead of showing the contact.
-        - "(מה זה|מה זאת|מהו|מהי|מי היה|מי הייתה|מי היו) {query}"
-        - "(מה|מהו|מהי) (פירוש המילה|הפירוש של המילה|המשמעות של|ההגדרה של) {query}"
-        - "(~tell|~explain) [לי|לנו] (על|מה זה|מי היה) {query}"
-        - "מה (אתה יודע|את יודעת) <about!> {query}"
+        # "מי היה הרצל" and "מה זה פוטוסינתזה" are wiki.ask, which searches the web itself when there is no Wikipedia on the
+        # phone. The meaning of a word is in a dictionary, and not there.
+        - "(מה|מהו|מהי) (פירוש|הפירוש של|המשמעות של|ההגדרה של) המילה {query}"
         - "~search [לי|לנו] [<web_place>] (מידע|פרטים|עוד מידע|עוד פרטים|כתבות|מאמרים) (על|לגבי|בנושא|של) {query} [<web_place>]"
         # "תחפשי" alone: the search that asks what to look for.
         - "~search [לי|לנו]"
@@ -108,10 +103,8 @@ tools:
       - "חפש בגוגל תרגום של המילה serendipity"
       - text: "תעשי חיפוש על מתכון לשקשוקה"
         params: { query: "מתכון לשקשוקה" }
-      - "מה זה פוטוסינתזה"
-      - "מי היה הרצל"
       - "מה פירוש המילה אמביוולנטי"
-      - "ספרי לי על ירושלים"
+      - "מה המשמעות של המילה אדיב"
       - text: "תחפש לי מידע על דינוזאורים"
         params: { query: "דינוזאורים" }
       - text: "חפשי באינטרנט פרטים על הרכבת לאילת"
@@ -125,6 +118,7 @@ tools:
       - "תנווט למסעדה"
       - "תפתח את כרום"
       - "מי זה אלון"
+      - "מה זה פוטוסינתזה"
 
   - id: web.weather
     kind: query

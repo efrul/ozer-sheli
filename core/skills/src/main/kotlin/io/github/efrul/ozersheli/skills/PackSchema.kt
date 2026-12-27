@@ -98,6 +98,7 @@ internal object PackSchema {
                 "default" to Field(AnyShape),
                 "list" to Field(StringShape(PackPatterns.LIST_REF, "a list name")),
                 "known" to Field(StringShape(values = KnownKind.names(ofParams = true))),
+                "known_only" to Field(BooleanShape),
                 "as_said" to Field(BooleanShape),
             ),
         )

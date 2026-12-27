@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.platform.LibraryItem
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.ModeAnswer
 import io.github.efrul.ozersheli.platform.MusicKind
+import io.github.efrul.ozersheli.platform.MusicNames
 import io.github.efrul.ozersheli.platform.MusicPlayers
 import io.github.efrul.ozersheli.platform.MusicShelves
 import io.github.efrul.ozersheli.platform.PhoneSongs
@@ -168,6 +169,53 @@ class MusicStart(private val players: MusicPlayers) : Builtin {
     }
 }
 
+/**
+ * `music.find { name, kind?, order?, player? }`: what a name to play is of → `kind`, or `search` when only the player can
+ * tell. "השיר…" and "שירים של…" say it, and "שיר של" an artist is their songs. A name alone is what the player has by it;
+ * when it has several, or none, it is what the user usually means ("ברירות מחדל"), and without that it is asked.
+ */
+class MusicFind(private val players: MusicPlayers, private val names: MusicNames? = null) : Builtin {
+    override val id = "music.find"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val name = Args.string(args, "name") ?: return BuiltinResult.fail("music.find: missing name")
+        val ordered = Args.string(args, "order") != null
+        val usual = MusicKind.of(Args.string(args, "kind"))
+        val said = usual.takeIf { "kind" !in context.kept }
+        // In random order it is many songs, whatever a name alone usually is.
+        if (ordered && said == null) return found(null, search = false)
+        if (context.dryRun) return found(usual, search = usual == null)
+        if (said != null && said != MusicKind.SONG && said != MusicKind.ARTIST) return found(said)
+        val app = players.choose(Args.string(args, "player")) ?: return found(usual, search = usual == null)
+        val has = look(app, name, usual).let { if (said == MusicKind.SONG) it intersect SONGS else it }
+        return when {
+            has.size == 1 -> found(has.single())
+            usual != null -> found(usual.takeIf { it in has || has.isEmpty() } ?: has.first())
+            context.mayAsk -> BuiltinResult(ok = false, error = "music.find: what is it?", asks = "kind")
+            else -> found(has.firstOrNull(), search = has.isEmpty())
+        }
+    }
+
+    private suspend fun look(app: PlayerApp, name: String, usual: MusicKind?): Set<MusicKind> {
+        val link = players.connect(app) ?: return emptySet()
+        return try {
+            val shelves = MusicShelves(link)
+            names?.saw(shelves.shelf(MusicKind.ARTIST).orEmpty().map { it.title })
+            shelves.kinds(name, usual)
+        } finally {
+            link.close()
+        }
+    }
+
+    private fun found(kind: MusicKind?, search: Boolean = false) =
+        BuiltinResult(data = mapOf("kind" to kind?.id, "search" to search))
+
+    private companion object {
+        /** What "a song" can be of: itself, or an artist ("שיר של…"). */
+        val SONGS = setOf(MusicKind.SONG, MusicKind.ARTIST)
+    }
+}
+
 /** What was asked of [app]. */
 internal data class MusicRequest(
     val app: PlayerApp,
@@ -290,9 +338,9 @@ internal class MusicStarter(private val link: PlayerLink) {
 }
 
 /**
- * `music.library { kind, by?, player? }`: the artists, albums, playlists or folders of a player → `count`, `items` (at
+ * `music.library { kind, by?, name?, player? }`: the artists, albums, playlists or folders of a player → `count`, `items` (at
  * most [MusicLines.MAX_ROWS], each with a request that plays it), `player`, `ask` and `text`. With `by`, the albums of
- * one artist. When the player does not show them, they are those of another player that does, and the text says so.
+ * one artist, and with `name` whether there is one of that name. When the player does not show them, they are those of another player that does, and the text says so.
  */
 class MusicLibrary(private val players: MusicPlayers) : Builtin {
     override val id = "music.library"
@@ -301,6 +349,7 @@ class MusicLibrary(private val players: MusicPlayers) : Builtin {
         val kind = MusicKind.of(Args.string(args, "kind")) ?: return BuiltinResult.fail("music.library: missing kind")
         val by = Args.string(args, "by")
         val app = players.choose(Args.string(args, "player")) ?: return BuiltinResult.fail("music.library: no_player")
+        Args.string(args, "name")?.let { return named(app, kind, it) }
         val own = shelf(app, kind, by)
         if (own == null && players.missing(app) != null) return BuiltinResult.fail(MusicLines.NO_FILES)
         val (from, items) = own?.let { app to it }
@@ -323,6 +372,47 @@ class MusicLibrary(private val players: MusicPlayers) : Builtin {
             else -> "לנגן ${kind.oneOfThem}?"
         }
         return MusicLines.list(from, text, MusicLines.rows(kind, named), items.size, ask)
+    }
+
+    /** Whether [first] has a [kind] called [name], or another player when it does not show them. */
+    private suspend fun named(first: PlayerApp, kind: MusicKind, name: String): BuiltinResult {
+        var none: BuiltinResult? = null
+        for (app in listOf(first) + players.others(first)) {
+            val link = players.connect(app)
+            val shelves = link?.let(::MusicShelves)
+            val told = try {
+                shelves?.find(kind, name)?.let { found ->
+                    found.ifEmpty { null }?.let { has(app, kind, name, it.map { one -> one.item }) }
+                        ?: MusicLines.none(MusicRequest(app, name, kind, null), near(shelves, kind, name))
+                }
+            } finally {
+                link?.close()
+            }
+            if (told == null) {
+                if (app == first && players.missing(app) != null) return BuiltinResult.fail(MusicLines.NO_FILES)
+                continue
+            }
+            if ((told.data["count"] as? Int ?: 0) > 0 || app == first) return told
+            none = none ?: told
+        }
+        return none ?: MusicLines.list(first, MusicLines.hides(first, kind), emptyList(), 0, null)
+    }
+
+    private suspend fun near(shelves: MusicShelves, kind: MusicKind, name: String): List<LibraryItem> {
+        val shelf = if (kind == MusicKind.FOLDER) shelves.folders() else shelves.shelf(kind)
+        return shelves.near(name, shelf.orEmpty())
+    }
+
+    private fun has(app: PlayerApp, kind: MusicKind, name: String, items: List<LibraryItem>): BuiltinResult {
+        val here = hebrewPrefix("ב", app.label)
+        val one = items.singleOrNull()
+        val text = if (one != null) {
+            "כן, יש $here ${kind.one} בשם ${one.title}."
+        } else {
+            "יש ${items.size} ${kind.many} כאלה $here: ${MusicLines.few(items.map { it.title })}."
+        }
+        val ask = if (one != null) kind.request(one.title) + "?" else "לנגן ${kind.oneOfThem}?"
+        return MusicLines.list(app, text, MusicLines.rows(kind, items), items.size, ask)
     }
 
     /** What [app] shows of [kind], or null when it does not. */
@@ -404,6 +494,9 @@ internal object MusicLines {
     /** What the reason of a failure that is about a player starts with. */
     const val PLAYER = "player: "
     private const val FEW = 3
+
+    /** Several of these can have one name, and what is under it tells them apart. */
+    private val WITH_DETAIL = setOf(MusicKind.ALBUM, MusicKind.FOLDER, MusicKind.SONG)
     private const val PLAY = "לנגן "
 
     /** "את האלבום הופעה חיה", "שירים של הגפן", or the name alone. */
@@ -427,7 +520,7 @@ internal object MusicLines {
     }
 
     fun rows(kind: MusicKind, items: List<LibraryItem>): List<Map<String, Any?>> = items.take(MAX_ROWS).map { item ->
-        val by = item.detail?.takeIf { it.isNotBlank() && (kind == MusicKind.ALBUM || kind == MusicKind.FOLDER) }
+        val by = item.detail?.takeIf { it.isNotBlank() && kind in WITH_DETAIL }
         val twice = by != null && items.count { it.title == item.title } > 1
         mapOf(
             "name" to item.title,

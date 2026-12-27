@@ -1,11 +1,13 @@
 package io.github.efrul.ozersheli.ui.calendar
 
 import io.github.efrul.ozersheli.builtins.HebrewDateParts
+import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.EventRepeat
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.ui.common.DAY_MORNING
+import java.io.Serializable
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -34,7 +36,11 @@ data class EventDraft(
     val alertStyle: AlertStyle? = null,
     val place: String = "",
     val note: String = "",
-)
+) : Serializable {
+    /** Whether leaving it would lose something: a new event that nothing was written in is not worth asking about. */
+    fun changedFrom(opened: EventDraft): Boolean =
+        if (id == 0L) listOf(title, place, note).any { it.isNotBlank() } else this != opened
+}
 
 /** A new event on [date], at [time] or for the whole day, with what the settings of the calendar give one. */
 internal fun newEvent(date: LocalDate, settings: CalendarSettings, time: LocalTime? = null): EventDraft {
@@ -78,6 +84,14 @@ internal fun withBasis(draft: EventDraft, hebrew: Boolean): EventDraft = draft.c
         else -> draft.repeat
     },
 )
+
+/** The draft on a day its repeat has: "בסוף כל חודש" is on the last day of the month of its date. */
+internal fun onMonthEnd(draft: EventDraft): EventDraft =
+    if (draft.repeat == MonthDays.MONTH_END || draft.repeat == MonthDays.HEBREW_MONTH_END) {
+        draft.copy(date = MonthDays.next(draft.repeat, draft.date) ?: draft.date)
+    } else {
+        draft
+    }
 
 internal fun draftOf(event: CalendarEvent, zone: ZoneId): EventDraft {
     val start = Instant.ofEpochMilli(event.startAt).atZone(zone)

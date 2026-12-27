@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.executors.NoteTrash
+import io.github.efrul.ozersheli.ui.common.Dictated
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -170,14 +171,8 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
         }
     }
 
-    /** Dictated words: a row of a checklist, or the end of the text on a line of their own. */
-    fun append(text: String) = update { d ->
-        when {
-            d.checklist -> d.addRow(text)
-            d.body.isBlank() -> d.copy(body = text)
-            else -> d.copy(body = d.body.trimEnd() + "\n" + text)
-        }
-    }
+    /** What was dictated: words, or a correction of the last ones. */
+    fun dictated(said: Dictated) = update { it.dictated(said) }
 
     fun setLabel(label: String, on: Boolean) = withNote { id ->
         val clean = label.trim().ifEmpty { return@withNote }

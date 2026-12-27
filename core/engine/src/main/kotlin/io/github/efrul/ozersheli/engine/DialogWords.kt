@@ -65,6 +65,38 @@ internal object DialogWords {
         return stripped.joinToString(" ").trimEnd('.', '!', '?').ifBlank { null }
     }
 
+    /** Words around the ones that ask for the same again: "תעשה את זה שוב פעם בבקשה". */
+    private val AROUND_AGAIN =
+        setOf("תעשה", "תעשי", "תעשו", "עשה", "עשי", "עשו", "לעשות", "את", "זה", "בבקשה", "אחת", "רגע")
+
+    private val AGAIN = setOf("שוב", "שוב פעם", "עוד פעם", "עוד הפעם", "פעם נוספת", "עוד פעם שוב", "שוב עוד פעם")
+
+    /** "שוב פעם", "תעשו את זה עוד פעם": what was done, once more. */
+    fun isAgain(text: String): Boolean = bare(text, AROUND_AGAIN) in AGAIN
+
+    /** Another step of what was just moved: the same way, down, or back, when it moved too far. */
+    enum class Step { MORE, LESS, TOO_MUCH }
+
+    private val AROUND_STEP = setOf("קצת", "טיפה", "טיפ-טיפה", "מעט", "הרבה", "בבקשה", "אפילו", "רגע")
+
+    private val STEPS = mapOf(
+        "עוד" to Step.MORE,
+        "יותר" to Step.MORE,
+        "עוד יותר" to Step.MORE,
+        "פחות" to Step.LESS,
+        "עוד פחות" to Step.LESS,
+        "יותר מדי" to Step.TOO_MUCH,
+        "יותר מידי" to Step.TOO_MUCH,
+        "זה יותר מדי" to Step.TOO_MUCH,
+        "זה יותר מידי" to Step.TOO_MUCH,
+    )
+
+    /** "עוד קצת", "קצת פחות", "יותר מדי", said of the volume or the brightness; null for any other text. */
+    fun step(text: String): Step? = STEPS[bare(text, AROUND_STEP)]
+
+    private fun bare(text: String, around: Set<String>): String =
+        words(text).map { it.trimEnd('.', '!', '?') }.filterNot { it.isEmpty() || it in around }.joinToString(" ")
+
     /** Words that ask to keep an answer from now on. */
     private val ALWAYS = setOf("תמיד", "מעכשיו", "קבוע")
 

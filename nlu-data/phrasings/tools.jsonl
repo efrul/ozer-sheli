@@ -3296,7 +3296,7 @@
 {"tool": "web.search", "text": "מתכון לחלה בגוגל", "values": {"query": "מתכון לחלה"}}
 {"tool": "web.search", "text": "חיפוש רופא עור בנתניה", "values": {"query": "רופא עור בנתניה"}}
 {"tool": "web.search", "text": "מי זה אלברט איינשטיין", "values": {"query": "אלברט איינשטיין"}}
-{"tool": "web.search", "text": "מה זה אינפלציה", "values": {"query": "אינפלציה"}}
+{"tool": "wiki.ask", "text": "מה זה אינפלציה", "values": {"query": "אינפלציה"}}
 {"tool": "web.search", "text": "תגגל איקאה שעות", "values": {"query": "איקאה שעות"}}
 {"tool": "web.search", "text": "חפשי תסמיני שפעת", "values": {"query": "תסמיני שפעת"}}
 {"tool": "web.search", "text": "גובה האוורסט", "values": {"query": "גובה האוורסט"}}
@@ -3324,7 +3324,7 @@
 {"tool": "web.search", "text": "חפש באינטרנת עשרים ואחת דברים לעשות בצפון", "values": {"query": "עשרים ואחת דברים לעשות בצפון"}}
 {"tool": "web.search", "text": "מה בירת אוסטרליה", "values": {"query": "מה בירת אוסטרליה"}}
 {"tool": "web.search", "text": "כמה אנשים גרים היום בהודו?", "values": {"query": "כמה אנשים גרים היום בהודו"}}
-{"tool": "web.search", "text": "תסביר לי בפשטות מה זה חור שחור", "values": {"query": "תסביר לי בפשטות מה זה חור שחור"}}
+{"tool": "wiki.ask", "text": "תסביר לי בפשטות מה זה חור שחור", "values": {"query": "תסביר לי בפשטות מה זה חור שחור"}}
 {"tool": "web.search", "text": "איזה הר הכי גבוה בעולם", "values": {"query": "איזה הר הכי גבוה בעולם"}}
 {"tool": "web.search", "text": "כמה זמן חי צב", "values": {"query": "כמה זמן חי צב"}}
 {"tool": "web.search", "text": "מתי נפלה חומת ברלין", "values": {"query": "מתי נפלה חומת ברלין"}}
@@ -3391,7 +3391,7 @@
 {"tool": "web.search", "text": "אני רוצה ללמוד ספרדית מאפס, מאיפה מתחילים", "values": {"query": "אני רוצה ללמוד ספרדית מאפס, מאיפה מתחילים"}}
 {"tool": "web.search", "text": "איך מאייתים פסיכולוגיה", "values": {"query": "איך מאייתים פסיכולוגיה"}}
 {"tool": "web.search", "text": "תן לי מילה נרדפת לשמחה", "values": {"query": "תן לי מילה נרדפת לשמחה"}}
-{"tool": "web.search", "text": "מה המשמעות של השם תמר", "values": {"query": "מה המשמעות של השם תמר"}}
+{"tool": "wiki.ask", "text": "מה המשמעות של השם תמר", "values": {"query": "מה המשמעות של השם תמר"}}
 {"tool": "web.search", "text": "מה המזל של מי שנולד בסוף מרץ", "values": {"query": "מה המזל של מי שנולד בסוף מרץ"}}
 {"tool": "web.search", "text": "מה אומר ההורוסקופ שלי היום", "values": {"query": "מה אומר ההורוסקופ שלי היום"}}
 {"tool": "web.search", "text": "מה פירוש חלום על שיניים שנופלות", "values": {"query": "מה פירוש חלום על שיניים שנופלות"}}
@@ -3403,9 +3403,9 @@
 {"tool": "web.search", "text": "איך מטוס נשאר באוויר", "values": {"query": "איך מטוס נשאר באוויר"}}
 {"tool": "web.search", "text": "מתי המציאו את האינטרנט", "values": {"query": "מתי המציאו את האינטרנט"}}
 {"tool": "web.search", "text": "כמה קומות יש במגדל אייפל", "values": {"query": "כמה קומות יש במגדל אייפל"}}
-{"tool": "web.search", "text": "מי היה ראש הממשלה הראשון", "values": {"query": "מי היה ראש הממשלה הראשון"}}
+{"tool": "wiki.ask", "text": "מי היה ראש הממשלה הראשון", "values": {"query": "מי היה ראש הממשלה הראשון"}}
 {"tool": "web.search", "text": "איזה שחקן הבקיע הכי הרבה שערים בהיסטוריה", "values": {"query": "איזה שחקן הבקיע הכי הרבה שערים בהיסטוריה"}}
-{"tool": "web.search", "text": "תסביר לי את חוק הנבדל", "values": {"query": "תסביר לי את חוק הנבדל"}}
+{"tool": "wiki.ask", "text": "תסביר לי את חוק הנבדל", "values": {"query": "תסביר לי את חוק הנבדל"}}
 {"tool": "web.search", "text": "מי זכה באירוויזיון בשנות התשעים, תעשה לי סדר", "values": {"query": "מי זכה באירוויזיון בשנות התשעים, תעשה לי סדר"}}
 {"tool": "web.search", "text": "איך משחקים שש בש", "values": {"query": "איך משחקים שש בש"}}
 {"tool": "web.search", "text": "כמה נקודות שווה סל מחצי מגרש", "values": {"query": "כמה נקודות שווה סל מחצי מגרש"}}
@@ -3424,7 +3424,7 @@
 {"tool": "web.search", "text": "איזה טלפון כדאי לי לקנות", "values": {"query": "איזה טלפון כדאי לי לקנות"}}
 {"tool": "web.search", "text": "שווה לעבור לרכב חשמלי?", "values": {"query": "שווה לעבור לרכב חשמלי"}}
 {"tool": "web.search", "text": "איפה אפשר למחזר סוללות ישנות, ומה קורה איתן אחר כך", "values": {"query": "איפה אפשר למחזר סוללות ישנות, ומה קורה איתן אחר כך"}}
-{"tool": "web.search", "text": "תסביר לי מה זה בינה מלאכותית", "values": {"query": "תסביר לי מה זה בינה מלאכותית"}}
+{"tool": "wiki.ask", "text": "תסביר לי מה זה בינה מלאכותית", "values": {"query": "תסביר לי מה זה בינה מלאכותית"}}
 {"tool": "web.search", "text": "איזה שעון מעורר הכי טוב לכבדי שינה", "values": {"query": "איזה שעון מעורר הכי טוב לכבדי שינה"}}
 {"tool": "web.search", "text": "איזה ירקות כדאי לשים ברשימה לדיאטה", "values": {"query": "איזה ירקות כדאי לשים ברשימה לדיאטה"}}
 {"tool": "web.search", "text": "מה המילים של התקווה", "values": {"query": "מה המילים של התקווה"}}
@@ -3449,7 +3449,7 @@
 {"tool": "web.search", "text": "תגגלי דואר ישראל", "values": {"query": "דואר ישראל"}}
 {"tool": "web.search", "text": "חפש ברשת צימרים", "values": {"query": "צימרים"}}
 {"tool": "web.search", "text": "כמה קלוריות בבננה", "values": {"query": "כמה קלוריות בבננה"}}
-{"tool": "web.search", "text": "מה זה ריבית", "values": {"query": "מה זה ריבית"}}
+{"tool": "wiki.ask", "text": "מה זה ריבית", "values": {"query": "מה זה ריבית"}}
 {"tool": "web.search", "text": "סרטים בקולנוע", "values": {"query": "סרטים בקולנוע"}}
 {"tool": "web.search", "text": "איך מסירים כתם", "values": {"query": "איך מסירים כתם"}}
 {"tool": "web.search", "text": "תגגל מוסך קרוב", "values": {"query": "מוסך קרוב"}}
@@ -4124,7 +4124,7 @@
 {"tool": "media.control", "text": "פליי"}
 {"tool": "media.control", "text": "סטופ"}
 {"tool": "media.control", "text": "נקסט"}
-{"tool": "media.control", "text": "תמשיך"}
+{"tool": "wiki.more", "text": "תמשיך"}
 {"tool": "media.control", "text": "אחורה שיר"}
 {"tool": "media.control", "text": "השיר הבא בתור"}
 {"tool": "media.control", "text": "תקפיצי לשיר אחר"}

@@ -36,7 +36,7 @@ Read the plan before writing anything; the decisions are already made there, and
 
 | Path | What |
 |---|---|
-| `core/{nlu,skills,engine,builtins}` | Pure Kotlin/JVM core. **No `android.*` imports.** (ADR-0003) |
+| `core/{nlu,skills,engine,builtins,zim}` | Pure Kotlin/JVM core. **No `android.*` imports.** (ADR-0003) |
 | `tools/cli` | `ozer` CLI: `validate`, `test`, `run`, `pack`, `bench`, `learn` |
 | `android/{designsystem,data,widgets,app}` | Android app (Compose, M3 Expressive, Glance, Room) |
 | `skills/` | Skill packs (`pack.yaml`), `categories.yaml` |

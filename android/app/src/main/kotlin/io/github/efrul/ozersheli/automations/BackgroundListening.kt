@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
 import io.github.efrul.ozersheli.builtins.DeviceEvents
+import io.github.efrul.ozersheli.builtins.PhoneEvents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -53,9 +54,18 @@ class BackgroundListening(
     }
 
     companion object {
-        /** What only a running process hears. Bluetooth comes to a receiver in the manifest, also while it is not. */
-        val IN_PROCESS: Set<String> =
-            setOf(DeviceEvents.BATTERY_LOW, DeviceEvents.POWER, DeviceEvents.HEADPHONES, DeviceEvents.WIFI)
+        /**
+         * What only a running process hears. Bluetooth, calls and NFC tags come to the manifest, also while it is
+         * not, and for a notification the system binds the listener itself.
+         */
+        val IN_PROCESS: Set<String> = setOf(
+            DeviceEvents.BATTERY_LOW,
+            DeviceEvents.POWER,
+            DeviceEvents.HEADPHONES,
+            DeviceEvents.WIFI,
+            PhoneEvents.SCREEN,
+            PhoneEvents.APP,
+        )
 
         /**
          * Starts the service with [intent]. From the front with a plain start, which is allowed there and has no

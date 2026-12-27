@@ -29,6 +29,32 @@ class EventDatesTest {
     }
 
     @Test
+    fun `the last day of every month, by either calendar, and the first of a Hebrew one`() {
+        val until = LocalDate.of(2028, 1, 1)
+        val from = LocalDate.of(2027, 1, 1)
+        val ends = EventDates.between(from.minusDays(1), MonthDays.MONTH_END, from, until)
+        assertEquals((1..12).map { LocalDate.of(2027, it, 1).let { m -> m.withDayOfMonth(m.lengthOfMonth()) } }, ends)
+
+        val hebrewEnds = EventDates.between(first, MonthDays.HEBREW_MONTH_END, from, cycleEnd)
+        assertEquals(LocalDate.of(2027, 1, 8), hebrewEnds.first())
+        val starts = EventDates.between(first, MonthDays.HEBREW_MONTHLY, from, cycleEnd, hebrewDay = 1)
+        assertEquals(hebrewEnds.map { it.plusDays(1) }.filter { it.isBefore(cycleEnd) }, starts)
+        starts.forEach { assertEquals(1, JewishCalendar(it).jewishDayOfMonth, "$it") }
+
+        // The 30th of every month is the last day of one that has 29.
+        val thirtieths = EventDates.between(first, MonthDays.HEBREW_MONTHLY, first, cycleEnd, hebrewDay = 30)
+        assertEquals(hebrewEnds, thirtieths)
+    }
+
+    @Test
+    fun `what comes back every month is said by its day`() {
+        assertEquals("ביום האחרון של כל חודש", MonthDays.text(MonthDays.MONTH_END))
+        assertEquals("בכל ראש חודש", MonthDays.text(MonthDays.HEBREW_MONTHLY, 1))
+        assertEquals("בט״ו בכל חודש עברי", MonthDays.text(MonthDays.HEBREW_MONTHLY, 15))
+        assertEquals(null, MonthDays.text(EventDates.MONTHLY))
+    }
+
+    @Test
     fun `Adar falls in Adar II of a leap year, or in both with its rule, across the cycle`() {
         val purim = LocalDate.of(2027, 3, 23) // י״ד באדר ב׳ תשפ״ז, a leap year
         val days = EventDates.between(purim, EventDates.HEBREW_YEARLY, purim, cycleEnd, 14, HebrewYearly.ADAR)

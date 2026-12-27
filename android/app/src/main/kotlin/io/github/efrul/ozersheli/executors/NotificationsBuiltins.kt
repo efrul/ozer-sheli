@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.platform.ActiveNotification
 import io.github.efrul.ozersheli.platform.AndroidNotifications
+import io.github.efrul.ozersheli.platform.ContactName
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.NotificationSource
 import io.github.efrul.ozersheli.platform.NowPlaying
@@ -43,7 +44,7 @@ class NotificationsRead(private val source: NotificationSource, private val zone
         val items = matching.map { n ->
             mapOf(
                 "app" to n.app,
-                "title" to n.title,
+                "title" to n.title?.let(ContactName::said),
                 "text" to n.text,
                 "time" to time.format(Instant.ofEpochMilli(n.postedAt)),
             )
@@ -68,7 +69,7 @@ class NotificationsRead(private val source: NotificationSource, private val zone
         }
         val head = if (matching.size == 1) "יש התראה אחת:" else "יש ${matching.size} התראות:"
         val lines = matching.take(limit).map { n ->
-            val what = listOfNotNull(n.title, n.text).joinToString(": ")
+            val what = listOfNotNull(n.title?.let(ContactName::said), n.text).joinToString(": ")
             "${n.app} · $what"
         }
         val more = (matching.size - limit).takeIf { it > 0 }?.let { listOf("ועוד $it.") }.orEmpty()
@@ -102,11 +103,17 @@ class NotificationsReply(private val source: NotificationSource) : Builtin {
         } ?: return BuiltinResult.fail("notifications.reply: not_found")
         if (context.dryRun) {
             return BuiltinResult(
-                data = mapOf("to" to target.title, "app" to target.app, "text" to text),
+                data = mapOf("to" to target.title?.let(ContactName::said), "app" to target.app, "text" to text),
             )
         }
         if (!source.reply(target.key, text)) return BuiltinResult.fail("notifications.reply: failed")
-        return BuiltinResult(data = mapOf("to" to (target.title ?: from), "app" to target.app, "text" to text))
+        return BuiltinResult(
+            data = mapOf(
+                "to" to (target.title?.let(ContactName::said) ?: from),
+                "app" to target.app,
+                "text" to text,
+            ),
+        )
     }
 }
 

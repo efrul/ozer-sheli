@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
@@ -29,6 +30,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
@@ -54,14 +56,19 @@ class WidgetConfigTest {
     fun close() = graph.appScope.cancel()
 
     /** Opens the screen for a widget of [kind], and stops as soon as anything is on it. */
-    private fun open(kind: WidgetKind) {
+    private fun open(kind: WidgetKind): ActivityController<WidgetConfigActivity> {
         val widget = AppWidgetProviderInfo().apply { provider = ComponentName(app, kind.receiver.java) }
         shadowOf(AppWidgetManager.getInstance(app)).addBoundWidget(ID, widget)
         compose.mainClock.autoAdvance = false
-        Robolectric.buildActivity(
+        val screen = Robolectric.buildActivity(
             WidgetConfigActivity::class.java,
             Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, ID),
         ).create().start().resume().visible()
+        awaitScreen()
+        return screen
+    }
+
+    private fun awaitScreen() {
         val end = System.nanoTime() + 20_000_000_000
         while (compose.onAllNodesWithText(TITLE).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()) {
             assertTrue("the screen did not open", System.nanoTime() < end)
@@ -83,6 +90,23 @@ class WidgetConfigTest {
         runBlocking { graph.settings.setQuickActions(listOf(last.id)) }
         open(WidgetKind.MY_ACTIONS)
         compose.onNodeWithText(last.label).assertIsSelected()
+    }
+
+    /** What was chosen and not saved yet stays, over what is stored for the widget. */
+    @Test
+    fun `turning the phone keeps what was chosen`() {
+        runBlocking {
+            graph.lists.createList("ציוד לטיול")
+            graph.lists.createList("מתנות")
+        }
+        val screen = open(WidgetKind.LIST)
+        compose.mainClock.autoAdvance = true
+        listOf("ציוד לטיול", "מתנות").forEach { list ->
+            compose.onNodeWithText(list).performClick().assertIsSelected()
+            screen.recreate()
+            awaitScreen()
+            compose.onNodeWithText(list).assertIsSelected()
+        }
     }
 
     private companion object {

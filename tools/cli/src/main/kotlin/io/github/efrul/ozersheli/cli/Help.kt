@@ -12,7 +12,7 @@ object Help {
         "test" to OptionSpec(flags = setOf("verbose"), values = CONTEXT, aliases = mapOf("-v" to "verbose")),
         "run" to OptionSpec(
             flags = setOf("json"),
-            values = CONTEXT + setOf("now", "learned"),
+            values = CONTEXT + setOf("now", "learned", "requests"),
             repeated = setOf("alt", "reply"),
         ),
         "pack" to OptionSpec(values = CONTEXT + setOf("out-dir", "sign-key"), aliases = mapOf("-o" to "out-dir")),
@@ -90,6 +90,9 @@ object Help {
               --reply TEXT   what is said next, in order (repeatable): an answer to the assistant's
                              question ("באילו ימים?" → "ביום שלישי"), or a new request
               --learned DIR  with the learned layer, as in the app: DIR is what `ozer learn` wrote
+              --requests FILE
+                             instead of one request, every line of FILE, each on its own: a request, and
+                             after tabs what is said next. Prints one line for each, in short
               --json         print one JSON document
             """.trimIndent(),
         "pack" to

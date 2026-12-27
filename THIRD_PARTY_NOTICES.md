@@ -1,6 +1,6 @@
 # רכיבי צד שלישי
 
-> עודכן: 2026-12-22. כל תלות חדשה נכנסת ל-`gradle/libs.versions.toml` ונרשמת כאן, עם הרישיון שלה (AGENTS.md, כלל 10).
+> עודכן: 2026-12-27. כל תלות חדשה נכנסת ל-`gradle/libs.versions.toml` ונרשמת כאן, עם הרישיון שלה (AGENTS.md, כלל 10).
 
 ## בתוך האפליקציה (מופץ ב-APK)
 
@@ -19,6 +19,9 @@
 | UrlEncoder | דרך kaml | Apache-2.0 | github.com/ethauvin/urlencoder |
 | Guava ListenableFuture, JSpecify, JetBrains Annotations, Poko Annotations | דרך הספריות האחרות | Apache-2.0 | ממשק אחד, ותוויות לקומפיילר |
 | KosherJava Zmanim | 3.1.0 | **LGPL-2.1** | לוח עברי וזמני היום (`core:builtins`), ותאריך עברי במשבצת התאריך (`core:nlu`). משמש כספרייה בלי שינויים. קוד המקור: github.com/KosherJava/zmanim |
+| zstd-jni | 1.6.0-3 | BSD-2-Clause | פריסת zstd בקובצי ZIM של ויקיפדיה (`core:zim`, [ADR-0023](docs/adr/0023-own-zim-reader.md)). Copyright (c) 2015-present, Luben Karavelov |
+| Zstandard | בתוך zstd-jni | BSD-3-Clause | הספרייה שהוא עוטף. Copyright (c) Meta Platforms, Inc. and affiliates |
+| XZ for Java | 1.13 | 0BSD | פריסת xz בקובצי ZIM ישנים (`core:zim`) |
 | MaterialKolor | 6.1.0 | MIT | ערכות צבע מזרע ומהטפט, מהמודול `material-color-utilities` |
 | Material Color Utilities | בתוך MaterialKolor | Apache-2.0 | Google, החישוב של הצבעים |
 | Heebo | – | SIL OFL 1.1 | גופן, ב-`android/designsystem/src/main/res/font/`, עם [הרישיון](android/designsystem/src/main/assets/licenses/) |
