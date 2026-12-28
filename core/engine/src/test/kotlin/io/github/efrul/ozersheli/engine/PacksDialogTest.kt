@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.LocalDateTime
 
 /** Short conversations with the project's packs: what is missing is asked, and the answer is read with what it answers. */
 class PacksDialogTest {
@@ -143,5 +144,31 @@ class PacksDialogTest {
             read("תזכיר לי מחר לקנות חלב בשמונה ולהתקשר לאמא בתשע"),
         )
         assertEquals(1, read("תזכיר לי מחר לקנות חלב ולהתקשר לאמא בתשע").size)
+    }
+
+    @Test
+    fun `hours before an event are before its own hour, and days before it are at nine`() = runTest {
+        var hour: String? = "14:00"
+        val reminders = FakeBuiltin("reminders.create")
+        val events = FakeBuiltin("calendar.events") {
+            val found = mapOf("time" to hour, "date" to "2026-12-31")
+            BuiltinResult(data = mapOf("count" to 1L, "date" to "2026-12-31", "items" to listOf(found)))
+        }
+        val add = FakeBuiltin("date.add") { args ->
+            val at = LocalDateTime.parse(args["date"].toString()).plusSeconds(args["duration"].toString().toLong())
+            BuiltinResult(data = mapOf("date" to at.toLocalDate().toString(), "datetime" to at.toString()))
+        }
+        val packs = PacksFixture("core.reminders", "core.calendar", builtins = listOf(reminders, events, add))
+        suspend fun sets(text: String, vararg times: String) {
+            reminders.calls.clear()
+            packs.say(text)
+            assertEquals(times.toList(), reminders.calls.map { it["when"].toString() }, text)
+        }
+        sets("תזכיר לי שעתיים לפני הטיסה לצאת", "2026-12-31T12:00")
+        sets("תזכיר לי יומיים לפני הטיסה לארוז", "2026-12-29T09:00")
+        // One of the whole day has no hour to count from.
+        hour = null
+        sets("תזכיר לי שעתיים לפני הטיסה לצאת")
+        sets("תזכיר לי יומיים לפני הטיסה לארוז", "2026-12-29T09:00")
     }
 }

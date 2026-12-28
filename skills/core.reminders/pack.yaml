@@ -911,7 +911,7 @@ tools:
   - id: reminders.before_event
     kind: action
     name: { he: "תזכורת לפני אירוע שביומן" }
-    description: { he: "מזכיר דבר כמה ימים לפני אירוע שרשום ביומן: 'תזכיר לי שבוע לפני יום ההולדת של דנה לקנות מתנה'. התזכורת בתשע בבוקר, או בשעה שנאמרה." }
+    description: { he: "מזכיר דבר לפני אירוע שרשום ביומן: 'תזכיר לי שבוע לפני יום ההולדת של דנה לקנות מתנה', 'שעתיים לפני הטיסה לצאת'. ימים לפניו זה בתשע בבוקר, או בשעה שנאמרה, ופחות מיום הוא לפני השעה של האירוע." }
     params:
       text: { type: text, required: true, ask: { he: "על מה להזכיר?" } }
       what: { type: text, required: true, ask: { he: "לפני איזה אירוע?" } }
@@ -920,12 +920,24 @@ tools:
     run:
       steps:
         - { call: calendar.find, args: { what: "{what}" }, as: e }
-        - { call: date.add, args: { date: "{e.date}", duration: "-{before}" }, as: d, if: "e.count > 0 || e.reminders > 0" }
-        - { call: reminders.create, args: { text: "{text}", when: "{d.date}T{at}" }, if: "d.date" }
+        - call: date.add
+          args: { date: "{e.date}T{at}", duration: "-{before}" }
+          as: d
+          if: "(e.count > 0 || e.reminders > 0) && before >= 86400"
+        # Less than a day is before the event's own hour. One of the whole day has none, and nothing is set.
+        - call: date.add
+          args: { date: "{e.date}T{e.items.0.time}", duration: "-{before}" }
+          as: h
+          if: "before < 86400 && e.items.0.time"
+        - call: date.add
+          args: { date: "{d.datetime|default:}{h.datetime|default:}", duration: 0 }
+          as: w
+          if: "d.datetime || h.datetime"
+        - { call: reminders.create, args: { text: "{text}", when: "{w.datetime}" }, if: "w.datetime" }
     confirm: never
     say:
-      he: "כיוונתי תזכורת {d.date|day} ב-{at}: {text}"
-      he.fail: "לא מצאתי ביומן אירוע כזה, או שהמועד לפניו כבר עבר."
+      he: "כיוונתי תזכורת {w.datetime|relative}: {text}"
+      he.fail: "לא מצאתי ביומן אירוע כזה עם שעה, או שהמועד לפניו כבר עבר."
     sentences:
       he:
         - "~remind [לי|לנו] {before!} לפני {what:dated!} {text:to_do!} [ב{at}]"
@@ -944,6 +956,10 @@ tools:
       - "תזכיר לי לארוז יום לפני הטיול לגליל"
       - "תזכירי לי יומיים לפני המבחן להתחיל לחזור על החומר"
       - "תזכיר לי שלושה ימים לפני המסיבה לקנות בלונים"
+      - text: "תזכיר לי שעתיים לפני הטיסה לצאת"
+        params: { before: 7200, what: "טיסה", text: "לצאת" }
+      - text: "תזכירו לי חצי שעה לפני הפגישה להתכונן"
+        params: { before: 1800, text: "להתכונן" }
     negatives:
       - "תזכיר לי שעה לפני השקיעה להדליק נרות"
       - "תזכיר לי בעוד שבוע לקנות מתנה"
