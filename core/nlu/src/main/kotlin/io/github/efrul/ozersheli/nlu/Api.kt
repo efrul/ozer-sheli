@@ -165,6 +165,8 @@ data class IntentSpec(
     val lexicon: Lexicon = Lexicon(),
     /** What the tool is called: said alone, a name is a request for it ("ניווט ליעד", docs/nlu/stage1-rules.md §2.8). */
     val names: List<String> = emptyList(),
+    /** What it changes can be put back later: it may be asked for a while ("לעשרים דקות", "עד שש", §5). */
+    val restorable: Boolean = false,
 )
 
 data class VerbForms(

@@ -181,6 +181,7 @@ class RuleRecognizer @JvmOverloads constructor(
             commandForms = commandForms,
             infinitives = verbForms - commandForms,
             startWords = startWords,
+            restorable = this.intents.filter { it.restorable }.mapTo(HashSet()) { it.toolId },
             kindOf = { toolId -> kinds[toolId] ?: IntentKind.ACTION },
             needsSlot = { reading -> needed(reading).isNotEmpty() },
             leavesOutItem = { reading ->
@@ -240,7 +241,9 @@ class RuleRecognizer @JvmOverloads constructor(
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
         fun single(said: String) =
             if (kinds.isEmpty()) null else recognize(said, context.copy(kinds = kinds)).firstOrNull()
-        return compound.withPutBack(text, context, ::single) ?: compound.recognize(text, context, single(text))
+        return compound.withPutBack(text, context, ::single)
+            ?: compound.forSoLong(text, context, ::single)
+            ?: compound.recognize(text, context, single(text))
     }
 
     override fun readAs(

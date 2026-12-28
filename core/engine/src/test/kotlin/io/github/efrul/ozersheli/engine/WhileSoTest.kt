@@ -75,6 +75,17 @@ class WhileSoTest {
     }
 
     @Test
+    fun `for a while, an automation waits and puts back by itself`() = runTest {
+        val hour = arrayOf("ringer.set", "steps.wait", "steps.restore")
+        assertDraft("כשאני מגיע לעבודה תשתיק את הטלפון לשעה", "trigger.place.arrive", putBack = false, *hour)
+        assertDraft("כשאני מגיע לעבודה תשתיק את הטלפון עד ארבע", "trigger.place.arrive", putBack = false, *hour)
+        val wait = draft("כשאני מגיע לעבודה תשתיק את הטלפון עד ארבע").steps[1].step
+        assertEquals("""{"said":"ארבע"}""", wait.args.getValue("until").toString(), "each day anew")
+        val asked = ask("כשאני מגיע לעבודה תשתיק את הטלפון לשעה") as Response.NeedsConfirmation
+        assertTrue(asked.summary.endsWith("שקט, ואחרי שעה להחזיר למה שהיה"), asked.summary)
+    }
+
+    @Test
     fun `what cannot be put back only starts then`() = runTest {
         assertDraft("כשאני בבית תזכיר לי להוציא את הזבל", "trigger.place.arrive", putBack = false, "reminders.create")
     }

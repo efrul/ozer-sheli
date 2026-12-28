@@ -880,10 +880,18 @@ class DefaultAssistantEngine(
             if (isByTheSun(top, zman)) return Meant.One(best.text, Decision.Run(top))
         }
         val onlyIf = top != null && saysIf(top)
-        if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks || onlyIf) {
+        val unsure =
+            top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks || onlyIf
+        // What can be put back may be asked for a while, whose words read as a value too: "ווליום לחמש דקות" is no 5%.
+        if (unsure || invoker.restorable(top!!.toolId)) {
             val compound = recognizeCompound(best.text, context)
             val beatsTop = when {
                 top == null -> true
+
+                // "תשתיק את הטלפון לעשרים דקות": what is changed is also put back, and nothing was left out.
+                compound != null && compound.steps.lastOrNull()?.toolId == RESTORE -> complete(compound)
+
+                !unsure -> false
 
                 // "כשאני אומר לילה טוב תכבו את הפנס" says the whole command: it is offered for saving, and the tool that
                 // opens a new one to be written by hand is for a request that is not understood to its end. Without "אומר"
@@ -1073,7 +1081,21 @@ class DefaultAssistantEngine(
 
     /** [text] as a request of several parts, or as an automation; null when it is neither. */
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
-        reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)
+        reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)?.let(::puttingBack)
+
+    /**
+     * [compound] with what its own steps changed put back, in place of "ביטול" of what came before the request: "תשתיק את
+     * הטלפון ואחרי שעה תחזיר למה שהיה".
+     */
+    private fun puttingBack(compound: CompoundInterpretation): CompoundInterpretation {
+        val change = compound.steps.indexOfFirst { invoker.restorable(it.toolId) }
+        if (change < 0 || compound.steps.drop(change + 1).none { it.toolId == UNDO }) return compound
+        return compound.copy(
+            steps = compound.steps.mapIndexed { i, step ->
+                if (i > change && step.toolId == UNDO) step.copy(toolId = RESTORE) else step
+            },
+        )
+    }
 
     /**
      * [compound] with the person of its trigger or its condition in place of a word that points at them: "לה" of "כשאמא
@@ -1988,11 +2010,14 @@ class DefaultAssistantEngine(
         // An automation too: once saved it also runs while the phone is locked, so saving it takes an unlocked one.
         heldBack(plan)?.let { return it }
         if (automation) return askToSave(plan, compound.copy(steps = compound.steps.map { told(it, now) }), now)
-        val needsConfirm = compound.score < config.executeThreshold || plan.steps.any { alwaysAsks(it.call) }
+        val left = compound.steps.flatMap { it.unparsed }
+        val needsConfirm = compound.score < config.executeThreshold || left.isNotEmpty() ||
+            plan.steps.any { alwaysAsks(it.call) }
         if (needsConfirm) {
             val summary = texts.sequence(compound, now)
             val token = remember(Action.Run(plan, texts.namedSequence(compound, now)), now)
-            return Response.NeedsConfirmation(Texts.confirm(summary), ResultCard(Texts.SEQUENCE_TITLE, summary), token)
+            val asked = if (left.isEmpty()) Texts.confirm(summary) else Texts.partly(summary, left)
+            return Response.NeedsConfirmation(asked, ResultCard(Texts.SEQUENCE_TITLE, summary), token)
         }
         return execute(plan, now, texts.namedSequence(compound, now))
     }
@@ -2129,7 +2154,12 @@ class DefaultAssistantEngine(
             return Response.Failed(Texts.NOTHING_TO_PUT_BACK, "no step can be put back")
         }
         val question = asked + texts.automation(saved, compound, now, data, conditions).title +
-            back?.let(Texts::putBack).orEmpty()
+            back?.let(Texts::putBack).orEmpty() +
+            Texts.leftOut(
+                (listOfNotNull(compound.trigger) + compound.conditions + compound.steps).flatMap {
+                    it.unparsed
+                },
+            )
         val text = texts.automation(saved, compound, now, data, conditions, next = false)
         val token = remember(Action.Save(saved, text, command, putBack = back != null), now)
         val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
@@ -2573,7 +2603,6 @@ class DefaultAssistantEngine(
         val ME = setOf("אליי", "אלי", "אלינו")
         const val HELP = "assistant.help"
         const val REPEAT = "assistant.repeat"
-        const val WAIT_TOOL = "steps.wait"
 
         /** What moves a thing by a step, and the two ways to: `volume.adjust`, and `brightness.set` itself. */
         const val ADJUST = ".adjust"
@@ -2918,6 +2947,13 @@ internal object Texts {
     fun partly(summary: String, unparsed: List<String>): String =
         "הבנתי: $summary, אבל לא את " + unparsed.joinToString(" ואת ") { "\"$it\"" } + ". לעשות בלי זה?"
 
+    /** What was not understood of an automation, after the question whether to save it; nothing when all was. */
+    fun leftOut(unparsed: List<String>): String = if (unparsed.isEmpty()) {
+        ""
+    } else {
+        ". לא הבנתי את " + unparsed.joinToString(" ואת ") { "\"$it\"" }
+    }
+
     fun undone(label: String): String = "ביטלתי: $label."
 
     fun askUndo(label: String): String = "הפעולה האחרונה שאפשר לבטל: $label. לבטל אותה?"
@@ -2999,10 +3035,35 @@ internal class Summaries(private val registry: SkillRegistry) {
     }
 
     fun namedSequence(compound: CompoundInterpretation, now: LocalDateTime): String =
-        compound.steps.joinToString(", ואז ") { named(it, now) }
+        inTurn(compound.steps, now) { named(it, now) }
 
     fun sequence(compound: CompoundInterpretation, now: LocalDateTime): String =
-        compound.steps.joinToString(", ואז ") { interpretation(it, now) }
+        inTurn(compound.steps, now) { interpretation(it, now) }
+
+    /**
+     * [steps] one after the other; what is put back after a wait is said as one: "מצב שקט: שקט, ואחרי 20 דקות להחזיר למה
+     * שהיה", "…, עד שש בבוקר, ואז להחזיר למה שהיה".
+     */
+    private fun inTurn(steps: List<Interpretation>, now: LocalDateTime, say: (Interpretation) -> String): String =
+        buildString {
+            for ((i, step) in steps.withIndex()) {
+                val wait = steps.getOrNull(i - 1)?.takeIf { it.toolId == WAIT_TOOL }
+                when {
+                    step.toolId == WAIT_TOOL && steps.getOrNull(i + 1)?.toolId == RESTORE -> continue
+
+                    step.toolId == RESTORE && wait != null -> {
+                        val (name, value) = wait.params.entries.firstOrNull() ?: continue
+                        // "עד השקיעה", of a zman that is kept as "בשקיעה".
+                        val said = value(WAIT_TOOL, name, value, now)
+                            .let { if (value is SlotValue.Text && ZmanTimes.areIn(it)) it.removePrefix("ב") else it }
+                        append(if (value is SlotValue.Duration) ", ואחרי $said להחזיר" else ", עד $said, ואז להחזיר")
+                        append(" למה שהיה")
+                    }
+
+                    else -> append(if (i == 0) "" else ", ואז ").append(say(step))
+                }
+            }
+        }
 
     /**
      * The automation in words, in parts; the save question asks about its [AutomationText.title], "כל יום ב-07:00, רק
@@ -3158,3 +3219,9 @@ internal class Summaries(private val registry: SkillRegistry) {
 private val SlotType.takesAnyWords: Boolean
     get() = this == SlotType.TEXT || this == SlotType.EXPRESSION || this == SlotType.URL || this == SlotType.CONTACT ||
         this == SlotType.APP || this == SlotType.PLACE || this == SlotType.LIST
+
+/** The step that waits before the ones after it (ADR-0027). */
+private const val WAIT_TOOL = "steps.wait"
+
+/** The step that puts back what the steps before it changed. */
+private const val RESTORE = "steps.restore"

@@ -98,6 +98,8 @@ internal class CompoundRecognizer(
     /** Whether a reading has every value it needs, but for a date and time: those the trigger says. */
     private val isWhole: (Interpretation) -> Boolean = { true },
     private val recognizeSpan: (String, RecognitionContext) -> List<Interpretation>,
+    /** The tools whose change can be put back ([IntentSpec.restorable]). */
+    private val restorable: Set<String> = emptySet(),
     /** False when no tool is a trigger: then no clause without a marker is tried. */
     private val hasTriggers: Boolean = true,
 ) {
@@ -208,6 +210,78 @@ internal class CompoundRecognizer(
         val at = Ending.putBack(tokens) ?: return null
         val rest = normalized.originalSpan(tokens[0].start, tokens[at - 1].end)
         return recognize(rest, context, single(rest))?.takeIf { it.trigger != null }?.copy(putBack = true)
+    }
+
+    /**
+     * A request to change something for a while ([Ending.forSoLong]): "תשתיק את הטלפון לעשרים דקות" is to do it, to wait
+     * so long and to put it back, and so is an automation that ends so ("כשאני נכנס לשיעור תשתיק את הטלפון לשעה").
+     * [single] is the best reading of a text as one request. Null when what is changed cannot be put back
+     * ([IntentSpec.restorable]), or the words say something else: a level ("תגביר עד שמונים"), or when to do it.
+     */
+    fun forSoLong(
+        text: String,
+        context: RecognitionContext,
+        single: (String) -> Interpretation?,
+    ): CompoundInterpretation? {
+        val normalized = HebrewNormalizer.normalize(text)
+        val tokens = Tokenizer.tokenize(normalized).dropLastWhile { it.type == TokenType.PUNCT }
+        if (tokens.size > MAX_TOKENS) return null
+        val long = Ending.forSoLong(tokens, context.now, context.zmanim) ?: return null
+        fun words(from: Int, to: Int) =
+            if (from < to) normalized.originalSpan(tokens[from].start, tokens[to - 1].end) else ""
+        val rest = "${words(0, long.first)} ${words(long.last + 1, tokens.size)}".trim()
+        if (rest.isEmpty()) return null
+        fun clear(reading: Interpretation?) = reading != null && !lacks(reading) && isWhole(reading) &&
+            reading.score >= config.executeThreshold
+        val whole = single(text)
+        val isValue = clear(whole) && (whole!!.toolId !in restorable || long.value !is SlotValue.Duration)
+        if (isValue) return null
+        val wait = Interpretation(WAIT_TOOL, mapOf(long.param to long.value), 1.0)
+        val after = listOf(wait, Interpretation(RESTORE_TOOL, emptyMap(), 1.0))
+        val one = single(rest)?.takeIf { clear(it) }
+        if (one != null) {
+            if (one.toolId !in restorable) return null
+            return CompoundInterpretation(
+                kind = CompoundKind.IMMEDIATE,
+                steps = listOf(one) + after,
+                score = one.score - config.splitPenalty,
+                marked = true,
+                said = listOf(rest, words(long.first, long.last + 1), ""),
+            )
+        }
+        if (long.last < tokens.size - 1) return whileThen(normalized, tokens, long, context) { clear(it) }
+        // "כל לילה באחת עשרה תשתיק את הטלפון עד שש" is all said by its trigger, which lasts until six.
+        val plain = recognize(text, context, whole)
+        if (plain != null && (listOfNotNull(plain.trigger) + plain.steps).all { clear(it) }) return null
+        val several = recognize(rest, context, single(rest)) ?: return null
+        // "תשתיק את הטלפון ותפעיל חיסכון בסוללה לשעה" is both for an hour, and a message among them would not be.
+        val all = several.kind == CompoundKind.AUTOMATION || several.steps.all { it.toolId in restorable }
+        if (!all || several.steps.lastOrNull()?.toolId !in restorable || !several.steps.all { clear(it) }) return null
+        return several.copy(steps = several.steps + after, marked = true, said = emptyList())
+    }
+
+    /**
+     * "תדליק את הפנס לחמש דקות | ואז תכבה": how long ([long]) is the wait before what comes next, when a word says that it
+     * comes after ([THEN]). Null when none does, or a part is not [clear].
+     */
+    private fun whileThen(
+        normalized: NormalizedText,
+        tokens: List<Token>,
+        long: Ending.ForSoLong,
+        context: RecognitionContext,
+        clear: (Interpretation) -> Boolean,
+    ): CompoundInterpretation? {
+        val length = (long.value as? SlotValue.Duration)?.raw ?: return null
+        val next = (long.last + 1 until tokens.size).firstOrNull { tokens[it].type != TokenType.PUNCT } ?: return null
+        val then = THEN.firstOrNull { words -> words.indices.all { tokens.getOrNull(next + it)?.key == words[it] } }
+            ?.let { next + it.size } ?: return null
+        if (long.first == 0 || then >= tokens.size) return null
+        val before = normalized.originalSpan(tokens[0].start, tokens[long.first - 1].end)
+        val after = normalized.originalSpan(tokens[then].start, tokens.last().end)
+        return recognize("$before ואחרי $length $after", context, null)?.takeIf { found ->
+            found.steps.size > 2 && found.steps.any { it.toolId == WAIT_TOOL } &&
+                found.steps.all { it.toolId == WAIT_TOOL || clear(it) }
+        }
     }
 
     /** The compound reading of [text], or null when a single-tool reading ([single]) is better. */
@@ -1229,8 +1303,20 @@ internal class CompoundRecognizer(
 
         val FOR_ME = listOf("לי", "לנו", "אותי", "אותנו")
 
+        /** What comes between one thing for a while and the next. */
+        val THEN: List<List<String>> = listOf(
+            listOf("ואז"),
+            listOf("ואחר", "כך"),
+            listOf("אחר", "כך"),
+            listOf("ואחרי", "זה"),
+            listOf("ואחרי", "כן"),
+        ).map { it.map(HebrewNormalizer::key) }
+
         /** The tool of a wait between the steps (ADR-0027), which is no action by itself. */
         const val WAIT_TOOL = "steps.wait"
+
+        /** The tool that puts back what the steps before it changed. */
+        const val RESTORE_TOOL = "steps.restore"
         val WAITS: Set<String> = setOf(
             "אחרי",
             "לאחר",

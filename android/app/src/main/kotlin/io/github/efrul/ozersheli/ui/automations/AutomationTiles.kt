@@ -523,6 +523,7 @@ object AutomationTiles {
                 written(R.string.pick_music, OzerIcons.Music, Written.MUSIC),
                 written(R.string.pick_note, OzerIcons.Note, Written.NOTE),
                 PartTile(TileLabel(R.string.pick_wait), OzerIcons.Timer, Opens.Wait),
+                PartTile(TileLabel(R.string.pick_restore), OzerIcons.Undo, Opens.Part(call("steps.restore"))),
                 minutes(R.string.pick_timer, OzerIcons.Timer, "timer.set", 3, 5, 10, 30, 60),
             ),
         ),

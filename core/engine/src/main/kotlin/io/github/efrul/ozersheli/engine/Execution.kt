@@ -125,6 +125,8 @@ data class ToolOutcome(
     val asks: String? = null,
     /** The steps after it wait for so long ([BuiltinResult.pause]). */
     val pause: Duration? = null,
+    /** It is the step that puts back what the steps before it changed ([BuiltinResult.putsBack]). */
+    val putsBack: Boolean = false,
 )
 
 /** [LATER]: it comes after a wait, and runs then as a run of its own ([LaterSteps]). */
@@ -134,13 +136,15 @@ enum class StepStatus { OK, FAILED, SKIPPED, NOT_RUN, LATER }
  * What is left of a plan after a `steps.wait` that is too long to wait for in place (ADR-0027): the [plan] of the steps
  * that are left, to run [after] so long with [PlanRunner.resume]. [values] are the results of the steps before the
  * wait, and [trigger] what the automation ran on, which the steps that are left still read; both are plain values that
- * [Values.toJson] keeps, so that the app can store them until then.
+ * [Values.toJson] keeps, so that the app can store them until then. [changed] is what puts back what the steps before the
+ * wait changed, for a `steps.restore` after it.
  */
 data class LaterSteps(
     val after: Duration,
     val plan: Plan,
     val values: Map<String, Any?> = emptyMap(),
     val trigger: Map<String, Any?>? = null,
+    val changed: List<Restore> = emptyList(),
 )
 
 /** One step of a run: what was called, what happened and how long it took. */
@@ -480,7 +484,26 @@ class ToolInvoker(
             waiting = result.ok && result.waiting,
             asks = result.asks.takeIf { !result.ok && context.mayAsk },
             pause = result.pause.takeIf { result.ok },
+            putsBack = result.ok && result.putsBack,
         )
+    }
+
+    /**
+     * Puts back one state ([Restore]). It calls the builtin itself and not a tool of the same id, whose `args` would
+     * leave out what the state was changed to ([Restore.args]): one that was changed by hand since stays as it is.
+     */
+    suspend fun putBack(restore: Restore, context: BuiltinContext): ToolOutcome {
+        val builtin = builtins[restore.builtin]
+            ?: return ToolOutcome(restore.builtin, ok = false, error = "builtin '${restore.builtin}' is not available")
+        return callBuiltin(restore.builtin, builtin, restore.args, context)
+    }
+
+    /** `steps.restore`: puts back [changed], last one first. Nothing to put back is a failure, but in a dry run. */
+    private suspend fun ToolOutcome.putBack(changed: List<Restore>, context: BuiltinContext): ToolOutcome {
+        if (context.dryRun) return this
+        if (changed.isEmpty()) return failedStep("nothing to put back", context)
+        val failed = changed.asReversed().map { putBack(it, context) }.firstOrNull { !it.ok } ?: return this
+        return failedStep(failed.error ?: "it was not put back", context)
     }
 
     private suspend fun launch(tool: Tool, template: IntentTemplate, scope: Scope): ToolOutcome {
@@ -519,6 +542,8 @@ class ToolInvoker(
         var data: Map<String, Any?> = emptyMap()
         var error: String? = null
         var later: Pair<Duration, List<PlanStep>>? = null
+        // What the steps changed and none put back yet.
+        val changed = context.changed.toMutableList()
         for ((index, step) in steps.withIndex()) {
             if (later != null) {
                 reports += StepReport(step.id, step.call, StepStatus.LATER)
@@ -548,14 +573,17 @@ class ToolInvoker(
             val left = steps.drop(index + 1)
             // What the plan said until now; a step of a tool says nothing by itself.
             val said = if (depth == 0) reports.lastOrNull { !it.say.isNullOrBlank() }?.say else null
-            val called = invoke(step.call, args, said?.let { context.copy(said = it) } ?: context, depth + 1, visited)
+            val here = context.copy(said = said ?: context.said, changed = emptyList(), next = left.firstOrNull()?.call)
+            val called = invoke(step.call, args, here, depth + 1, visited)
             val outcome = when {
+                called.putsBack -> called.putBack(changed.toList(), context).also { changed.clear() }
+
                 called.pause == null -> called
 
-                left.isEmpty() -> called.failedWait("nothing comes after the wait", context)
+                left.isEmpty() -> called.failedStep("nothing comes after the wait", context)
 
                 // The steps of a tool are one action, which cannot be left in the middle.
-                depth > 0 && !inPlace(called.pause, context) -> called.failedWait("a long wait inside a tool", context)
+                depth > 0 && !inPlace(called.pause, context) -> called.failedStep("a long wait inside a tool", context)
 
                 else -> called
             }
@@ -592,6 +620,7 @@ class ToolInvoker(
             values += named
             current = current.with(named)
             if (outcome.ok) {
+                changed += outcome.restore
                 outcome.undo?.let { undos += it }
                 data = outcome.data
             } else if (step.onError != OnError.CONTINUE) {
@@ -606,11 +635,11 @@ class ToolInvoker(
         }
         val undo: (suspend () -> Unit)? =
             if (undos.isEmpty()) null else suspend { undos.asReversed().forEach { it() } }
-        return StepsResult(error == null, reports, data, error, undo, values, later)
+        return StepsResult(error == null, reports, data, error, undo, values, later, changed)
     }
 
-    /** This wait, which waits for nothing: its tool's `he.fail` is said. */
-    private fun ToolOutcome.failedWait(error: String, context: BuiltinContext): ToolOutcome {
+    /** This step, which the steps around it leave with nothing to do: its tool's `he.fail` is said. */
+    private fun ToolOutcome.failedStep(error: String, context: BuiltinContext): ToolOutcome {
         val tool = registry.tool(toolId)?.tool
         val why = tool?.let { this@ToolInvoker.say.failure(it, Scope.of(emptyMap(), context.now, fields)) }
         return copy(ok = false, error = error, say = why, pause = null)
@@ -719,6 +748,8 @@ data class StepsResult(
     val values: Map<String, Any?>,
     /** How long the steps that are left wait, and these steps, when a wait was too long to wait for in place. */
     val later: Pair<Duration, List<PlanStep>>? = null,
+    /** What puts back what the steps changed and did not put back themselves. */
+    val changed: List<Restore> = emptyList(),
 )
 
 /** A `run.steps` entry as a plan step; steps without an id are named `step1`, `step2`… */
@@ -764,7 +795,8 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
      */
     suspend fun resume(later: LaterSteps, context: BuiltinContext): RunReport {
         val base = later.values + later.trigger?.let { mapOf("trigger" to it) }.orEmpty()
-        return steps(later.plan, Scope.of(base, context.now, fields), context, later.trigger, later.values)
+        val scope = Scope.of(base, context.now, fields)
+        return steps(later.plan, scope, context.copy(changed = later.changed), later.trigger, later.values)
     }
 
     private suspend fun steps(
@@ -782,7 +814,7 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
             .joinToString(" ")
         val later = result.later?.let { (after, left) ->
             val rest = plan.copy(kind = PlanKind.IMMEDIATE, trigger = null, conditions = null, steps = left)
-            LaterSteps(after, rest, before + result.values, trigger)
+            LaterSteps(after, rest, before + result.values, trigger, result.changed)
         }
         return RunReport(
             plan,

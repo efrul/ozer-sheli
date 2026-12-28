@@ -118,6 +118,7 @@ class HappeningPacksTest {
             call("navigate.to", "destination" to named("הרצל 1 חיפה")),
             call("navigate.home", "place" to "home"),
             call("steps.wait", "duration" to 300),
+            call("steps.restore"),
         )
         val tiles = AutomationTiles.actions(call("trigger.message")).flatMap { it.tiles }.flatMap { tile ->
             when (val opens = tile.opens) {
