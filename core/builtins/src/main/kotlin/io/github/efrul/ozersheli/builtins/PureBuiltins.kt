@@ -372,7 +372,8 @@ object BuiltinCatalog {
             since = "0.5",
             description =
             "Whether tachanun, hallel or yaale (Yaaleh Veyavo) is said on a day, or what rain is said in " +
-                "the Amidah and until when. said is null where communities differ, and text says so.",
+                "the Amidah and until when; part all is all that is said that day. said is null where communities " +
+                "differ, and text says so.",
         ),
         spec(
             "hebcal.month",
