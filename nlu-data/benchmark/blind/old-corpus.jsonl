@@ -419,7 +419,7 @@
 {"id": "old-o440", "text": "מה בירת צרפת", "tool": "wiki.detail", "tags": []}
 {"id": "old-o441", "text": "כמה תושבים יש בישראל", "tool": "wiki.place", "tags": []}
 {"id": "old-o442", "text": "מתי קמה המדינה", "tool": "wiki.detail", "tags": []}
-{"id": "old-o443", "text": "מי המציא את הטלפון", "tool": "web.search", "tags": []}
+{"id": "old-o443", "text": "מי המציא את הטלפון", "tool": "wiki.detail", "tags": []}
 {"id": "old-o444", "text": "מה המשמעות של המילה אדיב", "tool": "web.search", "tags": []}
 {"id": "old-o445", "text": "מה ההגדרה של פרדוקס", "tool": "wiki.ask", "tags": []}
 {"id": "old-o446", "text": "מה זה פנס", "tool": "wiki.ask", "tags": []}
@@ -647,5 +647,5 @@
 {"id": "old-o702", "text": "יש התרעות צבע אדום?", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o703", "text": "מתי האוטובוס הבא בקו 480", "tool": null, "tags": ["out-of-scope", "digits"]}
 {"id": "old-o704", "text": "כמה עולה ביטקוין", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o705", "text": "מה השעה בניו יורק", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o706", "text": "מה השעה בלונדון", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o705", "text": "מה השעה בניו יורק", "tool": "time.in", "tags": []}
+{"id": "old-o706", "text": "מה השעה בלונדון", "tool": "time.in", "tags": []}

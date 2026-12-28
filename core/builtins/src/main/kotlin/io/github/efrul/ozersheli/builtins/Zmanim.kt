@@ -210,7 +210,8 @@ object ZmanimPlaces {
  * [which] is a [Zman] id. Without a date, candle lighting and havdalah are the next ones (this Friday, this Shabbat or
  * holiday), the fast times are the next fast's (or today's), and other times are today's, or tomorrow's once today's
  * has passed. The place is [city], else
- * [place] (the saved location or the city chosen in settings; Jerusalem by default).
+ * [place] (the saved location or the city chosen in settings; Jerusalem by default). A city that was named is in `text`,
+ * and one abroad has its own clock: "today" is its day.
  *
  * The date may also be an `event` of `hebcal.next` ("yom_kippur", or a [Parsha]: its Shabbat), and the candles of a holy
  * day are those of its eve. With `before` or `after`, as [TriggerZmanim] takes them, it is the time so long beside the
@@ -234,10 +235,17 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
         val zman = Zman.entries.firstOrNull { it.id == which } ?: throw ArgumentException(
             "unknown zman '$which' (${Zman.entries.joinToString(", ") { it.id }})",
         )
-        val where = ZmanimPlaces.named(Args.text(args, "city"), place)
+        val city = Args.text(args, "city")
+        val where = ZmanimPlaces.named(city, place)
         val dates = HebrewDates(where.inIsrael)
-        val today = context.now.toLocalDate()
-        val date = Args.date(args, "date", context.now)
+        // Of a city abroad that was named, today and what has passed are by its own clock.
+        val now = if (city == null || where.inIsrael) {
+            context.now
+        } else {
+            context.now.atZone(context.zone).withZoneSameInstant(where.zone).toLocalDateTime()
+        }
+        val today = now.toLocalDate()
+        val date = Args.date(args, "date", now)
         val event = if (date == null) Args.text(args, "event")?.let { Events.day(it, today, dates) } else null
         val given = when {
             zman != Zman.CANDLE_LIGHTING -> date ?: event
@@ -249,13 +257,20 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
         }
         val offset = TriggerArgs.seconds(args, "after") - TriggerArgs.seconds(args, "before")
         if (Args.text(args, "range") == WEEK && zman.isDaily) {
-            return@guarded week(zman, where, given ?: today, today, dates)
+            return@guarded week(zman, where, given ?: today, today, dates).of(city?.let { where })
         }
         val on = when {
-            Values.truthy(args["past"]) && given == null -> last(zman, where, context.now, dates)
-            else -> next(zman, where, given, context.now, offset, dates)
+            Values.truthy(args["past"]) && given == null -> last(zman, where, now, dates)
+            else -> next(zman, where, given, now, offset, dates)
         }
-        answer(zman, on, offset, context.now, where, past = Values.truthy(args["past"]))
+        answer(zman, on, offset, now, where, past = Values.truthy(args["past"])).of(city?.let { where })
+    }
+
+    /** The answer says the city only when it was said: "הדלקת נרות ביום שישי ב-15:36, בלונדון". */
+    private fun BuiltinResult.of(said: ZmanimPlace?): BuiltinResult = if (said == null) {
+        this
+    } else {
+        ", ב${said.name}".let { copy(data = data + mapOf("text" to "${data["text"]}$it", "place" to it)) }
     }
 
     /** A [Zman] on [date], called [name] that day. */
@@ -291,7 +306,7 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
     private fun last(zman: Zman, where: ZmanimPlace, now: LocalDateTime, dates: HebrewDates): On =
         generateSequence(now.toLocalDate().plusDays(1)) {
             it.minusDays(1)
-        }.take(MOST_DAYS_BACK).firstNotNullOfOrNull { day ->
+        }.take(MOST_DAYS).firstNotNullOfOrNull { day ->
             val calendar = dates.calendar(day)
             val comes = when (zman) {
                 Zman.CANDLE_LIGHTING -> calendar.hasCandleLighting()
@@ -306,7 +321,7 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
                 fast(zman, where, day, dates)
             }
             on.takeIf { on.opinions.all { on.date.atTime(it.time).isBefore(now) } }
-        } ?: throw ArgumentException("no ${zman.id} in the last $MOST_DAYS_BACK days")
+        } ?: throw ArgumentException("no ${zman.id} in the last $MOST_DAYS days")
 
     private fun on(zman: Zman, where: ZmanimPlace, date: LocalDate, dates: HebrewDates): On {
         val opinions = ZmanimTimes.opinions(zman, where, date, dates)
@@ -401,14 +416,12 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
     }
 
     private fun nextDay(from: LocalDate, test: (LocalDate) -> Boolean): LocalDate =
-        generateSequence(from) { it.plusDays(1) }.take(MAX_DAYS).firstOrNull(test)
-            ?: throw ArgumentException("nothing within $MAX_DAYS days")
+        generateSequence(from) { it.plusDays(1) }.take(MOST_DAYS).firstOrNull(test)
+            ?: throw ArgumentException("nothing within $MOST_DAYS days")
 
     private companion object {
-        const val MAX_DAYS = 60
-
-        /** From the Fast of Esther back to the 10th of Tevet, and from the 17th of Tammuz to Esther's. */
-        const val MOST_DAYS_BACK = 200
+        /** Between two fasts, back or ahead: the 10th of Tevet and Esther's, and hers and the 17th of Tammuz. */
+        const val MOST_DAYS = 200
         const val WEEK = "week"
         const val DAYS_IN_WEEK = 7L
         const val MINUTES_IN_DAY = 24L * 60

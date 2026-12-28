@@ -71,6 +71,10 @@
     <!-- "תנגנו את התיקייה שיעורים" in a player that shows nobody what it has (Samsung Music): the assistant finds the
          folder among the music files and gives the player their list. Asked from the result card, on first use. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- "תראו את התמונה האחרונה" and "תשתפו את הסרטון האחרון": which is the newest. Asked from the result card, on first
+         use, each on its own. READ_MEDIA_AUDIO is also for the newest recording. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -251,7 +255,7 @@
         </activity>
 
         <!--
-          "עוזר שלי" in other apps' lists of shortcuts (launchers, gestures, automation apps): asks which icon, and answers
+          "גולם" in other apps' lists of shortcuts (launchers, gestures, automation apps): asks which icon, and answers
           with it. Under it the same activity for each thing the app does (PhoneIcon), so that a launcher shows every one
           beside the widgets, 1 by 1, with its own icon; those answer at once.
         -->
@@ -632,7 +636,7 @@
         <service
             android:name=".surfaces.AssistTileService"
             android:exported="true"
-            android:icon="@drawable/ic_tile_assistant"
+            android:icon="@drawable/ic_golem"
             android:label="@string/tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

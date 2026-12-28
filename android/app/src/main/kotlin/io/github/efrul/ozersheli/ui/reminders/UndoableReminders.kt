@@ -22,7 +22,8 @@ internal class UndoableReminders(
     private val messages: Messages?,
     private val resources: Resources,
 ) {
-    fun complete(id: Long) = change({ graph.reminderChanges.complete(id) }) { changed ->
+    /** Marks [id] done; with [at], only while it is open for that time (epoch ms). */
+    fun complete(id: Long, at: Long? = null) = change({ graph.reminderChanges.complete(id, at) }) { changed ->
         val next = changed.now?.takeUnless { it.done }
         if (next == null) {
             resources.getString(R.string.reminder_done_said, changed.before.text)

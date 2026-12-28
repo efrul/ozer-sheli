@@ -11,7 +11,24 @@ author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: []
 
+lexicon:
+  he:
+    rules:
+      # Must be said (<percent_word!>): "חצי מ-90" is 45, and not half a percent of it.
+      percent_word: "(אחוז|אחוזים|%)"
+      # Must be said too: "רבע לשבע" is an hour.
+      part_from: "(מ|מתוך |של )"
+
 lists:
+  # A part of a number (calc.percent), and not of a percent: "חצי מ-90".
+  part_of:
+    - { id: half, he: [חצי, מחצית] }
+    - { id: third, he: [שליש] }
+    - { id: quarter, he: [רבע] }
+    - { id: fifth, he: [חמישית] }
+    - { id: tenth, he: [עשירית] }
+    - { id: two_thirds, he: [שני שליש, שני שלישים] }
+    - { id: three_quarters, he: [שלושת רבעי, שלושה רבעים] }
   # The measures of the Sages, each with its size by every opinion (convert.unit). "מיל" is one only here: with another
   # unit beside it, it is a mile.
   sages_measure:
@@ -142,24 +159,28 @@ tools:
   - id: calc.percent
     kind: query
     name: { he: "אחוזים" }
-    description: { he: "מחשב כמה זה X אחוז מ-Y." }
+    description: { he: "מחשב כמה זה X אחוז מ-Y, וגם חצי, רבע ושליש ממספר." }
     params:
-      percent: { type: number, required: true, ask: { he: "כמה אחוזים?" } }
+      # One of the two is always said.
+      percent: { type: number, required: false }
+      part: { type: enum, list: part_of, required: false }
       of: { type: number, required: true, ask: { he: "מאיזה מספר?" } }
     returns:
       value: { type: number }
     run:
       builtin: calc.percent
-      args: { percent: "{percent}", of: "{of}" }
+      args: { percent: "{percent|default:}", part: "{part|default:}", of: "{of}" }
     say:
-      he: "{percent}% מ-{of} זה {result.text}"
+      he: "{result.said} מ-{of} זה {result.text}"
     sentences:
       he:
-        - "כמה (זה|הם|יוצא) {percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
-        - "{percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
-        - "~calculate [לי] {percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
-        - "{percent} (אחוז|אחוזים|%) (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] (זה כמה|כמה זה|כמה יוצא|זה יוצא כמה)"
-        - "(טיפ|הנחה|עמלה|מע״מ) של {percent} (אחוז|אחוזים|%) (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] [כמה (זה|יוצא)]"
+        - "כמה (זה|הם|יוצא) {percent!} <percent_word!> (מ|מתוך ){of}"
+        - "כמה (זה|הם|יוצא) {part!} <part_from!>{of!}"
+        - "[~calculate [לי]] {part!} <part_from!>{of!} [זה כמה|כמה זה]"
+        - "{percent} <percent_word!> (מ|מתוך ){of}"
+        - "~calculate [לי] {percent} <percent_word!> (מ|מתוך ){of}"
+        - "{percent} <percent_word!> (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] (זה כמה|כמה זה|כמה יוצא|זה יוצא כמה)"
+        - "(טיפ|הנחה|עמלה|מע״מ) של {percent} <percent_word!> (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] [כמה (זה|יוצא)]"
     examples:
       - text: "כמה זה 15 אחוז מ-240"
         params: { percent: 15, of: 240 }
@@ -177,10 +198,17 @@ tools:
         params: { percent: 30, of: 200 }
       - text: "הנחה של 15 אחוז על 80 שקל"
         params: { percent: 15, of: 80 }
+      - text: "כמה זה חצי מ-90"
+        params: { part: half, of: 90 }
+      - text: "כמה זה שליש של 600"
+        params: { part: third, of: 600 }
+      - text: "רבע מ-1000"
+        params: { part: quarter, of: 1000 }
     negatives:
       - "כמה זה 15 כפול 4"
       - "כמה אחוז סוללה יש"
       - "תעביר את הווליום לחמישים אחוז"
+      - "רבע לשבע"
 
   - id: convert.unit
     kind: query
@@ -208,7 +236,9 @@ tools:
         - "כמה {to} (ב|יש ב){value} {from}"
         - "{value} {from} זה כמה {to}"
         # Without a number it is one: "כמה זה אמה בסנטימטרים".
-        - "[כמה] [זה|הוא|היא|יוצא|יהיה] {from} (ב|ל){to}"
+        - "[[כמה] (זה|הוא|היא|יוצא|יהיה)] {from} (ב|ל){to}"
+        # "כמה כפיות בכף" asks how many of the first are in one of the second.
+        - "כמה {to} ב{from} [אחד|אחת]"
         - "~convert [לי] [את] {from} (ל|ב){to}"
         - "(מה זה|מה הם) {value} {from} (ב|ל){to}"
         - "כמה {to} (יש|זה|הם|נכנסים) (ב|ל){from} [אחד|אחת]"
@@ -229,6 +259,10 @@ tools:
       - "תמיר שישה רגל למטרים"
       - text: "כמה זה אמה בסנטימטרים"
         params: { from: amah, to: cm }
+      - text: "כמה טפחים באמה"
+        params: { from: amah, to: tefach }
+      - text: "כמה גרם בקילו"
+        params: { from: kg, to: g }
       - text: "כמה טפחים יש באמה"
         params: { from: amah, to: tefach }
       - text: "כמה זה שתי רביעיות במיליליטר"

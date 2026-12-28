@@ -72,7 +72,10 @@ class ScreenLookTest {
             isAssistant = { assistant },
             session = {
                 done += "session"
-                if (assistant) content.update(gives)
+                if (assistant) {
+                    content.open()
+                    content.update(gives)
+                }
                 assistant
             },
             ownInSight = { own },
@@ -156,6 +159,32 @@ class ScreenLookTest {
         gives = "שלום"
         assertEquals("שלום", look.text().value)
         assertNull(content.text)
+    }
+
+    @Test
+    fun `what Android sends once an automation has looked is not kept either`() = runTest {
+        assistant = true
+        gives = "שלום"
+        assertEquals("שלום", look.text().value)
+        // The picture comes apart from the text, and later.
+        content.update(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888))
+        content.update("המסך הישן")
+        assertNull(content.screenshot)
+        assertNull(content.text)
+        gives = "מסך חדש"
+        assertEquals("מסך חדש", look.text().value)
+    }
+
+    @Test
+    fun `half of a screen that comes after the other was handed on is forgotten with it`() = runTest {
+        content.open()
+        content.update("שלום")
+        content.handOver()
+        content.update(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888))
+        assertNotNull(content.screenshot)
+        content.clearHandedOver()
+        assertNull(content.text)
+        assertNull(content.screenshot)
     }
 
     @Test

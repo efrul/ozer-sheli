@@ -21,7 +21,9 @@ class SmsSend(private val sms: SmsChannel) : Builtin {
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val raw = Args.field(args, "number", "phone")?.toString() ?: Args.string(args, "number")
             ?: return BuiltinResult.fail("missing number")
-        val number = raw.filter { it.isDigit() || it == '+' }
+        // "*2700" is not 2700, which may be another service; and what a contact has after a pause is an extension.
+        if (raw.any { it == '*' || it == '#' }) return BuiltinResult.fail("bad number")
+        val number = raw.substringBefore(',').substringBefore(';').filter { it.isDigit() || it == '+' }
         if (number.isEmpty()) return BuiltinResult.fail("bad number")
         val text = Args.string(args, "text") ?: return BuiltinResult.fail("missing text")
         val to = hebrewPrefix("ל", Args.string(args, "name") ?: CallLines.number(number))

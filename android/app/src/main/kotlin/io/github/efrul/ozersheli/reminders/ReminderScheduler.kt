@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
+import java.time.Instant
 
 /**
  * Arms reminders with AlarmManager (docs/platform/assistant.md §4). Exact alarms when allowed (`USE_EXACT_ALARM` /
@@ -78,10 +79,11 @@ class ReminderScheduler(private val context: Context, private val clock: Clock, 
 
     /**
      * After the reminders came from a backup, before they are armed: those whose time passed stay open, and do not all
-     * ring at once now. They rang where the backup was made.
+     * ring at once now. They rang where the backup was made; with [until], only those that came due by then did.
      */
-    suspend fun passedElsewhere(reminders: RemindersRepository) = lock.withLock {
-        rings.recordAll(reminders.pendingNow().filter(::isDue))
+    suspend fun passedElsewhere(reminders: RemindersRepository, until: Instant? = null) = lock.withLock {
+        val last = until?.toEpochMilli() ?: Long.MAX_VALUE
+        rings.recordAll(reminders.pendingNow().filter { isDue(it) && it.triggerAt <= last })
     }
 
     /**

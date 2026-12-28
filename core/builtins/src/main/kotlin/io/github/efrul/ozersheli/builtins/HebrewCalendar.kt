@@ -51,6 +51,17 @@ class HebrewDates(private val inIsrael: Boolean = true) : HebrewDateFormatter {
         return null
     }
 
+    /**
+     * What is read on the Shabbat on or after [date]: its portion, or on a holiday that has a reading of its own that
+     * one, and the next portion ("הקריאה של חול המועד פסח. הפרשה הבאה: אחרי מות").
+     */
+    fun parshaOn(date: LocalDate): String? {
+        val shabbat = date.plusDays((6L - date.dayOfWeek.value % 7 + 7) % 7)
+        val next = parsha(shabbat) ?: return null
+        if (calendar(shabbat).parshah != JewishCalendar.Parshah.NONE) return next
+        return "הקריאה של ${holiday(shabbat) ?: "החג"}. הפרשה הבאה: $next"
+    }
+
     /** The holiday, fast day or Rosh Chodesh of [date] (`חנוכה`, `ראש חודש טבת`), or null. */
     fun holiday(date: LocalDate): String? {
         val calendar = calendar(date)
@@ -144,13 +155,16 @@ class HebcalToday(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.
     }
 }
 
-/** `hebcal.convert { date }` → `hebrew` and the other fields of `hebcal.today` for that date. */
+/**
+ * `hebcal.convert { date }` → `hebrew` and the other fields of `hebcal.today` for that date, and `parshaText`, what is
+ * read on its Shabbat ([HebrewDates.parshaOn]): `parsha` is the week's, and skips a holiday.
+ */
 class HebcalConvert(private val dates: HebrewDates = HebrewDates()) : Builtin {
     override val id: String = "hebcal.convert"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
         val date = Args.date(args, "date", context.now) ?: context.now.toLocalDate()
-        BuiltinResult(data = dates.describe(date))
+        BuiltinResult(data = dates.describe(date) + ("parshaText" to dates.parshaOn(date)))
     }
 }
 
@@ -334,8 +348,12 @@ internal object Events {
         } else {
             generateSequence(from) { it.plusDays(1) }
         }
-        return days.take(MAX_DAYS).firstOrNull { test(it, dates.calendar(it)) }
-            ?: throw ArgumentException("no '$event' within a year")
+        // KosherJava has the days from Yom HaShoah to Yom Yerushalayim only when asked for: by their names, and not as
+        // "the next holiday".
+        val modern = !isGeneric(event)
+        return days.take(MAX_DAYS).firstOrNull { day ->
+            test(day, dates.calendar(day).also { it.isUseModernHolidays = modern })
+        } ?: throw ArgumentException("no '$event' within a year")
     }
 
     /** A Hebrew year of thirteen months, and the days that a portion moves from year to year. */

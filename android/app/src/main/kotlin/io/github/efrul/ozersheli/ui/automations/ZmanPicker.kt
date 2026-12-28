@@ -122,10 +122,14 @@ internal fun ColumnScope.ZmanForm(
     // What was said to end another zman does not end this one.
     val said = given.text("until")?.takeIf { given.text("event") == event.id }
     var until by remember { mutableStateOf(said) }
+    // The one day that it was said for ("מחר בשקיעה"): shown for as long as it is there, and a tap takes it off.
+    var date by remember { mutableStateOf(given.text("date")) }
     val call = PlanCall(
         ZmanEvent.TRIGGER,
         // What this form does not ask about (days) goes on as it was said.
-        given - setOf("before", "lead", "after", "offset", "opinion", "until") + ("event" to JsonPrimitive(event.id)) +
+        given - setOf("before", "lead", "after", "offset", "opinion", "until", "date") +
+            ("event" to JsonPrimitive(event.id)) +
+            date?.let { mapOf("date" to JsonPrimitive(it)) }.orEmpty() +
             when {
                 before > 0 -> mapOf("before" to JsonPrimitive(before))
                 before < 0 -> mapOf("after" to JsonPrimitive(-before))
@@ -135,6 +139,9 @@ internal fun ColumnScope.ZmanForm(
             until?.let { mapOf("until" to JsonPrimitive(it)) }.orEmpty(),
     )
     OffsetChoices(before, onBefore = { before = it })
+    date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { on ->
+        PillRow { FilterPill("${HebrewDates.weekday(on)}, ${HebrewDates.dayMonth(on)}", true, { date = null }) }
+    }
     if (event.twoOpinions) {
         Choices(
             OPINIONS.map {

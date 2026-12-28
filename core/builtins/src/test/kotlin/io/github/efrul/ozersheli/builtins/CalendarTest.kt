@@ -128,6 +128,25 @@ class CalendarTest {
         }
     }
 
+    /** KosherJava has these days only when asked for, so they were never found. */
+    @Test
+    fun `the days from Yom HaShoah to Yom Yerushalayim are found by their names`() = runTest {
+        suspend fun date(event: String) = HebcalNext().invoke(mapOf("event" to event), wednesday).data["date"]
+        assertEquals("2027-05-04", date("yom_hashoah"))
+        assertEquals("2027-05-11", date("yom_hazikaron"))
+        assertEquals("2027-05-12", date("יום העצמאות"))
+        assertEquals("2027-06-04", date("yom_yerushalayim"))
+    }
+
+    @Test
+    fun `on the Shabbat of a holiday the reading is the holiday's`() = runTest {
+        suspend fun read(date: String) = HebcalConvert().invoke(mapOf("date" to date), wednesday).data["parshaText"]
+        assertEquals("וארא", read("2027-01-09"))
+        // Chol HaMoed Pesach; the portion itself is read a week later.
+        assertEquals("הקריאה של חול המועד פסח. הפרשה הבאה: אחרי מות", read("2027-04-24"))
+        assertTrue(read("2027-09-28").toString().startsWith("הקריאה של ראש השנה"), "${read("2027-09-28")}")
+    }
+
     @Test
     fun `the pack lists the portions that there are`() {
         val pack = File("../../skills/core.hebcal/pack.yaml").readLines()
@@ -433,6 +452,13 @@ class CalendarTest {
         val kippurEnd = zman("fast_end", LocalDate.of(2027, 10, 11))
         assertEquals("18:49", kippurEnd["time"])
         assertEquals("צאת יום כיפור", kippurEnd["label"])
+    }
+
+    /** From the 10th of Tevet to the Fast of Esther there are months without one. */
+    @Test
+    fun `the next fast is found also when it is far`() = runTest {
+        val now = BuiltinContext(LocalDateTime.of(2026, 12, 28, 10, 0))
+        assertEquals("2027-03-22", ZmanimGet().invoke(mapOf("which" to "fast_end"), now).data["date"])
     }
 
     @Test

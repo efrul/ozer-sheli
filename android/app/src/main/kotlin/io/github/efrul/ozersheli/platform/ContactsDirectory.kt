@@ -96,14 +96,17 @@ class ContactsDirectory private constructor(
 
     /**
      * The contacts that [query] fits, the best first, one number of each. With [line], only that number of theirs, and a
-     * contact whose own name says it ("אמא בית") comes before them.
+     * contact whose own name says it ("אמא בית") comes before them. None when those that the name fits best do not have it.
      */
     suspend fun find(query: String, limit: Int = 5, line: PhoneLine? = null): List<ContactMatch> {
         if (line == null) return search(query, limit) { true }
         val named = listOf("$query ${line.word}", "$query ב${line.word}").firstNotNullOfOrNull { name ->
             search(name, limit) { true }.filter { it.score >= FULL_NAME }.takeIf { it.isNotEmpty() }
         }
-        return named ?: search(query, limit) { line.of(it) }
+        if (named != null) return named
+        // The name alone tells who is meant: someone whose name fits it less is not called instead for having that number.
+        val meant = search(query, 1) { true }.firstOrNull() ?: return emptyList()
+        return search(query, limit) { line.of(it) }.filter { it.score >= meant.score - CLOSE }
     }
 
     private suspend fun search(query: String, limit: Int, wanted: (ContactPhone) -> Boolean): List<ContactMatch> =

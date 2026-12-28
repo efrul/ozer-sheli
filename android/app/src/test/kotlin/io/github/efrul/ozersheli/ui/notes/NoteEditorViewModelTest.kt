@@ -1,6 +1,10 @@
 package io.github.efrul.ozersheli.ui.notes
 
 import android.os.Looper
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.OzerApp
@@ -136,6 +140,26 @@ class NoteEditorViewModelTest {
         vm.undo(writing = false)
         await("only what is written") { rows(id).size == 2 }
         assertEquals("red" to true, stored(id)!!.color to stored(id)!!.pinned)
+    }
+
+    /** The message with "ביטול" is the app's, and is still there after the editor was left. */
+    @Test
+    fun `rows that were cleared come back after the editor was left too`() {
+        val packing = listOf(NoteItem(noteId = 0, text = "דרכון", done = true), NoteItem(noteId = 0, text = "מטען"))
+        val id = runBlocking { graph.notes.create("אריזה", "", rows = packing) }.id
+        val store = ViewModelStore()
+        val factory = viewModelFactory { initializer { NoteEditorViewModel(graph, id) } }
+        val vm = ViewModelProvider(store, factory)[NoteEditorViewModel::class.java]
+        await("the note is loaded") { vm.draft.value.loaded }
+        val all = vm.draft.value.items
+        vm.update { it.removeDone() }
+        store.clear()
+        await("the row is cleared") { rows(id) == listOf("מטען") }
+
+        Thread.sleep(50) // What was saved on leaving is read again first, and this one has to be later.
+        runBlocking { graph.notes.append(id, "אוזניות") }
+        vm.takeBack { it.putBack(all) }
+        await("it is back, with what was written since") { rows(id) == listOf("דרכון", "מטען", "אוזניות") }
     }
 
     @Test

@@ -53,7 +53,7 @@ fun NoteEditorDestination(
                 transform: (NoteDraft) -> NoteDraft,
             ) {
                 vm.update(transform)
-                undoable(said) { vm.update(back) }
+                undoable(said) { vm.takeBack(back) }
             }
 
             override fun undo(writing: Boolean) = vm.undo(writing)

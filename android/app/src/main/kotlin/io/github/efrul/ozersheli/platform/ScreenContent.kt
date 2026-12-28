@@ -6,7 +6,7 @@ import android.graphics.Bitmap
 /**
  * The text of the screen the assistant was opened over (docs/platform/assistant.md §4.5): what Android hands the
  * session in `onHandleAssist`, when "use text from screen" is on in the phone's assistant settings. Kept in memory
- * only, for the open window: the session clears it when the window closes. `screen.read` reads it.
+ * only, for the open window: the session forgets it when the window closes. `screen.read` reads it.
  */
 class ScreenContent {
     @Volatile
@@ -25,15 +25,26 @@ class ScreenContent {
     @Volatile
     private var handedOver = false
 
+    /**
+     * The window closed, or the look ended. Android gives the text and the picture apart, in any order, so half of a
+     * screen that nobody asks about any more can still come, and is not kept. [open] ends that.
+     */
+    @Volatile
+    private var closed = false
+
+    /** A session of the assistant opened, and Android gives it the screen that is under it now. */
+    fun open() {
+        clear()
+        closed = false
+    }
+
     /** The text of a screen, or null for one that has none. */
     fun update(text: String?) {
-        handedOver = false
-        this.text = text?.takeIf { it.isNotBlank() }
+        if (!closed) this.text = text?.takeIf { it.isNotBlank() }
     }
 
     fun update(screenshot: Bitmap?) {
-        handedOver = false
-        this.screenshot = screenshot
+        if (!closed) this.screenshot = screenshot
     }
 
     /** The window closes, and its activity goes on with the same conversation: about the same screen. */
@@ -43,10 +54,16 @@ class ScreenContent {
 
     /** The activity closed: what was handed to it goes too, and not what a window opened since then got. */
     fun clearHandedOver() {
-        if (handedOver) clear()
+        if (handedOver) close()
     }
 
-    fun clear() {
+    /** Forgets the screen, with what is still on its way of it. */
+    fun close() {
+        closed = true
+        clear()
+    }
+
+    private fun clear() {
         handedOver = false
         text = null
         screenshot = null

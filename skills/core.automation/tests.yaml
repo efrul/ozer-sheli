@@ -213,3 +213,19 @@ tests:
     plan: { kind: immediate, conditions: [condition.date], steps: [phone.vibrate] }
   - text: "כל בוקר בשבע תרטיט אם זה אלול"
     plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.date], steps: [phone.vibrate] }
+  # The condition of a reminder that repeats is asked each time.
+  - text: "תזכיר לי כל יום בשמונה להוציא זבל אם היום שישי"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.weekday], steps: [reminders.create] }
+  - text: "כל בוקר בשבע תזכיר לי לקחת מטריה אם אני לא בבית"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.place], steps: [reminders.create] }
+  # Again and again, with and without hours, and counted in days and weeks.
+  - text: "תזכיר לי כל שעה לשתות מים"
+    plan: { kind: automation, trigger: trigger.every, steps: [reminders.create] }
+  - text: "כל שעתיים בין שמונה לשמונה תזכירי לי לקום מהכיסא"
+    plan: { kind: automation, trigger: trigger.every, steps: [reminders.create] }
+  - text: "תזכיר לי כל שבועיים ביום ראשון בשבע להוציא מיחזור"
+    plan: { kind: automation, trigger: trigger.every.days, steps: [reminders.create] }
+  - text: "כל שלושה ימים בתשע תזכירו לי להשקות עציצים"
+    plan: { kind: automation, trigger: trigger.every.days, steps: [reminders.create] }
+  - text: "תזכיר לי כל שעה לשתות מים אם אני במשרד"
+    plan: { kind: automation, trigger: trigger.every, conditions: [condition.place], steps: [reminders.create] }

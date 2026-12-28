@@ -30,6 +30,8 @@ lexicon:
       where: "(איפה|היכן|באיזה בית כנסת|באיזה מקום)"
       shul_word: "(בית הכנסת|בית כנסת|בתי הכנסת|בתי כנסת)"
       at_shul: "(בבית הכנסת|בבית כנסת)"
+      a_minyan: "(מניין|מנין|מניינים|מנינים|זמני תפילה|זמני התפילות|תפילה|שחרית|מנחה|ערבית|מעריב)"
+      nedarim: "(נדרים פלוס|נדרים+|נדרים +)"
       near_me: "((קרוב|קרובה|הקרוב|הקרובה|הכי קרוב|הכי קרובה) (אליי|אלי|אלינו|לכאן|לפה|למקום שלי|למיקום שלי|למיקום הנוכחי)|הכי קרוב|הכי קרובה|לידי|לידינו|לידנו|בסביבה|באזור|באזור שלי|בשכונה|פה בסביבה|כאן בסביבה|ליד המקום שלי|במרחק הליכה)"
 
 lists:
@@ -48,6 +50,22 @@ lists:
   remind_off:
     - id: "true"
       he: [תבטל, תבטלי, תבטלו, בטל, בטלי, בטלו, לבטל, תפסיק, תפסיקי, תפסיקו, הפסק, הפסיקי, להפסיק, תוריד, תורידי, תורידו, תכבה, תכבי, תכבו, לכבות, אל, בלי, די עם]
+  # One day, as it is said of a prayer: "ביום שישי" is every Friday. ids as in weekdays; a holiday is as Shabbat (ADR-0024).
+  prayer_day:
+    - id: "1"
+      he: [ביום ראשון, ביום א]
+    - id: "2"
+      he: [ביום שני, ביום ב]
+    - id: "3"
+      he: [ביום שלישי, ביום ג]
+    - id: "4"
+      he: [ביום רביעי, ביום ד]
+    - id: "5"
+      he: [ביום חמישי, ביום ה]
+    - id: "6"
+      he: [ביום שישי, ביום ו, בערב שבת, ערב שבת, בערב חג]
+    - id: "7"
+      he: [בשבת, ביום שבת, בשבת בבוקר, במוצאי שבת, במוצאי השבת, בחג]
   # The zmanim a prayer is set by; ids of zmanim.get.
   prayer_zman:
     - id: sunset
@@ -111,6 +129,7 @@ tools:
         - "[(מתי|מה|איפה|מהו|מהי)] [יש] [ה] <minyan_word> <coming!> [{shul}] [{date}]"
         - "[(מתי|מה)] [ה] תפילה <coming!> {shul!} [{date}]"
         - "(מתי|באיזו שעה|באיזה שעה|איפה|היכן|לאן) [יש] [ה] (מניין|מנין) [<coming>] [{shul}] [{date}]"
+        - "(מתי|באיזו שעה|באיזה שעה|איפה|היכן) [יש] [ה] (מניין|מנין) (ל|של ){prayer!} [<coming>] [{shul}] [{date}]"
         # One prayer: with a synagogue, with "מניין" or with where, since "מתי מנחה" is a zman (core.hebcal).
         - "[(מתי|באיזו שעה|באיזה שעה|מה השעה של)] [יש|מתפללים] [ה]{prayer!} {shul!} [{date}]"
         - "[(מתי|באיזו שעה|באיזה שעה)] [יש|מתפללים] [ה]{prayer!} {date!} {shul!}"
@@ -182,6 +201,8 @@ tools:
         params: { prayer: shacharit }
       - text: "לאן ללכת לערבית"
         params: { prayer: arvit }
+      - text: "מתי יש מניין לערבית"
+        params: { prayer: arvit }
     negatives:
       - "מתי מנחה"
       - "מתי מנחה גדולה"
@@ -224,7 +245,7 @@ tools:
         - "[(איפה|מתי|מה|איזה|באיזה בית כנסת)] [יש|אפשר להתפלל|מתפללים] [פה|כאן] [ה](<minyan_word>|{prayer}) <near_me!>"
         - "[(איפה|מתי|מה|איזה)] [יש|אפשר להתפלל|מתפללים] <near_me!> [ה](<minyan_word>|{prayer})"
         - "[(איפה|מתי)] [יש|אפשר להתפלל|מתפללים] [ה](<minyan_word>|{prayer}) <near_me!> (אחרי|החל מ) [השעה] {after!}"
-        - "~find [לי|לנו] (מניין|מנין|{prayer}) <near_me!>"
+        - "(~find|~search) [לי|לנו] (מניין|מנין|{prayer}) <near_me!>"
     examples:
       - "איפה יש מניין קרוב אליי"
       - "מניין קרוב אליי"
@@ -252,6 +273,47 @@ tools:
       - "איפה בית המרקחת הכי קרוב"
       - "בית כנסת קרוב אליי"
 
+  # The app has a search for minyanim, but no documented link into it: it opens on its main screen.
+  - id: minyan.nedarim
+    kind: action
+    name: { he: "מניינים בנדרים פלוס" }
+    description: { he: "פותח את האפליקציה נדרים פלוס, שיש בה חיפוש מניינים, גם של בתי כנסת שלא שמרתם. רק כשמזכירים אותה בשם." }
+    params: {}
+    requires:
+      apps: [com.nedarim.nedarimplus]
+    run:
+      intent:
+        action: android.intent.action.MAIN
+        categories: [android.intent.category.LAUNCHER]
+        package: com.nedarim.nedarimplus
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את נדרים פלוס. שם בוחרים בחיפוש מניינים."
+      he.fail: "לא פתחתי את נדרים פלוס. כנראה שהאפליקציה לא מותקנת בטלפון."
+    sentences:
+      he:
+        - "(~find|~search) [לי|לנו] [את] [ה] <a_minyan!> (ב|דרך|עם) <nedarim!>"
+        - "[(איפה|מתי|איזה)] [יש] [ה] <a_minyan!> [קרוב|קרוב אליי|בסביבה|באזור] (ב|לפי|דרך) <nedarim!>"
+        - "(~find|~search) [לי|לנו] (ב|דרך) <nedarim!> [ה] <a_minyan!> [קרוב|קרוב אליי|בסביבה|באזור]"
+        - "~open [לי|לנו] [את] [ה] [חיפוש] [ה] <a_minyan!> (ב|של) <nedarim!>"
+    examples:
+      - "תחפשו מניין בנדרים פלוס"
+      - "תחפש לי מניינים בנדרים פלוס"
+      - "איפה יש מניין לפי נדרים פלוס"
+      - "מניין קרוב אליי בנדרים פלוס"
+      - "תמצאי מנחה בנדרים פלוס"
+      - "תחפש בנדרים פלוס מניין קרוב"
+      - "מניינים בנדרים פלוס"
+      - "לפתוח את חיפוש המניינים של נדרים פלוס"
+      - "זמני תפילה בנדרים פלוס"
+      - "איפה יש ערבית בנדרים+"
+    negatives:
+      - "מניין קרוב אליי"
+      - "תפתח את נדרים פלוס"
+      - "מתי מנחה באוהל משה"
+      - "נדרים נ ע״א בספריא"
+
   # Without sentences: called by minyan.nearby.
   - id: minyan.map
     kind: action
@@ -271,7 +333,7 @@ tools:
   - id: minyan.add
     kind: action
     name: { he: "הוספת מניין" }
-    description: { he: "שומר תפילה בבית כנסת: בשעה קבועה, או לפי השקיעה או זמן אחר מזמני היום, בימים שנאמרו. בלי ימים, בימי חול. בית כנסת חדש נוסף עם התפילה הראשונה שלו." }
+    description: { he: "שומר תפילה בבית כנסת: בשעה קבועה, או לפי השקיעה או זמן אחר מזמני היום, בימים שנאמרו. בלי ימים, בימי חול, ולפי הדלקת נרות או צאת השבת, ביום שלהן. בית כנסת חדש נוסף עם התפילה הראשונה שלו." }
     params:
       prayer: { type: enum, list: prayer, required: true, ask: { he: "איזו תפילה?" }, suggest: [shacharit, mincha, arvit] }
       shul: { type: enum, list: shul, required: false }
@@ -281,6 +343,7 @@ tools:
       before: { type: duration, required: false }
       after: { type: duration, required: false }
       days: { type: weekdays, required: false }
+      day: { type: enum, list: prayer_day, required: false }
     run:
       builtin: minyanim.add
       args:
@@ -291,26 +354,29 @@ tools:
         before: "{before|default:}"
         after: "{after|default:}"
         days: "{days|default:}"
+        day: "{day|default:}"
     confirm: never
     say:
       he: "{result.text}"
       he.fail: "צריך לומר תפילה, בית כנסת ושעה, למשל: להוסיף מנחה בבית הכנסת אוהל משה ב-13:15."
     sentences:
       he:
-        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} {shul!} [{days}] [ב]{time!}"
-        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} {shul!} [ב]{time!} [{days}]"
-        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} [{days}] [ב]{time!} {shul!} [{days}]"
-        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} {shul!} [{days}] [({before} לפני|{after} (אחרי|לאחר)|ב|עם)] {zman!} [{days}]"
-        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} [{days}] [({before} לפני|{after} (אחרי|לאחר)|ב|עם)] {zman!} {shul!} [{days}]"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} {shul!} [{days}|{day}] [ב]{time!}"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} {shul!} [ב]{time!} [{days}|{day}]"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} [{days}|{day}] [ב]{time!} {shul!} [{days}|{day}]"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} {shul!} [{days}|{day}] [({before} לפני|{after} (אחרי|לאחר)|ב|עם)] {zman!} [{days}|{day}]"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} [{days}|{day}] [({before} לפני|{after} (אחרי|לאחר)|ב|עם)] {zman!} {shul!} [{days}|{day}]"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} {day!} {shul!} [ב]{time!}"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} {day!} {shul!} [({before} לפני|{after} (אחרי|לאחר)|ב|עם)] {zman!}"
         # A synagogue that is not there yet.
-        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} <at_shul!> {name!} [{days}] [ב]{time!} [{days}]"
-        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} [{days}] [ב]{time!} <at_shul!> {name!}"
-        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} <at_shul!> {name!} [{days}] ({before} לפני|{after} (אחרי|לאחר)|ב|עם) {zman!} [{days}]"
-        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} ב{name!} [{days}] ב{time!} [{days}]"
-        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} ב{name!} [{days}] ({before} לפני|{after} (אחרי|לאחר)|ב|עם) {zman!} [{days}]"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} <at_shul!> {name!} [{days}|{day}] [ב]{time!} [{days}|{day}]"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} [{days}|{day}] [ב]{time!} <at_shul!> {name!}"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} <at_shul!> {name!} [{days}|{day}] ({before} לפני|{after} (אחרי|לאחר)|ב|עם) {zman!} [{days}|{day}]"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} ב{name!} [{days}|{day}] ב{time!} [{days}|{day}]"
+        - "(~add|~save|~write) [לי|לנו] [מניין|מנין] [ל]{prayer!} ב{name!} [{days}|{day}] ({before} לפני|{after} (אחרי|לאחר)|ב|עם) {zman!} [{days}|{day}]"
         # The verb at the end.
-        - "{prayer!} {shul!} [{days}] [ב]{time!} [{days}] (~add|~save|~write)"
-        - "{prayer!} <at_shul!> {name!} [{days}] [ב]{time!} [{days}] (~add|~save|~write)"
+        - "{prayer!} {shul!} [{days}|{day}] [ב]{time!} [{days}|{day}] (~add|~save|~write)"
+        - "{prayer!} <at_shul!> {name!} [{days}|{day}] [ב]{time!} [{days}|{day}] (~add|~save|~write)"
     examples:
       - text: "תוסיפו מנחה באוהל משה בשעה 13:15"
         params: { prayer: mincha, shul: "אוהל משה", time: "13:15" }
@@ -330,6 +396,12 @@ tools:
         params: { prayer: arvit, name: "אהבת חסד", time: "21:30", days: [1, 2, 3, 4, 5, 6, 7] }
       - text: "הוסיפו שחרית באוהל משה כל שבת ב-08:30"
         params: { prayer: shacharit, shul: "אוהל משה", time: "08:30", days: [7] }
+      - text: "תוסיפו שחרית באוהל משה ביום שישי בשעה 07:00"
+        params: { prayer: shacharit, shul: "אוהל משה", day: "6", time: "07:00" }
+      - text: "תוסיפו מנחה בשבת באוהל משה חצי שעה לפני השקיעה"
+        params: { prayer: mincha, shul: "אוהל משה", day: "7", zman: sunset, before: 1800 }
+      - text: "תוסיפו ערבית באוהל משה בצאת השבת"
+        params: { prayer: arvit, shul: "אוהל משה", zman: havdalah }
       - text: "תוסיפו מעריב באוהל משה חצי שעה אחרי השקיעה"
         params: { prayer: arvit, shul: "אוהל משה", zman: sunset, after: 1800 }
       - text: "תרשום שחרית באוהל משה עם הנץ"

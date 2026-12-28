@@ -21,8 +21,10 @@ import io.github.efrul.ozersheli.events.DayPlans
 import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.CalendarSource
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.platform.Unattended
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -168,6 +170,26 @@ class BuiltinsTest {
         assertEquals(4, all.data["count"])
         val summary = all.data["summary"].toString()
         assertTrue(summary, summary.startsWith("יש 4 פתקים. האחרונים: "))
+    }
+
+    @Test
+    fun `notes read says the last note, or the one that is named`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val read = NotesRead(notes)
+        assertFalse(read.invoke(emptyMap(), BuiltinContext(now)).ok)
+        notes.create(title = "רעיונות", body = "טיול לכנרת")
+        notes.create(title = "אריזה", body = "", rows = rows("מטען", "כובע"))
+        suspend fun said(vararg args: Pair<String, String>) =
+            read.invoke(mapOf(*args), BuiltinContext(now)).data["summary"]
+        assertEquals("אריזה: מטען וכובע", said())
+        assertEquals("אריזה: מטען וכובע", said("note" to "האחרון"))
+        assertEquals("רעיונות: טיול לכנרת", said("note" to "רעיונות"))
+        assertFalse(read.invoke(mapOf("note" to "ביטוח"), BuiltinContext(now)).ok)
+        // A long one stops at the end of a word, and says that there is more.
+        notes.create(title = "", body = "מילה ".repeat(300).trim())
+        val long = read.invoke(emptyMap(), BuiltinContext(now)).data
+        assertEquals(true, long["more"])
+        assertTrue(long["summary"].toString().endsWith("מילה…"))
     }
 
     @Test
@@ -383,6 +405,21 @@ class BuiltinsTest {
         val past = create.invoke(mapOf("text" to "מאוחר", "when" to "2026-12-16T09:00:00"), BuiltinContext(now))
         assertFalse(past.ok)
         assertTrue(alarms.scheduled.size == 1)
+    }
+
+    @Test
+    fun `the reminder of an automation comes instead of its last one, which was not marked done`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+        val old = clock.instant().minusSeconds(3600)
+        reminders.create("לשתות מים", old, ReminderRepeat.NONE)
+        reminders.create("לקנות חלב", old, ReminderRepeat.NONE)
+        val water = mapOf("text" to "לשתות מים", "when" to now.toString())
+        withContext(Unattended("כל שעה")) { create.invoke(water, BuiltinContext(now)) }
+        assertEquals(listOf("לקנות חלב", "לשתות מים"), reminders.pending.first().map { it.text }.sorted())
+        // By hand, both stay.
+        create.invoke(water + ("when" to "20:00"), BuiltinContext(now))
+        assertEquals(3, reminders.pending.first().size)
     }
 
     @Test

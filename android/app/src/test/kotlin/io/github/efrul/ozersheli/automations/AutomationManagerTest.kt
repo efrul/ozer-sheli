@@ -354,6 +354,17 @@ class AutomationManagerTest {
     }
 
     @Test
+    fun `turned off while its steps run, the rest does not wait`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס ואחרי חמש דקות תכבה אותו")
+        clock.now = Instant.parse("2026-12-17T05:00:00Z")
+        torch.during = { manager.setEnabled(saved.id, false) }
+        assertEquals(FireOutcome.RAN, manager.fire(saved.id, armedAt = clock.now)?.outcome)
+        assertEquals(1, torch.calls.size)
+        assertTrue(laters.all().isEmpty())
+        assertTrue(alarms.armed.isEmpty())
+    }
+
+    @Test
     fun `a request waits too, and undoing it takes back what is left`() = runTest {
         val said = engine.handle(Request("תדליק את הפנס ואחרי שעה תכבה אותו", now = now))
         assertTrue(said.toString(), said is Response.Done)
@@ -451,8 +462,12 @@ class AutomationManagerTest {
     private class Recording(override val id: String) : Builtin {
         val calls = mutableListOf<Map<String, Any?>>()
 
+        /** What happens on the phone while the step runs. */
+        var during: suspend () -> Unit = {}
+
         override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
             calls += args
+            during()
             return BuiltinResult(data = args)
         }
     }

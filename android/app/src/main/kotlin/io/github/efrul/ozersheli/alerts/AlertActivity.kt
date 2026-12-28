@@ -17,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.core.net.toUri
+import androidx.core.os.BundleCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.efrul.ozersheli.OzerApp
@@ -52,7 +53,9 @@ class AlertActivity : ComponentActivity() {
             )
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        add(intent)
+        val shown = savedInstanceState?.let { BundleCompat.getParcelableArrayList(it, WAITING, Bundle::class.java) }
+        // Made again, as when the phone is turned: with the alerts that came after the first too.
+        if (shown == null) add(intent) else restore(shown.mapNotNull { Alert.of(it) })
         val graph = (application as OzerApp).graph
         setContent {
             val appearance by graph.appearance.collectAsStateWithLifecycle()
@@ -68,6 +71,16 @@ class AlertActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         add(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putParcelableArrayList(WAITING, ArrayList(waiting.map { it.toBundle() }))
+    }
+
+    private fun restore(alerts: List<Alert>) {
+        waiting += alerts
+        if (waiting.isEmpty()) finish()
     }
 
     private fun add(intent: Intent?) {
@@ -118,6 +131,7 @@ class AlertActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_ALERT = "io.github.efrul.ozersheli.extra.ALERT"
+        private const val WAITING = "waiting"
 
         fun intent(context: Context, alert: Alert): Intent = Intent(context, AlertActivity::class.java)
             .setData("ozer://alert/${alert.key}".toUri())

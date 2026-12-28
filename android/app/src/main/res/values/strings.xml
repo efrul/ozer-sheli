@@ -6,9 +6,9 @@
   and is shown with addressedString(); AddressedStringsTest checks that none is missing.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="iw">
-    <string name="app_name">עוזר שלי</string>
-    <string name="stt_proxy_label">עוזר שלי: זיהוי דיבור</string>
-    <string name="tile_label">עוזר שלי</string>
+    <string name="app_name">גולם</string>
+    <string name="stt_proxy_label">גולם: זיהוי דיבור</string>
+    <string name="tile_label">גולם</string>
     <string name="tile_subtitle">דיבור או הקלדה</string>
     <!-- The automations tile: "אוטומציות" with its state under it. -->
     <string name="tile_automations_on">פעילות</string>
@@ -36,6 +36,8 @@
     <!-- Why a request failed, when something can be done about it (Failures.kt). -->
     <string name="fail_player_access">הנגן מקבל פקודות רק מאפליקציה שיש לה גישה להתראות. אחרי שנותנים אותה לעוזר, אפשר לבקש שוב.</string>
     <string name="fail_music_access">הנגן הזה לא מראה לאפליקציות אחרות מה יש בו, ולכן העוזר צריך לראות את קובצי המוזיקה שבטלפון.</string>
+    <string name="fail_media_access">כדי למצוא את האחרון, העוזר צריך לראות את הקבצים האלה בטלפון. הם לא יוצאים ממנו.</string>
+    <string name="fail_press_digits">לא הבנתי אילו ספרות להקיש, ולכן לא חייגתי. אפשר לומר למשל ״ותקישו שלוש״.</string>
     <string name="fail_location_access">כדי לענות על זה צריך את המיקום של הטלפון.</string>
     <string name="fail_location_off">המיקום בטלפון כבוי. צריך להדליק אותו ולבקש שוב.</string>
     <string name="fail_no_position">הטלפון לא מצא את המיקום שלו. לרוב זה מסתדר ליד חלון או בחוץ.</string>
@@ -55,7 +57,9 @@
     <string name="action_grant_end_call">הרשאה לסיים שיחות</string>
     <string name="action_grant_phone_state">גישה למצב הטלפון</string>
     <string name="action_grant_bluetooth">גישה לבלוטות׳</string>
-    <string name="action_grant_music">גישה למוזיקה</string>
+    <string name="action_grant_files">גישה לקבצים</string>
+    <string name="action_grant_photos">גישה לתמונות</string>
+    <string name="action_grant_videos">גישה לסרטונים</string>
     <string name="action_grant_background_location">גישה למיקום גם ברקע</string>
     <string name="action_help">עזרה</string>
     <string name="action_listen_again">האזנה מחדש</string>
@@ -468,7 +472,7 @@
     <string name="create_automation">אוטומציה</string>
     <string name="create_command">פקודה</string>
     <string name="channel_listening">האזנה ברקע</string>
-    <string name="channel_listening_description">התראה קבועה בזמן שאוטומציות מחכות לסוללה, לטעינה, לאוזניות, לוויפי, לפתיחת הטלפון או לאפליקציה, כשעוזר שלי אינו העוזר של המערכת</string>
+    <string name="channel_listening_description">התראה קבועה בזמן שאוטומציות מחכות לסוללה, לטעינה, לאוזניות, לוויפי, לפתיחת הטלפון או לאפליקציה, כשגולם אינו העוזר של המערכת</string>
     <string name="listening_title">האזנה לטלפון בשביל אוטומציות</string>
     <string name="listening_any">אוטומציות שמחכות לאירוע בטלפון</string>
     <string name="listening_battery">סוללה</string>
@@ -654,14 +658,14 @@
     <string name="settings_background">פעילות ברקע</string>
     <string name="settings_background_body">איך מחריגים את האפליקציה מחיסכון בסוללה, כדי שתזכורות ואוטומציות יפעלו גם כשהיא סגורה</string>
     <string name="settings_background_stopped">הטלפון עצר את האפליקציה, ותזכורות עלולות ללכת לאיבוד. איך מחריגים אותה מחיסכון בסוללה</string>
-    <string name="settings_stopped_how">איך מחריגים את עוזר שלי</string>
+    <string name="settings_stopped_how">איך מחריגים את גולם</string>
     <string name="settings_stopped_battery">בפרטי האפליקציה, תחת „סוללה”, לבחור „ללא הגבלות”. עד אנדרואיד 11 זה נקרא „אל תבצע אופטימיזציה”.</string>
-    <string name="settings_stopped_maker">בטלפונים שעוצרים אפליקציות יש בדרך כלל גם רשימה של היצרן, כמו „App blocker”, „הפעלה אוטומטית” או „אפליקציות מוגנות”, בהגדרות הסוללה או באפליקציית האבטחה. גם שם צריך לאשר ל„עוזר שלי” לפעול ברקע.</string>
+    <string name="settings_stopped_maker">בטלפונים שעוצרים אפליקציות יש בדרך כלל גם רשימה של היצרן, כמו „App blocker”, „הפעלה אוטומטית” או „אפליקציות מוגנות”, בהגדרות הסוללה או באפליקציית האבטחה. גם שם צריך לאשר ל„גולם” לפעול ברקע.</string>
     <string name="settings_stopped_until">האזהרה נעלמת אחרי שהטלפון מפסיק לעצור את האפליקציה.</string>
     <string name="settings_stopped_open">פרטי האפליקציה</string>
     <string name="settings_default_title">עוזר ברירת מחדל</string>
     <string name="settings_default_yes">אני עוזר ברירת המחדל במכשיר.</string>
-    <string name="settings_default_body">כך אפשר לפתוח אותי מכל מקום, בלחיצה ארוכה על כפתור הבית. במסך שייפתח: „עוזר דיגיטלי”, ואז „עוזר שלי”.</string>
+    <string name="settings_default_body">כך אפשר לפתוח אותי מכל מקום, בלחיצה ארוכה על כפתור הבית. במסך שייפתח: „עוזר דיגיטלי”, ואז „גולם”.</string>
     <string name="settings_default_action">הגדרה כעוזר ברירת מחדל</string>
     <string name="settings_default_change">שינוי</string>
     <string name="settings_engine">מנוע זיהוי דיבור</string>
@@ -693,10 +697,10 @@
     <string name="onboarding_back">חזרה</string>
     <string name="onboarding_done">סיום</string>
     <string name="onboarding_granted">מוכן</string>
-    <string name="onboarding_welcome_title">ברוכים הבאים לעוזר שלי</string>
+    <string name="onboarding_welcome_title">ברוכים הבאים לגולם</string>
     <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכול נשמר רק אצלכם.</string>
     <string name="onboarding_assistant_title">עוזר ברירת מחדל</string>
-    <string name="onboarding_assistant_body">כשעוזר שלי הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב"עוזר שלי".</string>
+    <string name="onboarding_assistant_body">כשגולם הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב"גולם".</string>
     <string name="onboarding_assistant_action">בחירת עוזר</string>
     <string name="onboarding_access_title">מיקרופון והתראות</string>
     <string name="onboarding_access_body">המיקרופון בשביל בקשות בדיבור, וההתראות בשביל תזכורות. אפשר גם רק להקליד.</string>
@@ -760,7 +764,7 @@
     <string name="settings_headset_bluetooth">בלוטות׳</string>
     <string name="settings_headset_wired">חוטיות</string>
     <string name="settings_headset_none">אין ברירת מחדל</string>
-    <string name="settings_headset_how">אנדרואיד שואל בכל לחיצה את מי לפתוח, וכשהמסך כבוי לא רואים את השאלה. כדאי לענות עליה כאן, פעם אחת: „עוזר שלי”, ואז „תמיד”.</string>
+    <string name="settings_headset_how">אנדרואיד שואל בכל לחיצה את מי לפתוח, וכשהמסך כבוי לא רואים את השאלה. כדאי לענות עליה כאן, פעם אחת: „גולם”, ואז „תמיד”.</string>
     <string name="settings_headset_how_other">„שינוי” פותח את הדף של האפליקציה שעונה היום. שם, תחת „פתיחה כברירת מחדל”, מנקים את הבחירה, וחוזרים לכאן.</string>
     <string name="settings_headset_choose">בחירה</string>
     <string name="settings_mic">הרשאת מיקרופון</string>
@@ -819,13 +823,13 @@
     <string name="find_phone_hush">השתקה</string>
     <string name="action_grant_notifications">גישה להתראות</string>
     <string name="action_grant_usage">גישה לנתוני שימוש</string>
-    <string name="notification_listener_label">עוזר שלי: התראות ונגנים</string>
+    <string name="notification_listener_label">גולם: התראות ונגנים</string>
     <string name="settings_notifications">גישה להתראות</string>
     <string name="settings_notifications_on">מופעלת: \"מה ההתראות שלי\", \"תענה ל…\" ו\"מה מתנגן\" עובדים. ההתראות נקראות רק כשמבקשים, ולא נשמרות</string>
     <string name="settings_notifications_off">כבויה. הקשה פותחת את ההגדרות של אנדרואיד. כשהמתג שם אפור: פרטי האפליקציה ← ⋮ ← \"לאפשר הגדרות מוגבלות\", ואז שוב כאן</string>
     <string name="settings_listen">להאזין לטלפון גם כשהאפליקציה סגורה</string>
     <string name="settings_listen_body">לאוטומציות לפי סוללה, טעינה, אוזניות או וויפי. בזמן ההאזנה מופיעה התראה קבועה.</string>
-    <string name="settings_listen_assistant">עוזר שלי הוא העוזר של המערכת, ולכן הוא שומע את הטלפון גם בלי התראה.</string>
+    <string name="settings_listen_assistant">גולם הוא העוזר של המערכת, ולכן הוא שומע את הטלפון גם בלי התראה.</string>
     <string name="settings_advanced">גישה מתקדמת</string>
     <string name="settings_root">פעולות רוט</string>
     <string name="settings_root_body">וויפי, נתונים, בלוטות׳, מצב טיסה, מיקום, מצב כהה, חיסכון בסוללה ו-NFC נדלקים ונכבים מיד, דרך רוט. רק פעולות מרשימה קבועה, וכל הרצה נרשמת</string>
@@ -878,7 +882,7 @@
     <!-- History (docs/design/screens.md §13) -->
     <string name="history_title">היסטוריה</string>
     <string name="history_export">ייצוא היומן</string>
-    <string name="history_export_subject">יומן הבקשות של עוזר שלי (%1$s)</string>
+    <string name="history_export_subject">יומן הבקשות של גולם (%1$s)</string>
     <string name="history_clear">מחיקת ההיסטוריה</string>
     <string name="history_clear_title">למחוק את כל ההיסטוריה?</string>
     <string name="history_clear_body">כל הבקשות השמורות יימחקו מהמכשיר, ואי אפשר להחזיר אותן.</string>
@@ -922,7 +926,10 @@
     <string name="access_location">מיקום</string>
     <string name="access_background_location">מיקום כל הזמן</string>
     <string name="access_bluetooth">מכשירי בלוטות׳</string>
-    <string name="access_music">קובצי המוזיקה בטלפון</string>
+    <string name="access_music">קובצי השמע בטלפון</string>
+    <string name="access_photos">התמונות בטלפון</string>
+    <string name="access_videos">הסרטונים בטלפון</string>
+    <string name="share_latest">שיתוף</string>
     <string name="access_notifications">התראות</string>
     <string name="access_microphone">מיקרופון</string>
     <string name="access_do_not_disturb">נא לא להפריע</string>
@@ -978,7 +985,7 @@
     <string name="pack_sig_invalid">החתימה לא תקינה</string>
     <string name="pack_sig_invalid_body">החבילה שונתה אחרי שנחתמה, או שנחתמה במפתח אחר. לכן אי אפשר להתקין אותה.</string>
     <string name="pack_sig_reserved">מזהה של חבילת ליבה</string>
-    <string name="pack_sig_reserved_body">מזהים שמתחילים ב-core שמורים לחבילות של עוזר שלי, ומותקנים רק עם חתימה מאומתת של הפרויקט. לכן אי אפשר להתקין את החבילה הזו.</string>
+    <string name="pack_sig_reserved_body">מזהים שמתחילים ב-core שמורים לחבילות של גולם, ומותקנים רק עם חתימה מאומתת של הפרויקט. לכן אי אפשר להתקין את החבילה הזו.</string>
     <string name="pack_install">הוספה</string>
     <string name="pack_install_anyway">הוספה בכל זאת</string>
     <string name="pack_installed">הוספתי את „%1$s”</string>
