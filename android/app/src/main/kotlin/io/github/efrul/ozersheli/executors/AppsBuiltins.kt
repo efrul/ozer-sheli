@@ -267,7 +267,8 @@ class ContactsFind(private val contacts: ContactsDirectory, private val closed: 
                 "phoneDigits" to best?.digits,
                 "uri" to best?.let { ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, it.contactId) }
                     ?.toString(),
-                "intl" to best?.international,
+                // An extension after a pause of the dialer ("03-5551234,,12") is no part of the number.
+                "intl" to best?.let { it.copy(number = CallLines.main(it.number)).international },
                 "count" to matches.size,
                 "matches" to matches.map { mapOf("name" to it.phone.name, "phone" to it.phone.number) },
                 "ambiguous" to ambiguous,

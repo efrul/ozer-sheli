@@ -283,6 +283,15 @@ class WhichContactTest {
     }
 
     @Test
+    fun `the number for WhatsApp is without an extension`() = runTest {
+        val clinic = listOf(ContactPhone(1, "מרפאה", "03-5551234,,12", primary = false))
+        val data = ContactsFind(ContactsDirectory(Contacts(clinic), Memory()))
+            .invoke(mapOf("query" to "מרפאה"), BuiltinContext(now)).data
+        assertEquals("+97235551234", data["intl"])
+        assertEquals("a call goes to the extension", "03-5551234,,12", data["phone"])
+    }
+
+    @Test
     fun `a contact that is saved twice with one number is not asked about`() = runTest {
         val twice = listOf(
             ContactPhone(1, "דני כהן", "0521112222", primary = false),

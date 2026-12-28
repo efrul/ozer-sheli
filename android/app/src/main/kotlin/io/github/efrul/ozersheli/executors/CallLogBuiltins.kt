@@ -120,10 +120,13 @@ internal object CallLines {
      * "+" is no part of the number, and another number is dialed. What comes after a pause of the dialer is left out.
      */
     fun dialed(raw: String): String {
-        val main = raw.substringBefore(',').substringBefore(';')
+        val main = main(raw)
         val keys = main.filter { it.isDigit() || it in "+*#" }
         return grouped(main) ?: if (keys.startsWith("00")) "+" + keys.drop(2) else keys
     }
+
+    /** [raw] without what is dialed after a pause, such as an extension: "03-5551234" of "03-5551234,,12". */
+    fun main(raw: String): String = raw.substringBefore(',').substringBefore(';')
 
     private fun grouped(raw: String): String? {
         val digits = raw.filter(Char::isDigit)
