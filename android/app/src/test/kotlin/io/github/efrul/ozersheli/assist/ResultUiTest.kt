@@ -264,6 +264,15 @@ class ResultUiTest {
     }
 
     @Test
+    fun `an action that found nothing to do has no check of something done`() {
+        fun done(say: String) = Response.Done(say, ResultCard("", toolId = "timer.add", done = true)).toResultUi("אחר").done
+        assertTrue(done("הוספתי 5 דקות לטיימר."))
+        listOf("אין טיימר פעיל.", "לא מצאתי טיימר בשם \"פסטה\".", "כבר יש רשימה בשם סופר.").forEach {
+            assertEquals(it, false, done(it))
+        }
+    }
+
+    @Test
     fun `a request that did not work can be fixed, and is tried again only when that can help`() {
         fun failed(reason: String) = Response.Failed("לא הצלחתי.", reason).toResultUi("אחר")
         assertEquals(listOf(ResultAction.EDIT), failed("moovidos: to_not_found").actions)
