@@ -51,6 +51,7 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "contacts.show",
             "notifications.read",
             "notifications.reply",
+            "notifications.clear",
             // Asked by hand, "אם מחכה הודעה מאמא תרטיט" says who wrote, and "אם אני בפגישה" what is in the calendar.
             "condition.alert",
             "condition.event",

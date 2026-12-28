@@ -206,6 +206,35 @@ class VolumeAdjust(private val context: Context) : Builtin {
     }
 }
 
+/**
+ * `volume.sound { sound, direction?, level? }`: the volume of another sound than the media's: `ring`, `alarm`,
+ * `notification` or `call`, to a level, or two steps up or down → `level` and `text` ("עוצמת הצלצול עכשיו 70%."). While
+ * "נא לא להפריע" is on, Android may refuse. Undo restores the previous level.
+ */
+class VolumeSound(private val context: Context) : Builtin {
+    override val id = "volume.sound"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val sound = Args.string(args, "sound")
+        val name = NAMES[sound] ?: return BuiltinResult.fail("unknown sound: $sound")
+        val builtin = if (Args.double(args, "level") != null) VolumeSet(this.context) else VolumeAdjust(this.context)
+        val result = builtin.invoke(args + mapOf("stream" to sound, "steps" to STEPS), context)
+        if (!result.ok) return result
+        return result.copy(data = result.data + ("text" to "עוצמת $name עכשיו ${result.data["level"]}%."))
+    }
+
+    private companion object {
+        /** The phone has only a few steps for these, and one of them is hardly heard. */
+        const val STEPS = 2
+        val NAMES = mapOf(
+            "ring" to "הצלצול",
+            "alarm" to "השעון המעורר",
+            "notification" to "ההתראות",
+            "call" to "השיחה",
+        )
+    }
+}
+
 /** `battery.status` → `percent`, `charging`, `summary` ("הסוללה ב-76%, בטעינה"). */
 class BatteryStatusBuiltin(private val device: DeviceInfo) : Builtin {
     override val id = "battery.status"

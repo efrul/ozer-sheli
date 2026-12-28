@@ -24,8 +24,8 @@ import java.time.Instant
 
 /**
  * `media.latest { kind, share? }`: opens the newest photo, screenshot, video or recording of the phone in the app that
- * shows it, or with `share` the system's share menu with it → `when` ("היום ב-14:32"), `name`. A photo is one that the
- * camera took, when there is any, and not a picture that an app saved. Fails with [NONE] when there is nothing of the
+ * shows it, or with `share` the system's share menu with it → `text`, `what` ("התמונה האחרונה"), `when` ("היום
+ * ב-14:32") and `name`. A photo is one that the camera took, when there is any, and not a picture that an app saved. Fails with [NONE] when there is nothing of the
  * kind, and for want of access to it with [MissingAccess.reason], which is asked for then: of photos, of videos and of
  * sounds each on its own, since Android 13.
  */
@@ -39,6 +39,8 @@ class MediaLatest(
     /** The kinds, each with where Android's library has it, and how it is told from others there. */
     enum class Kind(
         val id: String,
+        /** As the answer calls it. */
+        val said: String,
         val library: Uri,
         val type: String,
         val access: String,
@@ -47,15 +49,38 @@ class MediaLatest(
     ) {
         PHOTO(
             "photo",
+            "התמונה האחרונה",
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
             "image/*",
             MediaAccess.PHOTOS,
             "$CAMERA AND NOT $SHOT",
             "NOT $SHOT",
         ),
-        SCREENSHOT("screenshot", MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*", MediaAccess.PHOTOS, SHOT),
-        VIDEO("video", MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/*", MediaAccess.VIDEOS, CAMERA, "1"),
-        RECORDING("recording", MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "audio/*", PhoneSongs.ACCESS, RECORDED),
+        SCREENSHOT(
+            "screenshot",
+            "צילום המסך האחרון",
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            "image/*",
+            MediaAccess.PHOTOS,
+            SHOT,
+        ),
+        VIDEO(
+            "video",
+            "הסרטון האחרון",
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+            "video/*",
+            MediaAccess.VIDEOS,
+            CAMERA,
+            "1",
+        ),
+        RECORDING(
+            "recording",
+            "ההקלטה האחרונה",
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            "audio/*",
+            PhoneSongs.ACCESS,
+            RECORDED,
+        ),
     }
 
     private class Found(val uri: Uri, val name: String, val at: Instant, val type: String)
@@ -71,9 +96,15 @@ class MediaLatest(
         val at = found.at.atZone(context.zone)
         val whenTaken =
             Agenda.dayLabel(at.toLocalDate(), context.now.toLocalDate()) + " ב-" + HebrewDates.time(at.toLocalTime())
-        val data = mapOf("name" to found.name, "when" to whenTaken)
+        val share = Args.bool(args, "share") == true
+        val text = if (share) {
+            "פתחתי את השיתוף של ${kind.said}, $whenTaken. נשאר לבחור למי."
+        } else {
+            "פתחתי את ${kind.said}, $whenTaken."
+        }
+        val data = mapOf("what" to kind.said, "name" to found.name, "when" to whenTaken, "text" to text)
         if (context.dryRun) return BuiltinResult(data = data)
-        val intent = if (Args.bool(args, "share") == true) sending(found) else showing(found)
+        val intent = if (share) sending(found) else showing(found)
         return try {
             screens.open(intent, null, data)
         } catch (e: CancellationException) {

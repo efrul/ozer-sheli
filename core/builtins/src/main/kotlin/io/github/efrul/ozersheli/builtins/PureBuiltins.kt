@@ -861,9 +861,27 @@ object BuiltinCatalog {
         spec(
             "volume.adjust",
             "שינוי עוצמה",
-            mapOf("direction" to p(ParamType.TEXT, true)),
+            mapOf(
+                "direction" to p(ParamType.TEXT, true),
+                "steps" to p(ParamType.INTEGER),
+                "stream" to p(ParamType.TEXT),
+            ),
             undoable = true,
             restorable = true,
+        ),
+        spec(
+            "volume.sound",
+            "עוצמת הצלצול והשעון המעורר",
+            mapOf(
+                "sound" to p(ParamType.TEXT, true),
+                "direction" to p(ParamType.TEXT),
+                "level" to p(ParamType.PERCENT),
+            ),
+            r("level" to ValueType.PERCENT, TEXT to ValueType.TEXT),
+            undoable = true,
+            restorable = true,
+            description = "The volume of `ring`, `alarm`, `notification` or `call`: to a level, or `up` or `down`.",
+            since = "0.5",
         ),
         spec(
             "ringer.set",
@@ -958,7 +976,7 @@ object BuiltinCatalog {
             "media.latest",
             "התמונה או ההקלטה האחרונה",
             mapOf("kind" to p(ParamType.TEXT, true), "share" to p(ParamType.BOOLEAN)),
-            r("name" to ValueType.TEXT, "when" to ValueType.TEXT),
+            r("what" to ValueType.TEXT, "name" to ValueType.TEXT, "when" to ValueType.TEXT, TEXT to ValueType.TEXT),
             description = "Opens the newest `photo`, `screenshot`, `video` or `recording` of the phone, or shares it.",
             since = "0.5",
         ),
@@ -1082,6 +1100,15 @@ object BuiltinCatalog {
             description =
             "Ends the call that goes on, or turns down the one that rings (needs ANSWER_PHONE_CALLS, or " +
                 "root). With no call, done is false and text says so.",
+            since = "0.5",
+        ),
+        spec(
+            "phone.answer",
+            "מענה לשיחה",
+            emptyMap(),
+            r("done" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+            description =
+            "Answers the call that rings (needs ANSWER_PHONE_CALLS, or root). With none, done is false and text says so.",
             since = "0.5",
         ),
         spec(
@@ -1214,6 +1241,24 @@ object BuiltinCatalog {
             confirm = ConfirmPolicy.ALWAYS,
             description = "Replies through the reply action of the newest notification from someone; sends a message.",
             since = "0.3",
+        ),
+        spec(
+            "notifications.clear",
+            "ניקוי ההתראות",
+            emptyMap(),
+            r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            description = "Dismisses the notifications that the user could swipe away; needs notification access.",
+            since = "0.5",
+        ),
+        spec(
+            "media.seek",
+            "מעבר בתוך מה שמתנגן",
+            mapOf("way" to p(ParamType.TEXT, true), "by" to p(ParamType.DURATION)),
+            r("done" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+            description =
+            "Moves what is playing `forward` or `back` by a duration (half a minute without one), or to " +
+                "its `start`; needs notification access.",
+            since = "0.5",
         ),
         spec(
             "media.session",

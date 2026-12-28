@@ -54,6 +54,11 @@ class PhoneBuiltinsTest {
             asked++
             return ends
         }
+
+        override suspend fun answer(): Boolean {
+            asked++
+            return ends
+        }
     }
 
     private val BuiltinResult.text get() = data["text"]
@@ -78,6 +83,22 @@ class PhoneBuiltinsTest {
         )
         assertTrue(PhoneEnd(call).invoke(emptyMap(), now.copy(dryRun = true)).error == null)
         assertEquals(0, call.asked)
+    }
+
+    @Test
+    fun `a ringing call is answered, and nothing else is`() = runTest {
+        val call = Call(OngoingCall.State.RINGING)
+        assertEquals("עניתי לשיחה.", PhoneAnswer(call).invoke(emptyMap(), now).text)
+        call.ends = false
+        assertEquals(false, PhoneAnswer(call).invoke(emptyMap(), now).data["done"])
+        call.allowed = false
+        assertEquals(
+            MissingAccess.reason(Manifest.permission.ANSWER_PHONE_CALLS),
+            PhoneAnswer(call).invoke(emptyMap(), now).error,
+        )
+        call.state = OngoingCall.State.TALKING
+        assertEquals("אין שיחה שמצלצלת עכשיו.", PhoneAnswer(call).invoke(emptyMap(), now).text)
+        assertEquals(2, call.asked)
     }
 
     @Test

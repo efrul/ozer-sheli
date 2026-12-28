@@ -66,6 +66,7 @@ lexicon:
       lock_it: "~lock"
       torch_word: "(פנס|הפנס|פלאש|פלאשלייט|פלאש לייט|אור הפנס|flashlight)"
       volume_word: "(עוצמה|עוצמת קול|עוצמת שמע|ווליום|וולום|קול|סאונד|volume)"
+      volume_of: "(עוצמת|עוצמה של|העוצמה של|עוצמת הקול של|ווליום של|הווליום של|ווליום|קול של|הקול של)"
       battery_word: "(סוללה|בטריה|הסוללה|הבטריה|באטרי|באטריה|טעינה|הטעינה|הטענה)"
       # Both spellings, "מוזיקה" and "מוסיקה" (U72).
       the_song: "(שיר|השיר)"
@@ -88,6 +89,16 @@ lexicon:
       brightness_word: "(בהירות|הבהירות|בהירות מסך|בהירות המסך|תאורת מסך|תאורת המסך|בהירות הטלפון|אור המסך|האור של המסך|brightness)"
 
 lists:
+  # The volumes that Android keeps apart from that of the media.
+  phone_sound:
+    - id: ring
+      he: [צלצול, צלצול הטלפון, צלצול של הטלפון, רינגטון]
+    - id: alarm
+      he: [שעון מעורר, צלצול השעון המעורר, צלצול של השעון המעורר, השכמה]
+    - id: notification
+      he: [התראות, צליל ההתראות, צליל של ההתראות, צליל ההודעות]
+    - id: call
+      he: [שיחה, שיחות, עוצמת השיחה]
   phone_fact:
     - id: version
       he: [איזה אנדרואיד יש לי, איזו גרסת אנדרואיד יש לי, איזה גרסת אנדרואיד יש לי, איזו גרסת אנדרואיד יש בטלפון,
@@ -503,6 +514,60 @@ tools:
       - "תן לי מוזיקה"
       - "תוריד את החלב מהרשימה"
       - "תדליק את הפנס"
+
+  - id: volume.sound
+    kind: action
+    name: { he: "עוצמת הצלצול והשעון המעורר" }
+    description: { he: "מגביר, מנמיך או קובע את העוצמה של הצלצול, של השעון המעורר, של ההתראות או של השיחה. לעוצמת המוזיקה והסרטונים יש את volume.set ואת volume.adjust." }
+    params:
+      sound: { type: enum, list: phone_sound, required: true }
+      direction: { type: enum, list: direction, required: false }
+      level: { type: percent, required: false }
+    requires:
+      builtins: [volume.sound]
+    run:
+      builtin: volume.sound
+      args: { sound: "{sound}", direction: "{direction|default:}", level: "{level|default:}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לשנות את העוצמה הזאת. כש\"נא לא להפריע\" פועל, אנדרואיד לא תמיד נותן."
+    sentences:
+      he:
+        - "{direction!} [לי] [קצת|טיפה|עוד] [את] [<volume_of!>] {sound!} [קצת|טיפה]"
+        - "[<volume_of!>] {sound!} {direction!}"
+        - "(~raise|~lower) [את] [<volume_of!>] {sound!} (ל|עד |עד ה|על ){level!} [אחוז]"
+        # With the word for a volume: "תשימו שעון מעורר לשבע" is an alarm.
+        - "~set [את] <volume_of!> {sound!} (ל|על ){level!} [אחוז]"
+        - "<volume_of!> {sound!} (ל|על ){level!} [אחוז]"
+    examples:
+      - text: "תגביר את הצלצול"
+        params: { sound: ring, direction: up }
+      - text: "תנמיכי את הצלצול של הטלפון"
+        params: { sound: ring, direction: down }
+      - text: "תגבירו את השעון המעורר"
+        params: { sound: alarm, direction: up }
+      - text: "תוריד את עוצמת ההתראות"
+        params: { sound: notification, direction: down }
+      - text: "תעלה את הצלצול למקסימום"
+        params: { sound: ring, level: 100 }
+      - text: "תשים את עוצמת הצלצול על חמישים אחוז"
+        params: { sound: ring, level: 50 }
+      - text: "הצלצול חלש מדי"
+        params: { sound: ring, direction: up }
+      - text: "תגבירי את השיחה"
+        params: { sound: call, direction: up }
+      - text: "השעון המעורר חזק מדי"
+        params: { sound: alarm, direction: down }
+      - text: "עוצמת השעון המעורר על 80"
+        params: { sound: alarm, level: 80 }
+    negatives:
+      - "תשים שעון מעורר לשבע"
+      - "תגביר את הווליום"
+      - "תבטל את השעון המעורר"
+      - "תעביר למצב צלצול"
+      - "תשתיק את הצלצול"
+      - "תנתק את השיחה"
 
   - id: battery.status
     kind: query
@@ -1125,6 +1190,9 @@ tools:
         - "(תעשה|תעשי|תעשו|תדאג) שהמסך (יכבה|ייכבה) (אחרי|כעבור|תוך) {duration}"
         - "(תשאיר|תשאירי|תשאירו|השאר|להשאיר) [את] (מסך|המסך) דלוק [ל] {duration}"
         - "(שהמסך|המסך) (יישאר|ישאר) דלוק [ל] {duration}"
+        # For how long is asked, since the phone has no "always".
+        - "(תעשה|תעשי|תעשו|תדאג) שהמסך לא (יכבה|ייכבה|יחשיך)"
+        - "(תשאיר|תשאירי|תשאירו|השאר|להשאיר) [את] (מסך|המסך) דלוק"
     examples:
       - text: "כיבוי מסך אחרי חמש דקות"
         params: { duration: 300 }

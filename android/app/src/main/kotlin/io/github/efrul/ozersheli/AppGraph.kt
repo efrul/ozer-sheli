@@ -116,7 +116,9 @@ import io.github.efrul.ozersheli.platform.MoovidosApi
 import io.github.efrul.ozersheli.platform.MusicNames
 import io.github.efrul.ozersheli.platform.MusicPlayers
 import io.github.efrul.ozersheli.platform.NotificationSource
+import io.github.efrul.ozersheli.platform.OngoingCall
 import io.github.efrul.ozersheli.platform.PhoneBluetooth
+import io.github.efrul.ozersheli.platform.PhoneCall
 import io.github.efrul.ozersheli.platform.PhoneMusicPlayers
 import io.github.efrul.ozersheli.platform.PhoneSongs
 import io.github.efrul.ozersheli.platform.PositionSource
@@ -477,6 +479,11 @@ open class AppGraph(
 
     /** Wikipedia from a file on the phone, for "מי היה הרמב״ם" (ADR-0023). */
     val wiki: OfflineWiki by lazy { OfflineWiki(context, settings) }
+
+    /** The call that goes on or rings now, for "לסיים את השיחה" and "תענו לשיחה". */
+    val call: OngoingCall by lazy {
+        PhoneCall(context, root, rootEnabled = { settings.assistant.first().rootActions }, capabilities)
+    }
 
     /** The paired Bluetooth devices, for "תתחברו לאוזניות". */
     val bluetooth: BluetoothDevices by lazy {
