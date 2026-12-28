@@ -3717,7 +3717,7 @@
 {"tool": "calendar.events", "text": "אירועים היום", "values": {"date": "היום"}}
 {"tool": "calendar.events", "text": "פגישות מחרתיים", "values": {"date": "מחרתיים"}}
 {"tool": "calendar.events", "text": "סדר יום"}
-{"tool": "calendar.events", "text": "מתי אני פנוי מחר", "values": {"date": "מחר"}}
+{"tool": "calendar.free", "text": "מתי אני פנוי מחר", "values": {"date": "מחר"}}
 {"tool": "calendar.events", "text": "מה בלוח בשישי", "values": {"date": "בשישי"}}
 {"tool": "calendar.events", "text": "תן לי את הלו״ז של יום שני", "values": {"date": "יום שני"}}
 {"tool": "calendar.events", "text": "תציגי את האירועים של ה-15 בינואר", "values": {"date": "ה-15 בינואר"}}
@@ -3752,7 +3752,7 @@
 {"tool": "calendar.events", "text": "מה יש ברביעי", "values": {"date": "רביעי"}}
 {"tool": "calendar.events", "text": "תראה את היומן"}
 {"tool": "calendar.events", "text": "אירועים בשבת", "values": {"date": "שבת"}}
-{"tool": "calendar.events", "text": "אני פנוי מחר?", "values": {"date": "מחר"}}
+{"tool": "calendar.free", "text": "אני פנוי מחר?", "values": {"date": "מחר"}}
 {"tool": "calendar.events", "text": "הלוז שלי"}
 {"tool": "calendar.events", "text": "מה ביומןן"}
 {"tool": "torch.set", "text": "פנס דולק"}
@@ -6391,7 +6391,7 @@
 {"tool": "stopwatch.stop", "text": "תוריד את הסטופר"}
 {"tool": "stopwatch.stop", "text": "תסיימי את המדידה"}
 {"tool": "stopwatch.stop", "text": "תחתוך את הסטופר"}
-{"tool": "stopwatch.stop", "text": "בטל את שעון העצר שרץ"}
+{"tool": "stopwatch.or_timer", "text": "בטל את שעון העצר שרץ"}
 {"tool": "stopwatch.stop", "text": "אני רוצה לעצור את המדידה"}
 {"tool": "stopwatch.stop", "text": "אפשר לסיים עם הסטופר?"}
 {"tool": "stopwatch.stop", "text": "יש מצב שתפסיק לתזמן אותי"}
@@ -6403,12 +6403,12 @@
 {"tool": "stopwatch.stop", "text": "יצאתי מהמים, תעצור"}
 {"tool": "stopwatch.stop", "text": "תעצור ת סטופר"}
 {"tool": "stopwatch.stop", "text": "עצור סטופאר"}
-{"tool": "stopwatch.stop", "text": "תפסיקי את השעון עצר"}
+{"tool": "stopwatch.or_timer", "text": "תפסיקי את השעון עצר"}
 {"tool": "stopwatch.stop", "text": "סטופ את המדידה של הזמן"}
 {"tool": "stopwatch.stop", "text": "סטופר סטופ"}
 {"tool": "stopwatch.stop", "text": "תעצור מדידה"}
 {"tool": "stopwatch.stop", "text": "כבה סטופר"}
-{"tool": "stopwatch.stop", "text": "עצרי את השעון-עצר"}
+{"tool": "stopwatch.or_timer", "text": "עצרי את השעון-עצר"}
 {"tool": "stopwatch.stop", "text": "די סטופר"}
 {"tool": "stopwatch.stop", "text": "סיום מדידה"}
 {"tool": "stopwatch.stop", "text": "תפסיקו את הסטופר"}
@@ -6981,7 +6981,7 @@
 {"tool": "reminders.repeat", "text": "תזכורת יומית בעשר בלילה להטעין טלפון", "values": {"at": "בעשר בלילה", "text": "להטעין טלפון"}}
 {"tool": "reminders.repeat", "text": "ימי חמישי בארבע חוג שחייה", "values": {"days": "ימי חמישי", "at": "בארבע", "text": "חוג שחייה"}}
 {"tool": "reminders.repeat", "text": "כל בוקר בשש וחצי ריצה", "values": {"days": "כל בוקר", "at": "בשש וחצי", "text": "ריצה"}}
-{"tool": "reminders.repeat", "text": "רימיינדר שבועי חלה בשישי בעשר", "values": {"text": "חלה", "days": "בשישי", "at": "בעשר"}}
+{"tool": "reminders.weekly_on", "text": "רימיינדר שבועי חלה בשישי בעשר", "values": {"text": "חלה", "day": "בשישי", "at": "בעשר"}}
 {"tool": "reminders.repeat", "text": "שתיית מים כל יום בשתים עשרה", "values": {"text": "שתיית מים", "days": "כל יום", "at": "בשתים עשרה"}}
 {"tool": "reminders.repeat", "text": "ראשון עד חמישי ב-7:15 הסעה", "values": {"days": "ראשון עד חמישי", "at": "ב-7:15", "text": "הסעה"}}
 {"tool": "reminders.repeat", "text": "תזכיר לי כל יום רביעי בשמונה בערב להתקשר להורים", "values": {"days": "כל יום רביעי", "at": "בשמונה בערב", "text": "להתקשר להורים"}}

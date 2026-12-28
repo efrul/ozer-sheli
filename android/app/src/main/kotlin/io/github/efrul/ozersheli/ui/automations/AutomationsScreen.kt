@@ -453,6 +453,7 @@ internal fun RunItem(run: RunRow) {
 @StringRes
 internal fun outcomeLabel(outcome: String): Int = when (outcome) {
     "ran" -> R.string.automation_outcome_ran
+    "asked" -> R.string.automation_outcome_asked
     "failed" -> R.string.automation_outcome_failed
     "conditions_not_met" -> R.string.automation_outcome_conditions_not_met
     "conditions_failed" -> R.string.automation_outcome_conditions_failed

@@ -107,7 +107,7 @@
 {"id": "massive-635", "text": "הפעל שואב אבק בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-668", "text": "אני רוצה שני המבורגרים וקולה אחד תזמיני את זה מהר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-680", "text": "תמשיכי לעדכן אותי על מחיר הביטקוין", "tool": "web.news", "tags": []}
-{"id": "massive-686", "text": "מה השעה כרגע באשדוד", "tool": "time.now", "tags": []}
+{"id": "massive-686", "text": "מה השעה כרגע באשדוד", "tool": "time.in", "tags": []}
 {"id": "massive-712", "text": "אני רוצא לשמוע את חדשות האחרונות מרדיו חיפה", "tool": "web.news", "tags": []}
 {"id": "massive-726", "text": "תסכמי פרטי מזג האוויר של השבוע", "tool": "web.weather", "tags": []}
 {"id": "massive-738", "text": "כמה קר היום בחוץ", "tool": "web.weather", "tags": []}
@@ -496,7 +496,7 @@
 {"id": "massive-3550", "text": "תשים קצת אייל גולן", "tool": "music.play", "tags": []}
 {"id": "massive-3554", "text": "תוכל לשים פלייליסט שירי אהבה", "tool": "music.play", "tags": []}
 {"id": "massive-3562", "text": "הפעל חורף באוטו", "tool": "music.play", "tags": []}
-{"id": "massive-3566", "text": "מה השעה כרגע באשדוד", "tool": "time.now", "tags": []}
+{"id": "massive-3566", "text": "מה השעה כרגע באשדוד", "tool": "time.in", "tags": []}
 {"id": "massive-3568", "text": "תגדירי את מכונת הקפה שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3576", "text": "מה הכתבה האחרונה בחדשות שתיים עשרה", "tool": "web.news", "tags": []}
 {"id": "massive-3581", "text": "כבה שמע", "tool": "volume.mute", "tags": []}
@@ -594,7 +594,7 @@
 {"id": "massive-4174", "text": "היי הולי שני את ההגדרות הנוכחיות של התאורה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4177", "text": "תני לי את הכותרות הפוליטיות האחרונות ברחבי העולם", "tool": "web.news", "tags": []}
 {"id": "massive-4178", "text": "האם יש איזשהן חדשות על הנשיאות", "tool": "web.news", "tags": []}
-{"id": "massive-4183", "text": "שעה נוכחית ניו יורק", "tool": "time.now", "tags": []}
+{"id": "massive-4183", "text": "שעה נוכחית ניו יורק", "tool": "time.in", "tags": []}
 {"id": "massive-4186", "text": "היי אולי מה השעה", "tool": "time.now", "tags": []}
 {"id": "massive-4187", "text": "היי siri מה השעה", "tool": "time.now", "tags": []}
 {"id": "massive-4189", "text": "איך היית קורא לסוג המוזיקה שאנחנו שומעים", "tool": "media.now", "tags": []}
@@ -1489,17 +1489,17 @@
 {"id": "massive-10403", "text": "פתח משחקים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-10406", "text": "תפתח תשחץ בשבילנו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-10426", "text": "מה עוד חסר ביומן", "tool": "lists.show", "tags": []}
-{"id": "massive-10427", "text": "נקה את רשימת הקניות שלי", "tool": "lists.remove", "tags": []}
+{"id": "massive-10427", "text": "נקה את רשימת הקניות שלי", "tool": "lists.clear_done", "tags": []}
 {"id": "massive-10430", "text": "תמחקי את הפריט הראשון ברשימה", "tool": "lists.remove", "tags": []}
-{"id": "massive-10433", "text": "תמחקי את רשימת המשימות שלי", "tool": "lists.remove", "tags": []}
+{"id": "massive-10433", "text": "תמחקי את רשימת המשימות שלי", "tool": "lists.delete", "tags": []}
 {"id": "massive-10440", "text": "איזשהם אירועים מיוחדים ברשימה שלי", "tool": "lists.show", "tags": []}
 {"id": "massive-10442", "text": "תמחקי את האירועים מהרשימה שלי", "tool": "lists.remove", "tags": []}
 {"id": "massive-10444", "text": "תמחקי את הפריט", "tool": "lists.remove", "tags": []}
 {"id": "massive-10451", "text": "מה אני הולכת לעשות היום", "tool": "lists.show", "tags": []}
 {"id": "massive-10455", "text": "מה יש ברשימת המטלות שלי", "tool": "lists.show", "tags": []}
 {"id": "massive-10462", "text": "תיפטרי מרשימה", "tool": "lists.remove", "tags": []}
-{"id": "massive-10471", "text": "אני צריך ליצור רשימת מטלות חדשה", "tool": "lists.add", "tags": []}
-{"id": "massive-10472", "text": "תעזרי לי להתחיל את רשימת המטבח שלי", "tool": "lists.add", "tags": []}
+{"id": "massive-10471", "text": "אני צריך ליצור רשימת מטלות חדשה", "tool": "lists.create", "tags": []}
+{"id": "massive-10472", "text": "תעזרי לי להתחיל את רשימת המטבח שלי", "tool": "lists.create", "tags": []}
 {"id": "massive-10493", "text": "מה יש ברשימה של דברים לעשות", "tool": "lists.show", "tags": []}
 {"id": "massive-10494", "text": "הסר עפרון מציוד משרדי", "tool": "lists.remove", "tags": []}
 {"id": "massive-10497", "text": "אני יכול לקבל רשימה של מלונות חמישה כוכבים באילת", "tool": "web.search", "tags": []}
@@ -1507,128 +1507,128 @@
 {"id": "massive-10503", "text": "תוסיפי דואר לרשימת הסידורים שלי ביום שבת", "tool": "lists.add", "tags": []}
 {"id": "massive-10508", "text": "הסר פריט רשימה", "tool": "lists.remove", "tags": []}
 {"id": "massive-10512", "text": "הציגי את כל מה שנשאר בסימן שאלה", "tool": "lists.show", "tags": []}
-{"id": "massive-10513", "text": "אני רוצה להכין רשימת קניות של השבוע הזה", "tool": "lists.add", "tags": []}
+{"id": "massive-10513", "text": "אני רוצה להכין רשימת קניות של השבוע הזה", "tool": "lists.create", "tags": []}
 {"id": "massive-10523", "text": "מחר מפלייליסט מוזיקה ישראלית ישנה", "tool": "lists.remove", "tags": []}
 {"id": "massive-10525", "text": "תסירי את התשלום עבור המכונית מהיומן שלי", "tool": "lists.remove", "tags": []}
-{"id": "massive-10527", "text": "תמחקי את הרשימה", "tool": "lists.remove", "tags": []}
+{"id": "massive-10527", "text": "תמחקי את הרשימה", "tool": "lists.delete", "tags": []}
 {"id": "massive-10534", "text": "איך רשימת המשימות להיום", "tool": "lists.show", "tags": []}
 {"id": "massive-10538", "text": "תחזרי בבקשה על רשימת הקניות שלי", "tool": "lists.show", "tags": []}
-{"id": "massive-10563", "text": "תוכלי ליצור רשימה עבורי", "tool": "lists.add", "tags": []}
+{"id": "massive-10563", "text": "תוכלי ליצור רשימה עבורי", "tool": "lists.create", "tags": []}
 {"id": "massive-10565", "text": "תמחקי את כל הרשימות", "tool": "lists.remove", "tags": []}
-{"id": "massive-10568", "text": "הסר רשימת מוזיקה ישנה", "tool": "lists.remove", "tags": []}
+{"id": "massive-10568", "text": "הסר רשימת מוזיקה ישנה", "tool": "lists.delete", "tags": []}
 {"id": "massive-10570", "text": "בדוק את רשימת הדברים שלי לעשות", "tool": "lists.show", "tags": []}
 {"id": "massive-10571", "text": "אנדרואיד", "tool": "lists.show", "tags": []}
-{"id": "massive-10577", "text": "תן לי את כל הרשימות שלי", "tool": "lists.show", "tags": []}
-{"id": "massive-10579", "text": "תאפסי את רשימת המיקומים שלי", "tool": "lists.remove", "tags": []}
+{"id": "massive-10577", "text": "תן לי את כל הרשימות שלי", "tool": "lists.all", "tags": []}
+{"id": "massive-10579", "text": "תאפסי את רשימת המיקומים שלי", "tool": "lists.empty", "tags": []}
 {"id": "massive-10588", "text": "הראה לי את תוכן הרשימה", "tool": "lists.show", "tags": []}
 {"id": "massive-10590", "text": "הסר את השורה השנייה מהרשימה", "tool": "lists.remove", "tags": []}
 {"id": "massive-10600", "text": "אנא עדכן את רשימת הקניות שלי עם ליטר אחד של חלב שני אחוז", "tool": "lists.add", "tags": []}
 {"id": "massive-10608", "text": "חפש את הפריט", "tool": "lists.add", "tags": []}
 {"id": "massive-10621", "text": "הוסף רוטב סויה לכרטיס תפריט", "tool": "lists.add", "tags": []}
-{"id": "massive-10636", "text": "צו רשימה שתהיה זמינה", "tool": "lists.add", "tags": []}
+{"id": "massive-10636", "text": "צו רשימה שתהיה זמינה", "tool": "lists.create", "tags": []}
 {"id": "massive-10640", "text": "תוסיפי אופה לחם לרשימת דברים שאני צריך לקנות", "tool": "lists.add", "tags": []}
 {"id": "massive-10645", "text": "הוסף יין אדום לרשימת הקניות שלי", "tool": "lists.add", "tags": []}
-{"id": "massive-10655", "text": "תמחקי את הרשימה שנקראת זמן מסיבה", "tool": "lists.remove", "tags": []}
+{"id": "massive-10655", "text": "תמחקי את הרשימה שנקראת זמן מסיבה", "tool": "lists.delete", "tags": []}
 {"id": "massive-10667", "text": "תקריא את לוחות הזמנים מתוך הרשימה", "tool": "lists.show", "tags": []}
-{"id": "massive-10673", "text": "הסר את הרשימה הבאה", "tool": "lists.remove", "tags": []}
-{"id": "massive-10674", "text": "תמחקי את הרשימה הנוכחית", "tool": "lists.remove", "tags": []}
+{"id": "massive-10673", "text": "הסר את הרשימה הבאה", "tool": "lists.delete", "tags": []}
+{"id": "massive-10674", "text": "תמחקי את הרשימה הנוכחית", "tool": "lists.delete", "tags": []}
 {"id": "massive-10678", "text": "תוסיפי בזבזתי חמישה שקלים לרשימת ההוצאות שלי", "tool": "lists.add", "tags": []}
 {"id": "massive-10679", "text": "מה יש ברשימת המטלות שלי היום", "tool": "lists.show", "tags": []}
-{"id": "massive-10684", "text": "איזה רשימות שאלתי", "tool": "lists.show", "tags": []}
+{"id": "massive-10684", "text": "איזה רשימות שאלתי", "tool": "lists.all", "tags": []}
 {"id": "massive-10687", "text": "אם יש אירוע או הופעה אז הסר אותו", "tool": "lists.remove", "tags": []}
 {"id": "massive-10696", "text": "החלף", "tool": "lists.remove", "tags": []}
 {"id": "massive-10699", "text": "תעדכני אותי על הפריטים ברשימה", "tool": "lists.show", "tags": []}
 {"id": "massive-10709", "text": "תוסיפי את זה לרשימה", "tool": "lists.add", "tags": []}
-{"id": "massive-10712", "text": "תיצרי רשימה חדשה", "tool": "lists.add", "tags": []}
+{"id": "massive-10712", "text": "תיצרי רשימה חדשה", "tool": "lists.create", "tags": []}
 {"id": "massive-10718", "text": "תוכלי להסיר את הפריט הזה מהרשימה", "tool": "lists.remove", "tags": []}
 {"id": "massive-10731", "text": "תקריאי מה יש ברשימה שלי", "tool": "lists.show", "tags": []}
 {"id": "massive-10738", "text": "את יכולה להוסיף בבקשה פריט לרשימת מכולת", "tool": "lists.add", "tags": []}
 {"id": "massive-10743", "text": "תמחקי את הפריט הזה", "tool": "lists.remove", "tags": []}
 {"id": "massive-10753", "text": "מה שמתי כבר ברשימת קניות לויקטורי", "tool": "lists.show", "tags": []}
-{"id": "massive-10755", "text": "תמחקי את רשימת המשימות שלי בבקשה", "tool": "lists.remove", "tags": []}
-{"id": "massive-10756", "text": "נקה את רשימת הקניות", "tool": "lists.remove", "tags": []}
+{"id": "massive-10755", "text": "תמחקי את רשימת המשימות שלי בבקשה", "tool": "lists.delete", "tags": []}
+{"id": "massive-10756", "text": "נקה את רשימת הקניות", "tool": "lists.clear_done", "tags": []}
 {"id": "massive-10757", "text": "איזה פריטים יש ברשימת הקניות שלי", "tool": "lists.show", "tags": []}
 {"id": "massive-10759", "text": "תקריאי לי את הרשימה שלי לקניות", "tool": "lists.show", "tags": []}
 {"id": "massive-10760", "text": "תקרא לי את הרשימה שכתבתי לפני יומיים", "tool": "lists.show", "tags": []}
 {"id": "massive-10770", "text": "תמחקי דגני בוקר מרשימת הקניות שלי", "tool": "lists.remove", "tags": []}
 {"id": "massive-10776", "text": "האם יש לי רשימת קניות מוכנה", "tool": "lists.show", "tags": []}
-{"id": "massive-10786", "text": "תמחקי את רשימת הפעילויות שלי להיום", "tool": "lists.remove", "tags": []}
+{"id": "massive-10786", "text": "תמחקי את רשימת הפעילויות שלי להיום", "tool": "lists.delete", "tags": []}
 {"id": "massive-10790", "text": "תמחקי פריט מהרשימה", "tool": "lists.remove", "tags": []}
-{"id": "massive-10792", "text": "אני צריכה להכין רשימה", "tool": "lists.add", "tags": []}
+{"id": "massive-10792", "text": "אני צריכה להכין רשימה", "tool": "lists.create", "tags": []}
 {"id": "massive-10804", "text": "קרא את רשימת הקניות שלי", "tool": "lists.show", "tags": []}
 {"id": "massive-10805", "text": "תראי לי בבקשה את הרשימה שיש לי", "tool": "lists.show", "tags": []}
 {"id": "massive-10808", "text": "תמחקי את הפריט האחרון שנוסף", "tool": "lists.remove", "tags": []}
 {"id": "massive-10812", "text": "תוסיפי בננות לרשימת הקניות שלי", "tool": "lists.add", "tags": []}
 {"id": "massive-10815", "text": "הוסף משחת שיניים לרשימת הקניות שלי", "tool": "lists.add", "tags": []}
 {"id": "massive-10816", "text": "צור פלייליסט", "tool": "lists.add", "tags": []}
-{"id": "massive-10824", "text": "הולי תנקי את הרשימה", "tool": "lists.remove", "tags": []}
-{"id": "massive-10825", "text": "נקה רשימה", "tool": "lists.remove", "tags": []}
-{"id": "massive-10827", "text": "תמחקי את רשימת המכולת", "tool": "lists.remove", "tags": []}
+{"id": "massive-10824", "text": "הולי תנקי את הרשימה", "tool": "lists.clear_done", "tags": []}
+{"id": "massive-10825", "text": "נקה רשימה", "tool": "lists.clear_done", "tags": []}
+{"id": "massive-10827", "text": "תמחקי את רשימת המכולת", "tool": "lists.delete", "tags": []}
 {"id": "massive-10828", "text": "מחק הכל", "tool": "lists.remove", "tags": []}
 {"id": "massive-10832", "text": "אולי מה התכנון הקרוב שלי", "tool": "calendar.events", "tags": []}
 {"id": "massive-10843", "text": "תמחקי את החלב מרשימת המכולת שלי", "tool": "lists.remove", "tags": []}
 {"id": "massive-10846", "text": "אין לי מספיק כסף לקנות נינטנדו סוויץ כרגע תוכלי בבקשה למחוק את זה מהווישליסט שלי באמזון", "tool": "lists.remove", "tags": []}
-{"id": "massive-10848", "text": "תמחקי את הרשימה הזאת מהאחרות", "tool": "lists.remove", "tags": []}
-{"id": "massive-10851", "text": "מה הרשימות הזמינות שלי", "tool": "lists.show", "tags": []}
+{"id": "massive-10848", "text": "תמחקי את הרשימה הזאת מהאחרות", "tool": "lists.delete", "tags": []}
+{"id": "massive-10851", "text": "מה הרשימות הזמינות שלי", "tool": "lists.all", "tags": []}
 {"id": "massive-10853", "text": "תוציאי את זה משם", "tool": "lists.remove", "tags": []}
 {"id": "massive-10855", "text": "אני צריכה לבדוק את הרשימה שלי", "tool": "lists.show", "tags": []}
-{"id": "massive-10858", "text": "רשימה חדשה", "tool": "lists.add", "tags": []}
+{"id": "massive-10858", "text": "רשימה חדשה", "tool": "lists.create", "tags": []}
 {"id": "massive-10868", "text": "הולי האם נשאר משהו ברשימה שלי", "tool": "lists.show", "tags": []}
-{"id": "massive-10887", "text": "מחק את הרשימה שלי", "tool": "lists.remove", "tags": []}
-{"id": "massive-10893", "text": "תכיני רשימת מצרכים בבקשה", "tool": "lists.add", "tags": []}
+{"id": "massive-10887", "text": "מחק את הרשימה שלי", "tool": "lists.delete", "tags": []}
+{"id": "massive-10893", "text": "תכיני רשימת מצרכים בבקשה", "tool": "lists.create", "tags": []}
 {"id": "massive-10895", "text": "תמחקי את הפריט מהרשימה שלי", "tool": "lists.remove", "tags": []}
 {"id": "massive-10898", "text": "תוסיפי בבקשה רשימה של דברים לקנות למסיבה", "tool": "lists.add", "tags": []}
-{"id": "massive-10909", "text": "הולי תקריאי לי את הרשימות שלי", "tool": "lists.show", "tags": []}
-{"id": "massive-10915", "text": "התחל רשימה חדשה", "tool": "lists.add", "tags": []}
+{"id": "massive-10909", "text": "הולי תקריאי לי את הרשימות שלי", "tool": "lists.all", "tags": []}
+{"id": "massive-10915", "text": "התחל רשימה חדשה", "tool": "lists.create", "tags": []}
 {"id": "massive-10927", "text": "תשמיעי לי את הרשימה שלי", "tool": "lists.show", "tags": []}
 {"id": "massive-10931", "text": "מה יש בפלייליסט שלי", "tool": "lists.show", "tags": []}
-{"id": "massive-10936", "text": "תמחקי בבקשה את הרשימה של אלבומים מועדפים", "tool": "lists.remove", "tags": []}
+{"id": "massive-10936", "text": "תמחקי בבקשה את הרשימה של אלבומים מועדפים", "tool": "lists.delete", "tags": []}
 {"id": "massive-10938", "text": "תוסיפי בבקשה סוכר לרשימת המצרכים שלי", "tool": "lists.add", "tags": []}
-{"id": "massive-10940", "text": "תיצרי רשימת קניות חדשה", "tool": "lists.add", "tags": []}
+{"id": "massive-10940", "text": "תיצרי רשימת קניות חדשה", "tool": "lists.create", "tags": []}
 {"id": "massive-10954", "text": "כמה רשימות יש לי באנשי הקשר", "tool": "lists.show", "tags": []}
 {"id": "massive-10956", "text": "איזה קבוצות רשומות באנשי הקשר שלי", "tool": "lists.show", "tags": []}
-{"id": "massive-10957", "text": "תזכיר לי כמה רשימות יש לי", "tool": "lists.show", "tags": []}
+{"id": "massive-10957", "text": "תזכיר לי כמה רשימות יש לי", "tool": "lists.all", "tags": []}
 {"id": "massive-10960", "text": "תמחקי את זה מהרשימה", "tool": "lists.remove", "tags": []}
 {"id": "massive-10970", "text": "תמחקי את המשפט האחרון", "tool": "lists.remove", "tags": []}
 {"id": "massive-10979", "text": "מה יש ברשימה שלך כרגע", "tool": "lists.show", "tags": []}
 {"id": "massive-10981", "text": "תעדכני אותי ברשימה", "tool": "lists.show", "tags": []}
 {"id": "massive-10982", "text": "תוסיפי המבורגר לרשימת מכולת שלי", "tool": "lists.add", "tags": []}
-{"id": "massive-10985", "text": "תמחקי את רשימת המטלות שלי השבוע", "tool": "lists.remove", "tags": []}
+{"id": "massive-10985", "text": "תמחקי את רשימת המטלות שלי השבוע", "tool": "lists.delete", "tags": []}
 {"id": "massive-10990", "text": "תמחקי מרשימת המטלות לנגב את המטבח", "tool": "lists.remove", "tags": []}
 {"id": "massive-10996", "text": "תוסיפי את חיים לרשימת אנשי הקשר שלי", "tool": "lists.add", "tags": []}
 {"id": "massive-10999", "text": "תקריאי את הרשימה", "tool": "lists.show", "tags": []}
-{"id": "massive-11023", "text": "תמחקי את רשימת הקניות", "tool": "lists.remove", "tags": []}
-{"id": "massive-11024", "text": "תמחקי רשימת משימות", "tool": "lists.remove", "tags": []}
+{"id": "massive-11023", "text": "תמחקי את רשימת הקניות", "tool": "lists.delete", "tags": []}
+{"id": "massive-11024", "text": "תמחקי רשימת משימות", "tool": "lists.delete", "tags": []}
 {"id": "massive-11026", "text": "הוסף פריט חדש לרשימה", "tool": "lists.add", "tags": []}
 {"id": "massive-11029", "text": "הוסף לרשימה", "tool": "lists.add", "tags": []}
 {"id": "massive-11053", "text": "תיפטר מהרשימה גוגל", "tool": "lists.remove", "tags": []}
 {"id": "massive-11067", "text": "תוסיפי בבקשה תפוזים לרשימת המכולת שלי", "tool": "lists.add", "tags": []}
-{"id": "massive-11075", "text": "כמה רשימות יש לי", "tool": "lists.show", "tags": []}
-{"id": "massive-11081", "text": "איזה רשימות יש במחברת שלי", "tool": "lists.show", "tags": []}
+{"id": "massive-11075", "text": "כמה רשימות יש לי", "tool": "lists.all", "tags": []}
+{"id": "massive-11081", "text": "איזה רשימות יש במחברת שלי", "tool": "lists.all", "tags": []}
 {"id": "massive-11085", "text": "תוציאי את החלב מרשימת הקניות", "tool": "lists.remove", "tags": []}
-{"id": "massive-11098", "text": "סלק את רשימת המסים משנת תשעים ותשע", "tool": "lists.remove", "tags": []}
+{"id": "massive-11098", "text": "סלק את רשימת המסים משנת תשעים ותשע", "tool": "lists.delete", "tags": []}
 {"id": "massive-11107", "text": "מה הרשימה הנוכחית שלי", "tool": "lists.show", "tags": []}
 {"id": "massive-11124", "text": "הציגי את הפריטים ברשימת העבודה שלי", "tool": "lists.show", "tags": []}
 {"id": "massive-11125", "text": "תני לי פרטים על סדר ההזמנה", "tool": "lists.show", "tags": []}
-{"id": "massive-11133", "text": "תמחקי את רשימת האורחים שיצרתי שבוע שעבר", "tool": "lists.remove", "tags": []}
-{"id": "massive-11140", "text": "תגדירי רשימה", "tool": "lists.add", "tags": []}
+{"id": "massive-11133", "text": "תמחקי את רשימת האורחים שיצרתי שבוע שעבר", "tool": "lists.delete", "tags": []}
+{"id": "massive-11140", "text": "תגדירי רשימה", "tool": "lists.create", "tags": []}
 {"id": "massive-11141", "text": "מצא בבקשה את כל השמות שמתחילים באות א וצור רשימה", "tool": "lists.add", "tags": []}
 {"id": "massive-11146", "text": "תוסיפי אנשי קשר עסקיים לרשימת אנשי הקשר", "tool": "contacts.new", "tags": []}
 {"id": "massive-11154", "text": "בדוק את רשימת המטלות שלי", "tool": "lists.show", "tags": []}
-{"id": "massive-11157", "text": "בבקשה תיצור רשימה חדשה", "tool": "lists.add", "tags": []}
+{"id": "massive-11157", "text": "בבקשה תיצור רשימה חדשה", "tool": "lists.create", "tags": []}
 {"id": "massive-11162", "text": "אני רוצה להוציא תפוחים מהרשימה", "tool": "lists.remove", "tags": []}
 {"id": "massive-11164", "text": "תמצאי מהרשימה", "tool": "lists.remove", "tags": []}
 {"id": "massive-11166", "text": "תפתחי גוגל קיפ", "tool": "lists.show", "tags": []}
-{"id": "massive-11168", "text": "תמחקי את הרשימה שלי", "tool": "lists.remove", "tags": []}
-{"id": "massive-11172", "text": "תציגי את כל הרשימות שיש", "tool": "lists.show", "tags": []}
-{"id": "massive-11174", "text": "פרט את כל הרשימות על המכשיר הזה", "tool": "lists.show", "tags": []}
+{"id": "massive-11168", "text": "תמחקי את הרשימה שלי", "tool": "lists.delete", "tags": []}
+{"id": "massive-11172", "text": "תציגי את כל הרשימות שיש", "tool": "lists.all", "tags": []}
+{"id": "massive-11174", "text": "פרט את כל הרשימות על המכשיר הזה", "tool": "lists.all", "tags": []}
 {"id": "massive-11177", "text": "הוסף שעון יד לרשימת הקניות שלי", "tool": "lists.add", "tags": []}
 {"id": "massive-11180", "text": "תכנון המסיבה שלי", "tool": "calendar.events", "tags": []}
 {"id": "massive-11186", "text": "יש לי את רשימת הבגדים שלי", "tool": "lists.show", "tags": []}
 {"id": "massive-11189", "text": "מצא את הרשימה", "tool": "lists.show", "tags": []}
 {"id": "massive-11204", "text": "מידע חשוב על הבית", "tool": "lists.show", "tags": []}
 {"id": "massive-11215", "text": "רשימה", "tool": "lists.show", "tags": []}
-{"id": "massive-11238", "text": "תיצרי בבקשה רשימה חדשה עבורי", "tool": "lists.add", "tags": []}
+{"id": "massive-11238", "text": "תיצרי בבקשה רשימה חדשה עבורי", "tool": "lists.create", "tags": []}
 {"id": "massive-11250", "text": "קרא לי בחזרה את רשימת המצרכים שלי", "tool": "lists.show", "tags": []}
 {"id": "massive-11257", "text": "אולי נגן את ההקלטה הבאה", "tool": "music.play", "tags": []}
 {"id": "massive-11259", "text": "קפוץ לפרק הבא", "tool": "music.play", "tags": []}

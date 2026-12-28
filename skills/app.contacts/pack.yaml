@@ -9,7 +9,7 @@ category: communication/contacts
 tags: [contacts, phone]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
-permissions: [android.permission.READ_CONTACTS]
+permissions: [android.permission.READ_CONTACTS, android.permission.READ_CALL_LOG]
 
 lexicon:
   he:
@@ -29,6 +29,7 @@ lexicon:
       my_contacts: "(אנשי הקשר|אנשי הקשר שלי|אנשי הקשר שלנו|רשימת אנשי הקשר|רשימת אנשי הקשר שלי|ספר הטלפונים|ספר הטלפונים שלי)"
       new_contact: "(איש קשר|איש קשר חדש|אשת קשר|אשת קשר חדשה|קשר חדש)"
       to_contacts: "(לאנשי הקשר|באנשי הקשר|לאנשי קשר|באנשי קשר|לרשימת אנשי הקשר|לרשימת אנשי הקשר שלי|לאנשי הקשר שלי|כאיש קשר|כאשת קשר)"
+      last_caller: "(המספר שהתקשר|המספר האחרון שהתקשר|המספר שהתקשר אחרון|המספר שהתקשר אליי|המספר שהתקשר עכשיו|המספר שצלצל|מי שהתקשר|מי שהתקשר אליי|מי שהתקשר עכשיו|מי שצלצל|המספר מהשיחה האחרונה|המספר של השיחה האחרונה)"
       number_word: "(המספר|מספר|מספר טלפון|הטלפון|טלפון|הנייד|נייד)"
 
 tools:
@@ -254,7 +255,7 @@ tools:
     run:
       steps:
         - { call: contacts.find, args: { query: "{contact.query}", require: true }, as: c }
-        - { call: contacts.card, args: { uri: "{c.uri}" }, if: "!c.ambiguous" }
+        - { call: contacts.open_card, args: { uri: "{c.uri}" }, if: "!c.ambiguous" }
     # Nothing is deleted here: the contacts app asks, on a press there.
     confirm: never
     say:
@@ -289,7 +290,7 @@ tools:
       - "תערוך את איש הקשר רונית"
       - "תמחק חלב מהרשימה"
 
-  - id: contacts.card
+  - id: contacts.open_card
     kind: action
     name: { he: "הכרטיס של איש קשר" }
     description: { he: "פנימי: פותח את הכרטיס של איש קשר באפליקציה של הטלפון. contacts.remove קורא לו." }
@@ -357,6 +358,72 @@ tools:
     confirm: never
     say:
       he.fail: "לא מצאתי אפליקציה של אנשי קשר."
+
+  - id: contacts.save_caller
+    kind: action
+    name: { he: "שמירת מי שהתקשר" }
+    description: { he: "פותח כרטיס של איש קשר חדש עם המספר שהתקשר אחרון, לשמירה בלחיצה. כשהמספר כבר שמור, אומר של מי הוא." }
+    params:
+      name: { type: text, required: false }
+    requires:
+      builtins: [calllog.last, contacts.who]
+    run:
+      steps:
+        - call: calllog.last
+          args: { type: incoming }
+          as: l
+        - call: contacts.card
+          args: { phone: "{l.number}", name: "{name|default:}" }
+          if: "l.number && !l.saved"
+        - call: contacts.who
+          args: { phone: "{l.number}" }
+          if: "l.number && l.saved"
+        # A hidden number, or no call at all: the answer says so.
+        - call: calllog.last
+          args: { type: incoming }
+          if: "!l.number"
+    confirm: never
+    say:
+      he: "{result.text|default:פתחתי כרטיס חדש עם המספר שהתקשר. נשאר לשמור אותו באנשי הקשר.}"
+      he.fail: "כדי לדעת מי התקשר צריך גישה ליומן השיחות."
+    sentences:
+      he:
+        - "(~save|~add) [את] <last_caller!> [<to_contacts>]"
+        - "(~save|~add) [את] <last_caller!> [<to_contacts>] (בשם|תחת השם) {name!}"
+    examples:
+      - "תשמור את המספר שהתקשר"
+      - "תשמרי את מי שהתקשר"
+      - "תשמרו את המספר האחרון שהתקשר"
+      - "תוסיף את מי שהתקשר לאנשי הקשר"
+      - text: "תשמור את המספר שהתקשר בשם דני"
+        params: { name: "דני" }
+      - text: "תשמרי את המספר האחרון שהתקשר בשם האינסטלטור"
+        params: { name: "האינסטלטור" }
+      - "לשמור את המספר שהתקשר אליי"
+      - "תוסיפי את המספר שהתקשר עכשיו לאנשי הקשר"
+      - "שמור את המספר מהשיחה האחרונה"
+      - "תשמרו את המספר של השיחה האחרונה"
+    negatives:
+      - "מי התקשר אליי"
+      - "תשמור את המספר 0521234567 בשם דני"
+      - "תתקשר למי שהתקשר"
+
+  - id: contacts.card
+    kind: action
+    name: { he: "כרטיס חדש עם מספר" }
+    description: { he: "כלי פנימי: פותח כרטיס של איש קשר חדש עם המספר, ועם השם אם נאמר." }
+    params:
+      phone: { type: phone, required: true }
+      name: { type: text, required: false, default: "" }
+    run:
+      intent:
+        action: android.intent.action.INSERT
+        type: vnd.android.cursor.dir/contact
+        extras:
+          name: "{name}"
+          phone: "{phone}"
+        flags: [NEW_TASK]
+    confirm: never
 
   - id: contacts.new
     kind: action

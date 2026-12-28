@@ -163,9 +163,10 @@ internal class CompoundRecognizer(
 
     /**
      * Why a request may be cut here. [LEAD] starts the request with a trigger clause without a marker (a cut before the
-     * first word); [TAIL] makes the rest of the request one (the last cut).
+     * first word); [TAIL] makes the rest of the request one (the last cut). [AND] is a "ו" that may add a condition to
+     * the clause before it, and may also be the first letter of a word.
      */
-    private enum class CutType { SEQUENCE, THEN, PUNCT, VAV, TRIGGER, CONDITION, IMPLICIT, LEAD, TAIL }
+    private enum class CutType { SEQUENCE, THEN, PUNCT, VAV, TRIGGER, CONDITION, AND, IMPLICIT, LEAD, TAIL }
 
     /** The segment before the cut ends at token boundary [end]; the next one starts at [next] with [role]. */
     private data class Cut(val end: Int, val next: Pos, val type: CutType, val role: Role, val hard: Boolean)
@@ -218,15 +219,31 @@ internal class CompoundRecognizer(
     }
 
     /**
+     * A request that says when to put back what it changes ([Ending.putBackLater]): "תעביר לשקט ובעוד שעה תחזיר" is to do it
+     * for an hour. Null when it says no such time, or what it changes cannot be put back.
+     */
+    fun putBackLater(
+        text: String,
+        context: RecognitionContext,
+        single: (String) -> Interpretation?,
+    ): CompoundInterpretation? {
+        val tokens = Tokenizer.tokenize(HebrewNormalizer.normalize(text))
+        if (tokens.size > MAX_TOKENS) return null
+        return Ending.putBackLater(tokens)?.let { forSoLong(it, context, single, always = true) }
+    }
+
+    /**
      * A request to change something for a while ([Ending.forSoLong]): "תשתיק את הטלפון לעשרים דקות" is to do it, to wait
      * so long and to put it back, and so is an automation that ends so ("כשאני נכנס לשיעור תשתיק את הטלפון לשעה").
      * [single] is the best reading of a text as one request. Null when what is changed cannot be put back
-     * ([IntentSpec.restorable]), or the words say something else: a level ("תגביר עד שמונים"), or when to do it.
+     * ([IntentSpec.restorable]), or the words say something else: a level ("תגביר עד שמונים"), or when to do it. With
+     * [always], also what one tool does by itself.
      */
     fun forSoLong(
         text: String,
         context: RecognitionContext,
         single: (String) -> Interpretation?,
+        always: Boolean = false,
     ): CompoundInterpretation? {
         val normalized = HebrewNormalizer.normalize(text)
         val tokens = Tokenizer.tokenize(normalized).dropLastWhile { it.type == TokenType.PUNCT }
@@ -240,7 +257,7 @@ internal class CompoundRecognizer(
             reading.score >= config.executeThreshold
         val whole = single(text)
         val isValue = clear(whole) && (whole!!.toolId !in restorable || long.value !is SlotValue.Duration)
-        if (isValue) return null
+        if (isValue && !always) return null
         val wait = Interpretation(WAIT_TOOL, mapOf(long.param to long.value), 1.0)
         val after = listOf(wait, Interpretation(RESTORE_TOOL, emptyMap(), 1.0))
         val one = single(rest)?.takeIf { clear(it) }
@@ -257,13 +274,21 @@ internal class CompoundRecognizer(
         if (long.last < tokens.size - 1) return whileThen(normalized, tokens, long, context) { clear(it) }
         // "כל לילה באחת עשרה תשתיק את הטלפון עד שש" is all said by its trigger, which lasts until six.
         val plain = recognize(text, context, whole)
-        if (plain != null && (listOfNotNull(plain.trigger) + plain.steps).all { clear(it) }) return null
+        if (plain != null && (listOfNotNull(plain.trigger) + plain.steps).all { clear(it) }) {
+            val until = plain.trigger?.params?.containsKey(UNTIL_PARAM) == true || saysHowLong(plain.steps.last())
+            if (!always) return null
+            if (until) return plain
+        }
         val several = recognize(rest, context, single(rest)) ?: return null
         // "תשתיק את הטלפון ותפעיל חיסכון בסוללה לשעה" is both for an hour, and a message among them would not be.
         val all = several.kind == CompoundKind.AUTOMATION || several.steps.all { it.toolId in restorable }
         if (!all || several.steps.lastOrNull()?.toolId !in restorable || !several.steps.all { clear(it) }) return null
         return several.copy(steps = several.steps + after, marked = true, said = emptyList())
     }
+
+    /** Whether [step] is a tool that itself does something for a while: "תשתיק את הטלפון לשעה" of a pack. */
+    private fun saysHowLong(step: Interpretation): Boolean =
+        step.toolId !in restorable && step.params.keys.any { it == UNTIL_PARAM || it == DURATION_PARAM }
 
     /**
      * "תדליק את הפנס לחמש דקות | ואז תכבה": how long ([long]) is the wait before what comes next, when a word says that it
@@ -291,6 +316,107 @@ internal class CompoundRecognizer(
 
     /** The compound reading of [text], or null when a single-tool reading ([single]) is better. */
     fun recognize(text: String, context: RecognitionContext, single: Interpretation?): CompoundInterpretation? {
+        val found = read(text, context, single)
+        // "תזכיר לי כשאני מגיע הביתה בלילה לקחת כביסה" is no reminder of tonight that says "כשאני מגיע הביתה".
+        val clear = single != null && !lacks(single) && single.score >= config.executeThreshold && !holdsTrigger(single)
+        return if (found == null && clear) null else onlyWhen(text, context, found, MAX_TIMES) ?: found
+    }
+
+    /**
+     * [found], the reading of [text], with the time that narrows its trigger as a condition: "כשאני מגיע הביתה | בלילה |
+     * תדליק את הפנס" is arriving, only at night, and so are "רק בלילה" at the end and "בשבת" at the start. A clause leaves
+     * such words out, or takes them into the name of a place ("הבית בבוקר"). Up to [times] of them are looked for. Null
+     * without them, and when they are what the trigger itself says ("כשאני קם בבוקר", "כשהשעה שמונה בערב").
+     */
+    private fun onlyWhen(
+        text: String,
+        context: RecognitionContext,
+        found: CompoundInterpretation?,
+        times: Int,
+    ): CompoundInterpretation? {
+        if (times == 0 || !hasTriggers || context.kinds?.contains(IntentKind.CONDITION) == false) return null
+        val normalized = HebrewNormalizer.normalize(text)
+        val tokens = Tokenizer.tokenize(normalized).dropLastWhile { it.type == TokenType.PUNCT }
+        if (tokens.size > MAX_TOKENS) return null
+        val trigger = tokens.indices.firstOrNull { startsTrigger(tokens, it) } ?: return null
+        fun words(from: Int, to: Int) =
+            if (from < to) normalized.originalSpan(tokens[from].start, tokens[to - 1].end) else ""
+        for (time in TimeWords.all(tokens)) {
+            val next = tokens.getOrNull(time.last + 1)?.let {
+                if (it.type ==
+                    TokenType.PUNCT
+                ) {
+                    time.last + 2
+                } else {
+                    time.last + 1
+                }
+            }
+            val ends = next == null || next >= tokens.size
+            val leads = time.first == 0 && trigger == next
+            // Inside the clause of the trigger, whose command comes right after it, or before it.
+            val inside = time.first > trigger + 1 && (trigger until time.first).none { isCommand(tokens[it]) } &&
+                (ends || startsPart(tokens, next!!, afterCommand = trigger > 0) || TimeWords.at(tokens, next))
+            if (!leads && !inside && !(ends && time.only)) continue
+            val said = words(time.start, time.last + 1)
+            // "זה בשבת", as after an "אם": "בשבת" alone is as near to "בישיבה".
+            val clause =
+                recognizeSpan("$IT_IS $said", context.copy(kinds = setOf(IntentKind.CONDITION), maxResults = 1))
+                    .firstOrNull()?.takeIf { isClear(it) && !emptyCondition(it) } ?: continue
+            val before = (time.first - 1 downTo 0).firstOrNull { tokens[it].type != TokenType.PUNCT }
+            val rest = "${words(0, (before ?: -1) + 1)} ${words(next ?: tokens.size, tokens.size)}".trim()
+            val single = recognizeSpan(rest, context.copy(kinds = SINGLE, maxResults = 1)).firstOrNull()
+            val without = read(rest, context, single) ?: continue
+            val narrowed = onlyWhen(rest, context, without, times - 1) ?: without
+            if (without.trigger?.let(::isClear) != true || !isLeftOut(said, found, without)) continue
+            // In the order that they are said in, after those that have an "אם" of their own.
+            val (own, more) = narrowed.conditions.withIndex().partition { it.index < without.conditions.size }
+            return narrowed.copy(conditions = own.map { it.value } + clause + more.map { it.value }, marked = true)
+        }
+        return null
+    }
+
+    /** Whether [reading] says all that it has to, and leaves nothing out that was said. */
+    private fun isClear(reading: Interpretation): Boolean =
+        reading.score >= config.executeThreshold && reading.missing.isEmpty() && reading.unparsed.isEmpty()
+
+    /**
+     * Whether [found] has no use for the words [said], a time, that [without] is read without: it has no trigger, or the
+     * same one with no more words of its own, or they went into the name of a place or a person.
+     */
+    private fun isLeftOut(said: String, found: CompoundInterpretation?, without: CompoundInterpretation): Boolean {
+        val trigger = found?.trigger ?: return true
+        val same = without.trigger!!
+        // "תזכיר לי לקנות חלה רק בשבת" is what to be reminded of.
+        if (found.steps.any { step -> step.params.values.any { it is SlotValue.Text && said in it.raw } }) return false
+        if (trigger.toolId == same.toolId && trigger.params == same.params) {
+            // Of "כשאני קם בבוקר" they are the sentence's own.
+            return (trigger.specificity?.anchored ?: 0) <= (same.specificity?.anchored ?: 0)
+        }
+        return trigger.params.values.any { value ->
+            (value is SlotValue.Entity && said in value.raw) ||
+                (value is SlotValue.Text && trigger.toolId.startsWith(PLACES) && said in value.raw)
+        }
+    }
+
+    /** Whether a text of [reading] starts as a trigger clause does: "כשאני מגיע הביתה לקחת כביסה". */
+    private fun holdsTrigger(reading: Interpretation): Boolean = reading.params.values.any { value ->
+        value is SlotValue.Text && Tokenizer.tokenize(value.value).let { it.isNotEmpty() && startsTrigger(it, 0) }
+    }
+
+    /**
+     * Whether what to do starts at token [i]: a command, or, when it was said [afterCommand], what it is about ("תזכיר לי
+     * כשאני מגיע הביתה בלילה | לקחת את הכביסה").
+     */
+    private fun startsPart(tokens: List<Token>, i: Int, afterCommand: Boolean): Boolean {
+        val key = tokens[i].key
+        return isCommand(tokens[i]) || startsCommand(key) || (afterCommand && key.length > 3 && key.startsWith("ל"))
+    }
+
+    private fun startsTrigger(tokens: List<Token>, i: Int): Boolean =
+        markers.any { it.type == MarkerType.TRIGGER && matchAt(tokens, i, it) != null }
+
+    /** As [recognize], with the words that narrow the trigger to a time where its clause has them. */
+    private fun read(text: String, context: RecognitionContext, single: Interpretation?): CompoundInterpretation? {
         val normalized = HebrewNormalizer.normalize(text)
         val tokens = Tokenizer.tokenize(normalized)
         if (tokens.size < 2 || tokens.size > MAX_TOKENS) return null
@@ -618,7 +744,11 @@ internal class CompoundRecognizer(
             if (main != null) {
                 val (m, hit) = main
                 when (m.type) {
-                    MarkerType.SEQUENCE -> cuts += Cut(i, hit, CutType.SEQUENCE, Role.ACTION, hard = true)
+                    MarkerType.SEQUENCE -> cuts += if (goesOnWithCondition(cuts, tokens, i, hit.token)) {
+                        Cut(i, hit, CutType.AND, Role.CONDITION, hard = false)
+                    } else {
+                        Cut(i, hit, CutType.SEQUENCE, Role.ACTION, hard = true)
+                    }
 
                     MarkerType.THEN -> cuts += Cut(i, hit, CutType.THEN, Role.ACTION, hard = true)
 
@@ -658,9 +788,17 @@ internal class CompoundRecognizer(
                     val rest = t.key.substring(1)
                     when {
                         // "ולא", "ואין": one more thing that is not so ("לא שבת ולא חג"), not a new command.
-                        rest in negations -> Unit
+                        // After "כש" it is a condition: "כשאני יוצא מהבית ואין וויפי".
+                        rest in negations -> if (cuts.lastOrNull()?.type == CutType.TRIGGER &&
+                            goesOnWithCondition(cuts, tokens, i, i)
+                        ) {
+                            cuts += Cut(i, Pos(i, 1), CutType.AND, Role.CONDITION, hard = false)
+                        }
 
                         rest in commandForms -> cuts += Cut(i, Pos(i, 1), CutType.VAV, Role.ACTION, hard = true)
+
+                        goesOnWithCondition(cuts, tokens, i, i) ->
+                            cuts += Cut(i, Pos(i, 1), CutType.AND, Role.CONDITION, hard = false)
 
                         rest in infinitives || rest in startWords ->
                             cuts += Cut(i, Pos(i, 1), CutType.VAV, Role.ACTION, hard = false)
@@ -804,6 +942,8 @@ internal class CompoundRecognizer(
             else -> return null
         }
         if (t.key.length - prefix.length < 2 || !t.text.startsWith(prefix)) return null
+        // "אחרי שבת", "אחרי שמונה": the letter is the word's own.
+        if (!vav && t.key in STARTS_WITH_SHIN) return null
         return Pos(j, prefix.length)
     }
 
@@ -831,57 +971,67 @@ internal class CompoundRecognizer(
             return if (e > s.token) s to e else null
         }
 
+        /** The part from [s] to [e], which [segment] keeps. */
+        fun read(s: Pos, e: Int, role: Role, negation: Negation): Interpretation? {
+            // The clause without its negation words: "זה לא שבת" is recognized as "זה שבת", and "לא שבת ולא חג"
+            // as "שבת או חג", which is what it says is not so.
+            val parts = ArrayList<String>()
+            var k = s.token
+            while (k < e) {
+                when (k) {
+                    in negation.drop -> k++
+
+                    in negation.or -> {
+                        parts += OR
+                        k++
+                    }
+
+                    else -> {
+                        val first = k
+                        while (k < e && k !in negation.drop && k !in negation.or) k++
+                        val a = if (first == s.token) tokens[first].startOf(s.offset) else tokens[first].start
+                        parts += normalized.originalSpan(a, tokens[k - 1].end)
+                    }
+                }
+            }
+            val said = parts.joinToString(" ")
+            if (said.isBlank()) return null
+            val text = if (role == Role.ACTION) said else withMidnight(said, tokens)
+            val kinds = when {
+                negation.negated -> setOf(IntentKind.CONDITION)
+                role == Role.ACTION -> setOf(IntentKind.ACTION, IntentKind.QUERY)
+                role == Role.UNMARKED -> setOf(IntentKind.TRIGGER)
+                else -> setOf(IntentKind.TRIGGER, IntentKind.CONDITION)
+            }
+            val allowed = context.kinds?.let { kinds intersect it } ?: kinds
+            if (allowed.isEmpty()) return null
+            // Without a marker only a clear trigger makes a clause: "בשבע" alone is not one.
+            // And a clause that is mostly about something else is none: "כשיורד גשם" is not when the battery falls.
+            val threshold = when (role) {
+                Role.UNMARKED -> config.executeThreshold
+                Role.ACTION -> config.suggestThreshold
+                else -> maxOf(config.suggestThreshold, CLAUSE)
+            }
+            val readings = recognizeSpan(text, context.copy(kinds = allowed, maxResults = READINGS))
+                .filter { it.score >= threshold && (role != Role.UNMARKED || saysWhen(tokens, s.token, e, it)) }
+            return marked(readings, role)
+                ?.takeIf { !emptyCondition(it) }
+                ?.takeIf { role != Role.ACTION || !runsByDefault(it) }
+                ?.takeIf { !negation.inside || saidWith(said, it, context.copy(kinds = allowed)) }
+                ?.let { if (negation.negated) it.copy(negated = true) else it }
+        }
+
         fun segment(start: Pos, end: Int, role: Role): Interpretation? {
             val (s, e) = trim(start, end) ?: return EMPTY
             return memo.cached(Triple(s, e, role)) {
                 if (memo.size >= MAX_PARTS) return@cached null
-                val negation = negation(tokens, s, e, role) ?: return@cached null
-                // The clause without its negation words: "זה לא שבת" is recognized as "זה שבת", and "לא שבת ולא חג"
-                // as "שבת או חג", which is what it says is not so.
-                val parts = ArrayList<String>()
-                var k = s.token
-                while (k < e) {
-                    when (k) {
-                        in negation.drop -> k++
-
-                        in negation.or -> {
-                            parts += OR
-                            k++
-                        }
-
-                        else -> {
-                            val first = k
-                            while (k < e && k !in negation.drop && k !in negation.or) k++
-                            val a = if (first == s.token) tokens[first].startOf(s.offset) else tokens[first].start
-                            parts += normalized.originalSpan(a, tokens[k - 1].end)
-                        }
-                    }
-                }
-                val said = parts.joinToString(" ")
-                if (said.isBlank()) return@cached null
-                val text = if (role == Role.ACTION) said else withMidnight(said, tokens)
-                val kinds = when {
-                    negation.negated -> setOf(IntentKind.CONDITION)
-                    role == Role.ACTION -> setOf(IntentKind.ACTION, IntentKind.QUERY)
-                    role == Role.UNMARKED -> setOf(IntentKind.TRIGGER)
-                    else -> setOf(IntentKind.TRIGGER, IntentKind.CONDITION)
-                }
-                val allowed = context.kinds?.let { kinds intersect it } ?: kinds
-                if (allowed.isEmpty()) return@cached null
-                // Without a marker only a clear trigger makes a clause: "בשבע" alone is not one.
-                // And a clause that is mostly about something else is none: "כשיורד גשם" is not when the battery falls.
-                val threshold = when (role) {
-                    Role.UNMARKED -> config.executeThreshold
-                    Role.ACTION -> config.suggestThreshold
-                    else -> maxOf(config.suggestThreshold, CLAUSE)
-                }
-                val readings = recognizeSpan(text, context.copy(kinds = allowed, maxResults = READINGS))
-                    .filter { it.score >= threshold && (role != Role.UNMARKED || saysWhen(tokens, s.token, e, it)) }
-                marked(readings, role)
-                    ?.takeIf { !emptyCondition(it) }
-                    ?.takeIf { role != Role.ACTION || !runsByDefault(it) }
-                    ?.takeIf { !negation.inside || saidWith(said, it, context.copy(kinds = allowed)) }
-                    ?.let { if (negation.negated) it.copy(negated = true) else it }
+                negation(tokens, s, e, role)?.let { read(s, e, role, it) }
+                    // "כשאין אינטרנט" and "כשאני לא בבית" are no trigger of the opposite, and say what is not so: the
+                    // engine starts it when that is over.
+                    ?: negation(tokens, s, e, Role.CONDITION)
+                        ?.takeIf { role == Role.TRIGGER && it.negated }
+                        ?.let { read(s, e, role, it) }
+                        ?.takeIf { it.score >= config.executeThreshold && it.missing.isEmpty() }
             }
         }
 
@@ -1155,6 +1305,17 @@ internal class CompoundRecognizer(
     }
 
     /**
+     * Whether an "and" at token [at] goes on with the clause before it, and [next], what comes after it, is one more
+     * condition: "אם אני בבית ואחרי עשר בלילה תשתיק…". Nothing was asked for yet since "אם" or "כש", and nothing is there.
+     */
+    private fun goesOnWithCondition(cuts: List<Cut>, tokens: List<Token>, at: Int, next: Int): Boolean {
+        val clause = cuts.lastOrNull { it.role != Role.ACTION } ?: return false
+        if (cuts.last() !== clause || clause.role !in setOf(Role.CONDITION, Role.TRIGGER)) return false
+        fun commands(k: Int) = tokens[k].key.let { it in commandForms || it in infinitives }
+        return next < tokens.size && !commands(next) && (clause.next.token until at).none(::commands)
+    }
+
+    /**
      * How a part is said: [negated], the tokens of its negation word, which its reading leaves out ([drop]), and of the
      * ones that join another thing to it ("ולא"), which it reads as "או" ([or]).
      */
@@ -1287,10 +1448,10 @@ internal class CompoundRecognizer(
         return next.toolId == previous.toolId && items(next).isNotEmpty() && items(next) != items(previous)
     }
 
-    /** An implicit cut must directly follow a trigger or condition marker cut, or the start of a leading clause. */
-    private fun closesClause(chosen: List<Cut>): Boolean {
-        val last = chosen.lastOrNull() ?: return false
-        return last.type == CutType.TRIGGER || last.type == CutType.CONDITION || last.type == CutType.LEAD
+    /** An implicit cut must directly follow a trigger or condition cut, or the start of a leading clause. */
+    private fun closesClause(chosen: List<Cut>): Boolean = when (chosen.lastOrNull()?.type) {
+        CutType.TRIGGER, CutType.CONDITION, CutType.AND, CutType.LEAD -> true
+        else -> false
     }
 
     private fun build(
@@ -1364,11 +1525,32 @@ internal class CompoundRecognizer(
             listOf("ואחרי", "כן"),
         ).map { it.map(HebrewNormalizer::key) }
 
+        /** How many times may narrow a trigger: "ביום שישי" and "בערב". */
+        const val MAX_TIMES = 2
+
+        /** The kinds of a request of one part. */
+        val SINGLE = setOf(IntentKind.ACTION, IntentKind.QUERY)
+
+        /** What a condition starts with: "זה בלילה". */
+        const val IT_IS = "זה"
+
+        /** The triggers of a place, whose name is any words. */
+        const val PLACES = "trigger.place"
+
         /** The tool of a wait between the steps (ADR-0027), which is no action by itself. */
         const val WAIT_TOOL = "steps.wait"
 
         /** The tool that puts back what the steps before it changed. */
         const val RESTORE_TOOL = "steps.restore"
+
+        /** Times that start with the letter of "אחרי ש…", "לפני ש…". */
+        val STARTS_WITH_SHIN: Set<String> = setOf(
+            "שבת", "שבתות", "שבוע", "שבועיים", "שבועות", "שעה", "שעתיים", "שעות", "שנה", "שנתיים", "שניה", "שנייה",
+            "שניות", "שקיעה", "שחרית", "שיעור", "שני", "שלישי", "שישי", "שביעי", "שתיים", "שתים", "שלוש", "שלושה",
+            "שש", "שישה", "ששה", "שבע", "שבעה", "שמונה",
+        ).mapTo(mutableSetOf(), HebrewNormalizer::key)
+
+        /** The words that start a wait between steps, "אחרי חמש דקות". */
         val WAITS: Set<String> = setOf(
             "אחרי",
             "לאחר",
@@ -1413,6 +1595,9 @@ internal class CompoundRecognizer(
 
         /** The param of a trigger tool that says until when it lasts. */
         const val UNTIL_PARAM = "until"
+
+        /** The param of a tool that says for how long. */
+        const val DURATION_PARAM = "duration"
 
         /** What a trigger or a condition clause scores at least. */
         const val CLAUSE = 0.7

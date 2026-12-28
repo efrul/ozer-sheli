@@ -393,12 +393,12 @@
 {"id": "old-v-app_open-הפעל-impm-393", "text": "הפעל את יוטיוב", "tool": "apps.open", "tags": ["masc"]}
 {"id": "old-v-app_open-הפעל-impm-394", "text": "הפעל את ספוטיפיי", "tool": "apps.open", "tags": ["masc"]}
 {"id": "old-v-app_open-הפעל-impf-395", "text": "הפעילי את ספוטיפיי", "tool": "apps.open", "tags": ["fem"]}
-{"id": "old-v-app_open-הפעל-impf-396", "text": "הפעילי טלגרם", "tool": "apps.open", "tags": ["fem"]}
-{"id": "old-v-app_open-הפעל-futm-397", "text": "תפעיל טלגרם", "tool": "apps.open", "tags": ["masc"]}
+{"id": "old-v-app_open-הפעל-impf-396", "text": "הפעילי טלגרם", "tool": "apps.start", "tags": ["fem"]}
+{"id": "old-v-app_open-הפעל-futm-397", "text": "תפעיל טלגרם", "tool": "apps.start", "tags": ["masc"]}
 {"id": "old-v-app_open-הפעל-futm-398", "text": "תפעיל את כרום", "tool": "apps.open", "tags": ["masc"]}
 {"id": "old-v-app_open-הפעל-futf-399", "text": "תפעילי את כרום", "tool": "apps.open", "tags": ["fem"]}
-{"id": "old-v-app_open-הפעל-futf-400", "text": "תפעילי וואטסאפ", "tool": "apps.open", "tags": ["fem"]}
-{"id": "old-v-app_open-הפעל-futpl-401", "text": "תפעילו וואטסאפ", "tool": "apps.open", "tags": ["plural"]}
+{"id": "old-v-app_open-הפעל-futf-400", "text": "תפעילי וואטסאפ", "tool": "apps.start", "tags": ["fem"]}
+{"id": "old-v-app_open-הפעל-futpl-401", "text": "תפעילו וואטסאפ", "tool": "apps.start", "tags": ["plural"]}
 {"id": "old-v-app_open-הפעל-futpl-402", "text": "תפעילו את יוטיוב", "tool": "apps.open", "tags": ["plural"]}
 {"id": "old-v-app_open-הפעל-inf-403", "text": "אני צריכה להפעיל את יוטיוב", "tool": "apps.open", "tags": ["infinitive", "polite"]}
 {"id": "old-v-app_open-הפעל-inf-404", "text": "תוכלי להפעיל את ספוטיפיי", "tool": "apps.open", "tags": ["infinitive", "polite"]}

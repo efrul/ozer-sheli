@@ -103,6 +103,24 @@ class MinyanPackTest {
     }
 
     @Test
+    fun `waking before a prayer rings at its own time, and not at all without one`() = runTest {
+        next = mapOf(
+            "count" to 1L,
+            "prayerName" to "שחרית",
+            "where" to "באוהל משה",
+            "time" to "06:30",
+            "remindAt" to "2026-12-17T05:45",
+            "wakeText" to "כיוונתי השכמה.",
+        )
+        run("minyan.wake", "prayer" to "shacharit").let { assertTrue(it.ok, it.toString()) }
+        assertEquals("2700", asked["before"].toString())
+        assertEquals(listOf("שחרית באוהל משה ב-06:30"), reminders)
+        next = mapOf("count" to 0L, "wakeText" to "עוד לא שמורים מניינים.")
+        run("minyan.wake").let { assertTrue(it.ok, it.toString()) }
+        assertEquals(1, reminders.size)
+    }
+
+    @Test
     fun `an action that found nothing to do is not said to be done`() = runTest {
         val engine = DefaultAssistantEngine(
             TableRecognizer(mapOf("קח אותי למניין הקרוב" to listOf(interpretation("minyan.navigate")))),

@@ -377,24 +377,24 @@ private fun ColumnScope.PageParts(
 }
 
 /**
- * How it runs: a command may ask before it does anything; an automation, which comes by itself, puts back what it
- * changed once its trigger ends, and tells of every run.
+ * How it runs: it may ask before it does anything, a command on the assistant and an automation, which comes by itself,
+ * in a notification. An automation also puts back what it changed once its trigger ends, and tells of every run.
  */
 @Composable
 private fun ColumnScope.HowItRuns(state: AutomationPage, actions: AutomationActions) {
-    if (state.command) {
-        GroupTitle(stringResource(R.string.command_approval))
-        RowGroup {
-            GroupSwitchRow(
-                title = stringResource(R.string.command_ask_first),
-                detail = stringResource(R.string.command_ask_first_body),
-                icon = OzerIcons.CheckCircle,
-                checked = state.askFirst,
-                onChange = actions.onAskFirst,
-            )
-        }
-        return
+    GroupTitle(stringResource(if (state.command) R.string.command_approval else R.string.automation_page_before))
+    RowGroup {
+        GroupSwitchRow(
+            title = stringResource(R.string.command_ask_first),
+            detail = stringResource(
+                if (state.command) R.string.command_ask_first_body else R.string.automation_ask_first_body,
+            ),
+            icon = OzerIcons.CheckCircle,
+            checked = state.askFirst,
+            onChange = actions.onAskFirst,
+        )
     }
+    if (state.command) return
     GroupTitle(stringResource(R.string.automation_page_end))
     RowGroup {
         state.end?.let { end ->
