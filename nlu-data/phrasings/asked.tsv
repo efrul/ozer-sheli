@@ -1557,7 +1557,7 @@ calendar.add	תוסיף בלוז חזרה גנרלית ביום שני בארב�
 calendar.add	ארוסין של הבת שלי ב-27 באוגוסט בשבע בערב, זה חשוב לי שיהיה ביומן
 calendar.add	חברה מהצבא באה ביום שבת בשבע, תרשום
 calendar.add	יומן מחר שתיים קוסמטיקאית
-calendar.add	תקבע לי זמן ביומן לכתוב את התזה ביום ראשון מעשר עד אחת
+calendar.add.range	תקבע לי זמן ביומן לכתוב את התזה ביום ראשון מעשר עד אחת
 calendar.add	אפשר ליצור אירוע?
 calendar.add	ליצור אירוע בשם ניקיון לפסח ביום חמישי
 calendar.add	תכניס לי ליומן ״להתקשר לרואה חשבון״ ביום שני בעשר כאירוע
@@ -2964,7 +2964,7 @@ hebcal.today	מה היום בעברי
 hebcal.today	היום חנוכה?
 hebcal.today	כבר נכנס שבט?
 hebcal.today	איזה חודש עברי עכשיו
-hebcal.today	היום צריך לומר הלל?
+hebcal.prayer	היום צריך לומר הלל?
 hebcal.today	יש היום תחנון או שזה יום מיוחד בלוח
 hebcal.today	אומרים היום על הניסים?
 hebcal.today	מה התאריך, העברי
@@ -3286,7 +3286,7 @@ lists.show	ביום שישי בבוקר אני בשוק, תן לי את מה ש�
 lists.show	אפשר לקבל את רשימת הקניות על המסך בבקשה
 lists.show	מה מחכה לי ברשימת התיקונים בבית
 lists.show	תקריא לאט את רשימת המצרכים, אני רושם על דף
-lists.show	יש עגבניות ברשימה?
+lists.has	יש עגבניות ברשימה?
 lists.show	בדוק אם רשום שם נייר טואלט
 lists.show	תראי מה כתבתי לארוחת שישי
 lists.show	החברים מגיעים בשבת ואני לא זוכר מה תכננו לקנות למנגל
@@ -7463,7 +7463,7 @@ reminders.create	בבקשה ממך, אל תיתני לי לשכוח להדליק
 reminders.create	מע״מ ביום ראשון
 reminders.create	אורז, עשרים דקות, תזכיר
 reminders.create	אני מבקשת תזכורת ליום שלישי בבוקר, להביא את המרשם לבית מרקחת
-reminders.create	תור לאורתופד ב-8 בפברואר, תזכיר יום לפני
+calendar.add.alert	תור לאורתופד ב-8 בפברואר, תזכיר יום לפני
 reminders.create	אימון ב-19:30, תזכורת
 reminders.create	סבא בן שמונים ביום חמישי. תזכורת.
 reminders.create	כדור לחץ דם בשמונה
@@ -7761,7 +7761,7 @@ reminders.repeat	כל יום ראשון בבוקר בתשע לשלוח סטטו�
 reminders.repeat	כל רביעי בארבע וחצי שיעור גיטרה, תזכיר
 reminders.repeat	בימי שישי בשלוש להדליק מיחם
 reminders.repeat	תזכירי לי כל ערב בתשע להכין לילדים בגדים
-reminders.repeat	תזכורת שבועית לנקות את הפילטר ביום חמישי בחמש
+reminders.weekly_on	תזכורת שבועית לנקות את הפילטר ביום חמישי בחמש
 reminders.repeat	בכל שלישי ושישי בשבע להשקות את הגינה
 reminders.repeat	יום יום בשש בבוקר לעשות מתיחות
 reminders.repeat	תזכיר לי כל ראשון להביא חולצה לבנה לילדה בשבע
@@ -8778,7 +8778,7 @@ stopwatch.status	האם הסטופר פועל
 stopwatch.stop	עצור את מדידת הזמן
 stopwatch.stop	מספיק למדוד
 stopwatch.stop	הגעתי! תעצור את הזמן
-stopwatch.stop	סטופ לשעון העצר
+stopwatch.or_timer	סטופ לשעון העצר
 stopwatch.stop	תעצרי ותגידי כמה זמן
 stopwatch.stop	נגמר האימון, תסגור את הסטופר
 stopwatch.stop	סטופר די
@@ -8799,16 +8799,16 @@ stopwatch.stop	תפסיקי לתזמן
 stopwatch.stop	אני יוצא מהמים, עצור את הזמן
 stopwatch.stop	הפלאנק נגמר, תעצור
 stopwatch.stop	עצירה של הסטופר בבקשה
-stopwatch.stop	אשמח אם תעצור את שעון העצר
+stopwatch.or_timer	אשמח אם תעצור את שעון העצר
 stopwatch.stop	סיום ריצה, עצור סטופר
-stopwatch.stop	לכבות את שעון העצר
+stopwatch.or_timer	לכבות את שעון העצר
 stopwatch.stop	תקטע את המדידה
 stopwatch.stop	בטל סטופר
 stopwatch.stop	הילדים סיימו לסדר, תעצור
 stopwatch.stop	נרדמה סוף סוף, אפשר להפסיק את הסטופר
 stopwatch.stop	תסגור את הזמן
 stopwatch.stop	סטופ זמן
-stopwatch.stop	עצרי את שעון העצר עכשיו ותקריאי
+stopwatch.or_timer	עצרי את שעון העצר עכשיו ותקריאי
 stopwatch.stop	אין צורך בסטופר יותר
 stopwatch.stop	תוריד את השעון הרץ
 stopwatch.stop	ההפסקה נגמרה, תסיים את הספירה
@@ -11612,3 +11612,578 @@ calls.last	מי זה היה על הקו
 calls.last	מי זאת הייתה שהתקשרה קודם
 calendar.events	ספרו לי על היום שלי
 calendar.events	תספרי לנו על הפגישות שלנו השבוע
+lists.all	אילו רשימות יש לי בכלל
+lists.all	מה הרשימות שלי
+lists.all	כמה רשימות פתחתי
+lists.all	תראו לי את כל הרשימות
+lists.all	יש לי עוד רשימות חוץ מהקניות?
+lists.all	איזה רשימות שמורות אצלך
+lists.all	רשימות
+lists.all	שכחתי איך קראתי לרשימה, מה יש?
+lists.all	תגיד לי שמות של רשימות
+lists.all	את כל הרשימות בבקשה
+lists.all	אני רוצה לראות מה פתוח לי ברשימות
+lists.all	על אילו רשימות אני עובדת
+lists.all	תקריא את השמות של הרשימות שלי
+lists.all	יש לי בכלל רשימה אחת?
+lists.all	מה כל הרשימות שעשיתי
+lists.all	רשימות קיימות
+lists.all	בוא נראה איזה רשימות יצרנו
+lists.all	כל הרשימות שלנו
+lists.all	תזכירי לי אילו רשימות פתחתי השנה
+lists.all	לאן אפשר להוסיף דברים, איזה רשימות יש
+lists.all	מספר הרשימות
+lists.all	פירוט של כל הרשימות
+lists.all	אפשר לדעת איזה רשימות קיימות
+lists.has	יש כבר ביצים ברשימה?
+lists.has	רשמתי שמפו?
+lists.has	האם הקמח נמצא ברשימת הקניות
+lists.has	בדוק אם יש נייר טואלט ברשימה
+lists.has	לא זוכרת אם הוספתי בצל לרשימה
+lists.has	תבדקו שהסוללות רשומות
+lists.has	המרכך ברשימה?
+lists.has	שמתי תפוזים ברשימת הקניות או ששכחתי
+lists.has	ברשימה של הטיול יש קרם הגנה?
+lists.has	הדרכון מופיע ברשימת האריזה
+lists.has	יש אורז ברשימה או לא
+lists.has	מישהו כבר הוסיף קפה לרשימה?
+lists.has	תגידי, חומוס כתוב אצלנו ברשימה
+lists.has	צריך לדעת אם פיתות נמצאות ברשימה
+lists.has	האם רשמנו נרות לשבת
+lists.has	ברשימת המטלות יש לשלם ארנונה?
+lists.has	מלח כתוב?
+lists.has	יש לי טונה ברשימה כבר
+lists.has	תבדוק ברשימת הסופר אם יש סבון כלים
+lists.has	אבקת כביסה, היא ברשימה?
+lists.has	הוספנו מטען לרשימת הדברים לחופשה?
+lists.has	כבר יש עגבניות ברשימה נכון
+lists.has	לפני שאני מוסיף, יש שמן זית ברשימה?
+lists.has	תראה אם קורנפלקס מופיע ברשימה
+lists.has	האם ביקשתי לרשום גבינה צהובה
+lists.clear_done	תנקה מהרשימה את מה שכבר קניתי
+lists.clear_done	תמחקו את הדברים המסומנים
+lists.clear_done	להוריד את כל מה שסימנתי
+lists.clear_done	חזרתי מהסופר, תעיף את המסומנים
+lists.clear_done	הרשימה מלאה בדברים שכבר קנינו, תנקי אותם
+lists.clear_done	ניקוי פריטים מסומנים
+lists.clear_done	תשאיר ברשימה רק מה שעוד לא קניתי
+lists.clear_done	להעלים את מה שעשיתי מרשימת המטלות
+lists.clear_done	למחוק מה שסומן בווי
+lists.clear_done	תורידי את מה שיש עליו וי
+lists.clear_done	תסדר את הרשימה, בלי מה שכבר נקנה
+lists.clear_done	שיישאר רק מה שחסר
+lists.clear_done	לנקות מסומנים מרשימת הקניות
+lists.clear_done	כל מה שסימנו כבר לא צריך, תמחק
+lists.clear_done	את הפריטים שסומנו להוריד
+lists.clear_done	סיימתי לקנות, תנקו מה שסימנתי
+lists.clear_done	מחיקת מה שבוצע מהמשימות
+lists.clear_done	להסיר את כל מה שנקנה
+lists.clear_done	בבקשה תוציא מהרשימה את הדברים המסומנים בקו
+lists.clear_done	רוצה רשימה נקייה בלי המסומנים
+lists.empty	תרוקן את רשימת הקניות
+lists.empty	למחוק הכול מהרשימה
+lists.empty	אני רוצה להתחיל רשימה מאפס
+lists.empty	תנקו את כל הרשימה
+lists.empty	שהרשימה תהיה ריקה
+lists.empty	קנינו הכול, תרוקני
+lists.empty	לאפס את רשימת הקניות
+lists.empty	תמחקי את כל מה שיש ברשימה של הטיול
+lists.empty	ריקון רשימה
+lists.empty	תעיף הכול מרשימת הסידורים
+lists.empty	רשימת הקניות כבר לא רלוונטית, תנקה את כולה
+lists.empty	בוא נתחיל רשימת קניות חדשה, תמחק את מה שיש
+lists.empty	להוריד את כל הפריטים מהרשימה
+lists.empty	כל מה שברשימה לפח
+lists.empty	לנקות לגמרי את רשימת האריזה
+lists.empty	תרוקנו לי את הרשימה של המטלות
+lists.empty	מהרשימה תוציא הכול
+lists.empty	שום דבר ברשימה לא צריך יותר, תמחק הכול
+lists.empty	תאפסי את הרשימה
+lists.empty	בבקשה תמחקו את כל הפריטים של הסופר
+lists.delete	תמחק את הרשימה של הטיול
+lists.delete	אני לא צריכה יותר את רשימת האריזה
+lists.delete	להעיף את רשימת המתנות לגמרי
+lists.delete	מחיקת הרשימה מסיבה
+lists.delete	תבטלו את רשימת הספרים
+lists.delete	הרשימה של החתונה מיותרת, תמחקי אותה
+lists.delete	תוריד לי את הרשימה "לתקן בבית"
+lists.delete	רשימת חנוכה כבר לא צריך
+lists.delete	תעלים את הרשימה של הדירה
+lists.delete	לסגור את הרשימה של הפרויקט ולמחוק
+lists.delete	אפשר למחוק רשימה שלמה? את של הגן
+lists.delete	נגמר הטיול, תמחקו את הרשימה שלו
+lists.delete	תיפטר מרשימת הציוד
+lists.delete	הרשימה הישנה של המשרד, להסיר
+lists.delete	למחוק את רשימת המתכונים כולה
+lists.delete	שלא תהיה לי יותר רשימה בשם סידורים
+lists.delete	תמחק רשימה
+lists.delete	אני רוצה להיפטר מהרשימה של הסרטים
+lists.rename	תשנה את השם של הרשימה סידורים למטלות
+lists.rename	תקרא לרשימת הטיול אילת
+lists.rename	אני רוצה שם אחר לרשימה
+lists.rename	הרשימה של המסיבה, תקראו לה יום הולדת לנועם
+lists.rename	לשנות שם של רשימה
+lists.rename	במקום קניות שהרשימה תיקרא סופר
+lists.rename	שיניתי את דעתי, הרשימה תיקרא חופש
+lists.rename	תחליפי את הכותרת של הרשימה ציוד לאריזה
+lists.rename	שם חדש לרשימת הספרים: לקרוא בקיץ
+lists.rename	רשימת הדירה צריכה להיקרא שיפוץ
+lists.rename	איך משנים שם לרשימה
+lists.rename	תשנו לרשימה הזאת את השם לשבת
+lists.rename	רשימת המתנות, תשנה אותה לחנוכה
+lists.rename	אפשר לקרוא לרשימת העבודה בשם אחר
+lists.rename	מהיום הרשימה מטלות נקראת לעשות
+lists.rename	עדכון שם הרשימה משרד לעסק
+lists.move	תעבירו את הסוללות לרשימת הטיול
+lists.move	הקמח צריך להיות ברשימת השבת ולא בקניות
+lists.move	תעביר חלב מסידורים לקניות
+lists.move	שים את המטען ברשימת האריזה במקום ברשימת הקניות
+lists.move	לשלם ארנונה, תעבירי למטלות
+lists.move	להעביר פריט לרשימה אחרת
+lists.move	טעיתי, הנרות שייכים לרשימה של חנוכה
+lists.move	קח את הביצים מהרשימה הזאת ושים בסופר
+lists.move	את השמיכה תעביר לרשימה של הקמפינג
+lists.move	מעבר של סבון מרשימת הבית לקניות
+lists.move	המתנה לגננת לא בקניות, תעבירו אותה לסידורים
+lists.move	תעביר את לתקן ברז לרשימה של הבית
+lists.move	רשמתי נורות במקום הלא נכון, תעבירו לרשימת התיקונים
+lists.move	התרופות, לרשימה של בית המרקחת
+lists.move	תזיזי את הפיתות לרשימת המנגל
+lists.move	להעביר את העוגיות מהרשימה של שבת לרשימה של פורים
+lists.share	תשלח את רשימת הקניות לאשתי
+lists.share	אני רוצה לשתף את הרשימה
+lists.share	תעבירו את רשימת הקניות בוואטסאפ
+lists.share	שמישהו אחר ילך לסופר, תשלחי לו את הרשימה
+lists.share	שיתוף רשימת אריזה
+lists.share	תשתפו את הרשימה של הטיול עם החברים
+lists.share	איך שולחים את הרשימה למישהו
+lists.share	תשלח למיכל את מה שצריך לקנות
+lists.share	את הרשימה הזאת צריך לשלוח לבעלי
+lists.share	אפשר להעתיק את הרשימה ולשלוח
+lists.share	לשתף קניות
+lists.share	הילד בסופר, תשלחי לו מה יש ברשימה
+lists.share	תוציא לי את הרשימה כטקסט לשליחה
+lists.share	רשימת המטלות, תשלח אותה לצוות
+lists.share	שתפו בבקשה את מה שכתוב ברשימת הציוד
+lists.share	תפיצו את הרשימה לקבוצה
+notes.read	תקריא את הפתק של המתכון
+notes.read	מה כתוב בפתק על הדירה
+notes.read	מה רשמתי בפתק של הקוד לשער
+notes.read	תקראו לי את הפתק האחרון שלי
+notes.read	מה היה בפתק של הרופא
+notes.read	הפתק עם מידות הארון, מה כתוב בו
+notes.read	תגידי לי מה כתבתי בפתק רעיונות למתנות
+notes.read	קריאה של הפתק ״שיפוצים״
+notes.read	אני נוהג, תקריא לי את הפתק על הפגישה
+notes.read	תקרא מה יש בפתק של ההוצאות
+notes.read	מה הפתק של הווי-פיי אומר
+notes.read	תזכיר לי מה רשמתי בפתק על הביטוח
+notes.read	את הפתק ממש עכשיו בקול
+notes.read	תשמיע לי את הפתק של הברכה
+notes.read	אפשר לשמוע את הפתק עם השאלות למורה
+notes.read	מה בפתק האחרון
+notes.read	פתק חופשה, תקריאי
+notes.read	תקריאו את מה שכתבתי אתמול בפתק
+notes.read	רוצה לשמוע את הפתק של הנאום
+notes.read	מה כתוב לי בפתק מספרים חשובים
+calendar.cancel	תבטל לי את הפגישה עם המנהלת
+calendar.cancel	הישיבה של מחר התבטלה, תמחק
+calendar.cancel	תורידי מהיומן את התור לרופא עיניים
+calendar.cancel	לא הולכים להופעה, תמחקו מהיומן
+calendar.cancel	האימון ביום שלישי ירד
+calendar.cancel	למחוק אירוע מהיומן
+calendar.cancel	ביטלו לי את הראיון, תוריד אותו
+calendar.cancel	אני לא מגיע לאסיפת הדיירים, תמחק את זה מהיומן
+calendar.cancel	תמחקי את מה שיש ביומן מחר בעשר
+calendar.cancel	השיעור של דניאל מבוטל השבוע
+calendar.cancel	לבטל פגישה
+calendar.cancel	הטיסה בוטלה, להוריד מהיומן
+calendar.cancel	תעיפו מהיומן את הארוחה עם השכנים
+calendar.cancel	כבר לא צריך את הסדנה של יום חמישי
+calendar.cancel	הברית הייתה, תמחק אותה מלוח השנה
+calendar.cancel	מהיומן של יום ראשון תמחקו את הביקור אצל דודה רחל
+calendar.cancel	אירוע מחר בערב, תבטל
+calendar.cancel	המסיבה לא יוצאת לפועל, תוריד
+calendar.cancel	את התספורת של היום תבטלי
+calendar.cancel	תסיר את הכנס מלוח השנה
+calendar.cancel	בטלו את הפגישה עם הקבלן ביום שני
+calendar.move	תזיז את הפגישה עם המורה ליום רביעי
+calendar.move	הישיבה נדחתה בשעה
+calendar.move	תעבירי את התור לרופא לשבוע הבא
+calendar.move	הפגישה עם יואב תהיה בארבע ולא בשלוש
+calendar.move	לדחות את הארוחה למחר
+calendar.move	שינו לי את האימון לשש וחצי, תעדכן
+calendar.move	אפשר להזיז את המבחן ביומן ליום חמישי?
+calendar.move	הראיון עבר ליום שני בעשר
+calendar.move	תשנו את השעה של האסיפה לשמונה בערב
+calendar.move	המפגש של היום נדחה ליום אחר, ל-14 בינואר
+calendar.move	להקדים את הישיבה לתשע
+calendar.move	הביקור אצל סבתא עבר משבת ליום שישי
+calendar.move	תעדכנו שההופעה מתחילה בתשע
+calendar.move	את הפגישה של מחר תעביר למחרתיים
+calendar.move	הטיול נדחה בשבוע
+calendar.move	תקדים את השיעור בחצי שעה
+calendar.move	תזיזו לי את הפגישה של הבוקר לצהריים
+calendar.move	שינוי שעה של פגישה: אחת במקום שתים עשרה
+calendar.move	האירוע ביום ראשון צריך לעבור לשני
+calendar.move	לשנות מועד של תור לרופא שיניים ל-3 בפברואר
+calendar.free	יש לי זמן מחר בערב?
+calendar.free	אני פנוי ביום חמישי?
+calendar.free	מתי יש לי חלון השבוע ביום רביעי
+calendar.free	אפשר לקבוע איתי משהו ביום שני בצהריים?
+calendar.free	אני תפוס מחר בשלוש?
+calendar.free	מה הזמנים הפנויים שלי היום
+calendar.free	באיזו שעה מחר אין לי כלום
+calendar.free	היומן שלי פנוי ביום ראשון בבוקר?
+calendar.free	מתי אני יכולה להיפגש מחר
+calendar.free	יש מקום ביומן ביום שלישי
+calendar.free	אנחנו עסוקים בשישי בערב?
+calendar.free	פנוי מחר
+calendar.free	בודקים איתי פגישה ליום רביעי בעשר, אני פנויה?
+calendar.free	רווח בין פגישות היום
+calendar.free	איפה אפשר לדחוף עוד פגישה מחר
+calendar.free	אחרי איזו שעה אני משוחרר היום
+calendar.free	יש לי שעה חופשית ביום חמישי?
+calendar.free	מתי מסתיימות הפגישות שלי מחר ואני פנוי
+calendar.free	תבדוק אם ב-12 בינואר אני פנוי
+calendar.free	יש לי משהו שמתנגש מחר בחמש?
+calendar.add.range	תכניסו ליומן הרצאה מחר משש עד שמונה
+calendar.add.range	תרשום ישיבת הנהלה ביום שני מתשע עד אחת עשרה
+calendar.add.range	תקבעי לי חדר כושר ביום רביעי בין שבע לשמונה
+calendar.add.range	ליומן: משמרת מחר מארבע עד עשר בלילה
+calendar.add.range	אני עובדת ביום שישי משמונה עד אחת, תוסיפי ליומן
+calendar.add.range	שיעור פרטי של שעה מחר בחמש, תרשמו ביומן
+calendar.add.range	להוסיף ליומן יום עיון ב-12 בינואר מ-9:00 עד 16:00
+calendar.add.range	תקבע פגישה עם רואה החשבון מחר בעשר למשך חצי שעה
+calendar.add.range	תשמור לי ביומן את יום חמישי משתיים עד ארבע לכתיבה
+calendar.add.range	תוסיפו חזרה של המקהלה ביום ראשון משמונה עד עשר בערב
+calendar.add.range	סדנה בת שלוש שעות ביום שלישי בחמש, תכניס ליומן
+calendar.add.range	תרשמי שמירה בגן מחר משבע וחצי עד שמונה וחצי
+calendar.add.range	לקבוע שיחת ועידה מחר משלוש עד שלוש וחצי
+calendar.add.range	תחסמי לי ביומן מחר מתשע עד עשר
+calendar.add.range	תוסיף ביקור בית מיום שני בעשר ועד אחת
+calendar.add.range	תקבעו מפגש הורים ביום רביעי משבע עד תשע בערב
+calendar.add.range	אירוע ביומן מ-10 עד 12 מחר, קפה עם שירה
+calendar.add.range	תרשום לי תורנות ביום חמישי מאחת עד שלוש
+calendar.add.named_range	ישיבת צוות מחר מתשע עד עשר וחצי
+calendar.add.named_range	שיעור נהיגה ביום ראשון מארבע עד ארבע ארבעים
+calendar.add.named_range	מבחן במתמטיקה ביום שלישי בין תשע לשתים עשרה
+calendar.add.named_range	אסיפת הורים מחר משבע עד שמונה
+calendar.add.named_range	פגישה עם האדריכלית ביום רביעי בעשר למשך שעתיים
+calendar.add.named_range	אימון כדורסל מחר מחמש עד שש וחצי
+calendar.add.named_range	חתונה של אחיין ביום חמישי משבע עד חצות
+calendar.add.named_range	ארוחת צהריים עם נעמי היום משתים עשרה עד אחת
+calendar.add.named_range	הרצאה באוניברסיטה מחר בין ארבע לשש
+calendar.add.named_range	טיפול שיניים ביום שני מאחת עד שתיים
+calendar.add.named_range	שיחה עם המשקיעים מחר בשלוש למשך ארבעים דקות
+calendar.add.named_range	ביקור של הטכנאי מחר בין שמונה לשתים עשרה
+calendar.add.named_range	קורס עזרה ראשונה ביום שישי משמונה עד אחת
+calendar.add.named_range	מסיבת סיום ביום ראשון מחמש עד שבע
+calendar.add.named_range	ראיון ביום רביעי מאחת עשרה עד שתים עשרה
+calendar.add.named_range	יום הורים ביום שני בין ארבע לשמונה
+calendar.add.alert	תרשום ביומן ראיון מחר בתשע ותזכיר לי שעה קודם
+calendar.add.alert	פגישה ביום שני בשתיים, ותזכירי לי עשרים דקות לפני
+calendar.add.alert	תוסיפו ליומן טיסה ביום חמישי בשש בבוקר עם תזכורת ארבע שעות לפני
+calendar.add.alert	תור לרופא ב-9 בינואר בעשר, תזכורת יום לפני
+calendar.add.alert	ליומן הופעה בשבת בתשע בערב ותתריעו שעתיים לפני
+calendar.add.alert	תקבעי לי ישיבה מחר באחת עם התראה עשר דקות מראש
+calendar.add.alert	אסיפה ביום רביעי בשמונה ותזכירו לי חצי שעה לפני שמתחיל
+calendar.add.alert	להוסיף מבחן ביום ראשון בתשע ולהזכיר לי יום קודם
+calendar.add.alert	תכניסי ליומן תספורת מחר בארבע עם תזכורת רבע שעה לפני
+calendar.add.alert	שיעור פסנתר ביום שלישי בחמש ותזכיר לי שעה לפני לצאת
+calendar.add.alert	תרשמי ארוחת ערב אצל ההורים ביום שישי בשבע ותזכירי שעתיים לפני
+calendar.add.alert	פגישת זום מחר באחת עשרה עם תזכורת חמש דקות לפני
+calendar.add.alert	תוסיף את החתונה של ליאור ב-20 בינואר בשבע ותזכיר לי יומיים לפני
+calendar.add.alert	ראיון עבודה ביום שני בעשר, תנו לי התראה שעה לפני
+calendar.add.alert	לקבוע בדיקת דם מחר בשבע ולהזכיר לי ערב לפני
+calendar.add.days	אנחנו באילת מיום רביעי עד שבת, תרשום ביומן
+calendar.add.days	חופשת לידה מ-1 בפברואר עד 9 במאי
+calendar.add.days	מילואים מיום ראשון עד יום חמישי הבא
+calendar.add.days	תוסיפי ליומן נסיעה ללונדון מ-12 עד 19 במרץ
+calendar.add.days	הילדים בקייטנה מ-1 עד 21 ביולי
+calendar.add.days	כנס בירושלים מיום שני עד יום רביעי
+calendar.add.days	תרשמו שאני בחופש מ-3 בינואר עד 7 בינואר
+calendar.add.days	תסמן ביומן השתלמות מיום ראשון עד יום שלישי
+calendar.add.days	טיול שנתי מיום שלישי עד יום חמישי
+calendar.add.days	חופש פסח מ-15 באפריל עד 28 באפריל
+calendar.add.days	ההורים מתארחים אצלנו מיום חמישי עד מוצאי שבת
+calendar.add.days	ליומן: אבל אצל השכנים מיום שני עד יום ראשון
+calendar.add.days	סמינר מ-10 עד 12 בינואר
+calendar.add.days	נופש משפחתי ממחר עד יום ראשון
+calendar.add.days	תכניס ליומן תקופת מבחנים מ-24 בינואר עד 18 בפברואר
+reminders.hebrew_monthly	תזכירו לי בכל ט״ו לחודש העברי להתקשר לסבא
+reminders.hebrew_monthly	כל ראש חודש תזכיר לי להפריש מעשר
+reminders.hebrew_monthly	תזכירי לי בכ״ה בכל חודש עברי לקנות נרות
+reminders.hebrew_monthly	פעם בחודש, בי״ד לפי העברי, להזכיר לי לברך על הלבנה
+reminders.hebrew_monthly	תזכורת לכל ראש חודש לומר הלל
+reminders.hebrew_monthly	אני רוצה תזכורת בכל א׳ בחודש העברי לשלם לגמ״ח
+reminders.hebrew_monthly	בז׳ של כל חודש עברי תזכיר לי לברך על הלבנה
+reminders.hebrew_monthly	תזכורת חודשית לפי הלוח העברי, בכ״ט
+reminders.hebrew_monthly	כל חודש ביום העשירי העברי להזכיר לי את האזכרה
+reminders.hebrew_monthly	בכל ראש חודש תזכירו לנו על סעודה משפחתית
+reminders.hebrew_monthly	תזכיר לי ב-15 לכל חודש עברי לשלוח תרומה
+reminders.hebrew_monthly	שתהיה לי תזכורת בכל ער״ח ללכת לכותל
+reminders.hebrew_monthly	תזכורת קבועה בי״ג לחודש העברי
+reminders.hebrew_monthly	כל חודש עברי בכ׳ בו להזכיר לי חיוב
+reminders.two	תזכירי לי לשתות מים בעשר ולאכול בשתים עשרה
+reminders.two	בשבע להוציא את הכלב ובשמונה להעיר את הילדים, תזכיר לי
+reminders.two	תזכירו לי מחר בתשע להתקשר לבנק ובאחת לאסוף את החבילה
+reminders.two	להזכיר לי לכבות את התנור בשש ולהוציא את העוגה בשש ועשרה
+reminders.two	שתי תזכורות: ב-10 לשלוח דוח וב-14 להתקשר לדנה
+reminders.two	תזכיר לי לקחת כדור בשמונה וגם להזמין תור בתשע
+reminders.two	היום בחמש לאסוף את יעל ובשבע לקנות לחם, תזכירו לי
+reminders.two	תזכירי לי ביום ראשון בעשר לשלם חשמל ובאחת עשרה לשלם מים
+reminders.two	אני צריך תזכורת לתדלק בשלוש ועוד אחת להתקשר למוסך בארבע
+reminders.two	תזכיר לי מחר בשמונה לקחת מסמכים ובעשר לחתום על החוזה
+reminders.two	להזכיר לנו להדליק את הדוד בארבע ולכבות אותו בחמש
+reminders.two	תזכיר לי להפשיר עוף בצהריים ולהתחיל לבשל בארבע
+reminders.two	תזכירי לי בשתיים לצלצל לאחותי ובשלוש לצאת לגן
+reminders.before_event	שבוע לפני החתונה של שירה תזכיר לי לקנות מתנה
+reminders.before_event	יום לפני הטיסה תזכירו לי לעשות צ׳ק אין
+reminders.before_event	תזכירי לי שלושה ימים לפני יום ההולדת של איתי להזמין עוגה
+reminders.before_event	להזכיר לי לגהץ חולצה יום לפני הראיון
+reminders.before_event	יומיים לפני הטיול אני צריכה תזכורת לארוז
+reminders.before_event	תזכיר לי להכין שאלות יום לפני הפגישה עם המורה
+reminders.before_event	לפני האזכרה של סבתא, שבוע לפני, תזכירו לי להודיע לכולם
+reminders.before_event	שבועיים לפני הברית להזמין אולם, תזכיר לי
+reminders.before_event	חודש לפני בר המצווה תזכירי לי לשלוח הזמנות
+reminders.before_event	יום לפני התור לרופא תזכירו לי לקחת הפניה
+reminders.before_event	תזכיר לי לקנות פרחים יום לפני יום הנישואין
+reminders.before_event	יומיים לפני המבחן שלי להתחיל לחזור
+reminders.before_event	שבוע לפני שיש לי ניתוח תזכיר לי לעשות בדיקות דם
+reminders.before_event	להזכיר לי לשלם מקדמה עשרה ימים לפני המסיבה
+reminders.move	תדחה לי את התזכורת על הכביסה למחר
+reminders.move	את התזכורת של ארנונה תעבירו ליום ראשון
+reminders.move	התזכורת לרופא, שתהיה בחמש ולא בארבע
+reminders.move	תזיזי את התזכורת בשעה
+reminders.move	לא עכשיו, תדחו את התזכורת לערב
+reminders.move	לשנות את השעה של התזכורת להתקשר לאמא
+reminders.move	תזכורת הזבל צריכה להיות מחר בבוקר
+reminders.move	תעביר את התזכורת הקרובה למחרתיים
+reminders.move	אפשר לדחות את התזכורת של הכדור בחצי שעה
+reminders.move	התזכורת על החשמל, תזיז אותה ליום חמישי
+reminders.move	דחיית תזכורת לשעה שמונה
+reminders.move	תשנו את התזכורת של המוסך ל-10 בינואר
+reminders.move	במקום היום, שהתזכורת לשלם תהיה מחר
+reminders.move	להקדים את התזכורת של הגן לשתיים
+reminders.again	תזכיר לי שוב בעוד עשר דקות
+reminders.again	עוד לא, תזכירו לי עוד מעט
+reminders.again	אני לא יכולה עכשיו, תזכירי שוב בעוד שעה
+reminders.again	נודניק לתזכורת
+reminders.again	תזכיר את זה שוב מאוחר יותר
+reminders.again	תחזור אליי עם זה בעוד רבע שעה
+reminders.again	שוב בעוד חמש דקות
+reminders.again	תזכירו לי את אותו הדבר שוב בערב
+reminders.again	לא הספקתי, תזכיר לי עוד פעם מחר
+reminders.again	לדחות את מה שהזכרת עכשיו בעשרים דקות
+reminders.again	את התזכורת הזאת שוב בעוד חצי שעה
+reminders.again	תגידי לי שוב עוד שעתיים
+reminders.done	כבר התקשרתי לרופא, אפשר לסמן
+reminders.done	שילמתי את הארנונה, תמחק את התזכורת
+reminders.done	עשיתי את זה
+reminders.done	לקחתי את הכדור
+reminders.done	הוצאתי את הזבל, סיימתי
+reminders.done	בוצע
+reminders.done	תסמני שהתקשרתי לאמא
+reminders.done	התזכורת על הבנק טופלה
+reminders.done	סיימתי עם מה שהזכרת לי
+reminders.done	את לקנות נורה כבר עשיתי
+reminders.done	לסמן את התזכורת כבוצעה
+reminders.done	זה מאחוריי, תוריד את התזכורת
+reminders.done	כבר שלחתי את הטופס
+reminders.done	הספקתי, לא צריך להזכיר לי יותר
+reminders.twice	תזכיר לי לקחת אנטיביוטיקה בשמונה בבוקר ובשמונה בערב
+reminders.twice	פעמיים ביום לשים טיפות בעיניים, תזכירי לי
+reminders.twice	כל יום בשבע ובשבע בערב להאכיל את החתול
+reminders.twice	תזכירו לי מחר בעשר ובארבע לשתות מים
+reminders.twice	תזכורת בוקר וערב למדוד לחץ דם
+reminders.twice	אני צריך לקחת ויטמין בצהריים ובלילה, תזכיר לי כל יום
+reminders.twice	להזכיר לי באחת ובחמש להוציא את הכלב
+reminders.twice	כל יום פעמיים להזכיר לי לעשות תרגילים לגב
+reminders.twice	תזכירי לי היום בשלוש ובשש להתקשר לאבא
+reminders.twice	בשמונה וגם בעשר תזכיר לי לבדוק את התנור
+reminders.twice	בימי חול בתשע ובשתיים להזכיר לי הפסקה
+reminders.twice	תזכורת יומית בשש ובשמונה בערב לתת תרופה לילד
+reminders.other_repeat	תזכיר לי ביום שני הראשון של כל חודש לשלם לגן
+reminders.other_repeat	ביום חמישי האחרון בחודש להזכיר לי ישיבת ועד
+reminders.other_repeat	כל יום ראשון השני של החודש תזכירו לי על הפח הירוק
+reminders.other_repeat	תזכורת ליום רביעי השלישי בכל חודש
+reminders.other_repeat	להזכיר לי בשבת הראשונה של כל חודש להתקשר לדודה
+reminders.other_repeat	ביום שישי האחרון של כל חודש תזכירי לי לקנות פרחים
+reminders.other_repeat	פעם בחודש, ביום שלישי הראשון, תזכורת לפגישת צוות
+reminders.other_repeat	תזכיר לי בראשון האחרון של החודש להגיש דוח
+alarm.twice	תעיר אותי בשש וגם בשש ועשרים
+alarm.twice	שני שעונים, אחד לחמש ואחד לחמש וחצי
+alarm.twice	אני ישן חזק, תשים שעון לשבע ולשבע ורבע
+alarm.twice	שעון מעורר לשש ועשר דקות אחריו עוד אחד, לשש ועשרה
+alarm.twice	תעירי אותי ב-6:00 וב-6:15
+alarm.twice	לכוון השכמה לשבע ולשמונה
+alarm.twice	מחר צריך לקום בחמש ובחמש ורבע, תכוון שניהם
+alarm.twice	תעירו אותי בשמונה ואם לא קמתי אז גם בשמונה ורבע
+alarm.twice	שעונים מעוררים לשש וחצי ולשבע
+alarm.twice	תכווני לי מעורר לארבע וחצי ולחמש
+alarm.twice	פעמיים מחר בבוקר, בשבע ובשבע וחצי
+alarm.twice	תשים אזעקה לשש ולשש וחמישה
+alarm.dismiss_all	מחר חופש, תבטלו את כל השעונים
+alarm.dismiss_all	אני לא רוצה שום שעון מעורר
+alarm.dismiss_all	להוריד את כל השעונים המעוררים
+alarm.dismiss_all	תכבי את כל ההשכמות של מחר
+alarm.dismiss_all	בטל את כולם, את השעונים
+alarm.dismiss_all	אין יותר עבודה, תמחק את כל השעונים המעוררים
+alarm.dismiss_all	למחוק שעונים מעוררים, כולם
+alarm.dismiss_all	שאף שעון לא יצלצל מחר
+alarm.dismiss_all	לנקות את כל האזעקות מהשעון
+alarm.dismiss_all	שלא יהיה שום שעון מופעל
+alarm.dismiss_all	תוריד לי את כל המעוררים
+alarm.dismiss_all	ביטול כל השעונים
+timer.add	תוסיף עוד חמש דקות לטיימר
+timer.add	האורז עוד לא מוכן, תאריך את הטיימר בשתי דקות
+timer.add	עוד רבע שעה בטיימר
+timer.add	תאריכי את הטיימר של הפסטה בשלוש דקות
+timer.add	הטיימר קצר מדי, תוסיפו לו עשר דקות
+timer.add	להאריך טיימר בחצי דקה
+timer.add	תן לעוגה עוד עשר דקות
+timer.add	לטיימר של הביצים תוסיפי דקה
+timer.add	עוד דקה לטיימר
+timer.add	תוסיפו זמן לטיימר, שבע דקות
+timer.add	שהטיימר ימשיך עוד עשרים דקות
+timer.add	להוסיף לטיימר של הכביסה חצי שעה
+timer.add	אפשר עוד שתי דקות על הטיימר?
+timer.pause	תעצור רגע את הטיימר, נמשיך אחר כך
+timer.pause	השהה את הטיימר
+timer.pause	תקפיאי את הטיימר של הבצק
+timer.pause	לעשות הפסקה בטיימר
+timer.pause	תמשיך את הטיימר מאיפה שעצר
+timer.pause	אפשר לחדש את הטיימר
+timer.pause	פאוזה לטיימר
+timer.pause	חזרתי, תמשיכי את הטיימר
+timer.pause	תשהו את הספירה לאחור
+timer.pause	הטיימר בהשהיה, להמשיך
+timer.pause	רגע אחד, להקפיא את הטיימר
+timer.pause	להפעיל שוב את הטיימר שעצרתי
+time.in	מה השעה עכשיו בניו יורק
+time.in	אפשר להתקשר עכשיו ללוס אנג׳לס או שישנים שם
+time.in	איזו שעה בלונדון
+time.in	כמה השעה בטוקיו
+time.in	בפריז כבר לילה?
+time.in	שעון מקומי בבנגקוק
+time.in	אח שלי במלבורן, מה השעה אצלו
+time.in	השעה במיאמי
+time.in	מה הפרש השעות עם ברלין
+time.in	באיזו שעה הם עכשיו בטורונטו
+time.in	מאוחר עכשיו ברומא?
+time.in	השעה בדובאי ברגע זה
+time.in	תגידי לי מה השעה אצל הילדים בבוסטון
+time.in	לכמה מראה השעון במוסקבה
+time.in	בהונג קונג יום או לילה עכשיו
+time.in	איפה הם מבחינת שעות, בסידני
+hebcal.prayer	יש תחנון היום?
+hebcal.prayer	אומרים מחר תחנון או שלא
+hebcal.prayer	היום לא אומרים תחנון נכון?
+hebcal.prayer	צריך להגיד הלל מחר בבוקר?
+hebcal.prayer	זה הלל שלם או חצי הלל היום
+hebcal.prayer	שכחתי, אומרים יעלה ויבוא היום?
+hebcal.prayer	ממתי מתחילים ותן טל ומטר
+hebcal.prayer	אומרים כבר משיב הרוח?
+hebcal.prayer	מה אומרים עכשיו, מוריד הטל או מוריד הגשם
+hebcal.prayer	תחנון בל״ג בעומר
+hebcal.prayer	האם בט״ו באב אומרים תחנון
+hebcal.prayer	בערב שבת אומרים תחנון במנחה
+hebcal.prayer	אני שליח ציבור, יש תחנון היום?
+hebcal.prayer	ותן ברכה או ותן טל ומטר עכשיו
+hebcal.prayer	עד איזה תאריך אומרים מוריד הגשם
+hebcal.prayer	יש הלל בראש חודש אייר?
+hebcal.month	מתי מולד הלבנה הבא
+hebcal.month	המולד של החודש
+hebcal.month	אפשר כבר לברך על הלבנה?
+hebcal.month	עד איזה לילה אפשר קידוש לבנה
+hebcal.month	מתי אפשר לעשות ברכת הלבנה החודש
+hebcal.month	שבת מברכים מתי
+hebcal.month	באיזו שבת מברכים את חודש אדר
+hebcal.month	הגבאי צריך את המולד, מתי הוא
+hebcal.month	השנה מעוברת או רגילה?
+hebcal.month	יש השנה שני אדרים?
+hebcal.month	מתי השמיטה הבאה
+hebcal.month	איזו שנה בשמיטה אנחנו
+hebcal.month	שנת שמיטה הבאה, מתי זה
+hebcal.month	מתי התקופה, לא לשתות מים
+hebcal.month	תקופת ניסן מתי
+hebcal.month	זמן קידוש לבנה
+date.since	כמה ימים עברו מ-7 באוקטובר 2023
+date.since	לפני כמה שנים היה 14 במאי 1948
+date.since	כמה זמן חלף מאז 1 בינואר 2020
+date.since	התחתנו ב-12 ביוני 2008, כמה שנים עברו
+date.since	כמה שבועות עברו מה-10 בנובמבר
+date.since	אני בעבודה מאז 3 בספטמבר 2019, כמה זמן זה
+date.since	מ-20 באוגוסט עד היום כמה ימים
+date.since	הפסקתי לעשן ב-5 במרץ, כמה ימים עברו
+date.since	כמה חודשים אנחנו גרים פה מאז 15 ביולי 2024
+date.since	מאז 11 בספטמבר 2001 כמה שנים
+date.since	כמה ימים אני בדיאטה מ-1 בדצמבר
+date.since	עברו כמה חודשים מ-9 באפריל
+date.age	מי שנולד ב-1960 בן כמה היום
+date.age	נולדתי ב-4 ביולי 1982, כמה אני
+date.age	ילידת 1995 בת כמה עכשיו
+date.age	בן כמה תינוק שנולד ב-10 במרץ 2025
+date.age	כמה שנים יש למי שנולדה ב-1948
+date.age	אם נולדת ב-2010 אז בן כמה אתה השנה
+date.age	הנכד נולד ב-22 בנובמבר 2019, בן כמה הוא
+date.age	שנת לידה 1971, מה הגיל
+date.age	ילידי 2008 בני כמה
+date.age	הסבא נולד ב-1937, בן כמה הוא היום
+date.age	חישוב גיל לפי תאריך לידה 6.2.1999
+date.month_days	כמה ימים בחודש יולי
+date.month_days	פברואר השנה 28 או 29 ימים
+date.month_days	בספטמבר יש 30 או 31 ימים
+date.month_days	כמה ימים יש בחודש מרץ
+date.month_days	אפריל נגמר ב-30 או ב-31?
+date.month_days	כמה ימים יש לינואר
+date.month_days	מספר הימים בנובמבר
+date.month_days	כמה ימים היו בפברואר 2024
+date.month_days	אוגוסט, כמה ימים יש בו
+date.month_days	יוני זה 30 יום?
+calc.change	כמה עולה חולצה של 120 שקל אחרי 30 אחוז הנחה
+calc.change	350 בהנחה של 20 אחוז
+calc.change	יש פה מבצע 40 אחוז על 299, כמה יוצא
+calc.change	המחיר 1500 בלי מע״מ, כמה זה עם 18 אחוז
+calc.change	חשבון של 210 שקל עם טיפ 12 אחוז
+calc.change	שכר דירה 4200 עלה ב-5 אחוז, כמה עכשיו
+calc.change	כמה אשלם על נעליים ב-450 עם 15% הנחה
+calc.change	להוסיף 18 אחוז מע״מ ל-800
+calc.change	890 פחות הנחה של 10 אחוז
+calc.change	קיבלתי 25 אחוז הנחת עובד על 640 שקל
+calc.change	כמה יוצא 75 שקל פלוס 10 אחוז שירות
+calc.change	מקרר ב-3990 עם 7 אחוז הנחה
+calc.split	היינו שישה ויצא 480 שקל, כמה כל אחד
+calc.split	לחלק 95 שקל בין 5 ילדים
+calc.split	המתנה עלתה 700, אנחנו 14, כמה לכל אחד
+calc.split	חשבון של 312 בין ארבעה
+calc.split	כמה יוצא לאדם אם שילמנו 1250 ואנחנו חמישה
+calc.split	תחלקו 60 סוכריות ל-12 ילדים
+calc.split	480 שקל דלק לחלק לשלושה
+calc.split	כל אחד מהשותפים, כמה הוא משלם מתוך 5400? אנחנו 3
+calc.split	פיצה ב-84 שקל לשבעה אנשים
+calc.split	תחלק את הסכום 2000 ל-8 משפחות
+calc.split	מסעדה 390 שקל, היינו שלושה זוגות
+reminders.weekly_on	תזכורת שבועית לקחת ויטמין D ביום ראשון בשמונה
+reminders.weekly_on	תעשו לי תזכורת שבועית ביום רביעי בחמש להוציא מיחזור
+reminders.weekly_on	אני צריכה תזכורת שבועית לשלוח למנהל את השעות, ביום חמישי בארבע
+reminders.weekly_on	רימיינדר שבועי לשבת בתשע בערב, להתקשר להורים
+reminders.weekly_on	פעם בשבוע ביום שני תזכירי לי לבדוק שמן ברכב
+reminders.weekly_on	תזכורת שבועית על החוג של נועם, יום שלישי ארבע וחצי
+reminders.weekly_on	להגדיר תזכורת שבועית ליום שישי באחת עשרה, חלות
+reminders.weekly_on	תזכורת שבועית: להשקות עציצים ביום שלישי בשבע
+reminders.weekly_on	שבועית ביום ראשון בעשר תזכיר לי פגישת צוות
+reminders.weekly_on	תפתח תזכורת שבועית להחליף מצעים ביום חמישי
+reminders.weekly_on	תזכורת שבועית בכל שני לנקות את האקווריום
+reminders.weekly_on	רוצה תזכורת שבועית, יום רביעי בצהריים, לשלם לעוזרת
+stopwatch.or_timer	תעצרי לי את שעון העצר
+stopwatch.or_timer	שעון העצר, תפסיק
+stopwatch.or_timer	כבה את שעון העצר בבקשה
+stopwatch.or_timer	סיימתי לרוץ, תעצור את שעון העצר
+stopwatch.or_timer	מספיק עם שעון העצר
+stopwatch.or_timer	תעצרו את השעון עצר
+stopwatch.or_timer	שעון עצר סטופ
+stopwatch.or_timer	להפסיק שעון עצר
+stopwatch.or_timer	אפשר לעצור את שעון העצר?
+stopwatch.or_timer	תבטלי את שעון העצר שהפעלתי
