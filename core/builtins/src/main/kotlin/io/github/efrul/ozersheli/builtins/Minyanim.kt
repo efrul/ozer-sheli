@@ -310,7 +310,7 @@ object ShulNames {
  * the nearest first.
  *
  * Answers `text` ("מנחה הקרובה: היום ב-16:20, באוהל משה, בעוד 25 דקות."), `count`, and for the first one `prayer`,
- * `prayerName`, `shul`, `shulId`, `time`, `date`, `at`, `where` ("באוהל משה") and with `before` also `remindAt` and `remindText`. `items` are all
+ * `prayerName`, `shul`, `shulId`, `time`, `date`, `at`, `where` ("באוהל משה") and with `before` also `remindAt`, `remindText` and `wakeText`. `items` are all
  * of them when there are several: `title` (the synagogue), `detail`, `time`. With none, `count` is 0 and `text` says why:
  * nothing was saved, nobody knows the synagogue, or it has no such prayer; and `none` says the same in a word: `empty`,
  * `shul`, `prayer`, `time`, `position` (it was not saved where any of them is) or `near` (none is near).
@@ -368,14 +368,10 @@ class MinyanNext(
                 if (before > 0) {
                     val remindAt = first.at.toLocalDateTime().minusSeconds(before)
                     put("remindAt", ParamValues.formatDateTime(remindAt))
-                    put(
-                        "remindText",
-                        "כיוונתי תזכורת: ${HebrewText.dateTime(
-                            remindAt,
-                            context.now,
-                        )}, ${HebrewText.duration(before)} לפני " +
-                            "${first.rule.prayer.label} ${ShulNames.at(first.rule.shul)}.",
-                    )
+                    val ahead = HebrewText.dateTime(remindAt, context.now) + ", ${HebrewText.duration(before)} לפני " +
+                        "${first.rule.prayer.label} ${ShulNames.at(first.rule.shul)}."
+                    put("remindText", "כיוונתי תזכורת: $ahead")
+                    put("wakeText", "כיוונתי השכמה: $ahead")
                 }
                 if (items.size > 1) put("items", items.map { item(it, prayer, context.zoned) })
             },
@@ -448,8 +444,15 @@ class MinyanNext(
         )
     }
 
-    private fun none(text: String, why: String) =
-        BuiltinResult(data = mapOf("text" to text, "remindText" to text, "count" to 0L, "none" to why))
+    private fun none(text: String, why: String) = BuiltinResult(
+        data = mapOf(
+            "text" to text,
+            "remindText" to text,
+            "wakeText" to text,
+            "count" to 0L,
+            "none" to why,
+        ),
+    )
 
     /** "מנחה הקרובה: היום ב-16:20, באוהל משה, בעוד 25 דקות. אחריה: ב-16:40 בהיכל שלמה." */
     private fun text(
