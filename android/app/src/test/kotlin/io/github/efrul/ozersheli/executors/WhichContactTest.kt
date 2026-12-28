@@ -2,12 +2,16 @@ package io.github.efrul.ozersheli.executors
 
 import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.Failures
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.platform.ContactChoices
 import io.github.efrul.ozersheli.platform.ContactPhone
 import io.github.efrul.ozersheli.platform.ContactSource
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.platform.Unattended
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -205,6 +209,21 @@ class WhichContactTest {
     }
 
     @Test
+    fun `an automation has nobody to ask which one, so it fails`() = runTest {
+        suspend fun alone(vararg args: Pair<String, Any?>) =
+            withContext(Unattended("שבת שלום")) { find.invoke(mapOf(*args), BuiltinContext(now)) }
+
+        val two = alone("query" to "נועם")
+        assertFalse(two.ok)
+        assertEquals(ContactsFind.WHICH, two.error)
+        assertEquals(R.string.fail_which_contact, Failures.text(two.error))
+        assertEquals("no such number", ContactsFind.WHICH, alone("query" to "יעל", "line" to "work").error)
+        assertEquals("0521112222", alone("query" to "נועם לוי").data["phone"])
+        assertEquals("nobody by that name", false, alone("query" to "מישהו אחר לגמרי").data["found"])
+        assertEquals("in a conversation it asks", true, find("נועם")["ambiguous"])
+    }
+
+    @Test
     fun `two contacts by the same full name are told apart by where, not with a broken question`() = runTest {
         val twice = listOf(
             ContactPhone(1, "נועם לוי", "0521112222", primary = false, kind = "נייד"),
@@ -243,6 +262,52 @@ class WhichContactTest {
         assertEquals(true, data["ambiguous"])
         assertEquals("לאיזה נועם לוי? יש שני מספרים, בנייד ובבית.", data["text"])
         assertEquals(2, (data["items"] as List<*>).size)
+    }
+
+    @Test
+    fun `אבא is nobody called Avi, and who says אבי may mean their father`() = runTest {
+        val others = listOf(
+            ContactPhone(1, "אבי לוי", "0521112222", primary = false),
+            ContactPhone(2, "אמיר כהן", "0533334444", primary = false),
+        )
+        val without = ContactsFind(ContactsDirectory(Contacts(others), Memory()))
+        for (word in listOf("אבא", "אמא")) {
+            assertEquals(word, false, without.invoke(mapOf("query" to word), BuiltinContext(now)).data["found"])
+        }
+        val more = others + ContactPhone(3, "אבא נייד", "0545556666", primary = false)
+        val both = ContactsFind(ContactsDirectory(Contacts(more), Memory()))
+        val dad = both.invoke(mapOf("query" to "אבא"), BuiltinContext(now)).data
+        assertEquals("אבא נייד" to false, dad["name"] to dad["ambiguous"])
+        val father = ContactsFind(ContactsDirectory(Contacts(more.drop(1)), Memory()))
+        assertEquals("אבא נייד", father.invoke(mapOf("query" to "אבי"), BuiltinContext(now)).data["name"])
+    }
+
+    @Test
+    fun `the number for WhatsApp is without an extension`() = runTest {
+        val clinic = listOf(ContactPhone(1, "מרפאה", "03-5551234,,12", primary = false))
+        val data = ContactsFind(ContactsDirectory(Contacts(clinic), Memory()))
+            .invoke(mapOf("query" to "מרפאה"), BuiltinContext(now)).data
+        assertEquals("+97235551234", data["intl"])
+        assertEquals("a call goes to the extension", "03-5551234,,12", data["phone"])
+    }
+
+    @Test
+    fun `a contact that is saved twice with one number is not asked about`() = runTest {
+        val twice = listOf(
+            ContactPhone(1, "דני כהן", "0521112222", primary = false),
+            ContactPhone(5, "דני כהן", "+972-52-111-2222", primary = false),
+        )
+        suspend fun ask(contacts: List<ContactPhone>) =
+            ContactsFind(ContactsDirectory(Contacts(contacts), Memory()))
+                .invoke(mapOf("query" to "דני כהן"), BuiltinContext(now)).data
+
+        val one = ask(twice)
+        assertEquals(false, one["ambiguous"])
+        assertEquals("0521112222", one["phone"])
+        val other = ContactPhone(6, "דני כהן", "035553333", primary = false)
+        val two = ask(twice + other)
+        assertEquals("with another number it is", true, two["ambiguous"])
+        assertEquals("לאיזה דני כהן? יש שני מספרים, במספר 052-111-2222 ובמספר 03-555-3333.", two["text"])
     }
 
     @Test

@@ -120,10 +120,13 @@ internal object CallLines {
      * "+" is no part of the number, and another number is dialed. What comes after a pause of the dialer is left out.
      */
     fun dialed(raw: String): String {
-        val main = raw.substringBefore(',').substringBefore(';')
+        val main = main(raw)
         val keys = main.filter { it.isDigit() || it in "+*#" }
         return grouped(main) ?: if (keys.startsWith("00")) "+" + keys.drop(2) else keys
     }
+
+    /** [raw] without what is dialed after a pause, such as an extension: "03-5551234" of "03-5551234,,12". */
+    fun main(raw: String): String = raw.substringBefore(',').substringBefore(';')
 
     private fun grouped(raw: String): String? {
         val digits = raw.filter(Char::isDigit)
@@ -265,7 +268,7 @@ class CallLogFind(private val calls: CallHistory) : Builtin {
     /** The calls whose cached name ranks best for [query]: all of them when several contacts share that rank. */
     private fun byName(calls: List<CallEntry>, query: String): List<CallEntry> {
         val key = ContactsDirectory.normalize(query)
-        val keys = listOf(key) + ContactsDirectory.RELATIONS.firstOrNull { key in it }.orEmpty()
+        val keys = ContactsDirectory.alike(key)
         val scored = calls.mapNotNull { call ->
             val name = call.name ?: return@mapNotNull null
             val score = keys.maxOf { ContactsDirectory.rank(it, name) }

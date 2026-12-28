@@ -23,7 +23,9 @@ import io.github.efrul.ozersheli.platform.DeclaredActions
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.PhoneLine
 import io.github.efrul.ozersheli.platform.Screens
+import io.github.efrul.ozersheli.platform.Unattended
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
@@ -151,24 +153,37 @@ class PhoneDial(
     }
 
     /**
-     * The keys to press in [said], written as digits or said: as one number ("עשרים ושתיים") or key after key ("אחת
-     * שתיים שלוש", "שלוש ואז ארבע", "5 סולמית"). Null when a word of it is no key.
+     * The keys to press in [said], written as digits or said: as a number ("עשרים ושתיים") or key after key ("אחת שתיים
+     * שלוש", "שלוש ואז ארבע", "5 סולמית", "עשרים ושתיים סולמית"). Null when a word of it is no key.
      */
     private fun digits(said: String): String? {
-        if (said.none(Char::isDigit)) whole(said)?.let { return it }
-        val keys = said.split(' ', ',', '.', '-').filter { it.isNotBlank() && it != "ואז" }.map { word ->
-            when {
+        val words = said.split(' ', ',', '.', '-').filter { it.isNotBlank() }
+        val keys = StringBuilder()
+        var at = 0
+        while (at < words.size) {
+            val word = words[at]
+            val key = when {
+                word == "ואז" -> ""
                 word.all { it.isDigit() || it == '*' || it == '#' } -> word
                 word.removePrefix("ו") == "כוכבית" -> "*"
                 word.removePrefix("ו") == "סולמית" -> "#"
-                else -> whole(word) ?: return null
+                else -> null
             }
+            if (key != null) {
+                keys.append(key)
+                at++
+                continue
+            }
+            // The longest number from here: "עשרים ושתיים סולמית" is 22#, and "אחת שתיים" 12.
+            val end = (words.size downTo at + 1).firstOrNull { whole(words.subList(at, it)) != null } ?: return null
+            keys.append(whole(words.subList(at, end)))
+            at = end
         }
-        return keys.joinToString("").ifEmpty { null }
+        return keys.toString().ifEmpty { null }
     }
 
-    private fun whole(said: String): String? =
-        HebrewNumbers.parse(said)?.takeIf { it >= 0 && it % 1 == 0.0 }?.toLong()?.toString()
+    private fun whole(words: List<String>): String? =
+        HebrewNumbers.parse(words.joinToString(" "))?.takeIf { it >= 0 && it % 1 == 0.0 }?.toLong()?.toString()
 
     companion object {
         /** Why a call was not made: what to press was not digits ([io.github.efrul.ozersheli.assist.Failures]). */
@@ -208,6 +223,8 @@ internal object CallMode {
  *
  * It finds who to call with the phone locked too. So while the phone is [closed], the numbers that there are instead
  * are not said, only their kinds, as `contacts.number` waits for the phone to be unlocked.
+ *
+ * An automation ([Unattended]) has nobody to ask: where it would ask, it fails with [WHICH].
  */
 class ContactsFind(private val contacts: ContactsDirectory, private val closed: suspend () -> Boolean = { false }) :
     Builtin {
@@ -223,14 +240,23 @@ class ContactsFind(private val contacts: ContactsDirectory, private val closed: 
         if (!contacts.canRead()) return BuiltinResult.fail("permission READ_CONTACTS")
         val line = PhoneLine.of(Args.string(args, "line"))
         val matches = contacts.find(query, Args.int(args, "limit")?.coerceIn(1, 20) ?: 5, line)
+        // Nobody to ask in an automation: its run fails and says so, and does not go by in silence.
+        val alone = currentCoroutineContext()[Unattended] != null
         if (matches.isEmpty() && line != null) {
             val others = contacts.numbers(query, all = false)
+            if (others.isNotEmpty() && alone) return BuiltinResult.fail(WHICH)
             if (others.isNotEmpty()) return withoutLine(line, others, hidden = closed())
         }
         val best = matches.firstOrNull()?.phone
         if (best == null && Args.bool(args, "require") == true) return BuiltinResult.fail("no contact matches $query")
         val ambiguous = ContactsDirectory.ambiguous(matches)
-        val shown = if (ambiguous) matches.filter { it.score >= matches[0].score - AMBIGUOUS_RANGE } else emptyList()
+        if (ambiguous && alone) return BuiltinResult.fail(WHICH)
+        val shown = if (ambiguous) {
+            matches.filter { it.score >= matches[0].score - AMBIGUOUS_RANGE }
+                .distinctBy { it.phone.name to it.phone.international }
+        } else {
+            emptyList()
+        }
         remember(query, best, ambiguous, shown, context.now)
         val sameNames = shown.groupingBy { it.phone.name }.eachCount()
         return BuiltinResult(
@@ -241,7 +267,8 @@ class ContactsFind(private val contacts: ContactsDirectory, private val closed: 
                 "phoneDigits" to best?.digits,
                 "uri" to best?.let { ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, it.contactId) }
                     ?.toString(),
-                "intl" to best?.international,
+                // An extension after a pause of the dialer ("03-5551234,,12") is no part of the number.
+                "intl" to best?.let { it.copy(number = CallLines.main(it.number)).international },
                 "count" to matches.size,
                 "matches" to matches.map { mapOf("name" to it.phone.name, "phone" to it.phone.number) },
                 "ambiguous" to ambiguous,
@@ -370,11 +397,14 @@ class ContactsFind(private val contacts: ContactsDirectory, private val closed: 
         else -> "$count מספרים"
     }
 
-    private companion object {
-        const val PICK_WINDOW_MINUTES = 10L
+    companion object {
+        /** Why an automation did not call or write: the name fits several contacts, or has no such number. */
+        const val WHICH = "contacts.find: which one"
+
+        private const val PICK_WINDOW_MINUTES = 10L
 
         /** Contacts this close to the best are offered with it. */
-        const val AMBIGUOUS_RANGE = 0.05
+        private const val AMBIGUOUS_RANGE = 0.05
     }
 }
 

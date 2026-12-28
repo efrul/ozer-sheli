@@ -84,10 +84,10 @@ class NotificationsRead(private val source: NotificationSource, private val zone
 
 /**
  * `notifications.reply { from, text, app? }`: answers the newest notification from `from` that takes a written reply: by
- * its title, or, when no title says it, by who wrote in a group. Someone who is only mentioned in a message is not who
- * is answered. It goes through its own reply action (the app sends it). → `to` (the notification's title), `app` and
- * `text`. In the catalog `confirm: always`: it sends a message. Fails with `notifications.reply: not_found` when there is
- * no such notification.
+ * its title, first one that is just their name, or, when no title says it, by who wrote in a group. Someone who is only
+ * mentioned in a message is not who is answered. It goes through its own reply action (the app sends it). → `to` (the
+ * notification's title), `app` and `text`. In the catalog `confirm: always`: it sends a message. Fails with
+ * `notifications.reply: not_found` when there is no such notification.
  */
 class NotificationsReply(private val source: NotificationSource) : Builtin {
     override val id = "notifications.reply"
@@ -99,7 +99,9 @@ class NotificationsReply(private val source: NotificationSource) : Builtin {
         val all = source.active() ?: return BuiltinResult.fail("notifications.reply: not_ready")
         val app = Args.string(args, "app")
         val open = all.filter { n -> n.canReply && ofApp(n.packageName, n.app, app) }
-        val target = open.firstOrNull { it.title?.contains(from) == true }
+        // Their own chat first: a group's title can be "משפחה: אמא", and everyone in it would get the answer.
+        val target = open.firstOrNull { it.title?.let(ContactName::said) == from }
+            ?: open.firstOrNull { it.title?.contains(from) == true }
             ?: open.firstOrNull { n -> n.text?.lineSequence()?.any { writer(it)?.contains(from) == true } == true }
             ?: return BuiltinResult.fail("notifications.reply: not_found")
         if (context.dryRun) {
