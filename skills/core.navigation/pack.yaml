@@ -15,7 +15,10 @@ lexicon:
   he:
     rules:
       waze: "(וייז|ווייז|וויז|waze)"
-      gmaps: "(גוגל מפות|גוגל מאפס|מפות גוגל|google maps)"
+      gmaps: "(גוגל מפות|גוגל מאפס|גוגל מפס|מפות גוגל|google maps)"
+      # After "דרך" of a way there these are the app, and no place to stop at (navigate.via of app.maps).
+      through_waze: "(<waze>|האפליקציה|האינטרנט)"
+      through_gmaps: "(<gmaps>|גוגל)"
       organic: "(אורגניק מאפס|אורגניק מפות|אורגניק|organic maps)"
       osmand: "(אוסמאנד|אוסמנד|או אס אם אנד|osmand)"
       # A route from a place that is said opens in Google Maps whatever the app that is named: it alone takes a start.
@@ -108,6 +111,7 @@ tools:
         - "~navigate [אותי|אותנו] (ל|אל ){destination} [<fastest>]"
         - "~navigate [אותי|אותנו] (מ<here_word> ל{destination}|ל{destination} <from_here>)"
         - "~navigate [אותי|אותנו] ל{destination} (ב|עם |דרך )<waze>"
+        - "(~navigate|~drive|~bring) [אותי|אותנו] ל{destination!} דרך <through_waze!>"
         - "[<hand_me>] (דרך|מסלול|<directions>|ניווט) [<from_here>] (ל|אל ){destination} [<from_here>]"
         - "(הוראות|הנחיות|מסלול) (הגעה|נסיעה) [<from_here>] (ל|אל ){destination} [<from_here>]"
         - "~bring (אותי|אותנו) (ל|אל ){destination}"
@@ -133,6 +137,8 @@ tools:
       - text: "בואו ניסע לאילת"
         params: { destination: "אילת" }
       - text: "תנווטו לחיפה דרך וויז"
+        params: { destination: "חיפה" }
+      - text: "סעי לחיפה דרך ווייז"
         params: { destination: "חיפה" }
       - text: "נווט לקניון עזריאלי"
         params: { destination: "קניון עזריאלי" }
@@ -272,6 +278,7 @@ tools:
         - "~drive [אותי|אותנו] ([<from_here>] {place}|{place} <from_here>) [<fastest>]"
         - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|ניווט) ([<from_here>] {place}|{place} <from_here>)"
         - "~navigate [אותי|אותנו] {place} (ב|עם |דרך )<waze>"
+        - "(~navigate|~drive|~bring) [אותי|אותנו] {place!} דרך <through_waze!>"
         - "{place}"
         - "<waze> {place}"
         - "~do [לי] (ניווט|מסלול) {place}"
@@ -280,6 +287,10 @@ tools:
         - "[<hand_me>|מה|מהי] <quick_way!> [<from_here>] {place!}"
     examples:
       - text: "תנווט הביתה"
+        params: { place: home }
+      - text: "סע הביתה דרך ווייז"
+        params: { place: home }
+      - text: "נווט הביתה דרך האפליקציה"
         params: { place: home }
       - text: "בית"
         params: { place: home }
@@ -382,12 +393,15 @@ tools:
     sentences:
       he:
         - "~navigate [אותי|אותנו] ל{destination} (ב|עם |דרך )<gmaps>"
+        - "(~navigate|~drive|~bring) [אותי|אותנו] ל{destination!} דרך <through_gmaps!>"
         - "~navigate [אותי|אותנו] (ב|עם |דרך )<gmaps> ל{destination}"
         - "<gmaps> ל{destination}"
         - "(~open|~show) [לי] (ב|עם |דרך )<gmaps> [את] (הדרך|דרך|מסלול|ניווט|איך להגיע) ל{destination}"
         - "(ב|עם |דרך )<gmaps> ~show [לי] [את] (הדרך|דרך|איך להגיע) ל{destination}"
     examples:
       - text: "תנווט לתל אביב בגוגל מפות"
+        params: { destination: "תל אביב" }
+      - text: "סע לתל אביב דרך גוגל"
         params: { destination: "תל אביב" }
       - "תנווט לבריכה בגוגל מפות"
       - text: "תנווטי אותי לחיפה עם גוגל מאפס"
@@ -595,6 +609,7 @@ tools:
         # From here: only with how to go or with the app, for "נווט הביתה" is navigate.home.
         - "~navigate [אותי|אותנו] ({mode} {place}|{place} {mode}) [(ב|עם |דרך )<gmaps>]"
         - "~navigate [אותי|אותנו] ((ב|עם |דרך )<gmaps> {place}|{place} (ב|עם |דרך )<gmaps>) [{mode}]"
+        - "(~navigate|~drive|~bring) [אותי|אותנו] {place!} דרך <through_gmaps!>"
         - "איך ((מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) ({mode} {place}|{place} {mode})|{mode} [<from_here>] {place})"
         - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|הוראות|ניווט) ({mode} {place}|{place} {mode}) [(ב|עם |דרך )<gmaps>]"
         - "<gmaps> {place}"
@@ -602,6 +617,8 @@ tools:
     examples:
       - text: "נווט מהעבודה הביתה"
         params: { place: home, from: work }
+      - text: "נווטי הביתה דרך גוגל מפס"
+        params: { place: home }
       - text: "תנווטי הביתה מירושלים"
         params: { place: home, origin: "ירושלים" }
       - text: "איך מגיעים מחיפה הביתה"
