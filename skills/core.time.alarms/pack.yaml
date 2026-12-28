@@ -103,6 +103,7 @@ tools:
         - "[<have_to>] (לקום|שאקום|שנקום) [מחר] [ב]{time}"
         - "~see_to (שאקום|שנקום|להעיר אותי) [מחר] [ב]{time}"
         - "[ל|ב]{time} <alarm_word> [מחר]"
+        - "(נשים|נכוון) [לנו] <alarm_word> [ל|ב]{time} [מחר]"
     examples:
       - "תכוון שעון מעורר"
       - text: "אני הולך לישון, תעיר אותי בשתיים בצהריים"
@@ -492,7 +493,10 @@ tools:
         - "<stopwatch_word> (ל|של){duration}"
         - "(~set|~start|~put) [לי|לנו] <timer_word>"
         - "<timer_word>"
+        - "(נשים|נכוון|נפעיל|נדליק) [לנו] <timer_word> [ל|של]{duration}"
     examples:
+      - text: "בואו נשים טיימר של חצי שעה"
+        params: { duration: 1800 }
       - text: "תכוון טיימר לעשר דקות"
         params: { duration: 600 }
       - text: "טיימר לחצי שעה"

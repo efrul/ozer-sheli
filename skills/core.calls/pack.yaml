@@ -151,7 +151,9 @@ tools:
         - "(~call|~dial) (ל|אל ){contact} <once_answered!> <then_press!> {digits!}"
         # Nothing but the verb: what is missing is asked.
         - "(~call|~dial|שיחה|חיוג)"
+        - "call [ל]{contact}"
     examples:
+      - "call לסבתא"
       - "תנו לי לדבר עם יעל"
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
@@ -782,7 +784,9 @@ tools:
         - "איך (משיגים|להשיג|אפשר להשיג) את {contact}"
         # "אורי שגיא מספר", "נועה ברק טלפון": the name, then what of it (U70).
         - "{contact} (מספר|מספר טלפון|טלפון|נייד|הטלפון|המספר)"
+        - "(~tell|~say|~bring) [לי|לנו] [את] (המספר|הטלפון|מספר הטלפון|מספר) של {contact}"
     examples:
+      - "תגידי לי את הטלפון של חנה"
       - text: "מה המספר של אמא"
         params: { contact: "אמא" }
       - text: "מה הטלפון של דני"

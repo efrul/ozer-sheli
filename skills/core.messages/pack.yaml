@@ -89,7 +89,11 @@ tools:
         - "~send <sms_word> <that!>{text}"
         # Nothing but the verb: what is missing is asked.
         - "~send [<sms_word>]"
+        # What to write is asked: "אני רוצה לשלוח הודעה לאבא".
+        - "(~send|~write) <sms_word> ל{contact}"
     examples:
+      - text: "אני רוצה לשלוח הודעה לדני"
+        params: { contact: "דני" }
       - text: "תשלחו הודעת טקסט לנועה שהחוג התבטל"
         params: { contact: "נועה", text: "החוג התבטל" }
       - text: "תשלח לאמא הודעה שאני בדרך"

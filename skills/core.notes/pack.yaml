@@ -42,7 +42,10 @@ tools:
         - "(פתק|פתקית|הערה) (חדש|חדשה)"
         # Nothing but the verb: what is missing is asked.
         - "~write"
+        - "~save ש{text}"
     examples:
+      - text: "תשמרי שהקוד של הכספת הוא 4471"
+        params: { text: "הקוד של הכספת הוא 4471" }
       - text: "תרשום לי שהקוד של הדלת הוא 4521"
         params: { text: "הקוד של הדלת הוא 4521" }
       - text: "פתק חדש: לבדוק מחירים של מקררים"

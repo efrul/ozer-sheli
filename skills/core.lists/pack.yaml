@@ -79,7 +79,11 @@ tools:
         - "(~add|~write|~put) [לי|לנו] [את] {item} (ל|ב){to!}"
         # Nothing but the verb: what is missing is asked.
         - "~add"
+        # With the English verb: "add חלב לקניות".
+        - "add {item} [to] (לרשימה|לרשימת הקניות|לקניות)"
     examples:
+      - text: "add עגבניות לקניות"
+        params: { item: "עגבניות" }
       - text: "רשום ביצים לרשימה"
         params: { item: "ביצים" }
       - text: "נגמר לנו הקפה, תוסיפו לרשימה"
@@ -335,7 +339,10 @@ tools:
         - "(קניתי|קנינו) כבר [את] {item}"
         - "[את] {item} (כבר קניתי|כבר קנינו|קניתי כבר|קנינו כבר)"
         - "(סמן|סמני|סמנו|תסמן|תסמני|תסמנו) וי (על|ליד) {item} [ב <list_word> {list}]"
+        - "[את] {item} (כבר קניתי|כבר קנינו|קניתי כבר|קנינו כבר) (~remove|~delete) [אותו|אותה|אותם|אותן]"
     examples:
+      - text: "את המלח כבר קניתי, תמחקו אותו"
+        params: { item: "המלח" }
       - text: "תמחק חלב מהרשימה"
         params: { item: "חלב" }
       - text: "תוריד את הלחם מרשימת הקניות"

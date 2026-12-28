@@ -55,7 +55,13 @@ tools:
         - "{app}"                         # only an installed app's name, alone ("מחשבון")
         # Nothing but the verb: what is missing is asked.
         - "(~open|~run_app)"
+        # As people also say it, and with the English verb.
+        - "~enter [לי|לנו] [את] [(ל|ב)](אפליקציה|אפליקציית|האפליקציה) [של] {app}"
+        - "~enter [לי|לנו] את {app}"
+        - "open {app}"
     examples:
+      - "תיכנסי לאפליקציה של פייסבוק"
+      - "open spotify"
       - text: "תפתח את וייז"
         params: { app: "וייז" }
       - text: "תפעיל את וייז"

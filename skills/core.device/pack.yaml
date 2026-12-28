@@ -337,7 +337,9 @@ tools:
         # Asking for it says "on", even with no verb; only the name alone switches it over (torch.toggle).
         - "(אפשר|אני רוצה|תן לי|תני לי|תנו לי) [את] <torch_word>"
         - "<torch_word> (עכשיו|מהר|דחוף)"
+        - "~do [לי|לנו] אור [עם <phone_word>]"
     examples:
+      - "תעשו אור עם הטלפון"
       - text: "תדליק את הפנס"
         params: { state: "on" }
       - text: "תכבי את הפנס"
