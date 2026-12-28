@@ -23,7 +23,9 @@ import io.github.efrul.ozersheli.platform.DeclaredActions
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.PhoneLine
 import io.github.efrul.ozersheli.platform.Screens
+import io.github.efrul.ozersheli.platform.Unattended
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
@@ -208,6 +210,8 @@ internal object CallMode {
  *
  * It finds who to call with the phone locked too. So while the phone is [closed], the numbers that there are instead
  * are not said, only their kinds, as `contacts.number` waits for the phone to be unlocked.
+ *
+ * An automation ([Unattended]) has nobody to ask: where it would ask, it fails with [WHICH].
  */
 class ContactsFind(private val contacts: ContactsDirectory, private val closed: suspend () -> Boolean = { false }) :
     Builtin {
@@ -223,13 +227,17 @@ class ContactsFind(private val contacts: ContactsDirectory, private val closed: 
         if (!contacts.canRead()) return BuiltinResult.fail("permission READ_CONTACTS")
         val line = PhoneLine.of(Args.string(args, "line"))
         val matches = contacts.find(query, Args.int(args, "limit")?.coerceIn(1, 20) ?: 5, line)
+        // Nobody to ask in an automation: its run fails and says so, and does not go by in silence.
+        val alone = currentCoroutineContext()[Unattended] != null
         if (matches.isEmpty() && line != null) {
             val others = contacts.numbers(query, all = false)
+            if (others.isNotEmpty() && alone) return BuiltinResult.fail(WHICH)
             if (others.isNotEmpty()) return withoutLine(line, others, hidden = closed())
         }
         val best = matches.firstOrNull()?.phone
         if (best == null && Args.bool(args, "require") == true) return BuiltinResult.fail("no contact matches $query")
         val ambiguous = ContactsDirectory.ambiguous(matches)
+        if (ambiguous && alone) return BuiltinResult.fail(WHICH)
         val shown = if (ambiguous) matches.filter { it.score >= matches[0].score - AMBIGUOUS_RANGE } else emptyList()
         remember(query, best, ambiguous, shown, context.now)
         val sameNames = shown.groupingBy { it.phone.name }.eachCount()
@@ -370,11 +378,14 @@ class ContactsFind(private val contacts: ContactsDirectory, private val closed: 
         else -> "$count מספרים"
     }
 
-    private companion object {
-        const val PICK_WINDOW_MINUTES = 10L
+    companion object {
+        /** Why an automation did not call or write: the name fits several contacts, or has no such number. */
+        const val WHICH = "contacts.find: which one"
+
+        private const val PICK_WINDOW_MINUTES = 10L
 
         /** Contacts this close to the best are offered with it. */
-        const val AMBIGUOUS_RANGE = 0.05
+        private const val AMBIGUOUS_RANGE = 0.05
     }
 }
 

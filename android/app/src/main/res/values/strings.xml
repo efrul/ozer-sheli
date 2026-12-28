@@ -38,6 +38,7 @@
     <string name="fail_music_access">הנגן הזה לא מראה לאפליקציות אחרות מה יש בו, ולכן העוזר צריך לראות את קובצי המוזיקה שבטלפון.</string>
     <string name="fail_media_access">כדי למצוא את האחרון, העוזר צריך לראות את הקבצים האלה בטלפון. הם לא יוצאים ממנו.</string>
     <string name="fail_press_digits">לא הבנתי אילו ספרות להקיש, ולכן לא חייגתי. אפשר לומר למשל ״ותקישו שלוש״.</string>
+    <string name="fail_which_contact">השם הזה מתאים לכמה אנשי קשר, או שאין לו מספר כזה, ולכן לא נעשה כלום. אפשר לכתוב באוטומציה את השם המלא.</string>
     <string name="fail_location_access">כדי לענות על זה צריך את המיקום של הטלפון.</string>
     <string name="fail_location_off">המיקום בטלפון כבוי. צריך להדליק אותו ולבקש שוב.</string>
     <string name="fail_no_position">הטלפון לא מצא את המיקום שלו. לרוב זה מסתדר ליד חלון או בחוץ.</string>

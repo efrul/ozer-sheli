@@ -2,12 +2,16 @@ package io.github.efrul.ozersheli.executors
 
 import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.Failures
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.platform.ContactChoices
 import io.github.efrul.ozersheli.platform.ContactPhone
 import io.github.efrul.ozersheli.platform.ContactSource
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.platform.Unattended
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -202,6 +206,21 @@ class WhichContactTest {
             ),
             data["items"],
         )
+    }
+
+    @Test
+    fun `an automation has nobody to ask which one, so it fails`() = runTest {
+        suspend fun alone(vararg args: Pair<String, Any?>) =
+            withContext(Unattended("שבת שלום")) { find.invoke(mapOf(*args), BuiltinContext(now)) }
+
+        val two = alone("query" to "נועם")
+        assertFalse(two.ok)
+        assertEquals(ContactsFind.WHICH, two.error)
+        assertEquals(R.string.fail_which_contact, Failures.text(two.error))
+        assertEquals("no such number", ContactsFind.WHICH, alone("query" to "יעל", "line" to "work").error)
+        assertEquals("0521112222", alone("query" to "נועם לוי").data["phone"])
+        assertEquals("nobody by that name", false, alone("query" to "מישהו אחר לגמרי").data["found"])
+        assertEquals("in a conversation it asks", true, find("נועם")["ambiguous"])
     }
 
     @Test
