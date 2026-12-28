@@ -33,6 +33,8 @@ lexicon:
 
       # What is written in the calendar, by the word that its name starts with.
       dated: "(יום הולדת|יום ההולדת|יומולדת|יום הנישואין|יום הנישואים|אזכרה|פגישה|חתונה|ברית|טיסה|טיול|מבחן|תור|מסיבה|אירוע|הופעה|ראיון|ניתוח|אסיפה|אסיפת|בר מצווה|בר המצווה|בת מצווה|בת המצווה)"
+      # Must be said (<and_at!>): without it "בשמונה בבוקר" would be eight and the morning, two times of one reminder.
+      and_at: "(וגם|גם|ו|ול|וב)"
       reminder: "(תזכורת|רימיינדר)"
       i_did: "[כבר] (סיימתי|סיימנו|הספקתי|הספקנו|גמרתי|גמרנו|עשיתי|עשינו|סימנתי|סימנו) [כבר]"
       weekday_name: "(יום ראשון|יום שני|יום שלישי|יום רביעי|יום חמישי|יום שישי|שבת)"
@@ -162,6 +164,9 @@ tools:
         # Nothing but the verb: what is missing is asked.
         - "~remind"
     examples:
+      - text: "תזכיר לי מחר בשבע בבוקר לקחת את המטריה"
+        now: "2026-12-16T14:00"
+        params: { when: "2026-12-17T07:00", text: "לקחת את המטריה" }
       - text: "אני צריכה להתקשר לרופא מחר בעשר"
         now: "2026-12-16T14:00"
         params: { text: "להתקשר לרופא", when: "2026-12-17T10:00" }
@@ -1056,13 +1061,13 @@ tools:
       he.fail: "לא הצלחתי לכוון את שתי התזכורות. אולי אחת השעות כבר עברה."
     sentences:
       he:
-        - "~remind [לי|לנו] [{date}] {at!} (וגם|גם|ו) [ב]{second!} [ש]{text}"
-        - "~remind [לי|לנו] {days!} {at!} (וגם|גם|ו) [ב]{second!} [ש]{text}"
-        - "~remind [לי|לנו] [ש]{text} {days!} {at!} (וגם|גם|ו) [ב]{second!}"
-        - "~remind [לי|לנו] [ש]{text} [{date}] {at!} (וגם|גם|ו) [ב]{second!}"
+        - "~remind [לי|לנו] [{date}] {at!} <and_at!> [ב]{second!} [ש]{text}"
+        - "~remind [לי|לנו] {days!} {at!} <and_at!> [ב]{second!} [ש]{text}"
+        - "~remind [לי|לנו] [ש]{text} {days!} {at!} <and_at!> [ב]{second!}"
+        - "~remind [לי|לנו] [ש]{text} [{date}] {at!} <and_at!> [ב]{second!}"
         - "~remind [לי|לנו] {daily!} [ש]{text}"
         - "~remind [לי|לנו] [ש]{text} {daily!}"
-        - "~remind [לי|לנו] {daily!} {at!} (וגם|גם|ו) [ב]{second!} [ש]{text}"
+        - "~remind [לי|לנו] {daily!} {at!} <and_at!> [ב]{second!} [ש]{text}"
     examples:
       - text: "תזכירו לי מחר בבוקר וגם בערב לקחת תרופה"
         now: "2026-12-16T14:00"
@@ -1087,6 +1092,7 @@ tools:
         now: "2026-12-16T14:00"
         params: { text: "להתקשר לבנק", date: "2026-12-17", at: "09:00", second: "17:00" }
     negatives:
+      - "תזכיר לי מחר בשבע בבוקר לקחת את המטריה"
       - "תזכיר לי מחר בשמונה לקנות חלב"
       - "תזכיר לי כל יום בשמונה לקחת כדור"
       - "תזכיר לי מחר להתקשר לדנה וגם לקנות לחם"
