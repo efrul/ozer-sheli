@@ -115,6 +115,19 @@ class WhileSoTest {
 
     private suspend fun ask(text: String): Response = packs.engine.handle(Request(text))
 
+    @Test
+    fun `days of a trigger are not a part of its place and of the reminder`() = runTest {
+        for (text in listOf(
+            "כשאני יוצא מהעבודה בימי שני תזכיר לי לקנות לחם",
+            "כל פעם שאני יוצא מהעבודה בימי שני תזכיר לי לקנות לחם",
+        )) {
+            assertDraft(text, "trigger.place.leave", putBack = false, "reminders.create")
+            val draft = draft(text)
+            assertEquals(listOf("condition.weekday"), draft.conditions.map { it.call }, text)
+            assertEquals(""""לקנות לחם"""", draft.steps.single().step.args.getValue("text").toString(), text)
+        }
+    }
+
     private suspend fun assertDraft(text: String, trigger: String, putBack: Boolean, vararg steps: String) {
         val draft = draft(text)
         assertEquals(trigger, draft.trigger?.call, text)

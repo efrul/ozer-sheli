@@ -192,6 +192,21 @@ class PacksDialogTest {
     }
 
     @Test
+    fun `before an event is cancelled the question says which, and none is asked about when there is none`() = runTest {
+        var there = true
+        val change = FakeBuiltin("events.change") {
+            val event = mapOf("title" to "ישיבת צוות", "when" to "מחר ב-10:00")
+            if (there) BuiltinResult(data = event) else BuiltinResult.fail("no such event")
+        }
+        val packs = PacksFixture("core.calendar", builtins = listOf(change))
+        val asked = packs.say("תבטלו את הפגישה מחר")
+        assertInstanceOf(Response.NeedsConfirmation::class.java, asked, "$asked")
+        assertEquals("ביטול אירוע ביומן: ישיבת צוות, מחר ב-10:00. לבצע?", (asked as Response.NeedsConfirmation).summary)
+        there = false
+        assertInstanceOf(Response.Failed::class.java, packs.say("תבטלו את הפגישה מחר"))
+    }
+
+    @Test
     fun `an automation is not only in the morning and also only in the evening`() = runTest {
         val home = FakeBuiltin("trigger.place") { BuiltinResult(data = mapOf("text" to "בכל פעם שמגיעים הביתה")) }
         val packs = PacksFixture(

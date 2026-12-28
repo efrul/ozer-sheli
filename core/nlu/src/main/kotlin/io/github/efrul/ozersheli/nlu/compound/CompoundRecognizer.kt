@@ -434,9 +434,11 @@ internal class CompoundRecognizer(
             // Of "כשאני קם בבוקר" they are the sentence's own.
             return (trigger.specificity?.anchored ?: 0) <= (same.specificity?.anchored ?: 0)
         }
+        // Of "העבודה בימי | שני תזכיר לי" the name took only how they start.
+        val start = said.substringBefore(' ')
         return trigger.params.values.any { value ->
             (value is SlotValue.Entity && said in value.raw) ||
-                (value is SlotValue.Text && trigger.toolId.startsWith(PLACES) && said in value.raw)
+                (value is SlotValue.Text && trigger.toolId.startsWith(PLACES) && (said in value.raw || value.raw.endsWith(" $start")))
         }
     }
 
