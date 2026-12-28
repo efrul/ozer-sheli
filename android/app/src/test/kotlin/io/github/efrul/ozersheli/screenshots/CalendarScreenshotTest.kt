@@ -74,17 +74,14 @@ class CalendarScreenshotTest {
         DayEntry("ישיבת צוות", EntrySource.DEVICE, time = LocalTime.of(9, 30), until = LocalTime.of(10, 15), id = 3),
     )
 
-    private fun view(
-        basis: MonthBasis,
-        shown: CalendarDates = CalendarDates.BOTH,
-        day: LocalDate = today,
-    ) = CalendarView(
-        month = CalendarModel.month(basis, day, dates, marks),
-        selected = day,
-        today = today,
-        entries = { if (it == today) CalendarModel.sorted(entries) else emptyList() },
-        shown = shown,
-    )
+    private fun view(basis: MonthBasis, shown: CalendarDates = CalendarDates.BOTH, day: LocalDate = today) =
+        CalendarView(
+            month = CalendarModel.month(basis, day, dates, marks),
+            selected = day,
+            today = today,
+            entries = { if (it == today) CalendarModel.sorted(entries) else emptyList() },
+            shown = shown,
+        )
 
     @Test
     fun gregorian() = compose.capture("calendar") { Month(MonthBasis.GREGORIAN) }

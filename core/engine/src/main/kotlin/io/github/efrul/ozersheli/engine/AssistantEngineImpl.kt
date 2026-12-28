@@ -2472,8 +2472,9 @@ class DefaultAssistantEngine(
         if (back != null && plan.steps.none { invoker.restorable(it.call) }) {
             return Response.Failed(Texts.NOTHING_TO_PUT_BACK, "no step can be put back")
         }
-        val told = texts.automation(saved, compound, now, data, conditions).title + back?.let(Texts::putBack).orEmpty() +
-            (if (compound.askFirst) Texts.ASKED_FIRST else "")
+        val ends = back?.let(Texts::putBack).orEmpty()
+        val asksFirst = if (compound.askFirst) Texts.ASKED_FIRST else ""
+        val told = texts.automation(saved, compound, now, data, conditions).title + ends + asksFirst
         val unparsed = (listOfNotNull(compound.trigger) + compound.conditions + compound.steps).flatMap { it.unparsed }
         val question = if (compound.leftOut.isEmpty()) {
             asked + told + Texts.leftOut(unparsed)

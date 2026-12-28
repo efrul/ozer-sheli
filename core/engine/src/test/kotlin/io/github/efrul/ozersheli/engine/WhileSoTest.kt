@@ -139,7 +139,8 @@ class WhileSoTest {
     fun `a while that ends by itself needs no words to put it back`() = runTest {
         val quiet = "כשאני מגיע לעבודה תשתיק את הטלפון לשעה ותחזיר"
         assertDraft(quiet, "trigger.place.arrive", putBack = false, "quiet.hold")
-        assertDraft("כשאני מגיע לעבודה תעביר לרטט ובעוד שעה תחזיר", "trigger.place.arrive", putBack = false, "quiet.hold")
+        val vibrate = "כשאני מגיע לעבודה תעביר לרטט ובעוד שעה תחזיר"
+        assertDraft(vibrate, "trigger.place.arrive", putBack = false, "quiet.hold")
         val steps = arrayOf("ringer.set", "steps.wait", "steps.restore")
         assertDraft("כשאני מגיע לעבודה תעביר לרטט ואחרי שעה תבטל", "trigger.place.arrive", putBack = false, *steps)
     }
