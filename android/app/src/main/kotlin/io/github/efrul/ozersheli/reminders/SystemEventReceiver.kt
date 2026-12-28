@@ -55,11 +55,23 @@ class SystemEventReceiver : BroadcastReceiver() {
          * `BOOT_COMPLETED` when it runs again, though the phone was never off.
          */
         internal fun isNewBoot(context: Context): Boolean {
-            val count = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+            val count = bootCount(context)
             val seen = context.getSharedPreferences("boot", Context.MODE_PRIVATE)
             if (count >= 0 && seen.getInt("count", -1) == count) return false
             seen.edit { putInt("count", count) }
             return true
         }
+
+        /**
+         * What [isNewBoot] starts from when nothing was seen yet: the boot in which the app first runs, after it was
+         * installed or updated to a version that asks. Without it the first force stop in that boot is a new one.
+         */
+        internal fun rememberBoot(context: Context) {
+            val seen = context.getSharedPreferences("boot", Context.MODE_PRIVATE)
+            if (!seen.contains("count")) seen.edit { putInt("count", bootCount(context)) }
+        }
+
+        private fun bootCount(context: Context): Int =
+            Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
     }
 }

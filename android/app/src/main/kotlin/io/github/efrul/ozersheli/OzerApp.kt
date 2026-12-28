@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.ListeningService
 import io.github.efrul.ozersheli.calls.PhoneCallReceiver
 import io.github.efrul.ozersheli.platform.Screens
+import io.github.efrul.ozersheli.reminders.SystemEventReceiver
 import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
 import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
@@ -29,6 +30,7 @@ class OzerApp :
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
+        SystemEventReceiver.rememberBoot(this)
         // Read before the first window needs it.
         graph.appearance
         graph.screens.follow(this)
