@@ -991,8 +991,8 @@ tools:
         params: { line: 71, code: 2186 }
       - text: "מתי 74 ב-3519"
         params: { line: 74, code: 3519 }
-      - text: "קו שלוש שלוש שלוש תחנה חמש ארבע אחד"
-        params: { line: 333, code: 541 }
+      - text: "קו שש אחת שמונה תחנה שבע שתיים שש"
+        params: { line: 618, code: 726 }
       - text: "קו 71 בתחנה 2, 1, 8, 6"
         params: { line: 71, code: 2186 }
     negatives:
@@ -1182,8 +1182,8 @@ tools:
         params: { line: 18, stop: "כיכר השעון" }
       - text: "כיכר השעון 18"
         params: { line: 18, stop: "כיכר השעון" }
-      - text: "קו 86 תחנת כיכר השעון"
-        params: { line: 86, stop: "כיכר השעון" }
+      - text: "קו 74 תחנת כיכר השעון"
+        params: { line: 74, stop: "כיכר השעון" }
     negatives:
       - "קו 52 בהדר תחייג"
       - "3 בבוקר"

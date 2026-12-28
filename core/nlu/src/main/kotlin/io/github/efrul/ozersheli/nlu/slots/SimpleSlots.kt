@@ -105,8 +105,8 @@ object PhoneNumbers {
     }
 
     /**
-     * A number that was written in two groups of digits, as speech recognition hears a number said in parts: "1 202",
-     * "12 02". Only such that say no two numbers: after one digit or two a group of three, or one that starts with 0.
+     * A number that was written in two groups of digits, as speech recognition hears a number said in parts: "2 186",
+     * "35 07". Only such that say no two numbers: after one digit or two a group of three, or one that starts with 0.
      */
     internal fun inParts(words: List<String>): String? {
         if (words.size != 2 || words.any { w -> w.length !in 1..3 || !w.all { it in '0'..'9' } }) return null

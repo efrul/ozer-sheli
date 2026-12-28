@@ -1641,7 +1641,7 @@ class DefaultAssistantEngine(
         if ((!marked && tool.kind != ToolKind.QUERY) || isVerb(text.substringBefore(' '), order = true)) return null
         val known = last.interpretation.params
         val fresh = recognize(text, recognition(now, tool.id)).firstOrNull()
-        // "וקו 86?" after a line at a stop reads as another tool of the pack, one that has less to say.
+        // "וקו 74?" after a line at a stop reads as another tool of the pack, one that has less to say.
         val part = fresh?.takeIf { marked && it.toolId != tool.id && it.score >= config.executeThreshold }?.params
             ?.takeIf { it.isNotEmpty() && it.size < known.size && isPartOf(fresh.toolId, it.keys, tool, known.keys) }
         // "ולתל אביב?" is where the last trip goes now, and not the way there by itself.

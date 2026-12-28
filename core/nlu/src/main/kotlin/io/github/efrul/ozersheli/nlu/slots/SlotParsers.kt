@@ -132,7 +132,7 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
         /** The penalty of a length of time without its unit ("טיימר 15"): any reading that knows the unit is better. */
         private const val NO_UNIT = 0.1
 
-        /** The penalty of a number in two groups of digits ("1 202"): two numbers, where a template has two, are better. */
+        /** The penalty of a number in two groups of digits ("2 186"): two numbers, where a template has two, are better. */
         private const val IN_PARTS = 0.1
 
         /** True for the typed slots whose values depend on the lexicon of the pack; the others read the same in all of them. */

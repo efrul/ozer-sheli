@@ -52,10 +52,10 @@ class ToolNamesTest {
 
     @Test
     fun `values after a colon go to the slots by their order`() {
-        val line = read("קו בתחנה לפי שם: 71, 1202")!!
+        val line = read("קו בתחנה לפי שם: 74, 3519")!!
         assertEquals("bus.line_at", line.toolId)
-        assertEquals(71.0, (line.params.getValue("line") as SlotValue.Number).value)
-        assertEquals("1202", (line.params.getValue("stop") as SlotValue.Entity).query)
+        assertEquals(74.0, (line.params.getValue("line") as SlotValue.Number).value)
+        assertEquals("3519", (line.params.getValue("stop") as SlotValue.Entity).query)
         assertEquals(emptyList<String>(), line.missing)
         assertEquals(listOf("line"), read("קו בתחנה לפי שם: הדקל")!!.missing)
         assertEquals("חלב, ביצים", (read("פתק חדש: חלב, ביצים")!!.params.getValue("text") as SlotValue.Text).value)

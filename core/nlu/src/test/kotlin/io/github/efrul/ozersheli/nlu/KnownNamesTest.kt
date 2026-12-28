@@ -250,10 +250,10 @@ class KnownNamesTest {
             reading.toolId to reading.params.mapValues { (it.value as SlotValue.Number).value.toInt() }
         }
         assertEquals("bus.line" to mapOf("line" to 5, "code" to 1234), values("5 1234"))
-        assertEquals("bus.line" to mapOf("line" to 71, "code" to 541), values("71 541"))
+        assertEquals("bus.line" to mapOf("line" to 71, "code" to 640), values("71 640"))
         assertEquals("bus.code" to mapOf("code" to 1234), values("1234"))
         assertEquals("bus.code" to mapOf("code" to 1234), values("תחנה 1 234"))
-        assertEquals("bus.code" to mapOf("code" to 1202), values("תחנה 12 02"))
+        assertEquals("bus.code" to mapOf("code" to 3507), values("תחנה 35 07"))
         assertEquals("bus.code" to mapOf("code" to 40), values("תחנה 40"))
         assertEquals(null, values("40"))
     }
