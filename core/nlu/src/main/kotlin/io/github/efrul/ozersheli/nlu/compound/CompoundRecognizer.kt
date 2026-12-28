@@ -219,6 +219,20 @@ internal class CompoundRecognizer(
     }
 
     /**
+     * A request that says when to put back what it changes ([Ending.putBackLater]): "תעביר לשקט ובעוד שעה תחזיר" is to do it
+     * for an hour. Null when it says no such time, or what it changes cannot be put back.
+     */
+    fun putBackLater(
+        text: String,
+        context: RecognitionContext,
+        single: (String) -> Interpretation?,
+    ): CompoundInterpretation? {
+        val tokens = Tokenizer.tokenize(HebrewNormalizer.normalize(text))
+        if (tokens.size > MAX_TOKENS) return null
+        return Ending.putBackLater(tokens)?.let { forSoLong(it, context, single, always = true) }
+    }
+
+    /**
      * The automation of a request that asks to be asked first ([Asking]), read by [read] without those words. Null when
      * there are none, or when the rest is no automation that is clear: they are then words like any others.
      */
@@ -238,20 +252,6 @@ internal class CompoundRecognizer(
                     it.score >= config.executeThreshold && it.unparsed.isEmpty()
                 }
         }?.copy(askFirst = true)
-    }
-
-    /**
-     * A request that says when to put back what it changes ([Ending.putBackLater]): "תעביר לשקט ובעוד שעה תחזיר" is to do it
-     * for an hour. Null when it says no such time, or what it changes cannot be put back.
-     */
-    fun putBackLater(
-        text: String,
-        context: RecognitionContext,
-        single: (String) -> Interpretation?,
-    ): CompoundInterpretation? {
-        val tokens = Tokenizer.tokenize(HebrewNormalizer.normalize(text))
-        if (tokens.size > MAX_TOKENS) return null
-        return Ending.putBackLater(tokens)?.let { forSoLong(it, context, single, always = true) }
     }
 
     /**
@@ -296,7 +296,10 @@ internal class CompoundRecognizer(
         if (long.last < tokens.size - 1) return whileThen(normalized, tokens, long, context) { clear(it) }
         // "כל לילה באחת עשרה תשתיק את הטלפון עד שש" is all said by its trigger, which lasts until six.
         val plain = recognize(text, context, whole)
-        if (plain != null && (listOfNotNull(plain.trigger) + plain.steps).all { clear(it) }) {
+        // The minutes of "תדליק את הפנס ותגביר את הווליום לעשרים דקות" are no level of the last step, nor only of it.
+        val ofLast = plain != null && long.value is SlotValue.Duration &&
+            (plain.kind == CompoundKind.IMMEDIATE || plain.steps.lastOrNull()?.toolId in restorable)
+        if (plain != null && !ofLast && (listOfNotNull(plain.trigger) + plain.steps).all { clear(it) }) {
             val until = plain.trigger?.params?.containsKey(UNTIL_PARAM) == true || saysHowLong(plain.steps.last())
             if (!always) return null
             if (until) return plain

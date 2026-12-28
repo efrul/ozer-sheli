@@ -25,12 +25,36 @@ lexicon:
       i_asked: "(שאלתי|שאלנו|ביקשתי|ביקשנו|אמרתי לך|אמרתי לכם)"
       this_answer: "(זה|את זה|זאת|<the_answer>)"
       i_said: "אמרתי"
+      # The assistant's own voice. "שקט" alone is the phone's (ringer.set).
+      stop_it: "(תפסיק|תפסיקי|תפסיקו|הפסק|הפסיקי|להפסיק)"
+      be_quiet: "(תהיה בשקט|תהיי בשקט|תהיו בשקט|תשתוק|תשתקי|תשתקו|שתוק|שתקי|תשתיק את עצמך)"
+      no_more: "(די|מספיק)"
+      talk: "(תדבר|תדברי|תדברו|דבר|דברי|דברו|לדבר|תקריא|תקריאי|תקריאו|להקריא|תחזור לדבר|תחזרי לדבר|תחזרו לדבר)"
+      voice_speed_word: "(מהירות הדיבור|קצב הדיבור|מהירות הדיבור שלך|המהירות של הדיבור)"
+      answer_me: "(תענה|תעני|תענו|ענה|עני|לענות|תשיב|תשיבי|תשיבו)"
+      read_answers: "(תקריא|תקריאי|תקריאו|להקריא) [לי] את התשובות"
       i_meant: "(התכוונתי|הכוונה|הכוונה שלי)"
       when_i_say: "(כשאני|כאשר אני|אם אני) (אומר|אומרת)"
       is_heard: "((אתה|את|אתם|אתן|העוזר) (שומע|שומעת|שומעים|כותב|כותבת|כותבים)|נשמע|נשמעת|יוצא|נרשם|נכתב)"
       when_you_hear: "(כשאתה|כשאת|כשאתם|אם אתה|אם את|אם אתם) (שומע|שומעת|שומעים)"
 
 lists:
+  voice_speed:
+    - id: slower
+      he: [לאט, לאט יותר, יותר לאט, איטי יותר, לאט לאט, תאט, תאטי, תאטו, להאט]
+    - id: faster
+      he: [מהר, מהר יותר, יותר מהר, מהיר יותר, תאיץ, תאיצי, תאיצו, להאיץ]
+    - id: normal
+      he: [במהירות רגילה, במהירות הרגילה, בקצב רגיל, בקצב הרגיל, רגיל, כרגיל]
+  voice_replies:
+    - id: always
+      he: [בקול, תמיד בקול, בקול תמיד, גם בקול, בקול רם]
+    - id: spoken
+      he: [בקול רק כשאני מדבר, בקול רק כשאני מדברת, רק כשאני מדבר, רק כשאני מדברת, בקול רק כשמדברים,
+           בקול רק כשמדברים אליכם, בקול רק כשמדברים איתך, רק על דיבור]
+    - id: never
+      he: [בכתב, רק בכתב, בלי קול, בשקט, לא בקול, אף פעם לא בקול, אל תקריא, אל תקריאי, אל תקריאו, אל תענה,
+           אל תעני, אל תענו]
   # The assistant's own screens. An id ends the name of the action that opens it ("reminders": OPEN_REMINDERS). The
   # calendar, the zmanim, the skills and the automations have tools of their own.
   screen:
@@ -777,6 +801,147 @@ tools:
       - "תבטל את השעון המעורר"
       - "תמחק את הפתק"
       - "מה אתה יודע לעשות"
+
+  - id: assistant.quiet
+    kind: action
+    name: { he: "להפסיק לדבר" }
+    description: { he: "העוזר מפסיק להקריא את מה שהוא אומר עכשיו. לענות תמיד רק בכתב: assistant.replies. לטלפון עצמו בשקט: ringer.set." }
+    params: {}
+    # The new request has already cut off what was being said.
+    run:
+      builtin: assistant.say
+    confirm: never
+    say:
+      he: "בסדר."
+    followups:
+      - label: { he: "לענות רק בכתב" }
+        request: { he: "תענה רק בכתב" }
+      - label: { he: "הטלפון על שקט" }
+        request: { he: "להעביר את הטלפון לשקט" }
+    sentences:
+      he:
+        - "<stop_it!> (לדבר|להקריא|לקרוא|לדבר איתי) [בקול]"
+        - "<be_quiet!> [בבקשה|רגע|עכשיו]"
+        - "<no_more!> לדבר"
+    examples:
+      - "תפסיק לדבר"
+      - "תהיה בשקט"
+      - "תהיי בשקט רגע"
+      - "תפסיקי להקריא"
+      - "תשתקי"
+      - "תשתוק בבקשה"
+      - "תפסיקו לדבר"
+      - "די לדבר"
+      - "להפסיק להקריא"
+      - "תפסיק לקרוא בקול"
+    negatives:
+      - "תפסיק את המוזיקה"
+      - "תעביר את הטלפון לשקט"
+      - "תשתיק את הטלפון"
+      - "תפסיק"
+
+  - id: assistant.speed
+    kind: action
+    name: { he: "מהירות הדיבור" }
+    description: { he: "העוזר מדבר מהר יותר או לאט יותר, או חוזר למהירות הרגילה." }
+    params:
+      speed: { type: enum, list: voice_speed, required: true, ask: { he: "מהר יותר או לאט יותר?" }, suggest: [slower, faster, normal] }
+    run:
+      builtin: assistant.voice
+      args: { speed: "{speed}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+    followups:
+      - label: { he: "עוד קצת" }
+        request: { he: "תדבר {speed}" }
+      - label: { he: "מהירות רגילה" }
+        request: { he: "תדבר במהירות רגילה" }
+    sentences:
+      he:
+        - "<talk!> [איתי|אליי|קצת] {speed!}"
+        - "<talk!> קצת [יותר] {speed!}"
+        # The verb itself says it: "תאט את הדיבור".
+        - "{speed!} [קצת] [את] (הדיבור|קצב הדיבור|מהירות הדיבור)"
+        - "(~change|~set) [את] <voice_speed_word!>"
+    examples:
+      - text: "תדבר יותר לאט"
+        params: { speed: slower }
+      - text: "תדברי יותר מהר"
+        params: { speed: faster }
+      - text: "תדברו לאט"
+        params: { speed: slower }
+      - text: "תדבר קצת יותר מהר"
+        params: { speed: faster }
+      - text: "תדברי במהירות רגילה"
+        params: { speed: normal }
+      - text: "דבר לאט יותר"
+        params: { speed: slower }
+      - text: "תקריא יותר לאט"
+        params: { speed: slower }
+      - text: "תדברו איתי מהר יותר"
+        params: { speed: faster }
+      - text: "דברי לאט בבקשה"
+        params: { speed: slower }
+      - text: "תחזור לדבר בקצב הרגיל"
+        params: { speed: normal }
+      - text: "תאט את הדיבור"
+        params: { speed: slower }
+      - "תשנה את מהירות הדיבור"
+    negatives:
+      - "כמה מהר רץ צ'יטה"
+      - "תגביר את הקול"
+      - "תפסיק לדבר"
+
+  - id: assistant.replies
+    kind: action
+    name: { he: "תשובה בקול" }
+    description: { he: "קובע מתי העוזר קורא את התשובות בקול: תמיד, רק כשהבקשה נאמרה בקול, או אף פעם. אותה בחירה שבהגדרות." }
+    params:
+      replies: { type: enum, list: voice_replies, required: true, ask: { he: "מתי לענות בקול?" }, suggest: [always, spoken, never] }
+    run:
+      builtin: assistant.voice
+      args: { replies: "{replies}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "<answer_me!> [לי] {replies!}"
+        - "<read_answers!> {replies!}"
+        - "{replies!} <answer_me!> [לי]"
+        # The verb itself says it: "אל תקריא לי את התשובות".
+        - "{replies!} [לי] (את התשובות|תשובות|בקול)"
+    examples:
+      - text: "תענה תמיד בקול"
+        params: { replies: always }
+      - text: "תעני רק בכתב"
+        params: { replies: never }
+      - text: "תענו לי בלי קול"
+        params: { replies: never }
+      - text: "תענה בקול רק כשאני מדבר"
+        params: { replies: spoken }
+      - text: "תעני לי בקול"
+        params: { replies: always }
+      - text: "תקריא את התשובות תמיד בקול"
+        params: { replies: always }
+      - text: "תענה לי תמיד בקול"
+        params: { replies: always }
+      - text: "תענו בקול רק כשמדברים אליכם"
+        params: { replies: spoken }
+      - text: "תקריאי את התשובות בקול"
+        params: { replies: always }
+      - text: "לענות רק בכתב"
+        params: { replies: never }
+      - text: "אל תקריא לי את התשובות"
+        params: { replies: never }
+      - text: "אל תעני בקול"
+        params: { replies: never }
+    negatives:
+      - "תענה לשיחה"
+      - "תענה לאמא שאני בדרך"
+      - "תקריא לי את ההודעות"
+      - "תפסיק לדבר"
 
   - id: assistant.repeat
     kind: query

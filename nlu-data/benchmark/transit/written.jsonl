@@ -152,7 +152,7 @@
 {"id": "transit-152", "text": "האם הרכבת לירושלים מאחרת עכשיו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "transit-153", "text": "שכחתי תיק באוטובוס של קו 480 למי פונים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "transit-154", "text": "תטעין לי חמישים שקל ברב קו", "tool": null, "tags": ["out-of-scope"]}
-{"id": "transit-155", "text": "תזמין לי מונית לנתב\"ג", "tool": null, "tags": ["out-of-scope"]}
+{"id": "transit-155", "text": "תזמין לי מונית לנתב\"ג", "tool": "taxi.open", "tags": []}
 {"id": "transit-156", "text": "כמה כסף נשאר לי ברב קו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "transit-157", "text": "יש הנחה לסטודנטים בחופשי חודשי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "transit-158", "text": "האוטובוס היה מלא ולא עצר לי, איפה מגישים תלונה", "tool": null, "tags": ["out-of-scope"]}

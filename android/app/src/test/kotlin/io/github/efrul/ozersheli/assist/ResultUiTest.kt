@@ -271,6 +271,7 @@ class ResultUiTest {
         assertEquals(null, delete.outgoing)
         assertEquals(ResultAction.DELETE, delete.actions.last())
         assertEquals(ResultAction.DELETE, ask("minyan.remove", "prayer" to "arvit").actions.last())
+        assertEquals(ResultAction.DELETE, ask("lists.delete", "list" to "קניות").actions.last())
         assertEquals(ResultAction.CONFIRM, ask("translate.screen").actions.last())
     }
 

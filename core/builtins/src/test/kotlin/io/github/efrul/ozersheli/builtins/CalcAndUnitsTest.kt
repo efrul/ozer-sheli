@@ -138,6 +138,8 @@ class CalcAndUnitsTest {
         assertEquals("37 מעלות צלזיוס", convert(98.6, "°F", "°C").data["text"])
         assertEquals("273.15 קלווין", convert(0, "C", "kelvin").data["text"])
         assertEquals("2.2 פאונד", convert(1, "קילו", "פאונד").data["text"])
+        assertEquals("3000 מטרים רבועים", convert(3, "דונם", "מ\"ר").data["text"])
+        assertEquals("168 שעות", convert(1, "week", "h").data["text"])
         assertEquals("90 דקות", convert(1.5, "שעות", "דקות").data["text"])
         assertEquals("1 שנה", convert(365.2425, "ימים", "שנים").data["text"])
         assertEquals(30.48, convert(1, "רגל", "ס\"מ").data["value"])

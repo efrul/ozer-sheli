@@ -44,6 +44,8 @@ object PureBuiltins {
         DateDiff(),
         DateAdd(),
         TimeNow(),
+        TimeUntil(),
+        TimeChange(),
         AssistantSay(),
         HebcalToday(place),
         HebcalConvert(hebrewDates),
@@ -255,6 +257,36 @@ object BuiltinCatalog {
             pure = true,
         ),
         spec(
+            "time.until",
+            "כמה זמן עד שעה",
+            mapOf(
+                "when" to p(ParamType.DATETIME, true),
+                "from" to p(ParamType.TIME),
+                "past" to p(ParamType.TEXT),
+            ),
+            r("minutes" to ValueType.INTEGER, "length" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            pure = true,
+            description = "How long from now to a time (an hour is its next one), since it with past, or from an hour.",
+            since = "0.5",
+        ),
+        spec(
+            "time.change",
+            "מעבר לשעון קיץ או חורף",
+            mapOf("which" to p(ParamType.TEXT)),
+            r(
+                "date" to ValueType.DATE,
+                "time" to ValueType.TIME,
+                "which" to ValueType.TEXT,
+                "days" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            pure = true,
+            description = "When the clock moves next to summer or winter time, in the phone's zone.",
+            since = "0.5",
+        ),
+        spec(
             "hebcal.today",
             "התאריך העברי",
             emptyMap(),
@@ -444,13 +476,15 @@ object BuiltinCatalog {
                     "days" to p(ParamType.WEEKDAYS),
                     "date" to p(ParamType.DATE),
                     "until" to p(ParamType.TIME),
+                    "night" to p(ParamType.BOOLEAN),
                 ),
                 TRIGGER_RETURNS,
                 ToolKind.TRIGGER,
                 pure = true,
                 since = AUTOMATIONS,
                 description = "Every day at time, on the weekdays of days (Sunday = 1), or once on date. " +
-                    "Answers when it fires next. until: the hour it lasts to; what the steps changed goes back then.",
+                    "Answers when it fires next. until: the hour it lasts to; what the steps changed goes back then. " +
+                    "night: seven to twelve are of the evening.",
             ),
             spec(
                 "trigger.zmanim",
@@ -1056,6 +1090,7 @@ object BuiltinCatalog {
             mapOf(
                 "direction" to p(ParamType.TEXT, true),
                 "steps" to p(ParamType.INTEGER),
+                "by" to p(ParamType.PERCENT),
                 "stream" to p(ParamType.TEXT),
             ),
             undoable = true,
@@ -1149,7 +1184,12 @@ object BuiltinCatalog {
         spec(
             "brightness.set",
             "בהירות",
-            mapOf("level" to p(ParamType.PERCENT), "direction" to p(ParamType.TEXT)),
+            mapOf(
+                "level" to p(ParamType.PERCENT),
+                "direction" to p(ParamType.TEXT),
+                "steps" to p(ParamType.INTEGER),
+                "by" to p(ParamType.PERCENT),
+            ),
             r("level" to ValueType.INTEGER, "auto" to ValueType.BOOLEAN, "text" to ValueType.TEXT),
             undoable = true,
             restorable = true,
@@ -1586,6 +1626,17 @@ object BuiltinCatalog {
             ToolKind.ACTION,
             description = "Reads aloud the message that the automation ran on (trigger.notification), or the newest " +
                 "notification. Not spoken in silent mode without headphones.",
+            since = "0.5",
+        ),
+        spec(
+            "assistant.voice",
+            "הקול של העוזר",
+            mapOf("speed" to p(ParamType.TEXT), "replies" to p(ParamType.TEXT)),
+            r(TEXT to ValueType.TEXT),
+            ToolKind.ACTION,
+            description =
+            "speed: `slower`, `faster` or `normal`; or replies, when it answers aloud: `always`, `spoken` " +
+                "(to what was said to it) or `never`.",
             since = "0.5",
         ),
         spec(
