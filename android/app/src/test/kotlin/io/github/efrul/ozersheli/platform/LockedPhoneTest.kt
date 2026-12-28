@@ -198,7 +198,7 @@ class LockedPhoneTest {
             // An encyclopedia says nothing of whoever owns the phone.
             "wiki.answer", "wiki.fact", "wiki.next",
             "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial", "phone.end", "screen.off",
-            "location.here", "places.saved", "places.remember", "alarm.next",
+            "location.here", "compass.read", "places.saved", "places.remember", "alarm.next",
             "transit.departures", "transit.nearby", "transit.route", "transit.line", "transit.dial",
             "app.query", "content.query", "stopwatch.start", "stopwatch.stop", "stopwatch.status",
             "timers.change", "timers.start", "timers.stop", "timers.left",

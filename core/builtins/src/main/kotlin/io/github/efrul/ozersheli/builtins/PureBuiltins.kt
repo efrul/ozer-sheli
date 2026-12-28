@@ -1710,6 +1710,22 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "compass.read",
+            "מצפן",
+            mapOf("toward" to p(ParamType.TEXT)),
+            r(
+                "heading" to ValueType.INTEGER,
+                "side" to ValueType.TEXT,
+                "bearing" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description =
+            "Which way the phone faces and where the north is, or where a locality of the bundled list is " +
+                "from there. Only that takes the position.",
+            since = "0.5",
+        ),
+        spec(
             "transit.departures",
             "זמני יציאה בתחנה",
             mapOf("stop" to p(ParamType.TEXT, true), "line" to p(ParamType.TEXT)),

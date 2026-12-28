@@ -224,6 +224,7 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 | `wiki.next` | – | the next part of the article that `wiki.answer` opened in the last ten minutes: `open` (false, and no `text`, when none is), `title`, `more`, `text` | none | 0.5 |
 | `alarm.next` | – | `found`, `time`, `date`, `day` ("מחר"), `in` (within a day), `package`, `app`, `text` ("אין שעון מעורר מכוון." when none; not a failure) | none | 0.3 |
 | `location.here` | – | `place` (the nearest locality), `distanceKm`, `inside`, `lat`, `lon`, `geo` (`geo:` URI for a map chip), `text` | `android.permission.ACCESS_FINE_LOCATION` | 0.3 |
+| `compass.read` | `toward` (a locality; optional) | `heading`, `side`, `bearing`, `text`: which way the phone faces, or where the place is from there | with `toward`: `android.permission.ACCESS_FINE_LOCATION` | 0.5 |
 
 ## Public transport (platform, Moovidos)
 
