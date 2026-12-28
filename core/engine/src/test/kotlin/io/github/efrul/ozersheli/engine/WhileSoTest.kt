@@ -15,7 +15,7 @@ class WhileSoTest {
         "core.device",
         "core.messages",
         "core.reminders",
-        restorable = listOf("ringer.set", "volume.adjust"),
+        restorable = listOf("ringer.set", "volume.adjust", "volume.set", "torch.set", "brightness.set"),
         builtins = listOf(Place, Event, Hour),
     )
 
@@ -132,6 +132,17 @@ class WhileSoTest {
         assertDraft("כשאני מגיע לעבודה תשתיק את הטלפון לשעה", "trigger.place.arrive", putBack = false, "quiet.hold")
         val quiet = draft("כשאני מגיע לעבודה תשתיק את הטלפון עד ארבע").steps.single().step
         assertEquals("""{"said":"ארבע"}""", quiet.args.getValue("until").toString(), "each day anew")
+    }
+
+    @Test
+    fun `the minutes of two things are of both, and no level of the last one`() = runTest {
+        for ((text, last) in listOf(
+            "תדליק את הפנס ותגביר את הווליום לעשרים דקות" to "volume.adjust",
+            "תדליק את הפנס ותנמיך את הבהירות לעשרים דקות" to "brightness.set",
+        )) {
+            val steps = arrayOf("torch.set", last, "steps.wait", "steps.restore")
+            assertDraft("כשאני מגיע לעבודה $text", "trigger.place.arrive", putBack = false, *steps)
+        }
     }
 
     @Test
