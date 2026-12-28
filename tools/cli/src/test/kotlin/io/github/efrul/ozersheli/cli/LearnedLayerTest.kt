@@ -76,6 +76,10 @@ class LearnedLayerTest {
         val bench = runCli(repo, "bench", "--learned", "learned")
         assertTrue(bench.out.contains("What the assistant does, without the learned layer → with it:"), bench.out)
         assertTrue(bench.out.contains(Regex("runs the tool +\\d+\\.\\d% → \\d+\\.\\d%")), bench.out)
+        assertTrue(
+            bench.out.contains(Regex("The whole assistant, as in the app, \\d+ requests:\\n  right +\\d")),
+            bench.out,
+        )
         assertTrue(bench.out.contains(Regex("  text, \\d+ lines: found \\d+\\.\\d%, wrong ")), bench.out)
     }
 

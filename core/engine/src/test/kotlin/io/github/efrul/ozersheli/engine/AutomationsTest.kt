@@ -2,11 +2,15 @@ package io.github.efrul.ozersheli.engine
 
 import io.github.efrul.ozersheli.skills.BuiltinSpec
 import io.github.efrul.ozersheli.skills.InstalledPack
+import io.github.efrul.ozersheli.skills.LocalizedText
 import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamType
+import io.github.efrul.ozersheli.skills.RunSpec
 import io.github.efrul.ozersheli.skills.SkillRegistry
+import io.github.efrul.ozersheli.skills.Tool
 import io.github.efrul.ozersheli.skills.ToolKind
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -122,6 +126,89 @@ class AutomationsTest {
         assertEquals("כל יום ב-07:00", later.trigger?.get("text"))
         assertTrue(notes.calls.last()["text"].toString().endsWith(": כל יום ב-07:00"), notes.calls.last().toString())
         assertEquals(0, testScheduler.currentTime)
+    }
+
+    /** A ringer whose tool passes on only its `mode`, as `ringer.set` of the phone is. */
+    private class Ringer(var mode: String = "normal") : Builtin {
+        override val id = "ringer.set"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+            val before = mode
+            if (args["from"]?.let { it != before } == true) return BuiltinResult()
+            mode = args["mode"].toString()
+            return BuiltinResult(restore = Restore(id, mapOf("mode" to before, "from" to mode)), undo = {
+                mode = before
+            })
+        }
+    }
+
+    private object PutBack : Builtin {
+        override val id = "steps.restore"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext) = BuiltinResult(putsBack = true)
+    }
+
+    private val ringer = Ringer()
+    private val quiet = run {
+        val text = mapOf("mode" to ParamSpec(ParamType.TEXT))
+        val specs = listOf(
+            BuiltinSpec("ringer.set", params = text),
+            BuiltinSpec("steps.restore"),
+            BuiltinSpec("steps.wait", params = mapOf("duration" to ParamSpec(ParamType.DURATION))),
+        )
+        val tool = Tool(
+            id = "ringer.set",
+            kind = ToolKind.ACTION,
+            name = LocalizedText("צלצול"),
+            params = text,
+            run = RunSpec(builtin = "ringer.set", args = mapOf("mode" to JsonPrimitive("{mode}"))),
+        )
+        val pack = EngineFixtures.pack.copy(tools = listOf(tool))
+        val registry = SkillRegistry.build(listOf(InstalledPack(pack)), builtins = specs.associateBy { it.id })
+        val builtins = listOf(ringer, PutBack, wait).associateBy { it.id }
+        val invoker = ToolInvoker(registry, builtins, RecordingLauncher())
+        AutomationRunner(invoker, PlanRunner(invoker))
+    }
+
+    private fun quietFor(seconds: Int) = automation(
+        steps = """[ { "id": "s1", "call": "ringer.set", "args": { "mode": "silent" } },
+            { "id": "w", "call": "steps.wait", "args": { "duration": $seconds } },
+            { "id": "s2", "call": "steps.restore" } ]""",
+    )
+
+    @Test
+    fun `what the steps changed is put back after a wait, short or long`() = runTest {
+        assertEquals(FireOutcome.RAN, quiet.fire(quietFor(5), at("2026-12-16T07:00")).run.outcome)
+        assertEquals("normal", ringer.mode)
+
+        val later = quiet.fire(quietFor(1200), at("2026-12-16T07:00")).run.later!!
+        assertEquals("silent", ringer.mode)
+        assertEquals(listOf(Restore("ringer.set", mapOf("mode" to "normal", "from" to "silent"))), later.changed)
+        val rest = quiet.resume("", later, at("2026-12-16T07:20"))
+        assertEquals(FireOutcome.RAN, rest.outcome)
+        assertNull(rest.later)
+        assertEquals("normal", ringer.mode)
+    }
+
+    @Test
+    fun `what was changed by hand since stays as it is`() = runTest {
+        val later = quiet.fire(quietFor(1200), at("2026-12-16T07:00")).run.later!!
+        ringer.mode = "vibrate"
+        assertEquals(FireOutcome.RAN, quiet.resume("", later, at("2026-12-16T07:20")).outcome)
+        assertEquals("vibrate", ringer.mode)
+
+        // Nor does the end of a trigger change it, though the tool knows nothing of what it was changed to.
+        quiet.putBack("a1", later.changed, at("2026-12-16T07:20"))
+        assertEquals("vibrate", ringer.mode)
+    }
+
+    @Test
+    fun `with nothing changed there is nothing to put back`() = runTest {
+        val run = quiet.fire(
+            automation(steps = """[ { "id": "s1", "call": "steps.restore" } ]"""),
+            at("2026-12-16T07:00"),
+        )
+        assertEquals(FireOutcome.FAILED, run.run.outcome)
     }
 
     @Test

@@ -22,6 +22,7 @@ lexicon:
       video_word: "(וידאו|וידיאו|ווידאו|ווידיאו|סרטון|סרטונים|קליפ|video)"
       photo_word: "(תמונה|תמונות|צילום|פוטו|photo)"
       front_word: "(הקדמית|קדמית|הפנימית|של הסלפי)"
+      a_code: "(ברקוד|ברקודים|קוד|קיו אר|קוד קיו אר|qr|קוד qr|קיואר|קוד קיואר)"
       show_me: "(תראה|תראי|תראו|הראה|הראי|תציג|תציגי|תציגו|הצג|הציגי|הציגו|להראות|להציג|לראות|פתח|תפתח|תפתחי|תפתחו|לפתוח)"
 
 lists:
@@ -172,6 +173,41 @@ tools:
       - "תחפש ביוטיוב סרטון על חתולים"
       - "תפתח את המצלמה"
 
+  - id: camera.scan
+    kind: action
+    name: { he: "סריקת ברקוד" }
+    description: { he: "פותח את המצלמה כדי לסרוק קוד QR או ברקוד. ברוב הטלפונים המצלמה מזהה אותו ומציעה לפתוח את הקישור." }
+    params: {}
+    run:
+      intent:
+        action: android.media.action.STILL_IMAGE_CAMERA
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את המצלמה. מכוונים אותה לברקוד, ונוגעים בקישור שמופיע."
+      he.fail: "לא מצאתי אפליקציית מצלמה בטלפון."
+    sentences:
+      he:
+        - "(תסרוק|תסרקי|תסרקו|סרוק|סרקי|לסרוק) [לי] [את] [ה]<a_code!> [הזה]"
+        - "(סורק|סריקת) [ה]<a_code!>"
+        - "~open [לי] [את] [ה](סורק|סורק ברקודים|סורק הברקודים|סורק qr)"
+    examples:
+      - "תסרוק ברקוד"
+      - "תסרקי את הברקוד"
+      - "תסרקו קוד QR"
+      - "אני רוצה לסרוק ברקוד"
+      - "סריקת ברקוד"
+      - "לסרוק קיו אר"
+      - "תסרוק את הקוד הזה"
+      - "תפתח סורק ברקודים"
+      - "סורק ברקודים"
+      - "אפשר לסרוק את ה-QR הזה"
+    negatives:
+      - "תצלם תמונה"
+      - "מה הקוד של הבניין"
+      - "תסרוק את המסמך"
+      - "תפתח את המצלמה"
+
   - id: camera.latest
     kind: action
     name: { he: "התמונה האחרונה" }
@@ -185,11 +221,11 @@ tools:
       args: { kind: "{kind}" }
     confirm: never
     say:
-      he: "פתחתי את {kind}, {result.when}."
-      he.fail: "לא מצאתי בטלפון את {kind}."
+      he: "{result.text}"
+      he.fail: "לא מצאתי דבר כזה בטלפון."
     followups:
       - label: { he: "שיתוף" }
-        request: { he: "תשתפו את {kind}" }
+        request: { he: "תשתפו את {result.what}" }
     sentences:
       he:
         - "[<show_me>] [לי|לנו] [את] {kind!}"
@@ -223,6 +259,54 @@ tools:
       - "תמחק את הפתק האחרון"
       - "מה בתמונה"
 
+  - id: camera.delete_latest
+    kind: action
+    name: { he: "מחיקת התמונה האחרונה" }
+    description: { he: "מראה את השאלה של אנדרואיד אם להעביר לאשפה את התמונה, הסרטון או צילום המסך האחרונים. שום דבר לא נמחק בלי אישור שם." }
+    params:
+      kind: { type: enum, list: latest, required: true }
+    requires:
+      builtins: [media.latest]
+    run:
+      builtin: media.latest
+      args: { kind: "{kind}", trash: true }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי דבר כזה בטלפון."
+    sentences:
+      he:
+        - "(~delete|~remove) [לי] [את] {kind!}"
+        - "(תזרוק|תזרקי|תזרקו|לזרוק) [את] {kind!} [לאשפה|לפח]"
+        - "(תעביר|תעבירי|תעבירו|להעביר) [את] {kind!} (לאשפה|לפח)"
+        - "מחיקת {kind!}"
+    examples:
+      - text: "תמחק את התמונה האחרונה"
+        params: { kind: photo }
+      - text: "תמחקי את צילום המסך האחרון"
+        params: { kind: screenshot }
+      - text: "תמחקו את הסרטון האחרון"
+        params: { kind: video }
+      - text: "למחוק את התמונה שצילמתי"
+        params: { kind: photo }
+      - text: "תזרוק את התמונה האחרונה לפח"
+        params: { kind: photo }
+      - text: "תעבירו את צילום המסך האחרון לאשפה"
+        params: { kind: screenshot }
+      - text: "מחיקת התמונה האחרונה"
+        params: { kind: photo }
+      - text: "אפשר למחוק את הצילום האחרון"
+        params: { kind: photo }
+      - text: "תמחק את הווידאו האחרון"
+        params: { kind: video }
+      - text: "אני רוצה למחוק את הסרטון שצילמתי"
+        params: { kind: video }
+    negatives:
+      - "תמחק את הפתק האחרון"
+      - "תראה לי את התמונה האחרונה"
+      - "תשתף את התמונה האחרונה"
+      - "תמחק חלב מהרשימה"
+
   - id: camera.share_latest
     kind: action
     name: { he: "שיתוף התמונה האחרונה" }
@@ -236,8 +320,8 @@ tools:
       args: { kind: "{kind}", share: true }
     confirm: never
     say:
-      he: "פתחתי את השיתוף של {kind}, {result.when}. נשאר לבחור למי."
-      he.fail: "לא מצאתי בטלפון את {kind}."
+      he: "{result.text}"
+      he.fail: "לא מצאתי דבר כזה בטלפון."
     sentences:
       he:
         - "(~share|~send) [לי|לנו] [את] {kind!}"

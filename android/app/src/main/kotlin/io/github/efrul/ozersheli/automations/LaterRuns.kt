@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import io.github.efrul.ozersheli.engine.LaterSteps
 import io.github.efrul.ozersheli.engine.PlanFormatException
 import io.github.efrul.ozersheli.engine.PlanJson
+import io.github.efrul.ozersheli.engine.Restore
 import io.github.efrul.ozersheli.engine.Values
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.buildJsonObject
@@ -65,6 +66,7 @@ class PrefsLaterRuns(private val prefs: SharedPreferences) : LaterRuns {
             put(PLAN, PlanJson.encode(run.later.plan))
             put(VALUES, Values.toJson(run.later.values))
             run.later.trigger?.let { put(TRIGGER, Values.toJson(it)) }
+            put(CHANGED, Values.toJson(run.later.changed.map { mapOf(BUILTIN to it.builtin, ARGS to it.args) }))
         }
         putString(run.id, json.toString())
     }
@@ -91,6 +93,9 @@ class PrefsLaterRuns(private val prefs: SharedPreferences) : LaterRuns {
                 plan = PlanJson.parse(fields[PLAN].toString()),
                 values = fields[VALUES] as? Map<String, Any?> ?: emptyMap(),
                 trigger = fields[TRIGGER] as? Map<String, Any?>,
+                changed = (fields[CHANGED] as? List<Map<String, Any?>>).orEmpty().map {
+                    Restore(it[BUILTIN].toString(), it[ARGS] as? Map<String, Any?> ?: emptyMap())
+                },
             ),
         )
     } catch (_: PlanFormatException) {
@@ -110,5 +115,8 @@ class PrefsLaterRuns(private val prefs: SharedPreferences) : LaterRuns {
         const val PLAN = "plan"
         const val VALUES = "values"
         const val TRIGGER = "trigger"
+        const val CHANGED = "changed"
+        const val BUILTIN = "builtin"
+        const val ARGS = "args"
     }
 }

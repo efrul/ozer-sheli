@@ -6,6 +6,7 @@
 
 ### נוסף
 
+- `trigger.call.over` של אדם אחד: "כשאמא מתקשרת ולא עניתי", "כשנגמרת שיחה עם דני".
 - `condition.place`: "אם אני בבית תדליק וויפי", "אם אני לא במשרד…", וגם במקום שנוסף בהגדרות ("אם אני אצל סבתא").
 - הטלפון: `trigger.screen.unlock` ("כשאני פותח את הטלפון"), `trigger.screen.state`, `trigger.phone.start`.
 - אפליקציות: `trigger.app.open` ("כשאני פותח את וייז") ו-`trigger.app.close`.

@@ -22,6 +22,8 @@ lexicon:
       whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
       that: "ש"
       sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
+      # A person that was named before, or in the trigger of an automation.
+      to_them: "(לו|לה|להם|להן|אליו|אליה)"
 
 lists:
   # How "תשלח הודעה ל…" goes, chosen in the assistant's settings ("ברירות מחדל"); SMS until one is chosen. The first
@@ -83,6 +85,8 @@ tools:
     sentences:
       he:
         - "~send ל{contact} <sms_word> [ש]{text}"
+        # Whom "לה" points at is known only to an automation ("כשאמא מתקשרת תשלח לה הודעה"); by itself it is asked.
+        - "~send <to_them!> <sms_word> [ש]{text}"
         - "~send <sms_word> ל{contact} [ש]{text}"
         - "~write ל{contact} [<sms_word>] [ש]{text}"
         # "תשלח לאמא שבת שלום": without a word for a message. What is sent otherwise, a location or a file, says so.
@@ -171,6 +175,7 @@ tools:
       he:
         - "~send ל{contact} [הודעה] (ב|דרך|ב-) <whatsapp> [ש]{text}"
         - "~send ל{contact} <whatsapp> [ש]{text}"
+        - "~send <to_them!> [הודעה] (ב|דרך) <whatsapp> [ש]{text}"
         - "~send [הודעה|הודעת] [ב|דרך] <whatsapp> ל{contact} [ש]{text}"
         - "~send <whatsapp> ל{contact} [ש]{text}"
         - "~send ל{contact} <whatsapp> [ש]{text}"
@@ -251,6 +256,8 @@ tools:
       - "תשלח לרונית הודעה עם המספר של דני"
       - "לשלוח את הטלפון של אמא לדני"
       - "תשלחו לדוד משה את מספר הנייד של אבא"
+      - "תשלחו לשירה את מספר הטלפון של הרופא"
+      - "תשלחי את הטלפון של סבתא לרחל"
     negatives:
       - "מה המספר של דני"
       - "תשלח לדני הודעה שהמספר השתנה"
@@ -495,6 +502,7 @@ tools:
       - "תפתח את המייל"
 
   # To a number that was said, and not to a contact (after 0.5.0-beta.2: the filter "intl").
+  # The number is found when it is asked for, and the message opens or goes as any other (sms.compose).
   - id: sms.to_number
     kind: action
     name: { he: "הודעה למספר" }

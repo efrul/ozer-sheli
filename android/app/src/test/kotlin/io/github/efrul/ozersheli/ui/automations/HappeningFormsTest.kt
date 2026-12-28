@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -102,6 +103,8 @@ class HappeningFormsTest {
         assertEquals(PlanCall("trigger.call.stranger"), ok())
         tap("לא נענתה")
         compose.captureScreen("automation_when_call")
+        assertEquals(PlanCall("trigger.call.over", mapOf("state" to words("missed"), "from" to named("דני"))), ok())
+        write("עם מי? (לא חובה)", "")
         assertEquals(PlanCall("trigger.call.over", mapOf("state" to words("missed"))), ok())
     }
 
@@ -167,12 +170,6 @@ class HappeningFormsTest {
             mapOf("prayer" to words("mincha"), "shul" to words("אוהל משה"), "before" to JsonPrimitive(1800)),
             ok().args,
         )
-        // Every day is without days, and some of them are said.
-        listOf("יום שישי", "יום שבת").forEach {
-            compose.onNodeWithContentDescription(it).performScrollTo().performClick()
-        }
-        compose.captureScreen("automation_when_minyan_days")
-        assertEquals(JsonArray((1..5).map(::JsonPrimitive)), ok().args["days"])
     }
 
     @Test
@@ -198,6 +195,14 @@ class HappeningFormsTest {
         assertEquals(mapOf("days" to days(1, 2, 3, 4, 5, 6)), ok().args)
         compose.onNodeWithContentDescription("יום שבת").performScrollTo().performClick()
         assertEquals(PlanCall("trigger.minyan"), ok())
+    }
+
+    /** "לפני כל מניין", without how long. */
+    @Test
+    fun aMinyanThatWasSaidWithoutHowLongIsAsLongBefore() {
+        openWhen(PlanCall("trigger.minyan", mapOf("lead" to JsonPrimitive("900"))))
+        compose.onNodeWithText("בזמן עצמו").assertIsNotSelected()
+        assertEquals(PlanCall("trigger.minyan", mapOf("before" to JsonPrimitive(900))), ok())
     }
 
     @Test

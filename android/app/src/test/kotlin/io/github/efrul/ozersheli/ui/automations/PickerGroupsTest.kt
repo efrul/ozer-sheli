@@ -9,7 +9,10 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.screenshots.ShotDevice
 import io.github.efrul.ozersheli.screenshots.Shots
 import io.github.efrul.ozersheli.screenshots.WidgetShots
@@ -56,6 +59,23 @@ class PickerGroupsTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun onlyIf_onTheMiniPhone() = onlyIf()
+
+    /** The user's own actions are the last ones, each with its icon. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun whatToDo_andThePersonalActions() {
+        val mine = listOf(
+            Action("a1", "יוצאים מהבית", "navigation", ActionDoes.Say("")),
+            Action("a2", "לילה טוב", "alarms", ActionDoes.Say("")),
+        )
+        compose.setThemed {
+            DoPanel(onPick = {
+            }, onWords = { false }, onDismiss = {}, trigger = PlanCall("trigger.message"), mine = mine)
+        }
+        end()
+        compose.onNodeWithText("הפעולות שלי").assertExists()
+        compose.captureScreen("automation_do_mine")
+    }
 
     private fun end() = compose.onNode(hasScrollAction())
         .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 10_000f) }

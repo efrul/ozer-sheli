@@ -67,7 +67,8 @@ class CalcException(message: String) : Exception(message)
 
 /**
  * A spoken-arithmetic evaluator. Precedence, lowest first: + −; × ÷ and "X אחוז מ Y"; power (right to left); unary
- * minus and square root; postfix "בריבוע" and "אחוז".
+ * minus and square root; postfix "בריבוע" and "אחוז". A percent that is added or taken is of what is before it, as a
+ * pocket calculator has it: "240 פחות 15 אחוז" is 204.
  */
 class Calculator(private val numbers: (String) -> Double? = { null }) {
     /** The value of [expression]; throws [CalcException] when it cannot be read, or divides by zero. */
@@ -160,11 +161,21 @@ class Calculator(private val numbers: (String) -> Double? = { null }) {
             var value = product()
             while (true) {
                 value = when {
-                    take(Op.PLUS) -> value + product()
-                    take(Op.MINUS) -> value - product()
+                    take(Op.PLUS) -> value + (share(value) ?: product())
+                    take(Op.MINUS) -> value - (share(value) ?: product())
                     else -> return value
                 }
             }
+        }
+
+        /** "240 פחות 15 אחוז" takes 15 percent of the 240: what a percent alone after + or − is, else null. */
+        private fun share(of: Double): Double? {
+            val percent = tokens.getOrNull(index) as? Token.Num ?: return null
+            if (tokens.getOrNull(index + 1) != Token.Operator(Op.PERCENT)) return null
+            val after = (tokens.getOrNull(index + 2) as? Token.Operator)?.op
+            if (after != null && after !in ADDITIVE) return null
+            index += 2
+            return of * percent.value / 100
         }
 
         private fun product(): Double {
@@ -240,6 +251,9 @@ class Calculator(private val numbers: (String) -> Double? = { null }) {
     }
 
     private companion object {
+        /** What may follow a percent that is of the number before it. */
+        val ADDITIVE = setOf(Op.PLUS, Op.MINUS, Op.CLOSE)
+
         /** Operator phrases, longest first. */
         val PHRASES: List<Pair<List<String>, Op>> = listOf(
             "שורש ריבועי של" to Op.SQRT,

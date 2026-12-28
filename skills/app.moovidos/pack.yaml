@@ -44,6 +44,7 @@ lexicon:
       # What comes to a stop, asked for by itself: "כל הקווים בתחנה 2186".
       all_lines: "([כל] (הקווים|האוטובוסים)|קווים|אוטובוסים)"
       # Before a line's number: "קו 40", "אוטובוס 40", "קו אוטובוס 40".
+      by_rail: "(ברכבת הקלה|של הרכבת הקלה|ברכבת|במטרונית)"
       line_word: "(קו|אוטובוס|קו אוטובוס)"
       lines_word: "קווים"
       next_word: "(הבא|הבאה|הבאים|הבאות|הקרוב|הקרובה|הקרובים|הקרובות)"
@@ -1130,6 +1131,8 @@ tools:
       he:
         - "<line_word> {line} [<comes>] (ב|מ|ל) <stop_word> {stop}"
         - "<stop_word> {stop} <line_word> {line}"
+        - "מה (עם|לגבי) <line_word> {line} [<by_rail>] (ב|מ) <stop_word> {stop}"
+        - "מה (עם|לגבי) <line_word> {line} <by_rail!> (ב|מ){stop}"
         # "קו 12 בגן הוורדים", "קו 12 מגן הוורדים": a stop's name without the word תחנה.
         - "<line_word> {line} (ב|מ){stop}"
         - "(מתי|באיזו שעה) ([<comes>] <line_word> {line} [<next_word>]|<line_word> {line} [<next_word>] <comes>) מ{stop}"
@@ -1153,6 +1156,8 @@ tools:
       - text: "תבדוק את קו 25 בתחנה קניון הזהב"
         params: { line: 25, stop: "קניון הזהב" }
       - "באיזו שעה עובר קו 18 בתחנת בית החולים"
+      - text: "מה עם קו 3 ברכבת הקלה בתחנת הגן"
+        params: { line: 3, stop: "הגן" }
       - "מתי יוצא הקו 40 הבא מתחנת שער העיר"
       - "קו 12 מתחנת הרצל"
       - "זמני יציאה של קו 7א בתחנת הגפן"
@@ -1518,6 +1523,8 @@ tools:
         # A line and a stop say which center without the word מוקד; the verb can also come last. Without a verb it is no
         # call: "כל הקווים בתחנה 2186" asks when they leave (moovidos.stop).
         - "<dial_it!> [<now_word>] [ל|אל] (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
+        # "תתקשרו לשמוע מתי מגיע קו 9 בתחנה 30771".
+        - "<dial_it!> (לשמוע|לברר|לבדוק|לשאול) [מתי] [מגיע|יגיע|עובר|יעבור|בא] <line_word> {line} (ב|ל) <stop_word> [מספר] {code}"
         - "(<line_word> {line}|קווים {lines}|כל הקווים) [(ב|של|ל)] <stop_word> [מספר] {code} <dial_last!> [<now_word>]"
         - "[<center> (ל|של)] <stop_word> [מספר] {code} <dial_last!> [<now_word>]"
         - "<dial_it!> [<now_word>] [ל|אל] (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל){code:3-6} [<now_word>]"
@@ -1533,6 +1540,8 @@ tools:
       - text: "תתקשרו עכשיו למוקד של כל הקווים בתחנה 3519"
         params: { code: 3519 }
       - "תחייג למוקד הקווים של תחנה 2186"
+      - text: "תתקשרו לברר מתי מגיע קו 12 בתחנה 3519"
+        params: { code: 3519, line: 12 }
       - "מוקד הקווים לתחנה 2186"
       - "חיוג למוקד של תחנה 4410"
       - "תתקשר ישירות למוקד של קו 18 בתחנה 3523"

@@ -37,6 +37,30 @@ class PhoneEnd(private val call: OngoingCall) : Builtin {
 }
 
 /**
+ * `phone.answer`: answers the call that rings → `done` and `text` ("עניתי לשיחה."). With nothing ringing it says so.
+ * Without ANSWER_PHONE_CALLS it fails, and the card asks for it.
+ */
+class PhoneAnswer(private val call: OngoingCall) : Builtin {
+    override val id = "phone.answer"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        if (context.dryRun) return result(true, ANSWERED)
+        return when {
+            call.state() != OngoingCall.State.RINGING -> result(false, "אין שיחה שמצלצלת עכשיו.")
+            !call.allowed() -> BuiltinResult.fail(MissingAccess.reason(Manifest.permission.ANSWER_PHONE_CALLS))
+            !call.answer() -> result(false, "לא הצלחתי לענות. לשיחה באפליקציה כמו וואטסאפ עונים במסך שלה.")
+            else -> result(true, ANSWERED)
+        }
+    }
+
+    private fun result(done: Boolean, text: String) = BuiltinResult(data = mapOf("done" to done, "text" to text))
+
+    private companion object {
+        const val ANSWERED = "עניתי לשיחה."
+    }
+}
+
+/**
  * `screen.off`: turns the screen off, and the phone locks as after its power button. Android leaves that to the user, to
  * the phone itself and to root, so it needs "פעולות רוט"; without it, it fails with [NEEDS_ROOT]. A device administrator
  * may lock the phone too, but then no fingerprint opens it, only the code (ADR-0017).

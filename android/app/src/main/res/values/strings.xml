@@ -54,7 +54,7 @@
     <string name="fail_moovidos_timeout">מובידוס לא ענתה בזמן. אפשר לבקש שוב.</string>
     <string name="fail_moovidos_old">הגרסה של מובידוס בטלפון לא יודעת לענות לעוזר. צריך לעדכן אותה.</string>
     <string name="action_grant_phone">הרשאה לחייג</string>
-    <string name="action_grant_end_call">הרשאה לסיים שיחות</string>
+    <string name="action_grant_end_call">הרשאה לענות ולסיים שיחות</string>
     <string name="action_grant_phone_state">גישה למצב הטלפון</string>
     <string name="action_grant_bluetooth">גישה לבלוטות׳</string>
     <string name="action_grant_files">גישה לקבצים</string>
@@ -920,7 +920,7 @@
     <string name="access_call_log">יומן השיחות</string>
     <string name="access_sms">שליחת הודעות</string>
     <string name="access_phone">חיוג</string>
-    <string name="access_end_call">סיום שיחות</string>
+    <string name="access_end_call">מענה וסיום של שיחות</string>
     <string name="access_phone_state">מתי יש שיחה</string>
     <string name="access_calendar">היומן שבטלפון</string>
     <string name="access_location">מיקום</string>

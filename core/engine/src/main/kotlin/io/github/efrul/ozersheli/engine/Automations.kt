@@ -200,7 +200,7 @@ class AutomationRunner(
     suspend fun putBack(automationId: String, restores: List<Restore>, now: ZonedDateTime): AutomationRun {
         val context = BuiltinContext(now.toLocalDateTime(), dryRun = false, now.zone, now.offset)
         val steps = restores.asReversed().map { restore ->
-            val outcome = invoker.invoke(restore.builtin, restore.args, context)
+            val outcome = invoker.putBack(restore, context)
             StepReport(
                 id = restore.builtin,
                 call = restore.builtin,
@@ -341,10 +341,13 @@ class AutomationRunner(
             return Fired(counted.copy(enabled = hasRunsLeft(counted)), run(outcome))
         }
 
-        /** The `end` of a trigger's answer ([NextFire] data) and its text, or null when the trigger has no end. */
+        /**
+         * The `end` of a trigger's answer ([NextFire] data) and its text, or null when the trigger has no end. A trigger
+         * whose `end` is a value for the steps (the hour that an event ends at) answers it as `ends`.
+         */
         fun endOf(answer: Map<String, Any?>): Pair<String, Map<String, Any?>>? {
             @Suppress("UNCHECKED_CAST")
-            val end = answer["end"] as? Map<String, Any?> ?: return null
+            val end = (answer["end"] as? Map<String, Any?>) ?: (answer["ends"] as? Map<String, Any?>) ?: return null
             val text = end["text"]?.let { Values.text(it) }?.ifBlank { null } ?: return null
             return text to end
         }

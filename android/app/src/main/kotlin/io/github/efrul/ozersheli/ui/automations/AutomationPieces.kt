@@ -130,6 +130,9 @@ class AutomationPieces(
 
             "steps.wait" -> args.seconds("duration").takeIf { it > 0 }
                 ?.let { string(R.string.automation_wait, HebrewText.duration(it.toLong())) }
+                ?: (args["until"] as? JsonObject)?.text(SAID)?.let { string(R.string.automation_wait_until, it) }
+
+            "steps.restore" -> string(R.string.pick_restore)
 
             "speech.say" -> args.plain("text")?.let { string(R.string.automation_speak, it) }
 
@@ -366,6 +369,8 @@ class AutomationPieces(
 
             "trigger.every", "trigger.every.days" -> OzerIcons.Timer
 
+            "trigger.alarm" -> OzerIcons.Alarm
+
             SaidCommands.TOOL -> OzerIcons.Voice
 
             else -> deviceIcon(call.call)
@@ -415,6 +420,7 @@ class AutomationPieces(
             step.call.startsWith("dnd.") -> OzerIcons.DoNotDisturb
             step.call.startsWith("brightness.") -> OzerIcons.Brightness
             step.call == "steps.wait" -> OzerIcons.Timer
+            step.call == "steps.restore" -> OzerIcons.Undo
             step.call == "speech.say" || step.call == "notifications.aloud" -> OzerIcons.Speak
             step.call == "notify.show" -> OzerIcons.Notifications
             step.call == "clipboard.copy" -> OzerIcons.Copy
@@ -484,4 +490,4 @@ class AutomationPieces(
 /** The value of [name] as text; null when it is missing or not a single value. */
 internal fun Map<String, JsonElement>.text(name: String): String? = (get(name) as? JsonPrimitive)?.contentOrNull
 
-private fun Map<String, JsonElement>.percent(name: String): Int? = text(name)?.toDoubleOrNull()?.toInt()
+internal fun Map<String, JsonElement>.percent(name: String): Int? = text(name)?.toDoubleOrNull()?.toInt()
