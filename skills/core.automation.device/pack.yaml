@@ -178,6 +178,14 @@ lists:
       he: [חיסכון בסוללה דלוק, חיסכון בסוללה פועל, חיסכון בסוללה מופעל, חסכון בסוללה פועל, הטלפון בחיסכון, הטלפון במצב חיסכון, מצב חיסכון פועל, מצב חיסכון דלוק]
     - id: dnd
       he: [נא לא להפריע דלוק, נא לא להפריע פועל, נא לא להפריע מופעל, לא להפריע פועל, לא להפריע דלוק, הטלפון על נא לא להפריע, הטלפון במצב נא לא להפריע]
+    - id: wifi_on
+      he: [הוויפי דלוק, הוויפי פועל, הוויפי מופעל, וויפי דלוק, הוויפי של הטלפון דלוק]
+    - id: wifi_off
+      he: [הוויפי כבוי, הוויפי לא דלוק, הוויפי לא פועל, וויפי כבוי]
+    - id: bluetooth_on
+      he: [הבלוטוס דלוק, הבלוטוס פועל, הבלוטוס מופעל, בלוטוס דלוק, הבלוטות דלוק, הבלוטות פועל]
+    - id: bluetooth_off
+      he: [הבלוטוס כבוי, הבלוטוס לא דלוק, הבלוטוס לא פועל, בלוטוס כבוי, הבלוטות כבוי]
   # A mode that changed (trigger.mode). The verb says it changes: "דלוק" is a condition's.
   mode_change:
     - id: airplane_on
@@ -211,7 +219,7 @@ lists:
   # What happens to a call besides ringing (trigger.call).
   call_end:
     - id: ended
-      he: [מסתיימת, מסתיים, נגמרת, נגמר, נגמרה, הסתיימה, תסתיים, מתנתקת, מתנתק, התנתקה]
+      he: [מסתיימת, מסתיים, נגמרת, נגמר, נגמרה, הסתיימה, תסתיים, מתנתקת, מתנתק, התנתקה, מסיים, מסיימת, מסיימים, אסיים, מנתק, מנתקת, אנתק]
     - id: missed
       he: [לא נענתה, לא נענית, שלא נענתה, שלא נענית, שלא עניתי לה, שפספסתי, שפיספסתי, שלא נענה, הוחמצה, ולא עניתי, ולא ענינו, ואני לא עונה, ואני לא עניתי, ולא נענתה]
   # The ringer mode as condition.ringer checks it, in the words ringer.set (core.device) sets it with.
@@ -1497,6 +1505,9 @@ tools:
         - "[יש] [לי] <call_word> {state!} (מ{from}|עם {from})"
         - "[יש] [לי] <call_word> (מ{from}|עם {from}) {state!}"
         - "{state!} [לי] <call_word> (מ{from}|עם {from})"
+        - "{state!} לדבר [בטלפון]"
+        - "{state!} לדבר [בטלפון] עם {from}"
+        - "{state!} את השיחה [(מ{from}|עם {from})]"
         - "{from} <calls_me!> [אליי|אלי|אלינו|לי] {state!}"
     examples:
       - text: "השיחה מסתיימת"
@@ -1512,6 +1523,10 @@ tools:
       - "השיחה מתנתקת"
       - "יש שיחה שפספסתי"
       - "השיחה תסתיים"
+      - text: "אני מסיים שיחה"
+        params: { state: ended }
+      - text: "אני מסיימת לדבר בטלפון עם סבא"
+        params: { state: ended, from: "סבא" }
       - text: "יש שיחה שלא נענתה מאמא"
         params: { state: missed, from: "אמא" }
       - text: "נגמרת שיחה עם דני"
@@ -2044,7 +2059,7 @@ tools:
     kind: condition
     category: automation/conditions
     name: { he: "הטלפון נעול, בשיחה או מנגן" }
-    description: { he: "מתקיים לפי מה שהטלפון עושה עכשיו: נעול או פתוח, המסך דלוק או כבוי, בשיחה, מנגן מוזיקה, במצב טיסה, בחיסכון בסוללה או ב'נא לא להפריע' ('אם אני בשיחה', 'אם מתנגנת מוזיקה'). לשקט, רטט וצלצול יש את condition.ringer." }
+    description: { he: "מתקיים לפי מה שהטלפון עושה עכשיו: נעול או פתוח, המסך דלוק או כבוי, בשיחה, מנגן מוזיקה, במצב טיסה, בחיסכון בסוללה או ב'נא לא להפריע', ואם הוויפי או הבלוטות׳ דלוקים ('אם אני בשיחה', 'אם הוויפי דלוק'). לחיבור לרשת יש את condition.wifi, ולשקט, רטט וצלצול יש את condition.ringer." }
     tags: [screen, call, music]
     params:
       state: { type: enum, list: phone_state, required: true, ask: { he: "מה הטלפון עושה?" }, suggest: [locked, call, music] }
@@ -2076,6 +2091,14 @@ tools:
         params: { state: saver }
       - text: "נא לא להפריע דלוק"
         params: { state: dnd }
+      - text: "הוויפי דלוק"
+        params: { state: wifi_on }
+      - text: "הוויפי כבוי"
+        params: { state: wifi_off }
+      - text: "הבלוטוס דלוק"
+        params: { state: bluetooth_on }
+      - text: "הבלוטוס כבוי"
+        params: { state: bluetooth_off }
       - "אני שומע מוזיקה"
     negatives:
       - "תנעל את הטלפון"

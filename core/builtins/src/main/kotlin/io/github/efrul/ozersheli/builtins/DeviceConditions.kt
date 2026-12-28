@@ -97,6 +97,10 @@ object DeviceConditions {
         "airplane" to "במצב טיסה",
         "saver" to "כשחיסכון בסוללה פועל",
         "dnd" to "כש\"נא לא להפריע\" פועל",
+        "wifi_on" to "כשהוויפי דלוק",
+        "wifi_off" to "כשהוויפי כבוי",
+        "bluetooth_on" to "כשהבלוטות׳ דלוק",
+        "bluetooth_off" to "כשהבלוטות׳ כבוי",
     )
 
     /** The device conditions, reading [device]. */

@@ -108,11 +108,15 @@ tools:
         # A message and to whom, with no words yet: "תפתח הודעה לאמא" is no app of that name.
         - "~open <sms_word!> [חדשה] [ל{contact!}]"
         - "[~write|~send] <sms_word!> <new_one!> [ל{contact!}]"
+        # What to write is asked: "אני רוצה לשלוח הודעה לאבא".
+        - "(~send|~write) <sms_word> ל{contact}"
     examples:
-      - text: "תשלחו הודעת טקסט לנועה שהחוג התבטל"
-        params: { contact: "נועה", text: "החוג התבטל" }
       - text: "תשלח לאמא הודעה שאני בדרך"
         params: { contact: "אמא", text: "אני בדרך" }
+      - text: "אני רוצה לשלוח הודעה לדני"
+        params: { contact: "דני" }
+      - text: "תשלחו הודעת טקסט לנועה שהחוג התבטל"
+        params: { contact: "נועה", text: "החוג התבטל" }
       - text: "תשלחי הודעה לדני שאני מאחר"
         params: { contact: "דני", text: "אני מאחר" }
       - text: "תכתוב לאבא שאני אגיע בשמונה"

@@ -300,17 +300,6 @@ tests:
     plan: { kind: automation, trigger: trigger.battery.below, steps: [alarm.wake] }
   - text: "כשסבתא מתקשרת ולא עניתי תשלח לה הודעה שאחזור עוד מעט"
     plan: { kind: automation, trigger: trigger.call.over, steps: [sms.compose] }
-  # Asked first, each time it comes.
-  - text: "כשאני מגיע הביתה תשאל אותי אם להדליק את הפנס"
-    plan: { kind: automation, trigger: trigger.place.arrive, steps: [torch.set] }
-  - text: "כשאני מגיע הביתה בלילה תשאל אותי אם להדליק את הפנס"
-    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
-  - text: "כשאני מגיעה הביתה בערב אז תדליקי את הפנס"
-    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
-  - text: "כל ערב בעשר תציעו לי להוריד את הבהירות ל-20"
-    plan: { kind: automation, trigger: trigger.time.at, steps: [brightness.set] }
-  - text: "כשאני יוצאת מהבית תדליקי בלוטות' אבל תשאלי אותי קודם"
-    plan: { kind: automation, trigger: trigger.place.leave, steps: [setting.switch] }
 
   # Shabbat by its name: all of it, before it and after it.
   - text: "כל שבת תשתיק את הטלפון"
@@ -337,6 +326,10 @@ tests:
   # Asked first, each time it comes.
   - text: "כשאני מגיע הביתה תשאל אותי אם להדליק את הפנס"
     plan: { kind: automation, trigger: trigger.place.arrive, steps: [torch.set] }
+  - text: "כשאני מגיע הביתה בלילה תשאל אותי אם להדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
+  - text: "כשאני מגיעה הביתה בערב אז תדליקי את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
   - text: "כל ערב בעשר תציעו לי להוריד את הבהירות ל-20"
     plan: { kind: automation, trigger: trigger.time.at, steps: [brightness.set] }
   - text: "כשאני יוצאת מהבית תדליקי בלוטות' אבל תשאלי אותי קודם"

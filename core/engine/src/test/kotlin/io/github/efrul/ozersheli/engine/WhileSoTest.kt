@@ -65,6 +65,35 @@ class WhileSoTest {
     }
 
     @Test
+    fun `a while after something is a wait before the rest, and a zman counts it by itself`() = runTest {
+        for (text in listOf(
+            "חמש דקות אחרי שאני יוצא מהבית תשתיק את הטלפון",
+            "תשתיק את הטלפון חמש דקות אחרי שאני יוצא מהבית",
+        )) {
+            assertDraft(text, "trigger.place.leave", putBack = false, "steps.wait", "ringer.set")
+        }
+        assertDraft("שעה אחרי שיוצאת שבת תשתיק את הטלפון", "trigger.zmanim", putBack = false, "ringer.set")
+        assertEquals(
+            setOf("event", "after"),
+            draft("שעה אחרי שיוצאת שבת תשתיק את הטלפון").trigger!!.args.keys,
+        )
+    }
+
+    @Test
+    fun `every hour between hours, wherever they are said, is no one reminder`() = runTest {
+        for (text in listOf(
+            "כל שעה תזכיר לי לשתות מים מתשע עד חמש",
+            "תזכיר לי לשתות מים כל שעה מתשע עד חמש",
+            "תזכיר לי כל שעה לשתות מים מתשע עד חמש",
+        )) {
+            assertDraft(text, "trigger.every", putBack = false, "reminders.create")
+            val draft = draft(text)
+            assertEquals(""""09:00"""", draft.trigger!!.args["from"].toString(), text)
+            assertEquals(""""לשתות מים"""", draft.steps.single().step.args["text"].toString(), text)
+        }
+    }
+
+    @Test
     fun `dark is at nightfall, every day`() = runTest {
         for (text in listOf("תדליק את הפנס כשחשוך", "כשחשוך בחוץ תדליק את הפנס")) {
             assertDraft(text, "trigger.zmanim", putBack = false, "torch.set")

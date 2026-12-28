@@ -154,6 +154,7 @@ tools:
       request: { he: "{item.request}" }
     sentences:
       he:
+        - "(~give|תעביר|תעבירי|תעבירו) [לי|לנו|אותי|אותנו] לדבר עם {contact}"
         - "~call ל{contact} [שוב]"
         - "~call אל {contact} [שוב]"
         - "~dial (ל|אל ){contact}"
@@ -179,9 +180,12 @@ tools:
         - "(~call|~dial) (ל|אל ){contact} <once_answered!> <then_press!> {digits!}"
         # Nothing but the verb: what is missing is asked.
         - "(~call|~dial|שיחה|חיוג)"
+        - "call [ל]{contact}"
     examples:
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
+      - text: "תנו לי לדבר עם יעל"
+        params: { contact: "יעל" }
       - text: "תתקשר לסבא שוב"
         params: { contact: "סבא" }
       - text: "תני לי לדבר עם סבתא"
@@ -237,6 +241,8 @@ tools:
         params: { contact: "בית" }
       - "תתקשרו"
       - "להתקשר"
+      - text: "call לסבתא"
+        params: { contact: "סבתא" }
     negatives:
       - "מד״א חיוג"
       - "חיוג למשטרה"
@@ -884,9 +890,12 @@ tools:
         - "~read [לי|לנו] [את] <his_number!> {contact}"
         # "אורי שגיא מספר", "נועה ברק טלפון": the name, then what of it (U70).
         - "{contact} (מספר|מספר טלפון|טלפון|נייד|הטלפון|המספר)"
+        - "(~tell|~say|~bring) [לי|לנו] [את] (המספר|הטלפון|מספר הטלפון|מספר) של {contact}"
     examples:
       - text: "מה המספר של אמא"
         params: { contact: "אמא" }
+      - text: "תגידי לי את הטלפון של חנה"
+        params: { contact: "חנה" }
       - text: "מה הטלפון של דני"
         params: { contact: "דני" }
       - text: "תני לי את המספר של יוסי כהן"

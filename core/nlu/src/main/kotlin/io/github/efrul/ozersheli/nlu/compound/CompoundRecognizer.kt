@@ -1287,7 +1287,8 @@ internal class CompoundRecognizer(
             }
             val mean = segments.sumOf { it.interpretation.score } / segments.size
             val score = mean - config.splitPenalty * (segments.size - 1)
-            val rank = score - COMMAND_IN_TEXT * segments.sumOf { commandsInText(tokens, it) }
+            val rank = score - COMMAND_IN_TEXT * segments.sumOf { commandsInText(tokens, it) } -
+                COMMAND_IN_TEXT * cuts.count { cut -> cut !in chosen && segments.any { isInName(cut, it) } }
             // A copy: choose() goes on changing the list after this plan is kept.
             val plan = Plan(segments, chosen.toList(), score, rank)
             if (best?.let { plan.isBetterThan(it) } != false) best = plan
@@ -1436,6 +1437,16 @@ internal class CompoundRecognizer(
         val free = segment.interpretation.specificity?.freeWords ?: 0
         return (segment.start.token until segment.end).filter { tokens[it].type != TokenType.PUNCT }
             .takeLast(free).drop(1).count { tokens[it].key in commandForms }
+    }
+
+    /**
+     * Whether the free text that the clause [segment] ends with took in one more condition, which [cut] starts: "הבית
+     * ואני בשיחה" as the name of a place, in "כשאני יוצא מהבית ואני בשיחה".
+     */
+    private fun isInName(cut: Cut, segment: Segment): Boolean {
+        if (cut.type != CutType.AND || segment.role == Role.ACTION) return false
+        val free = segment.interpretation.specificity?.freeWords ?: 0
+        return cut.end < segment.end && cut.end > segment.end - free && cut.end > segment.start.token
     }
 
     /** Whether [segment]'s own words say that it comes again and again: "כל יום בשבע", "בכל ערב שבת". */
