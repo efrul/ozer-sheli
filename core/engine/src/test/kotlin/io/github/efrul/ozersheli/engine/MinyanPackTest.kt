@@ -1,10 +1,13 @@
 package io.github.efrul.ozersheli.engine
 
+import io.github.efrul.ozersheli.engine.EngineFixtures.interpretation
 import io.github.efrul.ozersheli.skills.InstalledPack
 import io.github.efrul.ozersheli.skills.PackLoader
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -21,7 +24,7 @@ class MinyanPackTest {
         FakeBuiltin("location.here") {
             BuiltinResult(data = mapOf("lat" to "31.77421", "lon" to "35.21763", "text" to "המיקום: ירושלים."))
         },
-        FakeBuiltin("assistant.say") { BuiltinResult() },
+        FakeBuiltin("assistant.say") { BuiltinResult(data = mapOf("nothing" to true)) },
         FakeBuiltin("reminders.create") { args ->
             reminders += args["text"] as String
             BuiltinResult()
@@ -30,14 +33,16 @@ class MinyanPackTest {
             asked = args
             BuiltinResult(data = next)
         },
-    ).associateBy { it.id }
+    )
     private val launcher = RecordingLauncher()
+    private val registry = SkillRegistry.build(
+        listOf("core.minyan", "core.navigation")
+            .map { InstalledPack(PackLoader.load(Path.of("../../skills", it)).pack!!) },
+        builtins = EngineFixtures.specs,
+    )
     private val invoker = ToolInvoker(
-        registry = SkillRegistry.build(
-            listOf("core.minyan", "core.navigation")
-                .map { InstalledPack(PackLoader.load(Path.of("../../skills", it)).pack!!) },
-        ),
-        builtins = builtins,
+        registry = registry,
+        builtins = builtins.associateBy { it.id },
         launcher = launcher,
         capabilities = Apps(setOf("com.waze")),
     )
@@ -83,5 +88,23 @@ class MinyanPackTest {
         next = mapOf("count" to 0L, "text" to "עוד לא שמורים מניינים.", "remindText" to "עוד לא שמורים מניינים.")
         assertEquals("עוד לא שמורים מניינים.", run("minyan.remind").say)
         assertEquals(1, reminders.size)
+    }
+
+    @Test
+    fun `an action that found nothing to do is not said to be done`() = runTest {
+        val engine = DefaultAssistantEngine(
+            TableRecognizer(mapOf("קח אותי למניין הקרוב" to listOf(interpretation("minyan.navigate")))),
+            registry,
+            builtins,
+            launcher,
+        )
+        suspend fun card() = assertInstanceOf(
+            Response.Done::class.java,
+            engine.handle(Request("קח אותי למניין הקרוב", now = EngineFixtures.NOW)),
+        ).card!!
+        next = mapOf("count" to 1L, "text" to "המניין הקרוב: מנחה.", "place" to "בית הכנסת אוהל משה")
+        assertTrue(card().done)
+        next = mapOf("count" to 0L, "text" to "עוד לא שמורים מניינים.")
+        assertFalse(card().done)
     }
 }

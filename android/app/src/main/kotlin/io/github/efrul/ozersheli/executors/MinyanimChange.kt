@@ -152,4 +152,4 @@ private fun Minyan.said(shul: Shul): String {
     return "${rule.prayer.label} ${ShulNames.at(shul.name)}, ${rule.daysText} ${rule.timeText}"
 }
 
-private fun nothing(why: String) = BuiltinResult(data = mapOf("count" to 0L, "removed" to false, "text" to why))
+private fun nothing(why: String) = BuiltinResult(data = mapOf("count" to 0L, "removed" to false, "nothing" to true, "text" to why))

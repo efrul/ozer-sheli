@@ -223,7 +223,15 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             pure = true,
         ),
-        spec("assistant.say", "תשובה בלבד", emptyMap(), kind = ToolKind.QUERY, pure = true, since = "0.5"),
+        spec(
+            "assistant.say",
+            "תשובה בלבד",
+            emptyMap(),
+            r("nothing" to ValueType.BOOLEAN),
+            kind = ToolKind.QUERY,
+            pure = true,
+            since = "0.5",
+        ),
         spec(
             "time.now",
             "השעה והתאריך",

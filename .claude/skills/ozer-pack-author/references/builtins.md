@@ -19,6 +19,7 @@ dry-run stubs.
 | `calc.evaluate` | `expression`: digits or Hebrew words (ועוד, פחות, כפול, חלקי, בחזקת, שורש); give the tool's param the type `expression` | `value`, `text` | 0.1 |
 | `calc.percent` | `percent`, `of` | `value`, `text` | 0.1 |
 | `calc.gematria` | `text` (a Hebrew word or phrase) | `value`, `word`, `text` ("שלום בגימטריה: 376"); final letters count as plain ones | 0.3 |
+| `assistant.say` | none | `nothing` (true): changes nothing. For a tool that only answers with its `say`, or as the last step of one that found nothing to do (with an `if`), so that the card is not "done" | 0.5 |
 | `text.match` | `query`, `items[]`, `limit`: fuzzy Hebrew matching | `matches[]` | 0.1 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
 | `date.add` | `date`, `duration`, `past` (optional: a date after today is the last one before it) | `date` | 0.1 |
