@@ -33,9 +33,9 @@ import java.time.temporal.ChronoUnit
  * `month_end`, `hebrew_month_end` and `hebrew_monthly` with a `day` ([MonthDays]) need no `when`, and take `time`.
  * Or `days` (weekday numbers, Sunday = 1) with an optional `time`, for an event of every week ("כל יום שלישי בחמש").
  * An event with an hour may end: at `until` (`HH:mm`, on the next day when it is not after the start) or after `length`
- * (seconds, less than a day). `before` (seconds) is how long before it to remind, in place of the usual alert. With `last`, a date, `when` is the first of several whole days, up to
- * [MOST_DAYS], or `day` is its number in the month of `last` ("מ-3 עד 7 בפברואר"): the calendar keeps an event of one
- * day, so each day is one, and the alert is of the first.
+ * (seconds, less than a day). `before` (seconds) is how long before it to remind, in place of the usual alert. With
+ * `last`, a date, `when` is the first of several whole days, up to [MOST_DAYS], or `day` is its number in the month of
+ * `last` ("מ-3 עד 7 בפברואר"): the calendar keeps an event of one day, so each day is one, and the alert is of the first.
  *
  * → `id`, `title`, `date`, `time` (none all day), `allDay`, `hebrew`, `when` ("מחר ב-10:00") and `text`. The alert is
  * the one new events get in the settings. Undo deletes the event. [changed] sets the alerts anew.
@@ -65,9 +65,9 @@ class EventsAdd(
         } else {
             val last = Args.string(args, "last")?.let(Values::parseDate)
             val from = Args.string(args, "when") ?: last?.let { firstOf(args, it) }
-            val one = once(args + ("when" to from), title, context, settings)
+            val said = once(args + ("when" to from), title, context, settings)
                 ?: return BuiltinResult.fail("missing or bad date")
-                    .let { draft -> alertBefore(args, draft)?.let { draft.copy(alerts = listOf(it)) } ?: draft }
+            val one = alertBefore(args, said)?.let { said.copy(alerts = listOf(it)) } ?: said
             if (last == null) listOf(one) else severalDays(one, last) ?: return BuiltinResult.fail("bad last day")
         }
         val first = drafts.minBy { it.date }
