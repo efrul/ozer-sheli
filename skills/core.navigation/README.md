@@ -10,7 +10,7 @@
 | מנוע | `>=0.5.0` (בגלל `summary`) |
 | קטגוריה | `navigation` |
 | הרשאות | `android.permission.ACCESS_FINE_LOCATION`, ל"איפה אני" ולשמירת המיקום של מקום. מבקשים אותה מכרטיס התשובה בבקשה הראשונה |
-| אפליקציות | `com.waze`, `com.google.android.apps.maps`, `app.organicmaps`, `net.osmand.plus` / `net.osmand`, `ari.moovidos.com`, או כל אפליקציית מפות (`geo:`) |
+| אפליקציות | `com.waze`, `com.gettaxi.android`, `com.yandex.yango`, `com.google.android.apps.maps`, `app.organicmaps`, `net.osmand.plus` / `net.osmand`, `ari.moovidos.com`, או כל אפליקציית מפות (`geo:`) |
 
 ## כלים
 
@@ -184,6 +184,23 @@
 - סוג: פעולה · כלי פנימי
 - פרמטרים: `destination` (מקום, חובה), `app` (החבילה של האפליקציה; בלי ערך, מה שאנדרואיד בוחר)
 - ביצוע: Intent: `android.intent.action.VIEW` ל-`geo:0,0?q=…`
+
+### `navigate.stop`: עצירת הניווט
+
+אנדרואיד לא נותן לעצור ניווט של אפליקציה אחרת, ולכן נפתחת Waze, או Google Maps כשהיא לא מותקנת (`navigate.stop_maps`),
+והעצירה בלחיצה שם.
+
+- סוג: פעולה
+- דוגמאות: "תעצרו את הניווט", "תפסיקו לנווט"
+
+### `taxi.open`: הזמנת מונית
+
+פותח את Gett, או את Yango כשהיא המותקנת (`taxi.yango`). בלי שתיהן נפתח במפה חיפוש של תחנות מוניות קרובות (`taxi.nearby`).
+ההזמנה עצמה נעשית באפליקציה, גם כשנאמר לאן.
+
+- סוג: פעולה
+- פרמטרים: `to` (לאן) ו-`when` (מתי), רשות: הבקשה מובנת איתם, והאפליקציה שואלת אותם בעצמה
+- דוגמאות: "תזמינו לי מונית", "אני צריכה מונית", "תזמינו מונית לתחנה המרכזית"
 
 ### `location.here`: איפה אני
 
