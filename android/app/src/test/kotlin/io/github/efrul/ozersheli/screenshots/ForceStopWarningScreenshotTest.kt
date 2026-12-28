@@ -63,6 +63,26 @@ class ForceStopWarningScreenshotTest {
         compose.onNodeWithText("איך מחריגים את גולם").assertDoesNotExist()
     }
 
+    /** On a Unihertz the explanation names its "App blocker" and what to turn off there, with a button that opens it. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE_ZOOMED)
+    fun appBlocker() {
+        var opened = false
+        val actions = SettingsActions(onAppBlocker = { opened = true })
+        compose.setThemed {
+            SettingsScreen(state = stopped.copy(appBlocker = true), actions = actions, onBack = {})
+        }
+        compose.onNodeWithText("איך מחריגים").performClick()
+        compose.captureScreen("settings_force_stopped_blocker")
+        compose.onNodeWithText("Background cleanup", substring = true).assertExists()
+        // The words for a phone whose list is not known would only say again, and less, what is written above.
+        compose.onNodeWithText("אפליקציות מוגנות", substring = true).assertDoesNotExist()
+
+        compose.onNodeWithText("פתיחת App blocker").performClick()
+        assertTrue(opened)
+        compose.onNodeWithText("איך מחריגים את גולם").assertDoesNotExist()
+    }
+
     /** "הסתרה" takes the warning away, and what it says stays as a row of the accesses, with the same explanation. */
     @Test
     fun hidden() {

@@ -11,6 +11,7 @@ class OnboardingGrantsTest {
         assertTrue(OnboardingGrants.needsBatteryExemption("Xiaomi", forceStopped = false))
         assertTrue(OnboardingGrants.needsBatteryExemption("samsung ", forceStopped = false))
         assertTrue(OnboardingGrants.needsBatteryExemption("HONOR", forceStopped = false))
+        assertTrue(OnboardingGrants.needsBatteryExemption("Unihertz", forceStopped = false))
     }
 
     @Test

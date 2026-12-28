@@ -803,6 +803,7 @@ private fun OnboardingDestination(graph: AppGraph, nav: NavController) {
             },
             onGrantContacts = { permission.launch(Manifest.permission.READ_CONTACTS) },
             onBattery = { SystemSettings.openBatteryOptimization(context) },
+            onAppBlocker = { SystemSettings.openAppBlocker(context) },
             onPreset = customize::setPreset,
             onStep = { step = it },
             onFinish = ::finish,
@@ -868,6 +869,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
         actions = SettingsActions(
             backup = backup,
             onAppDetails = { SystemSettings.openAppDetails(context) },
+            onAppBlocker = { SystemSettings.openAppBlocker(context) },
             onHideStopWarning = vm::hideStopWarning,
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onEngine = vm::setEngine,
