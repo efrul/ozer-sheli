@@ -1,7 +1,6 @@
 package io.github.efrul.ozersheli.automations
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -29,12 +28,7 @@ import java.time.ZoneId
  * own channel, so it can be turned off without turning off reminders.
  */
 class AutomationNotifications(private val context: Context) : AutomationNotifier {
-    private fun mayNotify(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-        PackageManager.PERMISSION_GRANTED
-
     override fun ran(automation: SavedAutomation, run: AutomationRun) {
-        if (!mayNotify()) return
         val failed = run.outcome in FAILED
         val title = when {
             failed -> context.getString(R.string.automation_failed)
@@ -62,13 +56,11 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()
-        NotificationManagerCompat.from(context).notify(TAG, automation.id.hashCode(), notification)
+        post(automation.id.hashCode(), notification)
     }
 
     /** "ממשיך ב-20:25", with what waits and "ביטול", until the steps run. */
-    @SuppressLint("MissingPermission")
     override fun waiting(later: LaterRun) {
-        if (!mayNotify()) return
         val at = Instant.ofEpochMilli(later.at).atZone(ZoneId.systemDefault()).toLocalTime()
         val cancel = PendingIntent.getBroadcast(
             context,
@@ -89,14 +81,12 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
             .setContentIntent(open(later.id, later.automationId))
             .addAction(0, context.getString(R.string.action_cancel), cancel)
             .build()
-        NotificationManagerCompat.from(context).notify(TAG, later.id.hashCode(), notification)
+        post(later.id.hashCode(), notification)
     }
 
     override fun waited(id: String) = NotificationManagerCompat.from(context).cancel(TAG, id.hashCode())
 
-    @SuppressLint("MissingPermission")
     override fun ran(later: LaterRun, run: AutomationRun) {
-        if (!mayNotify()) return
         val failed = run.outcome in FAILED
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_automation)
@@ -109,7 +99,18 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
             .setAutoCancel(true)
             .setContentIntent(open(later.id, null))
             .build()
-        NotificationManagerCompat.from(context).notify(TAG, later.id.hashCode(), notification)
+        post(later.id.hashCode(), notification)
+    }
+
+    /** Shows [notification], unless the user lets the app show none (Android 13 and later). */
+    private fun post(id: Int, notification: Notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        NotificationManagerCompat.from(context).notify(TAG, id, notification)
     }
 
     /** Opens automation [automationId]'s page, or the app without one. */

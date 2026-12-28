@@ -86,6 +86,20 @@ class ZmanPickerTest {
         assertEquals(PlanCall("trigger.zmanim", expected), picked)
     }
 
+    /** "מחר בשקיעה" is of one day, which is seen in the form and can be taken off. */
+    @Test
+    fun theDayOfATimeCanBeTakenOff() {
+        open(
+            PlanCall(
+                "trigger.zmanim",
+                mapOf("event" to JsonPrimitive("sunset"), "date" to JsonPrimitive("2026-12-29")),
+            ),
+        )
+        compose.onNodeWithText("יום שלישי, 29 בדצמבר").assertIsSelected().performClick()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(mapOf("event" to JsonPrimitive("sunset")), picked?.args)
+    }
+
     /** "חזרה" goes one step at a time: from the form to all the times, and from them to the tiles. */
     @Test
     fun backIsToAllTheTimes_andThenToTheTiles() {

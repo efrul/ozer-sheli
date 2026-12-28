@@ -86,6 +86,24 @@ class WhichContactTest {
     }
 
     @Test
+    fun `someone whose name only begins so is not called in place of a contact without that number`() = runTest {
+        val two = listOf(
+            ContactPhone(1, "נועם", "0521112222", primary = false, kind = "נייד"),
+            ContactPhone(2, "נועם לוי", "035553333", primary = false, kind = "בית"),
+            ContactPhone(3, "דנה", "0544445555", primary = false, kind = "נייד"),
+            ContactPhone(4, "דינה", "036667777", primary = false, kind = "עבודה"),
+        )
+        val contacts = ContactsFind(ContactsDirectory(Contacts(two), Memory()))
+        suspend fun ask(query: String, line: String) =
+            contacts.invoke(mapOf("query" to query, "line" to line), BuiltinContext(now)).data
+
+        assertEquals("לא מצאתי לנועם מספר בבית. יש נייד 052-111-2222.", ask("נועם", "home")["text"])
+        assertNull(ask("נועם", "home")["phone"])
+        assertEquals("לא מצאתי לדנה מספר בעבודה. יש נייד 054-444-5555.", ask("דנה", "work")["text"])
+        assertEquals("035553333", ask("נועם לוי", "home")["phone"])
+    }
+
+    @Test
     fun `all the numbers of a name are of everyone with it, a row for each`() = runTest {
         val many = listOf(
             ContactPhone(1, "נועם לוי", "0521112222", primary = false, kind = "נייד"),
@@ -115,6 +133,37 @@ class WhichContactTest {
     }
 
     @Test
+    fun `over the lock screen it does not say which numbers there are`() = runTest {
+        val locked = ContactsFind(ContactsDirectory(Contacts(phones), Memory()), closed = { true })
+        suspend fun ask(query: String) =
+            locked.invoke(mapOf("query" to query, "line" to "work"), BuiltinContext(now)).data
+
+        assertEquals("לא מצאתי ליעל ברק מספר בעבודה. יש נייד.", ask("יעל")["text"])
+        assertEquals(emptyList<Any>(), ask("יעל")["items"])
+        assertEquals("לא מצאתי לאלון שחר מספר בעבודה. יש מספר אחר.", ask("נוני")["text"])
+    }
+
+    @Test
+    fun `a row dials a number of another country with its plus`() = runTest {
+        val abroad = listOf(
+            ContactPhone(1, "דוד", "+1 212-555-1234", primary = false, kind = "נייד"),
+            ContactPhone(1, "דוד", "035553333", primary = false, kind = "בית"),
+        )
+        val contacts = ContactsDirectory(Contacts(abroad), Memory())
+        val numbers = ContactsNumbers(contacts).invoke(mapOf("query" to "דוד"), BuiltinContext(now)).data
+        assertEquals("המספרים של דוד: נייד +1 212-555-1234, בית 03-555-3333.", numbers["text"])
+        assertEquals(
+            listOf("להתקשר ל-+12125551234", "להתקשר ל-03-555-3333"),
+            (numbers["items"] as List<*>).map { (it as Map<*, *>)["request"] },
+        )
+        val none = ContactsFind(contacts).invoke(mapOf("query" to "דוד", "line" to "work"), BuiltinContext(now)).data
+        assertEquals("להתקשר ל-+12125551234", ((none["items"] as List<*>)[0] as Map<*, *>)["request"])
+        assertEquals("+12125551234", CallLines.dialed("001 (212) 555-1234"))
+        assertEquals("03-555-3333", CallLines.dialed("03-5553333,,12"))
+        assertEquals("*2700", CallLines.dialed("*2700"))
+    }
+
+    @Test
     fun `a mark before a name in the contacts is neither said nor written`() = runTest {
         val marked = listOf(
             ContactPhone(1, ".נועם לוי", "0521112222", primary = false, kind = "נייד"),
@@ -138,6 +187,7 @@ class WhichContactTest {
                     "name" to "נועם לוי",
                     "kind" to "נייד",
                     "phone" to "052-111-2222",
+                    "dial" to "052-111-2222",
                     "detail" to "נייד · 052-111-2222",
                     "request" to "להתקשר לנועם לוי",
                 ),
@@ -145,6 +195,7 @@ class WhichContactTest {
                     "name" to "נועם כהן",
                     "kind" to "בית",
                     "phone" to "03-555-3333",
+                    "dial" to "03-555-3333",
                     "detail" to "בית · 03-555-3333",
                     "request" to "להתקשר לנועם כהן",
                 ),

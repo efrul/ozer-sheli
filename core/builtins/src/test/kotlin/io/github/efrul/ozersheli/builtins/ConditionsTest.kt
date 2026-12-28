@@ -173,6 +173,12 @@ class ConditionsTest {
         assertEquals(false, zmanim("2026-12-17T12:00", "before" to "candle_lighting")["value"])
         assertEquals(true, zmanim("2026-12-20T01:00", "after" to "havdalah")["value"])
         assertEquals(false, zmanim("2026-12-20T20:00", "after" to "havdalah")["value"])
+        // Tisha B'Av, Thursday 23.7.2026, and Yom Kippur, Monday 21.9.2026, begin on the evening before.
+        assertEquals(false, zmanim("2026-07-22T12:00", "after" to "fast_start")["value"])
+        assertEquals(true, zmanim("2026-07-22T21:00", "after" to "fast_start")["value"])
+        assertEquals(true, zmanim("2026-07-23T12:00", "after" to "fast_start")["value"])
+        assertEquals(true, zmanim("2026-09-20T20:00", "after" to "fast_start")["value"])
+        assertEquals(false, zmanim("2026-09-22T12:00", "after" to "fast_start")["value"])
     }
 
     @Test

@@ -182,6 +182,7 @@ object AutomationTiles {
         OwnGroup(
             R.string.pick_group_time,
             Own(PartTile(TileLabel(R.string.pick_zman), OzerIcons.Candle, Opens.Zman), "trigger.zmanim"),
+            happens(R.string.pick_every, OzerIcons.Timer, Happening.EVERY),
             happens(R.string.pick_minyan, OzerIcons.Synagogue, Happening.MINYAN),
         ),
         OwnGroup(
@@ -434,6 +435,9 @@ object AutomationTiles {
     const val AT_PLACE = "condition.place"
 
     private const val PHONE = "condition.phone"
+    private const val PLAYER = "media.control"
+    private const val ALOUD = "notifications.aloud"
+    private val HEARS = setOf("trigger.message", "trigger.alert")
     private const val MODE = "trigger.mode"
     private const val MUSIC = "trigger.music"
     private const val INSTALLS = "trigger.installs"
@@ -447,6 +451,8 @@ object AutomationTiles {
         "trigger.place.toward",
         "condition.place.new",
         "trigger.charged",
+        "trigger.battery.above",
+        "condition.battery.above",
     )
 
     /** "הדלקה" and "כיבוי" of [tool]. */
@@ -467,6 +473,22 @@ object AutomationTiles {
         Opens.Options(levels.map { option(R.string.pick_percent, call(tool, "level" to it), icon, it) }),
     )
 
+    /** How long, in [minutes]; the tool takes seconds. */
+    private fun minutes(@StringRes label: Int, icon: Int, tool: String, vararg minutes: Int) = PartTile(
+        TileLabel(label),
+        icon,
+        Opens.Options(
+            minutes.map {
+                val seconds = it * 60
+                TileOption(
+                    TileLabel(text = HebrewText.duration(seconds.toLong())),
+                    call(tool, "duration" to seconds),
+                    icon,
+                )
+            },
+        ),
+    )
+
     private fun written(@StringRes label: Int, icon: Int, what: Written) =
         PartTile(TileLabel(label), icon, Opens.Text(what))
 
@@ -481,36 +503,37 @@ object AutomationTiles {
             listOf(
                 written(R.string.pick_reminder, OzerIcons.Reminder, Written.REMINDER),
                 written(R.string.pick_message, OzerIcons.Chat, Written.MESSAGE),
+                written(R.string.pick_call, OzerIcons.Call, Written.CALL),
                 written(R.string.pick_navigate, OzerIcons.Navigation, Written.NAVIGATE),
                 written(R.string.pick_music, OzerIcons.Music, Written.MUSIC),
                 written(R.string.pick_note, OzerIcons.Note, Written.NOTE),
                 PartTile(TileLabel(R.string.pick_wait), OzerIcons.Timer, Opens.Wait),
+                minutes(R.string.pick_timer, OzerIcons.Timer, "timer.set", 3, 5, 10, 30, 60),
             ),
         ),
         TileGroup(
             R.string.pick_group_phone,
             listOf(
                 ringer(R.string.pick_quiet, OzerIcons.DoNotDisturb, "ringer.set"),
+                switch(R.string.pick_now_dnd, OzerIcons.DoNotDisturb, "dnd.set"),
+                PartTile(
+                    TileLabel(R.string.pick_player),
+                    OzerIcons.Music,
+                    Opens.Options(
+                        listOf(
+                            option(R.string.pick_player_pause, call(PLAYER, "command" to "pause"), OzerIcons.Music),
+                            option(R.string.pick_player_play, call(PLAYER, "command" to "play"), OzerIcons.Music),
+                            option(R.string.pick_player_next, call(PLAYER, "command" to "next"), OzerIcons.Music),
+                        ),
+                    ),
+                ),
                 level(R.string.pick_volume, OzerIcons.Volume, "volume.set", 20, 40, 80),
                 level(R.string.pick_brightness, OzerIcons.Brightness, "brightness.set", 30, 60, 100),
                 switch(R.string.automation_torch, OzerIcons.Torch, "torch.set"),
                 written(R.string.pick_copy, OzerIcons.Copy, Written.COPY),
                 PartTile(TileLabel(R.string.pick_buzz), OzerIcons.Smartphone, Opens.Part(PlanCall("phone.vibrate"))),
                 switch(R.string.pick_rotation, OzerIcons.Smartphone, "rotation.set"),
-                PartTile(
-                    TileLabel(R.string.pick_timeout),
-                    OzerIcons.Smartphone,
-                    Opens.Options(
-                        listOf(1, 2, 5, 10, 30).map {
-                            val seconds = it * 60
-                            TileOption(
-                                TileLabel(text = HebrewText.duration(seconds.toLong())),
-                                call("screen.timeout", "duration" to seconds),
-                                OzerIcons.Smartphone,
-                            )
-                        },
-                    ),
-                ),
+                minutes(R.string.pick_timeout, OzerIcons.Smartphone, "screen.timeout", 1, 2, 5, 10, 30),
             ),
         ),
         TileGroup(
@@ -534,6 +557,16 @@ object AutomationTiles {
 
     /** Before [actions] on the page of a personal action: the app's own ones. */
     private val ready = PartTile(TileLabel(R.string.pick_ready), OzerIcons.Bolt, Opens.Ready)
+
+    /** Says the message that started the automation, and so only after one of [HEARS]. */
+    private val aloud = PartTile(TileLabel(R.string.pick_aloud), OzerIcons.Speak, Opens.Part(PlanCall(ALOUD)))
+
+    /** [actions] for an automation that [trigger] starts. */
+    fun actions(trigger: PlanCall?): List<TileGroup> = if (trigger?.call !in HEARS) {
+        actions
+    } else {
+        actions.map { if (it.title == R.string.pick_group_tell) it.copy(tiles = listOf(aloud) + it.tiles) else it }
+    }
 
     val actionsWithReady: List<TileGroup> =
         listOf(TileGroup(null, listOf(ready) + actions.first().tiles)) + actions.drop(1)

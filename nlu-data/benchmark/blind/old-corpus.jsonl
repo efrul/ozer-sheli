@@ -370,7 +370,7 @@
 {"id": "old-o379", "text": "תכתוב פתק לקנות מתנה לאמא", "tool": "notes.create", "tags": []}
 {"id": "old-o380", "text": "תשמור פתק: מספר החניה 42", "tool": "notes.create", "tags": ["digits"]}
 {"id": "old-o381", "text": "פתק חדש: להתקשר לאינסטלטור", "tool": "notes.create", "tags": []}
-{"id": "old-o382", "text": "תרשמי לי שהחניה בקומה מינוס שתיים", "tool": "notes.create", "tags": []}
+{"id": "old-o382", "text": "תרשמי לי שהחניה בקומה מינוס שתיים", "tool": "parking.save", "tags": []}
 {"id": "old-o383", "text": "רשום לי שצריך להחליף פילטר", "tool": "notes.create", "tags": []}
 {"id": "old-o384", "text": "תזכור שהמפתח אצל השכן", "tool": "notes.create", "tags": []}
 {"id": "old-o385", "text": "תכתוב לעצמך שאני חייב למשה מאה שקל", "tool": "notes.create", "tags": []}
@@ -647,5 +647,5 @@
 {"id": "old-o702", "text": "יש התרעות צבע אדום?", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o703", "text": "מתי האוטובוס הבא בקו 480", "tool": null, "tags": ["out-of-scope", "digits"]}
 {"id": "old-o704", "text": "כמה עולה ביטקוין", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o705", "text": "מה השעה בניו יורק", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o706", "text": "מה השעה בלונדון", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o705", "text": "מה השעה בניו יורק", "tool": "time.in", "tags": []}
+{"id": "old-o706", "text": "מה השעה בלונדון", "tool": "time.in", "tags": []}

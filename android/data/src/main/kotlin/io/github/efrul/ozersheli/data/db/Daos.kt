@@ -454,8 +454,9 @@ interface MinyanDao {
     @Insert
     suspend fun insertShul(shul: Shul): Long
 
+    /** Returns how many there were to change: 0 when it was deleted meanwhile. */
     @Update
-    suspend fun updateShul(shul: Shul)
+    suspend fun updateShul(shul: Shul): Int
 
     @Query("DELETE FROM shuls WHERE id = :id")
     suspend fun deleteShul(id: Long)
@@ -478,10 +479,13 @@ interface MinyanDao {
     @Query("DELETE FROM minyanim WHERE shulId = :shulId")
     suspend fun deleteMinyanimOf(shulId: Long)
 
-    /** [shul] as it is now, new when its id is 0, with [minyanim] and no others. Returns its id. */
+    /**
+     * [shul] as it is now, with [minyanim] and no others: new when its id is 0, and again when it was deleted while it
+     * was edited. Returns its id.
+     */
     @Transaction
     suspend fun write(shul: Shul, minyanim: List<Minyan>): Long {
-        val id = if (shul.id == 0L) insertShul(shul) else shul.id.also { updateShul(shul) }
+        val id = if (shul.id == 0L || updateShul(shul) == 0) insertShul(shul) else shul.id
         deleteMinyanimOf(id)
         insertMinyanim(minyanim.map { it.copy(shulId = id) })
         return id

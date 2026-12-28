@@ -33,7 +33,7 @@ class AppOffersTest {
     private val offers = AppOffers(app)
 
     /** This app, which declares some of each. */
-    private val ours = AppEntry(app.packageName, MainActivity::class.java.name, "עוזר שלי", emptyList())
+    private val ours = AppEntry(app.packageName, MainActivity::class.java.name, "גולם", emptyList())
 
     @Test
     fun `the fixed shortcuts of an app come with their intents`() = runTest {

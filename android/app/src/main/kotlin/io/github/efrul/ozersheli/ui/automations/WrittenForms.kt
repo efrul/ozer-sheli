@@ -43,6 +43,7 @@ import java.time.LocalTime
 enum class Written(@param:StringRes val asks: Int, val field: String, vararg val tools: String) {
     REMINDER(R.string.pick_reminder_text, "text", "reminders.create"),
     MESSAGE(R.string.pick_message_text, "text", "sms.compose", "whatsapp.send"),
+    CALL(R.string.pick_call_to, "contact", "phone.call"),
     NOTE(R.string.pick_note_text, "text", "notes.create"),
     MUSIC(R.string.pick_music_text, "query", "music.play"),
     SPEAK(R.string.pick_speak_text, "text", "speech.say"),
@@ -162,7 +163,7 @@ internal fun WrittenForm(
             }
         } - open,
     )
-    val whole = what.fields.all { it in open || (if (it == Written.CONTACT) contact else text).isNotBlank() }
+    val whole = what.fields.all { it in open || (if (it == what.field) text else contact).isNotBlank() }
     LaunchedEffect(call, whole) { onMade(call.takeIf { whole }) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -191,6 +192,7 @@ internal fun WrittenForm(
             when {
                 what.field in open -> R.string.pick_ask_note
                 what == Written.MUSIC -> R.string.pick_music_note
+                what == Written.CALL -> R.string.pick_call_note
                 else -> R.string.pick_written_note
             },
         )

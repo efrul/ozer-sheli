@@ -23,6 +23,7 @@ lexicon:
       # Getting up, for the alarm of some days of the week: "אנחנו צריכות לקום כל בוקר בשש".
       only_once: "(רק הפעם|רק פעם אחת|הפעם|לפעם אחת|חד פעמי|רק מחר|רק למחר)"
       get_up: "(לקום|שאקום|שנקום|להתעורר|שאתעורר)"
+      to_sleep: "(אני|אנחנו) (הולך|הולכת|הולכים|הולכות) לישון"
       # "שעון עצר" stays a timer: "שעון עצר לחמש דקות" counts down. "סטופר" is the stopwatch.
       timer_word: "(טיימר|שעון עצר)"
       stopwatch_word: "(סטופר|הסטופר|סטופווטש|stopwatch)"
@@ -31,6 +32,11 @@ lexicon:
       named: "(כותרת|שם|תווית)"
 
 lists:
+  timer_do:
+    - id: pause
+      he: [תשהה, תשהי, תשהו, להשהות, השהה, השהי, השהו, השהיה, השהיית, תקפיא, תקפיאי, תקפיאו, להקפיא, תעשה הפסקה, תעשי הפסקה, תעשו הפסקה]
+    - id: resume
+      he: [תמשיך, תמשיכי, תמשיכו, להמשיך, המשך, המשיכי, המשיכו, תחדש, תחדשי, תחדשו, לחדש]
   which_alarm:
     - id: tomorrow
       he: [מחר, של מחר, מחר בבוקר, של מחר בבוקר, למחר]
@@ -77,6 +83,13 @@ tools:
         - "~set [לי|לנו] <alarm_word> [ל|ב]{time}"
         - "~set [לי|לנו] <alarm_word> [ל|ב]{time} [עם] <named!> {label}"
         - "~wake [אותי|אותנו] [מחר] [ב]{time}"
+        # The day after the hour: "בשבע מחר בבוקר" is one alarm, at seven.
+        - "~wake [אותי|אותנו] [ב]{time} מחר [בבוקר]"
+        - "~set [לי|לנו] <alarm_word> [ל|ב]{time} מחר [בבוקר]"
+        # "אני הולך לישון, תעיר אותי בשתיים" is one request, and nobody sets off for a place.
+        - "<to_sleep!> ~wake [אותי|אותנו] [מחר] [ב]{time}"
+        # Without the hour: it is asked for ("לאיזו שעה?").
+        - "~set [לי|לנו] <alarm_word>"
         - "<alarm_word> [ל|ב]{time}"
         # An alert at an hour, and nothing about what, is an alarm: "כוונו התראה לשש וחצי".
         - "(~set|~add) [לי|לנו] [את] (התראה|ההתראה) [שלי|חדשה] [ל|ב|לשעה]{time} [מחר]"
@@ -87,10 +100,15 @@ tools:
         - "~see_to (שאקום|שנקום|להעיר אותי) [מחר] [ב]{time}"
         - "[ל|ב]{time} <alarm_word> [מחר]"
     examples:
+      - "תכוון שעון מעורר"
+      - text: "אני הולך לישון, תעיר אותי בשתיים בצהריים"
+        params: { time: "14:00" }
       - text: "אני צריך לקום מחר בשש"
         params: { time: "06:00" }
       - text: "תעיר אותי בשש וחצי"
         params: { time: "06:30" }
+      - text: "תעיר אותי בשבע מחר בבוקר"
+        params: { time: "07:00" }
       - text: "תכווני שעון מעורר לרבע לשבע"
         params: { time: "06:45" }
       - text: "תעיר אותי מחר בשבע"
@@ -196,6 +214,8 @@ tools:
         - "[~set|~do] [לי|לנו] <alarm_word> [קבוע] {days}"
         - "~wake [אותי|אותנו] {days}"
     examples:
+      - text: "תעירו אותי כל יום חוץ משבת בשבע"
+        params: { days: [1, 2, 3, 4, 5, 6], time: "07:00" }
       - text: "תעירו אותי כל יום בשבע"
         params: { days: [1, 2, 3, 4, 5, 6, 7], time: "07:00" }
       - text: "שעון מעורר בימים ראשון ושלישי בשש וחצי"
@@ -580,6 +600,97 @@ tools:
       - "תכבה את השעון המעורר"
       - "תבטל את התזכורת"
       - "תכבי את הסטופר"
+
+  - id: timer.add
+    kind: action
+    name: { he: "עוד זמן לטיימר" }
+    description: { he: "מוסיף דקות או שניות לטיימר של העוזר שרץ או מצלצל. להפעיל טיימר חדש: טיימר." }
+    tags: [hands-free]
+    params:
+      by: { type: duration, required: true, ask: { he: "כמה זמן להוסיף?" }, suggest: ["דקה", "5 דקות", "10 דקות"] }
+      label: { type: text, required: false }
+    requires: { builtins: [timers.change] }
+    run:
+      builtin: timers.change
+      args: { do: add, by: "{by}", label: "{label|default:}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי להוסיף זמן לטיימר."
+    sentences:
+      he:
+        - "(~add|~put) [לי|לנו] [עוד] {by!} [ל|ב|על ]<timer_word!> [(של|ל|בשם){label}]"
+        - "(~add|~put) [לי|לנו] [ל|ב]<timer_word!> [עוד] {by!}"
+        - "[עוד] {by!} (לטיימר|בטיימר|על הטיימר)"
+        - "(תאריך|תאריכי|תאריכו|להאריך) [לי|לנו] [את] <timer_word!> [ב|בעוד ]{by}"
+        - "~add [לי|לנו] [עוד] זמן [ל|ב]<timer_word!>"
+    examples:
+      - text: "תוסיפו חמש דקות לטיימר"
+        params: { by: 300 }
+      - text: "תוסיף לטיימר עוד דקה"
+        params: { by: 60 }
+      - text: "עוד שתי דקות לטיימר"
+        params: { by: 120 }
+      - text: "תאריכי את הטיימר בעשר דקות"
+        params: { by: 600 }
+      - text: "תוסיפי עוד רבע שעה לטיימר של הפסטה"
+        params: { by: 900, label: "הפסטה" }
+      - "להוסיף 30 שניות לטיימר"
+      - "תוסיפו לטיימר עשר דקות"
+      - "אפשר להוסיף חצי שעה לטיימר"
+      - "תוסיף זמן לטיימר"
+      - "הוסף 3 דקות לטיימר"
+      - "תשימי עוד חמש דקות על הטיימר"
+    negatives:
+      - "תשימו טיימר לחמש דקות"
+      - "טיימר חמש דקות"
+      - "כמה זמן נשאר לטיימר"
+      - "תוסיפו חמש פיתות לרשימה"
+
+  - id: timer.pause
+    kind: action
+    name: { he: "השהיית טיימר" }
+    description: { he: "משהה את הטיימר של העוזר, או ממשיך אותו מאיפה שנעצר. לבטל אותו: עצירת טיימר." }
+    tags: [hands-free]
+    params:
+      do: { type: enum, list: timer_do, required: true, ask: { he: "להשהות או להמשיך?" }, suggest: [pause, resume] }
+      label: { type: text, required: false }
+    requires: { builtins: [timers.change] }
+    run:
+      builtin: timers.change
+      args: { do: "{do}", label: "{label|default:}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי להשהות את הטיימר."
+    followups:
+      - label: { he: "להמשיך את הטיימר" }
+        request: { he: "להמשיך את הטיימר" }
+        if: "do == 'pause' && result.changed == 1"
+    sentences:
+      he:
+        - "{do!} [לי|לנו] [את|עם|ב|ל] [ה]<timer_word!> [(של|ל|בשם){label}]"
+        - "[את] <timer_word!> {do!}"
+    examples:
+      - text: "תשהו את הטיימר"
+        params: { do: pause }
+      - text: "תמשיכו את הטיימר"
+        params: { do: resume }
+      - text: "תשהה את הטיימר של הפסטה"
+        params: { do: pause, label: "הפסטה" }
+      - "להשהות את הטיימר"
+      - text: "להמשיך את הטיימר"
+        params: { do: resume }
+      - "תעשי הפסקה בטיימר"
+      - "תמשיך עם הטיימר"
+      - "תחדש את הטיימר"
+      - "טיימר השהיה"
+      - "תקפיא את הטיימר"
+    negatives:
+      - "תעצרו את הטיימר"
+      - "תשהה את המוזיקה"
+      - "תמשיך"
+      - "תפעיל טיימר לחמש דקות"
 
   - id: timer.dismiss_phone
     kind: action

@@ -35,7 +35,7 @@ import io.github.efrul.ozersheli.ui.icons.shortcut
 
 /**
  * The app in other apps' lists of shortcuts (`ACTION_CREATE_SHORTCUT`, docs/platform/assistant.md §6.2). An item of the
- * list that is one of [PhoneIcon], by the name of its `activity-alias`, is answered at once with that icon. "עוזר שלי"
+ * list that is one of [PhoneIcon], by the name of its `activity-alias`, is answered at once with that icon. "גולם"
  * itself asks which, over the app that asked, and offers the user's own actions and automations too.
  *
  * Launchers pin the answer; an app that keeps the intent instead (gestures, automation) starts it on its own, which

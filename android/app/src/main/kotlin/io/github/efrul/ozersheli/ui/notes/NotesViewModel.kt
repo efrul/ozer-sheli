@@ -170,7 +170,8 @@ data class NotesUiState(
             return NotesUiState(
                 notes = shown.searched(),
                 lists = if (key.isEmpty()) shownLists else shownLists.filter { texts.of(it).contains(key) },
-                foundInArchive = if (searchedArchive) archived.searched() else emptyList(),
+                // One that is just being put away may be in both for a moment, and it has one card.
+                foundInArchive = if (searchedArchive) archived.filter { it.id !in ids }.searched() else emptyList(),
                 query = query,
                 loading = false,
                 filter = active,
@@ -316,7 +317,7 @@ class NotesViewModel(private val graph: AppGraph, start: NotesFilter = NotesFilt
     /** Gives [onReady] the list of this name, a new one when there is none. */
     fun newList(name: String, onReady: (Long) -> Unit) {
         if (name.isBlank()) return
-        viewModelScope.launch { onReady(graph.lists.findOrCreate(name).first.id) }
+        viewModelScope.launch { onReady(graph.lists.named(name).id) }
     }
 
     /**

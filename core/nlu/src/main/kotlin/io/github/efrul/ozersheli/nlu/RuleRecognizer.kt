@@ -192,6 +192,13 @@ class RuleRecognizer @JvmOverloads constructor(
                 val spec = slots[reading.toolId].orEmpty()
                 needed(reading).any { it !in reading.params && spec[it]?.type == SlotType.ENUM }
             },
+            // "ותגביר את הצלצול": without its {mode} the tool would do its default, and the phone be silent.
+            runsByDefault = { reading ->
+                val spec = slots[reading.toolId].orEmpty()
+                needed(reading).any { name ->
+                    name !in reading.params && spec[name]?.let { it.type == SlotType.ENUM && !it.required } == true
+                }
+            },
             isWhole = { reading ->
                 val spec = slots[reading.toolId].orEmpty()
                 reading.missing.all { spec[it]?.type == SlotType.DATETIME }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own mark at 24dp: the launcher icon with three bars in place of five, so that they stay apart. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M14.25 19.65Q14.25 20.58 13.59 21.24Q12.93 21.9 12 21.9Q11.07 21.9 10.41 21.24Q9.75 20.58 9.75 19.65V12.95Q9.75 12.02 10.41 11.36Q11.07 10.7 12 10.7Q12.93 10.7 13.59 11.36Q14.25 12.02 14.25 12.95ZM8.2 5.5C8.2 3.4 9.9 1.7 12 1.7C14.1 1.7 15.8 3.4 15.8 5.5C15.8 7.6 14.1 9.3 12 9.3C9.9 9.3 8.2 7.6 8.2 5.5ZM7.15 17.45Q7.15 18.38 6.49 19.04Q5.83 19.7 4.9 19.7Q3.97 19.7 3.31 19.04Q2.65 18.38 2.65 17.45V14.95Q2.65 14.02 3.31 13.36Q3.97 12.7 4.9 12.7Q5.83 12.7 6.49 13.36Q7.15 14.02 7.15 14.95ZM21.35 17.45Q21.35 18.38 20.69 19.04Q20.03 19.7 19.1 19.7Q18.17 19.7 17.51 19.04Q16.85 18.38 16.85 17.45V14.95Q16.85 14.02 17.51 13.36Q18.17 12.7 19.1 12.7Q20.03 12.7 20.69 13.36Q21.35 14.02 21.35 14.95Z"/>
+</vector>

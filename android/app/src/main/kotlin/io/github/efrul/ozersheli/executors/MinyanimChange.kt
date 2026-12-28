@@ -45,6 +45,8 @@ class MinyanimChange(private val minyanim: MinyanimRepository, private val chang
                 zman = zman,
                 offset =
                 minutes(args, "after") - minutes(args, "before"),
+                // "לצאת השבת" of a prayer of the weekdays would never come.
+                days = MinyanTimes.daysOfZman(zman)?.let(::daysOf) ?: old.days,
             )
 
             else -> old

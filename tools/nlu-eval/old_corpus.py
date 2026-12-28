@@ -134,7 +134,8 @@ def wiki(text):
 def out_of_scope(text):
     """Out of scope in the old assistant. Translation is translate.to from 2026-12-20 (app.translate). From 2026-12-21
     the questions that need the internet are answered that the assistant works without it (core.web, U74): the
-    weather, the news, sports results and exchange rates."""
+    weather, the news, sports results and exchange rates. The time in another place ("מה השעה בלונדון") is time.in, from
+    2026-12-28 (core.hebcal)."""
     if text.startswith("תתרגם "):
         return "translate.to"
     if re.search(r"מזג האוויר|גשם", text):
@@ -143,6 +144,8 @@ def out_of_scope(text):
         return "web.news"
     if re.search(r"שער ה", text):
         return "web.rates"
+    if text.startswith("מה השעה ב"):
+        return "time.in"
     return None
 
 
