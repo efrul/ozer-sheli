@@ -6,7 +6,8 @@
 
 Both get JSON that llama.cpp holds to a schema, the same examples for every model, and temperature 0. `ask` runs a model
 on the CPU with `llama-server` and saves its answers, with the time of each and the memory at its peak. `mark` compares
-them with the plans of the file, by what the engine makes of each part (split) or by the tools and values (plan).
+them with the plans of the file, by what the engine makes of each part (split) or by the tools and values (plan). Split is
+marked twice: the parts as the model wrote them, and only when the engine finds all of them clear or has no plan of its own.
 
     python3 tools/nlu-eval/split_models.py ask smartilm --requests requests-0.7.jsonl --out answers/
     python3 tools/nlu-eval/split_models.py ask my.gguf --requests requests-0.7.jsonl --out answers/ --threads 4
@@ -229,6 +230,23 @@ def mark_split(line, said, read, learned):
     return mark_parts(line, [read[part] for part in said["parts"]])
 
 
+def clear(said, read, learned):
+    """Whether the engine knows what to do with every part, so that nothing would be asked."""
+    if said.get("when"):
+        return all(whole(f"{said['when']} {part}", learned)[0] for part in said["parts"])
+    return all(read[part][0] == "does" for part in said["parts"])
+
+
+def mark_checked(line, said, read, learned):
+    """By the rule of the splitter (`choose` in split_requests.py): the parts count when all of them are clear, or when the
+    assistant has no plan of its own for the whole request."""
+    plans, understood = whole(line["text"], learned)
+    if not said or not said.get("parts") or len(said["parts"]) == 1 and not said.get("when"):
+        return mark_whole(line, plans, understood)
+    use = clear(said, read, learned) or not plans
+    return mark_split(line, said, read, learned) if use else mark_whole(line, plans, understood)
+
+
 def same(a, b):
     def bare(value):
         return re.sub(r"^(?:את |ה|ל|ב)", "", re.sub(r"[^\w: -]", "", str(value))).strip().lower()
@@ -272,6 +290,9 @@ def mark(args):
                 marks[i], exact = mark_plan(lines[i], row)
                 values[exact] += 1
         table(title, [(lines[i]["cat"], how) for i, how in marks.items()])
+        if result["way"] == "split":
+            table("with the engine's check of the parts, as the splitter has",
+                  [(lines[i]["cat"], mark_checked(lines[i], row, read, args.learned)) for i, row in said.items()])
         if values:
             print(f"  with the values too, in the main plan: {values[True]}")
         if args.show:
