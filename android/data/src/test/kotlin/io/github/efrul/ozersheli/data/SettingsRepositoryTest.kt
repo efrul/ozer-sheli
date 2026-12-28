@@ -148,6 +148,20 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `the last two hundred picks are kept`() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("picks.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        for (i in 1..201) repo.setPick("k$i", "date.age")
+        repo.setPick("k2", "hebcal.convert")
+        assertEquals(200, repo.picks.first().size)
+        assertEquals(null, repo.picks.first()["k1"])
+        assertEquals("hebcal.convert", repo.picks.first()["k2"])
+    }
+
+    @Test
     fun `hearing fixes are kept the newest first, one for each heard word`() = runTest(UnconfinedTestDispatcher()) {
         val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
         val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {

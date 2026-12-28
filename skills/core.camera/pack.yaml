@@ -213,7 +213,7 @@ tools:
     name: { he: "התמונה האחרונה" }
     description: { he: "פותח את התמונה, הסרטון או צילום המסך האחרונים שבטלפון. לשתף אותם: camera.share_latest. לכל התמונות פותחים את הגלריה." }
     params:
-      kind: { type: enum, list: latest, required: true }
+      kind: { type: enum, list: latest, required: false, default: photo }
     requires:
       builtins: [media.latest]
     run:

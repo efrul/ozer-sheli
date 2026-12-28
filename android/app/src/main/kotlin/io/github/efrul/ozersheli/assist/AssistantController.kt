@@ -99,6 +99,9 @@ class AssistantController(
     private var job: Job? = null
     private var lastRequest: Request? = null
 
+    /** What [lastRequest] answers, the first request first: "תנגן את זהו זה" and then "תיקייה". Empty when it asks anew. */
+    private var before: List<Request> = emptyList()
+
     /** The action the card on screen answers, when it was one ([runPlan]): "נסו שוב" runs it again, not its name. */
     private var lastPlan: Pair<Plan, String>? = null
     private var handsFree = false
@@ -264,6 +267,7 @@ class AssistantController(
     fun show(answer: ShownAnswer) {
         reset()
         lastRequest = answer.request
+        before = emptyList()
         lastPlan = null
         mutableState.value = answer.state
     }
@@ -321,7 +325,27 @@ class AssistantController(
      */
     fun rerun(request: Request? = lastRequest) {
         val again = request ?: return
-        afterPart { submit(again.copy(now = LocalDateTime.now(clock))) }
+        val answered = if (again === lastRequest) before else emptyList()
+        afterPart {
+            val now = LocalDateTime.now(clock)
+            if (answered.isEmpty()) submit(again.copy(now = now)) else answerAgain(answered, again.copy(now = now))
+        }
+    }
+
+    /** Asks [answered] again as of now, and answers the last question with [last]: alone it would be another request. */
+    private fun answerAgain(answered: List<Request>, last: Request) {
+        lastRequest = last
+        lastPlan = null
+        before = answered
+        runEngine(last) {
+            var response: Response? = null
+            for (request in answered + last) {
+                // One that needs no more answers did what was asked.
+                if (response != null && response !is Response.NeedsInput) break
+                response = engine.handle(request.copy(now = last.now))
+            }
+            checkNotNull(response)
+        }
     }
 
     /**
@@ -472,6 +496,8 @@ class AssistantController(
         Request(text = text, source = source, now = LocalDateTime.now(clock), tool = listenFor)
 
     private fun submit(request: Request, back: AssistantUiState? = null) {
+        val answers = lastRequest.takeIf { mutableState.value.result?.awaitingAnswer == true }
+        before = if (answers == null) emptyList() else before + answers
         lastRequest = request
         lastPlan = null
         if (request.source == InputSource.VOICE) handsFree = true
@@ -509,6 +535,7 @@ class AssistantController(
         val request = request(label, source)
         // "אישור" on a card that asks first shows the action's name as what was asked.
         lastRequest = request
+        before = emptyList()
         lastPlan = plan to label
         runEngine(request, quiet, after) { engine.run(plan, ActionPlans.about(plan) ?: label) }
     }

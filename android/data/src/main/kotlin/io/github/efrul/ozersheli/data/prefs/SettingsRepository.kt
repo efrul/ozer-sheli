@@ -236,6 +236,7 @@ class SettingsRepository(
         val suggestionRules = stringPreferencesKey("suggestions.when")
         val actionTiles = stringPreferencesKey("actions.tiles")
         val keptAnswers = stringPreferencesKey("assistant.kept_answers")
+        val picks = stringPreferencesKey("assistant.picks")
         val hearing = stringPreferencesKey("speech.fixes")
         val zmanimCity = stringPreferencesKey("zmanim.city")
         val zmanimByElevation = booleanPreferencesKey("zmanim.by_elevation")
@@ -357,6 +358,9 @@ class SettingsRepository(
      */
     val keptAnswers: Flow<Map<String, String>> =
         store.data.map { p -> answers(p[Keys.keptAnswers]) }.distinctUntilChanged()
+
+    /** What was picked from "did you mean": a key made of the words of a request, not the words, to the id of a tool. */
+    val picks: Flow<Map<String, String>> = store.data.map { p -> answers(p[Keys.picks]) }.distinctUntilChanged()
 
     /** The place for zmanim when a request names none: candle lighting, havdalah and the Hebrew date. */
     val zmanim: Flow<ZmanimSettings> = store.data.map { p ->
@@ -751,6 +755,13 @@ class SettingsRepository(
         }
     }
 
+    /** Keeps [toolId] as what the request of [key] means, in place of an older one; null forgets it. */
+    suspend fun setPick(key: String, toolId: String?) = edit { p ->
+        val others = answers(p[Keys.picks]) - key
+        val updated = (if (toolId == null) others else others + (key to toolId)).entries.toList().takeLast(PICKS_MOST)
+        p[Keys.picks] = updated.joinToString("\n") { "${it.key}=${it.value}" }
+    }
+
     companion object {
         /** [text] as [setKeptAnswer] keeps it, one "question=answer" on each line. */
         private fun answers(text: String?): Map<String, String> = text.orEmpty().lines()
@@ -760,6 +771,7 @@ class SettingsRepository(
         /** Between what was heard and what was meant: in no word that is said. */
         private const val BETWEEN = '\t'
         private const val HEARING_MOST = 200
+        private const val PICKS_MOST = 200
 
         /** How many personal Quick Settings tiles there are (ADR-0019: up to three). */
         const val ACTION_TILES = 3

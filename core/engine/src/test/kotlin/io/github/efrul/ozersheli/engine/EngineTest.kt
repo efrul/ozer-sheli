@@ -516,6 +516,27 @@ class EngineTest {
     }
 
     @Test
+    fun `what was picked for the same words before is not asked about again`() = runTest {
+        val picks = MemoryChoiceStore()
+        val first = engine(EngineOptions(picks = picks))
+        assertInstanceOf(Response.DidYouMean::class.java, first.handle(request("קרוב")))
+        assertInstanceOf(Response.Done::class.java, first.handle(request("השני")))
+
+        // Also after the engine was made anew. A mark or a space more is the same request.
+        val engine = engine(EngineOptions(picks = picks))
+        val later = NOW.plusHours(1)
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("קרוב ", now = later)))
+        assertEquals(2, notes.calls.size)
+        assertEquals("off", torchState)
+        // Said again at once: it may not have been what was wanted.
+        assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("קרוב", now = later.plusSeconds(20))))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("הראשון", now = later.plusSeconds(30))))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("קרוב", now = later.plusHours(1))))
+        assertEquals(2, notes.calls.size)
+        assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("תדליק", now = later.plusHours(2))))
+    }
+
+    @Test
     fun `a high score with a small margin is not run without asking`() = runTest {
         val engine = engine()
         val options = assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("קרוב"))).options

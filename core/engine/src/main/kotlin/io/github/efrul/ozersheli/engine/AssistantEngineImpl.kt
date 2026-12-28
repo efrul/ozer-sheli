@@ -39,6 +39,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.security.MessageDigest
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
@@ -166,6 +167,11 @@ data class EngineOptions(
      */
     val zmanim: suspend () -> Zmanim? = { null },
     val choices: ChoiceStore = MemoryChoiceStore(),
+    /**
+     * What was picked from "did you mean", by the words it was asked about ([said]), so that the same words are not
+     * asked about again. Null remembers nothing.
+     */
+    val picks: ChoiceStore? = null,
     val privacy: PrivacyGate? = null,
     val guesser: ToolGuesser? = null,
     /**
@@ -174,6 +180,16 @@ data class EngineOptions(
      */
     val reading: CoroutineContext = EmptyCoroutineContext,
 )
+
+/**
+ * The key of [words] in [EngineOptions.picks]: the same for the same request, and not the words themselves, which may
+ * be private and are kept only in the request log.
+ */
+internal fun said(words: String): String = MessageDigest.getInstance("SHA-256")
+    .digest(ParamValues.normalizeText(words).toByteArray())
+    .take(KEY_BYTES).joinToString("") { "%02x".format(it) }
+
+private const val KEY_BYTES = 8
 
 /**
  * The assistant (docs/architecture.md §3–4): recognizes a request, decides whether to run it, ask for a missing
@@ -228,6 +244,9 @@ class DefaultAssistantEngine(
     private var compoundQuestion: CompoundQuestion? = null
     private var planQuestion: PlanQuestion? = null
     private var choice: Choice? = null
+
+    /** The words that were last read by what was picked for them before ([EngineOptions.picks]), and when. */
+    private var byPick: Pair<String, LocalDateTime>? = null
 
     /** The rows that the last answer asked to choose from ("לאיזה נועם?"), while it is open. */
     private var rowChoice: RowChoice? = null
@@ -738,10 +757,7 @@ class DefaultAssistantEngine(
             }
             choice?.let { open ->
                 val index = open.indexOf(name) ?: open.options.indexOfFirst { says(it, name) }.takeIf { it >= 0 }
-                if (index != null) {
-                    choice = null
-                    return proceed(open.options[index], open.utterance, now, confirmed = false)
-                }
+                if (index != null) return pick(open, open.options[index], now)
             }
         }
         if (asked != null && (Words.isYes(text) || Words.isNo(text))) {
@@ -764,11 +780,7 @@ class DefaultAssistantEngine(
         }
         choice?.let { pendingChoice ->
             val index = pendingChoice.indexOf(text)
-            if (index != null) {
-                choice = null
-                // Picking settles what was meant, not whether to do it: a tool that always asks still asks.
-                return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = false)
-            }
+            if (index != null) return pick(pendingChoice, pendingChoice.options[index], now)
             pickedWithValue(pendingChoice, text, now)?.let { return it }
             pickedWay(pendingChoice, text, now)?.let { return it }
         }
@@ -1129,8 +1141,33 @@ class DefaultAssistantEngine(
     private suspend fun picked(toolId: String, text: String, now: LocalDateTime): Response? {
         val open = choice?.takeIf { it.utterance == text } ?: return null
         val option = open.options.firstOrNull { it.toolId == toolId } ?: return null
+        return pick(open, option, now)
+    }
+
+    /**
+     * [option] was picked from [open], and the same words are read as it from now on. Picking settles what was meant,
+     * not whether to do it: a tool that always asks still asks.
+     */
+    private suspend fun pick(open: Choice, option: Interpretation, now: LocalDateTime): Response {
         choice = null
+        options.picks?.set(said(open.utterance), option.toolId)
         return proceed(option, open.utterance, now, confirmed = false)
+    }
+
+    /**
+     * The one of [candidates] that was picked for the same words before. Null when none was, and when the words were
+     * just read by it and are said again: it may not have been what was wanted, so it is asked once more.
+     */
+    private suspend fun pickedBefore(
+        candidates: List<Interpretation>,
+        utterance: String,
+        now: LocalDateTime,
+    ): Interpretation? {
+        val key = said(utterance)
+        val toolId = options.picks?.get(key) ?: return null
+        val again = byPick?.let { (last, at) -> last == key && at.plus(options.dialogTimeout) >= now } == true
+        byPick = if (again) null else key to now
+        return candidates.firstOrNull { it.toolId == toolId }?.takeUnless { again }
     }
 
     /** How a request at [now] is read: after [lastToolId], with the apps installed now ([EngineOptions.apps]). */
@@ -1398,12 +1435,13 @@ class DefaultAssistantEngine(
         val locked = lockedOut()
         // Whichever was meant is private: the phone is unlocked before it is asked.
         if (locked != null && candidates.all { isPrivate(it.toolId) }) return locked
+        pickedBefore(candidates, utterance, now)?.let { return proceed(it, utterance, now, confirmed = false) }
         // What was asked over the lock screen may be asked there again.
         aboutPrivate = locked == null && candidates.any { isPrivate(it.toolId) }
         if (candidates.size == 1) {
             val single = candidates.single()
             val summary = texts.interpretation(single, now)
-            val token = remember(Action.Proceed(single, utterance), now)
+            val token = remember(Action.Proceed(single, utterance, asked = true), now)
             return Response.NeedsConfirmation(Texts.didYouMean(summary), texts.card(single.toolId, summary), token)
         }
         val labels = candidates.map { texts.interpretation(it, now) }
@@ -2642,7 +2680,10 @@ class DefaultAssistantEngine(
         when (val action = pending.action) {
             is Action.Run -> execute(action.plan, now, action.label, onRan = action.onRan)
 
-            is Action.Proceed -> proceed(action.interpretation, action.utterance, now, confirmed = true)
+            is Action.Proceed -> {
+                if (action.asked) options.picks?.set(said(action.utterance), action.interpretation.toolId)
+                proceed(action.interpretation, action.utterance, now, confirmed = true)
+            }
 
             is Action.Save -> heldBack(action.plan) ?: save(action)
 
@@ -3057,7 +3098,9 @@ class DefaultAssistantEngine(
     private sealed interface Action {
         data class Run(val plan: Plan, val label: String, val onRan: (suspend (RunReport) -> Unit)? = null) : Action
 
-        data class Proceed(val interpretation: Interpretation, val utterance: String) : Action
+        /** [asked]: "did you mean" it, and a yes says so. */
+        data class Proceed(val interpretation: Interpretation, val utterance: String, val asked: Boolean = false) :
+            Action
 
         /**
          * [command] is what is said to run it, when it is a command ([Commands]); [parts] are for the editor.

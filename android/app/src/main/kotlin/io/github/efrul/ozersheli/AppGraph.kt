@@ -13,6 +13,7 @@ import io.github.efrul.ozersheli.assist.LearnedLayer
 import io.github.efrul.ozersheli.assist.PlaceResolver
 import io.github.efrul.ozersheli.assist.PlacesToWaitFor
 import io.github.efrul.ozersheli.assist.SettingsChoices
+import io.github.efrul.ozersheli.assist.SettingsPicks
 import io.github.efrul.ozersheli.assist.SuggestionRulesHere
 import io.github.efrul.ozersheli.assist.SuggestionsHere
 import io.github.efrul.ozersheli.assist.names
@@ -838,6 +839,7 @@ open class AppGraph(
         apps = appIndex::installedApps,
         known = knownNames::known,
         choices = SettingsChoices(settings),
+        picks = SettingsPicks(settings),
         privacy = lockedPhone,
         learned = learnedLayer,
         entities = PlaceResolver(

@@ -37,9 +37,12 @@ class AssistantControllerTest {
         var undos = 0
         var next: Response = Response.Done("רשמתי: לקנות חלב", undoable = true)
 
+        /** What each text gets, in place of [next]. */
+        var nextFor: ((String) -> Response)? = null
+
         override suspend fun handle(request: Request): Response {
             requests += request
-            return next
+            return nextFor?.invoke(request.text) ?: next
         }
 
         override suspend fun confirm(token: String): Response {
@@ -271,6 +274,38 @@ class AssistantControllerTest {
         advanceUntilIdle()
         assertNull(c.state.value.back)
         assertFalse(ResultAction.BACK in c.state.value.result!!.actions)
+    }
+
+    @Test
+    fun `an answer that failed is tried again as the answer to its request`() = runTest {
+        val engine = FakeEngine()
+        val c = controller(engine)
+        val answers = mapOf(
+            "תנגן את שירי הדרך" to Response.NeedsInput("שיר, אמן, אלבום או תיקייה?", "which"),
+            "תיקייה" to Response.Failed("צריך גישה לקובצי המוזיקה."),
+        )
+        for (text in answers.keys) {
+            engine.next = answers.getValue(text)
+            c.submitText(text)
+            advanceUntilIdle()
+        }
+        engine.requests.clear()
+        engine.nextFor = answers::getValue
+        // The permission was granted: "תיקייה" alone would open the player.
+        repeat(2) { c.rerun() }
+        advanceUntilIdle()
+        assertEquals(listOf("תנגן את שירי הדרך", "תיקייה"), engine.requests.map { it.text }.takeLast(2))
+        assertEquals("תיקייה", c.state.value.heard)
+
+        // A request that answers nothing is alone again.
+        engine.requests.clear()
+        engine.nextFor = null
+        engine.next = Response.Failed("אין רשת.")
+        c.submitText("מה מזג האוויר")
+        advanceUntilIdle()
+        c.onAction(ResultAction.RETRY)
+        advanceUntilIdle()
+        assertEquals(listOf("מה מזג האוויר", "מה מזג האוויר"), engine.requests.map { it.text })
     }
 
     @Test
