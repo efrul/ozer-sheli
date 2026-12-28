@@ -37,7 +37,6 @@ MODELS = {
 }
 CHAT = (f"{SMARTILM}-GGUF", "SmartiLM-Nano-176M-F32.gguf")
 LORA = r"(?!.*(vision|audio|visual|embed)).*layers\.\d+\..*(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj|out_proj|in_proj\w*)$"
-WRITTEN = 10  # How many times a pair that was written by hand is seen, next to once for a pair that was put together.
 # The names of a layer of Gemma 3, in Transformers and in GGUF.
 LAYER = {
     "input_layernorm": "attn_norm", "post_attention_layernorm": "post_attention_norm", "pre_feedforward_layernorm": "ffn_norm",
@@ -171,17 +170,21 @@ def main():
     args.add_argument("model", choices=MODELS)
     args.add_argument("--data", type=Path, required=True, help="pairs.jsonl, written.jsonl, dev-*.jsonl and singles.jsonl")
     args.add_argument("--out", type=Path, required=True)
+    args.add_argument("--name", help="what to call what comes out, when it is not the model's name")
+    args.add_argument("--written", default="written.jsonl", help="the file of the pairs that were written by hand")
+    args.add_argument("--times", type=int, default=10, help="how often each of those is seen, next to once for one that was made")
+    args.add_argument("--made", type=int, help="learn from only so many of pairs.jsonl")
     args.add_argument("--epochs", type=float, default=2)
     args.add_argument("--batch", type=int, default=16)
     args.add_argument("--steps", type=int, help="stop after so many")
     args.add_argument("--hours", type=float, default=4, help="stop the training after so many, and save")
     args.add_argument("--device", default="cuda")
     args = args.parse_args()
-    start, rnd = time.time(), random.Random(1)
+    start, rnd, name_out = time.time(), random.Random(1), args.name or args.model
     torch.manual_seed(1)
 
     def log(*said):
-        print(f"[{args.model} {time.time() - start:.0f}s]", *said, flush=True)
+        print(f"[{name_out} {time.time() - start:.0f}s]", *said, flush=True)
 
     def read(name):
         file = args.data / name
@@ -201,7 +204,7 @@ def main():
         # Qwen3.5 reads a request word by word in some layers, and what every word leaves for the way back fills the GPU.
         net.enable_input_require_grads()
         net.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-    rows = [pairs.ids(row) for row in read("pairs.jsonl") + read("written.jsonl") * WRITTEN]
+    rows = [pairs.ids(row) for row in read("pairs.jsonl")[:args.made] + read(args.written) * args.times]
     dev = {file.stem: read(file.name) for file in sorted(args.data.glob("dev-*.jsonl"))}
     todo = [batch for _ in range(math.ceil(args.epochs)) for batch in batches(rows, args.batch, rnd)]
     todo = todo[:min(int(len(rows) * args.epochs / args.batch), args.steps or len(todo))]
@@ -252,10 +255,10 @@ def main():
         net = net.merge_and_unload()
     args.out.mkdir(parents=True, exist_ok=True)
     if "hub" in model:
-        net.half().save_pretrained(args.out / args.model)
-        words.save_pretrained(args.out / args.model)
+        net.half().save_pretrained(args.out / name_out)
+        words.save_pretrained(args.out / name_out)
     else:
-        write_gguf(net, args.out / f"{args.model}-F32.gguf")
+        write_gguf(net, args.out / f"{name_out}-F32.gguf")
     log("saved")
 
     for name, some in dev.items():
@@ -265,11 +268,11 @@ def main():
         log("RESULT", name, f"{sum(right.values())} of {len(some)} word for word",
             {kind: f"{sum(marks)}/{len(marks)}" for kind, marks in kinds.items()})
         rows = [{**row, "said": said[row["text"]]} for row in some]
-        (args.out / f"{args.model}.{name}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+        (args.out / f"{name_out}.{name}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     singles = [row["text"] for row in read("singles.jsonl")]
     if singles:
         said = answers(net, pairs, singles, args.device)
-        (args.out / f"{args.model}.singles.json").write_text(json.dumps(said, ensure_ascii=False, indent=1), encoding="utf-8")
+        (args.out / f"{name_out}.singles.json").write_text(json.dumps(said, ensure_ascii=False, indent=1), encoding="utf-8")
         alone = sum(text == answer({"when": None, "parts": [ask]}) for ask, text in said.items())
         log("RESULT singles", f"{alone} of {len(said)} stay as they were said")
     log("done")
