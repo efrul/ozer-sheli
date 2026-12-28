@@ -299,7 +299,7 @@ tools:
         - call: minyan.app_ask
           as: a
           if: "c.count == 0"
-          args: { prayer: "{prayer}", after: "{c.after}", order: distance, one_each: true }
+          args: { prayer: "{prayer}", after: "{c.after}", lat: "{h.latitude}", lon: "{h.longitude}", order: distance, one_each: true }
           onError: continue
         - call: minyan.map
           if: "c.count == 0 && !(a.count > 0)"
@@ -436,10 +436,11 @@ tools:
           as: p
           args: { prayer: "{prayer}", place: "{where}", date: "{date}", after: "{after}", until: "{until}" }
           onError: continue
-        # The words are a town or a synagogue, and the app takes each in a field of its own.
+        # The words are a town or a synagogue, and the app takes each in a field of its own. An empty list is a town
+        # that it knows, with no such minyan.
         - call: minyan.app_ask
           as: s
-          if: "where && (p.error == 'app.query: not_found' || (p.ok && p.count == 0))"
+          if: "where && p.error == 'app.query: not_found'"
           args: { prayer: "{prayer}", shul: "{where}", date: "{date}", after: "{after}", until: "{until}" }
           onError: continue
         - { call: assistant.say, if: "p.count > 0", args: { text: "{p.text}" } }
@@ -455,7 +456,7 @@ tools:
           args: { text: "אין לי אישור לשאול את 'מניינים'. אפשר לאשר את העוזר בהגדרות שלה." }
         - call: assistant.say
           if: "p.error == 'app.query: not_ready'"
-          args: { text: "ב'מניינים' עוד אין זמני תפילות. אפשר לפתוח אותה, ולשאול שוב." }
+          args: { text: "ב'מניינים' עוד לא נבחר מקום. אפשר לבחור אותו שם, או לשאול על עיר." }
 
   - id: minyan.app_ask
     kind: query
@@ -470,6 +471,8 @@ tools:
       after: { type: text, required: false }
       until: { type: text, required: false }
       date: { type: date, required: false }
+      lat: { type: number, required: false }
+      lon: { type: number, required: false }
       order: { type: text, required: false }
       one_each: { type: boolean, required: false }
     run:
@@ -483,6 +486,8 @@ tools:
         date: "{date|digits}"               # yyyyMMdd, as in the contract
         time: "{after}"
         until: "{until}"
+        lat: "{lat}"                        # both or none; without them, from the place that the app has
+        lon: "{lon}"
         order: "{order}"
         one_each: "{one_each}"
         count: 3

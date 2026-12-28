@@ -24,7 +24,15 @@ class MinyanPackTest {
     private val reminders = mutableListOf<String>()
     private val builtins = listOf(
         FakeBuiltin("location.here") {
-            BuiltinResult(data = mapOf("lat" to "31.77421", "lon" to "35.21763", "text" to "המיקום: ירושלים."))
+            BuiltinResult(
+                data = mapOf(
+                    "lat" to "31.77421",
+                    "lon" to "35.21763",
+                    "latitude" to 31.774212,
+                    "longitude" to 35.217634,
+                    "text" to "המיקום: ירושלים.",
+                ),
+            )
         },
         FakeBuiltin("assistant.say") { args ->
             BuiltinResult(data = mapOf("nothing" to true, "text" to args["text"]))
@@ -199,12 +207,13 @@ class MinyanPackTest {
     @Test
     fun `words that are no place are asked as a synagogue`() = runTest {
         next = mapOf("count" to 0L, "text" to "אין.", "wanted" to "אוהל משה")
-        for (none in listOf(BuiltinResult.fail("app.query: not_found"), found(0))) {
-            queries.clear()
-            answers = { if (it["shul"] == null) none else found(1, "נמצא.") }
-            assertEquals("נמצא.", ask("minyan.at", "where" to "אוהל משה").say)
-            assertEquals(listOf(null, "אוהל משה"), queries.map { it["shul"] })
-        }
+        answers = { if (it["shul"] == null) BuiltinResult.fail("app.query: not_found") else found(1, "נמצא.") }
+        assertEquals("נמצא.", ask("minyan.at", "where" to "אוהל משה").say)
+        assertEquals(listOf(null, "אוהל משה"), queries.map { it["shul"] })
+        queries.clear()
+        answers = { found(0) }
+        ask("minyan.at", "where" to "בני ברק")
+        assertEquals(1, queries.size, "an empty list is a town that the app knows")
     }
 
     @Test
@@ -223,7 +232,7 @@ class MinyanPackTest {
         assertTrue("אין לי אישור" in ask("minyan.at", "where" to "בני ברק").say!!)
         assertEquals(1, queries.size)
         answers = { BuiltinResult.fail("app.query: not_ready") }
-        assertTrue("עוד אין" in ask("minyan.next").say!!)
+        assertTrue("לא נבחר מקום" in ask("minyan.next").say!!)
         answers = { BuiltinResult.fail("app.query: timeout") }
         assertEquals("עוד לא שמורים מניינים.", ask("minyan.next").say)
         queries.clear()
@@ -237,6 +246,7 @@ class MinyanPackTest {
         answers = { found(2, "קרוב.") }
         assertEquals("קרוב.", ask("minyan.nearby").say)
         assertEquals("distance", queries.single()["order"])
+        assertEquals(listOf(31.774212, 35.217634), queries.single().let { listOf(it["lat"], it["lon"]) }, "numbers")
         assertEquals(0, launcher.launched.size)
         answers = { found(0) }
         assertEquals("אין.", ask("minyan.nearby").say)
