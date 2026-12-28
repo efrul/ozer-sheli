@@ -78,6 +78,14 @@ tests:
   - text: "כשאני יוצא לעבודה תזכירי לי לקחת את המפתחות"
     plan: { kind: automation, trigger: trigger.place.depart, steps: [reminders.create] }
 
+  # Putting back what it changed, said at the end, is no step.
+  - text: "כשאני מגיע לעבודה תשתיק את הטלפון ותחזיר כשאני יוצא"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [ringer.set] }
+  - text: "כשאני מחברת אוזניות תגבירי את הווליום וכשאני מנתקת תחזירי למה שהיה"
+    plan: { kind: automation, trigger: trigger.headphones, steps: [volume.adjust] }
+  - text: "כל לילה באחת עשרה תעבור למצב לא להפריע עד שש בבוקר"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [dnd.set] }
+
   # With a condition, checked when the trigger fires.
   - text: "כשאני שם את הטלפון בטעינה תכבה את הפנס אם זה לילה"
     plan: { kind: automation, trigger: trigger.charging, conditions: [condition.time.between], steps: [torch.set] }

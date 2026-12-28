@@ -6,9 +6,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.engine.Expected.Mark
 import io.github.efrul.ozersheli.engine.Meaning
 import io.github.efrul.ozersheli.engine.Understood
-import io.github.efrul.ozersheli.ui.understanding.CheckMark
 import io.github.efrul.ozersheli.ui.understanding.CheckMiss
 import io.github.efrul.ozersheli.ui.understanding.CheckResult
 import io.github.efrul.ozersheli.ui.understanding.CheckState
@@ -47,21 +47,21 @@ class UnderstandingScreenshotTest {
     )
 
     private val result = CheckResult(
-        counts = mapOf(CheckMark.RIGHT to 687, CheckMark.ASKED to 21, CheckMark.MISSED to 12, CheckMark.WRONG to 3),
+        counts = mapOf(Mark.RIGHT to 687, Mark.ASKED to 21, Mark.MISSED to 12, Mark.WRONG to 3),
         usualMillis = 14,
         longMillis = 61,
         misses = listOf(
             CheckMiss(
                 "תרשמו שמחר אין חוג",
-                CheckMark.WRONG,
+                Mark.WRONG,
                 "פתק חדש",
                 meaning(Meaning.Does.RUN, "תזכורת: מחר, אין חוג"),
             ),
-            CheckMiss("מה דעתך על הסרט", CheckMark.WRONG, null, meaning(Meaning.Does.RUN, "חיפוש ברשת: הסרט")),
-            CheckMiss("שיהיה פה קצת יותר שקט", CheckMark.MISSED, "עוצמת הקול", meaning(Meaning.Does.ASK)),
+            CheckMiss("מה דעתך על הסרט", Mark.WRONG, null, meaning(Meaning.Does.RUN, "חיפוש ברשת: הסרט")),
+            CheckMiss("שיהיה פה קצת יותר שקט", Mark.MISSED, "עוצמת הקול", meaning(Meaning.Does.ASK)),
             CheckMiss(
                 "אני צריכה לקום בשש",
-                CheckMark.ASKED,
+                Mark.ASKED,
                 "שעון מעורר",
                 meaning(Meaning.Does.ASK, "שעון מעורר: 06:00", "תזכורת חדשה"),
             ),

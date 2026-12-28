@@ -51,7 +51,7 @@ class AppsOpen(
     }
 }
 
-/** `apps.find`: `query`, optional `limit` (default 5) → `count`, `apps` (package, label), `best`. */
+/** `apps.find`: `query`, optional `limit` (default 5) → `count`, `apps` (package, label), and the best as `package`, `label`. */
 class AppsFind(private val apps: AppIndex) : Builtin {
     override val id = "apps.find"
 
@@ -63,6 +63,8 @@ class AppsFind(private val apps: AppIndex) : Builtin {
                 "count" to matches.size,
                 "apps" to matches.map { mapOf("package" to it.app.packageName, "label" to it.app.label) },
                 "best" to matches.firstOrNull()?.app?.label,
+                "package" to matches.firstOrNull()?.app?.packageName,
+                "label" to matches.firstOrNull()?.app?.label,
                 "found" to matches.isNotEmpty(),
             ),
         )

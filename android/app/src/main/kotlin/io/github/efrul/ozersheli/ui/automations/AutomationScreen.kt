@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.words
 import io.github.efrul.ozersheli.automations.SaidCommands
+import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.GroupSwitchRow
@@ -81,6 +82,8 @@ class AutomationActions(
     val onStep: (Int?, PlanStep) -> Unit = { _, _ -> },
     /** A step in words; false when they were not understood as one. */
     val onWords: suspend (Int?, String) -> Boolean = { _, _ -> false },
+    /** The steps of a personal action, added or in the place of the one at an index. */
+    val onMine: (Int?, Action) -> Unit = { _, _ -> },
     val onRemoveStep: (Int) -> Unit = {},
     /** The ids of the steps in the order they were dragged into. */
     val onMoveSteps: (List<String>) -> Unit = {},
@@ -522,6 +525,11 @@ private fun PagePanel(
             current = index?.let { state.steps.getOrNull(it)?.step }?.let { PlanCall(it.call, it.args) },
             picks = actions.picks,
             trigger = state.trigger?.call,
+            mine = state.mine,
+            onMine = {
+                onDismiss()
+                actions.onMine(index, it)
+            },
         )
 
         Picking.What.STEP -> PartMenu(

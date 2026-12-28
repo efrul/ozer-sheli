@@ -242,3 +242,12 @@ tests:
     plan: { kind: automation, trigger: trigger.every, steps: [torch.set] }
   - text: "תזכיר לי כל שעה לשתות מים אם אני במשרד"
     plan: { kind: automation, trigger: trigger.every, conditions: [condition.place], steps: [reminders.create] }
+  # An alarm clock that is asked about each time, or that comes with something else.
+  - text: "תעירו אותי כל יום בשבע אם זה לא חג"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.is_shabbat], steps: [alarm.wake] }
+  - text: "תעיר אותי כל יום שעה לפני הנץ"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [alarm.wake] }
+  - text: "כשהסוללה מתחת לעשר אחוז תעירי אותי"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [alarm.wake] }
+  - text: "כשסבתא מתקשרת ולא עניתי תשלח לה הודעה שאחזור עוד מעט"
+    plan: { kind: automation, trigger: trigger.call.over, steps: [sms.compose] }

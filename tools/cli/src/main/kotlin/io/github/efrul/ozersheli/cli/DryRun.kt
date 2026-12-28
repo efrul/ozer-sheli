@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.builtins.PhonePlace
 import io.github.efrul.ozersheli.builtins.PhoneScreen
 import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.builtins.SavedPlaces
+import io.github.efrul.ozersheli.builtins.TriggerAlarm
 import io.github.efrul.ozersheli.builtins.TriggerApp
 import io.github.efrul.ozersheli.builtins.TriggerCalendarChange
 import io.github.efrul.ozersheli.builtins.TriggerCalendarEvent
@@ -58,7 +59,7 @@ object DryRun {
         val pure = PureBuiltins.specs.map { it.id }.toSet()
         val real = DeviceConditions.all(DeviceState.NONE) + TriggerPlace(SavedPlaces.ANY) +
             TriggerApp(PhoneApps.ANY) + TriggerNotification(PhoneApps.ANY) +
-            TriggerCalendarEvent() + TriggerCalendarChange() + TriggerNfc() +
+            TriggerAlarm() + TriggerCalendarEvent() + TriggerCalendarChange() + TriggerNfc() +
             ConditionPlace(SavedPlaces.ANY, PhonePlace.NONE) + ConditionEvent() +
             ConditionAlert(PhoneApps.ANY, PhoneScreen.NONE) + ConditionApp(PhoneApps.ANY, PhoneScreen.NONE) +
             MinyanNext(Minyanim.SAMPLE) + TriggerMinyan(Minyanim.SAMPLE)
@@ -178,7 +179,7 @@ object DryRun {
             "text" to "השעון המעורר הבא: מחר ב-06:30, בעוד 11 שעות.",
         )
 
-        "battery.status" -> mapOf("percent" to 80L, "charging" to false)
+        "battery.status" -> mapOf("percent" to 80L, "charging" to false, "text" to "הסוללה ב-80%.")
 
         else -> spec.returns.mapValues { (_, value) -> sample(value.type) }
     }

@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.nlu
 
 import io.github.efrul.ozersheli.nlu.compound.CompoundRecognizer
+import io.github.efrul.ozersheli.nlu.compound.SeveralPeople
 import io.github.efrul.ozersheli.nlu.lattice.FillerPhrase
 import io.github.efrul.ozersheli.nlu.lattice.Lattice
 import io.github.efrul.ozersheli.nlu.lattice.LatticeBuilder
@@ -29,6 +30,7 @@ import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
 import io.github.efrul.ozersheli.nlu.template.TemplateCompiler
 import io.github.efrul.ozersheli.nlu.template.TemplateSyntaxException
+import io.github.efrul.ozersheli.nlu.text.HebrewLetters
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import io.github.efrul.ozersheli.nlu.text.KeyboardLayout
 import io.github.efrul.ozersheli.nlu.text.TokenType
@@ -206,7 +208,15 @@ class RuleRecognizer @JvmOverloads constructor(
     }
 
     override fun recognize(text: String, context: RecognitionContext): List<Interpretation> {
-        val readings = recognizeSpan(text, context)
+        val readings = recognizeSpan(text, context).map {
+            if (people(it, context) !=
+                null
+            ) {
+                it.copy(mayBeSeveral = true)
+            } else {
+                it
+            }
+        }
         // What a sentence says in full stays, for a name may also be a request of its own: "עזרה", "מחשבון".
         val best = readings.firstOrNull()?.takeIf { it.score >= config.executeThreshold }?.specificity
         if (best != null && best.whole && best.freeWords == 0) return readings
@@ -239,10 +249,27 @@ class RuleRecognizer @JvmOverloads constructor(
         if (text.isBlank()) return null
         // The compound must beat the best request the text is on its own; a trigger or a condition alone is not one.
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
-        val single = if (kinds.isEmpty()) emptyList() else recognize(text, context.copy(kinds = kinds))
-        val best = single.firstOrNull()?.let { AnotherTime.disregarded(it, text, context.now) }
-        return compound.recognize(text, context, best)
+        fun best(said: String) =
+            if (kinds.isEmpty()) null else recognize(said, context.copy(kinds = kinds)).firstOrNull()
+        compound.withPutBack(text, context, ::best)?.let { return it }
+        val single = best(text)
+        // A reading that takes one of two times that were said is no reason not to look for two requests.
+        val whole = single?.let { AnotherTime.disregarded(it, text, context.now) }
+        compound.recognize(text, context, whole)?.let { return it }
+        val reading = single?.takeIf { it.score >= config.suggestThreshold } ?: return null
+        val people = people(reading, context) ?: return null
+        return SeveralPeople.each(text, reading, people) {
+            recognizeSpan(it, context.copy(kinds = kinds)).firstOrNull()
+        }
     }
+
+    /** The people that [reading] is to, when they are several and the tool asks before it goes out to them. */
+    private fun people(reading: Interpretation, context: RecognitionContext): List<String>? {
+        if (reading.toolId !in askingFirst) return null
+        return context.names(Known.CONTACTS)?.let { SeveralPeople.names(reading, it) }
+    }
+
+    private val askingFirst: Set<String> = this.intents.filter { it.asksFirst }.mapTo(HashSet()) { it.toolId }
 
     override fun readAs(
         toolId: String,
@@ -302,6 +329,7 @@ class RuleRecognizer @JvmOverloads constructor(
                 r.interpretation.copy(
                     unparsed = r.match.skipped.mapNotNull { meaningful(it) },
                     leftOut = r.match.skippedInside.map { it.joinToString(" ") },
+                    strange = r.match.skipped.flatMap(::strange),
                 ) to r.intent
             }
             .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now, context.zmanim) }
@@ -557,6 +585,27 @@ class RuleRecognizer @JvmOverloads constructor(
         return run.subList(from, from + places.placeAfterFrom(keys, from)).joinToString(" ")
     }
 
+    /**
+     * The words of a skipped [run] that say the request may be about something else: those that no sentence has, "לא"
+     * ("זה לא עובד"), a verb that ends things ("תבטלו" of "תבטלו מצב שקט"), and whose it is ("המיקום של דני").
+     */
+    private fun strange(run: List<String>): List<String> {
+        val keys = run.map { HebrewNormalizer.key(it) }
+        return run.filterIndexed { i, word ->
+            !isKnown(word) || keys[i] in negations || verbsOf[keys[i]].orEmpty().any { it in ENDING } ||
+                keys.getOrNull(i - 1) == OF
+        }
+    }
+
+    /** Whether some sentence or list has [word], as it is or without the letters before it ("לשעון"). */
+    private fun isKnown(word: String): Boolean {
+        val key = HebrewNormalizer.key(word)
+        return (0..MAX_PROCLITICS).any { cut ->
+            key.length - cut >= MIN_KNOWN_LETTERS && key.take(cut).all { it in HebrewLetters.PROCLITIC_LETTERS } &&
+                vocabulary.isKnownStem(key.drop(cut))
+        }
+    }
+
     /** The prefilter of the templates of [kinds], or of all of them. */
     private fun prefilterFor(kinds: Set<IntentKind>?): Prefilter {
         if (kinds == null || intents.all { it.kind in kinds }) return prefilter
@@ -728,6 +777,16 @@ class RuleRecognizer @JvmOverloads constructor(
     }
 
     private companion object {
+        /** The letters that may be before a word ("ולשעון"), and the least that is left without them ([isKnown]). */
+        const val MAX_PROCLITICS = 2
+        const val MIN_KNOWN_LETTERS = 2
+        const val OF = "של"
+
+        /** The verbs of the lexicon that undo what a request without them asks for. */
+        val ENDING = setOf(
+            "cancel", "undo", "turn_off", "stop", "pause", "finish", "close", "disconnect", "delete", "remove", "clear",
+        )
+
         private const val MINUTES_IN_DAY = 24 * 60L
 
         val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)

@@ -174,7 +174,9 @@ fun IfPanel(
  * "מה לעשות?": a request in words, which [onWords] adds when it is understood as one step, and tiles for what is done
  * most, and for what the phone's apps and settings open ([picks]). With [start] it opens on words that were not
  * understood, to be put another way, and with [current] on the step that is being changed, when it was written by hand.
- * [trigger] is what starts the automation: a message can be read aloud. [ready] is what the app itself does, for the page of a personal action, which alone can open a screen or listen.
+ * [trigger] is what starts the automation: a message can be read aloud. [mine] are the personal actions whose steps it
+ * can do. [ready] is what the app itself does, for the page of a personal action, which alone can open a screen or
+ * listen.
  */
 @Composable
 fun DoPanel(
@@ -189,14 +191,16 @@ fun DoPanel(
     onReady: (Action) -> Unit = {},
     asks: Boolean = false,
     trigger: PlanCall? = null,
+    mine: List<Action> = emptyList(),
+    onMine: (Action) -> Unit = {},
 ) {
     var words by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
     var unclear by remember { mutableStateOf(startUnclear) }
     val scope = rememberCoroutineScope()
     PartPanel(
         title = stringResource(R.string.pick_do),
-        tiles = remember(ready.isEmpty(), trigger) {
-            if (ready.isEmpty()) AutomationTiles.actions(trigger) else AutomationTiles.actionsWithReady
+        tiles = remember(ready.isEmpty(), trigger, mine) {
+            if (ready.isEmpty()) AutomationTiles.actions(trigger, mine) else AutomationTiles.actionsWithReady
         },
         current = current,
         preview = { null },
@@ -205,6 +209,7 @@ fun DoPanel(
         picks = picks,
         ready = { ReadyActions(ready, onReady) },
         asks = asks,
+        onMine = onMine,
     ) {
         WordsField(
             value = words,
@@ -252,6 +257,7 @@ private fun PartPanel(
     picks: AppPicks = AppPicks(),
     today: LocalDate = LocalDate.now(),
     asks: Boolean = false,
+    onMine: (Action) -> Unit = {},
     ready: @Composable ColumnScope.() -> Unit = {},
     above: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -318,7 +324,7 @@ private fun PartPanel(
     ) {
         val given = current?.takeIf { open?.opens?.asksFor(it) == true }?.args.orEmpty()
         when (val opens = open?.opens) {
-            null, is Opens.Part -> {
+            null, is Opens.Part, is Opens.Mine -> {
                 above()
                 if (tiles == null) LoadingPage(Modifier.height(LOADING_HEIGHT))
                 tiles.orEmpty().forEach { group ->
@@ -328,6 +334,7 @@ private fun PartPanel(
                             PickTile(each.icon, each.label.said()) {
                                 when (val then = each.opens) {
                                     is Opens.Part -> onPick(then.call)
+                                    is Opens.Mine -> onMine(then.action)
                                     else -> tile = each
                                 }
                             }
@@ -379,7 +386,9 @@ private fun PartPanel(
                 WrittenForm(opens.what, current?.takeIf(opens.what::holds), asks, saved) { made = it }
             }
 
-            Opens.Wait -> WaitForm(given) { made = it }
+            is Opens.Length -> LengthForm(opens, given) { made = it }
+
+            is Opens.Level -> LevelForm(opens.tool, given) { made = it }
 
             Opens.Apps -> when (val chosen = app) {
                 null -> AppList(apps, picks, onApp = { app = it })
@@ -475,22 +484,35 @@ private fun ReadyActions(actions: List<Action>, onPick: (Action) -> Unit) {
 /** Whether what this opens is a form, which "אישור" picks as it is filled, and not a list, where a touch picks. */
 private val Opens.hasForm: Boolean
     get() = when (this) {
-        is Opens.Options, is Opens.Place, Opens.Apps, Opens.Settings, Opens.Ready -> false
+        is Opens.Options, is Opens.Mine, is Opens.Place, Opens.Apps, Opens.Settings, Opens.Ready -> false
         else -> true
     }
 
 /** Whether this asks for the values of [call], and so changes it in place of starting anew. */
 private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     Opens.Clock -> call.call == "trigger.time.at"
+
     Opens.Zman -> ZmanEvent.of(call) != null
+
     Opens.Hours -> call.call == "condition.time.between" && "period" !in call.args
+
     Opens.Days -> call.call == "condition.weekday" && "day" !in call.args
+
     is Opens.Values -> call.call == tool.id
+
     is Opens.Text -> what.holds(call)
+
     is Opens.Happens -> what.holds(call)
+
     Opens.ByHand -> AppSteps.isByHand(call)
-    Opens.Wait -> call.call == WAIT
+
+    // One with a name, or for a level that is said ("עוד קצת"), is more than the form shows.
+    is Opens.Length -> call.call == tool && call.args.keys == setOf("duration") && call.args.seconds("duration") > 0
+
+    is Opens.Level -> call.call == tool && call.args.keys == setOf("level") && call.args.percent("level") != null
+
     Opens.MonthDays -> call.call == "condition.monthday"
+
     else -> false
 }
 

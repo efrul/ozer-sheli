@@ -137,6 +137,9 @@ internal fun rememberAssistantHost(
                 MainActivity.routeFor(openIntentFor(context, assistant.state.value.result?.place)),
             )
 
+            ResultAction.EDIT_AUTOMATION ->
+                open(AutomationEditRoute(idea = assistant.lastAsked?.text, waiting = assistant.waitingToken))
+
             ResultAction.SPEECH_SETTINGS -> open(SettingsRoute)
 
             ResultAction.PLACES -> open(SettingsTopic.DEFAULTS.route)

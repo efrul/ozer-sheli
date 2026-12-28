@@ -165,6 +165,8 @@ data class IntentSpec(
     val lexicon: Lexicon = Lexicon(),
     /** What the tool is called: said alone, a name is a request for it ("ניווט ליעד", docs/nlu/stage1-rules.md §2.8). */
     val names: List<String> = emptyList(),
+    /** The tool never runs before the user agrees to it, as one that sends a message: it can be one for each person. */
+    val asksFirst: Boolean = false,
 )
 
 data class VerbForms(
@@ -337,6 +339,12 @@ data class Interpretation(
      * docs/nlu/stage1-rules.md §3.2): the assistant says what it understood and asks about the rest.
      */
     val unparsed: List<String> = emptyList(),
+    /**
+     * Words of the request that went nowhere and may make it another one: those that no sentence of any tool has ("סלון"
+     * of "תכבו את האור בסלון", which is not about the torch), "לא", "תבטלו", and what comes after "של". A word that
+     * only this tool has no use for ("אפשר לדעת מה השעה") is none.
+     */
+    val strange: List<String> = emptyList(),
     /** How specific the reading is, when the recognizer knows (the rules engine does). */
     val specificity: Specificity? = null,
     /**
@@ -348,7 +356,7 @@ data class Interpretation(
      * What goes into a list holds the command of another request: "חלב ותתקשר" of "תוסיף חלב ותתקשר לאמא". A list takes
      * any words, so this reading is as clear as that of one item, and the parts of the request are to be looked for as
      * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5). So is a text that starts with one: "ותתקשר
-     * לסבתא" of "תבטל את התזכורת ותתקשר לסבתא".
+     * לסבתא" of "תבטל את התזכורת ותתקשר לסבתא", and a message to two people ("לאמא ולאבא").
      */
     val mayBeSeveral: Boolean = false,
     /**
@@ -510,6 +518,8 @@ enum class Repeat { ONCE, ALWAYS }
  *
  * [leftOut]: words that say when the automation holds, and that no condition says ("מחר" of "כשאמא מתקשרת מחר תדליק את
  * הפנס"). As with [Interpretation.unparsed], it is not saved as it is: the assistant asks whether to do without them.
+ *
+ * [putBack]: when the trigger is over, what the steps changed goes back to what it was ("ותחזיר כשאני יוצא").
  */
 data class CompoundInterpretation(
     val kind: CompoundKind,
@@ -521,6 +531,7 @@ data class CompoundInterpretation(
     val marked: Boolean = false,
     val said: List<String> = emptyList(),
     val leftOut: List<String> = emptyList(),
+    val putBack: Boolean = false,
 )
 
 data class NluConfig(
@@ -538,8 +549,6 @@ data class NluConfig(
     val alsoOfferThreshold: Double = 0.02,
     /** When a [Guess] is this sure that the reading that would run is not what was meant, the assistant asks ([doubts]). */
     val askThreshold: Double = 0.90,
-    /** An action that a [Guess] is sure of too runs from this score ([agrees]), and one that only answers from [suggestThreshold]. */
-    val agreeThreshold: Double = 0.75,
     /** A whole sentence with no free words is not doubted from this score ([isExact]). */
     val exactThreshold: Double = 0.95,
 ) {
@@ -602,16 +611,16 @@ data class NluConfig(
 
     /**
      * Whether [guess] is so sure of the tool of [top] that it runs, though the sentence alone was not enough: "אפשר לדעת מה
-     * השעה". Two ways of reading a request that agree are more than each of them. Not when words were left out inside the
-     * request ([Interpretation.leftOut]): the guess does not see that "מה השעה בלונדון" asks for more. [asksOnly]: the
-     * tool only answers. One that does something must read more of it, and say where its free words come from.
+     * השעה". Two ways of reading a request that agree are more than each of them. Not when a word that was left out may
+     * make it another request ([Interpretation.strange]): the guess does not see that "מה השעה בלונדון" asks for more.
+     * [asksOnly]: the tool only answers. One that does something must say where its free words come from.
      */
     fun agrees(top: Interpretation, guess: Guess?, asksOnly: Boolean): Boolean {
         val sure = guess?.tools?.firstOrNull()?.takeIf { it.toolId == top.toolId } ?: return false
-        if (sure.probability < askThreshold || top.unparsed.isNotEmpty() || top.leftOut.isNotEmpty()) return false
-        if (asksOnly) return top.score >= suggestThreshold
-        val specificity = top.specificity ?: return false
-        return top.score >= agreeThreshold && (specificity.whole || specificity.freeWords == 0)
+        if (sure.probability < askThreshold || top.score < suggestThreshold) return false
+        if (top.unparsed.isNotEmpty() || top.strange.isNotEmpty()) return false
+        val specificity = top.specificity ?: return asksOnly
+        return asksOnly || specificity.whole || specificity.freeWords == 0
     }
 
     /**
