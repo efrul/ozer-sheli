@@ -212,7 +212,10 @@ internal class CompoundRecognizer(
         // "ובעוד שעה תחזיר" is a wait and then to put back, and the hour is not when to start.
         if ((1 until at).any { waitAt(tokens, it, afterTrigger = true)?.next?.token == at }) return null
         val rest = normalized.originalSpan(tokens[0].start, tokens[at - 1].end)
-        return recognize(rest, context, single(rest))?.takeIf { it.trigger != null }?.copy(putBack = true)
+        // "כשאני בעבודה" is only a condition here: what is so is over when it ends, as its trigger is.
+        return recognize(rest, context, single(rest))
+            ?.takeIf { it.trigger != null || (it.kind == CompoundKind.AUTOMATION && it.conditions.isNotEmpty()) }
+            ?.copy(putBack = true)
     }
 
     /**

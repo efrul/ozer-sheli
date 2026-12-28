@@ -126,6 +126,18 @@ class WhileSoTest {
     }
 
     @Test
+    fun `what is so is put back when it is over, said or not`() = runTest {
+        val work = "כשאני בעבודה תשתיק את הטלפון ותחזיר כשאני יוצא"
+        assertDraft(work, "trigger.place.arrive", putBack = true, "ringer.set")
+        for (text in listOf(
+            "כשאני בפגישה תשתיק את הטלפון ותחזיר כשהיא נגמרת",
+            "בזמן פגישות תשתיק את הטלפון ותחזיר אחר כך",
+        )) {
+            assertDraft(text, "trigger.event.start", putBack = true, "ringer.set")
+        }
+    }
+
+    @Test
     fun `a part of the day in which something is so is told, and days are a condition`() = runTest {
         for (text in listOf("כשאני בבית רק בלילה תשתיק את הטלפון", "כשאני בבית בלילה תשתיק את הטלפון")) {
             val asked = ask(text) as Response.NeedsConfirmation
