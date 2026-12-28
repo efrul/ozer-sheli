@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.assist.words
 import io.github.efrul.ozersheli.automations.AutomationManager
 import io.github.efrul.ozersheli.automations.AutomationShortcuts
 import io.github.efrul.ozersheli.automations.SaidCommands
+import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.model.AutomationOptions
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -139,6 +140,8 @@ data class AutomationPage(
     val tools: List<AutomationTool>? = null,
     /** The places a trigger can wait for. */
     val places: List<SavedPlace> = emptyList(),
+    /** The personal actions whose steps it can do. */
+    val mine: List<Action> = emptyList(),
 ) {
     /** It has a trigger and something to do. */
     val complete: Boolean get() = trigger != null && steps.isNotEmpty()
@@ -270,6 +273,14 @@ class AutomationPageViewModel(
         emit(said)
     }.onStart { emit(null) }
 
+    /** The personal actions with steps that ask nothing: nobody is there to answer when an automation runs. */
+    private val mine: Flow<List<Action>> = graph.personalActions.actions.map { all ->
+        all.filter { action -> stepsOf(action)?.all { (step, _) -> graph.asks(step).isEmpty() } == true }
+    }.onStart { emit(emptyList()) }
+
+    private suspend fun stepsOf(action: Action): List<Pair<PlanStep, String?>>? =
+        runCatching { graph.stepsOf(action.does, open = false) }.getOrNull()?.ifEmpty { null }
+
     val state: StateFlow<AutomationPage> = combine(
         rows,
         combine(kept, saving, tools, ::Triple),
@@ -306,6 +317,7 @@ class AutomationPageViewModel(
     }.combine(places) { page, places -> page.copy(places = places) }
         .combine(note) { page, note -> page.copy(note = note.takeIf { page.command }) }
         .combine(unclear) { page, words -> page.copy(unclear = words) }
+        .combine(mine) { page, mine -> page.copy(mine = mine) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AutomationPage())
 
@@ -587,6 +599,20 @@ class AutomationPageViewModel(
                 d.steps.getOrNull(index ?: -1)?.step?.id
                     ?: "s" + ((d.steps.mapNotNull { it.step.number }.maxOrNull() ?: 0) + 1)
             d.copy(steps = d.steps.with(index, Draft.Step(step.copy(id = id), said)))
+        }
+    }
+
+    /** Adds the steps of the personal action [action], as they are now, or puts them in the place of the one at [index]. */
+    fun addSteps(index: Int?, action: Action) {
+        viewModelScope.launch {
+            val own = stepsOf(action) ?: return@launch
+            if (index == null) unclear.value = null
+            change { d ->
+                val last = d.steps.mapNotNull { it.step.number }.maxOrNull() ?: 0
+                val added = own.mapIndexed { i, (step, said) -> Draft.Step(step.copy(id = "s${last + i + 1}"), said) }
+                val at = index ?: d.steps.size
+                d.copy(steps = d.steps.take(at) + added + d.steps.drop(at + 1))
+            }
         }
     }
 

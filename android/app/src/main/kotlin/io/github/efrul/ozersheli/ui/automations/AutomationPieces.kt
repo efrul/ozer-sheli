@@ -484,4 +484,4 @@ class AutomationPieces(
 /** The value of [name] as text; null when it is missing or not a single value. */
 internal fun Map<String, JsonElement>.text(name: String): String? = (get(name) as? JsonPrimitive)?.contentOrNull
 
-private fun Map<String, JsonElement>.percent(name: String): Int? = text(name)?.toDoubleOrNull()?.toInt()
+internal fun Map<String, JsonElement>.percent(name: String): Int? = text(name)?.toDoubleOrNull()?.toInt()

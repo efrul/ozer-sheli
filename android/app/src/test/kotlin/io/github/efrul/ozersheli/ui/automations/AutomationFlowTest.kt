@@ -1,21 +1,29 @@
 package io.github.efrul.ozersheli.ui.automations
 
 import android.app.Application
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.assist.newAssistantController
+import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanJson
+import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.screenshots.Shots
 import io.github.efrul.ozersheli.screenshots.WidgetShots
 import io.github.efrul.ozersheli.screenshots.setThemed
@@ -28,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -68,10 +77,13 @@ class AutomationFlowTest {
         compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
     }
 
-    /** Taps what says [text], the one on top where a sheet covers another. */
+    /** Taps what says [text] once it can be, also below the fold: the one on top where a sheet covers another. */
     private fun tap(text: String) {
-        waitFor(text)
-        compose.onAllNodes(hasText(text)).onLast().performClick()
+        val button = hasText(text) and hasClickAction() and isEnabled()
+        compose.waitUntil("\"$text\" can be tapped", WAIT_MS) {
+            compose.onAllNodes(button).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodes(button).onLast().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
     }
 
@@ -136,6 +148,7 @@ class AutomationFlowTest {
         tap("פעולה")
         tap("טיימר")
         tap("5 דקות")
+        tap("אישור")
         waitFor("טיימר: 5 דקות")
         tap("פעולה")
         tap("שיחה")
@@ -164,6 +177,42 @@ class AutomationFlowTest {
         val plan = PlanJson.parse(runBlocking { graph.automations.all() }.single().plan)
         assertEquals("trigger.headphones", plan.trigger?.call)
         assertEquals(steps.map { it.call to it.args }, plan.steps.map { it.call to it.args })
+    }
+
+    /** "הפעולות שלי" in "מה לעשות?": a tap adds the steps of one, among the others and with ids of their own. */
+    @Test
+    fun `an automation does what a personal action does`() {
+        val steps = listOf("בוקר טוב", "לילה טוב").mapIndexed { i, text ->
+            PlanStep("s${i + 1}", "notes.create", mapOf("text" to JsonPrimitive(text)))
+        }
+        runBlocking {
+            val action = Action("", "שני פתקים", "notes", ActionDoes.RunPlan(PlanJson.encode(Plan(steps))))
+            graph.personalActions.save(action)
+            // One that asks each time has nobody to ask.
+            val asks = PlanStep("s1", "notes.create", emptyMap())
+            graph.personalActions.save(
+                Action("", "פתק חדש שלי", "notes", ActionDoes.RunPlan(PlanJson.encode(Plan(listOf(asks))))),
+            )
+        }
+        open(AutomationEditRoute())
+        tap("פעולה")
+        tap("עוצמה")
+        tap("70%")
+        tap("אישור")
+        waitFor("עוצמה 70%")
+        tap("פעולה")
+        waitFor("שני פתקים")
+        compose.onAllNodes(hasText("פתק חדש שלי")).assertCountEquals(0)
+        tap("שני פתקים")
+        waitFor("פתק: לילה טוב")
+        tap("זמן, מקום או חיבור")
+        tap("אוזניות")
+        tap("מחברים")
+        tap("שמירה")
+        compose.waitUntil(WAIT_MS) { runBlocking { graph.automations.all() }.isNotEmpty() }
+        val plan = PlanJson.parse(runBlocking { graph.automations.all() }.single().plan)
+        assertEquals(listOf("volume.set", "notes.create", "notes.create"), plan.steps.map { it.call })
+        assertEquals(listOf("s1", "s2", "s3"), plan.steps.map { it.id })
     }
 
     private companion object {

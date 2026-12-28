@@ -122,6 +122,7 @@ fun AutomationPageDestination(
                 onRemoveCondition = vm::removeCondition,
                 onStep = { index, step -> vm.setStep(index, step) },
                 onWords = vm::setWords,
+                onMine = vm::addSteps,
                 onRemoveStep = vm::removeStep,
                 onMoveSteps = vm::moveSteps,
                 onTryStep = { index ->

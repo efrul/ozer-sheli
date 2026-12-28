@@ -122,6 +122,8 @@ class HappeningPacksTest {
             when (val opens = tile.opens) {
                 is Opens.Part -> listOf(opens.call)
                 is Opens.Options -> opens.options.map { it.call }
+                is Opens.Length -> opens.ready.map { call(opens.tool, "duration" to it) }
+                is Opens.Level -> listOf(10, 70, 100).map { call(opens.tool, "level" to it) }
                 else -> emptyList()
             }
         }
