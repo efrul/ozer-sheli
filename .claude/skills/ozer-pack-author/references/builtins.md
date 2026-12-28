@@ -16,14 +16,14 @@ dry-run stubs.
 
 | Id | Args | Returns | Since |
 |---|---|---|---|
-| `calc.evaluate` | `expression`: digits or Hebrew words (ועוד, פחות, כפול, חלקי, בחזקת, שורש); give the tool's param the type `expression` | `value`, `text` | 0.1 |
+| `calc.evaluate` | `expression`: digits or Hebrew words (ועוד, פחות, כפול, חלקי, בחזקת, שורש; since 0.5 "240 פחות 15 אחוז" is 204); give the tool's param the type `expression` | `value`, `text` | 0.1 |
 | `calc.percent` | `percent`, `of` | `value`, `text` | 0.1 |
 | `calc.gematria` | `text` (a Hebrew word or phrase) | `value`, `word`, `text` ("שלום בגימטריה: 376"); final letters count as plain ones | 0.3 |
 | `text.match` | `query`, `items[]`, `limit`: fuzzy Hebrew matching | `matches[]` | 0.1 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
 | `date.add` | `date`, `duration`, `past` (optional: a date after today is the last one before it) | `date` | 0.1 |
 | `time.now` | `city` (optional, 0.5: another place, by name or id) | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר"; with `city`: "בלונדון השעה 17:00, שעתיים פחות מכאן."), `city` | 0.1 |
-| `convert.unit` | `value`, `from`, `to`: length, weight, volume (cups and spoons too), temperature, time. Since 0.5 the measures of the Sages too (`amah`, `tefach`, `kezayit`, `reviit`…), and then `to` is optional | `value`, `text`; of a measure of the Sages by each opinion with its name, and `opinions`, `said` | 0.1 |
+| `convert.unit` | `value`, `from`, `to`: length, weight, volume (cups and spoons too), temperature, time. Since 0.5 `signed` in place of `value`, for a number below zero ("מינוס 40"), and the measures of the Sages too (`amah`, `tefach`, `kezayit`, `reviit`…), and then `to` is optional | `value`, `text`; of a measure of the Sages by each opinion with its name, and `opinions`, `said` | 0.1 |
 | `list.filter` | `items[]`, `where` | `items[]` | 0.2 |
 
 ## Hebrew calendar and zmanim (pure, KosherJava)
@@ -33,6 +33,10 @@ dry-run stubs.
 | `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (with the holiday: "כ״ה בכסלו תשפ״ז, חנוכה"; after sunset, the day that began: "ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi`, `evening`, `tonight`, `tonightHoliday` | 0.1 |
 | `hebcal.convert` | `date` | `hebrew`, `dafYomi` ("ערכין ל׳") and the other fields of `hebcal.today` for that date | 0.1 |
 | `hebcal.learning` | `study` (optional: `rambam`, one chapter a day and three, `rambam1`, `rambam3`, `mishna` or `tehillim`; all of them without it, with the daf yomi), `date` (optional; today without it) | `text` (a line for each), `dafYomi`, `rambam`, `rambam3`, `mishna`, `tehillim`, `date` | 0.5 |
+| `hebcal.prayer` | `part`: `tachanun`, `hallel`, `yaale` (Yaaleh Veyavo) or `rain`; `date` (optional) | `said` (null where customs differ), `text`, `date` | 0.5 |
+| `hebcal.month` | `what`: `molad`, `levana` (when to bless the moon), `mevarchim`, `tekufa`, `leap` or `shmita` | `text`, `date` | 0.5 |
+| `date.since` | `date`, or `year` alone: how long ago it was, and the age of who was born then | `days`, `years`, `age`, `text`, `date`; fails for a day that is not past | 0.5 |
+| `date.month_days` | `month` (1 to 12), `year` (optional) | `days`, `text` | 0.5 |
 | `hebcal.omer` | – | `day` (1–49), `text` ("היום 18 לעומר, שהם שני שבועות וארבעה ימים"), `hebrew`, `evening`; from sunset, the coming night's count; fails outside the Omer | 0.3 |
 | `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`; since 0.3 also `alot`, `misheyakir`, `sof_shma`, `sof_tefila`, `mincha_gedola`, `mincha_ketana`, `plag`, `tzeit_rt`, `chatzot_layla`, `fast_start`, `fast_end`), `date` (optional), `city` (optional: Israeli city or community abroad, Hebrew name or id); since 0.5 also `event` (as in `hebcal.next`, in place of `date`), `before` / `after` (a duration), `range` (`week`: `text` has seven days), `past` (the last one there was, and how long ago) | `time`, `text` (the answer; both the Magen Avraham's and the Gra's time for `sof_shma` and `sof_tefila`), `label`, `name`, `date`, `city`, `place` (0.5: ", בחיפה" when `city` was given, else missing), `mga`, `gra` | 0.1 (new zmanim: 0.3, so a pack that offers them needs `engine: ">=0.3.0"`) |
 | `hebcal.next` | `event`: `shabbat`, `rosh_chodesh`, `holiday` (the next one of any kind, the default) or a holiday id or name (`pesach`, "ל״ג בעומר"); since 0.5 also a portion of the Torah or a named Shabbat, by its id in the `parsha` list of `core.hebcal` (`noach`, `shabbat_hagadol`). `back` (since 0.5): the last one before today | `date`, `daysLeft`, `text` ("עוד 12 ימים"), `name`, `hebrew` | 0.1 |

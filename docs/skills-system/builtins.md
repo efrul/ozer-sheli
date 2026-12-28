@@ -21,9 +21,9 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
-| `calc.evaluate` | `expression` (עם מילים: ועוד, פחות, כפול, חלקי, בחזקת, שורש, אחוז) | `value`, `text` | 0.1 |
+| `calc.evaluate` | `expression` (עם מילים: ועוד, פחות, כפול, חלקי, בחזקת, שורש, אחוז). מ-0.5 אחוז שמוסיפים או מורידים הוא מהמספר שלפניו: "240 פחות 15 אחוז" הוא 204 | `value`, `text` | 0.1 |
 | `calc.percent` | `percent`, או מ-0.5 `part`, חלק מהמספר (`half`, `third`, `quarter`, `fifth`, `tenth`, `two_thirds`, `three_quarters`); `of` | `value`, `text`, ומ-0.5 `said` ("15%", "חצי") | 0.1 |
-| `convert.unit` | `value`, `from`, `to` (אורך, משקל, נפח כולל כוס/כף/כפית, טמפרטורה, זמן). מ-0.5 גם מידות חז״ל (`etzba`, `tefach`, `zeret`, `amah`, `mil`, `parsa`, `kezayit`, `kebeitza`, `reviit`, `log`, `kav`, `seah`), ואז `to` רשות: בלעדיו היחידה של היום שמתאימה לגודל | `value`, `text`. עם מידת חז״ל `text` אומר את הגודל לפי כל שיטה בשמה, `opinions` הוא הרשימה (`name`, `value`, `text`), `value` הוא לפי ר׳ חיים נאה, ו-`said` המידה שנשאלה ("4 אמות") | 0.1 |
+| `convert.unit` | `value`, `from`, `to` (אורך, משקל, נפח כולל כוס/כף/כפית, טמפרטורה, זמן). מ-0.5 גם `signed` במקום `value`, למספר מתחת לאפס ("מינוס 40"), וגם מידות חז״ל (`etzba`, `tefach`, `zeret`, `amah`, `mil`, `parsa`, `kezayit`, `kebeitza`, `reviit`, `log`, `kav`, `seah`), ואז `to` רשות: בלעדיו היחידה של היום שמתאימה לגודל | `value`, `text`. עם מידת חז״ל `text` אומר את הגודל לפי כל שיטה בשמה, `opinions` הוא הרשימה (`name`, `value`, `text`), `value` הוא לפי ר׳ חיים נאה, ו-`said` המידה שנשאלה ("4 אמות") | 0.1 |
 | `calc.gematria` | `text` (מילה או ביטוי בעברית) | `value`, `word`, `text` ("שלום בגימטריה: 376"). אות סופית שווה כמו הרגילה, ותווים שאינם אותיות לא נספרים | 0.3 |
 | `text.match` | `query`, `items[]`, `limit` (התאמה עמומה בעברית) | `matches[]` | 0.1 |
 | `list.filter` | `items[]`, `where` (ביטוי) | `items[]` | 0.2 |
@@ -39,6 +39,10 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (עם החג: "כ״ה בכסלו תשפ״ז, חנוכה"; אחרי השקיעה: "ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi`, `evening`, `tonight`, `tonightHoliday` | 0.1 |
 | `hebcal.convert` | `date` | `hebrew`, `dafYomi` ("ערכין ל׳") ושאר השדות של `hebcal.today` לתאריך הזה, ו-`parshaText`: מה קוראים בשבת שלו, גם כשהיא חג ("הקריאה של חול המועד פסח. הפרשה הבאה: אחרי מות") | 0.1 |
 | `hebcal.learning` | `study` (רשות: `rambam`, פרק ליום וגם שלושה, `rambam1`, `rambam3`, `mishna` או `tehillim`; בלעדיו כולם, עם הדף היומי), `date` (רשות; בלעדיו היום) | `text` (שורה לכל לימוד), `dafYomi`, `rambam` ("הלכות נדרים פרק ה׳"), `rambam3`, `mishna` ("נגעים פרק י״א, משניות י״א ו-י״ב"), `tehillim`, `date` | 0.5 |
+| `hebcal.prayer` | `part` (`tachanun`, `hallel`, `yaale` או `rain`), `date` (רשות; בלעדיו היום) | `said` (ריק כשהמנהגים שונים), `text` ("ביום שישי אומרים תחנון בשחרית, ולא במנחה."), `date`. `rain` אומר מה אומרים עכשיו ועד מתי. לפי הלוח של המקום שבהגדרות | 0.5 |
+| `hebcal.month` | `what`: `molad`, `levana` (זמני ברכת הלבנה), `mevarchim` (השבת הבאה שמברכים בה חודש), `tekufa` (לפי שמואל), `leap` (שנה מעוברת) או `shmita` | `text`, `date` | 0.5 |
+| `date.since` | `date`, או `year` לבד | `days`, `years`, `age` ("36", ולפי שנה לבד "40 או 41"), `text` ("עברו 300 ימים, שהם 9 חודשים ו-25 ימים"), `date`. תאריך בלי שנה הוא הפעם האחרונה שהוא היה. נכשל לתאריך שלא עבר | 0.5 |
+| `date.month_days` | `month` (1–12), `year` (רשות) | `days`, `text` ("פברואר 2027: 28 ימים") | 0.5 |
 | `hebcal.omer` | – | `day` (1–49), `text` ("היום 18 לעומר, שהם שני שבועות וארבעה ימים"), `hebrew` ("י״ח בעומר"), `evening`. מהשקיעה, הספירה של הערב ("הערב סופרים 19 לעומר, …"). נכשל מחוץ לימי הספירה | 0.3 |
 | `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; מ-0.3 גם יום בחודש עברי: `23 shvat`, "כ״ג בשבט"; מ-0.5 גם פרשה או שבת בשם, במזהה שברשימה `parsha` של `core.hebcal`: `noach`, `shabbat_hagadol`), `back` (0.5, רשות: הפעם האחרונה שהייתה, ולא הבאה) | `date`, `daysLeft`, `text`, `name`, `hebrew`, `weekday` | 0.1 |
 | `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`; מ-0.3 גם `alot`, `misheyakir`, `sof_shma`, `sof_tefila`, `mincha_gedola`, `mincha_ketana`, `plag`, `tzeit_rt`, `chatzot_layla`, `fast_start`, `fast_end`), `date` (רשות), `city` (רשות); מ-0.5 גם `event` (כמו ב-`hebcal.next`, במקום `date`), `before` / `after` (משך), `range` (`week`), `past` | `time`, `text`, `label`, `name`, `date`, `city`; ב-`sof_shma` וב-`sof_tefila` גם `mga` ו-`gra` | 0.1 |
