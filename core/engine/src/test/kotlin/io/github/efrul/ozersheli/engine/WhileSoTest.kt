@@ -118,8 +118,8 @@ class WhileSoTest {
     @Test
     fun `days of a trigger are not a part of its place and of the reminder`() = runTest {
         for (text in listOf(
-            "כשאני יוצא מהעבודה בימי שני תזכיר לי לקנות לחם",
-            "כל פעם שאני יוצא מהעבודה בימי שני תזכיר לי לקנות לחם",
+            "כשאני יוצא מהבית בימי שני תזכיר לי לקנות לחם",
+            "כל פעם שאני יוצא מהבית בימי שני תזכיר לי לקנות לחם",
         )) {
             assertDraft(text, "trigger.place.leave", putBack = false, "reminders.create")
             val draft = draft(text)

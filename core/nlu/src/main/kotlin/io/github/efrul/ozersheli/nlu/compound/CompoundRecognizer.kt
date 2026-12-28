@@ -436,9 +436,10 @@ internal class CompoundRecognizer(
         }
         // Of "העבודה בימי | שני תזכיר לי" the name took only how they start.
         val start = said.substringBefore(' ')
+        fun took(name: String) = said in name || name.endsWith(" $start")
         return trigger.params.values.any { value ->
-            (value is SlotValue.Entity && said in value.raw) ||
-                (value is SlotValue.Text && trigger.toolId.startsWith(PLACES) && (said in value.raw || value.raw.endsWith(" $start")))
+            (value is SlotValue.Entity && took(value.raw)) ||
+                (value is SlotValue.Text && trigger.toolId.startsWith(PLACES) && took(value.raw))
         }
     }
 
