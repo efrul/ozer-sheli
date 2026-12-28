@@ -262,6 +262,23 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a leading clause has its part of the day and its day, though a request may start with them`() {
+        val evening = compound("כל יומיים בשמונה בערב תזכיר לי להשקות", Fixtures.counting)
+        assertEquals("trigger.every.days", evening.trigger?.toolId)
+        assertEquals("20:00", render(evening.trigger!!.params.getValue("time")))
+        assertEquals(mapOf("text" to "להשקות"), evening.steps.single().params.mapValues { render(it.value) })
+
+        val sunday = compound("כל שבועיים ביום ראשון תזכיר לי להשקות", Fixtures.counting)
+        assertEquals("trigger.every.days", sunday.trigger?.toolId)
+        assertEquals(setOf("start"), sunday.trigger!!.params.keys)
+        assertEquals(mapOf("text" to "להשקות"), sunday.steps.single().params.mapValues { render(it.value) })
+
+        val both = compound("כל שבועיים ביום ראשון בשבע בערב תזכיר לי להשקות", Fixtures.counting)
+        assertEquals("19:00", render(both.trigger!!.params.getValue("time")))
+        assertEquals(setOf("text"), both.steps.single().params.keys)
+    }
+
+    @Test
     fun `a zman trigger without a marker runs once unless it says every time`() {
         val once = compound("חצי שעה לפני כניסת שבת תכבה את הפנס")
         assertEquals("trigger.zmanim", once.trigger?.toolId)
