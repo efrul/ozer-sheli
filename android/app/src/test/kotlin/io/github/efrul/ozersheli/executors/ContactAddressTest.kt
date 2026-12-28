@@ -47,6 +47,7 @@ class ContactAddressTest {
             ContactAddress(6, "אמא", "הברוש 2, ערד", "עבודה"),
             ContactAddress(7, "רונית גל", "האלון 4, לוד"),
             ContactAddress(8, "רונית שמש", "הערבה 6, לוד"),
+            ContactAddress(9, "אבי רון", "הרימון 9, לוד"),
         )
     }
     private val choices = object : ContactChoices {
@@ -71,6 +72,7 @@ class ContactAddressTest {
         assertEquals(2, ask("רונית").data["count"])
         assertFalse("someone else has a longer name and an address", ask("יעל").ok)
         assertFalse(ask("דנה").ok)
+        assertFalse("Avi is not Dad", ask("אבא").ok)
     }
 
     @Test

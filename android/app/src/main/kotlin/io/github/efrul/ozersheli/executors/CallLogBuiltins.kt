@@ -265,7 +265,7 @@ class CallLogFind(private val calls: CallHistory) : Builtin {
     /** The calls whose cached name ranks best for [query]: all of them when several contacts share that rank. */
     private fun byName(calls: List<CallEntry>, query: String): List<CallEntry> {
         val key = ContactsDirectory.normalize(query)
-        val keys = listOf(key) + ContactsDirectory.RELATIONS.firstOrNull { key in it }.orEmpty()
+        val keys = ContactsDirectory.alike(key)
         val scored = calls.mapNotNull { call ->
             val name = call.name ?: return@mapNotNull null
             val score = keys.maxOf { ContactsDirectory.rank(it, name) }

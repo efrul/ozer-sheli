@@ -114,7 +114,7 @@ class ContactsDirectory private constructor(
             if (!canRead()) return@withContext emptyList()
             val key = normalize(query)
             if (key.isEmpty()) return@withContext emptyList()
-            val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
+            val keys = alike(key)
             // The contact picked before for this very name, after "לאיזה נועם?" (U7), comes first, but only while the name
             // still fits it: a contact id can name someone else, such as on a new phone that the choice came to in a
             // backup, and then the assistant would call them without asking.
@@ -177,7 +177,7 @@ class ContactsDirectory private constructor(
         val found = source.addresses()
         val key = normalize(query)
         if (key.isEmpty() || found.isEmpty()) return@withContext emptyList()
-        val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
+        val keys = alike(key)
         val nicknames = source.nicknames()
         val picked = choices.picked(key)
         fun score(id: Long, name: String): Double {
@@ -257,6 +257,16 @@ class ContactsDirectory private constructor(
             listOf("סבתא", "סבתא שלי", "grandma", "savta"),
             listOf("סבא", "סבא שלי", "grandpa", "saba"),
         ).map { group -> group.map { normalize(it) } }
+
+        /** The words for a parent that are a first name too: "אבא" is not "אבי לוי", nor "אמא" "אמיר כהן". */
+        private val NAMES_TOO = setOf("אמי", "אבי")
+
+        /**
+         * [key] (normalized) and the other words for the same relative, to look for in the names of the contacts. Who
+         * says "אבי" may mean their father, and nobody who says "אבא" means Avi.
+         */
+        fun alike(key: String): List<String> =
+            listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty().filterNot { it in NAMES_TOO }
 
         /** The NLU passes the name without its preposition ("תתקשרו לאמא" → "אמא"), so only text is normalized. */
         fun normalize(text: String): String = HebrewText.normalize(text)

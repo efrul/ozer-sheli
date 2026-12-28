@@ -265,6 +265,24 @@ class WhichContactTest {
     }
 
     @Test
+    fun `אבא is nobody called Avi, and who says אבי may mean their father`() = runTest {
+        val others = listOf(
+            ContactPhone(1, "אבי לוי", "0521112222", primary = false),
+            ContactPhone(2, "אמיר כהן", "0533334444", primary = false),
+        )
+        val without = ContactsFind(ContactsDirectory(Contacts(others), Memory()))
+        for (word in listOf("אבא", "אמא")) {
+            assertEquals(word, false, without.invoke(mapOf("query" to word), BuiltinContext(now)).data["found"])
+        }
+        val more = others + ContactPhone(3, "אבא נייד", "0545556666", primary = false)
+        val both = ContactsFind(ContactsDirectory(Contacts(more), Memory()))
+        val dad = both.invoke(mapOf("query" to "אבא"), BuiltinContext(now)).data
+        assertEquals("אבא נייד" to false, dad["name"] to dad["ambiguous"])
+        val father = ContactsFind(ContactsDirectory(Contacts(more.drop(1)), Memory()))
+        assertEquals("אבא נייד", father.invoke(mapOf("query" to "אבי"), BuiltinContext(now)).data["name"])
+    }
+
+    @Test
     fun `one contact by that name, a full name or a nickname is not asked about`() = runTest {
         assertEquals(false, find("יעל")["ambiguous"])
         assertEquals(false, find("נועם כהן")["ambiguous"])
