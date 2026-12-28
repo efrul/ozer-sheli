@@ -80,6 +80,13 @@ class DialogTest {
         engine.handle(request("בעצם מחרתיים"))
         assertEquals("2026-12-18T09:00", reminders.calls.last()["when"].toString())
         assertEquals(2, undone)
+
+        // What was not meant is no part of the new value, and the text stays.
+        engine.handle(request("התכוונתי למחר ולא למחרתיים"))
+        assertEquals("2026-12-17T09:00", reminders.calls.last()["when"].toString())
+        engine.handle(request("לא מחר אלא מחרתיים"))
+        assertEquals("2026-12-18T09:00", reminders.calls.last()["when"].toString())
+        assertEquals("לקנות חלב", reminders.calls.last()["text"])
     }
 
     @Test
@@ -269,6 +276,9 @@ class DialogTest {
         assertEquals("בתשע", DialogWords.correction("לא, בתשע"))
         assertEquals("מחר", DialogWords.correction("בעצם מחר"))
         assertEquals("לשבע", DialogWords.correction("לא התכוונתי לשבע"))
+        assertEquals("למחר", DialogWords.correction("התכוונתי למחר ולא להיום"))
+        assertEquals("מחר", DialogWords.correction("לא היום אלא מחר"))
+        assertEquals("לקנות לחם ולא לשכוח", DialogWords.correction("לא, לקנות לחם ולא לשכוח"))
         assertNull(DialogWords.correction("לא"))
         assertNull(DialogWords.correction("תזכיר לי מחר"))
 

@@ -31,7 +31,7 @@ class CalcAndUnitsTest {
 
     @Test
     fun `a temperature below zero`() = runTest {
-        val cold = mapOf("value" to 1, "signed" to "מינוס 40", "from" to "c", "to" to "f")
+        val cold = mapOf("value" to -40, "from" to "c", "to" to "f")
         assertEquals(
             "-40 מעלות פרנהייט",
             ConvertUnit().invoke(cold, BuiltinContext(LocalDateTime.of(2026, 12, 28, 10, 0))).data["text"],

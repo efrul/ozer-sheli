@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.builtins.MinyanNext
 import io.github.efrul.ozersheli.builtins.Minyanim
 import io.github.efrul.ozersheli.builtins.PhoneApp
 import io.github.efrul.ozersheli.builtins.PhoneApps
+import io.github.efrul.ozersheli.builtins.TriggerAlarm
 import io.github.efrul.ozersheli.builtins.TriggerApp
 import io.github.efrul.ozersheli.builtins.TriggerCalendarChange
 import io.github.efrul.ozersheli.builtins.TriggerCalendarEvent
@@ -58,6 +59,14 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val phoneApps = PhoneApps { name -> graph.appIndex.resolve(name)?.let { PhoneApp(it.packageName, it.label) } }
     val voice = PhoneVoice(context)
     val wikiTalk = WikiTalk()
+    val toggle = DeviceToggle(
+        root = graph.root,
+        secure = graph.secureSettings,
+        rootEnabled = { graph.settings.assistant.first().rootActions },
+        openPanel = { panel -> SettingsOpen.open(context, screens, panel) },
+        states = graph.switchStates,
+    )
+    val holdable = Holdable(RingerSet(context), DndSet(context), TorchSet(graph.torch), toggle)
     return listOf(
         NotesCreate(graph.notes),
         NotesAppend(graph.notes),
@@ -82,15 +91,17 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TorchSet(graph.torch),
         VolumeSet(context),
         VolumeAdjust(context),
+        VolumeSound(context),
         RingerSet(context),
         DndSet(context),
         BrightnessSet(context),
         RotationSet(context),
         ScreenTimeout(context),
+        TextSize(context),
         PhoneVibrate(context),
         NotifyShow(context),
         ClipboardCopy(context),
-        BatteryStatusBuiltin(graph.deviceInfo),
+        BatteryStatusBuiltin(graph.deviceInfo::battery),
         StorageStatusBuiltin(graph.deviceInfo),
         ClipboardRead(context),
         ClipboardWrite(context),
@@ -102,7 +113,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         AppsFind(graph.appIndex),
         AppsActions(graph.appIndex::resolve, AppActions(context)::of),
         PhoneDial(context, screens, directCalls),
-        PhoneEnd(PhoneCall(context, graph.root, { graph.settings.assistant.first().rootActions }, graph.capabilities)),
+        PhoneEnd(graph.call),
+        PhoneAnswer(graph.call),
         ContactsFind(ContactsDirectory(context), graph.lockedPhone::isClosed),
         ContactsNumbers(ContactsDirectory(context)),
         ContactsAddress(ContactsDirectory(context)),
@@ -133,7 +145,10 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ContentQuery(ResolverRows(context.contentResolver)),
         NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
         NotificationsReply(graph.notifications),
+        NotificationsLatest(graph.notifications),
         MediaSession(graph.notifications),
+        MediaSeek(graph.notifications),
+        NotificationsClear(graph.notifications),
         MusicFind(graph.musicPlayers, graph.musicNames),
         MusicStart(graph.musicPlayers),
         MusicLibrary(graph.musicPlayers),
@@ -141,13 +156,16 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ScreenRead(graph.screenLook),
         ScreenCapture(context, graph.screenLook),
         ScreenOff(graph.root) { graph.settings.assistant.first().rootActions },
-        DeviceToggle(
-            root = graph.root,
-            secure = graph.secureSettings,
-            rootEnabled = { graph.settings.assistant.first().rootActions },
-            openPanel = { panel -> SettingsOpen.open(context, screens, panel) },
-            states = graph.switchStates,
+        toggle,
+        SettingState(graph.switchStates, { graph.torch.isOn }, AndroidPhoneSound(context)),
+        SoundStatus(AndroidPhoneSound(context)),
+        ChangeHold(
+            holdable,
+            later = { later, label -> graph.automationManager.keep(later, label) },
+            waiting = { graph.laterRuns.all().mapNotNull { WaitingBack.of(it.id, it.later.plan) } },
+            cancel = { graph.automationManager.cancelLater(it) },
         ),
+        ChangeBack(holdable),
         BluetoothConnect(graph.bluetooth) { SettingsOpen.open(context, screens, "bluetooth") },
         BluetoothList(graph.bluetooth),
         BluetoothBattery(graph.bluetooth),
@@ -162,6 +180,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TriggerApp(phoneApps),
         TriggerNotification(phoneApps),
         TriggerNfc { NfcAdapter.getDefaultAdapter(context) != null },
+        TriggerAlarm { SystemAlarms(context).next()?.at },
         TriggerCalendarEvent(graph.calendarTimes),
         TriggerCalendarChange(graph.calendarTimes),
         SpeechSay(voice),

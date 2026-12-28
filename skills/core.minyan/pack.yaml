@@ -50,6 +50,9 @@ lists:
   remind_off:
     - id: "true"
       he: [תבטל, תבטלי, תבטלו, בטל, בטלי, בטלו, לבטל, תפסיק, תפסיקי, תפסיקו, הפסק, הפסיקי, להפסיק, תוריד, תורידי, תורידו, תכבה, תכבי, תכבו, לכבות, אל, בלי, די עם]
+  minyan_last:
+    - id: "true"
+      he: [האחרון, האחרונה, אחרון, אחרונה, הכי מאוחר, הכי מאוחרת, המאוחר, המאוחרת]
   # One day, as it is said of a prayer: "ביום שישי" is every Friday. ids as in weekdays; a holiday is as Shabbat (ADR-0024).
   prayer_day:
     - id: "1"
@@ -105,6 +108,7 @@ tools:
       after: { type: time, required: false }
       until: { type: time, required: false }
       date: { type: date, required: false }
+      last: { type: enum, list: minyan_last, required: false }
     run:
       builtin: minyanim.next
       args:
@@ -113,6 +117,7 @@ tools:
         after: "{after|default:}"
         until: "{until|default:}"
         date: "{date|default:}"
+        last: "{last|default:}"
     say:
       he: "{result.text}"
       he.fail: "לא הצלחתי לבדוק את המניינים."
@@ -155,8 +160,45 @@ tools:
         - "[ה]{prayer!} [{date}] (בכמה|איפה)"
         - "[לאן|איפה] [אפשר] ללכת (ל){prayer!} [{date}]"
         - "(מניין|מנין)"
+        - "(מתי|באיזו שעה|באיזה שעה) [יש] [ה] תפילה {shul!} [{date}]"
+        - "~tell [לי|לנו] [את|מה] (זמני התפילות|זמני התפילה|שעות התפילה) {shul!} [{date}]"
+        # The last one of the day.
+        - "[(מתי|מה|איפה|באיזו שעה|באיזה שעה)] [יש] [ה] (מניין|מנין) {last!} [(ל|של){prayer!}] [{shul}] [{date}|הלילה|הערב]"
+        - "(מתי|מה|איפה|באיזו שעה|באיזה שעה) [יש] [ה] (מניין|מנין) (ל|של ){prayer!} {last!} [{shul}] [{date}|הלילה|הערב]"
+        - "[(מתי|מה|איפה|באיזו שעה|באיזה שעה)] [יש] [ה] {prayer!} {last!} {shul!} [{date}|הלילה|הערב]"
+        - "<where!> [יש] [ה] {prayer!} {last!} [{date}|הלילה|הערב]"
+        # Whether one is still in time: when it is, and in how long.
+        - "[האם] [אני|אנחנו] [עוד] (אספיק|נספיק|מספיק|מספיקה|מספיקים) [להגיע] ל [ה] ({prayer!}|מניין|מנין) [{shul}]"
+        - "(איזה|לאיזה|מה) (מניין|מנין|תפילה|{prayer}) [אני|אנחנו] [עוד] (אספיק|נספיק|מספיק|מספיקה|מספיקים)"
+        # How long there still is, to a minyan and not to a zman.
+        - "[בעוד|עוד] כמה זמן [יש|נשאר|נשארו] [לי|לנו] [עוד] [עד|ל] [ה] {prayer!} {shul!}"
+        - "[בעוד|עוד] כמה זמן [יש|נשאר|נשארו] [לי|לנו] [עוד] [עד|ל] [ה] (<minyan_word>|{prayer}) <coming!> [{shul}]"
+        - "[בעוד|עוד] כמה זמן [יש|נשאר] [לי|לנו] [עוד] (עד|ל) [ה] (מניין|מנין) [{shul}]"
+        - "(איזה|אילו|איזו|מה) [ה] (תפילות|תפילה|מניינים|מנינים) [יש] [{date}] {shul!}"
+        - "(מתי|מה) [ה] תפילה <coming!> <at_shul!> [{other}]"
     examples:
       - "מתי המניין הקרוב"
+      - text: "מתי המניין האחרון לערבית הלילה"
+        params: { prayer: arvit, last: "true" }
+      - text: "מתי ערבית האחרונה באוהל משה"
+        params: { prayer: arvit, last: "true", shul: "אוהל משה" }
+      - text: "איפה יש שחרית הכי מאוחרת מחר"
+        now: "2026-12-16T14:00"
+        params: { prayer: shacharit, last: "true", date: "2026-12-17" }
+      - text: "אני אספיק למנחה באוהל משה"
+        params: { prayer: mincha, shul: "אוהל משה" }
+      - "איזה מניין אני עוד אספיק"
+      - text: "מתי תפילה באוהל משה"
+        params: { shul: "אוהל משה" }
+      - text: "תקריא לי את זמני התפילות באוהל משה"
+        params: { shul: "אוהל משה" }
+      - text: "כמה זמן נשאר למנחה באוהל משה"
+        params: { prayer: mincha, shul: "אוהל משה" }
+      - "בעוד כמה זמן המניין הקרוב"
+      - "כמה זמן יש לי עד המניין"
+      - text: "איזה תפילות יש היום באוהל משה"
+        params: { shul: "אוהל משה" }
+      - "מתי התפילה הבאה בבית הכנסת"
       - "מתי המנין הקרוב?"
       - "איפה המניין הבא"
       - text: "מתי מנחה באוהל משה"
@@ -230,6 +272,8 @@ tools:
           args: { prayer: "{prayer|default:}", after: "{after|default:}", lat: "{h.lat}", lon: "{h.lon}" }
         - call: minyan.map
           if: "c.count == 0"
+        # One of the last steps has to run, or the whole tool fails.
+        - { call: assistant.say, if: "c.count > 0" }
     say:
       he: "{c.text}"
       he.fail: "לא מצאתי את המיקום. אפשר לשאול גם לפי שכונה, או 'מתי המניין הקרוב'."
@@ -272,6 +316,54 @@ tools:
       - "מתי מנחה באוהל משה"
       - "איפה בית המרקחת הכי קרוב"
       - "בית כנסת קרוב אליי"
+
+  - id: minyan.navigate
+    kind: action
+    name: { he: "ניווט למניין הקרוב" }
+    description: { he: "ניווט לבית הכנסת של התפילה הקרובה, מבתי הכנסת ששמרתם: לכתובת שלו, למיקום ששמרתם או לפי השם. לבית כנסת מסוים: ניווט ליעד." }
+    params:
+      prayer: { type: enum, list: prayer, required: false }
+      after: { type: time, required: false }
+    run:
+      steps:
+        - call: minyanim.next
+          as: c
+          args: { prayer: "{prayer|default:}", after: "{after|default:}", count: 1 }
+        - { call: navigate.to, args: { destination: "{c.place}" }, if: "c.count > 0" }
+        # Without one, it is said why.
+        - { call: assistant.say, if: "c.count == 0" }
+    confirm: never
+    say:
+      he: "{c.text}"
+      he.fail: "לא מצאתי אפליקציית ניווט."
+    sentences:
+      he:
+        - "~navigate [אותי|אותנו] (ל|אל) [ה] (<minyan_word>|{prayer}) <coming!>"
+        - "~bring (אותי|אותנו) (ל|אל) [ה] (<minyan_word>|{prayer}) <coming!>"
+        - "איך (מגיעים|להגיע|אפשר להגיע|אני מגיע|אני מגיעה|נוסעים) (ל|אל) [ה] (<minyan_word>|{prayer}) <coming!>"
+        - "(~navigate|~bring) [אותי|אותנו] (ל|אל) [ה] (<minyan_word>|{prayer!}) (אחרי|החל מ) [השעה] {after!}"
+        - "(ניווט|דרך) (ל|אל) [ה] (<minyan_word>|{prayer}) <coming!>"
+    examples:
+      - "נווט למניין הקרוב"
+      - "תנווטי אותי למניין הבא"
+      - text: "קח אותי למנחה הקרובה"
+        params: { prayer: mincha }
+      - "איך מגיעים למניין הקרוב"
+      - text: "תנווטו לערבית הבאה"
+        params: { prayer: arvit }
+      - "ניווט למניין הקרוב"
+      - "תיקחי אותנו למנין הקרוב"
+      - "איך אני מגיע למניין הבא"
+      - text: "איך נוסעים לשחרית הקרובה"
+        params: { prayer: shacharit }
+      - text: "תנווט אותי לערבית אחרי תשע"
+        now: "2026-12-16T14:00"
+        params: { prayer: arvit, after: "21:00" }
+    negatives:
+      - "נווט לבית הכנסת אוהל משה"
+      - "איפה המניין הקרוב"
+      - "נווט לתחנת הדלק הקרובה"
+      - "נווט לבית הכנסת הקרוב"
 
   # The app has a search for minyanim, but no documented link into it: it opens on its main screen.
   - id: minyan.nedarim
@@ -436,6 +528,8 @@ tools:
           as: r
           args: { text: "{m.prayerName} {m.where} ב-{m.time}", when: "{m.remindAt}" }
           if: "m.count > 0"
+        # Without one, it is said why.
+        - { call: assistant.say, if: "m.count == 0" }
     confirm: never
     say:
       he: "{m.remindText}"
@@ -504,7 +598,7 @@ tools:
         - "(תזכורת|תזכורות|תזכורת קבועה|~set תזכורת|~add תזכורת) [{before}] לפני <every!> [ה](מניין|מנין|תפילה|{prayer}) [{shul}]"
         - "{off!} [את] [ה] (תזכורת|תזכורות) [לפני|של|על] [<every>] [ה] (מניינים|מנינים|מניין|מנין) [{shul}]"
         - "{off!} [את] [ה] (תזכורת|תזכורות) (לפני|של|על) [<every>] [ה]{prayer!} [{shul}]"
-        - "{off!} ~remind [לי|לנו] לפני [<every>] [ה](מניין|מנין|{prayer!}) [{shul}]"
+        - "{off!} ~remind [לי|לנו] [יותר|עוד] לפני [<every>] [ה](מניין|מנין|{prayer!}) [{shul}]"
         - "{off!} ~remind [לי|לנו] [יותר] [את|על] [ה] (מניין|מנין|מניינים|מנינים) [{shul}]"
         - "(תזכורת|תזכורות) (ל|על|לפני) [<every>] [ה] (מניינים|מנינים|תפילות) [{shul}]"
         - "[~set|~add] (תזכורת|תזכורות) (קבועה|קבועות|יומית|חוזרת) [{before}] (לפני|ל) [ה](מניין|מנין|{prayer!}) [{shul}]"
@@ -535,6 +629,8 @@ tools:
       - "תזכורות למניינים"
       - text: "אל תזכיר לי יותר את המניינים"
         params: { off: "true" }
+      - text: "אל תזכיר לי יותר לפני מנחה"
+        params: { off: "true", prayer: mincha }
       - text: "תזכורת קבועה לפני מנחה"
         params: { prayer: mincha }
     negatives:
@@ -683,6 +779,7 @@ tools:
         - "(~edit_minyan|~add|~save) [לי|לנו] [את] [ה] (מניין|מנין|תפילה|מניין חדש|זמן תפילה|זמני התפילה|זמני התפילות|שעות התפילה|זמני המניינים)"
         - "[איפה] (~edit_minyan|לשנות|משנים|מעדכנים|מתקנים|מוחקים) [את] [ה] (מניין|מנין|מניינים|מנינים|זמני המניינים|שעות התפילה|בית הכנסת|בתי הכנסת)"
         - "(בתי הכנסת שלי|בתי הכנסת שלנו)"
+        - "(אילו|איזה|מה|כמה) [ה] (<shul_word!>|מניינים|מנינים) [יש לי|יש לנו] (שמורים|ששמרתי|ששמרנו|שמרתי|שמרנו|שלי|שלנו|הוספתי|שהוספתי)"
     examples:
       - "תפתח את המניינים"
       - "תפתחי את מסך המניינים"
@@ -699,6 +796,8 @@ tools:
       - "תוסיפו מניין"
       - "איפה מעדכנים את המניין"
       - "בתי הכנסת שלי"
+      - "אילו בתי כנסת שמורים"
+      - "כמה מניינים שמרתי"
     negatives:
       - "מתי המניין הקרוב"
       - "תפתח את זמני היום"

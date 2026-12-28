@@ -29,6 +29,9 @@ trigger:
   - בכל פעם ש
   - כל פעם ש
   - אחרי ש
+  - בזמן ש
+  - כל עוד
+  - כל זמן ש
 
 # Immediate condition: checked once, now ("אם … (אז) …"). With a repeat marker it becomes an automation.
 condition:

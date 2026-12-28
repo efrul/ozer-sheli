@@ -237,6 +237,17 @@ class ResultUiTest {
         assertEquals(null, help.body)
     }
 
+    /** screens.md §7, "מהקול": what waits to be saved can be changed in the editor first. */
+    @Test
+    fun `an automation can be edited before it is saved`() {
+        val question = "לשמור אוטומציה? כשמחברים אוזניות: להדליק פנס"
+        val asked = Response.NeedsConfirmation(question, ResultCard("אוטומציה חדשה", question), "t", saves = true)
+        assertEquals(
+            listOf(ResultAction.CANCEL, ResultAction.EDIT_AUTOMATION, ResultAction.CONFIRM),
+            asked.toResultUi("אחר").actions,
+        )
+    }
+
     /** The answer sketches: who gets it and what it says are apart, and the button says what will happen. */
     @Test
     fun `a message is read before it goes out`() {

@@ -72,7 +72,7 @@ tools:
       args: { kind: recording }
     confirm: never
     say:
-      he: "פתחתי את ההקלטה האחרונה, {result.when}."
+      he: "{result.text}"
       he.fail: "לא מצאתי הקלטה בטלפון."
     followups:
       - label: { he: "שיתוף" }
@@ -111,7 +111,7 @@ tools:
       args: { kind: recording, share: true }
     confirm: never
     say:
-      he: "פתחתי את השיתוף של ההקלטה האחרונה, {result.when}. נשאר לבחור למי."
+      he: "{result.text}"
       he.fail: "לא מצאתי הקלטה בטלפון."
     sentences:
       he:
