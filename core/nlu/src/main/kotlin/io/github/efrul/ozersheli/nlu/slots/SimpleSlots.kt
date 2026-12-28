@@ -50,6 +50,9 @@ object HebrewBooleans {
 object PhoneNumbers {
     private val allowed = Regex("^[+*]?[\\d\\s()\\-.]+$")
 
+    /** "כוכבית 2700" is "*2700". */
+    private val STAR = SlotWords.key("כוכבית")
+
     private val digitWords: Map<String, Char> = buildMap {
         fun put(digit: Char, vararg words: String) = words.forEach { put(SlotWords.key(it), digit) }
         put('0', "אפס")
@@ -64,11 +67,16 @@ object PhoneNumbers {
         put('9', "תשע", "תשעה")
     }
 
-    /** The number with separators removed ("+972541234567", "0541234567", "*2700"), or null. */
+    /** The number with separators removed ("+972541234567", "0541234567", "*2700"; also "כוכבית 2700"), or null. */
     fun parse(text: String): String? = parseWords(SlotWords.words(text))
 
     internal fun parseWords(words: List<String>): String? {
         if (words.isEmpty()) return null
+        if (words.size > 1 && SlotWords.key(words[0]) == STAR) {
+            val rest = words.drop(1)
+            val digits = rest.joinToString("").takeIf { it.all(Char::isDigit) } ?: spoken(rest) ?: return null
+            return validate("*$digits")
+        }
         val joined = words.joinToString("")
         if (allowed.matches(joined)) return validate(joined)
         spoken(words)?.let { return validate(it) }

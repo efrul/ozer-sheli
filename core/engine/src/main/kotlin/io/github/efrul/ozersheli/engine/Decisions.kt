@@ -33,7 +33,8 @@ sealed interface Decision {
  * understood (docs/nlu/stage1-rules.md §3.2, docs/nlu/learned-layer.md §4). Only a reading of the rules runs. What the
  * [guesser] thinks was meant joins the "did you mean", also when nothing was read, what it finds unlikely leaves it
  * ([NluConfig.offers]), and when it is sure that a reading that would run is not what was meant, it is asked about, together
- * with the tool that the guess has instead of it, if any ([NluConfig.doubts]).
+ * with the tool that the guess has instead of it, if any ([NluConfig.doubts]). When it is sure of what the rules read, but not
+ * surely enough, that runs without a question ([NluConfig.agrees]).
  */
 class Decisions(
     private val recognizer: Recognizer,

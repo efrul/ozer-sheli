@@ -48,6 +48,8 @@ data class AutomationDraftParts(
     val condition: ConditionNode? = null,
     /** Once, or every time the trigger comes ("כל יום"). */
     val repeat: RepeatOption = RepeatOption.Once,
+    /** What it changes goes back when its trigger is over: "ותחזיר כשאני יוצא". */
+    val putBack: Boolean = false,
 )
 
 /**

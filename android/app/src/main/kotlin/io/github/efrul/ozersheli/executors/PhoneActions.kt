@@ -24,6 +24,7 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Restore
 import io.github.efrul.ozersheli.platform.CapabilityChecker
+import kotlin.math.roundToInt
 
 /*
  * Small things a step of an automation does to the phone (docs/research/macrodroid.md §4): a buzz, a notification with
@@ -112,11 +113,10 @@ class ClipboardCopy(private val context: Context) : Builtin {
     }
 }
 
-/** Writes [values] of the system settings, or opens the screen that allows it and fails with [NO_ACCESS]. */
+/** Writes one of the system settings with [write], or opens the screen that allows it and fails with [NO_ACCESS]. */
 private fun Context.writeSettings(
     canWrite: (Context) -> Boolean,
-    name: String,
-    value: Int,
+    write: () -> Unit,
     done: () -> BuiltinResult,
 ): BuiltinResult {
     if (!canWrite(this)) {
@@ -124,7 +124,7 @@ private fun Context.writeSettings(
         return BuiltinResult.fail(NO_ACCESS)
     }
     return try {
-        Settings.System.putInt(contentResolver, name, value)
+        write()
         done()
     } catch (_: SecurityException) {
         BuiltinResult.fail(NO_ACCESS)
@@ -150,7 +150,8 @@ class RotationSet(
         if (context.dryRun) return BuiltinResult(data = data)
         val resolver = this.context.contentResolver
         val before = Settings.System.getInt(resolver, name, 1)
-        return this.context.writeSettings(canWrite, name, if (state == "on") 1 else 0) {
+        val write: () -> Unit = { Settings.System.putInt(resolver, name, if (state == "on") 1 else 0) }
+        return this.context.writeSettings(canWrite, write) {
             BuiltinResult(
                 data = data,
                 undo = { Settings.System.putInt(resolver, name, before) },
@@ -179,7 +180,8 @@ class ScreenTimeout(
         if (context.dryRun) return BuiltinResult(data = data)
         val resolver = this.context.contentResolver
         val before = Settings.System.getInt(resolver, name, DEFAULT_MS)
-        return this.context.writeSettings(canWrite, name, (seconds * 1000).toInt()) {
+        val write: () -> Unit = { Settings.System.putInt(resolver, name, (seconds * 1000).toInt()) }
+        return this.context.writeSettings(canWrite, write) {
             BuiltinResult(
                 data = data,
                 undo = { Settings.System.putInt(resolver, name, before) },
@@ -192,5 +194,49 @@ class ScreenTimeout(
         const val SHORTEST = 15L
         const val LONGEST = 1800L
         const val DEFAULT_MS = 30_000
+    }
+}
+
+/**
+ * `text.size { change }` → `percent`, `text`: the size of the text everywhere on the phone, one step `bigger` or
+ * `smaller`, or `normal`. At the biggest and the smallest it says so. Undo puts back what was. Needs "modify system
+ * settings" (`WRITE_SETTINGS`).
+ */
+class TextSize(
+    private val context: Context,
+    private val canWrite: (Context) -> Boolean = { Settings.System.canWrite(it) },
+) : Builtin {
+    override val id = "text.size"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val resolver = this.context.contentResolver
+        val before = Settings.System.getFloat(resolver, Settings.System.FONT_SCALE, 1f)
+        val change = Args.string(args, "change")
+        val scale = when (change) {
+            "bigger" -> SIZES.firstOrNull { it > before + CLOSE }
+            "smaller" -> SIZES.lastOrNull { it < before - CLOSE }
+            "normal" -> 1f
+            else -> return BuiltinResult.fail("text.size: unknown change '$change'")
+        }
+        val percent = ((scale ?: before) * 100).roundToInt()
+        val text = when {
+            scale == null && change == "bigger" -> "הטקסט כבר בגודל הכי גדול."
+            scale == null -> "הטקסט כבר בגודל הכי קטן."
+            change == "bigger" -> "הגדלתי את הטקסט בטלפון ל-$percent%."
+            change == "smaller" -> "הקטנתי את הטקסט בטלפון ל-$percent%."
+            else -> "החזרתי את הטקסט לגודל הרגיל."
+        }
+        val data = mapOf("percent" to percent, "text" to text)
+        if (context.dryRun || scale == null) return BuiltinResult(data = data)
+        fun put(size: Float) = Settings.System.putFloat(resolver, Settings.System.FONT_SCALE, size)
+        return this.context.writeSettings(canWrite, { put(scale) }) {
+            BuiltinResult(data = data, undo = { put(before) })
+        }
+    }
+
+    private companion object {
+        /** The steps of Android's own slider since 14; the biggest ones of older phones are among them. */
+        val SIZES = listOf(0.85f, 1f, 1.15f, 1.3f, 1.5f, 1.8f, 2f)
+        const val CLOSE = 0.01f
     }
 }

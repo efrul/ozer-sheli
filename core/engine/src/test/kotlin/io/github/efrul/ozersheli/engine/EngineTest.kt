@@ -576,7 +576,8 @@ class EngineTest {
             return engine(recognizer = TableRecognizer(mapOf(text to listOf(reading)), compounds)).handle(request(text))
         }
 
-        assertInstanceOf(Response.Done::class.java, handle(one.copy(mayBeSeveral = true), two))
+        val done = assertInstanceOf(Response.Done::class.java, handle(one.copy(mayBeSeveral = true), two))
+        assertTrue("חלב. הפנס" in done.say, "a full stop between what the two say: ${done.say}")
         assertEquals("חלב", notes.calls.single()["text"])
         assertEquals("on", torch.calls.single()["state"])
 
@@ -671,7 +672,7 @@ class EngineTest {
     fun `a single medium candidate is confirmed first`() = runTest {
         val engine = engine()
         val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("פנס")))
-        assertEquals("התכוונתם לזה: פנס?", asked.summary)
+        assertEquals("התכוונתם לזה: פנס: תדליק?", asked.summary)
         assertEquals("off", torchState)
         assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
         assertEquals("on", torchState)

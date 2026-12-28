@@ -28,6 +28,7 @@ import io.github.efrul.ozersheli.designsystem.component.RowTone
 import io.github.efrul.ozersheli.designsystem.component.SearchPill
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.engine.Expected.Mark
 import io.github.efrul.ozersheli.engine.Meaning
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import kotlinx.coroutines.launch
@@ -182,13 +183,13 @@ private fun Running(check: CheckState.Running, onStop: () -> Unit) {
 
 @Composable
 private fun ResultRows(result: CheckResult, onCheck: () -> Unit) {
-    CheckMark.entries.forEach { mark ->
+    Mark.entries.forEach { mark ->
         GroupRow(
             title = stringResource(mark.title),
             detail = stringResource(mark.body),
             value = stringResource(R.string.understanding_percent, result.percent(mark)),
-            strong = mark == CheckMark.RIGHT,
-            tone = if (mark == CheckMark.RIGHT) RowTone.HIGHLIGHT else RowTone.PLAIN,
+            strong = mark == Mark.RIGHT,
+            tone = if (mark == Mark.RIGHT) RowTone.HIGHLIGHT else RowTone.PLAIN,
         )
     }
     GroupRow(
@@ -213,13 +214,13 @@ private fun MissRow(miss: CheckMiss, onClick: () -> Unit) {
         detail = when {
             meant == null -> stringResource(R.string.understanding_miss_none, got.first().summary)
 
-            miss.mark == CheckMark.WRONG -> stringResource(
+            miss.mark == Mark.WRONG -> stringResource(
                 R.string.understanding_miss_wrong,
                 meant,
                 got.first().summary,
             )
 
-            miss.mark == CheckMark.ASKED -> stringResource(R.string.understanding_miss_asked, meant)
+            miss.mark == Mark.ASKED -> stringResource(R.string.understanding_miss_asked, meant)
 
             else -> stringResource(R.string.understanding_miss_missed, meant)
         },
@@ -228,18 +229,18 @@ private fun MissRow(miss: CheckMiss, onClick: () -> Unit) {
     )
 }
 
-private val CheckMark.title: Int
+private val Mark.title: Int
     get() = when (this) {
-        CheckMark.RIGHT -> R.string.understanding_right
-        CheckMark.ASKED -> R.string.understanding_asked
-        CheckMark.MISSED -> R.string.understanding_missed
-        CheckMark.WRONG -> R.string.understanding_wrong
+        Mark.RIGHT -> R.string.understanding_right
+        Mark.ASKED -> R.string.understanding_asked
+        Mark.MISSED -> R.string.understanding_missed
+        Mark.WRONG -> R.string.understanding_wrong
     }
 
-private val CheckMark.body: Int
+private val Mark.body: Int
     get() = when (this) {
-        CheckMark.RIGHT -> R.string.understanding_right_body
-        CheckMark.ASKED -> R.string.understanding_asked_body
-        CheckMark.MISSED -> R.string.understanding_missed_body
-        CheckMark.WRONG -> R.string.understanding_wrong_body
+        Mark.RIGHT -> R.string.understanding_right_body
+        Mark.ASKED -> R.string.understanding_asked_body
+        Mark.MISSED -> R.string.understanding_missed_body
+        Mark.WRONG -> R.string.understanding_wrong_body
     }

@@ -190,14 +190,17 @@ class LockedPhoneTest {
             "notes.create", "notes.open", "reminders.create", "reminder.notify",
             "lists.add", "lists.remove", "lists.create", "lists.clear_done", "lists.move", "events.add",
             "assistant.undo", "assistant.repeat", "assistant.help",
-            "torch.set", "volume.set", "volume.adjust", "ringer.set", "dnd.set", "brightness.set", "device.toggle",
+            "torch.set", "volume.set", "volume.adjust", "volume.sound", "ringer.set", "dnd.set", "brightness.set",
+            "device.toggle", "change.hold", "change.back", "text.size",
+            "setting.state", "sound.status",
             "battery.status", "storage.status", "clipboard.write", "settings.open", "media.control", "media.session",
             // What the phone plays, and on what: as its own controls on the lock screen.
             "music.find", "music.start", "music.library", "music.mode", "bluetooth.connect", "bluetooth.devices",
             "bluetooth.battery", "wifi.network", "phone.about",
             // An encyclopedia says nothing of whoever owns the phone.
             "wiki.answer", "wiki.fact", "wiki.next",
-            "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial", "phone.end", "screen.off",
+            "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial", "phone.end", "phone.answer",
+            "screen.off", "media.seek",
             "location.here", "places.saved", "places.remember", "alarm.next",
             "transit.departures", "transit.nearby", "transit.route", "transit.line", "transit.dial",
             "app.query", "content.query", "stopwatch.start", "stopwatch.stop", "stopwatch.status",
@@ -209,7 +212,8 @@ class LockedPhoneTest {
             "phone.vibrate", "notify.show", "speech.say", "hearing.fix", "clipboard.copy", "rotation.set",
             "screen.timeout",
             // Saving an automation tells what it waits for, and not what came.
-            "trigger.calendar.event", "trigger.calendar.change", "trigger.nfc", "trigger.app", "trigger.notification",
+            "trigger.alarm", "trigger.calendar.event", "trigger.calendar.change", "trigger.nfc", "trigger.app",
+            "trigger.notification",
             "trigger.minyan",
             // The prayers of a synagogue are on its door.
             "minyanim.next", "minyanim.add", "minyanim.remind",

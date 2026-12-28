@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.Restore
+import io.github.efrul.ozersheli.platform.BatteryStatus
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Duration
 import java.time.LocalDateTime
 
 /** The small actions of a step: what they leave on the phone, and what puts it back. */
@@ -76,5 +78,43 @@ class PhoneActionsTest {
         assertEquals(1_800_000, timeout())
         ten.undo!!.invoke()
         assertEquals(60_000, timeout())
+    }
+
+    @Test
+    fun `the text grows by a step, up to the biggest, and undo puts it back`() = runTest {
+        fun size() = Settings.System.getFloat(resolver, Settings.System.FONT_SCALE)
+        Settings.System.putFloat(resolver, Settings.System.FONT_SCALE, 1f)
+        suspend fun ask(change: String) = TextSize(app) { true }.invoke(mapOf("change" to change), now)
+        assertEquals(NO_ACCESS, TextSize(app) { false }.invoke(mapOf("change" to "bigger"), now).error)
+        assertEquals(1f, size())
+
+        val bigger = ask("bigger")
+        assertEquals("הגדלתי את הטקסט בטלפון ל-115%.", bigger.data["text"])
+        assertEquals(1.15f, size())
+        bigger.undo!!.invoke()
+        assertEquals(1f, size())
+
+        assertEquals("הקטנתי את הטקסט בטלפון ל-85%.", ask("smaller").data["text"])
+        assertEquals("הטקסט כבר בגודל הכי קטן.", ask("smaller").data["text"])
+        ask("normal")
+        assertEquals(1f, size())
+        Settings.System.putFloat(resolver, Settings.System.FONT_SCALE, 2f)
+        assertEquals("הטקסט כבר בגודל הכי גדול.", ask("bigger").data["text"])
+    }
+
+    @Test
+    fun `the battery says how long is left, when it is known`() = runTest {
+        suspend fun say(percent: Int, charging: Boolean, left: Duration?) =
+            BatteryStatusBuiltin { BatteryStatus(percent, charging, left) }.invoke(emptyMap(), now).data["text"]
+        assertEquals("הסוללה ב-40%.", say(40, false, null))
+        assertEquals(
+            "הסוללה ב-40%, בטעינה. היא תתמלא בעוד בערך 50 דקות.",
+            say(40, true, Duration.ofMinutes(48)),
+        )
+        assertEquals(
+            "הסוללה ב-80%. לפי השימוש עד עכשיו היא תספיק לעוד בערך 19 שעות.",
+            say(80, false, Duration.ofMinutes(19 * 60 + 20)),
+        )
+        assertEquals("הסוללה ב-100%, בטעינה.", say(100, true, Duration.ZERO))
     }
 }
