@@ -799,7 +799,7 @@ tools:
         - { call: reminders.create, args: { text: "{other}", when: "{second}" }, if: "!date && !day" }
     confirm: never
     say:
-      he: "כיוונתי שתי תזכורות: ב-{at} {text}, וב-{second} {other}"
+      he: "כיוונתי שתי תזכורות: {date|day|default:} ב-{at} {text}, וגם {day|day|default:} ב-{second} {other}"
       he.fail: "לא הצלחתי לכוון את שתי התזכורות. אולי אחת השעות כבר עברה."
     sentences:
       he:
@@ -809,6 +809,8 @@ tools:
         - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם )ב{second!} {other:to_do!}"
         - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם ){day!} ב{second!} {other:to_do!}"
         - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם ){other:to_do!} ב{second!}"
+        - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם ){other:to_do!} {day!} ב{second!}"
+        - "~remind [לי|לנו] {date!} {text:to_do!} ב{at!} (ו|וגם ){other:to_do!} {day!} ב{second!}"
     examples:
       - text: "תזכירו לי לקנות חלב בשמונה ולהתקשר לאמא בתשע"
         params: { text: "לקנות חלב", other: "להתקשר לאמא", at: "08:00", second: "09:00" }
@@ -831,6 +833,9 @@ tools:
       - text: "תזכיר לי מחר בשמונה לקנות חלב ומחרתיים בתשע להתקשר לאמא"
         now: "2026-12-16T14:00"
         params: { text: "לקנות חלב", other: "להתקשר לאמא", date: "2026-12-17", day: "2026-12-18" }
+      - text: "תזכיר לי היום בחמש לקנות חלב ולהתקשר לאמא מחר בתשע"
+        now: "2026-12-16T14:00"
+        params: { text: "לקנות חלב", other: "להתקשר לאמא", date: "2026-12-16", day: "2026-12-17", at: "17:00", second: "09:00" }
     negatives:
       - "תזכיר לי בשמונה לקנות חלב ולהתקשר לאמא"
       - "תזכיר לי לקנות חלב ולחם בשמונה"
