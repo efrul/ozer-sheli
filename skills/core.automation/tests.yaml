@@ -198,15 +198,18 @@ tests:
     plan: { kind: automation, trigger: trigger.car, steps: [apps.open, steps.wait, volume.adjust] }
   - text: "כשאני מתחבר לאוטו תדליק את הפנס אחרי שתי דקות"
     plan: { kind: automation, trigger: trigger.car, steps: [steps.wait, torch.set] }
-  # For a while: it is done, and put back when the time is over (steps.restore).
+  # For a while: a quiet or a setting has a tool of its own, and all else is put back when the time is over (steps.restore).
   - text: "תשתיק את הטלפון לעשרים דקות"
-    plan: { kind: immediate, steps: [ringer.set, steps.wait, steps.restore] }
+    tool: quiet.hold
+    params: { duration: 1200 }
   - text: "תפעילי נא לא להפריע לשעה"
-    plan: { kind: immediate, steps: [dnd.set, steps.wait, steps.restore] }
+    tool: quiet.hold
+    params: { quiet: dnd, duration: 3600 }
   - text: "תשתיקו את הטלפון עד שש בבוקר"
-    plan: { kind: immediate, steps: [ringer.set, steps.wait, steps.restore] }
+    tool: quiet.hold
   - text: "תשתיק את הטלפון עד צאת השבת"
-    plan: { kind: immediate, steps: [ringer.set, steps.wait, steps.restore] }
+    tool: quiet.hold
+    params: { zman: havdalah }
   - text: "בשעה הקרובה תשתיק את הטלפון"
     plan: { kind: immediate, steps: [ringer.set, steps.wait, steps.restore] }
   - text: "תגביר את הווליום לחמש דקות"
@@ -214,7 +217,9 @@ tests:
   - text: "תדליק את הפנס לחמש דקות ואז תכבה אותו"
     plan: { kind: immediate, steps: [torch.set, steps.wait, torch.set] }
   - text: "כשאני מגיע לעבודה תשתיק את הטלפון לשעה"
-    plan: { kind: automation, trigger: trigger.place.arrive, steps: [ringer.set, steps.wait, steps.restore] }
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [quiet.hold] }
+  - text: "כשאני מגיע לעבודה תגביר את הווליום לשעה"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [volume.adjust, steps.wait, steps.restore] }
   # One command, later: once, at that time.
   - text: "תדליק את הפנס בעוד חמש דקות"
     plan: { kind: automation, trigger: trigger.time.at, steps: [torch.set] }

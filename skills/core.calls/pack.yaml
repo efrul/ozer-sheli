@@ -262,8 +262,6 @@ tools:
         params: { number: "*2700" }
       - text: "תחייגי כוכבית 5 1 0 0"
         params: { number: "*5100" }
-      - text: "כוכבית 8840"
-        params: { number: "*8840" }
       - "תחייגו ל 0779998877"
       - text: "תתקשרי ל-0523456789"
         params: { number: "0523456789" }

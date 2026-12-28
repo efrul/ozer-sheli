@@ -141,7 +141,7 @@ def out_of_scope(text):
     2026-12-28 (core.hebcal)."""
     if text.startswith("תתרגם "):
         return "translate.to"
-    if re.search(r"מזג האוויר|גשם", text):
+    if re.search(r"מזג האוויר|גשם|הטמפרטורה", text):
         return "web.weather"
     if re.search(r"החדשות|מי ניצח", text):
         return "web.news"
