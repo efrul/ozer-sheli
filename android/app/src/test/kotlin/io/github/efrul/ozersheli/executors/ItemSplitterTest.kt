@@ -13,6 +13,14 @@ class ItemSplitterTest {
         assertEquals(listOf("חצי קילו גבינה", "2 לחם"), ItemSplitter.split("חצי קילו גבינה ו-2 לחם"))
     }
 
+    /** The speech engine writes a full stop where the voice rests. */
+    @Test
+    fun `splits where the voice rested`() {
+        assertEquals(listOf("גזר", "חסה", "2 לחם", "שמן זית"), ItemSplitter.split("גזר. חסה. 2 לחם. שמן זית."))
+        assertEquals(listOf("1.5 ליטר חלב", "גבינה 5.5 אחוז"), ItemSplitter.split("1.5 ליטר חלב. גבינה 5.5 אחוז"))
+        assertEquals(listOf("קילו קמח", "ק. מ. של חוט"), ItemSplitter.split("קילו קמח, ק. מ. של חוט"))
+    }
+
     @Test
     fun `keeps words that only start with vav`() {
         assertEquals(listOf("גלידת וניל"), ItemSplitter.split("גלידת וניל"))

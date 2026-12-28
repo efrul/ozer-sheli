@@ -155,6 +155,22 @@ class OpenDialogTest {
         assertEquals(Response.Done("בסדר."), say("די"))
     }
 
+    /** "בינתיים לא" went into the list. */
+    @Test
+    fun `no for now ends the filling of a list as no does`() = runTest {
+        for (no in listOf("בינתיים לא", "לא, בינתיים", "כרגע לא.", "זהו לעכשיו", "לא עכשיו")) {
+            ran.clear()
+            say(NEW_LIST)
+            say("חלב")
+            assertEquals(Response.Done("בסדר."), say(no), no)
+            assertEquals(1, ran.count { it.startsWith("lists.add") }, no)
+        }
+        say(NEW_LIST)
+        assertTrue("עוד משהו" !in say("חלב ולחם וזהו בינתיים").done())
+        assertTrue(ran.last().startsWith("lists.add"), ran.toString())
+        assertTrue("בינתיים" !in ran.last(), ran.toString())
+    }
+
     @Test
     fun `an order that is not clear is asked about, and is no item`() = runTest {
         say(NEW_LIST)

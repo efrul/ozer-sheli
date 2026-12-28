@@ -464,6 +464,9 @@ open class InstalledApps(names: Iterable<String>) {
     private val keys = HashSet<String>()
     private val skeletons = HashSet<String>()
 
+    /** The names of several words, by their words. */
+    private val several = LinkedHashMap<List<String>, String>()
+
     /** Words in the longest name: no longer span is looked up. */
     open val maxWords: Int get() = longest
 
@@ -475,6 +478,7 @@ open class InstalledApps(names: Iterable<String>) {
             val words = wordsOf(name)
             if (words.isEmpty()) continue
             keys += words.joinToString(" ")
+            if (words.size > 1) several.putIfAbsent(words, name.trim())
             skeletonOf(words)?.let { skeletons += it }
             longest = maxOf(longest, words.size)
         }
@@ -499,6 +503,18 @@ open class InstalledApps(names: Iterable<String>) {
         val skeleton = skeletonOf(keyed) ?: return null
         if (skeleton in skeletons || bare?.let { skeletonOf(it) } in skeletons) return SKELETON_PENALTY
         return null
+    }
+
+    /**
+     * The name that [words] are but for the first word, which only starts with the same letter: "ממש ירקות" is how the speech
+     * engine heard "מרק ירקות". Null when there is none, or more than one, and when the first word is a name of its own.
+     */
+    fun near(words: List<String>): String? {
+        val keyed = words.map { HebrewNormalizer.key(it) }
+        val first = keyed.firstOrNull()?.takeIf { it !in keys } ?: return null
+        val rest = keyed.drop(1).takeIf { it.any { word -> word.length >= MIN_SKELETON_WORD } } ?: return null
+        fun isNear(name: List<String>) = name.drop(1) == rest && name[0] != first && name[0][0] == first[0]
+        return several.filterKeys(::isNear).values.distinct().singleOrNull()
     }
 
     companion object {

@@ -92,7 +92,8 @@ tools:
         # What has run out is asked about, and not added without a question: without "לקנות" half of the sentence is missing.
         - "<ran_out!> [לי|לנו] [בבית|במקרר] [ה]{item} לקנות"
         - "<ran_out!> [לי|לנו] [בבית|במקרר] [ה]{item} (~add|~write|~put) [לי|לנו] [את זה|אותו|אותה|אותם] (לרשימה|ברשימה|לרשימת הקניות|לקניות)"
-        - "(~add|~write|~put) [לי|לנו] (לרשימה|ברשימה|לרשימת|ברשימת) [של] {to!} [שלי|שלנו] [את] {item}"
+        # "הרשימה" and "רשימת" are how the speech engine hears "לרשימה" and "לרשימת".
+        - "(~add|~write|~put) [לי|לנו] (לרשימה|ברשימה|לרשימת|ברשימת|הרשימה|רשימת) [של] {to!} [שלי|שלנו] [את] {item}"
         - "(~add|~write|~put) [לי|לנו] (ל|ב){to!} [את] {item}"
         # What to add is asked about: "להוסיף לרשימת סידורים".
         - "~add [לי|לנו] ל <list_word> {list}"
@@ -150,6 +151,8 @@ tools:
         params: { to: "סידורים", item: "לקנות מתנה לדנה" }
       - text: "תוסיפו לרשימה גינה: לקנות נורה"
         params: { to: "גינה", item: "לקנות נורה" }
+      - text: "תוסיפו הרשימה ציוד לטיול. פנס"
+        params: { to: "ציוד לטיול", item: "פנס" }
       - text: "תוסיף לסידורים להחזיר את הספר"
         params: { to: "סידורים", item: "להחזיר את הספר" }
       - text: "תכתבי ברשימה ציוד לטיול פנס ומפה"

@@ -62,6 +62,17 @@ class PacksDialogTest {
         assertEquals("navigate.home", packs.tool)
     }
 
+    /** The voice says that there is something to write, rests, and only then says what. */
+    @Test
+    fun `an answer that only says to write is asked again`() = runTest {
+        val packs = PacksFixture("core.notes", "core.lists", known = mapOf(Known.NOTES to listOf("רעיונות")))
+        for (text in listOf("תוסיף לרעיונות", "תוסיף ככה, תכתוב")) {
+            assertEquals("מה להוסיף?", (packs.say(text) as? Response.NeedsInput)?.question, text)
+        }
+        packs.say("לקנות מחברת")
+        assertEquals("הוספה לפתק: לקנות מחברת, רעיונות", packs.read)
+    }
+
     @Test
     fun `a known contact is not cut in the middle`() = runTest {
         asks("תשלח", "למי לשלוח?")

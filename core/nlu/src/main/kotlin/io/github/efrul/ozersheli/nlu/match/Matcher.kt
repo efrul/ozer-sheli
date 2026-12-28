@@ -1425,7 +1425,9 @@ internal class Matcher(private val ctx: MatchContext) {
         if (node.keys.isNotEmpty()) return textFrom(node, l)
         if (node.role?.let { ctx.mayStartAt(l, it) } == false) return null
         ctx.exactNames(spec)?.let { names ->
-            return exactName(node, l, names, colon = if (spec.known == Known.LISTS) ctx.colonAfterList(l) else null)
+            val isList = spec.known == Known.LISTS
+            val colon = if (isList) ctx.colonAfterList(l) else null
+            return exactName(node, l, names, colon, near = isList && colon == null)
         }
         val free = SlotParsers.isFreeText(spec.type)
         val maxWords = when {
@@ -1481,9 +1483,10 @@ internal class Matcher(private val ctx: MatchContext) {
 
     /**
      * One of [names] at [l], and nothing else: it weighs like the words of the template, and counts as a typed value.
-     * So does all that is said up to the token [colon], the name of a new list ([MatchContext.colonAfterList]).
+     * So does all that is said up to the token [colon], the name of a new list ([MatchContext.colonAfterList]). With [near],
+     * a name that was heard almost right is taken for it ([InstalledApps.near]), and weighs less.
      */
-    private fun exactName(node: TemplateNode, l: Int, names: InstalledApps, colon: Int?): Best? {
+    private fun exactName(node: TemplateNode, l: Int, names: InstalledApps, colon: Int?, near: Boolean): Best? {
         val tokens = lattice.tokens
         val firstToken = lattice.tokenOf(l)
         if ((names.isEmpty && colon == null) || firstToken >= tokens.size) return null
@@ -1497,11 +1500,13 @@ internal class Matcher(private val ctx: MatchContext) {
             val m = lattice.boundaryNode(k)
             if (!lattice.hasContent(l, m)) continue
             val known = names.distance(lattice.spanWords(l, m))
-            val distance = known ?: if (k == colon) 0.0 else continue
+            val heard = if (near && known == null) names.near(lattice.spanWords(l, m)) else null
+            val distance = known ?: 0.0.takeIf { k == colon } ?: NEAR_NAME.takeIf { heard != null } ?: continue
             val rest = solve(node.id, m) ?: continue
             val total = WORD_WEIGHT * words
             val matched = total * (1.0 - distance)
-            val value = SlotValue.Text(lattice.spanText(l, m), lattice.spanRaw(l, m))
+            val value = SlotValue.Text(heard ?: lattice.spanText(l, m), lattice.spanRaw(l, m))
+            val isNew = known == null && heard == null
             best = offer(
                 best,
                 rest,
@@ -1510,7 +1515,7 @@ internal class Matcher(private val ctx: MatchContext) {
                 rM = matched,
                 rT = total,
                 typed = 1,
-                capture = CaptureRef(node, l, m, words, ParsedSlot(value, distance, isNewName = known == null)),
+                capture = CaptureRef(node, l, m, words, ParsedSlot(value, distance, isNewName = isNew)),
             )
         }
         return best
@@ -1998,6 +2003,9 @@ internal class Matcher(private val ctx: MatchContext) {
         const val THE = "ה"
 
         const val WORD_WEIGHT = 1.0
+
+        /** What the name of a list loses when one of its words was heard as another ([InstalledApps.near]). */
+        const val NEAR_NAME = 0.35
 
         /** What leaving out a word that carries a value costs on top of [WORD_WEIGHT] (U12). */
         const val VALUE_WORD_EXTRA = 0.5

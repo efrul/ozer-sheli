@@ -392,6 +392,7 @@ class RuleRecognizer @JvmOverloads constructor(
         if (lattice.tokens.none { it.type != TokenType.PUNCT }) return emptyList()
         val matcher = Matcher(matchContext(lattice, context))
         val bestByIntent = HashMap<Int, TemplateMatch>()
+        val listNames = listNames(lattice, context)
         val candidates = candidates(lattice, prefilterFor(context.kinds))
         var ti = candidates.nextSetBit(0)
         while (ti >= 0) {
@@ -402,6 +403,10 @@ class RuleRecognizer @JvmOverloads constructor(
             if ((context.kinds == null || intent.kind in context.kinds) && names) {
                 val m = matcher.match(t)?.takeUnless { isCutVerb(it, intent) }
                     ?.let { known(said(it, intent), intent, context) }
+                    ?.let {
+                        val cut = cutsName(it, intent, listNames, context.names(Known.LISTS))
+                        if (cut) it.withScore(it.score * CUT_NAME) else it
+                    }
                 if (m != null) {
                     val prev = bestByIntent[t.intentIndex]
                     if (prev == null || compareMatches(m, prev) < 0) bestByIntent[t.intentIndex] = m
@@ -411,6 +416,40 @@ class RuleRecognizer @JvmOverloads constructor(
         }
         return bestByIntent.map { (i, m) -> Ranked(toInterpretation(intents[i], m), m, intents[i]) }
     }
+
+    /** The names of several words of the lists that there are, as they are said in the request: see [InstalledApps.near]. */
+    private fun listNames(lattice: Lattice, context: RecognitionContext): List<List<String>> {
+        val names = context.names(Known.LISTS)?.takeIf { it.maxWords > 1 } ?: return emptyList()
+        val words = lattice.tokens.filter { it.type != TokenType.PUNCT && it.type != TokenType.PROCLITIC }
+            .map { it.text }
+        return words.indices.flatMap { i ->
+            val bare = words[i].takeIf { it.length > 2 && it[0] in LIST_PREFIXES }?.drop(1)
+            (2..minOf(names.maxWords, words.size - i)).flatMap { n ->
+                val span = words.subList(i, i + n)
+                listOfNotNull(span, bare?.let { listOf(it) + span.drop(1) })
+            }
+        }.filter { names.distance(it) != null || names.near(it) != null }
+    }
+
+    /**
+     * Whether [m] takes for a list the start of one of [listNames], as "ציוד" of "תוסיף לרשימת ציוד לטיול פנס", or one that was
+     * heard almost right and what comes after it.
+     */
+    private fun cutsName(
+        m: TemplateMatch,
+        intent: IntentSpec,
+        listNames: List<List<String>>,
+        names: InstalledApps?,
+    ): Boolean = listNames.isNotEmpty() && names != null && m.captures.any { c ->
+            val query = (c.value as? SlotValue.Entity)?.query ?: return@any false
+            val words = query.split(' ')
+            intent.slots[c.name]?.type == SlotType.LIST &&
+                listNames.any { name ->
+                    val both = minOf(name.size, words.size)
+                    name.size != words.size && name.subList(0, both) == words.subList(0, both) &&
+                        (name.size > words.size || names.distance(name) == null)
+                }
+        }
 
     private fun matchContext(lattice: Lattice, context: RecognitionContext) = MatchContext(
         lattice,
@@ -868,6 +907,12 @@ class RuleRecognizer @JvmOverloads constructor(
 
         /** The score of a reading whose value is no name of its kind, of those the device knows (U64). */
         const val UNKNOWN_NAME = 0.95
+
+        /** What is left of a reading that takes a part of the name of a list for all of it: the whole name is better. */
+        const val CUT_NAME = 0.8
+
+        /** The letters before the name of a list: "לסידורים", "בסידורים". */
+        const val LIST_PREFIXES = "לבמ"
 
         /** What is left of a reading by a letter and a name that the device does not know: it is offered, not done. */
         const val GUESSED_NAME = 0.8

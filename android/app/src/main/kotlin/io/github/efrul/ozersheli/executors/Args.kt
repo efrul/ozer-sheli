@@ -110,7 +110,8 @@ internal object Args {
 }
 
 /**
- * Splits spoken list items: "חלב, ביצים ולחם" → [חלב, ביצים, לחם] (docs/design/screens.md §6). Commas always split.
+ * Splits spoken list items: "חלב, ביצים ולחם" → [חלב, ביצים, לחם] (docs/design/screens.md §6). Commas always split,
+ * and so does a full stop after a word: the speech engine writes one where the voice rests ("גזר. חסה. לחם").
  * The conjunction ו splits too ("חלב ולחם", "ו-2 לחם"), except in words that start with ו ("וניל", "ופלים") and in
  * the half of a quantity ("קילו וחצי עגבניות").
  */
@@ -120,8 +121,12 @@ internal object ItemSplitter {
         "וופלים", "וריד", "ויילון", "וילון", "וילונות", "ועד", "וטרינר", "ווי", "וחצי", "ורבע",
     )
 
+    /** Not of "1.5 ליטר חלב", "ק. מ." or "1. חלב". */
+    private val REST = Regex("""(?<=\p{L}[\p{L}׳״'"])\.\s+""")
+
     fun split(text: String): List<String> = text
         .split(',', '،', '\n', ';')
+        .flatMap { it.split(REST) }
         .flatMap(::splitConjunction)
         .map { it.trim().trim('.', '!', '?') }
         .filter { it.isNotEmpty() }

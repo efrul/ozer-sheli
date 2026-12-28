@@ -2176,6 +2176,10 @@ class DefaultAssistantEngine(
             question = null
             return Response.Done(Texts.NOT_DONE)
         }
+        if (spec.type.slotType == SlotType.TEXT && isOnlyAsking(text)) {
+            question = pending.copy(at = now)
+            return ask(tool, pending.param, retry = false)
+        }
         val context = recognition(now, tool.id)
         val fresh = recognize(text, context).firstOrNull()
         val least = if (pending.failed) config.suggestThreshold else config.executeThreshold
@@ -2801,6 +2805,10 @@ class DefaultAssistantEngine(
         }
         val last = Words.beforeEnough(text)
         val reply = last ?: text
+        if (isOnlyAsking(reply)) {
+            question = pending.copy(at = now)
+            return ask(registry.tool(pending.interpretation.toolId)?.tool ?: return null, pending.param, retry = false)
+        }
         // "תוסיף חלב" after "מה להוסיף?" is the milk, unless it is a clear request ("תוסיף חלב לרשימת הקניות").
         val said = addedBy(reply)
         val least = if (said == reply && isOrder(reply)) config.suggestThreshold else config.executeThreshold
@@ -2833,6 +2841,16 @@ class DefaultAssistantEngine(
         if (first !in add.fut && first !in add.imp) return text
         val rest = words.drop(1).dropWhile { ParamValues.normalizeText(it) in ALSO }
         return if (rest.isEmpty()) text else rest.joinToString(" ")
+    }
+
+    /**
+     * Whether [text] says only that there is something to write, and not yet what: "תוסיף ככה, תכתוב" after "מה להוסיף?",
+     * where the voice went on to think.
+     */
+    private fun isOnlyAsking(text: String): Boolean {
+        val words = ParamValues.normalizeText(text).split(' ', ',', '.', ':').filter { it.isNotEmpty() }
+        val forms = WRITING.mapNotNull(registry.globalLexicon.verbs::get).flatMap { it.fut + it.imp }
+        return words.any { it in forms } && words.all { it in forms || it in LEADING }
     }
 
     /** Whether [text] starts with an order: "תמחק את החלב" is asked about when it is unclear, and is no item. */
@@ -3070,6 +3088,12 @@ class DefaultAssistantEngine(
 
         /** Words between "תוסיף" and what is added. */
         val ALSO = setOf("גם", "עוד", "לי", "לנו", "את")
+
+        /** The verbs (keys of verbs.yaml) that only say that there is something to write down. */
+        val WRITING = listOf("add", "write", "put", "save")
+
+        /** What is said beside them before the thing itself: "תכתוב לי ככה". */
+        val LEADING = ALSO + setOf("ככה", "כך", "ש", "זה", "רגע", "אז", "טוב", "בבקשה", "שם", "בפנים", "אהה", "אה")
         const val HELP = "assistant.help"
         const val REPEAT = "assistant.repeat"
 
@@ -3389,23 +3413,33 @@ internal object Words {
     )
     private val THEN_ENOUGH = listOf("וזהו", "זהו", "וזה הכול", "וזה הכל", "זה הכול", "זה הכל")
 
+    /** Beside a no, only that it may be more later: "בינתיים לא", "זהו לעכשיו". */
+    private val FOR_NOW = setOf("בינתיים", "כרגע", "עכשיו", "לעכשיו", "להיום")
+
+    /** [key] without [FOR_NOW], but when there is nothing else in it. */
+    private fun no(text: String): String {
+        val words = key(text).replace(",", "").split(' ')
+        return words.filterNot { it in FOR_NOW }.ifEmpty { words }.joinToString(" ")
+    }
+
     /** Words that start a question. */
     val QUESTIONS = setOf("מה", "מתי", "איפה", "כמה", "איך", "מי", "האם", "למה", "לאן", "איזה", "איזו")
 
-    fun isEnough(text: String): Boolean = key(text).replace(",", "") in ENOUGH
+    fun isEnough(text: String): Boolean = no(text) in ENOUGH
 
     /** What is said before "זהו" at the end of [text]: "חלב, לחם" of "חלב, לחם וזהו". Null when it does not end so. */
     fun beforeEnough(text: String): String? {
-        val said = text.trim().trimEnd('.', '!', ',')
+        val whole = text.trim().trimEnd('.', '!', ',')
+        val said = FOR_NOW.firstOrNull { whole.endsWith(" $it") }?.let { whole.removeSuffix(" $it") } ?: whole
         val end = THEN_ENOUGH.firstOrNull { said.endsWith(" $it") } ?: return null
         return said.removeSuffix(end).trim().trimEnd(',', '.').ifEmpty { null }
     }
 
     fun isYes(text: String): Boolean = key(text) in YES
 
-    fun isNo(text: String): Boolean = key(text) in NO
+    fun isNo(text: String): Boolean = no(text) in NO
 
-    fun isNone(text: String): Boolean = key(text).replace(",", "") in NONE
+    fun isNone(text: String): Boolean = no(text) in NONE
 
     fun isThanks(text: String): Boolean = key(text) in THANKS
 

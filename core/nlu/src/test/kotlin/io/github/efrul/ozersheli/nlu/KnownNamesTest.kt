@@ -142,6 +142,30 @@ class KnownNamesTest {
         assertEquals(mapOf("to" to "סידורים", "item" to "לקנות מתנה"), values("תוסיפו לסידורים לקנות מתנה"))
         assertEquals(mapOf("to" to "ציוד לטיול", "item" to "פנס ומפה"), values("תוסיף לציוד לטיול: פנס ומפה"))
         assertEquals(null, values("תוסיפו למתנות ספר"))
+        // One word of the name was heard as another: it is still that list, and is asked about.
+        assertEquals(mapOf("to" to "ציוד לטיול", "item" to "פנס"), values("תוסיף לצמוד לטיול פנס"))
+        assertFalse(lists.recognize("תוסיף לצמוד לטיול פנס", named).first().score >= config.executeThreshold)
+        assertEquals(null, values("תוסיף לכרטיס לטיול פנס"))
+        val any = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "lists.add",
+                    sentences = listOf("תוסיף לרשימת {list} {item}", "תוסיף לרשימת {to!} {item}"),
+                    slots = mapOf(
+                        "list" to SlotSpec(SlotType.LIST),
+                        "to" to SlotSpec(SlotType.TEXT, known = Known.LISTS, knownOnly = true),
+                        "item" to SlotSpec(SlotType.TEXT, required = true),
+                    ),
+                ),
+            ),
+            global,
+            config,
+        )
+        val torch = any.recognize("תוסיף לרשימת צמוד לטיול פנס", named).first()
+        assertEquals("ציוד לטיול", (torch.params["to"] as SlotValue.Text).value, "a part of its name is no list")
+        for (text in listOf("תוסיף לרשימת מתנות ספר", "תוסיף לרשימת ציוד ללמוד קשרים")) {
+            assertEquals(setOf("list", "item"), any.recognize(text, named).first().params.keys, text)
+        }
         // Names that are not known are no list, and not any words.
         assertEquals(
             emptyList<Interpretation>(),
