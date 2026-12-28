@@ -64,6 +64,19 @@ class AndroidDeviceStateTest {
     }
 
     @Test
+    fun `the switches of Wi-Fi and Bluetooth, whatever is connected`() = runTest {
+        for (on in listOf(true, false)) {
+            @Suppress("DEPRECATION")
+            app.getSystemService(WifiManager::class.java).isWifiEnabled = on
+            shadowOf(app.getSystemService(BluetoothManager::class.java).adapter).setEnabled(on)
+            for (what in listOf("wifi", "bluetooth")) {
+                assertEquals(Read.Value(on), state.phone("${what}_on"))
+                assertEquals(Read.Value(!on), state.phone("${what}_off"))
+            }
+        }
+    }
+
+    @Test
     fun `the battery level and the charger come from the battery broadcast`() = runTest {
         battery(30, scale = 200, plugged = BatteryManager.BATTERY_PLUGGED_USB)
         assertEquals(Read.Value(Battery(15, charging = true)), state.battery())
