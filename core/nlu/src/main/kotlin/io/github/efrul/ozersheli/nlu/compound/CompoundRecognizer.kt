@@ -357,6 +357,10 @@ internal class CompoundRecognizer(
         // "תזכיר לי כשאני מגיע הביתה בלילה לקחת כביסה" is no reminder of tonight that says "כשאני מגיע הביתה".
         val clear = single != null && !lacks(single) && single.score >= config.executeThreshold && !holdsTrigger(single)
         if (found == null && clear) return null
+        // "בבוקר ובערב" is each of the two, and conditions are all at once: as two of them it would never run.
+        if (TimeWords.joined(Tokenizer.tokenize(HebrewNormalizer.normalize(text)))) {
+            return held(text, context, found?.copy(conditions = emptyList())) ?: found
+        }
         return onlyWhen(text, context, found, MAX_TIMES) ?: held(text, context, found) ?: found
     }
 
@@ -395,21 +399,19 @@ internal class CompoundRecognizer(
             val inside = time.first > trigger + 1 && (trigger until time.first).none { isCommand(tokens[it]) } &&
                 (ends || startsPart(tokens, next!!, afterCommand = trigger > 0) || TimeWords.at(tokens, next))
             if (!leads && !inside && !(ends && time.only)) continue
-            val said = words(time.start, time.last + 1)
+            val words = words(time.start, time.last + 1)
             // "זה בשבת", as after an "אם": "בשבת" alone is as near to "בישיבה".
             val clause =
-                recognizeSpan("$IT_IS $said", context.copy(kinds = setOf(IntentKind.CONDITION), maxResults = 1))
+                recognizeSpan("$IT_IS $words", context.copy(kinds = setOf(IntentKind.CONDITION), maxResults = 1))
                     .firstOrNull()?.takeIf { isClear(it) && !emptyCondition(it) } ?: continue
             val before = (time.first - 1 downTo 0).firstOrNull { tokens[it].type != TokenType.PUNCT }
             val rest = "${words(0, (before ?: -1) + 1)} ${words(next ?: tokens.size, tokens.size)}".trim()
             val single = recognizeSpan(rest, context.copy(kinds = SINGLE, maxResults = 1)).firstOrNull()
             val without = read(rest, context, single) ?: continue
             val narrowed = onlyWhen(rest, context, without, times - 1) ?: without
-            if (without.trigger?.let(::isClear) != true || !isLeftOut(said, found, without)) continue
+            if (without.trigger?.let(::isClear) != true || !isLeftOut(words, found, without)) continue
             // In the order that they are said in, after those that have an "אם" of their own.
             val (own, more) = narrowed.conditions.withIndex().partition { it.index < without.conditions.size }
-            // "בבוקר ובערב" is each of the two, and conditions are both at once: said as they are, it would never run.
-            if (more.any { (_, it) -> it.toolId == clause.toolId && it.params.keys == clause.params.keys }) return null
             return narrowed.copy(conditions = own.map { it.value } + clause + more.map { it.value }, marked = true)
         }
         return null

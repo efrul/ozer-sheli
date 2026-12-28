@@ -173,7 +173,8 @@ class PacksDialogTest {
             BuiltinResult(data = mapOf("count" to 1L, "date" to "2026-12-31", "items" to listOf(found)))
         }
         val add = FakeBuiltin("date.add") { args ->
-            val at = LocalDateTime.parse(args["date"].toString()).plusSeconds(args["duration"].toString().toLong())
+            val said = args["date"].toString().let { if ('T' in it) it else "${it}T00:00" }
+            val at = LocalDateTime.parse(said).plusSeconds(args["duration"].toString().toLong())
             BuiltinResult(data = mapOf("date" to at.toLocalDate().toString(), "datetime" to at.toString()))
         }
         val packs = PacksFixture("core.reminders", "core.calendar", builtins = listOf(reminders, events, add))
@@ -182,12 +183,27 @@ class PacksDialogTest {
             packs.say(text)
             assertEquals(times.toList(), reminders.calls.map { it["when"].toString() }, text)
         }
-        sets("תזכיר לי שעתיים לפני הטיסה לצאת", "2026-12-31T12:00")
-        sets("תזכיר לי יומיים לפני הטיסה לארוז", "2026-12-29T09:00")
+        sets("תזכיר לי שעתיים לפני הטיסה להזמין מונית", "2026-12-31T12:00")
+        sets("תזכיר לי יומיים לפני הטיסה לארוז מזוודה", "2026-12-29T09:00")
         // One of the whole day has no hour to count from.
         hour = null
-        sets("תזכיר לי שעתיים לפני הטיסה לצאת")
-        sets("תזכיר לי יומיים לפני הטיסה לארוז", "2026-12-29T09:00")
+        sets("תזכיר לי שעתיים לפני הטיסה להזמין מונית")
+        sets("תזכיר לי יומיים לפני הטיסה לארוז מזוודה", "2026-12-29T09:00")
+    }
+
+    @Test
+    fun `an automation is not only in the morning and also only in the evening`() = runTest {
+        val home = FakeBuiltin("trigger.place") { BuiltinResult(data = mapOf("text" to "בכל פעם שמגיעים הביתה")) }
+        val packs = PacksFixture(
+            "core.automation",
+            "core.automation.device",
+            "core.device",
+            builtins = listOf(home),
+            automations = { true },
+        )
+        val asked = packs.say("כשאני מגיע הביתה בבוקר ובערב תדליק את הפנס")
+        assertInstanceOf(Response.NeedsConfirmation::class.java, asked, "$asked")
+        assertTrue("אבל לא את \"בבוקר ובערב\"" in (asked as Response.NeedsConfirmation).summary, asked.summary)
     }
 
     @Test

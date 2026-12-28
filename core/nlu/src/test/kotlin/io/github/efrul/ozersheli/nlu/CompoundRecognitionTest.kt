@@ -747,9 +747,8 @@ class CompoundRecognitionTest {
             "כשאני מגיע הביתה הערב תדליק את הפנס" to "הערב",
             "כשאני מגיע הביתה בשבע בערב תדליק את הפנס" to "בשבע בערב",
             "כשאני מגיע הביתה 20 דקות אחרי השקיעה תדליק את הפנס" to "20 דקות אחרי השקיעה",
-            // Neither the opposite, nor one of the two.
+            // And not the opposite. One of the two ("בבוקר ובערב") is in PacksDialogTest, with the packs' own places.
             "כשאני מגיע הביתה תדליק את הפנס חוץ משבת" to "חוץ משבת",
-            "כשאני מגיע הביתה בבוקר ובערב תדליק את הפנס" to "בבוקר ובערב",
         )) {
             val c = compound(text, holding)
             assertEquals(listOf(leftOut), c.leftOut, text)
