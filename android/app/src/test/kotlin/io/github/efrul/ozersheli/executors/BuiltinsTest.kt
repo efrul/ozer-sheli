@@ -185,13 +185,15 @@ class BuiltinsTest {
         val notes = NotesRepository(db.notes(), clock)
         val read = NotesRead(notes)
         assertFalse(read.invoke(emptyMap(), BuiltinContext(now)).ok)
-        notes.create(title = "רעיונות", body = "טיול לכנרת")
         notes.create(title = "אריזה", body = "", rows = rows("מטען", "כובע"))
+        notes.create(title = "רעיונות", body = "טיול לכנרת")
+        // A list is no note to whoever asks for "the last note", and is one by its name.
+        notes.create(title = "קניות", body = "", rows = rows("חלב"))
         suspend fun said(vararg args: Pair<String, String>) =
             read.invoke(mapOf(*args), BuiltinContext(now)).data["summary"]
-        assertEquals("אריזה: מטען וכובע", said())
-        assertEquals("אריזה: מטען וכובע", said("note" to "האחרון"))
-        assertEquals("רעיונות: טיול לכנרת", said("note" to "רעיונות"))
+        assertEquals("רעיונות: טיול לכנרת", said())
+        assertEquals("רעיונות: טיול לכנרת", said("note" to "האחרון"))
+        assertEquals("אריזה: מטען וכובע", said("note" to "אריזה"))
         assertFalse(read.invoke(mapOf("note" to "ביטוח"), BuiltinContext(now)).ok)
         // A long one stops at the end of a word, and says that there is more.
         notes.create(title = "", body = "מילה ".repeat(300).trim())
@@ -203,17 +205,18 @@ class BuiltinsTest {
     @Test
     fun `a checklist without a title goes by its first row`() = runTest {
         val notes = NotesRepository(db.notes(), clock)
-        notes.create(title = "", body = "", rows = rows("לבדוק את המזגן", "להזמין טכנאי"))
-        assertEquals(
-            "יש פתק אחד: לבדוק את המזגן",
-            NotesSearch(notes).invoke(emptyMap(), BuiltinContext(now)).data["summary"],
-        )
+        notes.create(title = "", body = "", rows = rows("לקחת את המזגן לתיקון", "להזמין טכנאי"))
+        suspend fun summary(vararg args: Pair<String, String>) =
+            NotesSearch(notes).invoke(mapOf(*args), BuiltinContext(now)).data["summary"]
+        assertEquals("מצאתי פתק אחד: לקחת את המזגן לתיקון", summary("query" to "המזגן"))
         // A long line stops at the end of a word.
         notes.create(title = "", body = "הרופא אמר לקחת את התרופה פעמיים ביום אחרי האוכל")
         assertEquals(
-            "יש 2 פתקים: הרופא אמר לקחת את התרופה פעמיים ביום… ולבדוק את המזגן",
-            NotesSearch(notes).invoke(emptyMap(), BuiltinContext(now)).data["summary"],
+            "מצאתי 2 פתקים: הרופא אמר לקחת את התרופה פעמיים ביום… ולקחת את המזגן לתיקון",
+            summary("query" to "לקחת"),
         )
+        // The lists are asked for as lists.
+        assertEquals("יש פתק אחד: הרופא אמר לקחת את התרופה פעמיים ביום…", summary())
     }
 
     @Test
@@ -290,7 +293,7 @@ class BuiltinsTest {
     fun `a line is added to the note written last`() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         val note = notes.create("רעיונות", "טיול")
-        val append = NotesAppend(notes)
+        val append = NotesAppend(notes, ListsRepository(db, clock))
         val added = append.invoke(mapOf("note" to "האחרון", "text" to "סדנת קדרות"), BuiltinContext(now))
         assertEquals("רעיונות", added.data["title"])
         assertEquals("טיול\nסדנת קדרות", notes.get(note.id)!!.body)
@@ -346,7 +349,7 @@ class BuiltinsTest {
         suspend fun items() = lists.get(id)?.sortedItems?.map { it.text }
 
         suspend fun change(vararg args: Pair<String, Any?>) =
-            ListsChange(lists).invoke(mapOf(*args), BuiltinContext(now))
+            ListsChange(lists, trash(NotesRepository(db.notes(), clock))).invoke(mapOf(*args), BuiltinContext(now))
         lists.setDone(lists.findItems(id, "לחם"), done = true)
         val cleaned = ListsClearDone(lists).invoke(mapOf("list" to "קניות"), BuiltinContext(now))
         assertEquals("הורדתי מרשימת קניות פריט אחד שסומן.", cleaned.data["text"])
@@ -366,6 +369,7 @@ class BuiltinsTest {
         assertFalse("a name that starts like it", change("do" to "delete", "list" to "קניות לחג").ok)
         val deleted = change("do" to "delete", "list" to "רשימת הקניות")
         assertTrue(lists.allLists().isEmpty())
+        assertEquals("it is in the trash", listOf(id), db.notes().observeTrashed().first().map { it.id })
         deleted.undo!!()
         assertEquals(listOf("חלב", "לחם"), items())
         assertEquals("קניות", lists.allLists().single().name)
@@ -384,6 +388,27 @@ class BuiltinsTest {
         assertEquals(listOf("קניות"), lists.allLists().map { it.name })
         assertEquals(listOf("חלב", "נורות"), lists.get(lists.findList("קניות")!!.id)!!.sortedItems.map { it.text })
         assertFalse(ListsMove(lists).invoke(mapOf("item" to "קפה", "to" to "בית"), BuiltinContext(now)).ok)
+    }
+
+    /** There were lists, and there were notes with check boxes that no request about lists knew. */
+    @Test
+    fun `a list that was made in a note is one of the lists`() = runTest {
+        val lists = ListsRepository(db, clock)
+        val notes = NotesRepository(db.notes(), clock)
+        val note = notes.create("ציוד לטיול", "", rows = rows("אוהל", "פנס"))
+        notes.create("ציוד", "רק טקסט")
+        val at = BuiltinContext(now)
+        val added = ListsAdd(lists).invoke(mapOf("list" to "ציוד לטיול", "items" to "2 שמיכות ומים"), at)
+        assertEquals(false, added.data["created"])
+        assertEquals(listOf("אוהל", "פנס", "שמיכות", "מים"), notes.items(note.id).map { it.text })
+        assertEquals("יש רשימה אחת: ציוד לטיול.", ListsAll(lists).invoke(emptyMap(), at).data["text"])
+        val removed = ListsRemove(lists).invoke(mapOf("list" to "ציוד לטיול", "item" to "פנס"), at)
+        assertEquals(listOf("פנס"), removed.data["removed"])
+        // And a list that was made as a list is found as a note.
+        ListsAdd(lists).invoke(mapOf("list" to "מתנות", "items" to "ספר"), at)
+        val said = NotesAppend(notes, lists).invoke(mapOf("note" to "מתנות", "text" to "פאזל"), at)
+        assertTrue(said.ok)
+        assertEquals(listOf("ספר", "פאזל"), lists.get(lists.findExactly("מתנות")!!.id)!!.sortedItems.map { it.text })
     }
 
     @Test
@@ -480,7 +505,10 @@ class BuiltinsTest {
     fun `a line added to a checklist is a row, and undo takes it out`() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         val note = notes.create("לחופשה", "", rows = rows("מגבת"))
-        val added = NotesAppend(notes).invoke(mapOf("note" to "לחופשה", "text" to "כובע"), BuiltinContext(now))
+        val added = NotesAppend(
+            notes,
+            ListsRepository(db, clock),
+        ).invoke(mapOf("note" to "לחופשה", "text" to "כובע"), BuiltinContext(now))
         assertTrue(added.ok)
         assertEquals(listOf("מגבת", "כובע"), notes.items(note.id).map { it.text })
         added.undo!!.invoke()

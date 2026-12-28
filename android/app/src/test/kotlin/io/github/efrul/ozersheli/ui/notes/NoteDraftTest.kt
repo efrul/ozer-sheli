@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.notes
 
 import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.ui.common.Dictated
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -58,32 +59,72 @@ class NoteDraftTest {
         assertEquals("where they were joined", Cursor(NoteField.Row(1), 3), draft.writeIn)
         val first = checklist("חלב", "לחם")
         assertSame("there is none before the first", first, first.joinRow(1))
-        // A checked row stays in its place, and is the one before.
-        val checked = checklist("חלב", "ביצים", "לחם").let { d -> d.setRow(d.items[1].copy(done = true)) }
-        assertEquals(listOf("חלב", "ביציםלחם"), checked.joinRow(3).texts)
+        // A checked row is under the others, and not the one before.
+        val checked = checklist("חלב", "ביצים", "לחם").check(setOf(2))
+        assertEquals(listOf("חלבלחם", "ביצים"), checked.joinRow(3).texts)
     }
 
     @Test
-    fun `rows are dragged, checked or not`() {
+    fun `open rows are dragged among themselves, and a checked one keeps its place`() {
         val draft = checklist("א", "ב", "ג", "ד").check(setOf(2))
         assertEquals(listOf(1L, 3L, 4L), draft.open.map { it.id })
-        assertEquals(listOf(4L, 1L, 2L, 3L), draft.reorder(listOf(4, 1, 2, 3)).items.map { it.id })
+        val dragged = draft.reorder(listOf(4, 1, 3))
+        assertEquals(listOf(4L, 1L, 3L), dragged.open.map { it.id })
+        assertEquals("in its place", listOf(4L, 2L, 1L, 3L), dragged.check(setOf(2), done = false).open.map { it.id })
     }
 
     @Test
     fun `checks are taken off together, and put back`() {
         val draft = checklist("א", "ב", "ג").check(setOf(1, 3))
-        val off = draft.uncheckAll()
+        val off = draft.check(setOf(1, 3), done = false)
         assertTrue(off.done.isEmpty())
-        assertEquals(draft, off.check(setOf(1, 3)))
+        assertEquals(draft, off.checksOf(draft.done))
+        // Only on those: another that was checked since stays so.
+        assertEquals(3, off.check(setOf(2)).checksOf(draft.done).done.size)
     }
 
     @Test
     fun `checked rows that were cleared come back to their places`() {
         val draft = checklist("א", "ב", "ג").check(setOf(1, 3))
-        val cleared = draft.removeDone().addRow("ד")
+        val cleared = draft.removeRows(setOf(1, 3)).addRow("ד")
         assertEquals(listOf("ב", "ד"), cleared.texts)
-        assertEquals(listOf("א", "ב", "ג", "ד"), cleared.putBack(draft.items).texts)
+        assertEquals(listOf("א", "ב", "ג", "ד"), cleared.putBack(draft.done, draft.items).texts)
+        // Of two that were swiped away, one after the other, each "ביטול" returns its own.
+        val one = draft.removeRow(1)
+        val two = one.removeRow(2)
+        assertEquals(listOf("א", "ג"), two.putBack(draft.items.take(1), draft.items).texts)
+    }
+
+    @Test
+    fun `a new row never gets the id of one that was taken out and may come back`() {
+        val added = checklist("א").addRow("ב")
+        val swiped = added.removeRow(added.items.last().id).addRow("ג")
+        assertEquals(listOf("א", "ב", "ג"), swiped.putBack(added.items.drop(1), added.items).texts)
+    }
+
+    @Test
+    fun `what is typed is a row for each comma or line, with its quantity at its side`() {
+        val draft = checklist("א").addTyped("חלב וביצים, 2 לחם\nחצי קילו גבינה,, ")
+        assertEquals(listOf("א", "חלב וביצים", "לחם", "גבינה"), draft.texts)
+        assertEquals(listOf(null, null, "×2", "0.5 ק״ג"), draft.items.map { it.quantity })
+    }
+
+    @Test
+    fun `what is dictated is split as a request is, and only what was added here is corrected`() {
+        val draft = checklist("אוהל").dictated(Dictated.Words("שק שינה\nפנס, מים", first = true))
+        assertEquals(listOf("אוהל", "שק שינה", "פנס", "מים"), draft.texts)
+        val fewer = draft.dictated(Dictated.DropLine).dictated(Dictated.DropWord)
+        assertEquals(listOf("אוהל", "שק שינה"), fewer.texts)
+        // What was there before is not taken by "the last one".
+        val none = fewer.dictated(Dictated.DropWord).dictated(Dictated.DropLine).dictated(Dictated.DropLine)
+        assertEquals(listOf("אוהל", "כרית"), none.dictated(Dictated.Words("כרית")).texts)
+    }
+
+    @Test
+    fun `one more, and one less`() {
+        val draft = checklist("קפה").step(1, up = true)
+        assertEquals("×2", draft.items.single().quantity)
+        assertNull(draft.step(1, up = false).items.single().quantity)
     }
 
     @Test
@@ -93,13 +134,19 @@ class NoteDraftTest {
         assertEquals(listOf("מגבת", "כובע", "קרם הגנה"), list.texts)
         assertEquals("", list.body)
         assertEquals("מגבת\nכובע\nקרם הגנה", list.asChecklist(false).body)
+        val some = list.check(setOf(list.items.first().id)).step(list.items.last().id, up = true)
+        assertEquals(
+            "the open ones first, with their quantities",
+            "כובע\n2 קרם הגנה\nמגבת",
+            some.asChecklist(false).body,
+        )
         assertSame(list, list.asChecklist(true))
     }
 
     @Test
     fun `a note is sent as text, with what is checked marked`() {
         val draft = checklist("מגבת", "כובע", "").check(setOf(1)).withoutBlankRows()
-        assertEquals("לטיול\n✓ מגבת\n• כובע", draft.copy(title = "לטיול").asText())
+        assertEquals("לטיול\n• כובע\n✓ מגבת", draft.copy(title = "לטיול").asText())
         assertEquals("שורה\nועוד", NoteDraft(body = "שורה\nועוד").asText())
     }
 

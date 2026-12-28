@@ -31,6 +31,7 @@ import io.github.efrul.ozersheli.ui.navigation.ScreenLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -114,12 +115,15 @@ class ListDestinationTest {
         compose.onNodeWithText("קניות").performClick()
         waitForThePage()
         compose.onNodeWithContentDescription("עוד אפשרויות").performClick()
-        compose.onNodeWithText("מחיקת הרשימה").performClick()
-        compose.onNode(hasText("מחיקה") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNodeWithText("מחיקה").performClick()
         waitFor("לשלוח דוח")
         isOnLists()
         compose.onNodeWithText("קניות").assertDoesNotExist()
-        assertEquals(null, items(shopping))
+        // It is in the trash, and "ביטול" brings it back from there.
+        assertEquals(listOf(shopping), runBlocking { graph.notes.trashed.first().map { it.id } })
+        compose.onNodeWithText("ביטול").performClick()
+        waitFor("קניות")
+        assertEquals(listOf("חלב" to false), items(shopping))
     }
 
     @Test
@@ -172,7 +176,6 @@ class ListDestinationTest {
         waitFor("קניות")
         compose.onNodeWithText("קניות").performClick()
         waitForThePage()
-        compose.onNodeWithText("סומנו (1)").performClick()
         compose.onNodeWithText("ניקוי המסומנים").performClick()
         waitFor("ביטול")
         assertEquals(listOf("לחם" to false), items(shopping))

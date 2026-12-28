@@ -6,8 +6,8 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
-import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
@@ -123,10 +123,11 @@ data class HomeUiState(
     /** The zmanim chip, as set in settings; null when it is off or there is nothing to show. */
     val zmanChip: ZmanChip? = null,
     val upcoming: List<UpcomingItem> = emptyList(),
-    val lists: List<ListSummary> = emptyList(),
-    /** The open items' texts by list id, for each card's items line (the design review, D18). */
-    val listItems: Map<Long, List<String>> = emptyMap(),
+    /** The notes and the lists together, the pinned ones first and then by their last change, a few of them. */
     val notes: List<Note> = emptyList(),
+    /** The rows of the lists by the note's id, for their cards. */
+    val noteItems: Map<Long, List<NoteItem>> = emptyMap(),
+    /** How many notes there are that are not lists. */
     val notesCount: Int = 0,
     val pendingReminders: Int = 0,
     /** Open reminders due today, for "נתונים" (U20). */
@@ -161,7 +162,7 @@ data class HomeUiState(
 
     companion object {
         const val UPCOMING_LIMIT = 3
-        const val NOTES_LIMIT = 4
+        const val NOTES_LIMIT = 6
         const val SUGGESTED_LIMIT = 8
 
         /** The id of the alarm's row in "הבא בתור"; reminders have positive ids. */
@@ -172,12 +173,11 @@ data class HomeUiState(
             zone: ZoneId,
             words: HebrewDates.DayWords,
             reminders: List<Reminder>,
-            lists: List<ListSummary>,
             notes: List<Note>,
             device: DeviceSnapshot,
             hebrewDate: String = HebrewDates.hebrewHeader(HebrewDates.dayInfo(now, zone)),
             zmanChip: ZmanChip? = null,
-            listItems: Map<Long, List<String>> = emptyMap(),
+            noteItems: Map<Long, List<NoteItem>> = emptyMap(),
             events: List<CalendarEntry> = emptyList(),
         ): HomeUiState = HomeUiState(
             greeting = HebrewDates.greeting(now.toLocalTime()),
@@ -186,18 +186,18 @@ data class HomeUiState(
             device = device,
             zmanChip = zmanChip,
             upcoming = upcoming(now, zone, words, reminders, device.nextAlarmAt, events),
-
-            lists = lists,
-            listItems = listItems,
             notes = notes.take(NOTES_LIMIT),
-            notesCount = notes.size,
+            noteItems = noteItems,
+            notesCount = notes.count { !it.checklist },
             pendingReminders = reminders.size,
             remindersToday = reminders.count { reminder ->
                 !reminder.done &&
                     Instant.ofEpochMilli(reminder.triggerAt).atZone(zone).toLocalDate() == now.toLocalDate()
             },
             dafYomi = runCatching { DafYomi.of(now.toLocalDate()) }.getOrNull(),
-            openListItems = lists.sumOf { it.total - it.doneCount },
+            openListItems = notes.filter {
+                it.checklist
+            }.sumOf { list -> noteItems[list.id].orEmpty().count { !it.done } },
             loading = false,
         )
 

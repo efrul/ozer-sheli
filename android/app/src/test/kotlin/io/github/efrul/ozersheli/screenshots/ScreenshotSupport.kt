@@ -22,13 +22,12 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.model.HistoryEntry
-import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.NoteWithItems
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
-import io.github.efrul.ozersheli.data.model.TaskList
-import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
 import io.github.efrul.ozersheli.data.suggest.SuggestionSignals
@@ -39,6 +38,7 @@ import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.nlu.ActionLabels
 import io.github.efrul.ozersheli.nlu.lexicon.LexiconYaml
+import io.github.efrul.ozersheli.ui.notes.NoteDraft
 import org.junit.Assert.assertEquals
 import org.junit.rules.ExternalResource
 import org.junit.runners.model.MultipleFailureException
@@ -286,18 +286,6 @@ internal object SampleData {
         Reminder(id = 3, text = "לשלם את חשבון החשמל", triggerAt = millis(tomorrowAt8), createdAt = created),
     )
 
-    val lists = listOf(
-        ListSummary(id = 1, name = "קניות", icon = "cart", pinned = true, total = 8, doneCount = 3),
-        ListSummary(id = 2, name = "משימות לבית", icon = "home", pinned = false, total = 5, doneCount = 1),
-        ListSummary(id = 3, name = "מתנות לחנוכה", icon = null, pinned = false, total = 4, doneCount = 4),
-    )
-
-    /** The open items of [lists], for the cards' items line (the same as [shopping] for "קניות"). */
-    val listItems = mapOf(
-        1L to listOf("חלב", "לחם מחמצת", "עגבניות", "גבינה צהובה", "קפה"),
-        2L to listOf("להחליף נורה במטבח", "לתקן את הברז", "לסדר את המחסן", "לנקות חלונות"),
-    )
-
     val notes = listOf(
         Note(
             id = 1,
@@ -377,22 +365,52 @@ internal object SampleData {
         ),
     )
 
-    val shopping = TaskListWithItems(
-        list = TaskList(id = 1, name = "קניות", icon = "cart", pinned = true, createdAt = created),
-        // Quantities as in the sketch (the design review, D39).
-        items = listOf(
-            Triple("חלב", false, "×2"),
-            Triple("לחם מחמצת", false, null),
-            Triple("עגבניות", false, "1 ק״ג"),
-            Triple("גבינה צהובה", false, null),
-            Triple("קפה", false, null),
-            Triple("ביצים", true, "12"),
-            Triple("תפוחים", true, null),
-            Triple("שמן זית", true, null),
-        ).mapIndexed { index, (text, done, quantity) ->
-            ListItem(
-                id = index + 1L,
-                listId = 1,
+    /** A list, which is a note with rows; two of them are not pinned. Quantities as in the sketch (the design review, D39). */
+    val shopping = list(
+        Note(id = 101, title = "קניות", body = "", pinned = true, createdAt = created, updatedAt = created),
+        Triple("חלב", false, "×2"),
+        Triple("לחם מחמצת", false, null),
+        Triple("עגבניות", false, "1 ק״ג"),
+        Triple("גבינה צהובה", false, null),
+        Triple("קפה", false, null),
+        Triple("ביצים", true, "12"),
+        Triple("תפוחים", true, null),
+        Triple("שמן זית", true, null),
+    )
+
+    val otherLists = listOf(
+        list(
+            Note(id = 102, title = "משימות לבית", body = "", createdAt = created, updatedAt = created),
+            Triple("להחליף נורה במטבח", false, null),
+            Triple("לתקן את הברז", false, null),
+            Triple("לסדר את המחסן", false, null),
+            Triple("לנקות חלונות", false, null),
+            Triple("להזמין טכנאי", true, null),
+        ),
+        list(
+            Note(id = 103, title = "מתנות לחנוכה", body = "", createdAt = created, updatedAt = created),
+            Triple("ספר לנועם", true, null),
+            Triple("פאזל", true, null),
+        ),
+    )
+
+    val lists: List<Note> = (listOf(shopping) + otherLists).map { it.note }
+
+    /** The rows of [lists], by their ids. */
+    val rows: Map<Long, List<NoteItem>> = (listOf(shopping) + otherLists).associate { it.note.id to it.items }
+
+    /** [lists], to choose one from. */
+    val summaries: List<ListSummary> = (listOf(shopping) + otherLists).map { (note, items) ->
+        ListSummary(note.id, note.title, note.pinned, total = items.size, doneCount = items.count { it.done })
+    }
+
+    private fun list(note: Note, vararg items: Triple<String, Boolean, String?>) = NoteWithItems(
+        note = note.copy(checklist = true),
+        items = items.mapIndexed { index, (text, done, quantity) ->
+            NoteItem(
+                // Those of "קניות" are 1, 2, 3.
+                id = (note.id - 101) * 100 + index + 1,
+                noteId = note.id,
                 text = text,
                 done = done,
                 position = index,
@@ -401,35 +419,16 @@ internal object SampleData {
             )
         },
     )
-
-    /** The other two of [lists], with their items. */
-    val otherLists = listOf(
-        items(
-            TaskList(id = 2, name = "משימות לבית", icon = "home", createdAt = created),
-            "להחליף נורה במטבח" to false,
-            "לתקן את הברז" to false,
-            "לסדר את המחסן" to false,
-            "לנקות חלונות" to false,
-            "להזמין טכנאי" to true,
-        ),
-        items(
-            TaskList(id = 3, name = "מתנות לחנוכה", createdAt = created),
-            "ספר לנועם" to true,
-            "פאזל" to true,
-        ),
-    )
-
-    private fun items(list: TaskList, vararg items: Pair<String, Boolean>) = TaskListWithItems(
-        list = list,
-        items = items.mapIndexed { index, (text, done) ->
-            ListItem(
-                id = list.id * 100 + index,
-                listId = list.id,
-                text = text,
-                done = done,
-                position = index,
-                createdAt = created,
-            )
-        },
-    )
 }
+
+/** An open list as its page has it. */
+internal fun NoteWithItems.asDraft() = NoteDraft(
+    id = note.id,
+    title = note.title,
+    body = note.body,
+    color = note.color,
+    pinned = note.pinned,
+    loaded = true,
+    checklist = note.checklist,
+    items = items,
+)

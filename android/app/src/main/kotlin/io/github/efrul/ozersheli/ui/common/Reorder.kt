@@ -450,18 +450,28 @@ fun <K : Any> Modifier.reorderActions(
     saved: List<K>,
     onDrop: (List<K>) -> Unit,
 ): Modifier {
+    val moves = reorderMoves(reorder, key, saved, onDrop)
+    return semantics { customActions = moves }
+}
+
+/** What [reorderActions] gives a row, for one that has actions of its own beside them. */
+@Composable
+internal fun <K : Any> reorderMoves(
+    reorder: Reorder<K>,
+    key: K,
+    saved: List<K>,
+    onDrop: (List<K>) -> Unit,
+): List<CustomAccessibilityAction> {
     val up = stringResource(R.string.list_item_move_up)
     val down = stringResource(R.string.list_item_move_down)
     val shown = reorder.arrange(saved)
     fun action(label: String, by: Int) = CustomAccessibilityAction(label) {
         reorder.move(key, by, saved)?.let(onDrop) != null
     }
-    return semantics {
-        customActions = listOfNotNull(
-            action(up, -1).takeIf { shown.firstOrNull() != key },
-            action(down, 1).takeIf { shown.lastOrNull() != key },
-        )
-    }
+    return listOfNotNull(
+        action(up, -1).takeIf { shown.firstOrNull() != key },
+        action(down, 1).takeIf { shown.lastOrNull() != key },
+    )
 }
 
 /** Where a layout is, for its pointer input to say where the finger is in the window's content. */

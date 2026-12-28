@@ -1,11 +1,8 @@
 package io.github.efrul.ozersheli.ui.notes
 
-import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
-import io.github.efrul.ozersheli.data.model.TaskList
-import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
@@ -85,7 +82,7 @@ class NotesUiStateTest {
 
         val all = of(NotesFilter.All)
         assertTrue(all.hasLists && all.hasReminders)
-        assertFalse("there is no list to tell the notes from", all.hasBoth)
+        assertTrue("one of them is a list", all.hasBoth)
         assertEquals(listOf("מתכונים", "שבת"), all.labels)
         assertEquals(listOf(2L), of(NotesFilter.Lists).notes.map { it.id })
         assertEquals(listOf(1L), of(NotesFilter.WithReminder).notes.map { it.id })
@@ -97,53 +94,43 @@ class NotesUiStateTest {
         assertEquals(listOf(3L), of(NotesFilter.All, query = "מתכונים").notes.map { it.id })
     }
 
-    private fun list(id: Long, name: String, vararg items: String, at: Long = 0, pinned: Boolean = false) =
-        TaskListWithItems(
-            TaskList(id = id, name = name, pinned = pinned, createdAt = 0),
-            items.mapIndexed { i, text ->
-                ListItem(id = id * 10 + i, listId = id, text = text, done = i > 0, createdAt = at)
-            },
-        )
-
     @Test
-    fun `the notes and the lists are together, the pinned first and then by their last change`() {
-        val changed = notes.mapIndexed { i, note -> note.copy(updatedAt = 100L - i) }
-        val lists = listOf(
-            list(1, "קניות", "חלב", "לחם", at = 99),
-            list(2, "משימות לבית", "לתקן את הברז", at = 200),
-            list(3, "מתנות", pinned = true),
+    fun `the notes and the lists are together, and the lists have a pill of their own`() {
+        val mixed = listOf(
+            notes[0],
+            notes[1].copy(title = "קניות", checklist = true),
+            notes[2],
+            note(5, "משימות לבית", pinned = true).copy(checklist = true),
+        )
+        val items = mapOf(
+            2L to
+                listOf("חלב", "לחם").mapIndexed { i, text ->
+                    NoteItem(id = i + 1L, noteId = 2, text = text, done = i > 0)
+                },
+            5L to listOf(NoteItem(id = 9, noteId = 5, text = "לתקן את הברז")),
         )
         fun of(filter: NotesFilter = NotesFilter.All, query: String = "") =
-            NotesUiState.build(changed, query, filter, asList = false, lists = lists)
+            NotesUiState.build(mixed, query, filter, asList = false, items = items).notes.map { it.title }
 
-        fun NotesUiState.names() = cards.map {
-            when (it) {
-                is NotesCard.OfNote -> it.note.title
-                is NotesCard.OfList -> it.list.list.name
-            }
-        }
-        val together =
-            listOf("קוד לשער", "מתנות", "משימות לבית", "קניות", "רעיונות לשבת", "מתכון עוגה", "מספר רכב")
-        assertEquals(together, of().names())
-        assertEquals("a card for each", together.size, of().cards.map { it.key }.toSet().size)
-        assertTrue(of().hasLists && of().hasBoth)
-        assertEquals(listOf("מתנות", "משימות לבית", "קניות"), of(NotesFilter.Lists).names())
-        assertEquals(notes.map { it.title }, of(NotesFilter.Notes).names())
-        assertEquals(listOf("קוד לשער", "מתנות"), of(NotesFilter.Pinned).names())
-        // A list has neither a color nor a label.
-        assertEquals(listOf("קוד לשער", "מתכון עוגה"), of(NotesFilter.Color("yellow")).names())
+        assertEquals("in the order that they are in", mixed.map { it.title }, of())
+        assertEquals(listOf("קניות", "משימות לבית"), of(NotesFilter.Lists))
+        assertEquals(listOf("קוד לשער", "מתכון עוגה"), of(NotesFilter.Notes))
+        assertEquals(listOf("קוד לשער", "משימות לבית"), of(NotesFilter.Pinned))
+        assertEquals("a list has a color like a note", listOf("קניות"), of(NotesFilter.Color("teal")))
+        val state = NotesUiState.build(mixed, "", NotesFilter.All, asList = false, items = items)
+        assertTrue(state.hasLists && state.hasBoth)
 
         // The search reads the name of a list and all that is in it, checked or not.
-        assertEquals(listOf("קניות"), of(query = "לחם").names())
-        assertEquals(listOf("משימות לבית"), of(query = "משימות").names())
-        assertEquals(emptyList<String>(), of(NotesFilter.Notes, query = "לחם").names())
+        assertEquals(listOf("קניות"), of(query = "לחם"))
+        assertEquals(listOf("משימות לבית"), of(query = "משימות"))
+        assertEquals(emptyList<String>(), of(NotesFilter.Notes, query = "לחם"))
     }
 
     @Test
     fun `the lists are a place of their own also when there is none, and the notes are not`() {
         fun of(filter: NotesFilter, notes: List<Note>) = NotesUiState.build(notes, "", filter, asList = false)
         assertEquals(NotesFilter.Lists, of(NotesFilter.Lists, notes).filter)
-        assertEquals(emptyList<NotesCard>(), of(NotesFilter.Lists, notes).cards)
+        assertEquals(emptyList<Note>(), of(NotesFilter.Lists, notes).notes)
         assertEquals(NotesFilter.All, of(NotesFilter.Notes, emptyList()).filter)
     }
 
@@ -168,14 +155,6 @@ class NotesUiStateTest {
         assertFalse(found(note.copy(title = "מספר בית"), "רכב"))
         assertTrue(found(note.copy(title = "מספר בית"), "רכב", labels = listOf("רכב")))
         assertTrue(found(note, "חלה", items = listOf(NoteItem(id = 1, noteId = 4, text = "חלה"))))
-        assertFalse(found(note, "חלה"))
-
-        // The list with the same number is another thing.
-        val groceries = list(note.id, "מכולת", "חלה")
-        val read = texts.of(groceries)
-        assertSame(read, texts.of(groceries))
-        assertTrue("חלה" in read && "מכולת" in read)
-        assertFalse("חלה" in texts.of(list(note.id, "מכולת", "חלב")))
         assertFalse(found(note, "חלה"))
     }
 

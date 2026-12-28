@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
+import kotlinx.coroutines.flow.first
 
 /*
  * Lists builtins. The `list` parameter is a list object (`{id, name}`) or a spoken name: "רשימת הקניות",
@@ -198,15 +199,16 @@ class ListsAll(private val lists: ListsRepository) : Builtin {
     override val id = "lists.all"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val all = lists.allLists()
+        val all = lists.summaries.first()
         val text = when (all.size) {
             0 -> "אין עדיין רשימות."
             1 -> "יש רשימה אחת: ${all.single().name}."
             else -> "יש ${all.size} רשימות: ${hebrewJoin(all.map { it.name })}."
         }
         val items = all.map { list ->
-            val open = lists.get(list.id)?.items?.count { !it.done } ?: 0
-            mapOf("name" to list.name, "detail" to itemCount(open), "show" to "מה יש ברשימת ${list.name}")
+            val row = mapOf("name" to list.name, "detail" to itemCount(list.total - list.doneCount))
+            // One without a name of its own is not found by asking for it.
+            if (list.title.isBlank()) row else row + ("show" to "מה יש ברשימת ${list.title}")
         }
         return BuiltinResult(data = mapOf("count" to all.size, "text" to text, "items" to items))
     }
@@ -237,9 +239,9 @@ class ListsHas(private val lists: ListsRepository) : Builtin {
 /**
  * `lists.change`: `do` is `empty` (every item goes), `delete` (the list too) or `rename` (to `name`), of the list whose
  * very name is said: a name that only starts like it ("קניות לחג" beside "קניות") changes nothing → `list`, `count` (its
- * items) and `text`. Undo puts back the list as it was.
+ * items) and `text`. A list that is deleted goes to the trash, as a note does. Undo puts back the list as it was.
  */
-class ListsChange(private val lists: ListsRepository) : Builtin {
+class ListsChange(private val lists: ListsRepository, private val trash: NoteTrash) : Builtin {
     override val id = "lists.change"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
@@ -254,8 +256,8 @@ class ListsChange(private val lists: ListsRepository) : Builtin {
             }
 
             "delete" -> {
-                if (!context.dryRun) lists.deleteList(list.id)
-                "מחקתי את רשימת ${list.name}." to suspend { lists.restoreList(list, items) }
+                val thrown = if (context.dryRun) null else trash.throwOut(listOf(list.id))
+                "מחקתי את רשימת ${list.name}." to suspend { thrown?.let { trash.takeBack(it) } ?: Unit }
             }
 
             "rename" -> {

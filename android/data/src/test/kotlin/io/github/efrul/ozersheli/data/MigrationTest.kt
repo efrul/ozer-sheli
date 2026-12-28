@@ -5,7 +5,9 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.efrul.ozersheli.data.db.ListsToNotes
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.FormerLists
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -277,28 +279,37 @@ class MigrationTest {
     // Every version a phone can have opens as the last one, with its data: one test each, so the CI log names them.
 
     @Test
-    fun version1To11_keepsItsData() = opensAsTheLastWithItsData(from = 1)
+    fun version1ToTheLast_keepsItsData() = opensAsTheLastWithItsData(from = 1)
 
     @Test
-    fun version2To11_keepsItsData() = opensAsTheLastWithItsData(from = 2)
+    fun version2ToTheLast_keepsItsData() = opensAsTheLastWithItsData(from = 2)
 
     @Test
-    fun version3To11_keepsItsData() = opensAsTheLastWithItsData(from = 3)
+    fun version3ToTheLast_keepsItsData() = opensAsTheLastWithItsData(from = 3)
 
     @Test
-    fun version4To11_keepsItsData() = opensAsTheLastWithItsData(from = 4)
+    fun version4ToTheLast_keepsItsData() = opensAsTheLastWithItsData(from = 4)
 
     @Test
-    fun version5To11_keepsItsData() = opensAsTheLastWithItsData(from = 5)
+    fun version5ToTheLast_keepsItsData() = opensAsTheLastWithItsData(from = 5)
 
     @Test
-    fun version6To11_keepsItsData() = opensAsTheLastWithItsData(from = 6)
+    fun version6ToTheLast_keepsItsData() = opensAsTheLastWithItsData(from = 6)
 
     @Test
-    fun version7To11_keepsItsData() = opensAsTheLastWithItsData(from = 7)
+    fun version7ToTheLast_keepsItsData() = opensAsTheLastWithItsData(from = 7)
 
     @Test
-    fun version8To11_keepsItsData() = opensAsTheLastWithItsData(from = 8)
+    fun version8ToTheLast_keepsItsData() = opensAsTheLastWithItsData(from = 8)
+
+    @Test
+    fun version9ToTheLast_keepsItsData() = opensAsTheLastWithItsData(from = 9)
+
+    @Test
+    fun version10ToTheLast_keepsItsData() = opensAsTheLastWithItsData(from = 10)
+
+    @Test
+    fun version11ToTheLast_keepsItsData() = opensAsTheLastWithItsData(from = 11)
 
     /** Notes, reminders, lists and history, and from version 4 an automation with a run, all kept at [LAST]. */
     private fun opensAsTheLastWithItsData(from: Int) {
@@ -333,7 +344,7 @@ class MigrationTest {
                     db.execSQL("INSERT INTO automation_runs (automationId, firedAt, outcome) VALUES ('a', 2, 'ran')")
                 }
             }
-            helper.runMigrationsAndValidate(name, LAST, true).use { db ->
+            helper.runMigrationsAndValidate(name, LAST, true, ListsToNotes).use { db ->
                 db.query("SELECT title, checklist FROM notes WHERE id = 1").use { row ->
                     assertTrue("from $from", row.moveToFirst())
                     assertEquals("פתק $from", row.getString(0))
@@ -346,7 +357,9 @@ class MigrationTest {
                     assertEquals(1800000000000, row.getLong(2))
                     assertEquals(0, row.getInt(3))
                 }
-                db.query("SELECT l.name, i.text, i.done FROM list_items i JOIN lists l ON l.id = i.listId").use { row ->
+                db.query(
+                    "SELECT n.title, i.text, i.done FROM note_items i JOIN notes n ON n.id = i.noteId",
+                ).use { row ->
                     assertTrue("from $from", row.moveToFirst())
                     assertEquals("קניות", row.getString(0))
                     assertEquals("לחם", row.getString(1))
@@ -423,9 +436,9 @@ class MigrationTest {
             )
         }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val db = Room.databaseBuilder(context, OzerDatabase::class.java, BETA_1).build()
+        val db = Room.databaseBuilder(context, OzerDatabase::class.java, BETA_1).addMigrations(ListsToNotes).build()
         try {
-            val note = db.notes().all().single()
+            val note = db.notes().get(3)!!
             assertEquals("לחופשה", note.title)
             assertTrue(note.pinned && note.checklist && note.archivedAt == null && note.deletedAt == null)
             assertEquals(4L, note.reminderId)
@@ -436,7 +449,7 @@ class MigrationTest {
             assertEquals(listOf(14, 12, "ADAR_II"), reminder.run { listOf(hebrewDay, hebrewMonth, hebrewRule) })
             assertEquals(Reminder.PRIORITY_HIGH, reminder.priority)
             assertNull(reminder.alertStyle)
-            assertEquals("1 ק״ג", db.lists().items(1).single().quantity)
+            assertEquals("1 ק״ג", db.lists().items(FormerLists.noteId(1)).single().quantity)
             assertEquals("השעה", db.history().last()?.understood)
             val automation = db.automations().get("a")!!
             assertEquals("אוזניות", automation.name)
@@ -495,6 +508,61 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version11To12_everyListIsAChecklistNoteWithAllOfItsItems() = runTest {
+        helper.createDatabase(NAME, 11).use { db ->
+            db.execSQL(
+                "INSERT INTO notes (id, title, body, pinned, createdAt, updatedAt, checklist) " +
+                    "VALUES (1, 'קניות', 'קמח', 1, 1700000000000, 1700000000000, 0), " +
+                    "(3, 'לחופשה', '', 0, 1700000000000, 1700000000000, 1)",
+            )
+            db.execSQL("INSERT INTO note_items (id, noteId, text, done, position) VALUES (8, 3, 'כובע', 1, 0)")
+            db.execSQL("INSERT INTO note_labels (noteId, label) VALUES (3, 'נסיעות')")
+            // The same number as a note has, and a list with nothing in it.
+            db.execSQL(
+                "INSERT INTO lists (id, name, icon, pinned, position, createdAt) " +
+                    "VALUES (1, 'קניות', 'cart', 0, 0, 1700000000000), (4, 'סידורים', NULL, 1, 1, 1700000000500)",
+            )
+            db.execSQL(
+                "INSERT INTO list_items (id, listId, text, done, position, createdAt, quantity) " +
+                    "VALUES (8, 1, 'חלב', 0, 2, 1700000000001, '×2'), (9, 1, 'לחם', 1, 0, 1700000000002, NULL), " +
+                    "(12, 1, 'ביצים', 0, 1, 1700000000009, '12')",
+            )
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        helper.runMigrationsAndValidate(NAME, 12, true, ListsToNotes).close()
+        val db = Room.databaseBuilder(context, OzerDatabase::class.java, NAME).build()
+        try {
+            val lists = db.lists().allLists()
+            val shopping = FormerLists.noteId(1)
+            assertEquals(
+                listOf(FormerLists.noteId(4) to "סידורים", 3L to "לחופשה", shopping to "קניות"),
+                lists.map {
+                    it.id to
+                        it.name
+                },
+            )
+            assertEquals(listOf(true, false, false), lists.map { it.pinned })
+            assertEquals("written when the last item was added", 1700000000009, lists.last().updatedAt)
+            val items = db.lists().getWithItems(shopping)!!.items.sortedBy { it.position }
+            assertEquals(listOf("לחם", "ביצים", "חלב"), items.map { it.text })
+            assertEquals(listOf(true, false, false), items.map { it.done })
+            assertEquals(listOf(null, "12", "×2"), items.map { it.quantity })
+            assertEquals(listOf(1700000000002, 1700000000009, 1700000000001), items.map { it.createdAt })
+            assertTrue(db.lists().getWithItems(FormerLists.noteId(4))!!.items.isEmpty())
+            // The notes that were there are as they were.
+            assertEquals("קמח", db.notes().get(1)!!.body)
+            assertEquals(listOf(8L to "כובע"), db.notes().items(3).map { it.id to it.text })
+            assertEquals(listOf("נסיעות"), db.notes().labels(3))
+            assertEquals(4, count(db.openHelper.readableDatabase, "notes"))
+            assertEquals(4, count(db.openHelper.readableDatabase, "note_items"))
+            val names = "SELECT name FROM sqlite_master WHERE name LIKE '%list%'"
+            db.openHelper.readableDatabase.query(names).use { assertEquals(0, it.count) }
+        } finally {
+            db.close()
+        }
+    }
+
     /** The database the app opens, from the last version's schema, with the entities' defaults. */
     @Test
     fun theLastVersionOpensInRoom() {
@@ -516,6 +584,6 @@ class MigrationTest {
     private companion object {
         const val NAME = "migration-test.db"
         const val BETA_1 = "migration-0.5.0-beta.1.db"
-        const val LAST = 11
+        const val LAST = 12
     }
 }

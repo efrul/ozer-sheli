@@ -30,8 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
-import io.github.efrul.ozersheli.designsystem.theme.ShapeFamily
-import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.widgets.note.asRead
 import io.github.efrul.ozersheli.widgets.style.WallpaperTone
 import io.github.efrul.ozersheli.widgets.style.stylePreset
 import io.github.efrul.ozersheli.widgets.style.transparentFloor
@@ -107,8 +106,8 @@ class WidgetConfigActivity : ComponentActivity() {
             val appearance = deps.settings.appearance.first()
             // As in the widgets: the rows are there when the screen opens, with the chosen one among them.
             val initialLists = deps.lists.summaries.first()
-            val initialNotes = deps.notes.notes.first()
-            val initialArchive = deps.notes.archived.first()
+            val initialNotes = deps.notes.asRead { notes }.first()
+            val initialArchive = deps.notes.asRead { archived }.first()
             val initialActions = deps.actions.first()
             val initialQuick = deps.settings.quickActions.first()
             if (!loaded) draft = stored
@@ -116,8 +115,8 @@ class WidgetConfigActivity : ComponentActivity() {
             setContent {
                 val look by deps.settings.appearance.collectAsState(appearance)
                 val lists by deps.lists.summaries.collectAsState(initialLists)
-                val notes by deps.notes.notes.collectAsState(initialNotes)
-                val archive by deps.notes.archived.collectAsState(initialArchive)
+                val notes by remember { deps.notes.asRead { notes } }.collectAsState(initialNotes)
+                val archive by remember { deps.notes.asRead { archived } }.collectAsState(initialArchive)
                 val actions by deps.actions.collectAsState(initialActions)
                 val quick by deps.settings.quickActions.collectAsState(initialQuick)
                 AppStyleTheme(look) {

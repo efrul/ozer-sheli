@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
@@ -15,6 +16,7 @@ import io.github.efrul.ozersheli.widgets.hebrewdate.Zman
 import io.github.efrul.ozersheli.widgets.nextup.NextUpItem
 import io.github.efrul.ozersheli.widgets.nextup.nextUpChange
 import io.github.efrul.ozersheli.widgets.nextup.nextUpItems
+import io.github.efrul.ozersheli.widgets.note.asRead
 import io.github.efrul.ozersheli.widgets.note.chosen
 import io.github.efrul.ozersheli.widgets.note.from
 import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
@@ -196,5 +198,27 @@ class WidgetContentTest {
         // After nightfall nothing is left of the day: the coming candle lighting.
         assertEquals(SideTime.Candles(candles), SideTime.of(day.copy(nextZman = null), today))
         assertNull(SideTime.of(day.copy(nextZman = null, candleLighting = null), today))
+    }
+
+    /** A list has a widget of its own; in the widgets of the notes it is read. */
+    @Test
+    fun aListInANoteWidgetIsReadWithTheCheckedOnesLast() {
+        val rows = listOf(
+            NoteItem(id = 1, noteId = 5, text = "חלב", quantity = "×2", done = true, position = 0),
+            NoteItem(id = 2, noteId = 5, text = "לחם", position = 1),
+        )
+        val list = note(5).copy(checklist = true, body = "למכולת")
+        assertEquals("למכולת\n• לחם\n✓ 2 חלב", list.asRead(rows).body)
+        assertEquals("a note is as it is", note(6), note(6).asRead(emptyList()))
+    }
+
+    @Test
+    fun aNoteWidgetWithoutAChoiceShowsANoteBeforeAList() {
+        val list = note(5, pinned = true).copy(checklist = true)
+        assertEquals(6L, listOf(list, note(6)).chosen(null).first().id)
+        assertEquals("the one that was chosen", 5L, listOf(list, note(6)).chosen(5).first().id)
+        assertEquals("there is nothing else", 5L, listOf(list).chosen(null).first().id)
+        assertEquals("beside it too", listOf(6L, 7L, 5L), listOf(list, note(6), note(7)).chosen(null).map { it.id })
+        assertEquals(listOf(7L, 6L, 5L), listOf(list, note(6), note(7)).from(NotesSource.PINNED).map { it.id })
     }
 }

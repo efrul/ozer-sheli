@@ -56,8 +56,8 @@ class HomeSetupTest {
             HomeSetupActions(onShown = { section, shown -> change = section to shown }),
         )
         compose.onNodeWithText("אוטומציות").assertIsOff()
-        compose.onNodeWithText("פתקים").assertIsOn().performClick()
-        assertEquals(HomeSection.NOTES to false, change)
+        compose.onNodeWithText("פתקים ורשימות").assertIsOn().performClick()
+        assertEquals(HomeSection.NOTES_AND_LISTS to false, change)
     }
 
     @OptIn(ExperimentalTestApi::class)
@@ -65,14 +65,13 @@ class HomeSetupTest {
     fun talkBackMovesASectionUpOrDown() {
         var order: List<HomeSection>? = null
         show(HomeLayout(), HomeSetupActions(onOrder = { order = it }))
-        compose.onNodeWithText("רשימות").performCustomAccessibilityActionWithLabel("הזזה למעלה")
+        compose.onNodeWithText("פתקים ורשימות").performCustomAccessibilityActionWithLabel("הזזה למעלה")
         assertEquals(
             listOf(
                 HomeSection.SUGGESTED,
                 HomeSection.QUICK,
-                HomeSection.LISTS,
+                HomeSection.NOTES_AND_LISTS,
                 HomeSection.UPCOMING,
-                HomeSection.NOTES,
                 HomeSection.STATS,
                 HomeSection.AUTOMATIONS,
             ),
@@ -98,8 +97,7 @@ class HomeSetupTest {
                 HomeSection.QUICK,
                 HomeSection.UPCOMING,
                 HomeSection.SUGGESTED,
-                HomeSection.LISTS,
-                HomeSection.NOTES,
+                HomeSection.NOTES_AND_LISTS,
                 HomeSection.STATS,
                 HomeSection.AUTOMATIONS,
             ),

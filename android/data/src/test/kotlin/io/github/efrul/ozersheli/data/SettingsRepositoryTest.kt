@@ -316,11 +316,10 @@ class SettingsRepositoryTest {
         assertEquals("every section, in the default order", HomeSection.entries, repo.homeLayout.first().visible)
 
         val order = listOf(
-            HomeSection.NOTES,
+            HomeSection.NOTES_AND_LISTS,
             HomeSection.UPCOMING,
             HomeSection.SUGGESTED,
             HomeSection.QUICK,
-            HomeSection.LISTS,
             HomeSection.STATS,
             HomeSection.AUTOMATIONS,
         )
@@ -331,10 +330,9 @@ class SettingsRepositoryTest {
             assertEquals(order, it.order)
             assertEquals(
                 listOf(
-                    HomeSection.NOTES,
+                    HomeSection.NOTES_AND_LISTS,
                     HomeSection.UPCOMING,
                     HomeSection.QUICK,
-                    HomeSection.LISTS,
                     HomeSection.AUTOMATIONS,
                 ),
                 it.visible,
@@ -370,12 +368,11 @@ class SettingsRepositoryTest {
 
     @Test
     fun aStoredLayoutSurvivesUnknownAndNewSections() {
-        val layout = HomeLayout.parse(order = "NOTES,GONE,NOTES,LISTS", hidden = "STATS,GONE")
+        val layout = HomeLayout.parse(order = "NOTES_AND_LISTS,GONE,NOTES_AND_LISTS", hidden = "STATS,GONE")
         assertEquals(
             "unknown names are dropped, and sections it did not know go at the end",
             listOf(
-                HomeSection.NOTES,
-                HomeSection.LISTS,
+                HomeSection.NOTES_AND_LISTS,
                 HomeSection.SUGGESTED,
                 HomeSection.QUICK,
                 HomeSection.UPCOMING,
@@ -388,9 +385,24 @@ class SettingsRepositoryTest {
         assertEquals(HomeLayout(), HomeLayout.parse(null, null))
         assertEquals(
             "a layout stored before 0.5 gets \"גישה מהירה\" right after the suggested actions",
-            listOf(HomeSection.UPCOMING, HomeSection.SUGGESTED, HomeSection.QUICK, HomeSection.LISTS),
+            listOf(HomeSection.UPCOMING, HomeSection.SUGGESTED, HomeSection.QUICK, HomeSection.NOTES_AND_LISTS),
             HomeLayout.parse(order = "UPCOMING,SUGGESTED,LISTS", hidden = null).order.take(4),
         )
+    }
+
+    /** The notes and the lists were two parts, and are one, in the place of the one that came first. */
+    @Test
+    fun aLayoutFromBeforeHasTheNotesAndTheListsInOnePart() {
+        fun order(stored: String) = HomeLayout.parse(order = stored, hidden = null).order.map { it.name }
+        assertEquals(
+            listOf("QUICK", "NOTES_AND_LISTS", "UPCOMING", "STATS"),
+            order("QUICK,NOTES,UPCOMING,LISTS,STATS,SUGGESTED").take(4),
+        )
+        assertEquals(listOf("NOTES_AND_LISTS", "UPCOMING"), order("LISTS,UPCOMING,NOTES").take(2))
+        fun hidden(stored: String) = HomeLayout.parse(order = null, hidden = stored).hidden.map { it.name }
+        assertEquals("one of them was wanted", emptyList<String>(), hidden("NOTES"))
+        assertEquals("one of them was wanted", listOf("STATS"), hidden("LISTS,STATS"))
+        assertEquals("neither was", listOf("NOTES_AND_LISTS"), hidden("LISTS,NOTES"))
     }
 
     @Test

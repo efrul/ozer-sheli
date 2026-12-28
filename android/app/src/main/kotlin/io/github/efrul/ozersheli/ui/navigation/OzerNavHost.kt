@@ -117,7 +117,6 @@ import io.github.efrul.ozersheli.ui.home.HomeSetupDestination
 import io.github.efrul.ozersheli.ui.home.HomeViewModel
 import io.github.efrul.ozersheli.ui.home.SuggestionsDestination
 import io.github.efrul.ozersheli.ui.icons.PhoneIconsDestination
-import io.github.efrul.ozersheli.ui.lists.ListDestination
 import io.github.efrul.ozersheli.ui.minyan.MinyanimDestination
 import io.github.efrul.ozersheli.ui.minyan.ShulDestination
 import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
@@ -220,13 +219,14 @@ fun OzerNavHost(
             val id by produceState(route.id.takeIf { it != ListRoute.SHOPPING }) {
                 if (value == null) value = graph.shoppingListId(context)
             }
-            ListDestination(
+            NoteEditorDestination(
                 graph,
                 id ?: return@composable,
                 onBack = { nav.navigateUp() },
-                onGone = { nav.navigate(ListsRoute()) { popUpTo<ListRoute> { inclusive = true } } },
-                focusAdd = route.focusAdd,
+                onOpen = { nav.navigate(NoteRoute(it)) },
+                add = route.focusAdd,
                 dictate = route.dictate,
+                onGone = { nav.navigate(ListsRoute()) { popUpTo<ListRoute> { inclusive = true } } },
             )
         }
         composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
@@ -412,7 +412,7 @@ private fun NotesAndLists(
     graph,
     onOpen = { nav.navigate(NoteRoute(it.id)) },
     onNew = { nav.navigate(NoteRoute()) },
-    onOpenList = { id, add -> nav.navigate(ListRoute(id, focusAdd = add)) },
+    onAdd = { id -> nav.navigate(ListRoute(id, focusAdd = true)) },
     onBack = { nav.navigateUp() },
     home = home,
     create = create,
@@ -599,9 +599,8 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onOpenReminder = { nav.navigate(RemindersRoute(id = it)) },
             onCompleteReminder = { reminders.complete(it.id, it.at) },
             onNewReminder = { nav.navigate(RemindersRoute(create = true)) },
-            onOpenLists = { nav.navigate(ListsRoute()) },
-            onOpenList = { nav.navigate(ListRoute(it)) },
             onAddToList = { nav.navigate(ListRoute(it, focusAdd = true)) },
+            onCheckRow = { row -> scope.launch { graph.lists.setDone(row.id, !row.done) } },
             onNewList = { nav.navigate(ListsRoute(create = true)) },
             onOpenNotes = { nav.navigate(NotesRoute) },
             onOpenNote = { nav.navigate(NoteRoute(it)) },

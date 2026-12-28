@@ -29,6 +29,7 @@ class Backup internal constructor(internal val content: JsonObject) {
 
     internal val tables: Map<String, List<JsonObject>> = (content[TABLES] as? JsonObject).orEmpty()
         .mapValues { (_, rows) -> (rows as? JsonArray).orEmpty().filterIsInstance<JsonObject>() }
+        .let(::withListsAsNotes)
 
     internal val settings: JsonObject? = content[SETTINGS] as? JsonObject
 
@@ -36,8 +37,9 @@ class Backup internal constructor(internal val content: JsonObject) {
     internal val nfcTags: Map<String, String>? = (content[NFC_TAGS] as? JsonObject)
         ?.mapNotNull { (id, name) -> name.text()?.let { id to it } }?.toMap()
 
-    val notes: Int get() = count("notes")
-    val lists: Int get() = count("lists")
+    /** The notes that are not lists, and those that are. */
+    val notes: Int get() = count(NOTES) - lists
+    val lists: Int get() = tables[NOTES].orEmpty().count { (it["checklist"] as? JsonPrimitive)?.intOrNull == 1 }
     val reminders: Int get() = count("reminders")
     val events: Int get() = count("events")
     val automations: Int get() = count("automations")
@@ -56,6 +58,8 @@ class Backup internal constructor(internal val content: JsonObject) {
         internal const val TABLES = "tables"
         internal const val SETTINGS = "settings"
         internal const val NFC_TAGS = "nfc_tags"
+
+        internal const val NOTES = "notes"
 
         private val JSON = Json { prettyPrint = true }
 

@@ -13,8 +13,8 @@ import java.io.Serializable
  * A note. [color] is a note-tint id from the design system ("primary", "yellow"…), so it follows the preset.
  *
  * Since version 7 (docs/design/screens.md §4): [checklist] shows it as a checklist, whose rows are its [NoteItem]s (the
- * body stays, above them); [reminderId] is the reminder set on it, which goes back to null when that reminder is
- * deleted. Its labels are [NoteLabel] rows.
+ * body stays, above them); since version 12 every list is such a note, and its name is the [title] ([TaskList]).
+ * [reminderId] is the reminder set on it, which goes back to null when that reminder is deleted. Its labels are [NoteLabel] rows.
  */
 @Entity(
     tableName = "notes",
@@ -44,7 +44,10 @@ data class Note(
     val deletedAt: Long? = null,
 )
 
-/** A row of a note in checklist mode (since version 7). Goes with its note. */
+/**
+ * A row of a checklist (since version 7), an item of a list. Goes with its note. [quantity] and [createdAt] since version
+ * 12: before it lists had items of their own.
+ */
 @Entity(
     tableName = "note_items",
     foreignKeys = [
@@ -62,8 +65,22 @@ data class NoteItem(
     val noteId: Long,
     val text: String,
     val done: Boolean = false,
+    /** Its place among all the rows, also while it is checked: taking the mark away puts it back there. */
     val position: Int = 0,
+    /** How much of it, in its written form ("×2", "10", "1 ק״ג"), shown at the side of the row; see `ItemQuantity`. */
+    val quantity: String? = null,
+    @ColumnInfo(defaultValue = "0") val createdAt: Long = 0,
 )
+
+/** A note with its rows, in no order ([asShown]). */
+data class NoteWithItems(
+    @Embedded val note: Note,
+    @Relation(parentColumn = "id", entityColumn = "noteId")
+    val items: List<NoteItem>,
+)
+
+/** The rows as they are shown: those that are checked under the others, and each part in its order. */
+fun List<NoteItem>.asShown(): List<NoteItem> = sortedWith(compareBy(NoteItem::done, NoteItem::position, NoteItem::id))
 
 /**
  * A label on a note ("עבודה", "מתכונים"), one row per note and label (since version 7). [label] is kept as it was
@@ -149,63 +166,57 @@ data class Reminder(
     }
 }
 
-/** A user list ("קניות", "מטלות"). Named TaskList to avoid clashing with kotlin.collections.List. */
-@Entity(tableName = "lists", indices = [Index("name")])
+/**
+ * A list ("קניות", "מטלות"): a [Note] that is a checklist, as what works with lists sees it. Until version 12 lists had
+ * a table of their own ([FormerLists]). Named TaskList to avoid clashing with kotlin.collections.List.
+ */
 data class TaskList(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val id: Long = 0,
+    /** The title of the note, which may be blank. */
     val name: String,
-    val icon: String? = null,
     val pinned: Boolean = false,
-    val position: Int = 0,
-    val createdAt: Long,
+    val createdAt: Long = 0,
+    /** When something was written in it; a check is not that. */
+    val updatedAt: Long = createdAt,
 )
 
-@Entity(
-    tableName = "list_items",
-    foreignKeys = [
-        ForeignKey(
-            entity = TaskList::class,
-            parentColumns = ["id"],
-            childColumns = ["listId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-    ],
-    indices = [Index("listId")],
-)
-data class ListItem(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val listId: Long,
-    val text: String,
-    val done: Boolean = false,
-    val position: Int = 0,
-    val createdAt: Long,
-    /** How much of it, in its written form ("×2", "10", "1 ק״ג"), shown at the side of the row; see `ItemQuantity`. */
-    val quantity: String? = null,
-)
+/** An item of a list is a row of a checklist, whose `noteId` is the list. */
+typealias ListItem = NoteItem
+
+/** The ids that lists had while they were a table of their own, which widgets, icons and backups may still hold. */
+object FormerLists {
+    /** Above every note there was: the lists went after the notes, with their numbers and their order. */
+    const val FIRST = 1_000_000L
+
+    /** The note that the list [id] is since version 12. */
+    fun noteId(id: Long): Long = if (id in 0 until FIRST) FIRST + id else id
+
+    /** The id that [noteId] had as a list, or null for one that never was. */
+    fun formerId(noteId: Long): Long? = (noteId - FIRST).takeIf { it in 1 until FIRST }
+}
 
 data class TaskListWithItems(
     @Embedded val list: TaskList,
-    @Relation(parentColumn = "id", entityColumn = "listId")
+    @Relation(entity = NoteItem::class, parentColumn = "id", entityColumn = "noteId")
     val items: List<ListItem>,
 ) {
-    /** The items in their order. One that is checked stays in its place among the others. */
-    val sortedItems: List<ListItem> get() = items.sortedWith(compareBy(ListItem::position, ListItem::id))
+    /** The items as they are shown: the checked ones under the others. */
+    val sortedItems: List<ListItem> get() = items.asShown()
 }
 
-/** A list with its progress, for the dashboard and the lists overview. */
+/** A list with how many items it has and how many of them are checked, to choose it by. */
 data class ListSummary(
     val id: Long,
-    val name: String,
-    val icon: String?,
+    /** The name it was given, which may be blank. */
+    val title: String,
     val pinned: Boolean,
     @ColumnInfo(name = "total") val total: Int,
     @ColumnInfo(name = "doneCount") val doneCount: Int,
+    /** Its first item, by which one without a name is known. */
+    val firstItem: String? = null,
 ) {
-    val progress: Float get() = if (total == 0) 0f else doneCount.toFloat() / total
+    val name: String get() = title.ifBlank { firstItem.orEmpty() }
 }
-
-/** An open item's text, for the items line of a list card (the design review, D18). */
-data class OpenListItem(val listId: Long, val text: String)
 
 /**
  * One handled request: what was said, how it was understood, how it ended, and what the assistant answered

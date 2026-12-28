@@ -52,6 +52,7 @@ import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.backup.Backups
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.AskedStops
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
@@ -741,13 +742,17 @@ open class AppGraph(
     /** The bus stops that were asked about, by their names. */
     val askedStops: AskedStops by lazy { AskedStops(context.askedStopsDataStore) }
 
+    /** The titles that the lists among [this] were given, or those of the other notes. */
+    private fun List<Note>.titles(lists: Boolean): List<String> =
+        filter { it.checklist == lists && it.title.isNotBlank() }.map { it.title }
+
     /** The names of what the phone has, for "תפעילו את …" (U64), "תוסיפו ל…" and for a name alone. */
     private val knownNames: KnownNamesIndex by lazy {
         KnownNamesIndex(
             kept = mapOf(
                 Known.AUTOMATIONS to automations.automations.map { list -> list.flatMap(KnownNamesIndex::called) },
-                Known.LISTS to lists.summaries.map { all -> KnownNamesIndex.withoutArticle(all.map { it.name }) },
-                Known.NOTES to notes.notes.map { all -> KnownNamesIndex.ofNotes(all.map { it.title }) },
+                Known.LISTS to notes.notes.map { KnownNamesIndex.withoutArticle(it.titles(lists = true)) },
+                Known.NOTES to notes.notes.map { KnownNamesIndex.ofNotes(it.titles(lists = false)) },
                 Known.STOPS to askedStops.names,
                 Known.ARTISTS to musicNames.shown,
             ),

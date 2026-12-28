@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.repo.HebrewText
+import io.github.efrul.ozersheli.data.repo.ItemQuantity
+import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
@@ -50,9 +52,10 @@ class NotesCreate(private val notes: NotesRepository) : Builtin {
 
 /**
  * `notes.append`: `text` and the note — `id`, or `note` (a title or words from it, "המתכון", or "האחרון" for the one
- * written last); without one, the most recently edited note → `id`, `title`, `text`. Undo restores the previous text.
+ * written last); without one, the most recently edited note that is not a list → `id`, `title`, `text`. In a list the
+ * text is split into items, as `lists.add` does it. Undo takes back what was added.
  */
-class NotesAppend(private val notes: NotesRepository) : Builtin {
+class NotesAppend(private val notes: NotesRepository, private val lists: ListsRepository) : Builtin {
     override val id = "notes.append"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
@@ -60,17 +63,18 @@ class NotesAppend(private val notes: NotesRepository) : Builtin {
         val target = Args.long(args, "id")?.let { notes.get(it) }
             ?: Args.string(args, "note")?.let { if (saysLast(it)) notes.latest() else notes.findByTitle(it) }
             ?: Args.string(args, "title")?.let { notes.findByTitle(it) }
-            ?: if (args["note"] == null && args["title"] == null) notes.search("").firstOrNull() else null
+            ?: if (args["note"] == null && args["title"] == null) lastEdited() else null
         target ?: return BuiltinResult.fail("note not found")
         if (context.dryRun) return BuiltinResult(data = target.toData())
-        val rows = notes.items(target.id).sortedBy { it.position }
+        if (target.checklist) {
+            val added = lists.addItems(target.id, ItemSplitter.split(text))
+            return BuiltinResult(data = target.toData(), undo = { lists.removeItems(added) })
+        }
         val updated = notes.append(target.id, text) ?: return BuiltinResult.fail("note not found")
-        return BuiltinResult(data = updated.toData(), undo = {
-            // A checklist got a row, and not a line of its text.
-            if (target.checklist) with(target) { notes.write(id, title, body, color, pinned, rows) }
-            notes.restore(target)
-        })
+        return BuiltinResult(data = updated.toData(), undo = { notes.restore(target) })
     }
+
+    private suspend fun lastEdited(): Note? = notes.search("").firstOrNull { !it.checklist }
 }
 
 /** "האחרון", "הפתק האחרון": the note written last, rather than one with that word in it (U68). */
@@ -95,7 +99,8 @@ class NotesDelete(private val notes: NotesRepository, private val trash: NoteTra
         val note = Args.string(args, "note")
         val target = Args.long(args, "id")?.let { notes.get(it) }
             ?: note?.takeIf(::saysLast)?.let { notes.latest() }
-            ?: note?.let { notes.findByTitle(it) ?: notes.search(it).firstOrNull() }
+            // An item of a list by that name is not the list: only its title names it.
+            ?: note?.let { said -> notes.findByTitle(said) ?: notes.search(said).firstOrNull { !it.checklist } }
             ?: return BuiltinResult.fail("note not found")
         if (context.dryRun) return BuiltinResult(data = target.toData())
         val thrown = trash.throwOut(listOf(target.id))
@@ -106,14 +111,16 @@ class NotesDelete(private val notes: NotesRepository, private val trash: NoteTra
 /**
  * `notes.search`: `query` → `count`, `items` (id, title, text), and `summary` when something was found ("מצאתי 2
  * פתקים: …"); without `summary` the tool's `default` text is said. Without `query` ("הצג את הפתקים"), every note,
- * the latest first, and a `summary` that counts them ("יש 5 פתקים. האחרונים: …", or "אין עדיין פתקים.").
+ * the latest first, without the lists (`lists.all`), and a `summary` that counts them ("יש 5 פתקים. האחרונים: …", or
+ * "אין עדיין פתקים.").
  */
 class NotesSearch(private val notes: NotesRepository) : Builtin {
     override val id = "notes.search"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val query = Args.string(args, "query")
-        val found = notes.search(query.orEmpty())
+        val all = notes.search(query.orEmpty())
+        val found = if (query == null) all.filterNot { it.checklist } else all.sortedBy { it.checklist }
         val data = mutableMapOf<String, Any?>("count" to found.size, "items" to found.map { it.toData() })
         val names = found.take(3).map { nameOf(it) }
         data["summary"] = when {
@@ -137,7 +144,7 @@ class NotesSearch(private val notes: NotesRepository) : Builtin {
     private suspend fun nameOf(note: Note): String {
         if (note.title.isNotBlank()) return note.title
         val line = note.body.lineSequence().firstOrNull { it.isNotBlank() }
-            ?: notes.items(note.id).firstOrNull { it.text.isNotBlank() }?.text
+            ?: notes.items(note.id).firstOrNull { it.text.isNotBlank() }?.let(ItemQuantity::inline)
             ?: return "פתק ריק"
         return line.trim().let { if (it.length <= MAX_NAME) it else it.take(MAX_NAME).substringBeforeLast(' ') + "…" }
     }
@@ -162,12 +169,12 @@ class NotesRead(private val notes: NotesRepository) : Builtin {
         val note = when {
             asked != null -> notes.get(asked)
             said == null || saysLast(said) -> notes.latest()
-            else -> notes.findByTitle(said) ?: notes.search(said).firstOrNull()
+            else -> notes.findByTitle(said) ?: notes.search(said).minByOrNull { it.checklist }
         } ?: return BuiltinResult.fail("note not found")
         val rows = if (note.checklist) notes.items(note.id).filter { it.text.isNotBlank() } else emptyList()
         val left = rows.filterNot { it.done }
         val body = when {
-            left.isNotEmpty() -> hebrewJoin(left.map { it.text.trim() })
+            left.isNotEmpty() -> hebrewJoin(left.map(ItemQuantity::inline))
             rows.isNotEmpty() -> "הכול מסומן."
             else -> note.body.trim()
         }

@@ -285,10 +285,9 @@
     <string name="home_upcoming">הבא בתור</string>
     <string name="home_upcoming_empty">אין תזכורות קרובות.</string>
     <string name="home_new_reminder">תזכורת חדשה</string>
-    <string name="home_lists">רשימות</string>
     <string name="home_new_list">רשימה חדשה</string>
-    <string name="home_notes">פתקים</string>
-    <string name="home_notes_empty">אין עדיין פתקים. אפשר לבקש: „פתק: לקנות פרחים”.</string>
+    <string name="home_notes">פתקים ורשימות</string>
+    <string name="home_notes_empty">אין עדיין פתקים ורשימות. אפשר לבקש: „פתק: לקנות פרחים”, „להוסיף חלב לקניות”.</string>
     <string name="home_new_note">פתק חדש</string>
     <string name="home_stats">נתונים</string>
     <string name="home_stats_pick_hint">הסדר משתנה בגרירה.</string>
@@ -360,6 +359,7 @@
     <!-- The note editor's checklist, reminder, labels and dictation (screens.md §4) -->
     <string name="note_checklist_on">רשימת סימון</string>
     <string name="note_checklist_off">בלי רשימת סימון</string>
+    <string name="note_unnamed_list">רשימה</string>
     <string name="note_item_new">פריט חדש</string>
     <string name="note_item_delete">מחיקת \"%1$s\"</string>
     <string name="note_item_done">סומן</string>
@@ -550,36 +550,15 @@
     <string name="lists_new">רשימה חדשה</string>
     <string name="lists_empty_title">אין עדיין רשימות</string>
     <string name="lists_empty_body">אפשר ליצור רשימה כאן, או לבקש מהעוזר: „להוסיף חלב לקניות”.</string>
-    <string name="list_progress_description">%1$d מתוך %2$d סומנו</string>
-    <string name="list_card_items_more">%1$s ועוד %2$d</string>
     <string name="list_card_add">הוספה ל%1$s</string>
-    <string name="list_share_header">%1$s:</string>
-    <string name="list_share">שיתוף</string>
     <string name="list_clear_done">ניקוי המסומנים</string>
     <string name="list_more">עוד אפשרויות</string>
     <string name="list_rename">שינוי שם</string>
-    <string name="list_pin">הצמדה ללוח</string>
-    <string name="list_unpin">ביטול ההצמדה</string>
-    <string name="list_delete">מחיקת הרשימה</string>
     <string name="list_empty_title">הרשימה ריקה</string>
     <string name="list_empty_body">אפשר להוסיף פריטים בשורה שלמעלה, כמה בבת אחת עם פסיקים, או בדיבור.</string>
-    <string name="list_all_done">הכול סומן</string>
     <string name="list_item_checked">סימנתי את „%1$s”</string>
     <string name="list_item_unchecked">ביטלתי את הסימון של „%1$s”</string>
-    <string name="list_done_header">סומנו (%1$d)</string>
-    <string name="list_delete_title">למחוק את הרשימה?</string>
-    <string name="list_delete_body">הרשימה וכל הפריטים שבה יימחקו מהמכשיר.</string>
-    <plurals name="lists_delete_title">
-        <item quantity="one">למחוק את הרשימה?</item>
-        <item quantity="two">למחוק שתי רשימות?</item>
-        <item quantity="other">למחוק %1$d רשימות?</item>
-    </plurals>
-    <plurals name="lists_delete_body">
-        <item quantity="one">הרשימה וכל הפריטים שבה יימחקו מהמכשיר.</item>
-        <item quantity="two">הרשימות וכל הפריטים שבהן יימחקו מהמכשיר.</item>
-        <item quantity="other">הרשימות וכל הפריטים שבהן יימחקו מהמכשיר.</item>
-    </plurals>
-    <string name="lists_delete_notes_too">הפתקים שנבחרו יעברו לאשפה.</string>
+    <string name="list_done_header">מסומנים (%1$d)</string>
     <string name="list_item_remove">הסרת „%1$s”</string>
     <string name="list_item_removed">הסרתי את „%1$s”</string>
     <string name="list_item_move_up">הזזה למעלה</string>
@@ -588,6 +567,7 @@
     <string name="list_add_item">הוספת פריט</string>
     <string name="list_tool_quantity">שינוי כמויות</string>
     <string name="list_tool_select">בחירת כמה פריטים</string>
+    <string name="list_tool_write">כתיבה בשורות</string>
     <string name="list_tool_uncheck">ביטול כל הסימונים</string>
     <string name="list_check">סימון</string>
     <string name="list_uncheck">ביטול הסימון</string>

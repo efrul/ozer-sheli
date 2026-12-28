@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.backup.Backup
 import io.github.efrul.ozersheli.data.backup.Backups
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.FormerLists
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
@@ -89,7 +90,8 @@ class BackupsTest {
         to.notes.create("פתק אחר", "שהיה שם קודם")
 
         val backup = read(from.backups.make().text())
-        assertEquals(listOf(1, 1, clock.instant()), listOf(backup.notes, backup.reminders, backup.madeAt))
+        assertEquals(listOf(0, 1, 1), listOf(backup.notes, backup.lists, backup.reminders))
+        assertEquals(clock.instant(), backup.madeAt)
         to.backups.restore(backup)
 
         assertEquals(from.notes.get(listOf(note.id)), to.notes.search(""))
@@ -232,10 +234,45 @@ class BackupsTest {
     fun `an older backup without a column or a table fits`() = runBlocking {
         val old = """{"format": "ozer-backup/1", "database": 6, "tables": {"notes": [
             {"id": 5, "title": "ישן", "createdAt": 1, "updatedAt": 2, "gone": "x"}]}}"""
-        to.lists.createList("קניות")
+        val reminder = to.reminders.create("לקחת תרופה", clock.instant())
         to.backups.restore(read(old))
         assertEquals(listOf(5L), to.notes.search("").map { it.id })
-        assertEquals("what the file does not know stays", 1, to.lists.allLists().size)
+        assertEquals("what the file does not know stays", reminder, to.reminders.get(reminder.id))
+    }
+
+    @Test
+    fun `the lists of an older backup are notes now, with all of their items`() = runBlocking {
+        val old = """{"format": "ozer-backup/1", "database": 11, "tables": {
+            "notes": [{"id": 2, "title": "לחופשה", "body": "", "pinned": 0, "createdAt": 1, "updatedAt": 2, "checklist": 1},
+                {"id": 3, "title": "מתכון", "body": "קמח", "pinned": 0, "createdAt": 1, "updatedAt": 2, "checklist": 0}],
+            "note_items": [{"id": 5, "noteId": 2, "text": "כובע", "done": 0, "position": 0}],
+            "lists": [{"id": 2, "name": "קניות", "icon": "cart", "pinned": 1, "position": 0, "createdAt": 7},
+                {"id": 6, "name": "ריקה", "icon": null, "pinned": 0, "position": 1, "createdAt": 8}],
+            "list_items": [
+                {"id": 5, "listId": 2, "text": "חלב", "done": 0, "position": 1, "createdAt": 30, "quantity": "×2"},
+                {"id": 9, "listId": 2, "text": "לחם", "done": 1, "position": 0, "createdAt": 40, "quantity": null}]}}"""
+        val backup = read(old)
+        assertEquals(listOf(1, 3), listOf(backup.notes, backup.lists))
+        to.lists.createList("שהייתה כאן קודם")
+        to.backups.restore(backup)
+        val shopping = to.lists.findList("קניות")!!
+        assertEquals(FormerLists.noteId(2), shopping.id)
+        assertEquals(listOf(true, 7L, 40L), shopping.run { listOf(pinned, createdAt, updatedAt) })
+        val items = to.lists.get(shopping.id)!!.items.sortedBy { it.position }
+        assertEquals(listOf("לחם", "חלב"), items.map { it.text })
+        assertEquals(listOf(true to null, false to "×2"), items.map { it.done to it.quantity })
+        assertEquals(listOf("כובע"), to.notes.items(2).map { it.text })
+        assertEquals(setOf("קניות", "ריקה", "לחופשה"), to.lists.allLists().map { it.name }.toSet())
+        assertEquals("קמח", to.notes.get(3)!!.body)
+    }
+
+    @Test
+    fun `lists come back with their quantities, checks and order`() = runBlocking {
+        val list = from.lists.createList("קניות")
+        val (milk) = from.lists.addItems(list.id, listOf("2 חלב", "לחם"))
+        from.lists.setDone(milk.id, true)
+        to.backups.restore(read(from.backups.make().text()))
+        assertEquals(from.lists.get(list.id), to.lists.get(list.id))
     }
 
     @Test

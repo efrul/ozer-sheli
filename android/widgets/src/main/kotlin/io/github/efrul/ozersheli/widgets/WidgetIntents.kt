@@ -7,6 +7,7 @@ import android.provider.CalendarContract
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.AppScreen
+import io.github.efrul.ozersheli.data.model.FormerLists
 import java.time.LocalDate
 
 /**
@@ -53,9 +54,14 @@ object WidgetIntents {
 
     const val EXTRA_MODE = "io.github.efrul.ozersheli.extra.MODE"
     const val EXTRA_SOURCE = "io.github.efrul.ozersheli.extra.SOURCE"
+
+    /**
+     * With [ACTION_OPEN_LIST], in an icon or a widget from before the lists were notes: the id that the list had then
+     * ([FormerLists]). Now a list is opened by [EXTRA_NOTE_ID].
+     */
     const val EXTRA_LIST_ID = "io.github.efrul.ozersheli.extra.LIST_ID"
 
-    /** In place of a list's id in [EXTRA_LIST_ID]: the shopping list, which the app finds by its name, or makes. */
+    /** In place of an id in [EXTRA_LIST_ID]: the shopping list, which the app finds by its name, or makes. */
     const val SHOPPING_LIST = -2L
     const val EXTRA_FOCUS_ADD = "io.github.efrul.ozersheli.extra.FOCUS_ADD"
     const val EXTRA_NOTE_ID = "io.github.efrul.ozersheli.extra.NOTE_ID"
@@ -170,11 +176,21 @@ object WidgetIntents {
         }
     }
 
+    /** The note of the list that an [openList] intent opens, also one from before the lists were notes; 0 for none. */
+    fun listOf(intent: Intent): Long = intent.getLongExtra(EXTRA_NOTE_ID, 0L).takeIf { it > 0 }
+        ?: intent.getLongExtra(EXTRA_LIST_ID, 0L).let { if (it > 0) FormerLists.noteId(it) else it.coerceAtMost(0L) }
+
     /** Opens a list, ready to add to it by the keyboard ([focusAdd]) or by voice ([dictate]). */
     fun openList(context: Context, listId: Long?, focusAdd: Boolean = false, dictate: Boolean = false): Intent =
         Intent(ACTION_OPEN_LIST)
             .setPackage(context.packageName)
-            .apply { if (listId != null) putExtra(EXTRA_LIST_ID, listId) }
+            .apply {
+                when (listId) {
+                    null -> Unit
+                    SHOPPING_LIST -> putExtra(EXTRA_LIST_ID, SHOPPING_LIST)
+                    else -> putExtra(EXTRA_NOTE_ID, listId)
+                }
+            }
             .putExtra(EXTRA_FOCUS_ADD, focusAdd)
             .apply { if (dictate) putExtra(EXTRA_DICTATE, true) }
             .toScreen()

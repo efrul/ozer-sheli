@@ -37,7 +37,7 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.config.CaptureAction
 import io.github.efrul.ozersheli.widgets.config.WidgetKind
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
-import io.github.efrul.ozersheli.widgets.list.target
+import io.github.efrul.ozersheli.widgets.list.main
 import io.github.efrul.ozersheli.widgets.style.CellGrid
 import io.github.efrul.ozersheli.widgets.style.ItemSurface
 import io.github.efrul.ozersheli.widgets.style.TileContent
@@ -100,7 +100,7 @@ internal enum class Capture(@DrawableRes val icon: Int, @StringRes val label: In
     fun intent(context: Context, lists: List<ListSummary>): Intent = when (this) {
         NOTE -> WidgetIntents.openNote(context, noteId = null)
         REMINDER -> WidgetIntents.openReminders(context, create = true)
-        LIST -> WidgetIntents.openList(context, lists.target(null)?.id, focusAdd = true)
+        LIST -> WidgetIntents.openList(context, lists.main()?.id, focusAdd = true)
         VOICE -> WidgetIntents.openAssistant(context, WidgetIntents.MODE_LISTEN)
     }
 }

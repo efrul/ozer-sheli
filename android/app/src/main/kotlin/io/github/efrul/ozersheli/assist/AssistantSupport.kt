@@ -68,7 +68,7 @@ suspend fun AppGraph.speechBiasing(): List<String> = SpeechHints.merge(
         saidCommands.all().flatMap { it.phrases } + personalActions.all().map { it.label } +
             hearing.all().map { it.meant }
     },
-    lists = hint { lists.allLists().map { it.name } },
+    lists = hint { lists.allLists().map { it.name }.filter { it.isNotBlank() } },
     places = hint { settings.places.first().filter { it.isKnown }.map { it.words.name } },
     contacts = hint { SpeechHints.contactNames(context) },
     apps = hint { appIndex.all().flatMap { listOf(it.label) + it.aliases } },

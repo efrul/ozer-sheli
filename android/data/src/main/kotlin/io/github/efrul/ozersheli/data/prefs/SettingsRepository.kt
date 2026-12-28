@@ -31,9 +31,10 @@ enum class HomeZmanChip { NEXT, CANDLES, OFF }
 
 /**
  * The dashboard's sections that can be moved or hidden (docs/design/screens.md §1 and §10), in their default order.
- * [QUICK] ("גישה מהירה", U19) came in 0.5, and goes right after [SUGGESTED].
+ * [QUICK] ("גישה מהירה", U19) came in 0.5, and goes right after [SUGGESTED]. The notes and the lists were two sections
+ * until 0.6 ([HomeLayout.FORMER]).
  */
-enum class HomeSection { SUGGESTED, QUICK, UPCOMING, LISTS, NOTES, STATS, AUTOMATIONS }
+enum class HomeSection { SUGGESTED, QUICK, UPCOMING, NOTES_AND_LISTS, STATS, AUTOMATIONS }
 
 /** The order of the dashboard's sections and which of them are hidden ("סידור הלוח", docs/design/screens.md §1). */
 data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hidden: Set<HomeSection> = emptySet()) {
@@ -41,12 +42,18 @@ data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hi
     val visible: List<HomeSection> get() = order.filter { it !in hidden }
 
     companion object {
-        /** Reads the stored names: unknown ones are dropped, and sections added later go at the end, shown. */
+        /** The sections that are [HomeSection.NOTES_AND_LISTS] since 0.6, as a layout that was saved before it has them. */
+        private val FORMER = setOf("LISTS", "NOTES")
+
+        /**
+         * Reads the stored names: unknown ones are dropped, and sections added later go at the end, shown. The notes and
+         * the lists are where the first of them was, and hidden when both were.
+         */
         fun parse(order: String?, hidden: String?): HomeLayout {
-            fun names(value: String?) = value.orEmpty().split(',').mapNotNull { name ->
-                HomeSection.entries.firstOrNull { it.name == name }
-            }
-            val stored = names(order).distinct().let { names ->
+            fun names(value: String?) = value.orEmpty().split(',')
+            fun section(name: String) =
+                if (name in FORMER) HomeSection.NOTES_AND_LISTS else HomeSection.entries.firstOrNull { it.name == name }
+            val stored = names(order).mapNotNull(::section).distinct().let { names ->
                 // A layout stored before "גישה מהירה" gets it right after "מתאים לעכשיו", where the actions were.
                 val after = names.indexOf(HomeSection.SUGGESTED)
                 if (HomeSection.QUICK in names || after < 0) {
@@ -55,11 +62,10 @@ data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hi
                     names.take(after + 1) + HomeSection.QUICK + names.drop(after + 1)
                 }
             }
+            val away = names(hidden)
             return HomeLayout(
-                order = stored + HomeSection.entries.filter {
-                    it !in stored
-                },
-                hidden = names(hidden).toSet(),
+                order = stored + HomeSection.entries.filter { it !in stored },
+                hidden = away.filter { it !in FORMER || away.containsAll(FORMER) }.mapNotNull(::section).toSet(),
             )
         }
     }

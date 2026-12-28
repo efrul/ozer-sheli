@@ -2,7 +2,10 @@ package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -18,16 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
-import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
-import io.github.efrul.ozersheli.stt.SpeechEvent
-import io.github.efrul.ozersheli.stt.SpeechPort
-import io.github.efrul.ozersheli.ui.common.Dictation
-import io.github.efrul.ozersheli.ui.common.DictationHost
-import io.github.efrul.ozersheli.ui.lists.DRAG_HANDLE_TAG
-import io.github.efrul.ozersheli.ui.lists.ListActions
-import io.github.efrul.ozersheli.ui.lists.ListScreen
-import io.github.efrul.ozersheli.ui.lists.ListUiState
 import io.github.efrul.ozersheli.ui.lists.QUANTITY_TAG
 import io.github.efrul.ozersheli.ui.notes.NoteDraft
 import io.github.efrul.ozersheli.ui.notes.NoteEditorActions
@@ -35,6 +29,7 @@ import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
 import io.github.efrul.ozersheli.ui.notes.NotesFilter
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesUiState
+import io.github.efrul.ozersheli.ui.notes.ROW_HANDLE_TAG
 import io.github.efrul.ozersheli.ui.notes.Written
 import org.junit.Rule
 import org.junit.Test
@@ -97,7 +92,7 @@ class NotesListsScreenshotTest {
     @Test
     fun notesChosen() {
         compose.setThemed { Notes(NotesFilter.Notes) }
-        compose.onNodeWithText("שקשוקה").performTouchInput { longClick() }
+        compose.onNodeWithText("מתכון לעוגיות").performTouchInput { longClick() }
         compose.onNodeWithText(SampleData.notes[0].title).performClick()
         compose.captureScreen("notes_chosen")
         compose.onNodeWithContentDescription("צבע").performClick()
@@ -108,7 +103,7 @@ class NotesListsScreenshotTest {
     @Test
     fun notesChosenLabels() {
         compose.setThemed { Notes(NotesFilter.Notes) }
-        compose.onNodeWithText("שקשוקה").performTouchInput { longClick() }
+        compose.onNodeWithText("מתכון לעוגיות").performTouchInput { longClick() }
         compose.onNodeWithText(SampleData.notes[0].title).performClick()
         compose.onNodeWithContentDescription("תוויות").performClick()
         compose.captureScreen("notes_labels")
@@ -174,7 +169,7 @@ class NotesListsScreenshotTest {
     @Test
     fun shoppingListDragged() {
         compose.setThemed { Lists() }
-        compose.onAllNodesWithTag(DRAG_HANDLE_TAG, useUnmergedTree = true).onFirst().performTouchInput { down(center) }
+        compose.onAllNodesWithTag(ROW_HANDLE_TAG, useUnmergedTree = true).onFirst().performTouchInput { down(center) }
         repeat(6) {
             compose.onRoot().performTouchInput { moveBy(Offset(0f, 14.dp.toPx())) }
             compose.waitForIdle()
@@ -202,33 +197,29 @@ class NotesListsScreenshotTest {
 
     @Test
     fun listWithNothing() = compose.capture("list_empty") {
-        val empty = TaskListWithItems(SampleData.shopping.list, emptyList())
-        ListScreen(ListUiState(empty, loading = false), ListActions())
+        ListPage(SampleData.shopping.copy(items = emptyList()).asDraft())
     }
 
     @Composable
     private fun Lists(heard: String? = null) {
-        val dictation: Dictation = remember { dictation(heard) }
-        val state = ListUiState(SampleData.shopping, SampleData.otherLists.map { it.list }, loading = false)
-        ListScreen(state, ListActions(), dictation = DictationHost(dictation, toggle = {}))
+        val initial = SampleData.shopping.asDraft()
+        var draft by remember { mutableStateOf(initial) }
+        ListPage(draft, heard) { draft = it(draft) }
     }
 
-    private fun dictation(heard: String?): Dictation {
-        val dictation = Dictation(Hearing(heard.orEmpty()), onText = {})
-        if (heard != null) dictation.listen()
-        return dictation
-    }
-
-    /** Has heard [words], and goes on listening. */
-    private class Hearing(private val words: String) : SpeechPort {
-        override fun start(biasing: List<String>, onEvent: (SpeechEvent) -> Unit) = onEvent(SpeechEvent.Partial(words))
-
-        override fun stop() = Unit
-
-        override fun cancel() = Unit
-
-        override fun release() = Unit
-    }
+    @Composable
+    private fun ListPage(draft: NoteDraft, heard: String? = null, onChange: ((NoteDraft) -> NoteDraft) -> Unit = {}) =
+        NoteEditorScreen(
+            draft = draft,
+            actions = object : NoteEditorActions {
+                override fun change(transform: (NoteDraft) -> NoteDraft) = onChange(transform)
+            },
+            now = SampleData.now,
+            zone = SampleData.zone,
+            otherLists = SampleData.summaries.drop(1),
+            heard = heard,
+            level = { 0.5f },
+        )
 
     // The same, on the mini phone, and the note editor.
 
@@ -344,9 +335,13 @@ class NotesListsScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneNoteEditorWriting() {
-        compose.setThemed { ColoredNote("orange", before = Written(CHECKLIST.title, checklist = true)) }
+        val note = coloredNote("orange", before = Written(CHECKLIST.title, checklist = true))
+        compose.setThemed {
+            var draft by remember { mutableStateOf(note) }
+            ListPage(draft) { draft = it(draft) }
+        }
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText("4 ביצים").performClick()
+        compose.onNodeWithContentDescription("כתיבה בשורות").performClick()
         compose.mainClock.advanceTimeBy(1_000)
         compose.captureRoot("note_editor_writing")
     }
@@ -357,21 +352,18 @@ class NotesListsScreenshotTest {
     fun miniPhoneNoteEditorTrashed() = compose.capture("note_editor_trashed") { ColoredNote("orange", trashed = true) }
 
     @Composable
-    private fun ColoredNote(color: String?, trashed: Boolean = false, before: Written? = null) = NoteEditorScreen(
-        draft = NoteDraft(
-            id = CHECKLIST.id,
-            title = CHECKLIST.title,
-            color = color,
-            loaded = true,
-            checklist = true,
-            items = ITEMS,
-            labels = listOf("מתכונים"),
-            trashed = trashed,
-            before = before,
-        ),
-        actions = NoEditorActions,
-        now = SampleData.now,
-        zone = SampleData.zone,
+    private fun ColoredNote(color: String?, trashed: Boolean = false) = ListPage(coloredNote(color, trashed))
+
+    private fun coloredNote(color: String?, trashed: Boolean = false, before: Written? = null) = NoteDraft(
+        id = CHECKLIST.id,
+        title = CHECKLIST.title,
+        color = color,
+        loaded = true,
+        checklist = true,
+        items = ITEMS,
+        labels = listOf("מתכונים"),
+        trashed = trashed,
+        before = before,
     )
 
     /** Filtered by a label: its chip is selected, and only its notes show. */
@@ -392,16 +384,16 @@ class NotesListsScreenshotTest {
     /** The notes and the lists of the sample, and a checklist with a reminder; labels on two of the notes. */
     private fun notesState(asList: Boolean, filter: NotesFilter = NotesFilter.All, query: String = "") =
         NotesUiState.build(
-            SampleData.notes + CHECKLIST,
+            SampleData.lists.take(1) + SampleData.notes.take(1) + SampleData.lists[1] + SampleData.notes.drop(1) +
+                SampleData.lists[2] + CHECKLIST,
             query = query,
             filter = filter,
             asList = asList,
-            items = mapOf(CHECKLIST.id to ITEMS),
+            items = SampleData.rows + (CHECKLIST.id to ITEMS),
             labels = mapOf(CHECKLIST.id to listOf("מתכונים"), 4L to listOf("מתכונים")),
             pending = listOf(REMINDER),
             archived = listOf(BILL),
             trashed = listOf(OLD, BILL.copy(id = 22, title = "מידות של הווילון", body = "רוחב 180, גובה 240")),
-            lists = listOf(SampleData.shopping) + SampleData.otherLists,
         )
 
     private object NoEditorActions : NoteEditorActions {

@@ -43,7 +43,7 @@
     <string name="dictation_choose">לאן להכתיב?</string>
     <string name="dictation_into">הכתבה: %1$s</string>
     <string name="dictation_gone">הרשימה נמחקה</string>
-    <string name="dictation_note_gone">הפתק נמחק</string>
+    <string name="dictation_note_gone">הפתק או הרשימה נמחקו</string>
     <string name="icon_pick_title">איזה אייקון?</string>
     <string name="action_edit_icon">אייקון: %1$s. החלפה</string>
 </resources>

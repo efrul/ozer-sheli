@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.efrul.ozersheli.data.model.FormerLists
 
 /** Per-instance widget styles (docs/design/widgets.md, "סגנונות לכל מופע"). */
 enum class WidgetStyle {
@@ -45,7 +46,7 @@ enum class NotesSource { PINNED, RECENT }
  *
  * @property opacity opacity of the transparent style, 0..100. It is drawn no lower than the contrast floor.
  * @property shape the shape of 1×1 and 2×2 layouts; null means the widget's default ([WidgetKind.defaultShape]).
- * @property listId the list widget's list; null means automatic (the first pinned list, or the first list).
+ * @property listId the list widget's list, by the note that it is; null means automatic (the first pinned list, or the first list).
  * @property noteId the note widget's note; null means automatic (the latest pinned note, or the latest note).
  * @property actionIds the actions of "הפעולות שלי", in their order; empty means its defaults.
  * @property contacts the contacts of "חיוג" from two rows of cells, in their order, at most [MAX_CONTACTS].
@@ -67,7 +68,8 @@ data class WidgetSettings(
         prefs[StyleKey] = style.name
         prefs[OpacityKey] = opacity.coerceIn(0, 100)
         prefs.putOrRemove(ShapeKey, shape?.name)
-        if (listId == null) prefs.remove(ListIdKey) else prefs[ListIdKey] = listId
+        if (listId == null) prefs.remove(ListKey) else prefs[ListKey] = listId
+        prefs.remove(FormerListKey)
         if (noteId == null) prefs.remove(NoteIdKey) else prefs[NoteIdKey] = noteId
         prefs[NotesSourceKey] = notesSource.name
         prefs[CaptureActionKey] = captureAction.name
@@ -97,8 +99,10 @@ data class WidgetSettings(
         private val OpacityKey = intPreferencesKey("look.opacity")
         private val ShapeKey = stringPreferencesKey("look.shape")
 
-        /** The key of the first release, when only the list widget had a setting, so old instances keep their list. */
-        private val ListIdKey = longPreferencesKey("list_id")
+        private val ListKey = longPreferencesKey("list_note_id")
+
+        /** The list of an instance from before the lists were notes, by the id that the list had ([FormerLists]). */
+        private val FormerListKey = longPreferencesKey("list_id")
         private val NoteIdKey = longPreferencesKey("note_id")
         private val NotesSourceKey = stringPreferencesKey("notes.source")
         private val CaptureActionKey = stringPreferencesKey("capture.action")
@@ -119,10 +123,8 @@ data class WidgetSettings(
         fun fromBundle(state: Bundle): WidgetSettings {
             val prefs = mutablePreferencesOf()
             listOf(OpacityKey).filter { state.containsKey(it.name) }.forEach { prefs[it] = state.getInt(it.name) }
-            listOf(ListIdKey, NoteIdKey).filter { state.containsKey(it.name) }.forEach {
-                prefs[it] =
-                    state.getLong(it.name)
-            }
+            listOf(ListKey, NoteIdKey).filter { state.containsKey(it.name) }
+                .forEach { prefs[it] = state.getLong(it.name) }
             listOf(StyleKey, ShapeKey, NotesSourceKey, CaptureActionKey, ActionIdsKey, ContactsKey, ZmanimKey)
                 .forEach { key -> state.getString(key.name)?.let { prefs[key] = it } }
             return from(prefs)
@@ -132,7 +134,7 @@ data class WidgetSettings(
             style = enumOf(prefs[StyleKey]) ?: WidgetStyle.SYSTEM,
             opacity = prefs[OpacityKey]?.coerceIn(0, 100) ?: DEFAULT_OPACITY,
             shape = enumOf<WidgetShape>(prefs[ShapeKey]),
-            listId = prefs[ListIdKey],
+            listId = prefs[ListKey] ?: prefs[FormerListKey]?.let(FormerLists::noteId),
             noteId = prefs[NoteIdKey],
             notesSource = enumOf(prefs[NotesSourceKey]) ?: NotesSource.PINNED,
             captureAction = enumOf(prefs[CaptureActionKey]) ?: CaptureAction.CREATE,

@@ -99,17 +99,16 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         yesterday = graph.context.getString(R.string.time_yesterday),
     )
 
-    /** The list cards: summaries with their open items' texts. */
-    private val lists = combine(graph.lists.summaries, graph.lists.openItems) { summaries, items -> summaries to items }
+    /** The notes and the lists, with the rows of the lists. */
+    private val notes = combine(graph.notes.notes, graph.notes.items, ::Pair)
 
     private val dashboard = combine(
         momentAndEvents,
         graph.reminders.pending,
-        lists,
-        graph.notes.notes,
+        notes,
         // Read here too when the dashboard is in view but not in front, as beside another app.
         device.onStart { if (device.value == null) refreshDevice() }.filterNotNull(),
-    ) { (moment, events), reminders, (lists, listItems), notes, snapshot ->
+    ) { (moment, events), reminders, (notes, items), snapshot ->
         val (now, place, chip) = moment
         val day = graph.hebrewDay(now, place)
         HomeUiState.build(
@@ -117,9 +116,8 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             zone = graph.clock.zone,
             words = words,
             reminders = reminders,
-            lists = lists,
-            listItems = listItems,
             notes = notes,
+            noteItems = items,
             device = snapshot,
             hebrewDate = HebrewDates.hebrewHeader(day),
             zmanChip = ZmanChip.of(chip, day, now, words) {

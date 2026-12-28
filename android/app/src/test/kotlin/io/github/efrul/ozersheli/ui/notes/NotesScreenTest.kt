@@ -21,6 +21,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,11 +30,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
-import io.github.efrul.ozersheli.data.model.TaskList
-import io.github.efrul.ozersheli.data.model.TaskListWithItems
+import io.github.efrul.ozersheli.data.model.NoteWithItems
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.screenshots.SampleData
@@ -100,20 +99,8 @@ class NotesScreenTest {
             calls += "empty"
         }
 
-        override fun pinLists(lists: List<TaskList>, pinned: Boolean) {
-            calls += "pin lists ${lists.joinToString("+") { it.name }} $pinned"
-        }
-
-        override fun deleteLists(lists: List<TaskList>) {
-            calls += "delete lists ${lists.joinToString("+") { it.name }}"
-        }
-
-        override fun check(item: ListItem, done: Boolean) {
-            calls += "check ${item.text} $done"
-        }
-
         override fun check(row: NoteItem, done: Boolean) {
-            calls += "check row ${row.text} $done"
+            calls += "check ${row.text} $done"
         }
     }
 
@@ -123,7 +110,7 @@ class NotesScreenTest {
 
     private fun open(
         shown: NotesFilter = NotesFilter.All,
-        lists: List<TaskListWithItems> = emptyList(),
+        lists: List<NoteWithItems> = emptyList(),
         home: NotesFilter = NotesFilter.All,
         creating: Boolean = false,
     ) {
@@ -134,21 +121,20 @@ class NotesScreenTest {
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
                 NotesScreen(
                     state = NotesUiState.build(
-                        notes = notes.map { it.withRows() },
+                        notes = notes.map { it.withRows() } + lists.map { it.note },
                         query = query,
                         filter = filter,
                         asList = false,
                         labels = mapOf(1L to listOf("בית")),
                         archived = listOf(note(7, "חשבון החשמל").copy(archivedAt = 1)),
                         trashed = listOf(note(8, "חשבון המים").copy(deletedAt = 1).withRows()),
-                        items = rows.groupBy { it.noteId },
-                        lists = lists,
+                        items = rows.groupBy { it.noteId } + lists.associate { it.note.id to it.items },
                     ),
                     onQueryChange = { query = it },
                     onOpen = { calls += "open ${it.title}" },
                     onNew = { calls += "new note" },
                     onBack = { calls += "back" },
-                    onOpenList = { id, add -> calls += "open list $id" + if (add) " to add" else "" },
+                    onAdd = { calls += "add to ${it.title}" },
                     onNewList = { calls += "new list $it" },
                     startCreating = creating,
                     home = home,
@@ -200,17 +186,16 @@ class NotesScreenTest {
         assertEquals(listOf("back"), calls)
     }
 
-    /** The first is not a list of the sample: "קניות", whose items are חלב, לחם מחמצת… */
     private val lists = listOf(SampleData.shopping) + SampleData.otherLists
 
     @Test
-    fun `a list is a card among the notes, which opens, is added to and is checked in its place`() {
+    fun `a list is a card among the notes, which opens, is added to and is checked`() {
         open(lists = lists)
         compose.onNodeWithText("רעיונות").assertExists()
         compose.onNodeWithText("קניות").performClick()
         tool("הוספה לקניות").performClick()
         box("קפה").performClick()
-        assertEquals(listOf("open list 1", "open list 1 to add", "check קפה true"), calls)
+        assertEquals(listOf("open קניות", "add to קניות", "check קפה true"), calls)
     }
 
     /** From the trial of 2026-12-27: the whole row was a check box, and a tap that was to open the list checked an item. */
@@ -220,18 +205,18 @@ class NotesScreenTest {
         open(lists = lists)
         compose.onNodeWithText("קפה", useUnmergedTree = true).performClick()
         compose.onNodeWithText("בצל", useUnmergedTree = true).performClick()
-        assertEquals(listOf("open list 1", "open קוד לשער"), calls)
+        assertEquals(listOf("open קניות", "open קוד לשער"), calls)
         box("קפה").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
     }
 
     @Test
-    fun `a row that is checked in its card stays in its place there`() {
+    fun `a row that is checked in its card goes under the others there, and none comes in its place`() {
         val texts = listOf("א1", "א2", "א3", "א4", "א5", "א6", "א7")
         rows = texts.mapIndexed { i, text -> NoteItem(id = i + 1L, noteId = 1, text = text, position = i) }
         open()
         rows = rows.map { it.copy(done = it.id == 2L) }
         compose.waitForIdle()
-        val shown = texts.take(5).map { box(it).fetchSemanticsNode().positionInRoot.y }
+        val shown = listOf("א1", "א3", "א4", "א5", "א2").map { box(it).fetchSemanticsNode().positionInRoot.y }
         assertEquals(shown.sorted(), shown)
         box("א6").assertDoesNotExist()
         compose.onNodeWithText("ועוד 2", useUnmergedTree = true).assertExists()
@@ -244,7 +229,7 @@ class NotesScreenTest {
         open()
         box("שום").performClick()
         box("בצל").performClick()
-        assertEquals(listOf("check row שום true", "check row בצל false"), calls)
+        assertEquals(listOf("check שום true", "check בצל false"), calls)
         // A long press on a box chooses the note, and then a tap on it is a tap on the note.
         box("שום").performTouchInput { longClick() }
         compose.onNodeWithText("אחד נבחר").assertExists()
@@ -303,25 +288,44 @@ class NotesScreenTest {
         assertEquals(listOf("new list קניות"), calls)
     }
 
+    /** A list was another thing than a note, without a color, labels or an archive, and deleting it was for good. */
     @Test
-    fun `lists and notes are chosen together, to be pinned or deleted, and lists only after a question`() {
+    fun `lists and notes are chosen together, and what is done to notes is done to lists`() {
         open(lists = lists)
-        choose("משימות לבית", "חניה")
-        compose.onNodeWithText("2 נבחרו").assertExists()
-        // Lists have none of these.
-        listOf("צבע", "תוויות", "העברה לארכיון").forEach { tool(it).assertDoesNotExist() }
-        tool("הצמדה").performClick()
-        assertEquals(listOf("pin חניה true", "pin lists משימות לבית true"), calls)
-
-        calls.clear()
-        choose("משימות לבית", "חניה")
-        tool("מחיקה").performClick()
-        assertEquals("nothing before the answer", emptyList<String>(), calls)
-        compose.onNodeWithText("למחוק את הרשימה?").assertExists()
-        compose.onNodeWithText("הפתקים שנבחרו יעברו לאשפה.", substring = true).assertExists()
-        compose.onNode(hasText("מחיקה לגמרי") and hasAnyAncestor(isDialog())).performClick()
-        assertEquals(listOf("delete lists משימות לבית", "delete חניה"), calls)
+        fun chosen(does: () -> Unit) {
+            choose("משימות לבית", "חניה")
+            compose.onNodeWithText("2 נבחרו").assertExists()
+            does()
+        }
+        chosen { tool("הצמדה").performClick() }
+        chosen {
+            tool("צבע").performClick()
+            tool("צבע: כחול").performClick()
+        }
+        chosen {
+            tool("תוויות").performClick()
+            compose.onNode(isToggleable() and hasText("עבודה") and hasAnyAncestor(isDialog())).performClick()
+            goBack()
+        }
+        chosenEnds()
+        chosen { tool("העברה לארכיון").performClick() }
+        chosen { tool("מחיקה").performClick() }
+        val both = "חניה+משימות לבית"
+        assertEquals(
+            listOf(
+                "pin $both true",
+                "color $both blue",
+                "label $both עבודה true",
+                "archive $both true",
+                "delete $both",
+            ),
+            calls,
+        )
         compose.onNodeWithText("2 נבחרו").assertDoesNotExist()
+    }
+
+    private fun chosenEnds() {
+        if (compose.onAllNodesWithText("2 נבחרו").fetchSemanticsNodes().isNotEmpty()) goBack()
     }
 
     @Test

@@ -272,7 +272,7 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) PacksRoute else null
 
             WidgetIntents.ACTION_OPEN_LIST -> {
-                val id = intent.getLongExtra(WidgetIntents.EXTRA_LIST_ID, -1)
+                val id = WidgetIntents.listOf(intent)
                 val focusAdd = intent.getBooleanExtra(WidgetIntents.EXTRA_FOCUS_ADD, false)
                 val dictate = intent.getBooleanExtra(WidgetIntents.EXTRA_DICTATE, false)
                 when {

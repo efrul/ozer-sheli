@@ -41,7 +41,11 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.unit.ColorProvider
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.asShown
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
+import io.github.efrul.ozersheli.data.repo.ItemQuantity
+import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.NoteTint
 import io.github.efrul.ozersheli.widgets.R
@@ -64,6 +68,8 @@ import io.github.efrul.ozersheli.widgets.style.rememberTextRoom
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
 /** The note tints of the app's style, light and dark. */
@@ -80,14 +86,14 @@ class NoteWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val deps = context.widgetDependencies()
-        val initialNotes = deps.notes.notes.first()
-        val initialArchive = deps.notes.archived.first()
+        val initialNotes = deps.notes.asRead { notes }.first()
+        val initialArchive = deps.notes.asRead { archived }.first()
         val initialLook = deps.settings.appearance.first()
         provideContent {
             val settings = WidgetSettings.from(currentState())
             val appearance by deps.settings.appearance.collectAsState(initialLook)
-            val notes by deps.notes.notes.collectAsState(initialNotes)
-            val archive by deps.notes.archived.collectAsState(initialArchive)
+            val notes by remember { deps.notes.asRead { notes } }.collectAsState(initialNotes)
+            val archive by remember { deps.notes.asRead { archived } }.collectAsState(initialArchive)
             val tints = remember(appearance) { appNoteTints(context, appearance) }
             WidgetTheme(settings, appearance) { NoteContent(notes.chosen(settings.noteId, archive), tints) }
         }
@@ -116,12 +122,12 @@ class NotesWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val deps = context.widgetDependencies()
-        val initialNotes = deps.notes.notes.first()
+        val initialNotes = deps.notes.asRead { notes }.first()
         val initialLook = deps.settings.appearance.first()
         provideContent {
             val settings = WidgetSettings.from(currentState())
             val appearance by deps.settings.appearance.collectAsState(initialLook)
-            val notes by deps.notes.notes.collectAsState(initialNotes)
+            val notes by remember { deps.notes.asRead { notes } }.collectAsState(initialNotes)
             val tints = remember(appearance) { appNoteTints(context, appearance) }
             WidgetTheme(settings, appearance) { NotesContent(notes.from(settings.notesSource), tints) }
         }
@@ -140,25 +146,38 @@ class NotesWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = NotesWidget()
 }
 
+/** [notes] with the rows of those that are lists in place of their text, for a widget where nothing is checked. */
+internal fun NotesRepository.asRead(notes: NotesRepository.() -> Flow<List<Note>>): Flow<List<Note>> =
+    combine(notes(), items) { all, rows -> all.map { it.asRead(rows[it.id].orEmpty()) } }
+
+/** A list with its rows as its text, the checked ones under the others with a check; another note as it is. */
+internal fun Note.asRead(rows: List<NoteItem>): Note {
+    if (!checklist) return this
+    val lines = rows.asShown().map { (if (it.done) "✓ " else "• ") + ItemQuantity.inline(it) }
+    return copy(body = (listOf(body) + lines).filter { it.isNotBlank() }.joinToString("\n"))
+}
+
 /**
- * The notes the note widget shows, first the one it is about: the [chosen] note, else the latest pinned one, else
- * the latest. [this] is in the app's order (pinned first, then by last edit). The chosen one is shown from the
- * [archive] too: the user put it on the home screen, and the archive only takes notes out of the way of the others.
+ * The notes the note widget shows, first the one it is about: the [chosen] note or list, else the latest pinned note,
+ * else the latest, which is a list only when there is nothing else: a list has a widget of its own. [this] is in the app's
+ * order (pinned first, then by last edit). The chosen one is shown from the [archive] too: the user put it on the home
+ * screen, and the archive only takes notes out of the way of the others.
  */
 internal fun List<Note>.chosen(chosen: Long?, archive: List<Note> = emptyList()): List<Note> {
-    val first = firstOrNull { it.id == chosen } ?: archive.firstOrNull { it.id == chosen } ?: firstOrNull()
-        ?: return emptyList()
-    return listOf(first) + filter { it.id != first.id }
+    val first = firstOrNull { it.id == chosen } ?: archive.firstOrNull { it.id == chosen }
+        ?: firstOrNull { !it.checklist } ?: firstOrNull() ?: return emptyList()
+    return listOf(first) + filter { it.id != first.id }.sortedBy { it.checklist }
 }
 
 /**
  * The notes of the notes widget: pinned ones first and then the latest edited, as in the app (so the grid is never
- * half empty), or only by the last edit. [this] is in the app's order.
+ * half empty), or only by the last edit. The lists, which have a widget of their own, come after them. [this] is in the
+ * app's order.
  */
 internal fun List<Note>.from(source: NotesSource): List<Note> = when (source) {
     NotesSource.PINNED -> sortedWith(compareByDescending<Note> { it.pinned }.thenByDescending { it.updatedAt })
     NotesSource.RECENT -> sortedByDescending { it.updatedAt }
-}
+}.sortedBy { it.checklist }
 
 @Composable
 private fun NoteContent(notes: List<Note>, tints: NoteTints) {

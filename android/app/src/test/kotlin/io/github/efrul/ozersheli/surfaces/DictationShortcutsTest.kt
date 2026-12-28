@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.surfaces
 
 import android.Manifest
 import android.app.Application
+import android.content.Intent
+import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,6 +16,7 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.assist.newAssistantController
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.FormerLists
 import io.github.efrul.ozersheli.screenshots.Shots
 import io.github.efrul.ozersheli.screenshots.WidgetShots
 import io.github.efrul.ozersheli.screenshots.setThemed
@@ -80,7 +83,7 @@ class DictationShortcutsTest {
         val list = DictationPlace(DictationPlace.Kind.LIST, 3, "קניות")
         assertTrue(DictationShortcuts.pin(app, list))
         val pinned = shortcuts.pinnedShortcuts.single()
-        assertEquals("dictate:list:3" to "קניות", pinned.id to pinned.shortLabel)
+        assertEquals("dictate:note:3" to "קניות", pinned.id to pinned.shortLabel)
         val opens = checkNotNull(pinned.intent)
         assertEquals(ListRoute(3, dictate = true), MainActivity.routeFor(opens))
         assertTrue(opens.getBooleanExtra(WidgetIntents.EXTRA_ASKED, false))
@@ -90,19 +93,38 @@ class DictationShortcutsTest {
             MainActivity.routeFor(DictationShortcuts.shortcut(app, note).intent),
         )
 
-        DictationShortcuts.rename(app, list.copy(name = "מכולת"))
+        val there = mapOf(3L to list.copy(name = "מכולת"), 8L to note)
+        DictationShortcuts.follow(app, there.keys, there)
         assertEquals("מכולת", shortcuts.pinnedShortcuts.single().shortLabel)
         // One that has no icon gets none.
-        DictationShortcuts.rename(app, note)
         assertEquals(1, shortcuts.pinnedShortcuts.size)
     }
+
+    /** An icon that was put on the phone when the lists were a thing of their own, with the id that the list had. */
+    @Test
+    fun `an icon of a list from before is one of the note that it is now`() {
+        val old = ShortcutInfo.Builder(app, "dictate:list:4").setShortLabel("קניות").setIntent(formerIntent(4)).build()
+        shortcuts.requestPinShortcut(old, null)
+        val note = FormerLists.noteId(4)
+        assertEquals(ListRoute(note, dictate = true), MainActivity.routeFor(formerIntent(4)))
+        val place = DictationPlace(DictationPlace.Kind.LIST, note, "מכולת")
+        DictationShortcuts.follow(app, setOf(note), mapOf(note to place))
+        val now = shortcuts.pinnedShortcuts.single()
+        assertEquals("the same icon, with the name of now", "dictate:list:4" to "מכולת", now.id to now.shortLabel)
+        assertEquals(ListRoute(note, dictate = true), MainActivity.routeFor(checkNotNull(now.intent)))
+    }
+
+    private fun formerIntent(list: Long) = Intent(WidgetIntents.ACTION_OPEN_LIST)
+        .setPackage(app.packageName)
+        .putExtra(WidgetIntents.EXTRA_LIST_ID, list)
+        .putExtra(WidgetIntents.EXTRA_DICTATE, true)
 
     @Test
     fun `the icons follow what is deleted and renamed elsewhere, as by voice`() {
         val list = runBlocking { graph.lists.findOrCreate("קניות").first }
         val note = runBlocking { graph.notes.create("רעיונות", "") }
         val ofNote = DictationPlace(DictationPlace.Kind.NOTE, note.id, "רעיונות")
-        DictationShortcuts.pin(app, DictationPlace.of(list))
+        DictationShortcuts.pin(app, DictationPlace(DictationPlace.Kind.LIST, list.id, "קניות"))
         DictationShortcuts.pin(app, ofNote)
         // The simulated phone says of none that it is disabled, but does not pin it again. It is asked itself, and not by
         // the app, which first gives the icon its name: there, one with a new name is not among the pinned until it is

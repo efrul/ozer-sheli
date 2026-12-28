@@ -174,12 +174,13 @@ internal object WidgetShots {
      */
     fun seed(graph: AppGraph) = runBlocking {
         val lists = graph.lists
-        val shopping = lists.createList("קניות", icon = "cart")
+        // They have ids of their own, and the lists get the next ones.
+        SampleData.notes.forEach { graph.notes.restore(it) }
+        val shopping = lists.createList("קניות")
         val items = lists.addItems(shopping.id, listOf("חלב 3%", "לחם אחיד פרוס", "עגבניות", "ביצים L", "גבינה לבנה"))
         lists.setDone(items[3].id, true)
         lists.setPinned(shopping.id, true)
         lists.createList("מטלות")
-        SampleData.notes.forEach { graph.notes.restore(it) }
         SampleData.reminders.forEach { graph.reminders.restore(it) }
         SampleData.history.forEach { graph.database.history().insert(it) }
         val alarm = ZonedDateTime.of(2026, 12, 17, 6, 30, 0, 0, zone).toInstant().toEpochMilli()

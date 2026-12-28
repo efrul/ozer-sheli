@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.AppScreen
+import io.github.efrul.ozersheli.data.model.FormerLists
 import io.github.efrul.ozersheli.widgets.config.WidgetContact
 import io.github.efrul.ozersheli.widgets.listen.callIntent
 import org.junit.Assert.assertEquals
@@ -79,5 +80,18 @@ class WidgetIntentsTest {
         assertEquals(Intent.ACTION_DIAL, callIntent(mom, direct = false).action)
         assertEquals("tel:0501234567", callIntent(mom, direct = false).dataString)
         assertEquals(Intent.ACTION_CALL, callIntent(mom, direct = true).action)
+    }
+
+    /** A widget or an icon from before the lists were notes holds the id that its list had then. */
+    @Test
+    fun aListOpensAsTheNoteThatItIs_alsoFromAnOldIntent() {
+        val opens = WidgetIntents.openList(context, 12, focusAdd = true)
+        assertEquals(WidgetIntents.ACTION_OPEN_LIST, opens.action)
+        assertEquals(12L, WidgetIntents.listOf(opens))
+        val former = Intent(WidgetIntents.ACTION_OPEN_LIST).putExtra(WidgetIntents.EXTRA_LIST_ID, 3L)
+        assertEquals(FormerLists.noteId(3), WidgetIntents.listOf(former))
+        val shopping = WidgetIntents.openList(context, WidgetIntents.SHOPPING_LIST)
+        assertEquals(WidgetIntents.SHOPPING_LIST, WidgetIntents.listOf(shopping))
+        assertEquals(0L, WidgetIntents.listOf(WidgetIntents.openList(context, listId = null)))
     }
 }

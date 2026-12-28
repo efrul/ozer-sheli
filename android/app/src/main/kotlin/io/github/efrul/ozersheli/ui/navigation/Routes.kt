@@ -22,7 +22,10 @@ data class RemindersRoute(val create: Boolean = false, val id: Long = 0L, val da
 @Serializable
 data class ListsRoute(val create: Boolean = false)
 
-/** One list, ready to add to it by the keyboard ([focusAdd]) or by voice ([dictate]). */
+/**
+ * One list, which is a note, by the note's [id], ready to add to it by the keyboard ([focusAdd]) or by voice ([dictate]).
+ * One that is gone leads to all of them, and not to a new note as [NoteRoute] does.
+ */
 @Serializable
 data class ListRoute(val id: Long, val focusAdd: Boolean = false, val dictate: Boolean = false) {
     companion object {

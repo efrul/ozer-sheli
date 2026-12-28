@@ -170,6 +170,92 @@ class RepositoriesTest {
     }
 
     @Test
+    fun lists_aDragLeavesTheCheckedItemsInTheirPlaces() = runTest {
+        val repo = ListsRepository(db, clock)
+        val list = repo.createList("קניות")
+        val (milk, bread, eggs) = repo.addItems(list.id, listOf("חלב", "לחם", "ביצים"))
+        repo.setDone(bread.id, true)
+        repo.reorder(list.id, listOf(eggs.id, milk.id))
+        repo.setDone(bread.id, false)
+        assertEquals(listOf("ביצים", "לחם", "חלב"), repo.get(list.id)!!.sortedItems.map { it.text })
+    }
+
+    @Test
+    fun lists_aChecklistNoteIsAList() = runTest {
+        val repo = ListsRepository(db, clock)
+        val notes = NotesRepository(db.notes(), clock)
+        val note = notes.create("לחופשה", "", rows = rows("כובע"))
+        val text = notes.create("מתכון", "קמח")
+        val unnamed = notes.create("", "", rows = rows("מגבת"))
+        assertEquals(note.id, repo.findList("לחופשה")?.id)
+        assertNull("a note without rows is not one", repo.findList("מתכון"))
+        assertNull("one without a name is not found by any", repo.findList("כלום"))
+        assertEquals(setOf("לחופשה", "מגבת"), repo.summaries.first().map { it.name }.toSet())
+        repo.addItems(note.id, listOf("2 מגבות"))
+        assertEquals(listOf("כובע" to null, "מגבות" to "2"), notes.items(note.id).map { it.text to it.quantity })
+
+        // Put away or thrown out, it is not found, and what was taken out of it can still go back.
+        val hat = repo.get(note.id)!!.sortedItems.first()
+        repo.removeItems(listOf(hat))
+        notes.archive(listOf(note.id))
+        notes.throwOut(listOf(unnamed.id))
+        assertTrue(repo.allLists().isEmpty())
+        repo.restoreItems(listOf(hat))
+        assertEquals(listOf("כובע", "מגבות"), notes.items(note.id).map { it.text })
+        assertEquals(false, notes.get(text.id)!!.checklist)
+    }
+
+    @Test
+    fun lists_ofTwoOfANameTheLastOneWrittenAnswers() = runTest {
+        val old = ListsRepository(db, clock).createList("קניות")
+        val repo = ListsRepository(db, Clock.offset(clock, Duration.ofSeconds(5)))
+        val new = repo.createList("קניות")
+        assertEquals(new.id, repo.findList("קניות")?.id)
+        ListsRepository(db, Clock.offset(clock, Duration.ofSeconds(9))).addItems(old.id, listOf("חלב"))
+        assertEquals(old.id, repo.findExactly("קניות")?.id)
+    }
+
+    /** What an editor writes, beside what was done to the same note elsewhere since it read it. */
+    @Test
+    fun notes_anEditKeepsWhatWasDoneElsewhere() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val lists = ListsRepository(db, clock)
+        val note = notes.create("קניות", "", rows = rows("חלב", "לחם", "ביצים", "מלח"))
+        val was = notes.items(note.id)
+        val (milk, bread, eggs, salt) = was
+        lists.toggle(bread.id)
+        lists.removeItems(listOf(salt))
+        lists.addItems(note.id, listOf("קפה"))
+        val now = listOf(eggs, milk.copy(text = "חלב סויה"), bread, salt, NoteItem(id = -1, noteId = 0, text = "תה"))
+        val ids = notes.edit(note.id, "קניות", "", null, false, now, was)!!
+        val stored = notes.items(note.id).sortedBy { it.position }
+        assertEquals(listOf("ביצים", "חלב סויה", "לחם", "תה", "קפה"), stored.map { it.text })
+        assertTrue("checked in a widget", stored[2].done)
+        assertEquals(listOf(eggs.id, milk.id, bread.id, null, stored[3].id), ids)
+        assertNull(notes.edit(999, "", "", null, false, null, null))
+
+        // A row that is in another list since is a new one here.
+        val other = lists.createList("אחרת")
+        lists.moveItems(listOf(stored[0]), other.id)
+        val back = notes.edit(note.id, "קניות", "", null, false, stored, stored.drop(1))!!
+        assertNotEquals(eggs.id, back.first())
+        assertEquals(listOf("ביצים"), lists.get(other.id)!!.items.map { it.text })
+        assertEquals(5, notes.items(note.id).size)
+    }
+
+    @Test
+    fun notes_aCheckOrAColorDoesNotCountAsWriting() = runTest {
+        val note = NotesRepository(db.notes(), clock).create("קניות", "", rows = rows("חלב", "לחם"))
+        val notes = NotesRepository(db.notes(), Clock.offset(clock, Duration.ofSeconds(5)))
+        val was = notes.items(note.id)
+        val checked = was.map { it.copy(done = true) }
+        notes.edit(note.id, "קניות", "", "green", true, checked, was)
+        assertEquals(note.copy(color = "green", pinned = true), notes.get(note.id))
+        notes.edit(note.id, "קניות", "", "green", true, checked.reversed(), checked)
+        assertTrue(notes.get(note.id)!!.updatedAt > note.updatedAt)
+    }
+
+    @Test
     fun lists_whatIsTakenBackAfterItsListWasDeletedStaysOut() = runTest {
         val repo = ListsRepository(db, clock)
         val old = repo.createList("ישן")
@@ -194,21 +280,6 @@ class RepositoriesTest {
     }
 
     @Test
-    fun lists_openItemsByListInOrder() = runTest {
-        // The items line of the list cards (the design review, D18): open items only, in each list's order.
-        val repo = ListsRepository(db, clock)
-        val shopping = repo.createList("קניות")
-        val home = repo.createList("בית")
-        val (milk, _, _) = repo.addItems(shopping.id, listOf("חלב", "לחם", "ביצים"))
-        repo.addItems(home.id, listOf("נורה"))
-        repo.setDone(milk.id, true)
-        assertEquals(
-            mapOf(shopping.id to listOf("לחם", "ביצים"), home.id to listOf("נורה")),
-            repo.openItems.first(),
-        )
-    }
-
-    @Test
     fun lists_findOrCreateAddToggleAndClear() = runTest {
         val repo = ListsRepository(db, clock)
         val (list, created) = repo.findOrCreate("רשימת הקניות")
@@ -227,7 +298,11 @@ class RepositoriesTest {
         assertEquals(2, summary.doneCount)
 
         val sorted = repo.get(list.id)!!.sortedItems
-        assertEquals("a checked item stays in its place", listOf("חלב", "לחם", "ביצים"), sorted.map { it.text })
+        assertEquals("checked items are under the others", listOf("ביצים", "חלב", "לחם"), sorted.map { it.text })
+        repo.setDone(added[0].id, false)
+        val back = repo.get(list.id)!!.sortedItems
+        assertEquals("unchecked, it is in its place again", listOf("חלב", "ביצים", "לחם"), back.map { it.text })
+        repo.setDone(added[0].id, true)
 
         assertEquals(listOf("לחם"), repo.findItems(list.id, "לחם").map { it.text })
         val cleared = repo.clearDone(list.id)

@@ -156,16 +156,18 @@ class NoteTypingTest {
     fun `a row that was tapped low in a long checklist is over the keyboard`() {
         val items = (1..30).map { NoteItem(id = it.toLong(), noteId = 1, text = "פריט $it", position = it) }
         open(NoteDraft(id = 1, loaded = true, title = "לטיול", checklist = true, items = items))
+        compose.onNodeWithContentDescription("כתיבה בשורות").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("פריט 12").performScrollTo()
         val row = compose.onNodeWithText("פריט 12")
         assertTrue("low on the screen: ${row.top()}, ${above()}", row.top() > above())
-        compose.onNodeWithContentDescription("צבע").assertExists()
+        compose.onNodeWithContentDescription("הוספת פריט").assertExists()
 
         row.performClick()
         keyboard(true)
         row.assertIsFocused()
         assertTrue("${row.top()} is over ${above()}", row.top() + row.fetchSemanticsNode().size.height < above())
-        compose.onNodeWithContentDescription("צבע").assertDoesNotExist()
+        compose.onNodeWithContentDescription("הוספת פריט").assertDoesNotExist()
     }
 
     @Test

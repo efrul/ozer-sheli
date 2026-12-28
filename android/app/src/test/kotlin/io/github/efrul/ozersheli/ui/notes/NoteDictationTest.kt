@@ -92,7 +92,7 @@ class NoteDictationTest {
         open(NoteDraft(id = 1, loaded = true, checklist = true, items = items))
         say("חלב")
         val row = compose.onNodeWithText("חלב")
-        assertTrue(row.bottom() < compose.onNodeWithContentDescription("צבע").top())
+        assertTrue(row.bottom() < compose.onNodeWithContentDescription("הוספת פריט").top())
         assertTrue(row.top() > compose.onNodeWithText("פריט 30").top())
     }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.glance.appwidget.updateAll
 import io.github.efrul.ozersheli.widgets.config.WidgetKind
+import io.github.efrul.ozersheli.widgets.note.asRead
 import io.github.efrul.ozersheli.widgets.suggest.forWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -40,7 +41,7 @@ class WidgetUpdater(private val context: Context, private val deps: WidgetDepend
                 refresh(WidgetKind.LIST, WidgetKind.QUICK_CAPTURE)
             }
         }
-        launch { refreshOn(deps.notes.notes) { refresh(WidgetKind.NOTE, WidgetKind.NOTES) } }
+        launch { refreshOn(deps.notes.asRead { notes }) { refresh(WidgetKind.NOTE, WidgetKind.NOTES) } }
         // A note chosen for a widget stays in it when it is archived.
         launch { refreshOn(deps.notes.archived) { refresh(WidgetKind.NOTE) } }
         launch { refreshOn(deps.reminders.pending) { refresh(WidgetKind.NEXT_UP) } }

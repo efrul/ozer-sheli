@@ -32,9 +32,7 @@ import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.AppActions
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
-import io.github.efrul.ozersheli.platform.PhoneCall
 import io.github.efrul.ozersheli.platform.ScreenTime
-import io.github.efrul.ozersheli.platform.SensorCompass
 import io.github.efrul.ozersheli.platform.WhereNow
 import io.github.efrul.ozersheli.tts.PhoneVoice
 import io.github.efrul.ozersheli.tts.VoiceSpeed
@@ -77,7 +75,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     }
     return listOf(
         NotesCreate(graph.notes),
-        NotesAppend(graph.notes),
+        NotesAppend(graph.notes, graph.lists),
         NotesSearch(graph.notes),
         HistoryLast(graph.history) { graph.settings.assistant.first().historyEnabled },
         NotesRead(graph.notes),
@@ -93,7 +91,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ListsCreate(graph.lists),
         ListsAll(graph.lists),
         ListsHas(graph.lists),
-        ListsChange(graph.lists),
+        ListsChange(graph.lists, graph.noteTrash),
         ListsMove(graph.lists),
         ListsClearDone(graph.lists),
         TorchSet(graph.torch),

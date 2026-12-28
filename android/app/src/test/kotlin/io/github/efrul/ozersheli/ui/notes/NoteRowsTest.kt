@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -77,14 +78,14 @@ class NoteRowsTest {
 
     private fun row(text: String): SemanticsNodeInteraction = compose.onNodeWithText(text)
 
-    private fun open(vararg rows: String, checked: Set<Int> = emptySet()) {
+    private fun open(vararg rows: String) {
         draft = NoteDraft(
             id = 1,
             loaded = true,
             title = "לטיול",
             checklist = true,
             items = rows.mapIndexed { i, text ->
-                NoteItem(id = i + 1L, noteId = 1, text = text, position = i, done = i in checked)
+                NoteItem(id = i + 1L, noteId = 1, text = text, position = i)
             },
         )
         compose.setContent {
@@ -98,6 +99,10 @@ class NoteRowsTest {
                 )
             }
         }
+        // The pencil writes in the rows; without it a tap on one checks it.
+        if (rows.isNotEmpty()) compose.onNodeWithContentDescription("כתיבה בשורות").performClick()
+        compose.waitForIdle()
+        calls.clear()
     }
 
     private fun write(row: String, at: Int) {
@@ -183,8 +188,9 @@ class NoteRowsTest {
 
     @Test
     fun `a row is dragged to another place by its handle`() {
-        open("מים", "לחם", "פירות")
-        val handle = compose.onAllNodesWithTag(NOTE_ROW_HANDLE_TAG, useUnmergedTree = true)[0]
+        open("מים", "לחם", "פירות", "גבינה")
+        // The row that is written in has "×" in place of its handle: this one is of "לחם".
+        val handle = compose.onAllNodesWithTag(ROW_HANDLE_TAG, useUnmergedTree = true)[0]
         handle.performTouchInput { down(center) }
         repeat(8) {
             compose.onRoot().performTouchInput { moveBy(Offset(0f, 16.dp.toPx())) }
@@ -192,32 +198,18 @@ class NoteRowsTest {
         }
         compose.onRoot().performTouchInput { up() }
         compose.waitForIdle()
-        assertEquals(listOf("לחם", "פירות", "מים"), texts())
+        assertEquals(listOf("מים", "פירות", "גבינה", "לחם"), texts())
     }
 
     @Test
     fun `undo stands in the top bar while something is written`() {
         open("מים")
-        compose.onNodeWithContentDescription("ביטול השינוי האחרון").assertDoesNotExist()
-        compose.runOnIdle { draft = draft.copy(before = Written("לטיול", checklist = true)) }
+        compose.onNodeWithContentDescription("ביטול השינוי האחרון").assertIsNotEnabled()
+        val was = listOf(draft.items.single().copy(text = "מי"))
+        compose.runOnIdle { draft = draft.copy(before = Written("לטיול", checklist = true, items = was)) }
         row("מים").performClick()
         compose.onNodeWithContentDescription("ביטול השינוי האחרון").performClick()
         assertEquals(listOf("undo true"), calls)
         row("מים").assertIsFocused()
-    }
-
-    @Test
-    fun `a checked row stays in its place, and they are cleared together`() {
-        open("מים", "לחם", "פירות")
-        compose.onNode(isToggleable() and hasContentDescription("לחם")).performClick()
-        assertEquals(listOf("מים", "לחם", "פירות"), draft.items.map { it.text })
-        assertTrue(draft.items[1].done)
-        val tops = listOf("מים", "לחם", "פירות").map { row(it).fetchSemanticsNode().positionInRoot.y }
-        assertEquals("where it was", tops.sorted(), tops)
-        compose.onNodeWithText("סומנו (1)").assertExists()
-        compose.onNodeWithText("ניקוי המסומנים").performClick()
-        assertEquals(listOf("מים", "פירות"), draft.items.map { it.text })
-        compose.onNodeWithText("סומנו (1)").assertDoesNotExist()
-        assertNull(draft.writeIn)
     }
 }

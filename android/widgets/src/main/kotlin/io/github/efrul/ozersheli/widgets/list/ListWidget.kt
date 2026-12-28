@@ -1,7 +1,6 @@
 package io.github.efrul.ozersheli.widgets.list
 
 import android.content.Context
-import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,6 +65,7 @@ import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -123,41 +123,30 @@ internal sealed interface ListWidgetState {
     data class Ready(val list: TaskListWithItems) : ListWidgetState
 }
 
-/** The list a widget shows: the chosen one, else the first pinned one, else the first. */
-internal fun List<ListSummary>.target(chosen: Long?): ListSummary? =
-    firstOrNull { it.id == chosen } ?: firstOrNull { it.pinned } ?: firstOrNull()
+/** The list of a widget without one of its own: the first pinned one, else the first. */
+internal fun List<ListSummary>.main(): ListSummary? = firstOrNull { it.pinned } ?: firstOrNull()
 
+/** What a widget of the list [chosen] shows now; one that was put away in the archive stays in its widget. */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun ListsRepository.widgetState(chosen: Long?): Flow<ListWidgetState> = summaries.flatMapLatest { all ->
-    val target = all.target(chosen)
-    if (target == null) {
-        flowOf(ListWidgetState.NoLists)
-    } else {
-        observe(target.id).map { list -> list?.let { ListWidgetState.Ready(it) } ?: ListWidgetState.NoLists }
+internal fun ListsRepository.widgetState(chosen: Long?): Flow<ListWidgetState> {
+    val other = summaries.map { it.main()?.id }.distinctUntilChanged().flatMapLatest { id ->
+        (id?.let(::observe) ?: flowOf(null)).map(::stateOf)
     }
+    return chosen?.let { id -> observe(id).flatMapLatest { if (it == null) other else flowOf(stateOf(it)) } } ?: other
 }
+
+private fun stateOf(list: TaskListWithItems?): ListWidgetState =
+    list?.let { ListWidgetState.Ready(it) } ?: ListWidgetState.NoLists
 
 /** Every list with its items, read once when a widget session starts. */
 internal class ListsSnapshot(
     private val summaries: List<ListSummary>,
     private val lists: Map<Long, TaskListWithItems>,
 ) {
-    fun stateFor(chosen: Long?): ListWidgetState =
-        summaries.target(chosen)?.let { lists[it.id] }?.let { ListWidgetState.Ready(it) } ?: ListWidgetState.NoLists
+    fun stateFor(chosen: Long?): ListWidgetState = stateOf(lists[chosen] ?: summaries.main()?.let { lists[it.id] })
 }
 
-internal suspend fun ListsRepository.snapshot(): ListsSnapshot {
-    val all = summaries.first()
-    return ListsSnapshot(all, all.mapNotNull { get(it.id) }.associateBy { it.list.id })
-}
-
-@DrawableRes
-internal fun listIcon(name: String?): Int = when (name) {
-    "cart", "shopping" -> OzerIcons.Cart
-    "work" -> OzerIcons.Work
-    "home" -> OzerIcons.Home
-    else -> OzerIcons.Checklist
-}
+internal suspend fun ListsRepository.snapshot() = ListsSnapshot(summaries.first(), byId())
 
 @Composable
 private fun ListContent(state: ListWidgetState) {
@@ -193,8 +182,8 @@ private fun ReadyList(list: TaskListWithItems) {
     val progress = items.isNotEmpty() && inner.width >= PROGRESS
     Column(GlanceModifier.fillMaxSize().padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
         WidgetHeader(
-            icon = listIcon(list.list.icon),
-            title = list.list.name,
+            icon = OzerIcons.Checklist,
+            title = list.list.name.ifBlank { context.getString(R.string.widget_list_label) },
             onClick = actionStartActivity(WidgetIntents.openList(context, list.list.id)),
             room = inner.width,
             size = 18,
@@ -293,21 +282,14 @@ private val ROOMY_GAP = 8.dp
 
 /** The picker preview's list (Android 15+), from the sketches. */
 private fun sampleList(context: Context): ListWidgetState {
-    val now = 0L
-    val list = TaskList(
-        id = 1,
-        name = context.getString(R.string.widget_sample_list),
-        icon = "cart",
-        createdAt = now,
-    )
+    val list = TaskList(id = 1, name = context.getString(R.string.widget_sample_list))
     val items = context.resources.getStringArray(R.array.widget_sample_list_items).mapIndexed { i, text ->
         ListItem(
             id = i + 1L,
-            listId = 1,
+            noteId = 1,
             text = text,
             done = i == 3,
             position = i,
-            createdAt = now,
         )
     }
     return ListWidgetState.Ready(TaskListWithItems(list, items))

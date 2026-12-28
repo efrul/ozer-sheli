@@ -108,70 +108,79 @@ class ArrangeHomeTest {
 
     @Test
     fun aSectionHeldLongIsDraggedToItsPlace() {
-        show(HomeSection.UPCOMING, HomeSection.LISTS, HomeSection.NOTES)
+        show(HomeSection.UPCOMING, HomeSection.NOTES_AND_LISTS, HomeSection.STATS)
         hold("הבא בתור")
         // All of the sections are rows now, the one that was pressed under the finger.
         compose.onNodeWithText("סיום").assertIsDisplayed()
         drag(y = ROW * 2)
         lift()
         assertEquals(
-            listOf(HomeSection.LISTS, HomeSection.NOTES, HomeSection.UPCOMING),
+            listOf(HomeSection.NOTES_AND_LISTS, HomeSection.STATS, HomeSection.UPCOMING),
             orders.single().take(3),
         )
         // The order stays open for the next one, until it is closed.
-        hold("פתקים")
+        hold("נתונים")
         drag(y = -ROW)
         lift()
-        assertEquals(listOf(HomeSection.NOTES, HomeSection.LISTS, HomeSection.UPCOMING), orders.last().take(3))
+        assertEquals(
+            listOf(HomeSection.STATS, HomeSection.NOTES_AND_LISTS, HomeSection.UPCOMING),
+            orders.last().take(3),
+        )
         compose.onNodeWithText("סיום").performClick()
         compose.onNodeWithText("סיום").assertDoesNotExist()
-        val notes = compose.onNodeWithText("פתקים").fetchSemanticsNode().boundsInRoot.top
-        val lists = compose.onNodeWithText("רשימות").fetchSemanticsNode().boundsInRoot.top
-        assertEquals("notes are above the lists", true, notes < lists)
+        val stats = compose.onNodeWithText("נתונים").fetchSemanticsNode().boundsInRoot.top
+        val notes = compose.onNodeWithText("פתקים ורשימות").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("the stats are above the notes", stats < notes)
     }
 
     @Test
     fun heldAndLetGoItOnlyOpensTheOrder() {
-        show(HomeSection.UPCOMING, HomeSection.LISTS)
-        hold("רשימות")
+        show(HomeSection.UPCOMING, HomeSection.NOTES_AND_LISTS)
+        hold("פתקים ורשימות")
         lift()
         compose.onNodeWithText("סיום").assertIsDisplayed()
         assertEquals(emptyList<List<HomeSection>>(), orders)
-        compose.onNodeWithTag(HOME_HANDLE_TAG + HomeSection.LISTS.name).assertIsDisplayed()
+        compose.onNodeWithTag(HOME_HANDLE_TAG + HomeSection.NOTES_AND_LISTS.name).assertIsDisplayed()
     }
 
     /** Held where the title of the order is, it is as near to the finger as it can be seen, and drags from there. */
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun aSectionHeldAtTheTopOfTheScreenStaysInSight() {
-        show(HomeSection.UPCOMING, HomeSection.LISTS, HomeSection.NOTES, HomeSection.QUICK, HomeSection.STATS)
+        show(
+            HomeSection.UPCOMING,
+            HomeSection.NOTES_AND_LISTS,
+            HomeSection.AUTOMATIONS,
+            HomeSection.QUICK,
+            HomeSection.STATS,
+        )
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-            .performScrollToKey("lists")
-        val finger = compose.onNodeWithText("רשימות").fetchSemanticsNode().boundsInRoot.center.y
-        hold("רשימות")
+            .performScrollToKey("notes_and_lists")
+        val finger = compose.onNodeWithText("פתקים ורשימות").fetchSemanticsNode().boundsInRoot.center.y
+        hold("פתקים ורשימות")
         val hint = compose.onNodeWithText("גוררים כל חלק", substring = true).fetchSemanticsNode().boundsInRoot.bottom
-        fun row() = compose.onNodeWithText("רשימות").fetchSemanticsNode().boundsInRoot
+        fun row() = compose.onNodeWithText("פתקים ורשימות").fetchSemanticsNode().boundsInRoot
         assertTrue("the finger is over the title", finger < hint)
         assertTrue("the row is under it", row().top >= hint)
         assertEquals("nothing moved yet", emptyList<List<HomeSection>>(), orders)
         drag(y = ROW)
         lift()
         assertEquals(
-            listOf(HomeSection.UPCOMING, HomeSection.NOTES, HomeSection.LISTS),
+            listOf(HomeSection.UPCOMING, HomeSection.AUTOMATIONS, HomeSection.NOTES_AND_LISTS),
             orders.single().take(3),
         )
     }
 
     @Test
     fun theButtonAtTheEndOpensItToo_andASwitchHidesASection() {
-        show(HomeSection.UPCOMING, HomeSection.LISTS, HomeSection.NOTES)
+        show(HomeSection.UPCOMING, HomeSection.NOTES_AND_LISTS, HomeSection.STATS)
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .performScrollToKey("arrange")
         compose.onNodeWithText("סידור המסך הראשי").performClick()
-        compose.onNodeWithText("פתקים").assertIsOn().performClick()
+        compose.onNodeWithText("נתונים").assertIsOn().performClick()
         compose.onNodeWithText("סיום").performClick()
-        compose.onNodeWithText("פתקים").assertDoesNotExist()
-        assertEquals(true, HomeSection.NOTES in state.layout.hidden)
+        compose.onNodeWithText("נתונים").assertDoesNotExist()
+        assertEquals(true, HomeSection.STATS in state.layout.hidden)
     }
 
     @Test

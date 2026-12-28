@@ -94,13 +94,12 @@ class ThingsHere(
             .mapNotNull { app -> (app.aliases + app.label).firstOrNull(::isHebrew) }
             .firstOrNull()
 
-        Thing.LIST -> graph.lists.summaries.first().sortedByDescending {
-            it.total - it.doneCount
-        }.map { it.name }.pick()
+        Thing.LIST -> graph.lists.summaries.first().sortedByDescending { it.total - it.doneCount }
+            .map { it.title }.pick()
 
         Thing.ITEM -> openItems(within).second.pick()
 
-        Thing.NOTE, Thing.TITLE -> graph.notes.notes.first().map { it.title }.pick()
+        Thing.NOTE, Thing.TITLE -> graph.notes.notes.first().filterNot { it.checklist }.map { it.title }.pick()
 
         Thing.AUTOMATION -> graph.automations.all().filter { it.enabled }.map { it.name.orEmpty() }.pick()
 

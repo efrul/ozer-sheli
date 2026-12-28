@@ -17,24 +17,22 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.speechInput
-import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
-import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.ui.common.LocalMessages
 import io.github.efrul.ozersheli.ui.common.Messages
 
 /**
  * The notes and the lists in the app: their view model, the search by voice, and what is said after a change, with
  * "ביטול". It opens on [home], all of them or the lists; with [create] it asks at once for the name of a new list.
- * [onOpenList] opens a list, to add to it when the second is true.
+ * [onAdd] opens the list of this id, to add to it.
  */
 @Composable
 fun NotesDestination(
     graph: AppGraph,
     onOpen: (Note) -> Unit,
     onNew: () -> Unit,
-    onOpenList: (Long, Boolean) -> Unit,
+    onAdd: (Long) -> Unit,
     onBack: () -> Unit,
     home: NotesFilter = NotesFilter.All,
     create: Boolean = false,
@@ -56,8 +54,8 @@ fun NotesDestination(
         onOpen = onOpen,
         onNew = onNew,
         onBack = onBack,
-        onOpenList = onOpenList,
-        onNewList = { name -> vm.newList(name) { onOpenList(it, true) } },
+        onAdd = { onAdd(it.id) },
+        onNewList = { name -> vm.newList(name, onAdd) },
         startCreating = create,
         home = home,
         actions = remember(vm, messages, resources) { UndoableNotesActions(vm, messages, resources) },
@@ -112,13 +110,7 @@ private class UndoableNotesActions(
 
     override fun emptyTrash() = vm.emptyTrash()
 
-    override fun pinLists(lists: List<TaskList>, pinned: Boolean) = vm.setListsPinned(lists, pinned)
-
-    override fun deleteLists(lists: List<TaskList>) = vm.deleteLists(lists)
-
-    /** What is checked stays in its place in the card, where another tap takes the mark away: nothing is said. */
-    override fun check(item: ListItem, done: Boolean) = vm.check(item, done)
-
+    /** What is checked is still in the card, under the others, where another tap takes the mark away: nothing is said. */
     override fun check(row: NoteItem, done: Boolean) = vm.check(row, done)
 
     private fun undoable(said: Int, notes: List<Note>, onUndo: () -> Unit) {

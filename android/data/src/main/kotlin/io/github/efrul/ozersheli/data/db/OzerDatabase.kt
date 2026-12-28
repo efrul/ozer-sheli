@@ -13,7 +13,6 @@ import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.EventRepeat
 import io.github.efrul.ozersheli.data.model.HistoryEntry
-import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.Minyan
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
@@ -23,7 +22,6 @@ import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.model.Shul
-import io.github.efrul.ozersheli.data.model.TaskList
 
 /**
  * The app database (docs/architecture.md §5). Schemas are exported to `android/data/schemas/`; every version bump
@@ -46,13 +44,14 @@ import io.github.efrul.ozersheli.data.model.TaskList
  *
  * 10 adds the synagogues and the prayers in them, `shuls` and `minyanim` (ADR-0024; automatic: new tables). 11 adds
  * where each is: `area`, `latitude` and `longitude` (automatic: new nullable columns).
+ *
+ * 12 makes one kind of list (ADR-0028): the lists, which had tables of their own (`lists`, `list_items`), become notes
+ * that are checklists, and `note_items` gets their `quantity` and `createdAt` ([ListsToNotes]).
  */
 @Database(
     entities = [
         Note::class,
         Reminder::class,
-        TaskList::class,
-        ListItem::class,
         HistoryEntry::class,
         SavedAutomation::class,
         AutomationRunEntry::class,
@@ -99,10 +98,12 @@ abstract class OzerDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "ozer.db"
-        const val VERSION = 11
+        const val VERSION = 12
 
         fun create(context: Context): OzerDatabase =
-            Room.databaseBuilder(context.applicationContext, OzerDatabase::class.java, NAME).build()
+            Room.databaseBuilder(context.applicationContext, OzerDatabase::class.java, NAME)
+                .addMigrations(ListsToNotes)
+                .build()
 
         /** For tests and previews. */
         fun inMemory(context: Context): OzerDatabase =

@@ -63,9 +63,8 @@ class HomeScreenshotTest {
         zone = SampleData.zone,
         words = words,
         reminders = SampleData.reminders,
-        lists = SampleData.lists,
-        listItems = SampleData.listItems,
-        notes = SampleData.notes,
+        notes = SampleData.lists.take(1) + SampleData.notes.take(1) + SampleData.lists[1] + SampleData.notes.drop(1),
+        noteItems = SampleData.rows,
         device = DeviceSnapshot(
             battery = BatteryStatus(percent = 78, charging = false),
             storageUsedPercent = 62,
@@ -298,7 +297,7 @@ class HomeScreenshotTest {
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhone() {
         home("home", StylePresets.Dynamic, dark = false, state = state.copy(automations = automations))
-        listOf("lists", "notes", "automations").forEach { section ->
+        listOf("notes_and_lists", "automations").forEach { section ->
             compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
                 .performScrollToKey(section)
             compose.captureRoot("home_$section")

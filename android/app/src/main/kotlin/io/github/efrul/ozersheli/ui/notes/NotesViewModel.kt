@@ -3,16 +3,11 @@ package io.github.efrul.ozersheli.ui.notes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
-import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
-import io.github.efrul.ozersheli.data.model.TaskList
-import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.executors.NoteTrash
-import io.github.efrul.ozersheli.surfaces.DictationPlace
-import io.github.efrul.ozersheli.surfaces.DictationShortcuts
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -52,31 +47,8 @@ sealed interface NotesFilter {
     data object Trash : NotesFilter
 }
 
-/** A card of the notes screen: a note, or a list. */
-sealed interface NotesCard {
-    /** Another one for every card: lists are counted apart from notes, and their numbers are below zero here. */
-    val key: Long
-    val pinned: Boolean
-
-    /** When it was changed last; a list, when something was last added to it. */
-    val changed: Long
-
-    data class OfNote(val note: Note) : NotesCard {
-        override val key: Long get() = note.id
-        override val pinned: Boolean get() = note.pinned
-        override val changed: Long get() = note.updatedAt
-    }
-
-    data class OfList(val list: TaskListWithItems) : NotesCard {
-        override val key: Long get() = -list.list.id
-        override val pinned: Boolean get() = list.list.pinned
-        override val changed: Long = list.items.fold(list.list.createdAt) { last, item -> maxOf(last, item.createdAt) }
-    }
-}
-
 data class NotesUiState(
     val notes: List<Note> = emptyList(),
-    val lists: List<TaskListWithItems> = emptyList(),
     /** What a search among all notes found in the archive, under the others. */
     val foundInArchive: List<Note> = emptyList(),
     val query: String = "",
@@ -93,7 +65,7 @@ data class NotesUiState(
     val labelsByNote: Map<Long, List<String>> = emptyMap(),
     /** The labels in use, for their chips. */
     val labels: List<String> = emptyList(),
-    /** Whether there is anything with boxes to check, and whether there are both notes and lists to tell apart. */
+    /** Whether there are lists, and whether there are both notes and lists to tell apart. */
     val hasLists: Boolean = false,
     val hasBoth: Boolean = false,
     val hasReminders: Boolean = false,
@@ -102,20 +74,9 @@ data class NotesUiState(
     /** When each note's reminder is due, by note id, while it is pending. */
     val reminders: Map<Long, Long> = emptyMap(),
 ) {
-    /**
-     * The notes and the lists together, the pinned ones first and then by their last change; the archive and the trash in
-     * their own order.
-     */
-    val cards: List<NotesCard> by lazy {
-        val of = notes.map { NotesCard.OfNote(it) }
-        if (filter == NotesFilter.Archived || filter == NotesFilter.Trash) return@lazy of
-        (lists.map { NotesCard.OfList(it) } + of)
-            .sortedWith(compareByDescending<NotesCard> { it.pinned }.thenByDescending { it.changed })
-    }
-
     companion object {
         /**
-         * [notes] and [lists] searched for [query] (the Hebrew normalized text of title, body, rows and labels) and
+         * [notes], the lists among them, searched for [query] (the Hebrew normalized text of title, body, rows and labels) and
          * filtered by [filter]; the [archived] and the [trashed] have a filter each. [texts] keeps those texts from one
          * letter of the query to the next.
          */
@@ -130,7 +91,6 @@ data class NotesUiState(
             archived: List<Note> = emptyList(),
             trashed: List<Note> = emptyList(),
             texts: NoteTexts = NoteTexts(),
-            lists: List<TaskListWithItems> = emptyList(),
         ): NotesUiState {
             val key = HebrewText.normalize(query)
             fun List<Note>.searched() = if (key.isEmpty()) {
@@ -144,7 +104,7 @@ data class NotesUiState(
                 .sortedBy { NOTE_COLORS.indexOf(it).takeIf { at -> at >= 0 } ?: NOTE_COLORS.size }
             // A filter on what no note has any more shows all notes. The lists are a place of their own, also empty.
             val active = when {
-                filter == NotesFilter.Notes && notes.isEmpty() -> NotesFilter.All
+                filter == NotesFilter.Notes && notes.all { it.checklist } -> NotesFilter.All
                 filter is NotesFilter.Color && filter.id !in colors -> NotesFilter.All
                 filter is NotesFilter.Label && filter.name !in inUse -> NotesFilter.All
                 filter == NotesFilter.Archived && archived.isEmpty() -> NotesFilter.All
@@ -152,7 +112,8 @@ data class NotesUiState(
                 else -> filter
             }
             val shown = when (active) {
-                NotesFilter.All, NotesFilter.Notes -> notes
+                NotesFilter.All -> notes
+                NotesFilter.Notes -> notes.filterNot { it.checklist }
                 NotesFilter.Lists -> notes.filter { it.checklist }
                 NotesFilter.WithReminder -> notes.filter { it.reminderId != null }
                 is NotesFilter.Label -> notes.filter { active.name in labels[it.id].orEmpty() }
@@ -161,28 +122,22 @@ data class NotesUiState(
                 NotesFilter.Archived -> archived
                 NotesFilter.Trash -> trashed
             }
-            val shownLists = when (active) {
-                NotesFilter.All, NotesFilter.Lists -> lists
-                NotesFilter.Pinned -> lists.filter { it.list.pinned }
-                else -> emptyList()
-            }
             val searchedArchive = active == NotesFilter.All && key.isNotEmpty()
             return NotesUiState(
                 notes = shown.searched(),
-                lists = if (key.isEmpty()) shownLists else shownLists.filter { texts.of(it).contains(key) },
                 // One that is just being put away may be in both for a moment, and it has one card.
                 foundInArchive = if (searchedArchive) archived.filter { it.id !in ids }.searched() else emptyList(),
                 query = query,
                 loading = false,
                 filter = active,
                 colors = colors,
-                hasPinned = notes.any { it.pinned } || lists.any { it.list.pinned },
+                hasPinned = notes.any { it.pinned },
                 asList = asList,
                 items = items,
                 labelsByNote = labels,
                 labels = inUse,
-                hasLists = lists.isNotEmpty() || notes.any { it.checklist },
-                hasBoth = lists.isNotEmpty() && notes.isNotEmpty(),
+                hasLists = notes.any { it.checklist },
+                hasBoth = notes.any { it.checklist } && notes.any { !it.checklist },
                 hasReminders = notes.any { it.reminderId != null },
                 hasArchived = archived.isNotEmpty(),
                 hasTrashed = trashed.isNotEmpty(),
@@ -200,25 +155,19 @@ data class NotesUiState(
 }
 
 /**
- * What the search reads of each note and list, normalized once for as long as it stays the same: with a few hundred of
- * them, doing it again for each letter typed takes longer than a frame.
+ * What the search reads of each note, normalized once for as long as it stays the same: with a few hundred of them, doing
+ * it again for each letter typed takes longer than a frame.
  */
 class NoteTexts {
-    /** By [NotesCard.key], with what the text was made of. */
+    /** By the note's id, with what the text was made of. */
     private val known = HashMap<Long, Pair<Any, String>>()
 
-    fun of(note: Note, rows: List<NoteItem>, labels: List<String>): String =
-        kept(NotesCard.OfNote(note).key, Triple(note, rows, labels)) {
-            listOf(note.title, note.body) + rows.map { it.text } + labels
-        }
-
-    /** The name of [list], and all that is in it, checked or not. */
-    fun of(list: TaskListWithItems): String =
-        kept(NotesCard.OfList(list).key, list) { listOf(list.list.name) + list.items.map { it.text } }
-
-    private fun kept(key: Long, source: Any, words: () -> List<String>): String {
-        known[key]?.let { (of, text) -> if (of == source) return text }
-        return HebrewText.normalize(words().joinToString(" ")).also { known[key] = source to it }
+    /** The title, the text and the labels of [note], and all of its [rows], checked or not. */
+    fun of(note: Note, rows: List<NoteItem>, labels: List<String>): String {
+        val source = Triple(note, rows, labels)
+        known[note.id]?.let { (of, text) -> if (of == source) return text }
+        val words = listOf(note.title, note.body) + rows.map { it.text } + labels
+        return HebrewText.normalize(words.joinToString(" ")).also { known[note.id] = source to it }
     }
 }
 
@@ -240,9 +189,8 @@ class NotesViewModel(private val graph: AppGraph, start: NotesFilter = NotesFilt
         away,
         shown,
         extras,
-        graph.lists.all,
-    ) { notes, (archived, trashed), (query, filter, asList), (items, labels, pending), lists ->
-        NotesUiState.build(notes, query, filter, asList, items, labels, pending, archived, trashed, texts, lists)
+    ) { notes, (archived, trashed), (query, filter, asList), (items, labels, pending) ->
+        NotesUiState.build(notes, query, filter, asList, items, labels, pending, archived, trashed, texts)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesUiState(filter = start))
 
     /** Every label there is, to put on notes; the state has those of the notes that are shown. */
@@ -297,20 +245,6 @@ class NotesViewModel(private val graph: AppGraph, start: NotesFilter = NotesFilt
     fun deleteForever(notes: List<Note>) = change { notes.forEach { graph.notes.delete(it.id) } }
 
     fun emptyTrash() = change { graph.notes.emptyTrash() }
-
-    fun setListsPinned(lists: List<TaskList>, pinned: Boolean) = change {
-        lists.forEach { graph.lists.setPinned(it.id, pinned) }
-    }
-
-    /** Deletes the lists for good: only notes have a trash. */
-    fun deleteLists(lists: List<TaskList>) = change {
-        lists.forEach { list ->
-            graph.lists.deleteList(list.id)
-            DictationShortcuts.disable(graph.context, DictationPlace.of(list))
-        }
-    }
-
-    fun check(item: ListItem, done: Boolean) = change { graph.lists.setDone(item.id, done) }
 
     fun check(row: NoteItem, done: Boolean) = change { graph.notes.setDone(row.id, done) }
 

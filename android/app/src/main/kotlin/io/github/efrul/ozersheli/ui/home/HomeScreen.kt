@@ -39,8 +39,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -92,8 +93,8 @@ import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
-import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
@@ -103,12 +104,12 @@ import io.github.efrul.ozersheli.designsystem.component.CreateMenuScrim
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.SectionCard
 import io.github.efrul.ozersheli.designsystem.component.TooltipAction
-import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.component.WhySuggestedTooltip
 import io.github.efrul.ozersheli.designsystem.component.createMenuEffects
 import io.github.efrul.ozersheli.designsystem.component.isLargeFont
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.component.shrinkWhenLarge
+import io.github.efrul.ozersheli.designsystem.component.twoTilesFit
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.ui.about.Change
@@ -164,10 +165,10 @@ data class HomeActions(
     val onOpenReminder: (Long) -> Unit = {},
     val onCompleteReminder: (UpcomingItem) -> Unit = {},
     val onNewReminder: () -> Unit = {},
-    val onOpenLists: () -> Unit = {},
-    val onOpenList: (Long) -> Unit = {},
     /** "+" on a list card: the list, ready to add to (the design review, D18). */
     val onAddToList: (Long) -> Unit = {},
+    /** The box of a row in a list card. */
+    val onCheckRow: (NoteItem) -> Unit = {},
     val onNewList: () -> Unit = {},
     val onOpenNotes: () -> Unit = {},
     val onOpenNote: (Long) -> Unit = {},
@@ -187,7 +188,7 @@ data class HomeActions(
 )
 
 /**
- * The dashboard (docs/design/screens.md §1): a glanceable header, suggested actions, "הבא בתור", lists, notes and
+ * The dashboard (docs/design/screens.md §1): a glanceable header, suggested actions, "הבא בתור", notes and lists, and
  * local stats, with the floating command bar docked at the bottom. A starting point for doing, not a chat log.
  */
 @Composable
@@ -308,15 +309,9 @@ private fun HomeContent(
                         }
                     }
 
-                    HomeSection.LISTS -> item(section.itemKey) {
-                        SectionCard(title = stringResource(R.string.home_lists), onAction = actions.onOpenLists) {
-                            ListsRow(state.lists, state.listItems, actions)
-                        }
-                    }
-
-                    HomeSection.NOTES -> item(section.itemKey) {
+                    HomeSection.NOTES_AND_LISTS -> item(section.itemKey) {
                         SectionCard(title = stringResource(R.string.home_notes), onAction = actions.onOpenNotes) {
-                            NotesGrid(state.notes, actions)
+                            NotesGrid(state.notes, state.noteItems, actions)
                         }
                     }
 
@@ -929,40 +924,6 @@ private fun UpcomingRow(item: UpcomingItem, index: Int, count: Int, actions: Hom
     }
 }
 
-@Composable
-private fun ListsRow(lists: List<ListSummary>, items: Map<Long, List<String>>, actions: HomeActions) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = OzerTheme.spacing.screen),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        items(lists, key = { it.id }) { list ->
-            ListSummaryCard(
-                list,
-                onClick = { actions.onOpenList(list.id) },
-                modifier = Modifier.width(184.dp),
-                openItems = items[list.id].orEmpty(),
-                onAdd = { actions.onAddToList(list.id) },
-            )
-        }
-        item("new-list") {
-            Surface(
-                onClick = actions.onNewList,
-                shape = OzerTheme.shapes.card,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.width(if (lists.isEmpty()) 184.dp else 120.dp),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    IconContainer(icon = OzerIcons.Add, size = 36.dp, iconSize = 18.dp)
-                    Text(stringResource(R.string.home_new_list), style = MaterialTheme.typography.titleSmall)
-                }
-            }
-        }
-    }
-}
-
 /** "3 פעילות" beside the title, or "מושהות" while all of them are paused; nothing when none is on. */
 @Composable
 private fun automationsBadge(state: HomeUiState): String? {
@@ -1036,122 +997,63 @@ private fun AutomationTile(card: AutomationCard, index: Int, actions: HomeAction
     }
 }
 
-/** A list card with its progress (dashboard and lists overview). */
+/**
+ * The first of the notes and the lists, in cards as they have on their own screen: a row of a list is checked here, and
+ * its "+" opens it to add to it. Under them, a new note and a new list.
+ */
 @Composable
-fun ListSummaryCard(
-    list: ListSummary,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    openItems: List<String> = emptyList(),
-    onAdd: (() -> Unit)? = null,
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(onClick = onClick, shape = OzerTheme.shapes.card, color = colors.surfaceContainerLow, modifier = modifier) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconContainer(
-                    icon = listIcon(list.icon),
-                    size = 36.dp,
-                    iconSize = 18.dp,
-                    index = 2,
-                    containerColor = colors.tertiaryContainer,
-                    contentColor = colors.onTertiaryContainer,
-                )
-                Spacer(Modifier.weight(1f))
-                // Quick add (the design review, D18): opens the list with the keyboard on its add pill.
-                if (onAdd != null) {
-                    FilledTonalIconButton(onClick = onAdd, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            painter = painterResource(OzerIcons.Add),
-                            contentDescription = stringResource(R.string.list_card_add, list.name),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
-            Text(
-                list.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            Text(
-                text = stringResource(R.string.list_progress_description, list.doneCount, list.total),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant,
-            )
-            WavyProgress(progress = { list.progress }, modifier = Modifier.fillMaxWidth())
-            // Two lines, so "ועוד 6" fits in a narrow card too.
-            itemsLine(openItems, list.total - list.doneCount)?.let { line ->
-                Text(
-                    text = line,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-/** "חלב, לחם, עגבניות ועוד 6": the first open items, and how many more; null when nothing is open. */
-@Composable
-private fun itemsLine(openItems: List<String>, openCount: Int): String? {
-    if (openItems.isEmpty()) return null
-    val shown = openItems.take(CARD_ITEMS)
-    val more = openCount - shown.size
-    val names = shown.joinToString(", ")
-    return if (more > 0) stringResource(R.string.list_card_items_more, names, more) else names
-}
-
-private const val CARD_ITEMS = 3
-
-@DrawableRes
-fun listIcon(name: String?): Int = when (name) {
-    "cart", "shopping" -> OzerIcons.Cart
-    "work" -> OzerIcons.Work
-    "home" -> OzerIcons.Home
-    else -> OzerIcons.Checklist
-}
-
-@Composable
-private fun NotesGrid(notes: List<Note>, actions: HomeActions) {
-    if (notes.isEmpty()) {
-        Surface(
-            shape = OzerTheme.shapes.card,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = OzerTheme.spacing.screen),
-        ) {
-            Row(
-                Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+private fun NotesGrid(notes: List<Note>, items: Map<Long, List<NoteItem>>, actions: HomeActions) {
+    Column(
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (notes.isEmpty()) {
+            Surface(
+                shape = OzerTheme.shapes.card,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     stringResource(R.string.home_notes_empty),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.padding(16.dp),
                 )
-                TextButton(onClick = actions.onNewNote) { Text(stringResource(R.string.home_new_note)) }
             }
         }
-        return
-    }
-    Row(
-        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        for (column in 0..1) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                notes.filterIndexed { index, _ -> index % 2 == column }.forEach { note ->
-                    NoteCard(note, onClick = { actions.onOpenNote(note.id) }, maxLines = 6)
+        // With a very large font on a small screen, half of the width breaks words in the middle.
+        val columns = if (twoTilesFit()) 2 else 1
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (column in 0 until columns) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    notes.filterIndexed { index, _ -> index % columns == column }.forEach { note ->
+                        key(note.id) {
+                            NoteCard(
+                                note = note,
+                                onClick = { actions.onOpenNote(note.id) },
+                                maxLines = 6,
+                                items = items[note.id].orEmpty(),
+                                onCheck = actions.onCheckRow,
+                                onAdd = { actions.onAddToList(note.id) },
+                            )
+                        }
+                    }
                 }
             }
         }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NewButton(OzerIcons.Note, stringResource(R.string.home_new_note), actions.onNewNote)
+            NewButton(OzerIcons.Checklist, stringResource(R.string.home_new_list), actions.onNewList)
+        }
+    }
+}
+
+@Composable
+private fun NewButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    FilledTonalButton(onClick = onClick, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(label)
     }
 }
 

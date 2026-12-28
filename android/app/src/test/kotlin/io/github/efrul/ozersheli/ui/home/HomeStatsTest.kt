@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.screenshots.SampleData
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -102,11 +103,26 @@ class HomeStatsTest {
             zone = zone,
             words = HebrewDates.DayWords(today = "היום", tomorrow = "מחר", yesterday = "אתמול"),
             reminders = listOf(at(now.withHour(9), 1), at(now.withHour(21), 2), at(now.plusDays(1), 3)),
-            lists = emptyList(),
             notes = emptyList(),
             device = DeviceSnapshot(),
         )
         assertEquals(2, state.remindersToday)
         assertEquals(3, state.pendingReminders)
+    }
+
+    /** A list is a note with rows, and each is counted as what it is. */
+    @Test
+    fun notesAndOpenItemsAreCountedApart() {
+        val state = HomeUiState.build(
+            now = SampleData.now,
+            zone = SampleData.zone,
+            words = HebrewDates.DayWords(today = "היום", tomorrow = "מחר", yesterday = "אתמול"),
+            reminders = emptyList(),
+            notes = SampleData.notes + SampleData.lists,
+            noteItems = SampleData.rows,
+            device = DeviceSnapshot(),
+        )
+        assertEquals(SampleData.notes.size, state.notesCount)
+        assertEquals(9, state.openListItems)
     }
 }

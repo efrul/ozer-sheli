@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -40,17 +42,20 @@ import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.asShown
+import io.github.efrul.ozersheli.data.repo.ItemQuantity
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerColors
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.ui.common.ActionIcon
 
 /**
  * A note in its tint (the tint follows the style preset), for the dashboard grid and the notes screen: its title, which a
- * pin follows when it is pinned, and its text. A checklist shows a few of its [items] ([rememberCardRows]), and with
- * [onCheck] a tap on a box changes its check, as in a list's card. At the end come its [reminder] ("מחר 17:30") and its
- * [labels]. A long press is [onPick]; while cards are being chosen, [chosen] says whether this one is.
+ * pin follows when it is pinned, and its text. A list shows a few of its [items], the checked ones under the others
+ * ([rememberCardRows]); with [onCheck] a tap on a box changes its check, and [onAdd] is "+" beside its title. At the end
+ * come its [reminder] ("מחר 17:30") and its [labels]. A long press is [onPick]; while cards are being chosen, [chosen] says whether this one is.
  */
 @Composable
 fun NoteCard(
@@ -64,6 +69,7 @@ fun NoteCard(
     chosen: Boolean? = null,
     onPick: (() -> Unit)? = null,
     onCheck: ((NoteItem) -> Unit)? = null,
+    onAdd: (() -> Unit)? = null,
 ) {
     val tint = OzerTheme.noteTint(note.color)
     val deeper = remember(tint) { OzerColors.chosen(tint) }
@@ -83,24 +89,29 @@ fun NoteCard(
                 )
                 .semantics { if (chosen != null) toggleableState = ToggleableState(chosen) },
         ) {
-            NoteCardContent(note, maxLines, labels, reminder) {
-                val shown = rememberCardRows(
-                    rows = items.sortedBy { it.position },
-                    most = maxLines.coerceAtMost(CARD_ROWS),
-                    id = NoteItem::id,
-                    done = NoteItem::done,
-                )
+            val title: (@Composable () -> Unit)? = if (note.checklist && onAdd != null) {
+                { ListTitle(note, reminder, onAdd.takeIf { chosen == null }) }
+            } else {
+                null
+            }
+            NoteCardContent(note, maxLines, labels, reminder, title) {
+                val shown = rememberCardRows(items, most = maxLines.coerceAtMost(CARD_ROWS))
                 if (onCheck == null) {
                     shown.forEach { SmallRow(it, Modifier.padding(horizontal = SIDE)) }
                 } else {
                     Column {
                         shown.forEach { item ->
-                            CardRow(item.text, item.done, { onCheck(item) }.takeIf { chosen == null }, onPick)
+                            val check = { onCheck(item) }.takeIf { chosen == null }
+                            CardRow(ItemQuantity.inline(item), item.done, check, onPick)
                         }
                     }
                 }
                 val more = items.count { !it.done } - shown.count { !it.done }
-                if (more > 0) MoreRows(more, Modifier.padding(horizontal = SIDE))
+                val end = Modifier.padding(horizontal = SIDE)
+                when {
+                    items.isEmpty() -> Text(stringResource(R.string.list_empty_title), end, style = rowDetailStyle)
+                    more > 0 -> MoreRows(more, end)
+                }
             }
             if (chosen == true) ChosenMark(Modifier.align(Alignment.TopEnd))
         }
@@ -117,20 +128,19 @@ internal fun Modifier.cardTap(role: Role, pickLabel: String, onPick: (() -> Unit
     )
 
 /**
- * The [rows] of a list or of a checklist that its card shows, at [most] so many: the open ones before those that are
- * checked, each in its own place among the others. They stay the same for as long as the card is there and nothing is
- * added or taken away, so a row that is checked stays where it is, and does not give its place to the next one.
+ * Those of the [rows] of a list that its card shows, at [most] so many: the open ones, and under them those that are
+ * checked. They are the same ones for as long as the card is there and nothing is added or taken away, so a row that is
+ * checked goes under the others, and does not leave its place to one that was not seen.
  */
 @Composable
-internal fun <T> rememberCardRows(rows: List<T>, most: Int, id: (T) -> Long, done: (T) -> Boolean): List<T> {
-    val shown = remember(rows.map(id), most) {
-        rows.indices.sortedBy { done(rows[it]) }.take(most).sorted()
-    }
-    return shown.map { rows[it] }
+internal fun rememberCardRows(rows: List<NoteItem>, most: Int): List<NoteItem> {
+    val sorted = rows.asShown()
+    val shown = remember(rows.mapTo(HashSet()) { it.id }, most) { sorted.take(most).mapTo(HashSet()) { it.id } }
+    return sorted.filter { it.id in shown }
 }
 
 /**
- * A row of a list or of a checklist in its card. Only its box is [onCheck]; the rest of it is the card, which opens.
+ * A row of a list in its card. Only its box is [onCheck]; the rest of it is the card, which opens.
  * Without [onCheck], while cards are being chosen, the box is only seen.
  */
 @Composable
@@ -192,36 +202,64 @@ internal fun ChosenMark(modifier: Modifier = Modifier) {
     )
 }
 
-/** The [rows] of a checklist come to the sides of the card, so that a tap on them does too. */
+/** The title of [note], and after it the pin when it is pinned, and the bell of a [reminder] whose time is not shown. */
+@Composable
+private fun CardTitle(note: Note, reminder: String?, modifier: Modifier = Modifier) {
+    Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        if (note.title.isNotBlank()) {
+            Text(
+                text = note.title,
+                style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+        if (note.pinned) CardIcon(OzerIcons.PinFilled, stringResource(R.string.note_pinned))
+        if (note.reminderId != null && reminder == null) {
+            CardIcon(OzerIcons.Reminder, stringResource(R.string.note_has_reminder))
+        }
+    }
+}
+
+/** The title of a list, and "+", which opens it to add to it; while there is no [onAdd], its room stays. */
+@Composable
+private fun ListTitle(note: Note, reminder: String?, onAdd: (() -> Unit)?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(start = SIDE, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CardTitle(note, reminder, Modifier.weight(1f))
+        if (onAdd != null) {
+            val name = note.title.ifBlank { stringResource(R.string.note_unnamed_list) }
+            ActionIcon(OzerIcons.Add, stringResource(R.string.list_card_add, name), onAdd)
+        } else {
+            Spacer(Modifier.size(48.dp))
+        }
+    }
+}
+
+/** The [rows] of a list come to the sides of the card, so that a tap on them does too. */
 @Composable
 private fun NoteCardContent(
     note: Note,
     maxLines: Int,
     labels: List<String>,
     reminder: String?,
+    title: (@Composable () -> Unit)?,
     rows: @Composable () -> Unit,
 ) {
     val side = Modifier.padding(horizontal = SIDE)
-    Column(Modifier.padding(vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (note.title.isNotBlank() || note.pinned) {
-            Row(side, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (note.title.isNotBlank()) {
-                    Text(
-                        text = note.title,
-                        style = rowTitleStyle.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            textDirection = TextDirection.Content,
-                        ),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                }
-                if (note.pinned) CardIcon(OzerIcons.PinFilled, stringResource(R.string.note_pinned))
-                if (note.reminderId != null && reminder == null) {
-                    CardIcon(OzerIcons.Reminder, stringResource(R.string.note_has_reminder))
-                }
-            }
+    // "+" beside the title of a list has room of its own around it.
+    val top = if (title == null) 13.dp else 4.dp
+    Column(Modifier.padding(top = top, bottom = 13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (title != null) {
+            title()
+        } else if (note.title.isNotBlank() || note.pinned) {
+            CardTitle(note, reminder, side)
         }
         if (note.body.isNotBlank()) {
             Text(
@@ -257,7 +295,7 @@ private fun SmallRow(item: NoteItem, modifier: Modifier = Modifier) {
             description = stringResource(if (item.done) R.string.note_item_done else R.string.note_item_open),
         )
         Text(
-            text = item.text,
+            text = ItemQuantity.inline(item),
             style = bodyStyle.copy(
                 textDirection = TextDirection.Content,
                 textDecoration = if (item.done) TextDecoration.LineThrough else null,
@@ -292,7 +330,7 @@ private fun CardMark(@DrawableRes icon: Int, text: String, description: String? 
     }
 }
 
-/** How many rows of a list or a checklist a card shows; the rest are "ועוד 3". */
+/** How many rows of a list a card shows; the rest are "ועוד 3". */
 internal const val CARD_ROWS = 5
 
 private val SIDE = 15.dp
