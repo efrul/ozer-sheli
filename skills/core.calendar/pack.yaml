@@ -456,6 +456,7 @@ tools:
         - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <google_word!> {title} [יום|ביום|ב] {days!} [{time}]"
         - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <google_word!> {title} [יום|ביום|ב] {days!} (מ{time!} [ו]עד|בין {time!} ל) {until!}"
         - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title} (יום|ביום) {days!} (מ{time!} [ו]עד|בין {time!} ל) {until!}"
+        - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_name!} (יום|ביום) {days!} (מ{time!} [ו]עד|בין {time!} ל) {until!}"
     examples:
       - text: "תוסיפו ליומן אימון ביום שני ורביעי בשבע בערב"
         params: { title: "אימון", days: [2, 4], time: "19:00" }
