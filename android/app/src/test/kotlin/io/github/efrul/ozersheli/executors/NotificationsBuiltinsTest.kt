@@ -120,6 +120,7 @@ class NotificationsBuiltinsTest {
         val family = "אבא: בדרך\nרונית: יופי"
         val phone = Phone(
             notifications = listOf(
+                ActiveNotification("k4", whatsapp, "WhatsApp", "משפחה: אמא", "מי מביא חלות?", at("19:59"), true),
                 ActiveNotification("k3", whatsapp, "WhatsApp", "דני", "ראיתי את אמא שלך", at("19:58"), true),
                 ActiveNotification("k2", whatsapp, "WhatsApp", "אמא", "מתי באים?", at("19:40"), true),
                 ActiveNotification("k1", whatsapp, "WhatsApp", "משפחה", family, at("17:00"), true),
@@ -128,7 +129,7 @@ class NotificationsBuiltinsTest {
         suspend fun reply(to: String) =
             NotificationsReply(phone).invoke(mapOf("from" to to, "text" to "אני בדרך"), context)
 
-        assertEquals("אמא", reply("אמא").data["to"])
+        assertEquals("her own chat, and not the group", "אמא", reply("אמא").data["to"])
         assertEquals("in a group", "משפחה", reply("רונית").data["to"])
         assertEquals("notifications.reply: not_found", reply("שלך").error)
         assertEquals(listOf("k2" to "אני בדרך", "k1" to "אני בדרך"), phone.replies)
