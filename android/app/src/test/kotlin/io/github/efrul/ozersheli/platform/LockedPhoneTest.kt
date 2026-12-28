@@ -191,7 +191,7 @@ class LockedPhoneTest {
             "lists.add", "lists.remove", "lists.create", "lists.clear_done", "lists.move", "events.add",
             "assistant.undo", "assistant.repeat", "assistant.help",
             "torch.set", "volume.set", "volume.adjust", "volume.sound", "ringer.set", "dnd.set", "brightness.set",
-            "device.toggle", "change.hold", "change.back", "text.size", "screen.turn",
+            "device.toggle", "change.hold", "change.back", "text.size", "screen.turn", "assistant.voice",
             "setting.state", "sound.status",
             "battery.status", "storage.status", "clipboard.write", "settings.open", "media.control", "media.session",
             // What the phone plays, and on what: as its own controls on the lock screen.

@@ -38,6 +38,7 @@ import io.github.efrul.ozersheli.platform.PhoneHeading
 import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.WhereNow
 import io.github.efrul.ozersheli.tts.PhoneVoice
+import io.github.efrul.ozersheli.tts.VoiceSpeed
 import kotlinx.coroutines.flow.first
 
 /**
@@ -192,6 +193,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TriggerCalendarEvent(graph.calendarTimes),
         TriggerCalendarChange(graph.calendarTimes),
         SpeechSay(voice),
+        AssistantVoice(VoiceSpeed(context), graph.settings::setVoiceReplies),
         HearingFix(graph.hearing) { graph.history.last()?.text },
         HearingList(graph.hearing),
         HearingForget(graph.hearing),

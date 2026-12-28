@@ -1545,6 +1545,17 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "assistant.voice",
+            "הקול של העוזר",
+            mapOf("speed" to p(ParamType.TEXT), "replies" to p(ParamType.TEXT)),
+            r(TEXT to ValueType.TEXT),
+            ToolKind.ACTION,
+            description =
+            "speed: `slower`, `faster` or `normal`; or replies, when it answers aloud: `always`, `spoken` " +
+                "(to what was said to it) or `never`.",
+            since = "0.5",
+        ),
+        spec(
             "speech.say",
             "אמירה בקול",
             mapOf(TEXT to p(ParamType.TEXT, true)),
