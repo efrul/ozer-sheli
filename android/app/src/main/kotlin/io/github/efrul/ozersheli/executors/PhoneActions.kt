@@ -18,7 +18,6 @@ import android.view.Display
 import android.view.Surface
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.net.toUri
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.automations.AutomationNotifications
@@ -28,6 +27,7 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Restore
 import io.github.efrul.ozersheli.platform.CapabilityChecker
+import io.github.efrul.ozersheli.platform.Screens
 import kotlin.math.roundToInt
 
 /*
@@ -117,21 +117,19 @@ class ClipboardCopy(private val context: Context) : Builtin {
     }
 }
 
-/** Writes one of the system settings with [write], or opens the screen that allows it and fails with [NO_ACCESS]. */
-private fun Context.writeSettings(
+/** Writes one of the system settings with [write], or fails with [NO_ACCESS] and its screen ([askWriteSettings]). */
+private suspend fun Context.writeSettings(
+    screens: Screens,
     canWrite: (Context) -> Boolean,
     write: () -> Unit,
     done: () -> BuiltinResult,
 ): BuiltinResult {
-    if (!canWrite(this)) {
-        openScreen(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, "package:$packageName".toUri()))
-        return BuiltinResult.fail(NO_ACCESS)
-    }
+    if (!canWrite(this)) return screens.askWriteSettings(this)
     return try {
         write()
         done()
     } catch (_: SecurityException) {
-        BuiltinResult.fail(NO_ACCESS)
+        screens.askWriteSettings(this)
     }
 }
 
@@ -141,6 +139,7 @@ private fun Context.writeSettings(
  */
 class RotationSet(
     private val context: Context,
+    private val screens: Screens = Screens(context),
     private val canWrite: (Context) -> Boolean = { Settings.System.canWrite(it) },
 ) : Builtin {
     override val id = "rotation.set"
@@ -155,7 +154,7 @@ class RotationSet(
         val resolver = this.context.contentResolver
         val before = Settings.System.getInt(resolver, name, 1)
         val write: () -> Unit = { Settings.System.putInt(resolver, name, if (state == "on") 1 else 0) }
-        return this.context.writeSettings(canWrite, write) {
+        return this.context.writeSettings(screens, canWrite, write) {
             BuiltinResult(
                 data = data,
                 undo = { Settings.System.putInt(resolver, name, before) },
@@ -172,6 +171,7 @@ class RotationSet(
  */
 class ScreenTurn(
     private val context: Context,
+    private val screens: Screens = Screens(context),
     private val canWrite: (Context) -> Boolean = { Settings.System.canWrite(it) },
     private val rotation: (Context) -> Int = {
         it.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: 0
@@ -204,7 +204,7 @@ class ScreenTurn(
             Settings.System.putInt(resolver, Settings.System.USER_ROTATION, rotation)
             Settings.System.putInt(resolver, Settings.System.ACCELEROMETER_ROTATION, auto)
         }
-        return this.context.writeSettings(canWrite, { put(0, turned) }) {
+        return this.context.writeSettings(screens, canWrite, { put(0, turned) }) {
             BuiltinResult(data = data, undo = { put(auto, before) })
         }
     }
@@ -216,6 +216,7 @@ class ScreenTurn(
  */
 class ScreenTimeout(
     private val context: Context,
+    private val screens: Screens = Screens(context),
     private val canWrite: (Context) -> Boolean = { Settings.System.canWrite(it) },
 ) : Builtin {
     override val id = "screen.timeout"
@@ -230,7 +231,7 @@ class ScreenTimeout(
         val resolver = this.context.contentResolver
         val before = Settings.System.getInt(resolver, name, DEFAULT_MS)
         val write: () -> Unit = { Settings.System.putInt(resolver, name, (seconds * 1000).toInt()) }
-        return this.context.writeSettings(canWrite, write) {
+        return this.context.writeSettings(screens, canWrite, write) {
             BuiltinResult(
                 data = data,
                 undo = { Settings.System.putInt(resolver, name, before) },
@@ -253,6 +254,7 @@ class ScreenTimeout(
  */
 class TextSize(
     private val context: Context,
+    private val screens: Screens = Screens(context),
     private val canWrite: (Context) -> Boolean = { Settings.System.canWrite(it) },
 ) : Builtin {
     override val id = "text.size"
@@ -278,7 +280,7 @@ class TextSize(
         val data = mapOf("percent" to percent, "text" to text)
         if (context.dryRun || scale == null) return BuiltinResult(data = data)
         fun put(size: Float) = Settings.System.putFloat(resolver, Settings.System.FONT_SCALE, size)
-        return this.context.writeSettings(canWrite, { put(scale) }) {
+        return this.context.writeSettings(screens, canWrite, { put(scale) }) {
             BuiltinResult(data = data, undo = { put(before) })
         }
     }

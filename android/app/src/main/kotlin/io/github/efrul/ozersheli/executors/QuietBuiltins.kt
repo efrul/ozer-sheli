@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.executors
 
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
@@ -10,31 +11,60 @@ import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.Restore
+import io.github.efrul.ozersheli.platform.Screens
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/** The error of a builtin that needs a special access the user has not given; the access screen was opened. */
+/** The error of a builtin that needs a special access the user has not given ([askAccess]). */
 const val NO_ACCESS = "no access"
 
-/** Opens a settings screen from outside an activity. A new task needs no main thread. */
-internal fun Context.openScreen(intent: Intent) {
-    runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+/** Of [askAccess], in an automation: where its screen is. */
+private const val ACCESS_BY_TAP = "הכנתי התראה: נגיעה בה פותחת את המסך שבו מאשרים."
+
+/**
+ * Opens [access], the settings screen that gives what a builtin lacks, and fails with [NO_ACCESS]. The packs' `he.fail`
+ * say that the screen was opened, and it is said only when it was: an automation leaves it in a notification
+ * ([Screens]), and with no notifications, or no such screen, only what is [lacking] is told.
+ */
+internal suspend fun Screens.askAccess(access: Intent, lacking: String): BuiltinResult {
+    val opened = try {
+        open(access)
+    } catch (_: ActivityNotFoundException) {
+        Screens.Opened.NO
+    } catch (_: SecurityException) {
+        Screens.Opened.NO
+    }
+    val say = when (opened) {
+        Screens.Opened.NOW -> null
+        Screens.Opened.BY_TAP -> "$lacking $ACCESS_BY_TAP"
+        Screens.Opened.NO -> lacking
+    }
+    return BuiltinResult.fail(NO_ACCESS).copy(say = say)
 }
+
+/** [askAccess] for "modify system settings" (`WRITE_SETTINGS`). */
+internal suspend fun Screens.askWriteSettings(context: Context): BuiltinResult = askAccess(
+    Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + context.packageName)),
+    lacking = "חסר לי אישור לשנות את הגדרות המערכת.",
+)
 
 /** Do Not Disturb access (`ACCESS_NOTIFICATION_POLICY`), which the user grants in a settings screen. */
 private fun Context.hasPolicyAccess(): Boolean =
     getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true
 
-private fun Context.policyAccessScreen() = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+private suspend fun Screens.askPolicyAccess(): BuiltinResult = askAccess(
+    Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS),
+    lacking = "חסרה לי גישה ל„נא לא להפריע”.",
+)
 
 /**
  * `ringer.set`: `mode` (`silent`, `vibrate`, `normal`) → `mode`, `text` ("העברתי את הטלפון לרטט"). Undo restores the previous mode. Silent, and leaving
  * silent, need Do Not Disturb access on Android 7+; without it the builtin opens that screen and fails with
  * [NO_ACCESS] (docs/platform/assistant.md §4.2).
  */
-class RingerSet(private val context: Context) : Builtin {
+class RingerSet(private val context: Context, private val screens: Screens = Screens(context)) : Builtin {
     override val id = "ringer.set"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
@@ -57,8 +87,7 @@ class RingerSet(private val context: Context) : Builtin {
         if (Args.string(args, RESTORE_FROM)?.let { it != name(before) } == true) return BuiltinResult(data = data)
         val touchesSilent = mode == AudioManager.RINGER_MODE_SILENT || before == AudioManager.RINGER_MODE_SILENT
         if (touchesSilent && !this.context.hasPolicyAccess()) {
-            this.context.openScreen(this.context.policyAccessScreen())
-            return BuiltinResult.fail(NO_ACCESS)
+            return screens.askPolicyAccess()
         }
         return try {
             audio.ringerMode = mode
@@ -68,8 +97,7 @@ class RingerSet(private val context: Context) : Builtin {
                 restore = Restore(id, mapOf("mode" to name(before), RESTORE_FROM to name(mode))),
             )
         } catch (e: SecurityException) {
-            this.context.openScreen(this.context.policyAccessScreen())
-            BuiltinResult.fail(NO_ACCESS)
+            screens.askPolicyAccess()
         }
     }
 
@@ -85,7 +113,7 @@ class RingerSet(private val context: Context) : Builtin {
  * (`INTERRUPTION_FILTER_PRIORITY`), off lets everything through. Undo restores the previous filter. Needs Do Not
  * Disturb access; without it the builtin opens that screen and fails with [NO_ACCESS].
  */
-class DndSet(private val context: Context) : Builtin {
+class DndSet(private val context: Context, private val screens: Screens = Screens(context)) : Builtin {
     override val id = "dnd.set"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
@@ -105,8 +133,7 @@ class DndSet(private val context: Context) : Builtin {
         if (context.dryRun) return BuiltinResult(data = data)
         if (Args.string(args, RESTORE_FROM)?.let { it != state(wasOn) } == true) return BuiltinResult(data = data)
         if (!manager.isNotificationPolicyAccessGranted) {
-            this.context.openScreen(this.context.policyAccessScreen())
-            return BuiltinResult.fail(NO_ACCESS)
+            return screens.askPolicyAccess()
         }
         val filter = if (on) {
             NotificationManager.INTERRUPTION_FILTER_PRIORITY
@@ -121,7 +148,7 @@ class DndSet(private val context: Context) : Builtin {
                 restore = Restore(id, mapOf("state" to state(wasOn), RESTORE_FROM to state(on))),
             )
         } catch (e: SecurityException) {
-            BuiltinResult.fail(NO_ACCESS)
+            screens.askPolicyAccess()
         }
     }
 
@@ -164,6 +191,7 @@ object BrightnessCurve {
  */
 class BrightnessSet(
     private val context: Context,
+    private val screens: Screens = Screens(context),
     private val canWrite: (Context) -> Boolean = { Settings.System.canWrite(it) },
 ) : Builtin {
     override val id = "brightness.set"
@@ -195,9 +223,7 @@ class BrightnessSet(
         val data = mapOf("level" to (target ?: position), "auto" to (target == null), "text" to text)
         if (context.dryRun) return BuiltinResult(data = data)
         if (!canWrite(this.context)) {
-            val screen = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + this.context.packageName))
-            this.context.openScreen(screen)
-            return BuiltinResult.fail(NO_ACCESS)
+            return screens.askWriteSettings(this.context)
         }
         return try {
             if (target == null) {
@@ -230,7 +256,7 @@ class BrightnessSet(
                 ),
             )
         } catch (e: SecurityException) {
-            BuiltinResult.fail(NO_ACCESS)
+            screens.askWriteSettings(this.context)
         }
     }
 

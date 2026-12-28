@@ -1,15 +1,23 @@
 package io.github.efrul.ozersheli.executors
 
+import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioManager
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.platform.Screens
+import io.github.efrul.ozersheli.platform.Unattended
+import io.github.efrul.ozersheli.platform.install
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -97,6 +105,36 @@ class QuietBuiltinsTest {
     fun `brightness without permission opens the screen for it`() = runTest {
         val result = BrightnessSet(app, canWrite = { false }).invoke(mapOf("level" to 50), now)
         assertEquals(NO_ACCESS, result.error)
+        assertNull("the pack's own words, that the screen was opened", result.say)
+        assertEquals(Settings.ACTION_MANAGE_WRITE_SETTINGS, startedActivity())
+    }
+
+    /** Android drops a screen that an automation opens, without a word: nobody is told that it was opened. */
+    @Test
+    fun `an automation leaves the access screen in a notification, and says so`() = runTest {
+        app.install(
+            "com.android.settings",
+            "שינוי הגדרות המערכת",
+            IntentFilter(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addDataScheme("package")
+            },
+        )
+        Screens.createChannel(app)
+        val brightness = BrightnessSet(app, canWrite = { false })
+        suspend fun atNight() = withContext(Unattended("כל לילה")) { brightness.invoke(mapOf("level" to 5), now) }
+
+        val silent = atNight()
+        assertEquals(NO_ACCESS, silent.error)
+        assertEquals("with no notifications", "חסר לי אישור לשנות את הגדרות המערכת.", silent.say)
+
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        assertEquals(
+            "חסר לי אישור לשנות את הגדרות המערכת. הכנתי התראה: נגיעה בה פותחת את המסך שבו מאשרים.",
+            atNight().say,
+        )
+        assertNull(startedActivity())
+        shadowOf(notifications).allNotifications.single().contentIntent.send()
         assertEquals(Settings.ACTION_MANAGE_WRITE_SETTINGS, startedActivity())
     }
 

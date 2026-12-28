@@ -109,8 +109,8 @@ class PhoneActionsTest {
         fun rotation() = Settings.System.getInt(resolver, Settings.System.USER_ROTATION)
         Settings.System.putInt(resolver, Settings.System.ACCELEROMETER_ROTATION, 1)
         Settings.System.putInt(resolver, Settings.System.USER_ROTATION, Surface.ROTATION_0)
-        suspend fun turn(way: String?) = ScreenTurn(app, { true }) { 0 }.invoke(mapOf("way" to way), now)
-        assertEquals(NO_ACCESS, ScreenTurn(app, { false }) { 0 }.invoke(emptyMap(), now).error)
+        suspend fun turn(way: String?) = ScreenTurn(app, canWrite = { true }) { 0 }.invoke(mapOf("way" to way), now)
+        assertEquals(NO_ACCESS, ScreenTurn(app, canWrite = { false }) { 0 }.invoke(emptyMap(), now).error)
         assertEquals(1, auto())
 
         // The screen is tall now, so without a way it turns wide.
