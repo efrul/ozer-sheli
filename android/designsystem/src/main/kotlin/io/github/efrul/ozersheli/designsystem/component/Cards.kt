@@ -157,6 +157,8 @@ fun SectionCard(
     onInfo: (() -> Unit)? = null,
     infoLabel: String? = null,
     badge: String? = null,
+    /** Buttons before [actionLabel], as icons: what is new in the section is made with them. */
+    tools: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = OzerTheme.spacing
@@ -206,6 +208,7 @@ fun SectionCard(
                     }
                 }
             }
+            tools?.invoke()
             if (onAction != null && actionLabel != null) {
                 TextButton(onClick = onAction) {
                     Text(actionLabel, style = MaterialTheme.typography.labelLarge)

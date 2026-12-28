@@ -124,7 +124,6 @@ import io.github.efrul.ozersheli.ui.common.reorderActions
 import io.github.efrul.ozersheli.ui.common.reorderByLongPress
 import io.github.efrul.ozersheli.ui.common.reorderHost
 import io.github.efrul.ozersheli.ui.common.reorderItem
-import io.github.efrul.ozersheli.ui.notes.NoteCard
 
 /** Dashboard callbacks. */
 @Immutable
@@ -168,7 +167,6 @@ data class HomeActions(
     /** "+" on a list card: the list, ready to add to (the design review, D18). */
     val onAddToList: (Long) -> Unit = {},
     /** The box of a row in a list card. */
-    val onCheckRow: (NoteItem) -> Unit = {},
     val onNewList: () -> Unit = {},
     val onOpenNotes: () -> Unit = {},
     val onOpenNote: (Long) -> Unit = {},
@@ -310,8 +308,12 @@ private fun HomeContent(
                     }
 
                     HomeSection.NOTES_AND_LISTS -> item(section.itemKey) {
-                        SectionCard(title = stringResource(R.string.home_notes), onAction = actions.onOpenNotes) {
-                            NotesGrid(state.notes, state.noteItems, actions)
+                        SectionCard(
+                            title = stringResource(R.string.home_notes),
+                            onAction = actions.onOpenNotes,
+                            tools = { NewNoteButtons(actions) },
+                        ) {
+                            NoteLines(state.notes, state.noteItems, actions)
                         }
                     }
 
@@ -994,66 +996,6 @@ private fun AutomationTile(card: AutomationCard, index: Int, actions: HomeAction
                 modifier = Modifier.semantics { contentDescription = card.title },
             )
         }
-    }
-}
-
-/**
- * The first of the notes and the lists, in cards as they have on their own screen: a row of a list is checked here, and
- * its "+" opens it to add to it. Under them, a new note and a new list.
- */
-@Composable
-private fun NotesGrid(notes: List<Note>, items: Map<Long, List<NoteItem>>, actions: HomeActions) {
-    Column(
-        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (notes.isEmpty()) {
-            Surface(
-                shape = OzerTheme.shapes.card,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    stringResource(R.string.home_notes_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
-        }
-        // With a very large font on a small screen, half of the width breaks words in the middle.
-        val columns = if (twoTilesFit()) 2 else 1
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (column in 0 until columns) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    notes.filterIndexed { index, _ -> index % columns == column }.forEach { note ->
-                        key(note.id) {
-                            NoteCard(
-                                note = note,
-                                onClick = { actions.onOpenNote(note.id) },
-                                maxLines = 6,
-                                items = items[note.id].orEmpty(),
-                                onCheck = actions.onCheckRow,
-                                onAdd = { actions.onAddToList(note.id) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NewButton(OzerIcons.Note, stringResource(R.string.home_new_note), actions.onNewNote)
-            NewButton(OzerIcons.Checklist, stringResource(R.string.home_new_list), actions.onNewList)
-        }
-    }
-}
-
-@Composable
-private fun NewButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(label)
     }
 }
 

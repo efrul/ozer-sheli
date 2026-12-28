@@ -162,7 +162,7 @@ data class HomeUiState(
 
     companion object {
         const val UPCOMING_LIMIT = 3
-        const val NOTES_LIMIT = 6
+        const val NOTES_LIMIT = 4
         const val SUGGESTED_LIMIT = 8
 
         /** The id of the alarm's row in "הבא בתור"; reminders have positive ids. */

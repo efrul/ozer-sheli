@@ -289,6 +289,13 @@
     <string name="home_notes">פתקים ורשימות</string>
     <string name="home_notes_empty">אין עדיין פתקים ורשימות. אפשר לבקש: „פתק: לקנות פרחים”, „להוסיף חלב לקניות”.</string>
     <string name="home_new_note">פתק חדש</string>
+    <plurals name="home_list_left">
+        <item quantity="one">נשאר אחד</item>
+        <item quantity="two">נשארו 2</item>
+        <item quantity="other">נשארו %1$d</item>
+    </plurals>
+    <string name="home_list_done">הכול מסומן</string>
+    <string name="home_list_empty">ריקה</string>
     <string name="home_stats">נתונים</string>
     <string name="home_stats_pick_hint">הסדר משתנה בגרירה.</string>
     <string name="home_automations">אוטומציות</string>

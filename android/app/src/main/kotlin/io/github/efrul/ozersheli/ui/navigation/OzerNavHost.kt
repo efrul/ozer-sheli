@@ -600,7 +600,6 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onCompleteReminder = { reminders.complete(it.id, it.at) },
             onNewReminder = { nav.navigate(RemindersRoute(create = true)) },
             onAddToList = { nav.navigate(ListRoute(it, focusAdd = true)) },
-            onCheckRow = { row -> scope.launch { graph.lists.setDone(row.id, !row.done) } },
             onNewList = { nav.navigate(ListsRoute(create = true)) },
             onOpenNotes = { nav.navigate(NotesRoute) },
             onOpenNote = { nav.navigate(NoteRoute(it)) },
