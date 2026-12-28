@@ -33,6 +33,7 @@ import io.github.efrul.ozersheli.builtins.Read
 class AndroidDeviceState(
     private val context: Context,
     private val capabilities: CapabilityChecker = CapabilityChecker(context),
+    private val switches: SwitchStates = AndroidSwitchStates(context),
 ) : DeviceState {
     override suspend fun battery(): Read<Battery> {
         val sticky = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -185,6 +186,11 @@ class AndroidDeviceState(
                 it != NotificationManager.INTERRUPTION_FILTER_ALL &&
                     it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
             }
+
+            // The switch itself, whether or not anything is connected.
+            "wifi_on", "bluetooth_on" -> switches.isOn(state.removeSuffix("_on"))
+
+            "wifi_off", "bluetooth_off" -> switches.isOn(state.removeSuffix("_off"))?.not()
 
             else -> null
         }

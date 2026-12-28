@@ -627,6 +627,8 @@ tools:
         - "{start} <each_time!> {every!} [{time}]"
         - "{time} <each_time!> {every!} [{start}]"
     examples:
+      - text: "כל שבוע בעשר"
+        params: { every: 1w, time: "10:00" }
       - text: "כל יומיים"
         params: { every: 2d }
       - text: "כל יומיים בשמונה בבוקר"

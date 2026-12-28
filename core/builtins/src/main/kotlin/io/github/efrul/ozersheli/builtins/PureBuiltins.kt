@@ -2775,7 +2775,7 @@ object BuiltinCatalog {
                 ToolKind.CONDITION,
                 since = "0.5",
                 description = "Whether the phone is in state: locked, unlocked, screen_on, screen_off, call, music, " +
-                    "airplane, saver or dnd.",
+                    "airplane, saver, dnd, wifi_on, wifi_off, bluetooth_on or bluetooth_off.",
             ),
         )
 }

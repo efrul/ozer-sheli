@@ -258,7 +258,7 @@ tools:
     run:
       steps:
         - { call: contacts.find, args: { query: "{contact.query}", require: true }, as: c }
-        - { call: contacts.card, args: { uri: "{c.uri}" }, if: "!c.ambiguous" }
+        - { call: contacts.open_card, args: { uri: "{c.uri}" }, if: "!c.ambiguous" }
     # Nothing is deleted here: the contacts app asks, on a press there.
     confirm: never
     say:
@@ -293,7 +293,7 @@ tools:
       - "תערוך את איש הקשר רונית"
       - "תמחק חלב מהרשימה"
 
-  - id: contacts.card
+  - id: contacts.open_card
     kind: action
     name: { he: "הכרטיס של איש קשר" }
     description: { he: "פנימי: פותח את הכרטיס של איש קשר באפליקציה של הטלפון. contacts.remove קורא לו." }

@@ -303,3 +303,7 @@ tests:
     plan: { kind: automation, trigger: trigger.call.incoming, conditions: [condition.event], steps: [sms.compose] }
   - text: "כשהטלפון יורד מתחת ל-15 אחוז תדליק חיסכון בסוללה"
     plan: { kind: automation, trigger: trigger.battery.below, steps: [setting.switch] }
+  - text: "כשאני יוצא מהבית והוויפי דלוק תכבה וויפי"
+    plan: { kind: automation, trigger: trigger.place.leave, conditions: [condition.phone], steps: [setting.switch] }
+  - text: "כשאני מגיעה לעבודה ואני בשיחה תעבירי לרטט"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.phone], steps: [ringer.set] }
