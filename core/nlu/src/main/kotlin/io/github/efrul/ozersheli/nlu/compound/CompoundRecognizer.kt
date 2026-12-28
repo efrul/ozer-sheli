@@ -127,7 +127,7 @@ internal class CompoundRecognizer(
         add(lexicon.conditionMarkers, MarkerType.CONDITION)
         add(lexicon.unlessMarkers, MarkerType.UNLESS)
         add(lexicon.repeatMarkers, MarkerType.REPEAT)
-        add(listOf("אז", "אזי"), MarkerType.THEN)
+        add(listOf(SO, "אזי"), MarkerType.THEN)
     }.sortedByDescending { it.keys.size + (if (it.glued != null) 1 else 0) }
 
     /** Keys of the words that make a trigger clause repeat ("כל", "בכל", "בימי"), with and without a leading ו. */
@@ -233,6 +233,28 @@ internal class CompoundRecognizer(
     }
 
     /**
+     * The automation of a request that asks to be asked first ([Asking]), read by [read] without those words. Null when
+     * there are none, or when the rest is no automation that is clear: they are then words like any others.
+     */
+    fun withAsking(text: String, read: (String) -> CompoundInterpretation?): CompoundInterpretation? {
+        val normalized = HebrewNormalizer.normalize(text)
+        val tokens = Tokenizer.tokenize(normalized)
+        val words = Asking.words(tokens) ?: return null
+        val next = words.last + 1
+        val before = words.first.takeIf { it > 0 }
+            ?.let { normalized.originalSpan(tokens[0].start, tokens[it - 1].end) }
+        val after = if (next < tokens.size) normalized.originalSpan(tokens[next].start, tokens.last().end) else null
+        // What to do is in the infinitive now, which by itself does not end the clause before it.
+        val rest = if (before != null && after != null) "$before $SO $after" else before ?: after ?: return null
+        return read(rest)?.takeIf { found ->
+            found.kind == CompoundKind.AUTOMATION &&
+                (listOfNotNull(found.trigger) + found.conditions + found.steps).all {
+                    it.score >= config.executeThreshold && it.unparsed.isEmpty()
+                }
+        }?.copy(askFirst = true)
+    }
+
+    /**
      * A request to change something for a while ([Ending.forSoLong]): "תשתיק את הטלפון לעשרים דקות" is to do it, to wait
      * so long and to put it back, and so is an automation that ends so ("כשאני נכנס לשיעור תשתיק את הטלפון לשעה").
      * [single] is the best reading of a text as one request. Null when what is changed cannot be put back
@@ -274,7 +296,10 @@ internal class CompoundRecognizer(
         if (long.last < tokens.size - 1) return whileThen(normalized, tokens, long, context) { clear(it) }
         // "כל לילה באחת עשרה תשתיק את הטלפון עד שש" is all said by its trigger, which lasts until six.
         val plain = recognize(text, context, whole)
-        if (plain != null && (listOfNotNull(plain.trigger) + plain.steps).all { clear(it) }) {
+        // The minutes of "תדליק את הפנס ותגביר את הווליום לעשרים דקות" are no level of the last step, nor only of it.
+        val ofLast = plain != null && long.value is SlotValue.Duration &&
+            (plain.kind == CompoundKind.IMMEDIATE || plain.steps.lastOrNull()?.toolId in restorable)
+        if (plain != null && !ofLast && (listOfNotNull(plain.trigger) + plain.steps).all { clear(it) }) {
             val until = plain.trigger?.params?.containsKey(UNTIL_PARAM) == true || saysHowLong(plain.steps.last())
             if (!always) return null
             if (until) return plain
@@ -1496,6 +1521,9 @@ internal class CompoundRecognizer(
     }
 
     private companion object {
+        /** What may come between a clause and what to do ("כשאני מגיע הביתה אז תדליק"). */
+        const val SO = "אז"
+
         /** The value for [key], computed once: a null one too, which getOrPut would compute again on every call. */
         inline fun <K, V> HashMap<K, V?>.cached(key: K, compute: () -> V?): V? {
             if (containsKey(key)) return get(key)
