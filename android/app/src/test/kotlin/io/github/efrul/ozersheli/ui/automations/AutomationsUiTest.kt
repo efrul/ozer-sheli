@@ -154,6 +154,17 @@ class AutomationsUiTest {
         assertNull(card(planned("a1", time)).missing)
         assertNull("off, it lacks nothing", card(planned("a1", time).copy(enabled = false), allowed = lacks).missing)
         assertEquals("a night hour has a moon", OzerIcons.Moon, card(planned("a1", time)).icon)
+
+        // Its question is a notification: without them it would never run, and nothing would say why.
+        val silent = { access: Access -> access != Access.NOTIFICATIONS }
+        val ringer = Plan(
+            steps = listOf(PlanStep("s1", "ringer.set", mapOf("mode" to JsonPrimitive("silent")))),
+            kind = PlanKind.AUTOMATION,
+            trigger = time,
+        )
+        val quiet = planned("a1", time).copy(plan = PlanJson.encode(ringer))
+        assertNull(card(quiet, allowed = silent).missing)
+        assertEquals(Access.NOTIFICATIONS, card(quiet.copy(askFirst = true), allowed = silent).missing)
     }
 
     @Test
