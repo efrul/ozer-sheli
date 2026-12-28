@@ -203,8 +203,6 @@ tools:
       - "אפשר להתקשר לאמא"
       - text: "call לסבתא"
         params: { contact: "סבתא" }
-      - text: "תנו לי לדבר עם יעל"
-        params: { contact: "יעל" }
       - text: "אני רוצה לדבר עם אמא"
         params: { contact: "אמא" }
       - text: "תעשי טלפון לדני"
@@ -245,8 +243,6 @@ tools:
         params: { contact: "בית" }
       - "תתקשרו"
       - "להתקשר"
-      - text: "call לסבתא"
-        params: { contact: "סבתא" }
     negatives:
       - "מד״א חיוג"
       - "חיוג למשטרה"
