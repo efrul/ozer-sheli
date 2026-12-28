@@ -201,6 +201,7 @@ class MinyanimTest {
     fun `a name is said after ב as it is spoken`() {
         assertEquals("באוהל משה", ShulNames.at("אוהל משה"))
         assertEquals("בבית הכנסת הגדול", ShulNames.at("הגדול"))
+        assertEquals("במניין המרכזי", ShulNames.at("המניין המרכזי"))
         assertEquals("ב-Chabad", ShulNames.at("Chabad"))
         assertEquals("אוהל משה", ShulNames.bare("בית הכנסת אוהל משה"))
         assertEquals("בית הכנסת אוהל משה", ShulNames.place("אוהל משה"))
@@ -216,6 +217,16 @@ class MinyanimTest {
             it.copy(area = "הרובע הצפוני", position = ShulPosition(31.7836, 35.2000))
         }
     } + rule(7, "היכל שלום", Prayer.MINCHA, time = "12:55").copy(position = ShulPosition(32.8, 35.0))
+
+    @Test
+    fun `the last one of the day`() = runTest {
+        val answer = next.at("${sunday}T12:50", "prayer" to "arvit", "last" to "true").data
+        assertEquals("ערבית האחרונה: היום ב-21:30, בבית הכנסת הגדול, בעוד 8 שעות ו-40 דקות.", answer["text"])
+        assertEquals("21:30", answer["time"])
+        assertEquals(1L, answer["count"])
+        val all = next.at("${sunday}T12:50", "last" to "true").data["text"] as String
+        assertTrue(all.startsWith("המניין האחרון: ערבית היום ב-21:30"), all)
+    }
 
     @Test
     fun `a neighborhood is all the synagogues in it`() = runTest {

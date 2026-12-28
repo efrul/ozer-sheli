@@ -272,8 +272,13 @@ object ShulNames {
     /** First words of names whose ה is a part of the word, not the article: "היכל שלום". */
     private val NOT_ARTICLE = setOf("היכל", "היכלי", "הדר", "הוד", "הר", "הלל", "הררי")
 
-    /** "באוהל משה", "בהיכל שלום", "בבית הכנסת הגדול", "ב-Chabad". */
+    private val KINDS_WITH_ARTICLE = setOf("המניין", "המנין", "הישיבה", "הכולל", "הקהילה")
+
+    /** "באוהל משה", "בהיכל שלום", "בבית הכנסת הגדול", "במניין המרכזי", "ב-Chabad". */
     fun at(name: String): String = when {
+        // What it is is said already: "במניין המרכזי".
+        name.substringBefore(' ') in KINDS_WITH_ARTICLE -> "ב" + name.drop(1)
+
         // "בהגדול" is not said.
         name.startsWith("ה") && name.substringBefore(' ') !in NOT_ARTICLE -> "בבית הכנסת $name"
 
@@ -296,12 +301,12 @@ object ShulNames {
 }
 
 /**
- * `minyanim.next { prayer, shul, after, until, date, before, count, lat, lon }`: the coming prayers of the user's synagogues.
+ * `minyanim.next { prayer, shul, after, until, date, before, count, last, lat, lon }`: the coming prayers of the user's synagogues.
  * Without anything it is the next one of all. `prayer` is a [Prayer] id; `shul` one synagogue, by its id or its name, or
  * the neighborhood of some; `after` and
  * `until` are hours ("איפה יש ערבית אחרי תשע"); `date` a day. The prayers are those of the first day that has any, up to
  * `count` ([DEFAULT_COUNT]). `before` is how long before it a reminder is wanted: a prayer that is nearer than that is not
- * the next one. With `lat` and `lon` they are of the synagogues that are near there ([NEAR_METERS]), the next one of each,
+ * the next one, and with `last` it is only the last one of its day. With `lat` and `lon` they are of the synagogues that are near there ([NEAR_METERS]), the next one of each,
  * the nearest first.
  *
  * Answers `text` ("מנחה הקרובה: היום ב-16:20, באוהל משה, בעוד 25 דקות."), `count`, and for the first one `prayer`,
@@ -352,12 +357,14 @@ class MinyanNext(
             .filter { (from == null || it.time >= from) && (until == null || it.time <= until) }
         val first =
             coming.firstOrNull() ?: return@guarded none(nothing(prayer, name, from, until, date, context.now), "time")
-        val items = coming.takeWhile { it.date == first.date }.take(count).toList()
+        val ofDay = coming.takeWhile { it.date == first.date }.toList()
+        val last = Args.text(args, "last") != null
+        val items = if (last) listOf(ofDay.last()) else ofDay.take(count)
         BuiltinResult(
             data = buildMap {
-                put("text", text(items, prayer, name.takeIf { area == null }, area, context.zoned))
+                put("text", text(items, prayer, name.takeIf { area == null }, area, context.zoned, last))
                 put("count", items.size.toLong())
-                putAll(first(first))
+                putAll(first(items.first()))
                 if (before > 0) {
                     val remindAt = first.at.toLocalDateTime().minusSeconds(before)
                     put("remindAt", ParamValues.formatDateTime(remindAt))
@@ -451,12 +458,17 @@ class MinyanNext(
         shul: String?,
         area: String?,
         now: ZonedDateTime,
+        last: Boolean,
     ): String {
         val first = items.first()
         val today = now.toLocalDate()
         val day = HebrewText.dateTime(first.at.toLocalDateTime(), now.toLocalDateTime())
-        val what = (if (prayer != null) "${prayer.label} הקרובה" else "המניין הקרוב") +
-            area?.let { " " + ShulNames.inArea(it) }.orEmpty()
+        val which = when {
+            prayer == null -> if (last) "המניין האחרון" else "המניין הקרוב"
+            last -> "${prayer.label} האחרונה"
+            else -> "${prayer.label} הקרובה"
+        }
+        val what = which + area?.let { " " + ShulNames.inArea(it) }.orEmpty()
         val opening = listOfNotNull(
             "$what: " + (if (prayer == null) "${first.rule.prayer.label} " else "") + day,
             ShulNames.at(first.rule.shul),
