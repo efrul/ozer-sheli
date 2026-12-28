@@ -513,7 +513,7 @@ open class InstalledApps(names: Iterable<String>) {
 
     /**
      * The name that [words] are but for the first word, which only starts with the same letter: "ממש ירקות" is how the speech
-     * engine heard "מרק ירקות". Null when there is none, or more than one, and when the first word is a name of its own.
+     * engine heard "ציוד לטיול". Null when there is none, or more than one, and when the first word is a name of its own.
      */
     fun near(words: List<String>): String? {
         val keyed = words.map { HebrewNormalizer.key(it) }

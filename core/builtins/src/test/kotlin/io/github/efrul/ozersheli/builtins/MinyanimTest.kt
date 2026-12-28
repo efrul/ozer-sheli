@@ -157,10 +157,10 @@ class MinyanimTest {
     fun `a synagogue with no prayers is told by its name`() = runTest {
         val saved = object : Minyanim {
             override suspend fun all() = rules
-            override suspend fun name(id: String) = "מצפה רמות".takeIf { id == "99" }
+            override suspend fun name(id: String) = "גבעת האלון".takeIf { id == "99" }
         }
         val none = MinyanNext(saved) { place }.at("${sunday}T12:00", "shul" to "99").data
-        assertEquals("מצפה רמות" to "במצפה רמות לא שמורות תפילות.", none["wanted"] to none["text"])
+        assertEquals("גבעת האלון" to "בגבעת האלון לא שמורות תפילות.", none["wanted"] to none["text"])
     }
 
     @Test
