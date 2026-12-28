@@ -1128,6 +1128,7 @@ object BuiltinCatalog {
             mapOf("level" to p(ParamType.PERCENT), "direction" to p(ParamType.TEXT)),
             r("level" to ValueType.INTEGER, "auto" to ValueType.BOOLEAN, "text" to ValueType.TEXT),
             undoable = true,
+            restorable = true,
             since = "0.2",
         ),
         spec(

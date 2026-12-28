@@ -294,7 +294,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 ביטול מחזיר את המצב הקודם, כולל בהירות אוטומטית.
 
 **להחזיר אחרי שהתהליך נגמר (`restore`, 0.5):** ביטול הוא קוד שחי בזיכרון. `torch.set`, `volume.set`, `volume.adjust`,
-`ringer.set` ו-`dnd.set` מחזירים גם `restore`: הקריאה שמחזירה את המצב הקודם, כערך (`{"builtin": "volume.set", "args":
+`brightness.set`, `ringer.set` ו-`dnd.set` מחזירים גם `restore`: הקריאה שמחזירה את המצב הקודם, כערך (`{"builtin": "volume.set", "args":
 {"level": 46.6, "stream": "media"}}`), שאפשר לשמור במסד. כך אוטומציה שנבחר לה "בסיום: להחזיר למה שהיה" מחזירה אותו
 כשהמפעיל נגמר, גם אם התהליך נהרג בינתיים ([automation.md §3.1](../platform/automation.md#31-בסיום-להחזיר-למה-שהיה)). ב-`BuiltinSpec`
 הם מסומנים `restorable`. ב-`ringer.set` וב-`dnd.set` יש שם גם `from`, מה שהצעד קבע (0.6): אם מאז שינו ביד, לא מחזירים. ב-`dnd.set` חוזר רק "מופעל" או "כבוי", ולא הכלל המדויק (רק התראות, שקט מוחלט).

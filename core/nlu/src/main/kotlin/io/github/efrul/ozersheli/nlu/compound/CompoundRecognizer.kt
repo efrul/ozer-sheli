@@ -252,7 +252,10 @@ internal class CompoundRecognizer(
         if (long.last < tokens.size - 1) return whileThen(normalized, tokens, long, context) { clear(it) }
         // "כל לילה באחת עשרה תשתיק את הטלפון עד שש" is all said by its trigger, which lasts until six.
         val plain = recognize(text, context, whole)
-        if (plain != null && (listOfNotNull(plain.trigger) + plain.steps).all { clear(it) }) return null
+        // The minutes of "תדליק את הפנס ותגביר את הווליום לעשרים דקות" are no level of the last step, nor only of it.
+        val ofLast = plain != null && long.value is SlotValue.Duration &&
+            (plain.kind == CompoundKind.IMMEDIATE || plain.steps.lastOrNull()?.toolId in restorable)
+        if (plain != null && !ofLast && (listOfNotNull(plain.trigger) + plain.steps).all { clear(it) }) return null
         val several = recognize(rest, context, single(rest)) ?: return null
         // "תשתיק את הטלפון ותפעיל חיסכון בסוללה לשעה" is both for an hour, and a message among them would not be.
         val all = several.kind == CompoundKind.AUTOMATION || several.steps.all { it.toolId in restorable }

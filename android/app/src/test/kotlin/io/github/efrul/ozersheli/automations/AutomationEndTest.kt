@@ -97,7 +97,9 @@ class AutomationEndTest {
 
     @Test
     fun `what is asked for a while goes back when the time is over, also after the process was killed`() = runTest {
-        val done = app.engine.handle(Request("תדליק את הפנס לעשרים דקות", now = now)) as Response.Done
+        // The torch alone has a tool of its own for a while, `setting.hold`.
+        val both = "תדליק את הפנס ותנמיך את הבהירות לעשרים דקות"
+        val done = app.engine.handle(Request(both, now = now)) as Response.Done
         assertTrue(done.say, done.say.endsWith("בעוד 20 דקות הכול יחזור למה שהיה."))
         assertTrue(torchOn)
         val (id, at) = alarms.set.entries.single()
@@ -109,7 +111,7 @@ class AutomationEndTest {
         assertFalse("the torch is back off", torchOn)
 
         // "ביטול" puts it back at once, and nothing waits.
-        app.engine.handle(Request("תדליק את הפנס לעשרים דקות", now = now))
+        app.engine.handle(Request(both, now = now))
         app.engine.undo()
         assertFalse(torchOn)
         assertTrue(alarms.set.toString(), alarms.set.keys.none { it != id })
@@ -260,8 +262,9 @@ class AutomationEndTest {
 
         init {
             val store = PackStore(File(folder.root, "imported"))
+            val lights = listOf(Torch(), Dim)
             engine = EngineFactory(context.assets, store)
-                .create(listOf(Torch()), NoLauncher, AllCapabilities, clock, automations = manager, later = manager)
+                .create(lights, NoLauncher, AllCapabilities, clock, automations = manager, later = manager)
         }
 
         /** Says [text], confirms the automation the assistant offers, and returns it as it was saved. */
@@ -289,6 +292,13 @@ class AutomationEndTest {
                 restore = Restore(id, mapOf("state" to if (before) "on" else "off")),
             )
         }
+    }
+
+    private object Dim : Builtin {
+        override val id = "brightness.set"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext) =
+            BuiltinResult(data = mapOf("level" to 40), restore = Restore(id, mapOf("level" to 80)))
     }
 
     private class TestClock(var now: Instant, private val zone: ZoneId) : Clock() {
