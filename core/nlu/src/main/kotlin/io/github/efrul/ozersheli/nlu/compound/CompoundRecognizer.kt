@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Repeat
+import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
@@ -63,7 +64,8 @@ import kotlin.math.abs
  * ringing timer, so the part is also read with the pronoun standing for what the previous part acted on, words after its
  * verb ("תכבי את הפנס"). That reading is taken when it is clear ([NluConfig.executeThreshold]), names another tool than
  * the part's own reading, and scores at least as well. A part whose own reading is the same tool keeps its own words:
- * "ותזכיר לי לכבות אותו" stays a reminder to "לכבות אותו".
+ * "ותזכיר לי לכבות אותו" stays a reminder to "לכבות אותו". And whoever the previous part named is the "לה" of "תתקשר
+ * לאמא ותגיד לה שאני מאחר".
  *
  * A sequence, or a trigger clause without a marker, wins over the single reading when that one is weak, when the
  * compound scores higher, or when every part is strong and every cut is a clear one (connector, "ו" + a command verb).
@@ -144,6 +146,9 @@ internal class CompoundRecognizer(
 
     /** Keys of the object pronouns a later part refers back with ("אותו", "אותה", "אותם", "אותן"). */
     private val pronouns: Set<String> = PRONOUNS.map(HebrewNormalizer::key).toSet()
+
+    /** Keys of the words for whoever the previous part named ("תגיד לה", "תתקשר אליו"). */
+    private val personPronouns: Set<String> = PERSON_PRONOUNS.map(HebrewNormalizer::key).toSet()
 
     private val objectMarker: String = HebrewNormalizer.key(OBJECT_MARKER)
 
@@ -1080,6 +1085,36 @@ internal class CompoundRecognizer(
             }
         }
 
+        /**
+         * The action part from [start] to [end] with the person that [previous] named in place of the "לה" after its
+         * verb: "ותגיד לה שאני מאחר" after "תתקשר לאמא" is read as "תגיד לאמא שאני מאחר". Null when the previous part
+         * names no one, or several people, or the reading is not clear.
+         */
+        fun toPerson(previous: Segment, start: Pos, end: Int): Interpretation? {
+            val range = words(start, end) ?: return null
+            val pronoun = range.first + 1
+            if (pronoun > range.last || tokens[pronoun].key !in personPronouns) return null
+            val person = previous.interpretation.params.values.filterIsInstance<SlotValue.Entity>()
+                .singleOrNull { it.type == SlotType.CONTACT }?.query ?: return null
+            negation(tokens, start, end, Role.ACTION) ?: return null
+            return referMemo.cached(listOf(person, start, end)) {
+                val allowed = context.kinds?.let { setOf(IntentKind.ACTION) intersect it } ?: setOf(IntentKind.ACTION)
+                if (allowed.isEmpty()) return@cached null
+                val from = when (range.first) {
+                    start.token -> tokens[start.token].startOf(start.offset)
+                    else -> tokens[range.first].start
+                }
+                val head = normalized.originalSpan(from, tokens[pronoun].start).trim()
+                val tail = if (pronoun < range.last) {
+                    normalized.originalSpan(tokens[pronoun + 1].start, tokens[range.last].end).trim()
+                } else {
+                    ""
+                }
+                recognizeSpan("$head ל$person $tail".trim(), context.copy(kinds = allowed, maxResults = 1))
+                    .firstOrNull()?.takeIf { it.score >= config.executeThreshold }
+            }
+        }
+
         val carriedMemo = HashMap<List<Any>, Interpretation?>()
 
         /**
@@ -1164,10 +1199,12 @@ internal class CompoundRecognizer(
             for ((s, e, r) in parts) {
                 val own = segment(s, e, r)
                 val previous = segments.lastOrNull { it.role == Role.ACTION && !it.isWait }
+                val toPerson = if (r == Role.ACTION && previous != null) toPerson(previous, s, e) else null
                 val referred = if (r == Role.ACTION && previous != null) referring(previous, s, e) else null
                 val carried =
                     if (r == Role.ACTION && previous != null && referred == null) carried(previous, s, e) else null
                 val interpretation = when {
+                    toPerson != null -> toPerson
                     carried != null && (own == null || carried.score >= own.score) -> carried
                     referred == null -> own
                     own == null -> referred
@@ -1449,6 +1486,9 @@ internal class CompoundRecognizer(
 
         /** The object pronouns a later part refers back with: "ואז תכבי אותו". */
         val PRONOUNS = listOf("אותו", "אותה", "אותם", "אותן")
+
+        /** The words that a later part refers to a person with: "ותגיד לה", "ותתקשר אליו". */
+        val PERSON_PRONOUNS = listOf("לו", "לה", "להם", "להן", "אליו", "אליה", "אליהם", "אליהן")
 
         val FOR_ME = listOf("לי", "לנו", "אותי", "אותנו")
 
