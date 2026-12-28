@@ -1187,6 +1187,22 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "compass.read",
+            "מצפן",
+            mapOf("to" to p(ParamType.TEXT)),
+            r(
+                "heading" to ValueType.INTEGER,
+                "bearing" to ValueType.INTEGER,
+                "turn" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description =
+            "Which way the phone points, and the way to `north`, `east`, `south`, `west`, `jerusalem` or a " +
+                "locality of the bundled list. Only a place takes the position.",
+            since = "0.5",
+        ),
+        spec(
             "usage.time",
             "זמן מסך",
             mapOf("app" to p(ParamType.TEXT), "day" to p(ParamType.TEXT)),
@@ -1909,6 +1925,7 @@ object BuiltinCatalog {
                 "found" to ValueType.BOOLEAN,
                 "name" to ValueType.TEXT,
                 "number" to ValueType.TEXT,
+                "saved" to ValueType.BOOLEAN,
                 "kind" to ValueType.TEXT,
                 "time" to ValueType.TEXT,
                 "day" to ValueType.TEXT,
@@ -2004,22 +2021,6 @@ object BuiltinCatalog {
             description = "The position from GPS (offline) and the locality it is in or nearest to, from the bundled " +
                 "GeoNames list (Localities).",
             since = "0.3",
-        ),
-        spec(
-            "compass.read",
-            "מצפן",
-            mapOf("toward" to p(ParamType.TEXT)),
-            r(
-                "heading" to ValueType.INTEGER,
-                "side" to ValueType.TEXT,
-                "bearing" to ValueType.INTEGER,
-                TEXT to ValueType.TEXT,
-            ),
-            ToolKind.QUERY,
-            description =
-            "Which way the phone faces and where the north is, or where a locality of the bundled list is " +
-                "from there. Only that takes the position.",
-            since = "0.5",
         ),
         spec(
             "transit.departures",

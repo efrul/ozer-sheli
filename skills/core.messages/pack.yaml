@@ -21,6 +21,8 @@ lexicon:
       whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
       that: "ש"
       sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
+      chat: "(צ'אט|הצ'אט|צאט|הצאט|התכתבות|ההתכתבות)"
+      new_one: "חדשה"
       # A person that was named before, or in the trigger of an automation.
       to_them: "(לו|לה|להם|להן|אליו|אליה)"
 
@@ -102,6 +104,9 @@ tools:
         - "~send <sms_word> <that!>{text}"
         # Nothing but the verb: what is missing is asked.
         - "~send [<sms_word>]"
+        # A message and to whom, with no words yet: "תפתח הודעה לאמא" is no app of that name.
+        - "~open <sms_word!> [חדשה] [ל{contact!}]"
+        - "[~write|~send] <sms_word!> <new_one!> [ל{contact!}]"
     examples:
       - text: "תשלח לאמא הודעה שאני בדרך"
         params: { contact: "אמא", text: "אני בדרך" }
@@ -131,6 +136,11 @@ tools:
       - "תכתוב הודעה לרחל שאני מאחרת"
       - "תשלחי"
       - "תשלח הודעה"
+      - text: "תפתח הודעה לאמא"
+        params: { contact: "אמא" }
+      - text: "הודעה חדשה לדני"
+        params: { contact: "דני" }
+      - "תכתוב הודעה חדשה"
       - text: "תשלח הודעה שאני מאחר"
         params: { text: "אני מאחר" }
     negatives:
@@ -335,7 +345,7 @@ tools:
   - id: whatsapp.chat
     kind: action
     name: { he: "צ'אט בוואטסאפ" }
-    description: { he: "פותח את הצ'אט עם איש קשר בוואטסאפ, בלי הודעה. עם הודעה: whatsapp.send." }
+    description: { he: "פותח את הצ'אט בוואטסאפ עם איש קשר, בלי הודעה מוכנה. להודעה: whatsapp.send." }
     requires:
       apps: [com.whatsapp]
     params:
@@ -343,16 +353,15 @@ tools:
     run:
       steps:
         - call: contacts.find
-          args: { query: "{contact.query}" }
+          args: { query: "{contact.query}", require: true }
           as: c
         - call: whatsapp.open_chat
           args: { phone: "{c.intl}" }
-          if: "c.found && !c.ambiguous"
+          if: "!c.ambiguous"
         - call: contacts.find
           args: { query: "{contact.query}" }
           if: "c.ambiguous"
-          as: which
-    confirm: ambiguous
+    confirm: never
     say:
       he: "{result.text|default:פתחתי את הצ'אט.}"
       he.fail: "לא מצאתי את {contact} באנשי הקשר."
@@ -361,20 +370,35 @@ tools:
       icon: person
       title: { he: "{item.name}" }
       detail: { he: "{item.detail}" }
-      request: { he: "לפתוח צ׳אט עם {item.name}" }
+      request: { he: "לפתוח וואטסאפ עם {item.name}" }
     sentences:
       he:
-        - "~open [לי] [את] (צ׳אט|הצ׳אט|צאט|הצאט|התכתבות|ההתכתבות) [(ב|של) <whatsapp>] (עם|של) {contact} [ב <whatsapp>]"
-        - "~open [לי] [את] <whatsapp> (עם|של|אצל) {contact}"
-        - "(~open|~show) [לי] [את] ה(שיחה|הודעות) (עם|של) {contact} ב <whatsapp>"
-        - "[ה]צ׳אט (עם|של) {contact}"
+        - "~open [לי] [את] <chat!> [(ב|של) <whatsapp>] (עם|של) {contact} [ב <whatsapp>]"
+        - "~open [לי] [את] <whatsapp!> (ל|אל |עם |של |אצל ){contact}"
+        - "(~open|~show) [לי] [את] (שיחה|השיחה|הודעות|ההודעות) (עם |של ){contact} (ב|ב-|דרך )<whatsapp!>"
+        - "~open [את] (שיחה|שיחה ב) <whatsapp!> (ל|אל |עם ){contact}"
+        - "<chat!> (עם|של) {contact} [ב <whatsapp>]"
     examples:
+      - text: "תפתח וואטסאפ לאמא"
+        params: { contact: "אמא" }
+      - text: "תפתחי את הצ'אט עם דני"
+        params: { contact: "דני" }
+      - text: "תפתחו שיחה עם יעל בוואטסאפ"
+        params: { contact: "יעל" }
       - text: "תפתחו את הצ'אט עם רונית"
         params: { contact: "רונית" }
-      - text: "תפתח צ'אט עם אמא בוואטסאפ"
-        params: { contact: "אמא" }
+      - text: "לפתוח את הוואטסאפ של נועם"
+        params: { contact: "נועם" }
+      - text: "פתח צ'אט עם שרה בווטסאפ"
+        params: { contact: "שרה" }
       - text: "תפתחי את וואטסאפ עם אבא"
         params: { contact: "אבא" }
+      - "תפתח וואטסאפ עם רונית"
+      - "תפתחו את השיחה עם משה בווצאפ"
+      - "צ'אט עם אבא"
+      - "תפתח את הוואצאפ עם דוד משה"
+      - "תפתחו צ'אט עם המורה של יוסי"
+      - "תפתח צ'אט עם אמא בוואטסאפ"
       - "הצ'אט עם אמא"
       - "תפתח לי את ההתכתבות עם דוד משה"
       - "תראה לי את השיחה עם דני בוואטסאפ"
@@ -383,9 +407,13 @@ tools:
       - "פתח את הצ'אט עם אחותי"
       - "תראו לי את ההודעות של רונית בוואטסאפ"
     negatives:
+      - "תפתח וואטסאפ"
       - "תפתח את וואטסאפ"
       - "תשלח לאמא בוואטסאפ שאני בדרך"
+      - "תפתח את וויז"
       - "תפתח את הצ'אט"
+      - "תפתחי שיחת וואטסאפ עם סבתא"
+      - "תתקשר לדני"
       - "תראה לי את ההודעות מאמא"
 
   # Only opened, in the user's mail app, and sent there by a tap (after 0.5.0-beta.2).

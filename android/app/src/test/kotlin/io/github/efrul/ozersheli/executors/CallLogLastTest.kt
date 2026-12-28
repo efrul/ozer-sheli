@@ -56,6 +56,7 @@ class CallLogLastTest {
         assertEquals("השיחה האחרונה לא נענתה: מאמא, היום ב-14:32.", result.data["text"])
         assertEquals("אמא", result.data["callback"])
         assertEquals("לאמא", result.data["callTo"])
+        assertEquals(true, result.data["saved"])
         assertEquals("missed", result.data["kind"])
     }
 
@@ -107,6 +108,7 @@ class CallLogLastTest {
         // Not a contact: the number in groups, local form.
         assertEquals("השיחה הנכנסת האחרונה הייתה מ-050-123-4567, היום ב-11:00 (3 דקות).", incoming.data["text"])
         assertEquals("ל-050-123-4567", incoming.data["callTo"])
+        assertEquals(false, incoming.data["saved"])
         assertEquals(
             "השיחה היוצאת האחרונה הייתה לדני, אתמול ב-09:10 (פחות מדקה).",
             run("outgoing").data["text"],
