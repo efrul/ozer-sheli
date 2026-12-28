@@ -1154,7 +1154,7 @@ class DefaultAssistantEngine(
 
     /** [text] as a request of several parts, or as an automation; null when it is neither. */
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
-        SaidTrigger.named(text).let { said ->
+        SaidTrigger.between(SaidTrigger.named(text)).let { said ->
             everyBetween(said, context) ?: whileAfter(said, context) ?: compound(said, context)
         }
 
