@@ -741,20 +741,28 @@ tools:
     run:
       steps:
         - call: contacts.find
-          args: { query: "{contact.query}", require: true }
+          args: { query: "{contact.query}" }
           as: c
         # The calls with them, when the call log can be read; without it, the card alone.
         - call: calllog.find
           args: { contact: "{c.name}" }
-          if: "!c.ambiguous"
+          if: "c.found && !c.ambiguous"
           onError: continue
           as: l
         - call: contacts.find
           args: { query: "{contact.query}" }
           if: "c.ambiguous"
           as: which
+        # "מי זה הרצל": no contact, and the file of Wikipedia has them. A name does not go to the web unasked.
+        - call: wiki.answer
+          args: { query: "{contact.query}" }
+          if: "!c.found"
+          as: w
+        - call: contacts.find
+          args: { query: "{contact.query}", require: true }
+          if: "!c.found && !w.found"
     say:
-      he: "{which.text|default:}{c.card|default:} {l.text|default:}"
+      he: "{which.text|default:}{c.card|default:} {l.text|default:}{w.text|default:}"
       he.fail: "לא מצאתי את {contact} באנשי הקשר. כדי לחפש ברשת אפשר לומר \"תחפש ברשת {contact}\"."
     rows:
       each: result.items
@@ -765,11 +773,13 @@ tools:
     followups:
       - label: { he: "להתקשר" }
         request: { he: "להתקשר ל{c.name}" }
-        if: "!c.ambiguous"
+        if: "c.found && !c.ambiguous"
       - label: { he: "לשלוח הודעה" }
         request: { he: "לשלוח הודעה ל{c.name}" }
         prefill: true
-        if: "!c.ambiguous"
+        if: "c.found && !c.ambiguous"
+      - label: { he: "המשך" }
+        if: "w.more"
     sentences:
       he:
         # A name from the contacts and nothing else: the card, with a call and a message a tap away.
