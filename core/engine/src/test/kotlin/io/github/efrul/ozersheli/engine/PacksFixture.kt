@@ -10,8 +10,12 @@ import io.github.efrul.ozersheli.skills.SkillRegistry
 import java.nio.file.Path
 import java.time.LocalDateTime
 
-/** The project's own packs with the real recognizer: a dialog as the phone has it, with nothing run. */
-internal class PacksFixture(vararg packs: String, known: Map<String, List<String>> = emptyMap()) {
+/** The project's own packs with the real recognizer: a dialog as the phone has it, with nothing run but [builtins]. */
+internal class PacksFixture(
+    vararg packs: String,
+    known: Map<String, List<String>> = emptyMap(),
+    builtins: List<Builtin> = emptyList(),
+) {
     private val lexicon = LexiconYaml.loadDir(Path.of("../../nlu-data/he"))
     private val registry = SkillRegistry.build(
         packs.map { InstalledPack(PackLoader.load(Path.of("../../skills", it)).pack!!) },
@@ -23,7 +27,7 @@ internal class PacksFixture(vararg packs: String, known: Map<String, List<String
     val engine = DefaultAssistantEngine(
         RuleRecognizer(registry.intentSpecs(), lexicon, NluConfig()),
         registry,
-        emptyList(),
+        builtins,
         RecordingLauncher(),
         options = EngineOptions(known = { names }),
     )

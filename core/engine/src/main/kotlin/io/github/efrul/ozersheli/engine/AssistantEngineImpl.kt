@@ -1852,6 +1852,11 @@ class DefaultAssistantEngine(
             question = null
             return proceed(instead, combined, now, confirmed = false)
         }
+        // "בשמונה בבוקר ובשמונה בערב" after "באיזו שעה?" is two hours, and the tool that asked would take one of them.
+        readings.firstOrNull()?.takeIf { saysMore(it, pending) }?.let { whole ->
+            question = null
+            return proceed(whole, combined, now, confirmed = false)
+        }
         val again = led.firstOrNull { it.toolId == tool.id } ?: readings.firstOrNull { it.toolId == tool.id }
         val value = again?.params?.get(pending.param)
             ?: parseAnswer(withoutTo(text, spec, context), spec, listEntries(tool, spec), now)
@@ -1878,7 +1883,25 @@ class DefaultAssistantEngine(
         pending.interpretation.unparsed.singleOrNull()?.takeIf { isByTheSun(pending.interpretation, it) }?.let { zman ->
             withTheSun(next, combined, zman, context)?.let { return handleCompound(it, combined, now) }
         }
+        // "מחר בשמונה ובעשר" after "מתי להזכיר?": one of them is taken, and the other is told, as in a request.
+        val left = again?.unparsed.orEmpty().filter { it in text }
+        if (left.isNotEmpty() && value == again?.params?.get(pending.param)) {
+            return partly(next.copy(unparsed = left), combined, now)
+        }
         return proceed(next, combined, now, pending.confirmed)
+    }
+
+    /**
+     * Whether [whole], the request of [pending] read together with its answer, is another tool that takes more of the
+     * answer than the one value that was asked. It is sure and lacks nothing, and has what was said before as it was.
+     */
+    private fun saysMore(whole: Interpretation, pending: Question): Boolean {
+        val known = pending.interpretation.params
+        val also = whole.params - known.keys
+        return whole.toolId != pending.interpretation.toolId && known.isNotEmpty() && also.size > 1 &&
+            whole.score >= config.executeThreshold && whole.missing.isEmpty() &&
+            whole.unparsed.isEmpty() && whole.leftOut.isEmpty() &&
+            ParamValues.toJson(whole.params - also.keys) == ParamValues.toJson(known)
     }
 
     /** [text] as whom to write to: "לאמא" after "למי לשלוח?" is אמא, when only that is a name of the contacts. */
@@ -1929,6 +1952,10 @@ class DefaultAssistantEngine(
         if (incomplete) {
             return asOne(compound, broken = true, emptyList(), utterance, now)
                 ?: Response.NotUnderstood(Texts.PARTS_MISSING)
+        }
+        // "תעבירו לשקט ובעוד שעה תחזירו": by then there is nothing to undo, and the phone would stay silent.
+        if (plan.steps.dropWhile { it.call != WAIT_TOOL }.any { it.call == UNDO }) {
+            return Response.Failed(Texts.UNDO_AFTER_WAIT, "an undo after a wait")
         }
         // An automation too: once saved it also runs while the phone is locked, so saving it takes an unlocked one.
         heldBack(plan)?.let { return it }
@@ -2758,6 +2785,8 @@ internal object Texts {
     const val RETRY = "לא הבנתי."
     const val WHICH_ROW = "איזה מהם? אפשר לומר שם, או \"הראשון\"."
     const val NOTHING_TO_UNDO = "אין פעולה שאפשר לבטל."
+    const val UNDO_AFTER_WAIT = "לא עשיתי כלום, כי צריך לומר מה להחזיר אחרי ההמתנה. " +
+        "למשל: תעבירו לשקט ובעוד שעה תחזירו את הצלצול."
     const val UNDO_FAILED = "לא הצלחתי לבטל את הפעולה."
     const val ASKING_EACH_TIME = "בסדר, אשאל בכל פעם."
     const val CORRECTED = "תיקנתי. "
