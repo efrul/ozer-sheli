@@ -56,7 +56,7 @@ lexicon:
       called_off: "(התבטל|התבטלה|בוטל|בוטלה|מבוטל|מבוטלת)"
       did_we: "(קבענו|קבעתי|סגרנו)"
       the_calendar: "(היומן|לוח השנה) [שלי|שלנו]"
-      yearly_name: "(יום הולדת|יומולדת|יום נישואין|יום נישואים|יום השנה|אזכרה|יארצייט|יאהרצייט|יורצייט)"
+      yearly_name: "(יום הולדת|יומולדת|יום נישואין|יום נישואים|יום השנה|אזכרה|יארצייט|יאהרצייט|יורצייט|הילולה|יום הפטירה)"
       events_word: "(אירועים|האירועים|פגישות|הפגישות|תורים|התורים)"
       what_word: "(מה|מה יש|מה כתוב|מה רשום|מה מחכה|מה קורה)"
       birthdays: "(ימי הולדת|ימי ההולדת|יומולדות|היומולדות)"
@@ -450,6 +450,7 @@ tools:
         request: { he: "לפתוח את היומן {result.date|day}" }
     sentences:
       he:
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו] <to_cal!> {days!} {title} ב{time!}"
         - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {title} {days} [{time}]"
         - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {days} [{time}] [את] {title}"
         - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {title} {time} {days}"
@@ -459,6 +460,8 @@ tools:
         - "[<write_it>] [לי|לנו] [<to_cal>] {title:weekly_name!} {days!} [ב{time}] [<to_cal>]"
         - "<write_it!> [לי|לנו] {title} {days!} [ב{time}] <to_cal!>"
     examples:
+      - text: "תוסיפו ליומן כל יום שני חוג ציור בארבע"
+        params: { title: "חוג ציור", time: "16:00" }
       - text: "תקבע לי פגישה שבועית עם המעצבת כל יום שני באחת עשרה"
         params: { title: "פגישה שבועית עם המעצבת", days: [2], time: "11:00" }
       - text: "תוסיף ליומן חוג ציור כל יום שלישי בחמש"
@@ -954,19 +957,31 @@ tools:
     params:
       what: { type: text, required: true, ask: { he: "איזה אירוע לחפש ביומן?" } }
     run:
-      builtin: calendar.events
-      args: { text: "{what}" }
+      steps:
+        - call: calendar.lookup
+          args: { what: "{what}" }
+          as: c
+        # "יארצייט של הרמב״ם", "יום ההולדת של ביאליק": what is not in the calendar may be in the file of Wikipedia.
+        - call: wiki.fact
+          args: { query: "{what}", what: day }
+          if: "c.count == 0 && c.reminders == 0"
+          onError: continue
+          as: w
+        # One of the last steps has to run, and the card shows what it found.
+        - call: calendar.lookup
+          args: { what: "{what}" }
+          if: "c.count > 0 || c.reminders > 0"
     say:
-      he: "{result.text}"
+      he: "{c.text}\n{w.text|default:}"
       he.fail: "לא הצלחתי לחפש ביומן."
     followups:
       - label: { he: "לפתוח את היומן" }
-        request: { he: "לפתוח את היומן {result.date|day}" }
-        if: "result.count > 0"
+        request: { he: "לפתוח את היומן {c.date|day}" }
+        if: "c.count > 0"
       - label: { he: "להוסיף ליומן" }
         request: { he: "להוסיף ליומן {what}" }
         prefill: true
-        if: "result.count == 0 && result.reminders == 0"
+        if: "c.count == 0 && c.reminders == 0 && !w.found"
     sentences:
       he:
         - "(מתי|באיזה תאריך|באיזה יום|באיזו שעה|באיזה שעה) [יש] [לי|לנו] {what:event_name}"
@@ -1007,6 +1022,10 @@ tools:
         params: { what: "פגישה עם יוסי" }
       - text: "מתי יום ההולדת של רותם"
         params: { what: "יום ההולדת של רותם" }
+      - text: "מתי היארצייט של הרמב״ם"
+        params: { what: "יארצייט של הרמב״ם" }
+      - text: "מתי ההילולה של רשב״י"
+        params: { what: "הילולה של רשב״י" }
       - text: "באיזה תאריך האזכרה של סבא"
         params: { what: "אזכרה של סבא" }
       - text: "תחפשו ביומן ביקור בית"
@@ -1027,6 +1046,20 @@ tools:
       - "תחפשו בפתקים חתונה"
       - "מתי האוטובוס הבא"
       - "מה יש לי מחר ביומן"
+
+  # The step of calendar.find that looks in the calendar: in steps, "calendar.events" is the tool of that name.
+  - id: calendar.lookup
+    kind: query
+    name: { he: "חיפוש ביומן" }
+    description: { he: "כלי פנימי של calendar.find." }
+    params:
+      what: { type: text, required: true }
+    run:
+      builtin: calendar.events
+      args: { text: "{what}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחפש ביומן."
 
   - id: calendar.cancel
     kind: action
@@ -1265,6 +1298,7 @@ tools:
       - text: "מתי יש לי זמן פנוי ביום שלישי"
         now: "2026-12-16T14:00"
         params: { date: "2026-12-22" }
+      - "אנחנו פנויים ביום רביעי?"
       - text: "אנחנו פנויים בשבת?"
         now: "2026-12-16T14:00"
         params: { date: "2026-12-19" }
@@ -1304,11 +1338,13 @@ tools:
         prefill: true
     sentences:
       he:
+        - "(מי חוגג|מי חוגגת|מי חוגגים|למי יש|מי עם) [היום|מחר] <a_birthday!> [החודש|השבוע|בקרוב|<coming>]"
         - "(מתי|מה|אילו|איזה) [הם|יש] [לנו|לי] <birthdays!> [<coming>] [ב<cal_word>]"
         - "[(~show|~read) [לי|לנו] [את]] <birthdays!> [<coming>] [ב<cal_word>]"
         - "(מתי|מה|של מי|למי יש) [יש|הוא] <a_birthday!> <coming!>"
         - "(של מי|למי יש) <a_birthday!> [<coming>|עכשיו]"
     examples:
+      - "מי חוגג יום הולדת החודש"
       - "מתי ימי ההולדת הקרובים"
       - "ימי הולדת קרובים"
       - "מה ימי ההולדת הקרובים ביומן?"
@@ -1410,7 +1446,11 @@ tools:
         - "(~read|~show) [לי] [את] <events_word> [שלי] [של] [{date}|{range}]"
         # "ספר לי על הרצל" is of an encyclopedia (wiki.ask).
         - "~tell [לי|לנו] על (היום|<events_word>) (שלי|שלנו) [{date}|{range}]"
-        - "(מה|מתי) [<event_word>|התור|הישיבה] {range} [שלי|שלנו] [ב<cal_word>]"
+        - "מה [<event_word>|התור|הישיבה] {range} [שלי|שלנו] [ב<cal_word>]"
+        # When needs to be of something: "מתי שבועות" is the holiday, and not the weeks.
+        - "מתי (<event_word!>|התור|הישיבה) {range} [שלי|שלנו] [ב<cal_word>]"
+        # Whether one is free is calendar.free.
+        - "[האם] (אני|אנחנו) (עסוק|עסוקה|עסוקים|עסוקות) ([ל]{date}|{range})"
         - "(<event_word>|התור|הישיבה) {range} [שלי|שלנו]"
         - "מה הדבר {range!} [שלי|שלנו|שיש לי] [ב<cal_word>]"
         - "(מה|מה יש) (מתוכנן|בתוכנית) [לי|לנו] ([ל]{date}|{range})"
@@ -1429,6 +1469,7 @@ tools:
       - text: "תורים השבוע"
         params: { range: week }
       - "האם קבענו ארוחה בשבת"
+      - "אני עסוקה ביום רביעי?"
       - "תזכיר לי מה יש לי מחר"
       - "איזה תזכורות יש לי ביום ראשון"
       - "ספרי לי על היום שלי"

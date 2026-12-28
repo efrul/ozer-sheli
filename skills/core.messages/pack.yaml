@@ -21,7 +21,7 @@ lexicon:
       about: "(בנושא|על|בעניין|עם הנושא|שהנושא שלו)"
       whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
       that: "ש"
-      sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
+      sms_word: "(הודעה|הודעת טקסט|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
       chat: "(צ'אט|הצ'אט|צאט|הצאט|התכתבות|ההתכתבות)"
       new_one: "חדשה"
       # A person that was named before, or in the trigger of an automation.
@@ -109,6 +109,8 @@ tools:
         - "~open <sms_word!> [חדשה] [ל{contact!}]"
         - "[~write|~send] <sms_word!> <new_one!> [ל{contact!}]"
     examples:
+      - text: "תשלחו הודעת טקסט לנועה שהחוג התבטל"
+        params: { contact: "נועה", text: "החוג התבטל" }
       - text: "תשלח לאמא הודעה שאני בדרך"
         params: { contact: "אמא", text: "אני בדרך" }
       - text: "תשלחי הודעה לדני שאני מאחר"

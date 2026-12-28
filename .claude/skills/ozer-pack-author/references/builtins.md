@@ -23,8 +23,10 @@ dry-run stubs.
 | `text.match` | `query`, `items[]`, `limit`: fuzzy Hebrew matching | `matches[]` | 0.1 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
 | `date.add` | `date`, `duration`, `past` (optional: a date after today is the last one before it) | `date` | 0.1 |
+| `time.until` | `when` (an hour, its next one, or a date and time), `from` (optional: from an hour, not from now), `past` (optional: how long since) | `minutes`, `length`, `text` ("עד 06:00: 10 שעות ו-35 דקות.") | 0.5 |
+| `time.change` | `which` (optional: `summer` or `winter`; without it the nearer) | `date`, `time`, `which`, `days`, `text` ("עוברים לשעון קיץ ביום שישי, 26 במרץ 2027, ב-02:00: השעון זז קדימה. עוד 89 ימים."). Fails in a zone without summer time | 0.5 |
 | `time.now` | `city` (optional, 0.5: another place, by name or id) | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר"; with `city`: "בלונדון השעה 17:00, שעתיים פחות מכאן."), `city` | 0.1 |
-| `convert.unit` | `value`, `from`, `to`: length, weight, volume (cups and spoons too), temperature, time. Since 0.5 `signed` in place of `value`, for a number below zero ("מינוס 40"), and the measures of the Sages too (`amah`, `tefach`, `kezayit`, `reviit`…), and then `to` is optional | `value`, `text`; of a measure of the Sages by each opinion with its name, and `opinions`, `said` | 0.1 |
+| `convert.unit` | `value`, `from`, `to`: length, area (`sqm`, `dunam`, `ha`, `sqkm`, since 0.5), weight, volume (cups and spoons too), temperature, time. Since 0.5 `signed` in place of `value`, for a number below zero ("מינוס 40"), and the measures of the Sages too (`amah`, `tefach`, `kezayit`, `reviit`…), and then `to` is optional | `value`, `text`; of a measure of the Sages by each opinion with its name, and `opinions`, `said` | 0.1 |
 | `list.filter` | `items[]`, `where` | `items[]` | 0.2 |
 
 ## Hebrew calendar and zmanim (pure, KosherJava)
@@ -154,11 +156,11 @@ negation holds, no step runs, and the user is told.
 |---|---|---|---|---|
 | `torch.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` (the new state, "כיביתי את הפנס.") | – | 0.1 |
 | `volume.set` | `level`: 0–100 | – | – | 0.1 |
-| `volume.adjust` | `direction`: `up` \| `down` | – | – | 0.1 |
+| `volume.adjust` | `direction`: `up` \| `down`; `steps` (1), or since 0.5 `by` (a percent of the whole range) | – | – | 0.1 |
 | `volume.sound` | `sound`* (`ring`, `alarm`, `notification`, `call`), `direction`, `level` or `extreme` (`max`, `half`, `min`) | `level`, `text`; undoable | – | 0.5 |
 | `ringer.set` | `mode`: `silent` \| `vibrate` \| `normal` | `mode`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
-| `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
+| `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto`; since 0.5 with `steps` (of 15 points) or `by` (points) | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
 | `rotation.set` | `state`: `on` (default) \| `off` | `state`, `text` | `android.permission.WRITE_SETTINGS` | 0.5 |
 | `screen.timeout` | `duration`: 15 seconds to 30 minutes | `seconds`, `text` | `android.permission.WRITE_SETTINGS` | 0.5 |
 | `phone.vibrate` | – | – | `android.permission.VIBRATE` | 0.5 |
@@ -169,7 +171,6 @@ negation holds, no step runs, and the user is told.
 | `screen.turn` | `way` (`wide`, `tall`; without it, the other one) | `way`, `text`; undoable | "modify system settings" | 0.5 |
 | `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
 | `usage.time` | `app`, `day` (`today`, `yesterday`) | `minutes`, `text`, `items` (`name`, `detail`) | usage access | 0.5 |
-| `compass.read` | `to` (`north`, `east`, `south`, `west`, `jerusalem`) | `heading`, `bearing`, `turn` (degrees), `text` | `android.permission.ACCESS_FINE_LOCATION`, only for `jerusalem` | 0.5 |
 | `bluetooth.battery` | `device`, `kind` | battery of the connected device, or of each: `name`, `percent`, `text` | `BLUETOOTH_CONNECT` | 0.5 |
 | `wifi.network` | – | `connected`, `name`, `text`; no name while location is off | `ACCESS_FINE_LOCATION` | 0.5 |
 | `phone.about` | `what`* (`version`, `model`, `uptime`) | `text` | – | 0.5 |
@@ -209,6 +210,8 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `notifications.read` | `app`, `from` (who wrote: part of the title or text), `limit` (5, at most 10) | `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" and a line each) | notification access (a special access the user gives in the system settings; nothing to declare) | 0.3 |
 | `notifications.aloud` | – ; reads aloud the message the automation ran on (`trigger.notification`), or the newest notification | `spoken` (false in silent mode without headphones), `from`, `text` | notification access | 0.5 |
 | `speech.say` | `text`: said aloud, and the next step waits for it | `spoken`, `text`; fails with `no_voice` without a Hebrew voice | – | 0.5 |
+| `compass.read` | `to` (`north`, `east`, `south`, `west`, `jerusalem`, or a town by its Hebrew name) | `heading`, `bearing`, `turn` (degrees), `text` | `android.permission.ACCESS_FINE_LOCATION`, only for a place | 0.5 |
+| `assistant.voice` | `speed` (`slower`, `faster`, `normal`) or `replies` (`always`, `spoken`, `never`) | `text` | – | 0.5 |
 | `notifications.reply` | `from`, `text`, `app` | `to`, `app`, `text`; `confirm: always` (it sends a message) | notification access | 0.3 |
 | `notifications.latest` | `text`* | `from`, `app`, `message`, `text`, `request` (answers the newest message by name) | notification access | 0.5 |
 | `notifications.clear` | – (dismisses what the user could swipe away) | `count`, `text` | notification access | 0.5 |
@@ -249,7 +252,7 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 | `wiki.answer` | `query` (what an article is called), or `random: true` for any article | the opening of the article, from the file of Wikipedia (ZIM) that the user chose in the settings: `file` (false, and no `text`, when none was chosen), `found`, `title`, `more`, `items` when the name has several meanings (`name`, `detail`, `request`), `text` | none | 0.5 |
 | `wiki.fact` | `query` (what an article is called), `what` (`born_where`, `born_when`, `died_where`, `died_when`, `buried`, `age`, `spouse`, `children`, `capital`, `population`, `language`, `area`, `height`, `length`, `founded`) | one thing that the article says: as `wiki.answer`, and `question` ("מקום הלידה של הרצל", to search the web with) | none | 0.5 |
 | `wiki.next` | – | the next part of the article that `wiki.answer` opened in the last ten minutes: `open` (false, and no `text`, when none is), `title`, `more`, `text` | none | 0.5 |
-| `alarm.next` | – | `found`, `time`, `date`, `day` ("מחר"), `in` (within a day), `package`, `app`, `text` ("אין שעון מעורר מכוון." when none; not a failure) | none | 0.3 |
+| `alarm.next` | – | `found`, `time`, `date`, `day` ("מחר"), `in` (within a day), `package`, `app`, `text` ("אין שעון מעורר מכוון." when none; not a failure); also an alarm that the assistant keeps as a reminder where there is no clock app | none | 0.3 |
 | `location.here` | – | `place` (the nearest locality), `distanceKm`, `inside`, `lat`, `lon`, `geo` (`geo:` URI for a map chip), `text` | `android.permission.ACCESS_FINE_LOCATION` | 0.3 |
 | `compass.read` | `toward` (a locality; optional) | `heading`, `side`, `bearing`, `text`: which way the phone faces, or where the place is from there | with `toward`: `android.permission.ACCESS_FINE_LOCATION` | 0.5 |
 

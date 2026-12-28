@@ -316,3 +316,17 @@ tests:
     plan: { kind: immediate, conditions: [condition.time.between], steps: [ringer.set] }
   - text: "כשאני הולך לישון באחת עשרה בלילה תשתיק את הטלפון"
     plan: { kind: automation, trigger: trigger.sleep, steps: [ringer.set] }
+
+  # What the phone does by itself is no reminder of it.
+  - text: "כל יום בעשר בלילה לכבות וויפי"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [setting.switch] }
+  - text: "כל יום בשבע לפתוח את וייז"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [apps.open] }
+
+  # Asked first, each time it comes.
+  - text: "כשאני מגיע הביתה תשאל אותי אם להדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [torch.set] }
+  - text: "כל ערב בעשר תציעו לי להוריד את הבהירות ל-20"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [brightness.set] }
+  - text: "כשאני יוצאת מהבית תדליקי בלוטות' אבל תשאלי אותי קודם"
+    plan: { kind: automation, trigger: trigger.place.leave, steps: [setting.switch] }

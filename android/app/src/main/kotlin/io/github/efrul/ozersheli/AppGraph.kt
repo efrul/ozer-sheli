@@ -207,8 +207,9 @@ open class AppGraph(
     override val clock: Clock = DeviceClock,
     databaseFactory: (Context) -> OzerDatabase = OzerDatabase::create,
 ) : WidgetDependencies {
-    /** Lives as long as the process: reminders re-arming, widget refreshes, history writes. */
-    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** Lives as long as the process ([OzerApp.work]): reminders re-arming, widget refreshes, history writes. */
+    val appScope: CoroutineScope =
+        CoroutineScope(SupervisorJob((context.applicationContext as? OzerApp)?.work) + Dispatchers.Default)
 
     val database: OzerDatabase by lazy { databaseFactory(context) }
     override val notes: NotesRepository by lazy { NotesRepository(database.notes(), clock) }

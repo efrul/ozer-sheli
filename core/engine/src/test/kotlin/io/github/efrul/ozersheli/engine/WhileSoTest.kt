@@ -15,7 +15,7 @@ class WhileSoTest {
         "core.device",
         "core.messages",
         "core.reminders",
-        restorable = listOf("ringer.set", "volume.adjust"),
+        restorable = listOf("ringer.set", "volume.adjust", "volume.set", "torch.set", "brightness.set"),
         builtins = listOf(Place, Event, Hour),
     )
 
@@ -164,6 +164,17 @@ class WhileSoTest {
     }
 
     @Test
+    fun `the minutes of two things are of both, and no level of the last one`() = runTest {
+        for ((text, last) in listOf(
+            "תדליק את הפנס ותגביר את הווליום לעשרים דקות" to "volume.adjust",
+            "תדליק את הפנס ותנמיך את הבהירות לעשרים דקות" to "brightness.set",
+        )) {
+            val steps = arrayOf("torch.set", last, "steps.wait", "steps.restore")
+            assertDraft("כשאני מגיע לעבודה $text", "trigger.place.arrive", putBack = false, *steps)
+        }
+    }
+
+    @Test
     fun `what cannot be put back only starts then`() = runTest {
         assertDraft("כשאני בבית תזכיר לי להוציא את הזבל", "trigger.place.arrive", putBack = false, "reminders.create")
     }
@@ -199,6 +210,25 @@ class WhileSoTest {
         assertTrue(ask("כשאני יוצא מהעבודה תשתיק את הטלפון ותחזיר בסוף") is Response.Failed)
         val message = ask("כשמתחילה פגישה תשלח הודעה לאמא שאני עסוק ותחזיר בסוף")
         assertTrue(message is Response.Failed, message.toString())
+    }
+
+    @Test
+    fun `one may be said to ask first, and the question before it is saved says so`() = runTest {
+        for (text in listOf(
+            "כשאני מגיע לעבודה תשאל אותי אם להשתיק את הטלפון",
+            "כשאני מגיע לעבודה תציע לי להשתיק את הטלפון",
+            "כשאני מגיע לעבודה תשתיק את הטלפון אבל תשאל אותי קודם",
+        )) {
+            assertTrue(draft(text).askFirst, text)
+            assertDraft(text, "trigger.place.arrive", putBack = false, "ringer.set")
+        }
+        val both = draft("כשאני מגיע לעבודה תשתיק את הטלפון ותחזיר כשאני יוצא ותשאל אותי קודם")
+        assertTrue(both.askFirst && both.putBack)
+        assertFalse(draft("כשאני מגיע לעבודה תשתיק את הטלפון").askFirst)
+
+        val asked = ask("כשאני מגיע לעבודה תשאל אותי אם להשתיק את הטלפון")
+        assertTrue(asked is Response.NeedsConfirmation, asked.toString())
+        assertTrue((asked as Response.NeedsConfirmation).summary.endsWith(": שקט, רק אחרי אישור"), asked.summary)
     }
 
     @Test

@@ -36,6 +36,33 @@ class WorldClockTest {
     }
 
     @Test
+    fun `when the clock moves to summer time and back`() = runTest {
+        val at = BuiltinContext(LocalDateTime.of(2026, 12, 27, 19, 0), zone = israel)
+        suspend fun change(vararg args: Pair<String, Any?>) = TimeChange().invoke(mapOf(*args), at)
+        assertEquals(
+            "עוברים לשעון קיץ ביום שישי, 26 במרץ 2027, ב-02:00: השעון זז קדימה. עוד 89 ימים.",
+            change().data["text"],
+        )
+        assertEquals("2027-03-26", change("which" to "summer").data["date"])
+        assertEquals("2027-10-31", change("which" to "winter").data["date"])
+        assertFalse(TimeChange().invoke(emptyMap(), BuiltinContext(at.now, zone = ZoneId.of("UTC"))).ok)
+    }
+
+    @Test
+    fun `how long until an hour, since it, and between two`() = runTest {
+        val at = BuiltinContext(LocalDateTime.of(2026, 12, 27, 19, 25, 40), zone = israel)
+        suspend fun until(vararg args: Pair<String, Any?>) = TimeUntil().invoke(mapOf(*args), at)
+        assertEquals("עד 06:00: 10 שעות ו-35 דקות.", until("when" to "2026-12-28T06:00").data["text"])
+        assertEquals("עד 06:00: 10 שעות ו-35 דקות.", until("when" to "06:00").data["text"])
+        assertEquals("עד מחרתיים ב-09:00: יום, 13 שעות ו-35 דקות.", until("when" to "2026-12-29T09:00").data["text"])
+        assertEquals("מאז 09:00: 10 שעות ו-25 דקות.", until("when" to "09:00", "past" to true).data["text"])
+        assertEquals("מאז 23:00: 20 שעות ו-25 דקות.", until("when" to "23:00", "past" to true).data["text"])
+        assertEquals("מ-23:00 עד 06:30: 7 שעות וחצי.", until("from" to "23:00", "when" to "06:30").data["text"])
+        assertEquals(480L, until("from" to "09:00", "when" to "17:00").data["minutes"])
+        assertFalse(until("from" to "09:00").ok)
+    }
+
+    @Test
     fun `an unknown city fails, and without one it is the time here`() = runTest {
         val at = LocalDateTime.of(2026, 12, 27, 19, 0)
         assertFalse(TimeNow().invoke(mapOf("city" to "אטלנטיס"), BuiltinContext(at, zone = israel)).ok)

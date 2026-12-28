@@ -18,6 +18,12 @@ lexicon:
       percent_word: "(אחוז|אחוזים|%)"
       # Must be said too: "רבע לשבע" is an hour.
       part_from: "(מ|מתוך |של )"
+      vat: "(מע״מ|מעמ|מס ערך מוסף)"
+      # Before it, the sum has no VAT yet; "כולל" is a sum with it.
+      with_vat: "(כולל|כולל את ה|עם|ועוד|פלוס|בתוספת)"
+      no_vat: "(בלי|ללא|לפני|פחות|לא כולל|בניכוי)"
+      there_are: "(יש|זה|הם|נכנסות|נכנסים)"
+      average: "(ממוצע|הממוצע)"
       divide: "(חלק|חלקי|חלקו|תחלק|תחלקי|תחלקו|לחלק)"
       people_word: "(אנשים|איש|חברים|ילדים|משתתפים|שותפים|משפחות|סועדים|חלקים)"
 
@@ -78,6 +84,14 @@ lists:
       he: [יארד, יארדים]
     - id: mi
       he: [מייל, מיילים, מיל]
+    - id: sqm
+      he: [מטר רבוע, מטרים רבועים, מ״ר, מטר מרובע, מטרים מרובעים]
+    - id: dunam
+      he: [דונם, דונמים]
+    - id: ha
+      he: [הקטר, הקטרים]
+    - id: sqkm
+      he: [קילומטר רבוע, קילומטרים רבועים, קמ״ר]
     - id: mg
       he: [מיליגרם, מיליגרמים, מ"ג]
     - id: g
@@ -109,6 +123,18 @@ lists:
     - id: k
       he: [קלווין, קלוין]
 
+  # Time only for how much of one is in another: "כמה שעות יש בשבוע". A month has no one length.
+  time_unit:
+    - { id: s, he: [שנייה, שניות, שניה] }
+    - { id: min, he: [דקה, דקות] }
+    - { id: h, he: [שעה, שעות] }
+    - { id: day, he: [יום, ימים, יממה, יממות] }
+    - { id: week, he: [שבוע, שבועות] }
+    - { id: year, he: [שנה, שנים] }
+  vat_way:
+    - { id: add, he: [כולל, עם, ועוד, פלוס, בתוספת, אחרי] }
+    - { id: take, he: [בלי, ללא, לפני, פחות, לא כולל, בניכוי] }
+
 tools:
   - id: calc.evaluate
     kind: query
@@ -128,12 +154,14 @@ tools:
     sentences:
       he:
         - "{expression}"
+        - "(מה|מהו|כמה) [הוא|זה] {expression}"
         - "(כמה|מה) (זה|יוצא|יהיה|הם|זה יוצא) {expression}"
         - "{expression} [זה|יוצא|שווה] כמה"
         - "~calculate [לי] [את] {expression}"
         - "~calculate [לי] (כמה|מה) (זה|יוצא|יהיה) {expression}"
         - "(מה|מהי) תוצאה של {expression}"
     examples:
+      - "מה השורש של 144"
       - text: "כמה זה 15 כפול 4"
         params: { expression: "15 כפול 4" }
       - text: "כמה זה שלוש ועוד ארבע"
@@ -260,6 +288,96 @@ tools:
       - "טיפ של 10 אחוז מ-200 שקל"
       - "תזכיר לי לבקש הנחה"
 
+  - id: calc.vat
+    kind: query
+    name: { he: "מע״מ" }
+    description: { he: "כמה מע״מ יש על סכום, וכמה הוא עם מע״מ או בלי מע״מ, לפי 18%. לאחוז אחר: הנחה, תוספת ומע״מ." }
+    params:
+      of: { type: number, required: true, ask: { he: "על איזה סכום?" } }
+      way: { type: enum, list: vat_way, required: false, default: add }
+    run:
+      steps:
+        - { call: calc.evaluate, args: { expression: "{of} כפול 0.18" }, as: added, if: "way == 'add'" }
+        - { call: calc.evaluate, args: { expression: "{of} כפול 1.18" }, as: sum, if: "way == 'add'" }
+        - { call: calc.evaluate, args: { expression: "{of} חלקי 1.18" }, as: net, if: "way == 'take'" }
+        - { call: calc.evaluate, args: { expression: "{of} חלקי 118 כפול 18" }, as: taken, if: "way == 'take'" }
+    say:
+      he: "יוצא {sum.text|default:}{net.text|default:}. המע״מ, 18%: {added.text|default:}{taken.text|default:}."
+      he.fail: "לא הצלחתי לחשב את זה."
+    sentences:
+      he:
+        - "[כמה|מה] [זה|הוא|יוצא] <vat!> (על|ל|של|ב) {of!} [שקל|שקלים|ש״ח]"
+        - "[כמה|מה] [זה|הם|יוצא|יוצאים|יהיה|יהיו] {of!} [שקל|שקלים|ש״ח] {way!} <vat!>"
+        - "~calculate [לי] [את] <vat!> (על|ל|של|מ) {of!} [שקל|שקלים|ש״ח]"
+        - "~calculate [לי] [כמה] [זה|הם] {of!} [שקל|שקלים|ש״ח] {way!} <vat!>"
+        - "(תוסיף|תוסיפי|תוסיפו|להוסיף) <vat!> ל{of!} [שקל|שקלים|ש״ח]"
+    examples:
+      - text: "כמה מע״מ על 350 שקלים"
+        params: { of: 350 }
+      - text: "כמה זה 200 שקל בלי מע״מ"
+        params: { of: 200, way: take }
+      - text: "כמה יוצא 1500 כולל מעמ"
+        params: { of: 1500, way: add }
+      - "תחשבו לי מע״מ על 420"
+      - "80 פלוס מע״מ"
+      - "כמה זה 1180 לפני מע״מ"
+      - "מה המע״מ של 90 שקל"
+      - "תחשבי כמה זה 640 ללא מע״מ"
+      - "תוסיף מע״מ ל-250"
+      - "מע״מ על 75"
+    negatives:
+      - "כמה זה 200 פחות 30 אחוז"
+      - "כמה זה 350 כפול 2"
+      - "כמה אחוז המע״מ בגרמניה"
+
+  - id: calc.average
+    kind: query
+    name: { he: "ממוצע" }
+    description: { he: "הממוצע של שניים עד חמישה מספרים." }
+    params:
+      a: { type: number, required: true, ask: { he: "מה המספר הראשון?" } }
+      b: { type: number, required: true, ask: { he: "מה המספר השני?" } }
+      c: { type: number, required: false }
+      d: { type: number, required: false }
+      e: { type: number, required: false }
+    run:
+      steps:
+        - { call: calc.evaluate, args: { expression: "({a} + {b}) / 2" }, if: "!c" }
+        - { call: calc.evaluate, args: { expression: "({a} + {b} + {c}) / 3" }, if: "c && !d" }
+        - { call: calc.evaluate, args: { expression: "({a} + {b} + {c} + {d}) / 4" }, if: "d && !e" }
+        - { call: calc.evaluate, args: { expression: "({a} + {b} + {c} + {d} + {e}) / 5" }, if: "e" }
+    say:
+      he: "הממוצע: {result.text}"
+      he.fail: "לא הצלחתי לחשב את זה."
+    sentences:
+      he:
+        - "[מה|מהו|כמה] [הוא|זה] <average!> (של|בין) {a!} [ו]{b!}"
+        - "[מה|מהו|כמה] [הוא|זה] <average!> (של|בין) {a!} {b!} [ו]{c!}"
+        - "[מה|מהו|כמה] [הוא|זה] <average!> (של|בין) {a!} {b!} {c!} [ו]{d!}"
+        - "[מה|מהו|כמה] [הוא|זה] <average!> (של|בין) {a!} {b!} {c!} {d!} [ו]{e!}"
+        - "~calculate [לי] <average!> (של|בין) {a!} [ו]{b!}"
+        - "~calculate [לי] <average!> (של|בין) {a!} {b!} [ו]{c!}"
+        - "~calculate [לי] <average!> (של|בין) {a!} {b!} {c!} [ו]{d!}"
+        - "~calculate [לי] <average!> (של|בין) {a!} {b!} {c!} {d!} [ו]{e!}"
+    examples:
+      - text: "ממוצע של 80, 90 ו-100"
+        params: { a: 80, b: 90, c: 100 }
+      - text: "מה הממוצע של 7 ו-10"
+        params: { a: 7, b: 10 }
+      - text: "תחשב ממוצע של 85, 92, 78 ו-95"
+        params: { a: 85, b: 92, c: 78, d: 95 }
+      - "מה הממוצע בין 12 ל-20"
+      - "תחשבי לי ממוצע של 60, 70 ו-95"
+      - "כמה זה הממוצע של 100 ו-50"
+      - "תחשבו ממוצע של 5, 6, 7, 8 ו-9"
+      - "מהו הממוצע של 88, 91 ו-79"
+      - "ממוצע של 3 ו-4"
+      - "ממוצע של 90, 85, 100 ו-70"
+    negatives:
+      - "כמה זה 80 ועוד 90"
+      - "מה הטמפרטורה הממוצעת"
+      - "כמה זה 100 חלקי 3"
+
   - id: calc.split
     kind: query
     name: { he: "חלוקה בין אנשים" }
@@ -302,7 +420,7 @@ tools:
   - id: convert.unit
     kind: query
     name: { he: "המרת יחידות" }
-    description: { he: "ממיר כמות מיחידה ליחידה: אורך, משקל, נפח (גם כוסות, כפות וכפיות), טמפרטורה. לא מטבעות." }
+    description: { he: "ממיר כמות מיחידה ליחידה: אורך, שטח, משקל, נפח (גם כוסות, כפות וכפיות), טמפרטורה. לא מטבעות." }
     params:
       value: { type: number, required: false, default: 1 }
       from: { type: enum, list: unit, required: true, ask: { he: "מאיזו יחידה?" } }
@@ -343,6 +461,8 @@ tools:
       - "כמה זה 2 כוסות במיליליטר"
       - "תמירי לי 10 קילו לפאונד"
       - "כמה כפיות יש בכף"
+      - text: "כמה זה 3 דונם במטר רבוע"
+        params: { value: 3, from: dunam, to: sqm }
       - "כמה סנטימטר זה 12 אינץ"
       - "חצי ליטר זה כמה כוסות"
       - "כמה זה 30 מעלות צלזיוס בפרנהייט"
@@ -372,6 +492,49 @@ tools:
       - "כמה זמן נשאר לשבת"
       - "תוסיף שתי כוסות סוכר לרשימת קניות"
       - "כמה קילומטר עד אילת"
+
+  - id: convert.time
+    kind: query
+    name: { he: "יחידות זמן" }
+    description: { he: "כמה דקות, שעות או ימים יש בפרק זמן: 'כמה שעות יש בשבוע', 'כמה דקות זה 3 שעות'. כמה זמן נשאר עד משהו זה כלי אחר." }
+    params:
+      value: { type: number, required: false, default: 1 }
+      from: { type: enum, list: time_unit, required: true, ask: { he: "מאיזו יחידה?" } }
+      to: { type: enum, list: time_unit, required: true, ask: { he: "לאיזו יחידה?" } }
+    returns:
+      value: { type: number }
+      text: { type: text }
+    run:
+      builtin: convert.unit
+      args: { value: "{value}", from: "{from}", to: "{to}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחשב את זה."
+    sentences:
+      he:
+        - "כמה {to!} <there_are!> ב{from!} [אחד|אחת]"
+        - "כמה {to!} <there_are!> ב{value!} {from!}"
+        - "כמה {to!} (זה|הם) {value!} {from!}"
+        - "[כמה] [זה|הם] {value!} {from!} (ב|זה כמה ){to!}"
+        - "~convert [לי] {value!} {from!} ל{to!}"
+    examples:
+      - text: "כמה שעות יש בשבוע"
+        params: { from: week, to: h }
+      - text: "כמה דקות זה 3 שעות"
+        params: { value: 3, from: h, to: min }
+      - text: "כמה זה 90 דקות בשעות"
+        params: { value: 90, from: min, to: h }
+      - "כמה שניות יש בשעה"
+      - "כמה ימים יש בשנה"
+      - "כמה דקות יש ביממה"
+      - "כמה שניות יש ב-5 דקות"
+      - "תמירי לי 200 דקות לשעות"
+      - "כמה שבועות יש בשנה"
+      - "כמה זה 48 שעות בימים"
+    negatives:
+      - "כמה ימים עד פסח"
+      - "כמה זמן נשאר עד שמונה"
+      - "כמה שעות ישנתי השבוע"
 
   - id: convert.sages
     kind: query
