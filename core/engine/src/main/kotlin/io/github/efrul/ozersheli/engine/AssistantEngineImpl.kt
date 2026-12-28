@@ -1425,7 +1425,14 @@ class DefaultAssistantEngine(
         options.listener?.onPlan(plan)
         val label = texts.named(interpretation, now)
         if (!confirmed && tool.effectiveConfirm == ConfirmPolicy.ALWAYS) {
-            val summary = texts.interpretation(interpretation, now)
+            // "מחר" says which event only once it is found, and what is not there is not asked about.
+            val found = if (tool.id in FOUND_FIRST) {
+                dryRun(PlanCall(tool.id, PlanBuilder.args(interpretation)), now)
+            } else {
+                null
+            }
+            if (found?.ok == false) return Response.Failed(found.say?.ifBlank { null } ?: Texts.FAILED, found.error)
+            val summary = found?.let { texts.found(tool.id, it.data) } ?: texts.interpretation(interpretation, now)
             val token = remember(Action.Run(plan, label), now)
             val card = texts.card(tool.id, summary).copy(data = texts.values(interpretation, now))
             return Response.NeedsConfirmation(Texts.confirm(summary), card, token)
@@ -3529,6 +3536,12 @@ internal class Summaries(private val registry: SkillRegistry) {
     fun values(interpretation: Interpretation, now: LocalDateTime): Map<String, String> =
         interpretation.params.mapValues { (name, value) -> value(interpretation.toolId, name, value, now) }
 
+    /** `ביטול אירוע ביומן: ישיבת צוות, מחר ב-10:00`, of what the tool found; null when it did not say. */
+    fun found(toolId: String, data: Map<String, Any?>): String? {
+        val said = listOf("title", "when").mapNotNull { data[it]?.let(Values::text)?.ifBlank { null } }
+        return if (said.isEmpty()) null else "${toolName(toolId)}: ${said.joinToString(", ")}"
+    }
+
     /** `תזכורת חדשה (לקנות חלב, מחר ב-08:00)`: what an action was, for "ביטלתי: …". */
     fun named(interpretation: Interpretation, now: LocalDateTime): String {
         val summary = interpretation(interpretation, now)
@@ -3725,6 +3738,9 @@ internal class Summaries(private val registry: SkillRegistry) {
 private val SlotType.takesAnyWords: Boolean
     get() = this == SlotType.TEXT || this == SlotType.EXPRESSION || this == SlotType.URL || this == SlotType.CONTACT ||
         this == SlotType.APP || this == SlotType.PLACE || this == SlotType.LIST
+
+/** Tools that are asked about with what they find, by a dry run of theirs: "ישיבת צוות, מחר ב-10:00", and not "מחר". */
+private val FOUND_FIRST = setOf("calendar.cancel")
 
 /** The step that waits before the ones after it (ADR-0027). */
 private const val WAIT_TOOL = "steps.wait"

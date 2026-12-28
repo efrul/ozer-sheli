@@ -31,10 +31,11 @@ import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import java.time.Clock
 
 /**
- * Makes a [Backup] of the database and the settings, and puts one back (docs/platform/backup.md).
+ * Makes a [Backup] of the database, the settings and the NFC tags, and puts one back (docs/platform/backup.md).
  *
  * The tables are read as they are, whatever they are: one that a later version of the database adds is in the backup
  * with nothing to write here. Rows go back by the names of their columns, so a backup of an older version fits too: what
@@ -45,10 +46,21 @@ class Backups(
     private val settings: DataStore<Preferences>,
     private val clock: Clock,
     private val app: String,
+    private val nfcTags: NfcTagNames,
 ) {
+    /** The names that the user's automations call NFC tags by, which are kept beside the database, by the tags' ids. */
+    interface NfcTagNames {
+        /** Those that an automation still calls. */
+        suspend fun names(): Map<String, String>
+
+        /** [names] in place of all that there are. */
+        fun replace(names: Map<String, String>)
+    }
+
     /** What there is now. */
     suspend fun make(): Backup {
         val saved = settings.data.first()
+        val tags = nfcTags.names()
         val tables = database.withTransaction {
             val db = database.openHelper.writableDatabase
             tables(db).associateWith { rows(db, it) }
@@ -61,6 +73,7 @@ class Backups(
                 put(Backup.DATABASE, OzerDatabase.VERSION)
                 put(Backup.TABLES, JsonObject(tables))
                 put(Backup.SETTINGS, settingsOf(saved))
+                putJsonObject(Backup.NFC_TAGS) { tags.toSortedMap().forEach { (id, name) -> put(id, name) } }
             },
         )
     }
@@ -93,6 +106,8 @@ class Backups(
             // Last, and before the commit: where the settings can't be written, the tables go back too.
             backup.settings?.let { from -> settings.edit { putSettings(it, from) } }
         }
+        // They go by names and not by rows, so those of here stay right for a file that has none.
+        backup.nfcTags?.let(nfcTags::replace)
     }
 
     /** Puts back the rows of [RESTORES] whose automation came back too: at its end, the phone is as it was. */

@@ -82,6 +82,7 @@ import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.typingArea
 import io.github.efrul.ozersheli.ui.home.call
 import io.github.efrul.ozersheli.ui.icons.IconPanel
+import io.github.efrul.ozersheli.ui.navigation.rememberLinkWaits
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -133,7 +134,7 @@ private data class Doing(val index: Int? = null, val menu: Boolean = false) : Se
  * The page of a personal action (U17, docs/design/screens.md §17), made as that of an automation: its name with its
  * icon, what happens, one after another, when it is suggested, with the conditions of automations, which come as
  * [tools], and where it is shown. "ניסיון" runs it as it is on the page; "הרצה עכשיו" takes the place of "שמירה" when
- * nothing was changed, and leaving with changes asks.
+ * nothing was changed, and leaving with changes asks, also for a screen that is opened from outside.
  */
 @Composable
 fun ActionEditScreen(
@@ -148,10 +149,17 @@ fun ActionEditScreen(
     var ruling by rememberSaveable { mutableStateOf(false) }
     var drawing by rememberSaveable { mutableStateOf(false) }
     val saved = draft.id != null
-    val back = { if (draft.changed && draft.loaded) leaving = true else actions.onClose() }
+    val changed = draft.changed && draft.loaded
+    val forgetLink = rememberLinkWaits(changed) { leaving = true }
+    val back = {
+        forgetLink()
+        if (changed) leaving = true else actions.onClose()
+    }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(messages) {
         messages.collect { message ->
+            // It could not be saved, and stays.
+            forgetLink()
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(message)
         }
@@ -277,7 +285,10 @@ fun ActionEditScreen(
                 leaving = false
                 actions.onClose()
             },
-            onDismiss = { leaving = false },
+            onDismiss = {
+                leaving = false
+                forgetLink()
+            },
         )
     }
     if (deleting) {

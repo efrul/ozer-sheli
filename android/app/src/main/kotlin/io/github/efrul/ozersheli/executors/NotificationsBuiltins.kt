@@ -102,7 +102,7 @@ class NotificationsReply(private val source: NotificationSource) : Builtin {
         val app = Args.string(args, "app")
         val open = all.filter { n -> n.canReply && ofApp(n.packageName, n.app, app) }
         // Their own chat first: a group's title can be "משפחה: אמא", and everyone in it would get the answer.
-        val target = open.firstOrNull { it.title?.let(ContactName::said) == from }
+        val target = open.firstOrNull { it.title?.let(::alone) == alone(from) }
             ?: open.firstOrNull { it.title?.contains(from) == true }
             ?: open.firstOrNull { n -> n.text?.lineSequence()?.any { writer(it)?.contains(from) == true } == true }
             ?: return BuiltinResult.fail("notifications.reply: not_found")
@@ -119,6 +119,14 @@ class NotificationsReply(private val source: NotificationSource) : Builtin {
                 "text" to text,
             ),
         )
+    }
+
+    /** [title] without what is not a name in it: "אמא" of "אמא ❤️" and of "אמא (3 הודעות)". */
+    private fun alone(title: String): String = ContactName.said(title).substringBefore(" (")
+        .map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("").trim().replace(SPACES, " ")
+
+    private companion object {
+        val SPACES = Regex(" +")
     }
 
     /** Who wrote [line] of a group, whose name is the title: "אמא" of "אמא: מתי אתם באים?". Not who is mentioned in it. */

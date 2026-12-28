@@ -533,6 +533,8 @@ class RuleRecognizer @JvmOverloads constructor(
                 m.literalWords,
                 listItems = listItems(m),
                 whole = m.whole,
+                headed = m.captures.count { it.headed },
+                heads = m.captures.count { it.headed && it.words == 1 },
             ),
             mayBeSeveral = params.values.any { it is SlotValue.Text && startsNext(it.value) } ||
                 (

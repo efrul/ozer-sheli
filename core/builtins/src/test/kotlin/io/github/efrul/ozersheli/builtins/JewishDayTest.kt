@@ -111,6 +111,12 @@ class JewishDayTest {
         assertEquals("עברו 300 ימים, שהם 9 חודשים ו-25 ימים", march["text"])
         assertEquals("2026-03-03", march["date"])
         assertEquals("עבר יום אחד", DateSince().ask("date" to "2026-12-27").data["text"])
+        // י׳ בניסן by the Hebrew calendar, 5 בינואר by its own, and Tuesday of the week before.
+        assertEquals("2026-03-28", DateSince().ask("date" to "2027-04-17[u-ca=hebrew]").data["date"])
+        assertEquals("2026-01-01", DateSince().ask("date" to "2027-01-01[u-ca=gregory]").data["date"])
+        assertEquals("2026-12-22", DateSince().ask("date" to "2026-12-29").data["date"])
+        // כ״ה באדר ב׳ of 5787 is after כ״ה באדר of 5786.
+        assertEquals("2026-03-14", DateSince().ask("date" to "2027-04-03[u-ca=hebrew]").data["date"])
         assertEquals("36", DateSince().ask("date" to "1990-05-03", "year" to "").data["age"])
         assertEquals("40 או 41", DateSince().ask("date" to "", "year" to 1985).data["age"])
         assertEquals("עברה שנה", DateSince().ask("year" to 2025).data["text"])

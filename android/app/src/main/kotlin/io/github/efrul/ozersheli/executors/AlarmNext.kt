@@ -39,13 +39,15 @@ object OwnAlarms {
 /**
  * [AlarmManager.getNextAlarmClock]: any app's alarm clock, with no permission. The clock apps keep their own data
  * closed (Google's clock answers other apps "No external queries"), so this is the one way to know
- * (docs/research/app-integrations.md §6).
+ * (docs/research/app-integrations.md §6). A reminder of the assistant over the whole screen is one to Android too, and is
+ * none here: the alarms that the assistant keeps are [OwnAlarms].
  */
 class SystemAlarms(private val context: Context) : AlarmSource {
     override fun next(): NextAlarm? {
         val info = context.getSystemService(AlarmManager::class.java)?.nextAlarmClock ?: return null
-        val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(info.triggerTime), ZoneId.systemDefault())
-        return NextAlarm(at, info.showIntent?.creatorPackage)
+        val setBy = info.showIntent?.creatorPackage
+        if (setBy == context.packageName) return null
+        return NextAlarm(LocalDateTime.ofInstant(Instant.ofEpochMilli(info.triggerTime), ZoneId.systemDefault()), setBy)
     }
 
     /** The app's name as the launcher shows it, or null when it is not visible. */

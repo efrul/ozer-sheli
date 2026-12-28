@@ -23,7 +23,7 @@ object AlarmWatch {
  * Answers as [TriggerTimeAt] does, and `repeats`: "כשהשעון המעורר מצלצל" is a rule. Without an alarm to come it answers
  * what to watch instead. There is no "after": the phone forgets an alarm once it rang, and a wait is a step of its own.
  */
-class TriggerAlarm(private val next: () -> LocalDateTime? = { null }) : Builtin {
+class TriggerAlarm(private val next: suspend (LocalDateTime) -> LocalDateTime? = { null }) : Builtin {
     override val id: String = "trigger.alarm"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
@@ -31,7 +31,7 @@ class TriggerAlarm(private val next: () -> LocalDateTime? = { null }) : Builtin 
         if (before < 0) throw ArgumentException("before is how long before, not a negative time")
         val text = if (before == 0L) RINGS else "${HebrewText.duration(before)} לפני השעון המעורר"
         val follows = mapOf(CalendarWatch.FOLLOWS to AlarmWatch.ALARM, "repeats" to true)
-        val at = next()?.minusSeconds(before)?.takeIf { it.isAfter(context.now) }
+        val at = next(context.now)?.minusSeconds(before)?.takeIf { it.isAfter(context.now) }
             ?: return@guarded BuiltinResult(data = mapOf("watch" to AlarmWatch.NONE_YET, "text" to text) + follows)
         TriggerArgs.answer(at.atZone(context.zoned.zone), context.now, text, follows)
     }

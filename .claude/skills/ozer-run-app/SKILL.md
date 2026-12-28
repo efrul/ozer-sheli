@@ -59,10 +59,11 @@ Add lasting checks to `tools/apk-run/typed-requests.json`; one-off ones go in a 
 
 - System services (network, location, telephony) answer with simulated values, and native code does not run. A feature
   that depends on them is "not tested" until a phone shows it.
-- All the scenarios of a run share one process, where `AndroidViewModelFactory` keeps the first application. In every
-  later scenario the command bar therefore talks to the assistant of the first one, with its packs and its data. A
-  scenario that adds a pack, or checks the dashboard, comes first or in a file of its own. A phone has one application in
-  a process, so this never happens there.
+- All the scenarios of a run share one process, and each has an application of its own. The command bar talks to the
+  assistant of its own application (`AssistantViewModel.Factory`). In an APK from before 0.6 it does not: there
+  `AndroidViewModelFactory` keeps the first application, so in every later scenario the command bar talks to the assistant
+  of the first one, with its packs and its data, and a scenario that adds a pack, or checks the dashboard, comes first or
+  in a file of its own. A phone has one application in a process, so this never happens there.
 - From about the eleventh scenario of a file, and now and then before it, a click on the command bar opens no text field
   ("text field not found"), and the retry alone passes. It comes from the applications that share the process, and not
   from the app: twenty openings with a request each, as steps of one scenario, pass. Split a long file, or put its

@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import android.app.NotificationManager
+import android.content.Context
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
@@ -123,6 +125,33 @@ class AppBackupsTest {
         graph.backups.restore(empty)
         assertEquals(0, notifications.activeNotifications.size)
         assertNull(alarms.nextAlarmClock)
+    }
+
+    /** Which tag is which is known only from the tap that gave it a name: without it the next tap would guess. */
+    @Test
+    fun `the NFC tags come back with their automations, and with the undo`() = runBlocking {
+        val kept = context.getSharedPreferences("nfc_tags", Context.MODE_PRIVATE)
+        fun waitsFor(tag: String) = """{"ir":"ozer-plan/1","kind":"automation",""" +
+            """"trigger":{"call":"trigger.nfc","args":{"tag":"$tag"}},"steps":[{"id":"s1","call":"torch.set"}]}"""
+        val kitchen = graph.automations.add(waitsFor("המטבח"), "המטבח")
+        kept.edit {
+            putString("04010203", "המטבח")
+            putString("04050607", "אוטו")
+        }
+        val text = graph.backups.make().text()
+        assertTrue("a name that no automation calls any more is not in the file", "אוטו" !in text)
+        val backup = (Backup.read(text) as Backup.Read.Ok).backup
+
+        graph.automations.delete(kitchen.id)
+        graph.automations.add(waitsFor("מיטה"), "מיטה")
+        kept.edit {
+            clear()
+            putString("04010203", "מיטה")
+        }
+        graph.backups.restore(backup)
+        assertEquals(mapOf("04010203" to "המטבח"), kept.all)
+        graph.backups.undo()
+        assertEquals(mapOf("04010203" to "מיטה"), kept.all)
     }
 
     @Test

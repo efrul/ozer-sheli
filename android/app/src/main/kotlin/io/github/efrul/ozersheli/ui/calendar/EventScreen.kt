@@ -27,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -65,6 +64,7 @@ import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
 import io.github.efrul.ozersheli.ui.common.alertText
 import io.github.efrul.ozersheli.ui.common.dayAlertText
 import io.github.efrul.ozersheli.ui.common.typingArea
+import io.github.efrul.ozersheli.ui.navigation.rememberLinkWaits
 import java.io.Serializable
 import java.time.LocalDate
 import java.time.LocalTime
@@ -88,7 +88,7 @@ data class EventContext(
  * of a new one may say the rest too, typed or dictated ([line]), and [draft] is then with what it said. By a Hebrew date the
  * Gregorian day shows at once, with how long until it, and a time after sunset says that the Hebrew date has already
  * turned. A date not in every year (Adar, the 30th of a short month) asks once, when it is saved, what happens in other
- * years. Leaving it when it is [changed] asks first.
+ * years. Leaving it when it is [changed] asks first, also for a screen that is opened from outside.
  */
 @Composable
 fun EventScreen(
@@ -116,7 +116,11 @@ fun EventScreen(
             else -> onSave(draft.copy(rule = ruleFor(draft)))
         }
     }
-    val close: () -> Unit = { if (changed) leaving = true else onClose() }
+    val forgetLink = rememberLinkWaits(changed) { leaving = true }
+    val close: () -> Unit = {
+        forgetLink()
+        if (changed) leaving = true else onClose()
+    }
     BackHandler(enabled = changed, onBack = close)
     if (leaving) {
         LeaveDialog(
@@ -125,8 +129,14 @@ fun EventScreen(
                 leaving = false
                 save()
             },
-            onDiscard = onClose,
-            onDismiss = { leaving = false },
+            onDiscard = {
+                leaving = false
+                onClose()
+            },
+            onDismiss = {
+                leaving = false
+                forgetLink()
+            },
             canSave = complete,
         )
     }
@@ -286,7 +296,11 @@ fun EventScreen(
         )
     }
     question?.let { asked ->
-        RuleDialog(asked, onDismiss = { question = null }) { rule ->
+        val stay = {
+            question = null
+            forgetLink()
+        }
+        RuleDialog(asked, onDismiss = stay) { rule ->
             question = null
             onSave(draft.copy(rule = rule))
         }

@@ -48,6 +48,9 @@ internal class TemplateNode(
     /** Of the first words of a slot's text, those that start only with another word after them: "יום" → "הולדת". */
     var seconds: Map<String, Set<String>> = emptyMap()
 
+    /** Whether the text of a slot starts with a word that the template gives: "{text:to_do}". */
+    var headed: Boolean = false
+
     /** Skeleton keys ([HebrewNormalizer.skeleton]) of [keys], for ktiv male/haser variants. */
     val skeletons: Set<String> = words.skeletons
 
@@ -400,6 +403,7 @@ internal class TemplateCompiler(
                 node.seconds = heads.filter { it.size > 1 && it.first() !in alone }
                     .groupBy({ it.first() }, { it.last() }).mapValues { it.value.toSet() }
                 node.said = element.said
+                node.headed = head.isNotEmpty()
                 node.digits = element.digits
                 if (element.digits != null && spec.type != SlotType.INTEGER) {
                     fail(element.pos, "{${element.name}}: only an integer has a number of digits")
