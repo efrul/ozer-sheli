@@ -283,6 +283,25 @@ class WhichContactTest {
     }
 
     @Test
+    fun `a contact that is saved twice with one number is not asked about`() = runTest {
+        val twice = listOf(
+            ContactPhone(1, "דני כהן", "0521112222", primary = false),
+            ContactPhone(5, "דני כהן", "+972-52-111-2222", primary = false),
+        )
+        suspend fun ask(contacts: List<ContactPhone>) =
+            ContactsFind(ContactsDirectory(Contacts(contacts), Memory()))
+                .invoke(mapOf("query" to "דני כהן"), BuiltinContext(now)).data
+
+        val one = ask(twice)
+        assertEquals(false, one["ambiguous"])
+        assertEquals("0521112222", one["phone"])
+        val other = ContactPhone(6, "דני כהן", "035553333", primary = false)
+        val two = ask(twice + other)
+        assertEquals("with another number it is", true, two["ambiguous"])
+        assertEquals("לאיזה דני כהן? יש שני מספרים, במספר 052-111-2222 ובמספר 03-555-3333.", two["text"])
+    }
+
+    @Test
     fun `one contact by that name, a full name or a nickname is not asked about`() = runTest {
         assertEquals(false, find("יעל")["ambiguous"])
         assertEquals(false, find("נועם כהן")["ambiguous"])

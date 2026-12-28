@@ -251,7 +251,12 @@ class ContactsFind(private val contacts: ContactsDirectory, private val closed: 
         if (best == null && Args.bool(args, "require") == true) return BuiltinResult.fail("no contact matches $query")
         val ambiguous = ContactsDirectory.ambiguous(matches)
         if (ambiguous && alone) return BuiltinResult.fail(WHICH)
-        val shown = if (ambiguous) matches.filter { it.score >= matches[0].score - AMBIGUOUS_RANGE } else emptyList()
+        val shown = if (ambiguous) {
+            matches.filter { it.score >= matches[0].score - AMBIGUOUS_RANGE }
+                .distinctBy { it.phone.name to it.phone.international }
+        } else {
+            emptyList()
+        }
         remember(query, best, ambiguous, shown, context.now)
         val sameNames = shown.groupingBy { it.phone.name }.eachCount()
         return BuiltinResult(

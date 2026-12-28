@@ -157,7 +157,10 @@ class ContactsDirectory private constructor(
         val meant = when {
             all -> matches.filter { it.score >= minOf(IN_NAME, best.score - CLOSE) }
             ambiguous(matches) -> matches.filter { it.score >= best.score - CLOSE }
-            else -> listOf(best)
+            // One who is saved twice with one number may have others in either.
+            else -> matches.filter {
+                it.phone.international == best.phone.international && it.score >= best.score - CLOSE
+            }
         }.map { it.phone.contactId }
         return withContext(Dispatchers.IO) { if (once) kept else read() }
             .map { it.phone }
@@ -210,7 +213,8 @@ class ContactsDirectory private constructor(
          */
         fun ambiguous(matches: List<ContactMatch>): Boolean {
             val best = matches.firstOrNull() ?: return false
-            val second = matches.getOrNull(1) ?: return false
+            // One number is one answer, whoever it is written under: the SIM's entry and Google's of the same person.
+            val second = matches.firstOrNull { it.phone.international != best.phone.international } ?: return false
             if (best.remembered) return false
             if (best.score >= FULL_NAME) return second.score >= FULL_NAME
             return second.score >= best.score - CLOSE
