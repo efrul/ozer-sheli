@@ -30,8 +30,11 @@ class NotesUiStateTest {
     @Test
     fun `colors in use are chips, in the editor's order, and pinned notes have a chip`() {
         val state = build()
-        assertEquals(listOf("yellow", "teal"), state.colors)
-        assertTrue(state.hasPinned)
+        assertEquals(
+            listOf("yellow", "teal"),
+            state.filters.filterIsInstance<NotesFilter.Color>().map { it.id },
+        )
+        assertTrue(NotesFilter.Pinned in state.filters)
     }
 
     @Test
@@ -41,8 +44,8 @@ class NotesUiStateTest {
         fun of(filter: NotesFilter, query: String = "", archived: List<Note> = away, trashed: List<Note> = thrown) =
             NotesUiState.build(notes, query, filter, asList = false, archived = archived, trashed = trashed)
 
-        assertFalse(build().hasArchived || build().hasTrashed)
-        assertTrue(of(NotesFilter.All).hasArchived && of(NotesFilter.All).hasTrashed)
+        assertFalse(NotesFilter.Archived in build().filters || NotesFilter.Trash in build().filters)
+        assertTrue(of(NotesFilter.All).filters.containsAll(listOf(NotesFilter.Archived, NotesFilter.Trash)))
         assertEquals("not among the others", notes, of(NotesFilter.All).notes)
         assertEquals(away, of(NotesFilter.Archived).notes)
         assertEquals(thrown, of(NotesFilter.Trash).notes)
@@ -56,7 +59,9 @@ class NotesUiStateTest {
         assertEquals(away, found.foundInArchive)
         assertEquals(emptyList<Note>(), of(NotesFilter.All).foundInArchive)
         assertEquals(thrown, of(NotesFilter.Trash, query = "חשבון").notes)
-        assertEquals(emptyList<Note>(), of(NotesFilter.Trash, query = "חשבון").foundInArchive)
+        val inTrash = of(NotesFilter.Trash, query = "חשבון")
+        assertEquals(thrown, inTrash.shownIn(NotesFilter.Trash))
+        assertEquals("a swipe away, on the page of all of them", away, inTrash.shownIn(NotesFilter.All))
     }
 
     @Test
@@ -81,9 +86,9 @@ class NotesUiStateTest {
             NotesUiState.build(withExtras, query, filter, asList = false, items = items, labels = labels)
 
         val all = of(NotesFilter.All)
-        assertTrue(all.hasLists && all.hasReminders)
-        assertTrue("one of them is a list", all.hasBoth)
-        assertEquals(listOf("מתכונים", "שבת"), all.labels)
+        assertTrue(all.filters.containsAll(listOf(NotesFilter.Lists, NotesFilter.WithReminder)))
+        assertTrue("one of them is a list", NotesFilter.Notes in all.filters)
+        assertEquals(listOf("מתכונים", "שבת"), all.filters.filterIsInstance<NotesFilter.Label>().map { it.name })
         assertEquals(listOf(2L), of(NotesFilter.Lists).notes.map { it.id })
         assertEquals(listOf(1L), of(NotesFilter.WithReminder).notes.map { it.id })
         assertEquals(listOf(2L, 3L), of(NotesFilter.Label("שבת")).notes.map { it.id })
@@ -118,7 +123,7 @@ class NotesUiStateTest {
         assertEquals(listOf("קוד לשער", "משימות לבית"), of(NotesFilter.Pinned))
         assertEquals("a list has a color like a note", listOf("קניות"), of(NotesFilter.Color("teal")))
         val state = NotesUiState.build(mixed, "", NotesFilter.All, asList = false, items = items)
-        assertTrue(state.hasLists && state.hasBoth)
+        assertTrue(state.filters.containsAll(listOf(NotesFilter.Lists, NotesFilter.Notes)))
 
         // The search reads the name of a list and all that is in it, checked or not.
         assertEquals(listOf("קניות"), of(query = "לחם"))

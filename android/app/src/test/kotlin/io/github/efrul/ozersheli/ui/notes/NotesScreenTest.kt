@@ -12,22 +12,29 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.model.Note
@@ -38,6 +45,7 @@ import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.screenshots.SampleData
 import io.github.efrul.ozersheli.screenshots.Shots
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -267,6 +275,50 @@ class NotesScreenTest {
         compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).assertExists()
     }
 
+    /** The page beside this one is that of the pill beside it. */
+    @Test
+    fun `a swipe to the side goes from one pill to the one beside it`() {
+        open(lists = lists)
+        compose.onRoot().performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        assertEquals(NotesFilter.Lists, filter)
+        assertEquals(true to false, isSeen("קניות") to isSeen("רעיונות"))
+        compose.onNode(hasText("רשימות") and hasClickAction()).assertIsSelected()
+        compose.onRoot().performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        assertEquals(NotesFilter.Notes, filter)
+        repeat(2) {
+            compose.onRoot().performTouchInput { swipeLeft() }
+            compose.waitForIdle()
+        }
+        assertEquals("and back", NotesFilter.All, filter)
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertEquals("nothing is before all of them", NotesFilter.All, filter)
+
+        // A pill that is far brings its own page, and those on the way are not chosen.
+        compose.onNodeWithText("אשפה").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(NotesFilter.Trash, filter)
+        assertTrue(isSeen("חשבון המים"))
+        assertEquals("nothing was opened or checked", emptyList<String>(), calls)
+    }
+
+    @Test
+    fun `while cards are chosen the page stays, and so it does when a pill is added before it`() {
+        open(NotesFilter.Trash, lists)
+        choose("חשבון המים")
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertEquals(NotesFilter.Trash, filter)
+        compose.onNodeWithText("אחד נבחר").assertExists()
+        goBack()
+        query = "חשבון"
+        compose.waitForIdle()
+        assertEquals(NotesFilter.Trash, filter)
+        assertTrue(isSeen("חשבון המים"))
+    }
+
     @Test
     fun `opened on the lists, back goes out of them, and from the notes back to them`() {
         open(NotesFilter.Lists, lists, home = NotesFilter.Lists)
@@ -348,6 +400,12 @@ class NotesScreenTest {
         goBack()
         tool("צבע: צהוב").assertDoesNotExist()
         compose.onNodeWithText("אחד נבחר").assertExists()
+    }
+
+    /** Whether [text] is on the page that is seen: the one beside it may be ready too. */
+    private fun isSeen(text: String): Boolean {
+        val all = compose.onAllNodesWithText(text)
+        return all.fetchSemanticsNodes().indices.any { all[it].isDisplayed() }
     }
 
     private fun choose(first: String, vararg more: String) {

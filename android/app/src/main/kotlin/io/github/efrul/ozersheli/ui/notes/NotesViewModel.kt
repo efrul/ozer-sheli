@@ -48,32 +48,43 @@ sealed interface NotesFilter {
 }
 
 data class NotesUiState(
-    val notes: List<Note> = emptyList(),
-    /** What a search among all notes found in the archive, under the others. */
+    /** The notes and the lists of each filter there is something for, in the order of the pills. */
+    val pages: Map<NotesFilter, List<Note>> = emptyMap(),
+    /** What a search among all notes found in the archive, under the others of "הכול". */
     val foundInArchive: List<Note> = emptyList(),
     val query: String = "",
     val loading: Boolean = true,
     val filter: NotesFilter = NotesFilter.All,
-    /** The colors that notes have, in the editor's order, for the filter chips. */
-    val colors: List<String> = emptyList(),
-    /** Whether any note is pinned: then there is a "מוצמדים" chip. */
-    val hasPinned: Boolean = false,
     /** A list rather than a grid (the toggle in the top bar, D30). */
     val asList: Boolean = false,
     /** Each note's checklist rows and labels, by note id, for the cards. */
     val items: Map<Long, List<NoteItem>> = emptyMap(),
     val labelsByNote: Map<Long, List<String>> = emptyMap(),
-    /** The labels in use, for their chips. */
-    val labels: List<String> = emptyList(),
-    /** Whether there are lists, and whether there are both notes and lists to tell apart. */
-    val hasLists: Boolean = false,
-    val hasBoth: Boolean = false,
-    val hasReminders: Boolean = false,
-    val hasArchived: Boolean = false,
-    val hasTrashed: Boolean = false,
     /** When each note's reminder is due, by note id, while it is pending. */
     val reminders: Map<Long, Long> = emptyMap(),
 ) {
+    /** What there is of [filter]. */
+    val notes: List<Note> get() = pages[filter].orEmpty()
+
+    /** What is shown on the page of [filter]: its notes, and for a search among all of them, what it found in the archive. */
+    fun shownIn(filter: NotesFilter): List<Note> =
+        pages[filter].orEmpty() + if (filter == NotesFilter.All) foundInArchive else emptyList()
+
+    /**
+     * The pills, and the pages behind them: "הכול", "רשימות" and "פתקים" (while there are both), "עם תזכורת", one for each
+     * label, "מוצמדים" and one for each color in use (the design review, D10), and then "ארכיון" and "אשפה", each only
+     * when something is there. The one that is chosen is there also when nothing is in it.
+     */
+    val filters: List<NotesFilter> = pages.keys.toList().let {
+        if (filter in
+            it
+        ) {
+            it
+        } else {
+            listOf(NotesFilter.All, filter).distinct()
+        }
+    }
+
     companion object {
         /**
          * [notes], the lists among them, searched for [query] (the Hebrew normalized text of title, body, rows and labels) and
@@ -111,36 +122,32 @@ data class NotesUiState(
                 filter == NotesFilter.Trash && trashed.isEmpty() -> NotesFilter.All
                 else -> filter
             }
-            val shown = when (active) {
-                NotesFilter.All -> notes
-                NotesFilter.Notes -> notes.filterNot { it.checklist }
-                NotesFilter.Lists -> notes.filter { it.checklist }
-                NotesFilter.WithReminder -> notes.filter { it.reminderId != null }
-                is NotesFilter.Label -> notes.filter { active.name in labels[it.id].orEmpty() }
-                NotesFilter.Pinned -> notes.filter { it.pinned }
-                is NotesFilter.Color -> notes.filter { it.color == active.id }
-                NotesFilter.Archived -> archived
-                NotesFilter.Trash -> trashed
+            val found = notes.searched()
+            val pages = LinkedHashMap<NotesFilter, List<Note>>()
+            fun page(of: NotesFilter, there: Boolean, notes: List<Note>) {
+                if (there || of == active) pages[of] = notes
             }
-            val searchedArchive = active == NotesFilter.All && key.isNotEmpty()
+            val (lists, texts) = notes.partition { it.checklist }
+            page(NotesFilter.All, true, found)
+            page(NotesFilter.Lists, lists.isNotEmpty(), found.filter { it.checklist })
+            page(NotesFilter.Notes, lists.isNotEmpty() && texts.isNotEmpty(), found.filterNot { it.checklist })
+            val reminding = notes.any { it.reminderId != null }
+            page(NotesFilter.WithReminder, reminding, found.filter { it.reminderId != null })
+            for (label in inUse) page(NotesFilter.Label(label), true, found.filter { label in labels[it.id].orEmpty() })
+            page(NotesFilter.Pinned, notes.any { it.pinned }, found.filter { it.pinned })
+            for (color in colors) page(NotesFilter.Color(color), true, found.filter { it.color == color })
+            page(NotesFilter.Archived, archived.isNotEmpty(), archived.searched())
+            page(NotesFilter.Trash, trashed.isNotEmpty(), trashed.searched())
             return NotesUiState(
-                notes = shown.searched(),
+                pages = pages,
                 // One that is just being put away may be in both for a moment, and it has one card.
-                foundInArchive = if (searchedArchive) archived.filter { it.id !in ids }.searched() else emptyList(),
+                foundInArchive = if (key.isEmpty()) emptyList() else archived.filter { it.id !in ids }.searched(),
                 query = query,
                 loading = false,
                 filter = active,
-                colors = colors,
-                hasPinned = notes.any { it.pinned },
                 asList = asList,
                 items = items,
                 labelsByNote = labels,
-                labels = inUse,
-                hasLists = notes.any { it.checklist },
-                hasBoth = notes.any { it.checklist } && notes.any { !it.checklist },
-                hasReminders = notes.any { it.reminderId != null },
-                hasArchived = archived.isNotEmpty(),
-                hasTrashed = trashed.isNotEmpty(),
                 reminders = pending.associate { it.id to it.triggerAt }.let { due ->
                     (notes + archived).mapNotNull { note -> due[note.reminderId]?.let { note.id to it } }.toMap()
                 },

@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.ui.notes
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
@@ -29,11 +32,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -104,8 +108,8 @@ private object NoNotesActions : NotesActions
 
 /**
  * The notes and the lists, in one place (docs/design/screens.md §4): the search pill (with a microphone) and a button that
- * switches between two columns and one, pills that filter, and a card for each, the pinned ones first. The archive and
- * the trash are pills too, at their end. A long press chooses cards, and the tools for them float at the bottom
+ * switches between two columns and one, pills that filter, which a swipe to the side goes between ([FilterPages]), and a
+ * card for each, the pinned ones first. The archive and the trash are pills too, at their end. A long press chooses cards, and the tools for them float at the bottom
  * ([ChosenTools]). "+" makes a note or a list, whose name is asked for; with [startCreating] it is asked for at once.
  *
  * [allLabels] are the labels that can be put on the chosen notes.
@@ -158,7 +162,7 @@ fun NotesScreen(
     BackHandler(enabled = some, onBack = back)
     var naming by rememberSaveable { mutableStateOf(startCreating) }
     val selection = rememberSelection(state.filter.toString())
-    val shown = state.notes + state.foundInArchive
+    val shown = state.shownIn(state.filter)
     val chosen = if (selection.on) shown.filter { it.id in selection } else emptyList()
     Scaffold(
         modifier = modifier,
@@ -201,34 +205,35 @@ fun NotesScreen(
                 .padding(padding),
         ) {
             FilterPills(state, onFilter)
-            when {
-                state.loading -> Unit
+            // While cards are chosen, the tools are for those of one pill.
+            FilterPages(state, onFilter, Modifier.weight(1f), swipes = !selection.on) { filter ->
+                val there = state.shownIn(filter)
+                when {
+                    state.loading -> Unit
 
-                shown.isEmpty() && state.query.isBlank() && state.filter == NotesFilter.All -> EmptyState(
-                    icon = OzerIcons.Note,
-                    title = stringResource(R.string.notes_empty_title),
-                    body = stringResource(R.string.notes_empty_body),
-                    actionLabel = stringResource(R.string.notes_new),
-                    onAction = onNew,
-                )
+                    there.isEmpty() && state.query.isBlank() && filter == NotesFilter.All -> EmptyState(
+                        icon = OzerIcons.Note,
+                        title = stringResource(R.string.notes_empty_title),
+                        body = stringResource(R.string.notes_empty_body),
+                        actionLabel = stringResource(R.string.notes_new),
+                        onAction = onNew,
+                    )
 
-                shown.isEmpty() && state.query.isBlank() && state.filter == NotesFilter.Lists -> EmptyState(
-                    icon = OzerIcons.Checklist,
-                    title = stringResource(R.string.lists_empty_title),
-                    body = stringResource(R.string.lists_empty_body),
-                    actionLabel = stringResource(R.string.lists_new),
-                    onAction = { naming = true },
-                )
+                    there.isEmpty() && state.query.isBlank() && filter == NotesFilter.Lists -> EmptyState(
+                        icon = OzerIcons.Checklist,
+                        title = stringResource(R.string.lists_empty_title),
+                        body = stringResource(R.string.lists_empty_body),
+                        actionLabel = stringResource(R.string.lists_new),
+                        onAction = { naming = true },
+                    )
 
-                shown.isEmpty() -> EmptyState(
-                    icon = OzerIcons.Search,
-                    title = stringResource(R.string.notes_no_results),
-                    body = stringResource(R.string.notes_no_results_body),
-                )
+                    there.isEmpty() -> EmptyState(
+                        icon = OzerIcons.Search,
+                        title = stringResource(R.string.notes_no_results),
+                        body = stringResource(R.string.notes_no_results_body),
+                    )
 
-                // Each filter starts from its first note, wherever the one before it was scrolled to.
-                else -> key(state.filter) {
-                    Cards(state, selection, onOpen, onAdd, actions, now, zone)
+                    else -> Cards(state, filter, selection, onOpen, onAdd, actions, now, zone)
                 }
             }
         }
@@ -325,25 +330,54 @@ private fun NotesTopBar(
 }
 
 /**
- * "הכול", "רשימות" and "פתקים" (while there are both), "עם תזכורת", a pill for each label, "מוצמדים" and a pill for each
- * color in use (the design review, D10), and then "ארכיון" and "אשפה", each only when something is there. A chosen pill
- * turns off. Without any of them there is no row.
+ * A page for each of the pills, in their order: a swipe to the side goes to the one beside it, with the page under the
+ * finger, and its pill is chosen. A pill that is tapped brings its page. [page] draws one.
  */
 @Composable
-private fun FilterPills(state: NotesUiState, onFilter: (NotesFilter) -> Unit) {
-    val filters = buildList {
-        // The one that is chosen is there also when the other is empty.
-        if (state.hasLists || state.filter == NotesFilter.Lists) add(NotesFilter.Lists)
-        if (state.hasBoth || state.filter == NotesFilter.Notes) add(NotesFilter.Notes)
-        if (state.hasReminders) add(NotesFilter.WithReminder)
-        state.labels.forEach { add(NotesFilter.Label(it)) }
-        if (state.hasPinned) add(NotesFilter.Pinned)
-        state.colors.forEach { add(NotesFilter.Color(it)) }
-        if (state.hasArchived) add(NotesFilter.Archived)
-        if (state.hasTrashed) add(NotesFilter.Trash)
+private fun FilterPages(
+    state: NotesUiState,
+    onFilter: (NotesFilter) -> Unit,
+    modifier: Modifier,
+    swipes: Boolean,
+    page: @Composable (NotesFilter) -> Unit,
+) {
+    val filters by rememberUpdatedState(state.filters)
+    val at = filters.indexOf(state.filter).coerceAtLeast(0)
+    val pages = rememberPagerState(initialPage = at) { filters.size }
+    val choose by rememberUpdatedState { to: NotesFilter -> if (to != state.filter) onFilter(to) }
+    // Only a finger chooses: a page that moved because a pill was added or tapped changes nothing.
+    var swiped by remember { mutableStateOf(false) }
+    LaunchedEffect(pages) {
+        pages.interactionSource.interactions.collect { if (it is DragInteraction.Start) swiped = true }
     }
-    if (filters.isEmpty()) return
-    val pills = listOf(NotesFilter.All) + filters
+    LaunchedEffect(pages) {
+        snapshotFlow { pages.settledPage to pages.isScrollInProgress }.collect { (settled, moving) ->
+            if (swiped && !moving) {
+                swiped = false
+                filters.getOrNull(settled)?.let(choose)
+            }
+        }
+    }
+    var shown by remember { mutableStateOf(state.filter) }
+    LaunchedEffect(state.filter, at) {
+        // The same pill in another place, as when the first list is made, is not something to see.
+        if (shown == state.filter) pages.scrollToPage(at) else pages.animateScrollToPage(at)
+        shown = state.filter
+    }
+    HorizontalPager(
+        state = pages,
+        modifier = modifier,
+        verticalAlignment = Alignment.Top,
+        userScrollEnabled = swipes,
+        key = { filters.getOrNull(it)?.toString() ?: it },
+    ) { index -> filters.getOrNull(index)?.let { page(it) } }
+}
+
+/** The pills of [NotesUiState.filters]. A chosen one turns off. With nothing but "הכול" there is no row. */
+@Composable
+private fun FilterPills(state: NotesUiState, onFilter: (NotesFilter) -> Unit) {
+    val pills = state.filters
+    if (pills.size < 2) return
     PillRow(Modifier.padding(bottom = 8.dp), chosen = pills.indexOf(state.filter)) {
         items(pills) { filter ->
             val selected = state.filter == filter
@@ -379,6 +413,7 @@ private fun NotesFilter.label(): String = when (this) {
 @Composable
 private fun Cards(
     state: NotesUiState,
+    filter: NotesFilter,
     selection: Selection,
     onOpen: (Note) -> Unit,
     onAdd: (Note) -> Unit,
@@ -400,8 +435,8 @@ private fun Cards(
             },
             chosen = (note.id in selection).takeIf { selection.on },
             onPick = { selection.start(note.id) }.takeIf { !selection.on },
-            onCheck = { row: NoteItem -> actions.check(row, !row.done) }.takeIf { state.filter != NotesFilter.Trash },
-            onAdd = { onAdd(note) }.takeIf { state.filter != NotesFilter.Trash },
+            onCheck = { row: NoteItem -> actions.check(row, !row.done) }.takeIf { filter != NotesFilter.Trash },
+            onAdd = { onAdd(note) }.takeIf { filter != NotesFilter.Trash },
         )
     }
     // With a very large font on a small screen, half of the width breaks words in the middle.
@@ -417,13 +452,13 @@ private fun Cards(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        if (state.filter == NotesFilter.Trash && !selection.on) {
+        if (filter == NotesFilter.Trash && !selection.on) {
             item(key = "about", span = StaggeredGridItemSpan.FullLine) { AboutTrash(actions::emptyTrash) }
         }
-        items(state.notes, key = { it.id }, contentType = { it.checklist }) { note ->
+        items(state.pages[filter].orEmpty(), key = { it.id }, contentType = { it.checklist }) { note ->
             ofNote(note, Modifier.animateItem())
         }
-        if (state.foundInArchive.isNotEmpty()) {
+        if (filter == NotesFilter.All && state.foundInArchive.isNotEmpty()) {
             item(key = "archive", span = StaggeredGridItemSpan.FullLine) {
                 GroupTitle(stringResource(R.string.notes_in_archive), inset = false)
             }
