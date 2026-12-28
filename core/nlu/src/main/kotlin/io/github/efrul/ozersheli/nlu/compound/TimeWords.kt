@@ -32,6 +32,14 @@ internal object TimeWords {
     /** Whether a time may start at token [i]. */
     fun at(tokens: List<Token>, i: Int): Boolean = tokens[i].type == TokenType.WORD && tokens[i].key in STARTS
 
+    /** Whether two parts of the day are said one after the other: "בבוקר ובערב". */
+    fun joined(tokens: List<Token>): Boolean {
+        val words = tokens.filter { it.type != TokenType.PUNCT }.joinToString(" ") { it.key }.replace(" ו ", " ו")
+        return words.split(" ").zipWithNext().any { (a, b) -> a in PARTS && b.startsWith("ו") && b.drop(1) in PARTS }
+    }
+
+    private val PARTS = setOf("בבוקר", "בצהריים", "בצהרים", "בערב", "בלילה").mapTo(HashSet(), HebrewNormalizer::key)
+
     private val ONLY = setOf("רק", "ורק", "אבל", "אך").mapTo(HashSet(), HebrewNormalizer::key)
 
     private val STARTS = setOf(

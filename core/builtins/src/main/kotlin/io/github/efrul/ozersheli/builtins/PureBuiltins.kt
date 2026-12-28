@@ -1524,6 +1524,7 @@ object BuiltinCatalog {
                 "until" to p(ParamType.TIME),
                 "length" to p(ParamType.DURATION),
                 "last" to p(ParamType.DATE),
+                "hebrew" to p(ParamType.BOOLEAN),
                 "before" to p(ParamType.DURATION),
             ),
             r(

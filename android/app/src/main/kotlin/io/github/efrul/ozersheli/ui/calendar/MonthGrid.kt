@@ -158,6 +158,7 @@ private fun WeekFrame(modifier: Modifier = Modifier, weeks: @Composable () -> Un
                     textAlign = TextAlign.Center,
                     style = rowDetailStyle.copy(
                         fontSize = 14.dp.fixed(),
+                        lineHeight = 20.dp.fixed(),
                         fontWeight = if (isShabbat) FontWeight.SemiBold else FontWeight.Normal,
                     ),
                     color = if (isShabbat) colors.primary else colors.onSurfaceVariant,

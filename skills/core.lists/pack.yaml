@@ -54,7 +54,8 @@ tools:
     params:
       item: { type: text, required: true, ask: { he: "מה להוסיף?" } }
       list: { type: list, required: false, default: "קניות" }
-      # A list that there is, by its name alone: "תוסיפו לסידורים לקנות מתנה", also after "לרשימה".
+      # A list that there is, by its name alone: "תוסיפו לסידורים לקנות מתנה", also after "לרשימה". A new one only before
+      # a colon: "תוסיפו לרשימה גינה: לקנות נורה".
       to: { type: text, required: false, known: lists, known_only: true }
     run:
       builtin: lists.add
@@ -77,7 +78,8 @@ tools:
         - "(~add|~write|~put) [לי] (לרשימה|לרשימת הקניות|לקניות) [את] {item}"
         - "(~write|~put) [לי] (בקניות|ברשימת הקניות|ברשימה) [את] {item}"
         - "~add ל <list_word> {list} [שלי|שלנו] [את] {item}"
-        - "~write [את] {item} ב <list_word> {list}"
+        - "~write [לי|לנו] [את] {item} ב <list_word> {list}"
+        - "~write [לי|לנו] [את] {item} ברשימה"
         - "~put [את] {item} ב <list_word> {list}"
         - "{item} ל <list_word> {list}"
         # "רשימת קניות: אורז", of a list that there is.
@@ -121,6 +123,12 @@ tools:
       - "צריך לקנות סבון כלים"
       - "תוסיף בבקשה קפה ותה לרשימת הקניות"
       - "הוסף מברשת שיניים לרשימת סופר"
+      - text: "רשום חלב ברשימה"
+        params: { item: "חלב" }
+      - text: "רשום לי ביצים ברשימה"
+        params: { item: "ביצים" }
+      - text: "כתוב לחם ברשימת הקניות"
+        params: { item: "לחם" }
       - text: "תרשום ברשימת הסופר עגבניות"
         params: { item: "עגבניות", list: "הסופר" }
       - text: "תוסיף לרשימה לחם"
@@ -140,6 +148,8 @@ tools:
         params: { item: "סוכר והקמח" }
       - text: "תוסיפו לרשימה סידורים: לקנות מתנה לדנה"
         params: { to: "סידורים", item: "לקנות מתנה לדנה" }
+      - text: "תוסיפו לרשימה גינה: לקנות נורה"
+        params: { to: "גינה", item: "לקנות נורה" }
       - text: "תוסיף לסידורים להחזיר את הספר"
         params: { to: "סידורים", item: "להחזיר את הספר" }
       - text: "תכתבי ברשימה ציוד לטיול פנס ומפה"
@@ -600,6 +610,8 @@ tools:
         params: { item: "אוהל", list: "הציוד" }
       - "שמנו נייר סופג ברשימה?"
       - "יש לנו קמח ברשימת הסופר?"
+      - text: "האם רשום חלב ברשימה"
+        params: { item: "חלב" }
     negatives:
       - "האם יש לי משהו ברשימה"
       - "האם יש לי רשימה של ספרים"
@@ -607,6 +619,8 @@ tools:
       - "יש משהו ברשימה"
       - "תוסיפו חלב לרשימה"
       - "תרשום עגבניות ברשימת הקניות"
+      - "רשום חלב ברשימה"
+      - "כתוב לחם ברשימת הקניות"
 
   - id: lists.clear_done
     kind: action

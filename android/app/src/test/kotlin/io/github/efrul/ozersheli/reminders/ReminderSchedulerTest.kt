@@ -1,10 +1,12 @@
 package io.github.efrul.ozersheli.reminders
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.alerts.Alerts
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
@@ -71,6 +73,19 @@ class ReminderSchedulerTest {
         assertEquals(context.packageName, alarmManager.nextAlarmClock.showIntent.creatorPackage)
         scheduler.cancel(wake.id)
         assertNull(alarmManager.nextAlarmClock)
+    }
+
+    @Test
+    fun `the reminder whose alert is on the phone is known until it closes`() = runTest {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        Alerts.createChannels(context)
+        val scheduler = scheduler()
+        assertNull(scheduler.shown())
+        val pill = reminders.create("לקחת כדור", ten, ReminderRepeat.DAILY)
+        Notifications.showReminder(context, pill, AlertStyle.SOUND)
+        assertEquals(pill.id, scheduler.shown()?.first)
+        scheduler.close(pill.id)
+        assertNull(scheduler.shown())
     }
 
     @Test

@@ -179,4 +179,28 @@ class WhenInTextTest {
             assertEquals(emptyList<String>(), reading(request).unparsed, request)
         }
     }
+
+    /** Only one of the times can be set, and the other was dropped without a word ([AnotherTime]). */
+    @Test
+    fun `a time beside the one that was taken is told as not understood`() {
+        val requests = mapOf(
+            "תזכיר לי מחר בשמונה ובעשר לקחת כדור" to listOf("לקחת כדור", "בעשר"),
+            "תזכיר לי מחר בשמונה וביום ראשון בתשע לקחת כדור" to listOf("לקחת כדור", "ביום ראשון בתשע"),
+            "תזכיר לי לקחת כדור מחר בשמונה בבוקר ובשמונה בערב" to listOf("לקחת כדור", "מחר בשמונה בבוקר"),
+            "תזכיר לי כל יום ב-8:00 ו-20:00 לקחת כדור" to listOf("לקחת כדור", "20:00"),
+            "תזכיר לי כל יום בשמונה, בשתיים ובעשר לקחת כדור" to listOf("לקחת כדור", "בשתיים", "בעשר"),
+        )
+        for ((request, expected) in requests) {
+            val reading = reading(request)
+            assertEquals(expected, listOf((reading.params["text"] as SlotValue.Text).value) + reading.unparsed, request)
+        }
+        // The minutes of an hour, times that are what to do, and words that only start with "ו".
+        for (request in listOf(
+            "תזכיר לי כל יום בשמונה ועשרים לקחת כדור",
+            "תזכיר לי מחר להתכונן למבחנים ביום ראשון וביום שני",
+            "תזכיר לי מחר בשמונה להביא לחם ובשר",
+        )) {
+            assertEquals(emptyList<String>(), reading(request).unparsed, request)
+        }
+    }
 }

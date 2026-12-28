@@ -21,11 +21,12 @@ fun twoTilesFit(): Boolean = LocalConfiguration.current.screenWidthDp / LocalDen
  * [least]. Null with a usual font, where every such text fits: a size that is measured by steps is a part of a pixel off.
  */
 @Composable
-fun shrinkWhenLarge(style: TextStyle, least: TextUnit = 11.sp): TextAutoSize? = if (isLargeFont) {
+fun shrinkWhenLarge(style: TextStyle, least: TextUnit = 11.sp): TextAutoSize? =
+    if (isLargeFont) shrinkToFit(style, least) else null
+
+/** For a text of [style] that has little room with any font: it shrinks to fit it, down to [least]. */
+fun shrinkToFit(style: TextStyle, least: TextUnit = 11.sp): TextAutoSize =
     TextAutoSize.StepBased(minFontSize = least, maxFontSize = style.fontSize, stepSize = 0.5.sp)
-} else {
-    null
-}
 
 private const val LARGE_FONT = 1.4f
 

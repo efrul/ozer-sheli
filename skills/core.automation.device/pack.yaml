@@ -51,6 +51,7 @@ lexicon:
       under: "מתחת"
       lower_than: "(נמוכה|פחותה|פחות)"
       less: "פחות"
+      percents: "(אחוז|אחוזים|%)"
       a_hundred: "(מאה|100)"
       to_me: "(אליי|אלי|אלינו)"
       starts_it: "(מדליק|מדליקה|מדליקים|מפעיל מחדש|מפעילה מחדש|מפעילים מחדש)"
@@ -66,6 +67,8 @@ lexicon:
       device_naming: "(בשם|שנקרא|שנקראת|שקוראים לו|שקוראים לה|ששמו|ששמה)"
       # States, as conditions say them ("הסוללה חלשה", "האוזניות מחוברות"). A trigger's change is device_falls, and
       # its list words ("מתחבר"); the triggers also read these states, after "כש".
+      # No percent to wait for, as 0 would be: the builtins' own, 15%.
+      at_minimum: "(במינימום|למינימום|על מינימום|על המינימום)"
       device_low_state: "(חלשה|חלש|נמוכה|נמוך|כמעט ריקה|ריקה|כמעט גמורה|גמורה|קריטית|במצב קריטי|כמעט נגמרה|כמעט נגמרת|עומדת להיגמר|עומד להיגמר)"
       the_net: "(אינטרנט|חיבור לאינטרנט|חיבור אינטרנט|אינטרנט סלולרי|רשת סלולרית|גלישה)"
       device_connected: "(מחובר|מחוברת|מחוברים|מחוברות)"
@@ -281,6 +284,7 @@ tools:
       he:
         - "<device_battery!> <device_falls!> [(עד|אל)] [מתחת] ל{percent}"
         - "<device_battery!> <device_falls!>"
+        - "<device_battery!> [<device_falls!>] [(היא|תהיה|נמצאת|עד|אל|מתחת)] <at_minimum!>"
         - "<device_phone!> [שלי] <device_falls!> [(עד|אל)] [מתחת] ל{percent!}"
         - "<device_phone!> [שלי] [(נמצא|עומד)] (על|מתחת ל) {percent!} [סוללה]"
         - "<device_falls!> <battery_itself!> [[מתחת] ל{percent}]"
@@ -289,6 +293,7 @@ tools:
         - "<device_battery!> [(היא|תהיה|נמצאת)] ב{percent}"
         - "<device_battery!> [(היא|תהיה|נמצאת)] על {percent}"
         - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] {percent} [(ב|של)] <device_battery!>"
+        - "(נשאר|נשארו|נשארים|ישארו|יישארו|יישאר|ישאר) [לי] [רק] {percent!} <percents!>"
         - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] <less!> מ{percent} [(ב|של)] [<device_battery>]"
         - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] <under!> ל{percent} [(ב|של)] [<device_battery>]"
         - "[(יש|תהיה|יהיה)] <battery_itself!> <device_low!>"
@@ -315,6 +320,7 @@ tools:
       - "הסוללה מתחילה להיגמר"
       - "הסוללה נחלשת"
       - "הסוללה מתרוקנת"
+      - "הסוללה יורדת למינימום"
     negatives:
       - "הסוללה מלאה"
       - "הסוללה מגיעה ל-80 אחוז"
@@ -1600,6 +1606,7 @@ tools:
         - "(נשאר|נשארו|נשארה) [לי] רק {percent}"
         # No percent: the builtin's own, 15%.
         - "[יש] <device_battery!> <device_low_state!>"
+        - "<device_battery!> [(היא|נמצאת|מתחת)] <at_minimum!>"
         - "(נשאר|נשארו|נשארה|יש) [לי] (מעט|קצת|ממש מעט|מעט מאוד) <device_battery>"
         - "<device_phone> (עומד להיכבות|כמעט נכבה|עומד למות|כמעט מת)"
     examples:
@@ -1625,6 +1632,7 @@ tools:
       - "הבאטרי כמעט ריקה"
       - "נשארה מעט סוללה"
       - "הטלפון עומד להיכבות"
+      - "הסוללה במינימום"
     negatives:
       - "הסוללה יורדת ל-20 אחוז"
       - "הסוללה מלאה"

@@ -12,6 +12,7 @@ class WhileSoTest {
     private val packs = PacksFixture(
         "core.automation",
         "core.automation.device",
+        "core.assistant",
         "core.device",
         "core.messages",
         "core.reminders",
@@ -164,6 +165,16 @@ class WhileSoTest {
     }
 
     @Test
+    fun `a while that ends by itself needs no words to put it back`() = runTest {
+        val quiet = "כשאני מגיע לעבודה תשתיק את הטלפון לשעה ותחזיר"
+        assertDraft(quiet, "trigger.place.arrive", putBack = false, "quiet.hold")
+        val vibrate = "כשאני מגיע לעבודה תעביר לרטט ובעוד שעה תחזיר"
+        assertDraft(vibrate, "trigger.place.arrive", putBack = false, "quiet.hold")
+        val steps = arrayOf("ringer.set", "steps.wait", "steps.restore")
+        assertDraft("כשאני מגיע לעבודה תעביר לרטט ואחרי שעה תבטל", "trigger.place.arrive", putBack = false, *steps)
+    }
+
+    @Test
     fun `the minutes of two things are of both, and no level of the last one`() = runTest {
         for ((text, last) in listOf(
             "תדליק את הפנס ותגביר את הווליום לעשרים דקות" to "volume.adjust",
@@ -197,6 +208,37 @@ class WhileSoTest {
             "volume.adjust",
             "ringer.set",
         )
+    }
+
+    @Test
+    fun `what is so is put back when it is over, said or not`() = runTest {
+        val work = "כשאני בעבודה תשתיק את הטלפון ותחזיר כשאני יוצא"
+        assertDraft(work, "trigger.place.arrive", putBack = true, "ringer.set")
+        for (text in listOf(
+            "כשאני בפגישה תשתיק את הטלפון ותחזיר כשהיא נגמרת",
+            "בזמן פגישות תשתיק את הטלפון ותחזיר אחר כך",
+        )) {
+            assertDraft(text, "trigger.event.start", putBack = true, "ringer.set")
+        }
+    }
+
+    @Test
+    fun `a part of the day in which something is so is told, and days are a condition`() = runTest {
+        for (text in listOf("כשאני בבית רק בלילה תשתיק את הטלפון", "כשאני בבית בלילה תשתיק את הטלפון")) {
+            val asked = ask(text) as Response.NeedsConfirmation
+            assertTrue(asked.summary.endsWith("אבל לא את \"בלילה\". לשמור בלי זה?"), asked.summary)
+        }
+        val friday = draft("כשאני בעבודה ביום שישי תשתיק את הטלפון")
+        assertEquals("trigger.place.arrive", friday.trigger?.call)
+        assertEquals(listOf("condition.weekday"), friday.conditions.map { it.call })
+    }
+
+    @Test
+    fun `what to remember may be to return something`() = runTest {
+        val text = "כשאני מגיע לעבודה תזכיר לי לקחת את הספר ולהחזיר אותו"
+        assertDraft(text, "trigger.place.arrive", putBack = false, "reminders.create")
+        val reminder = draft(text).steps.single().step
+        assertEquals(""""לקחת את הספר ולהחזיר אותו"""", reminder.args.getValue("text").toString())
     }
 
     @Test
@@ -239,6 +281,12 @@ class WhileSoTest {
         val shabbat = draft("בכניסת שבת תשתיק את הטלפון עד צאת השבת")
         assertEquals("trigger.zmanim", shabbat.trigger?.call)
         assertEquals(""""havdalah"""", shabbat.trigger!!.args.getValue("until").toString())
+        for (text in listOf("בלילה תשתיק את הטלפון עד שש", "תשתיק את הטלפון בלילה עד שש")) {
+            assertDraft(text, "trigger.time.at", putBack = false, "ringer.set", "steps.wait", "steps.restore")
+            assertEquals(""""22:00"""", draft(text).trigger!!.args.getValue("time").toString(), text)
+            val wait = draft(text).steps[1].step
+            assertEquals("""{"said":"שש"}""", wait.args.getValue("until").toString(), "from then on")
+        }
         // A part of what to remember.
         val said = packs.engine.meaning("תזכיר לי מחר בשמונה לעבוד עד שש").readings.first()
         assertEquals("reminders.create", said.toolId)

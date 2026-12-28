@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.screenshots.WidgetShots
+import io.github.efrul.ozersheli.ui.reminders.RemindersViewModel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -22,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
+import java.time.LocalDateTime
 
 /** Marking a reminder done or deleting it at a tap, and taking it back (docs/design/screens.md §5). */
 @RunWith(AndroidJUnit4::class)
@@ -89,6 +91,15 @@ class ReminderChangesTest {
         val once = reminder()
         assertNotNull(changes.complete(once.id, once.triggerAt))
         assertNull("it is done, and stays what the first tap made it", changes.complete(once.id, once.triggerAt))
+    }
+
+    @Test
+    fun `a second tap on a row of the reminders screen does not skip the next time`() = runBlocking {
+        val daily = reminder(ReminderRepeat.DAILY)
+        val row = RemindersViewModel.row(daily, LocalDateTime.now(graph.clock), graph.clock.zone, tomorrow = "מחר")
+        val next = checkNotNull(changes.complete(row.id, row.triggerAt)?.now)
+        assertNull(changes.complete(row.id, row.triggerAt))
+        assertEquals(next, graph.reminders.get(daily.id))
     }
 
     @Test

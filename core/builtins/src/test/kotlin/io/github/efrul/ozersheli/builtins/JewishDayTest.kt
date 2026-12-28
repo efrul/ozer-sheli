@@ -113,6 +113,8 @@ class JewishDayTest {
         assertEquals("עבר יום אחד", DateSince().ask("date" to "2026-12-27").data["text"])
         assertEquals("36", DateSince().ask("date" to "1990-05-03", "year" to "").data["age"])
         assertEquals("40 או 41", DateSince().ask("date" to "", "year" to 1985).data["age"])
+        assertEquals("עברה שנה", DateSince().ask("year" to 2025).data["text"])
+        assertEquals("עברו שנתיים", DateSince().ask("year" to 2024).data["text"])
         assertFalse(DateSince().ask("date" to "2029-01-01").ok)
         assertFalse(DateSince().ask("date" to "2026-12-28").ok)
     }
