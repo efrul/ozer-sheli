@@ -16,6 +16,7 @@ import io.github.efrul.ozersheli.nlu.match.SlotCapture
 import io.github.efrul.ozersheli.nlu.match.SpokenValues
 import io.github.efrul.ozersheli.nlu.match.TemplateMatch
 import io.github.efrul.ozersheli.nlu.match.ToolNames
+import io.github.efrul.ozersheli.nlu.slots.AnotherTime
 import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HourByEvent
@@ -232,14 +233,15 @@ class RuleRecognizer @JvmOverloads constructor(
     private fun recognizeSpan(text: String, context: RecognitionContext): List<Interpretation> =
         recognizeRanked(text, context).map {
             HourByEvent.leaveOut(it, slots[it.toolId].orEmpty(), text, context.now, context.zmanim)
-        }
+        }.map { AnotherTime.leaveOut(it, slots[it.toolId].orEmpty(), text, context.now) }
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? {
         if (text.isBlank()) return null
         // The compound must beat the best request the text is on its own; a trigger or a condition alone is not one.
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
         val single = if (kinds.isEmpty()) emptyList() else recognize(text, context.copy(kinds = kinds))
-        return compound.recognize(text, context, single.firstOrNull())
+        val best = single.firstOrNull()?.let { AnotherTime.disregarded(it, text, context.now) }
+        return compound.recognize(text, context, best)
     }
 
     override fun readAs(
