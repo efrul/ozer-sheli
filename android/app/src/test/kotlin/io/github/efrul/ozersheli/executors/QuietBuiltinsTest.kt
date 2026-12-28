@@ -127,6 +127,9 @@ class QuietBuiltinsTest {
         )
 
         brightness.invoke(mapOf("level" to 50), now)
+        val some = BuiltinContext(now.now, dryRun = true)
+        assertEquals(80, brightness.invoke(mapOf("direction" to "up", "steps" to "2"), some).data["level"])
+        assertEquals(30, brightness.invoke(mapOf("direction" to "down", "by" to 20.0), some).data["level"])
         assertEquals(65, brightness.invoke(mapOf("direction" to "up"), now).data["level"])
         assertEquals(100, brightness.invoke(mapOf("level" to 100), now).data["level"])
         assertEquals(255, Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS))

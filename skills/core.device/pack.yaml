@@ -65,6 +65,7 @@ lexicon:
       # Marked with "!" below: "תכבו את הטלפון" is not the screen, and "תפתחו את הטלפון" does not lock it.
       the_screen: "(מסך|המסך|מסך הטלפון)"
       lock_it: "~lock"
+      a_step: "(דרגות|שלבים|צעדים|רמות)"
       screen_time: "(זמן מסך|זמן המסך)"
       i_was: "(הייתי|היינו)"
       i_used: "(השתמשתי|השתמשנו|ביליתי|בילינו|בזבזתי|ביזבזתי|גלשתי)"
@@ -109,6 +110,11 @@ lexicon:
       brightness_word: "(בהירות|הבהירות|בהירות מסך|בהירות המסך|תאורת מסך|תאורת המסך|בהירות הטלפון|אור המסך|האור של המסך|brightness)"
 
 lists:
+  volume_steps:
+    - { id: "2", he: [שתי, שני, שתיים, "2"] }
+    - { id: "3", he: [שלוש, שלושה, "3"] }
+    - { id: "4", he: [ארבע, ארבעה, "4"] }
+    - { id: "5", he: [חמש, חמישה, "5"] }
   usage_day:
     - id: today
       he: [היום, מהבוקר, עד עכשיו]
@@ -596,14 +602,15 @@ tools:
   - id: volume.adjust
     kind: action
     name: { he: "הגברה והנמכה" }
-    description: { he: "מגביר או מנמיך את עוצמת המדיה בצעד אחד." }
+    description: { he: "מגביר או מנמיך את עוצמת המדיה: בדרגה אחת, בכמה דרגות שנאמר, או בכמה אחוזים." }
     params:
       direction: { type: enum, list: direction, required: true, ask: { he: "להגביר או להנמיך?" } }
-      # "בעשרים אחוז" is by how much. Not passed on: the player moves by one step, and never to 20.
+      # "בעשרים אחוז" is by how much, and never to 20.
       by: { type: percent, required: false }
+      steps: { type: enum, list: volume_steps, required: false }
     run:
       builtin: volume.adjust
-      args: { direction: "{direction}" }
+      args: { direction: "{direction}", by: "{by|default:}", steps: "{steps|default:}" }
     confirm: never
     say:
       he: "בוצע."
@@ -614,6 +621,8 @@ tools:
         - "{direction} [לי] [את] <volume_word!> <by_how_much!>{by!} [אחוז]"
         - "{direction} <by_how_much!>{by!} [אחוז] [את] <volume_word!>"
         - "[קצת|טיפה|עוד] {direction} [קצת|טיפה|עוד]"
+        - "{direction} [לי] [את] [<volume_word>|<media_word>] (ב|ב-|עוד |עד ){steps!} <a_step!>"
+        - "{direction} [לי] [את] [<volume_word>|<media_word>] {steps!} <a_step!>"
     examples:
       - text: "תגביר את הווליום"
         params: { direction: up }
@@ -649,7 +658,14 @@ tools:
         params: { direction: up }
       - "הקול חלש מדי"
       - "אני לא שומע אותך"
+      - text: "תגביר שתי דרגות"
+        params: { direction: up, steps: "2" }
+      - text: "תנמיכי את הווליום בשלושה שלבים"
+        params: { direction: down, steps: "3" }
+      - text: "תגבירו את המוזיקה בשני שלבים"
+        params: { direction: up, steps: "2" }
     negatives:
+      - "תגביר את הבהירות בשתי דרגות"
       - "תעביר את הווליום לחמישים"
       - "תן לי מוזיקה"
       - "תוריד את החלב מהרשימה"
@@ -2347,9 +2363,11 @@ tools:
     params:
       level: { type: percent, required: false }
       direction: { type: enum, list: brightness_direction, required: false }
+      by: { type: percent, required: false }
+      steps: { type: enum, list: volume_steps, required: false }
     run:
       builtin: brightness.set
-      args: { level: "{level|default:}", direction: "{direction|default:}" }
+      args: { level: "{level|default:}", direction: "{direction|default:}", by: "{by|default:}", steps: "{steps|default:}" }
     confirm: never
     say:
       he: "{result.text}"
@@ -2362,6 +2380,8 @@ tools:
         - "<brightness_word> {level} [אחוז]"
         - "{direction} [קצת|טיפה|עוד] [את] <brightness_word>"
         - "<brightness_word> {direction}"
+        - "{direction} [את] <brightness_word!> [ב]{steps!} <a_step!>"
+        - "{direction} [את] <brightness_word!> <by_how_much!>{by!} [אחוז]"
         - "~set [את] <brightness_word> (ל|על){direction}"
         - "~turn_on [את] <brightness_word> {direction}"
         - "(המסך|מסך) {direction} (מדי|מידי|מדיי)"
@@ -2389,6 +2409,10 @@ tools:
         params: { level: 20 }
       - "תעביר את בהירות המסך ל-30"
       - "בהירות על חצי"
+      - text: "תגביר את הבהירות בשתי דרגות"
+        params: { direction: up, steps: "2" }
+      - text: "תורידו את הבהירות בעשרים אחוז"
+        params: { direction: down, by: 20 }
       - "תגבירי את הבהירות"
       - "הבהירות למטה"
       - "תפעיל בהירות אוטומטית"

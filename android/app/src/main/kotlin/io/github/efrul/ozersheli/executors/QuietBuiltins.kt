@@ -158,9 +158,9 @@ object BrightnessCurve {
 }
 
 /**
- * `brightness.set`: `level` (0–100, the slider's position), or `direction` (`up`, `down`: a step of 15 points;
- * `auto`: adaptive brightness) → `level`, `auto`, `text` ("הבהירות עכשיו 50%."). Setting a level turns adaptive brightness off; undo restores both. Needs
- * "modify system settings" (`WRITE_SETTINGS`); without it the builtin opens that screen and fails with [NO_ACCESS].
+ * `brightness.set`: `level` (0–100, the slider's position), or `direction` (`up`, `down`: `by` so many points, or `steps`
+ * of 15 points, one of them by default; `auto`: adaptive brightness) → `level`, `auto`, `text` ("הבהירות עכשיו 50%.").
+ * Setting a level turns adaptive brightness off; undo restores both. Needs "modify system settings" (`WRITE_SETTINGS`); without it the builtin opens that screen and fails with [NO_ACCESS].
  */
 class BrightnessSet(
     private val context: Context,
@@ -178,12 +178,13 @@ class BrightnessSet(
         )
         val position = (BrightnessCurve.positionOf(fraction(current)) * 100).roundToInt()
         val direction = Args.string(args, "direction")?.lowercase()
+        val by = Args.double(args, "by")?.roundToInt() ?: (STEP * (Args.int(args, "steps") ?: 1).coerceAtLeast(1))
         val target: Int? = when {
             direction == "auto" -> null
 
-            direction == "up" -> (position + STEP).coerceAtMost(100)
+            direction == "up" -> (position + by).coerceIn(0, 100)
 
-            direction == "down" -> (position - STEP).coerceAtLeast(0)
+            direction == "down" -> (position - by).coerceIn(0, 100)
 
             direction != null -> return BuiltinResult.fail("bad direction")
 
