@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.executors
 import android.app.AlarmManager
 import android.content.Context
 import android.content.pm.PackageManager
+import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
@@ -19,6 +20,20 @@ data class NextAlarm(val at: LocalDateTime, val packageName: String?)
 /** Where `alarm.next` reads from: the phone's [AlarmManager], or a fake in tests. */
 fun interface AlarmSource {
     fun next(): NextAlarm?
+}
+
+/**
+ * The alarms that the assistant keeps among the reminders, on a phone without a clock app (`alarm.set_own`,
+ * `alarm.set_days_own`): Android knows of none of them.
+ */
+object OwnAlarms {
+    private const val NAME = "שעון מעורר"
+
+    /** When the soonest one after [now] rings, among the [pending] reminders. */
+    fun next(pending: List<Reminder>, now: Instant): Instant? = pending
+        .filter { it.text.startsWith(NAME) && it.triggerAt > now.toEpochMilli() }
+        .minOfOrNull { it.triggerAt }
+        ?.let(Instant::ofEpochMilli)
 }
 
 /**
@@ -47,12 +62,19 @@ class SystemAlarms(private val context: Context) : AlarmSource {
  * and `app` (the name of the app that set it), and `text` ("השעון המעורר הבא: מחר ב-06:30, בעוד 7 שעות ו-12 דקות.",
  * or "אין שעון מעורר מכוון."). No alarm is an answer, not a failure.
  */
-class AlarmNext(private val alarms: AlarmSource, private val label: (String) -> String? = { null }) : Builtin {
+class AlarmNext(
+    private val alarms: AlarmSource,
+    private val label: (String) -> String? = { null },
+    /** The next one of [OwnAlarms], after the time it is given. */
+    private val own: suspend (LocalDateTime) -> LocalDateTime? = { null },
+) : Builtin {
     override val id = "alarm.next"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val next = alarms.next() ?: return BuiltinResult(data = mapOf("found" to false, "text" to NONE))
         val now = context.now
+        val kept = own(now)?.let { NextAlarm(it, packageName = null) }
+        val next = listOfNotNull(alarms.next(), kept).minByOrNull { it.at }
+            ?: return BuiltinResult(data = mapOf("found" to false, "text" to NONE))
         val day = HebrewText.relativeDay(next.at.toLocalDate(), now.toLocalDate())
         val minutes = Duration.between(now, next.at).toMinutes()
         val within = when {
