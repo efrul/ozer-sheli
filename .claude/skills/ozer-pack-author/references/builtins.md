@@ -63,6 +63,7 @@ as a `weekdays` param gives them.
 | `trigger.headphones` | `state`: `connected` (default) or `disconnected` | `watch: headphones`, `state`, `text` ("כשמחברים אוזניות"); wired, USB or Bluetooth | 0.4 |
 | `trigger.bluetooth` | `state`, `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the device's name; wins over `kind`) | `watch: bluetooth`, `state`, `kind`, `device`, `text`, `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
 | `trigger.wifi` | `state`, `network` (the network's name) | `watch: wifi`, `state`, `network`, `text`; with `network` also `permissions` (fine and background location) | 0.4 |
+| `trigger.internet` | `state`: `connected` (default) or `disconnected` | `watch: internet`, `state`, `text` ("כשאין אינטרנט"), `end`; over Wi-Fi or mobile data, and gone only after 30 seconds without it | 0.5 |
 | `trigger.said` | `phrase` (what is said), `also` (other ways to say it, one on a line) | `watch: said`, `phrases` (all of them), `text` (`כשאומרים "לילה טוב"`): the automation is a command, which runs when a request is one of these; fails when `phrase` has no words | 0.5 |
 | `trigger.place` | `place` (`home`, `work` or the id of a place the user added, with a position saved in the settings or by `places.remember`), `state`: `arrive` (default), `leave`, or `toward`, which always fails (a phone does not know where to), `radius` (whole meters 50–10,000, default 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions` (fine and background location); fails with `no position saved for home` | 0.4 |
 | `trigger.screen` | `state`: `unlocked` (default), `on` or `off` | `watch: screen`, `state`, `text` ("כשפותחים את הטלפון") | 0.5 |
@@ -106,6 +107,7 @@ negation holds, no step runs, and the user is told.
 | `condition.headphones` | – | `value` (wired, USB or Bluetooth), `text` ("כשאוזניות מחוברות") | 0.4 |
 | `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the name; wins over `kind`) | `value`, `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
 | `condition.wifi` | `network` (the network's name) | `value`, `text` ("כשהטלפון מחובר לרשת Home"); with `network` also `permissions` (fine and background location) | 0.4 |
+| `condition.internet` | – | `value` (there is internet now), `text` ("כשיש אינטרנט") | 0.5 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` or `normal` | `value`, `text` ("במצב שקט"); vibrate is not silent | 0.4 |
 | `condition.phone` | `state`: `locked`, `unlocked`, `screen_on`, `screen_off`, `call`, `music`, `airplane`, `saver` or `dnd` | `value`, `text` ("כשהטלפון נעול") | 0.5 |
 | `condition.place` | `place` (`home`, `work` or an added place's id), `radius` (whole meters, 50–10,000, default 150) | `value`, `text` ("כשנמצאים בבית"), `permissions` (fine and background location); fails with no position saved for the place | 0.5 |

@@ -240,6 +240,9 @@
     <string name="pick_plug">מחברים</string>
     <string name="pick_unplug">מנתקים</string>
     <string name="pick_wifi_join">מתחברים לרשת</string>
+    <string name="pick_internet">אינטרנט</string>
+    <string name="pick_internet_back">יש אינטרנט</string>
+    <string name="pick_internet_gone">אין אינטרנט</string>
     <string name="pick_connect">מתחברים</string>
     <string name="pick_disconnect">מתנתקים</string>
     <string name="pick_battery">סוללה</string>

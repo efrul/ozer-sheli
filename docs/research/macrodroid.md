@@ -27,6 +27,7 @@
 | זריחה ושקיעה | **יש**, וכל זמני היום | `trigger.zmanim` |
 | סוללה, חשמל, אוזניות | **יש** | `trigger.battery.below`, `trigger.charging`, `trigger.headphones` |
 | בלוטות', וויפי, שם רשת | **יש** | `trigger.bluetooth`, `trigger.wifi` |
+| יש או אין אינטרנט | **יש** (0.6) | `trigger.internet`, `condition.internet` |
 | אזור (geofence) | **יש** | `trigger.place` |
 | קיצור דרך, ווידג'ט, אריח | **יש** כקיצור וכפעולה בווידג'ט | קיצור במסך הבית |
 | הטלפון נפתח, המסך נדלק או נכבה | **יש** (0.6) | `trigger.screen` |

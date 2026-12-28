@@ -236,6 +236,13 @@ object AutomationTiles {
                 R.string.pick_disconnect,
             ),
             connection(
+                R.string.pick_internet,
+                OzerIcons.Wifi,
+                "trigger.internet",
+                R.string.pick_internet_back,
+                R.string.pick_internet_gone,
+            ),
+            connection(
                 R.string.automation_bluetooth,
                 OzerIcons.Bluetooth,
                 "trigger.bluetooth",
@@ -386,6 +393,7 @@ object AutomationTiles {
             R.string.pick_group_connection,
             condition(R.string.pick_headphones, OzerIcons.Headphones, "condition.headphones"),
             condition(R.string.automation_wifi, OzerIcons.Wifi, "condition.wifi"),
+            condition(R.string.pick_internet, OzerIcons.Wifi, "condition.internet"),
             condition(R.string.automation_bluetooth, OzerIcons.Bluetooth, "condition.bluetooth"),
             condition(R.string.pick_charging, OzerIcons.Charging, "condition.charging"),
             Own(

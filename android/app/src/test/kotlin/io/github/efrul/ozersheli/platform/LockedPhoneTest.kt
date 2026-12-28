@@ -207,7 +207,7 @@ class LockedPhoneTest {
             "timers.change", "timers.start", "timers.stop", "timers.left",
             "automations.pause", "trigger.place", "condition.battery.below", "condition.charging",
             "condition.headphones", "condition.bluetooth", "condition.wifi", "condition.ringer", "condition.phone",
-            "condition.place", "condition.app",
+            "condition.place", "condition.app", "condition.internet",
             // They say what they are told, and show nothing that is on the phone.
             "phone.vibrate", "notify.show", "speech.say", "hearing.fix", "clipboard.copy", "rotation.set",
             "screen.timeout",
