@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.automations
 
 import android.app.Application
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +29,7 @@ import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
 import io.github.efrul.ozersheli.engine.ConditionNode
 import io.github.efrul.ozersheli.engine.PlanCall
+import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.screenshots.Shots
 import io.github.efrul.ozersheli.screenshots.setThemed
 import kotlinx.serialization.json.JsonPrimitive
@@ -226,5 +228,44 @@ class AutomationPickersTest {
         tester.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("מחברים").assertIsDisplayed().performClick()
         assertEquals("trigger.headphones", picked?.call)
+    }
+
+    private fun turnable(panel: @Composable () -> Unit) = StateRestorationTester(compose).also { tester ->
+        tester.setContent {
+            OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) { panel() }
+        }
+    }
+
+    /** The form was open after the turn, with what the trigger was before it was touched. */
+    @Test
+    fun turningThePhoneKeepsWhatWasChosenInTheForm() {
+        val tester = turnable {
+            WhenPanel(
+                tools = loaded,
+                current = beforeCandles,
+                preview = { CallPreview(ok = true) },
+                onPick = { picked = it },
+                onDismiss = {},
+            )
+        }
+        compose.onNodeWithText("חצי שעה לפני").performClick()
+        compose.waitForIdle()
+        tester.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("חצי שעה לפני").assertIsSelected()
+        compose.onNodeWithText("שעה לפני").assertIsNotSelected()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(beforeCandles.args + ("before" to JsonPrimitive(1_800)), picked?.args)
+    }
+
+    @Test
+    fun turningThePhoneKeepsWhatWasWrittenInTheForm() {
+        var step: PlanStep? = null
+        val tester = turnable { DoPanel(onPick = { step = it }, onWords = { false }, onDismiss = {}) }
+        compose.onNodeWithText("פתק").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("מה לרשום?").performTextReplacement("לקנות חלב")
+        compose.waitForIdle()
+        tester.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals("notes.create" to JsonPrimitive("לקנות חלב"), step?.let { it.call to it.args["text"] })
     }
 }
