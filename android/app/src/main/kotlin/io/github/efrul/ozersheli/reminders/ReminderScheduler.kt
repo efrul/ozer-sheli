@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
+import java.time.Instant
 
 /**
  * Arms reminders with AlarmManager (docs/platform/assistant.md §4). Exact alarms when allowed (`USE_EXACT_ALARM` /
@@ -63,6 +64,12 @@ class ReminderScheduler(private val context: Context, private val clock: Clock, 
         alarms.cancel(pendingIntent(id))
     }
 
+    /** Closes the alert of reminder [id], which rang. */
+    fun close(id: Long) = Notifications.cancelReminder(context, id)
+
+    /** The reminder whose alert came last, of those that are still on the phone, and when it came. */
+    fun shown(): Pair<Long, Instant>? = Notifications.lastReminder(context)
+
     /**
      * Arms every open reminder again: each time the process starts, and after boot, an app update or a clock change.
      * One whose time passed and that never rang rings now; one that rang for that time does not ring again.
@@ -74,6 +81,15 @@ class ReminderScheduler(private val context: Context, private val clock: Clock, 
         for (reminder in open) {
             if (rings.rang(reminder)) moveOn(reminder, reminders) else schedule(reminder)
         }
+    }
+
+    /**
+     * After the reminders came from a backup, before they are armed: those whose time passed stay open, and do not all
+     * ring at once now. They rang where the backup was made; with [until], only those that came due by then did.
+     */
+    suspend fun passedElsewhere(reminders: RemindersRepository, until: Instant? = null) = lock.withLock {
+        val last = until?.toEpochMilli() ?: Long.MAX_VALUE
+        rings.recordAll(reminders.pendingNow().filter { isDue(it) && it.triggerAt <= last })
     }
 
     /**

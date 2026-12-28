@@ -14,3 +14,27 @@ tests:
   - text: "תוסיף מחברת וספר לרשימת הקניות"
     tool: lists.add
     params: { item: "מחברת וספר" }
+  # Without "רשימה" there is no new list: "ולחם" is no list called "חם", and the assistant asks.
+  - text: "תוסיפי חלב ולחם"
+    tool: lists.add
+    params: { item: "חלב ולחם" }
+  # To buy is not what the assistant can do: it asks, and what one has to buy goes in at once.
+  - text: "תוכלי לקנות כרטיס לרכבת"
+    tool: lists.add.asked
+  - text: "אני צריכה לקנות כרטיס לרכבת"
+    tool: lists.add
+    params: { item: "כרטיס לרכבת" }
+  # What is before a colon is the name of the list, also when there is no such list yet.
+  - text: "תכתבי ברשימה ציוד לים: מגבת, כובע"
+    tool: lists.add
+    params: { to: "ציוד לים", item: "מגבת, כובע" }
+  # With nothing before the colon, or with no colon, it is the shopping list.
+  - text: "תוסיף לרשימה: חלב"
+    tool: lists.add
+    params: { item: "חלב" }
+  - text: "תוסיף לרשימת הקניות: חלב, ביצים"
+    tool: lists.add
+    params: { item: "חלב, ביצים" }
+  - text: "תוסיף לרשימה דשן לגינה"
+    tool: lists.add
+    params: { item: "דשן לגינה" }

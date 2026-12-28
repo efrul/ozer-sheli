@@ -6,9 +6,9 @@
   and is shown with addressedString(); AddressedStringsTest checks that none is missing.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="iw">
-    <string name="app_name">עוזר שלי</string>
-    <string name="stt_proxy_label">עוזר שלי: זיהוי דיבור</string>
-    <string name="tile_label">עוזר שלי</string>
+    <string name="app_name">גולם</string>
+    <string name="stt_proxy_label">גולם: זיהוי דיבור</string>
+    <string name="tile_label">גולם</string>
     <string name="tile_subtitle">דיבור או הקלדה</string>
     <!-- The automations tile: "אוטומציות" with its state under it. -->
     <string name="tile_automations_on">פעילות</string>
@@ -36,9 +36,17 @@
     <!-- Why a request failed, when something can be done about it (Failures.kt). -->
     <string name="fail_player_access">הנגן מקבל פקודות רק מאפליקציה שיש לה גישה להתראות. אחרי שנותנים אותה לעוזר, אפשר לבקש שוב.</string>
     <string name="fail_music_access">הנגן הזה לא מראה לאפליקציות אחרות מה יש בו, ולכן העוזר צריך לראות את קובצי המוזיקה שבטלפון.</string>
+    <string name="fail_media_some">הגישה היא רק לחלק מהקבצים, ולכן אי אפשר לדעת מה האחרון. צריך לאשר גישה לכולם. הם לא יוצאים מהטלפון.</string>
+    <string name="fail_media_access">כדי למצוא את האחרון, העוזר צריך לראות את הקבצים האלה בטלפון. הם לא יוצאים ממנו.</string>
+    <string name="fail_press_digits">לא הבנתי אילו ספרות להקיש, ולכן לא חייגתי. אפשר לומר למשל ״ותקישו שלוש״.</string>
+    <string name="fail_which_contact">השם הזה מתאים לכמה אנשי קשר, או שאין לו מספר כזה, ולכן לא נעשה כלום. אפשר לכתוב באוטומציה את השם המלא.</string>
     <string name="fail_location_access">כדי לענות על זה צריך את המיקום של הטלפון.</string>
     <string name="fail_location_off">המיקום בטלפון כבוי. צריך להדליק אותו ולבקש שוב.</string>
     <string name="fail_no_position">הטלפון לא מצא את המיקום שלו. לרוב זה מסתדר ליד חלון או בחוץ.</string>
+    <string name="fail_screen_own">זה המסך של העוזר עצמו, ואין מתחתיו אפליקציה. זה עובד כשהעוזר נפתח מעל האפליקציה שרוצים.</string>
+    <string name="fail_screen_not_assistant">אנדרואיד מראה את המסך רק לעוזר ברירת המחדל. אפשר לבחור את העוזר בהגדרות הטלפון, באפליקציות ברירת המחדל. בטלפון עם רוט מספיק להפעיל ״פעולות רוט״ בהגדרות של העוזר.</string>
+    <string name="fail_screen_no_text">אנדרואיד לא העביר את הטקסט של המסך. צריך להפעיל ״שימוש בטקסט מהמסך״ בהגדרות הטלפון, ליד הבחירה של עוזר ברירת המחדל. יש גם אפליקציות שמסתירות את המסך שלהן, כמו בנק.</string>
+    <string name="fail_screen_no_shot">אנדרואיד לא העביר צילום של המסך. צריך להפעיל ״שימוש בצילום מסך״ בהגדרות הטלפון, ליד הבחירה של עוזר ברירת המחדל. אפשר גם ללחוץ יחד על לחצן ההפעלה ועל הנמכת הקול.</string>
     <string name="fail_moovidos_denied">מובידוס לא מאשרת לעוזר לקבל ממנה נתונים. אפשר לאשר כשהיא שואלת, או בהגדרות שלה.</string>
     <string name="fail_moovidos_to">מובידוס לא מכירה את היעד הזה. עדיף לומר כתובת, שכונה או שם של תחנה.</string>
     <string name="fail_moovidos_from">מובידוס לא מכירה את נקודת המוצא הזו. עדיף לומר כתובת, שכונה או שם של תחנה.</string>
@@ -48,8 +56,12 @@
     <string name="fail_moovidos_timeout">מובידוס לא ענתה בזמן. אפשר לבקש שוב.</string>
     <string name="fail_moovidos_old">הגרסה של מובידוס בטלפון לא יודעת לענות לעוזר. צריך לעדכן אותה.</string>
     <string name="action_grant_phone">הרשאה לחייג</string>
+    <string name="action_grant_end_call">הרשאה לענות ולסיים שיחות</string>
+    <string name="action_grant_phone_state">גישה למצב הטלפון</string>
     <string name="action_grant_bluetooth">גישה לבלוטות׳</string>
-    <string name="action_grant_music">גישה למוזיקה</string>
+    <string name="action_grant_files">גישה לקבצים</string>
+    <string name="action_grant_photos">גישה לתמונות</string>
+    <string name="action_grant_videos">גישה לסרטונים</string>
     <string name="action_grant_background_location">גישה למיקום גם ברקע</string>
     <string name="action_help">עזרה</string>
     <string name="action_listen_again">האזנה מחדש</string>
@@ -130,8 +142,12 @@
     <string name="assistant_more">עוד משהו?</string>
     <string name="action_retry">ניסיון חוזר</string>
     <string name="action_save">שמירה</string>
+    <string name="action_places">למקומות השמורים</string>
     <string name="action_speech_settings">הגדרות דיבור</string>
     <string name="action_type_instead">הקלדה במקום</string>
+    <!-- Leaving an editor with changes that were not saved. -->
+    <string name="leave_body">אחרת מה שהשתנה כאן יימחק.</string>
+    <string name="leave_discard">לא לשמור</string>
     <string name="action_undo">ביטול</string>
     <string name="action_unlock">פתיחת הנעילה</string>
     <string name="nav_back">חזרה</string>
@@ -149,6 +165,7 @@
     <!-- Speech errors (docs/platform/speech.md §4) -->
     <string name="speech_error_no_match">לא שמעתי. נסו שוב, או הקלידו.</string>
     <string name="speech_error_network">מנוע הדיבור הזה צריך אינטרנט. אפשר לבחור מנוע אחר בהגדרות, או להקליד.</string>
+    <string name="speech_error_disconnected">החיבור למנוע הדיבור התנתק. אפשר לנסות שוב, או להקליד.</string>
     <string name="speech_error_language">אין עברית במנוע הדיבור הזה. אפשר להוריד אותה בהגדרות המנוע, או לבחור מנוע אחר.</string>
     <string name="speech_error_permission">כדי להקשיב צריך הרשאת מיקרופון.</string>
     <string name="speech_error_engine_permission">למנוע הדיבור אין הרשאת מיקרופון. אפשר לאשר אותה בהגדרות, או לבחור מנוע אחר.</string>
@@ -163,7 +180,7 @@
     <string name="greeting_night">לילה טוב</string>
     <string name="home_battery_chip">סוללה: %1$d%%</string>
     <string name="home_suggested_why">למה זה מוצע?</string>
-    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. ב\"עריכה\" קובעים מתי להציע כל פעולה, גם לפי תנאי. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
+    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכול מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. ב\"עריכה\" קובעים מתי להציע כל פעולה, גם לפי תנאי. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
     <string name="home_alarm_chip">שעון מעורר: %1$s</string>
     <string name="home_zman_chip">%1$s. הקשה מציגה את כל הזמנים של היום</string>
     <string name="home_candles_chip">הדלקת נרות: %1$s</string>
@@ -211,19 +228,27 @@
     <string name="action_gone">הפעולה נמחקה</string>
     <!-- A personal tile in Quick Settings, in the system's list before it shows its action. -->
     <string name="tile_action_label">פעולה שלי</string>
-    <string name="action_edit_title">עריכת פעולה</string>
     <string name="action_edit_what">מה יקרה</string>
     <string name="action_edit_try">ניסיון</string>
-    <string name="action_edit_choose">בחירת פעולה</string>
-    <string name="action_edit_pick">בחירה</string>
-    <string name="action_edit_change">החלפה</string>
     <string name="action_edit_switch_over">החלפת מצב</string>
     <string name="action_edit_switch_on">הדלקה</string>
     <string name="action_edit_switch_off">כיבוי</string>
-    <string name="action_edit_request_title">בקשה במילים</string>
-    <string name="action_edit_request">מה לבקש</string>
-    <string name="action_edit_request_hint">כמו שאומרים לעוזר: \"תנווט לעבודה\", \"מצב שקט\".</string>
-    <string name="action_edit_name">שם</string>
+    <!-- Under what happens, when it is not a step: what a tap on it opens. -->
+    <string name="action_edit_request_detail">בקשה לעוזר</string>
+    <string name="action_edit_screen">נפתח מסך באפליקציה</string>
+    <string name="action_edit_listen">העוזר מתחיל להקשיב</string>
+    <string name="action_edit_type">נפתחת המקלדת, עם תחילת הבקשה</string>
+    <!-- "+ פעולה" after a request that is more than one step. -->
+    <string name="action_edit_not_a_step">את הבקשה הזאת לא הבנתי כפעולה אחת, ולכן אי אפשר להוסיף אחריה עוד. אפשר לכתוב כל פעולה בשורה משלה.</string>
+    <string name="action_edit_saved">שמרתי את הפעולה.</string>
+    <string name="action_edit_failed">לא הצלחתי לשמור את הפעולה.</string>
+    <!-- "⋮": a new automation that does the same as the action. -->
+    <string name="action_edit_by_itself">להפעיל לבד</string>
+    <string name="action_edit_leave_new_title">לשמור את הפעולה?</string>
+    <string name="action_edit_asks">העוזר ישאל: %1$s</string>
+    <string name="action_edit_leave_body">אחרת הפעולה תישאר כמו שהייתה.</string>
+    <!-- Under a shortcut that is on the home screen already. -->
+    <string name="action_edit_pinned">כבר במסך הבית, ומוסרים אותו משם</string>
     <string name="action_edit_name_hint">מתחת לאייקון במסך הבית נכנסים בערך 10 תווים. את השם אפשר גם לומר לעוזר.</string>
     <string name="action_edit_where">איפה להציג</string>
     <string name="action_edit_when">מתי להציע</string>
@@ -236,7 +261,6 @@
     <string name="action_when_car_short">ברכב</string>
     <string name="action_when_other_short">התנאי מתקיים</string>
     <string name="action_edit_in_quick">בגישה מהירה, בלוח הבית</string>
-    <string name="action_edit_delete">מחיקה</string>
     <string name="action_edit_delete_title">למחוק את %1$s?</string>
     <string name="home_now_none">אין כרגע הצעות</string>
     <string name="suggest_hide">לא להציע</string>
@@ -262,11 +286,17 @@
     <string name="home_upcoming">הבא בתור</string>
     <string name="home_upcoming_empty">אין תזכורות קרובות.</string>
     <string name="home_new_reminder">תזכורת חדשה</string>
-    <string name="home_lists">רשימות</string>
     <string name="home_new_list">רשימה חדשה</string>
-    <string name="home_notes">פתקים</string>
-    <string name="home_notes_empty">אין עדיין פתקים. אפשר לבקש: „פתק: לקנות פרחים”.</string>
+    <string name="home_notes">פתקים ורשימות</string>
+    <string name="home_notes_empty">אין עדיין פתקים ורשימות. אפשר לבקש: „פתק: לקנות פרחים”, „להוסיף חלב לקניות”.</string>
     <string name="home_new_note">פתק חדש</string>
+    <plurals name="home_list_left">
+        <item quantity="one">נשאר אחד</item>
+        <item quantity="two">נשארו 2</item>
+        <item quantity="other">נשארו %1$d</item>
+    </plurals>
+    <string name="home_list_done">הכול מסומן</string>
+    <string name="home_list_empty">ריקה</string>
     <string name="home_stats">נתונים</string>
     <string name="home_stats_pick_hint">הסדר משתנה בגרירה.</string>
     <string name="home_automations">אוטומציות</string>
@@ -337,11 +367,17 @@
     <!-- The note editor's checklist, reminder, labels and dictation (screens.md §4) -->
     <string name="note_checklist_on">רשימת סימון</string>
     <string name="note_checklist_off">בלי רשימת סימון</string>
+    <string name="note_unnamed_list">רשימה</string>
     <string name="note_item_new">פריט חדש</string>
     <string name="note_item_delete">מחיקת \"%1$s\"</string>
     <string name="note_item_done">סומן</string>
     <string name="note_item_open">לא סומן</string>
     <string name="note_more_items">ועוד %1$d</string>
+    <plurals name="note_more_checked">
+        <item quantity="one">ועוד אחד מסומן</item>
+        <item quantity="two">ועוד 2 מסומנים</item>
+        <item quantity="other">ועוד %1$d מסומנים</item>
+    </plurals>
     <string name="note_reminder_add">תזכורת</string>
     <string name="note_reminder_remove">מחיקת התזכורת</string>
     <string name="note_has_reminder">עם תזכורת</string>
@@ -378,6 +414,11 @@
     <string name="reminder_mark_done">סימון „%1$s” כבוצעה</string>
     <string name="reminder_mark_open">סימון „%1$s” כפתוחה</string>
     <string name="reminder_delete">מחיקת „%1$s”</string>
+    <string name="reminder_done_said">סימנתי את „%1$s” כבוצעה</string>
+    <string name="reminder_done_next_said">סימנתי את „%1$s”. הפעם הבאה: %2$s</string>
+    <string name="reminder_open_said">„%1$s” שוב פתוחה</string>
+    <string name="reminder_deleted_said">מחקתי את „%1$s”</string>
+    <string name="reminder_leave_title">לשמור את התזכורת?</string>
     <string name="reminder_new_title">תזכורת חדשה</string>
     <string name="reminder_edit_title">עריכת תזכורת</string>
     <string name="reminder_text_label">על מה להזכיר?</string>
@@ -395,6 +436,9 @@
     <string name="repeat_weekdays">א׳–ה׳</string>
     <string name="repeat_weekly">כל שבוע</string>
     <string name="repeat_monthly">כל חודש</string>
+    <string name="repeat_month_end">בסוף כל חודש</string>
+    <string name="repeat_hebrew_monthly">כל חודש עברי</string>
+    <string name="repeat_hebrew_month_end">בסוף כל חודש עברי</string>
     <string name="repeat_hebrew_yearly">כל שנה, בתאריך העברי</string>
     <string name="reminder_priority">עדיפות</string>
     <string name="priority_low">נמוכה</string>
@@ -426,10 +470,21 @@
     <string name="channel_quiet_description">תזכורות ואירועים שמופיעים רק בווילון, בלי צליל</string>
     <string name="alert_kind_reminder">תזכורת</string>
     <string name="alert_kind_event">אירוע ביומן</string>
+    <string name="alert_kind_minyan">מניין</string>
     <string name="alert_open_app">פתיחה באפליקציה</string>
     <string name="event_alert_close">סגירה</string>
     <string name="channel_automations">אוטומציות</string>
+    <string name="channel_messages">התראות שביקשתם</string>
+    <string name="channel_messages_description">התראה עם מילים שנאמרו בבקשה או נכתבו באוטומציה</string>
     <string name="channel_automations_description">התראה שקטה כשאוטומציה רצה, או כשלא הצלחתי להריץ אותה</string>
+    <!-- Steps that come after a wait: until when they wait, and that they failed then. -->
+    <string name="automation_waiting">ההמשך ב-%1$s</string>
+    <!-- Of an automation that asks before it runs. %1$s: its name. -->
+    <string name="automation_asks">להפעיל אוטומציה?</string>
+    <string name="automation_asks_named">להפעיל את „%1$s”?</string>
+    <string name="automation_asks_yes">הפעלה</string>
+    <string name="automation_asks_no">לא הפעם</string>
+    <string name="later_failed">ההמשך לא הצליח</string>
     <string name="automation_ran">הפעלתי אוטומציה</string>
     <string name="automation_failed">לא הצלחתי להפעיל אוטומציה</string>
     <string name="automation_working">הפעלת אוטומציה…</string>
@@ -437,13 +492,23 @@
     <string name="create_automation">אוטומציה</string>
     <string name="create_command">פקודה</string>
     <string name="channel_listening">האזנה ברקע</string>
-    <string name="channel_listening_description">התראה קבועה בזמן שאוטומציות מחכות לסוללה, לטעינה, לאוזניות או לוויפי, כשעוזר שלי אינו העוזר של המערכת</string>
+    <string name="channel_listening_description">התראה קבועה בזמן שאוטומציות מחכות לסוללה, לטעינה, לאוזניות, לוויפי, לפתיחת הטלפון או לאפליקציה, כשגולם אינו העוזר של המערכת</string>
     <string name="listening_title">האזנה לטלפון בשביל אוטומציות</string>
     <string name="listening_any">אוטומציות שמחכות לאירוע בטלפון</string>
     <string name="listening_battery">סוללה</string>
     <string name="listening_power">טעינה</string>
     <string name="listening_headphones">אוזניות</string>
     <string name="listening_wifi">וויפי</string>
+    <string name="listening_internet">אינטרנט</string>
+    <string name="listening_screen">פתיחת הטלפון</string>
+    <string name="listening_mode">מצב טיסה, חיסכון וצלצול</string>
+    <string name="listening_music">מוזיקה</string>
+    <string name="listening_installs">התקנת אפליקציות</string>
+    <string name="listening_app">אפליקציה שנפתחת</string>
+    <!-- After an NFC tag was tapped, over whatever is on screen. -->
+    <string name="nfc_learned">מעכשיו זה התג „%1$s”.</string>
+    <string name="nfc_unknown">אין אוטומציה שמחכה לתג הזה.</string>
+    <string name="nfc_changing">אי אפשר לזכור את הכרטיס הזה: המספר שלו משתנה בכל פעם.</string>
     <string name="channel_stopwatch">סטופר</string>
     <string name="channel_stopwatch_description">הסטופר של העוזר, בזמן שהוא פועל</string>
     <string name="stopwatch_running">הסטופר פועל</string>
@@ -498,38 +563,15 @@
     <string name="lists_new">רשימה חדשה</string>
     <string name="lists_empty_title">אין עדיין רשימות</string>
     <string name="lists_empty_body">אפשר ליצור רשימה כאן, או לבקש מהעוזר: „להוסיף חלב לקניות”.</string>
-    <string name="list_progress_description">%1$d מתוך %2$d סומנו</string>
-    <string name="list_card_items_more">%1$s ועוד %2$d</string>
     <string name="list_card_add">הוספה ל%1$s</string>
-    <string name="list_share_header">%1$s:</string>
-    <string name="list_share">שיתוף</string>
     <string name="list_clear_done">ניקוי המסומנים</string>
     <string name="list_more">עוד אפשרויות</string>
     <string name="list_rename">שינוי שם</string>
-    <string name="list_pin">הצמדה ללוח</string>
-    <string name="list_unpin">ביטול ההצמדה</string>
-    <string name="list_delete">מחיקת הרשימה</string>
     <string name="list_empty_title">הרשימה ריקה</string>
     <string name="list_empty_body">אפשר להוסיף פריטים בשורה שלמעלה, כמה בבת אחת עם פסיקים, או בדיבור.</string>
-    <string name="list_all_done">הכול סומן</string>
     <string name="list_item_checked">סימנתי את „%1$s”</string>
     <string name="list_item_unchecked">ביטלתי את הסימון של „%1$s”</string>
-    <string name="list_done_show">הצגת המסומנים</string>
-    <string name="list_done_hide">הסתרת המסומנים</string>
-    <string name="list_done_header">סומנו (%1$d)</string>
-    <string name="list_delete_title">למחוק את הרשימה?</string>
-    <string name="list_delete_body">הרשימה וכל הפריטים שבה יימחקו מהמכשיר.</string>
-    <plurals name="lists_delete_title">
-        <item quantity="one">למחוק את הרשימה?</item>
-        <item quantity="two">למחוק שתי רשימות?</item>
-        <item quantity="other">למחוק %1$d רשימות?</item>
-    </plurals>
-    <plurals name="lists_delete_body">
-        <item quantity="one">הרשימה וכל הפריטים שבה יימחקו מהמכשיר.</item>
-        <item quantity="two">הרשימות וכל הפריטים שבהן יימחקו מהמכשיר.</item>
-        <item quantity="other">הרשימות וכל הפריטים שבהן יימחקו מהמכשיר.</item>
-    </plurals>
-    <string name="lists_delete_notes_too">הפתקים שנבחרו יעברו לאשפה.</string>
+    <string name="list_done_header">מסומנים (%1$d)</string>
     <string name="list_item_remove">הסרת „%1$s”</string>
     <string name="list_item_removed">הסרתי את „%1$s”</string>
     <string name="list_item_move_up">הזזה למעלה</string>
@@ -538,6 +580,7 @@
     <string name="list_add_item">הוספת פריט</string>
     <string name="list_tool_quantity">שינוי כמויות</string>
     <string name="list_tool_select">בחירת כמה פריטים</string>
+    <string name="list_tool_write">כתיבה בשורות</string>
     <string name="list_tool_uncheck">ביטול כל הסימונים</string>
     <string name="list_check">סימון</string>
     <string name="list_uncheck">ביטול הסימון</string>
@@ -616,19 +659,34 @@
     <string name="settings_background">פעילות ברקע</string>
     <string name="settings_background_body">איך מחריגים את האפליקציה מחיסכון בסוללה, כדי שתזכורות ואוטומציות יפעלו גם כשהיא סגורה</string>
     <string name="settings_background_stopped">הטלפון עצר את האפליקציה, ותזכורות עלולות ללכת לאיבוד. איך מחריגים אותה מחיסכון בסוללה</string>
-    <string name="settings_stopped_how">איך מחריגים את עוזר שלי</string>
+    <string name="settings_stopped_how">איך מחריגים את גולם</string>
     <string name="settings_stopped_battery">בפרטי האפליקציה, תחת „סוללה”, לבחור „ללא הגבלות”. עד אנדרואיד 11 זה נקרא „אל תבצע אופטימיזציה”.</string>
-    <string name="settings_stopped_maker">בטלפונים שעוצרים אפליקציות יש בדרך כלל גם רשימה של היצרן, כמו „App blocker”, „הפעלה אוטומטית” או „אפליקציות מוגנות”, בהגדרות הסוללה או באפליקציית האבטחה. גם שם צריך לאשר ל„עוזר שלי” לפעול ברקע.</string>
+    <string name="settings_stopped_maker">בטלפונים שעוצרים אפליקציות יש בדרך כלל גם רשימה של היצרן, כמו „App blocker”, „הפעלה אוטומטית” או „אפליקציות מוגנות”, בהגדרות הסוללה או באפליקציית האבטחה. גם שם צריך לאשר ל„גולם” לפעול ברקע.</string>
+    <!-- Unihertz's own list, on a phone that has it: its names are as the phone writes them, in English also in Hebrew. -->
+    <string name="settings_stopped_blocker">בטלפון הזה App blocker עוצר כל אפליקציה שהחלון שלה נסגר. כדי להחריג את „גולם”, צריך להיכנס אליו שם ולכבות את Background cleanup, את Start blocker ואת Boot blocker.</string>
+    <string name="settings_stopped_open_blocker">פתיחת App blocker</string>
     <string name="settings_stopped_until">האזהרה נעלמת אחרי שהטלפון מפסיק לעצור את האפליקציה.</string>
     <string name="settings_stopped_open">פרטי האפליקציה</string>
     <string name="settings_default_title">עוזר ברירת מחדל</string>
     <string name="settings_default_yes">אני עוזר ברירת המחדל במכשיר.</string>
-    <string name="settings_default_body">כך אפשר לפתוח אותי מכל מקום, בלחיצה ארוכה על כפתור הבית. במסך שייפתח: „עוזר דיגיטלי”, ואז „עוזר שלי”.</string>
+    <string name="settings_default_body">כך אפשר לפתוח אותי מכל מקום, בלחיצה ארוכה על כפתור הבית. במסך שייפתח: „עוזר דיגיטלי”, ואז „גולם”.</string>
     <string name="settings_default_action">הגדרה כעוזר ברירת מחדל</string>
     <string name="settings_default_change">שינוי</string>
     <string name="settings_engine">מנוע זיהוי דיבור</string>
     <string name="settings_engine_default">אוטומטי (מומלץ)</string>
     <string name="settings_engine_none">לא מצאתי במכשיר מנועי זיהוי דיבור.</string>
+    <string name="hearing_title">תיקוני שמיעה</string>
+    <string name="hearing_none">מילים שזיהוי הדיבור שומע לא נכון</string>
+    <string name="hearing_count_one">תיקון אחד</string>
+    <string name="hearing_count">%1$d תיקונים</string>
+    <string name="hearing_what">מילה שנשמעת תמיד לא נכון</string>
+    <string name="hearing_what_body">שם מיוחד, למשל, מתוקן בכל בקשה שנאמרת. מה שמקלידים לא משתנה. אפשר גם לומר „אמרתי נועם, לא נועה”.</string>
+    <string name="hearing_heard_as">נשמע: „%1$s”</string>
+    <string name="hearing_add">הוספת תיקון</string>
+    <string name="hearing_one">תיקון שמיעה</string>
+    <string name="hearing_meant">מה הכוונה</string>
+    <string name="hearing_heard">מה נשמע במקום זה</string>
+    <string name="hearing_heard_help">כמו שזה נכתב בעוזר אחרי שאמרו את זה</string>
     <string name="settings_auto_listen">האזנה אוטומטית</string>
     <string name="settings_auto_listen_body">להתחיל להקשיב מיד כשהעוזר נפתח</string>
     <string name="settings_onboarding">היכרות</string>
@@ -643,10 +701,10 @@
     <string name="onboarding_back">חזרה</string>
     <string name="onboarding_done">סיום</string>
     <string name="onboarding_granted">מוכן</string>
-    <string name="onboarding_welcome_title">ברוכים הבאים לעוזר שלי</string>
-    <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכל נשמר רק אצלכם.</string>
+    <string name="onboarding_welcome_title">ברוכים הבאים לגולם</string>
+    <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכול נשמר רק אצלכם.</string>
     <string name="onboarding_assistant_title">עוזר ברירת מחדל</string>
-    <string name="onboarding_assistant_body">כשעוזר שלי הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב"עוזר שלי".</string>
+    <string name="onboarding_assistant_body">כשגולם הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב„גולם”.</string>
     <string name="onboarding_assistant_action">בחירת עוזר</string>
     <string name="onboarding_access_title">מיקרופון והתראות</string>
     <string name="onboarding_access_body">המיקרופון בשביל בקשות בדיבור, וההתראות בשביל תזכורות. אפשר גם רק להקליד.</string>
@@ -654,12 +712,14 @@
     <string name="onboarding_notifications">התראות</string>
     <string name="onboarding_allow">לאשר</string>
     <string name="onboarding_more_title">עוד כמה דברים</string>
-    <string name="onboarding_more_body">לא חובה. אנשי קשר בשביל "התקשר לאמא", ופטור מחיסכון בסוללה כדי שהתזכורות יגיעו בזמן.</string>
+    <string name="onboarding_more_body">לא חובה. אנשי קשר בשביל „התקשר לאמא”, ופטור מחיסכון בסוללה כדי שהתזכורות יגיעו בזמן.</string>
     <string name="onboarding_contacts">אנשי קשר</string>
-    <string name="onboarding_more_body_contacts">לא חובה. גישה לאנשי הקשר, בשביל "להתקשר לאמא".</string>
+    <string name="onboarding_more_body_contacts">לא חובה. גישה לאנשי הקשר, בשביל „להתקשר לאמא”.</string>
+    <string name="onboarding_more_body_blocker">לא חובה. אנשי קשר בשביל „להתקשר לאמא”. ב-App blocker נכנסים ל„גולם” ומכבים את Background cleanup, את Start blocker ואת Boot blocker, כדי שהתזכורות יגיעו בזמן.</string>
+    <string name="onboarding_blocker">App blocker של הטלפון</string>
     <string name="onboarding_battery">פטור מחיסכון בסוללה</string>
     <string name="onboarding_style_title">איזה סגנון?</string>
-    <string name="onboarding_style_body">אפשר לשנות תמיד במסך "מראה".</string>
+    <string name="onboarding_style_body">אפשר לשנות תמיד במסך „מראה”.</string>
     <string name="onboarding_finish_title">אפשר להתחיל</string>
     <string name="onboarding_finish_body">נסו להגיד או להקליד:</string>
     <string name="onboarding_finish_examples">\"תזכיר לי מחר בשמונה לקנות חלב\"\n\"תוסיף חלב וביצים לרשימת קניות\"\n\"איזה תאריך עברי היום\"</string>
@@ -668,6 +728,9 @@
     <string name="settings_default_apps">אפליקציות</string>
     <string name="settings_default_navigation">ניווט</string>
     <string name="settings_default_music">נגן מוזיקה</string>
+    <string name="settings_default_music_kind">כשמבקשים לנגן רק בשם</string>
+    <string name="settings_default_music_kind_unset">לפי מה שיש בנגן</string>
+    <string name="settings_default_music_kind_body">שם שיש בנגן רק כאמן מתנגן כאמן, וכך גם אלבום ותיקייה. הבחירה קובעת כשהשם מתאים לכמה דברים, או כשהנגן לא מראה מה יש בו. בלי בחירה, אשאל.</string>
     <string name="settings_default_messages">הודעות</string>
     <string name="settings_default_calendar">יומן</string>
     <string name="settings_default_timer">טיימר</string>
@@ -707,7 +770,7 @@
     <string name="settings_headset_bluetooth">בלוטות׳</string>
     <string name="settings_headset_wired">חוטיות</string>
     <string name="settings_headset_none">אין ברירת מחדל</string>
-    <string name="settings_headset_how">אנדרואיד שואל בכל לחיצה את מי לפתוח, וכשהמסך כבוי לא רואים את השאלה. כדאי לענות עליה כאן, פעם אחת: „עוזר שלי”, ואז „תמיד”.</string>
+    <string name="settings_headset_how">אנדרואיד שואל בכל לחיצה את מי לפתוח, וכשהמסך כבוי לא רואים את השאלה. כדאי לענות עליה כאן, פעם אחת: „גולם”, ואז „תמיד”.</string>
     <string name="settings_headset_how_other">„שינוי” פותח את הדף של האפליקציה שעונה היום. שם, תחת „פתיחה כברירת מחדל”, מנקים את הבחירה, וחוזרים לכאן.</string>
     <string name="settings_headset_choose">בחירה</string>
     <string name="settings_mic">הרשאת מיקרופון</string>
@@ -759,14 +822,20 @@
     <string name="settings_clear_history_body">כל הבקשות השמורות יימחקו מהמכשיר.</string>
     <string name="settings_calls">שיחות</string>
     <string name="settings_direct_calls">חיוג ישיר</string>
+    <string name="settings_find_phone">מציאת הטלפון</string>
+    <string name="settings_find_phone_body">שלוש שיחות מאותו מספר בתוך חמש דקות מצלצלות חזק, גם במצב שקט, עד שעונים או עד שמי שהתקשר מנתק</string>
+    <string name="find_phone_title">מחפשים את הטלפון הזה</string>
+    <string name="find_phone_text">שיחה שלישית מאותו מספר בכמה דקות</string>
+    <string name="find_phone_hush">השתקה</string>
     <string name="action_grant_notifications">גישה להתראות</string>
-    <string name="notification_listener_label">עוזר שלי: התראות ונגנים</string>
+    <string name="action_grant_usage">גישה לנתוני שימוש</string>
+    <string name="notification_listener_label">גולם: התראות ונגנים</string>
     <string name="settings_notifications">גישה להתראות</string>
     <string name="settings_notifications_on">מופעלת: \"מה ההתראות שלי\", \"תענה ל…\" ו\"מה מתנגן\" עובדים. ההתראות נקראות רק כשמבקשים, ולא נשמרות</string>
     <string name="settings_notifications_off">כבויה. הקשה פותחת את ההגדרות של אנדרואיד. כשהמתג שם אפור: פרטי האפליקציה ← ⋮ ← \"לאפשר הגדרות מוגבלות\", ואז שוב כאן</string>
     <string name="settings_listen">להאזין לטלפון גם כשהאפליקציה סגורה</string>
     <string name="settings_listen_body">לאוטומציות לפי סוללה, טעינה, אוזניות או וויפי. בזמן ההאזנה מופיעה התראה קבועה.</string>
-    <string name="settings_listen_assistant">עוזר שלי הוא העוזר של המערכת, ולכן הוא שומע את הטלפון גם בלי התראה.</string>
+    <string name="settings_listen_assistant">גולם הוא העוזר של המערכת, ולכן הוא שומע את הטלפון גם בלי התראה.</string>
     <string name="settings_advanced">גישה מתקדמת</string>
     <string name="settings_root">פעולות רוט</string>
     <string name="settings_root_body">וויפי, נתונים, בלוטות׳, מצב טיסה, מיקום, מצב כהה, חיסכון בסוללה ו-NFC נדלקים ונכבים מיד, דרך רוט. רק פעולות מרשימה קבועה, וכל הרצה נרשמת</string>
@@ -819,14 +888,14 @@
     <!-- History (docs/design/screens.md §13) -->
     <string name="history_title">היסטוריה</string>
     <string name="history_export">ייצוא היומן</string>
-    <string name="history_export_subject">יומן הבקשות של עוזר שלי (%1$s)</string>
+    <string name="history_export_subject">יומן הבקשות של גולם (%1$s)</string>
     <string name="history_clear">מחיקת ההיסטוריה</string>
     <string name="history_clear_title">למחוק את כל ההיסטוריה?</string>
     <string name="history_clear_body">כל הבקשות השמורות יימחקו מהמכשיר, ואי אפשר להחזיר אותן.</string>
     <string name="history_empty">עוד אין בקשות</string>
     <string name="history_empty_body">כל בקשה לעוזר נשמרת כאן, בטלפון בלבד: מה נאמר, איך הובן ומה נענה.</string>
     <string name="history_off">ההיסטוריה כבויה</string>
-    <string name="history_off_body">אפשר להפעיל אותה בהגדרות, ב"היסטוריית בקשות".</string>
+    <string name="history_off_body">אפשר להפעיל אותה בהגדרות, ב„היסטוריית בקשות”.</string>
     <string name="history_not_understood">לא הובן</string>
     <string name="history_outcome_done">בוצע</string>
     <string name="history_outcome_asked">שאלה או אישור</string>
@@ -835,6 +904,7 @@
     <string name="history_run_again">להריץ שוב</string>
     <string name="history_fix">לתקן</string>
     <string name="history_delete">למחוק</string>
+    <string name="history_deleted_said">מחקתי את הבקשה</string>
     <string name="home_open_calendar">פתיחת לוח השנה</string>
     <string name="home_history">היסטוריה</string>
     <string name="settings_updates_row">בדיקת עדכונים</string>
@@ -856,16 +926,22 @@
     <string name="access_call_log">יומן השיחות</string>
     <string name="access_sms">שליחת הודעות</string>
     <string name="access_phone">חיוג</string>
+    <string name="access_end_call">מענה וסיום של שיחות</string>
+    <string name="access_phone_state">מתי יש שיחה</string>
     <string name="access_calendar">היומן שבטלפון</string>
     <string name="access_location">מיקום</string>
     <string name="access_background_location">מיקום כל הזמן</string>
     <string name="access_bluetooth">מכשירי בלוטות׳</string>
-    <string name="access_music">קובצי המוזיקה בטלפון</string>
+    <string name="access_music">קובצי השמע בטלפון</string>
+    <string name="access_photos">התמונות בטלפון</string>
+    <string name="access_videos">הסרטונים בטלפון</string>
+    <string name="share_latest">שיתוף</string>
     <string name="access_notifications">התראות</string>
     <string name="access_microphone">מיקרופון</string>
     <string name="access_do_not_disturb">נא לא להפריע</string>
     <string name="access_write_settings">שינוי הגדרות הטלפון</string>
     <string name="access_read_notifications">קריאת התראות</string>
+    <string name="access_usage">איזו אפליקציה פתוחה</string>
     <string name="access_overlay">הצגה מעל אפליקציות אחרות</string>
     <string name="packs_search">חיפוש בחבילות</string>
     <string name="packs_filter_missing">חסרה הרשאה</string>
@@ -915,7 +991,7 @@
     <string name="pack_sig_invalid">החתימה לא תקינה</string>
     <string name="pack_sig_invalid_body">החבילה שונתה אחרי שנחתמה, או שנחתמה במפתח אחר. לכן אי אפשר להתקין אותה.</string>
     <string name="pack_sig_reserved">מזהה של חבילת ליבה</string>
-    <string name="pack_sig_reserved_body">מזהים שמתחילים ב-core שמורים לחבילות של עוזר שלי, ומותקנים רק עם חתימה מאומתת של הפרויקט. לכן אי אפשר להתקין את החבילה הזו.</string>
+    <string name="pack_sig_reserved_body">מזהים שמתחילים ב-core שמורים לחבילות של גולם, ומותקנים רק עם חתימה מאומתת של הפרויקט. לכן אי אפשר להתקין את החבילה הזו.</string>
     <string name="pack_install">הוספה</string>
     <string name="pack_install_anyway">הוספה בכל זאת</string>
     <string name="pack_installed">הוספתי את „%1$s”</string>

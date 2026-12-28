@@ -26,6 +26,7 @@ class HeadlineTest {
         assertEquals(Headline("23:18", "השעה"), answer("השעה 23:18."))
         assertEquals(Headline("80%", "הסוללה"), answer("הסוללה ב-80%."))
         assertEquals(Headline("60", "12 כפול 5"), answer("12 כפול 5 = 60"))
+        assertEquals(Headline("36", "15% מ-240"), answer("15% מ-240 זה 36"))
         assertTrue(answer("השעה 23:18.").isFigure)
     }
 
@@ -34,6 +35,10 @@ class HeadlineTest {
         assertEquals(Headline("חולין מ״ב", "הדף היומי היום"), answer("הדף היומי היום: חולין מ״ב."))
         assertEquals(Headline("052-123-4567", "המספר של נועם"), answer("המספר של נועם: 052-123-4567."))
         assertFalse(answer("הדף היומי היום: חולין מ״ב.").isFigure)
+        assertEquals(
+            Headline("מה אומרים היום בתפילה", "ביקשתם היום ב-01:25"),
+            answer("ביקשתם היום ב-01:25: \"מה אומרים היום בתפילה\"."),
+        )
     }
 
     @Test

@@ -22,9 +22,17 @@ data class RemindersRoute(val create: Boolean = false, val id: Long = 0L, val da
 @Serializable
 data class ListsRoute(val create: Boolean = false)
 
-/** One list, ready to add to it by the keyboard ([focusAdd]) or by voice ([dictate]). */
+/**
+ * One list, which is a note, by the note's [id], ready to add to it by the keyboard ([focusAdd]) or by voice ([dictate]).
+ * One that is gone leads to all of them, and not to a new note as [NoteRoute] does.
+ */
 @Serializable
-data class ListRoute(val id: Long, val focusAdd: Boolean = false, val dictate: Boolean = false)
+data class ListRoute(val id: Long, val focusAdd: Boolean = false, val dictate: Boolean = false) {
+    companion object {
+        /** In place of an [id]: the shopping list, which the screen finds by its name, or makes. */
+        const val SHOPPING = -2L
+    }
+}
 
 @Serializable
 data object CustomizeRoute
@@ -56,6 +64,10 @@ data class UpdatesRoute(val install: Boolean = false)
 @Serializable
 data object ChangelogRoute
 
+/** "בדיקת ההבנה": what a request means, and the built-in test (docs/design/screens.md §9). */
+@Serializable
+data object UnderstandingRoute
+
 /** What is in the app of others, and the license of each (docs/design/screens.md §12). */
 @Serializable
 data object LicensesRoute
@@ -75,10 +87,16 @@ data object AutomationsRoute
 /**
  * The page of a new automation (U18), filled from [idea], a sentence or a ready idea (U44), when it starts from one.
  * With [command] it is a new command of the user's own (docs/platform/automation.md §3.2): what followed "כשאני אומר",
- * or "" for an empty one.
+ * or "" for an empty one. With [action] it does what that personal action does (U45, "להפעיל לבד"). With [waiting], a
+ * token of the engine, it is the one that "לשמור אוטומציה?" asked about, or [idea] when it does not wait anymore.
  */
 @Serializable
-data class AutomationEditRoute(val idea: String? = null, val command: String? = null)
+data class AutomationEditRoute(
+    val idea: String? = null,
+    val command: String? = null,
+    val action: String? = null,
+    val waiting: String? = null,
+)
 
 /** The page of one automation, to see and to change it. */
 @Serializable
@@ -95,6 +113,14 @@ data class StopwatchRoute(val tab: Int = 0)
 /** The zmanim of [date] (ISO, "" for today; screens.md §15, U23): a day of the calendar opens its own. */
 @Serializable
 data class ZmanimRoute(val date: String = "")
+
+/** The prayers of the user's synagogues (screens.md §19). */
+@Serializable
+data object MinyanimRoute
+
+/** A synagogue of the user's to change, or a new one without [id]. */
+@Serializable
+data class ShulRoute(val id: Long = 0L)
 
 /** The skill packs (screens.md §8): what is installed, by topic, updates, and a pack from a file. */
 @Serializable

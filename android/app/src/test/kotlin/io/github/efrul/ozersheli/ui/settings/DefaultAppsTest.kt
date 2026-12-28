@@ -7,6 +7,7 @@ import android.provider.AlarmClock
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.engine.ChoiceStore
 import io.github.efrul.ozersheli.platform.install
@@ -24,7 +25,7 @@ import org.robolectric.annotation.Config
  * and in each only what is installed on the phone.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class DefaultAppsTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val graph = AppGraph(app, databaseFactory = OzerDatabase::inMemory)
@@ -102,6 +103,16 @@ class DefaultAppsTest {
         assertEquals(Current.Nothing, rows.getValue(DefaultAppKind.MUSIC).current)
         assertEquals(listOf("own"), rows.getValue(DefaultAppKind.TIMER).options.map { it.id })
         assertEquals(Current.App("יומן העוזר"), rows.getValue(DefaultAppKind.CALENDAR).current)
+    }
+
+    @Test
+    fun `what a name alone is of is no app, and is kept as the answer to the question`() {
+        val music = rows(mapOf("core.music/music_named" to "song")).getValue(DefaultAppKind.MUSIC_KIND)
+        assertEquals("core.music/music_named", music.key)
+        assertEquals(listOf("שיר", "אמן", "אלבום", "פלייליסט", "תיקייה"), music.options.map { it.label })
+        assertEquals(Current.App("שיר"), music.current)
+        assertTrue(music.canAsk)
+        assertEquals(Current.Android, rows().getValue(DefaultAppKind.MUSIC_KIND).current)
     }
 
     @Test

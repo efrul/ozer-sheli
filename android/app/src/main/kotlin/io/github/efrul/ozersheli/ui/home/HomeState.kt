@@ -6,8 +6,8 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
-import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
@@ -32,7 +32,8 @@ enum class UpcomingKind { REMINDER, REPEATING, ALARM, EVENT }
 /**
  * A row of "הבא בתור" (docs/design/screens.md §1): the [time] in large type with its [day] under it ("היום", "מחר"),
  * the text, and what it is ([kind]: "תזכורת", "תזכורת חוזרת", "שעון מעורר", "יומן"). An event that starts within the
- * hour says in how many minutes ([minutesAway]: "יומן · בעוד 19 דק׳"), and [event] opens it in the calendar app.
+ * hour says in how many minutes ([minutesAway]: "יומן · בעוד 19 דק׳"), and [event] opens it in the calendar app. A
+ * reminder has the time it is set to ([at], epoch ms), which is what "done" marks.
  */
 @Immutable
 data class UpcomingItem(
@@ -44,6 +45,7 @@ data class UpcomingItem(
     val overdue: Boolean,
     val minutesAway: Long? = null,
     val event: CalendarEventRef? = null,
+    val at: Long? = null,
 ) {
     val repeating: Boolean get() = kind == UpcomingKind.REPEATING
 }
@@ -121,10 +123,11 @@ data class HomeUiState(
     /** The zmanim chip, as set in settings; null when it is off or there is nothing to show. */
     val zmanChip: ZmanChip? = null,
     val upcoming: List<UpcomingItem> = emptyList(),
-    val lists: List<ListSummary> = emptyList(),
-    /** The open items' texts by list id, for each card's items line (the design review, D18). */
-    val listItems: Map<Long, List<String>> = emptyMap(),
+    /** The notes and the lists together, the pinned ones first and then by their last change, a few of them. */
     val notes: List<Note> = emptyList(),
+    /** The rows of the lists by the note's id, for their cards. */
+    val noteItems: Map<Long, List<NoteItem>> = emptyMap(),
+    /** How many notes there are that are not lists. */
     val notesCount: Int = 0,
     val pendingReminders: Int = 0,
     /** Open reminders due today, for "נתונים" (U20). */
@@ -170,12 +173,11 @@ data class HomeUiState(
             zone: ZoneId,
             words: HebrewDates.DayWords,
             reminders: List<Reminder>,
-            lists: List<ListSummary>,
             notes: List<Note>,
             device: DeviceSnapshot,
             hebrewDate: String = HebrewDates.hebrewHeader(HebrewDates.dayInfo(now, zone)),
             zmanChip: ZmanChip? = null,
-            listItems: Map<Long, List<String>> = emptyMap(),
+            noteItems: Map<Long, List<NoteItem>> = emptyMap(),
             events: List<CalendarEntry> = emptyList(),
         ): HomeUiState = HomeUiState(
             greeting = HebrewDates.greeting(now.toLocalTime()),
@@ -184,18 +186,18 @@ data class HomeUiState(
             device = device,
             zmanChip = zmanChip,
             upcoming = upcoming(now, zone, words, reminders, device.nextAlarmAt, events),
-
-            lists = lists,
-            listItems = listItems,
             notes = notes.take(NOTES_LIMIT),
-            notesCount = notes.size,
+            noteItems = noteItems,
+            notesCount = notes.count { !it.checklist },
             pendingReminders = reminders.size,
             remindersToday = reminders.count { reminder ->
                 !reminder.done &&
                     Instant.ofEpochMilli(reminder.triggerAt).atZone(zone).toLocalDate() == now.toLocalDate()
             },
             dafYomi = runCatching { DafYomi.of(now.toLocalDate()) }.getOrNull(),
-            openListItems = lists.sumOf { it.total - it.doneCount },
+            openListItems = notes.filter {
+                it.checklist
+            }.sumOf { list -> noteItems[list.id].orEmpty().count { !it.done } },
             loading = false,
         )
 
@@ -222,7 +224,8 @@ data class HomeUiState(
             val rows = reminders.map { r ->
                 val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(r.triggerAt), zone)
                 val repeating = r.repeat != io.github.efrul.ozersheli.data.model.ReminderRepeat.NONE
-                at to item(r.id, at, r.text, if (repeating) UpcomingKind.REPEATING else UpcomingKind.REMINDER)
+                val kind = if (repeating) UpcomingKind.REPEATING else UpcomingKind.REMINDER
+                at to item(r.id, at, r.text, kind).copy(at = r.triggerAt)
             } + events.filter { !it.allDay && it.start.isAfter(now) }.map { e ->
                 // Rounded up: 19 minutes and a half is "בעוד 20 דק׳", and half a minute "בעוד דקה".
                 val minutes = (Duration.between(now, e.start).seconds + 59) / 60

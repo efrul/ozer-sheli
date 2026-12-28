@@ -202,7 +202,11 @@ object Values {
         Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(\\[u-ca=[a-z]+])?$")
     private val datePattern = Regex("^\\d{4}-\\d{2}-\\d{2}(\\[u-ca=[a-z]+])?$")
 
-    fun parseTime(text: String): LocalTime? = if (text.length in 4..8) ParamValues.parseTime(text) else null
+    /** The letters of "08:00/20:00", an hour of an `as_said` param. */
+    private const val MOST_IN_TIME = 11
+
+    /** An hour, or the first of two ("08:00/20:00"). */
+    fun parseTime(text: String): LocalTime? = if (text.length in 4..MOST_IN_TIME) ParamValues.parseTime(text) else null
 
     fun parseDate(text: String): LocalDate? = ParamValues.withoutCalendar(text).takeIf { datePattern.matches(text) }
         ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }

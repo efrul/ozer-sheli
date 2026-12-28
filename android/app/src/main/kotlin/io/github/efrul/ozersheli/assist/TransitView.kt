@@ -487,7 +487,7 @@ internal fun StopView(
                         )
                     },
                     trailing = {
-                        Text(line.first, style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold))
+                        SoonText(line.first)
                         if (line.call != null) {
                             CallButton(
                                 stringResource(R.string.stop_call_line, line.line),
@@ -500,6 +500,22 @@ internal fun StopView(
                 )
             }
         }
+    }
+}
+
+/** "4 דק׳", or the time of one that is not today with its day above it: side by side they left the direction no room. */
+@Composable
+private fun SoonText(text: String) {
+    val time = text.substringAfterLast(' ').takeIf { ':' in it && it != text }
+    Column(horizontalAlignment = Alignment.End) {
+        if (time != null) {
+            Text(
+                text = text.removeSuffix(time).trim(),
+                style = rowDetailStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(time ?: text, style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold))
     }
 }
 

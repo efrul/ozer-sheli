@@ -2,6 +2,7 @@
 
 package io.github.efrul.ozersheli.ui.common
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,12 +23,17 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -38,12 +44,16 @@ import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.designsystem.R as DsR
 
 /**
  * A panel that comes up from the bottom over a screen, to pick or to review something (docs/design/README.md, "גיליונות"):
  * across the whole width, half the screen at first when it is long, dragged up to all of it and down to close.
  * [footer] stays at the bottom while the content scrolls, and [onBack] goes back from its second step to the first. A
  * content with a lazy list of its own does the scrolling itself, and says so by [scrolls].
+ *
+ * With something in it that would be lost, a touch outside, a drag down and "back" do not close it: they call [asks],
+ * which asks whether to keep it ([LeaveDialog]).
  */
 @Composable
 fun Panel(
@@ -55,17 +65,22 @@ fun Panel(
     onBack: (() -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     scrolls: Boolean = false,
+    asks: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val ask by rememberUpdatedState(asks)
+    // One function for as long as the panel is open: with another one the sheet would come up anew.
+    val mayMove = remember { { to: SheetValue -> to != SheetValue.Hidden || ask?.invoke() == null } }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = full),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = full, confirmValueChange = mayMove),
         shape = RoundedCornerShape(topStart = PANEL_CORNER, topEnd = PANEL_CORNER),
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = { PanelHandle() },
     ) {
+        BackHandler(enabled = asks != null) { ask?.invoke() }
         if (title != null) PanelTitle(title, detail, onBack = onBack)
         Column(
             modifier = Modifier
@@ -81,8 +96,10 @@ fun Panel(
 
 @Composable
 private fun PanelHandle() {
+    val name = stringResource(DsR.string.ds_sheet_handle)
     Box(
         Modifier
+            .semantics { contentDescription = name }
             .fillMaxWidth()
             .heightIn(min = 26.dp),
         contentAlignment = Alignment.Center,

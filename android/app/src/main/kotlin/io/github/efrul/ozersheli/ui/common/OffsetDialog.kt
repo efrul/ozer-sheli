@@ -57,13 +57,15 @@ data class OffsetNote(val text: String, val possible: Boolean = true)
  * Asks for any time before or after another one, for whoever the ready choices do not suit: a number, minutes or hours,
  * before or after, as a calendar app asks for a notification. It starts from [before], in minutes (negative for after),
  * and answers with the same; [note] is said under it. Why a number is too big is said right under the number, where the
- * keyboard of a small phone does not cover it.
+ * keyboard of a small phone does not cover it. With [onlyAfter] or [onlyBefore] there is no side to choose.
  */
 @Composable
 fun OffsetDialog(
     before: Int,
     onBefore: (Int) -> Unit,
     onDismiss: () -> Unit,
+    onlyAfter: Boolean = false,
+    onlyBefore: Boolean = false,
     note: (before: Int) -> OffsetNote? = { null },
 ) {
     val start = abs(before).takeIf { it > 0 } ?: START_MINUTES
@@ -73,7 +75,7 @@ fun OffsetDialog(
         val text = (if (hours) start / HOUR else start).toString()
         mutableStateOf(TextFieldValue(text, TextRange(0, text.length)))
     }
-    var after by rememberSaveable { mutableStateOf(before < 0) }
+    var after by rememberSaveable { mutableStateOf(onlyAfter || (before < 0 && !onlyBefore)) }
     val minutes = (number.text.toIntOrNull() ?: 0) * if (hours) HOUR else 1
     val chosen = if (after) -minutes else minutes
     val tooFar = minutes > MOST_MINUTES
@@ -128,8 +130,10 @@ fun OffsetDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                SideChoice(listOf(false, true), after, { after = it }, Modifier.fillMaxWidth(), track) {
-                    stringResource(if (it) R.string.offset_side_after else R.string.offset_side_before)
+                if (!onlyAfter && !onlyBefore) {
+                    SideChoice(listOf(false, true), after, { after = it }, Modifier.fillMaxWidth(), track) {
+                        stringResource(if (it) R.string.offset_side_after else R.string.offset_side_before)
+                    }
                 }
                 if (said != null) {
                     Text(

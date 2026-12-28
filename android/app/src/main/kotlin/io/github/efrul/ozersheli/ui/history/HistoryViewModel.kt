@@ -36,8 +36,12 @@ class HistoryViewModel(private val graph: AppGraph) : ViewModel() {
         HistoryUiState.build(entries, LocalDate.now(graph.clock), graph.clock.zone, words, assistant.historyEnabled)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryUiState())
 
-    fun delete(id: Long) {
-        viewModelScope.launch { graph.history.delete(id) }
+    /** Deletes request [id]; [onDeleted] then gets what brings it back, also after the screen was left. */
+    fun delete(id: Long, onDeleted: (undo: () -> Unit) -> Unit) {
+        viewModelScope.launch {
+            val entry = graph.history.delete(id) ?: return@launch
+            onDeleted { graph.appScope.launch { graph.history.restore(entry) } }
+        }
     }
 
     fun clear() {

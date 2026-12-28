@@ -229,7 +229,9 @@ class PackValidator(
                 error("engine-feature", root.key("engine"), message)
             }
             // An older engine reads a lone app slot as text, and the template takes any short request.
-            val onlyApp = pack.tools.any { tool -> tool.hebrewSentences.any { isOnlyAppSlot(it, tool) } }
+            val onlyApp = pack.tools.any { tool ->
+                tool.hebrewSentences.any { onlyName(it, tool)?.type == ParamType.APP }
+            }
             if (onlyApp && ONLY_APP_SINCE > lowest) {
                 val message = "a template that is only an app slot (\"{app}\") came in engine $ONLY_APP_SINCE; an " +
                     "older one reads it as text that takes any short request. Start the range at \">=$ONLY_APP_SINCE\""
@@ -257,10 +259,33 @@ class PackValidator(
                     "`known` came in engine $KNOWN_SINCE; an older one refuses the pack. Start the range at " +
                         "\">=$KNOWN_SINCE\""
                 error("engine-feature", root.key("engine"), message)
+            } else if (NAMES_SINCE > lowest) {
+                // The kinds of names that came later: an engine between the two refuses the value.
+                val kinds = pack.tools.flatMap { tool -> tool.params.values.mapNotNull { it.known } } +
+                    pack.lists.values.flatMap { items -> items.mapNotNull { it.known } }
+                val names = kinds.filterNot { it in FIRST_KNOWN }.map { "`known: ${it.name.lowercase()}`" } +
+                    pack.tools.filter { tool -> tool.params.values.any { it.knownOnly } }.map { "`known_only`" }
+                if (names.isNotEmpty()) {
+                    val message = "${names.distinct().sorted().joinToString(", ")} came in engine $NAMES_SINCE; an " +
+                        "older one refuses the pack. Start the range at \">=$NAMES_SINCE\""
+                    error("engine-feature", root.key("engine"), message)
+                }
             }
-            if (pack.tools.any { tool -> tool.params.values.any { it.asSaid } } && AS_SAID_SINCE > lowest) {
+            val asSaid = pack.tools.flatMap { tool -> tool.params.values.filter { it.asSaid }.map { it.type } }
+            if (asSaid.isNotEmpty() && AS_SAID_SINCE > lowest) {
                 val message = "`as_said` came in engine $AS_SAID_SINCE; an older one refuses the pack. Start the " +
                     "range at \">=$AS_SAID_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            } else if (asSaid.any { it in LATER_AS_SAID_TYPES } && LATER_AS_SAID_SINCE > lowest) {
+                val message = "`as_said` of a time or of weekdays came in engine $LATER_AS_SAID_SINCE; an older one " +
+                    "reads the value as if it were not there. Start the range at \">=$LATER_AS_SAID_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
+            val counted = patterns.any { SentenceSyntax.analyze(it).counted.isNotEmpty() }
+            if (counted && DIGITS_SINCE > lowest) {
+                val message =
+                    "a number of so many digits (\"{code:4-6}\") came in engine $DIGITS_SINCE; an older one " +
+                        "refuses the pack. Start the range at \">=$DIGITS_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
             val heads = pack.tools.any { tool ->
@@ -269,6 +294,15 @@ class PackValidator(
             if (heads && HEADS_SINCE > lowest) {
                 val message = "a text that starts with given words (\"{title:event_noun}\") came in engine " +
                     "$HEADS_SINCE; an older one refuses the pack. Start the range at \">=$HEADS_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
+            val placeHeads = pack.tools.any { tool ->
+                tool.hebrewSentences.flatMap { SentenceSyntax.analyze(it).heads }
+                    .any { (slot, _) -> tool.params[slot]?.type == ParamType.PLACE }
+            }
+            if (placeHeads && !(HEADS_SINCE > lowest) && PLACE_HEADS_SINCE > lowest) {
+                val message = "a place that starts with given words came in engine $PLACE_HEADS_SINCE; an older one " +
+                    "refuses the pack. Start the range at \">=$PLACE_HEADS_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
             if (pack.tools.any { it.phrasings.isNotEmpty() } && PHRASINGS_SINCE > lowest) {
@@ -662,11 +696,18 @@ class PackValidator(
                         "`prefer: ${prefer.name.lowercase()}` only affects time and datetime params",
                     )
                 }
-                if (spec.known != null && spec.type != ParamType.TEXT) {
-                    warning("param", at.key("known"), "`known` only affects text params")
+                if (spec.known != null && spec.type !in spec.known.paramTypes) {
+                    val types = spec.known.paramTypes.joinToString(" or ") { it.name.lowercase() }
+                    val message = "`known: ${spec.known.name.lowercase()}` is of a param of type $types"
+                    warning("param", at.key("known"), message)
                 }
-                if (spec.asSaid && spec.type != ParamType.DATETIME && spec.type != ParamType.TEXT) {
-                    warning("param", at.key("as_said"), "`as_said` only affects datetime and text params")
+                // An app is one of the installed ones without saying so.
+                if (spec.knownOnly && spec.known == null && spec.type != ParamType.APP) {
+                    error("param", at.key("known_only"), "`known_only` needs `known`, the names the value is one of")
+                }
+                if (spec.asSaid && spec.type !in AS_SAID_TYPES) {
+                    val message = "`as_said` only affects datetime, time, text and weekdays params"
+                    warning("param", at.key("as_said"), message)
                 }
                 if (spec.required && spec.default != null) {
                     warning("param", at.key("default"), "a required param with a default is never asked")
@@ -766,8 +807,13 @@ class PackValidator(
                     p.undefinedName(at, "undefined rule <$rule> (define it in `lexicon.he.rules` or nlu-data/he)", id)
                 }
                 for ((slot, rule) in analysis.heads) {
-                    if (tool.params[slot]?.type?.let { it != ParamType.TEXT } == true) {
-                        error("sentence-slot", at, "{$slot:$rule}: only a text starts with given words")
+                    if (tool.params[slot]?.type?.let { it != ParamType.TEXT && it != ParamType.PLACE } == true) {
+                        error("sentence-slot", at, "{$slot:$rule}: only a text or a place starts with given words")
+                    }
+                }
+                for (slot in analysis.counted) {
+                    if (tool.params[slot]?.type?.let { it != ParamType.INTEGER } == true) {
+                        error("sentence-slot", at, "{$slot}: only an integer has a number of digits")
                     }
                 }
                 checkFreeText(analysis, at)
@@ -794,7 +840,9 @@ class PackValidator(
             val slots = analysis.minimalPathSlots ?: return
             if (slots.isEmpty()) {
                 error("sentence-free-text", at, "the sentence can match empty input")
-            } else if (slots.size == 1 && tool.params[slots[0]]?.type == ParamType.TEXT) {
+            } else if (slots.size == 1 &&
+                tool.params[slots[0]]?.let { it.type == ParamType.TEXT && it.known == null } == true
+            ) {
                 val message = "the sentence can be only the free-text slot {${slots[0]}}, which would catch anything"
                 error("sentence-free-text", at, message)
             }
@@ -898,7 +946,7 @@ class PackValidator(
         private val ROWS_SINCE = SemVer(0, 5, 0)
 
         /** A tool's `ask` (§5.11). */
-        private val ASK_SINCE = SemVer(0, 5, 0)
+        private val ASK_SINCE = SemVer(0, 6, 0)
 
         /** The engine that knows `prefer: calendar` on a date param (stage1-rules §4, U24). */
         private val CALENDAR_SINCE = SemVer(0, 5, 0)
@@ -906,14 +954,32 @@ class PackValidator(
         /** The engine that knows a param's `known`. */
         private val KNOWN_SINCE = SemVer(0, 5, 0)
 
+        /** The kinds of names that came with `known`; the others, and `known_only`, came in [NAMES_SINCE]. */
+        private val FIRST_KNOWN = setOf(KnownKind.AUTOMATIONS, KnownKind.PLACES)
+
+        private val NAMES_SINCE = SemVer(0, 6, 0)
+
+        /** The types of a param that `as_said` changes. */
+        private val AS_SAID_TYPES = setOf(ParamType.DATETIME, ParamType.TIME, ParamType.TEXT, ParamType.WEEKDAYS)
+
         /** The engine that knows a param's `as_said`. */
         private val AS_SAID_SINCE = SemVer(0, 5, 0)
+
+        /** The types whose `as_said` came later, and the engine that knows it. */
+        private val LATER_AS_SAID_TYPES = setOf(ParamType.TIME, ParamType.WEEKDAYS)
+        private val LATER_AS_SAID_SINCE = SemVer(0, 6, 0)
 
         /** The engine that knows a text that starts with given words, "{title:event_noun}". */
         private val HEADS_SINCE = SemVer(0, 5, 0)
 
+        /** The engine that knows a place that starts with given words. */
+        private val PLACE_HEADS_SINCE = SemVer(0, 6, 0)
+
         /** The engine that knows the mark of what must be said in a sentence (stage1-rules §2.5). */
         private val SAID_SINCE = SemVer(0, 5, 0)
+
+        /** The engine that knows a number of so many digits in a sentence, "{code:4-6}". */
+        private val DIGITS_SINCE = SemVer(0, 6, 0)
 
         /** The engine that knows a tool's `phrasings`. */
         private val PHRASINGS_SINCE = SemVer(0, 6, 0)
@@ -923,10 +989,10 @@ class PackValidator(
 
         private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)!?\}\s*$""")
 
-        /** Whether [template] is one slot of [tool] alone, and that slot is an app. */
-        fun isOnlyAppSlot(template: String, tool: Tool): Boolean {
-            val name = LONE_SLOT.find(template)?.groupValues?.get(1) ?: return false
-            return tool.params[name]?.type == ParamType.APP
+        /** The param of [tool] that [template] is alone, when it is of names the device knows: an app, or `known`. */
+        fun onlyName(template: String, tool: Tool): ParamSpec? {
+            val name = LONE_SLOT.find(template)?.groupValues?.get(1) ?: return null
+            return tool.params[name]?.takeIf { it.type == ParamType.APP || it.known != null }
         }
 
         /** Pack ids under this prefix belong to the project (docs/skills-system/authoring.md). */

@@ -393,12 +393,12 @@
 {"id": "old-v-app_open-הפעל-impm-393", "text": "הפעל את יוטיוב", "tool": "apps.open", "tags": ["masc"]}
 {"id": "old-v-app_open-הפעל-impm-394", "text": "הפעל את ספוטיפיי", "tool": "apps.open", "tags": ["masc"]}
 {"id": "old-v-app_open-הפעל-impf-395", "text": "הפעילי את ספוטיפיי", "tool": "apps.open", "tags": ["fem"]}
-{"id": "old-v-app_open-הפעל-impf-396", "text": "הפעילי טלגרם", "tool": "apps.open", "tags": ["fem"]}
-{"id": "old-v-app_open-הפעל-futm-397", "text": "תפעיל טלגרם", "tool": "apps.open", "tags": ["masc"]}
+{"id": "old-v-app_open-הפעל-impf-396", "text": "הפעילי טלגרם", "tool": "apps.start", "tags": ["fem"]}
+{"id": "old-v-app_open-הפעל-futm-397", "text": "תפעיל טלגרם", "tool": "apps.start", "tags": ["masc"]}
 {"id": "old-v-app_open-הפעל-futm-398", "text": "תפעיל את כרום", "tool": "apps.open", "tags": ["masc"]}
 {"id": "old-v-app_open-הפעל-futf-399", "text": "תפעילי את כרום", "tool": "apps.open", "tags": ["fem"]}
-{"id": "old-v-app_open-הפעל-futf-400", "text": "תפעילי וואטסאפ", "tool": "apps.open", "tags": ["fem"]}
-{"id": "old-v-app_open-הפעל-futpl-401", "text": "תפעילו וואטסאפ", "tool": "apps.open", "tags": ["plural"]}
+{"id": "old-v-app_open-הפעל-futf-400", "text": "תפעילי וואטסאפ", "tool": "apps.start", "tags": ["fem"]}
+{"id": "old-v-app_open-הפעל-futpl-401", "text": "תפעילו וואטסאפ", "tool": "apps.start", "tags": ["plural"]}
 {"id": "old-v-app_open-הפעל-futpl-402", "text": "תפעילו את יוטיוב", "tool": "apps.open", "tags": ["plural"]}
 {"id": "old-v-app_open-הפעל-inf-403", "text": "אני צריכה להפעיל את יוטיוב", "tool": "apps.open", "tags": ["infinitive", "polite"]}
 {"id": "old-v-app_open-הפעל-inf-404", "text": "תוכלי להפעיל את ספוטיפיי", "tool": "apps.open", "tags": ["infinitive", "polite"]}
@@ -1122,18 +1122,18 @@
 {"id": "old-v-oos-הנמך-futpl-1122", "text": "תנמיכו את החימום", "tool": null, "tags": ["plural", "out-of-scope"]}
 {"id": "old-v-oos-הנמך-inf-1123", "text": "אני צריכה להנמיך את החימום", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
 {"id": "old-v-oos-הנמך-inf-1124", "text": "תוכלי להנמיך את המזגן", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
-{"id": "old-v-oos-הזמן-impm-1125", "text": "הזמן מונית", "tool": null, "tags": ["masc", "out-of-scope"]}
+{"id": "old-v-oos-הזמן-impm-1125", "text": "הזמן מונית", "tool": "taxi.open", "tags": ["masc"]}
 {"id": "old-v-oos-הזמן-impm-1126", "text": "הזמן פיצה", "tool": null, "tags": ["masc", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-impf-1127", "text": "הזמיני פיצה", "tool": null, "tags": ["fem", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-impf-1128", "text": "הזמיני לי שולחן במסעדה", "tool": null, "tags": ["fem", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-futm-1129", "text": "תזמין לי שולחן במסעדה", "tool": null, "tags": ["masc", "out-of-scope"]}
-{"id": "old-v-oos-הזמן-futm-1130", "text": "תזמין מונית", "tool": null, "tags": ["masc", "out-of-scope"]}
-{"id": "old-v-oos-הזמן-futf-1131", "text": "תזמיני מונית", "tool": null, "tags": ["fem", "out-of-scope"]}
+{"id": "old-v-oos-הזמן-futm-1130", "text": "תזמין מונית", "tool": "taxi.open", "tags": ["masc"]}
+{"id": "old-v-oos-הזמן-futf-1131", "text": "תזמיני מונית", "tool": "taxi.open", "tags": ["fem"]}
 {"id": "old-v-oos-הזמן-futf-1132", "text": "תזמיני פיצה", "tool": null, "tags": ["fem", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-futpl-1133", "text": "תזמינו פיצה", "tool": null, "tags": ["plural", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-futpl-1134", "text": "תזמינו לי שולחן במסעדה", "tool": null, "tags": ["plural", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-inf-1135", "text": "אפשר להזמין לי שולחן במסעדה", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
-{"id": "old-v-oos-הזמן-inf-1136", "text": "אפשר להזמין מונית", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
+{"id": "old-v-oos-הזמן-inf-1136", "text": "אפשר להזמין מונית", "tool": "taxi.open", "tags": ["infinitive", "polite"]}
 {"id": "old-v-oos-קנה-impm-1137", "text": "קנה כרטיס לרכבת", "tool": null, "tags": ["masc", "out-of-scope"]}
 {"id": "old-v-oos-קנה-impm-1138", "text": "קנה לי נעליים", "tool": null, "tags": ["masc", "out-of-scope"]}
 {"id": "old-v-oos-קנה-impf-1139", "text": "קני לי נעליים", "tool": null, "tags": ["fem", "out-of-scope"]}
@@ -2364,18 +2364,18 @@
 {"id": "old-w-oos-כבה-futpl-2376", "text": "תכבו את התנור בבקשה", "tool": null, "tags": ["plural", "out-of-scope"]}
 {"id": "old-w-oos-כבה-inf-2377", "text": "אפשר לכבות את התנור בבקשה", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
 {"id": "old-w-oos-כבה-inf-2378", "text": "אני צריכה לכבות את הטלוויזיה", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
-{"id": "old-w-oos-שלח-impm-2379", "text": "שלח מייל לדני", "tool": null, "tags": ["masc", "out-of-scope"]}
+{"id": "old-w-oos-שלח-impm-2379", "text": "שלח מייל לדני", "tool": "mail.write", "tags": ["masc"]}
 {"id": "old-w-oos-שלח-impm-2380", "text": "שלח פקס למשרד", "tool": null, "tags": ["masc", "out-of-scope"]}
 {"id": "old-w-oos-שלח-impf-2381", "text": "שלחי פקס למשרד", "tool": null, "tags": ["fem", "out-of-scope"]}
 {"id": "old-w-oos-שלח-impf-2382", "text": "שלחי חבילה לאמא", "tool": null, "tags": ["fem", "out-of-scope"]}
 {"id": "old-w-oos-שלח-futm-2383", "text": "תשלח חבילה לאמא", "tool": null, "tags": ["masc", "out-of-scope"]}
-{"id": "old-w-oos-שלח-futm-2384", "text": "תשלח מייל לדני", "tool": null, "tags": ["masc", "out-of-scope"]}
-{"id": "old-w-oos-שלח-futf-2385", "text": "תשלחי מייל לדני", "tool": null, "tags": ["fem", "out-of-scope"]}
+{"id": "old-w-oos-שלח-futm-2384", "text": "תשלח מייל לדני", "tool": "mail.write", "tags": ["masc"]}
+{"id": "old-w-oos-שלח-futf-2385", "text": "תשלחי מייל לדני", "tool": "mail.write", "tags": ["fem"]}
 {"id": "old-w-oos-שלח-futf-2386", "text": "תשלחי פקס למשרד", "tool": null, "tags": ["fem", "out-of-scope"]}
 {"id": "old-w-oos-שלח-futpl-2387", "text": "תשלחו פקס למשרד", "tool": null, "tags": ["plural", "out-of-scope"]}
 {"id": "old-w-oos-שלח-futpl-2388", "text": "תשלחו חבילה לאמא", "tool": null, "tags": ["plural", "out-of-scope"]}
 {"id": "old-w-oos-שלח-inf-2389", "text": "תוכלי לשלוח חבילה לאמא", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
-{"id": "old-w-oos-שלח-inf-2390", "text": "אפשר בבקשה לשלוח מייל לדני", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
+{"id": "old-w-oos-שלח-inf-2390", "text": "אפשר בבקשה לשלוח מייל לדני", "tool": "mail.write", "tags": ["infinitive", "polite"]}
 {"id": "old-w-oos-הזמן-impm-2391", "text": "הזמן כרטיסים לסרט", "tool": null, "tags": ["masc", "out-of-scope"]}
 {"id": "old-w-oos-הזמן-impm-2392", "text": "הזמן לי מקום במלון", "tool": null, "tags": ["masc", "out-of-scope"]}
 {"id": "old-w-oos-הזמן-impf-2393", "text": "הזמיני לי מקום במלון", "tool": null, "tags": ["fem", "out-of-scope"]}

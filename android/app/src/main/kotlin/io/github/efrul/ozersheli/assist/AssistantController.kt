@@ -1,12 +1,16 @@
 package io.github.efrul.ozersheli.assist
 
+import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.nlu.HeardFix
+import io.github.efrul.ozersheli.nlu.HeardWords
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
@@ -83,6 +87,8 @@ class AssistantController(
      * request as usual.
      */
     private val byName: suspend (Request) -> Response? = { null },
+    /** The personal hearing fixes, which put right what was said and never what was typed (docs/platform/speech.md §5.2). */
+    private val hearing: suspend () -> List<HeardFix> = { emptyList() },
 ) {
     private val mutableState = MutableStateFlow(AssistantUiState())
     val state: StateFlow<AssistantUiState> = mutableState.asStateFlow()
@@ -92,6 +98,9 @@ class AssistantController(
 
     private var job: Job? = null
     private var lastRequest: Request? = null
+
+    /** What [lastRequest] answers, the first request first: "תנגן את זהו זה" and then "תיקייה". Empty when it asks anew. */
+    private var before: List<Request> = emptyList()
 
     /** The action the card on screen answers, when it was one ([runPlan]): "נסו שוב" runs it again, not its name. */
     private var lastPlan: Pair<Plan, String>? = null
@@ -104,8 +113,17 @@ class AssistantController(
      */
     private var listenFor: String? = null
 
+    /** The [hearing] fixes, read again each time that the microphone opens. */
+    private var fixes: List<HeardFix> = emptyList()
+
+    /** The last request that was spoken, until another one is asked: what is typed next may put a word of it right. */
+    private var spoken: Request? = null
+
     /** The request the card on screen answers, for a host that runs it again elsewhere ([AccessHandoff]). */
     val lastAsked: Request? get() = lastRequest
+
+    /** What the answer on the sheet waits to be confirmed with ([Response.NeedsConfirmation.token]). */
+    val waitingToken: String? get() = state.value.result?.token
 
     /**
      * Whether the card can be seen, for a host that goes on living behind another screen or app: the microphone does
@@ -180,6 +198,7 @@ class AssistantController(
             )
         }
         scope.launch {
+            fixes = orElse(fixes) { hearing() }
             val words = orElse(emptyList()) { biasing() }
             if (state.value.phase == AssistantPhase.LISTENING) mic.start(words, ::onSpeech)
         }
@@ -248,6 +267,7 @@ class AssistantController(
     fun show(answer: ShownAnswer) {
         reset()
         lastRequest = answer.request
+        before = emptyList()
         lastPlan = null
         mutableState.value = answer.state
     }
@@ -305,7 +325,48 @@ class AssistantController(
      */
     fun rerun(request: Request? = lastRequest) {
         val again = request ?: return
-        submit(again.copy(now = LocalDateTime.now(clock)))
+        val answered = if (again === lastRequest) before else emptyList()
+        afterPart {
+            val now = LocalDateTime.now(clock)
+            if (answered.isEmpty()) submit(again.copy(now = now)) else answerAgain(answered, again.copy(now = now))
+        }
+    }
+
+    /** Asks [answered] again as of now, and answers the last question with [last]: alone it would be another request. */
+    private fun answerAgain(answered: List<Request>, last: Request) {
+        lastRequest = last
+        lastPlan = null
+        before = answered
+        runEngine(last) {
+            var response: Response? = null
+            for (request in answered + last) {
+                // One that needs no more answers did what was asked.
+                if (response != null && response !is Response.NeedsInput) break
+                response = engine.handle(request.copy(now = last.now))
+            }
+            checkNotNull(response)
+        }
+    }
+
+    /**
+     * [again], once what was done before the rest failed is taken back, so that it is not done twice. When it cannot be,
+     * the request opens in the keyboard, to leave it out.
+     */
+    private fun afterPart(again: () -> Unit) {
+        val result = state.value.result
+        when {
+            result?.partly != true -> again()
+
+            ResultAction.UNDO !in result.actions -> edit()
+
+            else -> {
+                job?.cancel()
+                job = scope.launch {
+                    undoQuietly()
+                    again()
+                }
+            }
+        }
     }
 
     /**
@@ -337,7 +398,7 @@ class AssistantController(
                 when {
                     again == null -> startListening()
                     state.value.phase == AssistantPhase.THINKING -> Unit
-                    plan != null -> runPlan(plan.first, plan.second, again.source)
+                    plan != null -> afterPart { runPlan(plan.first, plan.second, again.source) }
                     else -> rerun(again)
                 }
             }
@@ -351,17 +412,24 @@ class AssistantController(
             ResultAction.EDIT -> edit()
 
             ResultAction.OPEN,
+            ResultAction.EDIT_AUTOMATION,
             ResultAction.SPEECH_SETTINGS,
+            ResultAction.PLACES,
             ResultAction.GRANT_MIC,
             ResultAction.GRANT_CONTACTS,
             ResultAction.GRANT_CALENDAR,
             ResultAction.GRANT_CALL_LOG,
             ResultAction.GRANT_LOCATION,
             ResultAction.GRANT_PHONE,
+            ResultAction.GRANT_END_CALL,
             ResultAction.GRANT_BLUETOOTH,
             ResultAction.GRANT_MUSIC,
+            ResultAction.GRANT_PHOTOS,
+            ResultAction.GRANT_VIDEOS,
             ResultAction.GRANT_BACKGROUND_LOCATION,
+            ResultAction.GRANT_PHONE_STATE,
             ResultAction.NOTIFICATION_ACCESS,
+            ResultAction.USAGE_ACCESS,
             ResultAction.UNLOCK,
             -> return false
         }
@@ -377,16 +445,19 @@ class AssistantController(
         val undo = state.value.result?.actions?.contains(ResultAction.UNDO) == true
         job?.cancel()
         job = scope.launch {
-            if (undo) {
-                try {
-                    engine.undo()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // The keyboard still opens with the request.
-                }
-            }
+            if (undo) undoQuietly()
             startTyping(text)
+        }
+    }
+
+    /** Takes back what was done, and goes on also when it did not work. */
+    private suspend fun undoQuietly() {
+        try {
+            engine.undo()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The request still opens, or runs again.
         }
     }
 
@@ -398,7 +469,7 @@ class AssistantController(
 
     private fun onSpeech(event: SpeechEvent) {
         when (event) {
-            SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended -> Unit
+            SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended, is SpeechEvent.Piece -> Unit
 
             is SpeechEvent.Level -> mutableLevel.value = event.value
 
@@ -406,9 +477,9 @@ class AssistantController(
 
             is SpeechEvent.Final -> {
                 mutableLevel.value = 0f
-                submit(
-                    request(event.hypotheses.first(), InputSource.VOICE).copy(alternatives = event.hypotheses.drop(1)),
-                )
+                // What was heard as it is stays the last guess, for a word that was meant this time.
+                val said = (event.hypotheses.map { HeardWords.fix(it, fixes) } + event.hypotheses.first()).distinct()
+                submit(request(said.first(), InputSource.VOICE).copy(alternatives = said.drop(1)))
             }
 
             is SpeechEvent.Error -> if (event.error == SpeechError.NO_MATCH && state.value.result != null) {
@@ -425,19 +496,34 @@ class AssistantController(
         Request(text = text, source = source, now = LocalDateTime.now(clock), tool = listenFor)
 
     private fun submit(request: Request, back: AssistantUiState? = null) {
+        val answers = lastRequest.takeIf { mutableState.value.result?.awaitingAnswer == true }
+        before = if (answers == null) emptyList() else before + answers
         lastRequest = request
         lastPlan = null
         if (request.source == InputSource.VOICE) handsFree = true
         // The answer to a question is that question's, and what is said to one tool ("הכתבה") is that tool's, also when
         // it is the name of an action or a command of the user's own.
         val asked = mutableState.value.result?.awaitingAnswer == true || listenFor != null
-        runEngine(request, back = back) { (if (asked) null else byName(request)) ?: engine.handle(request) }
+        val fix = learned(request)
+        runEngine(request, back = back, learned = fix) {
+            (if (asked) null else byName(request)) ?: engine.handle(request)
+        }
+    }
+
+    /** What [request] says that the one spoken right before it was heard wrong in, when it is typed ([HeardWords]). */
+    private fun learned(request: Request): HeardFix? {
+        val before = spoken
+        spoken = request.takeIf { it.source == InputSource.VOICE }
+        if (before == null || request.source != InputSource.TYPED) return null
+        val said = before.now?.plusMinutes(LEARN_MINUTES) ?: return null
+        return if (request.now?.isAfter(said) == true) null else HeardWords.difference(before.text, request.text)
     }
 
     /**
      * Runs [plan], an action's (ADR-0019), on the path of a request: [label] stands for the request on the card and in
      * history. A [quiet] run that is done shows nothing, since a switch shows its state on its own tile; one that asks
-     * first or fails shows its card as any request. [after] runs once the engine answered.
+     * first or fails shows its card as any request. [after] runs once the engine answered. A plan that was made to
+     * ask first says what it is about to do, and not only its [label].
      */
     fun runPlan(
         plan: Plan,
@@ -449,8 +535,9 @@ class AssistantController(
         val request = request(label, source)
         // "אישור" on a card that asks first shows the action's name as what was asked.
         lastRequest = request
+        before = emptyList()
         lastPlan = plan to label
-        runEngine(request, quiet, after) { engine.run(plan, label) }
+        runEngine(request, quiet, after) { engine.run(plan, ActionPlans.about(plan) ?: label) }
     }
 
     private fun runEngine(
@@ -458,6 +545,7 @@ class AssistantController(
         quiet: Boolean = false,
         after: () -> Unit = {},
         back: AssistantUiState? = null,
+        learned: HeardFix? = null,
         call: suspend () -> Response,
     ) {
         job?.cancel()
@@ -483,7 +571,7 @@ class AssistantController(
                 if (request != null) scope.launch { orElse(Unit) { onHandled(request, response) } }
                 return@launch
             }
-            val answer = response.toResultUi(otherLabel)
+            val answer = response.toResultUi(otherLabel).offering(learned?.takeIf { response.isUnderstood() })
             // An answer to a tapped row can go back to the card it was on, one card at a time.
             val shown = if (back == null) answer else answer.copy(actions = listOf(ResultAction.BACK) + answer.actions)
             mutableState.value = AssistantUiState(
@@ -499,6 +587,16 @@ class AssistantController(
             // With the voice off the question is only read, so its answer is listened to at once.
             if (!speak(response) { listenForAnswer(shown) }) listenForAnswer(shown)
         }
+    }
+
+    /** Whether the request was understood, so that a word that was put right in it is the right one. */
+    private fun Response.isUnderstood(): Boolean = this is Response.Done || this is Response.NeedsConfirmation
+
+    /** With a last chip that keeps [fix]: the request that does it, "אמרתי נועם, לא נועה". */
+    private fun ResultUi.offering(fix: HeardFix?): ResultUi {
+        if (fix == null) return this
+        val words = "אמרתי ${fix.meant}, לא ${fix.heard}"
+        return copy(chips = chips + ChipItem(words, OzerIcons.Mic, ChipKeys.say(words)))
     }
 
     /** Reads [response] aloud when "תשובה בקול" says so, and [then] goes on. False when there is nothing to say. */
@@ -526,5 +624,8 @@ class AssistantController(
 
     companion object {
         const val HELP_REQUEST = "עזרה"
+
+        /** How long after a request was spoken what is typed may put it right. */
+        private const val LEARN_MINUTES = 2L
     }
 }

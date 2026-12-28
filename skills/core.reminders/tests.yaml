@@ -1,0 +1,35 @@
+# Cross-tool tests for core.reminders: what is the reminder's, and what is another request.
+tests:
+  # What comes after the comma is the name of the reminder, also when it would be a request by itself.
+  - text: "תבטלו את התזכורת, להתקשר לרופא"
+    tool: reminders.cancel
+    params: { text: "להתקשר לרופא" }
+  - text: "תמחקי את התזכורת, תתקשרי לסבתא"
+    tool: reminders.cancel
+    params: { text: "תתקשרי לסבתא" }
+  - text: "תבטל את התזכורת ואז תתקשר לסבתא"
+    plan: { steps: [reminders.cancel, phone.call] }
+  - text: "תבטל את התזכורת ותדליק את הפנס"
+    plan: { steps: [reminders.cancel, torch.set] }
+  # Two things to do are two reminders when each has its own hour, and one when they share it.
+  - text: "תזכיר לי לקנות חלב בשמונה ולהתקשר לאמא בתשע"
+    tool: reminders.two_today
+  - text: "תזכיר לי מחר לקנות חלב ולהתקשר לאמא בתשע"
+    tool: reminders.create
+    params: { text: "לקנות חלב ולהתקשר לאמא" }
+  - text: "תזכירי לי מחר לקחת כדור בשמונה בערב ולנעול את הדלת בעשר"
+    tool: reminders.two
+    params: { text: "לקחת כדור", other: "לנעול את הדלת", at: "20:00", second: "22:00" }
+  - text: "תזכיר לי לקנות חלב ולהתקשר לאמא בתשע"
+    tool: reminders.create
+    params: { text: "לקנות חלב ולהתקשר לאמא" }
+  - text: "תזכיר לי מחר בבוקר לקנות חלב ולהתקשר לאמא"
+    tool: reminders.create
+    params: { text: "לקנות חלב ולהתקשר לאמא" }
+  # "עברי" says which month it is, and is not a word of the reminder.
+  - text: "תזכיר לי בט״ו בכל חודש עברי בתשע לברך"
+    tool: reminders.hebrew_monthly
+    params: { day: 15, text: "לברך", at: "09:00" }
+  - text: "תזכיר לי להפריש מעשר ב-10 בכל חודש עברי בשמונה בבוקר"
+    tool: reminders.hebrew_monthly
+    params: { day: 10, text: "להפריש מעשר", at: "08:00" }

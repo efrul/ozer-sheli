@@ -119,22 +119,29 @@ internal fun ColumnScope.ZmanForm(
         )
     }
     var opinion by remember { mutableStateOf(given.text("opinion") ?: OPINIONS.first().first) }
-    var asking by remember { mutableStateOf(false) }
+    // What was said to end another zman does not end this one.
+    val said = given.text("until")?.takeIf { given.text("event") == event.id }
+    var until by remember { mutableStateOf(said) }
+    // The one day that it was said for ("מחר בשקיעה"): shown for as long as it is there, and a tap takes it off.
+    var date by remember { mutableStateOf(given.text("date")) }
     val call = PlanCall(
         ZmanEvent.TRIGGER,
         // What this form does not ask about (days) goes on as it was said.
-        given - setOf("before", "lead", "after", "offset", "opinion") + ("event" to JsonPrimitive(event.id)) +
+        given - setOf("before", "lead", "after", "offset", "opinion", "until", "date") +
+            ("event" to JsonPrimitive(event.id)) +
+            date?.let { mapOf("date" to JsonPrimitive(it)) }.orEmpty() +
             when {
                 before > 0 -> mapOf("before" to JsonPrimitive(before))
                 before < 0 -> mapOf("after" to JsonPrimitive(-before))
                 else -> emptyMap()
             } +
-            if (event.twoOpinions) mapOf("opinion" to JsonPrimitive(opinion)) else emptyMap(),
+            (if (event.twoOpinions) mapOf("opinion" to JsonPrimitive(opinion)) else emptyMap()) +
+            until?.let { mapOf("until" to JsonPrimitive(it)) }.orEmpty(),
     )
-    Choices(BEFORE, before, { offsetText(it) }, more = {
-        val other = before !in BEFORE
-        FilterPill(if (other) offsetText(before) else stringResource(R.string.offset_other), other, { asking = true })
-    }) { before = it }
+    OffsetChoices(before, onBefore = { before = it })
+    date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { on ->
+        PillRow { FilterPill("${HebrewDates.weekday(on)}, ${HebrewDates.dayMonth(on)}", true, { date = null }) }
+    }
     if (event.twoOpinions) {
         Choices(
             OPINIONS.map {
@@ -146,13 +153,38 @@ internal fun ColumnScope.ZmanForm(
             opinion = it
         }
     }
+    // Until when it lasts, for a zman that another one ends, or the one that was said.
+    val ends = ZmanEvent.entries.filter { it.id == said || it.id == ENDS[event] }
+    if (ends.isNotEmpty()) {
+        Choices(
+            listOf(null) + ends,
+            ends.firstOrNull { it.id == until },
+            { end ->
+                if (end == null) {
+                    stringResource(R.string.until_none)
+                } else {
+                    stringResource(R.string.until_zman, stringResource(end.label))
+                }
+            },
+        ) { until = it?.id }
+    }
     Said(call, preview, once = false, onMade)
+}
+
+/** How long before a time of the day, in seconds and negative for after it: the ready ones, or any other. */
+@Composable
+internal fun OffsetChoices(before: Int, onBefore: (Int) -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    Choices(BEFORE, before, { offsetText(it) }, more = {
+        val other = before !in BEFORE
+        FilterPill(if (other) offsetText(before) else stringResource(R.string.offset_other), other, { asking = true })
+    }, onChoose = onBefore)
     if (asking) {
         OffsetDialog(
             before = before / MINUTE,
             onBefore = {
                 asking = false
-                before = it * MINUTE
+                onBefore(it * MINUTE)
             },
             onDismiss = { asking = false },
         )
@@ -165,3 +197,11 @@ private const val MINUTE = 60
 
 /** The ready times before a zman, in seconds as the trigger takes them; [OffsetDialog] asks for any other. */
 private val BEFORE = listOf(0, 15, 30, 60).map { it * MINUTE }
+
+/** What ends when another begins: a Shabbat, a fast, a night and a day. */
+private val ENDS = mapOf(
+    ZmanEvent.CANDLES to ZmanEvent.HAVDALAH.id,
+    ZmanEvent.FAST_START to ZmanEvent.FAST_END.id,
+    ZmanEvent.SUNSET to ZmanEvent.SUNRISE.id,
+    ZmanEvent.SUNRISE to ZmanEvent.SUNSET.id,
+)

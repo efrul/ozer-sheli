@@ -2,11 +2,15 @@ package io.github.efrul.ozersheli.engine
 
 import io.github.efrul.ozersheli.skills.BuiltinSpec
 import io.github.efrul.ozersheli.skills.InstalledPack
+import io.github.efrul.ozersheli.skills.LocalizedText
 import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamType
+import io.github.efrul.ozersheli.skills.RunSpec
 import io.github.efrul.ozersheli.skills.SkillRegistry
+import io.github.efrul.ozersheli.skills.Tool
 import io.github.efrul.ozersheli.skills.ToolKind
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -54,17 +58,22 @@ class AutomationsTest {
     private val silent = FakeBuiltin("trigger.silent")
     private val failing = FakeBuiltin("contacts.find") { BuiltinResult.fail("no permission") }
 
+    private val wait = FakeBuiltin("steps.wait") { args ->
+        BuiltinResult(pause = Duration.ofSeconds((args["duration"] as Number).toLong()))
+    }
+
     private val runner: AutomationRunner = run {
         val time = BuiltinSpec(
             "trigger.time.at",
             ToolKind.TRIGGER,
             params = mapOf("time" to ParamSpec(ParamType.TIME, required = true)),
         )
+        val waiting = BuiltinSpec("steps.wait", params = mapOf("duration" to ParamSpec(ParamType.DURATION)))
         val registry = SkillRegistry.build(
             listOf(InstalledPack(EngineFixtures.pack)),
-            builtins = EngineFixtures.specs + (time.id to time),
+            builtins = EngineFixtures.specs + (time.id to time) + (waiting.id to waiting),
         )
-        val builtins = listOf(clock, notes, batteryBelow, arrive, silent, failing).associateBy { it.id }
+        val builtins = listOf(clock, notes, batteryBelow, arrive, silent, failing, wait).associateBy { it.id }
         val invoker = ToolInvoker(registry, builtins, RecordingLauncher())
         AutomationRunner(invoker, PlanRunner(invoker))
     }
@@ -86,6 +95,130 @@ class AutomationsTest {
     )
 
     private fun at(text: String): ZonedDateTime = LocalDateTime.parse(text).atZone(israel)
+
+    private fun waiting(seconds: Int) = automation(
+        steps = """[ { "id": "s1", "call": "notes.create", "args": { "text": "קודם" } },
+            { "id": "w", "call": "steps.wait", "args": { "duration": $seconds } },
+            { "id": "s2", "call": "notes.create", "args": { "text": "אחרי {s1.text}: {trigger.text}" } } ]""",
+    )
+
+    @Test
+    fun `a short wait is part of the run`() = runTest {
+        val run = runner.fire(waiting(5), at("2026-12-16T07:00")).run
+        assertEquals(FireOutcome.RAN, run.outcome)
+        assertNull(run.later)
+        assertEquals(2, notes.calls.size)
+        assertEquals(5_000, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `the steps after a long wait are left for later, and read what was there before it`() = runTest {
+        val run = runner.fire(waiting(300), at("2026-12-16T07:00"), mapOf("text" to "כל יום ב-07:00")).run
+        assertEquals(FireOutcome.RAN, run.outcome)
+        assertEquals(1, notes.calls.size)
+        assertEquals(listOf(StepStatus.OK, StepStatus.OK, StepStatus.LATER), run.steps.map { it.status })
+        val later = run.later!!
+        assertEquals(Duration.ofMinutes(5), later.after)
+        assertEquals(listOf("s2"), later.plan.steps.map { it.id })
+
+        val rest = runner.resume("a1", later, at("2026-12-16T07:05"))
+        assertEquals(FireOutcome.RAN, rest.outcome)
+        assertEquals("כל יום ב-07:00", later.trigger?.get("text"))
+        assertTrue(notes.calls.last()["text"].toString().endsWith(": כל יום ב-07:00"), notes.calls.last().toString())
+        assertEquals(0, testScheduler.currentTime)
+    }
+
+    /** A ringer whose tool passes on only its `mode`, as `ringer.set` of the phone is. */
+    private class Ringer(var mode: String = "normal") : Builtin {
+        override val id = "ringer.set"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+            val before = mode
+            if (args["from"]?.let { it != before } == true) return BuiltinResult()
+            mode = args["mode"].toString()
+            return BuiltinResult(restore = Restore(id, mapOf("mode" to before, "from" to mode)), undo = {
+                mode = before
+            })
+        }
+    }
+
+    private object PutBack : Builtin {
+        override val id = "steps.restore"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext) = BuiltinResult(putsBack = true)
+    }
+
+    private val ringer = Ringer()
+    private val quiet = run {
+        val text = mapOf("mode" to ParamSpec(ParamType.TEXT))
+        val specs = listOf(
+            BuiltinSpec("ringer.set", params = text),
+            BuiltinSpec("steps.restore"),
+            BuiltinSpec("steps.wait", params = mapOf("duration" to ParamSpec(ParamType.DURATION))),
+        )
+        val tool = Tool(
+            id = "ringer.set",
+            kind = ToolKind.ACTION,
+            name = LocalizedText("צלצול"),
+            params = text,
+            run = RunSpec(builtin = "ringer.set", args = mapOf("mode" to JsonPrimitive("{mode}"))),
+        )
+        val pack = EngineFixtures.pack.copy(tools = listOf(tool))
+        val registry = SkillRegistry.build(listOf(InstalledPack(pack)), builtins = specs.associateBy { it.id })
+        val builtins = listOf(ringer, PutBack, wait).associateBy { it.id }
+        val invoker = ToolInvoker(registry, builtins, RecordingLauncher())
+        AutomationRunner(invoker, PlanRunner(invoker))
+    }
+
+    private fun quietFor(seconds: Int) = automation(
+        steps = """[ { "id": "s1", "call": "ringer.set", "args": { "mode": "silent" } },
+            { "id": "w", "call": "steps.wait", "args": { "duration": $seconds } },
+            { "id": "s2", "call": "steps.restore" } ]""",
+    )
+
+    @Test
+    fun `what the steps changed is put back after a wait, short or long`() = runTest {
+        assertEquals(FireOutcome.RAN, quiet.fire(quietFor(5), at("2026-12-16T07:00")).run.outcome)
+        assertEquals("normal", ringer.mode)
+
+        val later = quiet.fire(quietFor(1200), at("2026-12-16T07:00")).run.later!!
+        assertEquals("silent", ringer.mode)
+        assertEquals(listOf(Restore("ringer.set", mapOf("mode" to "normal", "from" to "silent"))), later.changed)
+        val rest = quiet.resume("", later, at("2026-12-16T07:20"))
+        assertEquals(FireOutcome.RAN, rest.outcome)
+        assertNull(rest.later)
+        assertEquals("normal", ringer.mode)
+    }
+
+    @Test
+    fun `what was changed by hand since stays as it is`() = runTest {
+        val later = quiet.fire(quietFor(1200), at("2026-12-16T07:00")).run.later!!
+        ringer.mode = "vibrate"
+        assertEquals(FireOutcome.RAN, quiet.resume("", later, at("2026-12-16T07:20")).outcome)
+        assertEquals("vibrate", ringer.mode)
+
+        // Nor does the end of a trigger change it, though the tool knows nothing of what it was changed to.
+        quiet.putBack("a1", later.changed, at("2026-12-16T07:20"))
+        assertEquals("vibrate", ringer.mode)
+    }
+
+    @Test
+    fun `with nothing changed there is nothing to put back`() = runTest {
+        val run = quiet.fire(
+            automation(steps = """[ { "id": "s1", "call": "steps.restore" } ]"""),
+            at("2026-12-16T07:00"),
+        )
+        assertEquals(FireOutcome.FAILED, run.run.outcome)
+    }
+
+    @Test
+    fun `a wait with nothing after it fails`() = runTest {
+        val steps = """[ { "id": "s1", "call": "notes.create", "args": { "text": "קודם" } },
+            { "id": "w", "call": "steps.wait", "args": { "duration": 5 } } ]"""
+        val run = runner.fire(automation(steps = steps), at("2026-12-16T07:00")).run
+        assertEquals(FireOutcome.FAILED, run.outcome)
+        assertEquals(StepStatus.FAILED, run.steps.last().status)
+    }
 
     @Test
     fun `next asks the trigger when it fires, as a dry run in the device's zone`() = runTest {
@@ -150,6 +283,21 @@ class AutomationsTest {
     }
 
     @Test
+    fun `one that asks first runs nothing until it is approved, and is asked about once`() = runTest {
+        val at = at("2026-12-17T07:00")
+        val asked = runner.fire(automation(), at, trigger = mapOf("text" to "כל יום ב-07:00"), ask = true)
+        assertEquals(FireOutcome.ASKED, asked.run.outcome)
+        assertEquals(listOf(StepStatus.LATER), asked.run.steps.map { it.status })
+        assertTrue(notes.calls.isEmpty())
+        assertEquals(1, asked.automation.runs)
+        assertEquals(FireOutcome.COOLDOWN, runner.fire(asked.automation, at, ask = true).run.outcome)
+
+        val run = runner.resume("a1", asked.run.later!!, at("2026-12-17T07:20"))
+        assertEquals(FireOutcome.RAN, run.outcome)
+        assertEquals(mapOf("text" to "בוקר: כל יום ב-07:00"), notes.calls.single())
+    }
+
+    @Test
     fun `a trigger that fires again within the cooldown runs once`() = runTest {
         val first = runner.fire(automation(), at("2026-12-17T07:00")).automation
         assertEquals(FireOutcome.COOLDOWN, runner.fire(first, at("2026-12-17T07:00:59")).run.outcome)
@@ -161,11 +309,23 @@ class AutomationsTest {
         assertEquals(FireOutcome.COOLDOWN, runner.fire(tenMinutes.automation, at("2026-12-17T07:09")).run.outcome)
         assertEquals(FireOutcome.RAN, runner.fire(tenMinutes.automation, at("2026-12-17T07:10")).run.outcome)
         assertEquals(2 + 2, notes.calls.size)
-        assertEquals(Duration.ofMinutes(10), AutomationRunner.cooldown(tenMinutes.automation.plan))
-        assertEquals(
-            AutomationRunner.DEFAULT_COOLDOWN,
-            AutomationRunner.cooldown(automation("""{ "cooldown": "soon" }""").plan),
+        // One that does not read is as if there were none.
+        val soon = runner.fire(automation("""{ "repeat": "always", "cooldown": "soon" }"""), at("2026-12-17T07:00"))
+        assertEquals(FireOutcome.COOLDOWN, runner.fire(soon.automation, at("2026-12-17T07:00:59")).run.outcome)
+    }
+
+    @Test
+    fun `a trigger may ask for a shorter cooldown, and the plan's own comes first`() = runTest {
+        val message = mapOf("cooldown" to "PT2S")
+        val first = runner.fire(automation(), at("2026-12-17T07:00"), message).automation
+        assertEquals(FireOutcome.COOLDOWN, runner.fire(first, at("2026-12-17T07:00:01"), message).run.outcome)
+        assertEquals(FireOutcome.RAN, runner.fire(first, at("2026-12-17T07:00:02"), message).run.outcome)
+        val own = runner.fire(
+            automation("""{ "repeat": "always", "cooldown": "PT10M" }"""),
+            at("2026-12-17T07:00"),
+            message,
         )
+        assertEquals(FireOutcome.COOLDOWN, runner.fire(own.automation, at("2026-12-17T07:09"), message).run.outcome)
     }
 
     @Test
@@ -235,6 +395,7 @@ class AutomationsTest {
             setOf(
                 "ran",
                 "failed",
+                "asked",
                 "conditions_not_met",
                 "conditions_failed",
                 "paused",

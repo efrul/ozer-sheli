@@ -7,6 +7,10 @@ tests:
     plan: { kind: automation, trigger: trigger.battery.below, steps: [brightness.set] }
   - text: "אם הסוללה יורדת מתחת ל-10 אחוז תדליק חיסכון בסוללה"
     plan: { kind: automation, trigger: trigger.battery.below, steps: [setting.switch] }
+  - text: "כשהסוללה במינימום תדליק חיסכון בסוללה"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [setting.switch] }
+  - text: "אם הסוללה במינימום תדליק חיסכון בסוללה"
+    plan: { kind: immediate, conditions: [condition.battery.below], steps: [setting.switch] }
   - text: "כשהסוללה מלאה תזכיר לי לנתק את המטען"
     plan: { kind: automation, trigger: trigger.battery.full, steps: [reminders.create] }
   # "תגיד לי ל…" is a reminder, and no search for what is to be done.
@@ -74,11 +78,44 @@ tests:
   - text: "כשאני יוצא לעבודה תזכירי לי לקחת את המפתחות"
     plan: { kind: automation, trigger: trigger.place.depart, steps: [reminders.create] }
 
+  # Putting back what it changed, said at the end, is no step.
+  - text: "כשאני מגיע לעבודה תשתיק את הטלפון ותחזיר כשאני יוצא"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [ringer.set] }
+  - text: "כשאני מחברת אוזניות תגבירי את הווליום וכשאני מנתקת תחזירי למה שהיה"
+    plan: { kind: automation, trigger: trigger.headphones, steps: [volume.adjust] }
+  - text: "כל לילה באחת עשרה תעבור למצב לא להפריע עד שש בבוקר"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [dnd.set] }
+
   # With a condition, checked when the trigger fires.
   - text: "כשאני שם את הטלפון בטעינה תכבה את הפנס אם זה לילה"
     plan: { kind: automation, trigger: trigger.charging, conditions: [condition.time.between], steps: [torch.set] }
   - text: "כשאני נכנס לאוטו תפתח את וייז אם זה לא שבת"
     plan: { kind: automation, trigger: trigger.car, conditions: [not condition.is_shabbat], steps: [apps.open] }
+
+  # When it holds, said without "אם": beside the trigger, or at the end after "רק".
+  - text: "כשאני מגיע הביתה בלילה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
+  - text: "כשאני מגיע הביתה תדליק את הפנס רק בלילה"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
+  - text: "כשאני מחבר לטעינה בלילה תעביר למצב שקט"
+    plan: { kind: automation, trigger: trigger.charging, conditions: [condition.time.between], steps: [ringer.set] }
+  - text: "כשאני מגיע לעבודה בימי ראשון עד חמישי תעביר לשקט"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.weekday], steps: [ringer.set] }
+  - text: "כשאני מגיע הביתה ביום שישי תעביר לשקט"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.weekday], steps: [ringer.set] }
+  - text: "כשאני יוצא מהעבודה בימי חמישי תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.leave, conditions: [condition.weekday], steps: [torch.set] }
+  - text: "כשאמא מתקשרת רק בסופי שבוע תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.call.incoming, conditions: [condition.weekday], steps: [ringer.set] }
+  - text: "כשאמא מתקשרת בין עשר בלילה לשש בבוקר תעביר לרטט"
+    plan: { kind: automation, trigger: trigger.call.incoming, conditions: [condition.time.between], steps: [ringer.set] }
+  - text: "כשאני מגיע הביתה אחרי השקיעה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.zmanim], steps: [torch.set] }
+  # The words of a command, and the day that is asked about, stay what they are.
+  - text: "כשאני אומר לילה טוב תכבה את הפנס"
+    plan: { kind: automation, trigger: trigger.said, steps: [torch.set] }
+  - text: "כשאני מגיע הביתה תגיד לי מה מזג האוויר מחר"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [web.weather] }
 
   # A state: after "כש" the trigger, the moment it starts; after "אם" the condition, checked now. A change after "אם"
   # ("יורדת") is read by the trigger alone.
@@ -114,6 +151,20 @@ tests:
     plan: { kind: immediate, conditions: [condition.wifi], steps: [torch.set] }
   - text: "אם אין וויפי תדליק את הפנס"
     plan: { kind: immediate, conditions: [not condition.wifi], steps: [torch.set] }
+  - text: "אם אין אינטרנט תדליק את הפנס"
+    plan: { kind: immediate, conditions: [not condition.internet], steps: [torch.set] }
+  - text: "כשהאינטרנט חוזר תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.internet, steps: [torch.set] }
+  # What is not so, after "כש": the engine starts it when it stops being so.
+  - text: "כשאין אינטרנט תרטיט"
+    plan: { kind: automation, conditions: [not condition.internet], steps: [phone.vibrate] }
+  - text: "כשאני לא בבית תשתיק את הטלפון"
+    plan: { kind: automation, conditions: [not condition.place], steps: [ringer.set] }
+  # "תודיע לי" says only that it happened.
+  - text: "תודיע לי כשהסוללה מתחת לעשרים אחוז"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [notify.event] }
+  - text: "כשהטלפון נטען עד הסוף תגיד לי"
+    plan: { kind: automation, trigger: trigger.battery.full, steps: [notify.tell] }
   - text: "אם אין אוזניות תנמיך את הווליום"
     plan: { kind: immediate, conditions: [not condition.headphones], steps: [volume.adjust] }
   - text: "אם הטלפון לא בטעינה תזכיר לי לחבר אותו"
@@ -134,3 +185,127 @@ tests:
     plan: { kind: immediate, steps: [setting.switch, apps.open] }
   - text: "תנתק את הוויפי ותדליק את הפנס"
     plan: { kind: immediate, steps: [setting.switch, torch.set] }
+
+  # Being at a place, now (condition.place).
+  - text: "אם אני בבית תדליק וויפי"
+    plan: { kind: immediate, conditions: [condition.place], steps: [setting.switch] }
+  - text: "אם אני לא במשרד תפעיל צלצול"
+    plan: { kind: immediate, conditions: [not condition.place], steps: [ringer.set] }
+  - text: "כשאני מחבר לטעינה אם אני בבית תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.charging, conditions: [condition.place], steps: [ringer.set] }
+
+  # The phone in use, and people.
+  - text: "כשאני פותח את הטלפון תגיד לי מה השעה"
+    plan: { kind: automation, trigger: trigger.screen.unlock, steps: [time.now] }
+  - text: "כשאני פותחת את וייז תגבירי את הווליום"
+    plan: { kind: automation, trigger: trigger.app.open, steps: [volume.adjust] }
+  - text: "כשאני יוצא מוייז תנמיך את הווליום"
+    plan: { kind: automation, trigger: trigger.app.close, steps: [volume.adjust] }
+  - text: "כשמגיעה הודעה מאמא תקריא אותה"
+    plan: { kind: automation, trigger: trigger.message, steps: [notifications.aloud] }
+  - text: "כשמגיעה הודעה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.message, steps: [torch.set] }
+  - text: "כשדני כותב לי תדליקי את הפנס"
+    plan: { kind: automation, trigger: trigger.message, steps: [torch.set] }
+  - text: "כשמגיעה התראה מפנגו תקריא אותה"
+    plan: { kind: automation, trigger: trigger.alert, steps: [notifications.aloud] }
+  - text: "כשאמא מתקשרת תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.call.incoming, steps: [torch.set] }
+  - text: "כשמתקשר מספר לא מוכר תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.call.stranger, steps: [ringer.set] }
+  - text: "כשהשיחה מסתיימת תפעיל צלצול"
+    plan: { kind: automation, trigger: trigger.call.over, steps: [ringer.set] }
+  - text: "כשהמסך נכבה תכבה את הבלוטות׳"
+    plan: { kind: automation, trigger: trigger.screen.state, steps: [setting.switch] }
+  - text: "כשהטלפון נדלק תפעיל צלצול"
+    plan: { kind: automation, trigger: trigger.phone.start, steps: [ringer.set] }
+  # "לא" of the trigger's own words, and not its opposite.
+  - text: "כשיש שיחה ממספר לא ידוע תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.call.stranger, steps: [torch.set] }
+  - text: "כשאני מצמיד את הטלפון לתג של המיטה תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.nfc, steps: [ringer.set] }
+  - text: "כשאני סורקת תג תדליקי את הפנס"
+    plan: { kind: automation, trigger: trigger.nfc, steps: [torch.set] }
+
+  # What is on the phone now: a notification that waits, an app on the screen.
+  - text: "כל ערב בתשע תדליק את הפנס אם מחכה לי הודעה מאמא"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.alert], steps: [torch.set] }
+  - text: "אם וייז פתוח תגביר את הווליום"
+    plan: { kind: immediate, conditions: [condition.app], steps: [volume.adjust] }
+  - text: "כשאני מחבר מטען תשתיק את הטלפון אם יוטיוב לא על המסך"
+    plan: { kind: automation, trigger: trigger.charging, conditions: [not condition.app], steps: [ringer.set] }
+
+  # What the phone does now (condition.phone), and a mode that changed (trigger.mode).
+  - text: "אם אני בשיחה תרטיט"
+    plan: { kind: immediate, conditions: [condition.phone], steps: [phone.vibrate] }
+  - text: "כשמגיעים הביתה תגביר את הווליום אם מתנגנת מוזיקה"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.phone], steps: [volume.adjust] }
+  - text: "כשמחברים אוזניות תגביר את הווליום אם אני לא בשיחה"
+    plan: { kind: automation, trigger: trigger.headphones, conditions: [not condition.phone], steps: [volume.adjust] }
+  - text: "כשמצב טיסה נדלק תכבה את הפנס"
+    plan: { kind: automation, trigger: trigger.mode, steps: [torch.set] }
+  - text: "כשהטלפון עובר לשקט תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.mode, steps: [torch.set] }
+  # The small actions as steps.
+  - text: "כשהסוללה יורדת ל-20 אחוז תשלח לי התראה לחבר מטען"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [notify.show] }
+  - text: "כשאני מגיע הביתה תגיד בקול ברוכים הבאים"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [speech.say] }
+  - text: "כשאני נכנס לאוטו תשאיר את המסך דלוק חצי שעה"
+    plan: { kind: automation, trigger: trigger.car, steps: [screen.timeout] }
+  # A place that is not saved, against an app that is on the phone.
+  - text: "כשאני מגיע לסבתא תדליק וויפי"
+    plan: { kind: automation, trigger: trigger.place.new, steps: [setting.switch] }
+  - text: "כשאני נכנס לוואטסאפ תשתיק את המוזיקה"
+    plan: { kind: automation, trigger: trigger.app.open, steps: [volume.mute] }
+  - text: "כשאני מגיע לסבא וסבתא תדליק וויפי"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [setting.switch] }
+  - text: "כשאני יוצא לסבתא תדליק וויפי"
+    plan: { kind: automation, trigger: trigger.place.toward, steps: [setting.switch] }
+  - text: "אם אני אצל סבתא תדליק וויפי"
+    plan: { kind: immediate, conditions: [condition.place.new], steps: [setting.switch] }
+  # Music and apps that come and go (trigger.music, trigger.installs).
+  - text: "כשמתחילה מוזיקה תפעיל נא לא להפריע"
+    plan: { kind: automation, trigger: trigger.music, steps: [dnd.set] }
+  - text: "כשהמוזיקה נעצרת תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.music, steps: [torch.set] }
+  - text: "כשאני שם מוזיקה תגביר את הווליום"
+    plan: { kind: automation, trigger: trigger.music, steps: [volume.adjust] }
+  - text: "כשמתקינים אפליקציה חדשה תשלח לי התראה לבדוק הרשאות"
+    plan: { kind: automation, trigger: trigger.installs, steps: [notify.show] }
+  - text: "כשאני מוחק אפליקציה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.installs, steps: [torch.set] }
+
+  # A battery that rises, and one that "reaches", which goes by how much.
+  - text: "כשהסוללה מגיעה ל-80 תגיד לי"
+    plan: { kind: automation, trigger: trigger.battery.reach, steps: [notify.tell] }
+  - text: "כשהסוללה מעל 80 אחוז תזכיר לי לנתק מהמטען"
+    plan: { kind: automation, trigger: trigger.battery.above, steps: [reminders.create] }
+  - text: "אם הסוללה מעל 50 תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.battery.above], steps: [torch.set] }
+  - text: "כשיורדת הסוללה תוריד את הבהירות"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [brightness.set] }
+  # An app by "תפעיל" and its name, as a step.
+  - text: "כשאני מחבר אוזניות תפעיל ספוטיפיי ותעלה את הווליום לחמישים אחוז"
+    plan: { kind: automation, trigger: trigger.headphones, steps: [apps.start, volume.set] }
+  - text: "כשאני מתיישב באוטו תפעיל וייז"
+    plan: { kind: automation, trigger: trigger.car, steps: [apps.start] }
+  - text: "כשאני פותח את יוטיוב תסובב את המסך"
+    plan: { kind: automation, trigger: trigger.app.open, steps: [screen.turn] }
+  # "And" goes on with one more condition.
+  - text: "אם אני בבית ואחרי עשר בלילה תשתיק את הטלפון"
+    plan: { kind: immediate, conditions: [condition.place, condition.time.between], steps: [ringer.set] }
+  - text: "כשאני מגיע הביתה והטלפון בטעינה תפעיל וויפי"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.charging], steps: [setting.switch] }
+  - text: "כשאני יוצא מהבית ואין וויפי תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.leave, conditions: [not condition.wifi], steps: [torch.set] }
+  - text: "כשאמא מתקשרת ואני בפגישה תשלח לה הודעה שאחזור"
+    plan: { kind: automation, trigger: trigger.call.incoming, conditions: [condition.event], steps: [sms.compose] }
+  - text: "כשהטלפון יורד מתחת ל-15 אחוז תדליק חיסכון בסוללה"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [setting.switch] }
+  - text: "כשאני יוצא מהבית והוויפי דלוק תכבה וויפי"
+    plan: { kind: automation, trigger: trigger.place.leave, conditions: [condition.phone], steps: [setting.switch] }
+  - text: "כשאני מגיעה לעבודה ואני בשיחה תעבירי לרטט"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.phone], steps: [ringer.set] }
+  - text: "כשאני מסיימת לדבר בטלפון תגבירי את הווליום"
+    plan: { kind: automation, trigger: trigger.call.over, steps: [volume.adjust] }

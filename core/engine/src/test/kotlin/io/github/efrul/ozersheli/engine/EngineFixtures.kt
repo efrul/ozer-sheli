@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.skills.BuiltinSpec
 import io.github.efrul.ozersheli.skills.InstalledPack
 import io.github.efrul.ozersheli.skills.Pack
@@ -365,6 +366,10 @@ class TableRecognizer(
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? = compound[text]
 
-    override fun readAs(toolId: String, text: String, context: RecognitionContext): Interpretation? =
-        guessed[text]?.firstOrNull { it.toolId == toolId }
+    override fun readAs(
+        toolId: String,
+        text: String,
+        context: RecognitionContext,
+        guesser: ToolGuesser?,
+    ): Interpretation? = guessed[text]?.firstOrNull { it.toolId == toolId }
 }

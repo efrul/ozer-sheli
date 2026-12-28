@@ -83,6 +83,7 @@ class AlarmRestorerTest {
 
     /** How many times the alerts of events were set again. */
     private var eventAlerts = 0
+    private var widgetsDrawn = 0
 
     private val shown = mutableListOf<Long>()
     private val store = object : StopwatchStore {
@@ -172,6 +173,15 @@ class AlarmRestorerTest {
         assertEquals("and again", setOf("evening"), alarms.set.keys)
     }
 
+    /** A tap on "בוצע" in a widget opens a window for a moment, and closing it stops the app before the redraw. */
+    @Test
+    fun `the widgets are drawn again after a force stop, and only then`() = runTest {
+        restorer { false }.onProcessStart()
+        assertEquals(0, widgetsDrawn)
+        restorer { true }.onProcessStart()
+        assertEquals(1, widgetsDrawn)
+    }
+
     @Test
     fun `a part that fails keeps neither the rest nor the app from starting`() = runTest {
         armed("evening", now + Duration.ofHours(10))
@@ -205,7 +215,9 @@ class AlarmRestorerTest {
             queue,
             Stopwatch(store, clock, display),
             timers,
-            events = { eventAlerts++ },
+            { eventAlerts++ },
+            {},
+            { widgetsDrawn++ },
             wasForceStopped,
         )
     }

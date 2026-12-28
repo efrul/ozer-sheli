@@ -40,12 +40,12 @@ interface AutomationQueue {
 /**
  * [AutomationQueue] on WorkManager. The work is expedited, so it starts at once and the process is kept while the
  * engine is built and the steps run: an expedited job from Android 12, and before it a short foreground service with
- * a quiet notification ([AutomationNotifications.working]). The runs of one automation go one after the other, as do
- * the re-armings: one that comes while the previous one still runs waits for it rather than being dropped.
+ * a quiet notification ([AutomationNotifications.working]). The runs of one automation and its end go one after the
+ * other, as do the re-armings: one that comes while the previous one still runs waits for it rather than being dropped.
  */
 class WorkAutomationQueue(private val context: Context) : AutomationQueue {
     override suspend fun fire(id: String, armedAt: Instant?, event: Map<String, Any?>?) = enqueue(
-        FIRE + id,
+        workOf(id),
         workDataOf(
             AutomationWorker.KEY_ID to id,
             AutomationWorker.KEY_AT to (armedAt?.toEpochMilli() ?: -1L),
@@ -56,7 +56,7 @@ class WorkAutomationQueue(private val context: Context) : AutomationQueue {
     override suspend fun rearmAll() = enqueue(REARM, Data.EMPTY)
 
     override suspend fun runNow(id: String) =
-        enqueue(FIRE + id, workDataOf(AutomationWorker.KEY_ID to id, AutomationWorker.KEY_MANUAL to true))
+        enqueue(workOf(id), workDataOf(AutomationWorker.KEY_ID to id, AutomationWorker.KEY_MANUAL to true))
 
     private suspend fun enqueue(name: String, input: Data) {
         val request = OneTimeWorkRequestBuilder<AutomationWorker>()
@@ -67,9 +67,15 @@ class WorkAutomationQueue(private val context: Context) : AutomationQueue {
         WorkManager.getInstance(context).enqueueUniqueWork(name, ExistingWorkPolicy.APPEND_OR_REPLACE, request).await()
     }
 
-    private companion object {
-        const val FIRE = "automations.fire."
-        const val REARM = "automations.rearm"
+    companion object {
+        private const val FIRE = "automations.fire."
+        private const val REARM = "automations.rearm"
+
+        /**
+         * The unique work that runs [id]. The end of an automation ([AutomationManager.END_ALARM]) is in one row with
+         * its runs: of two meetings back to back, the end of the first comes at the moment that the second begins.
+         */
+        internal fun workOf(id: String): String = FIRE + id.removePrefix(AutomationManager.END_ALARM)
     }
 }
 

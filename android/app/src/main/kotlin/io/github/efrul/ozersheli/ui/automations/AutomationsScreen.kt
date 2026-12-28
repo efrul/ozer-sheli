@@ -34,6 +34,7 @@ import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.RowButton
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.RowTone
+import io.github.efrul.ozersheli.designsystem.component.isLargeFont
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -107,6 +108,13 @@ internal enum class AutomationIdea(
         R.string.automation_idea_night,
         OzerIcons.Moon,
         "trigger.time.at",
+    ),
+    SHABBAT_REST(
+        R.string.automation_idea_rest_when,
+        R.string.automation_idea_rest_do,
+        R.string.automation_idea_rest,
+        OzerIcons.Candle,
+        "trigger.zmanim",
     ),
     SHABBAT(
         R.string.automation_idea_shabbat_when,
@@ -299,7 +307,8 @@ private fun PausedRow(commands: Boolean, onContinue: () -> Unit) {
             detail = stringResource(
                 if (commands) R.string.automations_paused_but_commands else R.string.automations_paused_all_body,
             ),
-            icon = OzerIcons.Pause,
+            // With a large font the words take the icon's room, so that none is broken in the middle.
+            icon = OzerIcons.Pause.takeUnless { isLargeFont },
             tone = RowTone.HIGHLIGHT,
             strong = true,
             trailing = { RowButton(stringResource(R.string.automations_continue), RowTone.HIGHLIGHT) },
@@ -444,6 +453,7 @@ internal fun RunItem(run: RunRow) {
 @StringRes
 internal fun outcomeLabel(outcome: String): Int = when (outcome) {
     "ran" -> R.string.automation_outcome_ran
+    "asked" -> R.string.automation_outcome_asked
     "failed" -> R.string.automation_outcome_failed
     "conditions_not_met" -> R.string.automation_outcome_conditions_not_met
     "conditions_failed" -> R.string.automation_outcome_conditions_failed

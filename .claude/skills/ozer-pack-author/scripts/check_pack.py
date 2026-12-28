@@ -35,7 +35,7 @@ ROWS_KEYS = {'each', 'title', 'detail', 'value', 'badge', 'icon', 'request'}
 MAX_FOLLOWUPS = 3
 MAX_SUMMARY = 80
 MAX_PHRASINGS = 200
-PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list', 'known', 'as_said'}
+PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list', 'known', 'known_only', 'as_said'}
 PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date', 'datetime', 'weekdays', 'boolean',
                'enum', 'contact', 'app', 'place', 'list', 'phone', 'url', 'expression'}
 # Types whose slot takes any words: they need literal anchors and URL-encoding.
@@ -46,11 +46,17 @@ TEXT_FIELDS = {'', '.query', '.name', '.label', '.text', '.summary'}
 KINDS = {'action', 'query', 'trigger', 'condition'}
 CONFIRM = {'never', 'ambiguous', 'always'}
 EXTRA_TYPES = {'string', 'int', 'long', 'bool', 'double', 'stringList', 'intList'}
-FILTERS = {'url', 'digits', 'upper', 'lower', 'hm', 'date', 'relative', 'day', 'human', 'days', 'hebdate', 'default'}
+FILTERS = {'url', 'digits', 'intl', 'upper', 'lower', 'hm', 'date', 'relative', 'day', 'human', 'days', 'hebdate', 'default'}
 ID_RE = re.compile(r'^[a-z0-9]+(\.[a-z0-9_-]+)+$')
 SEMVER_RE = re.compile(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')
 NOW_RE = re.compile(r'^\d{4}-\d\d-\d\dT\d\d:\d\d')
 FILLER_WORDS = {'בבקשה', 'יאללה', 'אממ', 'תוכל', 'תוכלי', 'תוכלו', 'אפשר'}
+# The kinds of names a param can be (`known`), and the types of such a param.
+KNOWN_TYPES = {
+    'automations': ('text',), 'contacts': ('contact', 'text'), 'stops': ('place', 'text'), 'lists': ('list', 'text'),
+    'notes': ('text',), 'artists': ('text',),
+    'addresses': ('place',),
+}
 # Permissions that builtins and well-known intents need (references/builtins.md, android-intents.md).
 BUILTIN_PERMISSIONS = {'contacts.find': ('android.permission.READ_CONTACTS',),
                        'calendar.events': ('android.permission.READ_CALENDAR',),
@@ -263,9 +269,14 @@ def unmarked(t):
     return re.sub(r'!([}>])', r'\1', t)
 
 
+def uncounted(t):
+    """The template without how many digits a number has ("{code:4-6}" is "{code}")."""
+    return re.sub(r'(\{[a-zA-Z_][a-zA-Z0-9_]*):\d{1,2}(-\d{1,2})?\}', r'\1}', t)
+
+
 def template_tokens(t):
     """(slot, verb, rule) of each reference; "{title:event_noun}", a text that starts with given words, is a slot and a rule."""
-    t = unmarked(t)
+    t = uncounted(unmarked(t))
     found = re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}|~([a-zA-Z_][a-zA-Z0-9_]*)|<([a-zA-Z_][a-zA-Z0-9_]*)>', t)
     return found + [(slot, '', rule) for slot, rule in heads(t)]
 
@@ -275,14 +286,15 @@ def heads(t):
     return re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*):([a-zA-Z_][a-zA-Z0-9_]*)\}', unmarked(t))
 
 
-def only_app_slot(t, params):
-    """A template that is one app slot alone ("{app}"): from engine 0.4 it matches only an installed app's name."""
+def only_name_slot(t, params):
+    """A template that is one slot of names alone ("{app}", or a param with `known`): it matches only such a name."""
     m = re.fullmatch(r'\s*\{([a-zA-Z_][a-zA-Z0-9_]*)\}\s*', unmarked(t))
-    return bool(m) and (params.get(m.group(1)) or {}).get('type') == 'app'
+    param = (params.get(m.group(1)) or {}) if m else {}
+    return param.get('type') == 'app' or bool(param.get('known'))
 
 
 def lint_template(where, t, params, r):
-    t = unmarked(t)
+    t = uncounted(unmarked(t))
     if '[ה]' in t or '[ו]' in t:
         r.hint(where, f'"{t}": drop [ה]/[ו]; the matcher strips those prefixes itself')
     fillers = set(re.findall(r'[\u0590-\u05FF]+', t)) & FILLER_WORDS
@@ -292,7 +304,7 @@ def lint_template(where, t, params, r):
     slots = re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}', t)
     free = [s for s in slots if (params.get(s) or {}).get('type') in FREE_TYPES]
     literal = re.sub(r'\{[^}]+\}', '', t).strip(' []()|')
-    if free and not literal and not only_app_slot(t, params):
+    if free and not literal and not only_name_slot(t, params):
         r.hint(where, f'"{t}": a free slot with no literal words matches almost anything; anchor it')
     for a, b in zip(slots, slots[1:]):
         if a in free and b in free:
@@ -457,8 +469,8 @@ def check(pack, path, strict):
             continue
         # An item that stands for the names the device knows (format.md §4), from engine 0.5.
         for item in (i for i in items if i.get('known')):
-            if item['known'] != 'places':
-                r.error(f'list {lname}', 'known of an item must be "places"')
+            if item['known'] not in ('places', 'shuls'):
+                r.error(f'list {lname}', 'known of an item must be "places" or "shuls"')
             if item.get('id'):
                 r.error(f'list {lname}', 'an item with known takes the ids of the names: leave its id out')
             for form in item.get('he') or []:
@@ -467,6 +479,8 @@ def check(pack, path, strict):
             first = lowest_release(pack.get('engine') or '')
             if first is not None and first < (0, 5, 0):
                 r.error(f'list {lname}', 'known came in engine 0.5.0; start engine at ">=0.5.0"')
+            elif first is not None and first < (0, 6, 0) and item['known'] == 'shuls':
+                r.error(f'list {lname}', 'known: shuls came in engine 0.6.0; start engine at ">=0.6.0"')
 
     # Tools
     tools = [t for t in (pack.get('tools') or []) if isinstance(t, dict)]
@@ -558,7 +572,7 @@ def check(pack, path, strict):
             for name, fields, flt in placeholders(data):
                 texty = fields in TEXT_FIELDS and ((params.get(name) or {}).get('type') in FREE_TYPES
                                                    or name not in params)
-                if texty and not re.search(r'\|(url|digits)', flt) and ':' in data:
+                if texty and not re.search(r'\|(url|digits|intl)', flt) and ':' in data:
                     r.hint(TW, f'{{{name}{fields}}} puts text into a URI; add |url')
             if it.get('package') and not (t.get('requires') or {}).get('apps') and not t.get('fallback'):
                 r.hint(TW, f'the intent targets {it["package"]}: add requires.apps and a fallback for phones '
@@ -718,29 +732,45 @@ def check(pack, path, strict):
         if floor is not None and floor < (0, 5, 0):
             r.error(W, 'summary came in engine 0.5.0; start engine at ">=0.5.0"')
 
-    # known: the names the device knows (saved automations), from engine 0.5; only on text params (ozer validate:
+    # known: the names the device knows (saved automations, lists, notes), from engine 0.5; only on text params (ozer validate:
     # engine-feature, param).
     for t in tools:
         for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
             if not isinstance(p, dict) or 'known' not in p:
                 continue
-            if p.get('known') != 'automations':
-                r.error(W, f'tool {t.get("id")}: params.{name}.known must be "automations"')
-            elif p.get('type') != 'text':
-                r.warn(W, f'tool {t.get("id")}: params.{name}.known only affects text params')
+            types = KNOWN_TYPES.get(p.get('known'))
+            if types is None:
+                r.error(W, f'tool {t.get("id")}: params.{name}.known must be one of {", ".join(KNOWN_TYPES)}')
+            elif p.get('type') not in types:
+                r.warn(W, f'tool {t.get("id")}: params.{name}.known: {p["known"]} is of a param of type '
+                          f'{" or ".join(types)}')
             if floor is not None and floor < (0, 5, 0):
                 r.error(W, f'tool {t.get("id")}: known came in engine 0.5.0; start engine at ">=0.5.0"')
+            elif floor is not None and floor < (0, 6, 0) and p.get('known') != 'automations':
+                r.error(W, f'tool {t.get("id")}: known: {p["known"]} came in engine 0.6.0; start engine at ">=0.6.0"')
 
-    # as_said: a day said without a time stays a day, and a text keeps every word, from engine 0.5; only on datetime and
-    # text params (ozer validate: engine-feature, param).
+    # known_only: the value is one of the `known` names, so it needs them, but for an app (ozer validate: param).
+    for t in tools:
+        for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
+            if isinstance(p, dict) and p.get('known_only') and not p.get('known') and p.get('type') != 'app':
+                r.error(W, f'tool {t.get("id")}: params.{name}.known_only needs known, the names the value is one of')
+            if isinstance(p, dict) and p.get('known_only') and floor is not None and floor < (0, 6, 0):
+                r.error(W, f'tool {t.get("id")}: known_only came in engine 0.6.0; start engine at ">=0.6.0"')
+
+    # as_said: a day said without a time stays a day, and a text keeps every word, from engine 0.5; only on datetime,
+    # text and weekdays params (ozer validate: engine-feature, param).
     for t in tools:
         for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
             if not isinstance(p, dict) or not p.get('as_said'):
                 continue
-            if p.get('type') not in ('datetime', 'text'):
-                r.warn(W, f'tool {t.get("id")}: params.{name}.as_said only affects datetime and text params')
+            if p.get('type') not in ('datetime', 'time', 'text', 'weekdays'):
+                r.warn(W, f'tool {t.get("id")}: params.{name}.as_said only affects datetime, time, text and weekdays '
+                          f'params')
             if floor is not None and floor < (0, 5, 0):
                 r.error(W, f'tool {t.get("id")}: as_said came in engine 0.5.0; start engine at ">=0.5.0"')
+            elif floor is not None and floor < (0, 6, 0) and p.get('type') in ('time', 'weekdays'):
+                r.error(W, f'tool {t.get("id")}: as_said of a {p["type"]} param came in engine 0.6.0; start engine at '
+                           f'">=0.6.0"')
 
     # "{title:event_noun}": a text that starts with given words, from engine 0.5; only a text (ozer validate:
     # engine-feature, sentence-slot).
@@ -748,10 +778,13 @@ def check(pack, path, strict):
         said = t.get('sentences') if isinstance(t.get('sentences'), dict) else {}
         given = [h for s in (said.get('he') or []) if isinstance(s, str) for h in heads(s)]
         for slot, rule in given:
-            if ((t.get('params') or {}).get(slot) or {}).get('type', 'text') != 'text':
-                r.error(W, f'tool {t.get("id")}: {{{slot}:{rule}}}: only a text starts with given words')
+            if ((t.get('params') or {}).get(slot) or {}).get('type', 'text') not in ('text', 'place'):
+                r.error(W, f'tool {t.get("id")}: {{{slot}:{rule}}}: only a text or a place starts with given words')
         if given and floor is not None and floor < (0, 5, 0):
             r.error(W, f'tool {t.get("id")}: {{param:rule}} came in engine 0.5.0; start engine at ">=0.5.0"')
+        elif floor is not None and floor < (0, 6, 0) and any(
+                ((t.get('params') or {}).get(slot) or {}).get('type') == 'place' for slot, _ in given):
+            r.error(W, f'tool {t.get("id")}: {{param:rule}} of a place came in engine 0.6.0; start engine at ">=0.6.0"')
 
     # A template that is only "{app}" is an installed app's name from engine 0.4; an older engine reads it as free text
     # that takes any short request (ozer validate: engine-feature).
@@ -803,11 +836,11 @@ def check(pack, path, strict):
         tw = f'tool {t.get("id")} ask'
         if not isinstance(ask, dict) or not isinstance(ask.get('he'), str):
             r.error(tw, 'ask is a mapping like { he: "להתקשר בחזרה?" }')
-        chips = [f for f in t.get('followups') or [] if isinstance(f, dict) and not f.get('prefill')]
+        chips = [f for f in t.get('followups') or [] if isinstance(f, dict)]
         if not (isinstance(t.get('rows'), dict) and t['rows'].get('request')) and not chips:
             r.error(tw, 'ask needs something to say yes to: rows with a request, or a follow-up')
-        if floor is not None and floor < (0, 5, 0):
-            r.error(W, f'tool {t.get("id")}: ask came in engine 0.5.0; start engine at ">=0.5.0"')
+        if floor is not None and floor < (0, 6, 0):
+            r.error(W, f'tool {t.get("id")}: ask came in engine 0.6.0; start engine at ">=0.6.0"')
 
     # phrasings: requests for the learned layer only (format.md §10), from engine 0.6 (ozer validate: engine-feature,
     # phrasings).

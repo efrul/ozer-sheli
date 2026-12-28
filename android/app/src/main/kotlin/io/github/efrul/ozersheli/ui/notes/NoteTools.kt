@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,6 +32,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.FloatingColors
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -40,26 +43,110 @@ import io.github.efrul.ozersheli.ui.common.Tool
 /** The one bar of tools, over the end of the note. */
 @Composable
 internal fun NoteTools(
-    draft: NoteDraft,
     colors: FloatingColors,
     palette: Boolean,
     listening: Boolean,
-    canDictate: Boolean,
     onChecklist: () -> Unit,
     onPalette: () -> Unit,
     onLabel: () -> Unit,
-    onDictate: () -> Unit,
+    onDictate: (() -> Unit)?,
 ) {
     FloatingTools(colors = colors) {
-        Tool(
-            icon = OzerIcons.Checklist,
-            label = stringResource(if (draft.checklist) R.string.note_checklist_off else R.string.note_checklist_on),
-            on = draft.checklist,
-            onClick = onChecklist,
-        )
+        Tool(OzerIcons.Checklist, stringResource(R.string.note_checklist_on), null, onChecklist)
         Tool(OzerIcons.Palette, stringResource(R.string.note_color_tool), palette, onPalette)
         Tool(OzerIcons.Label, stringResource(R.string.note_labels), null, onLabel)
-        if (canDictate) DictateTool(listening, onDictate)
+        if (onDictate != null) DictateTool(listening, onDictate)
+    }
+}
+
+/**
+ * The tools of a list, over its end: setting quantities, choosing several rows, writing in the rows and the microphone,
+ * and beside them "+", which goes to the row that adds. The color and the labels are in the bar where the screen is wide
+ * enough for them, and always in the menu.
+ */
+@Composable
+internal fun ListTools(
+    draft: NoteDraft,
+    ui: RowsState,
+    colors: FloatingColors,
+    palette: Boolean,
+    listening: Boolean,
+    onWrite: () -> Unit,
+    onPalette: () -> Unit,
+    onLabel: () -> Unit,
+    onDictate: (() -> Unit)?,
+) {
+    val rows = draft.items.isNotEmpty()
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val wide = maxWidth
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (rows || onDictate != null) {
+                FloatingTools(colors = colors) {
+                    if (draft.open.isNotEmpty()) {
+                        Tool(
+                            icon = OzerIcons.Quantity,
+                            label = stringResource(R.string.list_tool_quantity),
+                            on = ui.counting,
+                            onClick = { ui.counting = !ui.counting },
+                        )
+                    }
+                    if (rows) {
+                        Tool(
+                            icon = OzerIcons.SelectSeveral,
+                            label = stringResource(R.string.list_tool_select),
+                            on = null,
+                            onClick = { ui.selection.start() },
+                        )
+                        Tool(OzerIcons.Edit, stringResource(R.string.list_tool_write), null, onWrite)
+                    }
+                    if (wide >= ROOM_FOR_COLOR) {
+                        Tool(OzerIcons.Palette, stringResource(R.string.note_color_tool), palette, onPalette)
+                    }
+                    if (wide >= ROOM_FOR_LABELS) {
+                        Tool(OzerIcons.Label, stringResource(R.string.note_labels), null, onLabel)
+                    }
+                    if (onDictate != null) DictateTool(listening, onDictate)
+                }
+            }
+            FloatingActionButton(
+                onClick = { ui.adding = true },
+                shape = RoundedCornerShape(18.dp),
+                containerColor = colors.chosen,
+                contentColor = colors.onChosen,
+            ) {
+                Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.list_add_item))
+            }
+        }
+    }
+}
+
+/** Four tools and "+" fit in the narrowest screens; with this much there is room for one more, and for two. */
+private val ROOM_FOR_COLOR = 346.dp
+private val ROOM_FOR_LABELS = 399.dp
+
+/** What is done to the [chosen] rows: checking or unchecking them, changing the only one, moving, removing. */
+@Composable
+internal fun ChosenRowTools(
+    chosen: List<NoteItem>,
+    colors: FloatingColors,
+    onCheck: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onMove: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val any = chosen.isNotEmpty()
+    val uncheck = any && chosen.all { it.done }
+    FloatingTools(colors = colors) {
+        Tool(
+            icon = if (uncheck) OzerIcons.ClearDone else OzerIcons.CheckBox,
+            label = stringResource(if (uncheck) R.string.list_uncheck else R.string.list_check),
+            on = null,
+            onClick = { onCheck(!uncheck) },
+            enabled = any,
+        )
+        Tool(OzerIcons.Edit, stringResource(R.string.list_item_edit), null, onEdit, enabled = chosen.size == 1)
+        Tool(OzerIcons.MoveToList, stringResource(R.string.list_move), null, onMove, enabled = any)
+        Tool(OzerIcons.Delete, stringResource(R.string.action_delete), null, onRemove, enabled = any)
     }
 }
 

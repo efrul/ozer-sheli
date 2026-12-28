@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.nlu.LikelyTool
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.Source
+import io.github.efrul.ozersheli.nlu.Specificity
 import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.skills.InstalledPack
 import io.github.efrul.ozersheli.skills.PackLoader
@@ -18,6 +19,7 @@ import io.github.efrul.ozersheli.skills.SkillRegistry
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalTime
@@ -85,12 +87,31 @@ class GuessedToolsTest {
         score = 0.9,
     )
 
+    /** Something to do with milk, and then the torch, said as [next]. */
+    private fun several(first: String, next: String, score: Double) = CompoundInterpretation(
+        CompoundKind.IMMEDIATE,
+        steps = listOf(
+            interpretation(first, (if (first == "web.search") "query" else "text") to milk),
+            interpretation("torch.set", "state" to on, score = 1.0),
+        ),
+        score = score,
+        said = listOf("חלב", next),
+    )
+
     private val recognizer = TableRecognizer(
         single = mapOf(
             "תדליק את הפנס" to listOf(interpretation("torch.set", "state" to on)),
             "תרשום לקנות חלב" to listOf(
                 interpretation("notes.create", "text" to milk, score = 0.8),
                 interpretation("lists.add", "item" to milk, score = 0.75),
+            ),
+            "אפשר להאיר פה" to listOf(
+                interpretation("torch.set", "state" to on, score = 0.78)
+                    .copy(specificity = Specificity(typedSlots = 1, literalWords = 1)),
+            ),
+            "תדליקו פנס" to listOf(
+                interpretation("torch.set", "state" to on, score = 1.0)
+                    .copy(specificity = Specificity(typedSlots = 1, literalWords = 1, whole = true)),
             ),
             "תזכיר לי לקנות חלב" to listOf(
                 Interpretation("reminders.create", mapOf("text" to milk), 0.92, missing = listOf("when")),
@@ -104,9 +125,25 @@ class GuessedToolsTest {
                 interpretation("notes.create", "text" to SlotValue.Text("מה זה פלא יועץ")),
                 interpretation("web.search", "query" to SlotValue.Text("פלא יועץ"), score = 0.8),
             ),
+            "כמה חלב" to listOf(
+                interpretation("web.search", "query" to milk, score = 0.7).copy(specificity = Specificity(1, 0, 1)),
+                interpretation("notes.create", "text" to milk, score = 0.68),
+            ),
+            "תרשום ששכחתי חלב ותדליק את הפנס" to listOf(
+                interpretation("notes.create", "text" to SlotValue.Text("שכחתי חלב ותדליק את הפנס"), score = 0.98),
+            ),
+            "תזכיר לי מחר לקנות חלב ולהדליק את הפנס" to listOf(
+                interpretation("notes.create", "text" to SlotValue.Text("לקנות חלב ולהדליק את הפנס"), score = 0.98),
+            ),
+            "תחפש חלב על 30 ותדליק את הפנס" to listOf(
+                interpretation("web.search", "query" to SlotValue.Text("חלב"), score = 0.88),
+            ),
             "תתקשר למשטרה" to listOf(interpretation("phone.emergency", "service" to SlotValue.Text("100"))),
         ),
         compound = mapOf(
+            "תרשום ששכחתי חלב ותדליק את הפנס" to several("notes.create", "תדליק את הפנס", 0.94),
+            "תזכיר לי מחר לקנות חלב ולהדליק את הפנס" to several("notes.create", "להדליק את הפנס", 0.94),
+            "תחפש חלב על 30 ותדליק את הפנס" to several("web.search", "תדליק את הפנס", 0.93),
             "מה קורה אם אין חלב" to CompoundInterpretation(
                 CompoundKind.IMMEDIATE,
                 steps = listOf(Interpretation("notes.create", emptyMap(), 0.7, missing = listOf("text"))),
@@ -167,6 +204,24 @@ class GuessedToolsTest {
     }
 
     @Test
+    fun `the meaning of a request is told without doing or remembering anything`() = runTest {
+        guess = likely("alarm.set" to 0.6, "reminders.create" to 0.2)
+        val engine = engine()
+        val asked = engine.meaning("אני חייבת לקום בשש")!!
+        assertEquals(Meaning.Does.ASK, asked.does)
+        assertEquals(listOf("שעון מעורר: 06:00", "תזכורת חדשה"), asked.readings.map { it.summary })
+        guess = Guess.NOTHING
+        assertEquals(Meaning(Meaning.Does.ASK, emptyList()), engine.meaning("אבגדה"))
+        val call = engine.meaning("תתקשר למשטרה")!!
+        assertEquals(Meaning.Does.RUN to "phone.emergency", call.does to call.readings.single().toolId)
+        assertEquals(Meaning.Does.SEVERAL, engine.meaning("כשהשעה שבע תרשום פגישה")!!.does)
+        assertTrue(launcher.launched.isEmpty() && saved.isEmpty())
+        assertNull(engine.lastUnderstood())
+        // Nothing was asked, so that "כן" answers nothing.
+        assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(request("כן")))
+    }
+
+    @Test
     fun `what a guessed tool lacks is asked for once it is chosen`() = runTest {
         guess = likely("reminders.create" to 0.7, "alarm.set" to 0.2)
         val engine = engine()
@@ -181,7 +236,7 @@ class GuessedToolsTest {
         guess = likely("torch.set" to 0.97, "alarm.set" to 0.01)
         val engine = engine()
         val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("חשוך לי פה")))
-        assertEquals("התכוונתם לזה: פנס?", asked.summary)
+        assertEquals("התכוונתם לזה: פנס: תדליק?", asked.summary)
         assertTrue(torch.calls.isEmpty())
         assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
         assertEquals(1, torch.calls.size)
@@ -254,6 +309,38 @@ class GuessedToolsTest {
     }
 
     @Test
+    fun `what the rules are not sure of runs when the guess is sure of the same`() = runTest {
+        val understood = "כמה חלב"
+        suspend fun does(request: String = understood, recognizer: TableRecognizer = this@GuessedToolsTest.recognizer) =
+            engine(recognizer = recognizer).meaning(request)!!.let { it.does to it.readings.first().toolId }
+        guess = likely("web.search" to 0.8)
+        assertEquals(Meaning.Does.ASK to "web.search", does())
+        guess = likely("web.search" to 0.95)
+        assertEquals(Meaning.Does.RUN to "web.search", does())
+        val read = interpretation("web.search", "query" to milk, score = 0.7).copy(specificity = Specificity(1, 0, 1))
+        val unsure = listOf(
+            // A word that may make it another request, and a value that went nowhere.
+            read.copy(strange = listOf("בסלון")),
+            read.copy(unparsed = listOf("בשמונה")),
+        )
+        for (reading in unsure) {
+            val one = TableRecognizer(single = mapOf(understood to listOf(reading)))
+            assertEquals(Meaning.Does.ASK, does(recognizer = one).first, "$reading")
+        }
+    }
+
+    @Test
+    fun `a request after a clear one is done too`() = runTest {
+        guess = Guess.NOTHING
+        suspend fun does(text: String) = engine().meaning(text)!!.readings.map { it.toolId }
+        // It was left out, or fell into the note.
+        assertEquals(listOf("web.search", "torch.set"), does("תחפש חלב על 30 ותדליק את הפנס"))
+        assertEquals(listOf("notes.create", "torch.set"), does("תרשום ששכחתי חלב ותדליק את הפנס"))
+        // Two things to write down in one.
+        assertEquals(listOf("notes.create"), does("תזכיר לי מחר לקנות חלב ולהדליק את הפנס"))
+    }
+
+    @Test
     fun `what the rules read for the tool that the guess has is offered with it`() = runTest {
         guess = likely("web.search" to 0.95)
         val asked = engine().handle(request("תרשום מה זה פלא יועץ"))
@@ -311,6 +398,20 @@ class GuessedToolsTest {
         guess = likely("notes.create" to 0.001).copy(none = 0.95)
         assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
         assertEquals(3, torch.calls.size)
+    }
+
+    @Test
+    fun `a reading that was not sure runs when the guess is sure of it too`() = runTest {
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request("אפשר להאיר פה")))
+        guess = likely("torch.set" to 0.97)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("אפשר להאיר פה")))
+        assertEquals(1, torch.calls.size)
+    }
+
+    @Test
+    fun `a whole sentence of a tool is not doubted`() = runTest {
+        guess = likely("web.search" to 0.99)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליקו פנס")))
     }
 
     @Test
@@ -429,6 +530,45 @@ class GuessedToolsTest {
         val asked = engine(guesser, known).handle(request(whole))
         val summary = assertInstanceOf(Response.NeedsConfirmation::class.java, asked).summary
         assertTrue("לשמור אוטומציה?" in summary, summary)
+    }
+
+    @Test
+    fun `a weak part that the guess does not have by its words is no part`() = runTest {
+        val text = "בעוד חמש דקות לבדוק את האורז"
+        val weak = interpretation("torch.set", "state" to on, score = 0.67)
+        val parts = CompoundInterpretation(
+            CompoundKind.IMMEDIATE,
+            steps = listOf(interpretation("notes.create", "text" to milk), weak),
+            score = 0.7,
+            said = listOf("בעוד חמש דקות", "לבדוק את האורז"),
+        )
+        val known = TableRecognizer(emptyMap(), mapOf(text to parts))
+        val other = ToolGuesser { said -> likely((if (said == text) "web.search" else "apps.open") to 0.8) }
+        assertEquals(listOf("web.search"), engine(other, known).meaning(text).readings.map { it.toolId })
+        // Its own words are the torch to the guess too, or there is no guess: the parts are offered.
+        val same = ToolGuesser { said -> if (said == text) likely("web.search" to 0.5) else likely("torch.set" to 0.9) }
+        for (guesser in listOf(same, null)) {
+            assertEquals(Meaning.Does.SEVERAL, engine(guesser, known).meaning(text).does)
+        }
+    }
+
+    @Test
+    fun `parts are not offered instead of the one request that both readings have`() = runTest {
+        val text = "שיהיה פה אור, תדליק את הפנס"
+        val parts = CompoundInterpretation(
+            CompoundKind.IMMEDIATE,
+            steps = listOf(
+                interpretation("web.search", "query" to SlotValue.Text("פה אור"), score = 0.62),
+                interpretation("torch.set", "state" to on, score = 1.0),
+            ),
+            score = 0.76,
+            said = listOf("שיהיה פה אור", "תדליק את הפנס"),
+        )
+        val one = interpretation("torch.set", "state" to on, score = 0.67)
+        val known = TableRecognizer(mapOf(text to listOf(one)), mapOf(text to parts))
+        guess = likely("torch.set" to 0.99)
+        val meaning = engine(recognizer = known).meaning(text)
+        assertEquals(listOf("torch.set"), meaning.readings.map { it.toolId })
     }
 
     @Test

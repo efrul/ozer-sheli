@@ -52,6 +52,7 @@
 | [דיבור](platform/speech.md) | מנועי זיהוי, Klomos, n-best, TTS |
 | [אוטומציות](platform/automation.md) | טריגרים, תנאים, מי מריץ, מגבלות |
 | [עדכונים וייבוא](platform/updates.md) | אפליקציה, חבילות, מודלים, ערוצים |
+| [גיבוי ושחזור](platform/backup.md) | מה בקובץ, מה לא, ואיך משחזרים |
 
 ## פיתוח
 
@@ -63,8 +64,10 @@
 | [חובת תיעוד](dev/documentation.md) | מה מתעדים ואיפה, שפה, אכיפה |
 | [GitHub](dev/github.md) | ענפים, commits, PRs, תוויות, מה GitHub נותן |
 | [סשנים של Claude](dev/agent-sessions.md) | הרגלים שחוסכים זמן, סשן בענן, סשנים במקביל, והעברה מסשן לסשן |
+| [המסלולים של 0.6](dev/tracks-0.6.md) | מה כל סשן עושה עכשיו, והכללים לעבודה במקביל |
+| [הביקורת על הקוד של 0.6](dev/review-0.6.md) | מה תוקן אחרי המיזוגים, ומה מחכה להחלטה |
 | [החלטות (ADR)](adr/README.md) | כל ההחלטות הארכיטקטוניות |
 
 ## מחקר (רקע, רובו באנגלית)
 
-[עיצוב M3](research/design-m3.md) · [כללי הבנה בעברית](research/hebrew-nlu-rules.md) · [מודלים](research/nlu-models.md) · [פלטפורמת אנדרואיד](research/android-platform.md) · [חיבור לאפליקציות בטלפון](research/app-integrations.md) (בדיקה במכשיר, בעברית) · [פעולות ביד, ומסך שמלמד](research/direct-actions.md) (בעברית: אריחים, עורכי אוטומציות, חנויות כישורים, ומחקרים) · [לקראת 0.5: סביבה](research/environment.md) (בעברית: גודלי מסך, פעולות ישירות, יומן עברי, ספריית זמנים, עצירה בכוח) · [הרעיונות ב"עוזר אישי" של יאיר דניאל](research/ozer-ishi.md) (בעברית: השוואה, טעויות שהתגלו, ומה כדאי לקחת)
+[עיצוב M3](research/design-m3.md) · [כללי הבנה בעברית](research/hebrew-nlu-rules.md) · [מודלים](research/nlu-models.md) · [פלטפורמת אנדרואיד](research/android-platform.md) · [חיבור לאפליקציות בטלפון](research/app-integrations.md) (בדיקה במכשיר, בעברית) · [פעולות ביד, ומסך שמלמד](research/direct-actions.md) (בעברית: אריחים, עורכי אוטומציות, חנויות כישורים, ומחקרים) · [לקראת 0.5: סביבה](research/environment.md) (בעברית: גודלי מסך, פעולות ישירות, יומן עברי, ספריית זמנים, עצירה בכוח) · [MacroDroid מול האוטומציות](research/macrodroid.md) (בעברית: כל מפעיל, תנאי ופעולה, ומה אפשר) · [הרעיונות ב"עוזר אישי" של יאיר דניאל](research/ozer-ishi.md) (בעברית: השוואה, טעויות שהתגלו, ומה כדאי לקחת)

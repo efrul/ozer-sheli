@@ -19,6 +19,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from massive import question  # noqa: E402
+
 OPEN = {"פתח", "פתחי", "תפתח", "תפתחי", "תפתחו", "לפתוח"}
 MODES = ("ברגל", "באופניים", "בתחבורה", "באוטובוס")
 
@@ -41,7 +44,20 @@ def dated(today):
     return lambda text: "hebcal.convert" if re.search(r"\bמחר\b", text) else today
 
 
+def parasha(text):
+    """The portion of a Shabbat that is named ("בשבת הקרובה") is hebcal.parsha_on, from 2026-12-27."""
+    return "hebcal.parsha_on" if "בשבת הקרובה" in text else "hebcal.parsha"
+
+
+def rosh_chodesh(text):
+    """That of a month that is named ("ראש חודש טבת") is a date to count to, from 2026-12-27."""
+    return "hebcal.until" if re.search(r"ראש חודש (?!הבא|מתי)[א-ת]", text) else "hebcal.next"
+
+
 def call(text):
+    """Whoever called ("תתקשר למי שהתקשר") is told and offered to call back by calls.last, from 2026-12-28."""
+    if "למי שהתקשר" in text:
+        return "calls.last"
     return "phone.dial_number" if re.search(r"\d{3}", text) else "phone.call"
 
 
@@ -68,6 +84,11 @@ def reminder(text):
     return "reminders.repeat" if re.search(r"\bכל (יום|בוקר|ערב|שבוע)", text) else "reminders.create"
 
 
+def reminder_delete(text):
+    """All of them at once is reminders.cancel_all, from 2026-12-28 (core.reminders)."""
+    return "reminders.cancel_all" if "כל התזכורות" in text else "reminders.cancel"
+
+
 def alarms(text):
     return "alarm.next" if ("לאיזו שעה" in text or "מכוון" in text) else "alarms.show"
 
@@ -85,13 +106,26 @@ def music(text):
 
 
 def silent(text):
-    """"תשתיק" alone mutes the media, as in the main benchmark (dev-0058); with the phone it is silent mode."""
+    """"תשתיק" alone mutes the media, as in the main benchmark (dev-0058); with the phone it is silent mode. To end it is
+    ringer.normal, from 2026-12-28 (core.device)."""
+    if text.startswith("תבטל"):
+        return "ringer.normal"
     return "volume.mute" if text.strip() in ("תשתיק", "השתק") else "ringer.set"
 
 
 def app_open(text):
-    """"פתח את השעון" opens the alarms ("alarms.show"), as the clock pack decides."""
+    """"פתח את השעון" opens the alarms ("alarms.show"), as the clock pack decides, and "תפתח את ההגדרות" the settings.
+    "תפעיל וואטסאפ", without "את", is apps.start from 2026-12-28 (core.apps), which opens it as apps.open does."""
+    if "ההגדרות" in words(text):
+        return "settings.open"
+    if re.fullmatch(r"(הפעל|[הת]פעיל[יו]?) \S+", text):
+        return "apps.start"
     return "alarms.show" if "השעון" in words(text) else "apps.open"
+
+
+def agenda(text):
+    """Whether one is free is calendar.free, from 2026-12-28 (core.calendar)."""
+    return "calendar.free" if "פנוי" in text else "calendar.events"
 
 
 def calc(text):
@@ -111,22 +145,28 @@ def calls_log(text):
 
 def wiki(text):
     """"מי זה …" is a contact (contacts.show): a name goes to the web only when asked to, and contacts.show says how
-    when there is no such contact (U55, from 2026-12-21). Other questions stay web.search."""
-    return "contacts.show" if re.match(r"מי (זה|זאת) ", text) else "web.search"
+    when there is no such contact (U55, from 2026-12-21). What an encyclopedia answers ("מה זה חור שחור") is wiki.ask,
+    from 2026-12-27 (core.wiki). Other questions, and the meaning of a word, stay web.search."""
+    if re.match(r"מי (זה|זאת) ", text):
+        return "contacts.show"
+    return "wiki.ask" if question(text) == "wiki.ask" else "web.search"
 
 
 def out_of_scope(text):
     """Out of scope in the old assistant. Translation is translate.to from 2026-12-20 (app.translate). From 2026-12-21
     the questions that need the internet are answered that the assistant works without it (core.web, U74): the
-    weather, the news, sports results and exchange rates."""
+    weather, the news, sports results and exchange rates. The time in another place ("מה השעה בלונדון") is time.in, from
+    2026-12-28 (core.hebcal)."""
     if text.startswith("תתרגם "):
         return "translate.to"
-    if re.search(r"מזג האוויר|גשם", text):
+    if re.search(r"מזג האוויר|גשם|הטמפרטורה", text):
         return "web.weather"
     if re.search(r"החדשות|מי ניצח", text):
         return "web.news"
     if re.search(r"שער ה", text):
         return "web.rates"
+    if text.startswith("מה השעה ב"):
+        return "time.in"
     return None
 
 
@@ -144,8 +184,8 @@ LABELS = {
     "hebdate": (dated("hebcal.today"), None),
     "date_convert": ("hebcal.convert", None),
     "holiday": ("hebcal.next", None),
-    "roshchodesh": ("hebcal.next", None),
-    "parasha": ("hebcal.parsha", None),
+    "roshchodesh": (rosh_chodesh, None),
+    "parasha": (parasha, None),
     "zmanim": (zmanim, None),
     "shabbat": (shabbat, None),
     "dafyomi": ("hebcal.daf_yomi", None),
@@ -155,7 +195,8 @@ LABELS = {
     "emergency": ("phone.emergency", None),
     "sms": ("sms.compose", None),
     "whatsapp": ("whatsapp.send", None),
-    "reply_msg": ("notifications.reply", None),
+    # None of them says whose message it is ("תענה לו שאני בדרך"), so it is the newest one, from 2026-12-28.
+    "reply_msg": ("notifications.reply_latest", None),
     "messages_read": (messages, None),
     "notifs_read": ("notifications.read", None),
     "contact_number": ("contacts.number", None),
@@ -164,7 +205,7 @@ LABELS = {
     "where_am_i": ("location.here", None),
     "reminder_add": (reminder, None),
     "reminders_list": ("reminders.list", None),
-    "reminder_delete": ("reminders.cancel", None),
+    "reminder_delete": (reminder_delete, None),
     "alarm_set": ("alarm.set", None),
     "alarms_show": (alarms, None),
     "timer": ("timer.set", None),
@@ -196,7 +237,7 @@ LABELS = {
     "units": ("convert.unit", None),
     "calc": (calc, None),
     "gematria": ("calc.gematria", None),
-    "agenda": ("calendar.events", None),
+    "agenda": (agenda, None),
     "event_add": ("calendar.add", None),
     "daily": ("assistant.morning", None),
     "help": ("assistant.help", None),

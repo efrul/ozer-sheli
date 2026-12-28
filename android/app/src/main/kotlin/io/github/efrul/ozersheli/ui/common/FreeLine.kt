@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -129,15 +130,15 @@ fun FreeTitleField(
     }
 }
 
-/** The microphone inside a field: it listens, and while it does it stops. */
+/** The microphone inside a field: it listens, and while it does it stops. On paper of another color it has a [tint]. */
 @Composable
-fun MicButton(listening: Boolean, onClick: () -> Unit) {
+fun MicButton(listening: Boolean, onClick: () -> Unit, tint: Color? = null) {
     val colors = MaterialTheme.colorScheme
     IconButton(onClick = onClick) {
         Icon(
             painterResource(if (listening) OzerIcons.Stop else OzerIcons.Mic),
             contentDescription = stringResource(if (listening) R.string.note_dictate_stop else R.string.note_dictate),
-            tint = if (listening) colors.primary else colors.onSurfaceVariant,
+            tint = tint ?: if (listening) colors.primary else colors.onSurfaceVariant,
         )
     }
 }

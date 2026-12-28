@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.designsystem.theme.PresetId
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
@@ -79,6 +80,22 @@ class OnboardingScreenshotTest {
         compose.captureRoot("onboarding_more_contacts")
         compose.onNodeWithText("פטור מחיסכון בסוללה").assertDoesNotExist()
         assertAboveButtons("אנשי קשר")
+    }
+
+    /** A Unihertz: its own list is what stops the app, so the step names what to turn off there and opens it. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE_ZOOMED)
+    fun miniPhoneWithAppBlocker() {
+        var opened = false
+        val actions = OnboardingActions(onAppBlocker = { opened = true })
+        compose.setThemed(StylePresets.Dynamic) {
+            OnboardingScreen(OnboardingStep.MORE, state.copy(contactsGranted = true, appBlocker = true), actions)
+        }
+        compose.captureRoot("onboarding_more_blocker")
+        compose.onNodeWithText("פטור מחיסכון בסוללה").assertDoesNotExist()
+        assertAboveButtons("App blocker של הטלפון")
+        compose.onNodeWithText("פתיחה").performClick()
+        assertTrue(opened)
     }
 
     /** The row with [text] ends above the buttons at the bottom, so it is seen and reached without scrolling. */

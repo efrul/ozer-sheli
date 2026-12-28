@@ -364,7 +364,7 @@ tools:
     sentences:
       he:
         # A book's name is enough only with a number: "תמצא את רות" and "תראה לי את דניאל" are people. Numbers without a
-        # book are none of it: "333 541" is a line and a stop.
+        # book are none of it: "618 726" is a line and a stop.
         - "[ספר|חומש] {book!} [פרק|מזמור] ({chapter}|{chapter_letters}) [[פסוק] ({verse}|{verse_letters})|{verse_said}] [{app}]"
         - "[<open_word>] {book!} {chapter_letter!} [{app}]"
         - "[ספר|חומש] {book} {chapter_said} [[פסוק] ({verse}|{verse_letters})|{verse_said}] [{app}]"

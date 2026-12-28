@@ -13,16 +13,31 @@ import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
+import io.github.efrul.ozersheli.data.model.Minyan
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.NoteLabel
-import io.github.efrul.ozersheli.data.model.OpenListItem
+import io.github.efrul.ozersheli.data.model.NoteWithItems
 import io.github.efrul.ozersheli.data.model.PersonalAction
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.model.Shul
+import io.github.efrul.ozersheli.data.model.ShulWithMinyanim
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import kotlinx.coroutines.flow.Flow
+
+/** What is written in a row, and which one it is: all but its place and its check. */
+private val NoteItem.words get() = Triple(id, text, quantity)
+
+private fun NoteItem.says(row: NoteItem) = words == row.words && done == row.done
+
+/** This row with what changed from [old] to [new]; what changed in it elsewhere stays. */
+private fun NoteItem.changed(old: NoteItem?, new: NoteItem) = copy(
+    text = if (new.text == old?.text) text else new.text,
+    done = if (new.done == old?.done) done else new.done,
+    quantity = if (old != null && new.quantity == old.quantity) quantity else new.quantity,
+)
 
 @Dao
 interface NoteDao {
@@ -38,6 +53,10 @@ interface NoteDao {
     )
     fun observeArchived(): Flow<List<Note>>
 
+    /** The ids of the notes of both, in one read: a note that moves between them is never missing. */
+    @Query("SELECT id FROM notes WHERE deletedAt IS NULL")
+    fun observeIds(): Flow<List<Long>>
+
     @Query("SELECT * FROM notes WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC, id DESC")
     fun observeTrashed(): Flow<List<Note>>
 
@@ -49,6 +68,15 @@ interface NoteDao {
 
     @Query("SELECT * FROM notes WHERE id IN (:ids)")
     suspend fun get(ids: List<Long>): List<Note>
+
+    /** A note with its rows, read together. */
+    @Transaction
+    @Query("SELECT * FROM notes WHERE id = :id")
+    suspend fun getWithItems(id: Long): NoteWithItems?
+
+    @Transaction
+    @Query("SELECT * FROM notes WHERE id = :id")
+    fun observeWithItems(id: Long): Flow<NoteWithItems?>
 
     /** Every note that is not in the trash, the ones that were put away last. */
     @Query("SELECT * FROM notes WHERE deletedAt IS NULL ORDER BY archivedAt IS NOT NULL, updatedAt DESC, id DESC")
@@ -85,7 +113,15 @@ interface NoteDao {
         updatedAt: Long,
     ): Int
 
-    /** [updateContent] and the note's [rows] together; null rows are those of a note that is not a checklist. */
+    /**
+     * [updateContent] and the note's [rows] together, in their order; null rows are those of a note that is not a
+     * checklist. [was] are its rows as whoever writes knew them, and only what is not as in them is written: a row that
+     * was added, checked or taken out elsewhere since stays so. Without [was] the rows are these alone.
+     *
+     * When the note was written is [at], unless nothing but checks, its color or its pin changed: a check leaves a list
+     * in its place among the notes. Returns the ids that [rows] have now, null for one that is gone, or null without a
+     * note.
+     */
     @Transaction
     suspend fun write(
         id: Long,
@@ -93,13 +129,56 @@ interface NoteDao {
         body: String,
         color: String?,
         pinned: Boolean,
-        updatedAt: Long,
         rows: List<NoteItem>?,
-    ) {
-        if (updateContent(id, title, body, color, pinned, checklist = rows != null, updatedAt) == 0) return
-        deleteItems(id)
-        insertItems(rows.orEmpty())
+        was: List<NoteItem>?,
+        at: Long,
+    ): List<Long?>? {
+        val note = get(id) ?: return null
+        val there = items(id).sortedWith(compareBy(NoteItem::position, NoteItem::id))
+        val here = there.associateBy { it.id }
+        val known = (was ?: there).associateBy { it.id }
+        val given = rows.orEmpty().map { row ->
+            val now = here[row.id]
+            val old = known[row.id]
+            when {
+                now != null -> now.changed(old, row)
+
+                // It was taken out elsewhere, and nothing was done with it here since.
+                old != null && old.says(row) -> null
+
+                else -> row.copy(noteId = id, createdAt = if (row.createdAt > 0) row.createdAt else at)
+            }
+        }
+        val left = rows.orEmpty().mapTo(HashSet()) { it.id }
+        // What was added elsewhere comes last, in a note that is still a checklist.
+        val (added, gone) = there.filter { it.id !in left }.partition { rows != null && it.id !in known }
+        deleteRows(gone)
+        val all = given.filterNotNull() + added
+        // One that was moved to another list is there with its id, and a new row here.
+        val elsewhere = existing(all.map { it.id }.filter { it > 0 && it !in here }).toSet()
+        val ids = all.mapIndexed { place, row ->
+            val placed = row.copy(position = place)
+            when (here[row.id]) {
+                null -> insertItems(listOf(if (row.id in elsewhere) placed.copy(id = 0) else placed)).single()
+                placed -> row.id
+                else -> updateRow(placed).let { row.id }
+            }
+        }.iterator()
+        val sameWords = note.title == title && note.body == body && note.checklist == (rows != null) &&
+            there.map { it.words } == all.map { it.words }
+        val written = if (sameWords) note.updatedAt else at
+        updateContent(id, title, body, color, pinned, checklist = rows != null, written)
+        return given.map { row -> if (row == null) null else ids.next() }
     }
+
+    @Query("SELECT id FROM note_items WHERE id IN (:ids)")
+    suspend fun existing(ids: List<Long>): List<Long>
+
+    @Update
+    suspend fun updateRow(row: NoteItem)
+
+    @Delete
+    suspend fun deleteRows(rows: List<NoteItem>)
 
     /** A new note with its rows and labels. Returns its id. */
     @Transaction
@@ -140,9 +219,6 @@ interface NoteDao {
     /** Every note's labels: for the cards and the label filters. */
     @Query("SELECT * FROM note_labels ORDER BY noteId, label")
     fun observeAllLabels(): Flow<List<NoteLabel>>
-
-    @Query("DELETE FROM note_items WHERE noteId = :noteId")
-    suspend fun deleteItems(noteId: Long)
 
     @Query("DELETE FROM note_labels WHERE noteId = :noteId")
     suspend fun deleteLabels(noteId: Long)
@@ -200,63 +276,66 @@ interface ReminderDao {
     suspend fun delete(id: Long)
 }
 
+/** The columns of [TaskList], and which notes are lists: the checklists that were neither put away nor thrown out. */
+private const val A_LIST = "SELECT id, trim(title) AS name, pinned, createdAt, updatedAt FROM notes "
+private const val A_LIST_OR_PUT_AWAY = "checklist = 1 AND deletedAt IS NULL"
+private const val LISTS = "$A_LIST_OR_PUT_AWAY AND archivedAt IS NULL"
+private const val IN_ORDER = "ORDER BY pinned DESC, createdAt, id"
+
+/** The lists, which are the notes that are checklists ([NoteDao] writes them). */
 @Dao
 interface ListDao {
     @Query(
-        "SELECT l.id AS id, l.name AS name, l.icon AS icon, l.pinned AS pinned, " +
+        "SELECT n.id AS id, trim(n.title) AS title, n.pinned AS pinned, " +
+            "(SELECT text FROM note_items WHERE noteId = n.id ORDER BY position, id LIMIT 1) AS firstItem, " +
             "COUNT(i.id) AS total, COALESCE(SUM(i.done), 0) AS doneCount " +
-            "FROM lists l LEFT JOIN list_items i ON i.listId = l.id " +
-            "GROUP BY l.id ORDER BY l.pinned DESC, l.position, l.id",
+            "FROM notes n LEFT JOIN note_items i ON i.noteId = n.id " +
+            "WHERE n.checklist = 1 AND n.archivedAt IS NULL AND n.deletedAt IS NULL " +
+            "GROUP BY n.id ORDER BY n.pinned DESC, n.createdAt, n.id",
     )
     fun observeSummaries(): Flow<List<ListSummary>>
 
-    /** Open items of every list, in each list's order (the list cards' items line). */
-    @Query("SELECT listId, text FROM list_items WHERE done = 0 ORDER BY listId, position, id")
-    fun observeOpenItems(): Flow<List<OpenListItem>>
-
-    /** Every list with its items, in the order of the lists screen. */
+    /** Every list with its items. */
     @Transaction
-    @Query("SELECT * FROM lists ORDER BY pinned DESC, position, id")
+    @Query("$A_LIST WHERE $LISTS $IN_ORDER")
     fun observeAllWithItems(): Flow<List<TaskListWithItems>>
 
+    /** The list [id], also from the archive: whoever holds it by its id, like a widget, put it there. */
     @Transaction
-    @Query("SELECT * FROM lists WHERE id = :id")
+    @Query("$A_LIST WHERE id = :id AND $A_LIST_OR_PUT_AWAY")
     fun observeWithItems(id: Long): Flow<TaskListWithItems?>
 
     @Transaction
-    @Query("SELECT * FROM lists WHERE id = :id")
+    @Query("$A_LIST WHERE id = :id AND $A_LIST_OR_PUT_AWAY")
     suspend fun getWithItems(id: Long): TaskListWithItems?
 
-    @Query("SELECT * FROM lists ORDER BY pinned DESC, position, id")
+    /** Every list with its items, those of the archive too. */
+    @Transaction
+    @Query("$A_LIST WHERE $A_LIST_OR_PUT_AWAY $IN_ORDER")
+    suspend fun allWithItems(): List<TaskListWithItems>
+
+    @Query("$A_LIST WHERE $LISTS $IN_ORDER")
     suspend fun allLists(): List<TaskList>
 
-    @Query("SELECT * FROM lists WHERE id = :id")
-    suspend fun getList(id: Long): TaskList?
-
-    @Query("SELECT * FROM list_items WHERE id = :id")
+    @Query("SELECT * FROM note_items WHERE id = :id")
     suspend fun getItem(id: Long): ListItem?
 
-    @Query("SELECT * FROM list_items WHERE listId = :listId ORDER BY done, position, id")
+    @Query("SELECT * FROM note_items WHERE noteId = :listId ORDER BY done, position, id")
     suspend fun items(listId: Long): List<ListItem>
 
     /** The items of every list, for what has to know of any change to them. */
-    @Query("SELECT * FROM list_items ORDER BY id")
+    @Query("SELECT * FROM note_items ORDER BY id")
     fun observeItems(): Flow<List<ListItem>>
 
-    @Query("SELECT COALESCE(MAX(position), -1) FROM list_items WHERE listId = :listId")
+    @Query("SELECT COALESCE(MAX(position), -1) FROM note_items WHERE noteId = :listId")
     suspend fun maxPosition(listId: Long): Int
 
-    @Query("SELECT COALESCE(MAX(position), -1) FROM lists")
-    suspend fun maxListPosition(): Int
+    @Query("UPDATE notes SET title = :name, updatedAt = :at WHERE id = :id")
+    suspend fun rename(id: Long, name: String, at: Long)
 
-    @Insert
-    suspend fun insertList(list: TaskList): Long
-
-    @Update
-    suspend fun updateList(list: TaskList)
-
-    @Query("DELETE FROM lists WHERE id = :id")
-    suspend fun deleteList(id: Long)
+    /** What is in the list was changed at [at]: more than a check, which leaves it in its place among the notes. */
+    @Query("UPDATE notes SET updatedAt = :at WHERE id IN (:ids)")
+    suspend fun changed(ids: Collection<Long>, at: Long)
 
     @Insert
     suspend fun insertItems(items: List<ListItem>): List<Long>
@@ -267,13 +346,13 @@ interface ListDao {
     @Delete
     suspend fun deleteItems(items: List<ListItem>)
 
-    @Query("UPDATE list_items SET done = :done WHERE id = :id")
+    @Query("UPDATE note_items SET done = :done WHERE id = :id")
     suspend fun setDone(id: Long, done: Boolean)
 
-    @Query("UPDATE list_items SET done = :done WHERE id IN (:ids)")
+    @Query("UPDATE note_items SET done = :done WHERE id IN (:ids)")
     suspend fun setAllDone(ids: List<Long>, done: Boolean)
 
-    @Query("DELETE FROM list_items WHERE listId = :listId AND done = 1")
+    @Query("DELETE FROM note_items WHERE noteId = :listId AND done = 1")
     suspend fun clearDone(listId: Long): Int
 }
 
@@ -296,6 +375,9 @@ interface HistoryDao {
 
     @Query("SELECT * FROM history ORDER BY createdAt ASC, id ASC")
     suspend fun all(): List<HistoryEntry>
+
+    @Query("SELECT * FROM history WHERE id = :id")
+    suspend fun get(id: Long): HistoryEntry?
 
     @Query("DELETE FROM history WHERE id = :id")
     suspend fun delete(id: Long)
@@ -354,6 +436,13 @@ interface AutomationDao {
 
     @Query("SELECT * FROM automation_restores WHERE automationId = :id ORDER BY id")
     suspend fun restores(id: String): List<AutomationRestore>
+
+    /** What all of them keep, without the ends, in the order that it was changed in. */
+    @Query("SELECT * FROM automation_restores WHERE toolId != :end ORDER BY id")
+    suspend fun allRestores(end: String = AutomationRestore.END): List<AutomationRestore>
+
+    @Update
+    suspend fun updateRestore(restore: AutomationRestore)
 
     @Query("DELETE FROM automation_restores WHERE automationId = :id")
     suspend fun deleteRestores(id: String)
@@ -425,4 +514,63 @@ interface EventDao {
 
     @Query("DELETE FROM events WHERE id = :id")
     suspend fun delete(id: Long)
+}
+
+@Dao
+interface MinyanDao {
+    /** Every synagogue with its prayers, in the user's order (since version 10, ADR-0024). */
+    @Transaction
+    @Query("SELECT * FROM shuls ORDER BY position, id")
+    fun observeAll(): Flow<List<ShulWithMinyanim>>
+
+    @Transaction
+    @Query("SELECT * FROM shuls ORDER BY position, id")
+    suspend fun all(): List<ShulWithMinyanim>
+
+    @Transaction
+    @Query("SELECT * FROM shuls WHERE id = :id")
+    suspend fun get(id: Long): ShulWithMinyanim?
+
+    @Query("SELECT COALESCE(MAX(position), -1) FROM shuls")
+    suspend fun maxPosition(): Int
+
+    @Insert
+    suspend fun insertShul(shul: Shul): Long
+
+    /** Returns how many there were to change: 0 when it was deleted meanwhile. */
+    @Update
+    suspend fun updateShul(shul: Shul): Int
+
+    @Query("DELETE FROM shuls WHERE id = :id")
+    suspend fun deleteShul(id: Long)
+
+    @Insert
+    suspend fun insertMinyanim(minyanim: List<Minyan>): List<Long>
+
+    @Update
+    suspend fun updateMinyan(minyan: Minyan)
+
+    @Query("UPDATE minyanim SET remindBefore = :before WHERE id = :id")
+    suspend fun remindBefore(id: Long, before: Int?)
+
+    @Transaction
+    suspend fun remind(before: Map<Long, Int?>) = before.forEach { (id, minutes) -> remindBefore(id, minutes) }
+
+    @Query("DELETE FROM minyanim WHERE id = :id")
+    suspend fun deleteMinyan(id: Long)
+
+    @Query("DELETE FROM minyanim WHERE shulId = :shulId")
+    suspend fun deleteMinyanimOf(shulId: Long)
+
+    /**
+     * [shul] as it is now, with [minyanim] and no others: new when its id is 0, and again when it was deleted while it
+     * was edited. Returns its id.
+     */
+    @Transaction
+    suspend fun write(shul: Shul, minyanim: List<Minyan>): Long {
+        val id = if (shul.id == 0L || updateShul(shul) == 0) insertShul(shul) else shul.id
+        deleteMinyanimOf(id)
+        insertMinyanim(minyanim.map { it.copy(shulId = id) })
+        return id
+    }
 }

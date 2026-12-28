@@ -5,6 +5,9 @@ import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.ToolGuesser
+import io.github.efrul.ozersheli.nlu.ValueSpan
+import io.github.efrul.ozersheli.nlu.learned.ValueLine
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
@@ -16,8 +19,8 @@ import io.github.efrul.ozersheli.nlu.text.TokenType
  * וחצי" says when to wake up).
  *
  * Only what is a value by itself is taken: a time, a date, a number, an item of a list in the list's own words, and a
- * name that the device knows. A text, a contact or a place is not one, and neither is a value that may be another: two
- * numbers said, or two slots of the same kind. What is not taken, the assistant asks for.
+ * name that the device knows. A value that may be another is not: two numbers said, or two slots of the same kind. A text, a
+ * contact or a place is where the learned layer finds it, in what is left. What is not taken, the assistant asks for.
  *
  * @param known the names the device knows, by kind ([Known]), without the apps.
  */
@@ -44,7 +47,12 @@ internal class SpokenValues(
     /** What a slot reads: two slots of one kind would read the same words. */
     private data class Kind(val type: SlotType, val list: String?, val known: String?)
 
-    fun of(slots: Map<String, SlotSpec>): Map<String, SlotValue> {
+    /** Where a text or a name is: [ToolGuesser.locate] of the tool, over words without punctuation. */
+    fun interface Locator {
+        fun locate(type: SlotType, words: List<String>, taken: Set<Int>, most: Int): ValueSpan?
+    }
+
+    fun of(slots: Map<String, SlotSpec>, locator: Locator): Map<String, SlotValue> {
         val found = HashMap<String, SlotValue>()
         val taken = ArrayList<Said>()
         // The kinds that ask more of their words go first, and what they took is no value of another: the "שבע" of
@@ -58,7 +66,30 @@ internal class SpokenValues(
             found[name] = value
             taken += said
         }
+        for ((type, name) in ValueLine.slots(slots)) {
+            if (name !in found) located(type, taken, locator)?.let { found[name] = it }
+        }
         return slots.keys.filter { it in found }.associateWith { found.getValue(it) }
+    }
+
+    /** The free text of [type], in the words that are not [taken] by another value. Takes them. */
+    private fun located(type: SlotType, taken: MutableList<Said>, locator: Locator): SlotValue? {
+        val words = tokens.indices.filter { tokens[it].type != TokenType.PUNCT }
+        val others = words.indices.filterTo(HashSet()) { i -> taken.any { words[i] in it.first until it.last } }
+        val most = if (type.isEntity) SlotParsers.maxEntityWords(type) else words.size
+        val span = locator.locate(type, words.map { tokens[it].text }, others, most) ?: return null
+        val first = words[span.words.first]
+        val last = words[span.words.last] + 1
+        val from = lattice.boundaryNode(first)
+        val to = lattice.boundaryNode(last)
+        // The letter before the value ("לסבתא"), unless it is all there is.
+        val letters = if (span.afterLetter && tokens[first].text.length > MIN_WORD) 1 else 0
+        val raw = lattice.spanRaw(from, to).drop(letters).trimStart('-', ' ')
+        val text = lattice.spanText(from, to).drop(letters).trimStart('-', ' ')
+        if (text.isBlank()) return null
+        val value = if (type.isEntity) SlotValue.Entity(type, text, raw) else SlotValue.Text(raw, raw)
+        taken += Said(first, last, from, to, span.words.count(), value)
+        return value
     }
 
     /** Every span that reads as a value of [spec]. */
@@ -93,7 +124,7 @@ internal class SpokenValues(
         return context.parseTyped(scope, from, to, spec)?.takeIf { it.penalty == 0.0 }?.value
     }
 
-    private fun app(from: Int, to: Int): SlotValue? = context.installedApp(from, to)?.takeIf { it == 0.0 }
+    private fun app(from: Int, to: Int): SlotValue? = context.knownName(Known.APPS, from, to)?.takeIf { it == 0.0 }
         ?.let { SlotValue.Entity(SlotType.APP, lattice.spanText(from, to), lattice.spanRaw(from, to)) }
 
     private fun named(names: InstalledApps, from: Int, to: Int): SlotValue? =
@@ -117,6 +148,9 @@ internal class SpokenValues(
     }
 
     private companion object {
+        /** A word this short has no letter to spare. */
+        const val MIN_WORD = 2
+
         /** The types that share words with others, those that ask the most of them first. The others go before them all. */
         val ORDER = listOf(
             SlotType.EXPRESSION,

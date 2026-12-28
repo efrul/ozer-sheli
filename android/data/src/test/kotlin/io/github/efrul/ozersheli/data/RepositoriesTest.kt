@@ -170,18 +170,124 @@ class RepositoriesTest {
     }
 
     @Test
-    fun lists_openItemsByListInOrder() = runTest {
-        // The items line of the list cards (the design review, D18): open items only, in each list's order.
+    fun lists_aDragLeavesTheCheckedItemsInTheirPlaces() = runTest {
+        val repo = ListsRepository(db, clock)
+        val list = repo.createList("קניות")
+        val (milk, bread, eggs) = repo.addItems(list.id, listOf("חלב", "לחם", "ביצים"))
+        repo.setDone(bread.id, true)
+        repo.reorder(list.id, listOf(eggs.id, milk.id))
+        repo.setDone(bread.id, false)
+        assertEquals(listOf("ביצים", "לחם", "חלב"), repo.get(list.id)!!.sortedItems.map { it.text })
+    }
+
+    /** The editor keeps the title as it is typed, and what is said of a list is "ברשימת סידורים: …". */
+    @Test
+    fun `a space at the end of a title is no part of the name of a list`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val repo = ListsRepository(db, clock)
+        val id = repo.createList("סידורים").id
+        notes.write(id, "סידורים ", "", null, pinned = false, rows = emptyList())
+        assertEquals("סידורים", repo.all.first().single().list.name)
+        assertEquals("סידורים", repo.summaries.first().single().name)
+    }
+
+    @Test
+    fun lists_aChecklistNoteIsAList() = runTest {
+        val repo = ListsRepository(db, clock)
+        val notes = NotesRepository(db.notes(), clock)
+        val note = notes.create("לחופשה", "", rows = rows("כובע"))
+        val text = notes.create("מתכון", "קמח")
+        val unnamed = notes.create("", "", rows = rows("מגבת"))
+        assertEquals(note.id, repo.findList("לחופשה")?.id)
+        assertNull("a note without rows is not one", repo.findList("מתכון"))
+        assertNull("one without a name is not found by any", repo.findList("כלום"))
+        assertEquals(setOf("לחופשה", "מגבת"), repo.summaries.first().map { it.name }.toSet())
+        repo.addItems(note.id, listOf("2 מגבות"))
+        assertEquals(listOf("כובע" to null, "מגבות" to "2"), notes.items(note.id).map { it.text to it.quantity })
+
+        // Put away or thrown out, it is not found, and what was taken out of it can still go back.
+        val hat = repo.get(note.id)!!.sortedItems.first()
+        repo.removeItems(listOf(hat))
+        notes.archive(listOf(note.id))
+        notes.throwOut(listOf(unnamed.id))
+        assertTrue(repo.allLists().isEmpty())
+        repo.restoreItems(listOf(hat))
+        assertEquals(listOf("כובע", "מגבות"), notes.items(note.id).map { it.text })
+        assertEquals(false, notes.get(text.id)!!.checklist)
+    }
+
+    @Test
+    fun lists_ofTwoOfANameTheLastOneWrittenAnswers() = runTest {
+        val old = ListsRepository(db, clock).createList("קניות")
+        val repo = ListsRepository(db, Clock.offset(clock, Duration.ofSeconds(5)))
+        val new = repo.createList("קניות")
+        assertEquals(new.id, repo.findList("קניות")?.id)
+        ListsRepository(db, Clock.offset(clock, Duration.ofSeconds(9))).addItems(old.id, listOf("חלב"))
+        assertEquals(old.id, repo.findExactly("קניות")?.id)
+    }
+
+    /** What an editor writes, beside what was done to the same note elsewhere since it read it. */
+    @Test
+    fun notes_anEditKeepsWhatWasDoneElsewhere() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val lists = ListsRepository(db, clock)
+        val note = notes.create("קניות", "", rows = rows("חלב", "לחם", "ביצים", "מלח"))
+        val was = notes.items(note.id)
+        val (milk, bread, eggs, salt) = was
+        lists.toggle(bread.id)
+        lists.removeItems(listOf(salt))
+        lists.addItems(note.id, listOf("קפה"))
+        val now = listOf(eggs, milk.copy(text = "חלב סויה"), bread, salt, NoteItem(id = -1, noteId = 0, text = "תה"))
+        val ids = notes.edit(note.id, "קניות", "", null, false, now, was)!!
+        val stored = notes.items(note.id).sortedBy { it.position }
+        assertEquals(listOf("ביצים", "חלב סויה", "לחם", "תה", "קפה"), stored.map { it.text })
+        assertTrue("checked in a widget", stored[2].done)
+        assertEquals(listOf(eggs.id, milk.id, bread.id, null, stored[3].id), ids)
+        assertNull(notes.edit(999, "", "", null, false, null, null))
+
+        // A row that is in another list since is a new one here.
+        val other = lists.createList("אחרת")
+        lists.moveItems(listOf(stored[0]), other.id)
+        val back = notes.edit(note.id, "קניות", "", null, false, stored, stored.drop(1))!!
+        assertNotEquals(eggs.id, back.first())
+        assertEquals(listOf("ביצים"), lists.get(other.id)!!.items.map { it.text })
+        assertEquals(5, notes.items(note.id).size)
+    }
+
+    @Test
+    fun notes_aCheckOrAColorDoesNotCountAsWriting() = runTest {
+        val note = NotesRepository(db.notes(), clock).create("קניות", "", rows = rows("חלב", "לחם"))
+        val notes = NotesRepository(db.notes(), Clock.offset(clock, Duration.ofSeconds(5)))
+        val was = notes.items(note.id)
+        val checked = was.map { it.copy(done = true) }
+        notes.edit(note.id, "קניות", "", "green", true, checked, was)
+        assertEquals(note.copy(color = "green", pinned = true), notes.get(note.id))
+        notes.edit(note.id, "קניות", "", "green", true, checked.reversed(), checked)
+        assertTrue(notes.get(note.id)!!.updatedAt > note.updatedAt)
+    }
+
+    @Test
+    fun lists_whatIsTakenBackAfterItsListWasDeletedStaysOut() = runTest {
+        val repo = ListsRepository(db, clock)
+        val old = repo.createList("ישן")
+        val shopping = repo.createList("קניות")
+        val (milk, bread) = repo.addItems(old.id, listOf("חלב", "לחם"))
+        repo.removeItems(listOf(bread))
+        repo.moveItems(listOf(milk), shopping.id)
+        repo.deleteList(old.id)
+        repo.putBack(listOf(milk))
+        repo.restoreItems(listOf(bread))
+        assertEquals(listOf("חלב"), repo.get(shopping.id)!!.items.map { it.text })
+    }
+
+    @Test
+    fun lists_aNameThatWasTypedIsTheNameOfTheList() = runTest {
         val repo = ListsRepository(db, clock)
         val shopping = repo.createList("קניות")
-        val home = repo.createList("בית")
-        val (milk, _, _) = repo.addItems(shopping.id, listOf("חלב", "לחם", "ביצים"))
-        repo.addItems(home.id, listOf("נורה"))
-        repo.setDone(milk.id, true)
-        assertEquals(
-            mapOf(shopping.id to listOf("לחם", "ביצים"), home.id to listOf("נורה")),
-            repo.openItems.first(),
-        )
+        assertEquals(shopping.id, repo.named("קניות").id)
+        assertNotEquals("not the one that it starts like", shopping.id, repo.named("קניות לשבת").id)
+        assertEquals("הורים", repo.named("הורים").name)
+        assertEquals(3, repo.allLists().size)
     }
 
     @Test
@@ -203,7 +309,11 @@ class RepositoriesTest {
         assertEquals(2, summary.doneCount)
 
         val sorted = repo.get(list.id)!!.sortedItems
-        assertEquals("open items first", "ביצים", sorted.first().text)
+        assertEquals("checked items are under the others", listOf("ביצים", "חלב", "לחם"), sorted.map { it.text })
+        repo.setDone(added[0].id, false)
+        val back = repo.get(list.id)!!.sortedItems
+        assertEquals("unchecked, it is in its place again", listOf("חלב", "ביצים", "לחם"), back.map { it.text })
+        repo.setDone(added[0].id, true)
 
         assertEquals(listOf("לחם"), repo.findItems(list.id, "לחם").map { it.text })
         val cleared = repo.clearDone(list.id)
@@ -370,6 +480,19 @@ class RepositoriesTest {
     }
 
     @Test
+    fun history_aDeletedRequestComesBackInItsPlace() = runTest {
+        val repo = HistoryRepository(db.history(), clock)
+        listOf("פנס", "מה השעה", "מתי השקיעה").forEach { repo.record(it, "TYPED", "done") }
+        val before = repo.recent().first()
+        val deleted = repo.delete(before[1].id)
+        assertEquals(before[1], deleted)
+        assertEquals(2, repo.recent().first().size)
+        assertNull("gone already", repo.delete(before[1].id))
+        repo.restore(deleted!!)
+        assertEquals(before, repo.recent().first())
+    }
+
+    @Test
     fun automations_saveArmFireAndDelete() = runTest {
         val repo = AutomationsRepository(db, clock)
         val plan = """{"ir":"ozer-plan/1","kind":"automation","steps":[]}"""
@@ -447,6 +570,60 @@ class RepositoriesTest {
         assertEquals(SavedAutomation.END_RESTORE, repo.get("a1")?.onEnd)
         assertNull(repo.setOptions("gone") { it.copy(askFirst = true) })
         assertTrue(runCatching { repo.setOnEnd("a1", "later") }.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
+    fun automations_whatLaterStepsChangedIsKeptBesideTheFirst() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        repo.add("{}", "אוטומציה", id = "a1")
+        val end = """{"watch":"headphones","state":"disconnected"}"""
+        suspend fun keep(step: String, builtin: String, args: String) =
+            repo.keepRestores("a1", end, listOf(Triple(step, builtin, args)))
+        assertTrue(keep("s1", "ringer.set", """{"mode":"normal"}"""))
+        // The steps after a wait, and then the first one again before the end came.
+        assertTrue(keep("s3", "torch.set", """{"state":"off"}"""))
+        assertFalse(keep("s1", "ringer.set", """{"mode":"silent"}"""))
+        assertEquals(listOf("s1", "s3"), repo.restores("a1").map { it.stepId })
+        assertEquals("""{"mode":"normal"}""", repo.restores("a1").first().previous)
+        assertEquals(1, repo.restoreEnds().size)
+    }
+
+    @Test
+    fun automations_theEndOfOneLeavesWhatAnotherChangedAfterIt() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        suspend fun keep(id: String, builtin: String, args: String) {
+            if (repo.get(id) == null) repo.add("{}", "אוטומציה", id = id)
+            repo.keepRestores(id, """{"at":"later"}""", listOf(Triple("$builtin $args", builtin, args)))
+        }
+        suspend fun taken(id: String) = repo.takeRestores(id).map { it.previous }
+
+        // Quiet from eight to ten, and on vibration from nine to eleven.
+        keep("a", "ringer.set", """{"mode":"normal","from":"silent"}""")
+        keep("a", "torch.set", """{"state":"off"}""")
+        keep("b", "ringer.set", """{"mode":"silent","from":"vibrate"}""")
+        assertEquals("only the torch", listOf("""{"state":"off"}"""), taken("a"))
+        assertEquals(listOf("""{"mode":"normal","from":"vibrate"}"""), taken("b"))
+        assertEquals(emptyList<String>(), taken("b"))
+
+        // The second one ends first, or alone.
+        keep("a", "ringer.set", """{"mode":"normal","from":"silent"}""")
+        keep("b", "ringer.set", """{"mode":"silent","from":"vibrate"}""")
+        assertEquals(listOf("""{"mode":"silent","from":"vibrate"}"""), taken("b"))
+        assertEquals(listOf("""{"mode":"normal","from":"silent"}"""), taken("a"))
+
+        // It was put back by hand between them: that is what goes back.
+        keep("a", "ringer.set", """{"mode":"vibrate","from":"silent"}""")
+        keep("b", "ringer.set", """{"mode":"normal","from":"silent"}""")
+        assertEquals(emptyList<String>(), taken("a"))
+        assertEquals(listOf("""{"mode":"normal","from":"silent"}"""), taken("b"))
+
+        // Two volumes are two things.
+        keep("a", "volume.set", """{"level":80,"stream":"music"}""")
+        keep("b", "volume.set", """{"level":50,"stream":"ring"}""")
+        keep("c", "volume.set", """{"level":10,"stream":"music"}""")
+        assertEquals(emptyList<String>(), taken("a"))
+        assertEquals(listOf("""{"level":50,"stream":"ring"}"""), taken("b"))
+        assertEquals(listOf("""{"level":80,"stream":"music"}"""), taken("c"))
     }
 
     @Test
@@ -592,6 +769,7 @@ class RepositoriesTest {
         notes.archive(listOf(old.id))
         assertEquals(listOf(new.id), notes.notes.first().map { it.id })
         assertEquals(listOf(old.id), notes.archived.first().map { it.id })
+        assertEquals("the ids are of both", setOf(old.id, new.id), notes.ids.first().toSet())
         assertEquals("a note that is put away is not pinned", false, notes.get(old.id)?.pinned)
         assertEquals("and comes last", listOf(new.id, old.id), notes.search("מתכון").map { it.id })
         assertEquals(listOf(new.id), notes.search("").map { it.id })
@@ -613,6 +791,7 @@ class RepositoriesTest {
         notes.throwOut(listOf(note.id))
         assertEquals(listOf(other.id), notes.notes.first().map { it.id })
         assertEquals(listOf(note.id), notes.trashed.first().map { it.id })
+        assertEquals(listOf(other.id), notes.ids.first())
         assertTrue(notes.search("קוד").isEmpty())
         assertNull(notes.findByTitle("קוד לשער"))
 
@@ -644,6 +823,17 @@ class RepositoriesTest {
         assertEquals(listOf("green", "green", null), listOf(one, two, three).map { notes.get(it.id)!!.color })
         notes.putBack(before)
         assertEquals(before, notes.get(ids))
+    }
+
+    @Test
+    fun notes_whatWasWrittenSinceStaysWhenAChangeIsTakenBack() = runTest {
+        val before = NotesRepository(db.notes(), clock).create("ישן", "")
+        val notes = NotesRepository(db.notes(), Clock.offset(clock, Duration.ofSeconds(5)))
+        notes.setColor(listOf(before.id), "green")
+        notes.archive(listOf(before.id))
+        val written = notes.write(before.id, "חדש", "שורה", "green", pinned = false)!!
+        notes.putBack(listOf(before))
+        assertEquals(written.copy(color = null, archivedAt = null), notes.get(before.id))
     }
 
     @Test

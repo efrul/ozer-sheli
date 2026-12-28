@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.engine.AutomationRunner
 import io.github.efrul.ozersheli.engine.AutomationStep
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
+import io.github.efrul.ozersheli.engine.Meaning
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.Request
@@ -72,7 +73,9 @@ class DeferredAssistantEngine(
 
     override suspend fun automationTools(): List<AutomationTool> = engine().automationTools()
 
-    override suspend fun step(text: String): AutomationStep? = engine().step(text)
+    override suspend fun step(text: String, open: Boolean): AutomationStep? = engine().step(text, open)
+
+    override suspend fun questions(call: PlanCall): List<String> = engine().questions(call)
 
     override suspend fun describe(call: PlanCall): String? = engine().describe(call)
 
@@ -80,14 +83,21 @@ class DeferredAssistantEngine(
 
     override suspend fun draft(text: String): AutomationDraftParts? = engine().draft(text)
 
+    override suspend fun toEdit(token: String): AutomationDraftParts? = engine().toEdit(token)
+
     override suspend fun check(plan: Plan, steps: List<String>): AutomationCheck = engine().check(plan, steps)
 
     override suspend fun automations(): AutomationRunner? = engine().automations()
 
+    override suspend fun meaning(text: String): Meaning? = engine().meaning(text)
+
     override fun lastUnderstood(): Understood? = answered?.lastUnderstood()
 
-    private fun Response.explained(): Response =
-        if (this is Response.Failed) explain(reason)?.let { copy(say = it) } ?: this else this
+    /** What failed in the app's own words, after what was done before it. */
+    private fun Response.explained(): Response {
+        val why = (this as? Response.Failed)?.let { explain(it.reason) } ?: return this
+        return copy(say = listOfNotNull(done, why).joinToString(" "))
+    }
 
     private suspend fun engine(): AssistantEngine {
         val deferred = current.get()

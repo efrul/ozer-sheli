@@ -31,9 +31,10 @@ enum class HomeZmanChip { NEXT, CANDLES, OFF }
 
 /**
  * The dashboard's sections that can be moved or hidden (docs/design/screens.md §1 and §10), in their default order.
- * [QUICK] ("גישה מהירה", U19) came in 0.5, and goes right after [SUGGESTED].
+ * [QUICK] ("גישה מהירה", U19) came in 0.5, and goes right after [SUGGESTED]. The notes and the lists were two sections
+ * until 0.6 ([HomeLayout.FORMER]).
  */
-enum class HomeSection { SUGGESTED, QUICK, UPCOMING, LISTS, NOTES, STATS, AUTOMATIONS }
+enum class HomeSection { SUGGESTED, QUICK, UPCOMING, NOTES_AND_LISTS, STATS, AUTOMATIONS }
 
 /** The order of the dashboard's sections and which of them are hidden ("סידור הלוח", docs/design/screens.md §1). */
 data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hidden: Set<HomeSection> = emptySet()) {
@@ -41,12 +42,18 @@ data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hi
     val visible: List<HomeSection> get() = order.filter { it !in hidden }
 
     companion object {
-        /** Reads the stored names: unknown ones are dropped, and sections added later go at the end, shown. */
+        /** The sections that are [HomeSection.NOTES_AND_LISTS] since 0.6, as a layout that was saved before it has them. */
+        private val FORMER = setOf("LISTS", "NOTES")
+
+        /**
+         * Reads the stored names: unknown ones are dropped, and sections added later go at the end, shown. The notes and
+         * the lists are where the first of them was, and hidden when both were.
+         */
         fun parse(order: String?, hidden: String?): HomeLayout {
-            fun names(value: String?) = value.orEmpty().split(',').mapNotNull { name ->
-                HomeSection.entries.firstOrNull { it.name == name }
-            }
-            val stored = names(order).distinct().let { names ->
+            fun names(value: String?) = value.orEmpty().split(',')
+            fun section(name: String) =
+                if (name in FORMER) HomeSection.NOTES_AND_LISTS else HomeSection.entries.firstOrNull { it.name == name }
+            val stored = names(order).mapNotNull(::section).distinct().let { names ->
                 // A layout stored before "גישה מהירה" gets it right after "מתאים לעכשיו", where the actions were.
                 val after = names.indexOf(HomeSection.SUGGESTED)
                 if (HomeSection.QUICK in names || after < 0) {
@@ -55,11 +62,10 @@ data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hi
                     names.take(after + 1) + HomeSection.QUICK + names.drop(after + 1)
                 }
             }
+            val away = names(hidden)
             return HomeLayout(
-                order = stored + HomeSection.entries.filter {
-                    it !in stored
-                },
-                hidden = names(hidden).toSet(),
+                order = stored + HomeSection.entries.filter { it !in stored },
+                hidden = away.filter { it !in FORMER || away.containsAll(FORMER) }.mapNotNull(::section).toSet(),
             )
         }
     }
@@ -181,6 +187,8 @@ data class AssistantSettings(
      * numbers always open the dialer.
      */
     val directCalls: Boolean = false,
+    /** "מציאת הטלפון": the third call from one number in five minutes rings loud also on silent. */
+    val findPhone: Boolean = false,
     /** "פעולות רוט": the closed list of device actions may run as root (docs/adr/0017-root-and-secure-settings.md). */
     val rootActions: Boolean = false,
 )
@@ -210,6 +218,7 @@ class SettingsRepository(
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
         val directCalls = booleanPreferencesKey("calls.direct")
+        val findPhone = booleanPreferencesKey("calls.find_phone")
         val homeAddress = stringPreferencesKey("places.home")
         val workAddress = stringPreferencesKey("places.work")
         val homePosition = stringPreferencesKey("places.home.position")
@@ -233,6 +242,8 @@ class SettingsRepository(
         val suggestionRules = stringPreferencesKey("suggestions.when")
         val actionTiles = stringPreferencesKey("actions.tiles")
         val keptAnswers = stringPreferencesKey("assistant.kept_answers")
+        val picks = stringPreferencesKey("assistant.picks")
+        val hearing = stringPreferencesKey("speech.fixes")
         val zmanimCity = stringPreferencesKey("zmanim.city")
         val zmanimByElevation = booleanPreferencesKey("zmanim.by_elevation")
         val zmanimElevation = intPreferencesKey("zmanim.elevation")
@@ -243,6 +254,7 @@ class SettingsRepository(
         val calendarAlert = intPreferencesKey("calendar.alert")
         val alertStyle = stringPreferencesKey("alerts.style")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
+        val wikiFile = stringPreferencesKey("wiki.file")
         val homeOrder = stringPreferencesKey("home.sections")
         val homeHidden = stringPreferencesKey("home.hidden")
         val homeStats = stringPreferencesKey("home.stats")
@@ -299,6 +311,7 @@ class SettingsRepository(
             privateWhileLocked = p[Keys.privateWhileLocked] ?: false,
             historyEnabled = p[Keys.history] ?: true,
             directCalls = p[Keys.directCalls] ?: false,
+            findPhone = p[Keys.findPhone] ?: false,
             rootActions = p[Keys.rootActions] ?: false,
         )
     }.distinctUntilChanged()
@@ -340,11 +353,20 @@ class SettingsRepository(
     }.distinctUntilChanged()
 
     /**
+     * The personal hearing fixes (docs/platform/speech.md §5.2): what speech recognition writes, to what was said. The
+     * newest first.
+     */
+    val hearing: Flow<Map<String, String>> = store.data.map { p -> hearing(p) }.distinctUntilChanged()
+
+    /**
      * The answers the user asked to keep for the assistant's questions ("תמיד בפרדס"), by question: the pack and its
      * list of answers ("app.sources/reader") to the id of the answer. The ids hold no "=" and no line break.
      */
     val keptAnswers: Flow<Map<String, String>> =
         store.data.map { p -> answers(p[Keys.keptAnswers]) }.distinctUntilChanged()
+
+    /** What was picked from "did you mean": a key made of the words of a request, not the words, to the id of a tool. */
+    val picks: Flow<Map<String, String>> = store.data.map { p -> answers(p[Keys.picks]) }.distinctUntilChanged()
 
     /** The place for zmanim when a request names none: candle lighting, havdalah and the Hebrew date. */
     val zmanim: Flow<ZmanimSettings> = store.data.map { p ->
@@ -389,6 +411,13 @@ class SettingsRepository(
     }.distinctUntilChanged()
 
     suspend fun setHomeZmanChip(chip: HomeZmanChip) = edit { it[Keys.homeZmanChip] = chip.name }
+
+    /** The address of the Wikipedia file on the phone that answers are read from (ADR-0023); null when none was chosen. */
+    val wikiFile: Flow<String?> = store.data.map { p -> p[Keys.wikiFile] }.distinctUntilChanged()
+
+    suspend fun setWikiFile(uri: String?) = edit {
+        if (uri == null) it.remove(Keys.wikiFile) else it[Keys.wikiFile] = uri
+    }
 
     /** The dashboard's sections in their order, and which are hidden. */
     val homeLayout: Flow<HomeLayout> = store.data.map { p ->
@@ -548,6 +577,8 @@ class SettingsRepository(
 
     suspend fun setDirectCalls(enabled: Boolean) = edit { it[Keys.directCalls] = enabled }
 
+    suspend fun setFindPhone(enabled: Boolean) = edit { it[Keys.findPhone] = enabled }
+
     suspend fun setRootActions(enabled: Boolean) = edit { it[Keys.rootActions] = enabled }
 
     /**
@@ -704,6 +735,21 @@ class SettingsRepository(
         }
     }
 
+    /** Keeps [meant] for what is heard as [heard], before the others; null forgets it. */
+    suspend fun setHearing(heard: String, meant: String?) = edit { p ->
+        val words = heard.oneLine()
+        val rest = hearing(p) - words
+        val said = meant?.oneLine().orEmpty()
+        val updated = if (words.isEmpty() || said.isEmpty()) rest else mapOf(words to said) + rest
+        p[Keys.hearing] = updated.entries.take(HEARING_MOST).joinToString("\n") { "${it.key}$BETWEEN${it.value}" }
+    }
+
+    private fun hearing(p: Preferences): Map<String, String> = p[Keys.hearing].orEmpty().lines()
+        .filter { BETWEEN in it }
+        .associate { it.substringBefore(BETWEEN) to it.substringAfter(BETWEEN) }
+
+    private fun String.oneLine(): String = split('\n', BETWEEN).joinToString(" ").trim()
+
     /** Keeps [answer] for [question], in place of the one kept before; null forgets it, and the question is asked. */
     suspend fun setKeptAnswer(question: String, answer: String?) = edit { p ->
         val current = answers(p[Keys.keptAnswers])
@@ -715,11 +761,23 @@ class SettingsRepository(
         }
     }
 
+    /** Keeps [toolId] as what the request of [key] means, in place of an older one; null forgets it. */
+    suspend fun setPick(key: String, toolId: String?) = edit { p ->
+        val others = answers(p[Keys.picks]) - key
+        val updated = (if (toolId == null) others else others + (key to toolId)).entries.toList().takeLast(PICKS_MOST)
+        p[Keys.picks] = updated.joinToString("\n") { "${it.key}=${it.value}" }
+    }
+
     companion object {
         /** [text] as [setKeptAnswer] keeps it, one "question=answer" on each line. */
         private fun answers(text: String?): Map<String, String> = text.orEmpty().lines()
             .filter { '=' in it }
             .associate { it.substringBefore('=') to it.substringAfter('=') }
+
+        /** Between what was heard and what was meant: in no word that is said. */
+        private const val BETWEEN = '\t'
+        private const val HEARING_MOST = 200
+        private const val PICKS_MOST = 200
 
         /** How many personal Quick Settings tiles there are (ADR-0019: up to three). */
         const val ACTION_TILES = 3

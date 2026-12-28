@@ -157,6 +157,8 @@ fun SectionCard(
     onInfo: (() -> Unit)? = null,
     infoLabel: String? = null,
     badge: String? = null,
+    /** Buttons before [actionLabel], as icons: what is new in the section is made with them. */
+    tools: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = OzerTheme.spacing
@@ -174,6 +176,9 @@ fun SectionCard(
                     text = title,
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
+                    // Beside a badge and "הכל" a word is not broken in the middle.
+                    maxLines = if (isLargeFont) 1 else Int.MAX_VALUE,
+                    autoSize = shrinkWhenLarge(MaterialTheme.typography.titleMediumEmphasized),
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .semantics { heading() },
@@ -203,6 +208,7 @@ fun SectionCard(
                     }
                 }
             }
+            tools?.invoke()
             if (onAction != null && actionLabel != null) {
                 TextButton(onClick = onAction) {
                     Text(actionLabel, style = MaterialTheme.typography.labelLarge)

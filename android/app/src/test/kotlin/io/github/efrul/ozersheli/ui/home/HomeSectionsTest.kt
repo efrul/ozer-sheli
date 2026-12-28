@@ -27,7 +27,10 @@ class HomeSectionsTest {
         compose.setContent {
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
                 HomeScreen(
-                    state = HomeUiState(loading = false, layout = homeOf(HomeSection.NOTES, HomeSection.UPCOMING)),
+                    state = HomeUiState(
+                        loading = false,
+                        layout = homeOf(HomeSection.NOTES_AND_LISTS, HomeSection.UPCOMING),
+                    ),
                     assistant = AssistantUiState(),
                     level = { 0f },
                     actions = HomeActions(),
@@ -35,7 +38,7 @@ class HomeSectionsTest {
                 )
             }
         }
-        val notes = compose.onNodeWithText("פתקים").fetchSemanticsNode().boundsInRoot.top
+        val notes = compose.onNodeWithText("פתקים ורשימות").fetchSemanticsNode().boundsInRoot.top
         val upcoming = compose.onNodeWithText("הבא בתור").fetchSemanticsNode().boundsInRoot.top
         assertTrue("notes first, then next up", notes < upcoming)
         compose.onNodeWithText("רשימות").assertDoesNotExist()

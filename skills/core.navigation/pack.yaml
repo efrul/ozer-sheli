@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.navigation
-version: 0.7.0
-engine: ">=0.5.0"
+version: 0.7.1
+engine: ">=0.6.0"
 name: { he: "ניווט", en: "Navigation" }
 description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת, גם בלי אינטרנט (Organic Maps, OsmAnd), או במובידוס, לפי מה שנבחר בהגדרות. ברגל, באופניים ובתחבורה ציבורית, וממקום למקום, ב-Google Maps." }
 summary: { he: "לנווט ליעד ב-Waze או במפות, גם ברגל ובתחבורה ציבורית" }
@@ -14,8 +14,16 @@ permissions: [android.permission.ACCESS_FINE_LOCATION]
 lexicon:
   he:
     rules:
+      the_nav: "(הניווט|ניווט|ההנחיות|המסלול|ההנחיות לדרך|הנחיות הנסיעה)"
+      to_nav: "(לנווט|להנחות)"
+      a_taxi: "(מונית|מוניות|טקסי|גט טקסי|גט מונית)"
+      order_it: "(תזמין|תזמיני|תזמינו|הזמן|הזמיני|להזמין|תשיג|תשיגי|תשיגו|להשיג|תקרא|תקראי|תקראו|קרא|קראי|קרה|תביא|תביאי|תביאו|~find|~search)"
+      now_word: "(עכשיו|דחוף|מהר|מיד)"
       waze: "(וייז|ווייז|וויז|waze)"
-      gmaps: "(גוגל מפות|גוגל מאפס|מפות גוגל|google maps)"
+      gmaps: "(גוגל מפות|גוגל מאפס|גוגל מפס|מפות גוגל|google maps)"
+      # After "דרך" of a way there these are the app, and no place to stop at (navigate.via of app.maps).
+      through_waze: "(<waze>|האפליקציה|האינטרנט)"
+      through_gmaps: "(<gmaps>|גוגל)"
       organic: "(אורגניק מאפס|אורגניק מפות|אורגניק|organic maps)"
       osmand: "(אוסמאנד|אוסמנד|או אס אם אנד|osmand)"
       # A route from a place that is said opens in Google Maps whatever the app that is named: it alone takes a start.
@@ -27,6 +35,7 @@ lexicon:
       hand_me: "(~show|~find|~give|~tell) [לי|לנו] [את]"
       # At the end: "איך מגיעים לחיפה הכי מהר", "נווט הביתה בדרך הכי קצרה". Every navigation app looks for that way anyway.
       fastest: "(הכי מהר|הכי מהיר|בדרך (הכי (מהירה|קצרה|טובה|נוחה)|(המהירה|הקצרה|הטובה|הנוחה) [ביותר])|במסלול (הכי (מהיר|קצר|טוב|נוח)|(המהיר|הקצר|הטוב|הנוח) [ביותר]))"
+      quick_way: "(הדרך|המסלול) (הכי (מהירה|מהיר|קצרה|קצר|טובה|טוב|נוחה|קלה)|(המהירה|המהיר|הקצרה|הקצר|הטובה|הנוחה) ביותר)"
       best_way: "(הדרך|המסלול) (להגיע|הכי (מהירהלהגיע|מהירלהגיע|קצרהלהגיע|קצרלהגיע|טובהלהגיע|נוחהלהגיע|קלהלהגיע)|(המהירה|המהיר|הקצרה|הקצר|הטובה|הנוחה) ביותרלהגיע)"
 
 lists:
@@ -42,9 +51,9 @@ lists:
   # Home, work, and the places that were added in the settings or by "תשמרו את המיקום הזה בשם …".
   saved_place:
     - id: home
-      he: [הביתה, לבית, הבית, לבית שלי]
+      he: [הביתה, לבית, הבית, לבית שלי, בית]
     - id: work
-      he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי]
+      he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי, עבודה, משרד]
     - known: places
       he: ["ל{name}", "אל {name}"]
   # The place to save the position as (places.remember), after "בתור", "כ" or "של".
@@ -76,7 +85,7 @@ tools:
     name: { he: "ניווט ליעד" }
     description: { he: "מתחיל ניווט ליעד: כתובת, מקום או עסק." }
     params:
-      destination: { type: place, required: true, ask: { he: "לאן לנווט?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "לאן לנווט?" } }
       # Not said in the request: a request that names an app is the tool of that app. The answer kept in "ברירות מחדל"
       # wins over the default, and "לשאול" asks (docs/skills-system/pack-format.md §5.1).
       app:
@@ -106,7 +115,8 @@ tools:
       he:
         - "~navigate [אותי|אותנו] (ל|אל ){destination} [<fastest>]"
         - "~navigate [אותי|אותנו] (מ<here_word> ל{destination}|ל{destination} <from_here>)"
-        - "~navigate [אותי|אותנו] ל{destination} (ב|עם) <waze>"
+        - "~navigate [אותי|אותנו] ל{destination} (ב|עם |דרך )<waze>"
+        - "(~navigate|~drive|~bring) [אותי|אותנו] ל{destination!} דרך <through_waze!>"
         - "[<hand_me>] (דרך|מסלול|<directions>|ניווט) [<from_here>] (ל|אל ){destination} [<from_here>]"
         - "(הוראות|הנחיות|מסלול) (הגעה|נסיעה) [<from_here>] (ל|אל ){destination} [<from_here>]"
         - "~bring (אותי|אותנו) (ל|אל ){destination}"
@@ -117,16 +127,36 @@ tools:
         - "[<hand_me>] (הוראות|הנחיות|הכוונה|הדרכה|הסבר) איך להגיע [<from_here>] ל{destination} [<from_here>]"
         - "איך (מגיעים|[אני יכול|אני יכולה|אפשר] להגיע|אני מגיע|אני מגיעה|אגיע|נגיע|נוסעים) [<from_here>] ל{destination} [<from_here>] [<fastest>]"
         - "~drive [אותי] ל{destination} [<fastest>]"
+        - "(בוא|בואי|בואו) (ניסע|נלך|נסע|ניגש) ל{destination}"
         - "<waze> (ל|אל ){destination}"
         - "(~open|~turn_on) <waze> (ל|אל ){destination}"
         - "~do [לי] (ניווט|מסלול) (ל|אל ){destination}"
+        - "ניווט {destination}"
+        # Nothing but the verb: what is missing is asked.
+        - "~navigate"
+        # Where to and nothing else: a town, a street and a house. Without "ל" it may be a trip or a map too, so the tools of
+        # those have the same sentence, and the assistant asks which.
+        - "{destination}"
+        - "ל{destination}"
     examples:
       - text: "נווט לקניון עזריאלי"
         params: { destination: "קניון עזריאלי" }
+      - text: "בואו ניסע לאילת"
+        params: { destination: "אילת" }
+      - text: "תנווטו לחיפה דרך וויז"
+        params: { destination: "חיפה" }
+      - text: "לחיפה"
+        params: { destination: "חיפה" }
+      - text: "לרחוב הדקל 5 בחולון"
+        params: { destination: "רחוב הדקל 5 בחולון" }
       - text: "תנווטי אותי לדיזנגוף סנטר"
         params: { destination: "דיזנגוף סנטר" }
+      - text: "תנווטו להרצל ארבע עשרה בחולון"
+        params: { destination: "הרצל 14 בחולון" }
       - "תנווט לבית של סבתא"
       - "ניווט לנמל התעופה"
+      - text: "ניווט חיפה"
+        params: { destination: "חיפה" }
       - "איך מגיעים לבית החולים איכילוב"
       - "תנווט אותי לרחוב הרצל 10 ראשון לציון"
       - "תנווט לתחנה המרכזית בוויז"
@@ -162,7 +192,10 @@ tools:
         params: { destination: "צפת" }
       - text: "תנווט לכיוון עפולה"
         params: { destination: "עפולה" }
+      - "תנווטו"
     negatives:
+      - "לסבתא"
+      - "לשבת"
       - "הדרך הכי מהירה להירדם"
       - "תן לי הוראות הפעלה למדיח"
       - "תני לי הוראות להכנת עוגה"
@@ -247,15 +280,25 @@ tools:
         - "~navigate [אותי|אותנו] ([<from_here>] {place}|{place} <from_here>) [<fastest>]"
         - "~drive [אותי|אותנו] ([<from_here>] {place}|{place} <from_here>) [<fastest>]"
         - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|ניווט) ([<from_here>] {place}|{place} <from_here>)"
-        - "~navigate [אותי|אותנו] {place} (ב|עם) <waze>"
+        - "~navigate [אותי|אותנו] {place} (ב|עם |דרך )<waze>"
+        - "(~navigate|~drive|~bring) [אותי|אותנו] {place!} דרך <through_waze!>"
         - "{place}"
         - "<waze> {place}"
         - "~do [לי] (ניווט|מסלול) {place}"
-        - "(נחזור|ניסע|נלך|נסע|לחזור|לנסוע|ללכת) {place}"
+        - "[(בוא|בואי|בואו)] (נחזור|ניסע|נלך|נסע|לחזור|לנסוע|ללכת) {place}"
         - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|אגיע) ([<from_here>] {place}|{place} <from_here>) [<fastest>]"
+        - "[<hand_me>|מה|מהי] <quick_way!> [<from_here>] {place!}"
     examples:
       - text: "תנווט הביתה"
         params: { place: home }
+      - text: "סע הביתה דרך ווייז"
+        params: { place: home }
+      - text: "נווט הביתה דרך האפליקציה"
+        params: { place: home }
+      - text: "בית"
+        params: { place: home }
+      - text: "עבודה"
+        params: { place: work }
       - text: "נווט לעבודה"
         params: { place: work }
       - text: "תנווטי אותי הביתה"
@@ -269,6 +312,8 @@ tools:
       - "בבקשה תנווט הביתה"
       - text: "לעבודה"
         params: { place: work }
+      - text: "מה הדרך הכי מהירה הביתה"
+        params: { place: home }
       - text: "בואו ניסע הביתה"
         params: { place: home }
       - text: "איך מגיעים מכאן למשרד הכי מהר"
@@ -350,13 +395,16 @@ tools:
       he.fail: "לא הצלחתי לפתוח את גוגל מפות. אפשר לבקש ניווט בוויז."
     sentences:
       he:
-        - "~navigate [אותי|אותנו] ל{destination} (ב|עם) <gmaps>"
-        - "~navigate [אותי|אותנו] (ב|עם) <gmaps> ל{destination}"
+        - "~navigate [אותי|אותנו] ל{destination} (ב|עם |דרך )<gmaps>"
+        - "(~navigate|~drive|~bring) [אותי|אותנו] ל{destination!} דרך <through_gmaps!>"
+        - "~navigate [אותי|אותנו] (ב|עם |דרך )<gmaps> ל{destination}"
         - "<gmaps> ל{destination}"
-        - "(~open|~show) [לי] (ב|עם) <gmaps> [את] (הדרך|דרך|מסלול|ניווט|איך להגיע) ל{destination}"
-        - "(ב|עם) <gmaps> ~show [לי] [את] (הדרך|דרך|איך להגיע) ל{destination}"
+        - "(~open|~show) [לי] (ב|עם |דרך )<gmaps> [את] (הדרך|דרך|מסלול|ניווט|איך להגיע) ל{destination}"
+        - "(ב|עם |דרך )<gmaps> ~show [לי] [את] (הדרך|דרך|איך להגיע) ל{destination}"
     examples:
       - text: "תנווט לתל אביב בגוגל מפות"
+        params: { destination: "תל אביב" }
+      - text: "סע לתל אביב דרך גוגל"
         params: { destination: "תל אביב" }
       - "תנווט לבריכה בגוגל מפות"
       - text: "תנווטי אותי לחיפה עם גוגל מאפס"
@@ -439,15 +487,15 @@ tools:
       he.fail: "לא הצלחתי לפתוח את גוגל מפות."
     sentences:
       he:
-        - "~navigate [אותי|אותנו] ל{destination} {mode} [(ב|עם) <gmaps>]"
-        - "~navigate [אותי|אותנו] {mode} ל{destination} [(ב|עם) <gmaps>]"
+        - "~navigate [אותי|אותנו] ל{destination} {mode} [(ב|עם |דרך )<gmaps>]"
+        - "~navigate [אותי|אותנו] {mode} ל{destination} [(ב|עם |דרך )<gmaps>]"
         - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) ל{destination} {mode}"
         - "איך {mode} ל{destination}"
         # "מסלול בהליכה לפארק": the way is how to go, not where from (U13).
         - "(מסלול|דרך|הוראות הגעה) {mode} (ל|עד ){destination}"
         - "איך {mode} (מפה|מכאן) ל{destination}"
         - "{mode} (מכאן|מפה|מהמיקום שלי|מהמקום שלי) (ל|אל ){destination}"
-        - "(ניווט|דרך|מסלול|הוראות) ל{destination} {mode} [(ב|עם) <gmaps>]"
+        - "(ניווט|דרך|מסלול|הוראות) ל{destination} {mode} [(ב|עם |דרך )<gmaps>]"
         - "~show [לי|לנו] [את] (הדרך|דרך|מסלול|המסלול) ל{destination} {mode}"
     examples:
       - text: "מסלול בהליכה לפארק הירקון"
@@ -481,7 +529,7 @@ tools:
     description: { he: "מראה במפות מסלול מהבית או מהעבודה, לפי הכתובת ששמורה בהגדרות, אל יעד שנאמר." }
     params:
       from: { type: enum, list: saved_from, required: true }
-      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "לאן?" } }
       mode: { type: enum, list: travel_mode, required: false, default: driving }
     run:
       steps:
@@ -498,9 +546,13 @@ tools:
         - "~navigate [אותי|אותנו] (ב|עם) <any_app> ({from} ל{destination}|ל{destination} {from}) [{mode}]"
         - "איך ((מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) [{mode}]|{mode}) ({from} ל{destination}|ל{destination} {from}) [{mode}] [(ב|עם) <any_app>] [<fastest>]"
         - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|הוראות|ניווט) [{mode}] ({from} ל{destination}|ל{destination} {from}) [{mode}] [(ב|עם) <any_app>]"
+        - "({from} ל{destination}|ל{destination} {from})"
+        - "({from} ל{destination}|ל{destination} {from}) {mode}"
     examples:
       - text: "מסלול מהבית לקניון הנגב"
         params: { from: home, destination: "קניון הנגב" }
+      - text: "מהעבודה לקניון עזריאלי ברגל"
+        params: { from: work, destination: "קניון עזריאלי", mode: walking }
       - text: "תנווט מהעבודה לחוף הים"
         params: { from: work, destination: "חוף הים" }
       - text: "איך מגיעים מהבית לבית הספר ברגל"
@@ -554,18 +606,22 @@ tools:
       he.fail: "כדי להראות מסלול הביתה או לעבודה צריך לשמור את הכתובת בהגדרות, בכתובות שמורות."
     sentences:
       he:
-        - "~navigate [אותי|אותנו] (({from}|מ{origin}) {place}|{place} ({from}|מ{origin})) [{mode}] [(ב|עם) <gmaps>]"
-        - "איך ((מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) [{mode}]|{mode}) (({from}|מ{origin}) {place}|{place} ({from}|מ{origin})) [{mode}] [(ב|עם) <gmaps>]"
-        - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|הוראות|ניווט) [{mode}] (({from}|מ{origin}) {place}|{place} ({from}|מ{origin})) [{mode}] [(ב|עם) <gmaps>]"
+        - "~navigate [אותי|אותנו] (({from}|מ{origin}) {place}|{place} ({from}|מ{origin})) [{mode}] [(ב|עם |דרך )<gmaps>]"
+        - "איך ((מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) [{mode}]|{mode}) (({from}|מ{origin}) {place}|{place} ({from}|מ{origin})) [{mode}] [(ב|עם |דרך )<gmaps>]"
+        - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|הוראות|ניווט) [{mode}] (({from}|מ{origin}) {place}|{place} ({from}|מ{origin})) [{mode}] [(ב|עם |דרך )<gmaps>]"
         # From here: only with how to go or with the app, for "נווט הביתה" is navigate.home.
-        - "~navigate [אותי|אותנו] ({mode} {place}|{place} {mode}) [(ב|עם) <gmaps>]"
-        - "~navigate [אותי|אותנו] ((ב|עם) <gmaps> {place}|{place} (ב|עם) <gmaps>) [{mode}]"
+        - "~navigate [אותי|אותנו] ({mode} {place}|{place} {mode}) [(ב|עם |דרך )<gmaps>]"
+        - "~navigate [אותי|אותנו] ((ב|עם |דרך )<gmaps> {place}|{place} (ב|עם |דרך )<gmaps>) [{mode}]"
+        - "(~navigate|~drive|~bring) [אותי|אותנו] {place!} דרך <through_gmaps!>"
         - "איך ((מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) ({mode} {place}|{place} {mode})|{mode} [<from_here>] {place})"
-        - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|הוראות|ניווט) ({mode} {place}|{place} {mode}) [(ב|עם) <gmaps>]"
+        - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|הוראות|ניווט) ({mode} {place}|{place} {mode}) [(ב|עם |דרך )<gmaps>]"
         - "<gmaps> {place}"
+        - "({from} {place}|{place} {from})"
     examples:
       - text: "נווט מהעבודה הביתה"
         params: { place: home, from: work }
+      - text: "נווטי הביתה דרך גוגל מפס"
+        params: { place: home }
       - text: "תנווטי הביתה מירושלים"
         params: { place: home, origin: "ירושלים" }
       - text: "איך מגיעים מחיפה הביתה"
@@ -609,8 +665,8 @@ tools:
     name: { he: "מסלול ממקום למקום" }
     description: { he: "פותח ב-Google Maps מסלול מנקודת מוצא ליעד, ברכב או ברגל, באופניים או בתחבורה ציבורית. מהמיקום הנוכחי: ניווט ליעד." }
     params:
-      origin: { type: place, required: true, ask: { he: "מאיפה?" } }
-      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      origin: { type: place, required: true, known: addresses, ask: { he: "מאיפה?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "לאן?" } }
       mode: { type: enum, list: travel_mode, required: false, default: driving }
     requires:
       apps: [com.google.android.apps.maps]
@@ -633,6 +689,9 @@ tools:
         - "~navigate [אותי|אותנו] ל{destination} {mode} מ{origin}"
         - "איך ((מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) [{mode}]|{mode}) (מ{origin} ל{destination}|ל{destination} מ{origin}) [{mode}] [(ב|עם) <any_app>] [<fastest>]"
         - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|הוראות|ניווט) [{mode}] (מ{origin} ל{destination}|ל{destination} מ{origin}) [{mode}] [(ב|עם) <any_app>]"
+        # By car or by bus: moovidos.route_from has the same sentence.
+        - "(מ{origin} ל{destination}|ל{destination} מ{origin})"
+        - "(מ{origin} ל{destination}|ל{destination} מ{origin}) {mode}"
     examples:
       - text: "תנווט מחיפה לתל אביב"
         params: { origin: "חיפה", destination: "תל אביב" }
@@ -778,6 +837,148 @@ tools:
     say:
       he: "פתחתי את {destination} ב-OsmAnd. כדי לנווט, בוחרים את המקום ולוחצים על ניווט."
 
+  # No app lets another one stop its navigation.
+  - id: navigate.stop
+    kind: action
+    name: { he: "עצירת הניווט" }
+    description: { he: "פותח את Waze, או את Google Maps, לעצור שם את הניווט: אפליקציה אחרת לא יכולה לעצור אותו." }
+    params: {}
+    requires:
+      apps: [com.waze]
+    run:
+      intent:
+        action: android.intent.action.MAIN
+        categories: [android.intent.category.LAUNCHER]
+        package: com.waze
+        flags: [NEW_TASK]
+    fallback: [navigate.stop_maps]
+    confirm: never
+    say:
+      he: "פתחתי את Waze. עצירת הניווט בלחיצה שם."
+      he.fail: "לא מצאתי אפליקציית ניווט."
+    sentences:
+      he:
+        - "(~stop|~finish|~cancel|~close|~turn_off) [לי|לנו] [את] <the_nav!> [ב<waze>]"
+        - "(תפסיק|תפסיקי|תפסיקו|להפסיק|~stop) <to_nav!> [אותי|אותנו]"
+        - "(סיימתי|סיימנו|הגעתי|הגענו) (לנווט|את הניווט|את הנסיעה)"
+    examples:
+      - "תעצור את הניווט"
+      - "תפסיקי לנווט"
+      - "תבטלו את הניווט"
+      - "לעצור את הניווט"
+      - "תסגור את הניווט"
+      - "תפסיק את הניווט"
+      - "תכבה את הניווט"
+      - "תעצרו את ההנחיות"
+      - "תבטל את המסלול"
+      - "תפסיקו לנווט אותנו"
+    negatives:
+      - "תנווט הביתה"
+      - "תפסיק להקליט את המסלול"
+      - "תעצור את הטיימר"
+      - "תעצור את המוזיקה"
+
+  - id: navigate.stop_maps
+    kind: action
+    name: { he: "עצירת הניווט ב-Google Maps" }
+    description: { he: "פנימי: פותח את Google Maps. navigate.stop קורא לו כש-Waze לא מותקן." }
+    params: {}
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.MAIN
+        categories: [android.intent.category.LAUNCHER]
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את Google Maps. עצירת הניווט בלחיצה שם."
+      he.fail: "לא מצאתי אפליקציית ניווט."
+
+  # No app takes an address here: where to is said in it.
+  - id: taxi.open
+    kind: action
+    name: { he: "הזמנת מונית" }
+    description: { he: "פותח את Gett או את Yango, מה שמותקן, להזמין מונית. בלי שתיהן: תחנות מוניות קרובות במפה. ההזמנה עצמה נעשית באפליקציה." }
+    params:
+      # Heard so that the request is understood whole; the app asks for them again.
+      to: { type: place, required: false }
+      when: { type: datetime, required: false }
+    requires:
+      apps: [com.gettaxi.android]
+    run:
+      intent:
+        action: android.intent.action.MAIN
+        categories: [android.intent.category.LAUNCHER]
+        package: com.gettaxi.android
+        flags: [NEW_TASK]
+    fallback: [taxi.yango, taxi.nearby]
+    confirm: never
+    say:
+      he: "פתחתי את Gett. ההזמנה בלחיצה שם."
+      he.fail: "לא מצאתי אפליקציה להזמנת מונית."
+    sentences:
+      he:
+        - "<order_it> [לי|לנו] [<now_word>] <a_taxi!> [<now_word>] [{when}]"
+        - "<order_it> [לי|לנו] <a_taxi!> (ל|אל |עד ){to} [{when}]"
+        - "(אני צריך|אני צריכה|אנחנו צריכים|צריך|צריכים) <a_taxi!> (ל|אל |עד ){to} [{when}]"
+        - "(אני צריך|אני צריכה|אנחנו צריכים|צריך|צריכים) [<now_word>] <a_taxi!> [<now_word>] [{when}]"
+        - "[איפה|איך] [יש|אפשר להשיג|אפשר להזמין|מזמינים] <a_taxi!> [<now_word>]"
+    examples:
+      - "תזמין לי מונית"
+      - text: "תזמינו לי מונית לתחנה המרכזית"
+        params: { to: "תחנה המרכזית" }
+      - "אני צריך מונית מחר בשבע בבוקר"
+      - "תזמיני מונית עכשיו"
+      - "תזמינו לנו מונית"
+      - "אני צריכה מונית"
+      - "להזמין מונית"
+      - "איפה יש מונית"
+      - "איך מזמינים מונית"
+      - "אנחנו צריכים מונית דחוף"
+      - "תשיג לי מונית"
+      - "תקראו לי מונית"
+      - "מונית"
+    negatives:
+      - "תנווט הביתה"
+      - "מתי האוטובוס הבא"
+      - "תזמין פיצה"
+
+  - id: taxi.yango
+    kind: action
+    name: { he: "הזמנת מונית ב-Yango" }
+    description: { he: "פנימי: פותח את Yango. taxi.open קורא לו כש-Gett לא מותקן." }
+    params: {}
+    requires:
+      apps: [com.yandex.yango]
+    run:
+      intent:
+        action: android.intent.action.MAIN
+        categories: [android.intent.category.LAUNCHER]
+        package: com.yandex.yango
+        flags: [NEW_TASK]
+    fallback: [taxi.nearby]
+    confirm: never
+    say:
+      he: "פתחתי את Yango. ההזמנה בלחיצה שם."
+      he.fail: "לא מצאתי אפליקציה להזמנת מונית."
+
+  - id: taxi.nearby
+    kind: action
+    name: { he: "תחנות מוניות קרובות" }
+    description: { he: "פנימי: חיפוש של תחנות מוניות באפליקציית המפות. taxi.open קורא לו כשאין אפליקציה להזמנת מונית." }
+    params: {}
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q=%D7%AA%D7%97%D7%A0%D7%AA%20%D7%9E%D7%95%D7%A0%D7%99%D7%95%D7%AA"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "חיפשתי במפה תחנות מוניות קרובות."
+      he.fail: "לא מצאתי אפליקציה של מפות."
+
   - id: location.here
     kind: query
     name: { he: "איפה אני" }
@@ -798,6 +999,8 @@ tools:
         - "(באיזה|באיזו|איזה|איזו) (יישוב|ישוב|עיר|מקום) (אני|אנחנו) [נמצא|נמצאת|נמצאים|נמצאות] [עכשיו|כרגע]"
         - "(~tell|~say) [לי|לנו] (איפה|באיזה מקום|באיזה יישוב) (אני|אנחנו) [נמצא|נמצאת|נמצאים|נמצאות]"
         - "(המיקום שלי|המיקום הנוכחי|מיקום נוכחי)"
+        - "(אני|אנחנו) (אבוד|אבודה|אבודים|אבודות|הולך לאיבוד|הולכת לאיבוד|הולכים לאיבוד)"
+        - "(הלכתי לאיבוד|הלכנו לאיבוד|התברברתי|התברברנו|איבדתי את הדרך|איבדנו את הדרך)"
         - "(מה|מהי) (הכתובת|כתובת) (שלי|הנוכחית|שאני נמצא בה|שאני נמצאת בה) [עכשיו|כרגע]"
         - "(באיזה|באיזו|איזה|איזו) (רחוב|כתובת) (אני|אנחנו) [נמצא|נמצאת|נמצאים|נמצאות] [עכשיו|כרגע]"
     examples:
@@ -810,6 +1013,8 @@ tools:
       - "באיזה יישוב אני נמצא"
       - "באיזו עיר אנחנו עכשיו"
       - "תגיד לי איפה אני"
+      - "הלכנו לאיבוד"
+      - "אני אבודה"
       - "תגידי לי באיזה מקום אנחנו נמצאים"
       - "המיקום שלי"
       - "איפה אנחנו נמצאים כרגע?"

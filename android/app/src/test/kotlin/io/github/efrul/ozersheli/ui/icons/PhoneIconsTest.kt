@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.ShowWhen
@@ -41,7 +42,7 @@ import org.robolectric.annotation.Config
 
 /** "ווידג'טים ואייקונים" in the settings: what is put on the phone's home screen (docs/design/screens.md §12). */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = Application::class)
+@Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = PlainApp::class)
 class PhoneIconsTest {
     @get:Rule
     val compose = createComposeRule()

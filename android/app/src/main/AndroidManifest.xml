@@ -36,8 +36,14 @@
     <!-- calllog.last ("מי התקשר אליי"). The assistant role grants it on Android 10 and later (AOSP roles.xml); before
          that, and when the app is not the assistant, the result card asks for it. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Automations that wait for an NFC tag to be tapped ("כשאני מצמיד את הטלפון לתג"). Granted without asking. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <!-- Automations that wait for a call ("כשאמא מתקשרת"): that the phone rings, is answered and hangs up. Asked before
+         such an automation is saved; who calls comes from the call log's permission and the contacts.
+         Also "מציאת הטלפון" (PhoneCallReceiver), asked when it is turned on in the settings. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- Screen time today, for the tile of "נתונים" on the dashboard (U20). Usage access is turned on by the user in the
-         system settings; a tap on the tile opens that screen while it is off. -->
+         system settings; a tap on the tile opens that screen while it is off. Also automations that wait for an app to be opened (trigger.app). -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
@@ -65,6 +71,13 @@
     <!-- "תנגנו את התיקייה שיעורים" in a player that shows nobody what it has (Samsung Music): the assistant finds the
          folder among the music files and gives the player their list. Asked from the result card, on first use. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- "תראו את התמונה האחרונה" and "תשתפו את הסרטון האחרון": which is the newest. Asked from the result card, on first
+         use, each on its own. READ_MEDIA_AUDIO is also for the newest recording. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Since Android 14 only some of them may be chosen. Without this the two above seem to be given then, and the newest
+         of a few would be called the last one. It is never asked for by itself. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -76,6 +89,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- phone.dial with direct=true ("בלי אישור"), asked on first use. ACTION_DIAL needs nothing. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- phone.end ("לסיים את השיחה"), asked on first use. -->
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <!--
       ringer.set and dnd.set: Do Not Disturb access, which the user grants in a settings screen the builtin opens on
       first use. brightness.set: "modify system settings", granted the same way.
@@ -103,6 +118,9 @@
         android:required="false" />
     <uses-feature
         android:name="android.hardware.camera.flash"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.nfc"
         android:required="false" />
     <uses-feature
         android:name="android.hardware.telephony"
@@ -170,17 +188,22 @@
         <intent>
             <action android:name="android.intent.action.WEB_SEARCH" />
         </intent>
+        <!-- Unihertz's list of what may run in the background: whether this phone has it (SystemSettings.hasAppBlocker). -->
+        <package android:name="com.agui.appblock" />
     </queries>
 
+    <!-- No copy by Android of what the user wrote, to the cloud or to a new phone (docs/platform/backup.md §3). -->
     <application
         android:name=".OzerApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Ozer">
+        android:theme="@style/Theme.Ozer"
+        tools:targetApi="31">
 
         <activity
             android:name=".MainActivity"
@@ -209,6 +232,7 @@
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_HISTORY" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_SETTINGS" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_ZMANIM" />
+                <action android:name="io.github.efrul.ozersheli.action.OPEN_MINYANIM" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS" />
                 <action android:name="io.github.efrul.ozersheli.action.NEW_ACTION" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_SKILLS" />
@@ -239,7 +263,7 @@
         </activity>
 
         <!--
-          "עוזר שלי" in other apps' lists of shortcuts (launchers, gestures, automation apps): asks which icon, and answers
+          "גולם" in other apps' lists of shortcuts (launchers, gestures, automation apps): asks which icon, and answers
           with it. Under it the same activity for each thing the app does (PhoneIcon), so that a launcher shows every one
           beside the widgets, 1 by 1, with its own icon; those answer at once.
         -->
@@ -620,7 +644,7 @@
         <service
             android:name=".surfaces.AssistTileService"
             android:exported="true"
-            android:icon="@drawable/ic_tile_assistant"
+            android:icon="@drawable/ic_golem"
             android:label="@string/tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -701,6 +725,10 @@
         <receiver
             android:name=".events.EventAlertReceiver"
             android:exported="false" />
+        <!-- The reminders before a minyan (docs/design/screens.md §19). -->
+        <receiver
+            android:name=".minyan.MinyanAlertReceiver"
+            android:exported="false" />
         <receiver
             android:name=".alerts.AlertReceiver"
             android:exported="false" />
@@ -728,6 +756,53 @@
             </intent-filter>
         </receiver>
 
+        <!-- An NFC tag was tapped, for the automations that wait for one. Off until one does, and without a window. A tag
+             with a link or a contact in it goes to the app of that, before this. -->
+        <activity
+            android:name=".automations.NfcTagActivity"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.nfc.action.TECH_DISCOVERED" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.nfc.action.TAG_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.action.TECH_DISCOVERED"
+                android:resource="@xml/nfc_tags" />
+        </activity>
+
+        <!-- The phone rings, is answered or hangs up, for the automations that wait for it. Off until one does. Exported
+             because the system sends it; the broadcast is protected, so no other app can. -->
+        <receiver
+            android:name=".automations.CallEventReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Calls that come in, for "מציאת הטלפון" (docs/platform/assistant.md §4.2). Off until it is turned on in the
+             settings. Exported because the system sends it; the broadcast is protected, so no other app can. -->
+        <receiver
+            android:name=".calls.PhoneCallReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".calls.FindPhoneHushReceiver"
+            android:exported="false" />
+
         <!-- The buttons of the stopwatch and timer notifications, and the timers' alarms. -->
         <receiver
             android:name=".stopwatch.StopwatchReceiver"
@@ -737,6 +812,15 @@
         <receiver
             android:name=".updates.InstallStatusReceiver"
             android:exported="false" />
+
+        <!-- Arms the automations that wait for the alarm clock (trigger.alarm) when the next one is another. -->
+        <receiver
+            android:name=".automations.AlarmClockReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Re-arms reminders and automations after boot, app update and clock changes. -->
         <receiver

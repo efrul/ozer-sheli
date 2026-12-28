@@ -1,9 +1,9 @@
 format: ozer-pack/1
 id: core.automation.device
-version: 0.2.1
-engine: ">=0.5.0"
+version: 0.3.0
+engine: ">=0.6.0"
 name: { he: "אוטומציות: מה שקורה בטלפון", en: "Automations: phone events and state" }
-description: { he: "מתי אוטומציה מופעלת ומה היא בודקת, לפי מה שקורה בטלפון. מתי: כשהסוללה יורדת או מתמלאת, כשמחברים או מנתקים טעינה או אוזניות, כשנכנסים לרכב או יוצאים ממנו, כשהטלפון מתחבר לרמקול או לשעון בבלוטות', וכשהוא מתחבר לוויפי או מתנתק ממנו. מה היא בודקת: אם הסוללה חלשה, אם הטלפון בטעינה, אם האוזניות מחוברות, אם אנחנו ברכב, אם יש וויפי ואם הטלפון על שקט. בלי אינטרנט." }
+description: { he: "מתי אוטומציה מופעלת ומה היא בודקת, לפי מה שקורה בטלפון. מתי: כשהסוללה יורדת או מתמלאת, כשמחברים או מנתקים טעינה או אוזניות, כשנכנסים לרכב או יוצאים ממנו, כשהטלפון מתחבר לרמקול או לשעון בבלוטות', וכשהוא מתחבר לוויפי או מתנתק ממנו, כשפותחים את הטלפון או אפליקציה, כשמגיעה הודעה או התראה וכשיש שיחה. מה היא בודקת: אם הסוללה חלשה, אם הטלפון בטעינה, אם האוזניות מחוברות, אם אנחנו ברכב, אם יש וויפי ואם הטלפון על שקט. בלי אינטרנט." }
 summary: { he: "אוטומציות לפי הטלפון: סוללה, טעינה, אוזניות, רכב ובלוטות׳" }
 category: automation
 tags: [automation, device, offline]
@@ -12,8 +12,15 @@ homepage: https://github.com/efrul/ozer-sheli
 # Bluetooth: the name and kind of the device that connected (Android 12 and later). Location: the name of a Wi-Fi
 # network, which Android gives only with it, also in the background. The engine asks for each one only when an
 # automation needs it.
+# Usage access tells which app is in front, notification access who wrote, and the state of the phone, the call log and
+# the contacts who calls.
 permissions:
   - android.permission.BLUETOOTH_CONNECT
+  - android.permission.PACKAGE_USAGE_STATS
+  - android.permission.BIND_NOTIFICATION_LISTENER_SERVICE
+  - android.permission.READ_PHONE_STATE
+  - android.permission.READ_CALL_LOG
+  - android.permission.READ_CONTACTS
   - android.permission.ACCESS_FINE_LOCATION
   - android.permission.ACCESS_BACKGROUND_LOCATION
 
@@ -25,6 +32,8 @@ lexicon:
     rules:
       # Pack-local, so specific names.
       device_phone: "(טלפון|פלאפון|נייד|סלולרי|סלולר|מכשיר|סמארטפון)"
+      nfc_tag: "(תג|תגית|מדבקה|מדבקת|צ׳יפ|שבב) [(nfc|אן אף סי|אנ אף סי)]"
+      nfc_tap: "[(אני|אנחנו)] (מצמיד|מצמידה|מצמידים|אצמיד|נצמיד|מקרב|מקרבת|מקרבים|אקרב|סורק|סורקת|סורקים|אסרוק|נוגע|נוגעת|מעביר|מעבירה)"
       device_battery: "(סוללה|בטריה|בטרייה|באטרי|באטריה|טעינה|רמת הסוללה|רמת הטעינה|אחוזי הסוללה|מצב הסוללה)"
       # Where the phone charges.
       device_charger: "(טעינה|מטען|מטען אלחוטי|משטח טעינה|משטח הטעינה|כבל טעינה|כבל הטעינה|חשמל|שקע|שקע החשמל)"
@@ -36,20 +45,58 @@ lexicon:
       # The battery going down. Not "מגיעה ל": it may be going up ("כשהסוללה מגיעה ל-80").
       device_falls: "(יורדת|יורד|ירדה|ירד|תרד|יורדים|ירדו|נופלת|נופל|נפלה|נפל|תיפול|צונחת|צנחה)"
       device_low: "(חלשה|חלש|נמוכה|נמוך|נחלשת|נגמרת|נגמר|נגמרה|כמעט נגמרת|עומדת להיגמר|עומד להיגמר|מתחילה להיגמר|מתרוקנת|כמעט ריקה|ריקה|גמורה|קריטית|במצב קריטי|אוזלת)"
+      # Marked with "!" in the templates: without them "כשיורד גשם" and "כשנגמר הסרט" were a battery that runs low, and
+      # "כשהסוללה גבוהה מ-80" one that went below 80. Not "טעינה": "כשהטעינה נגמרת" is when the battery is full.
+      battery_itself: "(סוללה|בטריה|בטרייה|באטרי|באטריה|רמת הסוללה|רמת הטעינה|אחוזי הסוללה|מצב הסוללה)"
+      under: "מתחת"
+      lower_than: "(נמוכה|פחותה|פחות)"
+      less: "פחות"
+      percents: "(אחוז|אחוזים|%)"
+      a_hundred: "(מאה|100)"
+      to_me: "(אליי|אלי|אלינו)"
+      starts_it: "(מדליק|מדליקה|מדליקים|מפעיל מחדש|מפעילה מחדש|מפעילים מחדש)"
+      # A battery that goes up (trigger.battery.above), and one that gets to a percent, from which side is not said
+      # (trigger.battery.reach).
+      over: "(מעל|יותר מ|גבוהה מ|גבוה מ|מעבר ל)"
+      higher: "(גבוהה|גבוה)"
+      rises: "(עולה|עולים|תעלה|עלתה|עוברת|עובר|חוצה|נטענת|מתמלאת)"
+      reaches: "(מגיעה|מגיע|תגיע|יגיע|הגיעה|הגיע)"
       # Full. Not "נטענת": the battery is charging. Not "נגמרה": it ran out.
       device_full: "(מלאה|מלא|מתמלאת|מתמלא|התמלאה|התמלא|נטענה|טעונה|טעון) [(לגמרי|עד הסוף|במלואה|במלואו)]"
       device_charge_verb: "(טוען|טוענת|טוענים|טוענות|אטען|מטעין|מטעינה|מטעינים|אטעין|נטעין)"
       device_naming: "(בשם|שנקרא|שנקראת|שקוראים לו|שקוראים לה|ששמו|ששמה)"
       # States, as conditions say them ("הסוללה חלשה", "האוזניות מחוברות"). A trigger's change is device_falls, and
       # its list words ("מתחבר"); the triggers also read these states, after "כש".
+      # No percent to wait for, as 0 would be: the builtins' own, 15%.
+      at_minimum: "(במינימום|למינימום|על מינימום|על המינימום)"
       device_low_state: "(חלשה|חלש|נמוכה|נמוך|כמעט ריקה|ריקה|כמעט גמורה|גמורה|קריטית|במצב קריטי|כמעט נגמרה|כמעט נגמרת|עומדת להיגמר|עומד להיגמר)"
+      the_net: "(אינטרנט|חיבור לאינטרנט|חיבור אינטרנט|אינטרנט סלולרי|רשת סלולרית|גלישה)"
       device_connected: "(מחובר|מחוברת|מחוברים|מחוברות)"
       device_car: "(רכב|אוטו|מכונית|מערכת הרכב|מערכת השמע של הרכב|מולטימדיה|מערכת המולטימדיה|דיבורית|אנדרואיד אוטו|android auto) [שלי]"
       # Arriving at a saved place, leaving it, and leaving for one (trigger.place.*). "חוזר" arrives ("חוזר הביתה") and
       # leaves ("חוזר מהעבודה"), and the place's prefix tells them apart; it does not leave for one, since "חוזר
       # הביתה" arrives.
+      # A place that is no "בית" of one's own, and one that people say they are at: "כשאני בבית הכנסת" is not at home.
+      some_house: "(בית כנסת|בית הכנסת|בית מדרש|בית המדרש|בית ספר|בית הספר|בית חולים|בית החולים|בית קפה|בית הקפה|בית אבות|בית האבות|בית המשפט|בית משפט|בית של|\
+        קניון|בריכה|חדר כושר|ספרייה|ספריה|מרפאה|קולנוע|תיאטרון|אוניברסיטה|מכללה|כולל|צימר|סופר|מכולת|מוסך|מספרה)"
       place_arrive: "(מגיע|מגיעה|מגיעים|מגיעות|אגיע|נגיע|יגיע|תגיע|יגיעו|הגעתי|הגענו|חוזר|חוזרת|חוזרים|חוזרות|אחזור|נחזור|חזרתי|חזרנו|נכנס|נכנסת|נכנסים|נכנסות|אכנס|ניכנס|נכנסתי|נכנסנו|בא|באה|באים|באות|אבוא|נבוא)"
       place_leave: "(יוצא|יוצאת|יוצאים|יוצאות|אצא|נצא|יצאתי|יצאנו|עוזב|עוזבת|עוזבים|עוזבות|אעזוב|נעזוב|עזבתי|עזבנו|הולך|הולכת|הולכים|הולכות|אלך|נלך|חוזר|חוזרת|חוזרים|חוזרות|אחזור|נחזור|נוסע|נוסעת|נוסעים|נוסעות|אסע|ניסע)"
+      # The phone in the hand (trigger.screen), an app (trigger.app), a message (trigger.message) and a call.
+      phone_open: "(פותח|פותחת|פותחים|פותחות|אפתח|נפתח|פתחתי|פתחנו|משחרר|משחררת|משחררים|פותח נעילה של|פותחת נעילה של|מסיר נעילה של)"
+      app_use: "(פותח|פותחת|פותחים|פותחות|אפתח|נפתח|פתחתי|נכנס|נכנסת|נכנסים|נכנסות|אכנס|נכנסתי|מפעיל|מפעילה|מפעילים|מתחיל להשתמש|מתחילה להשתמש)"
+      app_leave: "(יוצא|יוצאת|יוצאים|יוצאות|אצא|נצא|יצאתי|סוגר|סוגרת|סוגרים|סוגרות|אסגור|סגרתי|עוזב|עוזבת|עוזבים)"
+      any_app: "(אפליקציה|אפליקציות|יישום|תוכנה)"
+      music_word: "(מוזיקה|מוסיקה|שיר|שירים|נגינה|פודקאסט|סרטון|וידאו)"
+      app_word: "(אפליקציה|אפליקציית|יישום|תוכנה)"
+      msg_comes: "(מגיעה|מגיעות|הגיעה|הגיעו|תגיע|יגיעו|נכנסת|נכנסות|נכנסה|מתקבלת|מתקבלות|התקבלה|מקבל|מקבלת|מקבלים|מקבלות|קיבלתי|אקבל|נקבל|יש|באה|קופצת|תהיה)"
+      msg_word: "(הודעה|הודעת טקסט|הודעה חדשה|הודעות|הודעות חדשות|מסרון|סמס|הודעת סמס|sms)"
+      alert_word: "(התראה|התראה חדשה|התראות|נוטיפיקציה|עדכון|נוטיפיקציות)"
+      # What waits on the phone, and is not only now coming (condition.alert).
+      alert_waits: "(מחכה|מחכות|ממתינה|ממתינות|עדיין|פתוחה|פתוחות|שלא נקראה|שלא נקראו|שלא קראתי|שלא קראנו|שמחכה|שמחכות|לא נקראת|לא נקראות)"
+      msg_writes: "(כותב|כותבת|כותבים|כותבות|כתב|כתבה|כתבו|יכתוב|יכתבו|שולח|שולחת|שולחים|שולחות|שלח|שלחה|שלחו|ישלח|ישלחו)"
+      call_word: "(שיחה|שיחת טלפון|טלפון|צלצול)"
+      calls_me: "(מתקשר|מתקשרת|מתקשרים|מתקשרות|יתקשר|יתקשרו|מטלפן|מטלפנת|מחייג|מחייגת)"
+      stranger: "((מספר|מישהו) (לא מוכר|לא ידוע|זר|שלא באנשי הקשר|שלא מוכר|שאני לא מכיר|שאני לא מכירה)|זר|חסוי|מספר חסוי)"
       place_depart: "(יוצא|יוצאת|יוצאים|יוצאות|אצא|נצא|יצאתי|יצאנו|הולך|הולכת|הולכים|הולכות|אלך|נלך|נוסע|נוסעת|נוסעים|נוסעות|אסע|ניסע|זז|זזה|זזים|אזוז|נזוז)"
 
 lists:
@@ -75,6 +122,12 @@ lists:
            יוצאים, יצא, יצאה, מפסיק, מפסיקה, מפסיקים, הפסיק, הפסיקה, נפסקת, נפסקה, נפסק, נעצרת, נעצרה]
   # Connecting and disconnecting headphones, a Bluetooth device or Wi-Fi, said of the device or of what the person
   # does with it. Getting in and out of the car is car_state.
+  # The internet coming back or going (trigger.internet).
+  net_state:
+    - id: connected
+      he: [חוזר, חזר, חוזרת, חזרה, יחזור, שב, מתחבר, מתחברת, מתחברים, התחבר, מתחדש, מגיע, הגיע]
+    - id: disconnected
+      he: [נופל, נפל, נופלת, נפלה, ייפול, מתנתק, מתנתקת, מתנתקים, התנתק, מנותק, נותק, נגמר, נעלם, נעלמת, הולך, נתקע, מפסיק לעבוד]
   link_state:
     - id: connected
       he: [מחבר, מחברת, מחברים, מחברות, אחבר, נחבר, חיבר, חיברה, חיברו, חיברתי, חיברנו, מתחבר, מתחברת, מתחברים,
@@ -91,7 +144,7 @@ lists:
   car_state:
     - id: connected
       he: [נכנס, נכנסת, נכנסים, נכנסות, נכנסתי, נכנסנו, אכנס, ניכנס, עולה, עולים, עולות, עלה, עלתה, עליתי, עלינו, אעלה,
-           נעלה, יושב, יושבת, יושבים, נוסע, נוסעת, נוסעים, מתניע, מתניעה, מתניעים, התנעתי, אתניע, נתניע, מדליק,
+           נעלה, יושב, יושבת, יושבים, מתיישב, מתיישבת, מתיישבים, התיישבתי, נוסע, נוסעת, נוסעים, מתניע, מתניעה, מתניעים, התנעתי, אתניע, נתניע, מדליק,
            מדליקה, מדליקים, הדלקתי, נדלק, נדלקת, מתחבר, מתחברת, מתחברים, התחבר, התחברה, מחובר, מחוברת, מחבר, מחברת,
            מחברים, חיברתי]
     - id: disconnected
@@ -105,6 +158,76 @@ lists:
       he: [רמקול, רמקולים, רמקול בלוטות׳, רמקול חכם, בידורית, סאונדבר, סאונד בר, מערכת שמע, מערכת סטריאו, סטריאו, speaker]
     - id: watch
       he: [שעון, שעון חכם, שעון יד, צמיד, צמיד כושר, צמיד חכם, סמארטווטש, סמרטווטש, smartwatch, watch]
+  # What the screen does by itself (trigger.screen).
+  screen_state:
+    - id: on
+      he: [נדלק, נדלקת, נדלקה, דולק, מואר, מתעורר]
+    - id: off
+      he: [נכבה, נכבית, כבה, כבוי, נעול, ננעל, ננעלת, נחשך, נחשכת]
+  # What condition.phone checks, each as people say it, whole.
+  phone_state:
+    - id: locked
+      he: [הטלפון נעול, הנייד נעול, הפלאפון נעול, המסך נעול, המכשיר נעול]
+    - id: unlocked
+      he: [הטלפון פתוח, הטלפון לא נעול, המכשיר פתוח, הנייד פתוח]
+    - id: screen_on
+      he: [המסך דלוק, המסך של הטלפון דלוק, המסך פועל, מסך הטלפון דלוק]
+    - id: screen_off
+      he: [המסך כבוי, המסך של הטלפון כבוי, מסך הטלפון כבוי]
+    - id: call
+      he: [אני בשיחה, אנחנו בשיחה, אני באמצע שיחה, אני בטלפון עם מישהו, אני מדבר בטלפון, אני מדברת בטלפון, יש שיחה עכשיו, הטלפון בשיחה]
+    - id: music
+      he: [מתנגנת מוזיקה, מתנגנת מוסיקה, מוזיקה מתנגנת, מתנגן שיר, יש מוזיקה, המוזיקה מתנגנת, המוזיקה פועלת, אני שומע מוזיקה, אני שומעת מוזיקה]
+    - id: airplane
+      he: [מצב טיסה דלוק, מצב טיסה פועל, מצב טיסה מופעל, הטלפון במצב טיסה, אני במצב טיסה, המכשיר במצב טיסה]
+    - id: saver
+      he: [חיסכון בסוללה דלוק, חיסכון בסוללה פועל, חיסכון בסוללה מופעל, חסכון בסוללה פועל, הטלפון בחיסכון, הטלפון במצב חיסכון, מצב חיסכון פועל, מצב חיסכון דלוק]
+    - id: dnd
+      he: [נא לא להפריע דלוק, נא לא להפריע פועל, נא לא להפריע מופעל, לא להפריע פועל, לא להפריע דלוק, הטלפון על נא לא להפריע, הטלפון במצב נא לא להפריע]
+    - id: wifi_on
+      he: [הוויפי דלוק, הוויפי פועל, הוויפי מופעל, וויפי דלוק, הוויפי של הטלפון דלוק]
+    - id: wifi_off
+      he: [הוויפי כבוי, הוויפי לא דלוק, הוויפי לא פועל, וויפי כבוי]
+    - id: bluetooth_on
+      he: [הבלוטוס דלוק, הבלוטוס פועל, הבלוטוס מופעל, בלוטוס דלוק, הבלוטות דלוק, הבלוטות פועל]
+    - id: bluetooth_off
+      he: [הבלוטוס כבוי, הבלוטוס לא דלוק, הבלוטוס לא פועל, בלוטוס כבוי, הבלוטות כבוי]
+  # A mode that changed (trigger.mode). The verb says it changes: "דלוק" is a condition's.
+  mode_change:
+    - id: airplane_on
+      he: [מצב טיסה נדלק, מצב טיסה מופעל, מפעיל מצב טיסה, מפעילה מצב טיסה, מדליק מצב טיסה, מדליקה מצב טיסה, עובר למצב טיסה, עוברת למצב טיסה, הטלפון עובר למצב טיסה, למצב טיסה]
+    - id: airplane_off
+      he: [מצב טיסה נכבה, מצב טיסה כבה, מכבה מצב טיסה, מכבה את מצב טיסה, יוצא ממצב טיסה, יוצאת ממצב טיסה, הטלפון יוצא ממצב טיסה, ממצב טיסה]
+    - id: saver_on
+      he: [חיסכון בסוללה נדלק, חיסכון בסוללה מופעל, מפעיל חיסכון בסוללה, מפעילה חיסכון בסוללה, הטלפון עובר לחיסכון, הטלפון נכנס לחיסכון בסוללה, הטלפון עובר למצב חיסכון, לחיסכון בסוללה, למצב חיסכון]
+    - id: saver_off
+      he: [חיסכון בסוללה נכבה, מכבה חיסכון בסוללה, מכבה את החיסכון בסוללה, הטלפון יוצא מחיסכון בסוללה, הטלפון יוצא ממצב חיסכון, מחיסכון בסוללה, ממצב חיסכון]
+    - id: silent
+      he: [הטלפון עובר לשקט, הטלפון עובר למצב שקט, מעביר לשקט, מעבירה לשקט, מעביר את הטלפון לשקט, מעבירה את הטלפון לשקט, משתיק את הטלפון, משתיקה את הטלפון]
+    - id: vibrate
+      he: [הטלפון עובר לרטט, הטלפון עובר למצב רטט, מעביר לרטט, מעבירה לרטט, מעביר את הטלפון לרטט, מעבירה את הטלפון לרטט]
+    - id: normal
+      he: [הטלפון חוזר לצלצול, הטלפון חוזר למצב רגיל, הטלפון עובר לצלצול, מחזיר צלצול, מחזירה צלצול, מחזיר את הצלצול, מחזירה את הצלצול, הטלפון יוצא ממצב שקט]
+  # Music that begins and stops (trigger.music). What plays now is phone_state.
+  music_change:
+    - id: started
+      he: [אני שומע, אני שומעת, שומעים, מתחילה, מתחיל, מתחילה לנגן, מתחיל לנגן, מתחילה להתנגן, מתחיל להתנגן, התחילה, התחיל, מתחילה לשמוע, מתחיל לשמוע,
+           מתחילים לשמוע, מפעיל, מפעילה, מפעילים, שם, שמה, שמים, מנגן, מנגנת, מדליק, מדליקה]
+    - id: stopped
+      he: [נעצרת, נעצר, נעצרה, נפסקת, נפסק, נפסקה, נגמרת, נגמר, נגמרה, מסתיימת, מסתיים, מפסיקה, מפסיק, מפסיקה להתנגן,
+           מפסיק להתנגן, מפסיק לשמוע, מפסיקה לשמוע, עוצר, עוצרת, עוצרים, מכבה, מכבים]
+  # An app that comes to the phone and leaves it (trigger.installs). With "אני", or "תתקין" would read as "מתקין".
+  app_change:
+    - id: installed
+      he: [אני מתקין, אני מתקינה, מתקינים, מתקינות, התקנתי, מותקנת, מותקן, הותקנה, הותקן, אני מוריד, אני מורידה, מורידים]
+    - id: removed
+      he: [אני מסיר, אני מסירה, מסירים, הסרתי, מוסרת, מוסר, הוסרה, אני מוחק, אני מוחקת, מוחקים, מחקתי, נמחקת, נמחקה]
+  # What happens to a call besides ringing (trigger.call).
+  call_end:
+    - id: ended
+      he: [מסתיימת, מסתיים, נגמרת, נגמר, נגמרה, הסתיימה, תסתיים, מתנתקת, מתנתק, התנתקה, מסיים, מסיימת, מסיימים, אסיים, מנתק, מנתקת, אנתק]
+    - id: missed
+      he: [לא נענתה, לא נענית, שלא נענתה, שלא נענית, שלא עניתי לה, שפספסתי, שפיספסתי, שלא נענה, הוחמצה, ולא עניתי, ולא ענינו, ואני לא עונה, ואני לא עניתי, ולא נענתה]
   # The ringer mode as condition.ringer checks it, in the words ringer.set (core.device) sets it with.
   ringer_state:
     - id: silent
@@ -133,6 +256,14 @@ lists:
       he: [מהעבודה, מהמשרד, מהעבודה שלי, מהמשרד שלי, ממקום העבודה, את העבודה, את המשרד, את מקום העבודה]
     - known: places
       he: ["מ{name}", "את {name}"]
+  # Being there now (condition.place).
+  place_in:
+    - id: home
+      he: [בבית, בבית שלי, בבית שלנו, בדירה, בדירה שלי, אצלי, אצלי בבית]
+    - id: work
+      he: [בעבודה, במשרד, בעבודה שלי, במשרד שלי, במקום העבודה, במקום העבודה שלי]
+    - known: places
+      he: ["ב{name}", "אצל {name}", "ליד {name}"]
   place_toward:
     - id: home
       he: [לעבודה, למשרד, לעבודה שלי, למשרד שלי, למקום העבודה]
@@ -154,16 +285,21 @@ tools:
       he.fail: "אפשר לבחור אחוז שלם בין 1 ל-99."
     sentences:
       he:
-        - "<device_battery> <device_falls> [(עד|אל)] [מתחת] ל{percent}"
-        - "<device_battery> <device_falls>"
-        - "<device_battery> [(היא|תהיה|נמצאת)] מתחת ל{percent}"
-        - "<device_battery> (נמוכה|פחותה|פחות) מ{percent}"
-        - "<device_battery> [(היא|תהיה|נמצאת)] ב{percent}"
-        - "<device_battery> [(היא|תהיה|נמצאת)] על {percent}"
-        - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] {percent} [(ב|של)] <device_battery>"
-        - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] פחות מ{percent} [(ב|של)] [<device_battery>]"
-        - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] מתחת ל{percent} [(ב|של)] [<device_battery>]"
-        - "[(יש|תהיה|יהיה)] <device_battery> <device_low>"
+        - "<device_battery!> <device_falls!> [(עד|אל)] [מתחת] ל{percent}"
+        - "<device_battery!> <device_falls!>"
+        - "<device_battery!> [<device_falls!>] [(היא|תהיה|נמצאת|עד|אל|מתחת)] <at_minimum!>"
+        - "<device_phone!> [שלי] <device_falls!> [(עד|אל)] [מתחת] ל{percent!}"
+        - "<device_phone!> [שלי] [(נמצא|עומד)] (על|מתחת ל) {percent!} [סוללה]"
+        - "<device_falls!> <battery_itself!> [[מתחת] ל{percent}]"
+        - "<device_battery!> [(היא|תהיה|נמצאת)] <under!> ל{percent}"
+        - "<device_battery!> <lower_than!> מ{percent}"
+        - "<device_battery!> [(היא|תהיה|נמצאת)] ב{percent}"
+        - "<device_battery!> [(היא|תהיה|נמצאת)] על {percent}"
+        - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] {percent} [(ב|של)] <device_battery!>"
+        - "(נשאר|נשארו|נשארים|ישארו|יישארו|יישאר|ישאר) [לי] [רק] {percent!} <percents!>"
+        - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] <less!> מ{percent} [(ב|של)] [<device_battery>]"
+        - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] <under!> ל{percent} [(ב|של)] [<device_battery>]"
+        - "[(יש|תהיה|יהיה)] <battery_itself!> <device_low!>"
         - "<device_phone> (עומד להיכבות|עומד למות|עומד להיגמר|כמעט נכבה|כמעט מת)"
     # Changes. A state ("הסוללה מתחת ל-30%", "הסוללה חלשה") alone is condition.battery.below; after "כש" these templates
     # read it, as tests.yaml checks.
@@ -187,9 +323,16 @@ tools:
       - "הסוללה מתחילה להיגמר"
       - "הסוללה נחלשת"
       - "הסוללה מתרוקנת"
+      - "הסוללה יורדת למינימום"
     negatives:
       - "הסוללה מלאה"
       - "הסוללה מגיעה ל-80 אחוז"
+      - "הסוללה מעל 80 אחוז"
+      - "הסוללה גבוהה מ-80 אחוז"
+      - "יורד גשם"
+      - "נגמר הסרט"
+      - "אני יורד מהאוטובוס"
+      - "הטעינה נגמרת"
       - "מחברים את הטלפון לטעינה"
       - "כמה סוללה נשארה"
       - "תדליק חיסכון בסוללה"
@@ -206,16 +349,16 @@ tools:
     sentences:
       he:
         - "[(יש|תהיה|יהיה)] <device_battery> <device_full>"
-        - "<device_battery> (מגיעה|הגיעה|תגיע|מגיע|הגיע) (ל|אל) (מאה|100) [(אחוז|אחוזים)]"
-        - "<device_battery> [(היא|תהיה|נמצאת)] (על|ב) (מאה|100) [(אחוז|אחוזים)]"
-        - "[(יש|יהיו)] (מאה|100) (אחוז|אחוזים) [(ב|של)] <device_battery>"
-        - "<device_phone> (מגיע|הגיע|יגיע) (ל|אל) (מאה|100) [(אחוז|אחוזים)]"
+        - "<device_battery> (מגיעה|הגיעה|תגיע|מגיע|הגיע) (ל|אל) <a_hundred!> [(אחוז|אחוזים)]"
+        - "<device_battery> [(היא|תהיה|נמצאת)] (על|ב) <a_hundred!> [(אחוז|אחוזים)]"
+        - "[(יש|יהיו)] <a_hundred!> (אחוז|אחוזים) [(ב|של)] <device_battery>"
+        - "<device_phone> (מגיע|הגיע|יגיע) (ל|אל) <a_hundred!> [(אחוז|אחוזים)]"
         - "<device_phone> (סיים|מסיים|גמר|גומר|יסיים|יגמור) להיטען"
         # The future, "when it will have charged", is when it is full (U52).
         - "(<device_phone>|<device_battery>) (תיטען|ייטען|יטען|תטען|תיטעני) [(לגמרי|עד הסוף|במלואו|במלואה)]"
         - "<device_phone> (נטען|טעון|מלא|מתמלא) (לגמרי|עד הסוף|במלואו)"
-        - "<device_charging> (מסתיימת|הסתיימה|נגמרת|נגמרה|הושלמה|מושלמת|מלאה|נגמר|הסתיים)"
-        - "[(ב|עם)] (סוף|סיום|גמר) <device_charging>"
+        - "<device_charging!> (מסתיימת|הסתיימה|נגמרת|נגמרה|הושלמה|מושלמת|מלאה|נגמר|הסתיים)"
+        - "[(ב|עם)] (סוף|סיום|גמר) <device_charging!>"
     examples:
       - "הסוללה מלאה"
       - "הסוללה מתמלאת"
@@ -236,8 +379,96 @@ tools:
     negatives:
       - "הסוללה נגמרת"
       - "הסוללה יורדת ל-20 אחוז"
+      - "הסוללה מגיעה ל-80 אחוז"
+      - "נגמר הסרט"
       - "מחברים את הטלפון לטעינה"
       - "הטלפון מנותק מהמטען"
+
+  - id: trigger.battery.above
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהסוללה עולה לאחוז מסוים" }
+    description: { he: "מפעיל אוטומציה כשהסוללה עולה בטעינה לאחוז מסוים או מעליו ('כשהסוללה מעל 80 אחוז', 'כשהסוללה עולה ל-80'), פעם אחת בכל עלייה. בלי אחוז: 80. לסוללה מלאה יש את trigger.battery.full, ולסוללה שיורדת את trigger.battery.below." }
+    tags: [battery]
+    params:
+      percent: { type: percent, required: false }
+    run: { builtin: trigger.battery.above, args: { percent: "{percent}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "האחוז צריך להיות בין 1 ל-99. לסוללה מלאה אפשר לומר \"כשהסוללה מלאה\"."
+    sentences:
+      he:
+        - "<device_battery!> [(היא|תהיה|נמצאת)] <over!> [ל]{percent}"
+        - "<device_battery!> <rises!> [(עד|אל|מעל)] ל{percent}"
+        - "<device_battery!> <rises!> [(את|מעל)] {percent}"
+        - "(נשאר|נשארו|נשארים|יש|יהיו|יהיה) [לי] <over!> {percent} [(ב|של)] [<device_battery>]"
+        - "<device_battery!> <higher!>"
+    examples:
+      - text: "הסוללה מעל 80 אחוז"
+        params: { percent: 80 }
+      - text: "הסוללה עולה ל-80 אחוז"
+        params: { percent: 80 }
+      - text: "הבטריה עולה לתשעים אחוז"
+        params: { percent: 90 }
+      - text: "הסוללה גבוהה מ-70 אחוז"
+        params: { percent: 70 }
+      - text: "יש יותר מ-80 אחוז סוללה"
+        params: { percent: 80 }
+      - text: "הסוללה עוברת את השמונים אחוז"
+        params: { percent: 80 }
+      - text: "הסוללה תעלה מעל 85 אחוז"
+        params: { percent: 85 }
+      - text: "הסוללה נטענת עד 80 אחוז"
+        params: { percent: 80 }
+      - "הסוללה גבוהה"
+      - "רמת הטעינה עולה לשמונים אחוז"
+    negatives:
+      - "הסוללה יורדת ל-20 אחוז"
+      - "הסוללה מתחת ל-30 אחוז"
+      - "הסוללה מגיעה ל-100 אחוז"
+      - "הסוללה מלאה"
+      - "יש פחות מעשרים אחוז סוללה"
+
+  # "מגיעה ל-20" does not say from which side: under half the battery falls to it, and above it is charging.
+  - id: trigger.battery.reach
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהסוללה מגיעה לאחוז מסוים" }
+    description: { he: "מפעיל אוטומציה כשהסוללה מגיעה לאחוז מסוים ('כשהסוללה מגיעה ל-80', 'כשהסוללה מגיעה לעשרים אחוז'): עד 49 אחוז כשהיא יורדת אליו, ומ-50 כשהיא עולה אליו בטעינה. למי שאומר לאיזה כיוון יש את trigger.battery.below ואת trigger.battery.above, ול-100 את trigger.battery.full." }
+    tags: [battery]
+    params:
+      percent: { type: percent, required: true, ask: { he: "לאיזה אחוז?" } }
+    run: { builtin: trigger.battery.above, args: { percent: "{percent}", reaches: true } }
+    say:
+      he: "{result.text}"
+      he.fail: "האחוז צריך להיות בין 1 ל-99. לסוללה מלאה אפשר לומר \"כשהסוללה מלאה\"."
+    sentences:
+      he:
+        - "<device_battery!> <reaches!> [(עד|אל)] [ל]{percent}"
+        - "<device_phone> <reaches!> (ל|אל ){percent}"
+    examples:
+      - text: "הסוללה מגיעה ל-80 אחוז"
+        params: { percent: 80 }
+      - text: "הסוללה מגיעה לעשרים אחוז"
+        params: { percent: 20 }
+      - text: "הטלפון מגיע ל-80 אחוז"
+        params: { percent: 80 }
+      - text: "הבטריה מגיעה ל-15 אחוז"
+        params: { percent: 15 }
+      - text: "הסוללה תגיע ל-85 אחוז"
+        params: { percent: 85 }
+      - text: "הסוללה הגיעה ל-30 אחוז"
+        params: { percent: 30 }
+      - text: "הטלפון מגיע לתשעים אחוז"
+        params: { percent: 90 }
+      - "רמת הטעינה מגיעה לשמונים אחוז"
+      - "הסוללה מגיעה עד 90 אחוז"
+      - "הבטרייה מגיעה לחמישים אחוז"
+    negatives:
+      - "הסוללה מגיעה ל-100 אחוז"
+      - "הסוללה יורדת ל-20 אחוז"
+      - "הסוללה עולה ל-80 אחוז"
+      - "אני מגיע הביתה"
 
   - id: trigger.charging
     kind: trigger
@@ -252,7 +483,7 @@ tools:
       he: "{result.text}"
     sentences:
       he:
-        - "{state} [את] <device_phone> (ל|ב|על|אל|מ) <device_charger>"
+        - "{state} [את] <device_phone> (ל|ב|על|אל|מ) <device_charger!>"
         - "{state} אותו (ל|ב|על|אל|מ) <device_charger>"
         - "{state} (ל|ב|על|אל|מ) <device_charger>"
         - "<device_phone> {state} (ל|ב|על|אל|מ) <device_charger>"
@@ -262,7 +493,7 @@ tools:
         - "<device_phone> [(נמצא|מונח|יושב|נח|שוכב)] (ב|על) <device_charger>"
         - "<device_phone> בטעינה"
         - "<device_battery> בטעינה"
-        - "<device_charge_verb> [את] <device_phone>"
+        - "<device_charge_verb!> [את] <device_phone>"
     examples:
       - text: "מחברים את הטלפון לטעינה"
         params: { state: connected }
@@ -291,6 +522,7 @@ tools:
       - "הסוללה מלאה"
       - "הסוללה יורדת ל-20 אחוז"
       - "מחברים אוזניות"
+      - "אני נועל את הטלפון"
       - "הטלפון מתחבר לבלוטות׳ של הרכב"
       - "הטלפון מתחבר לוויפי"
 
@@ -431,9 +663,9 @@ tools:
     sentences:
       he:
         - "{state} (ל|מ|ב){kind} [(ב|דרך|עם) <device_bt>]"
-        - "{state} את {kind} [(ב|דרך|עם) <device_bt>]"
+        - "{state!} את {kind} [(ב|דרך|עם) <device_bt>]"
         - "<device_phone> {state} (ל|מ|ב){kind} [(ב|דרך|עם) <device_bt>]"
-        - "{kind} {state} [(ל|אל|מ) <device_phone>]"
+        - "{kind} {state!} [(ל|אל|מ) <device_phone>]"
         - "<device_bt> [של] {kind} {state}"
         - "[<device_phone>] {state} (ל|אל|מ|ב) <device_bt> [של {kind}]"
         - "<device_bt> {state}"
@@ -467,6 +699,8 @@ tools:
       - "הטלפון מתחבר לוויפי"
       - "מחברים את הטלפון לטעינה"
       - "אני נכנס לאוטו"
+      - "השעון המעורר מצלצל"
+      - "אני מפסיק את השעון המעורר"
       - "הטלפון מתחבר לאוזניות"
 
   - id: trigger.wifi
@@ -524,6 +758,49 @@ tools:
       - "מחברים אוזניות"
       - "אני מגיע הביתה"
 
+  # The internet itself, over Wi-Fi or mobile data. "כשאין אינטרנט" and "כשיש אינטרנט" are condition.internet, which the
+  # engine turns into this trigger.
+  - id: trigger.internet
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשיש או אין אינטרנט" }
+    description: { he: "מפעיל אוטומציה כשהאינטרנט חוזר או נופל, בוויפי או בנתונים ניידים ('כשהאינטרנט חוזר', 'כשנופל האינטרנט'). נפילה היא חצי דקה בלי אינטרנט, כדי שמעבר מוויפי לסלולר לא ייחשב. לחיבור לוויפי עצמו יש את trigger.wifi." }
+    tags: [internet, network]
+    params:
+      state: { type: enum, list: net_state, required: true, ask: { he: "כשיש אינטרנט או כשאין?" } }
+    run: { builtin: trigger.internet, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "[<device_phone>] {state} [לי|לנו] [את|ל|מ|אל] <the_net!>"
+        - "<the_net!> {state} [לי|לנו]"
+    examples:
+      - text: "האינטרנט חוזר"
+        params: { state: connected }
+      - text: "חוזר האינטרנט"
+        params: { state: connected }
+      - text: "נופל האינטרנט"
+        params: { state: disconnected }
+      - text: "האינטרנט נופל"
+        params: { state: disconnected }
+      - text: "נגמר לי האינטרנט"
+        params: { state: disconnected }
+      - text: "הטלפון מתנתק מהאינטרנט"
+        params: { state: disconnected }
+      - text: "אני מתחבר לאינטרנט"
+        params: { state: connected }
+      - "האינטרנט חזר"
+      - "החיבור לאינטרנט מתנתק"
+      - "הרשת הסלולרית חוזרת"
+      - "האינטרנט נעלם לי"
+    negatives:
+      - "הטלפון מתחבר לוויפי"
+      - "הוויפי מתנתק"
+      - "אני מתחבר לאינטרנט האלחוטי"
+      - "אני חוזר הביתה"
+      - "הסוללה נגמרת"
+
   # Saved places: arriving at home or work, leaving, and leaving for the other one. Three tools, one for each way the
   # place is said ("הביתה", "מהבית", "לעבודה" of leaving home).
   - id: trigger.place.arrive
@@ -570,6 +847,48 @@ tools:
       - "אני נכנס לאוטו"
       - "אני מגיע לחיפה"
       - "הטלפון מתחבר לוויפי של הבית"
+
+  - id: trigger.place.new
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמגיעים למקום שעוד לא שמור, או יוצאים ממנו" }
+    description: { he: "הגעה למקום שהעוזר עוד לא יודע איפה הוא ('כשאני מגיע לסבתא'), או יציאה ממנו: אומר איך לשמור אותו, ולא שומר אוטומציה שלא תפעל אף פעם. למקום שמור יש את trigger.place.arrive." }
+    tags: [place, location]
+    params:
+      name: { type: text, required: true, ask: { he: "לאיזה מקום?" } }
+    run: { builtin: trigger.place, args: { place: "{name}", state: arrive } }
+    say:
+      he: "{result.text}"
+      he.fail: "עוד לא שמרתי איפה \"{name}\". אפשר להוסיף אותו במקומות השמורים, או לומר כשנמצאים שם: \"תשמרו את המקום הזה בשם {name}\". אחר כך האוטומציה תעבוד."
+    sentences:
+      he:
+        - "<place_arrive!> [שוב] (ל|אל ){name}"
+        - "<place_leave!> [כבר] מ{name}"
+    examples:
+      - text: "אני מגיע לסבתא"
+        params: { name: "סבתא" }
+      - text: "אני מגיעה לבית הכנסת"
+        params: { name: "בית הכנסת" }
+      - text: "אנחנו חוזרים לצימר"
+        params: { name: "צימר" }
+      - text: "אני נכנסת לבריכה"
+        params: { name: "בריכה" }
+      - text: "אגיע לסופר"
+        params: { name: "סופר" }
+      - "מגיעים לחוג"
+      - "אני חוזר לישיבה"
+      - "נגיע לקניון"
+      - "אני בא לדודה חנה"
+      - "אני מגיע לחיפה"
+      - text: "אני יוצא מסבתא"
+        params: { name: "סבתא" }
+    negatives:
+      - "אני מגיע הביתה"
+      - "אני מגיע לעבודה"
+      - "אני מגיע לסבא וסבתא"
+      - "אני נכנס לאוטו"
+      - "אני נכנסת לספוטיפיי"
+      - "אני יוצא מהבית"
 
   - id: trigger.place.leave
     kind: trigger
@@ -653,6 +972,614 @@ tools:
       - "אני מגיע לעבודה"
       - "אני יוצא מהאוטו"
 
+  - id: trigger.place.toward
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשיוצאים לדרך למקום אחר" }
+    description: { he: "יציאה אל מקום שאינו הבית או העבודה ('כשאני יוצא לסבתא'). הטלפון לא יודע לאן יוצאים, ולכן העוזר מציע את היציאה מהבית או את ההגעה למקום. לעבודה והביתה יש את trigger.place.depart." }
+    tags: [place, location]
+    params:
+      name: { type: text, required: true, ask: { he: "לאן?" } }
+    # Never an automation: the builtin says that a phone does not know where one is heading.
+    run: { builtin: trigger.place, args: { place: "{name}", state: toward } }
+    say:
+      he: "{result.text}"
+      he.fail: "אי אפשר לדעת מראש שיוצאים ל{name}. אפשר לומר \"כשאני יוצא מהבית\", או \"כשאני מגיע ל{name}\"."
+    sentences:
+      he:
+        - "<place_depart!> [כבר|עכשיו] (ל|אל ){name}"
+    examples:
+      - text: "אני יוצא לסבתא"
+        params: { name: "סבתא" }
+      - text: "אני נוסעת לירושלים"
+        params: { name: "ירושלים" }
+      - text: "אנחנו יוצאים לטיול"
+        params: { name: "טיול" }
+      - "אני הולך לסופר"
+      - "אני הולכת לבית הכנסת"
+      - "ניסע לדודה חנה"
+      - "אצא לחוג"
+      - "אני יוצא לריצה"
+      - "אני כבר הולך לישיבה"
+      - "נצא אל ההורים"
+    negatives:
+      - "אני יוצא לעבודה"
+      - "אני נוסע הביתה"
+      - "אני יוצא מהבית"
+      - "אני מגיע לסבתא"
+
+  # The phone in use, and people: what opens, who writes and who calls.
+
+  - id: trigger.screen.unlock
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשפותחים את הטלפון" }
+    description: { he: "מפעיל אוטומציה בכל פעם שפותחים את הנעילה של הטלפון ('כשאני פותח את הטלפון'). למסך שנדלק או נכבה יש את trigger.screen.state, ולפתיחה של אפליקציה את trigger.app.open." }
+    tags: [screen]
+    params: {}
+    run: { builtin: trigger.screen, args: { state: unlocked } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות לפתיחה של הטלפון."
+    sentences:
+      he:
+        - "<phone_open!> [את] [(ה|נעילת ה)] <device_phone> [שלי] [מהנעילה]"
+        - "<device_phone> (נפתח|משתחרר) [מהנעילה]"
+        - "(פותח|פותחת|פותחים|משחרר|משחררת|משחררים|מסיר|מסירה) [את] (נעילה|נעילת המסך|נעילת הטלפון|מסך|נעילה של הטלפון)"
+    examples:
+      - "אני פותח את הטלפון"
+      - "אני פותחת את הטלפון"
+      - "פותחים את הטלפון"
+      - "אפתח את הטלפון"
+      - "אני פותח את הפלאפון"
+      - "אני פותחת את הנייד שלי"
+      - "אני משחרר את הנעילה"
+      - "אנחנו פותחים את המכשיר"
+      - "אני פותח את המסך"
+      - "הטלפון נפתח"
+      - "אני פותח את נעילת המסך"
+    negatives:
+      - "אני פותח את וייז"
+      - "הטלפון נטען"
+      - "תפתח את הגדרות הטלפון"
+      - "המסך נכבה"
+
+  - id: trigger.screen.state
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהמסך נדלק או נכבה" }
+    description: { he: "מפעיל אוטומציה כשהמסך של הטלפון נדלק או נכבה ('כשהמסך נכבה'). לפתיחה של הנעילה יש את trigger.screen.unlock." }
+    tags: [screen]
+    params:
+      state: { type: enum, list: screen_state, required: true, ask: { he: "כשהמסך נדלק, או כשהוא נכבה?" }, suggest: [on, off] }
+    run: { builtin: trigger.screen, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות למסך."
+    sentences:
+      he:
+        - "(מסך|מסך הטלפון|צג|תצוגה) [של הטלפון] {state!}"
+    examples:
+      - text: "המסך נכבה"
+        params: { state: off }
+      - text: "המסך נדלק"
+        params: { state: on }
+      - text: "מסך הטלפון נכבה"
+        params: { state: off }
+      - text: "המסך של הטלפון נדלק"
+        params: { state: on }
+      - text: "המסך ננעל"
+        params: { state: off }
+      - "המסך נחשך"
+      - "התצוגה נכבית"
+      - "המסך דולק"
+      - "המסך של הטלפון נכבה"
+      - "המסך מתעורר"
+    negatives:
+      - "תכבה את המסך"
+      - "אני פותח את הטלפון"
+      - "הסוללה נגמרת"
+
+  - id: trigger.app.open
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשפותחים אפליקציה" }
+    description: { he: "מפעיל אוטומציה כשאפליקציה נפתחת ('כשאני פותח את וייז', 'כשאני נכנסת לספוטיפיי'). צריך גישה לנתוני שימוש, שנותנים פעם אחת בהגדרות של אנדרואיד. ליציאה מאפליקציה יש את trigger.app.close." }
+    tags: [apps]
+    params:
+      app: { type: app, required: true, ask: { he: "איזו אפליקציה?" } }
+    run: { builtin: trigger.app, args: { app: "{app.query}", state: opened } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app}."
+    sentences:
+      he:
+        - "<app_use!> (את|ל|ב) [<app_word>] [של] {app}"
+        - "<app_word> [של] {app} (נפתחת|נפתח|עולה)"
+        - "{app} (נפתחת|נפתח)"
+    examples:
+      - text: "אני פותח את וייז"
+        params: { app: "וייז" }
+      - text: "אני נכנסת לספוטיפיי"
+        params: { app: "ספוטיפיי" }
+      - text: "פותחים את יוטיוב"
+        params: { app: "יוטיוב" }
+      - "אני פותחת את המצלמה"
+      - "אני נכנס לוואטסאפ"
+      - "אפתח את גוגל מפות"
+      - "אנחנו פותחים את נטפליקס"
+      - "אני פותח את אפליקציית הבנק"
+      - "וייז נפתח"
+      - "אני מפעיל את פנגו"
+      - "אני נכנס לאפליקציה של כללית"
+    negatives:
+      - "אני פותח את הטלפון"
+      - "תפתח את וייז"
+      - "אני נכנס לאוטו"
+      - "אני נכנס הביתה"
+      - "אני יוצא מוייז"
+
+  - id: trigger.mode
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמצב טיסה, חיסכון או צלצול משתנה" }
+    description: { he: "מפעיל אוטומציה כשהטלפון נכנס למצב או יוצא ממנו: מצב טיסה, חיסכון בסוללה, שקט, רטט או צלצול ('כשמצב טיסה נדלק', 'כשהטלפון עובר לשקט'). לשינוי של המצב יש את setting.switch ו-ringer.set." }
+    tags: [ringer, airplane, battery]
+    params:
+      state: { type: enum, list: mode_change, required: true, ask: { he: "איזה מצב משתנה?" }, suggest: [airplane_on, silent, normal] }
+    run: { builtin: trigger.mode, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות למצב הזה."
+    sentences:
+      he:
+        - "{state!}"
+        # By their verb, or "יוצא ממצב טיסה" is leaving a place of that name (trigger.place.new).
+        - "(יוצא|יוצאת|יוצאים|נכנס|נכנסת|נכנסים|עובר|עוברת|עוברים) {state!}"
+    examples:
+      - text: "מצב טיסה נדלק"
+        params: { state: airplane_on }
+      - text: "אני מפעיל מצב טיסה"
+        params: { state: airplane_on }
+      - text: "מצב טיסה נכבה"
+        params: { state: airplane_off }
+      - text: "אני יוצאת ממצב טיסה"
+        params: { state: airplane_off }
+      - text: "חיסכון בסוללה נדלק"
+        params: { state: saver_on }
+      - text: "הטלפון יוצא ממצב חיסכון"
+        params: { state: saver_off }
+      - text: "הטלפון עובר לשקט"
+        params: { state: silent }
+      - text: "אני מעבירה את הטלפון לרטט"
+        params: { state: vibrate }
+      - text: "הטלפון חוזר לצלצול"
+        params: { state: normal }
+      - "אני משתיק את הטלפון"
+      - "הטלפון עובר למצב חיסכון"
+    negatives:
+      - "תפעיל מצב טיסה"
+      - "תעביר לשקט"
+      - "הטלפון במצב שקט"
+      - "תחזיר צלצול"
+
+  - id: trigger.music
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמוזיקה מתחילה או נעצרת" }
+    description: { he: "מפעיל אוטומציה כשמוזיקה, סרטון או פודקאסט מתחילים להתנגן בטלפון, או נעצרים, בכל אפליקציה ('כשמתחילה מוזיקה', 'כשהמוזיקה נעצרת'). לבדיקה אם מוזיקה מתנגנת עכשיו יש את condition.phone." }
+    tags: [music, media]
+    params:
+      state: { type: enum, list: music_change, required: true, ask: { he: "כשהיא מתחילה או כשהיא נעצרת?" }, suggest: [started, stopped] }
+    run: { builtin: trigger.music, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי להקשיב למוזיקה."
+    sentences:
+      he:
+        - "{state!} [לי] [את] <music_word!> [(בטלפון|בנייד)]"
+        - "<music_word!> {state!} [(בטלפון|בנייד)]"
+    examples:
+      - text: "מתחילה מוזיקה"
+        params: { state: started }
+      - text: "המוזיקה מתחילה להתנגן"
+        params: { state: started }
+      - text: "אני שם מוזיקה"
+        params: { state: started }
+      - text: "אני מתחילה לשמוע מוזיקה"
+        params: { state: started }
+      - text: "מתחיל שיר"
+        params: { state: started }
+      - text: "מתחיל להתנגן פודקאסט"
+        params: { state: started }
+      - text: "המוזיקה נעצרת"
+        params: { state: stopped }
+      - text: "המוסיקה נגמרת"
+        params: { state: stopped }
+      - text: "אני מפסיק לשמוע מוזיקה"
+        params: { state: stopped }
+      - text: "אני עוצרת את המוזיקה"
+        params: { state: stopped }
+      - text: "נגמר השיר"
+        params: { state: stopped }
+    negatives:
+      - "תעצור את המוזיקה"
+      - "תפעיל מוזיקה"
+      - "מתנגנת מוזיקה"
+      - "מתחילה הפגישה"
+
+  - id: trigger.installs
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמותקנת או מוסרת אפליקציה" }
+    description: { he: "מפעיל אוטומציה כשמתקינים אפליקציה בטלפון או מסירים אותה ממנו ('כשמותקנת אפליקציה חדשה', 'כשאני מוחק אפליקציה'). עדכון של אפליקציה לא נחשב. לפתיחה של אפליקציה יש את trigger.app.open." }
+    tags: [apps]
+    params:
+      state: { type: enum, list: app_change, required: true, ask: { he: "כשהיא מותקנת או כשהיא מוסרת?" }, suggest: [installed, removed] }
+    run: { builtin: trigger.installs, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי להקשיב להתקנות."
+    sentences:
+      he:
+        - "{state!} [לי] [את] [(איזו|איזושהי)] <any_app!> [חדשה] [(בטלפון|לטלפון|מהטלפון|בנייד|מהנייד)]"
+        - "<any_app!> [חדשה] {state!} [(בטלפון|מהטלפון|בנייד|מהנייד)]"
+    examples:
+      - text: "מותקנת אפליקציה"
+        params: { state: installed }
+      - text: "אני מתקין אפליקציה חדשה"
+        params: { state: installed }
+      - text: "מתקינים אפליקציה בטלפון"
+        params: { state: installed }
+      - text: "אפליקציה חדשה מותקנת"
+        params: { state: installed }
+      - text: "אני מורידה אפליקציה"
+        params: { state: installed }
+      - text: "התקנתי אפליקציה חדשה"
+        params: { state: installed }
+      - text: "אני מוחק אפליקציה"
+        params: { state: removed }
+      - text: "אני מסירה אפליקציה"
+        params: { state: removed }
+      - text: "מוסרת אפליקציה מהטלפון"
+        params: { state: removed }
+      - text: "אפליקציה נמחקת"
+        params: { state: removed }
+    negatives:
+      - "תמחק את האפליקציה"
+      - "תתקין אפליקציה"
+      - "תוריד אפליקציה"
+      - "תסיר אפליקציה"
+      - "אני פותח אפליקציה"
+      - "אני מוחק הודעה"
+
+  - id: trigger.nfc
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמצמידים תג NFC" }
+    description: { he: "מפעיל אוטומציה כשמצמידים את הטלפון לתג NFC, מדבקה קטנה שקונים בזול ומדביקים ליד המיטה או ברכב ('כשאני מצמיד את הטלפון לתג של המטבח'). תג עם שם נלמד בהצמדה הראשונה. הטלפון צריך להיות פתוח, ו-NFC דלוק." }
+    tags: [nfc]
+    params:
+      tag: { type: text, required: false }
+    run: { builtin: trigger.nfc, args: { tag: "{tag}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "בטלפון הזה אין NFC."
+    sentences:
+      he:
+        - "<nfc_tap!> [(את|עם) <device_phone>] (ל|אל|על|ב|את) <nfc_tag!>"
+        - "<nfc_tap!> [(את|עם) <device_phone>] (ל|אל|על|ב|את) <nfc_tag!> (של|בשם|שנקרא|שנקראת) {tag}"
+        - "<nfc_tap!> <nfc_tag!> [(של|בשם) {tag}] [(ל|אל) <device_phone>]"
+        - "<device_phone> (נוגע|מתקרב|נצמד) (ל|ב|אל) <nfc_tag!> [(של|בשם) {tag}]"
+    examples:
+      - "אני מצמיד את הטלפון לתג"
+      - text: "אני מצמידה את הטלפון לתג של המטבח"
+        params: { tag: "המטבח" }
+      - "אני סורק תג NFC"
+      - text: "אני סורקת את התג בשם מיטה"
+        params: { tag: "מיטה" }
+      - "אני מקרב את הנייד למדבקה"
+      - "מצמידים את הטלפון לתג"
+      - text: "אצמיד את הטלפון למדבקה של האוטו"
+        params: { tag: "האוטו" }
+      - "אני מצמיד תג לטלפון"
+      - "הטלפון נוגע בתג"
+      - "אני נוגעת עם הטלפון בתגית"
+      - text: "אני מצמיד את הטלפון לתג שנקרא שולחן עבודה"
+        params: { tag: "שולחן עבודה" }
+    negatives:
+      - "אני פותח את הטלפון"
+      - "אני מחבר את הטלפון למטען"
+      - "תוסיף תג לפתק"
+      - "אני נכנס למטבח"
+
+  - id: trigger.app.close
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשיוצאים מאפליקציה" }
+    description: { he: "מפעיל אוטומציה כשיוצאים מאפליקציה, כלומר כשאפליקציה אחרת נפתחת במקומה או כשחוזרים למסך הבית ('כשאני יוצא מוייז'). צריך גישה לנתוני שימוש. לפתיחה יש את trigger.app.open." }
+    tags: [apps]
+    params:
+      app: { type: app, required: true, ask: { he: "איזו אפליקציה?" } }
+    run: { builtin: trigger.app, args: { app: "{app.query}", state: closed } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app}."
+    sentences:
+      he:
+        - "<app_leave!> (את|מ) [<app_word>] [של] {app}"
+        - "<app_word> [של] {app} (נסגרת|נסגר)"
+        - "{app} (נסגרת|נסגר)"
+    examples:
+      - text: "אני יוצא מוייז"
+        params: { app: "וייז" }
+      - text: "אני סוגרת את ספוטיפיי"
+        params: { app: "ספוטיפיי" }
+      - "אני סוגר את יוטיוב"
+      - "יוצאים מנטפליקס"
+      - "אני יוצאת מהמצלמה"
+      - "אני סוגר את אפליקציית הבנק"
+      - "וייז נסגר"
+      - "אנחנו סוגרים את נטפליקס"
+      - "אני עוזב את וואטסאפ"
+      - "אסגור את גוגל מפות"
+    negatives:
+      - "אני יוצא מהבית"
+      - "אני יוצא מהאוטו"
+      - "אני פותח את וייז"
+      - "תסגור את וייז"
+
+  - id: trigger.message
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמגיעה הודעה" }
+    description: { he: "מפעיל אוטומציה כשמגיעה הודעה, מכל אחד או מאדם או קבוצה מסוימים, בוואטסאפ, ב-SMS ובכל אפליקציה שמראה הודעות ('כשמגיעה הודעה מאמא', 'כשדני כותב לי'). צריך גישה להתראות. להתראות של אפליקציה, שאינן הודעות, יש את trigger.alert." }
+    tags: [messages, notifications]
+    params:
+      from: { type: contact, required: false }
+      app: { type: app, required: false }
+    run: { builtin: trigger.notification, args: { kind: message, from: "{from.query}", app: "{app.query}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app}."
+    sentences:
+      he:
+        - "<msg_comes!> [לי|לנו|אליי] <msg_word> [חדשה|חדשות] [(ב|מ)(וואטסאפ|ווטסאפ|וואצאפ|טלגרם)]"
+        - "<msg_comes!> [לי|לנו|אליי] <msg_word> [חדשה|חדשות] מ{from}"
+        - "<msg_comes!> [לי|לנו|אליי] <msg_word> [חדשה|חדשות] מ{from} ב{app}"
+        - "{from} <msg_writes!> [לי|לנו|אליי] [<msg_word>]"
+        - "<msg_writes!> (לי|לנו) <msg_word>"
+    examples:
+      - text: "מגיעה הודעה מאמא"
+        params: { from: "אמא" }
+      - text: "אני מקבל הודעה מדני"
+        params: { from: "דני" }
+      - text: "אמא כותבת לי"
+        params: { from: "אמא" }
+      - text: "אבא שולח לי הודעה"
+        params: { from: "אבא" }
+      - text: "נכנסת הודעה מהגן"
+      - "מגיעה הודעה"
+      - "אני מקבלת הודעה חדשה"
+      - "מגיעה הודעה בוואטסאפ"
+      - "יש הודעה חדשה משרה"
+      - text: "מגיעה הודעה מסבתא בוואטסאפ"
+        params: { from: "סבתא" }
+      - "שולחים לי הודעה"
+      - "תגיע הודעה מיוסי"
+      - "קיבלתי מסרון מהבנק"
+    negatives:
+      - "תשלח הודעה לאמא"
+      - "אמא מתקשרת"
+      - "מגיעה התראה מהבנק"
+      - "אני מגיע לאמא"
+
+  - id: trigger.alert
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמגיעה התראה" }
+    description: { he: "מפעיל אוטומציה כשאפליקציה מראה התראה, או כשמגיעה התראה עם מילים מסוימות ('כשמגיעה התראה מהבנק', 'כשמגיעה התראה עם המילה משלוח'). צריך גישה להתראות. להודעות מאנשים יש את trigger.message." }
+    tags: [notifications]
+    params:
+      app: { type: app, required: false }
+      words: { type: text, required: false }
+    run: { builtin: trigger.notification, args: { app: "{app.query}", words: "{words}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app}."
+    sentences:
+      he:
+        - "<msg_comes!> [לי|לנו|אליי] <alert_word>"
+        - "<msg_comes!> [לי|לנו|אליי] <alert_word> (מ|של) [<app_word>] {app}"
+        - "<msg_comes!> [לי|לנו|אליי] (<alert_word>|<msg_word>) (עם|שיש בה|שכתוב בה|שאומרת|שכוללת) [(המילה|המילים|הטקסט)] {words}"
+        - "<alert_word> [של|מ] {app} (מגיעה|קופצת)"
+    examples:
+      - text: "מגיעה התראה מהבנק"
+      - text: "אני מקבל התראה מפנגו"
+        params: { app: "פנגו" }
+      - text: "קופצת התראה של וולט"
+        params: { app: "וולט" }
+      - "מגיעה התראה"
+      - "אני מקבלת התראה חדשה"
+      - text: "מגיעה התראה עם המילה משלוח"
+        params: { words: "משלוח" }
+      - text: "מגיעה הודעה עם המילים קוד אימות"
+        params: { words: "קוד אימות" }
+      - text: "מגיעה התראה שכתוב בה חבילה"
+        params: { words: "חבילה" }
+      - "יש התראה מאפליקציית הבנק"
+      - "תגיע נוטיפיקציה מהיומן"
+      - "הגיעה התראה מביט"
+    negatives:
+      - "מגיעה הודעה מאמא"
+      - "תכבה את ההתראות"
+      - "מה ההתראות שלי"
+      - "הסוללה נגמרת"
+
+  - id: trigger.call.incoming
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמתקשרים אליי" }
+    description: { he: "מפעיל אוטומציה כשהטלפון מצלצל, מכל אחד או מאדם מסוים ('כשיש שיחה נכנסת', 'כשאמא מתקשרת'). צריך גישה למצב הטלפון, ולאדם מסוים גם ליומן השיחות ולאנשי הקשר. למספר שאינו באנשי הקשר יש את trigger.call.stranger, ולסוף של שיחה את trigger.call.over." }
+    tags: [calls]
+    params:
+      from: { type: contact, required: false }
+      # "כשסבתא מצלצלת": without "אליי" only someone of the contacts rings, for "השעון המעורר מצלצל" is no call.
+      caller: { type: contact, required: false, known: contacts, known_only: true }
+    run: { builtin: trigger.call, args: { state: ringing, from: "{from.query|default:}{caller.query|default:}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות לשיחה."
+    sentences:
+      he:
+        - "{from} <calls_me!> [אליי|אלי|אלינו|לי]"
+        - "<calls_me!> (אליי|אלי|אלינו|לי)"
+        - "(יש|מגיעה|נכנסת|מקבל|מקבלת|מקבלים|אקבל) [לי|לנו|אליי] <call_word> [נכנסת|נכנס] [מ{from}]"
+        - "{from} (מצלצל|מצלצלת) <to_me!>"
+        - "{caller!} (מצלצל|מצלצלת)"
+        - "<device_phone> (מצלצל|מצלצלת|יצלצל)"
+    examples:
+      - text: "אמא מתקשרת"
+        params: { from: "אמא" }
+      - text: "דני מתקשר אליי"
+        params: { from: "דני" }
+      - text: "יש שיחה נכנסת מאבא"
+        params: { from: "אבא" }
+      - text: "אני מקבלת שיחה מהמנהל"
+      - "יש שיחה נכנסת"
+      - "מתקשרים אליי"
+      - "הטלפון מצלצל"
+      - "נכנסת שיחה"
+      - "סבתא מצלצלת אליי"
+      - "אמא מצלצלת"
+      - "אני מקבל טלפון מהגן"
+      - "יתקשרו אליי"
+    negatives:
+      - "תתקשר לאמא"
+      - "מי התקשר אליי"
+      - "אמא כותבת לי"
+      - "השיחה מסתיימת"
+      - "השעון המעורר מצלצל"
+      - "תדליק את הפנס"
+
+  - id: trigger.call.stranger
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמתקשר מספר לא מוכר" }
+    description: { he: "מפעיל אוטומציה כשהטלפון מצלצל ממספר שאינו באנשי הקשר, או ממספר חסוי ('כשמתקשר מספר לא מוכר'). צריך גישה למצב הטלפון, ליומן השיחות ולאנשי הקשר. לכל שיחה, או לאדם מסוים, יש את trigger.call.incoming." }
+    tags: [calls]
+    params: {}
+    run: { builtin: trigger.call, args: { state: ringing, who: unknown } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות לשיחה."
+    sentences:
+      he:
+        - "<calls_me!> [אליי|אלי|אלינו|לי] [מ] <stranger!>"
+        - "<stranger!> <calls_me!> [אליי|אלי|אלינו|לי]"
+        - "(יש|מגיעה|נכנסת|מקבל|מקבלת|מקבלים|אקבל) [לי|לנו|אליי] <call_word> [נכנסת] [מ] <stranger!>"
+    examples:
+      - "מתקשר מספר לא מוכר"
+      - "מתקשר אליי מספר לא מוכר"
+      - "מספר לא מוכר מתקשר"
+      - "יש שיחה ממספר לא מוכר"
+      - "אני מקבל שיחה ממספר חסוי"
+      - "מתקשר אליי מישהו שאני לא מכיר"
+      - "נכנסת שיחה ממספר זר"
+      - "מספר חסוי מתקשר אליי"
+      - "מתקשרים אליי ממספר לא ידוע"
+      - "אני מקבלת שיחה נכנסת ממספר לא מוכר"
+    negatives:
+      - "אמא מתקשרת"
+      - "מי התקשר אליי"
+      - "תשמור את המספר"
+
+  - id: trigger.call.over
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כששיחה מסתיימת" }
+    description: { he: "מפעיל אוטומציה כששיחה מסתיימת, או כשהטלפון צלצל ולא ענו ('כשהשיחה מסתיימת', 'כשיש שיחה שלא נענתה'). צריך גישה למצב הטלפון. לצלצול עצמו יש את trigger.call.incoming." }
+    tags: [calls]
+    params:
+      state: { type: enum, list: call_end, required: true, ask: { he: "כשהשיחה מסתיימת, או כשלא עונים לה?" }, suggest: [ended, missed] }
+      from: { type: contact, required: false }
+    run: { builtin: trigger.call, args: { state: "{state}", from: "{from.query}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות לשיחה."
+    sentences:
+      he:
+        - "[יש] [לי] <call_word> {state!}"
+        - "{state!} [לי] <call_word>"
+        - "[יש] [לי] <call_word> {state!} (מ{from}|עם {from})"
+        - "[יש] [לי] <call_word> (מ{from}|עם {from}) {state!}"
+        - "{state!} [לי] <call_word> (מ{from}|עם {from})"
+        - "{state!} לדבר [בטלפון]"
+        - "{state!} לדבר [בטלפון] עם {from}"
+        - "{state!} את השיחה [(מ{from}|עם {from})]"
+        - "{from} <calls_me!> [אליי|אלי|אלינו|לי] {state!}"
+    examples:
+      - text: "השיחה מסתיימת"
+        params: { state: ended }
+      - text: "שיחה נגמרת"
+        params: { state: ended }
+      - text: "יש שיחה שלא נענתה"
+        params: { state: missed }
+      - "השיחה נגמרה"
+      - "מסתיימת שיחה"
+      - "יש לי שיחה שלא נענתה"
+      - "שיחת טלפון מסתיימת"
+      - "השיחה מתנתקת"
+      - "יש שיחה שפספסתי"
+      - "השיחה תסתיים"
+      - text: "אני מסיים שיחה"
+        params: { state: ended }
+      - text: "אני מסיימת לדבר בטלפון עם סבא"
+        params: { state: ended, from: "סבא" }
+      - text: "יש שיחה שלא נענתה מאמא"
+        params: { state: missed, from: "אמא" }
+      - text: "נגמרת שיחה עם דני"
+        params: { state: ended, from: "דני" }
+    negatives:
+      - "מתקשרים אליי"
+      - "תדליק את הפנס"
+      - "הסוללה נגמרת"
+      - "מתי הייתה השיחה האחרונה"
+
+  - id: trigger.phone.start
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהטלפון נדלק" }
+    description: { he: "מפעיל אוטומציה אחרי שהטלפון נדלק או הופעל מחדש ('כשהטלפון נדלק', 'אחרי הפעלה מחדש'). למסך שנדלק יש את trigger.screen.state." }
+    tags: [device]
+    params: {}
+    run: { builtin: trigger.boot, args: {} }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחכות להדלקה של הטלפון."
+    sentences:
+      he:
+        - "[<device_phone>] (מופעל|הופעל|עולה|עלה) מחדש"
+        - "<device_phone> (נדלק|מופעל|עולה|מסיים לעלות|הופעל)"
+        - "<starts_it!> [את] <device_phone> [מחדש]"
+    examples:
+      - "הטלפון נדלק"
+      - "הטלפון מופעל מחדש"
+      - "אני מדליק את הטלפון"
+      - "אני מפעילה מחדש את הטלפון"
+      - "הטלפון עולה מחדש"
+      - "המכשיר נדלק"
+      - "הפלאפון נדלק"
+      - "הטלפון הופעל מחדש"
+      - "אנחנו מדליקים את הטלפון"
+      - "הנייד מופעל"
+    negatives:
+      - "המסך נדלק"
+      - "אני פותח את הטלפון"
+      - "תשתיק את הטלפון"
+      - "אני נועל את הטלפון"
+      - "הטלפון נטען"
+
   # Conditions: what is so about the phone when a trigger fires, or when a request with "אם" runs. They are said as a
   # state ("הסוללה מתחת ל-20", "הטלפון בטעינה"), and a trigger above reads many of the same words: the marker decides,
   # "כש" the trigger and "אם" the condition (docs/nlu/stage1-rules.md §5). So the examples here are states, the
@@ -672,16 +1599,17 @@ tools:
       he.fail: "לא הצלחתי לבדוק את הסוללה. אפשר לבחור אחוז שלם בין 1 ל-99."
     sentences:
       he:
-        - "<device_battery> [(היא|נמצאת)] מתחת ל{percent}"
-        - "<device_battery> (נמוכה|פחותה|פחות) מ{percent}"
-        - "<device_battery> [(היא|נמצאת)] ב{percent} [או (פחות|מתחת)]"
-        - "<device_battery> [(היא|נמצאת)] על {percent} [או (פחות|מתחת)]"
-        - "(נשאר|נשארו|נשארה|יש) [לי] [רק] פחות מ{percent} [(ב|של)] [<device_battery>]"
-        - "(נשאר|נשארו|נשארה|יש) [לי] [רק] מתחת ל{percent} [(ב|של)] [<device_battery>]"
-        - "(נשאר|נשארו|נשארה|יש) [לי] [רק] {percent} [(ב|של)] <device_battery>"
+        - "<device_battery!> [(היא|נמצאת)] <under!> ל{percent}"
+        - "<device_battery!> <lower_than!> מ{percent}"
+        - "<device_battery!> [(היא|נמצאת)] ב{percent} [או (פחות|מתחת)]"
+        - "<device_battery!> [(היא|נמצאת)] על {percent} [או (פחות|מתחת)]"
+        - "(נשאר|נשארו|נשארה|יש) [לי] [רק] <less!> מ{percent} [(ב|של)] [<device_battery>]"
+        - "(נשאר|נשארו|נשארה|יש) [לי] [רק] <under!> ל{percent} [(ב|של)] [<device_battery>]"
+        - "(נשאר|נשארו|נשארה|יש) [לי] [רק] {percent} [(ב|של)] <device_battery!>"
         - "(נשאר|נשארו|נשארה) [לי] רק {percent}"
         # No percent: the builtin's own, 15%.
-        - "[יש] <device_battery> <device_low_state>"
+        - "[יש] <device_battery!> <device_low_state!>"
+        - "<device_battery!> [(היא|נמצאת|מתחת)] <at_minimum!>"
         - "(נשאר|נשארו|נשארה|יש) [לי] (מעט|קצת|ממש מעט|מעט מאוד) <device_battery>"
         - "<device_phone> (עומד להיכבות|כמעט נכבה|עומד למות|כמעט מת)"
     examples:
@@ -707,11 +1635,57 @@ tools:
       - "הבאטרי כמעט ריקה"
       - "נשארה מעט סוללה"
       - "הטלפון עומד להיכבות"
+      - "הסוללה במינימום"
     negatives:
       - "הסוללה יורדת ל-20 אחוז"
       - "הסוללה מלאה"
+      - "הסוללה מעל 50 אחוז"
+      - "יש יותר מ-50 אחוז סוללה"
       - "הטלפון בטעינה"
       - "כמה סוללה נשארה"
+
+  - id: condition.battery.above
+    kind: condition
+    category: automation/conditions
+    name: { he: "כשהסוללה מעל אחוז מסוים" }
+    description: { he: "מתקיים כשהסוללה מעל אחוז מסוים ('אם הסוללה מעל 50 אחוז'). בלי אחוז: 50. לסוללה נמוכה יש את condition.battery.below." }
+    tags: [battery]
+    params:
+      percent: { type: percent, required: false }
+    run: { builtin: condition.battery.above, args: { percent: "{percent}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק כמה סוללה יש."
+    sentences:
+      he:
+        - "<device_battery!> [(היא|נמצאת)] <over!> [ל]{percent}"
+        - "(נשאר|נשארו|יש) [לי] <over!> {percent} [(ב|של)] [<device_battery>]"
+        - "<device_battery!> <higher!>"
+    examples:
+      - text: "הסוללה מעל 50 אחוז"
+        params: { percent: 50 }
+      - text: "הסוללה מעל שמונים אחוז"
+        params: { percent: 80 }
+      - text: "הבטריה גבוהה מ-40 אחוז"
+        params: { percent: 40 }
+      - text: "יש יותר מ-50 אחוז סוללה"
+        params: { percent: 50 }
+      - text: "הסוללה נמצאת מעל 60 אחוז"
+        params: { percent: 60 }
+      - text: "נשארו לי יותר מ-30 אחוז"
+        params: { percent: 30 }
+      - text: "רמת הסוללה מעל 70 אחוז"
+        params: { percent: 70 }
+      - text: "יש לי יותר מעשרים אחוז בסוללה"
+        params: { percent: 20 }
+      - "הסוללה גבוהה"
+      - "הבטרייה גבוהה"
+    negatives:
+      - "הסוללה מתחת ל-30 אחוז"
+      - "הסוללה חלשה"
+      - "הסוללה מלאה"
+      - "הסוללה ב-5 אחוז"
+      - "יש פחות מעשרים אחוז בסוללה"
 
   - id: condition.charging
     kind: condition
@@ -916,6 +1890,40 @@ tools:
       - "הטלפון מחובר לבלוטות׳"
       - "מתחברים לרשת בשם Home"
 
+  - id: condition.internet
+    kind: condition
+    category: automation/conditions
+    name: { he: "כשיש אינטרנט" }
+    description: { he: "מתקיים כשיש אינטרנט, בוויפי או בנתונים ניידים ('אם יש אינטרנט', 'אם אין לי אינטרנט'). לרגע שבו הוא חוזר או נופל יש את trigger.internet, ולחיבור לוויפי את condition.wifi." }
+    tags: [internet, network]
+    params: {}
+    run: { builtin: condition.internet }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק אם יש אינטרנט."
+    sentences:
+      he:
+        # Also "אם אין אינטרנט": the negation leaves "אינטרנט".
+        - "[יש] [לי|לנו|לטלפון] <the_net!>"
+        - "<the_net!> (עובד|עובדת|מחובר|מחוברת|זמין|פעיל)"
+        - "[<device_phone>] <device_connected> (ל|אל) <the_net!>"
+    examples:
+      - "יש אינטרנט"
+      - "יש לי אינטרנט"
+      - "יש לנו חיבור לאינטרנט"
+      - "האינטרנט עובד"
+      - "אני מחובר לאינטרנט"
+      - "הטלפון מחובר לאינטרנט"
+      - "אנחנו מחוברים לאינטרנט"
+      - "האינטרנט מחובר"
+      - "יש לטלפון אינטרנט"
+      - "אני מחוברת לרשת הסלולרית"
+    negatives:
+      - "יש וויפי"
+      - "אני מחובר לאינטרנט האלחוטי"
+      - "האינטרנט נופל"
+      - "תדליק את האינטרנט"
+
   - id: condition.ringer
     kind: condition
     category: automation/conditions
@@ -961,3 +1969,240 @@ tools:
       - "תשתיק את הטלפון"
       - "הטלפון מצלצל"
       - "תעביר את הטלפון לרטט"
+
+  - id: condition.alert
+    kind: condition
+    category: automation/conditions
+    name: { he: "כשיש התראה" }
+    description: { he: "מתקיים כשיש עכשיו בטלפון התראה או הודעה שמחכה: מאפליקציה, מאדם או מכל אחד ('אם מחכה לי הודעה מאמא', 'אם יש התראה פתוחה מוואטסאפ'). צריך גישה להתראות. לרגע שבו היא מגיעה יש את trigger.alert ואת trigger.message." }
+    tags: [notifications]
+    params:
+      app: { type: app, required: false }
+      from: { type: contact, required: false }
+      words: { type: text, required: false }
+    run: { builtin: condition.alert, args: { app: "{app.query}", from: "{from.query}", words: "{words}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לקרוא את ההתראות. צריך לתת לעוזר גישה אליהן."
+    sentences:
+      he:
+        - "[יש] [(לי|לנו)] <alert_waits!> [(לי|לנו)] (<alert_word!>|<msg_word!>)"
+        - "[יש] [(לי|לנו)] <alert_waits!> [(לי|לנו)] <alert_word!> (מ|של) [<app_word>] {app}"
+        - "[יש] [(לי|לנו)] <alert_waits!> [(לי|לנו)] <msg_word!> (מ|של) {from}"
+        - "[יש] [(לי|לנו)] <alert_waits!> [(לי|לנו)] <msg_word!> מ{from} ב{app}"
+        - "[יש] [(לי|לנו)] (<alert_word!>|<msg_word!>) <alert_waits!>"
+        - "[יש] [(לי|לנו)] <alert_word!> <alert_waits!> (מ|של) [<app_word>] {app}"
+        - "[יש] [(לי|לנו)] <alert_word!> (מ|של) [<app_word>] {app} <alert_waits!>"
+        - "[יש] [(לי|לנו)] <msg_word!> <alert_waits!> (מ|של) {from}"
+        - "[יש] [(לי|לנו)] <msg_word!> (מ|של) {from} <alert_waits!>"
+        - "[יש] [(לי|לנו)] <alert_waits!> [(לי|לנו)] (<alert_word!>|<msg_word!>) עם [(המילה|המילים|הטקסט)] {words}"
+    examples:
+      - text: "מחכה לי הודעה מאמא"
+        params: { from: "אמא" }
+      - text: "יש התראה פתוחה מוואטסאפ"
+        params: { app: "וואטסאפ" }
+      - text: "יש לי הודעות שלא קראתי"
+      - "מחכות לי התראות"
+      - "יש התראות שלא נקראו"
+      - text: "יש לי הודעה שלא קראתי מדני"
+        params: { from: "דני" }
+      - text: "ממתינה התראה מהבנק"
+        params: { app: "הבנק" }
+      - text: "עדיין יש הודעה מהגן שלא קראתי"
+      - text: "מחכה הודעה מסבתא בוואטסאפ"
+        params: { from: "סבתא", app: "וואטסאפ" }
+      - text: "מחכה התראה עם המילה משלוח"
+        params: { words: "משלוח" }
+      - text: "יש התראה של פנגו שמחכה"
+        params: { app: "פנגו" }
+    negatives:
+      - "מגיעה הודעה מאמא"
+      - "יש התראה מאפליקציית הבנק"
+      - "מה ההתראות שלי"
+      - "אמא מחכה לי"
+
+  - id: condition.app
+    kind: condition
+    category: automation/conditions
+    name: { he: "כשאפליקציה על המסך" }
+    description: { he: "מתקיים כשאפליקציה מסוימת פתוחה עכשיו על המסך ('אם וייז על המסך', 'אם יוטיוב פתוח'). צריך גישה לנתוני שימוש, שנותנים פעם אחת בהגדרות של אנדרואיד. לרגע שבו היא נפתחת יש את trigger.app.open." }
+    tags: [apps]
+    params:
+      app: { type: app, required: true, ask: { he: "איזו אפליקציה?" } }
+    run: { builtin: condition.app, args: { app: "{app.query}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app}, או שאין לי גישה לנתוני השימוש."
+    sentences:
+      he:
+        - "[<app_word>] [של] {app} [(עכשיו|כרגע|עדיין)] (פתוחה|פתוח|על המסך|על המסך עכשיו|מופיעה על המסך) [(עכשיו|כרגע)]"
+        - "[(אני|אנחנו)] בתוך [<app_word>] [של] {app}"
+        - "[(אני|אנחנו)] (משתמש|משתמשת|משתמשים) [עכשיו] ב [<app_word>] [של] {app}"
+        - "(פתוחה|פתוח) [לי] [עכשיו] [<app_word>] [של] {app}"
+    examples:
+      - text: "וייז פתוח"
+        params: { app: "וייז" }
+      - text: "וייז על המסך"
+        params: { app: "וייז" }
+      - text: "אפליקציית הבנק פתוחה"
+        params: { app: "הבנק" }
+      - text: "אני בתוך יוטיוב"
+        params: { app: "יוטיוב" }
+      - text: "אני משתמש בספוטיפיי"
+        params: { app: "ספוטיפיי" }
+      - text: "אנחנו משתמשים עכשיו בנטפליקס"
+        params: { app: "נטפליקס" }
+      - text: "יוטיוב עדיין פתוח"
+        params: { app: "יוטיוב" }
+      - text: "פתוח וואטסאפ"
+        params: { app: "וואטסאפ" }
+      - "גוגל מפות פתוחה עכשיו"
+      - "המצלמה פתוחה"
+      - "אני משתמשת באפליקציה של כללית"
+    negatives:
+      - "אני פותח את וייז"
+      - "תפתח את וייז"
+      - "וייז נפתח"
+      - "הסוללה חלשה"
+      - "אני בבית"
+
+  - id: condition.phone
+    kind: condition
+    category: automation/conditions
+    name: { he: "הטלפון נעול, בשיחה או מנגן" }
+    description: { he: "מתקיים לפי מה שהטלפון עושה עכשיו: נעול או פתוח, המסך דלוק או כבוי, בשיחה, מנגן מוזיקה, במצב טיסה, בחיסכון בסוללה או ב'נא לא להפריע', ואם הוויפי או הבלוטות׳ דלוקים ('אם אני בשיחה', 'אם הוויפי דלוק'). לחיבור לרשת יש את condition.wifi, ולשקט, רטט וצלצול יש את condition.ringer." }
+    tags: [screen, call, music]
+    params:
+      state: { type: enum, list: phone_state, required: true, ask: { he: "מה הטלפון עושה?" }, suggest: [locked, call, music] }
+    run: { builtin: condition.phone, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את מצב הטלפון."
+    sentences:
+      he:
+        - "{state!} [(עכשיו|כרגע)]"
+    examples:
+      - text: "הטלפון נעול"
+        params: { state: locked }
+      - text: "הטלפון פתוח"
+        params: { state: unlocked }
+      - text: "המסך דלוק"
+        params: { state: screen_on }
+      - text: "המסך כבוי"
+        params: { state: screen_off }
+      - text: "אני בשיחה"
+        params: { state: call }
+      - text: "אני מדברת בטלפון עכשיו"
+        params: { state: call }
+      - text: "מתנגנת מוזיקה"
+        params: { state: music }
+      - text: "הטלפון במצב טיסה"
+        params: { state: airplane }
+      - text: "חיסכון בסוללה פועל"
+        params: { state: saver }
+      - text: "נא לא להפריע דלוק"
+        params: { state: dnd }
+      - text: "הוויפי דלוק"
+        params: { state: wifi_on }
+      - text: "הוויפי כבוי"
+        params: { state: wifi_off }
+      - text: "הבלוטוס דלוק"
+        params: { state: bluetooth_on }
+      - text: "הבלוטוס כבוי"
+        params: { state: bluetooth_off }
+      - "אני שומע מוזיקה"
+    negatives:
+      - "תנעל את הטלפון"
+      - "תנגן מוזיקה"
+      - "תפעיל מצב טיסה"
+      - "הטלפון במצב שקט"
+
+  - id: condition.place
+    kind: condition
+    category: automation/conditions
+    name: { he: "כשנמצאים במקום" }
+    description: { he: "מתקיים כשהטלפון נמצא עכשיו במקום שמור: בבית, בעבודה או במקום שנוסף ('אם אני בבית'). צריך גישה למיקום, גם ברקע. לרגע שבו מגיעים למקום או יוצאים ממנו יש את trigger.place." }
+    tags: [place, location]
+    params:
+      place: { type: enum, list: place_in, required: true, ask: { he: "באיזה מקום?" }, suggest: [home, work] }
+    run: { builtin: condition.place }
+    say:
+      he: "{result.text}"
+      he.fail: "לא ידוע לי איפה הטלפון, או איפה המקום הזה. מקום שומרים בהגדרות, או עומדים בו ואומרים \"אני בבית עכשיו, תזכור\"."
+    sentences:
+      he:
+        - "[(נמצא|נמצאת|נמצאים|נמצאות|יושב|יושבת|יושבים)] [(עכשיו|כבר|עדיין|כרגע)] {place} [(עכשיו|כרגע)]"
+        - "<device_phone> [(נמצא|מונח|נשאר)] {place}"
+    examples:
+      - text: "אני בבית"
+        params: { place: home }
+      - text: "אני נמצא בבית"
+        params: { place: home }
+      - text: "אנחנו בבית"
+        params: { place: home }
+      - text: "אני בעבודה"
+        params: { place: work }
+      - text: "אני נמצאת במשרד"
+        params: { place: work }
+      - text: "אני כבר בבית"
+        params: { place: home }
+      - text: "אני עדיין במשרד"
+        params: { place: work }
+      - text: "הטלפון בבית"
+        params: { place: home }
+      - text: "אנחנו נמצאים בדירה"
+        params: { place: home }
+      - text: "אני יושב בעבודה"
+        params: { place: work }
+      - text: "אני בבית עכשיו"
+        params: { place: home }
+    negatives:
+      - "אני מגיע הביתה"
+      - "אני יוצא מהבית"
+      - "אני באוטו"
+      - "הטלפון בטעינה"
+      - "מה יש לי בבית"
+
+  - id: condition.place.new
+    kind: condition
+    category: automation/conditions
+    name: { he: "כשנמצאים במקום שעוד לא שמור" }
+    description: { he: "להיות במקום שהעוזר עוד לא יודע איפה הוא ('אם אני אצל סבתא'): אומר איך לשמור אותו. למקום שמור יש את condition.place." }
+    tags: [place, location]
+    params:
+      name: { type: text, required: true, ask: { he: "לאיזה מקום?" } }
+    run: { builtin: condition.place, args: { place: "{name}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "עוד לא שמרתי איפה \"{name}\". אפשר להוסיף אותו במקומות השמורים, או לומר כשנמצאים שם: \"תשמרו את המקום הזה בשם {name}\". אחר כך האוטומציה תעבוד."
+    sentences:
+      he:
+        - "(אצל|ליד) {name}"
+        - "(נמצא|נמצאת|נמצאים|נמצאות) [(עכשיו|כבר|עדיין)] (ב|אצל|ליד) {name}"
+        - "[(עכשיו|כבר|עדיין|כרגע)] ב{name:some_house!}"
+    examples:
+      - text: "אני אצל סבתא"
+        params: { name: "סבתא" }
+      - text: "אני נמצא בבריכה"
+        params: { name: "בריכה" }
+      - text: "אני נמצאת בבית הכנסת"
+        params: { name: "בית הכנסת" }
+      - text: "אנחנו אצל ההורים של דנה"
+        params: { name: "ההורים של דנה" }
+      - "אני ליד הסופר"
+      - "אני נמצא בקניון"
+      - "אנחנו נמצאים בצימר"
+      - "אני עכשיו אצל דוד משה"
+      - "אני נמצא אצל הרופא"
+      - "אני עדיין נמצאת בחוג"
+      - text: "אני בבית הכנסת"
+        params: { name: "בית הכנסת" }
+      - text: "אנחנו בבית של סבתא"
+        params: { name: "בית של סבתא" }
+      - text: "אני בחדר כושר"
+        params: { name: "חדר כושר" }
+    negatives:
+      - "אני בבית"
+      - "אני נמצא במשרד"
+      - "אני באוטו"
+      - "אני מגיע לסבתא"

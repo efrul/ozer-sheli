@@ -77,6 +77,7 @@ class CallLogLast(private val calls: CallHistory) : Builtin {
         "found" to (call != null),
         "name" to call?.let { CallLines.who(it) },
         "number" to call?.number,
+        "saved" to (call?.name != null),
         "callback" to call?.let { it.name ?: it.number?.let(CallLines::number) },
         // "לאמא", "ל-050-123-4567": the call-back chip's request ("להתקשר {result.callTo}").
         "callTo" to call?.takeIf { it.name != null || it.number != null }?.let(CallLines::to),
@@ -113,7 +114,22 @@ internal object CallLines {
     fun who(call: CallEntry): String = call.name ?: call.number?.let(::number) ?: WITHHELD
 
     /** An Israeli number in the groups people read it in; others as dialed. */
-    fun number(raw: String): String {
+    fun number(raw: String): String = grouped(raw) ?: raw.trim()
+
+    /**
+     * [number] as a request that dials it says it. Any but an Israeli one goes without spaces: in "+1 212-555-1234" the
+     * "+" is no part of the number, and another number is dialed. What comes after a pause of the dialer is left out.
+     */
+    fun dialed(raw: String): String {
+        val main = main(raw)
+        val keys = main.filter { it.isDigit() || it in "+*#" }
+        return grouped(main) ?: if (keys.startsWith("00")) "+" + keys.drop(2) else keys
+    }
+
+    /** [raw] without what is dialed after a pause, such as an extension: "03-5551234" of "03-5551234,,12". */
+    fun main(raw: String): String = raw.substringBefore(',').substringBefore(';')
+
+    private fun grouped(raw: String): String? {
         val digits = raw.filter(Char::isDigit)
         val local = when {
             raw.trim().startsWith("+972") -> "0" + digits.removePrefix("972")
@@ -122,7 +138,7 @@ internal object CallLines {
         return when {
             local.length == 10 && local.startsWith("05") -> "${local.take(3)}-${local.substring(3, 6)}-${local.drop(6)}"
             local.length == 9 && local.startsWith("0") -> "${local.take(2)}-${local.substring(2, 5)}-${local.drop(5)}"
-            else -> raw.trim()
+            else -> null
         }
     }
 
@@ -253,7 +269,7 @@ class CallLogFind(private val calls: CallHistory) : Builtin {
     /** The calls whose cached name ranks best for [query]: all of them when several contacts share that rank. */
     private fun byName(calls: List<CallEntry>, query: String): List<CallEntry> {
         val key = ContactsDirectory.normalize(query)
-        val keys = listOf(key) + ContactsDirectory.RELATIONS.firstOrNull { key in it }.orEmpty()
+        val keys = ContactsDirectory.alike(key)
         val scored = calls.mapNotNull { call ->
             val name = call.name ?: return@mapNotNull null
             val score = keys.maxOf { ContactsDirectory.rank(it, name) }

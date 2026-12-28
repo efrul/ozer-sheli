@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.platform
 
+import android.app.Activity
 import android.app.Application
 import android.app.PendingIntent
 import android.content.ComponentName
@@ -22,6 +23,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
@@ -99,6 +101,56 @@ class AppQueryChannelTest {
         received()
         advanceTimeBy(45_001)
         assertEquals(AppAnswer.Failed(AppQueryChannel.TIMEOUT), asking.await())
+    }
+
+    /** The app "מניינים" did this to a copy of the assistant that it did not know: 45 seconds of thinking for nothing. */
+    @Test
+    fun `an app whose window closes with no answer is not waited for`() = runTest {
+        install(withQuery = true)
+        val ours = Robolectric.buildActivity(Activity::class.java).setup()
+        val asking = async { AppQueryChannel(app).query(DATA, JSONObject().put("type", "info")) }
+        runCurrent()
+        received()
+        ours.pause()
+        advanceTimeBy(20_000)
+        runCurrent()
+        assertFalse("its window still asks the user", asking.isCompleted)
+
+        ours.resume()
+        advanceTimeBy(2_001)
+        assertEquals(AppAnswer.Failed(AppQueryChannel.TIMEOUT), asking.await())
+    }
+
+    /** When the phone turns, Android builds our screen anew under its window, and that one is in front for a moment. */
+    @Test
+    fun `turning the phone while its window asks the user closes nothing`() = runTest {
+        install(withQuery = true)
+        val ours = Robolectric.buildActivity(Activity::class.java).setup()
+        val asking = async { AppQueryChannel(app).query(DATA, JSONObject().put("type", "info")) }
+        runCurrent()
+        val reply = received().second
+        ours.pause().resume()
+        runCurrent()
+        ours.pause()
+        advanceTimeBy(20_000)
+        runCurrent()
+        assertFalse("its window still asks the user", asking.isCompleted)
+        answer(reply, """{"ok":true,"data":{"api_version":1}}""")
+        assertTrue(asking.await() is AppAnswer.Ok)
+    }
+
+    /** The window closes a moment before the broadcast with the answer comes. */
+    @Test
+    fun `an answer that comes just after the window closed counts`() = runTest {
+        install(withQuery = true)
+        val ours = Robolectric.buildActivity(Activity::class.java).setup()
+        val asking = async { AppQueryChannel(app).query(DATA, JSONObject().put("type", "info")) }
+        runCurrent()
+        val reply = received().second
+        ours.pause().resume()
+        advanceTimeBy(500)
+        answer(reply, """{"ok":true,"data":{"api_version":1}}""")
+        assertTrue(asking.await() is AppAnswer.Ok)
     }
 
     @Test

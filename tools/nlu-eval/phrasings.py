@@ -94,6 +94,38 @@ EVENTS = {
     **dict.fromkeys("7002 7405 7408 7410 7575 7623 8121 8841 8877".split(), "calendar.add.yearly"),
     **dict.fromkeys("7048 7050 7051 7519".split(), "calendar.add.google"),
 }
+# Requests that MASSIVE has under a wider intent, and that a tool of ours answers by itself: a new list, an alarm on days,
+# one event by its name, birthdays, a list as a whole, a free hour, the time in a city.
+NARROWER = {
+    **dict.fromkeys("95 1720 3218 6310".split(), "alarm.set_days"),
+    "8305": "calendar.add.range",
+    **dict.fromkeys("6780 6796 7744 8092 8213 8400 8566".split(), "calendar.free"),
+    **dict.fromkeys("10456 10803".split(), "lists.has"),
+    **dict.fromkeys("1150 4367 5193 5543".split(), "time.in"),
+    **dict.fromkeys(
+        """
+        10504 10509 10510 10650 10681 10762 10794 10818 10840 10852 10914 10946 11173 11225 11233 11234
+        """.split(),
+        "lists.all",
+    ),
+    **dict.fromkeys(
+        """
+        10428 10432 10464 10564 10567 10583 10656 10735 10736 10785 10802 10849 10873 10874 10882 10935 10986 10987
+        11025 11043 11132 11138 11150 11197 11206 11222 11223
+        """.split(),
+        "lists.delete",
+    ),
+    **dict.fromkeys("7722 8219".split(), "calendar.birthdays"),
+    **dict.fromkeys("6740 7187 7604 7813 8031 8338 8717 8940 9125".split(), "calendar.find"),
+    **dict.fromkeys(
+        """
+        10435 10436 10437 10487 10499 10500 10535 10536 10537 10544 10549 10550 10559 10562 10615 10617 10618 10619
+        10620 10703 10704 10713 10714 10793 10876 10892 10906 10907 10922 10972 10994 11000 11001 11005 11006 11032
+        11033 11039 11089 11114 11128 11137 11142 11155 11156 11158 11179 11239 11240
+        """.split(),
+        "lists.create",
+    ),
+}
 # Requests about trains and ways ("transport_query"), read one by one: MASSIVE has one intent for a trip, a stop's times,
 # a line, the way in a car and the price of a ticket ("none"). Those that are not here could mean two of them.
 TRANSIT = {row: tool for tool, ids in {
@@ -144,8 +176,8 @@ TRANSIT = {row: tool for tool, ids in {
 
 def people_label(row):
     """massive_label, but by what our tools do where MASSIVE's intent says something else."""
-    if row["id"] in SCREENS or row["id"] in EVENTS:
-        return SCREENS.get(row["id"]) or EVENTS[row["id"]]
+    if row["id"] in SCREENS or row["id"] in EVENTS or row["id"] in NARROWER:
+        return SCREENS.get(row["id"]) or EVENTS.get(row["id"]) or NARROWER[row["id"]]
     if row["intent"] == "transport_query":
         return TRANSIT.get(row["id"])
     label = FITS.get(row["intent"]) or massive_label(row)

@@ -540,6 +540,96 @@ class MusicBuiltinsTest {
         assertEquals(emptyList<String>(), player.told)
     }
 
+    /** What a name is found to be: a kind, "search", or "asks". */
+    private suspend fun find(
+        name: String,
+        said: String? = null,
+        usual: String? = null,
+        order: String? = null,
+        mayAsk: Boolean = true,
+        on: Phone = phone,
+    ): String {
+        val args = mapOf("name" to name, "kind" to (said ?: usual), "order" to order)
+        val kept = if (usual == null) emptySet() else setOf("kind")
+        val found = MusicFind(on).invoke(args, context.copy(kept = kept, mayAsk = mayAsk))
+        return when {
+            found.asks != null -> "asks ${found.asks}"
+            found.data["search"] == true -> "search"
+            else -> found.data["kind"]?.toString() ?: "any"
+        }
+    }
+
+    @Test
+    fun `a name alone is what the player has by it`() = runTest {
+        assertEquals("artist", find("הגפן"))
+        assertEquals("only an artist, whatever is usual", "artist", find("הגפן", usual = "album"))
+        assertEquals("album", find("הופעה חיה", usual = "artist"))
+        assertEquals("folder", find("שיעורים"))
+        assertEquals("song", find("נדנדה", usual = "folder"))
+        assertEquals("playlist", find("לשבת"))
+        assertEquals("nothing was started", emptyList<String>(), player.told)
+        assertEquals("the player is let go each time", 6, player.closed)
+    }
+
+    @Test
+    fun `a name of several things, or of none, is what is usual, or else it is asked`() = runTest {
+        // It is a folder inside another, and only near the album "שירי ילדים".
+        assertEquals("folder", find("ילדים", usual = "album"))
+        // An artist and an album of one name.
+        val both = Phone(
+            Player(
+                app,
+                files = mapOf("artist/a" to "הגפן", "album/a" to "הגפן").map { (id, name) ->
+                    LibraryItem(id, name, plays = true, opens = true) to songs.take(2)
+                }.toMap(),
+            ),
+        )
+        assertEquals("asks kind", find("הגפן", on = both))
+        assertEquals("album", find("הגפן", usual = "album", on = both))
+        assertEquals("artist", find("הגפן", usual = "song", on = both))
+        assertEquals("asks kind", find("ירושלים של זהב"))
+        assertEquals("song", find("ירושלים של זהב", usual = "song"))
+        assertEquals("search", find("ירושלים של זהב", mayAsk = false))
+        val refuses = Phone(player, refuses = true)
+        assertEquals("asks kind", find("הגפן", on = refuses))
+        assertEquals("artist", find("הגפן", usual = "artist", on = refuses))
+        assertEquals("no player to ask", "search", find("הגפן", on = Phone(null)))
+        assertEquals("many songs in random order", "any", find("הגפן", usual = "song", order = "shuffle"))
+    }
+
+    @Test
+    fun `a song or songs of someone are their songs, and what was said stays`() = runTest {
+        assertEquals("artist", find("הגפן", said = "song"))
+        assertEquals("song", find("נדנדה", said = "song"))
+        assertEquals("song", find("ערב של הגפן", said = "song"))
+        assertEquals("song", find("ירושלים של זהב", said = "song"))
+        assertEquals("artist", find("הברוש", said = "artist"))
+        assertEquals("album", find("הגפן", said = "album"))
+        assertEquals("folder", find("הגפן", said = "folder"))
+    }
+
+    @Test
+    fun `a song by its name plays from the library`() = runTest {
+        assertEquals("מנגן את השיר נדנדה ב-Musicolet.", start("נדנדה", "song").data["text"])
+        assertEquals("play song/נדנדה", player.told.single())
+    }
+
+    @Test
+    fun `whether there is one of that name`() = runTest {
+        suspend fun has(kind: String, name: String) =
+            MusicLibrary(phone).invoke(mapOf("kind" to kind, "name" to name), context)
+        val lessons = has("folder", "שיעורים")
+        assertEquals("כן, יש ב-Musicolet תיקייה בשם שיעורים.", lessons.data["text"])
+        assertEquals("לנגן את התיקייה שיעורים?", lessons.data["ask"])
+        assertEquals(listOf("לנגן את התיקייה שיעורים"), lessons.rows().map { it["request"] })
+        assertEquals("יש 2 אלבומים כאלה ב-Musicolet: החדש של הגפן והופעה חיה.", has("album", "הגפן").data["text"])
+        assertEquals("לא מצאתי תיקייה בשם הברוש ב-Musicolet.", has("folder", "הברוש").data["text"])
+        phone.refuses = true
+        assertEquals("Musicolet לא מראה לעוזר את התיקיות שלו.", has("folder", "שיעורים").data["text"])
+        phone.missing = "android.permission.READ_MEDIA_AUDIO"
+        assertEquals(MusicLines.NO_FILES, has("folder", "שיעורים").error)
+    }
+
     @Test
     fun `what there is to choose from`() = runTest {
         suspend fun list(kind: String, by: String? = null) =

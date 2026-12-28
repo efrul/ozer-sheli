@@ -93,12 +93,17 @@ class SkillRegistry private constructor(
                         list = p.list,
                         prefer = p.prefer?.preference ?: TimePreference.FUTURE,
                         known = p.known?.key,
+                        knownOnly = p.knownOnly,
                         asSaid = p.asSaid,
                         asked = p.ask != null || p.default != null,
+                        which = !p.required && p.ask != null && p.default == null && p.type == ParamType.TEXT,
                     )
                 },
                 priority = registered.priority,
                 lexicon = packLexicon(registered.pack!!.id),
+                names = listOfNotNull(tool.name.he),
+                asksFirst = tool.confirm == ConfirmPolicy.ALWAYS,
+                restorable = tool.run.builtin?.let { builtins[it] }?.restorable == true,
             )
         }
 

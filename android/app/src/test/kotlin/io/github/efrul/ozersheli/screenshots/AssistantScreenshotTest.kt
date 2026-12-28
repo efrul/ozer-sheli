@@ -417,6 +417,48 @@ class AssistantScreenshotTest {
         ),
     )
 
+    /** An article out of the file of Wikipedia, with the rest of it a tap or "המשך" away (ADR-0023). */
+    @Test
+    fun wiki() = overlay(
+        "assistant_wiki",
+        AssistantUiState(
+            phase = AssistantPhase.RESULT,
+            heard = "מה זה פוטוסינתזה",
+            heardByVoice = true,
+            result = Response.Done(
+                say = "פוטוסינתזה, מתוך ויקיפדיה.\nפוטוסינתזה היא התהליך שבו צמחים, אצות וחיידקים מסוימים הופכים את " +
+                    "אנרגיית האור לאנרגיה כימית. בתהליך הם קולטים מים ופחמן דו-חמצני, ומייצרים סוכר וחמצן. כמעט כל " +
+                    "החיים על פני כדור הארץ תלויים בו.",
+                card = ResultCard(title = "מי היה ומה זה", toolId = "wiki.ask", icon = "lightbulb"),
+                followUps = listOf(
+                    FollowUp("המשך", "המשך", toolId = "wiki.more"),
+                    FollowUp("לחפש ברשת", "לחפש בגוגל פוטוסינתזה", toolId = "web.search"),
+                ),
+            ).toResultUi(OTHER),
+        ),
+    )
+
+    /** A name that a few articles have. */
+    @Test
+    fun wikiWhich() = overlay(
+        "assistant_wiki_which",
+        AssistantUiState(
+            phase = AssistantPhase.RESULT,
+            heard = "מה זה תות",
+            heardByVoice = true,
+            result = Response.Done(
+                say = "לאיזו משמעות של תות הכוונה? תות (פרי), תות (סדרת טלוויזיה), תות (עץ), ועוד 2.",
+                card = ResultCard(title = "מי היה ומה זה", toolId = "wiki.ask", icon = "lightbulb"),
+                rows = listOf(
+                    ResultRow("תות (פרי)", "פרי אדום של צמח רב-שנתי נמוך", request = "מה זה תות (פרי)"),
+                    ResultRow("תות (סדרת טלוויזיה)", null, request = "מה זה תות (סדרת טלוויזיה)"),
+                    ResultRow("תות (עץ)", "סוג של עצים ושיחים", request = "מה זה תות (עץ)"),
+                ),
+                followUps = listOf(FollowUp("לחפש ברשת", "לחפש בגוגל תות", toolId = "web.search")),
+            ).toResultUi(OTHER),
+        ),
+    )
+
     /**
      * The longest answer there is, as core.hebcal gives it: on the mini phone its text scrolls, between a request, a
      * follow-up and a bar that stay (the use review, U5 and U14).
@@ -437,6 +479,21 @@ class AssistantScreenshotTest {
                     card = ResultCard(title = "כל זמני היום", body = say, toolId = "zmanim.day"),
                     followUps = listOf(FollowUp("זמני שבת", "זמני שבת", toolId = "zmanim.shabbat")),
                 ).toResultUi(OTHER),
+            ),
+        )
+    }
+
+    /** An automation that was asked for: it is saved, or opened in the editor first (screens.md §7, "מהקול"). */
+    @Test
+    fun saveAutomation() {
+        val question = "לשמור אוטומציה? בכל פעם שמחברים אוזניות: פנס: תדליק, ואז עוצמה: 40%"
+        overlay(
+            "assistant_save_automation",
+            AssistantUiState(
+                phase = AssistantPhase.RESULT,
+                heard = "כשמחברים אוזניות תדליק את הפנס ואז תשים עוצמה על 40",
+                result = Response.NeedsConfirmation(question, ResultCard("אוטומציה חדשה", question), "t", saves = true)
+                    .toResultUi(OTHER),
             ),
         )
     }
@@ -526,6 +583,10 @@ class AssistantScreenshotTest {
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSaveAutomation() = saveAutomation()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneIdleOverScreen() = idleOverScreen()
 
     @Test
@@ -545,7 +606,7 @@ class AssistantScreenshotTest {
     fun miniPhoneResultRows() = resultRows()
 
     @Test
-    @Config(qualifiers = Shots.MINI_PHONE)
+    @Config(qualifiers = Shots.MINI_PHONE_ZOOMED)
     fun miniPhoneResultTransit() = resultTransit()
 
     @Test
@@ -575,6 +636,10 @@ class AssistantScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneLongAnswer() = longAnswer()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneWiki() = wiki()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

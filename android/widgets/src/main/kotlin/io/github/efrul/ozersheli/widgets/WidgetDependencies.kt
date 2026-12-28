@@ -51,9 +51,10 @@ interface WidgetDependencies {
 
     /**
      * Marks a reminder done from a widget, as the reminders screen does: a repeating reminder moves to its next time
-     * and is armed again, any other one is disarmed, and its notification is cleared.
+     * and is armed again, any other one is disarmed, and its notification is cleared. Nothing changes when it is not at
+     * [at] any more, the time that the widget showed: that time was marked already.
      */
-    suspend fun completeReminder(id: Long)
+    suspend fun completeReminder(id: Long, at: Instant)
 
     /**
      * The calendar's events with a time that start after [now], today and tomorrow, the soonest first: "הבא בתור"
@@ -82,8 +83,20 @@ interface WidgetDependencies {
      */
     fun dayZmanim(date: LocalDate, zmanim: ZmanimSettings): List<WidgetZman> = emptyList()
 
+    /** The name of every zman that [dayZmanim] can have, by its id, in the day's order: "זמני היום" lets choose of them. */
+    val zmanimNames: Map<String, String> get() = emptyMap()
+
     /** The name of the place chosen for [zmanim], as the widgets write it ("ירושלים"), or null. */
     fun zmanimPlaceName(zmanim: ZmanimSettings): String? = null
+
+    /**
+     * The prayers of the user's synagogues that are after [now], on the first day that has any (ADR-0024), by the zmanim
+     * of the place chosen in settings ([zmanim]); null when there are none.
+     */
+    suspend fun comingMinyanim(now: LocalDateTime, zmanim: ZmanimSettings): WidgetMinyanim? = null
+
+    /** Changes to the synagogues and their prayers; the widget of them is drawn again after each. */
+    val minyanimChanges: Flow<Any> get() = flowOf(Unit)
 
     /**
      * The month that is [offset] months from the one of [today] as the calendar shows it (U21): in the kind of month last
@@ -91,9 +104,12 @@ interface WidgetDependencies {
      */
     suspend fun month(today: LocalDate, offset: Int = 0): WidgetMonth? = null
 
-    /** Changes to what the month shows (our events); the widget is drawn again after each. */
+    /** Changes to our own events, which the month and "הבא בתור" show; both are drawn again after each. */
     val calendarChanges: Flow<Any> get() = flowOf(Unit)
 }
+
+/** The prayers still to come on one [day] ("היום", "מחר"), the soonest first, each with where it is. */
+data class WidgetMinyanim(val day: String, val prayers: List<WidgetZman>)
 
 /**
  * A month for the month widget (U34): its [title] in the calendar it follows and [subtitle] in the other, null when the

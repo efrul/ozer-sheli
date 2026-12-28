@@ -1,17 +1,21 @@
 package io.github.efrul.ozersheli.assist
 
 import android.Manifest
+import android.app.Application
 import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Looper
 import android.os.PowerManager
 import android.speech.RecognizerIntent
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.OzerApp
@@ -19,9 +23,11 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -89,6 +95,19 @@ class AssistActivityTest {
         window.pause().stop()
         pass(seconds = 4)
         assertTrue(window.get().isFinishing)
+    }
+
+    /** An icon from before 0.6 on the home screen still opens this window first (the trial of 2026-12-27). */
+    @Test
+    fun `an action that opens a screen is not seen as the assistant on the way`() {
+        val asked = WidgetIntents.runAction(app, ActionCatalog.ZMANIM)
+        val window = Robolectric.buildActivity(AssistActivity::class.java, asked).setup()
+        compose.waitUntil(timeoutMillis = 10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+            window.get().isFinishing
+        }
+        assertEquals(WidgetIntents.ACTION_OPEN_ZMANIM, shadowOf(app).nextStartedActivity.action)
     }
 
     @Test
@@ -187,6 +206,39 @@ class AssistActivityTest {
         app.graph.settings.setSuggestionPinned(ActionCatalog.TORCH, pinned = true)
     }
 
+    /** From the trial of 2026-12-27: opened by a widget or a key, it never saw the screen it was over. */
+    @Test
+    fun `it goes off the screen for a look at what is under it, and comes back with the same conversation`() {
+        val window = open(WidgetIntents.ACTION_OPEN_ASSISTANT)
+        val cover = checkNotNull(app.graph.screenLook.cover)
+        controller(window).startTyping("מה על המסך")
+        var seen: String? = null
+        window.get().lifecycleScope.launch { seen = cover.aside { "מה שמתחת" } }
+        pass(seconds = 0)
+        window.pause().stop()
+        assertFalse("it only stepped aside", window.get().isFinishing)
+        pass(seconds = 1)
+
+        val back = shadowOf(window.get()).nextStartedActivity
+        assertEquals(AssistActivity.MODE_BACK, back.getStringExtra(WidgetIntents.EXTRA_MODE))
+        window.newIntent(back).restart().resume()
+        pass(seconds = 3)
+        assertEquals("מה שמתחת", seen)
+        assertEquals("מה על המסך", controller(window).state.value.text)
+        assertFalse(window.get().isFinishing)
+        window.pause().stop()
+        assertTrue("and then it is a window like any other", window.get().isFinishing)
+        window.destroy()
+        assertEquals(null, app.graph.screenLook.cover)
+    }
+
+    /** Android's own factory keeps the first application of the process, and here that is the one of an earlier test. */
+    @Test
+    fun `its assistant is the one of the application it runs in`() {
+        ViewModelProvider.AndroidViewModelFactory.getInstance(Application())
+        assertSame(app, model(open(Intent.ACTION_VOICE_COMMAND)).getApplication<Application>())
+    }
+
     @Test
     fun `it is offered for the button of wired and Bluetooth headsets`() {
         assertEquals(
@@ -205,8 +257,10 @@ class AssistActivityTest {
         }
     }
 
-    private fun controller(window: ActivityController<AssistActivity>) =
-        ViewModelProvider(window.get())[AssistantViewModel::class.java].controller
+    private fun controller(window: ActivityController<AssistActivity>) = model(window).controller
+
+    private fun model(window: ActivityController<AssistActivity>) =
+        ViewModelProvider(window.get(), AssistantViewModel.Factory)[AssistantViewModel::class.java]
 
     private fun phase(window: ActivityController<AssistActivity>) = controller(window).state.value.phase
 

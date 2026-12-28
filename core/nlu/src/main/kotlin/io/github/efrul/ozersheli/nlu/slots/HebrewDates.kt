@@ -22,11 +22,12 @@ internal data class DateMatch(
  *
  * Examples: "היום", "מחר", "מחרתיים", "ביום שלישי", "שלישי הבא", "בשבת הקרובה", "יום ג׳", "בעוד שלושה ימים", "בעוד שבוע",
  * "15 בינואר", "ה-15 בינואר", "בחמישה עשר בינואר", "15/1", "15.1.2027", "ב-20 לחודש", "בעשירי לחודש", "הראשון בינואר",
- * "בסופ״ש", "בשבוע הבא", "בערב שבת" (Friday).
+ * "בסופ״ש", "בשבוע הבא", "בערב שבת" (Friday), "ראש חודש שבט", "ביום האחרון של החודש" ([MonthEdge]).
  *
  * Policy: a bare weekday or "הקרוב" is the nearest one (today counts); "הבא" skips today and tomorrow; "בשבוע הבא" is
  * that day in the next Sunday-based week. A day and month without a year is the next time that date comes, and a day of
- * the month ("ב-20 לחודש") the next time that day comes. An ordinal followed by "לחודש" or a month is a day of the month,
+ * the month ("ב-20 לחודש") the next time that day comes. One with a year is of that year, also a past one ("5 באוקטובר
+ * 1990", "5.10.90"). An ordinal followed by "לחודש" or a month is a day of the month,
  * even when it names a weekday too: "בראשון לחודש" is the 1st, "בראשון" alone is Sunday.
  */
 object HebrewDates {
@@ -72,6 +73,11 @@ object HebrewDates {
     private val dayWord = SlotWords.keys("יום", "ביום", "ליום", "מיום")
     private val weekWord = SlotWords.keys("שבוע", "בשבוע", "השבוע", "לשבוע")
     private val inWords = SlotWords.keys("בעוד", "עוד", "תוך", "בתוך", "אחרי", "לעוד")
+
+    /** "לפני שלושה ימים". What comes before a day or a holiday ("לפני שבת") is not a date. */
+    private val agoWord = SlotWords.key("לפני")
+    private val yearWord = SlotWords.keys("שנת", "בשנת")
+    private val fromTodayWords = SlotWords.keys("מהיום", "מעכשיו")
     private val ofMonth = SlotWords.keys("לחודש", "בחודש", "החודש")
     private val leading = SlotWords.keys("ב", "ל", "עד", "מ", "של", "ה", "על", "בתאריך", "תאריך")
     private val weekendPhrases: List<List<String>> = listOf(
@@ -100,6 +106,7 @@ object HebrewDates {
         while (true) {
             // A Hebrew date first: its day can look like a leading word ("ה׳ בטבת") or a number ("20 בכסלו").
             HebrewCalendarDates.parse(words, p, today)?.let { return it }
+            MonthEdge.parse(words, p, today)?.let { return it }
             if (p < words.size - 1 && SlotWords.key(words[p]) in leading) p++ else break
         }
         return parseFrom(words, p, today)
@@ -119,13 +126,16 @@ object HebrewDates {
             }
         }
         // "בשבוע הבא", "שבוע הבא".
-        if (k in weekWord && p + 2 == n &&
-            SlotWords.key(words[p + 1]) in nextWords
-        ) {
-            return DateMatch(today.plusWeeks(1))
+        if (k in weekWord && p + 1 < n && SlotWords.key(words[p + 1]) in nextWords) {
+            if (p + 2 == n) return DateMatch(today.plusWeeks(1))
+            // "בשבוע הבא ביום שלישי", as "ביום שלישי בשבוע הבא". Only a bare weekday: "הבא" after it is the week twice.
+            if (n - p - 2 > 2) return null
+            return weekday(words, p + 2, today)?.let { inWeeks(it.date.dayOfWeek, 1, today) }
         }
         // "בעוד שלושה ימים", "בעוד שבוע"; "בעוד שבועיים ביום חמישי".
         if (k in inWords) return relative(words, p + 1, today) ?: weeksThenWeekday(words, p + 1, today)
+        fromToday(words, p, today)?.let { return it }
+        if (k == agoWord) return relative(words, p + 1, today, ago = true)
         // A day of the month said as an ordinal: "בראשון לחודש", "העשירי בינואר". Before the weekday, which shares the
         // words ראשון…שישי: followed by "לחודש" or a month, "ראשון" is the 1st and not Sunday.
         HebrewNumbers.ordinal(words[p])?.let { day -> dayOf(day, words, p + 1, today)?.let { return it } }
@@ -134,7 +144,7 @@ object HebrewDates {
         // Numeric "15/1", "15.1.2027".
         if (p + 1 == n) {
             dmyRe.matchEntire(words[p])?.let { m ->
-                val year = m.groupValues[4].takeIf { it.isNotEmpty() }?.toInt()?.let { if (it < 100) 2000 + it else it }
+                val year = m.groupValues[4].takeIf { it.isNotEmpty() }?.toInt()?.let { fullYear(it, today) }
                 return dayMonth(m.groupValues[1].toInt(), m.groupValues[2].toInt(), year, today)
             }
         }
@@ -158,6 +168,12 @@ object HebrewDates {
             }
             return DateMatch(d, said = SaidCalendar.GREGORIAN)
         }
+        // "ב-30 בחודש הבא" is of the next month, also when this one's 30th is still to come.
+        if (SlotWords.key(words[q]) in ofMonth && q + 2 == n && SlotWords.key(words[q + 1]) in nextWords) {
+            val next = today.plusMonths(1)
+            if (day !in 1..next.lengthOfMonth()) return null
+            return DateMatch(next.withDayOfMonth(day), said = SaidCalendar.GREGORIAN)
+        }
         var mk = SlotWords.key(words[q])
         if ((mk == "ב" || mk == "ל") && q + 1 < n) {
             q++
@@ -171,11 +187,19 @@ object HebrewDates {
         if (q < n) {
             var yk = words[q]
             if (SlotWords.key(yk) in leading && q + 1 < n) yk = words[++q]
-            year = yk.toIntOrNull()?.takeIf { it in 2000..2100 } ?: return null
+            if (SlotWords.key(yk) in yearWord && q + 1 < n) yk = words[++q]
+            year = yk.toIntOrNull()?.takeIf { it in FIRST_YEAR..LAST_YEAR } ?: return null
             q++
         }
         if (q != n) return null
         return dayMonth(day, month, year, today)
+    }
+
+    /** "90" of "5.10.90" is 1990, and "35" is 2035: two digits are of the hundred years around [today]. */
+    private fun fullYear(said: Int, today: LocalDate): Int {
+        if (said >= CENTURY) return said
+        val year = today.year / CENTURY * CENTURY + said
+        return if (year > today.year + YEARS_AHEAD) year - CENTURY else year
     }
 
     private fun relativeOf(word: String): Long? {
@@ -192,9 +216,11 @@ object HebrewDates {
             return DateMatch(date, said = SaidCalendar.GREGORIAN)
         }
         val md = runCatching { MonthDay.of(month, day) }.getOrNull() ?: return null
-        var d = md.atYear(today.year)
-        if (d.isBefore(today)) d = md.atYear(today.year + 1)
-        return DateMatch(d, said = SaidCalendar.GREGORIAN)
+        // The 29th of February is of a leap year: "ב-29 בפברואר" is no 28th.
+        val year = generateSequence(today.year) {
+            it + 1
+        }.first { md.isValidYear(it) && !md.atYear(it).isBefore(today) }
+        return DateMatch(md.atYear(year), said = SaidCalendar.GREGORIAN)
     }
 
     private fun weekday(words: List<String>, start: Int, today: LocalDate): DateMatch? {
@@ -296,12 +322,21 @@ object HebrewDates {
     private fun inWeeks(day: DayOfWeek, weeks: Int, today: LocalDate): DateMatch =
         DateMatch(today.plusDays((7L * weeks - today.dayOfWeek.sunday0() + day.sunday0())))
 
-    /** "שלושה ימים", "שבוע", "יומיים", "חודש", "שנתיים" after "בעוד". */
-    private fun relative(words: List<String>, p: Int, today: LocalDate): DateMatch? {
+    /** "שלושה ימים מהיום", "שנה מעכשיו". */
+    private fun fromToday(words: List<String>, p: Int, today: LocalDate): DateMatch? = if (words.size > p + 1 &&
+        SlotWords.key(words.last()) in fromTodayWords
+    ) {
+        relative(words.dropLast(1), p, today)
+    } else {
+        null
+    }
+
+    /** "שלושה ימים", "שבוע", "יומיים", "חודש", "שנתיים" after "בעוד", or, with [ago], after "לפני". */
+    private fun relative(words: List<String>, p: Int, today: LocalDate, ago: Boolean = false): DateMatch? {
         if (p >= words.size) return null
         val d = HebrewDurations.parsePrefix(words, p) ?: return null
         if (d.end != words.size || d.largestUnit < HebrewDurations.DAY) return null
-        val s = d.seconds
+        val s = if (ago) -d.seconds else d.seconds
         return DateMatch(
             when {
                 d.largestUnit == HebrewDurations.YEAR && s % HebrewDurations.YEAR == 0L ->
@@ -314,6 +349,11 @@ object HebrewDates {
             },
         )
     }
+
+    private const val FIRST_YEAR = 1800
+    private const val LAST_YEAR = 2200
+    private const val CENTURY = 100
+    private const val YEARS_AHEAD = 30
 
     /** Day index with Sunday = 0 … Saturday = 6. */
     private fun DayOfWeek.sunday0(): Int = value % 7

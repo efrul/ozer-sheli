@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.glance.appwidget.updateAll
 import io.github.efrul.ozersheli.widgets.config.WidgetKind
+import io.github.efrul.ozersheli.widgets.note.asRead
 import io.github.efrul.ozersheli.widgets.suggest.forWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -40,7 +41,7 @@ class WidgetUpdater(private val context: Context, private val deps: WidgetDepend
                 refresh(WidgetKind.LIST, WidgetKind.QUICK_CAPTURE)
             }
         }
-        launch { refreshOn(deps.notes.notes) { refresh(WidgetKind.NOTE, WidgetKind.NOTES) } }
+        launch { refreshOn(deps.notes.asRead { notes }) { refresh(WidgetKind.NOTE, WidgetKind.NOTES) } }
         // A note chosen for a widget stays in it when it is archived.
         launch { refreshOn(deps.notes.archived) { refresh(WidgetKind.NOTE) } }
         launch { refreshOn(deps.reminders.pending) { refresh(WidgetKind.NEXT_UP) } }
@@ -51,13 +52,17 @@ class WidgetUpdater(private val context: Context, private val deps: WidgetDepend
             refreshOn(shown) { refresh(WidgetKind.SUGGESTIONS) }
         }
         launch { refreshOn(deps.settings.appearance) { refresh(*WidgetKind.entries.toTypedArray()) } }
-        launch { refreshOn(deps.settings.zmanim) { refresh(WidgetKind.HEBREW_DATE, WidgetKind.ZMANIM) } }
+        launch {
+            refreshOn(deps.settings.zmanim) { refresh(WidgetKind.HEBREW_DATE, WidgetKind.ZMANIM, WidgetKind.MINYANIM) }
+        }
+        launch { refreshOn(deps.minyanimChanges) { refresh(WidgetKind.MINYANIM) } }
         // A switch turned over from the app, the widget or a request: "הפעולות שלי" says its new state.
         launch { refreshOn(deps.switchStates()) { refresh(WidgetKind.MY_ACTIONS) } }
         launch { refreshOn(deps.actions) { refresh(WidgetKind.MY_ACTIONS) } }
         launch { refreshOn(deps.settings.quickActions) { refresh(WidgetKind.MY_ACTIONS) } }
-        // The month's dots: our events, and the reminders (the phone's calendar is read when it is drawn).
-        launch { refreshOn(deps.calendarChanges) { refresh(WidgetKind.MONTH) } }
+        // The month's dots: our events, and the reminders (the phone's calendar is read when it is drawn). The next up
+        // has our events too.
+        launch { refreshOn(deps.calendarChanges) { refresh(WidgetKind.MONTH, WidgetKind.NEXT_UP) } }
         launch { refreshOn(deps.reminders.pending) { refresh(WidgetKind.MONTH) } }
         // Which dates it shows, and whether reminders and the phone's events are among its marks.
         launch { refreshOn(deps.settings.calendar) { refresh(WidgetKind.MONTH) } }

@@ -2,7 +2,6 @@
 <!-- Hebrew is the default locale (ADR-0011): gender-neutral, plural address. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="iw">
     <!-- The app's mark in the command bar (the first letter of "עוזר"). -->
-    <string name="widget_mark" translatable="false">ע</string>
 
     <string name="widget_command_bar_label">סרגל פקודה</string>
     <string name="widget_command_bar_description">הקשה פותחת את העוזר, והמיקרופון מתחיל להאזין מיד.</string>
@@ -10,7 +9,7 @@
     <string name="widget_mic">דיבור</string>
     <string name="widget_type">הקלדה</string>
     <string name="widget_plus">יצירה מהירה</string>
-    <string name="widget_assistant">עוזר שלי</string>
+    <string name="widget_assistant">גולם</string>
 
     <string name="widget_list_label">רשימה</string>
     <string name="widget_list_description">סימון פריטים ישירות מהמסך הראשי.</string>
@@ -99,7 +98,13 @@
     <string name="widget_zmanim_description">כל זמני היום במקום שנבחר בהגדרות. הזמן הבא מודגש.</string>
     <string name="widget_zmanim_sof_shma">סוף שמע</string>
     <string name="widget_zmanim_sof_tefila">סוף תפילה</string>
+    <string name="widget_zmanim_tzeit_rt">צאת לרבנו תם</string>
     <string name="widget_zmanim_sample_place">ירושלים</string>
+    <string name="widget_minyanim_label">מניינים</string>
+    <string name="widget_minyanim_description">התפילות הקרובות בבתי הכנסת שלכם. המניין הבא מודגש.</string>
+    <string name="widget_minyanim_sample_day">היום</string>
+    <string name="widget_minyanim_none">אין מניינים קרובים</string>
+    <string name="widget_minyanim_add">להוסיף בית כנסת או תפילה</string>
     <string name="widget_month_label">חודש</string>
     <string name="widget_month_description">החודש כמו בלוח השנה, עברי או לועזי, עם מה שיש בכל יום. נגיעה ביום פותחת אותו.</string>
     <string name="widget_month_open">פתיחת היומן</string>
@@ -109,6 +114,8 @@
     <string name="widget_month_add">אירוע חדש</string>
     <string name="widget_month_sample_title">דצמבר 2026</string>
     <string name="widget_month_sample_subtitle">כסלו–טבת תשפ״ז</string>
+    <string name="widget_config_zmanim">זמנים</string>
+    <string name="widget_config_zmanim_hint">הזמנים שהווידג׳ט מציג. כשאין מקום לכולם, מוצגים הבאים בתור.</string>
     <string name="widget_config_actions">פעולות</string>
     <string name="widget_config_actions_hint">נבחרו %1$d מתוך %2$d לכל היותר. מוצגות הראשונות, כמה שנכנסות בגודל של הווידג׳ט, וב-1×1 רק הראשונה.</string>
 
@@ -228,6 +235,12 @@
         <item>פלג המנחה</item>
         <item>שקיעה</item>
         <item>צאת הכוכבים</item>
+    </string-array>
+    <!-- Made-up prayers for the picker preview. -->
+    <string-array name="widget_sample_minyanim">
+        <item>מנחה: אוהל משה</item>
+        <item>מנחה: המניין המרכזי</item>
+        <item>ערבית: אוהל משה</item>
     </string-array>
     <!-- Made-up contacts for the picker preview, as in the sketch widgets-act. -->
     <string-array name="widget_sample_contacts">

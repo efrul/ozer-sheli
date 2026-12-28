@@ -22,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.assist.newAssistantController
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -31,6 +32,7 @@ import io.github.efrul.ozersheli.screenshots.WidgetShots
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,7 +57,7 @@ import java.util.concurrent.CountDownLatch
  * it is open already.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = PlainApp::class)
 class OzerNavHostTest {
     @get:Rule
     val compose = createComposeRule()
@@ -122,6 +124,28 @@ class OzerNavHostTest {
         start(HomeRoute)
         dashboard.assertIsDisplayed()
         compose.runOnIdle { assertFalse("back leaves the app", back.hasEnabledCallbacks()) }
+    }
+
+    @Test
+    fun aRequestThatWasDeletedFromTheHistoryComesBack() {
+        runBlocking { graph.history.record("מתי השקיעה", "TYPED", "done") }
+        start(HistoryRoute)
+        compose.waitUntil(10_000) { isShown("מתי השקיעה") }
+        compose.onNodeWithText("מתי השקיעה").performClick()
+        compose.onNodeWithText("למחוק").performClick()
+        compose.waitUntil(10_000) { isShown("ביטול") && !isShown("מתי השקיעה") }
+        compose.onNodeWithText("ביטול").performClick()
+        compose.waitUntil(10_000) { isShown("מתי השקיעה") }
+    }
+
+    /** An icon or a widget asks for the shopping list without its id, which only the app knows. */
+    @Test
+    fun theShoppingListIsFoundOrMadeByItsScreen() {
+        start(null)
+        compose.runOnIdle { links.open(ListRoute(ListRoute.SHOPPING)) }
+        compose.waitUntil(10_000) { isShown("קניות") }
+        dashboard.assertDoesNotExist()
+        assertEquals(listOf("קניות"), runBlocking { graph.lists.summaries.first() }.map { it.name })
     }
 
     @Test

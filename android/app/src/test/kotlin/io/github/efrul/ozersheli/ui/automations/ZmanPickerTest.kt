@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.engine.AutomationTool
@@ -27,7 +28,7 @@ import org.robolectric.annotation.Config
 
 /** "לפי איזה זמן?": all the times of the day, and not a few of them (docs/design/screens.md §7). */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [Shots.SDK], qualifiers = Shots.MINI_PHONE, application = Application::class)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.MINI_PHONE, application = PlainApp::class)
 class ZmanPickerTest {
     @get:Rule
     val compose = createComposeRule()
@@ -84,6 +85,20 @@ class ZmanPickerTest {
             "opinion" to JsonPrimitive("gra"),
         )
         assertEquals(PlanCall("trigger.zmanim", expected), picked)
+    }
+
+    /** "מחר בשקיעה" is of one day, which is seen in the form and can be taken off. */
+    @Test
+    fun theDayOfATimeCanBeTakenOff() {
+        open(
+            PlanCall(
+                "trigger.zmanim",
+                mapOf("event" to JsonPrimitive("sunset"), "date" to JsonPrimitive("2026-12-29")),
+            ),
+        )
+        compose.onNodeWithText("יום שלישי, 29 בדצמבר").assertIsSelected().performClick()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(mapOf("event" to JsonPrimitive("sunset")), picked?.args)
     }
 
     /** "חזרה" goes one step at a time: from the form to all the times, and from them to the tiles. */

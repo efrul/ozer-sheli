@@ -33,7 +33,11 @@ data class SaidWhen(
     val repeat: Repeat? = null,
     val words: List<IntRange> = emptyList(),
 ) {
-    enum class Repeat { DAILY, WEEKLY, MONTHLY, YEARLY }
+    /**
+     * [MONTH_END] is "ביום האחרון של כל חודש", [HEBREW_MONTHLY] a day of every Hebrew month ("כל ראש חודש"), and
+     * [HEBREW_MONTH_END] the last day of it.
+     */
+    enum class Repeat { DAILY, WEEKLY, MONTHLY, MONTH_END, HEBREW_MONTHLY, HEBREW_MONTH_END, YEARLY }
 
     companion object {
         /**
@@ -174,6 +178,7 @@ private class WhenReader(
 
     /** "כל שנה", "פעם בחודש", "כל יום שלישי": the weekday is also the day of the first one. */
     private fun repeats() {
+        if (monthEdge()) return
         for (i in 0 until words.size - 1) {
             val often = if (keys[i] == ONCE) ONCE_IN[keys[i + 1]] else null
             if (often != null) {
@@ -198,6 +203,18 @@ private class WhenReader(
                 }
             }
         }
+    }
+
+    /** "ביום האחרון של כל חודש", "בסוף כל חודש עברי", "כל ראש חודש": the repeat, and the day of the first one. */
+    private fun monthEdge(): Boolean {
+        for (i in keys.indices) {
+            val (words, edge) = MonthEdge.at(keys, i) ?: continue
+            repeat = edge.repeat
+            day = edge.first
+            take(i, i + words)
+            return true
+        }
+        return false
     }
 
     private fun wholeDay() {

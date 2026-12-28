@@ -1,0 +1,764 @@
+format: ozer-pack/1
+id: core.wiki
+version: 0.1.0
+engine: ">=0.6.0"
+name: { he: "ויקיפדיה", en: "Wikipedia" }
+description: { he: "עונה מי היה ומה זה מתוך קובץ של ויקיפדיה שבטלפון, בלי רשת. הקובץ נבחר בהגדרות, ובלעדיו נפתח חיפוש ברשת." }
+summary: { he: "לשאול מי היה ומה זה, גם בלי רשת" }
+category: info
+tags: [wikipedia, encyclopedia, offline]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+lexicon:
+  he:
+    rules:
+      about_them: "(עליו|עליה|עליהם)"
+      go_on: "(עוד|עוד קצת|את ההמשך|הלאה)"
+      wikipedia: "(ויקיפדיה|בויקיפדיה|בוויקיפדיה|מויקיפדיה|מוויקיפדיה|ויקיפדיא|בויקיפדיא)"
+      # "מה אתה יודע" without it asks what the assistant can do (assistant.help).
+      about: "על"
+      # What is saved of an article, for wiki.note.
+      entry: "[את] (הערך|ערך|הערך על|ערך על|התקציר של|תקציר של|התקציר של הערך|תקציר הערך|הפתיח של|הפתיח של הערך)"
+      wiki_said: "[את] (התשובה|התשובה האחרונה|ההסבר|המידע|מה שכתוב|מה שיש|מה שאומרת|מה שאמרת|מה שקראת)"
+      in_a_note: "(כפתק|בפתק|בפתקים|לפתק|לפתקים|בפתק חדש|לפתק חדש|כפתק חדש)"
+      of_entry: "(על|של|על הערך|מהערך|של הערך)"
+
+lists:
+  # What an article says of its subject, as it is asked: the ids are those of wiki.fact. One value of each is its label
+  # there with "של", which a tap on one of the meanings of a name sends.
+  fact:
+    - { id: born_where, he: [איפה נולד, איפה נולדה, היכן נולד, היכן נולדה, באיזו עיר נולד, באיזו עיר נולדה, באיזו מדינה נולד, באיזו מדינה נולדה, מקום הלידה של, מה מקום הלידה של, מהו מקום הלידה של] }
+    - { id: born_when, he: [מתי נולד, מתי נולדה, באיזו שנה נולד, באיזו שנה נולדה, תאריך הלידה של, מה תאריך הלידה של, מהו תאריך הלידה של, שנת הלידה של, מה שנת הלידה של] }
+    - { id: died_where, he: [איפה מת, איפה מתה, איפה נפטר, איפה נפטרה, היכן נפטר, היכן נפטרה, מקום הפטירה של] }
+    - { id: died_when, he: [מתי מת, מתי מתה, מתי נפטר, מתי נפטרה, מתי נהרג, מתי נרצח, באיזו שנה מת, באיזו שנה מתה, באיזו שנה נפטר, באיזו שנה נפטרה, תאריך הפטירה של] }
+    - { id: buried, he: [איפה קבור, איפה קבורה, היכן קבור, היכן קבורה, איפה נקבר, איפה נקברה, איפה הקבר של, מקום הקבורה של] }
+    - { id: age, he: [בן כמה, בת כמה, בן כמה היה, בת כמה הייתה, מה הגיל של, הגיל של, באיזה גיל מת, באיזה גיל מתה, באיזה גיל נפטר, באיזה גיל נפטרה, מה גילו של, מה גילה של, כמה שנים חי, כמה שנים חיה] }
+    - { id: spouse, he: [מי אשתו של, מי בעלה של, אשתו של, בעלה של, למי נשוי, למי נשואה, בן או בת הזוג של] }
+    - { id: children, he: [מי הילדים של, כמה ילדים היו ל, הילדים של] }
+    - { id: capital, he: [מה בירת, מהי בירת, מה הבירה של, מהי הבירה של, מה עיר הבירה של, מהי עיר הבירה של, עיר הבירה של] }
+    - { id: population, he: [מה האוכלוסייה של, מה מספר התושבים של, מספר התושבים של, מה אוכלוסיית, מהי אוכלוסיית] }
+    - { id: language, he: [מה השפה הרשמית של, השפה הרשמית של, מה שפתה של, מהי השפה הרשמית של] }
+    - { id: area, he: [מה השטח של, מהו השטח של, השטח של, מה גודל השטח של, מה הגודל של, מהו הגודל של, כמה גדולה, מה שטח, מהו שטח, מה שטחה של, מה שטחו של, מה גודל, מהו גודל, מה גודלה של, מה גודלו של, כמה גדול] }
+    - { id: height, he: [מה הגובה של, מהו הגובה של, מה היה הגובה של, הגובה של, מה גובהו של, מה גובהה של, כמה גבוה, כמה גבוהה, מה גובה, מהו גובה, מה גובהם של] }
+    - { id: length, he: [מה האורך של, מהו האורך של, האורך של, מה אורכו של, מה אורכה של, כמה ארוך, כמה ארוכה, מה אורך, מהו אורך] }
+    - { id: founded, he: [מתי נוסד, מתי נוסדה, מתי הוקם, מתי הוקמה, מתי קם, מתי קמה, באיזו שנה קמה, באיזו שנה קם, באיזו שנה הוקם, באיזו שנה הוקמה, באיזו שנה נוסד, באיזו שנה נוסדה, תאריך הייסוד של, מתי נבנה, מתי נבנתה, באיזו שנה נבנה, באיזו שנה נבנתה, מתי נוסדו, מתי קיבלה עצמאות] }
+    - { id: founders, he: [מי ייסד את, מי יסד את, מי הקים את, מי המייסד של, מי המייסדים של, מי היה המייסד של, המייסדים של] }
+    - { id: author, he: [מי כתב את, מי כתבה את, מי חיבר את, מי חיברה את, מי המחבר של, מי הסופר של, מי הסופרת של, המחבר או המחברת של] }
+    - { id: composer, he: [מי הלחין את, מי הלחינה את, מי המלחין של, מי המלחינה של, הלחן של] }
+    - { id: inventor, he: [מי המציא את, מי המציאה את, מי המציאו את, מי הממציא של, מי היה הממציא של, מי גילה את, מי גילתה את, הממציא או המגלה של] }
+    - { id: invented, he: [מתי הומצא, מתי הומצאה, מתי הומצאו, מתי המציאו את, מתי גילו את, מתי התגלה, מתי התגלתה, באיזו שנה הומצא, באיזו שנה הומצאה, תאריך ההמצאה של] }
+    - { id: father, he: [מי אביו של, מי אביה של, אביו של, אביה של, שם האב של] }
+    - { id: mother, he: [מי אמו של, מי אמה של, מי אימו של, מי אימה של, אמו של, אמה של, אימו של, אימה של, שם האם של] }
+    - { id: continent, he: [באיזו יבשת, באיזו יבשת נמצאת, באיזו יבשת נמצא, באיזה יבשת, באיזה יבשת נמצאת, באיזה יבשת נמצא, היבשת של] }
+    - { id: anthem, he: [מה ההמנון של, מהו ההמנון של, מה ההמנון הלאומי של, ההמנון של] }
+    - { id: currency, he: [מה המטבע של, מהו המטבע של, המטבע של, איזה מטבע יש ל] }
+    - { id: director, he: [מי ביים את, מי ביימה את, מי הבמאי של, מי הבמאית של, מי היה הבמאי של, הבמאי או הבמאית של] }
+    - { id: actors, he: [מי השחקנים של, מי השחקנים הראשיים של, השחקנים של] }
+    - { id: released, he: [מתי יצא הסרט, מתי יצא הספר, מתי יצאה הסדרה, באיזו שנה יצא הסרט, באיזו שנה יצא הספר, תאריך היציאה לאור של, מתי יצא לאור, מתי יצאה לאור, מתי נכתב, מתי נכתבה] }
+    - { id: painter, he: [מי צייר את, מי ציירה את, מי הצייר של, הצייר או הציירת של] }
+    - { id: children_count, he: [מספר הילדים של, מה מספר הילדים של] }
+    - { id: party, he: [לאיזו מפלגה שייך, לאיזו מפלגה שייכת, מה המפלגה של, מהי המפלגה של, המפלגה של] }
+    - { id: religion, he: [מה הדת של, מהי הדת של, מה הדת הרשמית של, הדת של] }
+    - { id: lived, he: [מתי חי, מתי חיה, באיזו שנה חי, באילו שנים חי, באילו שנים חיה, באיזו תקופה חי, באיזו מאה חי, שנות החיים של] }
+    - { id: occupation, he: [מה המקצוע של, מה היה המקצוע של, מה העיסוק של, במה עסק, במה עסקה, העיסוק של] }
+    - { id: depth, he: [מה העומק של, מהו העומק של, כמה עמוק, כמה עמוקה, העומק של, מה עומק, מהו עומק] }
+    - { id: width, he: [מה הרוחב של, מהו הרוחב של, הרוחב של, מה רוחב, מהו רוחב] }
+    - { id: symbol, he: [מה הסמל הכימי של, מהו הסמל הכימי של, הסמל הכימי של] }
+    - { id: seasons, he: [כמה עונות יש לסדרה, כמה עונות יש לתוכנית, מספר העונות של] }
+    - { id: episodes, he: [כמה פרקים יש לסדרה, מספר הפרקים של] }
+    - { id: country, he: [באיזו מדינה נמצא, באיזו מדינה נמצאת, באיזו מדינה נמצאים, באיזה מדינה נמצא, באיזה מדינה נמצאת, באיזו ארץ נמצא, באיזו ארץ נמצאת, המדינה של] }
+    - { id: happened, he: [התאריכים של] }
+    - { id: prime_minister, he: [מי ראש הממשלה של, מי ראש הממשלה הנוכחי של, מי ראש ממשלת, מיהו ראש הממשלה של, מי הקנצלר של, מי קנצלר, ראש הממשלה של] }
+    - { id: president, he: [מי הנשיא של, מי הנשיא הנוכחי של, מי הנשיאה של, מי נשיא, מי נשיאת, מיהו נשיא, מיהו הנשיא של, מי המלך של, מי מלך, מי ראש המדינה של, ראש המדינה של] }
+    - { id: mayor, he: [מי ראש העיר של, מי ראשת העיר של, מי ראש עיריית, מי ראשת עיריית, מיהו ראש העיר של, ראש העיר של] }
+  # What is said before the name of an event, for wiki.fact. Without it "מתי הייתה" is of a call or a meeting.
+  event:
+    - { id: war, he: [מלחמת] }
+    - { id: operation, he: [מבצע] }
+    - { id: revolution, he: [המהפכה] }
+    - { id: revolution_of, he: [מהפכת] }
+    - { id: battle, he: [קרב] }
+    - { id: revolt, he: [מרד] }
+    - { id: agreement, he: [הסכם] }
+    - { id: declaration, he: [הצהרת] }
+    - { id: trial, he: [משפט] }
+    - { id: conference, he: [ועידת] }
+    - { id: olympics, he: [אולימפיאדת] }
+  # Of the state that is not named, since it is this one: "מי ראש הממשלה".
+  fact_here:
+    - { id: prime_minister, he: [ראש הממשלה, ראש ממשלת ישראל, ראש הממשלה של ישראל, ראש הממשלה שלנו] }
+    - { id: president, he: [הנשיא, הנשיאה, נשיא המדינה, נשיאת המדינה, נשיא ישראל, נשיא מדינת ישראל, הנשיא של ישראל, הנשיא שלנו] }
+  # The two halves of an id of wiki.fact, for "מתי הרצל נולד": when and where, and what happened.
+  fact_ask:
+    - { id: when, he: [מתי, באיזו שנה, באיזה שנה, באיזה תאריך] }
+    - { id: where, he: [איפה, היכן, באיזו עיר, באיזה עיר, באיזו מדינה, באיזה מדינה] }
+  fact_did:
+    - { id: born, he: [נולד, נולדה] }
+    - { id: died, he: [נפטר, נפטרה, מת, מתה, נהרג, נהרגה, נרצח, נרצחה] }
+  # These are asked of what is in something: "כמה תושבים יש בצרפת", "מי שיחק בטיטניק".
+  fact_in:
+    - { id: population, he: [כמה תושבים יש, כמה תושבים, כמה אנשים גרים, כמה אנשים חיים, מה מספר התושבים, מהו מספר התושבים, מספר התושבים] }
+    - { id: language, he: [איזו שפה מדברים, איזה שפה מדברים, מה השפה הרשמית, באיזו שפה מדברים] }
+    - { id: currency, he: [באיזה מטבע משתמשים, איזה מטבע יש, מה המטבע] }
+    - { id: children_count, he: [כמה ילדים היו, כמה ילדים יש] }
+    - { id: religion, he: [מה הדת הרשמית, איזו דת יש] }
+    - { id: seasons, he: [כמה עונות יש, כמה עונות היו] }
+    - { id: episodes, he: [כמה פרקים יש, כמה פרקים היו] }
+    - { id: actors, he: [מי שיחק, מי שיחקה, מי משחק, מי משחקת, מי השחקנים, מי מככב, מי הכוכבים] }
+  # What is said to a player that was paused, too.
+  go_on:
+    - { id: "true", he: [המשך, המשיכי, המשיכו, תמשיך, תמשיכי, תמשיכו, להמשיך] }
+
+tools:
+  - id: wiki.ask
+    kind: query
+    name: { he: "מי היה ומה זה" }
+    description: { he: "אומר מי היה אדם או מה זה דבר, מפתיח הערך בקובץ ויקיפדיה שבטלפון. בלי קובץ נפתח חיפוש ברשת. פירוש של מילה, ומה שמבקשים לחפש ברשת, הם web.search, ו'מי זה' הוא איש קשר." }
+    params:
+      query: { type: text, required: true, ask: { he: "על מי או על מה?" } }
+    run:
+      steps:
+        - call: wiki.answer
+          args: { query: "{query}" }
+          as: w
+        # No file was chosen in the settings: the web, as before there was one to choose.
+        - call: web.search
+          args: { query: "{query}" }
+          if: "!w.file"
+        # A tool whose last steps were all skipped fails: with a file, the answer is all there is to do.
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אפשר לבחור בהגדרות קובץ של ויקיפדיה, והתשובה תהיה כאן, בלי רשת."
+    # The meanings of a name that has a few: "לאיזו משמעות של תות הכוונה?".
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "המשך" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {query}" }
+        if: "w.file"
+    sentences:
+      he:
+        # "מי זה אלון?" is a contact (contacts.show, U55).
+        - "(מה זה|מה זאת|מהו|מהי|מיהו|מיהי|מי היה|מי הייתה|מי היו) [בכלל|בעצם|בדיוק|אומר] {query}"
+        - "מי (זה היה|זאת הייתה|זו הייתה|אלה היו) {query}"
+        - "מה זאת אומרת {query}"
+        - "על מה (הספר|הסרט|הסדרה|המחזה) {query}"
+        - "(מה|מהו|מהי) (ההגדרה של|המשמעות של) {query}"
+        - "(~tell|~explain) [לי|לנו] [(הכול|קצת|משהו|בקצרה)] (על|מה זה|מי היה|מיהו|מיהי) {query}"
+        - "~read [לי|לנו] על {query}"
+        - "(~tell|~explain|~read) [לי|לנו] על {query} [מתוך|מ|ב] <wikipedia!>"
+        - "(~read|~open|~show) [לי|לנו] [את] הערך (על|של) {query}"
+        - "~give [לי|לנו] (מידע|פרטים|הסבר|תקציר) (על|לגבי) {query}"
+        - "(מידע|תקציר) (על|לגבי) {query}"
+        - "[~give] [לי|לנו] [את] (תקציר|התקציר) [הערך] של {query}"
+        - "(תסכם|תסכמי|תסכמו|לסכם) [לי|לנו] את [ה]ערך [על|של] {query}"
+        - "~tell [לי|לנו] [את] (כל מה|מה) ש(אתה יודע|את יודעת|אתם יודעים) על {query}"
+        - "(תאר|תארי|תארו|תתאר|תתארי|תתארו|לתאר) [לי|לנו] [את] {query}"
+        - "מה (אתה יודע|את יודעת|אתם יודעים|אפשר לדעת|ידוע) <about!> {query}"
+        - "[האם] (אתה מכיר|את מכירה|אתם מכירים) את {query}"
+        - "~search [לי] <wikipedia!> [על|את] {query}"
+        - "~search [לי] [את] {query} <wikipedia!>"
+        - "מה (כתוב|כתבו|אומרים|יש|אומרת) <wikipedia!> על {query}"
+        - "<wikipedia!> [על|מה זה|מי היה] {query}"
+        - "[~open|~show|~read] [לי] [את] ערך [של|על] {query} <wikipedia!>"
+    examples:
+      - text: "מה זה תות (פרי)"
+        params: { query: "תות (פרי)" }
+      - text: "מה זה פוטוסינתזה"
+        params: { query: "פוטוסינתזה" }
+      - text: "מי היה הרמב״ם"
+        params: { query: "הרמב״ם" }
+      - "מי היה הרצל"
+      - "מי הייתה גולדה מאיר"
+      - text: "מי זה היה הרצל"
+        params: { query: "הרצל" }
+      - text: "על מה הסרט מטריקס"
+        params: { query: "מטריקס" }
+      - text: "מה זאת אומרת דמוקרטיה"
+        params: { query: "דמוקרטיה" }
+      - text: "תקריא לי על מצדה מוויקיפדיה"
+        params: { query: "מצדה" }
+      - "מהי דמוקרטיה"
+      - "מה זאת אינפלציה?"
+      - "ספרי לי על ירושלים"
+      - "תספר לי קצת על הבעל שם טוב"
+      - "תסביר לי מה זה חור שחור"
+      - "מה ההגדרה של פרדוקס"
+      - "מה אתה יודע על הכותל"
+      - text: "תני לי מידע על יצחק רבין בבקשה"
+        params: { query: "יצחק רבין" }
+      - text: "חפש בויקיפדיה קיפוד"
+        params: { query: "קיפוד" }
+      - text: "מה כתוב בויקיפדיה על תל אביב"
+        params: { query: "תל אביב" }
+      - "ויקיפדיה ים המלח"
+      - text: "אממ מה זה בעצם חשמל"
+        params: { query: "חשמל" }
+      - text: "מיהו הרמב״ם"
+        params: { query: "הרמב״ם" }
+      - text: "תקריאו לי על מלחמת ששת הימים"
+        params: { query: "מלחמת ששת הימים" }
+      - text: "תפתחי את הערך על ירושלים"
+        params: { query: "ירושלים" }
+      - "מה ידוע על ים המלח"
+      - text: "תגידי לי את כל מה שאת יודעת על עצלנים"
+        params: { query: "עצלנים" }
+      - text: "תאר לי את הקולוסיאום"
+        params: { query: "הקולוסיאום" }
+      - text: "תסכמי לי את הערך פורים"
+        params: { query: "פורים" }
+      - text: "מידע על נפוליאון"
+        params: { query: "נפוליאון" }
+      - text: "ספר לי על הכלכלה של יפן"
+        params: { query: "הכלכלה של יפן" }
+    negatives:
+      - "מי זה אלון"
+      - "מה פירוש המילה אמביוולנטי"
+      - "גגל מה זה פוטוסינתזה"
+      - "מה אתה יודע לעשות"
+      - "סיכום של ההתראות"
+      - "מה זה חתול באנגלית"
+      - "כמה זה 15 אחוז מ-200"
+      - "תספר לי מה יש לי היום"
+
+  - id: wiki.random
+    kind: query
+    name: { he: "משהו מעניין" }
+    description: { he: "קורא את הפתיח של ערך כלשהו מקובץ ויקיפדיה שבטלפון. בלי קובץ נפתח חיפוש ברשת." }
+    params: {}
+    run:
+      steps:
+        - call: wiki.answer
+          args: { random: true }
+          as: w
+        - call: web.search
+          args: { query: "עובדה מעניינת" }
+          if: "!w.file"
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אפשר לבחור בהגדרות קובץ של ויקיפדיה, והתשובה תהיה כאן, בלי רשת."
+    followups:
+      - label: { he: "המשך" }
+        if: "w.more"
+      - label: { he: "משהו אחר" }
+        request: { he: "ספר לי משהו מעניין" }
+        if: "w.file"
+    sentences:
+      he:
+        - "(~tell|~read|~give) [לי|לנו] [עוד] [על] (משהו|דבר) [אחד] (מעניין|חדש|אקראי|מפתיע) [<wikipedia>]"
+        - "(~tell|~read|~give) [לי|לנו] [עוד] (עובדה|ידיעה) (מעניינת|אקראית|חדשה|מפתיעה) [אחת]"
+        - "(למד|למדי|למדו|תלמד|תלמדי|תלמדו|ללמד) [אותי|אותנו] (משהו|דבר) [חדש|מעניין]"
+        - "[עוד] (עובדה מעניינת|עובדה אקראית|משהו מעניין)"
+        - "(~tell|למד|למדי|למדו|תלמד|תלמדי|תלמדו|ללמד) [לי|לנו|אותי|אותנו] (משהו|דבר|עובדה) ש(לא ידעתי|לא ידענו|אני לא יודע|אני לא יודעת|אנחנו לא יודעים)"
+        - "(רוצה|רוצים|בא לי|בא לנו|אפשר) (לשמוע|ללמוד|לדעת) (משהו|עובדה) (מעניין|מעניינת|חדש|חדשה)"
+        - "[~open|~show|~read] [לי] [את] ערך (אקראי|מקרי|כלשהו) [<wikipedia>]"
+        - "<wikipedia!> ערך (אקראי|מקרי)"
+    examples:
+      - "ספר לי משהו מעניין"
+      - "תספרי לי עובדה מעניינת"
+      - "תגיד לי משהו חדש"
+      - "תלמד אותי משהו חדש"
+      - "ערך אקראי מוויקיפדיה"
+      - "עובדה מעניינת"
+      - "תספרו לנו משהו מעניין בבקשה"
+      - "תקריאי לי ערך אקראי"
+      - "אממ ספר לי משהו מפתיע"
+      - "תן לי עובדה אקראית"
+      - "למדי אותנו משהו מעניין"
+      - "תגידו לי משהו שאני לא יודעת"
+      - "אפשר ללמוד משהו חדש"
+    negatives:
+      - "ספר לי משהו על יפן"
+      - "מה חדש"
+      - "תנגן משהו חדש"
+      - "תשמיע לי שיר אקראי"
+
+  - id: wiki.detail
+    kind: query
+    name: { he: "פרט מוויקיפדיה" }
+    description: { he: "אומר פרט אחד על אדם או מקום מקובץ ויקיפדיה שבטלפון: איפה ומתי נולד או נפטר, בן כמה, איפה קבור, מה הבירה, מה השטח, הגובה או האורך ומתי הוקם. מה שאומרים על מה שיש במקום ('כמה תושבים יש ב') הוא wiki.place. בלי קובץ נפתח חיפוש ברשת." }
+    params:
+      query: { type: text, required: true, ask: { he: "על מי או על מה?" } }
+      what: { type: enum, list: fact, required: true }
+    run:
+      steps:
+        - call: wiki.fact
+          args: { query: "{query}", what: "{what}" }
+          as: w
+        - call: web.search
+          args: { query: "{w.question}" }
+          if: "!w.file"
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אפשר לבחור בהגדרות קובץ של ויקיפדיה, והתשובה תהיה כאן, בלי רשת."
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "עוד על זה" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.question}" }
+        if: "w.file"
+    sentences:
+      he:
+        - "[~tell [לי|לנו]] {what} {query}"
+        # Of a father or a wife, and not wiki.ask of "אביו של שלמה".
+        - "[~tell [לי|לנו]] (מי היה|מי הייתה|מיהו|מיהי|מהו|מהי|מה היה|מה הייתה) {what} {query}"
+        - "{what} {query} (כשהוא|כשהיא) (מת|מתה|נפטר|נפטרה)"
+    examples:
+      - text: "איפה נולד הרמב״ם"
+        params: { what: born_where, query: "הרמב״ם" }
+      - text: "מה בירת צרפת"
+        params: { what: capital, query: "צרפת" }
+      - text: "מתי נולדה גולדה מאיר"
+        params: { what: born_when, query: "גולדה מאיר" }
+      - text: "בן כמה היה הרצל כשהוא מת"
+        params: { what: age, query: "הרצל" }
+      - text: "היכן קבור רבי נחמן?"
+        params: { what: buried }
+      - text: "מה הגובה של הר חרמון"
+        params: { what: height, query: "הר חרמון" }
+      - text: "תגידי לי מה עיר הבירה של דנמרק"
+        params: { what: capital, query: "דנמרק" }
+      - text: "מה גובה החרמון"
+        params: { what: height, query: "החרמון" }
+      - text: "מה שטח ישראל"
+        params: { what: area, query: "ישראל" }
+      - text: "מה עומק ים המלח"
+        params: { what: depth, query: "ים המלח" }
+      - text: "מה אוכלוסיית יפן"
+        params: { what: population, query: "יפן" }
+      - text: "מה האורך של הירדן"
+        params: { what: length, query: "הירדן" }
+      - text: "מתי נפטר ביאליק בבקשה"
+        params: { what: died_when, query: "ביאליק" }
+      - "מה השטח של ישראל"
+      - "מתי הוקמה תל אביב"
+      - "אממ בת כמה הייתה נעמי שמר"
+      - text: "מי כתב את הארי פוטר"
+        params: { what: author, query: "הארי פוטר" }
+      - text: "מי הלחין את התקווה"
+        params: { what: composer, query: "התקווה" }
+      - text: "מי ייסד את איקאה"
+        params: { what: founders, query: "איקאה" }
+      - text: "מי המציא את הטלפון"
+        params: { what: inventor, query: "הטלפון" }
+      - text: "מתי הומצאה הנורה"
+        params: { what: invented, query: "הנורה" }
+      - text: "מי היה אביו של שלמה המלך"
+        params: { what: father, query: "שלמה המלך" }
+      - text: "באיזו יבשת נמצאת מצרים"
+        params: { what: continent, query: "מצרים" }
+      - text: "מתי חי הרמב״ם"
+        params: { what: lived, query: "הרמב״ם" }
+      - text: "מה המקצוע של נפתלי בנט"
+        params: { what: occupation, query: "נפתלי בנט" }
+      - text: "מה העומק של הכינרת"
+        params: { what: depth, query: "הכינרת" }
+      - text: "מה הסמל הכימי של ברזל"
+        params: { what: symbol, query: "ברזל" }
+      - text: "לאיזו מפלגה שייך יאיר לפיד"
+        params: { what: party, query: "יאיר לפיד" }
+      - text: "מה הדת של הודו"
+        params: { what: religion, query: "הודו" }
+      - text: "כמה ארוך הנילוס"
+        params: { what: length, query: "הנילוס" }
+      - text: "באיזו שנה קמה מדינת ישראל"
+        params: { what: founded, query: "מדינת ישראל" }
+      - text: "מתי נבנה מגדל אייפל"
+        params: { what: founded, query: "מגדל אייפל" }
+      - text: "מה גודל כדור הארץ"
+        params: { what: area, query: "כדור הארץ" }
+      - text: "כמה שנים חי משה רבנו"
+        params: { what: age, query: "משה רבנו" }
+      - text: "מה המטבע של יפן"
+        params: { what: currency, query: "יפן" }
+      - text: "מי ביים את גבעת חלפון"
+        params: { what: director, query: "גבעת חלפון" }
+      - text: "מתי יצא הסרט אוונגרד"
+        params: { what: released, query: "אוונגרד" }
+      - text: "מי צייר את המונה ליזה"
+        params: { what: painter, query: "המונה ליזה" }
+      - text: "באיזו מדינה נמצאת פראג"
+        params: { what: country, query: "פראג" }
+      - text: "מי ראש הממשלה של איטליה"
+        params: { what: prime_minister, query: "איטליה" }
+      - text: "מי נשיא צרפת"
+        params: { what: president, query: "צרפת" }
+      - text: "מי ראש עיריית לונדון"
+        params: { what: mayor, query: "לונדון" }
+      - text: "מה ההמנון של צרפת"
+        params: { what: anthem, query: "צרפת" }
+    negatives:
+      - "מי כתב לי"
+      - "מי אבא של דני"
+      - "מה זה פוטוסינתזה"
+      - "איפה הטלפון שלי"
+      - "מתי שבת"
+      - "איפה נמצא בית הכנסת הקרוב"
+      - "מי היה הרצל"
+
+  - id: wiki.place
+    kind: query
+    name: { he: "תושבים ושפה של מקום" }
+    description: { he: "אומר כמה תושבים יש בעיר או במדינה, ואיזו שפה מדברים בה, מקובץ ויקיפדיה שבטלפון. בלי קובץ נפתח חיפוש ברשת." }
+    params:
+      query: { type: text, required: true, ask: { he: "באיזה מקום?" } }
+      what: { type: enum, list: fact_in, required: true }
+    run:
+      steps:
+        - call: wiki.fact
+          args: { query: "{query}", what: "{what}" }
+          as: w
+        - call: web.search
+          args: { query: "{w.question}" }
+          if: "!w.file"
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אפשר לבחור בהגדרות קובץ של ויקיפדיה, והתשובה תהיה כאן, בלי רשת."
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "עוד על זה" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.question}" }
+        if: "w.file"
+    sentences:
+      he:
+        - "[~tell [לי|לנו]] {what} (ב|ל){query}"
+        - "[~tell [לי|לנו]] {what} (במדינת|בעיר) {query}"
+    examples:
+      - text: "כמה תושבים יש בברזיל"
+        params: { what: population, query: "ברזיל" }
+      - text: "איזו שפה מדברים בשווייץ"
+        params: { what: language, query: "שווייץ" }
+      - text: "כמה אנשים גרים בלונדון"
+        params: { what: population, query: "לונדון" }
+      - text: "מי שיחק בטיטניק"
+        params: { what: actors, query: "טיטניק" }
+      - "באיזה מטבע משתמשים בתאילנד"
+      - text: "כמה עונות יש בחברים"
+        params: { what: seasons, query: "חברים" }
+      - "כמה תושבים בחיפה"
+      - text: "כמה ילדים היו לרבין"
+        params: { what: children_count, query: "רבין" }
+      - text: "כמה תושבים יש לחיפה"
+        params: { what: population, query: "חיפה" }
+      - text: "מה מספר התושבים בחיפה"
+        params: { what: population, query: "חיפה" }
+      - "תגידי לי כמה תושבים יש בירושלים"
+      - "כמה אנשים חיים בסין?"
+      - "באיזו שפה מדברים בבלגיה"
+      - "מה השפה הרשמית בקנדה"
+      - "כמה תושבים יש בעיר באר שבע"
+      - "אממ איזו שפה מדברים בהודו בבקשה"
+    negatives:
+      - "כמה אנשים יש ברשימה"
+      - "איזו שפה מוגדרת בטלפון"
+      - "מה בירת ברזיל"
+      - "איפה נולד ברל כצנלסון"
+
+  - id: wiki.leader
+    kind: query
+    name: { he: "ראש הממשלה והנשיא" }
+    description: { he: "אומר מי ראש הממשלה או הנשיא של ישראל, כשלא אומרים של איזו מדינה, מקובץ ויקיפדיה שבטלפון ועם החודש שהקובץ נכון לו. של מדינה אחרת זה wiki.detail. בלי קובץ נפתח חיפוש ברשת." }
+    params:
+      what: { type: enum, list: fact_here, required: true }
+    run:
+      steps:
+        - call: wiki.fact
+          args: { query: "ישראל", what: "{what}" }
+          as: w
+        - call: web.search
+          args: { query: "{w.question}" }
+          if: "!w.file"
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אפשר לבחור בהגדרות קובץ של ויקיפדיה, והתשובה תהיה כאן, בלי רשת."
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "עוד על זה" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.question}" }
+        if: "w.file"
+    sentences:
+      he:
+        - "[~tell [לי|לנו]] (מי|מיהו|מיהי|מי זה|מי זאת) [הוא|היא] {what} [היום|עכשיו|כרגע|הנוכחי|הנוכחית]"
+    examples:
+      - text: "מי ראש הממשלה"
+        params: { what: prime_minister }
+      - text: "מי הנשיא"
+        params: { what: president }
+      - "מיהו ראש הממשלה היום?"
+      - "מי נשיא המדינה"
+      - "מי זה ראש הממשלה"
+      - "תגיד לי מי ראש הממשלה"
+      - text: "מי נשיא ישראל"
+        params: { what: president }
+      - "מי הוא הנשיא הנוכחי"
+      - "אממ מי ראש ממשלת ישראל"
+      - "מי ראש הממשלה עכשיו בבקשה"
+      - "מי ראש הממשלה שלנו"
+    negatives:
+      - "מי היה ראש הממשלה הראשון"
+      - "מי נשיא צרפת"
+      - "להתקשר לראש הממשלה"
+      - "מי זה אלון"
+
+  - id: wiki.life
+    kind: query
+    name: { he: "מתי ואיפה נולד או נפטר" }
+    description: { he: "אומר מתי או איפה נולד או נפטר אדם, כששמו נאמר לפני הפועל ('מתי הרצל נולד'), מקובץ ויקיפדיה שבטלפון. בסדר אחר זה wiki.detail. בלי קובץ נפתח חיפוש ברשת." }
+    params:
+      query: { type: text, required: true, ask: { he: "על מי?" } }
+      ask: { type: enum, list: fact_ask, required: true }
+      did: { type: enum, list: fact_did, required: true }
+    run:
+      steps:
+        - call: wiki.fact
+          args: { query: "{query}", what: "{did}_{ask}" }
+          as: w
+        - call: web.search
+          args: { query: "{w.question}" }
+          if: "!w.file"
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אפשר לבחור בהגדרות קובץ של ויקיפדיה, והתשובה תהיה כאן, בלי רשת."
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "עוד על זה" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.question}" }
+        if: "w.file"
+    sentences:
+      he:
+        - "[~tell [לי|לנו]] {ask} {query} {did}"
+    examples:
+      - text: "מתי הרצל נולד"
+        params: { query: "הרצל", ask: when, did: born }
+      - text: "איפה הרמב״ם נולד"
+        params: { query: "הרמב״ם", ask: where, did: born }
+      - text: "באיזו שנה גולדה מאיר נפטרה"
+        params: { query: "גולדה מאיר", ask: when, did: died }
+      - "היכן נפוליאון מת?"
+      - "מתי ביאליק נפטר"
+      - "באיזו עיר מוצרט נולד"
+      - "מתי יצחק רבין נרצח"
+      - "תגידי לי מתי אלברט איינשטיין נולד"
+      - "באיזה שנה נעמי שמר נולדה בבקשה"
+      - "אממ איפה רבי נחמן נפטר"
+    negatives:
+      - "מתי הטיימר נגמר"
+      - "איפה הטלפון נמצא"
+      - "מתי יש לי פגישה"
+
+  - id: wiki.event
+    kind: query
+    name: { he: "מתי הייתה מלחמה או מהפכה" }
+    description: { he: "אומר מתי הייתה מלחמה, מתי פרצה ומתי הסתיימה, וגם מתי היו מבצע, מהפכה, קרב, מרד, הסכם, הצהרה, משפט, ועידה ואולימפיאדה, מקובץ ויקיפדיה שבטלפון. בלי קובץ נפתח חיפוש ברשת." }
+    params:
+      event: { type: enum, list: event, required: true }
+      query: { type: text, required: true, ask: { he: "של מה?" } }
+    run:
+      steps:
+        - call: wiki.fact
+          args: { query: "{query}", event: "{event}", what: happened }
+          as: w
+        - call: web.search
+          args: { query: "{w.question}" }
+          if: "!w.file"
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אפשר לבחור בהגדרות קובץ של ויקיפדיה, והתשובה תהיה כאן, בלי רשת."
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "עוד על זה" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.question}" }
+        if: "w.file"
+    sentences:
+      he:
+        - "[~tell [לי|לנו]] (מתי|באיזו שנה|באיזה שנה|באילו שנים) (הייתה|היתה|היה|היו|פרצה|פרץ|התחילה|התחיל|החלה|החל|נגמרה|נגמר|הסתיימה|הסתיים|התרחשה|התרחש|נחתם|נערך|נערכה|התקיים|התקיימה|ניתנה) {event} {query}"
+        - "[~tell [לי|לנו]] כמה זמן (נמשכה|נמשך|ארכה|ארך|הייתה|היה) {event} {query}"
+    examples:
+      - text: "מתי הייתה מלחמת ששת הימים"
+        params: { event: war, query: "ששת הימים" }
+      - text: "מתי היה מבצע אנטבה"
+        params: { event: operation, query: "אנטבה" }
+      - text: "מתי הייתה המהפכה הצרפתית"
+        params: { event: revolution, query: "הצרפתית" }
+      - text: "באיזו שנה נחתם הסכם אוסלו"
+        params: { event: agreement, query: "אוסלו" }
+      - "כמה זמן נמשך קרב סטלינגרד"
+      - text: "מתי פרצה מלחמת העולם השנייה"
+        params: { query: "העולם השנייה" }
+      - "באיזו שנה הייתה מלחמת יום הכיפורים"
+      - "מתי התחילה מלחמת העולם הראשונה"
+      - "מתי נגמרה מלחמת העולם השנייה?"
+      - "כמה זמן נמשכה מלחמת העצמאות"
+      - "באילו שנים הייתה מלחמת האזרחים האמריקאית"
+      - "תגידי לי מתי הייתה מלחמת לבנון השנייה"
+      - "מתי הסתיימה מלחמת קוריאה בבקשה"
+      - "אממ באיזה שנה הייתה מלחמת סיני"
+    negatives:
+      - "מתי הייתה השיחה האחרונה"
+      - "מתי הייתה השיחה האחרונה עם אמא"
+      - "מתי מתחילה הפגישה"
+      - "מה זה מלחמת ששת הימים"
+
+  - id: wiki.note
+    kind: action
+    name: { he: "ערך מוויקיפדיה בפתק" }
+    description: { he: "שומר בפתק את מה שנקרא עכשיו מהערך בוויקיפדיה. ערך שלא נשאלו עליו נקרא מהקובץ, ונשמר הפתיח שלו. התשובה האחרונה, על כל דבר: answer.note." }
+    params:
+      query: { type: text, required: false }
+    run:
+      builtin: wiki.save
+      args: { query: "{query}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לשמור את הערך בפתק."
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    sentences:
+      he:
+        - "(~save|~write|~add|~put) [לי|לנו] <entry!> {query} [<wikipedia>] <in_a_note!>"
+        - "(~save|~write|~add|~put) [לי|לנו] <in_a_note!> <entry!> {query} [<wikipedia>]"
+        - "(~save|~write|~add|~put) [לי|לנו] <entry!> <wikipedia!> [<of_entry>] {query} [<in_a_note>]"
+        - "~save [לי|לנו] <entry!> {query} <wikipedia!>"
+        - "(~save|~write|~add|~put) [לי|לנו] <wiki_said!> <wikipedia!> <of_entry> {query} <in_a_note!>"
+        - "(~save|~write|~add|~put) [לי|לנו] <wiki_said!> <of_entry> {query} <wikipedia!> <in_a_note!>"
+        - "(~save|~write|~add|~put) [לי|לנו] <in_a_note!> <wiki_said!> <wikipedia!> <of_entry> {query}"
+        - "(~save|~write|~add|~put) [לי|לנו] <wikipedia!> <entry!> {query} [<in_a_note>]"
+        # The one that was just read.
+        - "(~save|~write|~add|~put) [לי|לנו] <wiki_said!> <wikipedia!> <in_a_note!>"
+        - "(~save|~write|~add|~put) [לי|לנו] [את] (הערך|הערך הזה) [<wikipedia>] <in_a_note!>"
+    examples:
+      - text: "תשמור את הערך כינור מוויקיפדיה בפתקים"
+        params: { query: "כינור" }
+      - text: "תשמור את התשובה מוויקיפדיה על הערך כינור בפתקים"
+        params: { query: "כינור" }
+      - text: "תשמרי לי את הערך ירושלים בפתק"
+        params: { query: "ירושלים" }
+      - text: "תרשום לי בפתק את הערך על ים המלח"
+        params: { query: "ים המלח" }
+      - text: "תוסיפו לפתקים את הערך פוטוסינתזה מוויקיפדיה"
+        params: { query: "פוטוסינתזה" }
+      - text: "תשמרו את מה שכתוב בוויקיפדיה על הרמב״ם בפתק"
+        params: { query: "הרמב״ם" }
+      - text: "לשמור את התקציר של פורים בפתק"
+        params: { query: "פורים" }
+      - text: "אממ תשמור את הערך מצדה מוויקיפדיה בבקשה"
+        params: { query: "מצדה" }
+      - text: "תשמרי את הערך מוויקיפדיה על קיפוד בפתק חדש"
+        params: { query: "קיפוד" }
+      - "תשמור את הערך הזה בפתק"
+      - "תשמרי את התשובה מוויקיפדיה בפתק"
+      - "תשמרו את הערך מוויקיפדיה בפתקים"
+    negatives:
+      - "תשמור את התשובה בפתק"
+      - "תרשום פתק על ירושלים"
+      - "תוסיף לפתק רעיונות טיול לכנרת"
+      - "תשמור בפתק שהקוד הוא 4521"
+      - "תפתח את הערך על ירושלים"
+
+  - id: wiki.more
+    kind: query
+    name: { he: "המשך הערך" }
+    description: { he: "החלק הבא של הערך מוויקיפדיה שנקרא עכשיו. כשלא קוראים ערך, 'תמשיך' ממשיך את הנגן." }
+    params:
+      go_on: { type: enum, list: go_on, required: false }
+    run:
+      steps:
+        - call: wiki.next
+          as: w
+        # "תמשיך" with no article open is what is said to a player that was paused. "מה עוד" is not.
+        - call: media.control
+          args: { command: play }
+          if: "!w.open && go_on == 'true'"
+        - call: assistant.say
+          if: "w.open"
+    say:
+      he: "{w.text|default:המשכתי לנגן.}"
+      he.fail: "אין מה להמשיך. אפשר לשאול למשל \"מה זה פוטוסינתזה\"."
+    followups:
+      - label: { he: "המשך" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.title}" }
+        if: "w.open"
+    sentences:
+      he:
+        - "{go_on!}"
+        - "(המשך|המשיכי|המשיכו|תמשיך|תמשיכי|תמשיכו|להמשיך) (לקרוא|להקריא|לספר|הלאה|עם הערך|את הערך)"
+        - "(~tell|~read) [לי|לנו] <go_on!>"
+        - "(מה|ומה) (עוד|ההמשך|הלאה|עוד כתוב|עוד יש שם)"
+        - "עוד"
+        - "[ו]עוד (על זה|עליו|עליה|עליהם|קצת)"
+        - "~tell [לי|לנו] [עוד] [קצת] <about_them!>"
+    examples:
+      - "המשך"
+      - "תמשיך"
+      - "תמשיכי"
+      - "תמשיכו לקרוא"
+      - "ספר לי עוד"
+      - "תספרי לי עוד קצת"
+      - "מה עוד"
+      - "מה ההמשך"
+      - "עוד על זה"
+      - "תמשיכי להקריא בבקשה"
+      - "תקריא לי את ההמשך"
+      - "אממ תמשיך לספר"
+    negatives:
+      - "תמשיך לנגן"
+      - "תמשיך את האוטומציות"
+      - "תמשיכי את הטיימר"
+      - "מה עוד יש לי היום"
+      - "ספר לי על ירושלים"

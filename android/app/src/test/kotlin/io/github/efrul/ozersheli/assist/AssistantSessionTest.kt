@@ -50,22 +50,26 @@ class AssistantSessionTest {
         session.onShow(Bundle().apply { mode?.let { putString(AssistantService.EXTRA_MODE, it) } }, 0)
     }
 
-    /** What [session] does half a second later, when all that it waited for was read. */
-    private fun phase(session: AssistantSession): AssistantPhase {
-        repeat(50) {
+    /** What [session] does half a second later, when all that it waited for was read. A busy machine reads for longer. */
+    private fun phase(session: AssistantSession, expected: AssistantPhase = AssistantPhase.IDLE): AssistantPhase {
+        val phase = { session.controller.state.value.phase }
+        var waits = 0
+        while (waits < 50 || (phase() != expected && waits < 1_000)) {
             Thread.sleep(10)
             shadowOf(Looper.getMainLooper()).idle()
+            waits++
         }
-        return session.controller.state.value.phase
+        return phase()
     }
 
     @Test
     fun `it listens by itself unless that was turned off`() {
-        assertEquals("on by default", AssistantPhase.LISTENING, phase(open()))
+        assertEquals("on by default", AssistantPhase.LISTENING, phase(open(), AssistantPhase.LISTENING))
 
         runBlocking { graph.settings.setAutoListen(false) }
         assertEquals("turned off", AssistantPhase.IDLE, phase(open()))
-        assertEquals("asked to listen", AssistantPhase.LISTENING, phase(open(WidgetIntents.MODE_LISTEN)))
+        val asked = open(WidgetIntents.MODE_LISTEN)
+        assertEquals("asked to listen", AssistantPhase.LISTENING, phase(asked, AssistantPhase.LISTENING))
     }
 
     /** From the trial of 2026-12-25: a key of the phone opened it while the screen was off, and nothing was seen. */
@@ -78,6 +82,20 @@ class AssistantSessionTest {
         val opened = checkNotNull(shadowOf(session).lastAssistantActivityIntent)
         assertEquals(AssistActivity::class.java.name, opened.component?.className)
         assertEquals(WidgetIntents.MODE_LISTEN, opened.getStringExtra(WidgetIntents.EXTRA_MODE))
+    }
+
+    @Test
+    fun `what is typed goes on about the screen the window was opened over, and what closes forgets it`() {
+        val typed = open(WidgetIntents.MODE_OPEN)
+        graph.screen.update("שלום")
+        typed.onEvent(AssistantEvent.FieldClick)
+        typed.onHide()
+        assertEquals("שלום", graph.screen.text)
+
+        val closed = open(WidgetIntents.MODE_OPEN)
+        graph.screen.update("שלום")
+        closed.onHide()
+        assertEquals(null, graph.screen.text)
     }
 
     @Test

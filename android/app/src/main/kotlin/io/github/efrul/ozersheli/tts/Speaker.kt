@@ -27,6 +27,8 @@ interface SpeakerPort {
  * and the settings say what is missing ([HebrewVoice]).
  */
 class AndroidSpeaker(private val context: Context) : SpeakerPort {
+    private val speed = VoiceSpeed(context.applicationContext)
+
     private class Reply(val id: String, val text: String, val onDone: (cutOff: Boolean) -> Unit)
 
     private enum class Engine { NONE, STARTING, READY, SILENT }
@@ -65,6 +67,7 @@ class AndroidSpeaker(private val context: Context) : SpeakerPort {
     }
 
     private fun say(reply: Reply) {
+        if (engine == Engine.READY) tts?.setSpeechRate(speed.rate())
         val said = engine == Engine.READY && reply.text.isNotBlank() &&
             tts?.speak(reply.text, TextToSpeech.QUEUE_FLUSH, null, reply.id) == TextToSpeech.SUCCESS
         if (!said) finished(reply.id)

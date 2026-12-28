@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
@@ -13,7 +14,9 @@ import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.hebrewdate.SideTime
 import io.github.efrul.ozersheli.widgets.hebrewdate.Zman
 import io.github.efrul.ozersheli.widgets.nextup.NextUpItem
+import io.github.efrul.ozersheli.widgets.nextup.nextUpChange
 import io.github.efrul.ozersheli.widgets.nextup.nextUpItems
+import io.github.efrul.ozersheli.widgets.note.asRead
 import io.github.efrul.ozersheli.widgets.note.chosen
 import io.github.efrul.ozersheli.widgets.note.from
 import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
@@ -73,6 +76,20 @@ class WidgetContentTest {
         val items = nextUpItems(later + overdue, alarm = null, limit = 3)
 
         assertEquals(listOf(9L, 1L, 2L), items.map { it.key })
+    }
+
+    /** It is drawn again when that happens: at 04:16 it still had the date of the day before. */
+    @Test
+    fun nextUpIsRightUntilAReminderComesAnEventIsOverOrTheDayIs() {
+        val evening = today.atTime(20, 0).atZone(zone)
+        val overdue = NextUpItem.Task(1, "overdue", at(today, 9))
+        val meeting = NextUpItem.Event(40, "team", at(today, 19), at(today, 21), key = -2)
+        val call = NextUpItem.Task(2, "call", at(today, 20, 30))
+        val tomorrow = NextUpItem.Alarm(at(today.plusDays(1), 6))
+
+        assertEquals(at(today, 20, 30), nextUpChange(listOf(overdue, meeting, call, tomorrow), evening))
+        assertEquals("the event ends", at(today, 21), nextUpChange(listOf(overdue, meeting, tomorrow), evening))
+        assertEquals("midnight", at(today.plusDays(1), 0), nextUpChange(listOf(overdue, tomorrow), evening))
     }
 
     @Test
@@ -181,5 +198,27 @@ class WidgetContentTest {
         // After nightfall nothing is left of the day: the coming candle lighting.
         assertEquals(SideTime.Candles(candles), SideTime.of(day.copy(nextZman = null), today))
         assertNull(SideTime.of(day.copy(nextZman = null, candleLighting = null), today))
+    }
+
+    /** A list has a widget of its own; in the widgets of the notes it is read. */
+    @Test
+    fun aListInANoteWidgetIsReadWithTheCheckedOnesLast() {
+        val rows = listOf(
+            NoteItem(id = 1, noteId = 5, text = "חלב", quantity = "×2", done = true, position = 0),
+            NoteItem(id = 2, noteId = 5, text = "לחם", position = 1),
+        )
+        val list = note(5).copy(checklist = true, body = "למכולת")
+        assertEquals("למכולת\n• לחם\n✓ 2 חלב", list.asRead(rows).body)
+        assertEquals("a note is as it is", note(6), note(6).asRead(emptyList()))
+    }
+
+    @Test
+    fun aNoteWidgetWithoutAChoiceShowsANoteBeforeAList() {
+        val list = note(5, pinned = true).copy(checklist = true)
+        assertEquals(6L, listOf(list, note(6)).chosen(null).first().id)
+        assertEquals("the one that was chosen", 5L, listOf(list, note(6)).chosen(5).first().id)
+        assertEquals("there is nothing else", 5L, listOf(list).chosen(null).first().id)
+        assertEquals("beside it too", listOf(6L, 7L, 5L), listOf(list, note(6), note(7)).chosen(null).map { it.id })
+        assertEquals(listOf(7L, 6L, 5L), listOf(list, note(6), note(7)).from(NotesSource.PINNED).map { it.id })
     }
 }

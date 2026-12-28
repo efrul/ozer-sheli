@@ -334,8 +334,17 @@ internal fun largeText(): Boolean = LocalContext.current.resources.configuration
 internal fun GlanceModifier.tapTarget(onClick: Action, description: String): GlanceModifier =
     clickable(onClick).semantics { contentDescription = description }
 
-/** Text styles of the widgets. Sizes follow the M3 type scale; widgets cannot bundle fonts. */
+/**
+ * Text styles of the widgets. Sizes follow the M3 type scale; widgets cannot bundle fonts. A row of a list has the same
+ * sizes as in the app ([ROW], [ROW_TIME], and [label] under them), however large the widget is.
+ */
 internal object WidgetText {
+    /** A row of a list, in sp: `bodyLarge`, as an item of a list and what is next in the app. */
+    const val ROW = 16
+
+    /** The time of a row, in sp: `titleLarge`, as on the app's home. */
+    const val ROW_TIME = 22
+
     fun title(color: ColorProvider, size: TextUnit = 16.sp) =
         TextStyle(color = color, fontSize = size, fontWeight = FontWeight.Bold)
 

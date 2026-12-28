@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: app.translate
-version: 0.1.2
-engine: ">=0.5.0"
+version: 0.1.3
+engine: ">=0.6.0"
 name: { he: "תרגום", en: "Translate" }
 description: { he: "תרגום של מילה, משפט או הטקסט שעל המסך, ב-Google Translate. בלי האפליקציה נפתח דף התרגום בדפדפן. בלי אינטרנט מתורגמות רק שפות שהורדו באפליקציה." }
 summary: { he: "לתרגם מילה, משפט או את מה שעל המסך" }
@@ -105,7 +105,7 @@ tools:
     name: { he: "תרגום לשפה" }
     description: { he: "מתרגם מילה או משפט לשפה שנאמרה, ב-Google Translate. בלי שפה: translate.text. טקסט שכבר מופיע על המסך: translate.screen." }
     params:
-      text: { type: text, required: true, ask: { he: "מה לתרגם?" } }
+      text: { type: text, required: true, as_said: true, ask: { he: "מה לתרגם?" } }
       lang: { type: enum, list: language, required: true, ask: { he: "לאיזו שפה?" }, suggest: ["אנגלית", "עברית", "ערבית"] }
       from: { type: enum, list: language, required: false }
     # No `requires`: without Google Translate, translate.web opens the same translation in the browser.
@@ -192,6 +192,8 @@ tools:
         - "(איך|כיצד) (מתרגמים|לתרגם) [את] [המילה|המשפט|הביטוי] {text}"
         # Asks for the text.
         - "~translate [לי|לנו] (משהו|מילה|משפט|טקסט)"
+        # Nothing but the verb: what is missing is asked.
+        - "~translate"
     examples:
       - text: "תתרגם good morning"
         params: { text: "good morning" }
@@ -214,6 +216,7 @@ tools:
         params: { text: "ערב טוב" }
       - text: "תרגמו לי לילה טוב"
         params: { text: "לילה טוב" }
+      - "תתרגמו"
     negatives:
       - "תתרגם שלום לאנגלית"
       - "תתרגמי לי משהו לצרפתית"

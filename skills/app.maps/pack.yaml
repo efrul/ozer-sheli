@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: app.maps
-version: 0.1.3
-engine: ">=0.5.0"
+version: 0.1.4
+engine: ">=0.6.0"
 name: { he: "מפות ומקומות", en: "Maps and places" }
 description: { he: "מקום במפה, חיפוש בסביבה, זמן נסיעה, פקקים, ניווט בלי כבישי אגרה, שליחת המיקום, מקום החניה ומקומות שנשמרו, והקלטת מסלול ב-OsmAnd. ניווט רגיל: החבילה \"ניווט\"." }
 summary: { he: "למצוא מקום במפה, מה יש בסביבה, כמה זמן הנסיעה ואיפה החניה" }
@@ -27,9 +27,14 @@ lexicon:
       # "שלי", "פה") is in too many other requests to count as a match.
       closest: "(הכיקרוב|הכיקרובה|הכיקרובים|הכיקרובות)"
       close_by: "(קרוב|קרובה|קרובים|קרובות|הקרוב|הקרובה|הקרובים|הקרובות|הכיקרוב|הכיקרובה|הכיקרובים|הכיקרובות)"
+      from_me: "מ(המיקום|המקום) שלי"
       to_me: "(אליי|אלי|אלינו|לפה|לכאן|למיקוםשלי|למקוםשלי)"
       where_is: "(איפה|היכן|איפהיש|איפהנמצא|איפהנמצאת|איפהנמצאים|איפהנמצאות)"
       fuel: "(תחנתדלק|תחנתהדלק|תחנותדלק|תחנותהדלק)"
+      # What people look for around them, said alone: "מסעדה", "בית מרקחת". Not a word that is also a list or an app
+      # ("סופר", "בנק"). Two words are written as one, as above.
+      place_kind: "(מסעדה|מסעדות|ביתמרקחת|בתימרקחת|מרקחת|פיצריה|פיצרייה|פיצריות|כספומט|כספומטים|מכולת|סופרמרקט|מאפייה|מאפיה|קונדיטוריה|חניון|חניונים|מוסך|מספרה|ביתקפה|בתיקפה|ביתכנסת|בתיכנסת|ביתחולים|ביתמלון|בתימלון|סניףדואר|דוארישראל|מכוןכושר|תחנתמשטרה|תחנתמוניות|תחנתכיבוי|תחנתכיבויאש|תחנתטעינה|עמדתטעינה|עמדותטעינה|שטיפתרכב|מקווה|גןשעשועים|מדהחניה)"
+      spot_kind: "(חניה|חנייה|חניון|שירותים|מקלט|מקלטים|ברזייה|ברזיה)"
       around: "(לידי|לידנו|לידינו|פהליד|כאןליד|באזור|באזורשלי|באזורשלנו|באזורהזה|פהבאזור|כאןבאזור|בסביבה|בסביבהשלי|בסביבהשלנו|בסביבההזאת|פהבסביבה|כאןבסביבה|בקרבה|בקרבתי|בקרבתמקום)"
       some: "(איזה|איזו|איזשהו|איזושהי|איזה שהוא|איזו שהיא)"
       trip: "(הנסיעה|נסיעה|הדרך|ההליכה|הליכה)"
@@ -40,9 +45,16 @@ lexicon:
       traffic_word: "(התנועה|תנועה|מצבהתנועה|מצבהכבישים|הפקקים|עומסיהתנועה|תנאיהתנועה)"
       sms_word: "(הודעה|סמס|מסרון|הודעתסמס|הודעתטקסט|sms)"
       car: "(האוטו|הרכב|המכונית|האוטושלי|הרכבשלי|המכוניתשלי|האוטושלנו|הרכבשלנו|המכוניתשלנו)"
+      the_parking: "(החניה|חניה|החנייה|חנייה)"
+      way: "(כיוון|הכיוון)"
       to_car: "(אוטו|רכב|מכונית|אוטו שלי|רכב שלי|מכונית שלי|אוטו שלנו|רכב שלנו)"
       parking_spot: "(החניה|החניהשלי|החניהשלנו|מקוםהחניה|מיקוםהחניה|מקוםחניה|איפההחניה|המקום של החניה|המיקום של החניה)"
+      # Where a car was left, by the first word that says it.
+      parking_at: "(בקומה|בקומת|במפלס|בחניון|ברחוב|בכניסה|בחניה|בעמדה|במספר|ליד|מול|מאחורי|מתחת|קומה|מפלס|חניון|עמדה|אזור)"
       parked: "(חניתי|חנינו|החניתי|החנינו|השארתי|השארנו|אני חונה|אנחנו חונים)"
+      # "דרך וויז" is with which app: core.navigation.
+      on_the_way: "(דרך)"
+      stopping: "((עם|ועם) (עצירה|תחנה|עצירת ביניים) [בדרך]|(ותעצור|ותעצרי|ותעצרו|ולעצור|תעצור|תעצרי|תעצרו) [בדרך])"
       this_place: "(המקום הזה|המיקום הזה|המקום|המיקום|המיקום שלי|המיקום הנוכחי|הנקודה הזאת|הנקודה|את זה)"
       named: "(בשם|בתור|תחת השם|ותקרא לו|ותקראי לו)"
       track: "(מסלול|המסלול|המסלול שלי|המסלול של הטיול|מסלול הליכה|מסלול טיול|מסלול נסיעה|הטיול|הטיול שלי|טיול)"
@@ -53,6 +65,8 @@ lists:
       he: [הביתה, לבית, הבית, לבית שלי]
     - id: work
       he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי]
+    - known: places
+      he: ["ל{name}", "אל {name}"]
   # Where a trip starts, when it is a place saved in the settings. "מבית שמש" is a city, so only the forms with ה.
   saved_from:
     - id: home
@@ -85,7 +99,7 @@ tools:
     name: { he: "מקום במפה" }
     description: { he: "מראה מקום, כתובת או יישוב במפה, בלי להתחיל ניווט. המיקום הנוכחי: location.map. מה יש בסביבה: map.nearby." }
     params:
-      destination: { type: place, required: true, ask: { he: "איזה מקום להראות?" } }
+      destination: { type: place, required: true, known: addresses, ask: { he: "איזה מקום להראות?" } }
     run:
       intent:
         action: android.intent.action.VIEW
@@ -116,9 +130,14 @@ tools:
         # "כתובת בית החולים סורוקה", and a business's number in the maps app: its card there has both (U63).
         - "(כתובת|הכתובת|מה הכתובת|מה הכתובת של|כתובת של|הכתובת של) {destination} [(ב|על) <map_word>]"
         - "(מה|איזה) (המספר|מספר|הטלפון|מספר הטלפון) (של|ב){destination} (ב|על) (<map_word>|<gmaps>)"
+        # A place alone: navigate.to and moovidos.route have the same sentence.
+        - "{destination}"
+        - "(איפהזה|היכןזה) {destination}"
     examples:
       - text: "תראה לי את תל אביב במפה"
         params: { destination: "תל אביב" }
+      - text: "איפה זה דיזנגוף סנטר"
+        params: { destination: "דיזנגוף סנטר" }
       - text: "תפתחי במפה את רחוב הרצל 10 חיפה"
         params: { destination: "רחוב הרצל 10 חיפה" }
       - text: "איפה נמצא הר מירון"
@@ -190,13 +209,20 @@ tools:
         - "(~find|~search|~show) [לי|לנו] <around> {what}"
         - "<where_is> [פה|כאן] {what} (<around>|<close_by> [<to_me>])"
         - "איפהיש (<around>|פה|כאן) {what}"
+        - "איפה יש [פה|כאן] {what:spot_kind} [פנויה|פנוי|חינם|חופשית]"
+        - "איפה יש [פה|כאן] {what:place_kind}"
         - "איפהיש {what} (ב|ליד |על יד ){near}"
+        - "(יש|האם יש) (פה|כאן) [באזור|בסביבה|קרוב] {what:place_kind}"
+        - "(יש|האם יש) (פה|כאן) [באזור|בסביבה|קרוב] {what:spot_kind}"
+        - "איפה יש {what:place_kind} (ב|ליד |על יד ){near!}"
+        - "איפה יש {what:spot_kind} (ב|ליד |על יד ){near!}"
         - "(איזה|אילו|איזו) {what} יש (<around>|פה|כאן)"
         - "(איזה|אילו|איזו) יש {what} <around>"
         - "(יש|האםיש) [פה|כאן] [<some>] {what} <around>"
         - "(יש|האםיש) <around> [<some>] {what}"
         - "(מה|מהי|מהו) {what} <closest> [<to_me>]"
         - "{what} (<around>|<closest> [<to_me>])"
+        - "{what:place_kind} [<around>|<close_by> [<to_me>]]"
         # Not "קרוב" alone: "אירועים קרובים", "החג הקרוב" and "להחליף צמיגים בקרוב" are not places.
     examples:
       - text: "תמצא לי בית מרקחת באזור"
@@ -208,6 +234,19 @@ tools:
         params: { what: "הסופר" }
       - "תחפשי כספומט קרוב"
       - "איזה חנויות יש פה"
+      - "איפה יש חניה"
+      - "איפה יש פה שירותים"
+      - "יש פה מקווה"
+      - text: "איפה יש מסעדה כשרה"
+        params: { what: "מסעדה כשרה" }
+      - text: "מסעדה"
+        params: { what: "מסעדה" }
+      - text: "בית מרקחת"
+        params: { what: "בית מרקחת" }
+      - text: "מסעדות כשרות"
+        params: { what: "מסעדות כשרות" }
+      - text: "תחנת מוניות"
+        params: { what: "תחנת מוניות" }
       - text: "יש מכולת בסביבה?"
         params: { what: "מכולת" }
       - "מה הפיצרייה הכי קרובה אליי"
@@ -240,6 +279,8 @@ tools:
       - "איפה תחנת הדלק הכי קרובה"
       - "מה קורה באזור שלי"
       - "האם יש לי פגישה היום"
+      - "תחנת הדקל"
+      - "תזכיר לי להזמין מקום במסעדה"
       - "איפה יש לי פגישה"
 
   - id: map.nearby_any
@@ -328,17 +369,18 @@ tools:
       he:
         # "מפה" is not optional on purpose: without it "כמה זמן לוקח להכין לזניה" would score high enough to run.
         - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) ((מפה|מכאן) (ל|עד ){destination}|(ל|עד ){destination} (מפה|מכאן)) [{mode}]"
-        - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] [מפה|מכאן] (ל|עד ){destination} [מפה|מכאן] [{mode}]"
-        - "כמה זמן (נוסעים|הולכים) [מפה|מכאן] (ל|עד ){destination} [מפה|מכאן] [{mode}]"
-        - "[עוד|תוך] כמה זמן [נשאר|יש] (להגיע|נסיעה|עד (שנגיע|שאגיע|שמגיעים)) [מפה|מכאן] ל{destination} [{mode}]"
+        - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] [מפה|מכאן|<from_me>] (ל|עד ){destination} [מפה|מכאן|<from_me>] [{mode}]"
+        - "כמה זמן (נוסעים|הולכים) [מפה|מכאן|<from_me>] (ל|עד ){destination} [מפה|מכאן|<from_me>] [{mode}]"
+        - "[עוד|תוך] כמה זמן [נשאר|יש] (להגיע|נסיעה|עד (שנגיע|שאגיע|שמגיעים)) [מפה|מכאן|<from_me>] ל{destination} [{mode}]"
         # "כמה זמן הולכים ברגל לים": the way, before the destination.
-        - "כמה זמן (נוסעים|הולכים) {mode} [מפה|מכאן] (ל|עד ){destination}"
-        - "כמה (דקות|שעות) {mode} [מפה|מכאן] (ל|עד ){destination}"
+        - "כמה זמן (נוסעים|הולכים) {mode} [מפה|מכאן|<from_me>] (ל|עד ){destination}"
+        - "כמה זמן {mode!} [מפה|מכאן|<from_me>] (ל|עד ){destination}"
+        - "כמה (דקות|שעות) {mode} [מפה|מכאן|<from_me>] (ל|עד ){destination}"
         - "[תוך] כמה זמן (מגיע|מגיעה|מגיעים|מגיעות|אגיע|נגיע) ל{destination} [{mode}]"
-        - "(<distance>|<how_far>|<how_many_km>) [יש|זה] [מפה|מכאן] (ל|עד ){destination} [מפה|מכאן]"
-        - "<how_far> [מפה|מכאן] [זה|נמצא|נמצאת] {destination} [מפה|מכאן]"
-        - "כמהזה (רחוק|רחוקה) [מפה|מכאן] (ל|עד ){destination}"
-        - "[האם] יש <congestion> [עכשיו] (בדרך|בנסיעה) ל{destination}"
+        - "(<distance>|<how_far>|<how_many_km>) [יש|זה] [מפה|מכאן|<from_me>] (ל|עד ){destination} [מפה|מכאן|<from_me>]"
+        - "<how_far> [מפה|מכאן|<from_me>] [זה|נמצא|נמצאת] {destination} [מפה|מכאן|<from_me>]"
+        - "כמהזה (רחוק|רחוקה) [מפה|מכאן|<from_me>] (ל|עד ){destination}"
+        - "[האם] יש <congestion> [עכשיו] [בדרך|בנסיעה] ל{destination}"
     examples:
       - text: "כמה דקות ברגל לתחנה"
         params: { destination: "תחנה", mode: w }
@@ -346,6 +388,8 @@ tools:
         params: { destination: "ים", mode: w }
       - text: "כמה זמן לוקח לנסוע לחיפה"
         params: { destination: "חיפה" }
+      - text: "יש פקקים לירושלים"
+        params: { destination: "ירושלים" }
       - text: "כמה זמן נשאר עד שנגיע לאילת"
         params: { destination: "אילת" }
       - text: "כמה זמן להגיע מכאן לשוק"
@@ -370,6 +414,8 @@ tools:
         params: { destination: "חיפה" }
       - text: "מה המרחק לקריית מלאכי"
         params: { destination: "קריית מלאכי" }
+      - text: "כמה רחוקה אילת מהמיקום שלי"
+        params: { destination: "אילת" }
     negatives:
       - "כמה זמן נשאר לשבת"
       - "כמה זמן נשאר לטיימר"
@@ -452,8 +498,8 @@ tools:
 
   - id: map.eta_saved
     kind: action
-    name: { he: "זמן הביתה או לעבודה" }
-    description: { he: "פותח ב-Google Maps את הדרך לכתובת של הבית או העבודה ששמורה בהגדרות, עם זמן הנסיעה: מהמיקום הנוכחי, או ממקום שנאמר (\"הביתה מהעבודה\")." }
+    name: { he: "זמן למקום שמור" }
+    description: { he: "פותח ב-Google Maps את הדרך הביתה, לעבודה או למקום אחר ששמור בהגדרות, עם זמן הנסיעה: מהמיקום הנוכחי, או ממקום שנאמר (\"הביתה מהעבודה\")." }
     params:
       place: { type: enum, list: saved_place, required: true }
       # Where the trip starts, when it is not here: a place saved in the settings, or another one.
@@ -476,13 +522,16 @@ tools:
     confirm: never
     say:
       he: "פתחתי בגוגל מפות את הדרך {p.to}. הזמן והמרחק כתובים שם."
-      he.fail: "צריך לשמור קודם את הכתובת של הבית או העבודה בהגדרות, בקטע \"מקומות\"."
+      he.fail: "צריך לשמור קודם את המקום הזה בהגדרות, בקטע \"מקומות\"."
     sentences:
       he:
         - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (מפה|מכאן) {place} [{mode}]"
         - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (({from}|מ{origin}) {place}|{place} ({from}|מ{origin})) [{mode}]"
         - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin}))) [{mode}]"
         - "כמה זמן (נוסעים|הולכים) [{mode}] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin}))) [{mode}]"
+        # Only of a saved place: "כמה זמן לבשל אורז" is no trip.
+        - "כמה זמן [מפה|מכאן] {place}"
+        - "כמה זמן [נשאר|יש|נשאר לי|נשאר לנו] [לי|לנו] עד {place!}"
         - "(מתי|באיזו שעה|באיזה שעה|תוך כמה זמן|כמה זמן) (אגיע|נגיע|מגיע|מגיעה|מגיעים) {place}"
         - "(<distance>|<how_far>|<how_many_km>) [יש|זה] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin})))"
         - "[האם] יש <congestion> [עכשיו] [בדרך|בנסיעה|בכביש] ({place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin})))"
@@ -494,6 +543,9 @@ tools:
       - text: "כמה זמן נסיעה הביתה"
         params: { place: home }
       - "כמה זמן ייקח לי להגיע למשרד"
+      - "כמה זמן עד הבית"
+      - text: "כמה זמן לסבא וסבתא"
+        params: { place: סבא וסבתא }
       - "מתי אגיע הביתה"
       - "תוך כמה זמן אנחנו מגיעים הביתה"
       - "יש פקקים בדרך לעבודה"
@@ -542,6 +594,7 @@ tools:
         - "(מה|איך) (המצבבכבישים|המצבבדרכים|המצבבכביש) [{road}] [עכשיו|כרגע|היום]"
         - "[האם] כביש {road} (פקוק|עמוס|פתוח|חסום|סגור) [עכשיו|כרגע|היום]"
         - "מה (קורה|המצב) עם (התנועה|הפקקים|העומסים) [עכשיו|כרגע|היום]"
+        - "(איך|מה) (הכבישים|קורה בכבישים) [עכשיו|כרגע|היום]"
         - "(מה|איך) (מצבהתנועה|התנועה|נראית התנועה|העומס) [עכשיו|כרגע|היום] (בכבישים|בדרכים|בכביש [{road}]|על הכביש) [עכשיו|כרגע|היום]"
         - "(מה|איך|מהו) <traffic_word> [הנוכחי|הנוכחית] [עכשיו|כרגע|היום] [בעיר|באזור|בסביבה|בכבישים|בכביש {road}] [עכשיו|כרגע|היום]"
         - "~show [לי|לנו] (<congestion>|<traffic_word>|מפת הפקקים) [(ב|על) (<map_word>|<gmaps>)]"
@@ -586,18 +639,27 @@ tools:
     run:
       steps:
         - { call: contacts.find, as: c, args: { query: "{contact.query}", require: true } }
-        - { call: location.here, as: h }
+        - { call: location.here, as: h, if: "!c.ambiguous" }
         - call: sms.send
           as: m
           args: { number: "{c.phone}", text: "{h.text} https://maps.google.com/?q={h.lat},{h.lon}", name: "{c.name}" }
+          if: "!c.ambiguous"
+        # "לאיזה נועם?": nothing is sent before it is clear to whom.
+        - { call: contacts.find, as: which, if: "c.ambiguous", args: { query: "{contact.query}" } }
     # Where the user is, sent to another person: always a preview first.
     confirm: always
     say:
-      he: "{m.text}"
+      he: "{result.text}"
       he.fail: "לא הצלחתי לשלוח את המיקום. צריך ש-{contact} יהיה באנשי הקשר, ושהמיקום יהיה מופעל בטלפון."
+    rows:
+      each: result.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "לשלוח את המיקום שלי ל-{item.name}" }
     sentences:
       he:
-        - "~send ל{contact} [ב] [<sms_word>] [עם] <my_location>"
+        - "~send ל{contact} [ב] [<sms_word>] [(עם|את)] <my_location>"
         - "~send <my_location> ל{contact} [ב <sms_word>]"
         - "~send <sms_word> ל{contact} עם <my_location>"
         - "~send <sms_word> עם <my_location>"
@@ -677,16 +739,62 @@ tools:
         flags: [NEW_TASK]
     confirm: never
 
+  # The way to a town (after 0.5.0-beta.2). To Jerusalem, and to the winds: compass.prayer and compass.north.
+  - id: map.direction
+    kind: query
+    name: { he: "הכיוון של יישוב" }
+    description: { he: "אומר באיזה כיוון יישוב בארץ, כמה הוא רחוק ולאן לפנות מהמקום שהטלפון פונה אליו, בלי רשת. לירושלים: compass.prayer. הדרך לשם: navigate.to." }
+    params:
+      place: { type: place, required: true, ask: { he: "לאיזה יישוב?" } }
+    requires:
+      builtins: [compass.read]
+    run: { builtin: compass.read, args: { to: "{place.query}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "אין ברשימה שלי יישוב בשם {place}."
+    sentences:
+      he:
+        - "(לאיזה|באיזה|מה|מהו|איזה) [ה]<way!> [(נמצאת|נמצא|של)] {place!}"
+        - "(לאיזה|באיזה|מה|מהו|איזה) [ה]<way!> [מכאן|מפה] ל{place!}"
+        - "[ה]<way!> של {place!}"
+    examples:
+      - text: "באיזה כיוון חיפה"
+        params: { place: "חיפה" }
+      - text: "לאיזה כיוון נמצאת באר שבע"
+        params: { place: "באר שבע" }
+      - text: "מה הכיוון לאילת"
+        params: { place: "אילת" }
+      - "מה הכיוון של טבריה"
+      - "הכיוון של צפת"
+      - "תגידי לי באיזה כיוון נתניה"
+      - "איזה כיוון חברון"
+      - "מהו הכיוון מכאן לאשדוד"
+      - "לאיזה כיוון נמצא בני ברק"
+      - "באיזה כיוון נמצאת רחובות"
+    negatives:
+      - "איפה הצפון"
+      - "באיזה כיוון ירושלים"
+      - "לאיזה כיוון מתפללים"
+      - "תנווט לירושלים"
+      - "איך מגיעים לחיפה"
+
   - id: parking.save
     kind: action
     name: { he: "שמירת מקום החניה" }
     description: { he: "שומר את המיקום הנוכחי כמקום החניה, בפתק \"מיקום החניה\". למצוא אותו אחר כך: parking.find. פרט אחר על החניה (קומה, מספר) הוא פתק רגיל." }
-    params: {}
+    params:
+      # "חניתי בקומה מינוס 3": the title of the note, and kept also where the phone has no location, as under the ground.
+      detail: { type: text, required: false }
     run:
       steps:
-        - { call: location.here, as: h }
+        - { call: location.here, as: h, if: "!detail" }
+        - { call: location.here, as: g, if: "detail", onError: continue }
         # The whole note is the point as a geo: link takes it, "lat,lon(label)". parking.find reads it back as it is.
-        - { call: notes.create, args: { text: "{h.lat},{h.lon}(מיקום החניה)" } }
+        - { call: notes.create, args: { text: "{h.lat},{h.lon}(מיקום החניה)" }, if: "!detail" }
+        - call: notes.create
+          args: { title: "החניה: {detail}", text: "{g.lat},{g.lon}(מיקום החניה)" }
+          if: "detail && g.ok"
+        - { call: notes.create, args: { title: "החניה: {detail}", text: "(מיקום החניה)" }, if: "detail && !g.ok" }
     confirm: never
     say:
       he: "שמרתי את מקום החניה. אפשר לשאול \"איפה חניתי\"."
@@ -699,8 +807,12 @@ tools:
         - "~remind איפה <parked> [<car>]"
         - "(~remember|~save|~write|~mark) [לי|לנו] איפה <car> [חונה|נמצא|נמצאת|עומד|עומדת]"
         - "<parked> [<car>] (פה|כאן)"
+        - "(חניתי|חנינו|החניתי|החנינו) [<car>]"
         - "<car> (חונה|נמצא|נמצאת|עומד|עומדת) (פה|כאן)"
         - "<parked> (פה|כאן) (~remember|~save) [לי] [המקום|המיקום]"
+        - "<parked!> [<car>] [(פה|כאן)] {detail:parking_at!}"
+        - "(~remember|~save|~write|~remind) [לי|לנו] ש<parked!> [<car>] {detail:parking_at!}"
+        - "[(~remember|~save|~write)] [לי|לנו] [ש](<car!>|<parking_spot!>) [חונה|נמצא|נמצאת|עומד|עומדת] {detail:parking_at!}"
     examples:
       - "תזכור איפה חניתי"
       - "תשמור את מקום החניה"
@@ -714,10 +826,16 @@ tools:
       - "תסמני איפה האוטו חונה"
       - "תזכור את מקום החניה שלי"
       - "תזכיר איפה אנחנו חונים"
+      - text: "חניתי בקומה מינוס 3"
+        params: { detail: "בקומה מינוס 3" }
+      - text: "תזכור שחניתי ליד הסופר"
+        params: { detail: "ליד הסופר" }
+      - text: "האוטו בקומה 2"
+        params: { detail: "בקומה 2" }
+      - "תרשמי לי שהחניה בקומה מינוס שתיים"
     negatives:
       - "איפה חניתי"
       - "תזכירו לי איפה חנינו"
-      - "תרשמי לי שהחניה בקומה מינוס שתיים"
       - "תמחק את הפתק על החניה"
       - "איפה החניה הכי קרובה"
       - "תשמור פתק: מספר החניה 42"
@@ -733,10 +851,14 @@ tools:
         # The search falls back to single words, so another note about parking may come first: it is not a point.
         - call: map.point
           args: { point: "{n.items.0.text}" }
-          if: "n.count > 0 && '(מיקום החניה)' in n.items.0.text"
+          if: "n.count > 0 && ',' in n.items.0.text && '(מיקום החניה)' in n.items.0.text"
+        # Kept with no location: what was said of it is all there is.
+        - call: notes.search
+          args: { query: "(מיקום החניה)" }
+          if: "n.count > 0 && n.items.0.title && n.items.0.text == '(מיקום החניה)'"
     confirm: never
     say:
-      he: "פתחתי במפה את מקום החניה."
+      he: "{n.items.0.title|default:פתחתי במפה את מקום החניה}."
       he.fail: "לא מצאתי מקום חניה שמור. כשחונים אפשר לומר \"תזכור איפה חניתי\"."
     sentences:
       he:
@@ -747,6 +869,10 @@ tools:
         - "(~show|~tell) [לי|לנו] איפה (<parked>|<car>) [נמצא|נמצאת|חונה] [(ב|על) <map_word>]"
         - "~remind (לי|לנו) איפה (<parked>|<car>) [נמצא|נמצאת|חונה]"
         - "(~navigate|~bring|תחזיר|תחזירי|תחזירו|החזר|להחזיר) [אותי|אותנו] (ל|אל) <to_car>"
+        - "(~navigate|~bring|תחזיר|תחזירי|תחזירו|החזר|להחזיר) [אותי|אותנו] (ל|אל )(מקום|המקום) (שבו|איפה|ש) <parked!>"
+        - "[~navigate|~bring] [אותי|אותנו] (ל|אל )(מקום|המקום) <the_parking!> [שלי|שלנו]"
+        - "כמה (רחוק|רחוקה|זמן הליכה|זמן ללכת|הליכה) [יש] [עד] (ל|אל )<to_car!>"
+        - "כמה (רחוק|רחוקה) <car!>"
         - "איך (חוזרים|מגיעים|אני חוזר|אני חוזרת|אני מגיע|אני מגיעה) (ל|אל) <to_car>"
     examples:
       - "איפה חניתי"
@@ -754,6 +880,9 @@ tools:
       - "איפה השארתי את הרכב"
       - "תראה לי איפה חניתי"
       - "תנווט לאוטו"
+      - "תנווטו למקום שבו חניתי"
+      - "תנווט למקום החניה"
+      - "כמה זמן הליכה לרכב"
       - "תחזירי אותי לרכב"
       - "תמצא את האוטו שלי"
       - "איפה חנינו"
@@ -954,6 +1083,98 @@ tools:
       - "תנווט לחיפה בתחבורה ציבורית"
       - "תכבה את הוויפי"
 
+  # A stop on the way. Only the newer link has stops; Google Maps then needs a network, as for any new route.
+  - id: navigate.via
+    kind: action
+    name: { he: "ניווט עם עצירה בדרך" }
+    description: { he: "מתחיל ניווט ב-Google Maps ליעד, דרך מקום אחר ('תנווטו לחיפה דרך חדרה'). הביתה או לעבודה: navigate.via_saved." }
+    params:
+      destination: { type: place, required: true, ask: { he: "לאן לנווט?" } }
+      stop: { type: place, required: true, ask: { he: "איפה לעצור בדרך?" } }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://www.google.com/maps/dir/?api=1&destination={destination.query|url}&waypoints={stop.query|url}&travelmode=driving&dir_action=navigate"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי בגוגל מפות ניווט ל{destination}, עם עצירה: {stop}."
+      he.fail: "לא הצלחתי לפתוח את גוגל מפות."
+    sentences:
+      he:
+        - "(~navigate|~bring|~drive) [אותי|אותנו] ל{destination!} [אבל] <on_the_way!> {stop!}"
+        - "(~navigate|~bring|~drive) [אותי|אותנו] ל{destination!} [אבל] <stopping!> (ב|אצל |ליד ){stop!}"
+        - "(~navigate|~bring|~drive) [אותי|אותנו] <stopping!> ב{stop!} ל{destination!}"
+        - "(ניווט|מסלול|איך מגיעים|איך נוסעים) ל{destination!} <on_the_way!> {stop!}"
+        - "(ניווט|מסלול) ל{destination!} <stopping!> ב{stop!}"
+    examples:
+      - text: "תנווטו לחיפה דרך חדרה"
+        params: { destination: "חיפה", stop: "חדרה" }
+      - text: "תנווט לירושלים עם עצירה בלטרון"
+        params: { destination: "ירושלים", stop: "לטרון" }
+      - text: "קחי אותי לאילת דרך מצפה רמון"
+        params: { destination: "אילת", stop: "מצפה רמון" }
+      - "ניווט לטבריה דרך עפולה"
+      - "תנווטי לנתניה ותעצרי בדרך בהרצליה"
+      - "סע לצפת דרך כרמיאל"
+      - "איך מגיעים לבאר שבע דרך קריית גת"
+      - "תנווט עם עצירה בחדרה לחיפה"
+      - "לנווט לאשדוד עם עצירה ביבנה"
+      - "קח אותנו לערד דרך להבים"
+    negatives:
+      - "תנווט לחיפה"
+      - "תנווט לחיפה דרך וויז"
+      - "סע לתל אביב דרך גוגל"
+      - "תנווט לחיפה בלי כבישי אגרה"
+      - "תנווט לדרך השלום"
+
+  - id: navigate.via_saved
+    kind: action
+    name: { he: "ניווט למקום שמור עם עצירה" }
+    description: { he: "מתחיל ניווט ב-Google Maps הביתה, לעבודה או למקום אחר ששמור בהגדרות, עם עצירה בדרך ('קחו אותי הביתה דרך הסופר')." }
+    params:
+      place: { type: enum, list: saved_place, required: true }
+      stop: { type: place, required: true, ask: { he: "איפה לעצור בדרך?" } }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      steps:
+        - { call: places.saved, as: p, args: { place: "{place}" } }
+        - { call: navigate.via, args: { destination: "{p.address}", stop: "{stop.query}" } }
+    confirm: never
+    say:
+      he: "פתחתי בגוגל מפות ניווט {p.to}, עם עצירה: {stop}."
+      he.fail: "כדי לנווט הביתה או לעבודה עם עצירה צריך לשמור את הכתובת בהגדרות, בקטע \"מקומות\"."
+    sentences:
+      he:
+        - "(~navigate|~bring|~drive) [אותי|אותנו] {place!} [אבל] <on_the_way!> {stop!}"
+        - "(~navigate|~bring|~drive) [אותי|אותנו] {place!} [אבל] <stopping!> (ב|אצל |ליד ){stop!}"
+        - "(ניווט|מסלול) {place!} (<on_the_way!> |<stopping!> ב){stop!}"
+    examples:
+      - text: "קח אותי הביתה דרך הסופר"
+        params: { place: home, stop: "הסופר" }
+      - text: "תנווטו לעבודה עם עצירה בתחנת דלק"
+        params: { place: work, stop: "תחנת דלק" }
+      - text: "תנווטי הביתה דרך רמת גן"
+        params: { place: home, stop: "רמת גן" }
+      - "סעי הביתה דרך הגן"
+      - "תנווט הביתה ותעצור בדרך בסופר"
+      - "ניווט לעבודה דרך הדואר"
+      - "קחו אותנו הביתה עם עצירה במכולת"
+      - "לנווט הביתה דרך חולון"
+      - "תנווטו למשרד דרך הבנק"
+      - "תוביל אותי הביתה דרך בית המרקחת"
+    negatives:
+      - "תנווט הביתה"
+      - "תנווט הביתה דרך וויז"
+      - "סע הביתה דרך ווייז"
+      - "נווט הביתה דרך גוגל מפס"
+      - "קח אותי הביתה באוטובוס"
+      - "תנווט הביתה בלי כבישי אגרה"
+
   - id: track.start
     kind: action
     name: { he: "הקלטת מסלול" }
@@ -993,6 +1214,7 @@ tools:
       - "תקליט"
       - "תתחיל הקלטה"
       - "תפסיק להקליט את המסלול"
+      - "גמרנו לטייל תעצרו את הקלטת המסלול"
       - "תעשה לי מסלול לאילת"
 
   - id: track.stop
@@ -1013,7 +1235,7 @@ tools:
       he.fail: "לא הצלחתי לפתוח את OsmAnd."
     sentences:
       he:
-        - "(~stop|~finish|תסיים|תסיימי|תסיימו|סיים|סיימי|לסיים) [לי|לנו] (להקליט|ההקלטה של|הקלטת) <track>"
+        - "[(סיימתי|סיימנו|גמרתי|גמרנו|הגעתי|הגענו) [(ללכת|לטייל|לרכב|לרוץ|לסוף)]] (~stop|~finish|תסיים|תסיימי|תסיימו|סיים|סיימי|לסיים) [לי|לנו] (להקליט|ההקלטה של|הקלטת) <track>"
     examples:
       - "תפסיק להקליט את המסלול"
       - "תעצרי את הקלטת המסלול"

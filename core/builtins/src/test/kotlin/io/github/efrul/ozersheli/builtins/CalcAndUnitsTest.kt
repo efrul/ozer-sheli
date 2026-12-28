@@ -19,6 +19,26 @@ class CalcAndUnitsTest {
         CalcEvaluate().invoke(mapOf("expression" to expression), context)
 
     @Test
+    fun `a percent that is added or taken is of the number before it`() = runTest {
+        val calculator = Calculator()
+        assertEquals(204.0, calculator.evaluate("240 פחות 15 אחוז"))
+        assertEquals(118.0, calculator.evaluate("100 ועוד 18%"), 1e-9)
+        assertEquals(95.0, calculator.evaluate("100 פחות 10 אחוז ועוד 5"))
+        // Still a part of the other number.
+        assertEquals(124.0, calculator.evaluate("100 ועוד 10 אחוז מ-240"))
+        assertEquals(0.8, calculator.evaluate("8 כפול 10 אחוז"), 1e-9)
+    }
+
+    @Test
+    fun `a temperature below zero`() = runTest {
+        val cold = mapOf("value" to -40, "from" to "c", "to" to "f")
+        assertEquals(
+            "-40 מעלות פרנהייט",
+            ConvertUnit().invoke(cold, BuiltinContext(LocalDateTime.of(2026, 12, 28, 10, 0))).data["text"],
+        )
+    }
+
+    @Test
     fun `spoken arithmetic`() {
         assertEquals(60.0, calculator.evaluate("15 כפול 4"))
         assertEquals(7.0, calculator.evaluate("שלוש ועוד ארבע"))
@@ -75,7 +95,11 @@ class CalcAndUnitsTest {
         assertEquals("2.5", calc("5 חלקי 2").data["text"])
 
         val percent = CalcPercent().invoke(mapOf("percent" to 15L, "of" to 240L), context)
-        assertEquals(mapOf("value" to 36L, "text" to "36"), percent.data)
+        assertEquals(mapOf("value" to 36L, "text" to "36", "said" to "15%"), percent.data)
+        // "כמה זה חצי מ-90" is half of it, and not half a percent.
+        val half = CalcPercent().invoke(mapOf("percent" to "", "part" to "half", "of" to 90), context)
+        assertEquals(mapOf("value" to 45L, "text" to "45", "said" to "חצי"), half.data)
+        assertEquals("200", CalcPercent().invoke(mapOf("part" to "third", "of" to 600), context).data["text"])
         val words = CalcPercent().invoke(mapOf("percent" to "עשרים", "of" to "80"), context)
         assertEquals("16", words.data["text"])
         assertEquals("12.5", CalcPercent().invoke(mapOf("percent" to 12.5, "of" to 100), context).data["text"])
@@ -114,6 +138,8 @@ class CalcAndUnitsTest {
         assertEquals("37 מעלות צלזיוס", convert(98.6, "°F", "°C").data["text"])
         assertEquals("273.15 קלווין", convert(0, "C", "kelvin").data["text"])
         assertEquals("2.2 פאונד", convert(1, "קילו", "פאונד").data["text"])
+        assertEquals("3000 מטרים רבועים", convert(3, "דונם", "מ\"ר").data["text"])
+        assertEquals("168 שעות", convert(1, "week", "h").data["text"])
         assertEquals("90 דקות", convert(1.5, "שעות", "דקות").data["text"])
         assertEquals("1 שנה", convert(365.2425, "ימים", "שנים").data["text"])
         assertEquals(30.48, convert(1, "רגל", "ס\"מ").data["value"])
@@ -122,7 +148,7 @@ class CalcAndUnitsTest {
         val mixed = convert(1, "ק\"ג", "ליטר")
         assertFalse(mixed.ok)
         assertTrue(mixed.error!!.contains("cannot convert"))
-        assertFalse(convert(1, "פרסה", "מטר").ok)
+        assertFalse(convert(1, "שליש", "מטר").ok)
     }
 
     @Test
@@ -142,5 +168,32 @@ class CalcAndUnitsTest {
         assertEquals(596L, gematria("\"ירושלים\"").data["value"])
         assertEquals(236L, gematria("ברוך הבא").data["value"])
         assertFalse(gematria("abc").ok)
+    }
+
+    @Test
+    fun `the measures of the Sages are told by each opinion`() = runTest {
+        suspend fun text(value: Any, from: String, to: String? = null) =
+            ConvertUnit().invoke(mapOf("value" to value, "from" to from, "to" to to), context).data["text"]
+
+        assertEquals(
+            "48 סנטימטרים לפי ר׳ חיים נאה, 54 סנטימטרים לפי ר׳ משה פיינשטיין ו-57.6 סנטימטרים לפי החזון איש",
+            text(1, "אמה"),
+        )
+        assertEquals("86.4 מיליליטר לפי ר׳ חיים נאה ו-149.3 מיליליטר לפי החזון איש", text(1, "רביעית"))
+        assertEquals("28.8 מיליליטר לפי ר׳ חיים נאה ו-49.8 מיליליטר לפי החזון איש", text(1, "כזית", "מ\"ל"))
+        assertEquals("331.8 ליטר לפי ר׳ חיים נאה ו-573.3 ליטר לפי החזון איש", text(40, "סאה"))
+        assertEquals(
+            "960 מטרים לפי ר׳ חיים נאה, 1079.5 מטרים לפי ר׳ משה פיינשטיין ו-1152 מטרים לפי החזון איש",
+            text(1, "mil"),
+        )
+        assertEquals(
+            "2.08 אמות לפי ר׳ חיים נאה, 1.85 אמות לפי ר׳ משה פיינשטיין ו-1.74 אמות לפי החזון איש",
+            text(1, "מטר", "אמות"),
+        )
+        // Between themselves they have one ratio, and "מיל" beside a unit of today is a mile.
+        assertEquals("6 טפחים", text(1, "אמה", "טפחים"))
+        assertEquals("1.61 קילומטרים", text(1, "מיל", "קילומטר"))
+        assertFalse(ConvertUnit().invoke(mapOf("value" to 1, "from" to "מטר"), context).ok)
+        assertFalse(ConvertUnit().invoke(mapOf("value" to 1, "from" to "אמה", "to" to "ליטר"), context).ok)
     }
 }

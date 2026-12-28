@@ -2,10 +2,12 @@
 
 package io.github.efrul.ozersheli.ui.calendar
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -25,14 +27,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.HebrewYearly
@@ -53,14 +54,18 @@ import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.AlertPanel
 import io.github.efrul.ozersheli.ui.common.AlertStylePanel
 import io.github.efrul.ozersheli.ui.common.AlertStyleRow
+import io.github.efrul.ozersheli.ui.common.BarTitle
 import io.github.efrul.ozersheli.ui.common.FreeLine
 import io.github.efrul.ozersheli.ui.common.FreeTitleField
 import io.github.efrul.ozersheli.ui.common.HoursDialog
+import io.github.efrul.ozersheli.ui.common.LeaveDialog
 import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
 import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
 import io.github.efrul.ozersheli.ui.common.alertText
 import io.github.efrul.ozersheli.ui.common.dayAlertText
 import io.github.efrul.ozersheli.ui.common.typingArea
+import io.github.efrul.ozersheli.ui.navigation.rememberLinkWaits
+import java.io.Serializable
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -83,7 +88,7 @@ data class EventContext(
  * of a new one may say the rest too, typed or dictated ([line]), and [draft] is then with what it said. By a Hebrew date the
  * Gregorian day shows at once, with how long until it, and a time after sunset says that the Hebrew date has already
  * turned. A date not in every year (Adar, the 30th of a short month) asks once, when it is saved, what happens in other
- * years.
+ * years. Leaving it when it is [changed] asks first, also for a screen that is opened from outside.
  */
 @Composable
 fun EventScreen(
@@ -94,39 +99,66 @@ fun EventScreen(
     onDelete: (() -> Unit)?,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    changed: Boolean = false,
     line: FreeLine = FreeLine(draft.title),
 ) {
-    var question by remember { mutableStateOf<RuleQuestion?>(null) }
-    var picking by remember { mutableStateOf<Picking?>(null) }
+    var question by rememberSaveable { mutableStateOf<RuleQuestion?>(null) }
+    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
     // The alert being chosen: one that is there, or a new one (null).
-    var alerting by remember { mutableStateOf<Alerting?>(null) }
+    var alerting by rememberSaveable { mutableStateOf<Alerting?>(null) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    val complete = draft.title.isNotBlank()
+    val save: () -> Unit = {
+        val asked = questionFor(draft)
+        when {
+            asked != null -> question = asked
+            keepsRule(draft) -> onSave(draft)
+            else -> onSave(draft.copy(rule = ruleFor(draft)))
+        }
+    }
+    val forgetLink = rememberLinkWaits(changed) { leaving = true }
+    val close: () -> Unit = {
+        forgetLink()
+        if (changed) leaving = true else onClose()
+    }
+    BackHandler(enabled = changed, onBack = close)
+    if (leaving) {
+        LeaveDialog(
+            title = stringResource(R.string.event_leave_title),
+            onSave = {
+                leaving = false
+                save()
+            },
+            onDiscard = {
+                leaving = false
+                onClose()
+            },
+            onDismiss = {
+                leaving = false
+                forgetLink()
+            },
+            canSave = complete,
+        )
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
+                    BarTitle(
                         stringResource(if (draft.id == 0L) R.string.event_new else R.string.event_edit),
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp),
-                        maxLines = 1,
+                        crowded = onDelete != null,
                     )
                 },
                 expandedHeight = TOP_BAR_HEIGHT,
-                navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.event_close), onClose) },
+                navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.event_close), close) },
                 actions = {
                     if (onDelete != null) {
                         ActionIcon(OzerIcons.Delete, stringResource(R.string.event_delete), onDelete)
                     }
                     Button(
-                        onClick = {
-                            val asked = questionFor(draft)
-                            when {
-                                asked != null -> question = asked
-                                keepsRule(draft) -> onSave(draft)
-                                else -> onSave(draft.copy(rule = ruleFor(draft)))
-                            }
-                        },
-                        enabled = draft.title.isNotBlank(),
+                        onClick = save,
+                        enabled = complete,
                         modifier = Modifier.padding(end = OzerTheme.spacing.item),
                     ) { Text(stringResource(R.string.event_save)) }
                 },
@@ -137,6 +169,7 @@ fun EventScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .imePadding()
                 .typingArea(),
             contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
@@ -263,7 +296,11 @@ fun EventScreen(
         )
     }
     question?.let { asked ->
-        RuleDialog(asked, onDismiss = { question = null }) { rule ->
+        val stay = {
+            question = null
+            forgetLink()
+        }
+        RuleDialog(asked, onDismiss = stay) { rule ->
             question = null
             onSave(draft.copy(rule = rule))
         }
@@ -273,7 +310,7 @@ fun EventScreen(
 private enum class Picking { DATE, START, END, STYLE }
 
 /** The alert whose time is being chosen: [old] is the one that changes, or null for one more. */
-private data class Alerting(val old: Int?)
+private data class Alerting(val old: Int?) : Serializable
 
 /** The date in both calendars and how long until it, and the hours, or the whole day. */
 @Composable
@@ -440,4 +477,14 @@ private fun RuleDialog(question: RuleQuestion, onDismiss: () -> Unit, onRule: (S
     )
 }
 
-private val REPEATS = listOf("NONE", "DAILY", "WEEKLY", "MONTHLY", "HEBREW_YEARLY", "YEARLY")
+private val REPEATS = listOf(
+    "NONE",
+    "DAILY",
+    "WEEKLY",
+    "MONTHLY",
+    "MONTH_END",
+    "HEBREW_MONTHLY",
+    "HEBREW_MONTH_END",
+    "HEBREW_YEARLY",
+    "YEARLY",
+)

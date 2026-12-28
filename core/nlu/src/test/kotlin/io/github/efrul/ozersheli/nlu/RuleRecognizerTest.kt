@@ -355,6 +355,19 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `a skipped word that may make it another request is told`() {
+        fun strange(text: String) = recognizer.recognize(text, context).first { it.toolId == "torch.set" }.strange
+        assertEquals(listOf("בצימר"), strange("תדליק את הפנס בצימר"))
+        // The lexicon knows it only as no misspelling of "מטבע".
+        assertEquals(listOf("במטבח"), strange("תדליק את הפנס במטבח"))
+        assertEquals(listOf("עובד"), strange("הפנס לא עובד"))
+        assertEquals(listOf("תבטל"), strange("תבטל את הפנס"))
+        assertEquals(emptyList<String>(), strange("תדליק את הפנס"))
+        // A word of other requests, which says nothing here.
+        assertEquals(emptyList<String>(), strange("תדליק את הפנס השעה"))
+    }
+
+    @Test
     fun `days that a tool does not take are told, as one thing however many words say them`() {
         val requests = mapOf(
             "תכוון שעון מעורר לשבע בימים ראשון עד חמישי" to "בימים ראשון עד חמישי",
@@ -382,6 +395,19 @@ class RuleRecognizerTest {
         assertEquals("06:00" to "08:00", range("בין שש לשמונה בבוקר"))
         assertEquals("22:00" to "00:00", range("בין עשר לשתים עשרה בלילה"))
         assertEquals("09:00" to "17:00", range("בין 9 ל-17"))
+    }
+
+    @Test
+    fun `the end of a range is the first such hour after its start`() {
+        fun range(text: String): Pair<String, String> {
+            val top = recognizer.recognize(text, context.copy(kinds = setOf(IntentKind.CONDITION))).first()
+            return render(top.params.getValue("from")) to render(top.params.getValue("to"))
+        }
+        assertEquals("23:00" to "07:00", range("בין אחת עשרה בלילה לשבע"))
+        assertEquals("23:00" to "07:00", range("בין 23:00 ל-7:00"))
+        assertEquals("09:00" to "17:00", range("בין תשע בבוקר לחמש"))
+        assertEquals("08:00" to "10:00", range("בין שמונה בבוקר לעשר"))
+        assertEquals("00:00" to "06:00", range("בין שתים עשרה בלילה לשש"))
     }
 
     @Test

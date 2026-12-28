@@ -1,10 +1,12 @@
 package io.github.efrul.ozersheli.automations
 
 import android.app.Application
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.model.AutomationOptions
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
@@ -18,6 +20,7 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.FireOutcome
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.engine.LaunchResult
+import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.ResolvedIntent
@@ -63,6 +66,7 @@ class AutomationEndTest {
     private var torchWorks = true
 
     private lateinit var app: Process
+    private val alarms = Alarms()
 
     private val connected = mapOf("watch" to "headphones", "state" to "connected")
     private val disconnected = mapOf("watch" to "headphones", "state" to "disconnected")
@@ -91,6 +95,27 @@ class AutomationEndTest {
         assertNull("a time has no end", app.manager.end(PlanJson.parse(daily.plan)))
         val unplugged = app.confirm("כשאני מנתק אוזניות תדליק את הפנס")
         assertNull("disconnecting has no end", app.manager.end(PlanJson.parse(unplugged.plan)))
+    }
+
+    @Test
+    fun `what is asked for a while goes back when the time is over, also after the process was killed`() = runTest {
+        val request = Request("תדליק את הפנס ואחרי עשרים דקות תחזיר", now = now)
+        val done = app.engine.handle(request) as Response.Done
+        assertTrue(done.say, done.say.endsWith("בעוד 20 דקות הכול יחזור למה שהיה."))
+        assertTrue(torchOn)
+        val (id, at) = alarms.set.entries.single()
+        assertEquals(clock.instant().plusSeconds(1200), at)
+        app.db.close()
+        app = Process()
+        app.clock.now = at
+        assertEquals(FireOutcome.RAN, app.manager.fire(id)?.outcome)
+        assertFalse("the torch is back off", torchOn)
+
+        // "ביטול" puts it back at once, and nothing waits.
+        app.engine.handle(request)
+        app.engine.undo()
+        assertFalse(torchOn)
+        assertTrue(alarms.set.toString(), alarms.set.keys.none { it != id })
     }
 
     @Test
@@ -175,6 +200,149 @@ class AutomationEndTest {
         assertTrue(torchOn)
     }
 
+    @Test
+    fun `all of Shabbat puts back what it changed, and an hour before it does not`() {
+        fun end(tool: String) = AutomationManager.byDefault(PlanCall(tool)).onEnd
+        assertEquals(SavedAutomation.END_RESTORE, end("trigger.shabbat.during"))
+        assertEquals(SavedAutomation.END_KEEP, end("trigger.shabbat.before"))
+    }
+
+    @Test
+    fun `an automation that lasts until an hour puts back at an alarm of its own`() = runTest {
+        val saved = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
+        assertEquals("it was asked for", SavedAutomation.END_RESTORE, saved.onEnd)
+        assertEquals("ב-17:00", app.manager.end(PlanJson.parse(saved.plan))?.text)
+        val nine = Instant.parse("2026-12-16T07:00:00Z")
+        val five = Instant.parse("2026-12-16T15:00:00Z")
+        app.clock.now = nine
+        assertEquals(FireOutcome.RAN, app.manager.fire(saved.id, armedAt = nine)?.outcome)
+        assertTrue(torchOn)
+        val alarm = AutomationManager.END_ALARM + saved.id
+        assertEquals(five, alarms.set[alarm])
+
+        // The phone was off when it ended: the alarm is set again, in the past, and comes at once.
+        app.db.close()
+        alarms.set.clear()
+        app = Process()
+        app.clock.now = five.plusSeconds(600)
+        app.manager.restoreAlarms()
+        assertEquals(five, alarms.set[alarm])
+        assertEquals(FireOutcome.RESTORED, app.manager.fire(alarm, armedAt = five)?.outcome)
+        assertFalse(torchOn)
+        assertNull("only once", app.manager.fire(alarm, armedAt = five))
+    }
+
+    @Test
+    fun `an end that was never heard puts back at the next one what was there before the first run`() = runTest {
+        val saved = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
+        val nine = Instant.parse("2026-12-16T07:00:00Z")
+        app.clock.now = nine
+        app.manager.fire(saved.id, armedAt = nine)
+        val tomorrow = nine.plusSeconds(24 * 3600)
+        app.clock.now = tomorrow
+        app.manager.fire(saved.id, armedAt = tomorrow)
+        val alarm = AutomationManager.END_ALARM + saved.id
+        assertEquals(Instant.parse("2026-12-17T15:00:00Z"), alarms.set[alarm])
+        assertTrue(app.repository.restores(saved.id).single().previous.contains("\"off\""))
+        // Too early for it: it waits on.
+        assertNull(app.manager.fire(alarm))
+        assertTrue(torchOn)
+        app.manager.delete(saved.id)
+        assertFalse(alarm in alarms.set)
+    }
+
+    @Test
+    fun `a time that begins during another one and lasts longer puts back at its own end`() = runTest {
+        val saved = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
+        val nine = Instant.parse("2026-12-16T07:00:00Z")
+        app.clock.now = nine
+        app.manager.fire(saved.id, armedAt = nine)
+        // As a second meeting in the calendar does: from 16:00 to 18:00.
+        val four = Instant.parse("2026-12-16T14:00:00Z")
+        val answer = """{"end":{"at":"2026-12-16T18:00+02:00","text":"ב-18:00"}}"""
+        app.repository.armed(saved.id, Arming(four.toEpochMilli(), "ב-16:00", answer))
+        app.clock.now = four
+        assertEquals(FireOutcome.RAN, app.manager.fire(saved.id, armedAt = four)?.outcome)
+        val alarm = AutomationManager.END_ALARM + saved.id
+        val six = Instant.parse("2026-12-16T16:00:00Z")
+        assertEquals(six, alarms.set[alarm])
+        assertTrue(app.repository.restores(saved.id).single().previous.contains("\"off\""))
+
+        app.clock.now = Instant.parse("2026-12-16T15:00:00Z")
+        assertNull("the first one ended, and the second goes on", app.manager.fire(alarm))
+        assertTrue(torchOn)
+        app.clock.now = six
+        assertEquals(FireOutcome.RESTORED, app.manager.fire(alarm)?.outcome)
+        assertFalse(torchOn)
+    }
+
+    @Test
+    fun `back to back, the end of the first and the second go in a row, and either order is right`() = runTest {
+        val saved = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
+        val alarm = AutomationManager.END_ALARM + saved.id
+        assertEquals(WorkAutomationQueue.workOf(saved.id), WorkAutomationQueue.workOf(alarm))
+
+        val nine = Instant.parse("2026-12-16T07:00:00Z")
+        val five = Instant.parse("2026-12-16T15:00:00Z")
+        val six = Instant.parse("2026-12-16T16:00:00Z")
+        val seven = Instant.parse("2026-12-16T17:00:00Z")
+        suspend fun begin(at: Instant, answer: String) {
+            app.repository.armed(saved.id, Arming(at.toEpochMilli(), "עכשיו", answer))
+            assertEquals(FireOutcome.RAN, app.manager.fire(saved.id, armedAt = at)?.outcome)
+        }
+        app.clock.now = nine
+        app.manager.fire(saved.id, armedAt = nine)
+
+        // The next one begins, and then comes the end of the one before.
+        app.clock.now = five
+        begin(five, """{"end":{"at":"2026-12-16T18:00+02:00","text":"ב-18:00"}}""")
+        assertNull(app.manager.fire(alarm, armedAt = five))
+        assertTrue(torchOn)
+
+        // The other way around.
+        app.clock.now = six
+        assertEquals(FireOutcome.RESTORED, app.manager.fire(alarm, armedAt = six)?.outcome)
+        begin(six, """{"end":{"at":"2026-12-16T19:00+02:00","text":"ב-19:00"}}""")
+        assertTrue(torchOn)
+        assertEquals(seven, alarms.set[alarm])
+        assertTrue(app.repository.restores(saved.id).single().previous.contains("\"off\""))
+    }
+
+    @Test
+    fun `the end of one leaves what another holds, and the last of them puts it back`() = runTest {
+        val headphones = app.confirm("כשאני מחבר אוזניות תדליק את הפנס")
+        app.manager.setOnEnd(headphones.id, SavedAutomation.END_RESTORE)
+        val daily = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
+        app.manager.fire(headphones.id, event = connected)
+        val nine = Instant.parse("2026-12-16T07:00:00Z")
+        app.clock.now = nine
+        assertEquals(FireOutcome.RAN, app.manager.fire(daily.id, armedAt = nine)?.outcome)
+
+        assertNull(app.manager.fire(headphones.id, event = disconnected))
+        assertTrue("it is on until five", torchOn)
+        val five = Instant.parse("2026-12-16T15:00:00Z")
+        app.clock.now = five
+        assertEquals(
+            FireOutcome.RESTORED,
+            app.manager.fire(AutomationManager.END_ALARM + daily.id, armedAt = five)?.outcome,
+        )
+        assertFalse("as it was before the first of them", torchOn)
+    }
+
+    @Test
+    fun `deleting it before its end puts back at once what it changed`() = runTest {
+        val saved = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
+        val nine = Instant.parse("2026-12-16T07:00:00Z")
+        app.clock.now = nine
+        app.manager.fire(saved.id, armedAt = nine)
+        assertTrue(torchOn)
+        app.manager.delete(saved.id)
+        assertFalse(torchOn)
+        assertNull(app.repository.get(saved.id))
+        assertTrue(app.repository.restoreEnds().isEmpty())
+        assertFalse(AutomationManager.END_ALARM + saved.id in alarms.set)
+    }
+
     /** One run of the app: the database, the automations and the engine, as a new process builds them. */
     private inner class Process {
         val db = OzerDatabase.create(context)
@@ -186,15 +354,16 @@ class AutomationEndTest {
             repository = repository,
             runner = { engine.automations() },
             paused = { false },
-            alarms = NoAlarms,
+            alarms = alarms,
             notifier = { _, run -> notified += run },
             clock = clock,
+            laters = PrefsLaterRuns(context.getSharedPreferences("later_end_test", Context.MODE_PRIVATE)),
         )
 
         init {
             val store = PackStore(File(folder.root, "imported"))
             engine = EngineFactory(context.assets, store)
-                .create(listOf(Torch()), NoLauncher, AllCapabilities, clock, automations = manager)
+                .create(listOf(Torch()), NoLauncher, AllCapabilities, clock, automations = manager, later = manager)
         }
 
         /** Says [text], confirms the automation the assistant offers, and returns it as it was saved. */
@@ -244,10 +413,16 @@ class AutomationEndTest {
         override suspend fun runNow(id: String) = Unit
     }
 
-    private object NoAlarms : AutomationAlarms {
-        override fun set(id: String, at: Instant) = Unit
+    private class Alarms : AutomationAlarms {
+        val set = mutableMapOf<String, Instant>()
 
-        override fun cancel(id: String) = Unit
+        override fun set(id: String, at: Instant) {
+            set[id] = at
+        }
+
+        override fun cancel(id: String) {
+            set -= id
+        }
     }
 
     private object NoLauncher : IntentLauncher {

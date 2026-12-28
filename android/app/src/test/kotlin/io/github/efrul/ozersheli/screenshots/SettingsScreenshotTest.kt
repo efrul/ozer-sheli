@@ -26,6 +26,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.backup.Backup
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
@@ -33,9 +34,11 @@ import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.engine.ChoiceStore
+import io.github.efrul.ozersheli.nlu.HeardFix
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.VoiceOutput
+import io.github.efrul.ozersheli.ui.backup.RestoreDialog
 import io.github.efrul.ozersheli.ui.settings.DefaultAppChoice
 import io.github.efrul.ozersheli.ui.settings.DefaultAppKind
 import io.github.efrul.ozersheli.ui.settings.DefaultAppOption
@@ -43,6 +46,8 @@ import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.ui.settings.SettingsUiState
+import io.github.efrul.ozersheli.ui.settings.WikiDownload
+import io.github.efrul.ozersheli.wiki.WikiFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -51,6 +56,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Settings (docs/design/screens.md §12): the topics, and the pages of speech, defaults, privacy and about.
@@ -144,6 +151,28 @@ class SettingsScreenshotTest {
      * "תשובה בקול" only with chosen devices (U29): wired headphones and the paired Bluetooth devices, each chosen by the
      * whole row, and "יש חיבור עכשיו" under the one connected now.
      */
+    @Test
+    fun `words that are heard wrong`() {
+        var fixes by mutableStateOf(listOf(HeardFix("נועה", "נועם"), HeardFix("מוביט אוס", "מוביטוס")))
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(loaded = true, hearing = fixes),
+                actions = SettingsActions(
+                    onHearing = { before, after -> fixes = listOfNotNull(after) + (fixes - setOfNotNull(before)) },
+                ),
+                onBack = {},
+                initialTopic = SettingsTopic.HEARING,
+            )
+        }
+        compose.captureRoot("settings_hearing")
+        compose.onNodeWithText("מוביטוס").performClick()
+        compose.onNodeWithText("מוביט אוס").performTextReplacement("מובי טוס")
+        compose.onNodeWithText("שמירה").performClick()
+        assertEquals(HeardFix("מובי טוס", "מוביטוס"), fixes.first())
+        compose.onNodeWithText("הוספת תיקון").performClick()
+        compose.onNodeWithText("שמירה").assertIsNotEnabled()
+    }
+
     @Test
     fun settingsVoiceDevices() {
         val chosen = mutableListOf<Pair<String, Boolean>>()
@@ -378,6 +407,56 @@ class SettingsScreenshotTest {
         assertEquals(24 * 60, calendar.alert)
     }
 
+    /** "ויקיפדיה בלי רשת": the page before a file was picked, and with one, after another that does not open was picked. */
+    @Test
+    fun settingsWiki() {
+        var file by mutableStateOf<WikiFile>(WikiFile.None)
+        var refused by mutableStateOf<WikiFile?>(null)
+        val downloads = mutableListOf<WikiDownload>()
+        var picked = 0
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(
+                    loaded = true,
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    wiki = file,
+                    wikiRefused = refused,
+                ),
+                actions = SettingsActions(
+                    onPickWiki = { picked++ },
+                    onForgetWiki = { file = WikiFile.None },
+                    onDownloadWiki = downloads::add,
+                ),
+                onBack = {},
+            )
+        }
+        compose.onNodeWithText("ויקיפדיה בלי רשת").performClick()
+        compose.captureRoot("settings_wiki_none")
+        compose.onNodeWithText("בחירת קובץ").performClick()
+        assertEquals(1, picked)
+        compose.onNodeWithText("כל הערכים, הפתיח בלבד").performClick()
+        assertEquals(listOf(WikiDownload.OPENINGS), downloads)
+
+        file = WikiFile.Ready("ויקיפדיה", LocalDate.of(2026, 7, 31), 819_746_791)
+        refused = WikiFile.Damaged
+        compose.captureRoot("settings_wiki")
+        refused = null
+        file = WikiFile.Gone
+        compose.onNodeWithText("הקובץ לא נמצא").performClick()
+        assertEquals(2, picked)
+        // The list of topics says it too.
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        compose.onNodeWithText("הקובץ לא נמצא").assertIsDisplayed()
+        compose.onNodeWithText("ויקיפדיה בלי רשת").performClick()
+        compose.onNodeWithText("להפסיק להשתמש בקובץ").performClick()
+        compose.onNodeWithText("בחירת קובץ").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSettingsWiki() = settingsWiki()
+
     /** The zmanim of "לוח שנה וזמנים": sunrise and sunset by the height of the city, which can be written, or of a plain. */
     @Test
     fun settingsZmanimHeight() {
@@ -527,6 +606,19 @@ class SettingsScreenshotTest {
         compose.onNodeWithText("גרסה \u20660.4.0-beta.1\u2069").assertIsDisplayed()
         compose.onNodeWithText("רישיונות קוד פתוח").assertExists()
         compose.captureRoot("settings_about")
+        compose.onNodeWithText("שחזור מקובץ").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("ביטול השחזור האחרון").assertDoesNotExist()
+    }
+
+    /** Before a restore: when the backup is from, and what is in it (docs/platform/backup.md). */
+    @Test
+    fun restoreAsksWithWhatIsInTheBackup() {
+        val file = """{"format": "ozer-backup/1", "made": "2026-12-27T18:05:00Z", "database": 9,
+            "tables": {"notes": [{}, {}, {}], "lists": [{}], "reminders": [{}, {}]}}"""
+        val backup = (Backup.read(file) as Backup.Read.Ok).backup
+        compose.setThemed { RestoreDialog(backup, ZoneId.of("Asia/Jerusalem"), onRestore = {}, onDismiss = {}) }
+        compose.onNodeWithText("3 פתקים, רשימה אחת, 2 תזכורות", substring = true).assertIsDisplayed()
+        compose.captureScreen("settings_restore")
     }
 
     /**

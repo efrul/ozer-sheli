@@ -19,6 +19,7 @@ import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.NoteLabel
+import io.github.efrul.ozersheli.data.model.NoteWithItems
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -28,6 +29,10 @@ import io.github.efrul.ozersheli.data.model.options
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Duration
@@ -43,6 +48,12 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
 
     /** Notes that were put away: they are not among [notes], and a search still finds them. */
     val archived: Flow<List<Note>> = dao.observeArchived()
+
+    /**
+     * The ids of [notes] and [archived] together: of all that are not in the trash. [notes] and [archived] change one
+     * after the other, and a note that is put away is for a moment in neither; here it is never missing.
+     */
+    val ids: Flow<List<Long>> = dao.observeIds()
 
     /** Notes in the trash, where nothing finds them. [purge] deletes them for good after [TRASH_DAYS] days. */
     val trashed: Flow<List<Note>> = dao.observeTrashed()
@@ -81,9 +92,9 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     }
 
     /**
-     * Sets what the editor edits (title, body, color, pin, and the rows of a checklist in their order) and nothing else:
-     * the reminder may have been deleted since the editor read the note, and writing its old id back would break the
-     * foreign key. [rows] are null for a note that is not a checklist, and a new row has no positive id yet. Returns the
+     * Sets what the editor edits (title, body, color, pin, and the rows of a checklist in their order, these alone) and
+     * nothing else: the reminder may have been deleted since the editor read the note, and writing its old id back would
+     * break the foreign key. [rows] are null for a note that is not a checklist, and a new row has no positive id yet. Returns the
      * note as stored, or null if it does not exist.
      */
     suspend fun write(
@@ -94,12 +105,35 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
         pinned: Boolean,
         rows: List<NoteItem>? = null,
     ): Note? {
-        dao.write(id, title, body, color, pinned, clock.millis(), rows?.inOrder(noteId = id))
+        dao.write(id, title, body, color, pinned, rows?.inOrder(noteId = id), was = null, clock.millis())
         return dao.get(id)
     }
 
-    private fun List<NoteItem>.inOrder(noteId: Long) =
-        mapIndexed { i, row -> row.copy(id = row.id.coerceAtLeast(0), noteId = noteId, position = i) }
+    /**
+     * [write] for an editor that read the rows as they [was] and keeps on writing: what was done to other rows elsewhere
+     * meanwhile (a check in a widget, an item that was added by voice) stays. Returns the ids of [rows] in the note, null
+     * for one that is not in it any more; or null if the note does not exist.
+     */
+    suspend fun edit(
+        id: Long,
+        title: String,
+        body: String,
+        color: String?,
+        pinned: Boolean,
+        rows: List<NoteItem>?,
+        was: List<NoteItem>?,
+    ): List<Long?>? =
+        dao.write(id, title, body, color, pinned, rows?.inOrder(noteId = id), was.orEmpty(), clock.millis())
+
+    /** A note with its rows, as they are together. */
+    suspend fun getWithItems(id: Long): NoteWithItems? = dao.getWithItems(id)
+
+    fun observeWithItems(id: Long): Flow<NoteWithItems?> = dao.observeWithItems(id)
+
+    private fun List<NoteItem>.inOrder(noteId: Long) = mapIndexed { i, row ->
+        val made = if (row.createdAt > 0) row.createdAt else clock.millis()
+        row.copy(id = row.id.coerceAtLeast(0), noteId = noteId, position = i, createdAt = made)
+    }
 
     /**
      * Adds a line at the end of a note, or a row to a checklist; returns the updated note, or null if it does not exist.
@@ -107,7 +141,8 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     suspend fun append(id: Long, text: String): Note? {
         val note = dao.get(id) ?: return null
         if (note.checklist) {
-            val rows = dao.items(id).sortedBy { it.position } + NoteItem(noteId = id, text = text.trim())
+            val (words, quantity) = ItemQuantity.split(text)
+            val rows = dao.items(id).sortedBy { it.position } + NoteItem(noteId = id, text = words, quantity = quantity)
             return write(id, note.title, note.body, note.color, note.pinned, rows)
         }
         val body = if (note.body.isBlank()) text.trim() else note.body.trimEnd() + "\n" + text.trim()
@@ -129,8 +164,22 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     /** The notes [ids] as they are now, for [putBack] after a change to them. */
     suspend fun get(ids: Collection<Long>): List<Note> = dao.get(ids.toList())
 
-    /** Takes back what was done to several notes: each is again as it was. */
-    suspend fun putBack(notes: List<Note>) = notes.forEach { restore(it) }
+    /**
+     * Takes back what was done to several notes: each is again as it was, but for what was written in it since, and for
+     * a reminder that was set on it since.
+     */
+    suspend fun putBack(notes: List<Note>) = notes.forEach { note ->
+        val written = dao.get(note.id)?.takeIf { it.updatedAt > note.updatedAt } ?: note
+        restore(
+            note.copy(
+                title = written.title,
+                body = written.body,
+                checklist = written.checklist,
+                updatedAt = written.updatedAt,
+                reminderId = note.reminderId ?: written.reminderId,
+            ),
+        )
+    }
 
     suspend fun setPinned(ids: Collection<Long>, pinned: Boolean) = dao.setPinned(ids.toList(), pinned)
 
@@ -194,9 +243,13 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
         return update(note.copy(reminderId = reminderId))
     }
 
-    /** The note written last: the one created last, and of those the one with the highest id. */
-    suspend fun latest(): Note? =
-        dao.all().filter { it.archivedAt == null }.maxWithOrNull(compareBy<Note>({ it.createdAt }, { it.id }))
+    /** The notes that reminder [reminderId] is set on. */
+    suspend fun remindedBy(reminderId: Long): List<Long> =
+        dao.all().filter { it.reminderId == reminderId }.map { it.id }
+
+    /** The note written last: the one created last, and of those the one with the highest id. A list is not one. */
+    suspend fun latest(): Note? = dao.all().filter { it.archivedAt == null && !it.checklist }
+        .maxWithOrNull(compareBy<Note>({ it.createdAt }, { it.id }))
 
     /** Puts a note back as it was, one that was deleted too (undo). */
     suspend fun restore(note: Note) {
@@ -235,14 +288,18 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
         }
     }
 
-    /** The note whose title best matches [query] ("הפתק של המתכון" → "מתכון"). */
+    /**
+     * The note whose title best matches [query] ("הפתק של המתכון" → "מתכון"): that very title, or words of it. A list is
+     * behind a note that is not one.
+     */
     suspend fun findByTitle(query: String): Note? {
         val key = HebrewText.stripArticle(HebrewText.normalize(query).removePrefix("פתק ").removePrefix("הפתק "))
         if (key.isEmpty()) return null
-        val all = dao.all()
+        val all = dao.all().sortedBy { it.checklist }
         return all.firstOrNull { HebrewText.stripArticle(HebrewText.normalize(it.title)) == key }
+            ?: all.firstOrNull { !it.checklist && HebrewText.normalize(it.title).contains(key) }
+            ?: all.firstOrNull { !it.checklist && HebrewText.normalize(it.body).contains(key) }
             ?: all.firstOrNull { HebrewText.normalize(it.title).contains(key) }
-            ?: all.firstOrNull { HebrewText.normalize(it.body).contains(key) }
     }
 
     companion object {
@@ -260,6 +317,9 @@ interface HebrewYearlyCalendar {
     fun of(date: LocalDate): Pair<Int, Int>
 
     fun next(day: Int, month: Int, rule: String?, from: LocalDate): LocalDate
+
+    /** The first [day] of a Hebrew month on or after [from]; the last day of a month too short for it. */
+    fun inMonth(day: Int, from: LocalDate): LocalDate
 }
 
 class RemindersRepository(
@@ -279,7 +339,8 @@ class RemindersRepository(
         dao.pendingBetween(from.toEpochMilli(), to.toEpochMilli())
 
     /**
-     * Adds a reminder due at [at]. A monthly one repeats on [dayOfMonth], or on the day of [at] when that is null;
+     * Adds a reminder due at [at]. A monthly one repeats on [dayOfMonth] (of the Hebrew month, for
+     * [ReminderRepeat.HEBREW_MONTHLY]), or on the day of [at] when that is null;
      * [at] is its first time either way.
      */
     suspend fun create(
@@ -299,7 +360,7 @@ class RemindersRepository(
             createdAt = clock.millis(),
             dayOfMonth = if (repeat == ReminderRepeat.MONTHLY) dayOfMonth ?: localDate(at).dayOfMonth else null,
             priority = priority,
-            hebrewDay = hebrewDate?.first,
+            hebrewDay = hebrewDate?.first ?: hebrewDayOf(repeat, at, dayOfMonth),
             hebrewMonth = hebrewDate?.second,
             hebrewRule = hebrewRule.takeIf { hebrewDate != null },
             alertStyle = alertStyle,
@@ -310,6 +371,10 @@ class RemindersRepository(
     /** The Hebrew day and month a yearly Hebrew reminder repeats on: those of [at]. Null for any other. */
     private fun hebrewDateOf(repeat: ReminderRepeat, at: Instant): Pair<Int, Int>? =
         if (repeat == ReminderRepeat.HEBREW_YEARLY) hebrew?.of(localDate(at)) else null
+
+    /** The day of the Hebrew month that a [ReminderRepeat.HEBREW_MONTHLY] reminder repeats on. Null for any other. */
+    private fun hebrewDayOf(repeat: ReminderRepeat, at: Instant, day: Int?): Int? =
+        if (repeat == ReminderRepeat.HEBREW_MONTHLY) day ?: hebrew?.of(localDate(at))?.first else null
 
     suspend fun update(reminder: Reminder) = dao.update(reminder)
 
@@ -349,7 +414,8 @@ class RemindersRepository(
             doneAt = null,
             dayOfMonth = day,
             priority = priority ?: current.priority,
-            hebrewDay = hebrewDate?.first,
+            hebrewDay = hebrewDate?.first
+                ?: hebrewDayOf(repeat, at, current.hebrewDay.takeIf { sameDate && current.repeat == repeat }),
             hebrewMonth = hebrewDate?.second,
             hebrewRule = hebrewRule.takeIf { repeat == ReminderRepeat.HEBREW_YEARLY },
             alertStyle = alertStyle,
@@ -383,12 +449,13 @@ class RemindersRepository(
     /**
      * Reminds about [id] again at [at] (snooze, "tomorrow"). A one-time reminder moves to [at]. A repeating one gets a
      * one-time copy at [at] and keeps its own times, so snoozing a daily 08:00 reminder does not make it 08:10 from
-     * then on; if the repeating one is due by [at], that time is skipped, since the copy stands for it.
+     * then on; if the repeating one is due by [at], that time is skipped, since the copy stands for it. With [instead]
+     * its next time is skipped also when [at] is before it: "תזיזו את התזכורת לשבע", of eight.
      *
      * Returns the reminders that changed, the one due at [at] first, so the caller can arm their alarms; empty if [id]
      * does not exist.
      */
-    suspend fun remindAgain(id: Long, at: Instant): List<Reminder> {
+    suspend fun remindAgain(id: Long, at: Instant, instead: Boolean = false): List<Reminder> {
         val reminder = dao.get(id) ?: return emptyList()
         if (reminder.repeat == ReminderRepeat.NONE) {
             val moved = reminder.copy(triggerAt = at.toEpochMilli(), done = false, doneAt = null)
@@ -402,8 +469,9 @@ class RemindersRepository(
             alertStyle = reminder.alertStyle,
         )
         val changed = mutableListOf(copy.copy(id = dao.insert(copy)))
-        if (reminder.triggerAt <= at.toEpochMilli()) {
-            val series = reminder.copy(triggerAt = nextOccurrence(reminder, at).toEpochMilli())
+        if (instead || reminder.triggerAt <= at.toEpochMilli()) {
+            val after = maxOf(at, Instant.ofEpochMilli(reminder.triggerAt))
+            val series = reminder.copy(triggerAt = nextOccurrence(reminder, after).toEpochMilli())
             dao.update(series)
             changed += series
         }
@@ -453,6 +521,17 @@ class RemindersRepository(
                     t.with(month.atDay(minOf(reminder.dayOfMonth ?: t.dayOfMonth, month.lengthOfMonth())))
                 }
 
+                ReminderRepeat.MONTH_END -> {
+                    val next = t.plusDays(1)
+                    next.withDayOfMonth(next.toLocalDate().lengthOfMonth())
+                }
+
+                ReminderRepeat.HEBREW_MONTHLY, ReminderRepeat.HEBREW_MONTH_END -> {
+                    val day = if (reminder.repeat == ReminderRepeat.HEBREW_MONTHLY) reminder.hebrewDay else null
+                    hebrew?.let { t.with(it.inMonth(day ?: LAST_HEBREW_DAY, t.toLocalDate().plusDays(1))) }
+                        ?: t.plusMonths(1)
+                }
+
                 ReminderRepeat.HEBREW_YEARLY -> {
                     // On its Hebrew date the next year it comes, at the same time of day. Without the calendar (a
                     // test that gave none), on the same Gregorian date.
@@ -478,65 +557,78 @@ class RemindersRepository(
     }
 
     private fun localDate(at: Instant): LocalDate = at.atZone(clock.zone).toLocalDate()
+
+    private companion object {
+        /** The longest Hebrew month: its day is the last one of any ([HebrewYearlyCalendar.inMonth]). */
+        const val LAST_HEBREW_DAY = 30
+    }
 }
 
+/**
+ * The lists, which are the notes that are checklists: every one of them, wherever it was made, but for those that were
+ * put away in the archive or thrown in the trash. What a list has as a note (its color, its labels, its reminder, its
+ * place in the archive) is in [NotesRepository], and `NoteTrash` throws one out.
+ */
 class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
     private val dao: ListDao = db.lists()
+    private val notes: NoteDao = db.notes()
 
     val summaries: Flow<List<ListSummary>> = dao.observeSummaries()
 
-    /** Every list with its items, pinned lists first (the lists screen). */
+    /** Every list with its items, pinned lists first. */
     val all: Flow<List<TaskListWithItems>> = dao.observeAllWithItems()
-
-    /** The open items' texts by list id, in list order, for the items line of the list cards. */
-    val openItems: Flow<Map<Long, List<String>>> =
-        dao.observeOpenItems().map { rows -> rows.groupBy({ it.listId }, { it.text }) }
 
     /** Emits on every change to list items; used to refresh widgets. */
     val itemChanges: Flow<Int> = dao.observeItems().map { it.hashCode() }.distinctUntilChanged()
 
+    /** The list [id], also one that was put away in the archive: whoever holds it by its id wants that one. */
     fun observe(id: Long): Flow<TaskListWithItems?> = dao.observeWithItems(id)
 
     suspend fun get(id: Long): TaskListWithItems? = dao.getWithItems(id)
 
+    /** Every list with its items by its id, those of the archive too, as they are now. */
+    suspend fun byId(): Map<Long, TaskListWithItems> = dao.allWithItems().associateBy { it.list.id }
+
     suspend fun allLists(): List<TaskList> = dao.allLists()
 
-    suspend fun createList(name: String, icon: String? = null): TaskList {
-        val list = TaskList(
-            name = name.trim(),
-            icon = icon,
-            position = dao.maxListPosition() + 1,
-            createdAt = clock.millis(),
-        )
-        return list.copy(id = dao.insertList(list))
+    suspend fun createList(name: String): TaskList {
+        val now = clock.millis()
+        val list = Note(title = name.trim(), body = "", createdAt = now, updatedAt = now, checklist = true)
+        return TaskList(notes.insert(list), list.title, createdAt = now)
     }
 
-    suspend fun renameList(id: Long, name: String) {
-        val list = dao.getList(id) ?: return
-        dao.updateList(list.copy(name = name.trim()))
-    }
+    suspend fun renameList(id: Long, name: String) = dao.rename(id, name.trim(), clock.millis())
 
-    suspend fun setPinned(id: Long, pinned: Boolean) {
-        val list = dao.getList(id) ?: return
-        dao.updateList(list.copy(pinned = pinned))
-    }
+    suspend fun setPinned(id: Long, pinned: Boolean) = notes.setPinned(listOf(id), pinned)
 
-    suspend fun deleteList(id: Long) = dao.deleteList(id)
+    /** Deletes a list for good, with its items. What the user deletes goes to the trash (`NoteTrash`). */
+    suspend fun deleteList(id: Long) = notes.delete(id)
 
     /**
-     * Finds a list by a spoken name: "רשימת הקניות", "הקניות" and "קניות" all find "קניות".
-     * Returns null when nothing matches.
+     * Finds a list by a spoken name: "רשימת הקניות", "הקניות" and "קניות" all find "קניות". Of two with the same name,
+     * the one that something was written in last. Returns null when nothing matches.
      */
     suspend fun findList(name: String): TaskList? {
         val key = HebrewText.listKey(name)
         if (key.isEmpty()) return null
-        val lists = dao.allLists()
-        return lists.firstOrNull { HebrewText.listKey(it.name) == key }
-            ?: lists.firstOrNull {
-                HebrewText.listKey(it.name).startsWith(key) ||
-                    key.startsWith(HebrewText.listKey(it.name))
-            }
+        val lists = named()
+        return lists.firstOrNull { (_, its) -> its == key }?.first
+            ?: lists.firstOrNull { (_, its) -> its.startsWith(key) || key.startsWith(its) }?.first
     }
+
+    /** The list of that very name, and not one that starts like it: "סידורים לחג" is a new list beside "סידורים". */
+    suspend fun findExactly(name: String): TaskList? {
+        val key = HebrewText.listKey(name)
+        return named().firstOrNull { (_, its) -> its == key }?.first
+    }
+
+    /** The lists that have a name, with its key, in the order they answer to it: the pinned ones and the latest first. */
+    private suspend fun named(): List<Pair<TaskList, String>> =
+        dao.allLists().sortedWith(compareByDescending(TaskList::pinned).thenByDescending(TaskList::updatedAt))
+            .map { it to HebrewText.listKey(it.name) }.filter { (_, key) -> key.isNotEmpty() }
+
+    /** The list of the name [name] as it was typed, a new one when there is none of that very name ([findExactly]). */
+    suspend fun named(name: String): TaskList = findExactly(name) ?: createList(name)
 
     suspend fun findOrCreate(name: String): Pair<TaskList, Boolean> {
         findList(name)?.let { return it to false }
@@ -553,9 +645,10 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         val now = clock.millis()
         val items = texts.map { it.trim() }.filter { it.isNotEmpty() }.mapIndexed { i, raw ->
             val (text, quantity) = ItemQuantity.split(raw)
-            ListItem(listId = listId, text = text, quantity = quantity, position = start + i, createdAt = now)
+            ListItem(noteId = listId, text = text, quantity = quantity, position = start + i, createdAt = now)
         }
         val ids = dao.insertItems(items)
+        if (items.isNotEmpty()) written(listOf(listId))
         items.zip(ids) { item, id -> item.copy(id = id) }
     }
 
@@ -566,11 +659,25 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
     /** Moves [items] to the end of the list [to], in the order they are in. */
     suspend fun moveItems(items: List<ListItem>, to: Long) = db.withTransaction {
         val start = dao.maxPosition(to) + 1
-        items.forEachIndexed { i, item -> dao.updateItem(item.copy(listId = to, position = start + i)) }
+        items.forEachIndexed { i, item -> dao.updateItem(item.copy(noteId = to, position = start + i)) }
+        written(items.map { it.noteId } + to)
     }
 
     /** Puts items as they were before a change of theirs: checked or not, their text, their list and their place. */
-    suspend fun putBack(items: List<ListItem>) = db.withTransaction { items.forEach { dao.updateItem(it) } }
+    suspend fun putBack(items: List<ListItem>) =
+        db.withTransaction { withLiveList(items).forEach { dao.updateItem(it) } }
+
+    /**
+     * Those of [items] whose list is there: an item of one that was deleted for good since has nowhere to go back to. One
+     * in the trash or the archive is there.
+     */
+    private suspend fun withLiveList(items: List<ListItem>): List<ListItem> {
+        val lists = notes.get(items.map { it.noteId }.distinct()).filter { it.checklist }.mapTo(HashSet()) { it.id }
+        return items.filter { it.noteId in lists }
+    }
+
+    /** Something was written in [lists]: they are among the notes by it. A check is not that. */
+    private suspend fun written(lists: Collection<Long>) = dao.changed(lists.toSet(), clock.millis())
 
     suspend fun toggle(itemId: Long): ListItem? {
         val item = dao.getItem(itemId) ?: return null
@@ -578,25 +685,36 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         return item.copy(done = !item.done)
     }
 
-    suspend fun updateItem(item: ListItem) = dao.updateItem(item)
+    suspend fun updateItem(item: ListItem) = db.withTransaction {
+        dao.updateItem(item)
+        written(listOf(item.noteId))
+    }
 
     /** One more of an item, or one less when not [up] ([ItemQuantity.step]), from what it has now. */
     suspend fun stepQuantity(itemId: Long, up: Boolean) = db.withTransaction {
         val item = dao.getItem(itemId) ?: return@withTransaction
-        dao.updateItem(item.copy(quantity = ItemQuantity.step(item.text, item.quantity, up)))
+        updateItem(item.copy(quantity = ItemQuantity.step(item.text, item.quantity, up)))
     }
 
-    suspend fun removeItems(items: List<ListItem>) = dao.deleteItems(items)
+    suspend fun removeItems(items: List<ListItem>) = db.withTransaction {
+        dao.deleteItems(items)
+        written(items.map { it.noteId })
+    }
 
     /**
-     * Puts the items of [listId] whose ids are in [ids] in that order, from position 0 (a drag in the list screen,
-     * the design review, D9). Other items keep their positions; unknown ids are ignored.
+     * Puts the items of [listId] whose ids are in [ids] in that order (a drag in the list, the design review, D9), in the
+     * places that they have: the others, like those that are checked, keep theirs. Unknown ids are ignored.
      */
     suspend fun reorder(listId: Long, ids: List<Long>) = db.withTransaction {
-        val byId = dao.items(listId).associateBy { it.id }
-        ids.mapNotNull { byId[it] }.forEachIndexed { index, item ->
-            if (item.position != index) dao.updateItem(item.copy(position = index))
+        val all = dao.items(listId).sortedWith(compareBy(ListItem::position, ListItem::id))
+        val byId = all.associateBy { it.id }
+        val moved = ids.distinct().mapNotNull { byId[it] }
+        val inTurn = moved.iterator()
+        val dragged = moved.mapTo(HashSet()) { it.id }
+        all.map { if (it.id in dragged) inTurn.next() else it }.forEachIndexed { place, item ->
+            if (item.position != place) dao.updateItem(item.copy(position = place))
         }
+        written(listOf(listId))
     }
 
     /**
@@ -621,11 +739,13 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
     suspend fun clearDone(listId: Long): List<ListItem> = db.withTransaction {
         val done = dao.items(listId).filter { it.done }
         dao.clearDone(listId)
+        if (done.isNotEmpty()) written(listOf(listId))
         done
     }
 
+    /** Puts back items that were removed, unless their list is gone since. */
     suspend fun restoreItems(items: List<ListItem>) {
-        if (items.isNotEmpty()) dao.insertItems(items)
+        db.withTransaction { dao.insertItems(withLiveList(items)) }
     }
 }
 
@@ -660,7 +780,13 @@ class HistoryRepository(private val dao: HistoryDao, private val clock: Clock) {
     /** Every entry, oldest first, for the export ("ייצוא היומן"). */
     suspend fun all(): List<HistoryEntry> = dao.all()
 
-    suspend fun delete(id: Long) = dao.delete(id)
+    /** Deletes request [id] and returns it, for "ביטול" ([restore]); null when it was gone already. */
+    suspend fun delete(id: Long): HistoryEntry? = dao.get(id)?.also { dao.delete(id) }
+
+    /** Brings back a request that [delete] returned, as it was and in its place. */
+    suspend fun restore(entry: HistoryEntry) {
+        dao.insert(entry)
+    }
 
     suspend fun deleteOlderThan(days: Long): Int = dao.deleteOlderThan(clock.millis() - days * 86_400_000)
 
@@ -696,12 +822,15 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     /**
      * Keeps what automation [id]'s steps changed, to put back when its trigger ends: [values] as (step id, builtin,
      * arguments as JSON), the order they were changed in, and [end], the trigger's answer for its end, as JSON.
-     * Values already kept are not replaced: they are what was there before the first of the runs, which is what
-     * goes back. Returns false when nothing was kept.
+     * The value already kept for a step is not replaced: it is what was there before the first of the runs, which is
+     * what goes back. The steps after a wait add theirs. Returns false when nothing was kept.
      */
     suspend fun keepRestores(id: String, end: String, values: List<Triple<String, String, String>>): Boolean =
         db.withTransaction {
-            if (values.isEmpty() || dao.get(id) == null || dao.restores(id).isNotEmpty()) return@withTransaction false
+            if (dao.get(id) == null) return@withTransaction false
+            val kept = dao.restores(id)
+            val added = values.filter { (step) -> kept.none { it.stepId == step } }
+            if (added.isEmpty()) return@withTransaction false
             val now = clock.millis()
             val endRow = AutomationRestore(
                 automationId = id,
@@ -710,8 +839,8 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
                 previous = end,
                 savedAt = now,
             )
-            val rows = listOf(endRow) +
-                values.map { (step, builtin, args) ->
+            val rows = listOfNotNull(endRow.takeIf { kept.isEmpty() }) +
+                added.map { (step, builtin, args) ->
                     AutomationRestore(
                         automationId = id,
                         stepId = step,
@@ -730,6 +859,35 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
 
     /** Takes away what was kept for automation [id]: it was put back, or is no longer to be. */
     suspend fun dropRestores(id: String) = dao.deleteRestores(id)
+
+    /**
+     * Takes away what was kept for automation [id], now that it ended, and returns what is to be put back. What another
+     * automation changed after it, and has not ended yet, stays as that one set it: the phone does not ring in the
+     * middle of the second of two quiet times. The value of before goes on to that one, to put back at its own end.
+     */
+    suspend fun takeRestores(id: String): List<AutomationRestore> = db.withTransaction {
+        val own = restores(id)
+        dao.deleteRestores(id)
+        val others = dao.allRestores()
+        own.groupBy(::changed).flatMap { (what, rows) ->
+            val next = others.firstOrNull { it.id > rows.last().id && changed(it) == what }
+                ?: return@flatMap rows
+            // What was there before the next one is not what this one set: it was changed by hand between them.
+            val set = arguments(rows.last())[FROM]
+            val before = arguments(next)
+            if (set == null || set in (before - FROM).values) {
+                val previous = arguments(rows.first()) - FROM + before.filterKeys { it == FROM }
+                dao.updateRestore(next.copy(previous = JsonObject(previous).toString()))
+            }
+            emptyList()
+        }
+    }
+
+    private fun arguments(row: AutomationRestore): Map<String, JsonElement> =
+        Json.parseToJsonElement(row.previous).jsonObject
+
+    /** What [row] puts back, whatever the value: the volumes of music and of calls are two things. */
+    private fun changed(row: AutomationRestore) = row.toolId to arguments(row)["stream"]
 
     /** The ends that automations wait for to put values back ([AutomationRestore.END] rows), the oldest first. */
     suspend fun restoreEnds(): List<AutomationRestore> = dao.restoreEnds()
@@ -865,6 +1023,11 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     /** Deletes [id] and its run history; the caller disarms it. */
     suspend fun delete(id: String) = dao.delete(id)
 
+    /** Puts back [automation], which [delete] took away. Its runs and what they kept are gone. */
+    suspend fun restore(automation: SavedAutomation) = db.withTransaction {
+        if (dao.get(automation.id) == null) dao.insert(automation)
+    }
+
     /** [id]'s run history, the latest first. */
     fun runs(id: String, limit: Int = RUNS_SHOWN): Flow<List<AutomationRunEntry>> = dao.observeRuns(id, limit)
 
@@ -877,6 +1040,9 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     companion object {
         /** How many runs the history shows. */
         const val RUNS_SHOWN = 50
+
+        /** Of what is put back: what the step set, so that a change by hand since is seen. */
+        private const val FROM = "from"
 
         private fun SavedAutomation.armedFor(next: Arming?): SavedAutomation {
             val armed = next?.takeIf { enabled }

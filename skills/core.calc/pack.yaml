@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.calc
-version: 0.3.3
-engine: ">=0.5.0"
+version: 0.4.0
+engine: ">=0.6.0"
 name: { he: "חישובים", en: "Calculations" }
 description: { he: "מחשבון בדיבור: ארבע פעולות, חזקות, שורשים, אחוזים, המרת יחידות וגימטריה." }
 summary: { he: "לחשב בדיבור: חשבון, אחוזים, המרת יחידות וגימטריה" }
@@ -11,12 +11,70 @@ author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: []
 
+lexicon:
+  he:
+    rules:
+      # Must be said (<percent_word!>): "חצי מ-90" is 45, and not half a percent of it.
+      percent_word: "(אחוז|אחוזים|%)"
+      # Must be said too: "רבע לשבע" is an hour.
+      part_from: "(מ|מתוך |של )"
+      vat: "(מע״מ|מעמ|מס ערך מוסף)"
+      # Before it, the sum has no VAT yet; "כולל" is a sum with it.
+      with_vat: "(כולל|כולל את ה|עם|ועוד|פלוס|בתוספת)"
+      no_vat: "(בלי|ללא|לפני|פחות|לא כולל|בניכוי)"
+      there_are: "(יש|זה|הם|נכנסות|נכנסים)"
+      average: "(ממוצע|הממוצע)"
+      divide: "(חלק|חלקי|חלקו|תחלק|תחלקי|תחלקו|לחלק)"
+      people_word: "(אנשים|איש|חברים|ילדים|משתתפים|שותפים|משפחות|סועדים|חלקים)"
+
 lists:
+  # A part of a number (calc.percent), and not of a percent: "חצי מ-90".
+  price_change:
+    - { id: less, he: [הנחה, הורדה, הנחת מזומן] }
+    - { id: more, he: [תוספת, טיפ, תשר, מע״מ, מעמ, העלאה, ריבית, עמלה] }
+  part_of:
+    - { id: half, he: [חצי, מחצית] }
+    - { id: third, he: [שליש] }
+    - { id: quarter, he: [רבע] }
+    - { id: fifth, he: [חמישית] }
+    - { id: tenth, he: [עשירית] }
+    - { id: two_thirds, he: [שני שליש, שני שלישים] }
+    - { id: three_quarters, he: [שלושת רבעי, שלושה רבעים] }
+    - { id: percent_and_half, he: [אחוז וחצי] }
+    - { id: percent_and_quarter, he: [אחוז ורבע] }
+    - { id: two_percent_and_half, he: [שני אחוז וחצי, שני אחוזים וחצי] }
+  # The measures of the Sages, each with its size by every opinion (convert.unit). "מיל" is one only here: with another
+  # unit beside it, it is a mile.
+  sages_measure:
+    - { id: etzba, he: [אצבע, אצבעות] }
+    - { id: tefach, he: [טפח, טפחים] }
+    - { id: zeret, he: [זרת, זרתות] }
+    - { id: amah, he: [אמה, אמות] }
+    - { id: mil, he: [מיל, מילין, מיל של חז״ל, מיל הלכתי] }
+    - { id: parsa, he: [פרסה, פרסאות] }
+    - { id: kezayit, he: [כזית, כזיתים] }
+    - { id: kebeitza, he: [כביצה] }
+    - { id: reviit, he: [רביעית, רביעיות] }
+    - { id: log, he: [לוג, לוגים] }
+    - { id: kav, he: [קב, קבים] }
+    - { id: seah, he: [סאה, סאים] }
   unit:
+    - { id: etzba, he: [אצבע, אצבעות] }
+    - { id: tefach, he: [טפח, טפחים] }
+    - { id: zeret, he: [זרת, זרתות] }
+    - { id: amah, he: [אמה, אמות] }
+    - { id: mil, he: [מילין, מיל של חז״ל, מיל הלכתי] }
+    - { id: parsa, he: [פרסה, פרסאות] }
+    - { id: kezayit, he: [כזית, כזיתים] }
+    - { id: kebeitza, he: [כביצה] }
+    - { id: reviit, he: [רביעית, רביעיות] }
+    - { id: log, he: [לוג, לוגים] }
+    - { id: kav, he: [קב, קבים] }
+    - { id: seah, he: [סאה, סאים] }
     - id: mm
       he: [מילימטר, מילימטרים, מ"מ]
     - id: cm
-      he: [סנטימטר, סנטימטרים, ס"מ, סנטי]
+      he: [סנטימטר, סנטימטרים, ס"מ, סנטי, סמטר]  # "סמטר" is how speech recognition writes it
     - id: m
       he: [מטר, מטרים]
     - id: km
@@ -29,6 +87,14 @@ lists:
       he: [יארד, יארדים]
     - id: mi
       he: [מייל, מיילים, מיל]
+    - id: sqm
+      he: [מטר רבוע, מטרים רבועים, מ״ר, מטר מרובע, מטרים מרובעים]
+    - id: dunam
+      he: [דונם, דונמים]
+    - id: ha
+      he: [הקטר, הקטרים]
+    - id: sqkm
+      he: [קילומטר רבוע, קילומטרים רבועים, קמ״ר]
     - id: mg
       he: [מיליגרם, מיליגרמים, מ"ג]
     - id: g
@@ -60,6 +126,18 @@ lists:
     - id: k
       he: [קלווין, קלוין]
 
+  # Time only for how much of one is in another: "כמה שעות יש בשבוע". A month has no one length.
+  time_unit:
+    - { id: s, he: [שנייה, שניות, שניה] }
+    - { id: min, he: [דקה, דקות] }
+    - { id: h, he: [שעה, שעות] }
+    - { id: day, he: [יום, ימים, יממה, יממות] }
+    - { id: week, he: [שבוע, שבועות] }
+    - { id: year, he: [שנה, שנים] }
+  vat_way:
+    - { id: add, he: [כולל, עם, ועוד, פלוס, בתוספת, אחרי] }
+    - { id: take, he: [בלי, ללא, לפני, פחות, לא כולל, בניכוי] }
+
 tools:
   - id: calc.evaluate
     kind: query
@@ -79,6 +157,7 @@ tools:
     sentences:
       he:
         - "{expression}"
+        - "(מה|מהו|כמה) [הוא|זה] {expression}"
         - "(כמה|מה) (זה|יוצא|יהיה|הם|זה יוצא) {expression}"
         - "{expression} [זה|יוצא|שווה] כמה"
         - "~calculate [לי] [את] {expression}"
@@ -87,6 +166,7 @@ tools:
     examples:
       - text: "כמה זה 15 כפול 4"
         params: { expression: "15 כפול 4" }
+      - "מה השורש של 144"
       - text: "כמה זה שלוש ועוד ארבע"
         params: { expression: "שלוש ועוד ארבע" }
       - "תחשב 120 חלקי 8"
@@ -115,24 +195,28 @@ tools:
   - id: calc.percent
     kind: query
     name: { he: "אחוזים" }
-    description: { he: "מחשב כמה זה X אחוז מ-Y." }
+    description: { he: "מחשב כמה זה X אחוז מ-Y, וגם חצי, רבע ושליש ממספר." }
     params:
-      percent: { type: number, required: true, ask: { he: "כמה אחוזים?" } }
+      # One of the two is always said.
+      percent: { type: number, required: false }
+      part: { type: enum, list: part_of, required: false }
       of: { type: number, required: true, ask: { he: "מאיזה מספר?" } }
     returns:
       value: { type: number }
     run:
       builtin: calc.percent
-      args: { percent: "{percent}", of: "{of}" }
+      args: { percent: "{percent|default:}", part: "{part|default:}", of: "{of}" }
     say:
-      he: "{percent}% מ-{of} זה {result.text}"
+      he: "{result.said} מ-{of} זה {result.text}"
     sentences:
       he:
-        - "כמה (זה|הם|יוצא) {percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
-        - "{percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
-        - "~calculate [לי] {percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
-        - "{percent} (אחוז|אחוזים|%) (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] (זה כמה|כמה זה|כמה יוצא|זה יוצא כמה)"
-        - "(טיפ|הנחה|עמלה|מע״מ) של {percent} (אחוז|אחוזים|%) (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] [כמה (זה|יוצא)]"
+        - "כמה (זה|הם|יוצא) {percent!} <percent_word!> (מ|מתוך ){of}"
+        - "כמה (זה|הם|יוצא) {part!} <part_from!>{of!}"
+        - "[~calculate [לי]] {part!} <part_from!>{of!} [זה כמה|כמה זה]"
+        - "{percent} <percent_word!> (מ|מתוך ){of}"
+        - "~calculate [לי] {percent} <percent_word!> (מ|מתוך ){of}"
+        - "{percent} <percent_word!> (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] (זה כמה|כמה זה|כמה יוצא|זה יוצא כמה)"
+        - "(טיפ|הנחה|עמלה|מע״מ) של {percent} <percent_word!> (מ|מתוך |על ){of} [שקל|שקלים|דולר|יורו] [כמה (זה|יוצא)]"
     examples:
       - text: "כמה זה 15 אחוז מ-240"
         params: { percent: 15, of: 240 }
@@ -150,15 +234,196 @@ tools:
         params: { percent: 30, of: 200 }
       - text: "הנחה של 15 אחוז על 80 שקל"
         params: { percent: 15, of: 80 }
+      - text: "כמה זה חצי מ-90"
+        params: { part: half, of: 90 }
+      - text: "כמה זה שליש של 600"
+        params: { part: third, of: 600 }
+      - text: "רבע מ-1000"
+        params: { part: quarter, of: 1000 }
     negatives:
       - "כמה זה 15 כפול 4"
       - "כמה אחוז סוללה יש"
       - "תעביר את הווליום לחמישים אחוז"
+      - "רבע לשבע"
+
+  - id: calc.change
+    kind: query
+    name: { he: "הנחה, תוספת ומע״מ" }
+    description: { he: "כמה יוצא סכום אחרי הנחה באחוזים, או עם תוספת, טיפ או מע״מ." }
+    params:
+      of: { type: number, required: true, ask: { he: "מאיזה סכום?" } }
+      percent: { type: number, required: true, ask: { he: "כמה אחוזים?" } }
+      change: { type: enum, list: price_change, required: true }
+    run:
+      steps:
+        - call: calc.evaluate
+          args: { expression: "{of} פחות {percent} אחוז" }
+          if: "change == 'less'"
+        - call: calc.evaluate
+          args: { expression: "{of} ועוד {percent} אחוז" }
+          if: "change == 'more'"
+    say:
+      he: "יוצא {result.text}."
+      he.fail: "לא הצלחתי לחשב את זה."
+    sentences:
+      he:
+        - "[כמה] [זה|הם|יוצא|יעלה|יעלו] {of} [שקל|שקלים|דולר|יורו] (אחרי|עם|ועוד|פלוס|ב) {change!} [של] {percent!} <percent_word!> [כמה (זה|יוצא)]"
+        - "[כמה] [זה|הם|יוצא|יעלה|יעלו] {of} [שקל|שקלים|דולר|יורו] (אחרי|עם|ועוד|פלוס|ב|פחות) {percent!} <percent_word!> {change!} [כמה (זה|יוצא)]"
+        - "[כמה] (זה|יוצא) {percent!} <percent_word!> {change!} על {of!} [שקל|שקלים|דולר|יורו]"
+    examples:
+      - text: "כמה זה 240 אחרי הנחה של 15 אחוז"
+        params: { of: 240, percent: 15, change: less }
+      - text: "כמה זה 80 שקל עם 25% הנחה"
+        params: { of: 80, percent: 25, change: less }
+      - text: "כמה יוצא 300 פלוס 12 אחוז טיפ"
+        params: { of: 300, percent: 12, change: more }
+      - text: "150 שקל ועוד 18 אחוז מע״מ"
+        params: { of: 150, percent: 18, change: more }
+      - "כמה יעלה 1200 שקלים בהנחה של 30 אחוז"
+      - "כמה זה 60 שקל אחרי 10 אחוז הנחה"
+      - "כמה זה 450 עם מע״מ של 18 אחוז"
+      - "תגידי לי כמה זה 90 אחרי הנחה של 5 אחוז"
+      - "2000 שקל עם תוספת של 7 אחוז"
+      - "כמה יוצא 99 שקל עם 20% הנחה"
+    negatives:
+      - "כמה זה 15 אחוז מ-240"
+      - "כמה זה 240 פחות 15"
+      - "טיפ של 10 אחוז מ-200 שקל"
+      - "תזכיר לי לבקש הנחה"
+
+  - id: calc.vat
+    kind: query
+    name: { he: "מע״מ" }
+    description: { he: "כמה מע״מ יש על סכום, וכמה הוא עם מע״מ או בלי מע״מ, לפי 18%. לאחוז אחר: הנחה, תוספת ומע״מ." }
+    params:
+      of: { type: number, required: true, ask: { he: "על איזה סכום?" } }
+      way: { type: enum, list: vat_way, required: false, default: add }
+    run:
+      steps:
+        - { call: calc.evaluate, args: { expression: "{of} כפול 0.18" }, as: added, if: "way == 'add'" }
+        - { call: calc.evaluate, args: { expression: "{of} כפול 1.18" }, as: sum, if: "way == 'add'" }
+        - { call: calc.evaluate, args: { expression: "{of} חלקי 1.18" }, as: net, if: "way == 'take'" }
+        - { call: calc.evaluate, args: { expression: "{of} חלקי 118 כפול 18" }, as: taken, if: "way == 'take'" }
+    say:
+      he: "יוצא {sum.text|default:}{net.text|default:}. המע״מ, 18%: {added.text|default:}{taken.text|default:}."
+      he.fail: "לא הצלחתי לחשב את זה."
+    sentences:
+      he:
+        - "[כמה|מה] [זה|הוא|יוצא] <vat!> (על|ל|של|ב) {of!} [שקל|שקלים|ש״ח]"
+        - "[כמה|מה] [זה|הם|יוצא|יוצאים|יהיה|יהיו] {of!} [שקל|שקלים|ש״ח] {way!} <vat!>"
+        - "~calculate [לי] [את] <vat!> (על|ל|של|מ) {of!} [שקל|שקלים|ש״ח]"
+        - "~calculate [לי] [כמה] [זה|הם] {of!} [שקל|שקלים|ש״ח] {way!} <vat!>"
+        - "(תוסיף|תוסיפי|תוסיפו|להוסיף) <vat!> ל{of!} [שקל|שקלים|ש״ח]"
+    examples:
+      - text: "כמה מע״מ על 350 שקלים"
+        params: { of: 350 }
+      - text: "כמה זה 200 שקל בלי מע״מ"
+        params: { of: 200, way: take }
+      - text: "כמה יוצא 1500 כולל מעמ"
+        params: { of: 1500, way: add }
+      - "תחשבו לי מע״מ על 420"
+      - "80 פלוס מע״מ"
+      - "כמה זה 1180 לפני מע״מ"
+      - "מה המע״מ של 90 שקל"
+      - "תחשבי כמה זה 640 ללא מע״מ"
+      - "תוסיף מע״מ ל-250"
+      - "מע״מ על 75"
+    negatives:
+      - "כמה זה 200 פחות 30 אחוז"
+      - "כמה זה 350 כפול 2"
+      - "כמה אחוז המע״מ בגרמניה"
+
+  - id: calc.average
+    kind: query
+    name: { he: "ממוצע" }
+    description: { he: "הממוצע של שניים עד חמישה מספרים." }
+    params:
+      a: { type: number, required: true, ask: { he: "מה המספר הראשון?" } }
+      b: { type: number, required: true, ask: { he: "מה המספר השני?" } }
+      c: { type: number, required: false }
+      d: { type: number, required: false }
+      e: { type: number, required: false }
+    run:
+      steps:
+        - { call: calc.evaluate, args: { expression: "({a} + {b}) / 2" }, if: "!c" }
+        - { call: calc.evaluate, args: { expression: "({a} + {b} + {c}) / 3" }, if: "c && !d" }
+        - { call: calc.evaluate, args: { expression: "({a} + {b} + {c} + {d}) / 4" }, if: "d && !e" }
+        - { call: calc.evaluate, args: { expression: "({a} + {b} + {c} + {d} + {e}) / 5" }, if: "e" }
+    say:
+      he: "הממוצע: {result.text}"
+      he.fail: "לא הצלחתי לחשב את זה."
+    sentences:
+      he:
+        - "[מה|מהו|כמה] [הוא|זה] <average!> (של|בין) {a!} [ו]{b!}"
+        - "[מה|מהו|כמה] [הוא|זה] <average!> (של|בין) {a!} {b!} [ו]{c!}"
+        - "[מה|מהו|כמה] [הוא|זה] <average!> (של|בין) {a!} {b!} {c!} [ו]{d!}"
+        - "[מה|מהו|כמה] [הוא|זה] <average!> (של|בין) {a!} {b!} {c!} {d!} [ו]{e!}"
+        - "~calculate [לי] <average!> (של|בין) {a!} [ו]{b!}"
+        - "~calculate [לי] <average!> (של|בין) {a!} {b!} [ו]{c!}"
+        - "~calculate [לי] <average!> (של|בין) {a!} {b!} {c!} [ו]{d!}"
+        - "~calculate [לי] <average!> (של|בין) {a!} {b!} {c!} {d!} [ו]{e!}"
+    examples:
+      - text: "ממוצע של 80, 90 ו-100"
+        params: { a: 80, b: 90, c: 100 }
+      - text: "מה הממוצע של 7 ו-10"
+        params: { a: 7, b: 10 }
+      - text: "תחשב ממוצע של 85, 92, 78 ו-95"
+        params: { a: 85, b: 92, c: 78, d: 95 }
+      - "מה הממוצע בין 12 ל-20"
+      - "תחשבי לי ממוצע של 60, 70 ו-95"
+      - "כמה זה הממוצע של 100 ו-50"
+      - "תחשבו ממוצע של 5, 6, 7, 8 ו-9"
+      - "מהו הממוצע של 88, 91 ו-79"
+      - "ממוצע של 3 ו-4"
+      - "ממוצע של 90, 85, 100 ו-70"
+    negatives:
+      - "כמה זה 80 ועוד 90"
+      - "מה הטמפרטורה הממוצעת"
+      - "כמה זה 100 חלקי 3"
+
+  - id: calc.split
+    kind: query
+    name: { he: "חלוקה בין אנשים" }
+    description: { he: "מחלק סכום בשווה: 'חלק 340 שקל ל-4 אנשים'." }
+    params:
+      total: { type: number, required: true, ask: { he: "איזה סכום לחלק?" } }
+      people: { type: number, required: true, ask: { he: "לכמה אנשים?" } }
+    run:
+      steps:
+        - call: calc.evaluate
+          args: { expression: "{total} חלקי {people}" }
+    say:
+      he: "{total} לחלק ל-{people}: {result.text} לכל אחד"
+      he.fail: "לא הצלחתי לחשב את זה."
+    sentences:
+      he:
+        - "<divide!> [לי|לנו] [חשבון של|סכום של|את] {total!} [שקל|שקלים|דולר|יורו] (ל|ב|בין |על ){people!} [<people_word>]"
+        - "{total!} [שקל|שקלים|דולר|יורו] (לחלק|חלקי|מחולק) (ל|ב|בין |על ){people!} <people_word!>"
+        - "כמה [יוצא|זה] (כל אחד|לכל אחד) [משלם|צריך לשלם] [מ|על ]{total!} [שקל|שקלים|דולר|יורו] (ל|ב|בין |על ){people!} [<people_word>]"
+    examples:
+      - text: "חלק 340 ל-4 אנשים"
+        params: { total: 340, people: 4 }
+      - text: "תחלקי לי 500 שקל בין 6 אנשים"
+        params: { total: 500, people: 6 }
+      - text: "לחלק חשבון של 270 בין שלושה"
+        params: { total: 270, people: 3 }
+      - text: "120 שקל לחלק ל-5 חברים"
+        params: { total: 120, people: 5 }
+      - "תחלקו 1000 שקל ל-8 משתתפים"
+      - "תחלק חשבון של 456 שקל בין 4"
+      - "כמה יוצא לכל אחד מ-900 שקל בין 12 אנשים"
+      - "חלקי 84 ל-7 ילדים"
+      - "תחלק את 350 שקלים ל-5 אנשים"
+      - "כמה כל אחד משלם על 240 שקל בין 3 אנשים"
+    negatives:
+      - "כמה זה 120 חלקי 8"
+      - "תחלק אותנו לקבוצות"
+      - "כמה זה 15 אחוז מ-240"
 
   - id: convert.unit
     kind: query
     name: { he: "המרת יחידות" }
-    description: { he: "ממיר כמות מיחידה ליחידה: אורך, משקל, נפח (גם כוסות, כפות וכפיות), טמפרטורה. לא מטבעות." }
+    description: { he: "ממיר כמות מיחידה ליחידה: אורך, שטח, משקל, נפח (גם כוסות, כפות וכפיות), טמפרטורה. לא מטבעות." }
     params:
       value: { type: number, required: false, default: 1 }
       from: { type: enum, list: unit, required: true, ask: { he: "מאיזו יחידה?" } }
@@ -180,11 +445,20 @@ tools:
         - "כמה {to} (זה|הם|יש ב|יש|יוצא) {value} {from}"
         - "כמה {to} (ב|יש ב){value} {from}"
         - "{value} {from} זה כמה {to}"
+        # With no ב before the unit: "5 אמות סנטימטר".
+        - "{value!} {from!} {to!}"
+        # Without a number it is one: "כמה זה אמה בסנטימטרים".
+        - "[[כמה] (זה|הוא|היא|יוצא|יהיה)] {from} (ב|ל){to}"
+        # "כמה כפיות בכף" asks how many of the first are in one of the second.
+        - "כמה {to} ב{from} [אחד|אחת]"
+        - "~convert [לי] [את] {from} (ל|ב){to}"
         - "(מה זה|מה הם) {value} {from} (ב|ל){to}"
         - "כמה {to} (יש|זה|הם|נכנסים) (ב|ל){from} [אחד|אחת]"
     examples:
       - text: "כמה זה 5 מייל בקילומטרים"
         params: { value: 5, from: mi, to: km }
+      - text: "כמה זה מינוס 40 צלזיוס בפרנהייט"
+        params: { value: -40, from: c, to: f }
       - text: "כמה מיליליטר זה שלוש כוסות"
         params: { value: 3, from: cup, to: ml }
       - text: "תמיר 100 פרנהייט לצלזיוס"
@@ -192,11 +466,33 @@ tools:
       - "כמה זה 2 כוסות במיליליטר"
       - "תמירי לי 10 קילו לפאונד"
       - "כמה כפיות יש בכף"
+      - text: "כמה זה 3 דונם במטר רבוע"
+        params: { value: 3, from: dunam, to: sqm }
       - "כמה סנטימטר זה 12 אינץ"
       - "חצי ליטר זה כמה כוסות"
       - "כמה זה 30 מעלות צלזיוס בפרנהייט"
       - "כמה אונקיות הם 200 גרם"
       - "תמיר שישה רגל למטרים"
+      - text: "מינוס 40 צלזיוס בפרנהייט"
+        params: { value: -40, from: c, to: f }
+      - text: "כמה זה -40 צלזיוס בפרנהייט"
+        params: { value: -40, from: c, to: f }
+      - text: "כמה זה מינוס עשר מעלות צלזיוס בפרנהייט"
+        params: { value: -10, from: c, to: f }
+      - text: "כמה זה אמה בסנטימטרים"
+        params: { from: amah, to: cm }
+      - text: "כמה טפחים באמה"
+        params: { from: amah, to: tefach }
+      - text: "כמה גרם בקילו"
+        params: { from: kg, to: g }
+      - text: "כמה טפחים יש באמה"
+        params: { from: amah, to: tefach }
+      - text: "כמה זה שתי רביעיות במיליליטר"
+        params: { value: 2, from: reviit, to: ml }
+      - text: "5 אמות סנטימטר"
+        params: { value: 5, from: amah, to: cm }
+      - text: "חמש אמות סמטר"
+        params: { value: 5, from: amah, to: cm }
       - text: "3 כפות במיליליטרים"
         params: { value: 3, from: tbsp, to: ml }
     negatives:
@@ -205,6 +501,103 @@ tools:
       - "כמה זמן נשאר לשבת"
       - "תוסיף שתי כוסות סוכר לרשימת קניות"
       - "כמה קילומטר עד אילת"
+
+  - id: convert.time
+    kind: query
+    name: { he: "יחידות זמן" }
+    description: { he: "כמה דקות, שעות או ימים יש בפרק זמן: 'כמה שעות יש בשבוע', 'כמה דקות זה 3 שעות'. כמה זמן נשאר עד משהו זה כלי אחר." }
+    params:
+      value: { type: number, required: false, default: 1 }
+      from: { type: enum, list: time_unit, required: true, ask: { he: "מאיזו יחידה?" } }
+      to: { type: enum, list: time_unit, required: true, ask: { he: "לאיזו יחידה?" } }
+    returns:
+      value: { type: number }
+      text: { type: text }
+    run:
+      builtin: convert.unit
+      args: { value: "{value}", from: "{from}", to: "{to}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחשב את זה."
+    sentences:
+      he:
+        - "כמה {to!} <there_are!> ב{from!} [אחד|אחת]"
+        - "כמה {to!} <there_are!> ב{value!} {from!}"
+        - "כמה {to!} (זה|הם) {value!} {from!}"
+        - "[כמה] [זה|הם] {value!} {from!} (ב|זה כמה ){to!}"
+        - "~convert [לי] {value!} {from!} ל{to!}"
+    examples:
+      - text: "כמה שעות יש בשבוע"
+        params: { from: week, to: h }
+      - text: "כמה דקות זה 3 שעות"
+        params: { value: 3, from: h, to: min }
+      - text: "כמה זה 90 דקות בשעות"
+        params: { value: 90, from: min, to: h }
+      - "כמה שניות יש בשעה"
+      - "כמה ימים יש בשנה"
+      - "כמה דקות יש ביממה"
+      - "כמה שניות יש ב-5 דקות"
+      - "תמירי לי 200 דקות לשעות"
+      - "כמה שבועות יש בשנה"
+      - "כמה זה 48 שעות בימים"
+    negatives:
+      - "כמה ימים עד פסח"
+      - "כמה זמן נשאר עד שמונה"
+      - "כמה שעות ישנתי השבוע"
+
+  - id: convert.sages
+    kind: query
+    name: { he: "מידות חז״ל" }
+    description: { he: "כמה הן מידות חז״ל במידות של היום: אצבע, טפח, אמה, מיל, כזית, כביצה, רביעית, לוג, סאה. לפי ר׳ חיים נאה, החזון איש, ובאורך גם ר׳ משה פיינשטיין. ליחידה מסוימת: המרת יחידות." }
+    params:
+      value: { type: number, required: false, default: 1 }
+      measure: { type: enum, list: sages_measure, required: true, ask: { he: "איזו מידה?" }, suggest: ["כזית", "רביעית", "אמה"] }
+    returns:
+      value: { type: number }
+      text: { type: text }
+    run:
+      builtin: convert.unit
+      args: { value: "{value}", from: "{measure}" }
+    say:
+      he: "{result.said}: {result.text}."
+      he.fail: "לא הצלחתי להמיר את המידה הזאת."
+    sentences:
+      he:
+        - "(כמה|מה) [זה|הוא|היא|הם|הן|יוצא|שווה|שווים] [{value}] {measure} [היום|במידות של היום|במידות שלנו]"
+        - "(מה|כמה) [הוא|זה] (השיעור|הגודל|הנפח|האורך|המידה) של [{value}] {measure}"
+        - "~convert [לי] [{value}] {measure} [למידות של היום|למידות שלנו]"
+        - "(שיעור|גודל|נפח|אורך|מידת) [של] {measure}"
+        - "(מידות|המרת מידות|~convert) (חז״ל|יהודיות|הלכתיות|של חז״ל)"
+        - "[(אתה|את|אתם) (יודע|יודעת|יודעים)] ~convert (מידות|מידה) (חז״ל|יהודיות|הלכתיות|יהודית|הלכתית)"
+    examples:
+      - text: "כמה זה כזית"
+        params: { measure: kezayit }
+      - text: "כמה זה אמה"
+        params: { measure: amah }
+      - text: "מה השיעור של רביעית"
+        params: { measure: reviit }
+      - text: "כמה זה עשרה טפחים"
+        params: { value: 10, measure: tefach }
+      - text: "כמה הן 40 סאה"
+        params: { value: 40, measure: seah }
+      - text: "כמה זה ארבע אמות במידות של היום"
+        params: { value: 4, measure: amah }
+      - text: "שיעור כביצה"
+        params: { measure: kebeitza }
+      - text: "כמה זה מיל"
+        params: { measure: mil }
+      - "מה האורך של פרסה"
+      - "מה זה טפח"
+      - "תמירו לי שלושה לוגים"
+      - "אפשר להמיר מידות חז״ל?"
+      - "תמירי לי מידות יהודיות"
+    negatives:
+      - "כמה זה אמה בסנטימטרים"
+      - "כמה טפחים יש באמה"
+      - "כמה זה כוס במיליליטר"
+      - "כמה זה 15 כפול 4"
+      - "תתקשרו לאמא"
+      - "מה השעה"
 
   - id: calc.gematria
     kind: query
@@ -232,6 +625,7 @@ tools:
         - "~calculate [לי] [את] (גימטריה|גימטריא) (של|ל)[המילה|השם|הביטוי] {text}"
         - "~calculate [לי] (בגימטריה|בגימטריא) [את] [המילה|השם|הביטוי] {text}"
         - "(גימטריה|גימטריא) (של|ל)[המילה|השם|הביטוי] {text}"
+        - "(כמה|מה) [זה|יוצא|שווה] [המילה|השם|הביטוי] {text} (במספרים|במספר)"
     examples:
       - text: "כמה זה שלום בגימטריה"
         params: { text: "שלום" }
@@ -242,6 +636,8 @@ tools:
       - text: "גימטריה של תורה"
         params: { text: "תורה" }
       - "כמה שווה חי בגימטריה"
+      - text: "כמה זה שמחה במספרים"
+        params: { text: "שמחה" }
       - "תחשבי לי את הגימטריה של ברוך"
       - text: "כמה בגימטריה זה אמת"
         params: { text: "אמת" }

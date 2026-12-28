@@ -5,7 +5,6 @@ import android.content.Intent
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.actions.intentOf
 import io.github.efrul.ozersheli.actions.runAction
 import io.github.efrul.ozersheli.actions.runByName
 import io.github.efrul.ozersheli.data.action.ActionDoes
@@ -17,11 +16,13 @@ import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.platform.voiceReplies
 import io.github.efrul.ozersheli.stt.CuedSpeech
+import io.github.efrul.ozersheli.stt.LongSpeech
 import io.github.efrul.ozersheli.stt.SpeechHints
 import io.github.efrul.ozersheli.stt.SpeechInput
 import io.github.efrul.ozersheli.stt.SpeechPort
 import io.github.efrul.ozersheli.tts.AndroidSpeaker
 import io.github.efrul.ozersheli.ui.AddressedStrings
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import kotlinx.coroutines.CancellationException
@@ -48,10 +49,14 @@ fun AppGraph.newAssistantController(
     speakReplies = ::voiceReplies,
     listenAfterQuestion = { settings.assistant.first().listenAfterQuestion },
     byName = { runByName(context, it) },
+    hearing = hearing::all,
 )
 
 /** The microphone, with the sound and the vibration that say when it opens and closes (docs/platform/speech.md §4.1). */
-fun AppGraph.speechInput(context: Context): SpeechPort = CuedSpeech(SpeechInput(context, speechEngines), listeningCue)
+fun AppGraph.speechInput(context: Context, long: Boolean = false): SpeechPort {
+    val speech = SpeechInput(context, speechEngines)
+    return CuedSpeech(if (long) LongSpeech(speech) else speech, listeningCue)
+}
 
 /**
  * Words that help the speech engine (docs/platform/speech.md §3): the user's own commands and actions, list names, saved
@@ -59,8 +64,11 @@ fun AppGraph.speechInput(context: Context): SpeechPort = CuedSpeech(SpeechInput(
  * read is left out, not the rest.
  */
 suspend fun AppGraph.speechBiasing(): List<String> = SpeechHints.merge(
-    own = hint { saidCommands.all().flatMap { it.phrases } + personalActions.all().map { it.label } },
-    lists = hint { lists.allLists().map { it.name } },
+    own = hint {
+        saidCommands.all().flatMap { it.phrases } + personalActions.all().map { it.label } +
+            hearing.all().map { it.meant }
+    },
+    lists = hint { lists.allLists().map { it.name }.filter { it.isNotBlank() } },
     places = hint { settings.places.first().filter { it.isKnown }.map { it.words.name } },
     contacts = hint { SpeechHints.contactNames(context) },
     apps = hint { appIndex.all().flatMap { listOf(it.label) + it.aliases } },
@@ -121,7 +129,7 @@ suspend fun AppGraph.runSuggestion(
 ): Boolean {
     val suggestion = id?.let { suggestions.find(it) } ?: return false
     runAction(controller, suggestion.action, source) { screen ->
-        context.startActivity(intentOf(context, screen))
+        context.startActivity(WidgetIntents.openScreen(context, screen))
         opened()
     }
     return true
@@ -192,23 +200,48 @@ fun openIntent(context: Context, chip: ChipItem): Intent? {
 fun AssistantController.openAppIntent(context: Context): Intent {
     val result = state.value.result
     val changed = result?.actions?.contains(ResultAction.UNDO) == true
-    val intent = openIntentFor(context, result?.toolId.takeIf { changed })
+    val intent = openIntentFor(context, result?.place.takeIf { changed })
     if (intent.action == Intent.ACTION_MAIN) shownAnswer()?.let(AnswerHandoff::put)
     return intent
 }
 
-/** The app screen that shows what a tool changed ("פתח" on a result card). */
-fun openIntentFor(context: Context, toolId: String?): Intent {
-    val action = when (toolId?.substringBefore('.')) {
-        "notes" -> MainActivity.ACTION_OPEN_NOTES
-        "reminders", "reminder" -> MainActivity.ACTION_OPEN_REMINDERS
-        "lists", "list" -> MainActivity.ACTION_OPEN_LISTS
-        else -> Intent.ACTION_MAIN
+/** The app screen that shows what a tool changed, and there the very note, list, reminder or event ("פתח" on a result card). */
+fun openIntentFor(context: Context, place: AnswerPlace?): Intent {
+    val id = place?.id
+    fun screen(action: String) = Intent(context, MainActivity::class.java).setAction(action).toScreen()
+    return when (place?.screen) {
+        AnswerPlace.Screen.NOTES ->
+            if (id == null) screen(MainActivity.ACTION_OPEN_NOTES) else WidgetIntents.openNote(context, id)
+
+        AnswerPlace.Screen.LISTS ->
+            if (id == null) screen(MainActivity.ACTION_OPEN_LISTS) else WidgetIntents.openList(context, id)
+
+        AnswerPlace.Screen.REMINDERS -> screen(MainActivity.ACTION_OPEN_REMINDERS)
+            .apply { if (id != null) putExtra(WidgetIntents.EXTRA_REMINDER_ID, id) }
+
+        AnswerPlace.Screen.CALENDAR ->
+            screen(MainActivity.ACTION_OPEN_CALENDAR).putExtra(WidgetIntents.EXTRA_EVENT_ID, id ?: 0L)
+
+        AnswerPlace.Screen.MINYANIM -> screen(MainActivity.ACTION_OPEN_MINYANIM)
+
+        null -> screen(Intent.ACTION_MAIN)
     }
-    return Intent(context, MainActivity::class.java)
-        .setAction(action)
-        .toScreen()
 }
+
+/** Where the saved places are, and where a place is added. */
+fun placesIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
+    .setAction(MainActivity.ACTION_OPEN_SETTINGS)
+    .putExtra(MainActivity.EXTRA_TOPIC, SettingsTopic.DEFAULTS.name)
+    .toScreen()
+
+/** The editor with the automation that [asked] ([AssistantController.lastAsked]) waits to save under [token]. */
+fun editAutomationIntent(context: Context, token: String?, asked: String?): Intent =
+    Intent(context, MainActivity::class.java)
+        .setAction(MainActivity.ACTION_OPEN_AUTOMATIONS)
+        .putExtra(WidgetIntents.EXTRA_CREATE, true)
+        .putExtra(MainActivity.EXTRA_WAITING, token)
+        .putExtra(MainActivity.EXTRA_TEXT, asked)
+        .toScreen()
 
 fun speechSettingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
     .setAction(MainActivity.ACTION_OPEN_SETTINGS)

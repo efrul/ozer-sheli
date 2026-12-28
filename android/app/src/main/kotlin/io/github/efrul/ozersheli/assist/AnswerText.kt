@@ -17,7 +17,11 @@ data class Headline(val value: String, val label: String? = null) {
         private const val VALUE_MAX = 60
         private val FIGURE = Regex("""\d{1,2}:\d{2}|\d+(?:[.,]\d+)?%""")
         private val EQUALS = Regex("""(.+?) = (.+)""")
+
+        /** "15% מ-240 זה 36": the percentage is of the question, and the sum is the answer. */
+        private val PERCENT_OF = Regex("""(\d+(?:[.,]\d+)?% מ-\S+) זה (\S+)""")
         private val COLON = Regex("""(.+?): (.+)""")
+        private val QUOTED = Regex("""([^"]+): "([^"]+)"""")
 
         /** "כיוונתי שעון מעורר ל-07:00", "הפעלתי טיימר ל-10 דקות". */
         private val SET_TO = Regex("""(.+?) ל-(\d.*)""")
@@ -40,6 +44,9 @@ data class Headline(val value: String, val label: String? = null) {
 
         private fun ofAnswer(text: String): Headline {
             EQUALS.matchEntire(text)?.let { return Headline(it.groupValues[2], it.groupValues[1]) }
+            PERCENT_OF.matchEntire(text)?.let { return Headline(it.groupValues[2], it.groupValues[1]) }
+            // What was asked is the answer, and not when: "ביקשתם היום ב-01:25: "מה השעה"".
+            QUOTED.matchEntire(text)?.let { return Headline(it.groupValues[2], it.groupValues[1]) }
             val figure = FIGURE.findAll(text).singleOrNull()
             if (figure != null && text.length <= LABEL_MAX) {
                 val before = text.substring(0, figure.range.first).replace(JOINT, "")
@@ -64,11 +71,17 @@ data class TimesInText(val title: String?, val rows: List<ResultRow>) {
 
         /** "סוף זמן תפילה 09:24 לפי המג״א ו-10:00 לפי הגר״א": a row for each opinion. */
         private val TWO = Regex("""(.+?) (\d{1,2}:\d{2}) (לפי \S+) ו-(\d{1,2}:\d{2}) (לפי \S+)""")
+
+        /** "סוף זמן תפילה מחר לפי המג״א: 09:34, ולפי הגר״א: 10:00": one time, by two opinions. */
+        private val BY_TWO = Regex("""(.+?) (לפי \S+): (\d{1,2}:\d{2}), ו(לפי \S+): (\d{1,2}:\d{2})""")
         private const val TITLE_MAX = 60
 
         /** Null when a part of [text] is not a time with its name, or when there is only one. */
         fun of(text: String): TimesInText? {
             val plain = text.trim().removeSuffix(".")
+            BY_TWO.matchEntire(plain)?.destructured?.let { (what, by, first, bySecond, second) ->
+                return TimesInText(what, listOf(ResultRow(by, value = first), ResultRow(bySecond, value = second)))
+            }
             val colon = plain.indexOf(": ")
             val title = if (colon in 1..TITLE_MAX) plain.substring(0, colon) else null
             val list = if (title == null) plain else plain.substring(colon + 2)

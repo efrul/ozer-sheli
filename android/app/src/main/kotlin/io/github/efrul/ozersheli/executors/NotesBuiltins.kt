@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.repo.HebrewText
+import io.github.efrul.ozersheli.data.repo.ItemQuantity
+import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
@@ -49,28 +51,30 @@ class NotesCreate(private val notes: NotesRepository) : Builtin {
 }
 
 /**
- * `notes.append`: `text` and the note — `id`, or `note` (a title or words from it, "המתכון"); without one, the
- * most recently edited note → `id`, `title`, `text`. Undo restores the previous text.
+ * `notes.append`: `text` and the note — `id`, or `note` (a title or words from it, "המתכון", or "האחרון" for the one
+ * written last); without one, the most recently edited note that is not a list → `id`, `title`, `text`. In a list the
+ * text is split into items, as `lists.add` does it. Undo takes back what was added.
  */
-class NotesAppend(private val notes: NotesRepository) : Builtin {
+class NotesAppend(private val notes: NotesRepository, private val lists: ListsRepository) : Builtin {
     override val id = "notes.append"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val text = Args.string(args, "text") ?: return BuiltinResult.fail("missing text")
         val target = Args.long(args, "id")?.let { notes.get(it) }
-            ?: Args.string(args, "note")?.let { notes.findByTitle(it) }
+            ?: Args.string(args, "note")?.let { if (saysLast(it)) notes.latest() else notes.findByTitle(it) }
             ?: Args.string(args, "title")?.let { notes.findByTitle(it) }
-            ?: if (args["note"] == null && args["title"] == null) notes.search("").firstOrNull() else null
+            ?: if (args["note"] == null && args["title"] == null) lastEdited() else null
         target ?: return BuiltinResult.fail("note not found")
         if (context.dryRun) return BuiltinResult(data = target.toData())
-        val rows = notes.items(target.id).sortedBy { it.position }
+        if (target.checklist) {
+            val added = lists.addItems(target.id, ItemSplitter.split(text))
+            return BuiltinResult(data = target.toData(), undo = { lists.removeItems(added) })
+        }
         val updated = notes.append(target.id, text) ?: return BuiltinResult.fail("note not found")
-        return BuiltinResult(data = updated.toData(), undo = {
-            // A checklist got a row, and not a line of its text.
-            if (target.checklist) with(target) { notes.write(id, title, body, color, pinned, rows) }
-            notes.restore(target)
-        })
+        return BuiltinResult(data = updated.toData(), undo = { notes.restore(target) })
     }
+
+    private suspend fun lastEdited(): Note? = notes.search("").firstOrNull { !it.checklist }
 }
 
 /** "האחרון", "הפתק האחרון": the note written last, rather than one with that word in it (U68). */
@@ -79,7 +83,9 @@ internal fun saysLast(note: String): Boolean =
         words.isNotEmpty() && words.all { it in LAST_WORDS }
     }
 
-private val LAST_WORDS = setOf("האחרון", "האחרונה", "אחרון", "אחרונה", "הפתק", "פתק", "שכתבתי", "ששמרתי")
+private val LAST_WORDS = setOf(
+    "האחרון", "האחרונה", "אחרון", "אחרונה", "הפתק", "פתק", "לפתק", "שכתבתי", "ששמרתי",
+)
 
 /**
  * `notes.delete`: the note — `id`, or `note` (its title or words from it, "החניה", or "האחרון" for the one written
@@ -93,7 +99,8 @@ class NotesDelete(private val notes: NotesRepository, private val trash: NoteTra
         val note = Args.string(args, "note")
         val target = Args.long(args, "id")?.let { notes.get(it) }
             ?: note?.takeIf(::saysLast)?.let { notes.latest() }
-            ?: note?.let { notes.findByTitle(it) ?: notes.search(it).firstOrNull() }
+            // An item of a list by that name is not the list: only its title names it.
+            ?: note?.let { said -> notes.findByTitle(said) ?: notes.search(said).firstOrNull { !it.checklist } }
             ?: return BuiltinResult.fail("note not found")
         if (context.dryRun) return BuiltinResult(data = target.toData())
         val thrown = trash.throwOut(listOf(target.id))
@@ -104,14 +111,16 @@ class NotesDelete(private val notes: NotesRepository, private val trash: NoteTra
 /**
  * `notes.search`: `query` → `count`, `items` (id, title, text), and `summary` when something was found ("מצאתי 2
  * פתקים: …"); without `summary` the tool's `default` text is said. Without `query` ("הצג את הפתקים"), every note,
- * the latest first, and a `summary` that counts them ("יש 5 פתקים. האחרונים: …", or "אין עדיין פתקים.").
+ * the latest first, without the lists (`lists.all`), and a `summary` that counts them ("יש 5 פתקים. האחרונים: …", or
+ * "אין עדיין פתקים.").
  */
 class NotesSearch(private val notes: NotesRepository) : Builtin {
     override val id = "notes.search"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val query = Args.string(args, "query")
-        val found = notes.search(query.orEmpty())
+        val all = notes.search(query.orEmpty())
+        val found = if (query == null) all.filterNot { it.checklist } else all.sortedBy { it.checklist }
         val data = mutableMapOf<String, Any?>("count" to found.size, "items" to found.map { it.toData() })
         val names = found.take(3).map { nameOf(it) }
         data["summary"] = when {
@@ -135,7 +144,7 @@ class NotesSearch(private val notes: NotesRepository) : Builtin {
     private suspend fun nameOf(note: Note): String {
         if (note.title.isNotBlank()) return note.title
         val line = note.body.lineSequence().firstOrNull { it.isNotBlank() }
-            ?: notes.items(note.id).firstOrNull { it.text.isNotBlank() }?.text
+            ?: notes.items(note.id).firstOrNull { it.text.isNotBlank() }?.let(ItemQuantity::inline)
             ?: return "פתק ריק"
         return line.trim().let { if (it.length <= MAX_NAME) it else it.take(MAX_NAME).substringBeforeLast(' ') + "…" }
     }
@@ -143,5 +152,46 @@ class NotesSearch(private val notes: NotesRepository) : Builtin {
     private companion object {
         /** A longer first line stops at the end of a word, with "…". */
         const val MAX_NAME = 40
+    }
+}
+
+/**
+ * `notes.read`: what one note says. `id`, or `note` (a title or words from it, or "האחרון"); without one, the note
+ * written last → `id`, `title`, `text`, `count` (the rows left in a checklist) and `summary`, the title and the text, or
+ * the rows that are not ticked. A long note stops at the end of a word (`more`: true). Fails when no note matches.
+ */
+class NotesRead(private val notes: NotesRepository) : Builtin {
+    override val id = "notes.read"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val said = Args.string(args, "note")
+        val asked = Args.long(args, "id")
+        val note = when {
+            asked != null -> notes.get(asked)
+            said == null || saysLast(said) -> notes.latest()
+            else -> notes.findByTitle(said) ?: notes.search(said).minByOrNull { it.checklist }
+        } ?: return BuiltinResult.fail("note not found")
+        val rows = if (note.checklist) notes.items(note.id).filter { it.text.isNotBlank() } else emptyList()
+        val left = rows.filterNot { it.done }
+        val body = when {
+            left.isNotEmpty() -> hebrewJoin(left.map(ItemQuantity::inline))
+            rows.isNotEmpty() -> "הכול מסומן."
+            else -> note.body.trim()
+        }
+        val shown = if (body.length <= MAX_READ) body else body.take(MAX_READ).substringBeforeLast(' ') + "…"
+        val summary = when {
+            note.title.isBlank() -> shown.ifEmpty { "הפתק ריק." }
+            shown.isEmpty() -> "${note.title}. אין בפתק עוד טקסט."
+            else -> "${note.title}: $shown"
+        }
+        return BuiltinResult(
+            data = note.toData() +
+                mapOf("count" to left.size, "summary" to summary, "more" to (shown.length < body.length)),
+        )
+    }
+
+    private companion object {
+        /** About a minute read aloud. The whole note is in its screen. */
+        const val MAX_READ = 700
     }
 }

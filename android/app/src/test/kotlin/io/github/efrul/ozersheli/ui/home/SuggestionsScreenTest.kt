@@ -1,7 +1,15 @@
 package io.github.efrul.ozersheli.ui.home
 
 import android.app.Application
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,6 +26,9 @@ import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
 import io.github.efrul.ozersheli.platform.Access
+import io.github.efrul.ozersheli.ui.common.LocalMessages
+import io.github.efrul.ozersheli.ui.common.Messages
+import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -48,9 +59,13 @@ class SuggestionsScreenTest {
 
     private val changes = mutableListOf<Triple<String, SuggestionTiming, Boolean>>()
 
-    private fun show(vararg rows: SuggestionRow, actions: SuggestionsActions = SuggestionsActions()) {
+    private fun show(
+        vararg rows: SuggestionRow,
+        actions: SuggestionsActions = SuggestionsActions(),
+        content: (@Composable () -> Unit) -> Unit = { compose.setContent(it) },
+    ) {
         val state = SuggestionsUiState(rows.toList(), more = listOf(ActionCatalog.note), tools, loading = false)
-        compose.setContent {
+        content {
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
                 SuggestionsScreen(
                     state = state,
@@ -138,5 +153,39 @@ class SuggestionsScreenTest {
     fun aConditionIsSaidAlsoOfAnActionInQuickAccess() {
         show(own.copy(choice = own.choice.copy(pinned = true)))
         compose.onNodeWithText("בין 19:00 ל-23:00 · נמצאת ב\"גישה מהירה\"").assertIsDisplayed()
+    }
+
+    @Test
+    fun theConditionBeingChosenIsStillThereWhenThePhoneIsTurned() {
+        val tester = StateRestorationTester(compose)
+        show(torch, content = tester::setContent)
+        tap("הצעה חדשה")
+        tap("פתק")
+        tester.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("מתי להציע: פתק").assertIsDisplayed()
+        tap("ברכב")
+        assertEquals(
+            listOf(Triple(ActionCatalog.NOTE, SuggestionTiming.Condition(ShowWhen.Car), false)),
+            changes,
+        )
+    }
+
+    /** "ביטול" is in the app's messages, over the screen that was opened next. */
+    @Test
+    fun aSuggestionComesBackAlsoAfterTheScreenWasLeft() {
+        var left by mutableStateOf(false)
+        show(own) { screen ->
+            compose.setContent {
+                val scope = rememberCoroutineScope()
+                val messages = remember { Messages(scope) }
+                CompositionLocalProvider(LocalMessages provides messages) { if (!left) screen() }
+                OzerSnackbarHost(messages.host)
+            }
+        }
+        tap("אור למדרגות")
+        tap("לא להציע")
+        left = true
+        tap("ביטול")
+        assertEquals(SuggestionTiming.Condition(evening), changes.last().second)
     }
 }

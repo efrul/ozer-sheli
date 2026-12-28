@@ -92,6 +92,22 @@ tests:
   - text: "אם אין חג תזכיר לי לקנות לחם"
     plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [reminders.create] }
 
+  # During an event of the calendar.
+  - text: "אם אני בפגישה תשתיקו את הטלפון"
+    plan: { kind: immediate, conditions: [condition.event], steps: [ringer.set] }
+  - text: "כל ערב בתשע תדליק את הפנס אם אני לא בפגישה"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.event], steps: [torch.set] }
+
+  # By the day of the month.
+  - text: "כל יום בשמונה בבוקר אם היום הראשון לחודש תזכיר לי לשלם שכירות"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.monthday], steps: [reminders.create] }
+  - text: "אם היום ה-15 לחודש תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.monthday], steps: [torch.set] }
+  - text: "כל ערב בתשע אם זה סוף החודש תזכיר לי להגיש שעות"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.monthday], steps: [reminders.create] }
+  - text: "אם היום לא הראשון לחודש תדליק פנס"
+    plan: { kind: immediate, conditions: [not condition.monthday], steps: [torch.set] }
+
   # The ready ideas of the automations screen (AutomationIdea in the app) that no other test here has.
   - text: "כשאני אומר לילה טוב תעבור למצב שקט ותעביר את הבהירות ל-10 אחוז"
     plan: { kind: automation, trigger: trigger.said, steps: [ringer.set, brightness.set] }
@@ -134,7 +150,200 @@ tests:
     plan: { kind: automation, trigger: trigger.place.arrive, steps: [setting.switch] }
   - text: "כל לילה באחת עשרה תעבור למצב שקט"
     plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+  - text: "כל לילה מאחת עשרה בלילה עד שבע בבוקר תעבור למצב שקט"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+  - text: "מהדלקת נרות עד צאת השבת תעבור למצב שקט"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [ringer.set] }
+  - text: "כל שבת מכניסת שבת עד צאת השבת תפעילו נא לא להפריע"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [dnd.set] }
+  - text: "בימי חול בין תשע לחמש תעביר לרטט"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+  - text: "תעביר לשקט מעשר בלילה עד שש בבוקר"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+  - text: "אם השעה בין שמונה לעשר תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.time.between], steps: [torch.set] }
   - text: "כשנכנסים לרכב תדליק את הבלוטות'"
     plan: { kind: automation, trigger: trigger.car, steps: [setting.switch] }
   # The idea of Shabbat, "שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד", is a reminder when it is a request (above), and the
   # app drafts an automation from it (AssistantEngine.draft).
+
+  # By the zmanim, and the light outside (condition.zmanim).
+  - text: "אם זה אחרי השקיעה תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.zmanim], steps: [torch.set] }
+  - text: "אם חשוך בחוץ תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.zmanim], steps: [torch.set] }
+
+  # The calendar (trigger.event.*, trigger.calendar.change).
+  - text: "עשר דקות לפני כל פגישה תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.event.start, steps: [ringer.set] }
+  - text: "כשמתחיל אירוע ביומן תשתיקי את הטלפון"
+    plan: { kind: automation, trigger: trigger.event.start, steps: [ringer.set] }
+  - text: "כשהפגישה נגמרת תפעיל צלצול"
+    plan: { kind: automation, trigger: trigger.event.end, steps: [ringer.set] }
+  - text: "כשנוסף אירוע ליומן תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.calendar.change, steps: [torch.set] }
+  # Once, on a date.
+  - text: "ב-3 בינואר בשעה 9 תשתיק את הטלפון"
+    now: "2026-12-16T14:00"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+
+  # A wait between the steps (steps.wait).
+  - text: "תדליק את הפנס ואחרי חמש דקות תכבה אותו"
+    plan: { kind: immediate, steps: [torch.set, steps.wait, torch.set] }
+  - text: "תדליקו את הפנס, תחכו דקה ותכבו אותו"
+    plan: { kind: immediate, steps: [torch.set, steps.wait, torch.set] }
+  - text: "תשתיקי את הטלפון ואחרי שעה תחזירי צלצול"
+    plan: { kind: immediate, steps: [ringer.set, steps.wait, ringer.set] }
+  - text: "כשאני מתחבר לאוטו תפתח את וייז ואחרי עשר שניות תגביר את הווליום"
+    plan: { kind: automation, trigger: trigger.car, steps: [apps.open, steps.wait, volume.adjust] }
+  - text: "כשאני מתחבר לאוטו תדליק את הפנס אחרי שתי דקות"
+    plan: { kind: automation, trigger: trigger.car, steps: [steps.wait, torch.set] }
+  # For a while: a quiet or a setting has a tool of its own, and all else is put back when the time is over (steps.restore).
+  - text: "תשתיק את הטלפון לעשרים דקות"
+    tool: quiet.hold
+    params: { duration: 1200 }
+  - text: "תפעילי נא לא להפריע לשעה"
+    tool: quiet.hold
+    params: { quiet: dnd, duration: 3600 }
+  - text: "תשתיקו את הטלפון עד שש בבוקר"
+    tool: quiet.hold
+  - text: "תשתיק את הטלפון עד צאת השבת"
+    tool: quiet.hold
+    params: { zman: havdalah }
+  - text: "בשעה הקרובה תשתיק את הטלפון"
+    plan: { kind: immediate, steps: [ringer.set, steps.wait, steps.restore] }
+  - text: "תגביר את הווליום לחמש דקות"
+    plan: { kind: immediate, steps: [volume.adjust, steps.wait, steps.restore] }
+  - text: "תדליק את הפנס לחמש דקות ואז תכבה אותו"
+    plan: { kind: immediate, steps: [torch.set, steps.wait, torch.set] }
+  - text: "כשאני מגיע לעבודה תשתיק את הטלפון לשעה"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [quiet.hold] }
+  - text: "כשאני מגיע לעבודה תגביר את הווליום לשעה"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [volume.adjust, steps.wait, steps.restore] }
+  # Said when to put it back: for as long.
+  - text: "תעבירו לשקט ובעוד שעה תחזירו"
+    plan: { kind: immediate, steps: [ringer.set, steps.wait, steps.restore] }
+  - text: "תגביר את הווליום ותחזיר בעוד עשר דקות"
+    plan: { kind: immediate, steps: [volume.adjust, steps.wait, steps.restore] }
+  - text: "תשתיקי את הטלפון ובשמונה בערב תחזירי למה שהיה"
+    plan: { kind: immediate, steps: [ringer.set, steps.wait, steps.restore] }
+  - text: "תשתיק את הטלפון ותנמיך את הבהירות ובעוד שעה תחזיר הכול"
+    plan: { kind: immediate, steps: [ringer.set, brightness.set, steps.wait, steps.restore] }
+
+  # A time in the clause of the trigger is when it counts, and is never left out in silence.
+  - text: "כשאני מגיע הביתה בלילה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
+  - text: "תדליקי את הפנס כשאני מגיעה הביתה בלילה"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
+  - text: "כשאני יוצא מהבית בבוקר תפתח את וייז"
+    plan: { kind: automation, trigger: trigger.place.leave, conditions: [condition.time.between], steps: [apps.open] }
+  - text: "כשאנחנו מגיעים לעבודה בין שבע לתשע תשתיקו את הטלפון"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [ringer.set] }
+  - text: "כשאני מגיע הביתה אחרי שמונה בערב תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
+  - text: "כשאני מחברת אוזניות אחרי השקיעה תנמיכי את הווליום"
+    plan: { kind: automation, trigger: trigger.headphones, conditions: [condition.zmanim], steps: [volume.adjust] }
+  - text: "כשאני מגיע הביתה תדליק את הפנס, רק בימי חול"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.weekday], steps: [torch.set] }
+  - text: "בשבת, כשאני מגיע לבית הכנסת, תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.place.new, conditions: [condition.is_shabbat], steps: [ringer.set] }
+  - text: "כשאני מגיע הביתה ביום שישי בערב תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.weekday, condition.time.between], steps: [torch.set] }
+  - text: "תזכיר לי כשאני מגיע הביתה בלילה לקחת את הכביסה"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [reminders.create] }
+  # Of these the time is the trigger's own.
+  - text: "כשאני קם בבוקר תגיד לי מה השעה"
+    plan: { kind: automation, trigger: trigger.alarm, conditions: [], steps: [time.now] }
+  - text: "כשהשעה שמונה בערב תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [], steps: [torch.set] }
+  # "אחרי שמונה" is an hour, and not "אחרי ש" and a word.
+  - text: "אם השעה אחרי שמונה בערב תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.time.between], steps: [torch.set] }
+
+  # One command, later: once, at that time.
+  - text: "תדליק את הפנס בעוד חמש דקות"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [torch.set] }
+
+  # Every week, at a zman of it.
+  - text: "כל שבוע שעה לפני הדלקת נרות תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [torch.set] }
+  # A message without a word for one.
+  - text: "חצי שעה לפני הדלקת נרות תשלח לאמא שבת שלום"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [sms.compose] }
+  # A month, and a special day (condition.date).
+  - text: "אם היום ראש חודש תרטיט"
+    plan: { kind: immediate, conditions: [condition.date], steps: [phone.vibrate] }
+  - text: "כל בוקר בשבע תרטיט אם זה אלול"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.date], steps: [phone.vibrate] }
+  # The condition of a reminder that repeats is asked each time.
+  - text: "תזכיר לי כל יום בשמונה להוציא זבל אם היום שישי"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.weekday], steps: [reminders.create] }
+  - text: "כל בוקר בשבע תזכיר לי לקחת מטריה אם אני לא בבית"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.place], steps: [reminders.create] }
+  # Again and again, with and without hours, and counted in days and weeks.
+  - text: "תזכיר לי כל שעה לשתות מים"
+    plan: { kind: automation, trigger: trigger.every, steps: [reminders.create] }
+  - text: "כל שעתיים בין שמונה לשמונה תזכירי לי לקום מהכיסא"
+    plan: { kind: automation, trigger: trigger.every, steps: [reminders.create] }
+  # Every week, and not every two; every two years, and not every two hours. With its day and its hour it is a reminder.
+  - text: "כל שבוע תזכיר לי לקנות חלב"
+    plan: { kind: automation, trigger: trigger.every.days, steps: [reminders.create] }
+  - text: "כל שנתיים תזכיר לי להחליף מסנן"
+    plan: { kind: automation, trigger: trigger.every.days, steps: [reminders.create] }
+  - text: "כל שבוע ביום ראשון בשמונה תזכיר לי להוציא זבל"
+    tool: reminders.repeat
+    params: { text: "להוציא זבל", at: "08:00" }
+  - text: "תזכירי לי פעם בשבוע להשקות"
+    tool: reminders.repeat
+  - text: "תזכיר לי כל שבועיים ביום ראשון בשבע להוציא מיחזור"
+    plan: { kind: automation, trigger: trigger.every.days, steps: [reminders.create] }
+  - text: "כל שלושה ימים בתשע תזכירו לי להשקות עציצים"
+    plan: { kind: automation, trigger: trigger.every.days, steps: [reminders.create] }
+  # One day, of every week.
+  - text: "כל שעה בשבת תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.every, steps: [torch.set] }
+  - text: "תזכיר לי כל שעה לשתות מים אם אני במשרד"
+    plan: { kind: automation, trigger: trigger.every, conditions: [condition.place], steps: [reminders.create] }
+  # An alarm clock that is asked about each time, or that comes with something else.
+  - text: "תעירו אותי כל יום בשבע אם זה לא חג"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.is_shabbat], steps: [alarm.wake] }
+  - text: "תעיר אותי כל יום שעה לפני הנץ"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [alarm.wake] }
+  - text: "כשהסוללה מתחת לעשר אחוז תעירי אותי"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [alarm.wake] }
+  - text: "כשסבתא מתקשרת ולא עניתי תשלח לה הודעה שאחזור עוד מעט"
+    plan: { kind: automation, trigger: trigger.call.over, steps: [sms.compose] }
+
+  # Shabbat by its name: all of it, before it and after it.
+  - text: "כל שבת תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.shabbat.during, steps: [ringer.set] }
+  - text: "תשתיקי את הטלפון בשבת"
+    plan: { kind: automation, trigger: trigger.shabbat.during, steps: [ringer.set] }
+  - text: "כל יום שישי שעתיים לפני שבת תזכיר לי לשים פלטה"
+    plan: { kind: automation, trigger: trigger.shabbat.before, steps: [reminders.create] }
+  - text: "שעה אחרי שבת תדליק את הוויפי"
+    plan: { kind: automation, trigger: trigger.shabbat.after, steps: [setting.switch] }
+  - text: "אחרי שבת תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.shabbat.after, steps: [torch.set] }
+  - text: "אם זה אחרי עשר בלילה תשתיק את הטלפון"
+    plan: { kind: immediate, conditions: [condition.time.between], steps: [ringer.set] }
+  - text: "כשאני הולך לישון באחת עשרה בלילה תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.sleep, steps: [ringer.set] }
+
+  # What the phone does by itself is no reminder of it.
+  - text: "כל יום בעשר בלילה לכבות וויפי"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [setting.switch] }
+  - text: "כל יום בשבע לפתוח את וייז"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [apps.open] }
+
+  # Asked first, each time it comes.
+  - text: "כשאני מגיע הביתה תשאל אותי אם להדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [torch.set] }
+  - text: "כשאני מגיע הביתה בלילה תשאל אותי אם להדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
+  - text: "כשאני מגיעה הביתה בערב אז תדליקי את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
+  - text: "כל ערב בעשר תציעו לי להוריד את הבהירות ל-20"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [brightness.set] }
+  - text: "כשאני יוצאת מהבית תדליקי בלוטות' אבל תשאלי אותי קודם"
+    plan: { kind: automation, trigger: trigger.place.leave, steps: [setting.switch] }

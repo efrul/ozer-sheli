@@ -24,22 +24,26 @@ import kotlin.math.roundToInt
 
 /**
  * `transit.departures`: the next departures at a stop, from Moovidos, by the timetable (Moovidos has no real-time
- * data). `stop` is the code on the stop's sign, or a name to search for; `line` keeps one line.
+ * data). `stop` is the code on the stop's sign, or a name to search for; `line` keeps one line, or several ("71 ו-74").
+ * [asked] is told the names of the stop that was found, as it was said and as Moovidos calls it.
  */
-class TransitDepartures(private val api: TransitApi) : Builtin {
+class TransitDepartures(private val api: TransitApi, private val asked: suspend (names: List<String>) -> Unit = {}) :
+    Builtin {
     override val id = "transit.departures"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val stop = Args.string(args, "stop") ?: return BuiltinResult.fail("missing stop")
-        val line = Args.string(args, "line")?.filterNot(Char::isWhitespace)
-        val code = Transit.stopCode(api, stop, line) ?: return BuiltinResult.fail(Transit.failure("not_found"))
-        val query = JSONObject().put("type", "stop").put("code", code)
-            .put("departures", if (line == null) NEXT_OF_ALL else NEXT_OF_ONE)
+        val lines = Transit.lines(Args.string(args, "line"))
+        val found = Transit.stop(api, stop, lines.firstOrNull())
+            ?: return BuiltinResult.fail(Transit.failure("not_found"))
+        val query = JSONObject().put("type", "stop").put("code", found.code)
+            .put("departures", if (lines.size == 1) NEXT_OF_ONE else NEXT_OF_ALL)
         val data = when (val answer = api.query(query)) {
             is TransitAnswer.Failed -> return BuiltinResult.fail(Transit.failure(answer.error))
             is TransitAnswer.Ok -> answer.data
         }
-        return BuiltinResult(data = TransitText.departures(data, context.now, line))
+        if (!context.dryRun) asked(listOfNotNull(found.said, data.optString("name").takeIf { it.isNotBlank() }))
+        return BuiltinResult(data = TransitText.departures(data, context.now, lines))
     }
 
     private companion object {
@@ -148,8 +152,8 @@ class TransitDial(
         if (direct && !CallMode.allowed(this.context)) {
             return BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
         }
-        val code =
-            Transit.stopCode(api, stop, lines.firstOrNull()) ?: return BuiltinResult.fail(Transit.failure("not_found"))
+        val code = Transit.stop(api, stop, lines.firstOrNull())?.code
+            ?: return BuiltinResult.fail(Transit.failure("not_found"))
         val query = JSONObject().put("type", "dial").put("code", code)
         if (lines.isNotEmpty()) query.put("line", lines.joinToString("*"))
         val data = when (val answer = api.query(query)) {
@@ -183,16 +187,19 @@ internal object Transit {
     /** The failure reason of a builtin: "moovidos: <error>", for logs; the tool's `he.fail` is what is said. */
     fun failure(error: String) = "moovidos: $error"
 
+    /** A stop's [code], and the name it was found by; null when the code itself was said. */
+    class Stop(val code: String, val said: String? = null)
+
     /**
-     * A stop's code: [stop] itself when it is one, else the first stop Moovidos finds by that name (and [line]). A name
+     * The stop [stop]: by its code when it is one, else the first stop Moovidos finds by that name (and [line]). A name
      * that was not known may still have the letter that came before it in the request ("בשער יפו"): nothing is found by
      * it, and then it is looked for without the letter.
      */
-    suspend fun stopCode(api: TransitApi, stop: String, line: String?): String? {
+    suspend fun stop(api: TransitApi, stop: String, line: String?): Stop? {
         val digits = stop.filterNot(Char::isWhitespace)
-        if (digits.isNotEmpty() && digits.all(Char::isDigit)) return digits
-        return search(api, stop, line)
-            ?: stop.drop(1).takeIf { stop.first() in "במל" && it.length >= MIN_NAME }?.let { search(api, it, line) }
+        if (digits.isNotEmpty() && digits.all(Char::isDigit)) return Stop(digits)
+        val names = listOfNotNull(stop, stop.drop(1).takeIf { stop.first() in "במל" && it.length >= MIN_NAME })
+        return names.firstNotNullOfOrNull { name -> search(api, name, line)?.let { Stop(it, said = name) } }
     }
 
     private const val MIN_NAME = 3
@@ -257,21 +264,22 @@ internal object TransitText {
         val all: List<Departure> = listOfNotNull(first, next),
     )
 
-    /** A stop's departures: a title, then a line per line and direction, the soonest first. */
-    fun departures(data: JSONObject, now: LocalDateTime, line: String?): Map<String, Any?> {
+    /** A stop's departures, of the lines [of] or of all: a line for each line and direction, the soonest first. */
+    fun departures(data: JSONObject, now: LocalDateTime, of: List<String>): Map<String, Any?> {
         val name = data.optString("name").ifBlank { data.optString("code") }
         val rows = mutableListOf<Row>()
         val lines = data.optJSONArray("lines") ?: JSONArray()
         for (i in 0 until lines.length()) {
             val entry = lines.optJSONObject(i) ?: continue
             val number = entry.optString("line")
-            if (line != null && number != line) continue
+            if (of.isNotEmpty() && number !in of) continue
             val directions = entry.optJSONArray("directions") ?: continue
             for (j in 0 until directions.length()) {
                 val direction = directions.optJSONObject(j) ?: continue
                 val times = (direction.optJSONArray("departures") ?: JSONArray()).let { list ->
                     (0 until list.length()).mapNotNull { list.optJSONObject(it) }
                         .map { Departure(it.optString("time"), it.optInt("in_minutes")) }
+                        .let(::inOrder)
                 }
                 if (times.isEmpty()) continue
                 rows += Row(number, direction.optString("headsign"), times[0], times.getOrNull(1), times)
@@ -280,10 +288,21 @@ internal object TransitText {
         rows.sortBy { it.first.inMinutes }
         val minutesLeft = ChronoUnit.MINUTES.between(now.toLocalTime(), LocalTime.MAX).toInt()
         val text = if (rows.isEmpty()) {
-            if (line != null) "בתחנה $name אין יציאות קרובות של קו $line." else "בתחנה $name אין יציאות קרובות."
+            if (of.isNotEmpty()) {
+                "בתחנה $name אין יציאות קרובות של ${Transit.spoken(
+                    of,
+                )}."
+            } else {
+                "בתחנה $name אין יציאות קרובות."
+            }
         } else {
             "בתחנה $name:\n" + rows.take(MAX_ROWS).joinToString("\n") { row ->
-                val then = row.next?.let { ", ואחריו ב-${it.time}" }.orEmpty()
+                // "מחר" once: after a last bus today at 14:33, "ב-12:43" alone would be earlier than it.
+                val then = row.next?.let { next ->
+                    val nextDay = row.first.inMinutes <= minutesLeft && next.inMinutes > minutesLeft
+                    val tomorrow = if (nextDay) "מחר " else ""
+                    ", ואחריו ${tomorrow}ב-${next.time}"
+                }.orEmpty()
                 "קו ${row.line} ${hebrewPrefix("ל", row.headsign)}: ${whenLeaves(row.first, minutesLeft)}$then"
             }
         }
@@ -307,9 +326,9 @@ internal object TransitText {
                     "headsign" to row.headsign,
                     "to" to hebrewPrefix("ל", row.headsign),
                     "eta" to eta(row.first, minutesLeft),
-                    "detail" to listOfNotNull("לפי הלוח", later(row.all)).joinToString(" · "),
+                    "detail" to listOfNotNull("לפי הלוח", later(row.all, minutesLeft)).joinToString(" · "),
                     // What is asked by a tap, when it is one of several, and by its call button.
-                    "request" to "קו ${row.line} תחנה $code".takeIf { line == null },
+                    "request" to "קו ${row.line} תחנה $code".takeIf { of.size != 1 },
                     "call" to code.takeIf { dial != null }?.let { Transit.callFor(it, row.line) },
                 )
             },
@@ -332,11 +351,23 @@ internal object TransitText {
         )
     }
 
-    /** "ואז 08:19", or for one line "ואז 08:19, 08:34, 08:49". */
-    private fun later(departures: List<Departure>): String? =
-        departures.drop(1).takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "ואז ") { it.time }
+    /** They come one after the other, so one that is said to be sooner than the one before it is the day after. */
+    private fun inOrder(departures: List<Departure>): List<Departure> = departures.fold(emptyList()) { before, next ->
+        val last = before.lastOrNull()?.inMinutes ?: 0
+        val days = if (next.inMinutes >= last || before.isEmpty()) 0 else (last - next.inMinutes + DAY - 1) / DAY
+        before + next.copy(inMinutes = next.inMinutes + days * DAY)
+    }
+
+    /** "ואז 08:19", or for one line "ואז 08:19, 08:34, 08:49"; and "ואז מחר 05:42" after the last one today. */
+    private fun later(departures: List<Departure>, minutesLeft: Int): String? {
+        val tomorrow = departures.firstOrNull { it.inMinutes > minutesLeft }?.takeIf { it !== departures.first() }
+        return departures.drop(1).takeIf { it.isNotEmpty() }
+            ?.joinToString(", ", prefix = "ואז ") { if (it === tomorrow) "מחר ${it.time}" else it.time }
+    }
 
     private const val DEPARTURES_PER_DIRECTION = 3
+
+    private const val DAY = 24 * 60
 
     /** At a row's end: "עכשיו", "4 דק׳", "09:52", "מחר 05:42". */
     private fun eta(departure: Departure, minutesLeft: Int): String = when {

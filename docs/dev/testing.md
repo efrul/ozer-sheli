@@ -22,11 +22,38 @@
 - **שינוי בהבנה = מבחן:** ירידה של יותר מנקודת אחוז בכוונה כלשהי במבחן חוסמת את ה-PR. שיפור מעדכן את קובץ הבסיס
   (`nlu-data/benchmark/baseline.json`) יחד עם השינוי. את הבסיס מורידים רק באישור של בעל המאגר.
 - **שינוי עיצוב = צילומים:** מריצים `recordRoborazzi`, ומצרפים לפני/אחרי לתיאור ה-PR.
+- **ביטויים רגולריים:** המנוע של אנדרואיד (ICU) דוחה ביטויים שהמחשב מקבל, למשל `}` בלי `\` לפניו, והאפליקציה קורסת רק בטלפון.
+  `AndroidRegexTest` קורא את כל ה-`Regex(…)` שבקוד של האפליקציה ובודק אותם לפי הכללים שלו.
 - בדיקות לא תלויות בשעון אמיתי, באזור זמן או ברשת: `Clock` מוזרק, אזור הזמן קבוע (`Asia/Jerusalem`).
+  `now` קבוע בבקשה לא מספיק: אישור, ביטול ושאלה פתוחה נמדדים לפי ה-`clock` של המנוע, ובדיקה שלא נותנת לו אחד נופלת כמה דקות אחרי
+  השעה שכתובה בה, ומאז תמיד. כדי למצוא כאלה, מריצים את הבדיקות עם שעון של יום אחר:
+
+  ```bash
+  apt-get install -y faketime
+  cat > /tmp/clock.init.gradle.kts <<'EOF'
+  allprojects {
+      tasks.withType<Test>().configureEach {
+          environment("LD_PRELOAD", "/usr/lib/x86_64-linux-gnu/faketime/libfaketimeMT.so.1")
+          environment("FAKETIME", "@2027-01-01 17:40:00")
+          environment("FAKETIME_DONT_FAKE_MONOTONIC", "1")
+          environment("TZ", "Asia/Jerusalem")
+      }
+  }
+  EOF
+  ./gradlew -I /tmp/clock.init.gradle.kts --continue :core:engine:test :core:builtins:test :tools:cli:test
+  ./gradlew -I /tmp/clock.init.gradle.kts :android:app:testDebugUnitTest --tests '*MinyanimAppTest*'
+  ```
+
+  בדיקות האפליקציה רצות כך לאט בערך פי חמישה, ולכן מריצים מהן רק את המחלקות החדשות.
+- **בדיקה שבונה `AppGraph` בעצמה** רצה עם `@Config(application = PlainApp::class)`, ולא עם `Application` רגילה: כש-`PlainApp`
+  נסגרת, גם מה שרץ ברקע של הגרף נעצר. בלי זה הגרף נשאר בזיכרון (כ-30MB כל אחד), ובסוף הבדיקות נגמר ה-2GB שלהן. מה שעוד
+  נשאר, כמו ViewModel שבדיקה יצרה ולא סגרה, משתחרר ב-JVM חדש לכל 60 מחלקות (`setForkEvery` ב-`android/app/build.gradle.kts`).
 
 ## 3. צילומי מסך (Roborazzi)
 
 - **מכשירים:** טלפון (411×891dp), טלפון קטן (360×640dp), טאבלט (840×1200dp) למסכים שתומכים.
+- **כפתור בלי שם מכשיל את הבדיקה,** בכל מכשיר: משהו שאפשר ללחוץ עליו ואין בו טקסט או `contentDescription`, ולכן קורא המסך אומר עליו
+  רק "כפתור" (`assertAllNamed`).
 - **טלפון קטן עם גופן גדול** (`Shots.MINI_PHONE`: ‏349×597dp, גופן 1.31), לפי
   [שפת העיצוב §6](../design/README.md#מסך-קטן-וגופן-גדול): כל מסך וכל ווידג'ט מצולם גם בו, בשם שנגמר ב-`_mini_phone`.
   - **איך מוסיפים:** בדיקה עם `@Config(qualifiers = Shots.MINI_PHONE)`, במחלקה שהכלל `ShotDevice` בה לפני הכלל של Compose.
@@ -34,6 +61,8 @@
   - **טקסט חתוך מכשיל את הבדיקה:** טקסט שנגמר ב-"…", שגבוה או רחב מהמקום שלו, או שמילה בו נשברת באמצע. השוואת תמונות
     מראה רק שמשהו השתנה, ולא שמסך חדש חותך טקסט. מה שמותר לו להיחתך, כמו טקסט שהמשתמש כתב, רשום ב-`MAY_BE_CUT`
     ([`ScreenshotSupport.kt`](../../android/app/src/test/kotlin/io/github/efrul/ozersheli/screenshots/ScreenshotSupport.kt)).
+  - **"גודל התצוגה" צעד אחד למעלה** בהגדרות של אנדרואיד מצמצם את אותו טלפון ל-339×604dp (`Shots.MINI_PHONE_ZOOMED`). מסך שבו משהו נכנס
+    בדיוק, כמו שלושה כפתורים ליד כותרת, מצולם בגודל הזה.
 - **חלון דו-שיח** מצולם ב-`captureScreen`, ברוחב שיש לו בטלפון (320dp לכל היותר). זה תלוי במאפיין
   `robolectric.windowManager.useRequestedSize` ב-`android/app/build.gradle.kts`: בלעדיו Robolectric פורס אותו על כל רוחב
   המסך, ובדיקה של חלון עם שדה טקסט נתקעת ([robolectric#8460](https://github.com/robolectric/robolectric/issues/8460)).
@@ -57,7 +86,7 @@ tools/apk-run/run.sh --apk path/to/app.apk --scenarios my.json
 
 - **מה רץ:** שבע בקשות שמוקלדות בסרגל הפקודה (רשימה, תזכורת, תזכורת שנתית בתאריך עברי, פתק, חישוב, ניסוח שרק
   [השכבה הלומדת](../nlu/learned-layer.md) מכירה, ואוטומציה), וכל אחת נבדקת לפי התשובה. בבקשה
-  לרשימה נבדק גם שהרשימה החדשה מופיעה בלוח הבית ("0 מתוך 2"), ובאוטומציה השאלה "לשמור אוטומציה?" והאישור שלה. כל
+  לרשימה נבדק גם שהרשימה החדשה מופיעה בלוח הבית ("נשארו 2"), ובאוטומציה השאלה "לשמור אוטומציה?" והאישור שלה. כל
   תרחיש מתחיל כשהאפליקציה סגורה. קוד יציאה 0 אומר שכולן עברו.
 - **התוצאות:** `report.txt` וצילומי `screens/*.png` בתיקיית הדוח של הכלי. הנתיב מודפס בסוף ההרצה.
 - **מתי:** אחרי שינוי שמשתמשים רואים, ולפני כל גרסה עם `--release`: R8 יכול להסיר מחלקה שנוצרת לפי שם, וזה מתגלה רק
@@ -68,8 +97,8 @@ tools/apk-run/run.sh --apk path/to/app.apk --scenarios my.json
   - שירותי המערכת (רשת, מיקום, טלפון) עונים תשובות מדומות, וקוד נייטיב לא רץ.
   - אין בה אפליקציית שעון. לכן תרחיש השעון המעורר נמצא בקובץ נפרד, `tools/apk-run/emulator-only.json`, לאמולטור או
     לטלפון.
-  - כל התרחישים של הרצה חולקים תהליך אחד, ובכולם שורת הבקשה מדברת עם העוזר של התרחיש הראשון. לכן תרחיש שמוסיף כישור, או
-    שבודק את לוח הבית, צריך להיות ראשון או בקובץ משלו.
+  - כל התרחישים של הרצה חולקים תהליך אחד, ולכל אחד אפליקציה משלו. ב-APK מלפני 0.6, שורת הבקשה בכולם מדברת עם העוזר של התרחיש
+    הראשון, ולכן שם תרחיש שמוסיף כישור, או שבודק את לוח הבית, צריך להיות ראשון או בקובץ משלו.
   - לוח הבית מתעדכן בה רק אחרי צילום מסך. לכן תרחיש הרשימה מצלם לפני שהוא בודק את הלוח.
   - אנימציה שלא נגמרת תוקעת אותה. כך התגלה שהגל בכרטיס הרשימה נע בלי סוף.
 - **אמולטור אמיתי:** הכלי יודע להריץ גם אמולטור (`apkrun android`), אבל בלי האצת חומרה הוא איטי מאוד. הבדיקה באמולטור
@@ -110,6 +139,7 @@ pip install "jsonschema==4.26.0"
 for dir in tools/docs-check tools/release tools/github; do python3 -m unittest discover -s "$dir"; done
 # ליבה
 ./gradlew --continue :core:nlu:test :core:skills:test :core:engine:test :core:builtins:test :tools:cli:test ktlintCheck
+./gradlew :core:zim:test   # הקורא של ויקיפדיה: עוד לא ב-ci.yml, ולכן רץ רק כאן
 # חבילות ומבחני ההבנה
 ./gradlew :tools:cli:installDist && export PATH="$PWD/tools/cli/build/install/ozer/bin:$PATH"
 ozer validate --strict skills/ && ozer test skills/

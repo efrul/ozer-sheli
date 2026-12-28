@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.engine
 
+import java.time.Duration
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -42,6 +43,27 @@ data class BuiltinContext(
      * must not answer a time in the first, which has passed.
      */
     val offset: ZoneOffset? = null,
+    /**
+     * The params of the tool that a kept answer filled ("ברירות מחדל", [ChoiceStore]) and the request did not say: what
+     * the user usually means, and not what was asked for now.
+     */
+    val kept: Set<String> = emptySet(),
+    /** Whether a [BuiltinResult.asks] is asked: the tool runs alone, for someone who is there to answer. */
+    val mayAsk: Boolean = false,
+    /**
+     * What the trigger of the automation that runs answered, with the event it ran on ("from" and "message" of a
+     * notification): what the steps read as `{trigger.…}`. Empty outside an automation.
+     */
+    val trigger: Map<String, Any?> = emptyMap(),
+    /**
+     * What the steps before this one in the same request said: "כמה זה 15 אחוז מ-320? תעתיקו את זה" is about that
+     * answer, and not about the one before the request. Null in the first step.
+     */
+    val said: String? = null,
+    /** What the steps of the plan before a long wait changed, for a step after it that puts it back. */
+    val changed: List<Restore> = emptyList(),
+    /** The tool of the step after this one, which a wait tells of ("הכול יחזור למה שהיה"); null in the last step. */
+    val next: String? = null,
 ) {
     /** [now] in [zone], at [offset] in the hour that repeats; without [offset], the first of the two. */
     val zoned: ZonedDateTime get() = ZonedDateTime.ofLocal(now, zone, offset)
@@ -51,8 +73,13 @@ data class BuiltinResult(
     val ok: Boolean = true,
     /** Fields available to `say` templates and later steps as `{result.x}` / `{<step>.x}`. */
     val data: Map<String, Any?> = emptyMap(),
-    /** Error text for logs; user-facing text comes from the tool's `say.he.fail`. */
+    /** Error text for logs; user-facing text comes from the tool's `say.he.fail`, or from [say]. */
     val error: String? = null,
+    /**
+     * What is said of a failure in place of the tool's `he.fail`, when that would not be true: it tells of an access
+     * screen that was opened, and in an automation the screen could only be left in a notification.
+     */
+    val say: String? = null,
     /** Reverts the action ("בטל"), when possible. */
     val undo: (suspend () -> Unit)? = null,
     /**
@@ -66,6 +93,19 @@ data class BuiltinResult(
      * tool's own `say`, which would tell of a screen that is not there yet.
      */
     val waiting: Boolean = false,
+    /**
+     * A param of the tool that it cannot go on without, though the request does not have to say it ("שיר, אמן, אלבום או
+     * תיקייה?"): it is asked, and the tool runs again with the answer. Only in a result that failed, and only when
+     * [BuiltinContext.mayAsk].
+     */
+    val asks: String? = null,
+    /**
+     * The steps after this one come only after so long (`steps.wait`, ADR-0027): [PlanRunner] waits, or hands them on to
+     * run later ([LaterSteps]).
+     */
+    val pause: Duration? = null,
+    /** What the steps before this one changed is put back now (`steps.restore`), by whoever runs the plan. */
+    val putsBack: Boolean = false,
 ) {
     companion object {
         fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)
@@ -219,8 +259,16 @@ sealed interface Response {
         }
     }
 
-    /** Show a preview; call [AssistantEngine.confirm] with [token] to run it. */
-    data class NeedsConfirmation(val summary: String, val card: ResultCard?, val token: String) : Response
+    /**
+     * Show a preview; call [AssistantEngine.confirm] with [token] to run it. It [saves] when what waits is an automation
+     * or a command to save, which can be changed first ([AssistantEngine.toEdit]).
+     */
+    data class NeedsConfirmation(
+        val summary: String,
+        val card: ResultCard?,
+        val token: String,
+        val saves: Boolean = false,
+    ) : Response
 
     /** A required parameter is missing; the next request answers [question]. */
     data class NeedsInput(val question: String, val param: String, val suggestions: List<String> = emptyList()) :
@@ -228,7 +276,17 @@ sealed interface Response {
 
     data class DidYouMean(val options: List<Suggestion>) : Response
     data class NotUnderstood(val say: String) : Response
-    data class Failed(val say: String, val reason: String? = null) : Response
+
+    /**
+     * It did not work, for [reason]. Of several things [done] says those that were done before the one that failed; it is
+     * the start of [say] too. With [undoable] they can be taken back, as before trying it all again.
+     */
+    data class Failed(
+        val say: String,
+        val reason: String? = null,
+        val done: String? = null,
+        val undoable: Boolean = false,
+    ) : Response
 }
 
 interface AssistantEngine {
@@ -244,7 +302,8 @@ interface AssistantEngine {
      * path of an understood request: a tool that always asks first still asks ([Response.NeedsConfirmation]), an
      * undoable step can be undone, and [lastUnderstood] names it [label] for history. An open question is dropped.
      * [PlanOptions.confirm] of the plan can say otherwise: always ask, or never, for steps the user already approved
-     * (a command). [onRan] gets the report of the run once there is one, after the confirmation when it asks first.
+     * (a command). A step without a value that its tool cannot do without, "לשאול בכל פעם", is asked about first, as a
+     * request is ([Response.NeedsInput]), and the next request answers it. [onRan] gets the report of the run once there is one, after the confirmation when it asks first.
      * Engines that run no plans answer [Response.Failed].
      */
     suspend fun run(plan: Plan, label: String, onRan: (suspend (RunReport) -> Unit)? = null): Response =
@@ -262,9 +321,13 @@ interface AssistantEngine {
 
     /**
      * [text] understood as one step of an automation, without running it: its call and how it is said ("פנס (תדליק)").
-     * Null when it is not one complete request, such as one that lacks a value or that could be read two ways.
+     * Null when it is not one complete request, such as one that lacks a value or that could be read two ways. With
+     * [open] it may lack values that are asked for when it runs ([questions]): "תשלחו הודעה לאמא".
      */
-    suspend fun step(text: String): AutomationStep? = null
+    suspend fun step(text: String, open: Boolean = false): AutomationStep? = null
+
+    /** What [run] asks about [call] each time, since it was made without it: "מה לכתוב?". */
+    suspend fun questions(call: PlanCall): List<String> = emptyList()
 
     /**
      * How a trigger or a condition [call] says itself ("כשמחברים אוזניות"), from a dry run; null when it cannot say
@@ -282,9 +345,17 @@ interface AssistantEngine {
     suspend fun draft(text: String): AutomationDraftParts? = null
 
     /**
+     * The automation or the command that waits to be saved under [token] ([Response.NeedsConfirmation.saves]), for the
+     * editor to go on with it ("עריכה"). It is not asked about anymore, and a "כן" does not save it. Null when nothing
+     * like it waits: it was answered, or too long ago.
+     */
+    suspend fun toEdit(token: String): AutomationDraftParts? = null
+
+    /**
      * Whether [plan], an automation built by hand, can be saved, as a request for one is checked: its trigger and
      * conditions are asked as dry runs, and say why when they cannot be ("צריך לשמור קודם איפה הבית"). [steps] say its
-     * steps, one each. Nothing runs and nothing is saved.
+     * steps, one each. A plan without a trigger is an action's, which may ask for what a step lacks. Nothing runs and
+     * nothing is saved.
      */
     suspend fun check(plan: Plan, steps: List<String>): AutomationCheck = AutomationCheck.Failed("לא הצלחתי.")
 
@@ -299,7 +370,10 @@ interface AssistantEngine {
      * understood, or was an answer to the assistant's own question.
      */
     fun lastUnderstood(): Understood? = null
-}
 
-/** How a request was understood: the tool, its values in words ("תזכורת: מחר ב-08:00, לקנות חלב"), and the score. */
-data class Understood(val toolId: String, val summary: String, val score: Double)
+    /**
+     * What [handle] would do with [text] as a new request, for "בדיקת ההבנה" in the settings: nothing is done, asked or
+     * remembered. Null when this engine reads nothing.
+     */
+    suspend fun meaning(text: String): Meaning? = null
+}

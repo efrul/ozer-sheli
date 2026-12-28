@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.efrul.ozersheli.data.model.FormerLists
 import io.github.efrul.ozersheli.widgets.config.CaptureAction
 import io.github.efrul.ozersheli.widgets.config.NotesSource
 import io.github.efrul.ozersheli.widgets.config.WidgetContact
@@ -35,15 +36,22 @@ class WidgetSettingsTest {
             captureAction = CaptureAction.VOICE,
             actionIds = listOf("torch", "personal.12", "note"),
             contacts = listOf(WidgetContact("אמא", "0501234567"), WidgetContact("דנה כהן", "+972521112233")),
+            zmanim = setOf("sunrise", "chatzot_layla"),
         )
         assertEquals(settings, WidgetSettings.from(settings.toPreferences()))
     }
 
     @Test
-    fun aListChosenBeforeStylesExistedIsKept() {
+    fun aListChosenBeforeTheListsWereNotesIsKept() {
         val prefs = mutablePreferencesOf(longPreferencesKey("list_id") to 5L)
-        assertEquals(5L, WidgetSettings.from(prefs).listId)
-        assertEquals(WidgetStyle.SYSTEM, WidgetSettings.from(prefs).style)
+        val settings = WidgetSettings.from(prefs)
+        assertEquals("the note that it is now", FormerLists.noteId(5), settings.listId)
+        assertEquals(WidgetStyle.SYSTEM, settings.style)
+        // Once another is chosen, the old id says nothing any more.
+        settings.copy(listId = 8).writeTo(prefs)
+        assertEquals(8L, WidgetSettings.from(prefs).listId)
+        WidgetSettings().writeTo(prefs)
+        assertNull(WidgetSettings.from(prefs).listId)
     }
 
     @Test

@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.RunReport
 import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.nlu.HeardFix
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
@@ -36,9 +37,12 @@ class AssistantControllerTest {
         var undos = 0
         var next: Response = Response.Done("רשמתי: לקנות חלב", undoable = true)
 
+        /** What each text gets, in place of [next]. */
+        var nextFor: ((String) -> Response)? = null
+
         override suspend fun handle(request: Request): Response {
             requests += request
-            return next
+            return nextFor?.invoke(request.text) ?: next
         }
 
         override suspend fun confirm(token: String): Response {
@@ -116,6 +120,7 @@ class AssistantControllerTest {
         speakReplies: (spoken: Boolean) -> Boolean = { it },
         listenAfterQuestion: () -> Boolean = { true },
         byName: suspend (Request) -> Response? = { null },
+        hearing: () -> List<HeardFix> = { emptyList() },
     ) = AssistantController(
         engine = engine,
         scope = this,
@@ -129,6 +134,7 @@ class AssistantControllerTest {
         speakReplies = speakReplies,
         listenAfterQuestion = listenAfterQuestion,
         byName = byName,
+        hearing = hearing,
     )
 
     private fun FakeSpeech.say(text: String) = onEvent!!(SpeechEvent.Final(listOf(text), emptyList()))
@@ -268,6 +274,62 @@ class AssistantControllerTest {
         advanceUntilIdle()
         assertNull(c.state.value.back)
         assertFalse(ResultAction.BACK in c.state.value.result!!.actions)
+    }
+
+    @Test
+    fun `an answer that failed is tried again as the answer to its request`() = runTest {
+        val engine = FakeEngine()
+        val c = controller(engine)
+        val answers = mapOf(
+            "תנגן את שירי הדרך" to Response.NeedsInput("שיר, אמן, אלבום או תיקייה?", "which"),
+            "תיקייה" to Response.Failed("צריך גישה לקובצי המוזיקה."),
+        )
+        for (text in answers.keys) {
+            engine.next = answers.getValue(text)
+            c.submitText(text)
+            advanceUntilIdle()
+        }
+        engine.requests.clear()
+        engine.nextFor = answers::getValue
+        // The permission was granted: "תיקייה" alone would open the player.
+        repeat(2) { c.rerun() }
+        advanceUntilIdle()
+        assertEquals(listOf("תנגן את שירי הדרך", "תיקייה"), engine.requests.map { it.text }.takeLast(2))
+        assertEquals("תיקייה", c.state.value.heard)
+
+        // A request that answers nothing is alone again.
+        engine.requests.clear()
+        engine.nextFor = null
+        engine.next = Response.Failed("אין רשת.")
+        c.submitText("מה מזג האוויר")
+        advanceUntilIdle()
+        c.onAction(ResultAction.RETRY)
+        advanceUntilIdle()
+        assertEquals(listOf("מה מזג האוויר", "מה מזג האוויר"), engine.requests.map { it.text })
+    }
+
+    @Test
+    fun `trying again what was partly done takes that back first, or leaves it out by hand`() = runTest {
+        val engine = FakeEngine()
+        val c = controller(engine)
+        engine.next = Response.Failed("רשמתי. הפנס לא נדלק.", done = "רשמתי.", undoable = true)
+        c.submitText("תרשום חלב ותדליק את הפנס")
+        advanceUntilIdle()
+        assertEquals(listOf(ResultAction.UNDO, ResultAction.RETRY), c.state.value.result!!.actions)
+        c.onAction(ResultAction.RETRY)
+        advanceUntilIdle()
+        assertEquals(1, engine.undos)
+        assertEquals(2, engine.requests.size)
+
+        engine.next = Response.Failed("שלחתי. הפנס לא נדלק.", done = "שלחתי.")
+        c.submitText("תשלח לאמא שהגעתי ותדליק את הפנס")
+        advanceUntilIdle()
+        assertEquals(listOf(ResultAction.EDIT), c.state.value.result!!.actions)
+        c.rerun()
+        advanceUntilIdle()
+        assertEquals("it is not sent twice", 3, engine.requests.size)
+        assertEquals(AssistantPhase.TYPING, c.state.value.phase)
+        assertEquals(1, engine.undos)
     }
 
     @Test
@@ -788,6 +850,52 @@ class AssistantControllerTest {
         advanceUntilIdle()
         assertEquals(listOf("מה יש לי מחר ביומן", "מה יש לי מחר ביומן"), engine.requests.map { it.text })
         assertEquals("מחר יש ביומן אירוע אחד", c.state.value.result?.title?.removeSuffix("."))
+    }
+
+    @Test
+    fun `a word that is always heard wrong is put right when it is spoken, and not when it is typed`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val c = controller(engine, speech, hearing = { listOf(HeardFix("נועה", "נועם")) })
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תתקשרו לנועה")
+        advanceUntilIdle()
+        assertEquals("תתקשרו לנועם", engine.requests.last().text)
+        assertEquals("what was heard is the last guess", listOf("תתקשרו לנועה"), engine.requests.last().alternatives)
+
+        c.submitText("תתקשרו לנועה")
+        advanceUntilIdle()
+        assertEquals("תתקשרו לנועה", engine.requests.last().text)
+    }
+
+    @Test
+    fun `a spoken request that was put right by typing offers to keep the fix`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val c = controller(engine, speech)
+        fun offered() = c.state.value.result?.chips.orEmpty().map { it.label }
+
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תתקשרו לנועה")
+        advanceUntilIdle()
+        c.submitText("תתקשרו לנועם")
+        advanceUntilIdle()
+        assertEquals(listOf("אמרתי נועם, לא נועה"), offered())
+
+        // Only the request right after the spoken one, and one that was understood.
+        c.submitText("תתקשרו לנעם")
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), offered())
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תתקשרו לנועה")
+        advanceUntilIdle()
+        engine.next = Response.NotUnderstood("לא הבנתי")
+        c.submitText("תתקשרו לנועם")
+        advanceUntilIdle()
+        assertFalse("אמרתי נועם, לא נועה" in offered())
     }
 }
 

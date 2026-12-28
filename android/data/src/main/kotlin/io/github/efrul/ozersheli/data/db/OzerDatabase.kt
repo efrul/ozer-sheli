@@ -13,7 +13,7 @@ import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.EventRepeat
 import io.github.efrul.ozersheli.data.model.HistoryEntry
-import io.github.efrul.ozersheli.data.model.ListItem
+import io.github.efrul.ozersheli.data.model.Minyan
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.NoteLabel
@@ -21,7 +21,7 @@ import io.github.efrul.ozersheli.data.model.PersonalAction
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.SavedAutomation
-import io.github.efrul.ozersheli.data.model.TaskList
+import io.github.efrul.ozersheli.data.model.Shul
 
 /**
  * The app database (docs/architecture.md §5). Schemas are exported to `android/data/schemas/`; every version bump
@@ -41,13 +41,17 @@ import io.github.efrul.ozersheli.data.model.TaskList
  *
  * 8 adds `reminders.alertStyle` and `events.alertStyle` (automatic: new nullable columns); 9 adds `notes.archivedAt` and
  * `deletedAt`, the archive and the trash of the notes (automatic, the same way).
+ *
+ * 10 adds the synagogues and the prayers in them, `shuls` and `minyanim` (ADR-0024; automatic: new tables). 11 adds
+ * where each is: `area`, `latitude` and `longitude` (automatic: new nullable columns).
+ *
+ * 12 makes one kind of list (ADR-0028): the lists, which had tables of their own (`lists`, `list_items`), become notes
+ * that are checklists, and `note_items` gets their `quantity` and `createdAt` ([ListsToNotes]).
  */
 @Database(
     entities = [
         Note::class,
         Reminder::class,
-        TaskList::class,
-        ListItem::class,
         HistoryEntry::class,
         SavedAutomation::class,
         AutomationRunEntry::class,
@@ -56,8 +60,10 @@ import io.github.efrul.ozersheli.data.model.TaskList
         AutomationRestore::class,
         PersonalAction::class,
         CalendarEvent::class,
+        Shul::class,
+        Minyan::class,
     ],
-    version = 9,
+    version = OzerDatabase.VERSION,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -68,6 +74,8 @@ import io.github.efrul.ozersheli.data.model.TaskList
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @TypeConverters(Converters::class)
@@ -86,11 +94,16 @@ abstract class OzerDatabase : RoomDatabase() {
 
     abstract fun events(): EventDao
 
+    abstract fun minyanim(): MinyanDao
+
     companion object {
         const val NAME = "ozer.db"
+        const val VERSION = 12
 
         fun create(context: Context): OzerDatabase =
-            Room.databaseBuilder(context.applicationContext, OzerDatabase::class.java, NAME).build()
+            Room.databaseBuilder(context.applicationContext, OzerDatabase::class.java, NAME)
+                .addMigrations(ListsToNotes)
+                .build()
 
         /** For tests and previews. */
         fun inMemory(context: Context): OzerDatabase =

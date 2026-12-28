@@ -31,6 +31,11 @@ class ReminderRings(private val store: DataStore<Preferences>) {
     /** Remembers that [reminder] rang for the time it is set to. */
     suspend fun record(reminder: Reminder) = edit { it[key(reminder.id)] = reminder.triggerAt }
 
+    /** Remembers that each of [reminders] rang for the time it is set to, elsewhere: they came from a backup. */
+    suspend fun recordAll(reminders: List<Reminder>) = edit { rings ->
+        for (reminder in reminders) rings[key(reminder.id)] = reminder.triggerAt
+    }
+
     /** Whether [reminder] rang for the time it is set to. One that was snoozed or moved since did not. */
     suspend fun rang(reminder: Reminder): Boolean = try {
         store.data.first()[key(reminder.id)] == reminder.triggerAt

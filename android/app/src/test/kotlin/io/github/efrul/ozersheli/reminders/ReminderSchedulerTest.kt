@@ -1,10 +1,12 @@
 package io.github.efrul.ozersheli.reminders
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.alerts.Alerts
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
@@ -74,6 +76,19 @@ class ReminderSchedulerTest {
     }
 
     @Test
+    fun `the reminder whose alert is on the phone is known until it closes`() = runTest {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        Alerts.createChannels(context)
+        val scheduler = scheduler()
+        assertNull(scheduler.shown())
+        val pill = reminders.create("לקחת כדור", ten, ReminderRepeat.DAILY)
+        Notifications.showReminder(context, pill, AlertStyle.SOUND)
+        assertEquals(pill.id, scheduler.shown()?.first)
+        scheduler.close(pill.id)
+        assertNull(scheduler.shown())
+    }
+
+    @Test
     fun `what was missed rings once, late, and what already rang is left alone`() = runTest {
         val scheduler = scheduler()
         val missed = reminders.create("תרופה", ten - Duration.ofHours(1))
@@ -136,6 +151,17 @@ class ReminderSchedulerTest {
         clock.now = ten.plusSeconds(20)
         scheduler(rings).rescheduleAll(reminders)
         assertEquals(mapOf(daily.id to ten + Duration.ofDays(1)), armed())
+    }
+
+    @Test
+    fun `what came due after the backup was made did not ring elsewhere`() = runTest {
+        val scheduler = scheduler()
+        val old = reminders.create("ישנה", ten - Duration.ofHours(3))
+        val missed = reminders.create("תרופה", ten - Duration.ofMinutes(5))
+        scheduler.passedElsewhere(reminders, until = ten - Duration.ofHours(1))
+        scheduler.rescheduleAll(reminders)
+        assertEquals("only the old one rang", setOf(missed.id), armed().keys)
+        assertTrue(old.id !in armed())
     }
 
     @Test

@@ -84,6 +84,77 @@ class TimersStop(private val timers: Timers, private val clock: Clock) : Builtin
 }
 
 /**
+ * `timers.change`: `do` is `add` (with `by`, seconds more), `pause` or `resume`, of the timer that `label` names, or the
+ * one it fits: the one that rings or runs, and to resume, the one that waits → `changed` (0 or 1), `until` and `text`.
+ * With several and none named nothing changes, and `text` asks which. Undo puts the timer back as it was.
+ */
+class TimersChange(private val timers: Timers, private val clock: Clock) : Builtin {
+    override val id = "timers.change"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val action = Args.string(args, "do")
+        val by = Args.long(args, "by") ?: 0L
+        if (action !in ACTIONS || (action == ADD && by !in 1..MAX_ADDED)) return BuiltinResult.fail("bad change")
+        val all = timers.timers.value
+        if (all.isEmpty()) return said(NO_TIMER)
+        val named = all.named(mapOf("label" to args["label"]))
+        if (named?.isEmpty() == true) return said(notFound(args))
+        val fit = (named ?: all).filter {
+            when (action) {
+                PAUSE -> it.running
+                RESUME -> !it.running && !it.ringing
+                else -> true
+            }
+        }
+        val before = fit.singleOrNull() ?: fit.singleOrNull { it.ringing } ?: return said(
+            when {
+                fit.isNotEmpty() -> "יש ${fit.size} טיימרים. איזה מהם?"
+                action == PAUSE -> "אין טיימר שרץ עכשיו."
+                else -> "אין טיימר מושהה."
+            },
+        )
+        if (context.dryRun) return said(before.spoken, 1)
+        when (action) {
+            PAUSE -> timers.pause(before.id)
+            RESUME -> timers.resume(before.id)
+            else -> timers.add(before.id, by * MILLIS)
+        }
+        val after = timers.timers.value.firstOrNull { it.id == before.id } ?: return BuiltinResult.fail("timer gone")
+        val until = after.endsAt?.let { clock.at(it) }
+        val text = when (action) {
+            PAUSE -> "השהיתי את ${after.spoken}. נשארו ${HebrewText.duration(after.leftMillis / MILLIS)}."
+
+            RESUME -> "${after.spoken} ממשיך, ויצלצל ב-$until."
+
+            else -> "הוספתי ${HebrewText.duration(by)} ל${after.spoken.removePrefix("ה")}" +
+                (until?.let { ", והוא יצלצל ב-$it." } ?: ".")
+        }
+        return said(text, 1).copy(
+            undo = {
+                // One that was stopped since stays stopped.
+                if (timers.timers.value.any { it.id == before.id }) {
+                    timers.cancel(before.id)
+                    timers.putBack(before)
+                }
+            },
+        )
+    }
+
+    private fun said(text: String, changed: Int = 0) = BuiltinResult(data = mapOf("changed" to changed, "text" to text))
+
+    private companion object {
+        const val ADD = "add"
+        const val PAUSE = "pause"
+        const val RESUME = "resume"
+        val ACTIONS = setOf(ADD, PAUSE, RESUME)
+        const val MILLIS = 1000L
+
+        /** A day: more than that is another timer. */
+        const val MAX_ADDED = 24 * 3600L
+    }
+}
+
+/**
  * `timers.left` → `count`, `text` ("הטיימר יצלצל בעוד 4 דקות, ב-14:32."), and with several timers `items`, one for each
  * ([rowOf]), the next to ring first. `label` or `duration` (seconds) asks of one of them.
  */

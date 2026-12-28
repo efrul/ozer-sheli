@@ -1,18 +1,18 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-23",
+    "date": "2026-12-28",
     "data": "nlu-data/benchmark/transit",
     "lines": {
-        "core": 215,
-        "outOfScope": 15,
+        "core": 216,
+        "outOfScope": 14,
         "compound": 0,
         "noisy": 0
     },
     "metrics": {
-        "intent": 69.8,
-        "slotF1": 78.4,
-        "exact": 67.0,
+        "intent": 71.8,
+        "slotF1": 81.6,
+        "exact": 69.4,
         "rejection": 86.7,
         "plans": null,
         "noisyIntent": null,
@@ -73,8 +73,8 @@
         },
         "map.show": {
             "lines": 2,
-            "accuracy": 50.0,
-            "exact": 0.0
+            "accuracy": 100.0,
+            "exact": 50.0
         },
         "map.traffic": {
             "lines": 3,
@@ -84,7 +84,7 @@
         "moovidos.call": {
             "lines": 3,
             "accuracy": 100.0,
-            "exact": 66.7
+            "exact": 100.0
         },
         "moovidos.call_named": {
             "lines": 2,
@@ -213,8 +213,8 @@
         },
         "moovidos.stop_line_named": {
             "lines": 5,
-            "accuracy": 40.0,
-            "exact": 40.0
+            "accuracy": 80.0,
+            "exact": 80.0
         },
         "moovidos.stop_named": {
             "lines": 6,
@@ -263,8 +263,8 @@
         },
         "navigate.route_saved": {
             "lines": 2,
-            "accuracy": 50.0,
-            "exact": 50.0
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "navigate.to": {
             "lines": 23,
@@ -296,6 +296,11 @@
             "accuracy": 50.0,
             "exact": 50.0
         },
+        "taxi.open": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "track.start": {
             "lines": 1,
             "accuracy": 100.0,
@@ -312,13 +317,13 @@
             "exact": 100.0
         },
         "(out-of-scope)": {
-            "lines": 15,
+            "lines": 14,
             "accuracy": 86.7
         }
     },
     "tags": {
         "out-of-scope": {
-            "lines": 15,
+            "lines": 14,
             "rejection": 86.7
         }
     },
@@ -348,15 +353,15 @@
             "id": "massive-12261",
             "text": "ספרי לי מה האפשרויות שלי עבור רכבת לחיפה ביום רביעי או חמישי הבא",
             "expected": "moovidos.route",
-            "got": "web.search 0.85 {\"query\":\"האפשרויות שלי עבור רכבת לחיפה ביום רביעי או חמישי הבא\"}",
-            "reason": "expected moovidos.route (ranked #2)"
+            "got": "wiki.ask 0.85 {\"query\":\"האפשרויות שלי עבור רכבת לחיפה ביום רביעי או חמישי הבא\"}",
+            "reason": "expected moovidos.route (ranked #3)"
         },
         {
             "id": "massive-12302",
             "text": "כווני אותי לתחנת רכבת הקרובה ביותר",
             "expected": "moovidos.nearby_here",
-            "got": "moovidos.call_named 0.68 {\"lines\":\"כווני אותי\",\"stop\":{\"query\":\"הקרובה ביותר\"}}",
-            "reason": "expected moovidos.nearby_here (ranked #3)"
+            "got": "moovidos.nearby 0.67 {\"place\":{\"query\":\"ביותר\"}}",
+            "reason": "expected moovidos.nearby_here (ranked #2)"
         },
         {
             "id": "massive-12354",
@@ -369,7 +374,7 @@
             "id": "massive-12437",
             "text": "מהי שעת הנסיעה לתיאטרון",
             "expected": "map.eta",
-            "got": "web.search 0.95 {\"query\":\"שעת הנסיעה לתיאטרון\"}",
+            "got": "wiki.ask 0.95 {\"query\":\"שעת הנסיעה לתיאטרון\"}",
             "reason": "expected map.eta"
         },
         {
@@ -425,15 +430,15 @@
             "id": "massive-12800",
             "text": "איפה הספרייה הציבורית",
             "expected": "map.nearby",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "music.play 0.56 {\"kind\":\"folder\",\"query\":\"הציבורית\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-12824",
             "text": "רשום את כל זמני הרכבת ליפו",
             "expected": "moovidos.route",
             "got": "notes.create 0.95 {\"text\":\"את כל זמני הרכבת ליפו\"}",
-            "reason": "expected moovidos.route (ranked #4)"
+            "reason": "expected moovidos.route"
         },
         {
             "id": "massive-12840",
@@ -454,7 +459,7 @@
             "text": "האם תוכל לרשום את רשימת הרכבות הנוסעות ליבנה ביום שאחרי",
             "expected": "moovidos.route",
             "got": "notes.create 0.87 {\"text\":\"את רשימת הרכבות הנוסעות ליבנה ביום שאחרי\"}",
-            "reason": "expected moovidos.route (ranked #5)"
+            "reason": "expected moovidos.route"
         },
         {
             "id": "massive-12923",
@@ -468,14 +473,14 @@
             "text": "מה הדרך הכי מהירה לעבודה שלי בעיר התחתית בלי להכנס לפקק",
             "expected": "navigate.home",
             "got": "moovidos.route 0.72 {\"destination\":{\"query\":\"עבודה שלי בעיר התחתית בלי להכנס\"}}",
-            "reason": "expected navigate.home"
+            "reason": "expected navigate.home (ranked #3)"
         },
         {
             "id": "transit-005",
             "text": "יש לי תור בהדסה עין כרם ואין לי אוטו איזה אוטובוסים לוקחים אותי לשם",
             "expected": "moovidos.route",
-            "got": "moovidos.route 0.54 {\"destination\":{\"query\":\"שם\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "calendar.find 0.85 {\"what\":\"תור בהדסה עין כרם ואין לי אוטו איזה אוטובוסים לוקחים אותי לשם\"}",
+            "reason": "expected moovidos.route (ranked #4)"
         },
         {
             "id": "transit-008",
@@ -502,7 +507,7 @@
             "id": "transit-017",
             "text": "מחר בשבע בבוקר צריך לצאת מאשדוד לתל השומר, איזה אוטובוס",
             "expected": "moovidos.route_from",
-            "got": "moovidos.route_from 0.54 {\"destination\":{\"query\":\"תל השומר\"},\"origin\":{\"query\":\"אשדוד\"},\"when\":\"2026-12-17T07:00\"}",
+            "got": "reminders.create 0.59 {\"text\":\"לצאת מאשדוד לתל השומר, איזה אוטובוס\",\"when\":\"2026-12-17T07:00\"}",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -523,7 +528,7 @@
             "id": "transit-024",
             "text": "מחר בצהריים אני נוסע לבקר את אח שלי במודיעין, תבדוק לי רכבת",
             "expected": "moovidos.route_at",
-            "got": "moovidos.route 0.59 {\"destination\":{\"query\":\"בקר את אח שלי במודיעין\"}}",
+            "got": "moovidos.route 0.55 {\"destination\":{\"query\":\"לבקר את אח שלי במודיעין\"}}",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -537,21 +542,21 @@
             "id": "transit-028",
             "text": "יש לי מבחן באוניברסיטה העברית בהר הצופים בעשר איך אני מגיעה בזמן באוטובוס",
             "expected": "moovidos.route_by",
-            "got": "moovidos.route_from 0.59 {\"destination\":{\"query\":\"בזמן\"},\"origin\":{\"query\":\"מבחן באוניברסיטה העברית בהר הצופים\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "calendar.find 0.85 {\"what\":\"מבחן באוניברסיטה העברית בהר הצופים בעשר איך אני מגיעה בזמן באוטובוס\"}",
+            "reason": "expected moovidos.route_by"
         },
         {
             "id": "transit-030",
             "text": "יש לי ראיון עבודה בהייטק פארק בבאר שבע מחר ב11 מה לקחת בתחבורה ציבורית כדי לא לאחר",
             "expected": "moovidos.route_by",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "calendar.find 0.85 {\"what\":\"ראיון עבודה בהייטק פארק בבאר שבע מחר ב11 מה לקחת בתחבורה ציבורית כדי לא לאחר\"}",
+            "reason": "expected moovidos.route_by"
         },
         {
             "id": "transit-034",
             "text": "מחר בבוקר אני יוצאת מהבית לבית חולים רמב\"ם, איזה קווים יש",
             "expected": "moovidos.route_from_saved",
-            "got": "moovidos.last_to 0.53 {\"destination\":{\"query\":\"קווים\"},\"origin\":{\"query\":\"הבית לבית חולים רמב״ם\"}}",
+            "got": "moovidos.route_from_saved 0.57 {\"destination\":{\"query\":\"בית חולים רמב״ם\"},\"from\":\"home\"}",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -597,13 +602,6 @@
             "reason": "expected moovidos.stop_named"
         },
         {
-            "id": "transit-055",
-            "text": "מתי ה-947 יוצא מצומת להבים",
-            "expected": "moovidos.stop_line_named",
-            "got": "moovidos.line_to 0.84 {\"line\":947,\"origin\":{\"query\":\"צומת\"},\"toward\":{\"query\":\"הבים\"}}",
-            "reason": "expected moovidos.stop_line_named (ranked #2)"
-        },
-        {
             "id": "transit-056",
             "text": "הבן שלי מחכה לקו שלוש בתחנת בית העם תגידי לו מתי הוא מגיע",
             "expected": "moovidos.stop_line_named",
@@ -628,8 +626,8 @@
             "id": "transit-064",
             "text": "יש 61 בקרוב או שכדאי לי ללכת ברגל",
             "expected": "moovidos.next_line_here",
-            "got": "moovidos.line_to 0.53 {\"line\":61,\"toward\":{\"query\":\"בקרוב או שכדאי לי ללכת ברגל\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "transit-068",
@@ -642,15 +640,8 @@
             "id": "transit-072",
             "text": "אחרי ההופעה בקיסריה יהיה עוד אוטובוס לנתניה או שפספסנו את האחרון",
             "expected": "moovidos.last_to",
-            "got": "nothing",
-            "reason": "nothing was recognized"
-        },
-        {
-            "id": "transit-075",
-            "text": "אני לא רואה טוב את המסך תתקשרי בבקשה לשמוע מתי מגיע קו 9 בתחנה 30771",
-            "expected": "moovidos.call",
-            "got": "moovidos.call 0.62 {\"code\":30771,\"lines\":\"אני לא רואה טוב את המסך תתקשרי בבקשה לשמוע מתי מגיע קו 9\"}",
-            "reason": "param 'line': expected 9, got nothing"
+            "got": "calendar.add.named 0.55 {\"title\":\"הופעה בקיסריה יהיה עוד אוטובוס לנתניה או שפספסנו את האחרון\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "transit-077",
@@ -663,15 +654,15 @@
             "id": "transit-079",
             "text": "שים לי בחייגן את המספר של קו 33 בתחנה 20995 בלי להתקשר",
             "expected": "moovidos.dial",
-            "got": "moovidos.call_named 0.80 {\"lines\":\"שים לי בחייגן את המספר של קו 33\",\"stop\":{\"query\":\"20995 בלי\"}}",
-            "reason": "expected moovidos.dial (ranked #5)"
+            "got": "lists.add 0.79 {\"item\":\"המספר של קו 33 בתחנה 20995 בלי להתקשר\",\"list\":{\"query\":\"חייגן\"}}",
+            "reason": "expected moovidos.dial (ranked #4)"
         },
         {
             "id": "transit-084",
             "text": "קיבלתי הוראה לעלות על 126 אבל לאיזה כיוונים הוא בכלל נוסע",
             "expected": "moovidos.line",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "wiki.ask 0.54 {\"query\":\"126 אבל לאיזה כיוונים הוא בכלל נוסע\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "transit-088",
@@ -702,18 +693,11 @@
             "reason": "param 'query': expected \"מסוף עתידים\", got \"חיפוש מסוף עתידים\""
         },
         {
-            "id": "transit-105",
-            "text": "מה עם קו 1 ברכבת הקלה בתחנת אלנבי",
-            "expected": "moovidos.stop_line_named",
-            "got": "moovidos.line_to 0.65 {\"line\":1,\"toward\":{\"query\":\"ברכבת הקלה בתחנת אלנבי\"}}",
-            "reason": "expected moovidos.stop_line_named (ranked #4)"
-        },
-        {
             "id": "transit-107",
             "text": "תגיד יש איזה משהו ישיר מפתח תקווה לאוניברסיטת אריאל או שצריך להחליף",
             "expected": "moovidos.route_from",
-            "got": "web.search 0.65 {\"query\":\"יש איזה משהו ישיר מפתח תקווה לאוניברסיטת אריאל או שצריך להחליף\"}",
-            "reason": "expected moovidos.route_from"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "transit-108",
@@ -737,32 +721,18 @@
             "reason": "param 'destination': expected \"הגן הבוטני\", got {\"query\":\"גן הבוטני\"}"
         },
         {
-            "id": "transit-118",
-            "text": "מהעבודה לנמל יפו ברגל",
-            "expected": "navigate.route_saved",
-            "got": "nothing",
-            "reason": "nothing was recognized"
-        },
-        {
             "id": "transit-126",
             "text": "תראי לי על המפה איפה אני עומד",
             "expected": "location.map",
             "got": "map.show 0.98 {\"destination\":{\"query\":\"עומד\"}}",
-            "reason": "expected location.map (ranked #2)"
+            "reason": "expected location.map (ranked #3)"
         },
         {
             "id": "transit-127",
             "text": "תזכרי שזה הבית שלנו",
             "expected": "places.remember",
             "got": "notes.create 0.96 {\"text\":\"זה הבית שלנו\"}",
-            "reason": "expected places.remember (ranked #3)"
-        },
-        {
-            "id": "transit-129",
-            "text": "איפה זה יקנעם",
-            "expected": "map.show",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "reason": "expected places.remember (ranked #2)"
         },
         {
             "id": "transit-130",
@@ -796,7 +766,7 @@
             "id": "transit-144",
             "text": "איפה שמתי את האוטו אני מסתובב כבר רבע שעה בחניון",
             "expected": "parking.find",
-            "got": "notes.search 0.66 {\"query\":\"האוטו אני מסתובב כבר רבע שעה בחניון\"}",
+            "got": "notes.search 0.62 {\"query\":\"האוטו אני מסתובב כבר רבע שעה בחניון\"}",
             "reason": "expected parking.find"
         },
         {
@@ -817,21 +787,21 @@
             "id": "transit-160",
             "text": "מה זה אומר לפספס את הרכבת בחלום",
             "expected": "not executed",
-            "got": "web.search 0.98 {\"query\":\"אומר לפספס את הרכבת בחלום\"}",
-            "reason": "executed web.search"
+            "got": "wiki.ask 0.98 {\"query\":\"לפספס את הרכבת בחלום\"}",
+            "reason": "executed wiki.ask"
         },
         {
             "id": "transit-166",
             "text": "חייל פה צריך להגיע מצומת גוש עציון לפתח תקווה מה עולים",
             "expected": "moovidos.route_from",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "moovidos.call_named 0.54 {\"lines\":\"פה צריך להגיע מצומת גוש עציון לפתח תקווה מה\",\"stop\":{\"query\":\"עולים\"}}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "transit-167",
             "text": "יש לנו חתונה באולם בקיבוץ שפיים ואין רכב איך מגיעים לשם בתחבורה ציבורית",
             "expected": "moovidos.route",
-            "got": "moovidos.route_from 0.71 {\"destination\":{\"query\":\"שם\"},\"origin\":{\"query\":\"חתונה באולם בקיבוץ שפיים ואין רכב\"}}",
+            "got": "calendar.find 0.85 {\"what\":\"חתונה באולם בקיבוץ שפיים ואין רכב איך מגיעים לשם בתחבורה ציבורית\"}",
             "reason": "expected moovidos.route"
         }
     ]

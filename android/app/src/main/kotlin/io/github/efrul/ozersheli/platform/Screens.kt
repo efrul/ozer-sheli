@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.platform
 
 import android.Manifest
 import android.app.Activity
+import android.app.ActivityOptions
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,6 +10,7 @@ import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.IntentSender
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -72,6 +74,9 @@ class Screens(private val context: Context, private val capabilities: Capability
         },
     )
 
+    /** Whether a screen of the app itself is seen now, the assistant's window too. */
+    fun ownInSight(): Boolean = seen > 0
+
     /** Whether a screen comes up also while nothing of the assistant is seen. */
     fun always(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
         Settings.canDrawOverlays(context) || capabilities.isDefaultAssistant()
@@ -93,6 +98,19 @@ class Screens(private val context: Context, private val capabilities: Capability
         val name = label?.ifBlank { null } ?: found.loadLabel(context.packageManager).toString()
         leaveWaiting(screen, name, unattended.title)
         return Opened.BY_TAP
+    }
+
+    /** Shows a question of Android's own ([sender]), such as whether a photo may go to the trash. */
+    suspend fun ask(sender: IntentSender) = withContext(Dispatchers.Main.immediate) {
+        // Since Android 14 the one who sends it says that it may come up, as its maker, the system, is not in sight.
+        val options = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            null
+        } else {
+            ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                .toBundle()
+        }
+        context.startIntentSender(sender, null, 0, 0, 0, options)
     }
 
     /** [open] for a builtin, which answers with [data]. */

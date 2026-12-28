@@ -61,17 +61,6 @@
     <string name="note_copy_open">פתיחה</string>
     <string name="note_archived">בארכיון</string>
     <string name="note_trashed">באשפה</string>
-    <string name="note_uncheck_all">ביטול כל הסימונים</string>
-    <plurals name="note_unchecked">
-        <item quantity="one">ביטלתי סימון אחד</item>
-        <item quantity="two">ביטלתי שני סימונים</item>
-        <item quantity="other">ביטלתי %1$d סימונים</item>
-    </plurals>
-    <plurals name="note_done_removed">
-        <item quantity="one">מחקתי פריט אחד</item>
-        <item quantity="two">מחקתי שני פריטים</item>
-        <item quantity="other">מחקתי %1$d פריטים</item>
-    </plurals>
 
     <!-- Labels -->
     <string name="note_labels">תוויות</string>

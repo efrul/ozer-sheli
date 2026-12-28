@@ -4,7 +4,9 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.Context
 import android.os.Looper
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.OzerApp
@@ -15,6 +17,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -82,6 +85,28 @@ class ForceStopTest {
         await("the automation's alarm") { automationAlarms() == listOf(at.toEpochMilli()) }
         await("the stopwatch's notification") { shown().map { it.title } == listOf("הסטופר פועל") }
         assertEquals("it runs from its first start", startedAt, shown().single().`when`)
+    }
+
+    @Test
+    fun `from Android 15 a force stop also ends with a boot broadcast, which is no start of the phone`() {
+        fun boots(count: Int) = Settings.Global.putInt(app.contentResolver, Settings.Global.BOOT_COUNT, count)
+        boots(5)
+        assertTrue(SystemEventReceiver.isNewBoot(app))
+        assertFalse(SystemEventReceiver.isNewBoot(app))
+        boots(6)
+        assertTrue(SystemEventReceiver.isNewBoot(app))
+    }
+
+    @Test
+    fun `the first force stop after an update is no start of the phone either`() {
+        fun boots(count: Int) = Settings.Global.putInt(app.contentResolver, Settings.Global.BOOT_COUNT, count)
+        boots(5)
+        app.getSharedPreferences("boot", Context.MODE_PRIVATE).edit().clear().commit()
+        SystemEventReceiver.rememberBoot(app)
+        assertFalse(SystemEventReceiver.isNewBoot(app))
+        boots(6)
+        SystemEventReceiver.rememberBoot(app)
+        assertTrue("another process does not hide a start", SystemEventReceiver.isNewBoot(app))
     }
 
     private fun reminder(text: String, at: Long): Reminder =

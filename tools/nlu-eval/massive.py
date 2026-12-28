@@ -48,6 +48,26 @@ LATER = {
     # Events that repeat, since the calendar has tools of their own for them.
     **dict.fromkeys((7152, 7955, 7956, 8294, 8436, 8453), "calendar.add.weekly"),
     8366: "calendar.add.yearly",
+    # Lists as a whole, since core.lists has tools for them (2026-12-28): the list itself and not something in it, and
+    # which lists there are. "Clear the list" is lists.clear_done, as the pack decided.
+    **dict.fromkeys(
+        (
+            10471, 10472, 10513, 10563, 10636, 10712, 10792, 10858, 10893, 10915, 10940, 11140, 11157, 11238,
+        ),
+        "lists.create",
+    ),
+    **dict.fromkeys((10577, 10684, 10851, 10909, 10957, 11075, 11081, 11172, 11174), "lists.all"),
+    **dict.fromkeys(
+        (
+            10433, 10527, 10568, 10655, 10673, 10674, 10755, 10786, 10827, 10848, 10887, 10936, 10985, 11023, 11024,
+            11098, 11133, 11168,
+        ),
+        "lists.delete",
+    ),
+    **dict.fromkeys((10427, 10756, 10824, 10825), "lists.clear_done"),
+    10579: "lists.empty",
+    # The time in another place, since time.in.
+    **dict.fromkeys((686, 3566, 4183), "time.in"),
 }
 
 REMIND = re.compile(r"תזכ|להזכיר|הזכר")
@@ -87,6 +107,44 @@ def contact(text):
     return "contacts.number" if re.search(r"מספר|טלפון", text) else None
 
 
+WHAT_IS = re.compile(
+    r"(?<![א-ת])((מה זה|מה זאת|מהו|מהי|מי היה|מי הייתה|מי היו) (?!אומר)"
+    r"|(ספר|ספרי|ספרו|תספר|תספרי|תספרו|לספר) (לי |לנו )?(הכול |הכל |קצת |עוד )?על"
+    r"|(הסבר|הסבירי|תסביר|תסבירי|להסביר) (?!איך|למה|לי איך)"
+    r"|(תן|תני|תנו|לתת) (לי |לנו )?(מידע|פרטים) על|אתה יודע על|את יודעת על"
+    r"|(תאר|תארי|תתאר|תתארי) |כל מה שאתה? יודעת? על |ה?הגדרה של|ה?משמעות של|ויקיפדיה|^הגדר )")
+NOT_AN_ARTICLE = re.compile(r"המילה|מילה|מתכון|מחיר|מניי?[הות]|מכירת|אירוע|יריד|הסרט הבא|מזג|(חפש|חפשי|תחפשי?) |גגל|איך עובד")
+
+
+# One thing that is asked of a person or a place (the lists `fact` and `fact_in` of core.wiki).
+A_FACT = re.compile(
+    r"(?<![א-ת])((איפה|היכן|מתי|באיזו (עיר|מדינה|שנה)|באיזה גיל) (נולד|נפטר|מת|קבור|נקבר|נהרג|נרצח|הוקם|הוקמ|נוסד|קם|קמ)ה? "
+    r"|(בן|בת) כמה (?!בחודש)|(מקום|תאריך|שנת) (הלידה|הפטירה|הקבורה|הייסוד) של "
+    r"|(מה|מהי) (בירת|הבירה של|עיר הבירה של) |(מה|מהו|מה היה) (השטח|הגודל|הגובה|האורך) של |כמה גבוהה? "
+    r"|מה (האוכלוסייה|מספר התושבים) של |מי (כתבה?|חיברה?|הלחינה?|ייסדה?|הקימה?|המציאה?|המציאו|גילת?ה|ביימה?|ציירה?) את (?!ההודע)"
+    r"|מתי (הומצאה?|הומצאו|המציאו את|יצא הסרט|יצא הספר) |(מה|מהו) המטבע של |באיז[הו] (מדינה|ארץ) נמצאת? "
+    r"|(מי|מיהו) (ראשת? (הממשלה|העיר|המדינה) (הנוכחי )?של|ראשת? (ממשלת|עיריית)|הנשיאה? של|נשיאת?|המלך של|מלך) "
+    r"|(מה|מהו) ההמנון (הלאומי )?של |באיז[הו] יבשת )")
+A_LIFE = re.compile(r"^(מתי|איפה|היכן|באיז[הו] (עיר|מדינה|שנה|תאריך)) .+ (נולדה?|נפטרה?|מתה?|נהרגה?|נרצחה?)\??$")
+A_WAR = re.compile(r"(מתי|באיז[הו] שנה|כמה זמן) (הייתה|היתה|פרצה|התחילה|החלה|נגמרה|הסתיימה|נמשכה|ארכה) (מלחמת|מהפכת|המהפכה) ")
+OF_A_PLACE = re.compile(r"כמה תושבים (יש )?ב|כמה אנשים (גרים|חיים) ב|איז[הו] שפה מדברים ב|מי (שיחקה?|משחקת?|מככבת?) ב|מי השחקנים ב")
+
+
+def question(text):
+    """What an encyclopedia answers ("מה זה פארסק", "ספר לי על ג'איפור") is wiki.ask, from 2026-12-27 (core.wiki), and
+    the meaning of a word, a recipe, a price and any other question are a search. In what the user asked to search
+    ("חפש את ההגדרה של שגיאה") the web is what they asked for."""
+    if A_FACT.search(text):
+        return "wiki.detail"
+    if A_LIFE.search(text):
+        return "wiki.life"
+    if A_WAR.search(text):
+        return "wiki.event"
+    if OF_A_PLACE.search(text):
+        return "wiki.place"
+    return "wiki.ask" if WHAT_IS.search(text) and not NOT_AN_ARTICLE.search(text) else "web.search"
+
+
 # MASSIVE intent -> tool here (a function decides by the text; None leaves the line out), and expected params.
 INTENTS = {
     "alarm_set": ("alarm.set", None),
@@ -105,8 +163,8 @@ INTENTS = {
     "play_podcasts": ("music.play", None),
     "play_audiobook": ("music.play", None),
     "music_query": ("media.now", None),
-    "qa_factoid": ("web.search", None),
-    "qa_definition": ("web.search", None),
+    "qa_factoid": (question, None),
+    "qa_definition": (question, None),
     "qa_maths": ("calc.evaluate", None),
     "email_querycontact": (contact, None),
     "weather_query": ("web.weather", None),

@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
@@ -22,7 +23,7 @@ import org.robolectric.annotation.Config
 
 /** The dashboard suggests only what has something to do on this phone (docs/design/screens.md §1). */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class SuggestionsHereTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val graph = AppGraph(app, databaseFactory = OzerDatabase::inMemory)
@@ -67,5 +68,12 @@ class SuggestionsHereTest {
         // Without access to the contacts nothing says that this one is not there.
         assertTrue(here.fits(learned("תתקשר לאמא", "phone.call")))
         assertFalse("its pack is gone", here.fits(learned("מה השעה", "clock.old")))
+        for (gone in listOf(
+            learned("תבטל את כל התזכורות", "reminders.cancel_all"),
+            learned("תמחק את הפתק האחרון", "notes.delete"),
+        )) {
+            assertEquals("deleting is no habit", false, here.known(gone))
+            assertFalse(here.fits(gone))
+        }
     }
 }

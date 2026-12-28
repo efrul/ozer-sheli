@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -24,17 +25,21 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -46,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -54,6 +60,9 @@ import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
+import io.github.efrul.ozersheli.designsystem.component.isLargeFont
+import io.github.efrul.ozersheli.designsystem.component.shrinkToFit
+import io.github.efrul.ozersheli.designsystem.component.shrinkWhenLarge
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import kotlinx.coroutines.delay
@@ -79,11 +88,43 @@ fun LoadingPage(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (long) LoadingIndicator() }
 }
 
-/** What a screen says for a moment ("מחקתי. ביטול"), with corners like the app's cards and not Material's sharp ones. */
+/**
+ * What a screen says for a moment ("מחקתי. ביטול"), with corners like the app's cards and not Material's sharp ones. A
+ * swipe to either side takes it away before its time.
+ */
 @Composable
 fun OzerSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
-    SnackbarHost(state, modifier) { Snackbar(it, shape = RoundedCornerShape(16.dp)) }
+    SnackbarHost(state, modifier) { message ->
+        SwipeToDismissBox(
+            state = rememberSwipeToDismissBoxState(),
+            backgroundContent = {},
+            onDismiss = { message.dismiss() },
+        ) { Snackbar(message, shape = RoundedCornerShape(16.dp)) }
+    }
 }
+
+/**
+ * The title of a top bar: with a large font it shrinks to fit beside the buttons, and only then it is cut. A [crowded] bar,
+ * with a wide button and one more beside the title, has too little room for it on a small phone with any font.
+ */
+@Composable
+internal fun BarTitle(title: String, modifier: Modifier = Modifier, crowded: Boolean = false) = Text(
+    title,
+    modifier = modifier,
+    style = barTitleStyle,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    autoSize = if (crowded) {
+        shrinkToFit(barTitleStyle, BAR_TITLE_LEAST)
+    } else {
+        shrinkWhenLarge(barTitleStyle, BAR_TITLE_LEAST)
+    },
+)
+
+private val BAR_TITLE_LEAST = 14.sp
+
+private val barTitleStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, lineHeight = 26.sp)
 
 /** The top app bar of inner screens: back (mirrored in RTL), title, actions. */
 @Composable
@@ -96,12 +137,7 @@ fun OzerTopBar(
 ) {
     TopAppBar(
         title = {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, lineHeight = 26.sp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            BarTitle(title)
         },
         modifier = modifier,
         expandedHeight = TOP_BAR_HEIGHT,
@@ -197,12 +233,20 @@ fun <T> ConnectedChoice(
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
                 modifier = Modifier.semantics { role = Role.RadioButton },
+                contentPadding = if (isLargeFont) {
+                    LARGE_FONT_PADDING
+                } else {
+                    ToggleButtonDefaults.contentPaddingFor(ToggleButtonDefaults.MinHeight)
+                },
             ) {
-                Text(label(option), maxLines = 1)
+                Text(label(option), maxLines = 1, autoSize = shrinkWhenLarge(LocalTextStyle.current))
             }
         }
     }
 }
+
+/** The words need the room more than the space around them does. */
+private val LARGE_FONT_PADDING = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
 
 /** Fills the width with [buttons]: equal shares, or, when a button needs more than its share, what each one needs. */
 @Composable

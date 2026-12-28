@@ -30,6 +30,13 @@ internal class WritingHistory<T> {
     /** What [undo] took back last from what is [now]. */
     fun redo(now: T): T? = step(after, before, now)
 
+    /** Nothing that was before now is taken back any more. */
+    fun clear() {
+        before.clear()
+        after.clear()
+        last = null
+    }
+
     private fun step(from: ArrayDeque<T>, to: ArrayDeque<T>, now: T): T? {
         val shown = from.removeLastOrNull() ?: return null
         to.addLast(now)

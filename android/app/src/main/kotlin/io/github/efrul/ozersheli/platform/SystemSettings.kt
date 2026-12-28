@@ -66,6 +66,23 @@ object SystemSettings {
         Intent(Settings.ACTION_SETTINGS),
     )
 
+    /**
+     * Whether this phone has Unihertz's "App blocker", which stops by force every app whose window closes and that is
+     * not excluded there, whatever Android's own battery setting says (docs/platform/automation.md §2).
+     */
+    fun hasAppBlocker(context: Context): Boolean = context.packageManager.resolveActivity(appBlocker(), 0) != null
+
+    /** Opens "App blocker", where the user excludes this app. */
+    fun openAppBlocker(context: Context): Boolean = open(
+        context,
+        appBlocker(),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+    )
+
+    private fun appBlocker() = Intent(Intent.ACTION_MAIN).setClassName(APP_BLOCKER, "$APP_BLOCKER.MainActivity")
+
+    private const val APP_BLOCKER = "com.agui.appblock"
+
     /** The phone's text-to-speech: its engine and the voices it has, where a Hebrew one is added. */
     fun openSpeechOutput(context: Context): Boolean = open(
         context,

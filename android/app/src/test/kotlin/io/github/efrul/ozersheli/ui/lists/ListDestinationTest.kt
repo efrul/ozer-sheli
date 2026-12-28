@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.assist.newAssistantController
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.screenshots.Shots
@@ -31,9 +32,11 @@ import io.github.efrul.ozersheli.ui.navigation.ScreenLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +44,7 @@ import org.robolectric.annotation.Config
 
 /** The way between the lists, which are among the notes, and the page of one of them, in the app with its own data. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = PlainApp::class)
 class ListDestinationTest {
     @get:Rule
     val compose = createComposeRule()
@@ -113,12 +116,15 @@ class ListDestinationTest {
         compose.onNodeWithText("קניות").performClick()
         waitForThePage()
         compose.onNodeWithContentDescription("עוד אפשרויות").performClick()
-        compose.onNodeWithText("מחיקת הרשימה").performClick()
-        compose.onNode(hasText("מחיקה") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNodeWithText("מחיקה").performClick()
         waitFor("לשלוח דוח")
         isOnLists()
         compose.onNodeWithText("קניות").assertDoesNotExist()
-        assertEquals(null, items(shopping))
+        // It is in the trash, and "ביטול" brings it back from there.
+        assertEquals(listOf(shopping), runBlocking { graph.notes.trashed.first().map { it.id } })
+        compose.onNodeWithText("ביטול").performClick()
+        waitFor("קניות")
+        assertEquals(listOf("חלב" to false), items(shopping))
     }
 
     @Test
@@ -129,7 +135,8 @@ class ListDestinationTest {
         isOnLists()
         goBack()
         compose.waitForIdle()
-        compose.onNodeWithText("הכול").assertDoesNotExist()
+        // Nothing is left under it: this is the dashboard, which has an "הכול" of its own once it is filled.
+        assertFalse(back.hasEnabledCallbacks())
     }
 
     @Test
@@ -150,6 +157,18 @@ class ListDestinationTest {
     }
 
     @Test
+    fun `a new list is one of its own beside one that it starts like, with the name that was typed`() {
+        val shopping = list("קניות", "חלב")
+        open(ListsRoute(create = true))
+        waitFor("שמירה")
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("קניות להורים")
+        compose.onNodeWithText("שמירה").performClick()
+        waitForThePage()
+        assertEquals(listOf("קניות", "קניות להורים"), runBlocking { graph.lists.allLists().map { it.name } })
+        assertEquals(listOf("חלב" to false), items(shopping))
+    }
+
+    @Test
     fun `what was cleared is put back also after the page was left`() {
         val shopping = list("קניות", "חלב", "לחם")
         runBlocking { graph.lists.setDone(checkNotNull(graph.lists.get(shopping)).items.first().id, true) }
@@ -158,7 +177,6 @@ class ListDestinationTest {
         waitFor("קניות")
         compose.onNodeWithText("קניות").performClick()
         waitForThePage()
-        compose.onNodeWithText("סומנו (1)").performClick()
         compose.onNodeWithText("ניקוי המסומנים").performClick()
         waitFor("ביטול")
         assertEquals(listOf("לחם" to false), items(shopping))

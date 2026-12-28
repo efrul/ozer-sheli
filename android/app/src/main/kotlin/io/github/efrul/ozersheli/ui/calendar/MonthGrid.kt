@@ -73,45 +73,15 @@ internal fun MonthGrid(
     folded: Boolean = false,
     earliest: LocalDate? = null,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val shabbat = colors.surfaceContainer
     val week = month.weeks.firstOrNull { days -> days.any { it.date == selected } } ?: month.weeks.first()
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .drawBehind {
-                val width = (this.size.width - 2 * EDGE.toPx()) / DAYS
-                drawRoundRect(
-                    color = shabbat,
-                    topLeft = Offset(if (rtl) EDGE.toPx() else this.size.width - EDGE.toPx() - width, 0f),
-                    size = Size(width, this.size.height),
-                    cornerRadius = CornerRadius(DAY_CORNER.toPx()),
-                )
-            }
-            .padding(horizontal = EDGE),
-    ) {
-        Row(Modifier.height(26.dp), verticalAlignment = Alignment.CenterVertically) {
-            WEEKDAYS.forEachIndexed { index, letter ->
-                val isShabbat = index == WEEKDAYS.lastIndex
-                Text(
-                    letter,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    style = rowDetailStyle.copy(
-                        fontSize = 14.dp.fixed(),
-                        fontWeight = if (isShabbat) FontWeight.SemiBold else FontWeight.Normal,
-                    ),
-                    color = if (isShabbat) colors.primary else colors.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
-        }
+    WeekFrame(modifier) {
         month.weeks.forEach { days ->
-            FoldingWeek(open = !folded || days == week, height = size.week) {
+            // Alone, a week has all of its days, also those of the month beside it.
+            val alone = folded && days == week
+            FoldingWeek(open = !folded || alone, height = size.week) {
                 Row {
                     days.forEach { day ->
-                        if (day.inMonth) {
+                        if (day.inMonth || alone) {
                             DayCell(
                                 day = day,
                                 basis = month.basis,
@@ -129,6 +99,74 @@ internal fun MonthGrid(
                 }
             }
         }
+    }
+}
+
+/** One week, all of whose [days] are shown, as a [MonthGrid] that is folded to it. */
+@Composable
+internal fun WeekGrid(
+    days: List<CalendarDay>,
+    basis: MonthBasis,
+    selected: LocalDate,
+    today: LocalDate,
+    onSelect: (LocalDate) -> Unit,
+    shown: CalendarDates,
+    size: GridSize,
+) = WeekFrame {
+    Row(Modifier.height(size.week)) {
+        days.forEach { day ->
+            DayCell(
+                day = day,
+                basis = basis,
+                shown = shown,
+                today = day.date == today,
+                selected = day.date == selected,
+                size = size,
+                enabled = true,
+                modifier = Modifier.weight(1f),
+            ) { onSelect(day.date) }
+        }
+    }
+}
+
+/** The days of the week over [weeks], and Shabbat in a column of its own shade behind them. */
+@Composable
+private fun WeekFrame(modifier: Modifier = Modifier, weeks: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val shabbat = colors.surfaceContainer
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val width = (this.size.width - 2 * EDGE.toPx()) / DAYS
+                drawRoundRect(
+                    color = shabbat,
+                    topLeft = Offset(if (rtl) EDGE.toPx() else this.size.width - EDGE.toPx() - width, 0f),
+                    size = Size(width, this.size.height),
+                    cornerRadius = CornerRadius(DAY_CORNER.toPx()),
+                )
+            }
+            .padding(horizontal = EDGE),
+    ) {
+        Row(Modifier.height(WEEKDAYS_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+            WEEKDAYS.forEachIndexed { index, letter ->
+                val isShabbat = index == WEEKDAYS.lastIndex
+                Text(
+                    letter,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = rowDetailStyle.copy(
+                        fontSize = 14.dp.fixed(),
+                        lineHeight = 20.dp.fixed(),
+                        fontWeight = if (isShabbat) FontWeight.SemiBold else FontWeight.Normal,
+                    ),
+                    color = if (isShabbat) colors.primary else colors.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+        weeks()
     }
 }
 
@@ -238,6 +276,9 @@ internal fun markColor(mark: DayMark): Color = when (mark) {
 
 private val WEEKDAYS = listOf("א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "שבת")
 private const val DAYS = 7
+
+/** The letters of the days over the weeks. */
+internal val WEEKDAYS_HEIGHT = 26.dp
 
 /** The margin at the edges of the screen, which the month reaches. */
 private val EDGE = 3.dp

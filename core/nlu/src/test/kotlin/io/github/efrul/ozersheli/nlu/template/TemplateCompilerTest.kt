@@ -27,7 +27,7 @@ class TemplateCompilerTest {
             "broken" to "(א|ב",
             "torch_word" to "(פנס|הפנס)",
             "meeting" to "(פגישה|(ישיבה|ישיבת))",
-            "phrase" to "(פגישה|יום הולדת)",
+            "phrase" to "(פגישה|יום הולדת שמח)",
         ),
     )
     private val intent = IntentSpec(
@@ -182,8 +182,8 @@ class TemplateCompilerTest {
             "<loop> {text}|refers to itself",
             "<broken> {text}|rule <broken> is invalid",
             "תפתח {text:nope}|unknown rule <nope>",
-            "תפתח {text:phrase}|has more than single words",
-            "תפתח {contact:meeting}|only a text starts with given words",
+            "תפתח {text:phrase}|has more than one or two words",
+            "תפתח {contact:meeting}|only a text or a place starts with given words",
         ],
     )
     fun `reports semantic errors with the tool id`(template: String, reason: String) {

@@ -17,13 +17,14 @@ internal data class GroupElement(
 
 /**
  * `{name}`; `{name!}` when the value must be said ([said]); `{name:rule}` for a text whose first word is one of the words
- * of the rule [head].
+ * of the rule [head]; `{name:4-6}` for a whole number of so many [digits].
  */
 internal data class SlotElement(
     val name: String,
     override val pos: Int,
     val said: Boolean = false,
     val head: String? = null,
+    val digits: IntRange? = null,
 ) : Element
 
 /** `<name>`, or `<name!>` when the rule's words must be said ([said]). */
@@ -43,7 +44,7 @@ internal class SequenceElement(val elements: List<Element>, val glued: BooleanAr
 
 /**
  * Parser for `ozer-sentences/1` templates (docs/nlu/stage1-rules.md §2): literals, `(a|b)`, `[a|b]`, `{slot}`,
- * `{slot:rule}`, `<rule>` and `~verb`, and `{slot!}` and `<rule!>` for what must be said. Produces a syntax tree;
+ * `{slot:rule}`, `{slot:4-6}`, `<rule>` and `~verb`, and `{slot!}` and `<rule!>` for what must be said. Produces a syntax tree;
  * [TemplateCompiler] turns it into a matching graph.
  */
 internal class TemplateParser private constructor(private val src: String) {
@@ -126,7 +127,9 @@ internal class TemplateParser private constructor(private val src: String) {
         val (name, head) = written.split(':', limit = 2)
         if (name.isEmpty()) fail("empty slot name", start)
         if (head.isEmpty() || ':' in head) fail("invalid rule '$head' of the slot '$name'", start)
-        return SlotElement(name, i, said, head)
+        if (!head.first().isDigit()) return SlotElement(name, i, said, head)
+        val digits = digits(head) ?: fail("invalid number of digits '$head' of the slot '$name'", start)
+        return SlotElement(name, i, said, digits = digits)
     }
 
     private fun parseName(open: Char, close: Char, what: String): String {
@@ -163,6 +166,12 @@ internal class TemplateParser private constructor(private val src: String) {
 
         /** Ends the name of a slot or a rule that must be said. */
         private const val SAID = "!"
+
+        /** How many digits "4" or "4-6" says, or null when it says no such thing. */
+        fun digits(text: String): IntRange? {
+            val ends = text.split('-').map { end -> end.toIntOrNull()?.takeIf { it > 0 } ?: return null }
+            return (ends.first()..ends.last()).takeIf { ends.size <= 2 && !it.isEmpty() }
+        }
 
         /** Parses [template]; throws [TemplateSyntaxException] on a syntax error. */
         fun parse(template: String): SequenceElement = TemplateParser(template).parseAll()

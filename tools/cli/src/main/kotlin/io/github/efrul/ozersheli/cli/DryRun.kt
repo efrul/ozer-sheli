@@ -1,9 +1,27 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.builtins.ConditionAlert
+import io.github.efrul.ozersheli.builtins.ConditionApp
+import io.github.efrul.ozersheli.builtins.ConditionEvent
+import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.DeviceState
+import io.github.efrul.ozersheli.builtins.MinyanNext
+import io.github.efrul.ozersheli.builtins.Minyanim
+import io.github.efrul.ozersheli.builtins.MinyanimTimes
+import io.github.efrul.ozersheli.builtins.MonthDays
+import io.github.efrul.ozersheli.builtins.PhoneApps
+import io.github.efrul.ozersheli.builtins.PhonePlace
+import io.github.efrul.ozersheli.builtins.PhoneScreen
 import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.builtins.SavedPlaces
+import io.github.efrul.ozersheli.builtins.TriggerAlarm
+import io.github.efrul.ozersheli.builtins.TriggerApp
+import io.github.efrul.ozersheli.builtins.TriggerCalendarChange
+import io.github.efrul.ozersheli.builtins.TriggerCalendarEvent
+import io.github.efrul.ozersheli.builtins.TriggerMinyan
+import io.github.efrul.ozersheli.builtins.TriggerNfc
+import io.github.efrul.ozersheli.builtins.TriggerNotification
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.engine.AutomationSink
 import io.github.efrul.ozersheli.engine.Builtin
@@ -33,13 +51,19 @@ object DryRun {
     private val ENGINE_BUILTINS = setOf("assistant.help", "assistant.undo")
 
     /**
-     * Stubs for every builtin of the catalog that is not pure, but the device conditions and the place trigger: they
-     * run, on a phone that says nothing and with every place saved, because a dry run only asks them how they say
-     * themselves (`DeviceConditions.kt`, `PlaceTriggers.kt`).
+     * Stubs for every builtin of the catalog that is not pure, but the device conditions, those of a place and those of
+     * an app: they run, on a phone that says nothing and with every place saved and every app installed, because a dry
+     * run only asks them how they say themselves (`DeviceConditions.kt`, `PlaceTriggers.kt`). The prayers of the
+     * synagogues run with [Minyanim.SAMPLE].
      */
     fun platformBuiltins(catalog: Map<String, BuiltinSpec> = PureBuiltins.catalog): List<Builtin> {
         val pure = PureBuiltins.specs.map { it.id }.toSet()
-        val real = DeviceConditions.all(DeviceState.NONE) + TriggerPlace(SavedPlaces.ANY)
+        val real = DeviceConditions.all(DeviceState.NONE) + TriggerPlace(SavedPlaces.ANY) +
+            TriggerApp(PhoneApps.ANY) + TriggerNotification(PhoneApps.ANY) +
+            TriggerAlarm() + TriggerCalendarEvent() + TriggerCalendarChange() + TriggerNfc() +
+            ConditionPlace(SavedPlaces.ANY, PhonePlace.NONE) + ConditionEvent() +
+            ConditionAlert(PhoneApps.ANY, PhoneScreen.NONE) + ConditionApp(PhoneApps.ANY, PhoneScreen.NONE) +
+            MinyanNext(Minyanim.SAMPLE) + MinyanimTimes(Minyanim.SAMPLE) + TriggerMinyan(Minyanim.SAMPLE)
         val skip = pure + ENGINE_BUILTINS + real.map { it.id }
         return catalog.values.filter { it.id !in skip }.map(::Stub) + real
     }
@@ -104,7 +128,76 @@ object DryRun {
 
     private fun sample(spec: BuiltinSpec, args: Map<String, Any?>): Map<String, Any?> = when (spec.id) {
         "contacts.find" -> mapOf("found" to true) + contact(Values.text(args["query"]))
-        "battery.status" -> mapOf("percent" to 80L, "charging" to false)
+
+        "contacts.numbers" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "text" to "המספר של ${c["name"]}: ${c["phone"]}.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
+        "contacts.address" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "address" to "הדקל 5, חולון",
+                "text" to "הכתובת של ${c["name"]}: הדקל 5, חולון.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
+        "contacts.mail" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "mail" to "name@example.com",
+                "ambiguous" to false,
+                "text" to "המייל של ${c["name"]}: name@example.com.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
+        "contacts.whatsapp" -> mapOf(
+            "uri" to "content://com.android.contacts/data/1",
+            "type" to "vnd.android.cursor.item/vnd.com.whatsapp.voip.call",
+        )
+
+        "contacts.who" -> Values.text(args["number"]).let {
+            mapOf("found" to true, "name" to "רונית לב", "number" to it, "text" to "$it הוא המספר של רונית לב (נייד).")
+        }
+
+        "lists.add" -> mapOf("list" to Values.text(args["to"]).ifEmpty { Values.text(args["list"]) })
+
+        "lists.create" -> Values.text(args["name"]).let {
+            mapOf("list" to it, "created" to true, "text" to "פתחתי רשימה: $it.", "ask" to "מה להוסיף?")
+        }
+
+        "reminders.create" -> mapOf(
+            "every" to
+                MonthDays.text(
+                    Values.text(args["repeat"]).uppercase(),
+                    Values.text(args["day"]).toDoubleOrNull()?.toInt() ?: 1,
+                ),
+        )
+
+        "notes.append" -> mapOf("title" to Values.text(args["note"]))
+
+        "notes.read" -> Values.text(args["note"]).ifEmpty { "רעיונות" }.let {
+            mapOf("title" to it, "text" to "טיול לכנרת", "summary" to "$it: טיול לכנרת", "more" to false)
+        }
+
+        "alarm.next" -> mapOf(
+            "found" to true,
+            "time" to "06:30",
+            "day" to "מחר",
+            "in" to "11 שעות",
+            "text" to "השעון המעורר הבא: מחר ב-06:30, בעוד 11 שעות.",
+        )
+
+        "battery.status" -> mapOf("percent" to 80L, "charging" to false, "text" to "הסוללה ב-80%.")
+
         else -> spec.returns.mapValues { (_, value) -> sample(value.type) }
     }
 
@@ -121,5 +214,6 @@ object DryRun {
         "phone" to SAMPLE_PHONE,
         "phoneDigits" to SAMPLE_PHONE.filter(Char::isDigit),
         "intl" to "+972" + SAMPLE_PHONE.filter(Char::isDigit).drop(1),
+        "uri" to "content://com.android.contacts/contacts/1",
     )
 }

@@ -35,6 +35,8 @@ data class ReminderRow(
     val done: Boolean,
     val overdue: Boolean,
     val at: LocalDateTime,
+    /** [Reminder.triggerAt], which [at] alone does not tell in the hour that a clock change repeats. */
+    val triggerAt: Long,
     /** [Reminder.PRIORITY_LOW], [Reminder.PRIORITY_NORMAL] or [Reminder.PRIORITY_HIGH]. */
     val priority: Int = Reminder.PRIORITY_NORMAL,
     val hebrewRule: String? = null,
@@ -104,24 +106,6 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
         }
     }
 
-    fun toggleDone(row: ReminderRow) {
-        viewModelScope.launch {
-            if (row.done) {
-                graph.reminders.reopen(row.id)?.let { graph.reminderScheduler.schedule(it) }
-            } else {
-                val updated = graph.reminders.complete(row.id) ?: return@launch
-                if (updated.done) graph.reminderScheduler.cancel(row.id) else graph.reminderScheduler.schedule(updated)
-            }
-        }
-    }
-
-    fun delete(id: Long) {
-        viewModelScope.launch {
-            graph.reminderScheduler.cancel(id)
-            graph.reminders.delete(id)
-        }
-    }
-
     suspend fun get(id: Long): Reminder? = graph.reminders.get(id)
 
     companion object {
@@ -135,6 +119,7 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
                 done = r.done,
                 overdue = !r.done && at.isBefore(now),
                 at = at,
+                triggerAt = r.triggerAt,
                 priority = r.priority,
                 hebrewRule = r.hebrewRule,
                 hebrewDay = r.hebrewDay,

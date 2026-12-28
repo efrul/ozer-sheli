@@ -1,0 +1,11 @@
+# Cross-tool tests for core.hebcal: several times that are asked for at once.
+tests:
+  - text: "מתי שקיעה צאת וחצות"
+    plan: { steps: [zmanim.get, zmanim.get, zmanim.get] }
+  - text: "מתי השקיעה וצאת"
+    plan: { steps: [zmanim.get, zmanim.get] }
+  - text: "הדלקת נרות צאת שבת"
+    plan: { steps: [zmanim.get, zmanim.get] }
+  - text: "מתי צאת הכוכבים"
+    tool: zmanim.get
+    params: { which: tzeit }

@@ -89,12 +89,15 @@ import io.github.efrul.ozersheli.designsystem.component.SearchPill
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.ChoiceStore
+import io.github.efrul.ozersheli.nlu.HeardFix
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.VoiceOutput
 import io.github.efrul.ozersheli.stt.SpeechEngine
 import io.github.efrul.ozersheli.tts.HebrewVoice
+import io.github.efrul.ozersheli.ui.backup.BackupActions
+import io.github.efrul.ozersheli.ui.backup.BackupRows
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.NoticeCard
@@ -104,6 +107,7 @@ import io.github.efrul.ozersheli.ui.places.PlacePanel
 import io.github.efrul.ozersheli.ui.places.icon
 import io.github.efrul.ozersheli.ui.skills.AlsoSay
 import io.github.efrul.ozersheli.updates.UpdateSources
+import io.github.efrul.ozersheli.wiki.WikiFile
 import kotlin.math.roundToInt
 
 @Immutable
@@ -119,6 +123,8 @@ data class SettingsUiState(
     val forceStopped: Boolean = false,
     /** That warning was hidden: what it says stays only as a row of "הרשאות ופרטיות". */
     val stopWarningHidden: Boolean = false,
+    /** The phone has Unihertz's "App blocker": the explanation names what to turn off there, and opens it. */
+    val appBlocker: Boolean = false,
     val isDefaultAssistant: Boolean = false,
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
@@ -140,6 +146,8 @@ data class SettingsUiState(
     val alertStyle: AlertStyle = AlertStyle.SOUND,
     val fullScreenAllowed: Boolean = true,
     val voiceDevices: Set<String> = emptySet(),
+    /** "תיקוני שמיעה" (docs/platform/speech.md §5.2), the newest first. */
+    val hearing: List<HeardFix> = emptyList(),
     /** Wired headphones, then the paired Bluetooth devices, each with whether it is connected now. */
     val voiceOutputs: List<VoiceOutput> = emptyList(),
     /** False from Android 12 until Bluetooth access is given: the paired devices cannot be listed. */
@@ -162,6 +170,8 @@ data class SettingsUiState(
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
     val directCalls: Boolean = false,
+    /** "מציאת הטלפון": on only with the setting and its permissions both. */
+    val findPhone: Boolean = false,
     /** Notification access, given in the system settings: notifications.read, notifications.reply, media.session. */
     val notificationAccess: Boolean = false,
     /** Whether the phone has `su`; without it the root row only explains. */
@@ -184,6 +194,9 @@ data class SettingsUiState(
     val places: List<SavedPlace> = emptyList(),
     /** How many automations wait for arriving at a place or leaving it, by its id. */
     val placesWaitedFor: Map<String, Int> = emptyMap(),
+    /** The file of Wikipedia, and what is wrong with one that was just picked and was not taken. */
+    val wiki: WikiFile = WikiFile.None,
+    val wikiRefused: WikiFile? = null,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val updateMode: UpdateMode = UpdateMode.AUTOMATIC,
     val version: String = "",
@@ -201,8 +214,12 @@ data class SettingsUiState(
 
 @Immutable
 data class SettingsActions(
+    /** "גיבוי" (docs/platform/backup.md). */
+    val backup: BackupActions = BackupActions(),
     /** Opens the app's own page in the system settings, where its use of the battery is. */
     val onAppDetails: () -> Unit = {},
+    /** Opens "App blocker" ([SettingsUiState.appBlocker]). */
+    val onAppBlocker: () -> Unit = {},
     /** Hides the warning that the phone stops the app, for good. */
     val onHideStopWarning: () -> Unit = {},
     val onSetDefaultAssistant: () -> Unit = {},
@@ -220,6 +237,8 @@ data class SettingsActions(
     /** Asks for Bluetooth access, so that the paired devices can be listed. */
     val onGrantBluetooth: () -> Unit = {},
     val onListenAfterQuestion: (Boolean) -> Unit = {},
+    /** Keeps a hearing fix in place of another one; null for either is none. */
+    val onHearing: (before: HeardFix?, after: HeardFix?) -> Unit = { _, _ -> },
     val onListeningSound: (Boolean) -> Unit = {},
     val onListeningVibration: (Boolean) -> Unit = {},
     /** Opens what chooses who answers this kind of headset. */
@@ -243,6 +262,7 @@ data class SettingsActions(
     val onClearHistory: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
     val onDirectCalls: (Boolean) -> Unit = {},
+    val onFindPhone: (Boolean) -> Unit = {},
     /** Opens the system screen of notification access. */
     val onNotificationAccess: () -> Unit = {},
     val onRootActions: (Boolean) -> Unit = {},
@@ -252,8 +272,14 @@ data class SettingsActions(
     val onOpenAutomations: () -> Unit = {},
     val onPauseAutomations: (Boolean) -> Unit = {},
     val places: PlaceActions = PlaceActions(),
+    /** Opens the picker of files, for the file of Wikipedia. */
+    val onPickWiki: () -> Unit = {},
+    val onForgetWiki: () -> Unit = {},
+    /** Opens in the browser the address that a file of Wikipedia is downloaded from. */
+    val onDownloadWiki: (WikiDownload) -> Unit = {},
     val onUpdates: () -> Unit = {},
     val onChangelog: () -> Unit = {},
+    val onUnderstanding: () -> Unit = {},
     val onLicenses: () -> Unit = {},
     /** Opens the code of the app, on the web. */
     val onSource: () -> Unit = {},
@@ -296,15 +322,17 @@ fun SettingsScreen(
         }
     }
     BackHandler(enabled = topic != null || query.isNotEmpty(), onBack = back)
-    var explainStop by remember { mutableStateOf(false) }
-    var pickEngine by remember { mutableStateOf(false) }
-    var pickApp by remember { mutableStateOf<DefaultAppKind?>(null) }
-    var pickHeadset by remember { mutableStateOf(false) }
-    var pickCity by remember { mutableStateOf(false) }
-    var pickChip by remember { mutableStateOf(false) }
+    var explainStop by rememberSaveable { mutableStateOf(false) }
+    var pickEngine by rememberSaveable { mutableStateOf(false) }
+    var pickApp by rememberSaveable { mutableStateOf<DefaultAppKind?>(null) }
+    var pickHeadset by rememberSaveable { mutableStateOf(false) }
+    var pickCity by rememberSaveable { mutableStateOf(false) }
+    // What is heard, of the fix that is open; empty for a new one.
+    var openFix by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickChip by rememberSaveable { mutableStateOf(false) }
     var editPlace by rememberSaveable { mutableStateOf<String?>(null) }
-    var showRootLog by remember { mutableStateOf(false) }
-    var confirmClear by remember { mutableStateOf(false) }
+    var showRootLog by rememberSaveable { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
 
     // A topic that is a screen of its own opens it at once; the others are pages here.
     fun open(chosen: SettingsTopic) {
@@ -398,7 +426,12 @@ fun SettingsScreen(
                             actions = actions,
                             onPickEngine = { pickEngine = true },
                             onPickHeadset = { pickHeadset = true },
+                            onHearing = { topic = SettingsTopic.HEARING },
                         )
+                    }
+
+                    SettingsTopic.HEARING -> item("hearing") {
+                        HearingPage(state.hearing) { openFix = it?.heard.orEmpty() }
                     }
 
                     SettingsTopic.DEFAULTS -> item("defaults") {
@@ -411,6 +444,12 @@ fun SettingsScreen(
                                 checked = state.directCalls,
                                 onChange = actions.onDirectCalls,
                             )
+                            SwitchRow(
+                                title = stringResource(R.string.settings_find_phone),
+                                body = stringResource(R.string.settings_find_phone_body),
+                                checked = state.findPhone,
+                                onChange = actions.onFindPhone,
+                            )
                         }
                         GroupTitle(stringResource(R.string.settings_places))
                         PlaceRows(state.places, onPlace = { editPlace = it?.id ?: NEW_PLACE })
@@ -419,6 +458,8 @@ fun SettingsScreen(
                     SettingsTopic.CALENDAR -> item("calendar") {
                         CalendarPage(state, actions, onPickCity = { pickCity = true }, onPickChip = { pickChip = true })
                     }
+
+                    SettingsTopic.WIKI -> item("wiki") { WikiPage(state, actions) }
 
                     // Screens of their own ([open]); a route to one of them goes to its screen too.
                     SettingsTopic.HOME, SettingsTopic.DASHBOARD, SettingsTopic.ICONS, SettingsTopic.AUTOMATIONS,
@@ -452,6 +493,10 @@ fun SettingsScreen(
                 explainStop = false
                 actions.onAppDetails()
             },
+            onAppBlocker = {
+                explainStop = false
+                actions.onAppBlocker()
+            }.takeIf { state.appBlocker },
             onDismiss = { explainStop = false },
         )
     }
@@ -475,6 +520,14 @@ fun SettingsScreen(
             },
             onDismiss = { pickEngine = false },
         )
+    }
+    openFix?.let { heard ->
+        val fix = state.hearing.firstOrNull { it.heard == heard }
+        val keep = { after: HeardFix? ->
+            openFix = null
+            actions.onHearing(fix, after)
+        }
+        HearingDialog(fix, onSave = keep, onDelete = { keep(null) }, onDismiss = { openFix = null })
     }
     if (pickHeadset) {
         // It stays open while Android asks, and then shows who was chosen.
@@ -553,11 +606,17 @@ fun SettingsScreen(
 }
 
 /**
- * How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. When it
- * was opened from the warning ([warned]), also when that goes away.
+ * How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. On a
+ * phone whose list is known ([onAppBlocker]) that one comes first, by its own words and with a button that opens it.
+ * When the dialog was opened from the warning ([warned]), also when that goes away.
  */
 @Composable
-private fun ForceStopDialog(warned: Boolean, onAppDetails: () -> Unit, onDismiss: () -> Unit) {
+private fun ForceStopDialog(
+    warned: Boolean,
+    onAppDetails: () -> Unit,
+    onAppBlocker: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_stopped_how)) },
@@ -566,12 +625,16 @@ private fun ForceStopDialog(warned: Boolean, onAppDetails: () -> Unit, onDismiss
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (onAppBlocker != null) Text(stringResource(R.string.settings_stopped_blocker))
                 Text(stringResource(R.string.settings_stopped_battery))
-                Text(stringResource(R.string.settings_stopped_maker))
+                if (onAppBlocker == null) Text(stringResource(R.string.settings_stopped_maker))
                 if (warned) Text(stringResource(R.string.settings_stopped_until))
             }
         },
         confirmButton = {
+            if (onAppBlocker != null) {
+                TextButton(onClick = onAppBlocker) { Text(stringResource(R.string.settings_stopped_open_blocker)) }
+            }
             TextButton(onClick = onAppDetails) { Text(stringResource(R.string.settings_stopped_open)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
@@ -609,6 +672,7 @@ private fun VoicePage(
     actions: SettingsActions,
     onPickEngine: () -> Unit,
     onPickHeadset: () -> Unit,
+    onHearing: () -> Unit,
 ) {
     RowGroup {
         DefaultAssistantRow(state.isDefaultAssistant, actions.onSetDefaultAssistant)
@@ -657,6 +721,15 @@ private fun VoicePage(
             body = state.engines.firstOrNull { it.flattened == state.engine }?.label
                 ?: stringResource(R.string.settings_engine_default),
             onClick = onPickEngine,
+        )
+        SettingRow(
+            title = stringResource(R.string.hearing_title),
+            body = when (val count = state.hearing.size) {
+                0 -> stringResource(R.string.hearing_none)
+                1 -> stringResource(R.string.hearing_count_one)
+                else -> stringResource(R.string.hearing_count, count)
+            },
+            onClick = onHearing,
         )
     }
     LaunchedEffect(Unit) { actions.onCheckVoice() }
@@ -859,6 +932,11 @@ private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
             onClick = actions.onChangelog,
         )
         SettingRow(
+            title = stringResource(R.string.understanding_title),
+            body = stringResource(R.string.understanding_body),
+            onClick = actions.onUnderstanding,
+        )
+        SettingRow(
             title = stringResource(R.string.settings_onboarding),
             body = stringResource(R.string.settings_onboarding_body),
             onClick = actions.onOnboarding,
@@ -880,6 +958,7 @@ private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
             onClick = null,
         )
     }
+    BackupRows(actions.backup)
 }
 
 /** The app itself: its icon, its name, its [version] and what it is. */
@@ -1007,10 +1086,10 @@ private fun EngineDialog(
 
 /** The second line of a "ברירות מחדל" row. */
 @Composable
-private fun defaultAppLabel(current: DefaultAppChoice.Current): String = when (current) {
+private fun defaultAppLabel(choice: DefaultAppChoice): String = when (val current = choice.current) {
     is DefaultAppChoice.Current.App -> current.label
     DefaultAppChoice.Current.Asks -> stringResource(R.string.settings_default_ask)
-    DefaultAppChoice.Current.Android -> stringResource(R.string.settings_default_android)
+    DefaultAppChoice.Current.Android -> stringResource(choice.kind.unset)
     DefaultAppChoice.Current.Nothing -> stringResource(R.string.settings_default_nothing)
 }
 
@@ -1027,7 +1106,7 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
         text = {
             Column {
                 if (choice.defaultId == null) {
-                    RadioRow(stringResource(R.string.settings_default_android), chosen == null) { onPick(null) }
+                    RadioRow(stringResource(choice.kind.unset), chosen == null) { onPick(null) }
                 }
                 choice.options.forEach { option ->
                     val selected = chosen == option.id || (chosen == null && option.id == choice.defaultId)
@@ -1039,7 +1118,13 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
                     }
                 }
                 Text(
-                    stringResource(R.string.settings_default_installed),
+                    stringResource(
+                        if (choice.kind.apps) {
+                            R.string.settings_default_installed
+                        } else {
+                            R.string.settings_default_music_kind_body
+                        },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
@@ -1121,7 +1206,7 @@ private fun DefaultAppRows(choices: List<DefaultAppChoice>?, onPick: (DefaultApp
             for (choice in choices) {
                 SettingRow(
                     title = stringResource(choice.kind.title),
-                    body = defaultAppLabel(choice.current),
+                    body = defaultAppLabel(choice),
                     onClick = { onPick(choice.kind) }.takeIf { choice.possible },
                 )
             }

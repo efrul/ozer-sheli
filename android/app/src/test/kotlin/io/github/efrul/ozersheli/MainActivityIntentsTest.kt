@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.assist.AgendaKeys
 import io.github.efrul.ozersheli.assist.ChipKeys
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.createMenuItems
+import io.github.efrul.ozersheli.assist.editAutomationIntent
 import io.github.efrul.ozersheli.assist.openIntent
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
@@ -47,7 +48,7 @@ import java.time.LocalDate
 
 /** Intents that open the app on a screen: "open with" and "share" (docs/platform/updates.md §8), update notifications. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class MainActivityIntentsTest {
     private val file = Uri.parse("content://com.example.files/document/42")
 
@@ -122,6 +123,11 @@ class MainActivityIntentsTest {
             assertEquals(screen, MainActivity::class.java.name, found?.activityInfo?.name)
             assertEquals(screen, route, MainActivity.routeFor(intent))
         }
+        // "עריכה" on "לשמור אוטומציה?", over another app.
+        assertEquals(
+            AutomationEditRoute(idea = "כשמחברים אוזניות תדליק את הפנס", waiting = "t"),
+            MainActivity.routeFor(editAutomationIntent(app, "t", "כשמחברים אוזניות תדליק את הפנס")),
+        )
         val friday = Intent(MainActivity.ACTION_OPEN_ZMANIM).putExtra(WidgetIntents.EXTRA_DATE, "2026-12-25")
         assertEquals(ZmanimRoute("2026-12-25"), MainActivity.routeFor(friday))
     }

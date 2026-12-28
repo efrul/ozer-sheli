@@ -10,9 +10,11 @@ import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.Source
 import io.github.efrul.ozersheli.nlu.ToolGuesser
+import io.github.efrul.ozersheli.skills.PackValidator
 import io.github.efrul.ozersheli.skills.ParamType
 import io.github.efrul.ozersheli.skills.ParamValues
 import io.github.efrul.ozersheli.skills.SkillRegistry
+import io.github.efrul.ozersheli.skills.ToolKind
 
 /** What the assistant does with a request for one tool, before any of it runs ([Decisions.decide]). */
 sealed interface Decision {
@@ -31,7 +33,8 @@ sealed interface Decision {
  * understood (docs/nlu/stage1-rules.md §3.2, docs/nlu/learned-layer.md §4). Only a reading of the rules runs. What the
  * [guesser] thinks was meant joins the "did you mean", also when nothing was read, what it finds unlikely leaves it
  * ([NluConfig.offers]), and when it is sure that a reading that would run is not what was meant, it is asked about, together
- * with the tool that the guess has instead of it, if any ([NluConfig.doubts]).
+ * with the tool that the guess has instead of it, if any ([NluConfig.doubts]). When it is sure of what the rules read, but not
+ * surely enough, that runs without a question ([NluConfig.agrees]).
  */
 class Decisions(
     private val recognizer: Recognizer,
@@ -45,7 +48,7 @@ class Decisions(
         val guess = guesser?.guess(text)
         if (top == null || top.score < config.suggestThreshold) return ask(emptyList(), guess, text, context)
         val runnerUp = results.drop(1).firstOrNull { it.toolId != top.toolId }
-        val clear = config.isClearWinner(top, runnerUp)
+        val clear = config.isClearWinner(top, runnerUp) || isAgreed(top, guess)
         // Another tool that the guess has for the request. To ask instead of running takes more than to offer.
         val other = guess?.tools?.firstOrNull()
             ?.takeIf { it.probability >= config.offerThreshold && it.toolId != top.toolId && mayOffer(it.toolId) }
@@ -81,6 +84,34 @@ class Decisions(
         if (steps.any { it.toolId == sure.toolId || !(broken || isDoubted(it, guess, context)) }) return null
         if (!broken && steps.size == compound.said.size && steps.zip(compound.said).all(::isGuessed)) return null
         return ask(results, guess, text, context)
+    }
+
+    /**
+     * Whether the parts of [compound] are no way to read [text], which is one request ([results]) or was not understood.
+     * Either the guess is sure of what the rules read it as, and the parts that are something else are weak: "אני רוצה
+     * שהטלפון לא יפריע לי, תפעיל מצב אל תפריע" is no call before it. Or one of the parts is weak, and the guess does not
+     * have its tool for the words of that part: "לבדוק את האורז" is not the state of the battery.
+     */
+    fun isNoCompound(
+        text: String,
+        compound: CompoundInterpretation,
+        results: List<Interpretation>,
+        context: RecognitionContext,
+    ): Boolean {
+        val guess = guesser?.guess(text) ?: return false
+        val (weak, clear) = compound.steps.partition { it.score < config.executeThreshold }
+        if (weak.isEmpty()) return false
+        val sure = guess.tools.firstOrNull()?.takeIf { it.probability >= config.askThreshold }?.toolId
+        if (sure != null && sure == results.firstOrNull()?.toolId) {
+            val others = weak.filter { it.toolId != sure && !ofOnePack(it.toolId, sure) }
+            if (others.isNotEmpty() && others.all { isDoubted(it, guess, context) } &&
+                clear.all { it.toolId == sure || ofOnePack(it.toolId, sure) }
+            ) {
+                return true
+            }
+        }
+        return compound.steps.size == compound.said.size && compound.steps.zip(compound.said)
+            .any { it.first in weak && !isNamed(it.first, context) && !isGuessed(it) }
     }
 
     /**
@@ -121,6 +152,7 @@ class Decisions(
             offered.first().missing.isNotEmpty() -> offered.take(1)
             else -> offered.filter { it.missing.isEmpty() }
         }
+        ofAddress(read, context)?.let { return Decision.Ask(it) }
         val known = guess?.copy(tools = guess.tools.filter { mayOffer(it.toolId) })
         val named = read.filter { isNamed(it, context) }.mapTo(HashSet()) { it.toolId }
         val options = config.offers(read.map { it.toolId }, known, named).map { toolId ->
@@ -132,6 +164,18 @@ class Decisions(
         return Decision.Ask(whole + lacking)
     }
 
+    /**
+     * What to offer when the request is only where to go ("הרצל 14 חולון"), or null: the way there, a map and a trip by bus,
+     * those of the assistant's own packs before those of apps. The guess has never seen such a request. Someone who has the
+     * name of a town comes first.
+     */
+    private fun ofAddress(read: List<Interpretation>, context: RecognitionContext): List<Interpretation>? {
+        val (places, others) = read.partition { it.isAddress }
+        if (places.isEmpty() || others.any { it.score > places.first().score }) return null
+        val own = places.sortedBy { registry.tool(it.toolId)?.pack?.id?.let(PackValidator::isReservedId) != true }
+        return (others.filter { isNamed(it, context) }.take(1) + own).take(NluConfig.MAX_OFFERS)
+    }
+
     /** Whether [reading] has no value for a required param that is one of a closed list. */
     private fun lacksChoice(reading: Interpretation): Boolean {
         val params = registry.tool(reading.toolId)?.tool?.params ?: return false
@@ -140,7 +184,8 @@ class Decisions(
 
     /** [toolId], which was guessed and not read, with the values that [text] says ([Recognizer.readAs]). */
     private fun readAs(toolId: String, text: String, guess: Guess?, context: RecognitionContext): Interpretation {
-        val read = recognizer.readAs(toolId, text, context) ?: Interpretation(toolId, emptyMap(), 0.0, Source.MODEL)
+        val read =
+            recognizer.readAs(toolId, text, context, guesser) ?: Interpretation(toolId, emptyMap(), 0.0, Source.MODEL)
         // A question for the web is searched as it was asked.
         val query = registry.tool(toolId)?.tool?.params?.keys?.singleOrNull()?.takeIf { toolId == WEB_SEARCH }
         return read.copy(
@@ -156,9 +201,18 @@ class Decisions(
      */
     private fun isDoubted(reading: Interpretation, guess: Guess?, context: RecognitionContext): Boolean {
         if (reading.toolId == EMERGENCY || isNamed(reading, context)) return false
+        val kind = registry.tool(reading.toolId)?.tool?.kind
+        if ((kind == ToolKind.QUERY || kind == ToolKind.ACTION) && config.isExact(reading)) return false
         val others = guess?.tools.orEmpty()
             .filter { it.toolId == reading.toolId || (mayOffer(it.toolId) && !ofOnePack(it.toolId, reading.toolId)) }
         return config.doubts(reading.toolId, guess?.copy(tools = others))
+    }
+
+    /** Whether the [guess] is sure of [reading] too ([NluConfig.agrees]). */
+    private fun isAgreed(reading: Interpretation, guess: Guess?): Boolean {
+        val kind = registry.tool(reading.toolId)?.tool?.kind ?: return false
+        return (kind == ToolKind.QUERY || kind == ToolKind.ACTION) &&
+            config.agrees(reading, guess, asksOnly = kind == ToolKind.QUERY)
     }
 
     /** Whether [toolId] may be asked about when it was only guessed: installed, and not an emergency call (U13). */
@@ -174,10 +228,11 @@ class Decisions(
     }
 
     /**
-     * Whether [reading] names an app or an automation of this device: the guesser knows only the words of requests, and
+     * Whether [reading] is an address alone, or names an app or an automation of this device: the guesser knows only the words of requests, and
      * is not asked about the names in them.
      */
     private fun isNamed(reading: Interpretation, context: RecognitionContext): Boolean {
+        if (reading.isAddress) return true
         val params = registry.tool(reading.toolId)?.tool?.params ?: return false
         return reading.params.any { (name, value) ->
             val spec = params[name] ?: return@any false

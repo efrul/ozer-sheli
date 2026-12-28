@@ -14,7 +14,9 @@ import android.view.KeyEvent
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Restore
+import io.github.efrul.ozersheli.platform.BatteryStatus
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.PhoneSetting
 import io.github.efrul.ozersheli.platform.Screens
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import java.time.Duration
 import kotlin.math.roundToInt
 
 /**
@@ -171,8 +174,8 @@ class VolumeSet(private val context: Context) : Builtin {
 }
 
 /**
- * `volume.adjust`: `direction` (`up`, `down`, `mute`, `unmute`), optional `steps` (default 1) and `stream` →
- * `level`. Undo restores the previous level.
+ * `volume.adjust`: `direction` (`up`, `down`, `mute`, `unmute`), optional `steps` (default 1), or `by`, a percent of the
+ * whole range, and `stream` → `level`. Undo restores the previous level.
  */
 class VolumeAdjust(private val context: Context) : Builtin {
     override val id = "volume.adjust"
@@ -186,8 +189,10 @@ class VolumeAdjust(private val context: Context) : Builtin {
             "unmute" -> AudioManager.ADJUST_UNMUTE
             else -> return BuiltinResult.fail("bad direction")
         }
-        val steps = (Args.int(args, "steps") ?: 1).coerceIn(1, 10)
         val stream = streamOf(Args.string(args, "stream"))
+        // "בעשרים אחוז" of the whole range, whatever the number of steps that this phone has.
+        val by = Args.double(args, "by")?.let { (it / 100 * audio.getStreamMaxVolume(stream)).roundToInt() }
+        val steps = (by ?: Args.int(args, "steps") ?: 1).coerceIn(1, audio.getStreamMaxVolume(stream).coerceAtLeast(1))
         if (context.dryRun) return BuiltinResult(data = mapOf("level" to audio.percent(stream)))
         val before = audio.getStreamVolume(stream)
         return try {
@@ -206,16 +211,110 @@ class VolumeAdjust(private val context: Context) : Builtin {
     }
 }
 
-/** `battery.status` → `percent`, `charging`, `summary` ("הסוללה ב-76%, בטעינה"). */
-class BatteryStatusBuiltin(private val device: DeviceInfo) : Builtin {
+/**
+ * `volume.sound { sound, direction?, level? }`: the volume of another sound than the media's: `ring`, `alarm`,
+ * `notification` or `call`, to a level, or two steps up or down → `level` and `text` ("עוצמת הצלצול עכשיו 70%."). While
+ * "נא לא להפריע" is on, Android may refuse. Undo restores the previous level.
+ */
+class VolumeSound(private val context: Context) : Builtin {
+    override val id = "volume.sound"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val sound = Args.string(args, "sound")
+        val name = NAMES[sound] ?: return BuiltinResult.fail("unknown sound: $sound")
+        val level = Args.double(args, "level") ?: EXTREMES[Args.string(args, "extreme")]
+        val builtin = if (level != null) VolumeSet(this.context) else VolumeAdjust(this.context)
+        val result = builtin.invoke(args + mapOf("stream" to sound, "steps" to STEPS, "level" to level), context)
+        if (!result.ok) return result
+        return result.copy(data = result.data + ("text" to "עוצמת $name עכשיו ${result.data["level"]}%."))
+    }
+
+    private companion object {
+        /** The phone has only a few steps for these, and one of them is hardly heard. */
+        const val STEPS = 2
+
+        /** The lowest is still heard: to silence the phone there is `ringer.set`. */
+        val EXTREMES = mapOf("max" to 100.0, "half" to 50.0, "min" to 10.0)
+        val NAMES = mapOf(
+            "ring" to "הצלצול",
+            "alarm" to "השעון המעורר",
+            "notification" to "ההתראות",
+            "call" to "השיחה",
+        )
+    }
+}
+
+/**
+ * `battery.status` → `percent`, `charging`, `summary` ("הסוללה ב-76%, בטעינה") and `text`, which says also how long until
+ * it is full, or how long it will last, when Android can tell.
+ */
+class BatteryStatusBuiltin(private val battery: () -> BatteryStatus) : Builtin {
     override val id = "battery.status"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val battery = device.battery()
+        val battery = battery()
         val summary = "הסוללה ב-${battery.percent}%" + if (battery.charging) ", בטעינה" else ""
+        val left = battery.left?.takeIf { it >= Duration.ofMinutes(1) }?.let(::rounded)
+        val text = when {
+            left == null -> "$summary."
+            battery.charging -> "$summary. היא תתמלא בעוד בערך $left."
+            else -> "$summary. לפי השימוש עד עכשיו היא תספיק לעוד בערך $left."
+        }
         return BuiltinResult(
-            data = mapOf("percent" to battery.percent, "charging" to battery.charging, "summary" to summary),
+            data = mapOf(
+                "percent" to battery.percent,
+                "charging" to battery.charging,
+                "summary" to summary,
+                "text" to text,
+            ),
         )
+    }
+
+    /** An estimate is said to five minutes, and to an hour from half a day. */
+    private fun rounded(left: Duration): String {
+        val step = if (left < HALF_DAY) 5L else 60L
+        val minutes = maxOf(1, (left.toMinutes() + step / 2) / step) * step
+        return HebrewText.duration(minutes * 60)
+    }
+
+    private companion object {
+        val HALF_DAY: Duration = Duration.ofHours(12)
+    }
+}
+
+/**
+ * `storage.status` → `free` and `total` ("42.5 ג׳יגה"), `usedPercent` and `text`. Counted as the phone's own settings
+ * do, 1000 megabytes in a gigabyte.
+ */
+class StorageStatusBuiltin(private val device: DeviceInfo) : Builtin {
+    override val id = "storage.status"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val storage = device.storage()
+        if (storage.totalBytes <= 0) return BuiltinResult.fail("storage size is not known")
+        val free = size(storage.freeBytes)
+        val total = size(storage.totalBytes)
+        return BuiltinResult(
+            data = mapOf(
+                "free" to free,
+                "total" to total,
+                "usedPercent" to storage.usedPercent,
+                "text" to "יש $free פנויים מתוך $total. ${storage.usedPercent}% תפוסים.",
+            ),
+        )
+    }
+
+    companion object {
+        private const val MEGA = 1_000_000L
+        private const val GIGA = 1000 * MEGA
+
+        /** "350 מגה", "4.5 ג׳יגה", "42 ג׳יגה": with a tenth only where it matters. */
+        fun size(bytes: Long): String {
+            if (bytes < GIGA) return "${bytes / MEGA} מגה"
+            val tenths = bytes / (GIGA / 10)
+            val number = if (tenths >= 100 || tenths % 10 == 0L) "${tenths / 10}" else "${tenths / 10}.${tenths % 10}"
+            return "$number ג׳יגה"
+        }
     }
 }
 

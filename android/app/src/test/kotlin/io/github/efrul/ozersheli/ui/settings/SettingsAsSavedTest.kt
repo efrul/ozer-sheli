@@ -17,6 +17,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.assist.newAssistantController
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.AlertStyle
@@ -70,7 +71,7 @@ internal fun slowSettings(files: TemporaryFolder): SettingsRepository {
  * so tall that a page is on it whole, down to its end.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [Shots.SDK], qualifiers = "he-rIL-ldrtl-w411dp-h2000dp-xhdpi", application = Application::class)
+@Config(sdk = [Shots.SDK], qualifiers = "he-rIL-ldrtl-w411dp-h2000dp-xhdpi", application = PlainApp::class)
 class SettingsAsSavedTest {
     @get:Rule
     val compose = createComposeRule()

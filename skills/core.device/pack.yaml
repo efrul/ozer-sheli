@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.device
-version: 0.5.0
-engine: ">=0.5.0"
+version: 0.6.0
+engine: ">=0.6.0"
 name: { he: "מכשיר", en: "Device" }
 description: { he: "פנס, עוצמת קול, מצב שקט ונא לא להפריע, בהירות, סוללה, מדיה, הדלקה וכיבוי של וויפי, בלוטות׳ ועוד, ומעבר מהיר להגדרות." }
 summary: { he: "פנס, וויפי ובלוטות׳ בלי פועל, עוצמת קול, מצב שקט ובהירות" }
@@ -10,8 +10,12 @@ tags: [device]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions:
+  - android.permission.PACKAGE_USAGE_STATS
+  - android.permission.POST_NOTIFICATIONS
+  - android.permission.VIBRATE
   - android.permission.ACCESS_NOTIFICATION_POLICY
   - android.permission.BLUETOOTH_CONNECT
+  - android.permission.ACCESS_FINE_LOCATION        # the name of the Wi-Fi, which Android tells only with it
   - android.permission.WRITE_SETTINGS
 
 lexicon:
@@ -37,13 +41,80 @@ lexicon:
         fut: [תתנתק, תתנתקי, תתנתקו, תנתק, תנתקי, תנתקו]
         imp: [התנתק, התנתקי, התנתקו, נתק, נתקי, נתקו]
         inf: [להתנתק, לנתק]
+      shake:                            # "תרטיט"
+        fut: [תרטיט, תרטיטי, תרטיטו]
+        imp: [הרטט, הרטיטי, הרטיטו]
+        inf: [להרטיט]
+      copy_over:                        # "תעתיק ללוח"
+        fut: [תעתיק, תעתיקי, תעתיקו]
+        imp: [העתק, העתיקי, העתיקו]
+        inf: [להעתיק]
+      say_aloud:                        # "תגיד בקול", "תכריז"
+        fut: [תגיד, תגידי, תגידו, תאמר, תאמרי, תאמרו, תקריא, תקריאי, תקריאו, תכריז, תכריזי, תכריזו]
+        imp: [הגד, הקרא, הקריאי, הקריאו, הכרז, הכריזי]
+        inf: [להגיד, לומר, להקריא, להכריז]
+      let_know:                         # "תודיע לי" (notify.event)
+        fut: [תודיע, תודיעי, תודיעו, תתריע, תתריעי, תתריעו]
+        imp: [הודע, הודיעי, הודיעו, התרע]
+        inf: [להודיע, להתריע]
+      say_it:                           # "תגיד לי" (notify.tell)
+        fut: [תגיד, תגידי, תגידו, תאמר, תאמרי, תאמרו, תספר, תספרי, תספרו]
+        imp: [אמור, אמרי, אמרו, ספר, ספרי, ספרו]
+        inf: [להגיד, לומר, לספר]
+      let_me_know:                      # "תעדכן אותי"
+        fut: [תעדכן, תעדכני, תעדכנו, תיידע, תיידעי]
+        imp: [עדכן, עדכני, עדכנו]
+        inf: [לעדכן, ליידע]
+      pop_up:                           # "תשלח לי התראה"
+        fut: [תשלח, תשלחי, תשלחו, תראה, תראי, תראו, תציג, תציגי, תציגו, תקפיץ, תקפיצי, תקפיצו]
+        imp: [שלח, שלחי, שלחו, הראה, הצג, הציגי, הקפץ, הקפיצי]
+        inf: [לשלוח, להראות, להציג, להקפיץ]
     rules:
+      # Marked with "!" below: "תגיד לי את המספר של דני" is a question, and not words to say.
+      aloud: "(בקול|בקול רם)"
+      me_word: "(לי|לנו)"                # "תודיע לאמא" is a message
+      a_notification: "(התראה|נוטיפיקציה)"
+      turning_word: "(סיבוב מסך|סיבוב המסך|סיבוב אוטומטי|סיבוב אוטומטי של המסך|הסיבוב|הסיבוב של המסך|הסיבוב האוטומטי|auto rotate)"
+      # Marked with "!" below: "תכבו את הטלפון" is not the screen, and "תפתחו את הטלפון" does not lock it.
+      the_screen: "(מסך|המסך|מסך הטלפון)"
+      lock_it: "~lock"
+      which_way: "(לאיזה כיוון|באיזה כיוון|לאן|איזה כיוון)"
+      compass_word: "(מצפן|קומפס)"
+      a_step: "(דרגות|שלבים|צעדים|רמות)"
+      screen_time: "(זמן מסך|זמן המסך)"
+      i_was: "(הייתי|היינו)"
+      i_used: "(השתמשתי|השתמשנו|ביליתי|בילינו|בזבזתי|ביזבזתי|גלשתי)"
+      on_phone: "(בטלפון|על הטלפון|בפלאפון|על הפלאפון|מול המסך|במסך|בנייד)"
+      on_phone_word: "(טלפון|הטלפון|פלאפון|הפלאפון|נייד|הנייד|מכשיר|המכשיר)"
+      turn_it: "(תסובב|תסובבי|תסובבו|סובב|סובבי|לסובב|תהפוך|תהפכי|תהפכו|להפוך)"
+      screen_word: "(מסך|מסך הטלפון|תצוגה)"
+      whether: "האם"
+      on_which: "(על איזה מצב|באיזה מצב|על איזה צלצול|באיזה מצב צלצול)"
+      or_not: "(או כבוי|או דלוק|או מכובה|או לא)"
+      is_so: "(דלוק|דלוקה|דלוקים|דולק|דולקת|דולקים|פועל|פועלת|פועלים|מופעל|מופעלת|מופעלים|פעיל|פעילה|פעילים|\
+        כבוי|כבויה|כבויים|מכובה|מחובר|מחוברת|מחוברים)"
       torch_word: "(פנס|הפנס|פלאש|פלאשלייט|פלאש לייט|אור הפנס|flashlight)"
       volume_word: "(עוצמה|עוצמת קול|עוצמת שמע|ווליום|וולום|קול|סאונד|volume)"
+      text_word: "(טקסט|הטקסט|כתב|הכתב|אותיות|האותיות|גופן|הגופן|פונט|הפונט)"
+      for_long: "(ל|למשך|במשך|לזמן של|לפרק זמן של)"
+      until_word: "(עד|עד השעה|עד לשעה|עד ל)"
+      quiet_set: "(תשים|תשימי|תשימו|שים|שימי|לשים|תעביר|תעבירי|תעבירו|העבר|העבירי|להעביר|תפעיל|תפעילי|תפעילו|הפעל|הפעילי|להפעיל|תעבור|תעברי|תעברו|לעבור|תדליק|תדליקי|תדליקו|תעשה|תעשי|תעשו)"
+      volume_of: "(עוצמת|עוצמה של|העוצמה של|עוצמת הקול של|ווליום של|הווליום של|ווליום|קול של|הקול של)"
       battery_word: "(סוללה|בטריה|הסוללה|הבטריה|באטרי|באטריה|טעינה|הטעינה|הטענה)"
       # Both spellings, "מוזיקה" and "מוסיקה" (U72).
+      the_song: "(שיר|השיר)"
+      # "תעלה את הקול בעשרים אחוז" is by how much, and "לעשרים" to where: without the letter it set the volume to 20.
+      up_to: "(ל|עד )"
+      by_how_much: "ב"
+      speakers: "(רמקול|הרמקול|רמקולים|הרמקולים)"
       media_word: "(שיר|השיר|שירים|מוזיקה|המוזיקה|מוסיקה|המוסיקה|נגינה|הנגינה|מדיה|נגן|הנגן)"
+      the_space: "(מקום|מקום אחסון|אחסון|זיכרון|זכרון|שטח אחסון|נפח|ג׳יגה|ג׳יגות)"
+      in_phone: "(בטלפון|במכשיר|בפלאפון|בנייד|בזיכרון|באחסון|בזיכרון של הטלפון|של הטלפון)"
+      wifi_net: "(וויפי|הוויפי|ויפי|הרשת|רשת|רשת אלחוטית|הרשת האלחוטית|wifi)"
+      the_clipboard: "(בלוח ההעתקה|בלוח ההעתקות|בקליפבורד|לוח ההעתקה|לוח ההעתקות|הקליפבורד)"
+      out_of: "מ"
       phone_word: "(טלפון|הטלפון|פלאפון|נייד|מכשיר|סלולרי)"
+      quiet_mode: "((מצב|המצב|במצב) (שקט|השקט|השתקה|ההשתקה|רטט|הרטט|סיילנט|ויברציה)|(ההשתקה|השתקה|השקט|הרטט|רטט|סיילנט|הסיילנט))"
       dnd_word: "(נא לא להפריע|לא להפריע|אל תפריע|נלל|dnd|דו נוט דיסטרב|do not disturb)"
       bt_word: "(בלוטות׳|בלוטוס|בלוטוט|bluetooth)"
       # Before a device of any name: without the letter, "תנתק את השיחה" would be one that is called "השיחה".
@@ -57,6 +128,145 @@ lexicon:
       brightness_word: "(בהירות|הבהירות|בהירות מסך|בהירות המסך|תאורת מסך|תאורת המסך|בהירות הטלפון|אור המסך|האור של המסך|brightness)"
 
 lists:
+  wind:
+    - id: north
+      he: [צפון, הצפון]
+    - id: east
+      he: [מזרח, המזרח]
+    - id: south
+      he: [דרום, הדרום]
+    - id: west
+      he: [מערב, המערב]
+  volume_steps:
+    - { id: "2", he: [שתי, שני, שתיים, "2"] }
+    - { id: "3", he: [שלוש, שלושה, "3"] }
+    - { id: "4", he: [ארבע, ארבעה, "4"] }
+    - { id: "5", he: [חמש, חמישה, "5"] }
+  usage_day:
+    - id: today
+      he: [היום, מהבוקר, עד עכשיו]
+    - id: yesterday
+      he: [אתמול]
+  screen_way:
+    - id: wide
+      he: [לרוחב, רוחב, לרוחבו, אופקי, לאופקי, בשכיבה]
+    - id: tall
+      he: [לאורך, אורך, לאורכו, אנכי, לאנכי, בעמידה]
+  loudness:
+    - id: max
+      he: [מקסימום, המקסימום, הכי חזק, הכי חזק שאפשר, המקסימלי, מקסימלי, מקסימלית, הכי גבוה, פול ווליום]
+    - id: half
+      he: [חצי, אמצע, האמצע]
+    - id: min
+      he: [מינימום, המינימום, הכי חלש, הכי נמוך, מינימלי, מינימלית]
+  text_change:
+    - id: bigger
+      he: [תגדיל, תגדילי, תגדילו, הגדל, הגדילי, להגדיל, גדול יותר, גדולות יותר, יותר גדול, יותר גדולות, קטן מדי, קטנות מדי, קטן מידי, קטנות מידי]
+    - id: smaller
+      he: [תקטין, תקטיני, תקטינו, הקטן, הקטיני, להקטין, קטן יותר, קטנות יותר, יותר קטן, יותר קטנות, גדול מדי, גדולות מדי, גדול מידי, גדולות מידי]
+    - id: normal
+      he: [רגיל, רגילות, לרגיל, לגודל הרגיל, לגודל רגיל, בגודל רגיל]
+  # What is asked for with an end ("לשעה", "עד שמונה"): quiet.hold and setting.hold.
+  quiet:
+    - id: silent
+      he: [שקט, מצב שקט, השתקה, סיילנט, silent, בלי צלצול]
+    - id: vibrate
+      he: [רטט, מצב רטט, ויברציה, ויבריישן, vibrate]
+    - id: dnd
+      he: [נא לא להפריע, לא להפריע, מצב נא לא להפריע, מצב לא להפריע, אל תפריע, אל תפריעי, אל תפריעו, אל תפריע לי, אל תפריעי לי, אל תפריעו לי, נלל, dnd]
+  # A zman that quiet lasts until: ids of zmanim.get.
+  until_zman:
+    - id: havdalah
+      he: [צאת שבת, צאת השבת, מוצאי שבת, סוף השבת, סוף שבת, צאת החג, מוצאי החג, סוף החג, אחרי שבת, אחרי השבת, אחרי החג]
+    - id: sunrise
+      he: [זריחה, הזריחה, הנץ, הנץ החמה]
+    - id: sunset
+      he: [שקיעה, השקיעה]
+    - id: tzeit
+      he: [צאת הכוכבים, צאת כוכבים]
+  held_setting:
+    - id: torch
+      he: [פנס, פלאש, פלאשלייט, אור הפנס]
+    - id: wifi
+      he: [וויפי, ווי פיי, וויי פיי, wifi, אינטרנט אלחוטי, רשת אלחוטית]
+    - id: bluetooth
+      he: [בלוטות׳, בלוטוס, בלוטוט, bluetooth]
+    - id: nfc
+      he: [nfc, אן אף סי]
+    - id: internet
+      he: [אינטרנט, נתונים, גלישה, נתונים סלולריים, נתונים ניידים]
+    - id: battery_saver
+      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, מצב חיסכון בסוללה]
+    - id: airplane
+      he: [מצב טיסה, מצב מטוס]
+    - id: hotspot
+      he: [נקודה חמה, נקודה חמה ניידת, נקודת גישה, hotspot, הוטספוט, הוט ספוט, שיתוף אינטרנט]
+    - id: dark_mode
+      he: [מצב כהה, מצב חשוך, מצב לילה, ערכת נושא כהה, dark mode]
+    - id: night_light
+      he: [אור לילה, מסנן אור כחול, night light]
+    - id: location
+      he: [מיקום, gps, ג׳י פי אס]
+  # What can be asked whether it is on: setting.state.
+  asked_setting:
+    - id: torch
+      he: [פנס, פלאש, פלאשלייט]
+    - id: dnd
+      he: [נא לא להפריע, לא להפריע, מצב נא לא להפריע, dnd]
+    - id: wifi
+      he: [וויפי, ווי פיי, וויי פיי, wifi, אינטרנט אלחוטי, רשת אלחוטית]
+    - id: bluetooth
+      he: [בלוטות׳, בלוטוס, בלוטוט, bluetooth]
+    - id: nfc
+      he: [nfc, אן אף סי]
+    - id: internet
+      he: [אינטרנט, נתונים, גלישה, נתונים סלולריים, נתונים ניידים]
+    - id: battery_saver
+      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, מצב חיסכון בסוללה]
+    - id: airplane
+      he: [מצב טיסה, מצב מטוס]
+    - id: hotspot
+      he: [נקודה חמה, נקודה חמה ניידת, נקודת גישה, hotspot, הוטספוט, הוט ספוט]
+    - id: dark_mode
+      he: [מצב כהה, מצב חשוך, מצב לילה, ערכת נושא כהה, dark mode]
+    - id: night_light
+      he: [אור לילה, מסנן אור כחול, night light]
+    - id: location
+      he: [מיקום, gps, ג׳י פי אס]
+  # How the phone rings now, or how it is asked to: every one of them asks the same.
+  ringing:
+    - id: ringer
+      he: [שקט, מצב שקט, רטט, מצב רטט, צלצול, מצב צלצול, סיילנט, ויברציה, השתקה, מושתק]
+  sound_kind:
+    - id: media
+      he: [מוזיקה, המוזיקה, מוסיקה, המוסיקה, מדיה, המדיה, ווליום, הווליום, הקול, קול, סאונד, הסאונד, עוצמה, העוצמה, עוצמת קול]
+    - id: ring
+      he: [צלצול, צלצול הטלפון, צלצול של הטלפון, רינגטון]
+    - id: alarm
+      he: [שעון מעורר, צלצול השעון המעורר, צלצול של השעון המעורר]
+    - id: call
+      he: [שיחה, שיחות]
+  # The volumes that Android keeps apart from that of the media.
+  phone_sound:
+    - id: ring
+      he: [צלצול, צלצול הטלפון, צלצול של הטלפון, רינגטון]
+    - id: alarm
+      he: [שעון מעורר, צלצול השעון המעורר, צלצול של השעון המעורר, השכמה]
+    - id: notification
+      he: [התראות, צליל ההתראות, צליל של ההתראות, צליל ההודעות]
+    - id: call
+      he: [שיחה, שיחות, עוצמת השיחה]
+  phone_fact:
+    - id: version
+      he: [איזה אנדרואיד יש לי, איזו גרסת אנדרואיד יש לי, איזה גרסת אנדרואיד יש לי, איזו גרסת אנדרואיד יש בטלפון,
+           איזה גרסת אנדרואיד יש בטלפון, איזה אנדרואיד יש בטלפון, איזו גרסה של אנדרואיד יש לי, איזו גרסת אנדרואיד,
+           מה גרסת האנדרואיד, מה הגרסה של האנדרואיד, מה גרסת האנדרואיד שלי, גרסת האנדרואיד]
+    - id: model
+      he: [איזה דגם הטלפון, איזה דגם הטלפון שלי, איזה טלפון יש לי, איזה מכשיר יש לי, מה הדגם של הטלפון, מה הדגם של הטלפון שלי,
+           מה דגם הטלפון, מה דגם הטלפון שלי, מה דגם המכשיר, איזה דגם יש לי]
+    - id: uptime
+      he: [כמה זמן הטלפון דולק, ממתי הטלפון דולק, מתי הטלפון הופעל, מתי הדלקתי את הטלפון, כמה זמן הטלפון פועל, מאז מתי הטלפון דולק,
+           מתי הטלפון הופעל מחדש, מתי הטלפון הודלק, כמה זמן הטלפון עובד]
   power:
     - id: "on"
       he: [תדליק, תדליקי, תדליקו, הדלק, הדליקי, הדליקו, להדליק, תפעיל, תפעילי, תפעילו, הפעל, הפעילי, הפעילו, להפעיל, דלוק,
@@ -65,7 +275,7 @@ lists:
     - id: "off"
       he: [תכבה, תכבי, תכבו, כבה, כבי, כבו, לכבות, תסגור, תסגרי, תסגרו, סגור, סגרי, לסגור, כבוי, תבטל, תבטלי, תבטלו, לבטל,
            תוציא, תוציאי, תוציאו, להוציא, תפסיק, תפסיקי, תפסיקו, הפסק, הפסיקי, להפסיק, תנתק, תנתקי, תנתקו, נתק, נתקי,
-           לנתק, די, מספיק]
+           לנתק, די, מספיק, אני לא רוצה, לא צריך, לא צריכה, אני לא צריך, אני לא צריכה]
   # The ids are the kinds that a Bluetooth device says it is.
   bt_kind:
     - id: headphones
@@ -87,7 +297,8 @@ lists:
     - id: up
       he: [תגביר, תגבירי, תגבירו, הגבר, הגבירי, להגביר, תעלה, תעלי, תעלו, העלה, העלי, להעלות, תרים, תרימי, תרימו, הרם,
            הרימי, להרים, תחזק, תחזקי, תחזקו, חזק, חזקי, לחזק, יותר חזק, חזק יותר,
-           אני לא שומע, אני לא שומעת, לא שומעים, אני לא שומע אותך, אני לא שומעת אותך, חלש מדי, חלשה מדי,
+           אני לא שומע, אני לא שומעת, לא שומעים, אני בקושי שומע, אני בקושי שומעת, בקושי שומעים,
+           אני בקושי שומע אותך, אני בקושי שומעת אותך, אני לא יכול לשמוע אותך, אני לא יכולה לשמוע אותך, אני לא שומע אותך, אני לא שומעת אותך, חלש מדי, חלשה מדי,
            נמוך מדי, נמוכה מדי, שקט מדי, שקטה מדי]
     - id: down
       he: [תנמיך, תנמיכי, תנמיכו, הנמך, הנמיכי, להנמיך, תוריד, תורידי, תורידו, הורד, הורידי, להוריד, תחליש, תחלישי, תחלישו,
@@ -103,10 +314,10 @@ lists:
   brightness_direction:
     - id: up
       he: [תגביר, תגבירי, תגבירו, הגבר, הגבירי, להגביר, תעלה, תעלי, תעלו, העלה, העלי, להעלות, תחזק, תחזקי, תחזקו, חזק,
-           לחזק, יותר חזק, חזקה יותר, יותר, למעלה, חשוך, כהה]
+           לחזק, יותר חזק, חזקה יותר, יותר, למעלה, חשוך, כהה, תאיר, תאירי, תאירו, להאיר]
     - id: down
       he: [תנמיך, תנמיכי, תנמיכו, הנמך, הנמיכי, להנמיך, תוריד, תורידי, תורידו, הורד, הורידי, להוריד, תחליש, תחלישי,
-           תחלישו, החלש, החלישי, להחליש, יותר חלש, חלשה יותר, פחות, למטה, בהיר, מסנוור, תכהה, תכהי, תכהו, להכהות, כהה יותר]
+           תחלישו, החלש, החלישי, להחליש, יותר חלש, חלשה יותר, פחות, למטה, בהיר, תעמעם, תעמעמי, תעמעמו, עמעם, לעמעם, מסנוור, תכהה, תכהי, תכהו, להכהות, כהה יותר]
     - id: auto
       he: [אוטומטית, אוטומטי, אדפטיבית, מותאמת, אוטו]
   media_command:
@@ -117,12 +328,16 @@ lists:
       # "הספק" is how speech recognition sometimes hears "הפסק".
       he: [עצור, עצרי, תעצור, תעצרי, תעצרו, לעצור, השהה, השהי, תשהה, תשהי, תשהו, להשהות, פאוז, pause, תפסיק, תפסיקי,
            תפסיקו, הפסק, הפסיקי, להפסיק, הספק, די, מספיק, תפסיק לנגן, תפסיקי לנגן, הפסק לנגן, להפסיק לנגן, תכבה, תכבי,
-           כבה, לכבות]
+           תכבו, כבה, כבי, כבו, לכבות, אני לא רוצה מוזיקה, לא רוצה מוזיקה, אני לא רוצה לשמוע מוזיקה, לא רוצה לשמוע מוזיקה,
+           לא בא לי מוזיקה, לא בא לי לשמוע מוזיקה, בלי מוזיקה,
+           תסגור את המוזיקה, תסגרי את המוזיקה, תסגרו את המוזיקה]
     - id: next
-      he: [הבא, השיר הבא, שיר הבא, הבא בתור, שיר אחר, דלג, תדלג, תדלגי, לדלג, הלאה, סקיפ, skip, נקסט, next, תעביר, תעבירי,
+      he: [הבא, השיר הבא, הפרק הבא, פרק הבא, התוכנית הבאה, תוכנית הבאה, שיר הבא, הבא בתור, שיר אחר, דלג, תדלג, תדלגי, לדלג, הלאה, סקיפ, skip, נקסט, next, תעביר, תעבירי,
            תעבירו, העבר, העבירי, להעביר, תחליף, תחליפי, תחליפו, החלף, החליפי, להחליף]
     - id: previous
-      he: [הקודם, השיר הקודם, שיר הקודם, שיר קודם, אחורה, שיר אחורה]
+      # A player starts the song again before it goes to the one before it.
+      he: [הקודם, השיר הקודם, שיר הקודם, שיר קודם, אחורה, שיר אחורה, הפרק הקודם, שוב את זה, את זה שוב, שוב את השיר, את השיר שוב,
+           שוב את השיר הזה, את השיר הזה שוב, השיר שוב, השיר הזה שוב]
   setting:
     - id: wifi
       he: [וויפי, ווי פיי, וויי פיי, wifi, אינטרנט אלחוטי, רשת אלחוטית]
@@ -183,7 +398,7 @@ lists:
     - id: volume
       he: [עוצמות, עוצמת קול, עוצמת שמע, ווליום]
     - id: sound
-      he: [צליל, צלילים, צלצול, רינגטון, סאונד, רטט, צלילים ורטט, סאונד ורטט]
+      he: [צליל, צלילים, צלצול, רינגטון, סאונד, רטט, צלילים ורטט, סאונד ורטט, שקט]
     - id: do_not_disturb
       he: [נא לא להפריע, לא להפריע, do not disturb, dnd]
     - id: notifications
@@ -283,9 +498,11 @@ tools:
         # Asking for it says "on", even with no verb; only the name alone switches it over (torch.toggle).
         - "(אפשר|אני רוצה|תן לי|תני לי|תנו לי) [את] <torch_word>"
         - "<torch_word> (עכשיו|מהר|דחוף)"
+        - "~do [לי|לנו] אור [עם <phone_word>]"
     examples:
       - text: "תדליק את הפנס"
         params: { state: "on" }
+      - "תעשו אור עם הטלפון"
       - text: "תכבי את הפנס"
         params: { state: "off" }
       - text: "פנס כבוי"
@@ -314,6 +531,10 @@ tools:
         params: { state: "off" }
       - text: "די עם הפנס"
         params: { state: "off" }
+      - text: "אני לא צריך פנס"
+        params: { state: "off" }
+      - text: "אני לא רוצה את הפנס"
+        params: { state: "off" }
       - "האירי לי"
       - "תן לי אור"
       - "תפעילי פלאש לייט"
@@ -341,10 +562,11 @@ tools:
       he: "העוצמה עכשיו {level}%."
     sentences:
       he:
-        - "~set [את] <volume_word> (ל|על){level} [אחוז]"
+        - "(~set|~change) [את] <volume_word> (ל|על){level} [אחוז]"
         - "(תעביר|תעבירי|העבר) [את] <volume_word> (ל|על){level} [אחוז]"
         - "<volume_word> (ל|על){level} [אחוז]"
-        - "(~lower|~raise) [את] <volume_word> (ל|עד ){level} [אחוז]"
+        - "(~lower|~raise) [את] (<volume_word>|<media_word>) <up_to!>{level} [אחוז]"
+        - "(~lower|~raise|תחליש|תחלישי|תחלישו|תגביר|תגבירי|תגבירו|תנמיך|תנמיכי|תנמיכו) [לי] [את] <media_word!> (ל|על ){level!} [אחוז]"
         - "<volume_word> {level}"
     examples:
       - text: "תעביר את הווליום לחמישים אחוז"
@@ -352,6 +574,8 @@ tools:
       - text: "עוצמה על 30"
         params: { level: 30 }
       - "תכוון את העוצמה לשמונים"
+      - text: "תשני את עוצמת הקול לשלושים אחוז"
+        params: { level: 30 }
       - "ווליום על עשרים אחוז"
       - "תשים את עוצמת הקול על 40"
       - "תעבירי את הקול לשבעים אחוז"
@@ -367,8 +591,16 @@ tools:
         params: { level: 50 }
       - text: "volume 20"
         params: { level: 20 }
+      - text: "תנמיך את המוזיקה ל-20 אחוז"
+        params: { level: 20 }
+      - text: "תגבירו את המוזיקה לחמישים אחוז"
+        params: { level: 50 }
+      - text: "תוריד את המוזיקה ל-30"
+        params: { level: 30 }
     negatives:
       - "תגביר את הווליום"
+      - "תעלה את הקול בעשרה אחוז"
+      - "תוריד את הווליום בעשרים אחוז"
       - "תכוון שעון לשמונה"
       - "כמה סוללה יש לי"
 
@@ -385,12 +617,20 @@ tools:
       he: "השתקתי."
     sentences:
       he:
-        - "~mute [את] [<volume_word>|<media_word>|הסרטון|המדיה]"
+        - "~mute [את] [<volume_word>|<media_word>|הסרטון|המדיה|<speakers>]"
+        - "(~turn_off|~close|~stop) [לי|לנו] [את] (<speakers!>|השמע|הסאונד)"
+        - "(תשקיט|תשקיטי|תשקיטו|השקט|השקיטי|להשקיט) [את] [<volume_word>|<media_word>|<speakers>]"
+        # "תפסיק לדבר" is of the assistant's own voice (assistant.quiet).
+        - "(תפסיק|תפסיקי|תפסיקו|הפסק|הפסיקי|להפסיק) (להרעיש|לעשות רעש)"
+        - "אל (תעשה רעש|תעשי רעש|תעשו רעש)"
         - "~do (מיוט|השתקה)"
         - "(מיוט|השתקה)"
         - "בלי (סאונד|קול|צלילים)"
     examples:
       - "תשתיק"
+      - "תכבו את הרמקול"
+      - "להשקיט את המוזיקה"
+      - "תפסיקי להרעיש"
       - "השתק את המוזיקה"
       - "תשתיקי את הקול"
       - "מיוט"
@@ -409,12 +649,15 @@ tools:
   - id: volume.adjust
     kind: action
     name: { he: "הגברה והנמכה" }
-    description: { he: "מגביר או מנמיך את עוצמת המדיה בצעד אחד." }
+    description: { he: "מגביר או מנמיך את עוצמת המדיה: בדרגה אחת, בכמה דרגות שנאמר, או בכמה אחוזים." }
     params:
       direction: { type: enum, list: direction, required: true, ask: { he: "להגביר או להנמיך?" } }
+      # "בעשרים אחוז" is by how much, and never to 20.
+      by: { type: percent, required: false }
+      steps: { type: enum, list: volume_steps, required: false }
     run:
       builtin: volume.adjust
-      args: { direction: "{direction}" }
+      args: { direction: "{direction}", by: "{by|default:}", steps: "{steps|default:}" }
     confirm: never
     say:
       he: "בוצע."
@@ -422,10 +665,24 @@ tools:
       he:
         - "{direction} [לי] [קצת|טיפה|עוד] [את] (<volume_word>|<media_word>) [קצת|טיפה]"
         - "(<volume_word>|<media_word>) {direction}"
+        - "{direction} [לי] [את] <volume_word!> <by_how_much!>{by!} [אחוז]"
+        - "{direction} [לי] [את] <media_word!> <by_how_much!>{by!} [אחוז]"
+        - "{direction} <by_how_much!>{by!} [אחוז] [את] <volume_word!>"
+        - "{direction} <by_how_much!>{by!} [אחוז] [את] <media_word!>"
         - "[קצת|טיפה|עוד] {direction} [קצת|טיפה|עוד]"
+        - "{direction} [לי] [את] [<volume_word>|<media_word>] (ב|ב-|עוד |עד ){steps!} <a_step!>"
+        - "{direction} [לי] [את] [<volume_word>|<media_word>] {steps!} <a_step!>"
+        - "(תדבר|תדברי|תדברו|דבר|דברי|לדבר) [אליי|איתי] [קצת|טיפה] {direction} [קצת|טיפה]"
+        - "{direction} [קצת|טיפה|עוד] [את] [<volume_word> של] <speakers!> [קצת|טיפה]"
     examples:
       - text: "תגביר את הווליום"
         params: { direction: up }
+      - text: "אנחנו רוצים שתדבר קצת חזק יותר"
+        params: { direction: up }
+      - text: "אני בקושי שומעת"
+        params: { direction: up }
+      - text: "תנמיכו את הרמקולים"
+        params: { direction: down }
       - text: "תנמיכי את הקול"
         params: { direction: down }
       - text: "המוזיקה חזקה מדי"
@@ -446,6 +703,12 @@ tools:
         params: { direction: up }
       - text: "תרימי לי את הווליום"
         params: { direction: up }
+      - text: "תעלה את הקול בעשרה אחוז"
+        params: { direction: up, by: 10 }
+      - text: "תוריד את הווליום בעשרים אחוז"
+        params: { direction: down, by: 20 }
+      - text: "תנמיך את המוזיקה ב-20 אחוז"
+        params: { direction: down, by: 20 }
       - text: "תחליש את הקול קצת"
         params: { direction: down }
       - text: "זה חזק מדי"
@@ -454,24 +717,468 @@ tools:
         params: { direction: up }
       - "הקול חלש מדי"
       - "אני לא שומע אותך"
+      - text: "תגביר שתי דרגות"
+        params: { direction: up, steps: "2" }
+      - text: "תנמיכי את הווליום בשלושה שלבים"
+        params: { direction: down, steps: "3" }
+      - text: "תגבירו את המוזיקה בשני שלבים"
+        params: { direction: up, steps: "2" }
     negatives:
+      - "תגביר את הבהירות בשתי דרגות"
       - "תעביר את הווליום לחמישים"
       - "תן לי מוזיקה"
       - "תוריד את החלב מהרשימה"
       - "תדליק את הפנס"
 
+  - id: volume.sound
+    kind: action
+    name: { he: "עוצמת הצלצול והשעון המעורר" }
+    description: { he: "מגביר, מנמיך או קובע את העוצמה של הצלצול, של השעון המעורר, של ההתראות או של השיחה. לעוצמת המוזיקה והסרטונים יש את volume.set ואת volume.adjust." }
+    params:
+      sound: { type: enum, list: phone_sound, required: true }
+      direction: { type: enum, list: direction, required: false }
+      level: { type: percent, required: false }
+      extreme: { type: enum, list: loudness, required: false }
+    requires:
+      builtins: [volume.sound]
+    run:
+      builtin: volume.sound
+      args:
+        sound: "{sound}"
+        direction: "{direction|default:}"
+        level: "{level|default:}"
+        extreme: "{extreme|default:}"
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לשנות את העוצמה הזאת. כש\"נא לא להפריע\" פועל, אנדרואיד לא תמיד נותן."
+    sentences:
+      he:
+        - "{direction!} [לי] [קצת|טיפה|עוד] [את] [<volume_of!>] {sound!} [קצת|טיפה]"
+        - "[<volume_of!>] {sound!} {direction!}"
+        - "(~raise|~lower) [את] [<volume_of!>] {sound!} (ל|עד |עד ה|על ){level!} [אחוז]"
+        # With the word for a volume: "תשימו שעון מעורר לשבע" is an alarm.
+        - "~set [את] <volume_of!> {sound!} (ל|על ){level!} [אחוז]"
+        - "<volume_of!> {sound!} (ל|על ){level!} [אחוז]"
+        - "(~set|~raise|~lower) [לי] [את] [<volume_of!>] {sound!} [ל|על |עד ]{extreme!}"
+        - "[<volume_of!>] {sound!} [ל|על |ב]{extreme!}"
+    examples:
+      - text: "תגביר את הצלצול"
+        params: { sound: ring, direction: up }
+      - text: "תנמיכי את הצלצול של הטלפון"
+        params: { sound: ring, direction: down }
+      - text: "תגבירו את השעון המעורר"
+        params: { sound: alarm, direction: up }
+      - text: "תוריד את עוצמת ההתראות"
+        params: { sound: notification, direction: down }
+      - text: "תעלה את הצלצול למקסימום"
+        params: { sound: ring, extreme: max }
+      - text: "תשים את הצלצול על מקסימום"
+        params: { sound: ring, extreme: max }
+      - text: "צלצול מקסימלי"
+        params: { sound: ring, extreme: max }
+      - text: "תשימו את השעון המעורר הכי חזק"
+        params: { sound: alarm, extreme: max }
+      - text: "תנמיך את ההתראות למינימום"
+        params: { sound: notification, extreme: min }
+      - text: "תשים את עוצמת הצלצול על חמישים אחוז"
+        params: { sound: ring, level: 50 }
+      - text: "הצלצול חלש מדי"
+        params: { sound: ring, direction: up }
+      - text: "תגבירי את השיחה"
+        params: { sound: call, direction: up }
+      - text: "השעון המעורר חזק מדי"
+        params: { sound: alarm, direction: down }
+      - text: "עוצמת השעון המעורר על 80"
+        params: { sound: alarm, level: 80 }
+    negatives:
+      - "תשים שעון מעורר לשבע"
+      - "תגביר את הווליום"
+      - "תבטל את השעון המעורר"
+      - "תעביר למצב צלצול"
+      - "תשתיק את הצלצול"
+      - "תנתק את השיחה"
+
+  - id: setting.state
+    kind: query
+    name: { he: "האם הגדרה דלוקה" }
+    description: { he: "אומר אם הוויפי, הבלוטות׳, מצב טיסה, הפנס או הגדרה אחרת דלוקים עכשיו, בלי לשנות דבר. להדלקה ולכיבוי יש את setting.switch, ולמצב הצלצול את sound.status." }
+    params:
+      setting: { type: enum, list: asked_setting, required: true }
+    returns:
+      text: { type: text }
+    requires:
+      builtins: [setting.state]
+    run:
+      builtin: setting.state
+      args: { setting: "{setting}" }
+    say:
+      he: "{result.text}"
+    followups:
+      - label: { he: "{result.label}" }
+        request: { he: "{result.change}" }
+    sentences:
+      he:
+        # With the question word: "וויפי כבוי" alone turns it off.
+        - "<whether!> {setting!} <is_so!> [עכשיו|אצלי|בטלפון]"
+        - "{setting!} <is_so!> <or_not!>"
+        - "(מה|מהו) (מצב|המצב של) {setting!}"
+        - "(~check|תראה|תראי|תראו) [לי] (אם|ש) {setting!} <is_so!>"
+        - "<whether!> <phone_word!> (ב|על) [מצב] {setting!}"
+    examples:
+      - text: "האם הוויפי דלוק"
+        params: { setting: wifi }
+      - text: "האם מצב טיסה פועל"
+        params: { setting: airplane }
+      - text: "האם הטלפון על נא לא להפריע"
+        params: { setting: dnd }
+      - text: "הבלוטות׳ דלוק או כבוי"
+        params: { setting: bluetooth }
+      - text: "תבדקי אם המיקום מופעל"
+        params: { setting: location }
+      - text: "האם הפנס דולק"
+        params: { setting: torch }
+      - text: "מה מצב הוויפי"
+        params: { setting: wifi }
+      - text: "האם הנתונים הסלולריים מופעלים"
+        params: { setting: internet }
+      - text: "האם החיסכון בסוללה פועל"
+        params: { setting: battery_saver }
+      - text: "האם נא לא להפריע מופעל עכשיו"
+        params: { setting: dnd }
+      - text: "תבדקו אם הבלוטות׳ כבוי"
+        params: { setting: bluetooth }
+    negatives:
+      - "תדליק את הוויפי"
+      - "וויפי"
+      - "לאיזה וויפי אני מחובר"
+      - "מה מצב הסוללה"
+      - "תפתח הגדרות וויפי"
+
+  - id: sound.status
+    kind: query
+    name: { he: "מצב הצלצול והעוצמות" }
+    description: { he: "אומר אם הטלפון על צלצול, רטט או שקט, וכמה חזקים המוזיקה, הצלצול, השעון המעורר והשיחה. לשינוי יש את ringer.set, volume.set ו-volume.sound." }
+    params:
+      sound: { type: enum, list: sound_kind, required: false }
+      ringing: { type: enum, list: ringing, required: false }
+    returns:
+      text: { type: text }
+    requires:
+      builtins: [sound.status]
+    run:
+      builtin: sound.status
+      args: { sound: "{sound|default:}" }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "<whether!> <phone_word!> [נמצא] (ב|על) [מצב] {ringing!}"
+        - "<whether!> <phone_word!> {ringing!}"
+        - "(~check|תראה|תראי|תראו) [לי] (אם|ש) <phone_word!> (ב|על) [מצב] {ringing!}"
+        - "<phone_word!> (על|ב) {ringing!} או (על |ב){ringing!}"
+        # "מה מצב הטלפון" may be of its battery or its storage, and is asked about.
+        - "<on_which!> <phone_word!> [נמצא]"
+        - "(מה|מהי|כמה) [היא|זה] <volume_of!> {sound!} [עכשיו]"
+        - "(מה|מהי) (עוצמת הקול|העוצמה|הווליום|עוצמת השמע) [עכשיו|בטלפון]"
+        - "כמה (חזק|חזקה|גבוה|גבוהה) {sound!} [עכשיו]"
+        - "מה מצב (הצלצול|הצלצולים|הסאונד|הצלילים) [בטלפון]"
+        # Why it is quiet: the answer is how it rings, and how loud.
+        - "[למה] <phone_word!> [שלי] (לא מצלצל|לא צלצל|לא מצפצף) [לי]"
+        - "[למה] (לא שומעים|אני לא שומע|אני לא שומעת|לא שמעתי) את הצלצול"
+    examples:
+      - "האם הטלפון על שקט"
+      - "תבדקי אם הטלפון על רטט"
+      - "האם הטלפון במצב שקט"
+      - "על איזה מצב הטלפון"
+      - "מה מצב הצלצול"
+      - text: "מה עוצמת הצלצול"
+        params: { sound: ring }
+      - text: "כמה חזק הצלצול"
+        params: { sound: ring }
+      - text: "מה העוצמה של השעון המעורר"
+        params: { sound: alarm }
+      - text: "כמה חזק הווליום"
+        params: { sound: media }
+      - "מה עוצמת הקול עכשיו"
+      - "הטלפון על שקט או על רטט"
+      - "למה הטלפון לא מצלצל"
+      - "הטלפון שלי לא מצלצל"
+    negatives:
+      - "טלפון על שקט"
+      - "תשים את הטלפון על רטט"
+      - "הצלצול חלש מדי"
+      - "תגביר את הצלצול"
+      - "מה השעה"
+      - "מה מצב הטלפון"
+
+  - id: compass.prayer
+    kind: query
+    name: { he: "כיוון התפילה" }
+    description: { he: "לאיזה כיוון ירושלים והר הבית מהמקום שבו הטלפון נמצא, וכמה להסתובב אליו, לפי המצפן שבטלפון ובלי רשת. לצפון ולשאר הרוחות יש את compass.north." }
+    params: {}
+    returns:
+      text: { type: text }
+    requires:
+      builtins: [compass.read]
+    run:
+      builtin: compass.read
+      args: { to: jerusalem }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לדעת לאיזה כיוון ירושלים צריך הרשאת מיקום."
+    followups:
+      - label: { he: "שוב" }
+        request: { he: "לאיזה כיוון מתפללים" }
+    sentences:
+      he:
+        - "<which_way!> [(אני|אנחנו)] [(צריך|צריכה|צריכים|אפשר)] (מתפלל|מתפללת|מתפללים|להתפלל|התפילה|לפנות בתפילה|עומדים בתפילה)"
+        - "<which_way!> [(נמצאת|נמצא)] (ירושלים|הר הבית|הכותל|בית המקדש|המקדש) [(מכאן|מפה)]"
+        - "[מה|מהו] כיוון (התפילה|התפילות|ירושלים|הר הבית|הכותל)"
+        - "[(~show|מה|מהו)] [לי] [את] (הכיוון|כיוון) (של התפילה|לתפילה|לירושלים|של ירושלים|להר הבית|של הר הבית|לכותל|של הכותל) [(מכאן|מפה)]"
+    examples:
+      - "לאיזה כיוון מתפללים"
+      - "לאיזה כיוון להתפלל"
+      - "כיוון התפילה"
+      - "מה כיוון התפילה"
+      - "באיזה כיוון ירושלים"
+      - "לאן מתפללים"
+      - "לאיזה כיוון אני צריך להתפלל"
+      - "תראה לי את הכיוון לירושלים"
+      - "באיזה כיוון הר הבית"
+      - "לאן צריך להתפלל"
+      - "כיוון ירושלים"
+      - "לאיזה כיוון נמצאת ירושלים"
+      - "מה הכיוון לכותל"
+      - "איזה כיוון ירושלים מפה"
+      - "מה הכיוון של ירושלים"
+      - "באיזה כיוון צריך להתפלל"
+    negatives:
+      - "מתי התפילה הבאה"
+      - "תנווט לירושלים"
+      - "מה השעה בירושלים"
+      - "איפה הצפון"
+
+  - id: compass.north
+    kind: query
+    name: { he: "מצפן" }
+    description: { he: "לאן הטלפון פונה, או איפה הצפון, הדרום, המזרח או המערב, לפי המצפן שבטלפון ובלי רשת. לכיוון של ירושלים יש את compass.prayer." }
+    params:
+      wind: { type: enum, list: wind, required: false }
+    returns:
+      text: { type: text }
+    requires:
+      builtins: [compass.read]
+    run:
+      builtin: compass.read
+      args: { to: "{wind|default:}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "אין בטלפון הזה מצפן."
+    sentences:
+      he:
+        - "(איפה|היכן|<which_way>) [(נמצא|זה)] [ה]{wind!}"
+        - "<which_way!> (אני|אנחנו|הטלפון) [(פונה|פונים|מסתכל|מסתכלת|מסתכלים|עומד|עומדת|מביט|מביטה|מצביע)]"
+        - "<which_way!> (פונה הטלפון|זה)"
+        - "[~open|~show] [לי] [את] [ה]<compass_word!>"
+        - "[מה] (מראה|אומר) ה<compass_word!>"
+    examples:
+      - text: "איפה הצפון"
+        params: { wind: north }
+      - text: "איפה המזרח"
+        params: { wind: east }
+      - text: "לאיזה כיוון הדרום"
+        params: { wind: south }
+      - text: "היכן המערב"
+        params: { wind: west }
+      - "לאיזה כיוון אני פונה"
+      - "מצפן"
+      - "תפתח מצפן"
+      - "תראי לי את המצפן"
+      - "לאן הטלפון פונה"
+      - "לאיזה כיוון אני מסתכל"
+      - text: "באיזה כיוון צפון"
+        params: { wind: north }
+      - "מה מראה המצפן"
+      - "תראו לי מצפן"
+      - "לאיזה כיוון אני עומדת"
+      - text: "באיזה כיוון נמצא המערב"
+        params: { wind: west }
+      - "איזה כיוון זה"
+    negatives:
+      - "איפה אני"
+      - "לאיזה כיוון מתפללים"
+      - "איפה הטלפון"
+      - "מזג האוויר בצפון"
+
+  - id: usage.time
+    kind: query
+    name: { he: "זמן מסך" }
+    description: { he: "כמה זמן הטלפון היה בשימוש היום או אתמול, ובאילו אפליקציות הכי הרבה, או כמה זמן אפליקציה אחת הייתה פתוחה. דורש גישה לנתוני שימוש." }
+    params:
+      app: { type: app, required: false }
+      day: { type: enum, list: usage_day, required: false, default: today }
+    returns:
+      text: { type: text }
+      items: { type: list }
+    requires:
+      builtins: [usage.time]
+    run:
+      builtin: usage.time
+      args: { app: "{app.query|default:}", day: "{day}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app|default:הזה}."
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+    sentences:
+      he:
+        - "[מה|מהו|כמה] <screen_time!> [היה|יש] [לי|שלי] [{day!}]"
+        - "[{day!}] כמה זמן <i_was!> <on_phone!> [{day!}]"
+        - "כמה [זמן] <i_used!> [ב|את ]<on_phone_word!> [{day!}]"
+        - "כמה [זמן] <i_used!> (ב|ב-|עם ){app} [{day!}]"
+        - "(באיזה|באיזו|באילו|איזה) (אפליקציה|אפליקציות) <i_used!> [הכי הרבה] [{day!}]"
+        - "(מה|איזו אפליקציה) (לקחה|תפסה|בזבזה) [לי] הכי הרבה זמן [{day!}]"
+    examples:
+      - text: "כמה זמן מסך היה לי היום"
+        params: { day: today }
+      - text: "מה זמן המסך שלי אתמול"
+        params: { day: yesterday }
+      - "זמן מסך"
+      - "כמה זמן הייתי בטלפון היום"
+      - text: "כמה זמן הייתי על הטלפון אתמול"
+        params: { day: yesterday }
+      - text: "כמה השתמשתי בוואטסאפ"
+        params: { app: "וואטסאפ" }
+      - text: "כמה זמן השתמשתי ביוטיוב היום"
+        params: { app: "יוטיוב", day: today }
+      - "באיזו אפליקציה השתמשתי הכי הרבה"
+      - "כמה השתמשתי בטלפון היום"
+      - "כמה זמן ביליתי בטלפון"
+      - text: "כמה זמן ביליתי בכרום אתמול"
+        params: { app: "כרום", day: yesterday }
+      - "באילו אפליקציות השתמשתי היום"
+    negatives:
+      - "כמה זמן הטלפון דולק"
+      - "כמה זמן הסוללה תחזיק"
+      - "מה השעה"
+      - "כמה זמן דיברתי עם אמא"
+      - "כמה זמן לוקח להגיע לחיפה"
+
+  - id: screen.turn
+    kind: action
+    name: { he: "המסך לרוחב או לאורך" }
+    description: { he: "מסובב את המסך לרוחב או לאורך ומשאיר אותו כך, גם כשמטים את הטלפון. לסיבוב האוטומטי יש את rotation.set." }
+    params:
+      way: { type: enum, list: screen_way, required: false }
+    requires:
+      builtins: [screen.turn]
+    run:
+      builtin: screen.turn
+      args: { way: "{way|default:}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לסובב את המסך צריך לאשר לעוזר לשנות הגדרות מערכת. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
+    followups:
+      - label: { he: "סיבוב אוטומטי" }
+        request: { he: "להפעיל סיבוב אוטומטי" }
+    sentences:
+      he:
+        - "<turn_it!> [לי] [את] [ה]<screen_word!> [{way!}]"
+        - "(~set|תעביר|תעבירי|תעבירו|להעביר) [לי] [את] [ה]<screen_word!> {way!}"
+        - "[ה]<screen_word!> {way!}"
+    examples:
+      - text: "תסובב את המסך"
+      - text: "תסובבי את המסך לרוחב"
+        params: { way: wide }
+      - text: "תסובבו את המסך לאורך"
+        params: { way: tall }
+      - text: "מסך לרוחב"
+        params: { way: wide }
+      - text: "תעביר את המסך לרוחב"
+        params: { way: wide }
+      - text: "תשימי את המסך לאורך"
+        params: { way: tall }
+      - "לסובב את המסך"
+      - text: "סובב מסך לרוחב"
+        params: { way: wide }
+      - text: "תהפוך את המסך לרוחב"
+        params: { way: wide }
+      - text: "תסובב לי את המסך לאורך"
+        params: { way: tall }
+    negatives:
+      - "תפעיל סיבוב מסך"
+      - "תכבה את המסך"
+      - "תצלם מסך"
+      - "תנעל את הסיבוב"
+
+  - id: text.size
+    kind: action
+    name: { he: "גודל הטקסט" }
+    description: { he: "מגדיל או מקטין בצעד אחד את הטקסט בכל הטלפון, או מחזיר אותו לגודל הרגיל." }
+    params:
+      change: { type: enum, list: text_change, required: true, ask: { he: "להגדיל או להקטין?" }, suggest: [bigger, smaller, normal] }
+    requires:
+      builtins: [text.size]
+    run:
+      builtin: text.size
+      args: { change: "{change}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לשנות את גודל הטקסט צריך לאשר לעוזר לשנות הגדרות מערכת. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
+    sentences:
+      he:
+        - "{change!} [לי] [קצת|עוד|טיפה] [את] [גודל] <text_word!> [בטלפון|במסך|של <phone_word>] [קצת|עוד]"
+        - "[גודל] <text_word!> [בטלפון|במסך] {change!}"
+        - "(תחזיר|תחזירי|תחזירו|להחזיר|~set) [את] [גודל] <text_word!> [בטלפון] {change!}"
+        - "גודל <text_word!>"
+    examples:
+      - text: "תגדיל את הטקסט"
+        params: { change: bigger }
+      - text: "תגדילי קצת את האותיות"
+        params: { change: bigger }
+      - text: "תקטינו את הכתב בטלפון"
+        params: { change: smaller }
+      - text: "האותיות קטנות מדי"
+        params: { change: bigger }
+      - text: "טקסט גדול יותר"
+        params: { change: bigger }
+      - text: "תחזיר את הטקסט לגודל הרגיל"
+        params: { change: normal }
+      - text: "הכתב גדול מדי"
+        params: { change: smaller }
+      - text: "להגדיל את הגופן"
+        params: { change: bigger }
+      - text: "גודל טקסט רגיל"
+        params: { change: normal }
+      - text: "אפשר להקטין את הפונט"
+        params: { change: smaller }
+    negatives:
+      - "תגדיל את הווליום"
+      - "תגדיל את הבהירות"
+      - "תתרגם את הטקסט"
+      - "תעתיק את הטקסט"
+
   - id: battery.status
     kind: query
     name: { he: "מצב הסוללה" }
-    description: { he: "אומר כמה סוללה נשארה והאם המכשיר בטעינה." }
+    description: { he: "אומר כמה סוללה נשארה, האם המכשיר בטעינה, וכמה זמן נשאר עד שתתמלא או תיגמר, כשאנדרואיד יודע." }
     params: {}
     returns:
       percent: { type: integer }
       charging: { type: boolean }
+      text: { type: text }
     run:
       builtin: battery.status
     say:
-      he: "הסוללה ב-{result.percent}%."
+      he: "{result.text}"
     sentences:
       he:
         - "כמה <battery_word> (יש|נשאר|נשארה|נשארו) [לי|לטלפון] [בטלפון]"
@@ -485,13 +1192,21 @@ tools:
         - "כמה אחוז (סוללה|בטריה) [יש|נשאר] [לי]"
         - "<battery_word> [של הטלפון]"
         - "~check [לי] [את] [מצב] <battery_word>"
+        - "[ל]כמה זמן [עוד] [יש|נשאר|תספיק|תחזיק] [לי] [ל]<battery_word!>"
         - "כמה (אחוז|אחוזים) (יש|נשאר|נשארו) [לי|לטלפון|בטלפון]"
         - "טלפון (בטעינה|נטען|מחובר לחשמל|מחובר למטען)"
         - "<battery_word> כמה"
         - "כמה (אחוז|אחוזי) <battery_word> (יש|נשאר|נשארו) [לי|לך] [עכשיו]"
         - "(נגמר|נגמרה|נגמרת) [לי|לנו] <battery_word>"
+        - "כמה זמן (נשאר|יש|נשארה) [ל|עד ש] <battery_word!> [תיגמר|תתמלא]"
+        - "כמה זמן <battery_word!> (תחזיק|מחזיקה|תספיק|תישאר)"
+        - "(עד מתי|לכמה זמן|לעוד כמה זמן) (תחזיק|תספיק|מספיקה) [לי] <battery_word!>"
+        - "(עד מתי|לכמה זמן|לעוד כמה זמן) <battery_word!> (תחזיק|תספיק|מספיקה)"
+        - "(מתי|תוך כמה זמן|בעוד כמה זמן|עוד כמה זמן) <battery_word!> (תתמלא|תהיה מלאה|תיגמר|נגמרת)"
+        - "(מתי|תוך כמה זמן|בעוד כמה זמן|עוד כמה זמן) (הטלפון|טלפון|המכשיר) (ייטען|יהיה טעון|יסיים להיטען|נטען)"
     examples:
       - "כמה סוללה יש לי"
+      - "כמה זמן עוד תחזיק הסוללה"
       - "מה מצב הסוללה"
       - "כמה בטריה נשארה"
       - "כמה אחוז סוללה יש"
@@ -509,17 +1224,282 @@ tools:
       - "הסוללה עומדת להיגמר?"
       - "כמה אחוזי טעינה יש לך עכשיו?"
       - "נגמרה לי הסוללה"
+      - "כמה זמן נשאר לסוללה"
+      - "מתי הסוללה תתמלא"
+      - "כמה זמן הסוללה תחזיק"
+      - "תוך כמה זמן הטלפון יהיה טעון"
     negatives:
       - "תפתח הגדרות סוללה"
       - "תדליק חיסכון בסוללה"
       - "כמה זה 20 אחוז מ-80"
+
+  - id: bluetooth.battery
+    kind: query
+    name: { he: "הסוללה של האוזניות" }
+    description: { he: "אומר כמה סוללה נשארה במכשיר בלוטות׳ שמחובר עכשיו: אוזניות, רמקול, שעון או מכשיר לפי השם שלו. הסוללה של הטלפון עצמו היא battery.status." }
+    params:
+      kind: { type: enum, list: bt_kind, required: false }
+      device: { type: text, required: false }
+    requires:
+      builtins: [bluetooth.battery]
+    run:
+      builtin: bluetooth.battery
+      args: { kind: "{kind}", device: "{device}" }
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לדעת כמה סוללה נשארה במכשיר צריך לתת לעוזר גישה לבלוטות׳."
+    sentences:
+      he:
+        - "[~tell [לי]] כמה <battery_word> [יש|נשאר|נשארה|נשארו] (ל|ב|של ){kind!} [שלי|שלנו]"
+        - "[~tell [לי]] כמה <battery_word> [יש|נשאר|נשארה|נשארו] (ל|ב|של ){kind!} (של|שנקרא|שנקראות|בשם) {device}"
+        - "כמה (אחוז|אחוזים|אחוזי <battery_word>) (יש|נשאר|נשארו) (ל|ב){kind!} [שלי|שלנו]"
+        - "(מה|איך) [(מצב|אחוז|אחוזי|רמת)] <battery_word> (של |ב|ל){kind!} [שלי|שלנו]"
+        - "[(מצב|אחוז|אחוזי|רמת)] <battery_word> (של |ב){kind!} [שלי|שלנו]"
+        - "(~check|~show) [לי] [את] [מצב] <battery_word> (של |ב){kind!} [שלי|שלנו]"
+        - "כמה {kind!} [שלי] (טעונות|טעון|טעונה|טעונים)"
+        - "כמה <battery_word> [יש|נשאר|נשארה|נשארו] (ל|ב|של )<bt_thing!> [{device}]"
+        - "(מה|איך) [(מצב|אחוז|רמת)] <battery_word> (של |ב|ל)<bt_thing!> [{device}]"
+    examples:
+      - text: "כמה סוללה יש לאוזניות"
+        params: { kind: headphones }
+      - text: "כמה בטריה נשארה באוזניות"
+        params: { kind: headphones }
+      - text: "מה מצב הסוללה של הרמקול"
+        params: { kind: speaker }
+      - text: "כמה סוללה יש לאיירפודס"
+        params: { kind: airpods }
+      - text: "כמה סוללה נשארה באוזניות של נועם"
+        params: { kind: headphones, device: "נועם" }
+      - text: "הסוללה של האוזניות"
+        params: { kind: headphones }
+      - text: "כמה אחוזים נשארו לאוזניות"
+        params: { kind: headphones }
+      - text: "תבדקי את הסוללה של האוזניות שלי"
+        params: { kind: headphones }
+      - text: "כמה האוזניות טעונות"
+        params: { kind: headphones }
+      - text: "מה הסוללה של השעון החכם"
+        params: { kind: watch }
+      - text: "תגיד לי כמה סוללה יש לאוזניות"
+        params: { kind: headphones }
+      - text: "כמה סוללה יש למכשיר שנקרא JBL"
+        params: { device: "JBL" }
+    negatives:
+      - "כמה סוללה יש לי"
+      - "כמה סוללה נשאר לטלפון"
+      - "תתחבר לאוזניות"
+      - "כשהסוללה של הטלפון נמוכה תגיד לי"
+      - "האוזניות מחוברות"
+
+  - id: wifi.network
+    kind: query
+    name: { he: "לאיזו רשת הטלפון מחובר" }
+    description: { he: "אומר את השם של רשת הוויפי שהטלפון מחובר אליה עכשיו." }
+    params: {}
+    requires:
+      builtins: [wifi.network]
+    run:
+      builtin: wifi.network
+    say:
+      he: "{result.text}"
+      he.fail: "אנדרואיד מוסר את השם של הרשת רק לאפליקציה שיש לה גישה למיקום."
+    followups:
+      - label: { he: "הגדרות וויפי" }
+        request: { he: "הגדרות וויפי" }
+    sentences:
+      he:
+        - "ל(איזה|איזו) <wifi_net!> [אני|אנחנו|הטלפון|המכשיר] (מחובר|מחוברת|מחוברים) [עכשיו|כרגע]"
+        - "[ל](איזה|איזו) <wifi_net!> (מחובר|מחוברת|יש לי|יש כאן|יש פה) [עכשיו|כרגע]"
+        - "(מה|מהו) (השם|שם) (של|ה) <wifi_net!> [שלי|שלנו|שאני מחובר (אליה|אליו)|שאני מחוברת (אליה|אליו)]"
+        - "(מה|מהו) שם <wifi_net!> [שלי|שלנו|שאני מחובר (אליה|אליו)|שאני מחוברת (אליה|אליו)]"
+        - "איך קוראים ל<wifi_net!> [שלי|שלנו|שאני מחובר (אליה|אליו)|שאני מחוברת (אליה|אליו)]"
+        - "על (איזה|איזו) <wifi_net!> אני [עכשיו|כרגע]"
+    examples:
+      - "לאיזה וויפי אני מחובר"
+      - "לאיזו רשת אני מחוברת"
+      - "לאיזה וויפי הטלפון מחובר"
+      - "מה השם של הוויפי"
+      - "מה השם של הרשת שאני מחובר אליה"
+      - "איך קוראים לוויפי שלי"
+      - "על איזה וויפי אני"
+      - "לאיזו רשת אנחנו מחוברים עכשיו"
+      - "מה שם הרשת"
+      - "איזה וויפי מחובר"
+    negatives:
+      - "תתחבר לוויפי"
+      - "לאיזה מכשיר הטלפון מחובר"
+      - "תפתח הגדרות וויפי"
+      - "כשאני מתחבר לוויפי תגיד לי"
+      - "לאיזה בלוטוס אני מחובר"
+
+  - id: phone.about
+    kind: query
+    name: { he: "על הטלפון" }
+    description: { he: "אומר איזו גרסה של אנדרואיד יש בטלפון, מה הדגם שלו, או ממתי הוא דולק." }
+    params:
+      what: { type: enum, list: phone_fact, required: true }
+    requires:
+      builtins: [phone.about]
+    run:
+      builtin: phone.about
+      args: { what: "{what}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את זה."
+    followups:
+      - label: { he: "הגדרות הטלפון" }
+        request: { he: "הגדרות הטלפון" }
+    sentences:
+      he:
+        - "[~tell [לי]] {what!}"
+    examples:
+      - text: "איזו גרסת אנדרואיד יש לי"
+        params: { what: version }
+      - text: "איזה אנדרואיד יש לי"
+        params: { what: version }
+      - text: "מה גרסת האנדרואיד"
+        params: { what: version }
+      - text: "איזה דגם הטלפון שלי"
+        params: { what: model }
+      - text: "איזה טלפון יש לי"
+        params: { what: model }
+      - text: "מה הדגם של הטלפון"
+        params: { what: model }
+      - text: "כמה זמן הטלפון דולק"
+        params: { what: uptime }
+      - text: "ממתי הטלפון דולק"
+        params: { what: uptime }
+      - text: "מתי הטלפון הופעל"
+        params: { what: uptime }
+      - text: "תגידו לי איזו גרסת אנדרואיד יש בטלפון"
+        params: { what: version }
+    negatives:
+      - "איזה מספר טלפון יש לדני"
+      - "מה המספר שלי"
+      - "איזו גרסה של העוזר מותקנת"
+      - "כמה זמן נשאר לטיימר"
+      - "תכבה את הטלפון"
+
+  - id: downloads.open
+    kind: action
+    name: { he: "ההורדות" }
+    description: { he: "פותח את תיקיית ההורדות באפליקציית הקבצים של הטלפון." }
+    params: {}
+    run:
+      intent:
+        action: android.intent.action.VIEW_DOWNLOADS
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את ההורדות."
+      he.fail: "לא מצאתי בטלפון אפליקציה שמראה את ההורדות."
+    sentences:
+      he:
+        - "(~open|~show) [לי|לנו] [את] (הורדות|ההורדות|תיקיית ההורדות|תיקיית הורדות|הקבצים שהורדתי|מה שהורדתי|הקובץ שהורדתי)"
+        - "(ההורדות שלי|תיקיית ההורדות)"
+        - "(איפה|מה) (ההורדות|הקבצים שהורדתי|הקובץ שהורדתי|מה שהורדתי|הורדתי)"
+    examples:
+      - "תפתח את ההורדות"
+      - "תפתחי את תיקיית ההורדות"
+      - "תראה לי את ההורדות"
+      - "איפה הקובץ שהורדתי"
+      - "איפה ההורדות"
+      - "תראו לי את הקבצים שהורדתי"
+      - "ההורדות שלי"
+      - "לפתוח את ההורדות"
+      - "תראי לי מה שהורדתי"
+      - "מה הורדתי"
+    negatives:
+      - "תוריד את הווליום"
+      - "תוריד חלב מהרשימה"
+      - "תפתח את הוריות"
+      - "תראה לי את התמונה האחרונה"
+
+  - id: storage.status
+    kind: query
+    name: { he: "מקום פנוי בטלפון" }
+    description: { he: "אומר כמה מקום פנוי נשאר בזיכרון של הטלפון, וכמה תפוס." }
+    params: {}
+    requires:
+      builtins: [storage.status]
+    run:
+      builtin: storage.status
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לדעת כמה מקום פנוי יש."
+    followups:
+      - label: { he: "הגדרות האחסון" }
+        request: { he: "הגדרות אחסון" }
+    sentences:
+      he:
+        - "כמה <the_space!> [פנוי|פנויה|פנויים] (יש|נשאר|נשארה) [לי|לנו] [פנוי] [<in_phone>]"
+        - "כמה <the_space!> [פנוי] [<in_phone>] [יש|נשאר]"
+        - "כמה <the_space!> (תפוס|תפוסה|בשימוש) [<in_phone>]"
+        - "(יש|נשאר) [לי|לנו] [מספיק|עוד] <the_space!> [פנוי] <in_phone!>"
+        - "(מה|איך) (מצב|מד) (האחסון|הזיכרון) [<in_phone>]"
+        - "~check [לי] כמה <the_space!> [פנוי] (יש|נשאר) [<in_phone>]"
+        - "(נגמר|נגמר לי) (המקום|האחסון|הזיכרון) [<in_phone>]"
+    examples:
+      - "כמה מקום פנוי יש בטלפון"
+      - "כמה מקום נשאר לי בטלפון"
+      - "כמה מקום פנוי"
+      - "כמה אחסון נשאר"
+      - "כמה זיכרון פנוי יש לי"
+      - "מה מצב האחסון"
+      - "יש לי מספיק מקום בטלפון?"
+      - "תבדקו כמה מקום נשאר בטלפון"
+      - "כמה אחסון תפוס"
+      - "נגמר לי המקום בטלפון"
+    negatives:
+      - "כמה סוללה נשארה"
+      - "תפתח הגדרות אחסון"
+      - "כמה זמן נשאר"
+      - "כמה כסף נשאר לי"
+      - "איפה המקום הזה"
+
+  - id: clipboard.read
+    kind: query
+    name: { he: "מה העתקתי" }
+    description: { he: "אומר מה הטקסט האחרון שהועתק ללוח של הטלפון." }
+    params: {}
+    requires:
+      builtins: [clipboard.read]
+    run:
+      builtin: clipboard.read
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לקרוא את הלוח."
+    sentences:
+      he:
+        - "מה (העתקתי|העתקנו|הועתק) [ללוח|לאחרונה|קודם|עכשיו]"
+        - "מה (יש|נמצא|כתוב|שמור) <the_clipboard!>"
+        - "~read [לי|לנו] [את] (מה שהעתקתי|מה שהעתקנו|מה שהועתק|הטקסט שהעתקתי|<the_clipboard!>)"
+        - "~show [לי|לנו] [את] (מה שהעתקתי|מה שהעתקנו|מה שהועתק|הטקסט שהעתקתי|<the_clipboard!>)"
+        - "(הטקסט|הדבר) (האחרון|אחרון) שהעתקתי"
+    examples:
+      - "מה העתקתי"
+      - "מה העתקתי ללוח"
+      - "מה העתקתי קודם"
+      - "מה יש בלוח ההעתקה"
+      - "תקריא לי את מה שהעתקתי"
+      - "תקראו את מה שהעתקתי"
+      - "תראה לי מה שהעתקתי"
+      - "תראו לי את לוח ההעתקה"
+      - "מה הועתק ללוח"
+      - "הטקסט האחרון שהעתקתי"
+    negatives:
+      - "תעתיק את המסך"
+      - "מה יש ברשימת הקניות"
+      - "מה כתוב על המסך"
+      - "מה יש ביומן"
 
   - id: settings.open
     kind: action
     name: { he: "הגדרות" }
     description: { he: "פותח מסך של הגדרות הטלפון (וויפי, בלוטות', מיקום, נגישות, מקלדת, אבטחה…), בלי לשנות דבר. הדלקה וכיבוי הם setting.switch." }
     params:
-      setting: { type: enum, list: settings_screen, required: true, ask: { he: "איזו הגדרה לפתוח?" } }
+      # "תפתחו את ההגדרות" alone is all of them.
+      setting: { type: enum, list: settings_screen, required: false, default: settings }
     run:
       builtin: settings.open
       args: { panel: "{setting}" }
@@ -528,8 +1508,8 @@ tools:
       he: "פתחתי את ההגדרות."
     sentences:
       he:
-        - "~open [את] הגדרות [של|ל] {setting}"
-        - "הגדרות [של|ל] {setting}"
+        - "~open [את] הגדרות [[של|ל] {setting}]"
+        - "[מסך] הגדרות [[של|ל] {setting}]"
         - "(איפה|איך (מגיעים|נכנסים|מגיע|מגיעה|נכנס|נכנסת) ל) הגדרות [של|ל] {setting}"
         # "תתחבר לרשת של הבית": the user chooses a network there, since Android lets no app do it.
         - "~link_up (ל|אל ){setting!} <whose_net!>"
@@ -560,9 +1540,14 @@ tools:
         params: { setting: do_not_disturb }
       - text: "תפתחו את ההגדרות של הטלפון"
         params: { setting: settings }
+      - text: "תפתחו את ההגדרות"
+        params: { setting: settings }
+      - text: "הגדרות"
+        params: { setting: settings }
       - text: "תתחבר לרשת של הבית"
         params: { setting: internet }
     negatives:
+      - "האם הוויפי דלוק"
       - "תדליק את הפנס"
       - "כמה סוללה יש לי"
       - "תפתח את וואטסאפ"
@@ -599,6 +1584,313 @@ tools:
       - "תכבי את הפנס"
       - "וויפי"
       - "פנס כבוי"
+
+  - id: phone.vibrate
+    kind: action
+    # Not "רטט": the name alone is a request for the tool, and that word is the mode of the ringer.
+    name: { he: "הרטטת הטלפון" }
+    description: { he: "מרטיט את הטלפון שלוש פעמים קצרות, גם במצב שקט. להעביר את הטלפון למצב רטט יש את ringer.set." }
+    run: { builtin: phone.vibrate }
+    confirm: never
+    say:
+      he: "הרטטתי."
+      he.fail: "הטלפון הזה לא רוטט."
+    sentences:
+      he:
+        - "~shake [לי] [את <phone_word>] [קצת|פעם אחת|כמה פעמים|שלוש פעמים]"
+        - "(תן|תני|תנו) [לי] (רטט|רטט קצר)"
+        - "(תעשה|תעשי|תעשו) [לי] (רטט|רטט קצר)"
+    examples:
+      - "תרטיט"
+      - "תרטיטי"
+      - "תרטיט את הטלפון"
+      - "תרטיטו לי את הטלפון"
+      - "תן לי רטט"
+      - "להרטיט את הטלפון"
+      - "תעשי לי רטט קצר"
+      - "תרטיט פעם אחת"
+      - "אפשר להרטיט את הנייד"
+      - "תרטיט לי בבקשה"
+    negatives:
+      - "תעביר לרטט"
+      - "מצב רטט"
+      - "רטט"
+      - "תפעיל רטט"
+
+  - id: notify.show
+    kind: action
+    name: { he: "התראה" }
+    description: { he: "מראה התראה עם מה שאמרתם, בעיקר כצעד באוטומציה ('כשהסוללה נגמרת תשלח לי התראה לחבר מטען'). בזמן אחר יש תזכורת, והתראות של אפליקציות הן notifications.read." }
+    params:
+      text: { type: text, required: true, ask: { he: "מה לכתוב בהתראה?" } }
+    run: { builtin: notify.show, args: { text: "{text}" } }
+    confirm: never
+    say:
+      he: "הראיתי התראה: {text}"
+      he.fail: "לא הצלחתי להראות התראה. אולי ההתראות של העוזר כבויות בהגדרות."
+    sentences:
+      he:
+        - "~pop_up [לי|לנו] <a_notification!> [(עם|של|שכתוב בה|שאומרת|שכתוב|עם הטקסט|בשם)] {text}"
+        - "~pop_up [לי|לנו] <a_notification!>"
+    examples:
+      - text: "תשלח לי התראה לחבר מטען"
+        params: { text: "לחבר מטען" }
+      - text: "תראי לי התראה שכתוב בה לקחת מפתחות"
+        params: { text: "לקחת מפתחות" }
+      - text: "תקפיץ התראה הגיע הזמן לצאת"
+        params: { text: "הגיע הזמן לצאת" }
+      - text: "תציגו לי התראה עם הטקסט לכבות את הדוד"
+        params: { text: "לכבות את הדוד" }
+      - "תשלחי התראה להוציא כביסה"
+      - "שלח לי התראה לבדוק את התנור"
+      - "תראה לי התראה לשתות מים"
+      - "תקפיצי לי התראה שאומרת לסגור חלונות"
+      - "להציג התראה הסוללה חלשה"
+      - "תשלחו לנו התראה להדליק נרות"
+    negatives:
+      - "תראה לי את ההתראות"
+      - "מה ההתראות שלי"
+      - "תזכיר לי לחבר מטען"
+      - "תשלח הודעה לאמא"
+
+  # The step of an automation that says only that it happened: "תודיע לי כשהסוללה חלשה". The engine puts what happened
+  # in a notification (notify.show), or reads aloud a message that came; by itself the request is not run.
+  - id: notify.event
+    kind: action
+    name: { he: "הודעה על מה שקרה" }
+    description: { he: "מודיע על מה שהפעיל את האוטומציה, בלי מילים משלכם ('תודיע לי כשהסוללה חלשה', 'תעדכן אותי כשאני מגיע הביתה'). רק כצעד באוטומציה. התראה עם מילים שלכם היא notify.show." }
+    params: {}
+    run: { builtin: notify.show, args: { text: "האוטומציה פעלה" } }
+    confirm: never
+    say:
+      he: "הודעתי."
+      he.fail: "לא הצלחתי להראות התראה. אולי ההתראות של העוזר כבויות בהגדרות."
+    sentences:
+      he:
+        - "~let_know <me_word!> [(על זה|שזה קרה)]"
+        - "~let_me_know (אותי|אותנו) [(על זה|שזה קרה)]"
+    examples:
+      - "תודיע לי"
+      - "תודיעי לי"
+      - "תודיעו לנו"
+      - "להודיע לי"
+      - "תתריע לי"
+      - "תתריעי לי על זה"
+      - "תעדכן אותי"
+      - "תעדכני אותי"
+      - "תעדכנו אותנו"
+      - "תודיע לי שזה קרה"
+    negatives:
+      - "תודיע לאמא"
+      - "תודיע לאמא שאני בדרך"
+      - "תעדכן את האפליקציה"
+
+  # "תגיד לי" is one tool more, since with a condition it asks ("תגיד לי אם הטלפון מחובר לוויפי"), and "תודיע לי אם"
+  # waits for it.
+  - id: notify.tell
+    kind: action
+    name: { he: "אמירה של מה שקרה" }
+    description: { he: "אומר מה הפעיל את האוטומציה, בלי מילים משלכם ('תגיד לי כשהטלפון נטען עד הסוף'), או עונה על שאלה ('תגיד לי אם הטלפון מחובר לוויפי'). לבד הוא לא בקשה. מילים שלכם בקול הן speech.say." }
+    params: {}
+    run: { builtin: notify.show, args: { text: "האוטומציה פעלה" } }
+    confirm: never
+    say:
+      he: "אמרתי."
+      he.fail: "לא הצלחתי להראות התראה. אולי ההתראות של העוזר כבויות בהגדרות."
+    sentences:
+      he:
+        - "~say_it <me_word!> [(על זה|שזה קרה)]"
+    examples:
+      - "תגיד לי"
+      - "תגידי לי"
+      - "תגידו לנו"
+      - "תאמר לי"
+      - "תאמרו לי"
+      - "להגיד לי"
+      - "תספר לי"
+      - "תספרי לי על זה"
+      - "תגיד לי שזה קרה"
+      - "ספרי לי"
+    negatives:
+      - "תגיד לי מה השעה"
+      - "תגיד לאמא שאני בדרך"
+      - "תגיד בקול ברוכים הבאים"
+
+  - id: speech.say
+    kind: action
+    name: { he: "אמירה בקול" }
+    description: { he: "אומר בקול את מה שביקשתם, בעיקר כצעד באוטומציה ('כשאני מגיע הביתה תגיד בקול ברוכים הבאים'). במצב שקט, בלי אוזניות, הוא רק כתוב. להקראה של הודעה שהגיעה יש את notifications.aloud." }
+    params:
+      text: { type: text, required: true, ask: { he: "מה לומר?" } }
+    run: { builtin: speech.say, args: { text: "{text}" } }
+    confirm: never
+    say:
+      he: "{text}"
+      he.fail: "אין בטלפון קול בעברית. אפשר להתקין אחד בהגדרות של המרת טקסט לדיבור."
+    sentences:
+      he:
+        - "~say_aloud [לי|לנו] <aloud!> [את] {text}"
+        - "~say_aloud [לי|לנו] {text} <aloud!>"
+    examples:
+      - text: "תגיד בקול ברוכים הבאים"
+        params: { text: "ברוכים הבאים" }
+      - text: "תגידי בקול רם הגיע הזמן לישון"
+        params: { text: "הגיע הזמן לישון" }
+      - text: "תכריז בקול ארוחת ערב"
+        params: { text: "ארוחת ערב" }
+      - text: "תאמר בוקר טוב לכולם בקול"
+        params: { text: "בוקר טוב לכולם" }
+      - "תגידו לנו בקול הסוללה חלשה"
+      - "תקריא בקול בוקר טוב"
+      - "להגיד בקול יוצאים לדרך"
+      - "תקריאי לי בקול רם לקחת מטרייה"
+      - "תכריזי בקול הדלקת נרות"
+      - "תאמרו בקול שבת שלום"
+    negatives:
+      - "תקריא את ההודעה בקול"
+      - "תקריא אותה בקול"
+      - "תגיד לי מה השעה"
+      - "תגידי לי את המספר של דני"
+      - "תגיד לי את רשימת הקניות"
+      - "תגביר את הקול"
+
+  - id: clipboard.copy
+    kind: action
+    name: { he: "העתקה ללוח" }
+    description: { he: "מעתיק ללוח את מה שאמרתם, כדי להדביק אותו באפליקציה אחרת." }
+    params:
+      text: { type: text, required: true, ask: { he: "מה להעתיק?" } }
+    run: { builtin: clipboard.copy, args: { text: "{text}" } }
+    confirm: never
+    say:
+      he: "העתקתי ללוח: {text}"
+      he.fail: "לא הצלחתי להעתיק ללוח."
+    sentences:
+      he:
+        - "~copy_over ללוח [את] {text}"
+        - "~copy_over [את] {text} ללוח"
+    examples:
+      - text: "תעתיק ללוח רחוב הרצל 5"
+        params: { text: "רחוב הרצל 5" }
+      - text: "תעתיקי את המילה שלום ללוח"
+        params: { text: "המילה שלום" }
+      - text: "תעתיק ללוח אני בדרך"
+        params: { text: "אני בדרך" }
+      - "תעתיקו ללוח תודה רבה"
+      - "העתק ללוח מזל טוב"
+      - "להעתיק ללוח כתובת חדשה"
+      - "תעתיק לי בדיקה ללוח"
+      - "תעתיקי ללוח נגיע מאוחר"
+      - "העתיקי שבוע טוב ללוח"
+      - "תעתיקו את המשפט הזה ללוח"
+    negatives:
+      - "תפתח לוח שנה"
+      - "תרשום פתק אני בדרך"
+      - "תוסיף חלב לרשימה"
+
+  - id: rotation.set
+    kind: action
+    name: { he: "סיבוב המסך" }
+    description: { he: "מפעיל את הסיבוב האוטומטי של המסך או נועל אותו כמו שהוא עכשיו." }
+    params:
+      state: { type: enum, list: power, required: false, default: "on" }
+    run: { builtin: rotation.set, args: { state: "{state}" } }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לשנות את הסיבוב צריך לאשר לעוזר לשנות הגדרות מערכת. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
+    sentences:
+      he:
+        - "{state!} [את] <turning_word>"
+        - "<turning_word> {state!}"
+    examples:
+      - text: "תפעיל סיבוב מסך"
+        params: { state: "on" }
+      - text: "תכבי את הסיבוב האוטומטי"
+        params: { state: "off" }
+      - text: "תדליקו סיבוב אוטומטי"
+        params: { state: "on" }
+      - text: "תבטל את הסיבוב של המסך"
+        params: { state: "off" }
+      - "תפעילי את סיבוב המסך"
+      - "להפעיל סיבוב אוטומטי"
+      - "תכבה סיבוב מסך"
+      - "סיבוב מסך כבוי"
+      - "תפסיקו את סיבוב המסך"
+      - "כבה את הסיבוב האוטומטי של המסך"
+    negatives:
+      - "תכבה את המסך"
+      - "תפתח הגדרות מסך"
+      - "תדליק את הפנס"
+
+  - id: rotation.lock
+    kind: action
+    name: { he: "נעילת הסיבוב" }
+    description: { he: "נועל את סיבוב המסך: המסך נשאר כמו שהוא עכשיו כשמטים את הטלפון." }
+    run: { builtin: rotation.set, args: { state: "off" } }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לשנות את הסיבוב צריך לאשר לעוזר לשנות הגדרות מערכת. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
+    sentences:
+      he:
+        - "<lock_it> [את] <turning_word!>"
+        - "(שהמסך לא יסתובב|שהמסך לא יתהפך|תעשה שהמסך לא יסתובב|תעשי שהמסך לא יסתובב)"
+    examples:
+      - "תנעל את הסיבוב"
+      - "תנעלי את סיבוב המסך"
+      - "תנעלו את הסיבוב של המסך"
+      - "נעל סיבוב מסך"
+      - "לנעול את הסיבוב האוטומטי"
+      - "תעשה שהמסך לא יסתובב"
+      - "שהמסך לא יסתובב"
+      - "תנעל סיבוב אוטומטי"
+      - "תעשי שהמסך לא יסתובב"
+      - "אפשר לנעול את סיבוב המסך"
+    negatives:
+      - "תנעל את הטלפון"
+      - "תפעיל סיבוב מסך"
+      - "תנעל את המסך"
+
+  - id: screen.timeout
+    kind: action
+    name: { he: "זמן עד כיבוי המסך" }
+    description: { he: "קובע אחרי כמה זמן בלי נגיעה המסך נכבה, מ-15 שניות עד חצי שעה. לבהירות של המסך יש את brightness.set." }
+    params:
+      duration: { type: duration, required: true, ask: { he: "אחרי כמה זמן?" }, suggest: ["דקה", "חמש דקות"] }
+    run: { builtin: screen.timeout, args: { duration: "{duration}" } }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לשנות את זה צריך לאשר לעוזר לשנות הגדרות מערכת. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
+    sentences:
+      he:
+        - "[~set] [את] [זמן] כיבוי (מסך|המסך) (ל|אחרי|של) {duration}"
+        - "(תעשה|תעשי|תעשו|תדאג) שהמסך (יכבה|ייכבה) (אחרי|כעבור|תוך) {duration}"
+        - "(תשאיר|תשאירי|תשאירו|השאר|להשאיר) [את] (מסך|המסך) דלוק [ל] {duration}"
+        - "(שהמסך|המסך) (יישאר|ישאר) דלוק [ל] {duration}"
+        # For how long is asked, since the phone has no "always".
+        - "(תעשה|תעשי|תעשו|תדאג) שהמסך לא (יכבה|ייכבה|יחשיך)"
+        - "(תשאיר|תשאירי|תשאירו|השאר|להשאיר) [את] (מסך|המסך) דלוק"
+    examples:
+      - text: "כיבוי מסך אחרי חמש דקות"
+        params: { duration: 300 }
+      - text: "תעשה שהמסך יכבה אחרי דקה"
+        params: { duration: 60 }
+      - text: "תשאיר את המסך דלוק עשר דקות"
+        params: { duration: 600 }
+      - text: "תשאירי את המסך דלוק לחצי שעה"
+        params: { duration: 1800 }
+      - "תכוון את זמן כיבוי המסך לשתי דקות"
+      - "שהמסך יישאר דלוק רבע שעה"
+      - "תעשי שהמסך ייכבה אחרי שלושים שניות"
+      - "זמן כיבוי מסך של 5 דקות"
+      - "תשאירו את המסך דלוק 20 דקות"
+      - "להשאיר את המסך דלוק עשר דקות"
+    negatives:
+      - "תכבה את המסך"
+      - "טיימר לחמש דקות"
+      - "תגביר את הבהירות"
 
   - id: setting.toggle
     kind: action
@@ -676,10 +1968,13 @@ tools:
       he.fail: "לא הצלחתי לשנות את ההגדרה, וגם לא לפתוח אותה."
     sentences:
       he:
-        - "{state!} [את] {setting}"
-        - "{setting} {state!}"
+        - "{state!} [את] {setting!}"
+        - "{setting!} {state!}"
         # "תתחבר לוויפי" turns it on; the device to connect to over Bluetooth is bluetooth.connect.
         - "~link_up (ל|אל ){setting}"
+        # "תוציא את הטלפון ממצב טיסה": the verb says off, and it is no list that something is taken out of.
+        - "{state!} [את] <phone_word!> <out_of!>{setting!}"
+        - "{state!} <out_of!>{setting!}"
         - "(תעביר|תעבירי|תעבירו|להעביר|תכניס|תכניסי|תכניסו|להכניס) [[את] (הטלפון|המכשיר)] ל{setting}"
         - "(תעבור|תעברי|תעברו|לעבור|עבור|עברו) ל{setting}"
     examples:
@@ -715,6 +2010,10 @@ tools:
         params: { setting: "dark_mode", state: "on" }
       - text: "תעבור למצב טיסה"
         params: { setting: "airplane", state: "on" }
+      - text: "תוציא את הטלפון ממצב טיסה"
+        params: { setting: "airplane", state: "off" }
+      - text: "אני לא צריכה וויפי"
+        params: { setting: "wifi", state: "off" }
       - text: "תתחבר לוויפי"
         params: { setting: wifi, state: "on" }
       - text: "תתחברי לאינטרנט"
@@ -726,6 +2025,46 @@ tools:
       - "תפעיל מצב שקט"
       - "תפעיל נא לא להפריע"
       - "כמה סוללה יש לי"
+
+  - id: screen.off
+    kind: action
+    name: { he: "כיבוי המסך" }
+    description: { he: "מכבה את המסך ונועל את הטלפון, כמו לחצן ההפעלה. עובד בטלפון עם רוט, אחרי שמפעילים \"פעולות רוט\" בהגדרות של העוזר. בהירות המסך היא brightness.set." }
+    params: {}
+    requires:
+      builtins: [screen.off]
+    run:
+      builtin: screen.off
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא כיביתי את המסך. אנדרואיד מאפשר את זה לעוזר רק בטלפון עם רוט, כש\"פעולות רוט\" מופעלות בהגדרות שלו. אפשר ללחוץ על לחצן ההפעלה."
+    sentences:
+      he:
+        - "(~turn_off|~close|~lock) [לי|לנו] [את] <the_screen!> [של הטלפון]"
+        - "<lock_it!> [לי|לנו] [את] (הטלפון|טלפון|המכשיר|הפלאפון|הנייד)"
+        - "(כיבוי|נעילת|נעילה של) <the_screen!>"
+        - "(נעילת|נעילה של) הטלפון"
+    examples:
+      - "לכבות את המסך"
+      - "תכבה את המסך"
+      - "תכבי את המסך"
+      - "כבה מסך"
+      - "תנעל את הטלפון"
+      - "תנעלי את המסך"
+      - "לנעול את הטלפון"
+      - "תסגור את המסך"
+      - "כיבוי מסך"
+      - "תכבו את המסך של הטלפון"
+      - "אפשר לכבות את המסך"
+    negatives:
+      - "תוריד את בהירות המסך"
+      - "תכבה את הפנס"
+      - "תפתח הגדרות מסך"
+      - "צילום מסך"
+      - "מה על המסך"
+      - "תכבה את הוויפי"
+      - "תכבה את הטלפון"
 
   - id: bluetooth.connect
     kind: action
@@ -933,12 +2272,21 @@ tools:
         - "(~turn_on|~put|~start|~give|~bring) [לי|לנו] [את] [קצת|איזה|עוד] <media_word>"
         - "[קצת] (מוזיקה|שירים)"
         - "{command} [לי] (משהו|איזה משהו)"
+        # "תעבירי לשיר הבא": to it, and not a song of that name.
+        - "(תעביר|תעבירי|תעבירו|העבר|העבירי|להעביר|תחליף|תחליפי|תחליפו|החליפי|לעבור|תעבור|תעברי|תעברו) [לי|לנו] ל{command!}"
+        # "תנגן את השיר הבא": the next one, and not a song of that name.
+        - "(~play|~put|~start|תשמיע|תשמיעי|תשמיעו|השמע|השמיעי) [לי|לנו] [את] {command!} [בפודקאסט|בנגן]"
+        - "(~play|~put|~start) [לי] [את] <the_song!> {command!} [בנגן]"
         - "(בא לי|אני רוצה) [לשמוע] [קצת] <media_word>"
         - "~do [לי] {command} [ל|על] [<media_word>] [הזה]"
         - "(תחזור|תחזרי|תחזרו|חזור|חזרי|תחזיר|תחזירי) [ל|אל ]{command}"
     examples:
       - text: "השיר הבא"
         params: { command: next }
+      - text: "תעבירי לשיר הקודם"
+        params: { command: previous }
+      - text: "תכבו לי את המוזיקה"
+        params: { command: pause }
       - text: "תעצור את המוזיקה"
         params: { command: pause }
       - "תמשיך לנגן"
@@ -967,6 +2315,10 @@ tools:
       - text: "תן לי מוזיקה"
         params: { command: play }
       - "תנגן משהו"
+      - text: "תנגן את השיר הבא"
+        params: { command: next }
+      - text: "תפעילו את השיר הקודם"
+        params: { command: previous }
       - "תפסיק לנגן"
       - "תכבה את המוזיקה"
       - text: "תעצור את הנגן בבקשה"
@@ -976,9 +2328,18 @@ tools:
       - text: "עצור מוסיקה"
         params: { command: pause }
       - "תעצרי את המוסיקה"
+      - text: "תסגור את המוזיקה"
+        params: { command: pause }
       - "תשמיע מוזיקה שקטה"
       - "תשמיעי לי מוזיקה רגועה"
+      - text: "תנגנו את הפרק הבא בפודקאסט"
+        params: { command: next }
+      - text: "תשמיעו את זה שוב"
+        params: { command: previous }
+      - text: "נגן את הבא"
+        params: { command: next }
     negatives:
+      - "תנגנו שירים של הבנות הבאות"
       - "תנגן לעידן רייכל"
       - "תעצור את הטיימר"
       - "תנגן את השיר האחרון של עומר אדם"
@@ -1001,13 +2362,13 @@ tools:
       he:
         - "~set [את] <phone_word> (על|ל){mode}"
         - "(תעביר|תעבירי|תעבירו|העבר|העבירי|להעביר) [את] [<phone_word>] (ל|על){mode}"
-        - "(תשים|תשימי|תשימו|שים|שימי|לשים) [את] [<phone_word>] (על|ב){mode}"
+        - "(תשים|תשימי|תשימו|שים|שימי|לשים) [את] [<phone_word>] (על|ב|ל){mode}"
         - "~turn_on [את] [מצב] {mode}"
         - "(מצב|תצב|צלצול) {mode}"
         - "<phone_word> (על|ב){mode}"
         - "(תחזיר|תחזירי|תחזירו|החזר|להחזיר) [את] [<phone_word>] ל{mode}"
         - "(תחזיר|תחזירי|תחזירו|החזר|להחזיר) [את] {mode}"
-        - "{mode} [את] (הצלצול|הצלצולים|הרינגטון) [של <phone_word>]"
+        - "{mode!} [את] (הצלצול|הצלצולים|הרינגטון) [של <phone_word>]"
         - "~mute [את] <phone_word> [(ל|על) [מצב] שקט]"
         - "(על|ל){mode}"
         - "~move_over (ל|על){mode}"
@@ -1015,6 +2376,8 @@ tools:
     examples:
       - text: "תעביר לשקט"
         params: { mode: silent }
+      - text: "אפשר לשים לרטט"
+        params: { mode: vibrate }
       - text: "תשימי את הטלפון על רטט"
         params: { mode: vibrate }
       - text: "תחזיר את הטלפון לצלצול"
@@ -1044,6 +2407,44 @@ tools:
       - "תעביר את הווליום לחמישים"
       - "תעביר לעשר"
 
+  - id: ringer.normal
+    kind: action
+    name: { he: "ביטול מצב שקט" }
+    description: { he: "מוציא את הטלפון משקט או מרטט, והוא חוזר לצלצל. להעביר לשקט או לרטט יש את ringer.set, ולכבות את נא לא להפריע יש את dnd.set." }
+    run:
+      builtin: ringer.set
+      args: { mode: normal }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לשנות את מצב הצלצול צריך לאשר לעוזר גישה לנא לא להפריע. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
+    sentences:
+      he:
+        - "(~cancel|~turn_off|~stop|~finish) [לי|לנו] [את] <quiet_mode!> [של <phone_word>]"
+        - "(~cancel|~turn_off|~stop|~finish) [לי|לנו] [את] <quiet_mode!> (ב|מ) <phone_word>"
+        - "(~remove|תוציא|תוציאי|תוציאו|תצא|תצאי|תצאו|לצאת|להוציא|צא|צאי) [לי|לנו] [את] [<phone_word>] מ <quiet_mode!>"
+        - "(בלי|די עם|מספיק עם) <quiet_mode!>"
+        - "[אני] לא (רוצה|צריך|צריכה) [יותר] <quiet_mode!> [יותר]"
+    examples:
+      - "תבטלו את מצב שקט"
+      - "תבטל מצב שקט"
+      - "תוציאי את הטלפון ממצב שקט"
+      - "תכבה את מצב הרטט"
+      - "תצאו ממצב שקט"
+      - "לבטל את ההשתקה של הטלפון"
+      - "תפסיקי את המצב השקט"
+      - "תוציא אותי מהמצב השקט"
+      - "תכבו מצב רטט"
+      - "די עם מצב שקט"
+      - "תורידו את הנייד מרטט"
+      - "אפשר לבטל את מצב השתקה?"
+    negatives:
+      - "מצב שקט"
+      - "תפעילו מצב רטט"
+      - "תשתיק את הטלפון"
+      - "תכבו את נא לא להפריע"
+      - "תבטלו את השעון המעורר"
+
   - id: dnd.set
     kind: action
     name: { he: "נא לא להפריע" }
@@ -1059,12 +2460,12 @@ tools:
       he.fail: "כדי להפעיל את נא לא להפריע צריך לאשר לעוזר גישה אליו. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
     sentences:
       he:
-        - "{state} [את] [מצב] <dnd_word>"
-        - "[מצב] <dnd_word> {state}"
+        - "{state} [את] [מצב] <dnd_word!>"
+        - "[מצב] <dnd_word!> {state}"
         - "[מצב] <dnd_word>"
         - "~set [את] <phone_word> (על|ל|ב)[מצב] <dnd_word>"
-        - "(תעביר|תעבירי|תעבירו|העבר|להעביר) [את] [<phone_word>] (ל|על) [מצב] <dnd_word>"
-        - "{state} [אותי] [מ] [מצב] <dnd_word>"
+        - "(תעביר|תעבירי|תעבירו|העבר|להעביר|תעבור|תעברי|תעברו|עבור|לעבור) [את] [<phone_word>] (ל|על) [מצב] <dnd_word>"
+        - "{state} [אותי] [מ] [מצב] <dnd_word!>"
     examples:
       - text: "תפעיל נא לא להפריע"
         params: { state: "on" }
@@ -1087,6 +2488,145 @@ tools:
       - "תכבה את הפנס"
       - "תכבה את ההתראות"
 
+  - id: quiet.hold
+    kind: action
+    name: { he: "שקט לזמן קצוב" }
+    description: { he: "שקט, רטט או נא לא להפריע לזמן שנאמר, או עד שעה או זמן ביום, ואז חוזר מה שהיה. לשקט בלי סוף יש את מצב שקט." }
+    params:
+      quiet: { type: enum, list: quiet, required: false, default: silent }
+      duration: { type: duration, required: false }
+      until: { type: datetime, required: false }
+      zman: { type: enum, list: until_zman, required: false }
+    requires:
+      builtins: [change.hold]
+    run:
+      steps:
+        - { call: zmanim.get, as: z, args: { which: "{zman}" }, if: "zman" }
+        - { call: quiet.set_until, args: { quiet: "{quiet}", until: "{z.date}T{z.time}" }, if: "zman" }
+        - { call: quiet.set_until, args: { quiet: "{quiet}", duration: "{duration}", until: "{until}" }, if: "!zman" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי. לשקט ולנא לא להפריע העוזר צריך גישה לנא לא להפריע, והזמן הוא עד שבוע."
+    sentences:
+      he:
+        - "[<quiet_set>] [את] [<phone_word>] [על|ל|ב] {quiet!} <for_long!> {duration!}"
+        - "[<quiet_set>] [את] [<phone_word>] [על|ל|ב] {quiet!} <until_word!> {until!}"
+        - "[<quiet_set>] <for_long!> {duration!} [את] [<phone_word>] [על|ל|ב] {quiet!}"
+        - "~mute [את] <phone_word> <for_long!> {duration!}"
+        - "~mute [את] <phone_word> <until_word!> {until!}"
+        - "~mute <for_long!> {duration!}"
+        - "[<quiet_set>] [את] [<phone_word>] [על|ל|ב] {quiet!} <until_word!> {zman!}"
+        - "~mute [את] [<phone_word>] <until_word!> {zman!}"
+        - "~mute <until_word!> {until!}"
+    examples:
+      - text: "תשים על שקט לשעה"
+        params: { quiet: silent, duration: 3600 }
+      - text: "תשתיק את הטלפון לשעה"
+        params: { quiet: silent, duration: 3600 }
+      - text: "נא לא להפריע לשעתיים"
+        params: { quiet: dnd, duration: 7200 }
+      - text: "תעבירי לרטט לחצי שעה"
+        params: { quiet: vibrate, duration: 1800 }
+      - text: "מצב שקט למשך עשר דקות"
+        params: { quiet: silent, duration: 600 }
+      - text: "אל תפריעו לי בבקשה לשעה"
+        params: { quiet: dnd, duration: 3600 }
+      - text: "תפעיל מצב שקט לשלושת רבעי שעה"
+        params: { quiet: silent, duration: 2700 }
+      - text: "תשתיקי לשעה"
+        params: { quiet: silent, duration: 3600 }
+      - "תשים על שקט עד שמונה"
+      - "נא לא להפריע עד שבע בבוקר"
+      - "תשתיק את הטלפון עד מחר בבוקר"
+      - "שקט עד עשר"
+      - text: "תשים על שקט עד צאת השבת"
+        params: { quiet: silent, zman: havdalah }
+      - text: "נא לא להפריע עד סוף השבת"
+        params: { quiet: dnd, zman: havdalah }
+      - text: "תשתיקו את הטלפון עד מוצאי שבת"
+        params: { quiet: silent, zman: havdalah }
+      - text: "תשתיק את הטלפון עד הזריחה"
+        params: { quiet: silent, zman: sunrise }
+    negatives:
+      - "תשים על שקט"
+      - "נא לא להפריע"
+      - "תשתיק את המוזיקה"
+      - "טיימר לשעה"
+      - "כל יום בשבע תעביר לשקט"
+      - "תעביר לצלצול"
+
+  # The step of quiet.hold that changes it: "נא לא להפריע" is not a mode of the ringer.
+  - id: quiet.set_until
+    kind: action
+    name: { he: "שקט עד הסוף" }
+    description: { he: "כלי פנימי של quiet.hold." }
+    params:
+      quiet: { type: text, required: true }
+      duration: { type: duration, required: false }
+      until: { type: text, required: false }
+    requires:
+      builtins: [change.hold]
+    run:
+      steps:
+        - { call: change.hold, args: { what: dnd, value: "on", duration: "{duration}", until: "{until}" }, if: "quiet == 'dnd'" }
+        - { call: change.hold, args: { what: ringer, value: "{quiet}", duration: "{duration}", until: "{until}" }, if: "quiet != 'dnd'" }
+    confirm: never
+    say:
+      he: "{result.text}"
+
+  - id: setting.hold
+    kind: action
+    name: { he: "הגדרה לזמן קצוב" }
+    description: { he: "מדליק או מכבה פנס, וויפי, נקודה חמה, מצב כהה והגדרות אחרות לזמן שנאמר, או עד שעה או זמן ביום, ואז מחזיר. הגדרה שאנדרואיד לא נותן לשנות נפתחת במסך שלה, בלי סוף." }
+    params:
+      setting: { type: enum, list: held_setting, required: true }
+      state: { type: enum, list: power, required: false, default: "on" }
+      duration: { type: duration, required: false }
+      until: { type: datetime, required: false }
+    requires:
+      builtins: [change.hold]
+    run:
+      builtin: change.hold
+      args: { what: "{setting}", value: "{state}", duration: "{duration}", until: "{until}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לשנות את ההגדרה. הזמן הוא עד שבוע."
+    sentences:
+      he:
+        - "{state!} [לי] [את] {setting!} <for_long!> {duration!}"
+        - "{state!} [לי] [את] {setting!} <until_word!> {until!}"
+        - "{state!} <for_long!> {duration!} [את] {setting!}"
+        - "{setting!} <for_long!> {duration!}"
+        - "{setting!} <until_word!> {until!}"
+        - "(תעביר|תעבירי|תעבירו|להעביר) [[את] <phone_word>] ל{setting!} <for_long!> {duration!}"
+    examples:
+      - text: "תדליק פנס לדקה"
+        params: { setting: torch, state: "on", duration: 60 }
+      - text: "תפעיל נקודה חמה לשעה"
+        params: { setting: hotspot, state: "on", duration: 3600 }
+      - text: "תכבה את הוויפי לשעה"
+        params: { setting: wifi, state: "off", duration: 3600 }
+      - text: "תכבי את הנתונים לחצי שעה"
+        params: { setting: internet, state: "off", duration: 1800 }
+      - text: "מצב טיסה לשעתיים"
+        params: { setting: airplane, state: "on", duration: 7200 }
+      - text: "תדליקו את הבלוטות׳ למשך עשר דקות"
+        params: { setting: bluetooth, state: "on", duration: 600 }
+      - text: "תעביר את הטלפון למצב טיסה לשעה"
+        params: { setting: airplane, state: "on", duration: 3600 }
+      - "תכבה את הוויפי עד שבע"
+      - "תפעילי מצב כהה עד הבוקר"
+      - "תדליק נקודה חמה עד שמונה בערב"
+      - "תכבה את האינטרנט עד מחר בשבע"
+    negatives:
+      - "תדליק פנס"
+      - "תכבה את הוויפי"
+      - "טיימר לשעה"
+      - "תכבה את הטיימר"
+      - "תכבה את הוויפי בעוד שעה"
+
   - id: brightness.set
     kind: action
     name: { he: "בהירות" }
@@ -1094,30 +2634,43 @@ tools:
     params:
       level: { type: percent, required: false }
       direction: { type: enum, list: brightness_direction, required: false }
+      by: { type: percent, required: false }
+      steps: { type: enum, list: volume_steps, required: false }
     run:
       builtin: brightness.set
-      args: { level: "{level|default:}", direction: "{direction|default:}" }
+      args: { level: "{level|default:}", direction: "{direction|default:}", by: "{by|default:}", steps: "{steps|default:}" }
     confirm: never
     say:
       he: "{result.text}"
       he.fail: "כדי לשנות את הבהירות צריך לאשר לעוזר לשנות הגדרות מערכת. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
     sentences:
       he:
-        - "~set [את] <brightness_word> (ל|על){level} [אחוז]"
+        - "(~set|~change) [את] <brightness_word> (ל|על){level} [אחוז]"
         - "(תעביר|תעבירי|העבר|להעביר) [את] <brightness_word> (ל|על){level} [אחוז]"
         - "<brightness_word> (ל|על){level} [אחוז]"
         - "<brightness_word> {level} [אחוז]"
         - "{direction} [קצת|טיפה|עוד] [את] <brightness_word>"
         - "<brightness_word> {direction}"
+        - "{direction} [את] <brightness_word!> [ב]{steps!} <a_step!>"
+        - "{direction} [את] <brightness_word!> <by_how_much!>{by!} [אחוז]"
         - "~set [את] <brightness_word> (ל|על){direction}"
         - "~turn_on [את] <brightness_word> {direction}"
         - "(המסך|מסך) {direction} (מדי|מידי|מדיי)"
         - "{direction} [קצת|טיפה|עוד] [את] <brightness_word> (של המסך|במסך)"
         - "{direction} [קצת|טיפה|עוד] [את] (המסך|מסך)"
+        - "(המסך|מסך) (חשוך|כהה|בהיר|מסנוור) (מדי|מידי|מדיי) {direction!} [קצת|טיפה] [לי] [את] (<brightness_word>|המסך|התאורה|האור|אותו|אותה) [קצת|טיפה]"
+        - "{direction} [קצת|טיפה|עוד] [את] (התאורה|האור) (של המסך|במסך|של <phone_word>)"
         - "<brightness_word> (על|ל){level} [אחוז]"
+        # "תעלו את הבהירות למקסימום": to a level, whichever way it is from here.
+        - "(~raise|~lower) [את] <brightness_word!> (ל|עד |עד ה|על ){level} [אחוז]"
+        - "{direction} [לי] [קצת|טיפה|עוד] [את] <brightness_word!> <by_how_much!>{by!} [אחוז]"
+        - "{direction} <by_how_much!>{by!} [אחוז] [את] <brightness_word!>"
     examples:
       - text: "בהירות 50"
         params: { level: 50 }
+      - text: "תעמעמו את המסך"
+        params: { direction: down }
+      - "המסך כהה מדי, תאירי אותו קצת"
       - text: "תעלה את הבהירות"
         params: { direction: up }
       - text: "תורידי קצת את הבהירות"
@@ -1125,9 +2678,27 @@ tools:
       - text: "בהירות אוטומטית"
         params: { direction: auto }
       - "תכוון את הבהירות לשמונים אחוז"
+      - text: "תשנה את הבהירות ל-50 אחוז"
+        params: { level: 50 }
       - "בהירות מקסימום"
+      - text: "תעלה את הבהירות למקסימום"
+        params: { level: 100 }
+      - text: "תורידו את הבהירות למינימום"
+        params: { level: 0 }
+      - text: "תורידו את הבהירות ל-20 אחוז"
+        params: { level: 20 }
+      - text: "תוריד את הבהירות ב-20 אחוז"
+        params: { direction: down, by: 20 }
+      - text: "תעלה את הבהירות בעשרים אחוז"
+        params: { direction: up, by: 20 }
+      - text: "תעלו את הבהירות בעשר אחוז"
+        params: { direction: up, by: 10 }
       - "תעביר את בהירות המסך ל-30"
       - "בהירות על חצי"
+      - text: "תגביר את הבהירות בשתי דרגות"
+        params: { direction: up, steps: "2" }
+      - text: "תורידו את הבהירות בעשרים אחוז"
+        params: { direction: down, by: 20 }
       - "תגבירי את הבהירות"
       - "הבהירות למטה"
       - "תפעיל בהירות אוטומטית"

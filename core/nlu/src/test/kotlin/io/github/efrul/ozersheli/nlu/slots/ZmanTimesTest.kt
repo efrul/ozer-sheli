@@ -287,6 +287,27 @@ class ZmanTimesTest {
     }
 
     @Test
+    fun `zmanim one after the other are apart, and tzeit among them is said in full`() {
+        val listed = mapOf(
+            "מתי שקיעה צאת וחצות" to "מתי שקיעה, צאת הכוכבים וחצות",
+            "מתי הזריחה חצות והשקיעה מחר" to "מתי הזריחה, חצות והשקיעה מחר",
+            "שקיעה, צאת" to "שקיעה, צאת הכוכבים",
+            "מתי השקיעה והצאת?" to "מתי השקיעה וצאת הכוכבים?",
+        )
+        for ((said, whole) in listed) assertEquals(whole, ZmanTimes.listed(said))
+        for (text in listOf(
+            "מתי שקיעה, צאת הכוכבים וחצות",
+            "מתי צאת",
+            "מתי צריך לצאת לפני השקיעה",
+            "מתי צאת הכוכבים רבנו תם",
+            "תזכיר לי בשקיעה לצאת",
+            "מתי צאת שבת",
+        )) {
+            assertEquals(text, ZmanTimes.listed(text))
+        }
+    }
+
+    @Test
     fun `a line of free words takes its hour from a zman too`() {
         fun of(line: String) = SaidWhen.of(line, now, zmanim = zmanim).copy(words = emptyList())
         val tomorrow = now.toLocalDate().plusDays(1)

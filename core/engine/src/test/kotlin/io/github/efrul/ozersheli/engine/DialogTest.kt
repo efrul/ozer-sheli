@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.Specificity
 import io.github.efrul.ozersheli.nlu.VerbForms
 import io.github.efrul.ozersheli.nlu.Zmanim
 import io.github.efrul.ozersheli.skills.Sentences
@@ -79,6 +80,13 @@ class DialogTest {
         engine.handle(request("בעצם מחרתיים"))
         assertEquals("2026-12-18T09:00", reminders.calls.last()["when"].toString())
         assertEquals(2, undone)
+
+        // What was not meant is no part of the new value, and the text stays.
+        engine.handle(request("התכוונתי למחר ולא למחרתיים"))
+        assertEquals("2026-12-17T09:00", reminders.calls.last()["when"].toString())
+        engine.handle(request("לא מחר אלא מחרתיים"))
+        assertEquals("2026-12-18T09:00", reminders.calls.last()["when"].toString())
+        assertEquals("לקנות חלב", reminders.calls.last()["text"])
     }
 
     @Test
@@ -155,6 +163,52 @@ class DialogTest {
         assertInstanceOf(Response.NeedsConfirmation::class.java, fresh)
     }
 
+    /** Minutes after "מתי להזכיר?" its answer is no request of its own: it is the answer. */
+    @Test
+    fun `an answer after the question closed is still an answer, until something else is asked for`() = runTest {
+        suspend fun answered(minutes: Long, between: String? = null): Int {
+            val before = reminders.calls.size
+            val engine = engine()
+            assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("תזכיר לי לקנות לחם")))
+            if (between != null) engine.handle(request(between, NOW.plusMinutes(2)))
+            engine.handle(request("20:00", NOW.plusMinutes(minutes)))
+            return reminders.calls.size - before
+        }
+        assertEquals(1, answered(4))
+        assertEquals("לקנות לחם", reminders.calls.last()["text"])
+        assertEquals(0, answered(20))
+        assertEquals(0, answered(4, between = "תכוון שעון מעורר לשש"))
+    }
+
+    /** "תפתחו" asks what to open, and "את הפתקים" is the notes screen then, and no app of that name. */
+    @Test
+    fun `an answer to a verb alone may be another request together with it`() = runTest {
+        val alone = Interpretation("phone.call", emptyMap(), 0.95, missing = listOf("contact"))
+        val six = SlotValue.Time(LocalTime.of(6, 0), "לשש")
+        val sure = Specificity(typedSlots = 1, literalWords = 1)
+        val table = TableRecognizer(
+            mapOf(
+                "תתקשר" to listOf(alone),
+                "תתקשר אליי בשש" to listOf(interpretation("alarm.set", "time" to six).copy(specificity = sure)),
+                "תתקשר שיר בשש" to listOf(
+                    interpretation("notes.create", "text" to milk).copy(specificity = sure.copy(freeWords = 2)),
+                ),
+            ),
+        )
+        val dial = FakeBuiltin("phone.dial")
+        val builtins = listOf(notes, contactsFinder(), dial)
+        val engine = DefaultAssistantEngine(table, EngineFixtures.registry(), builtins, launcher, clock = clock)
+        engine.handle(request("תתקשר"))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("אליי בשש")))
+        assertEquals("alarm.set", engine.lastUnderstood()?.toolId)
+
+        // Words that any text would take are no other request.
+        engine.handle(request("תתקשר"))
+        engine.handle(request("שיר בשש"))
+        assertEquals("phone.call", engine.lastUnderstood()?.toolId)
+        assertTrue(notes.calls.isEmpty())
+    }
+
     @Test
     fun `the engine tells how the last request was understood, for history`() = runTest {
         val engine = engine()
@@ -222,6 +276,9 @@ class DialogTest {
         assertEquals("בתשע", DialogWords.correction("לא, בתשע"))
         assertEquals("מחר", DialogWords.correction("בעצם מחר"))
         assertEquals("לשבע", DialogWords.correction("לא התכוונתי לשבע"))
+        assertEquals("למחר", DialogWords.correction("התכוונתי למחר ולא להיום"))
+        assertEquals("מחר", DialogWords.correction("לא היום אלא מחר"))
+        assertEquals("לקנות לחם ולא לשכוח", DialogWords.correction("לא, לקנות לחם ולא לשכוח"))
         assertNull(DialogWords.correction("לא"))
         assertNull(DialogWords.correction("תזכיר לי מחר"))
 

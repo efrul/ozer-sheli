@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -77,7 +79,10 @@ fun RemindersScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNew,
-                icon = { Icon(painterResource(OzerIcons.Add), contentDescription = null) },
+                // The button hides its text from TalkBack, so the icon says it.
+                icon = {
+                    Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.reminders_new))
+                },
                 text = { Text(stringResource(R.string.reminders_new)) },
             )
         },
@@ -93,7 +98,15 @@ fun RemindersScreen(
                     Tab(
                         selected = tab.ordinal == pages.targetPage,
                         onClick = { scope.launch { pages.animateScrollToPage(tab.ordinal) } },
-                        text = { Text(stringResource(tab.label)) },
+                        text = {
+                            // A word that is a little wider than its tab goes over the sides, and is not broken.
+                            Text(
+                                stringResource(tab.label),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Visible,
+                            )
+                        },
                     )
                 }
             }
@@ -132,6 +145,8 @@ private fun NoReminders(tab: ReminderTab) {
             },
         ),
         body = stringResource(R.string.reminders_empty_body),
+        // Under the card about notifications, on a small phone, it goes on below the button.
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = ABOVE_BUTTON),
     )
 }
 
@@ -144,7 +159,7 @@ private fun ReminderGroups(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 96.dp, top = 8.dp),
+        contentPadding = PaddingValues(bottom = ABOVE_BUTTON, top = 8.dp),
     ) {
         groups.forEach { group ->
             if (group.title.isNotEmpty()) {
@@ -243,3 +258,6 @@ private fun ReminderRowItem(
         }
     }
 }
+
+/** The room at the end of a page, so that its last line comes out from under "תזכורת חדשה". */
+private val ABOVE_BUTTON = 96.dp

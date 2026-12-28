@@ -106,7 +106,7 @@ class AddBarController(
 
                 is SpeechEvent.Error -> ui = ui.copy(bar = CommandBarState.IDLE, text = "", error = event.error.message)
 
-                SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended -> Unit
+                SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended, is SpeechEvent.Piece -> Unit
             }
         }
     }

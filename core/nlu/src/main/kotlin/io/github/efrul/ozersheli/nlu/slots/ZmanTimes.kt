@@ -2,6 +2,9 @@ package io.github.efrul.ozersheli.nlu.slots
 
 import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.nlu.Zmanim
+import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
+import io.github.efrul.ozersheli.nlu.text.TokenType
+import io.github.efrul.ozersheli.nlu.text.Tokenizer
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -90,6 +93,7 @@ object ZmanTimes {
     private val chatzot = SlotWords.keys("חצות")
     private val wholeName = SlotWords.keys("היום", "הלילה", "יום", "לילה")
     private val tikkun = SlotWords.key("תיקון")
+    private val tzeit = SlotWords.key("צאת")
 
     /** Prayers, and what else is done by the "חצות" of the night and by that of the day. */
     private val ofNight = SlotWords.keys("שמע", "ק״ש", "ערבית", "מעריב", "אפיקומן") + tikkun
@@ -136,6 +140,59 @@ object ZmanTimes {
         val keys = words.map(SlotWords::key)
         return keys.indices.any { nameAt(keys, it) != null || holyDayAt(keys, it) != null }
     }
+
+    /**
+     * [text] with a mark between zmanim that are asked for one after the other, and with a "צאת" among them in full: "מתי שקיעה
+     * צאת וחצות" is "מתי שקיעה, צאת הכוכבים וחצות". Any other text stays as it is.
+     */
+    fun listed(text: String): String {
+        val normalized = HebrewNormalizer.normalize(text)
+        val words = Tokenizer.tokenize(normalized).filter { it.type != TokenType.PUNCT }
+        val keys = words.map { SlotWords.key(it.text) }
+        val names = keys.indices.firstNotNullOfOrNull { namesFrom(keys, it).ifEmpty { null } }.orEmpty()
+        // "צאת הכוכבים רבנו תם" is one.
+        if (names.size < 2 || names.any { nameAt(keys, it.first)?.id == "tzeit_rt" }) return text
+        val glued = names.drop(1).filter { name ->
+            !keys[name.first].startsWith(AND) &&
+                normalized.text.substring(words[name.first - 1].end, words[name.first].start).isBlank()
+        }
+        if (glued.isEmpty() && names.none { isShort(keys, it.first) }) return text
+        val listed = StringBuilder(normalized.originalSpan(0, words[names[0].first].start))
+        for (name in names) {
+            listed.append(if (name in glued) ", " else " ")
+            listed.append(
+                when {
+                    !isShort(keys, name.first) ->
+                        normalized.originalSpan(words[name.first].start, words[name.last].end)
+
+                    keys[name.first].startsWith(AND) -> AND + STARS_OUT
+
+                    else -> STARS_OUT
+                },
+            )
+            val next = words.getOrNull(name.last + 1)?.start ?: normalized.text.length
+            listed.append(normalized.originalSpan(words[name.last].end, next))
+        }
+        val end = words.getOrNull(names.last().last + 1)?.start ?: normalized.text.length
+        return "$listed ${normalized.originalSpan(end, normalized.text.length)}".trim()
+    }
+
+    /** The names of zmanim that come one after the other in [keys], from the word [first] on. */
+    private fun namesFrom(keys: List<String>, first: Int): List<IntRange> =
+        generateSequence(endOf(keys, first)?.let { first until it }) { last ->
+            val next = last.last + 1
+            if (next < keys.size) endOf(keys, next)?.let { next until it } else null
+        }.toList()
+
+    /** The word after the name of a zman that starts at [at], with nothing before it but an "ו". */
+    private fun endOf(keys: List<String>, at: Int): Int? {
+        if (isShort(keys, at) || isAlone(keys, at)) return at + 1
+        return nameAt(keys, at)?.takeIf { it.glued == null || it.glued == AND }?.to
+    }
+
+    /** Whether the word at [at] is "צאת", with no word of what goes out. */
+    private fun isShort(keys: List<String>, at: Int): Boolean =
+        bare(keys[at].removePrefix(AND)) == tzeit && nameAt(keys, at) == null
 
     /**
      * The words of [keys] that go on from the first word of a zman: "שבת" of "כשנכנסת שבת" is no Saturday. Also "חצות" of
@@ -336,7 +393,9 @@ object ZmanTimes {
 
     private const val AT = "ב"
     private const val CLAUSE = "ש"
-    private val GLUED = listOf(AT, CLAUSE, "כש", "ו", "וב")
+    private const val AND = "ו"
+    private const val STARS_OUT = "צאת הכוכבים"
+    private val GLUED = listOf(AT, CLAUSE, "כש", AND, "וב")
     private const val MGA = "mga"
     private const val GRA = "gra"
 

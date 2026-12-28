@@ -65,6 +65,9 @@ class TimersBuiltinsTest {
     private suspend fun stop(vararg args: Pair<String, Any?>): BuiltinResult =
         TimersStop(timers, clock).invoke(mapOf(*args), at)
 
+    private suspend fun change(vararg args: Pair<String, Any?>): BuiltinResult =
+        TimersChange(timers, clock).invoke(mapOf(*args), at)
+
     private suspend fun left(vararg args: Pair<String, Any?>): BuiltinResult =
         TimersLeft(timers, clock).invoke(mapOf(*args), at)
 
@@ -161,6 +164,39 @@ class TimersBuiltinsTest {
         assertEquals("עצרתי את הטיימר \"תה\".", stopped.text)
         assertNull(stopped.undo)
         assertEquals(600_000L, timers.timers.value.single().totalMillis)
+    }
+
+    @Test
+    fun `more time, a pause and going on, each of which can be taken back`() = runTest {
+        assertEquals("אין טיימר פעיל.", change("do" to "add", "by" to 300L).text)
+        start("duration" to 600L)
+        val more = change("do" to "add", "by" to 300L)
+        assertEquals("הוספתי 5 דקות לטיימר, והוא יצלצל ב-14:15.", more.text)
+        more.undo!!()
+        assertEquals("הטיימר יצלצל בעוד 10 דקות, ב-14:10.", left().text)
+
+        later(60)
+        assertEquals("השהיתי את הטיימר. נשארו 9 דקות.", change("do" to "pause").text)
+        assertEquals("אין טיימר שרץ עכשיו.", change("do" to "pause").text)
+        later(600)
+        assertEquals("הטיימר ממשיך, ויצלצל ב-14:20.", change("do" to "resume").text)
+
+        // With another one it has to be said which; the one that rings is the one that is meant.
+        start("duration" to 60L, "label" to "תה")
+        assertEquals("יש 2 טיימרים. איזה מהם?", change("do" to "add", "by" to 60L).text)
+        assertEquals("לא מצאתי טיימר בשם \"עוגה\".", change("do" to "pause", "label" to "עוגה").text)
+        later(60)
+        assertEquals("הוספתי דקה לטיימר \"תה\", והוא יצלצל ב-14:13.", change("do" to "add", "by" to 60L).text)
+        assertFalse(change("do" to "add").ok)
+    }
+
+    @Test
+    fun `taking back a change does not bring back a timer that was stopped since`() = runTest {
+        start("duration" to 600L)
+        val more = change("do" to "add", "by" to 300L)
+        timers.cancel(timers.timers.value.single().id)
+        more.undo!!()
+        assertTrue(timers.timers.value.isEmpty())
     }
 
     @Test

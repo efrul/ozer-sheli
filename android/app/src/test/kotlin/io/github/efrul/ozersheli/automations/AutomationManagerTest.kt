@@ -1,9 +1,12 @@
 package io.github.efrul.ozersheli.automations
 
 import android.app.Application
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.builtins.AlarmWatch
+import io.github.efrul.ozersheli.builtins.TriggerAlarm
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
@@ -62,10 +65,13 @@ class AutomationManagerTest {
     private lateinit var engine: AssistantEngine
     private val alarms = RecordingAlarms()
     private val notified = mutableListOf<AutomationRun>()
+    private val asked = mutableMapOf<String, Duration>()
     private val torch = Recording("torch.set")
     private val settings = Waiting("settings.open")
+    private val laters = PrefsLaterRuns(context.getSharedPreferences("later_test", Context.MODE_PRIVATE))
     private var paused = false
     private var deviceZone = zone
+    private var alarmClock: LocalDateTime? = LocalDateTime.of(2026, 12, 17, 6, 30)
 
     @Before
     fun setUp() {
@@ -76,13 +82,40 @@ class AutomationManagerTest {
             runner = { engine.automations() },
             paused = { paused },
             alarms = alarms,
-            notifier = { _, run -> notified += run },
+            notifier = object : AutomationNotifier {
+                override fun ran(automation: SavedAutomation, run: AutomationRun) {
+                    notified += run
+                }
+
+                override fun asks(later: LaterRun, automation: SavedAutomation, within: Duration) {
+                    asked[later.id] = within
+                }
+
+                override fun waited(id: String) {
+                    asked -= id
+                }
+            },
             clock = clock,
+            laters = laters,
             zone = { deviceZone },
         )
         val store = PackStore(File(folder.root, "imported"))
         engine = EngineFactory(context.assets, store)
-            .create(listOf(torch, settings), NoLauncher, AllCapabilities, clock, automations = manager)
+            .create(
+                listOf(
+                    torch,
+                    settings,
+                    Recording("notify.show"),
+                    TriggerAlarm {
+                        alarmClock
+                    },
+                ),
+                NoLauncher,
+                AllCapabilities,
+                clock,
+                automations = manager,
+                later = manager,
+            )
     }
 
     @After
@@ -118,6 +151,37 @@ class AutomationManagerTest {
         val history = repository.runs(saved.id).first().single()
         assertEquals("ran", history.outcome)
         assertTrue(history.steps.orEmpty(), history.steps.orEmpty().contains("torch.set"))
+    }
+
+    @Test
+    fun `an automation of the alarm clock moves with it, and waits for the next one`() = runTest {
+        val saved = confirm("כשהשעון המעורר מצלצל תדליק את הפנס")
+        assertEquals("בכל פעם שהשעון המעורר מצלצל: פנס: תדליק", saved.title)
+        assertEquals(Instant.parse("2026-12-17T04:30:00Z"), alarms.armed[saved.id])
+
+        alarmClock = LocalDateTime.of(2026, 12, 17, 5, 45)
+        manager.rearmFollowing()
+        assertEquals("the calendar is something else", Instant.parse("2026-12-17T04:30:00Z"), alarms.armed[saved.id])
+        manager.rearmFollowing(AlarmWatch.ALARM)
+        val early = Instant.parse("2026-12-17T03:45:00Z")
+        assertEquals(early, alarms.armed[saved.id])
+
+        clock.now = early
+        assertEquals(FireOutcome.RAN, manager.fire(saved.id, early)?.outcome)
+        assertNull("the phone still tells of the alarm that rings", alarms.armed[saved.id])
+        assertTrue(repository.get(saved.id)!!.enabled)
+        alarmClock = LocalDateTime.of(2026, 12, 18, 6, 30)
+        manager.rearmFollowing(AlarmWatch.ALARM)
+        assertEquals(Instant.parse("2026-12-18T04:30:00Z"), alarms.armed[saved.id])
+    }
+
+    @Test
+    fun `one said to put back what it changed is saved so`() = runTest {
+        val saved = confirm("כשאני מחבר אוזניות תדליק את הפנס ותחזיר כשאני מנתק")
+        assertEquals("trigger.headphones", saved.triggerTool)
+        assertEquals("פנס: תדליק", saved.thenText)
+        assertEquals(SavedAutomation.END_RESTORE, saved.onEnd)
+        assertEquals(SavedAutomation.END_KEEP, confirm("כשאני מחבר אוזניות תדליק את הפנס").onEnd)
     }
 
     @Test
@@ -314,6 +378,119 @@ class AutomationManagerTest {
     }
 
     @Test
+    fun `the steps after a long wait run at their time, also after a restart`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס ואחרי חמש דקות תכבה אותו")
+        val tomorrow = Instant.parse("2026-12-17T05:00:00Z")
+        clock.now = tomorrow
+        assertEquals(FireOutcome.RAN, manager.fire(saved.id, armedAt = tomorrow)?.outcome)
+        assertEquals(1, torch.calls.size)
+        val waiting = laters.all().single()
+        assertEquals(saved.id, waiting.automationId)
+        assertEquals(tomorrow.plusSeconds(300), alarms.armed[waiting.id])
+
+        // A reboot clears the alarms.
+        alarms.armed.clear()
+        manager.restoreAlarms()
+        assertEquals(tomorrow.plusSeconds(300), alarms.armed[waiting.id])
+
+        clock.now = tomorrow.plusSeconds(300)
+        assertEquals(FireOutcome.RAN, manager.fire(waiting.id)?.outcome)
+        assertEquals(listOf("on", "off"), torch.calls.map { it["state"] })
+        assertNull("only once", manager.fire(waiting.id))
+        assertEquals(1, repository.get(saved.id)?.runs)
+        assertEquals(2, repository.runs(saved.id).first().size)
+    }
+
+    @Test
+    fun `turning an automation off takes back the steps that wait`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס ואחרי חמש דקות תכבה אותו")
+        clock.now = Instant.parse("2026-12-17T05:00:00Z")
+        manager.fire(saved.id, armedAt = clock.now)
+        val waiting = laters.all().single().id
+        manager.setEnabled(saved.id, false)
+        assertTrue(laters.all().isEmpty())
+        assertNull(alarms.armed[waiting])
+        assertNull(manager.fire(waiting))
+        assertEquals(1, torch.calls.size)
+    }
+
+    @Test
+    fun `turned off while its steps run, the rest does not wait`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס ואחרי חמש דקות תכבה אותו")
+        clock.now = Instant.parse("2026-12-17T05:00:00Z")
+        torch.during = { manager.setEnabled(saved.id, false) }
+        assertEquals(FireOutcome.RAN, manager.fire(saved.id, armedAt = clock.now)?.outcome)
+        assertEquals(1, torch.calls.size)
+        assertTrue(laters.all().isEmpty())
+        assertTrue(alarms.armed.isEmpty())
+    }
+
+    @Test
+    fun `one that asks first runs only once it is approved`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תשאל אותי אם להדליק את הפנס")
+        assertTrue(saved.askFirst)
+        val tomorrow = Instant.parse("2026-12-17T05:00:00Z")
+        clock.now = tomorrow
+        assertEquals(FireOutcome.ASKED, manager.fire(saved.id, armedAt = tomorrow)?.outcome)
+        val question = LaterRun.ask(saved.id)
+        assertEquals(mapOf(question to Duration.ofHours(2)), asked.toMap())
+        assertTrue(torch.calls.isEmpty())
+        assertNull("a question has no alarm, which would run it", alarms.armed[question])
+
+        // After a reboot it is asked again, for what is left of its time.
+        asked.clear()
+        clock.now = tomorrow.plus(Duration.ofMinutes(30))
+        manager.restoreAlarms()
+        assertEquals(mapOf(question to Duration.ofMinutes(90)), asked.toMap())
+        assertNull(alarms.armed[question])
+
+        assertEquals(FireOutcome.RAN, manager.fire(question)?.outcome)
+        assertEquals(1, torch.calls.size)
+        assertTrue(asked.isEmpty())
+        assertNull("only once", manager.fire(question))
+        assertEquals(listOf("ran", "asked"), repository.runs(saved.id).first().map { it.outcome })
+        assertEquals(listOf(FireOutcome.RAN), notified.map { it.outcome })
+        assertEquals(1, repository.get(saved.id)?.runs)
+    }
+
+    @Test
+    fun `one that asks first runs nothing after a no, after two hours, or once it is off`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס")
+        repository.setOptions(saved.id) { it.copy(askFirst = true) }
+        val question = LaterRun.ask(saved.id)
+        suspend fun ask(day: Int) {
+            clock.now = Instant.parse("2026-12-${day}T05:00:00Z")
+            assertEquals(FireOutcome.ASKED, manager.fire(saved.id, armedAt = clock.now)?.outcome)
+            assertEquals(setOf(question), asked.keys.toSet())
+        }
+        ask(17)
+        manager.cancelLater(question)
+        assertNull(manager.fire(question))
+
+        ask(18)
+        clock.now = clock.now.plus(Duration.ofHours(3))
+        assertNull(manager.fire(question))
+
+        ask(19)
+        manager.setEnabled(saved.id, false)
+        assertTrue(asked.isEmpty())
+        assertNull(manager.fire(question))
+        assertTrue(torch.calls.isEmpty())
+    }
+
+    @Test
+    fun `a request waits too, and undoing it takes back what is left`() = runTest {
+        val said = engine.handle(Request("תדליק את הפנס ואחרי שעה תכבה אותו", now = now))
+        assertTrue(said.toString(), said is Response.Done)
+        val waiting = laters.all().single()
+        assertNull(waiting.automationId)
+        assertEquals(clock.now.plusSeconds(3600), alarms.armed[waiting.id])
+        engine.undo()
+        assertTrue(laters.all().isEmpty())
+        assertNull(alarms.armed[waiting.id])
+    }
+
+    @Test
     fun `run now runs the steps by hand, even when it is off, and records it without changing its state`() = runTest {
         val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס")
         val off = manager.setEnabled(saved.id, false)!!
@@ -354,6 +531,18 @@ class AutomationManagerTest {
         clock.now = Instant.parse("2026-12-17T06:00:00Z")
         manager.fire(both.id, armedAt = clock.now)
         assertEquals(1, notified.size)
+    }
+
+    @Test
+    fun `a run that only shows a notification is not told of in another one`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תראה התראה לקחת את התרופה")
+        val both = confirm("כל יום בשמונה בבוקר תדליק את הפנס ותראה התראה לקחת את התרופה")
+        clock.now = Instant.parse("2026-12-17T05:00:00Z")
+        assertEquals(FireOutcome.RAN, manager.fire(saved.id, armedAt = clock.now)?.outcome)
+        assertTrue(notified.isEmpty())
+        clock.now = Instant.parse("2026-12-17T06:00:00Z")
+        manager.fire(both.id, armedAt = clock.now)
+        assertEquals("the torch is news", 1, notified.size)
     }
 
     /** Says [text], confirms the automation the assistant offers, and returns it as it was saved. */
@@ -399,8 +588,12 @@ class AutomationManagerTest {
     private class Recording(override val id: String) : Builtin {
         val calls = mutableListOf<Map<String, Any?>>()
 
+        /** What happens on the phone while the step runs. */
+        var during: suspend () -> Unit = {}
+
         override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
             calls += args
+            during()
             return BuiltinResult(data = args)
         }
     }

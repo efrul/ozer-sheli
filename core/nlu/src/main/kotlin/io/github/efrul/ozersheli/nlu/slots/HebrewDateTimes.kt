@@ -4,9 +4,11 @@ import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.nlu.Zmanim
+import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 
 /**
  * A date and time, with how it was said: [dayOnly] when no time was ("מחר", "בעוד שבוע"), so that the hour of [at] is
@@ -35,7 +37,26 @@ object HebrewDateTimes {
     val DEFAULT_TIME: LocalTime = LocalTime.of(9, 0)
 
     private val now = SlotWords.key("עכשיו")
+
+    private val nights: List<Pair<List<String>, DayOfWeek>> = listOf(
+        "מוצאי שבת" to DayOfWeek.SATURDAY,
+        "במוצאי שבת" to DayOfWeek.SATURDAY,
+        "מוצ״ש" to DayOfWeek.SATURDAY,
+        "במוצ״ש" to DayOfWeek.SATURDAY,
+        "למוצאי שבת" to DayOfWeek.SATURDAY,
+        "למוצ״ש" to DayOfWeek.SATURDAY,
+        "ליל שבת" to DayOfWeek.FRIDAY,
+        "בליל שבת" to DayOfWeek.FRIDAY,
+    ).map { (name, day) -> name.split(' ').map(SlotWords::key) to day }
+    private const val FIRST_HOUR_OF_DAY = 5
+    private const val NOON = 12
+
+    /** A day and one of the months 10 to 12, which could also be the minutes of an hour ("10.12"). */
+    private val dayAndMonth = Regex("""\d{1,2}\.1[0-2]""")
     private val inWords = SlotWords.keys("בעוד", "עוד", "תוך", "בתוך", "אחרי", "ובעוד")
+    private const val MONTHS = 12
+    private val MIDDAY = SlotWords.key("היום")
+    private val midnight = SlotWords.keys("חצות", "בחצות", "לחצות")
 
     /** Keys of every date-time word (for the lattice's "known stem" check). */
     val vocabulary: Set<String> = setOf(now) + inWords
@@ -71,8 +92,14 @@ object HebrewDateTimes {
         // A time from now counts from now itself, with its seconds (U49): at 10:15:50, "בעוד עשרים שניות" is 10:16:10.
         relative(words, upToSecond(now), prefer)?.let { return it }
         val today = base.toLocalDate()
+        // "בחצות היום" is midday, which is a zman, and never the midnight that today began with.
+        val keys = words.map { SlotWords.key(it) }
+        if (keys.zipWithNext().any { (hour, day) -> hour in midnight && day == MIDDAY }) return null
+        nightOf(words, base)?.let { return it }
         // Date only, time only, date + time, time + date.
         for (k in 0..n) {
+            // "ב-10.12" is the tenth of December: nobody writes 10:12 so.
+            if (k == 0 && dayAndMonth.matches(words.last()) && HebrewDates.parseWords(words, today) != null) continue
             val date = if (k == 0) null else HebrewDates.parseWords(words.subList(0, k), today) ?: continue
             val time = if (k == n) null else (timeOf(words, k, n) ?: continue)
             if (date == null && time == null) continue
@@ -84,6 +111,51 @@ object HebrewDateTimes {
             val time = timeOf(words, 0, k) ?: continue
             val date = HebrewDates.parseWords(words.subList(k, n), today) ?: continue
             return said(date, time, base, prefer)
+        }
+        // "בעשר | מחר | בבוקר": the part of the day after the day is the hour's.
+        for (k in 2 until n) {
+            if (HebrewTimes.periodAt(words, k)?.second != n) continue
+            for (j in 1 until k) {
+                val clock = HebrewTimes.parseClock(words.subList(0, j) + words.subList(k, n), 0, j + n - k) ?: continue
+                val date = HebrewDates.parseWords(words.subList(j, k), today) ?: continue
+                return said(date, TimePart.Clock(clock), base, prefer)
+            }
+        }
+        return null
+    }
+
+    /** [words] as a day, or a part of one ("מחר", "ביום שלישי בערב", "הלילה"), and not when an hour is said. */
+    internal fun dayWords(words: List<String>, now: LocalDateTime): SaidDateTime? {
+        val base = now.truncatedTo(ChronoUnit.MINUTES)
+        val today = base.toLocalDate()
+        HebrewDates.parseWords(words, today)?.let {
+            return SaidDateTime(it.date.atTime(DEFAULT_TIME), dayOnly = true, calendar = it.said)
+        }
+        for (k in words.indices) {
+            val (period, end) = HebrewTimes.periodAt(words, k) ?: continue
+            if (end != words.size) continue
+            val date = if (k == 0) null else HebrewDates.parseWords(words.subList(0, k), today) ?: continue
+            return said(date, TimePart.Period(period), base, TimePreference.DAYTIME)
+        }
+        return null
+    }
+
+    /**
+     * An hour of a night that has a name: "במוצאי שבת בתשע" is 21:00 on Saturday, "בליל שבת בעשר" 22:00 on Friday, and one
+     * after midnight is of the next day. The night without an hour is a zman ([ZmanTimes]), and not read here.
+     */
+    private fun nightOf(words: List<String>, now: LocalDateTime): SaidDateTime? {
+        val keys = words.map(SlotWords::key)
+        for ((name, day) in nights) {
+            val at = (0..keys.size - name.size).firstOrNull { keys.subList(it, it + name.size) == name } ?: continue
+            val rest = words.subList(0, at) + words.subList(at + name.size, words.size)
+            val clock = HebrewTimes.parseClock(rest, 0, rest.size) ?: return null
+            val night = HebrewTimes.to24(if (clock.period == null) clock.copy(period = PartOfDay.NIGHT) else clock)
+            // "במוצאי שבת בחמש וחצי" in the winter is half past five in the evening: no morning is of that night.
+            val hour = if (clock.period == null && night in FIRST_HOUR_OF_DAY until NOON) night + NOON else night
+            val date = now.toLocalDate().with(TemporalAdjusters.nextOrSame(day))
+            val said = date.plusDays(if (hour < FIRST_HOUR_OF_DAY) 1 else 0).atTime(hour, clock.minute)
+            return SaidDateTime(if (said.isAfter(now)) said else said.plusWeeks(1))
         }
         return null
     }
@@ -113,11 +185,16 @@ object HebrewDateTimes {
         // Days and longer keep the minute ("בעוד יומיים" at 10:15:50 is 10:15); less than a day keeps the second.
         val now = if (d.largestUnit >= HebrewDurations.DAY) now.truncatedTo(ChronoUnit.MINUTES) else now
         val shifted = when {
-            d.largestUnit == HebrewDurations.YEAR && d.seconds % HebrewDurations.YEAR == 0L ->
-                now.plusYears(d.seconds / HebrewDurations.YEAR)
+            // In months: "בעוד חצי שנה" keeps the day and the hour, and is not 182 days and twelve hours.
+            d.largestUnit == HebrewDurations.YEAR && d.seconds * MONTHS % HebrewDurations.YEAR == 0L ->
+                now.plusMonths(d.seconds * MONTHS / HebrewDurations.YEAR)
 
             d.largestUnit == HebrewDurations.MONTH && d.seconds % HebrewDurations.MONTH == 0L ->
                 now.plusMonths(d.seconds / HebrewDurations.MONTH)
+
+            // "בעוד שבוע וחצי" is ten days, at the same hour.
+            d.largestUnit > HebrewDurations.DAY && d.seconds % HebrewDurations.DAY == HebrewDurations.DAY / 2 ->
+                now.plusDays(d.seconds / HebrewDurations.DAY)
 
             else -> now.plusSeconds(d.seconds)
         }
@@ -151,7 +228,10 @@ object HebrewDateTimes {
                         else -> usualToday(clock, now).takeIf { date.date == today }
                             ?: LocalTime.of(HebrewTimes.daytimeHour(clock.hour), clock.minute)
                     }
-                    date.date.atTime(t)
+                    // "היום בחצות", "היום בשתיים בלילה": the night that is coming.
+                    val passed = date.date == today && date.said == null && !date.weekdayToday &&
+                        t.hour < FIRST_HOUR_OF_DAY && !today.atTime(t).isAfter(now)
+                    date.date.plusDays(if (passed) 1 else 0).atTime(t)
                 }
             }
 

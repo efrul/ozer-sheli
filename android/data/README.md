@@ -6,9 +6,9 @@
 
 | קובץ | מה |
 |---|---|
-| `model/Entities.kt` | `Note`, `Reminder` (עם `ReminderRepeat`), `TaskList`, `ListItem`, `HistoryEntry`, ותצוגות כמו `ListSummary` |
+| `model/Entities.kt` | `Note` ו-`NoteItem`, `Reminder` (עם `ReminderRepeat`), `HistoryEntry`. רשימה היא `Note` עם `checklist` ([ADR-0028](../../docs/adr/0028-one-kind-of-list.md)), ו-`TaskList` ו-`ListSummary` הן תצוגות שלה |
 | `db/Daos.kt`, `db/OzerDatabase.kt` | ה-DAO-ים ומסד הנתונים. `OzerDatabase.create(context)` לאפליקציה, `inMemory(context)` לבדיקות |
-| `repo/Repositories.kt` | `NotesRepository`, `RemindersRepository`, `ListsRepository`, `HistoryRepository`: מה שהמסכים וה-builtins משתמשים בו |
+| `repo/Repositories.kt` | `NotesRepository`, `RemindersRepository`, `ListsRepository`, `HistoryRepository`: מה שהמסכים וה-builtins משתמשים בו. `ListsRepository` הוא הפתקים שהם רשימות |
 | `repo/HebrewText.kt` | נרמול עברית לחיפוש ולהתאמה: בלי ניקוד ופיסוק, ו-"רשימת הקניות" → "קניות" |
 | `prefs/SettingsRepository.kt` | מראה (סגנון, צורות, מצב כהה), עוזר (מנוע דיבור, האזנה אוטומטית, היסטוריה), העיר לזמני היום, פעולות מוצמדות והגדרות העדכונים (אוטומטי / לשאול / כבוי, ערוץ, הורדה רק ב-Wi-Fi, מקור). המצב של הבודק עצמו (ETag, הבדיקה האחרונה) נשמר באפליקציה |
 | `prefs/SavedPlaces.kt` | מקום שמור (`SavedPlace`): הבית, העבודה ומה שנוסף, כל אחד עם כתובת, מיקום או שניהם. `SettingsRepository.places` נותן את כולם, ו-`savePlace` ו-`removePlace` משנים |

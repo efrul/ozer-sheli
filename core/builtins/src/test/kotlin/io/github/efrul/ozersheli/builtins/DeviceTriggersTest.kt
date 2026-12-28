@@ -136,20 +136,33 @@ class DeviceTriggersTest {
     }
 
     @Test
+    fun `the internet is back or gone, each the end of the other`() = runTest {
+        val gone = TriggerInternet().answer("state" to "disconnected").data
+        assertEquals("כשאין אינטרנט", gone["text"])
+        assertEquals(mapOf("watch" to "internet", "state" to "connected", "text" to "כשיש אינטרנט"), gone["end"])
+        assertEquals("כשיש אינטרנט", TriggerInternet().answer().data["text"])
+        assertTrue(DeviceEvents.matches(gone, mapOf("watch" to "internet", "state" to "disconnected")))
+        assertFalse(DeviceEvents.matches(gone, mapOf("watch" to "internet", "state" to "connected")))
+        assertFalse(TriggerInternet().answer("state" to "full").ok)
+    }
+
+    @Test
     fun `every device trigger is pure, in the catalog, and declares the permissions it answers`() = runTest {
         val all = PureBuiltins.all().associateBy { it.id }
         val ids =
             listOf(
                 "trigger.battery.below",
+                "trigger.battery.above",
                 "trigger.charging",
                 "trigger.headphones",
                 "trigger.bluetooth",
                 "trigger.wifi",
+                "trigger.internet",
             )
         for (id in ids) {
             val spec = PureBuiltins.catalog.getValue(id)
             assertTrue(spec.pure, id)
-            assertEquals("0.4", spec.since, id)
+            assertEquals(if (id in setOf("trigger.internet", "trigger.battery.above")) "0.6" else "0.4", spec.since, id)
             assertTrue(id in all, id)
         }
         assertEquals(
@@ -162,6 +175,32 @@ class DeviceTriggersTest {
             PureBuiltins.catalog.getValue("trigger.wifi").permissions,
             (wifi.data["permissions"] as List<String>).toSet(),
         )
+    }
+
+    @Test
+    fun `the battery rises to a percentage, and one it reaches is on its way down when it is low`() = runTest {
+        val high = TriggerBatteryAbove().answer("percent" to 80)
+        assertEquals(
+            mapOf("watch" to "battery_high", "percent" to 80L, "text" to "כשהסוללה עולה ל-80%"),
+            high.data,
+        )
+        assertEquals(
+            "כשהסוללה עולה ל-80%",
+            TriggerBatteryAbove().answer("percent" to 80, "reaches" to true).data["text"],
+        )
+        val low = TriggerBatteryAbove().answer("percent" to 20, "reaches" to true).data
+        assertEquals("battery_low", low["watch"])
+        assertEquals("כשהסוללה יורדת ל-20%", low["text"])
+
+        fun rises(level: Int, previous: Int?) = DeviceEvents.matches(
+            high.data,
+            mapOf("watch" to "battery_high", "level" to level, "previous" to previous),
+        )
+        assertTrue(rises(80, 79))
+        assertTrue(rises(90, 60), "a rise past it in one step")
+        assertFalse(rises(81, 80), "already at it")
+        assertFalse(rises(79, 78))
+        assertFalse(rises(80, null), "the rise was not seen")
     }
 
     @Test

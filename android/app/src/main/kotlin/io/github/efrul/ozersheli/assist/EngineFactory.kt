@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.engine.DefaultAssistantEngine
 import io.github.efrul.ozersheli.engine.EngineOptions
 import io.github.efrul.ozersheli.engine.EntityResolver
 import io.github.efrul.ozersheli.engine.IntentLauncher
+import io.github.efrul.ozersheli.engine.LaterSink
 import io.github.efrul.ozersheli.engine.MemoryChoiceStore
 import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.UndoStack
@@ -138,11 +139,12 @@ class EngineFactory(
 
     /**
      * The engine for [Loaded.registry]. [platformBuiltins] are the app's (notes, reminders, lists, device, apps,
-     * phone); [place] is where zmanim are calculated when a request names no city; [automations] keeps the automations
-     * the user confirms (none: they cannot be saved); [apps] are the apps installed now, whose names alone open them.
-     * [choices] keeps the answers the user asks to keep ("תמיד בפרדס"); [privacy] holds private requests back while the
-     * phone is locked; [learned] guesses what was meant where the rules do not understand, and learns the packs that were
-     * imported. [entities] knows what the user's own words name: a saved place.
+     * phone); [place] is where zmanim are calculated when a request names no city; [later] keeps the steps after a
+     * long wait; [automations] keeps the automations the user confirms (none: they cannot be saved); [apps] are the
+     * apps installed now, whose names alone open them. [choices] keeps the answers the user asks to keep ("תמיד
+     * בפרדס"); [privacy] holds private requests back while the phone is locked; [learned] guesses what was meant
+     * where the rules do not understand, and learns the packs that were imported. [entities] knows what the user's
+     * own words name: a saved place.
      */
     fun create(
         platformBuiltins: List<Builtin>,
@@ -151,9 +153,11 @@ class EngineFactory(
         clock: Clock,
         place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
         automations: AutomationSink? = null,
+        later: LaterSink? = null,
         apps: () -> InstalledApps = { InstalledApps.NONE },
         known: () -> Map<String, InstalledApps> = { emptyMap() },
         choices: ChoiceStore = MemoryChoiceStore(),
+        picks: ChoiceStore? = null,
         privacy: PrivacyGate? = null,
         learned: LearnedLayer? = null,
         entities: EntityResolver? = null,
@@ -178,9 +182,11 @@ class EngineFactory(
                     entities = entities,
                     undo = undo,
                     automations = automations,
+                    later = later,
                     apps = apps,
                     known = known,
                     choices = choices,
+                    picks = picks,
                     privacy = privacy,
                     guesser = learned,
                     reading = Dispatchers.Default,

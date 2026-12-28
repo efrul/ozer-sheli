@@ -21,15 +21,38 @@ class CalcEvaluate(private val numbers: (String) -> Double? = { null }) : Builti
     }
 }
 
-/** `calc.percent { percent, of }` → `value` (percent × of / 100) and `text`. */
+/** `calc.percent { percent | part, of }` → `value` (percent × of / 100, or that part of it, `half`), `text` and `said`. */
 class CalcPercent(private val numbers: (String) -> Double? = { null }) : Builtin {
     override val id: String = "calc.percent"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
-        val percent = Args.requireNumber(args, "percent", numbers)
         val of = Args.requireNumber(args, "of", numbers)
-        val value = percent * of / 100
-        BuiltinResult(data = mapOf("value" to Numbers.value(value), "text" to Numbers.format(value)))
+        // "חצי מ-90" is a part of the number, and not half a percent of it.
+        val part = Args.text(args, "part")?.ifBlank { null }
+        if (part != null) {
+            val (said, over, under) = PARTS[part] ?: return@guarded BuiltinResult.fail("bad part")
+            return@guarded answer(of * over / under, said)
+        }
+        val percent = Args.requireNumber(args, "percent", numbers)
+        answer(percent * of / 100, "${Numbers.format(percent)}%")
+    }
+
+    private fun answer(value: Double, said: String) =
+        BuiltinResult(data = mapOf("value" to Numbers.value(value), "text" to Numbers.format(value), "said" to said))
+
+    private companion object {
+        val PARTS = mapOf(
+            "half" to Triple("חצי", 1, 2),
+            "third" to Triple("שליש", 1, 3),
+            "quarter" to Triple("רבע", 1, 4),
+            "fifth" to Triple("חמישית", 1, 5),
+            "tenth" to Triple("עשירית", 1, 10),
+            "two_thirds" to Triple("שני שליש", 2, 3),
+            "percent_and_half" to Triple("אחוז וחצי", 3, 200),
+            "percent_and_quarter" to Triple("אחוז ורבע", 5, 400),
+            "two_percent_and_half" to Triple("שני אחוז וחצי", 5, 200),
+            "three_quarters" to Triple("שלושת רבעי", 3, 4),
+        )
     }
 }
 
@@ -47,7 +70,8 @@ class CalcException(message: String) : Exception(message)
 
 /**
  * A spoken-arithmetic evaluator. Precedence, lowest first: + −; × ÷ and "X אחוז מ Y"; power (right to left); unary
- * minus and square root; postfix "בריבוע" and "אחוז".
+ * minus and square root; postfix "בריבוע" and "אחוז". A percent that is added or taken is of what is before it, as a
+ * pocket calculator has it: "240 פחות 15 אחוז" is 204.
  */
 class Calculator(private val numbers: (String) -> Double? = { null }) {
     /** The value of [expression]; throws [CalcException] when it cannot be read, or divides by zero. */
@@ -140,11 +164,21 @@ class Calculator(private val numbers: (String) -> Double? = { null }) {
             var value = product()
             while (true) {
                 value = when {
-                    take(Op.PLUS) -> value + product()
-                    take(Op.MINUS) -> value - product()
+                    take(Op.PLUS) -> value + (share(value) ?: product())
+                    take(Op.MINUS) -> value - (share(value) ?: product())
                     else -> return value
                 }
             }
+        }
+
+        /** "240 פחות 15 אחוז" takes 15 percent of the 240: what a percent alone after + or − is, else null. */
+        private fun share(of: Double): Double? {
+            val percent = tokens.getOrNull(index) as? Token.Num ?: return null
+            if (tokens.getOrNull(index + 1) != Token.Operator(Op.PERCENT)) return null
+            val after = (tokens.getOrNull(index + 2) as? Token.Operator)?.op
+            if (after != null && after !in ADDITIVE) return null
+            index += 2
+            return of * percent.value / 100
         }
 
         private fun product(): Double {
@@ -220,6 +254,9 @@ class Calculator(private val numbers: (String) -> Double? = { null }) {
     }
 
     private companion object {
+        /** What may follow a percent that is of the number before it. */
+        val ADDITIVE = setOf(Op.PLUS, Op.MINUS, Op.CLOSE)
+
         /** Operator phrases, longest first. */
         val PHRASES: List<Pair<List<String>, Op>> = listOf(
             "שורש ריבועי של" to Op.SQRT,

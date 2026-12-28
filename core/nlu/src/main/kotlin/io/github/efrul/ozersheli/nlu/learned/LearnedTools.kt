@@ -2,14 +2,22 @@ package io.github.efrul.ozersheli.nlu.learned
 
 import io.github.efrul.ozersheli.nlu.Guess
 import io.github.efrul.ozersheli.nlu.LikelyTool
+import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.ToolGuesser
+import io.github.efrul.ozersheli.nlu.ValueSpan
 
 /**
  * The learned layer (docs/nlu/learned-layer.md): the network of the app, and next to it the tools that were added on this
  * phone, if there are any. It knows also tools of the app that are not installed now, so that a request about one is not
  * taken for a request about another. Thread-safe.
+ *
+ * @param values finds the free text of a request; without it the assistant asks for one.
  */
-class LearnedTools(private val net: ToolNet, private val added: AddedTools? = null) : ToolGuesser {
+class LearnedTools(
+    private val net: ToolNet,
+    private val added: AddedTools? = null,
+    private val values: ValueNet? = null,
+) : ToolGuesser {
     private val tools = net.tools + added?.tools.orEmpty()
     private val taken = TakenTopics(net, added?.topics.orEmpty())
 
@@ -26,4 +34,7 @@ class LearnedTools(private val net: ToolNet, private val added: AddedTools? = nu
             none = none.sumOf { it.value },
         )
     }
+
+    override fun locate(toolId: String, type: SlotType, words: List<String>, taken: Set<Int>, most: Int): ValueSpan? =
+        values?.locate(toolId, type, words, taken, most)
 }

@@ -19,6 +19,9 @@ object DeviceEvents {
     /** The battery level falls to `percent` or below. */
     const val BATTERY_LOW = "battery_low"
 
+    /** The battery level rises to `percent` or above. */
+    const val BATTERY_HIGH = "battery_high"
+
     /** The phone is put on charge, taken off it, or the battery is full while charging: `state`. */
     const val POWER = "power"
 
@@ -30,6 +33,9 @@ object DeviceEvents {
 
     /** The phone joins or leaves Wi-Fi: `state`, and `network` to keep to one network. */
     const val WIFI = "wifi"
+
+    /** The internet comes back or is gone, over Wi-Fi or mobile data: `state`. */
+    const val INTERNET = "internet"
 
     /** The phone arrives at a saved place or leaves it ([TriggerPlace]): `place` and `state`. */
     const val PLACE = "place"
@@ -95,6 +101,7 @@ object DeviceEvents {
      * - [BATTERY_LOW]: `level`, and `previous`, the level before it. It is the one when the level falls to `percent`
      *   or below from above it, so it comes once each time the battery runs down. Without `previous` (the first
      *   reading after the app started) the fall was not seen, and it is not.
+     * - [BATTERY_HIGH]: the same, when the level rises to `percent` or above from below it.
      * - [POWER]: `state`, [CONNECTED], [DISCONNECTED] or [FULL].
      * - [HEADPHONES]: `state`.
      * - [BLUETOOTH]: `state`, and the device's name (`device`) and Bluetooth class of device (`class`), when Android
@@ -103,15 +110,25 @@ object DeviceEvents {
      *   one network is not the one for an event that does not name it.
      * - [PLACE]: `place` and `state`, [ARRIVE] or [LEAVE], once [PlacePresence] has made a proximity alert an event,
      *   and the `radius` of the circle it came from: a trigger with another radius waits for another circle.
+     *
+     * The events of the phone in use and of people are [PhoneEvents]', and those of the calendar [CalendarWatch]'s.
      */
     fun matches(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean {
         val watch = text(armed["watch"]) ?: return false
         if (text(event["watch"]) != watch) return false
+        if (watch == CalendarWatch.CHANGE) return CalendarWatch.matches(armed, event)
+        if (watch in PhoneEvents.WATCHES) return PhoneEvents.matches(armed, event)
         if (watch == BATTERY_LOW) {
             val percent = number(armed["percent"]) ?: return false
             val level = number(event["level"]) ?: return false
             val previous = number(event["previous"]) ?: return false
             return previous > percent && level <= percent
+        }
+        if (watch == BATTERY_HIGH) {
+            val percent = number(armed["percent"]) ?: return false
+            val level = number(event["level"]) ?: return false
+            val previous = number(event["previous"]) ?: return false
+            return previous < percent && level >= percent
         }
         if (watch == PLACE) {
             val place = text(armed["place"]) ?: return false
@@ -121,7 +138,7 @@ object DeviceEvents {
         }
         if ((text(event["state"]) ?: return false) != (text(armed["state"]) ?: CONNECTED)) return false
         return when (watch) {
-            POWER, HEADPHONES -> true
+            POWER, HEADPHONES, INTERNET -> true
 
             BLUETOOTH -> isBluetoothDevice(
                 name = text(event["device"]),
@@ -247,6 +264,29 @@ class TriggerBatteryBelow : Builtin {
 }
 
 /**
+ * `trigger.battery.above { percent, reaches }`: when the battery level rises to `percent` or above (1–99,
+ * [DEFAULT_PERCENT] when missing), once each time it does. `reaches: true` is of "מגיעה ל-20", which does not say
+ * which way: under [HALF] percent the battery falls to it, and it is [TriggerBatteryBelow]. Answers `watch:
+ * battery_high`, `percent` and `text` ("כשהסוללה עולה ל-80%").
+ */
+class TriggerBatteryAbove : Builtin {
+    override val id: String = "trigger.battery.above"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val percent = DeviceArgs.percent(args, "percent", DEFAULT_PERCENT)
+        val falls = args["reaches"]?.toString() == "true" && percent < HALF
+        if (falls) return@guarded TriggerBatteryBelow().invoke(mapOf("percent" to percent), context)
+        DeviceArgs.answer(DeviceEvents.BATTERY_HIGH, "כשהסוללה עולה ל-$percent%", mapOf("percent" to percent.toLong()))
+    }
+
+    companion object {
+        /** Where chargers stop to spare the battery. */
+        const val DEFAULT_PERCENT = 80
+        const val HALF = 50
+    }
+}
+
+/**
  * `trigger.charging { state }`: when the phone is put on charge (`connected`, the default), taken off it
  * (`disconnected`), or its battery is full while it charges (`full`). Answers `watch: power`, `state` and `text`
  * ("כשמחברים את הטלפון לטעינה").
@@ -336,4 +376,27 @@ class TriggerWifi : Builtin {
             end,
         )
     }
+}
+
+/**
+ * `trigger.internet { state }`: when the internet comes back (`connected`, the default) or is gone (`disconnected`),
+ * over Wi-Fi or mobile data. Each is the end of the other. Answers `watch: internet`, `state` and `text`
+ * ("כשאין אינטרנט").
+ */
+class TriggerInternet : Builtin {
+    override val id: String = "trigger.internet"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val state = DeviceArgs.state(args, DeviceEvents.CONNECTED, DeviceEvents.DISCONNECTED)
+        val connected = state == DeviceEvents.CONNECTED
+        val other = if (connected) DeviceEvents.DISCONNECTED else DeviceEvents.CONNECTED
+        DeviceArgs.answer(
+            DeviceEvents.INTERNET,
+            text(connected),
+            mapOf("state" to state),
+            end = DeviceArgs.TriggerEnd(other, text(!connected)),
+        )
+    }
+
+    private fun text(connected: Boolean) = if (connected) "כשיש אינטרנט" else "כשאין אינטרנט"
 }

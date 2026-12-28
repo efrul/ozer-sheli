@@ -27,7 +27,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /** What stands over the note: nothing, or one of the things its buttons open. */
-internal enum class NoteSheet { NONE, REMINDER, REMINDER_TIME, LABELS, DELETE_FOREVER }
+internal enum class NoteSheet { NONE, REMINDER, REMINDER_TIME, LABELS, MOVE, DELETE_FOREVER }
 
 @Composable
 internal fun NoteSheets(
@@ -41,7 +41,8 @@ internal fun NoteSheets(
 ) {
     val close = { onSheet(NoteSheet.NONE) }
     when (sheet) {
-        NoteSheet.NONE -> Unit
+        // The rows to move are chosen on the page, which opens the panel.
+        NoteSheet.NONE, NoteSheet.MOVE -> Unit
 
         NoteSheet.REMINDER -> ReminderPanel(
             draft = draft,

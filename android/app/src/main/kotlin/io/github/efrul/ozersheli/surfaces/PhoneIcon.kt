@@ -9,6 +9,7 @@ import androidx.core.graphics.drawable.IconCompat
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
@@ -30,7 +31,11 @@ enum class PhoneIcon(val icon: ShortcutIcon, @param:StringRes val label: Int, pr
     NOTE(ShortcutIcon.NOTE, R.string.phone_icon_note, { WidgetIntents.openNote(it, null) }),
     DICTATE(ShortcutIcon.DICTATE, R.string.phone_icon_dictate, action(ActionCatalog.DICTATE)),
     LISTS(ShortcutIcon.LISTS, R.string.phone_icon_lists, screen(MainActivity.ACTION_OPEN_LISTS)),
-    SHOPPING(ShortcutIcon.SHOPPING, R.string.phone_icon_shopping, action(ActionCatalog.SHOPPING)),
+    SHOPPING(
+        ShortcutIcon.SHOPPING,
+        R.string.phone_icon_shopping,
+        { WidgetIntents.openScreen(it, AppScreen.SHOPPING_LIST) },
+    ),
     CALENDAR(ShortcutIcon.CALENDAR, R.string.phone_icon_calendar, screen(MainActivity.ACTION_OPEN_CALENDAR)),
     EVENT(ShortcutIcon.EVENT, R.string.phone_icon_event, screen(MainActivity.ACTION_OPEN_CALENDAR, create = true)),
     AGENDA(ShortcutIcon.AGENDA, R.string.phone_icon_agenda, action(ActionCatalog.AGENDA)),

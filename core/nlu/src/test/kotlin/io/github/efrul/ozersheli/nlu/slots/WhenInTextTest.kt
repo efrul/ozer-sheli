@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.nlu.TimePreference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /** A time in the middle of the text of a request (docs/nlu/stage1-rules.md §4). */
 class WhenInTextTest {
@@ -41,6 +42,19 @@ class WhenInTextTest {
                 slots = mapOf(
                     "text" to SlotSpec(SlotType.TEXT, required = true),
                     "when" to SlotSpec(SlotType.DATETIME, required = true),
+                ),
+            ),
+            IntentSpec(
+                "reminders.repeat",
+                sentences = listOf(
+                    "~remind [לי|לנו] {days} {at} [ש]{text}",
+                    "~remind [לי|לנו] {days} [ש]{text} {at}",
+                    "~remind [לי|לנו] {days} [ש]{text}",
+                ),
+                slots = mapOf(
+                    "text" to SlotSpec(SlotType.TEXT, required = true),
+                    "days" to SlotSpec(SlotType.WEEKDAYS, required = true),
+                    "at" to SlotSpec(SlotType.TIME, required = true, prefer = TimePreference.DAYTIME),
                 ),
             ),
         ),
@@ -83,6 +97,21 @@ class WhenInTextTest {
     }
 
     @Test
+    fun `when all that is said is when, what to do is asked`() {
+        assertEquals("null | 2026-12-17T08:00 | text", read("תזכיר לי מחר בשמונה"))
+        assertEquals("null | 2026-12-17T08:00 | text", read("תזכיר לי בשמונה מחר"))
+        assertEquals("null | 2026-12-17T08:00 | title", read("תקבע לי מחר בשמונה"))
+        // On days of the week, with how long before an hour it is.
+        val daily = reading("תזכיר לי כל יום חצי שעה לפני חצות")
+        assertEquals("reminders.repeat", daily.toolId)
+        assertEquals(listOf("text"), daily.missing)
+        assertEquals(LocalTime.of(23, 30), (daily.params["at"] as SlotValue.Time).time)
+        val whole = reading("תזכיר לי כל יום רבע שעה לפני שמונה לצאת")
+        assertEquals("לצאת", (whole.params["text"] as SlotValue.Text).value)
+        assertEquals(LocalTime.of(7, 45), (whole.params["at"] as SlotValue.Time).time)
+    }
+
+    @Test
     fun `what is no one time stays in the text`() {
         // The parts of a time that is whole without them, a range, and an hour whose day is of something else.
         assertEquals("לקחת את הילדים בארבע | 2026-12-17T08:00 | ", read("תזכיר לי מחר בבוקר לקחת את הילדים בארבע"))
@@ -100,6 +129,8 @@ class WhenInTextTest {
         assertEquals("ארוחת ערב | 2026-12-16T19:00 | ", read("תקבע ארוחת ערב"))
         assertEquals("ארוחת ערב | 2026-12-17T19:00 | ", read("תקבע מחר ארוחת ערב"))
         assertEquals("להכין ארוחת ערב | 2026-12-16T19:00 | ", read("תזכיר לי להכין ארוחת ערב"))
+        assertEquals("ארוחת צהריים | 2026-12-17T12:00 | ", read("תקבע מחר ארוחת צהריים"))
+        assertEquals("להכין ארוחת בוקר | 2026-12-17T08:00 | ", read("תזכיר לי להכין ארוחת בוקר מחר"))
         assertEquals("ארוחת ערב | 2026-12-17T19:00 | ", read("תקבע ארוחת ערב מחר בשבע"))
         assertEquals("ארוחת ערב עם דני | 2026-12-17T20:30 | ", read("תקבע מחר בשמונה וחצי ארוחת ערב עם דני"))
         assertEquals("ארוחת בוקר | 2026-12-17T07:00 | ", read("תקבע ארוחת בוקר מחר בשבע"))
@@ -147,6 +178,30 @@ class WhenInTextTest {
         )
         for ((request, expected) in requests) {
             assertEquals(expected, read(request), request)
+            assertEquals(emptyList<String>(), reading(request).unparsed, request)
+        }
+    }
+
+    /** Only one of the times can be set, and the other was dropped without a word ([AnotherTime]). */
+    @Test
+    fun `a time beside the one that was taken is told as not understood`() {
+        val requests = mapOf(
+            "תזכיר לי מחר בשמונה ובעשר לקחת כדור" to listOf("לקחת כדור", "בעשר"),
+            "תזכיר לי מחר בשמונה וביום ראשון בתשע לקחת כדור" to listOf("לקחת כדור", "ביום ראשון בתשע"),
+            "תזכיר לי לקחת כדור מחר בשמונה בבוקר ובשמונה בערב" to listOf("לקחת כדור", "מחר בשמונה בבוקר"),
+            "תזכיר לי כל יום ב-8:00 ו-20:00 לקחת כדור" to listOf("לקחת כדור", "20:00"),
+            "תזכיר לי כל יום בשמונה, בשתיים ובעשר לקחת כדור" to listOf("לקחת כדור", "בשתיים", "בעשר"),
+        )
+        for ((request, expected) in requests) {
+            val reading = reading(request)
+            assertEquals(expected, listOf((reading.params["text"] as SlotValue.Text).value) + reading.unparsed, request)
+        }
+        // The minutes of an hour, times that are what to do, and words that only start with "ו".
+        for (request in listOf(
+            "תזכיר לי כל יום בשמונה ועשרים לקחת כדור",
+            "תזכיר לי מחר להתכונן למבחנים ביום ראשון וביום שני",
+            "תזכיר לי מחר בשמונה להביא לחם ובשר",
+        )) {
             assertEquals(emptyList<String>(), reading(request).unparsed, request)
         }
     }

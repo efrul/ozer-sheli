@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
@@ -33,7 +34,7 @@ import java.time.LocalTime
 
 /** When each action is suggested, as it is saved, and what the dashboard suggests by it. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], qualifiers = "he-rIL", application = Application::class)
+@Config(sdk = [36], qualifiers = "he-rIL", application = PlainApp::class)
 class SuggestionsViewModelTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val graph = AppGraph(app, WidgetShots.clock, OzerDatabase::inMemory)

@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.engine.Expected
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.skills.PackTester
@@ -8,7 +9,10 @@ import kotlinx.serialization.json.JsonObject
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
+import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -80,6 +84,7 @@ class BenchCommand(private val env: CommandEnv) {
 
         printSummary(summary, baseline, baselineFile, regressions)
         learned?.let { printDecisions(runner, results, it) }
+        learned?.let { printWhole(results.map { r -> r.case }, WholeAssistant(env, registry, recognizer, config, it)) }
         env.args.value("report")?.let {
             write(workspace.path(it), BenchMarkdown.render(summary, baseline, regressions))
         }
@@ -90,6 +95,7 @@ class BenchCommand(private val env: CommandEnv) {
             )
         }
         env.args.value("rows")?.let { write(workspace.path(it), BenchRows.render(results)) }
+        env.args.value("decisions")?.let { writeDecisions(workspace.path(it), runner, results, learned) }
         return if (regressions.isEmpty()) ExitCode.OK else ExitCode.FAILURE
     }
 
@@ -103,6 +109,47 @@ class BenchCommand(private val env: CommandEnv) {
             console.out.println("  ${BenchMarkdown.groupName(group)} ${lines.size}:")
             DecisionShares.describe(without, with).forEach { console.out.println("    $it") }
         }
+        val values = runner.values(results.map { it.case }.filter { it.tool != null }, learned)
+        if (values.isEmpty()) return
+        console.out.println("The free text of a request whose tool was guessed:")
+        for ((type, shares) in values) {
+            console.out.println("  ${type.name.lowercase()}, ${shares.describe()}")
+            if (env.args.flag("verbose")) shares.misses.forEach { console.out.println("    $it") }
+        }
+    }
+
+    /** How well the assistant as a whole understands every request, those of several parts too ([WholeAssistant]). */
+    private fun printWhole(cases: List<BenchCase>, assistant: WholeAssistant) {
+        val marked = assistant.mark(cases)
+        if (marked.isEmpty()) return
+        console.out.println("The whole assistant, as in the app, ${marked.size} requests:")
+        for (mark in Expected.Mark.entries) {
+            val these = marked.filter { it.mark == mark }
+            val share = percent(FULL * these.size / marked.size)
+            console.out.println("  ${mark.name.lowercase().padEnd(MARK_WIDTH)} $share")
+            if (mark == Expected.Mark.RIGHT || !env.args.flag("verbose")) continue
+            these.forEach { console.out.println("    ${it.describe()}") }
+        }
+    }
+
+    /**
+     * What the assistant does with every single request, into the folder [out]: `alone.jsonl` with the rules alone,
+     * `learned.jsonl` with the learned layer, and a file for each file of guesses in the folder of `--guesses`.
+     */
+    private fun writeDecisions(out: Path, runner: BenchRunner, results: List<CaseResult>, learned: ToolGuesser?) {
+        val single = results.filter { it.case.group != BenchGroup.COMPOUND }
+        val guessers = LinkedHashMap<String, ToolGuesser?>()
+        guessers["alone.jsonl"] = null
+        learned?.let { guessers["learned.jsonl"] = it }
+        env.args.value("guesses")?.let(workspace::path)?.let { dir ->
+            if (!dir.isDirectory()) throw CliFailure("${workspace.display(dir)}: no such directory")
+            dir.listDirectoryEntries("*.jsonl").sorted().forEach { guessers[it.name] = GuessFile.read(it) }
+        }
+        val written = guessers.entries.toList().parallelStream().map { (name, guesser) ->
+            val decisions = runner.decide(single, guesser).map { (_, decision) -> decision }
+            name to BenchRows.renderDecisions(single, decisions)
+        }.toList()
+        written.forEach { (name, text) -> write(out.resolve(name), text) }
     }
 
     private fun readBaseline(file: Path): BenchResults {
@@ -166,6 +213,7 @@ class BenchCommand(private val env: CommandEnv) {
         const val BASELINE_NAME = "baseline.json"
         val PRETTY = Json { prettyPrint = true }
         const val METRIC_WIDTH = 26
+        const val MARK_WIDTH = 7
         const val INTENT_WIDTH = 28
         const val FULL = 100.0
     }

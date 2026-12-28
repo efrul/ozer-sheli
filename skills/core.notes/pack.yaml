@@ -1,10 +1,10 @@
 format: ozer-pack/1
 id: core.notes
-version: 0.3.2
-engine: ">=0.5.0"
+version: 0.4.0
+engine: ">=0.6.0"
 name: { he: "פתקים", en: "Notes" }
-description: { he: "רישום פתקים מהירים, חיפוש בפתקים ומחיקת פתק." }
-summary: { he: "לרשום פתק מהיר, ולחפש בפתקים" }
+description: { he: "רישום פתקים מהירים, הוספה לפתק שיש, הקראה של פתק, חיפוש בפתקים ומחיקת פתק." }
+summary: { he: "לרשום פתק מהיר, להוסיף לפתק שיש ולחפש בפתקים" }
 category: productivity/notes
 tags: [notes, capture]
 author: ozer-sheli
@@ -19,9 +19,11 @@ tools:
     tags: [capture, hands-free]
     params:
       text: { type: text, required: true, ask: { he: "מה לרשום?" } }
+      # Never said: for a tool that keeps something in a note of its own (parking.save).
+      title: { type: text, required: false }
     run:
       builtin: notes.create
-      args: { text: "{text}" }
+      args: { text: "{text}", title: "{title|default:}" }
     confirm: never
     say:
       he: "רשמתי: {text}"
@@ -30,6 +32,9 @@ tools:
     sentences:
       he:
         - "~write [לי] [פתק|הערה] [ש]{text}"
+        - "(~write|~create|~save) [לי|לנו] (פתק|פתקית|הערה) [חדש|חדשה] (בשם|שנקרא|שנקראת|עם הכותרת|עם השם) {text}"
+        - "(פתק|פתקית|הערה) [חדש|חדשה] (בשם|שנקרא|שנקראת|עם הכותרת|עם השם) {text}"
+        - "~write [לי|לנו] (פתק|פתקית|הערה) (חדש|חדשה) [ש]{text}"
         - "~write [לי] [ב]פתקים [ש]{text}"
         - "(פתק|פתקית|הערה) [חדש|חדשה] [ש]{text}"
         - "~create [לי] (פתק|פתקית) [חדש|חדשה] [ש]{text}"
@@ -38,12 +43,23 @@ tools:
         - "~write (לעצמך|לעצמי) [ש]{text}"
         - "(~write|~create|~save) [לי|לנו] (פתק|פתקית|הערה) [חדש|חדשה]"
         - "(פתק|פתקית|הערה) (חדש|חדשה)"
+        # Nothing but the verb: what is missing is asked.
+        - "~write"
+        - "~save ש{text}"
     examples:
       - text: "תרשום לי שהקוד של הדלת הוא 4521"
         params: { text: "הקוד של הדלת הוא 4521" }
+      - text: "תשמרי שהקוד של הכספת הוא 4471"
+        params: { text: "הקוד של הכספת הוא 4471" }
       - text: "פתק חדש: לבדוק מחירים של מקררים"
         params: { text: "לבדוק מחירים של מקררים" }
       - "תרשמי פתק שהחניה בקומה מינוס 2"
+      - text: "תכתבו פתק חדש בשם עוגת גזר: קמח, סוכר וביצים"
+        params: { text: "עוגת גזר: קמח, סוכר וביצים" }
+      - text: "פתק בשם מידות: שולחן מטר עשרים"
+        params: { text: "מידות: שולחן מטר עשרים" }
+      - text: "תרשמי לי פתק חדש לבדוק את הביטוח"
+        params: { text: "לבדוק את הביטוח" }
       - "פתק לקנות מתנה ליום הולדת של דנה"
       - "תכתוב לי פתק שצריך להחליף פילטר במזגן"
       - "תשמור בפתק שמספר הלקוח שלי 778812"
@@ -57,6 +73,7 @@ tools:
       - "תכתוב לעצמך שאני חייב למשה מאה שקל"
       - "פתקית חדשה"
       - "תכתבו לי פתק"
+      - "תרשום"
     negatives:
       - "תרשום ביומן"
       - "תרשמי לי היום בשמונה בערב ביומן לקנות עוגה"
@@ -67,12 +84,76 @@ tools:
       - "תכתוב תזכורת לקנות חלב"
       - "תמחק את הפתק על החניה"
 
+  - id: notes.append
+    kind: action
+    name: { he: "הוספה לפתק" }
+    description: { he: "מוסיף שורה בסוף פתק שכבר יש, לפי הכותרת שלו ('רעיונות'), או לפתק האחרון. לא פותח פתק חדש." }
+    tags: [capture, hands-free]
+    params:
+      text: { type: text, required: true, ask: { he: "מה להוסיף?" } }
+      note: { type: text, required: true, known: notes, known_only: true, ask: { he: "לאיזה פתק?" }, suggest: ["לפתק האחרון"] }
+    run:
+      builtin: notes.append
+      args: { note: "{note}", text: "{text}" }
+    confirm: never
+    say:
+      he: "הוספתי לפתק {result.title|default:האחרון}: {text}"
+      he.fail: "לא מצאתי פתק בשם הזה, ולא רשמתי כלום."
+    followups:
+      - label: { he: "עוד משהו לפתק" }
+        request: { he: "להוסיף לפתק {result.title}" }
+        prefill: true
+    sentences:
+      he:
+        # The name of the note is one of the titles that there are; without one the assistant asks which.
+        - "(~add|~write|~put|~save) [לי|לנו] (לפתק|בפתק|לפתקית|בפתקית|להערה|בהערה) [של|על] {note!} [גם] [ש|את] {text}"
+        - "(~add|~write|~put|~save) [לי|לנו] [את] {text} (לפתק|בפתק|לפתקית|בפתקית|להערה|בהערה) [של|על] {note!}"
+        - "(~add|~write|~put) [לי|לנו] (ל|ב){note!} [ש|את] {text}"
+        - "(~add|~write|~put) [לי|לנו] [את] {text} (ל|ב){note!}"
+        - "(~add|~write) [לי|לנו] <at_end!> [של|על] {note!} [גם] [ש|את] {text}"
+        - "(~add|~write) [לי|לנו] [גם] [ש|את] {text} <at_end!> [של|על] {note!}"
+        - "~add [לי|לנו] [לפתק|לפתקית|להערה|ל] [של|על] {note!}"
+        - "~add [לי|לנו] (לפתק|לפתקית|להערה) [ש|את] {text}"
+        - "~add [לי|לנו] [את] {text} (לפתק|לפתקית)"
+    examples:
+      - text: "תוסיפו לפתק רעיונות טיול לכנרת"
+        params: { note: "רעיונות", text: "טיול לכנרת" }
+      - text: "תוסיף לפתק רעיונות: מתנה לסבתא"
+        params: { note: "רעיונות", text: "מתנה לסבתא" }
+      - text: "תוסיפי לרעיונות לצבוע את המרפסת"
+        params: { note: "רעיונות", text: "לצבוע את המרפסת" }
+      - text: "תרשום בפתק ספרים לקרוא את הנסיך הקטן"
+        params: { note: "ספרים לקרוא", text: "הנסיך הקטן" }
+      - text: "תוסיפו טיול לכנרת לפתק רעיונות"
+        params: { note: "רעיונות", text: "טיול לכנרת" }
+      - text: "תכתבו ברעיונות ערב משחקים"
+        params: { note: "רעיונות", text: "ערב משחקים" }
+      - text: "תוסיף לפתק האחרון שהחניה בקומה שלוש"
+        params: { note: "האחרון", text: "החניה בקומה שלוש" }
+      - text: "אפשר להוסיף לפתק רעיונות מסיבת הפתעה"
+        params: { note: "רעיונות", text: "מסיבת הפתעה" }
+      - text: "תוסיפי לפתק של רעיונות סדנת קדרות"
+        params: { note: "רעיונות", text: "סדנת קדרות" }
+      - text: "הוסף סדנת בישול לרעיונות"
+        params: { note: "רעיונות", text: "סדנת בישול" }
+      - text: "תוסיפו לפתק רעיונות"
+        params: { note: "רעיונות" }
+      - text: "תוסיפו לפתק לקנות נורות"
+        params: { text: "לקנות נורות" }
+    negatives:
+      - "תרשום פתק לקנות חלב"
+      - "תוסיף חלב לרשימה"
+      - "תוסיפו לסידורים לקנות מתנה"
+      - "תוסיף ליומן פגישה עם דנה מחר"
+      - "תשמור בפתק שמספר הלקוח שלי 778812"
+      - "תחפש בפתקים רעיונות"
+
   - id: notes.search
     kind: query
     name: { he: "חיפוש בפתקים" }
     description: { he: "מחפש פתקים שמכילים מילה או נושא. בלי מילה (\"הצג את הפתקים\") מראה את כל הפתקים, האחרונים קודם." }
     params:
-      query: { type: text, required: false }
+      query: { type: text, required: false, known: notes }
     run:
       builtin: notes.search
       args: { query: "{query|default:}" }
@@ -81,6 +162,9 @@ tools:
       he.fail: "לא הצלחתי לחפש בפתקים."
     sentences:
       he:
+        - "(~search|~find|~show) [לי|לנו] [את] הפתק (שכתוב בו|שיש בו|שרשום בו|שכתבתי בו|שרשמתי בו) [את|על] {query!}"
+        # The title of a note and nothing else.
+        - "{query}"
         - "(~search|~find) [לי] (ב|בתוך ה)(פתקים|הערות) [שלי] [את|על] {query}"
         - "(מה|מה כבר) (רשמתי|כתבתי) [בפתקים]"
         - "~search [לי] [את] {query} [ב]פתקים"
@@ -99,6 +183,8 @@ tools:
     examples:
       - text: "חפש בפתקים מתכון"
         params: { query: "מתכון" }
+      - text: "תמצאי לי את הפתק שכתוב בו מידות"
+        params: { query: "מידות" }
       - text: "תחפש לי בפתקים את הקוד של הדלת"
         params: { query: "הקוד של הדלת" }
       - text: "תחפשי את הפתק על הגז"
@@ -130,12 +216,70 @@ tools:
         params: { query: "המזגן" }
       - text: "תפתחי לי את הפתק של מספר הלקוח"
         params: { query: "מספר הלקוח" }
+      - text: "קוד לכספת"
+        params: { query: "קוד לכספת" }
     negatives:
+      - "מידות של הווילון"
       - "תפתח את הפתקים"
       - "תרשום לי פתק לקנות חלב"
       - "תחפש בגוגל מתכון לעוגה"
       - "מה ברשימת הקניות"
       - "תמחק את הפתק על המזגן"
+
+  - id: notes.read
+    kind: query
+    name: { he: "הקראת פתק" }
+    description: { he: "קורא מה כתוב בפתק אחד, לפי הכותרת שלו ('רעיונות'), או בפתק שנכתב אחרון. לרשימה של כל הפתקים, או לחיפוש של מילה בהם: חיפוש בפתקים." }
+    tags: [hands-free]
+    params:
+      note: { type: text, required: false, known: notes, known_only: true }
+    requires: { builtins: [notes.read] }
+    run:
+      builtin: notes.read
+      args: { note: "{note|default:}" }
+    say:
+      he: "{result.summary}"
+      he.fail: "לא מצאתי פתק כזה."
+    followups:
+      - label: { he: "להוסיף לפתק" }
+        request: { he: "להוסיף לפתק {result.title}" }
+        prefill: true
+        if: "result.title"
+    sentences:
+      he:
+        - "(~read|~show|~open|~tell) [לי|לנו] [את|מה כתוב ב|מה יש ב] <last_note!>"
+        - "(~read|~show|~open) [לי|לנו] [את] <the_note!> {note!}"
+        - "[מה] [כתוב|יש|היה|היה כתוב] [ב] <last_note!>"
+        - "מה (כתוב|יש|רשום|היה|רשמתי|כתבתי) [לי|לנו] (בפתק|בפתקית|בהערה) [של|על] {note!}"
+        - "מה (הדבר האחרון|הפתק האחרון) [ש](רשמתי|כתבתי|שמרתי)"
+        - "מה [היה] הדבר האחרון ש(רשמתי|כתבתי|שמרתי)"
+        - "מה (רשמתי|כתבתי) (לאחרונה|בסוף|עכשיו|הרגע|קודם)"
+        - "(פתק|פתקית|הערה) [על|של|עם] {note!} <read_it!>"
+    examples:
+      - "תקריאו את הפתק האחרון"
+      - "תקריא לי מה כתוב בפתק האחרון"
+      - "הפתק האחרון"
+      - "מה כתוב בפתק האחרון"
+      - "מה הפתק האחרון שלי"
+      - "תפתח את הפתק האחרון"
+      - "תראי לי את הפתק האחרון שרשמתי"
+      - text: "מה כתוב בפתק רעיונות"
+        params: { note: "רעיונות" }
+      - text: "תקריאי לי את הפתק רעיונות"
+        params: { note: "רעיונות" }
+      - text: "מה יש לי בפתק ספרים לקרוא"
+        params: { note: "ספרים לקרוא" }
+      - text: "תפתחו את הפתק של רעיונות"
+        params: { note: "רעיונות" }
+      - "מה רשמתי לאחרונה"
+      - "מה היה הדבר האחרון שרשמתי"
+    negatives:
+      - "תמחק את הפתק האחרון"
+      - "תוסיף לפתק האחרון שהחניה בקומה שלוש"
+      - "תקריאו את הפתקים שלי"
+      - "תחפשי את הפתק על הגז"
+      - "תקריאו את רשימת הקניות"
+      - "מה ההודעה האחרונה"
 
   - id: notes.delete
     kind: action
@@ -154,17 +298,22 @@ tools:
       he.fail: "לא מצאתי פתק כזה, ולא מחקתי כלום."
     sentences:
       he:
-        - "(~delete|~remove) [את] (פתק|פתקית|הערה) (על|של|עם|בנושא|שכתוב בו) {note}"
-        - "(~delete|~remove) [את] (פתק|פתקית|הערה) {note}"
-        - "(~delete|~remove) [לי] [את] (פתק|פתקית|הערה)"
+        - "<take_off!> [את] (פתק|פתקית|הערה) (על|של|עם|בנושא|שכתוב בו) {note}"
+        - "<take_off!> [את] (פתק|פתקית|הערה) {note}"
+        - "<take_off!> [לי] [את] (פתק|פתקית|הערה)"
         # Whole words: a prefix of its own ("(מ|מתוך) פתקים") would take the מ of "מרשימת" when "פתקים" is not said.
-        - "(~delete|~remove) (מהפתקים|מההערות) [את] {note}"
+        - "<take_off!> (מהפתקים|מההערות) [את] {note}"
         # The noun forms, as a request is often written or heard: "מחיקת פתק", "הסרת הפתק האחרון" (U68).
         - "(מחיקת|הסרת) (פתק|פתקית|הערה)"
         - "(מחיקת|הסרת) (פתק|פתקית|הערה) [על|של|עם|בנושא] {note}"
+        - "(פתק|פתקית|הערה) [על|של|עם] {note} <drop_it!>"
     examples:
       - text: "תמחק את הפתק על המזגן"
         params: { note: "המזגן" }
+      - text: "הפתק על הדירה, תמחקו אותו"
+        params: { note: "הדירה" }
+      - text: "פתק הקוד לחניה כבר מיותר"
+        params: { note: "הקוד לחניה" }
       - text: "תמחקי את הפתק של המתכון"
         params: { note: "המתכון" }
       - text: "תמחקו את הפתקית עם הסיסמה"
@@ -190,3 +339,15 @@ tools:
       - "תבטל את התזכורת"
       - "תרשום פתק לקנות חלב"
       - "תמחק את השעון המעורר"
+
+lexicon:
+  he:
+    rules:
+      last_note: "(הפתק|הפתקית|ההערה|פתק|פתקית|הערה) (האחרון|האחרונה|אחרון|אחרונה) [שלי|שלנו|שרשמתי|שכתבתי|ששמרתי]"
+      # Must be said (!): what deletes or changes something is never read into a request that has no such verb.
+      take_off: "(~delete|~remove)"
+      # After which note it is: "הפתק על הדירה, תמחקו אותו", "פתק הקוד, מה כתוב בו".
+      drop_it: "[כבר] (~delete [אותו|אותה]|~remove [אותו|אותה]|מיותר|מיותרת|לא רלוונטי|לא צריך [אותו])"
+      at_end: "(בסוף הפתק|בסוף הפתקית|בהמשך הפתק|בהמשך של הפתק|לסוף הפתק)"
+      read_it: "(~read [אותו|אותה|לי]|מה כתוב (בו|בה)|מה יש (בו|בה)|מה רשום (בו|בה))"
+      the_note: "(הפתק|הפתקית|ההערה) [של|על|בשם]"

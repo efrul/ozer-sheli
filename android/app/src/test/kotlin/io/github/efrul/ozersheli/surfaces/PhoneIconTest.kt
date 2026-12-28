@@ -25,6 +25,7 @@ import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
 import io.github.efrul.ozersheli.ui.navigation.EventRoute
 import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
+import io.github.efrul.ozersheli.ui.navigation.ListRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
 import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
@@ -62,7 +63,7 @@ class PhoneIconTest {
     @Test
     fun `the launcher's list has the app and an icon for each thing it does, with its own name and picture`() {
         val whole = listed.single { it.name == AssistantShortcutActivity::class.java.name }
-        assertEquals("עוזר שלי", whole.loadLabel(app.packageManager).toString())
+        assertEquals("גולם", whole.loadLabel(app.packageManager).toString())
         assertTrue("other apps may open it", listed.all { it.exported })
 
         // What the phone's own quick settings have is offered only in the app, so that the list stays short.
@@ -98,6 +99,7 @@ class PhoneIconTest {
             PhoneIcon.NOTES to NotesRoute,
             PhoneIcon.NOTE to NoteRoute(),
             PhoneIcon.LISTS to ListsRoute(),
+            PhoneIcon.SHOPPING to ListRoute(ListRoute.SHOPPING, focusAdd = true),
             PhoneIcon.CALENDAR to CalendarRoute(),
             PhoneIcon.EVENT to EventRoute(),
             PhoneIcon.ZMANIM to ZmanimRoute(),

@@ -113,6 +113,16 @@ class EventAlerts(
         reschedule()
     }
 
+    /**
+     * Forgets what was put off, after a restore: its events are gone, and their ids may be of others. With [until],
+     * when the events that are back were put aside: what came due since was shown nowhere, and the next [reschedule]
+     * shows it.
+     */
+    suspend fun forgetPutOff(until: Instant? = null) = lock.withLock {
+        store.putOff = emptyList()
+        if (until != null && store.checked?.isAfter(until) == true) store.checked = until
+    }
+
     private fun arm(at: Instant?) {
         val operation = PendingIntent.getBroadcast(
             context,

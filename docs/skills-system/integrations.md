@@ -104,7 +104,7 @@
 [ADR-0016](../adr/0016-notification-listener.md)), החבילה `core.notifications`, "מה מתנגן" ב-`core.music`, כפתור "גישה
 להתראות" בכרטיס, ושורה בהגדרות עם ההסבר על "הגדרות מוגבלות". `trigger.notification` עוד מחכה לאוטומציות.
 
-**נכנס ב-0.5:** `music.start`, `music.library` ו-`music.mode` ([builtins.md](builtins.md#מכשיר-פלטפורמה)): אמן, אלבום, פלייליסט ותיקייה
+**נכנס ב-0.6:** `music.start`, `music.library` ו-`music.mode` ([builtins.md](builtins.md#מכשיר-פלטפורמה)): אמן, אלבום, פלייליסט ותיקייה
 מתוך הספרייה שהנגן מראה (`MediaBrowserService`), וסדר אקראי וחזרה ([מחקר §4](../research/app-integrations.md#4-מוזיקה-ומדיה)).
 
 ### 3.6 `screen.context` דרך `onHandleAssist`
@@ -148,7 +148,7 @@
 | `sms.compose`, `sms.open` | כשתפקיד ה-SMS אצל אפליקציה שאינה אפליקציית הודעות, `SENDTO smsto:` פותח מסך ריק | נעשה ב-0.3: `sms.compose` שולח בעצמו דרך `sms.send` (`SmsManager`), תמיד אחרי אישור, ופותח את ההודעה באפליקציה רק בלי ההרשאה או כשהשליחה נכשלת |
 | `navigate.home` | דורש Waze | נעשה ב-0.3: בלי Waze, `navigate.saved` מנווט לכתובת שנשמרה בהגדרות ("מקומות"), במפות Google או באפליקציית מפות אחרת |
 | `media.control` | מגיע לנגן שניגן אחרון | חלקית ב-0.3: `media.session` עם `command` ו-`app` שולח את הפקודה לנגן שביקשו ([§3.5](#35-מאזין-התראות-notificationsread-notificationsreply-ו-mediasession)). `player.control` ו-`player.now` ב-[`app.players`](../../skills/app.players/README.md) משתמשים בזה: "תעצרו בסמסונג". `media.control` ב-`core.device`, בלי שם של נגן, עדיין מגיע לנגן שניגן אחרון |
-| `music.play` (`core.music`) | נשלח בלי `package`. בטלפון הנבדק שלושה נגנים מטפלים בבקשה הזו באותה עדיפות, ולכן בלי בחירת "תמיד" נפתח בורר, ורק Samsung Music ניגנה בפועל ([מחקר §4](../research/app-integrations.md#4-מוזיקה-ומדיה)) | נעשה ב-0.3 לנגן שבבקשה: "בסמסונג" ו"במוזיקולט" שולחים את הבקשה לחבילה שלהם, וההערה ב-README עודכנה. נגן לפי הגדרה עוד לא |
+| `music.play` (`core.music`) | נשלח בלי `package`. בטלפון הנבדק שלושה נגנים מטפלים בבקשה הזו באותה עדיפות, ולכן בלי בחירת "תמיד" נפתח בורר, ורק Samsung Music ניגנה בפועל ([מחקר §4](../research/app-integrations.md#4-מוזיקה-ומדיה)) | נעשה ב-0.3 לנגן שבבקשה: "בסמסונג" ו"במוזיקולט" שולחים את הבקשה לחבילה שלהם, וההערה ב-README עודכנה. נגן לפי הגדרה: "נגן מוזיקה" ב"ברירות מחדל" |
 | סטופר | הקיצור של שעון Google (`START_STOPWATCH`) סגור לאפליקציות אחרות, ול-`AlarmClock` אין פעולה לסטופר | נעשה ב-0.3: סטופר של העוזר עצמו (`stopwatch.start`, `stopwatch.stop` ו-`stopwatch.status` ב-`core.time.alarms`), עם התראה שקטה ושעון רץ. הסטופר של שעון Google לא נכנס לרשימת הרוט ([§3.7](#37-מבצע-רוט)) |
 
 ## 4. חוזה שאילתות בין אפליקציות

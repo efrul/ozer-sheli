@@ -1,15 +1,23 @@
 package io.github.efrul.ozersheli.executors
 
+import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioManager
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.platform.Screens
+import io.github.efrul.ozersheli.platform.Unattended
+import io.github.efrul.ozersheli.platform.install
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,9 +83,58 @@ class QuietBuiltinsTest {
     }
 
     @Test
+    fun `an end of an automation leaves what was changed by hand`() = runTest {
+        shadowOf(notifications).setNotificationPolicyAccessGranted(true)
+        audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+        val silent = RingerSet(app).invoke(mapOf("mode" to "silent"), now)
+        val back = checkNotNull(silent.restore)
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        assertTrue(RingerSet(app).invoke(back.args, now).ok)
+        assertEquals("by hand", AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        audio.ringerMode = AudioManager.RINGER_MODE_SILENT
+        assertTrue(RingerSet(app).invoke(back.args, now).ok)
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+
+        notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+        val off = checkNotNull(DndSet(app).invoke(mapOf("state" to "on"), now).restore)
+        DndSet(app).invoke(off.args, now)
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, notifications.currentInterruptionFilter)
+    }
+
+    @Test
     fun `brightness without permission opens the screen for it`() = runTest {
         val result = BrightnessSet(app, canWrite = { false }).invoke(mapOf("level" to 50), now)
         assertEquals(NO_ACCESS, result.error)
+        assertNull("the pack's own words, that the screen was opened", result.say)
+        assertEquals(Settings.ACTION_MANAGE_WRITE_SETTINGS, startedActivity())
+    }
+
+    /** Android drops a screen that an automation opens, without a word: nobody is told that it was opened. */
+    @Test
+    fun `an automation leaves the access screen in a notification, and says so`() = runTest {
+        app.install(
+            "com.android.settings",
+            "שינוי הגדרות המערכת",
+            IntentFilter(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addDataScheme("package")
+            },
+        )
+        Screens.createChannel(app)
+        val brightness = BrightnessSet(app, canWrite = { false })
+        suspend fun atNight() = withContext(Unattended("כל לילה")) { brightness.invoke(mapOf("level" to 5), now) }
+
+        val silent = atNight()
+        assertEquals(NO_ACCESS, silent.error)
+        assertEquals("with no notifications", "חסר לי אישור לשנות את הגדרות המערכת.", silent.say)
+
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        assertEquals(
+            "חסר לי אישור לשנות את הגדרות המערכת. הכנתי התראה: נגיעה בה פותחת את המסך שבו מאשרים.",
+            atNight().say,
+        )
+        assertNull(startedActivity())
+        shadowOf(notifications).allNotifications.single().contentIntent.send()
         assertEquals(Settings.ACTION_MANAGE_WRITE_SETTINGS, startedActivity())
     }
 
@@ -107,8 +164,22 @@ class QuietBuiltinsTest {
             Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE),
         )
 
+        // As a value, for the end of an automation: adaptive again, or the place it was at.
+        assertEquals(mapOf("direction" to "auto"), half.restore?.args)
+        assertEquals(
+            mapOf("level" to 50),
+            brightness.invoke(mapOf("level" to 50), now).let {
+                brightness.invoke(mapOf("direction" to "up"), now).restore?.args
+            },
+        )
+
         brightness.invoke(mapOf("level" to 50), now)
-        assertEquals(65, brightness.invoke(mapOf("direction" to "up"), now).data["level"])
+        val some = BuiltinContext(now.now, dryRun = true)
+        assertEquals(80, brightness.invoke(mapOf("direction" to "up", "steps" to "2"), some).data["level"])
+        assertEquals(30, brightness.invoke(mapOf("direction" to "down", "by" to 20.0), some).data["level"])
+        val up = brightness.invoke(mapOf("direction" to "up"), now)
+        assertEquals(65, up.data["level"])
+        assertEquals(mapOf("level" to 50), up.restore?.args)
         assertEquals(100, brightness.invoke(mapOf("level" to 100), now).data["level"])
         assertEquals(255, Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS))
         assertEquals(true, brightness.invoke(mapOf("direction" to "auto"), now).data["auto"])

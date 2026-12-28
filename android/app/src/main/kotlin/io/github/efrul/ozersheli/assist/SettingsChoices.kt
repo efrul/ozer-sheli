@@ -12,3 +12,10 @@ class SettingsChoices(private val settings: SettingsRepository) : ChoiceStore {
         settings.setKeptAnswer(key, value)
     }
 }
+
+/** What was picked from "did you mean" for the same words before, in the app's settings. */
+class SettingsPicks(private val settings: SettingsRepository) : ChoiceStore {
+    override suspend fun get(key: String): String? = settings.picks.first()[key]
+
+    override suspend fun set(key: String, value: String?) = settings.setPick(key, value)
+}

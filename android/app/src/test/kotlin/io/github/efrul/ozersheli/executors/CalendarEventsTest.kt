@@ -82,6 +82,107 @@ class CalendarEventsTest {
     private fun Map<String, Any?>.days() = (this["days"] as List<*>).map { it as Map<*, *> }
 
     @Test
+    fun `when a day is free, between its events`() = runTest {
+        val calendar = FakeCalendar(true, mapOf(tomorrow to events))
+        suspend fun free(date: LocalDate, time: String = "") = tool(
+            calendar,
+        ).invoke(mapOf("range" to "free", "date" to date.toString(), "time" to time), context).data["text"]
+        assertEquals("מחר פנוי עד 10:00 ומ-11:00 עד 19:30.\nכל היום: יום הולדת לדנה.", free(tomorrow))
+        assertEquals("היום אין אירועים ביומן.", free(today))
+        assertEquals(
+            "מחר ב-10:30 יש ביומן: פגישה עם רונית, עד 11:00.",
+            free(tomorrow, "10:30").toString().lines().first(),
+        )
+        assertEquals(
+            "מחר ב-17:00 אין כלום ביומן. ב-19:30 יש: ארוחת שישי.",
+            free(tomorrow, "17:00").toString().lines().first(),
+        )
+    }
+
+    @Test
+    fun `today is free from now, and an event with no end takes an hour`() = runTest {
+        val day = mapOf(today to listOf(CalendarEntry("רופא", today.atTime(16, 0))))
+        val text = tool(FakeCalendar(true, day)).invoke(mapOf("range" to "free"), context).data["text"]
+        assertEquals("היום פנוי עד 16:00 ומ-17:00.", text)
+    }
+
+    @Test
+    fun `next week is from its Sunday, and next month from its first day`() = runTest {
+        // Today is a Wednesday, the 16th of December.
+        val days = "2026-12-19 2026-12-20 2026-12-26 2026-12-27 2027-01-01 2027-01-31 2027-02-01"
+            .split(' ').map(LocalDate::parse)
+        val calendar = FakeCalendar(true, days.associateWith { listOf(CalendarEntry("ישיבה", it.atTime(9, 0))) })
+        suspend fun asked(range: String) = tool(calendar).invoke(mapOf("range" to range), context).data
+        val week = asked("next_week")
+        assertEquals(listOf("2026-12-20", "2026-12-26"), week.days().map { it["date"] })
+        assertEquals("בשבוע הבא", week["day"])
+        assertEquals(listOf("2027-01-01", "2027-01-31"), asked("next_month").days().map { it["date"] })
+    }
+
+    @Test
+    fun `when the coming week is free, the days with nothing first`() = runTest {
+        suspend fun free(byDay: Map<LocalDate, List<CalendarEntry>>) =
+            tool(FakeCalendar(true, byDay)).invoke(mapOf("range" to "free_week"), context).data
+        remind("רופא שיניים", "2026-12-17T08:30")
+        assertEquals("בשבוע הקרוב אין אירועים ביומן.", free(emptyMap())["text"])
+
+        val after = tomorrow.plusDays(1)
+        val vacation = listOf(CalendarEntry("חופשה", after.atStartOfDay(), allDay = true))
+        val week = free(mapOf(tomorrow to events, after to vacation))
+        val lines = week["text"].toString().lines()
+        assertTrue(lines[0], lines[0].startsWith("אין אירועים היום, ב"))
+        assertEquals(
+            listOf("מחר פנוי עד 10:00 ומ-11:00 עד 19:30 (כל היום: יום הולדת לדנה).", "מחרתיים כל היום: חופשה."),
+            lines.drop(1),
+        )
+        assertEquals(listOf(tomorrow, after).map { it.toString() }, week.days().map { it["date"] })
+    }
+
+    @Test
+    fun `an event is found by its name, the next one or else the last one`() = runTest {
+        val wedding = LocalDate.parse("2027-01-19")
+        val flight = LocalDate.parse("2026-12-01")
+        val calendar = FakeCalendar(
+            readable = true,
+            byDay = mapOf(
+                flight to listOf(CalendarEntry("טיסה לרומא", flight.atTime(6, 0))),
+                tomorrow to events,
+                wedding to listOf(CalendarEntry("חתונה של דנה ומיכאל", wedding.atTime(19, 0))),
+                wedding.plusDays(1) to listOf(CalendarEntry("שבע ברכות לדנה", wedding.plusDays(1).atTime(19, 0))),
+            ),
+        )
+        remind("רופא שיניים", "2026-12-20T08:30")
+
+        suspend fun text(said: String) = tool(calendar).invoke(mapOf("text" to said), context).data["text"]
+        assertEquals("חתונה של דנה ומיכאל: ב-19 בינואר ב-19:00, בעוד 34 ימים.", text("חתונה של דנה"))
+        assertEquals("יום הולדת לדנה: מחר.", text("יום ההולדת של דנה"))
+        assertEquals("תזכורת: רופא שיניים: ביום ראשון ב-08:30, בעוד 4 ימים.", text("תור לרופא שיניים"))
+        assertEquals("טיסה לרומא: ב-1 בדצמבר ב-06:00, לפני 15 ימים.", text("הטיסה"))
+        assertEquals("לא מצאתי ביומן \"חתונה של רונית\".", text("חתונה של רונית"))
+    }
+
+    @Test
+    fun `the next birthdays are told by their day, each once`() = runTest {
+        val spring = LocalDate.parse("2027-04-08")
+        fun allDay(title: String, day: LocalDate) = CalendarEntry(title, day.atStartOfDay(), allDay = true)
+        val calendar = FakeCalendar(
+            readable = true,
+            byDay = mapOf(
+                tomorrow to events,
+                spring to listOf(allDay("Yael's birthday", spring), allDay("יום הזיכרון", spring)),
+                tomorrow.plusYears(1) to listOf(allDay("יום הולדת לדנה", tomorrow.plusYears(1))),
+            ),
+        )
+        suspend fun ask(source: CalendarSource) = tool(source).invoke(mapOf("range" to "birthdays"), context).data
+        assertEquals(
+            "ימי ההולדת הקרובים:\nיום הולדת לדנה: מחר.\nYael's birthday: ב-8 באפריל, בעוד 113 ימים.",
+            ask(calendar)["text"],
+        )
+        assertEquals(2, ask(calendar).items().size)
+        assertEquals("אין ימי הולדת ביומן בשנה הקרובה.", ask(FakeCalendar(true, emptyMap()))["text"])
+    }
+
+    @Test
     fun `a day has its events and its reminders by the hour, all-day first`() = runTest {
         remind("לקחת תרופה", "2026-12-17T12:00")
         remind("לקנות חלב", "2026-12-18T09:00")

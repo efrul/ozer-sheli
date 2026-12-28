@@ -35,6 +35,7 @@ import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
 import io.github.efrul.ozersheli.ui.navigation.HomeRoute
 import io.github.efrul.ozersheli.ui.navigation.ListRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
+import io.github.efrul.ozersheli.ui.navigation.MinyanimRoute
 import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.OzerNavHost
@@ -56,9 +57,11 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
  * opened with the app or shared to it goes to the import review in settings (docs/platform/updates.md §8).
  */
 class MainActivity : ComponentActivity() {
-    private val assistant: AssistantViewModel by viewModels()
-    private val links = ScreenLinks()
+    private val assistant: AssistantViewModel by viewModels { AssistantViewModel.Factory }
     private var pendingImport by mutableStateOf<Uri?>(null)
+
+    // A file that was opened with the app is not reviewed later, when an editor stayed open instead of its screen.
+    private val links = ScreenLinks(onForgotten = { pendingImport = null })
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(HebrewLocale.wrap(newBase))
@@ -151,7 +154,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_OPEN_NOTES = WidgetIntents.ACTION_OPEN_NOTES
         const val ACTION_OPEN_REMINDERS = WidgetIntents.ACTION_OPEN_REMINDERS
-        const val ACTION_OPEN_LISTS = "io.github.efrul.ozersheli.action.OPEN_LISTS"
+        const val ACTION_OPEN_LISTS = WidgetIntents.ACTION_OPEN_LISTS
         const val ACTION_OPEN_SETTINGS = "io.github.efrul.ozersheli.action.OPEN_SETTINGS"
         const val ACTION_OPEN_UPDATES = "io.github.efrul.ozersheli.action.OPEN_UPDATES"
 
@@ -159,19 +162,25 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_SKILLS = "io.github.efrul.ozersheli.action.OPEN_SKILLS"
 
         /** History, for an action that opens it (ADR-0019). */
-        const val ACTION_OPEN_HISTORY = "io.github.efrul.ozersheli.action.OPEN_HISTORY"
+        const val ACTION_OPEN_HISTORY = WidgetIntents.ACTION_OPEN_HISTORY
 
         /** The automations screen, or with [EXTRA_AUTOMATION_ID] one automation (a run's notification). */
-        const val ACTION_OPEN_AUTOMATIONS = "io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS"
+        const val ACTION_OPEN_AUTOMATIONS = WidgetIntents.ACTION_OPEN_AUTOMATIONS
         const val EXTRA_AUTOMATION_ID = "io.github.efrul.ozersheli.extra.AUTOMATION_ID"
 
+        /** For [ACTION_OPEN_AUTOMATIONS]: the token of an automation that waits to be saved, to change it first. */
+        const val EXTRA_WAITING = "io.github.efrul.ozersheli.extra.WAITING"
+
         // The stopwatch screen, on the tab in EXTRA_TAB (0 the stopwatch, 1 the timers), and its timers by name.
-        const val ACTION_OPEN_STOPWATCH = "io.github.efrul.ozersheli.action.OPEN_STOPWATCH"
-        const val ACTION_OPEN_TIMERS = "io.github.efrul.ozersheli.action.OPEN_TIMERS"
+        const val ACTION_OPEN_STOPWATCH = WidgetIntents.ACTION_OPEN_STOPWATCH
+        const val ACTION_OPEN_TIMERS = WidgetIntents.ACTION_OPEN_TIMERS
         const val EXTRA_TAB = "io.github.efrul.ozersheli.extra.TAB"
 
         /** The zmanim screen (U23), for an action, a widget or zmanim.open, with a day in [WidgetIntents.EXTRA_DATE]. */
-        const val ACTION_OPEN_ZMANIM = "io.github.efrul.ozersheli.action.OPEN_ZMANIM"
+        const val ACTION_OPEN_ZMANIM = WidgetIntents.ACTION_OPEN_ZMANIM
+
+        /** The prayers of the user's synagogues, for minyan.open and the reminder before one. */
+        const val ACTION_OPEN_MINYANIM = "io.github.efrul.ozersheli.action.OPEN_MINYANIM"
         const val ACTION_OPEN_CALENDAR = WidgetIntents.ACTION_OPEN_CALENDAR
 
         /** From the "הקישו להתקנה" notification: install the downloaded version, with the system's confirmation. */
@@ -220,11 +229,19 @@ class MainActivity : ComponentActivity() {
 
             ACTION_OPEN_SKILLS -> SkillsRoute
 
-            // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification); with EXTRA_CREATE, a new one.
+            // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification); with EXTRA_CREATE, a new
+            // one, empty or the one that EXTRA_WAITING waits to save.
             ACTION_OPEN_AUTOMATIONS -> {
                 val create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false)
                 intent.getStringExtra(EXTRA_AUTOMATION_ID)?.let(::AutomationRoute)
-                    ?: if (create) AutomationEditRoute() else AutomationsRoute
+                    ?: if (create) {
+                        AutomationEditRoute(
+                            idea = intent.getStringExtra(EXTRA_TEXT),
+                            waiting = intent.getStringExtra(EXTRA_WAITING),
+                        )
+                    } else {
+                        AutomationsRoute
+                    }
             }
 
             ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)
@@ -234,6 +251,8 @@ class MainActivity : ComponentActivity() {
             ACTION_OPEN_TIMERS -> StopwatchRoute(tab = 1)
 
             ACTION_OPEN_ZMANIM -> ZmanimRoute(date = WidgetIntents.dateOf(intent)?.toString().orEmpty())
+
+            ACTION_OPEN_MINYANIM -> MinyanimRoute
 
             // From the month widget (U34): a day it was tapped on, and with EXTRA_CREATE a new event on it. From
             // calendar.open of core.calendar, with the day that was said. From an answer, an event of ours by its id.
@@ -253,10 +272,14 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) PacksRoute else null
 
             WidgetIntents.ACTION_OPEN_LIST -> {
-                val id = intent.getLongExtra(WidgetIntents.EXTRA_LIST_ID, -1)
+                val id = WidgetIntents.listOf(intent)
                 val focusAdd = intent.getBooleanExtra(WidgetIntents.EXTRA_FOCUS_ADD, false)
                 val dictate = intent.getBooleanExtra(WidgetIntents.EXTRA_DICTATE, false)
-                if (id > 0) ListRoute(id, focusAdd, dictate) else ListsRoute(create = focusAdd)
+                when {
+                    id == WidgetIntents.SHOPPING_LIST -> ListRoute(ListRoute.SHOPPING, focusAdd, dictate)
+                    id > 0 -> ListRoute(id, focusAdd, dictate)
+                    else -> ListsRoute(create = focusAdd)
+                }
             }
 
             else -> null

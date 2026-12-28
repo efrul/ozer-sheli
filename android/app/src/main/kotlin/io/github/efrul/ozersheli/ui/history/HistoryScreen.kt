@@ -4,6 +4,7 @@ package io.github.efrul.ozersheli.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +25,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,6 +33,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
@@ -66,13 +67,13 @@ fun HistoryScreen(
     initiallyOpen: Long? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(initiallyOpen) }
-    var confirmClear by remember { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
     val empty = !state.loading && state.groups.isEmpty()
     Scaffold(
         modifier = modifier,
         topBar = {
             OzerTopBar(title = stringResource(R.string.history_title), onBack = actions.onBack) {
-                if (!empty) {
+                if (state.groups.isNotEmpty()) {
                     ActionIcon(OzerIcons.Share, stringResource(R.string.history_export), actions.onExport)
                     ActionIcon(OzerIcons.Delete, stringResource(R.string.history_clear), { confirmClear = true })
                 }
@@ -146,6 +147,7 @@ private fun HistoryRowItem(
     actions: HistoryActions,
 ) {
     val colors = MaterialTheme.colorScheme
+    val said = stringResource(if (open) R.string.changelog_opened else R.string.changelog_folded)
     Surface(
         onClick = onClick,
         shape = segmentShape(index, count),
@@ -153,7 +155,8 @@ private fun HistoryRowItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = OzerTheme.spacing.screen, vertical = 1.dp)
-            .heightIn(min = 64.dp),
+            .heightIn(min = 64.dp)
+            .semantics { stateDescription = said },
     ) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (open) 4.dp else 12.dp)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -206,7 +209,8 @@ private fun HistoryRowItem(
                 Text(row.time, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             }
             if (open) {
-                Row(
+                // With large letters on a small phone the three do not fit in one line.
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.padding(start = 20.dp),
                 ) {

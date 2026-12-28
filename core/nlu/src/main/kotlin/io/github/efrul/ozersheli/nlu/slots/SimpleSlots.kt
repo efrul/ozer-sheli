@@ -50,6 +50,9 @@ object HebrewBooleans {
 object PhoneNumbers {
     private val allowed = Regex("^[+*]?[\\d\\s()\\-.]+$")
 
+    /** "כוכבית 2700" is "*2700". */
+    private val STAR = SlotWords.key("כוכבית")
+
     private val digitWords: Map<String, Char> = buildMap {
         fun put(digit: Char, vararg words: String) = words.forEach { put(SlotWords.key(it), digit) }
         put('0', "אפס")
@@ -64,11 +67,16 @@ object PhoneNumbers {
         put('9', "תשע", "תשעה")
     }
 
-    /** The number with separators removed ("+972541234567", "0541234567", "*2700"), or null. */
+    /** The number with separators removed ("+972541234567", "0541234567", "*2700"; also "כוכבית 2700"), or null. */
     fun parse(text: String): String? = parseWords(SlotWords.words(text))
 
     internal fun parseWords(words: List<String>): String? {
         if (words.isEmpty()) return null
+        if (words.size > 1 && SlotWords.key(words[0]) == STAR) {
+            val rest = words.drop(1)
+            val digits = rest.joinToString("").takeIf { it.all(Char::isDigit) } ?: spoken(rest) ?: return null
+            return validate("*$digits")
+        }
         val joined = words.joinToString("")
         if (allowed.matches(joined)) return validate(joined)
         spoken(words)?.let { return validate(it) }
@@ -96,6 +104,17 @@ object PhoneNumbers {
         return sb.toString()
     }
 
+    /**
+     * A number that was written in two groups of digits, as speech recognition hears a number said in parts: "2 186",
+     * "35 07". Only such that say no two numbers: after one digit or two a group of three, or one that starts with 0.
+     */
+    internal fun inParts(words: List<String>): String? {
+        if (words.size != 2 || words.any { w -> w.length !in 1..3 || !w.all { it in '0'..'9' } }) return null
+        val (first, last) = words
+        val oneNumber = (first.length < 3 && last.length == 3) || (last.length == 2 && last[0] == '0')
+        return (first + last).takeIf { oneNumber && first[0] != '0' }
+    }
+
     /** Digits said one by one, possibly mixed with digit groups ("אפס חמש ארבע 123 45 67"), or null. */
     private fun spoken(words: List<String>): String? {
         val sb = StringBuilder()
@@ -116,9 +135,16 @@ object PhoneNumbers {
         val digits = joined.filter { it.isDigit() }
         return when {
             joined.startsWith("*") -> if (digits.length in 2..6) "*$digits" else null
+
             joined.startsWith("+") -> if (digits.length in 8..15) "+$digits" else null
+
             joined.startsWith("0") -> if (digits.length in 9..10) digits else null
+
+            // 100, 1201 and 1221, 1-800-….
+            joined.startsWith("12") && digits.length == 4 -> digits
+
             joined.startsWith("1") -> if (digits.length == 3 || digits.length in 7..11) digits else null
+
             else -> if (digits.length in 5..9) digits else null
         }
     }

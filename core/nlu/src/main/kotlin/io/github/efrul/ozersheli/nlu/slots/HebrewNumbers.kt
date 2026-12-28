@@ -75,6 +75,8 @@ object HebrewNumbers {
         put(Kind.POINT, 0.0, "נקודה")
     }
 
+    private val MINUS = SlotWords.key("מינוס")
+
     /** "אלפים" is plural after a construct number (שלושת אלפים); alone it is not a number. */
     private val thousandsPlural = SlotWords.key("אלפים")
     private val percentWords = SlotWords.keys("אחוז", "אחוזים", "אחוזי", "%")
@@ -86,6 +88,7 @@ object HebrewNumbers {
     private val percentAliases: Map<String, Double> = buildMap {
         for (k in SlotWords.keys("מקסימום", "מקסימלי", "מקסימלית", "מקס", "max", "מלא", "מלאה")) put(k, 100.0)
         for (k in SlotWords.keys("חצי")) put(k, 50.0)
+        for (k in SlotWords.keys("מינימום", "מינימלי", "מינימלית", "min")) put(k, 0.0)
     }
 
     /** Positions said as ordinals. From the 11th on, Hebrew says the number ("האחד עשר", "ה-15"). */
@@ -150,6 +153,12 @@ object HebrewNumbers {
 
     /** Parses a percentage: "15%", "15 אחוז", "עשרים אחוזים", or a bare number ("50"). Returns the number (15.0). */
     fun parsePercent(text: String): Double? = parsePercentWords(SlotWords.words(text))
+
+    /** Like [parseWords], and also below zero: "מינוס ארבעים" is -40. */
+    internal fun parseSignedWords(words: List<String>): Double? {
+        val below = words.size > 1 && SlotWords.key(words[0]) == MINUS
+        return if (below) parseWords(words.drop(1))?.let { -it } else parseWords(words)
+    }
 
     internal fun parseWords(words: List<String>): Double? {
         if (words.isEmpty()) return null

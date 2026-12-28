@@ -73,14 +73,24 @@ data class SlotSpec(
     /**
      * The kind of names the value is ([Known]): with names of that kind in [RecognitionContext.known], a reading whose
      * value is one of them ranks above an equal one, and a reading whose value is none of them ranks lower (U64,
-     * docs/nlu/stage1-rules.md §2.3). An [SlotType.APP] slot is [Known.APPS] without saying so.
+     * docs/nlu/stage1-rules.md §2.4). An [SlotType.APP] slot is [Known.APPS] without saying so.
      */
     val known: String? = null,
+    /**
+     * Whether the value must be one of the [known] names: a reading whose value is none of them is none at all, also
+     * when the device does not say which names there are. For a sentence that would take anything ("תפעילו {artist}"),
+     * or with the name next to a free text, without a word that says what it is: "תוסיפו לסידורים לקנות מתנה" is the list
+     * "סידורים" and what goes into it. One name may be new, that of a list before a colon ("לרשימה סידורים: …").
+     */
+    val knownOnly: Boolean = false,
     /**
      * For [SlotType.DATETIME]: the value also says how it was said, [SlotValue.DateTime.dayOnly] and
      * [SlotValue.DateTime.calendar]. For what differs without a time, like an event of a calendar. For [SlotType.TEXT]:
      * the value is every word of it, with the fillers at its edges that a text otherwise goes without ("שלום" of
      * "כשאני אומר שלום בית"). For words that are kept to be said again.
+     * For [SlotType.TIME]: the value also says which other hour it may be, [SlotValue.Time.other]. For an hour that what is
+     * there already tells: a meeting at four that is put off to eight.
+     * For [SlotType.WEEKDAYS]: only days said without a word that repeats them ("כל", "בימי").
      */
     val asSaid: Boolean = false,
     /**
@@ -89,12 +99,27 @@ data class SlotSpec(
      */
     val asked: Boolean = true,
     /**
+     * For an optional [SlotType.TEXT]: whether it says which of several things the tool is about ("ביטול תזכורת"), so that
+     * without it the tool takes another one. When such a tool was only guessed, the words after what it is about are the
+     * value ([Recognizer.readAs]), and a request that does not say what it is about is asked.
+     */
+    val which: Boolean = false,
+    /**
      * Whether the value may be said by a zman ("שעה לפני הזריחה", [Zmanim]). The recognizer sets it itself: for every
      * [SlotType.DATETIME], and for the [SlotType.TIME] of a tool that does its thing once. In one that repeats, today's
      * sunset would be the hour of every day.
      */
     val byZmanim: Boolean = false,
-)
+    /**
+     * For [SlotType.DATETIME]: whether the value is only the day, or a part of it ("מחר בערב"), and never an hour. The
+     * recognizer sets it itself for an [asSaid] slot of a tool that has the hour or another day apart: "מעשר עד אחת |
+     * עשרה" is no day, and "בשני ורביעי" does not start at two.
+     */
+    val dayAlone: Boolean = false,
+) {
+    /** The kind of names the value is ([Known]), or null when any value goes. */
+    val kindOfNames: String? get() = known ?: if (type == SlotType.APP) Known.APPS else null
+}
 
 /** The calendar a day of a month was said by: "כ״ו בטבת" or "5 בינואר". */
 enum class SaidCalendar { HEBREW, GREGORIAN }
@@ -109,6 +134,34 @@ object Known {
 
     /** The names of the places the user saved, besides home and work. */
     const val PLACES = "places"
+
+    /** The names of the people in the contacts. */
+    const val CONTACTS = "contacts"
+
+    /** The names of the bus stops the user asked about before. */
+    const val STOPS = "stops"
+
+    /** The names of the user's lists ("סידורים"). */
+    const val LISTS = "lists"
+
+    /** The titles of the user's notes ("רעיונות"). */
+    const val NOTES = "notes"
+
+    /**
+     * The artists in the music on the phone, and those that its player was seen to have. Not all music is there, so a
+     * name that is none of them says nothing.
+     */
+    const val ARTISTS = "artists"
+
+    /** The names of the synagogues the user saved. */
+    const val SHULS = "shuls"
+
+    /**
+     * Places that are where to go with no other word beside them: a town, a street and a house, a site by its kind. They
+     * are the same on every phone, so the recognizer knows them itself ([RecognitionContext.known] has none). Only a
+     * sentence with no word of its own ("ל{destination}") asks for one: in any other a place may have any name.
+     */
+    const val ADDRESSES = "addresses"
 }
 
 /** One tool as the recognizer sees it. */
@@ -125,6 +178,12 @@ data class IntentSpec(
      * ([Lexicon.overlay]): other packs never see its verbs, rules, fillers or lists. Tools of one pack share it.
      */
     val lexicon: Lexicon = Lexicon(),
+    /** What the tool is called: said alone, a name is a request for it ("ניווט ליעד", docs/nlu/stage1-rules.md §2.8). */
+    val names: List<String> = emptyList(),
+    /** The tool never runs before the user agrees to it, as one that sends a message: it can be one for each person. */
+    val asksFirst: Boolean = false,
+    /** What it changes can be put back later: it may be asked for a while ("לעשרים דקות", "עד שש", §5). */
+    val restorable: Boolean = false,
 )
 
 data class VerbForms(
@@ -257,7 +316,9 @@ sealed interface SlotValue {
     data class Text(val value: String, override val raw: String = value) : SlotValue
     data class Number(val value: Double, override val raw: String) : SlotValue
     data class Duration(val seconds: Long, override val raw: String) : SlotValue
-    data class Time(val time: LocalTime, override val raw: String) : SlotValue
+
+    /** With [SlotSpec.asSaid], [other] is the hour that was as much said: "לשמונה" is 08:00 and 20:00. */
+    data class Time(val time: LocalTime, override val raw: String, val other: LocalTime? = null) : SlotValue
     data class Date(val date: LocalDate, override val raw: String) : SlotValue
 
     /**
@@ -297,6 +358,12 @@ data class Interpretation(
      * docs/nlu/stage1-rules.md §3.2): the assistant says what it understood and asks about the rest.
      */
     val unparsed: List<String> = emptyList(),
+    /**
+     * Words of the request that went nowhere and may make it another one: those that no sentence of any tool has ("סלון"
+     * of "תכבו את האור בסלון", which is not about the torch), "לא", "תבטלו", and what comes after "של". A word that
+     * only this tool has no use for ("אפשר לדעת מה השעה") is none.
+     */
+    val strange: List<String> = emptyList(),
     /** How specific the reading is, when the recognizer knows (the rules engine does). */
     val specificity: Specificity? = null,
     /**
@@ -307,9 +374,20 @@ data class Interpretation(
     /**
      * What goes into a list holds the command of another request: "חלב ותתקשר" of "תוסיף חלב ותתקשר לאמא". A list takes
      * any words, so this reading is as clear as that of one item, and the parts of the request are to be looked for as
-     * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5).
+     * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5). So is a text that starts with one: "ותתקשר
+     * לסבתא" of "תבטל את התזכורת ותתקשר לסבתא", and a message to two people ("לאמא ולאבא").
      */
     val mayBeSeveral: Boolean = false,
+    /**
+     * Words of the request that the sentence does not have, without those that lead into it ("אפשר לדעת מה השעה"): they
+     * may change what is asked ("מה השעה בלונדון").
+     */
+    val leftOut: List<String> = emptyList(),
+    /**
+     * The request is only where to go ([Known.ADDRESSES]): "חיפה", "הרצל 14 חולון", "מחיפה לירושלים". Tools for that are
+     * alike in it, and are what is offered.
+     */
+    val isAddress: Boolean = false,
 )
 
 /**
@@ -325,6 +403,10 @@ data class Specificity(
     val listItems: Int = 0,
     /** All of the tool's sentence was said: no word, letter or value that it must have is missing. */
     val whole: Boolean = false,
+    /** Free texts that start with a word that the template gives: "{text:to_do}". */
+    val headed: Int = 0,
+    /** Those of [headed] that are this word alone, "לצאת". Each is still one of [freeWords]. */
+    val heads: Int = 0,
 ) {
     /** Words the template accounts for itself: as template words or as typed values. */
     val anchored: Int get() = typedSlots + literalWords
@@ -341,8 +423,17 @@ data class Specificity(
             listItems > other.listItems
     }
 
-    /** True when this reading leaves no more words to free text than [other] and accounts for at least as many. */
-    fun covers(other: Specificity): Boolean = freeWords <= other.freeWords && anchored >= other.anchored
+    /**
+     * True when this reading leaves no more words to free text than [other] and accounts for at least as many. Between two
+     * that have a text with a given first word, that word alone is not free: "שעתיים לפני הטיסה לצאת" is an event and what
+     * to do before it, more than an event of the name "טיסה לצאת".
+     */
+    fun covers(other: Specificity): Boolean {
+        val given = headed > 0 && other.headed > 0
+        val free = if (given) freeWords - heads else freeWords
+        val others = if (given) other.freeWords - other.heads else other.freeWords
+        return free <= others && anchored >= other.anchored
+    }
 }
 
 data class RecognitionContext(
@@ -362,7 +453,10 @@ data class RecognitionContext(
     val known: Map<String, InstalledApps> = emptyMap(),
     /** When the zmanim are where the user is, for a request that says a time by one ("לפני השקיעה"); null: not known. */
     val zmanim: Zmanim? = null,
-)
+) {
+    /** The names of [kind] ([Known]) that the device knows, or null when it does not know them. */
+    fun names(kind: String): InstalledApps? = if (kind == Known.APPS) apps.takeUnless { it.isEmpty } else known[kind]
+}
 
 /**
  * The names of the apps installed on the device, their labels and the names people call them by ("וואטסאפ",
@@ -372,12 +466,17 @@ data class RecognitionContext(
  * "מחשבון" alone opens the calculator while "עומר אדם" stays no app (docs/nlu/stage1-rules.md §2.3). Without names it
  * matches nothing. Build it once when the list of apps changes, and pass the same instance with every request.
  */
-class InstalledApps(names: Iterable<String>) {
+open class InstalledApps(names: Iterable<String>) {
     private val keys = HashSet<String>()
     private val skeletons = HashSet<String>()
 
+    /** The names of several words, by their words. */
+    private val several = LinkedHashMap<List<String>, String>()
+
     /** Words in the longest name: no longer span is looked up. */
-    val maxWords: Int
+    open val maxWords: Int get() = longest
+
+    private val longest: Int
 
     init {
         var longest = 0
@@ -385,14 +484,15 @@ class InstalledApps(names: Iterable<String>) {
             val words = wordsOf(name)
             if (words.isEmpty()) continue
             keys += words.joinToString(" ")
+            if (words.size > 1) several.putIfAbsent(words, name.trim())
             skeletonOf(words)?.let { skeletons += it }
             longest = maxOf(longest, words.size)
         }
-        maxWords = longest
+        this.longest = longest
     }
 
     /** True when there are no names: the device's apps are not known. */
-    val isEmpty: Boolean get() = keys.isEmpty()
+    open val isEmpty: Boolean get() = keys.isEmpty()
 
     /**
      * How far [words] (as the tokenizer gives them) are from an installed app's name: 0.0 when they are one exactly,
@@ -400,7 +500,7 @@ class InstalledApps(names: Iterable<String>) {
      * ktiv male and haser; only in names of 5 letters or more, each word at least 4), or null when they name no
      * installed app.
      */
-    fun distance(words: List<String>): Double? {
+    open fun distance(words: List<String>): Double? {
         if (words.isEmpty() || words.size > maxWords) return null
         val keyed = words.map { HebrewNormalizer.key(it) }
         val first = keyed[0]
@@ -409,6 +509,18 @@ class InstalledApps(names: Iterable<String>) {
         val skeleton = skeletonOf(keyed) ?: return null
         if (skeleton in skeletons || bare?.let { skeletonOf(it) } in skeletons) return SKELETON_PENALTY
         return null
+    }
+
+    /**
+     * The name that [words] are but for the first word, which only starts with the same letter: "ממש ירקות" is how the speech
+     * engine heard "ציוד לטיול". Null when there is none, or more than one, and when the first word is a name of its own.
+     */
+    fun near(words: List<String>): String? {
+        val keyed = words.map { HebrewNormalizer.key(it) }
+        val first = keyed.firstOrNull()?.takeIf { it !in keys } ?: return null
+        val rest = keyed.drop(1).takeIf { it.any { word -> word.length >= MIN_SKELETON_WORD } } ?: return null
+        fun isNear(name: List<String>) = name.drop(1) == rest && name[0] != first && name[0][0] == first[0]
+        return several.filterKeys(::isNear).values.distinct().singleOrNull()
     }
 
     companion object {
@@ -451,6 +563,13 @@ enum class Repeat { ONCE, ALWAYS }
  * only read that way: that "תדליק את הפנס בשבע" waits for an hour, or that a "ו" starts another request.
  *
  * [said]: the words of each of [steps], when they are known.
+ *
+ * [leftOut]: words that say when the automation holds, and that no condition says ("מחר" of "כשאמא מתקשרת מחר תדליק את
+ * הפנס"). As with [Interpretation.unparsed], it is not saved as it is: the assistant asks whether to do without them.
+ *
+ * [putBack]: when the trigger is over, what the steps changed goes back to what it was ("ותחזיר כשאני יוצא").
+ *
+ * [askFirst]: the automation asks each time before its steps run ("תשאל אותי אם להדליק את הפנס").
  */
 data class CompoundInterpretation(
     val kind: CompoundKind,
@@ -461,6 +580,9 @@ data class CompoundInterpretation(
     val score: Double,
     val marked: Boolean = false,
     val said: List<String> = emptyList(),
+    val leftOut: List<String> = emptyList(),
+    val putBack: Boolean = false,
+    val askFirst: Boolean = false,
 )
 
 data class NluConfig(
@@ -478,6 +600,8 @@ data class NluConfig(
     val alsoOfferThreshold: Double = 0.02,
     /** When a [Guess] is this sure that the reading that would run is not what was meant, the assistant asks ([doubts]). */
     val askThreshold: Double = 0.90,
+    /** A whole sentence with no free words is not doubted from this score ([isExact]). */
+    val exactThreshold: Double = 0.95,
 ) {
     /**
      * True when [top] can run without asking "did you mean" (docs/nlu/stage1-rules.md §3.2). It must score at least
@@ -536,6 +660,27 @@ data class NluConfig(
         return other + none >= askThreshold
     }
 
+    /**
+     * Whether [guess] is so sure of the tool of [top] that it runs, though the sentence alone was not enough: "אפשר לדעת מה
+     * השעה". Two ways of reading a request that agree are more than each of them. Not when a word that was left out may
+     * make it another request ([Interpretation.strange]): the guess does not see that "מה השעה בלונדון" asks for more.
+     * [asksOnly]: the tool only answers. One that does something must say where its free words come from.
+     */
+    fun agrees(top: Interpretation, guess: Guess?, asksOnly: Boolean): Boolean {
+        val sure = guess?.tools?.firstOrNull()?.takeIf { it.toolId == top.toolId } ?: return false
+        if (sure.probability < askThreshold || top.score < suggestThreshold) return false
+        if (top.unparsed.isNotEmpty() || top.strange.isNotEmpty()) return false
+        val specificity = top.specificity ?: return asksOnly
+        return asksOnly || specificity.whole || specificity.freeWords == 0
+    }
+
+    /**
+     * Whether [reading] is a whole sentence of its tool, word for word, with no free words: "מה חדש בוואטסאפ" is the
+     * messages, whatever the words remind the guess of. It is not doubted ([doubts]).
+     */
+    fun isExact(reading: Interpretation): Boolean = reading.score >= exactThreshold && reading.leftOut.isEmpty() &&
+        reading.specificity?.let { it.whole && it.freeWords == 0 } == true
+
     companion object {
         /** How many tools are offered together. */
         const val MAX_OFFERS = 3
@@ -552,10 +697,15 @@ interface Recognizer {
     /**
      * [text] as a request for [toolId], a tool that was guessed ([ToolGuesser]) and whose sentences do not read it: the
      * values it says in words of their own kind, wherever they stand (a time, a number, an item of a list), and in
-     * [Interpretation.missing] what is left to ask for. A text, a contact or a place is not looked for. The score is 0:
-     * no sentence was matched. Null when the tool is not known.
+     * [Interpretation.missing] what is left to ask for. A text, a contact or a place is where [guesser] finds it
+     * ([ToolGuesser.locate]). The score is 0: no sentence was matched. Null when the tool is not known.
      */
-    fun readAs(toolId: String, text: String, context: RecognitionContext): Interpretation? = null
+    fun readAs(
+        toolId: String,
+        text: String,
+        context: RecognitionContext,
+        guesser: ToolGuesser? = null,
+    ): Interpretation? = null
 }
 
 /**
@@ -564,7 +714,20 @@ interface Recognizer {
  */
 fun interface ToolGuesser {
     fun guess(text: String): Guess
+
+    /**
+     * Where [words], a request for [toolId], say its value of [type], a free text or a name: at most [most] words, and none
+     * of [taken], which say other values. Null when it says none, and when the guesser does not know.
+     */
+    fun locate(toolId: String, type: SlotType, words: List<String>, taken: Set<Int>, most: Int): ValueSpan? = null
 }
+
+/**
+ * The [words] of a request that say a value.
+ *
+ * @property afterLetter whether the value starts after the first letter of the first word: "סבתא" of "לסבתא".
+ */
+data class ValueSpan(val words: IntRange, val afterLetter: Boolean)
 
 /**
  * What a [ToolGuesser] makes of a request.

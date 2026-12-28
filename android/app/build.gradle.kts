@@ -138,6 +138,9 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxHeapSize = "2g"
+                // A view model that a test makes by itself is never cleared: it goes on waiting for the settings, whose
+                // store is static, and keeps its whole graph (about 30 MB). A new JVM for every 60 classes frees them.
+                it.setForkEvery(60)
                 it.systemProperty("user.timezone", "Asia/Jerusalem")
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 // A dialog gets the size it asks for, as on a phone. Without this Robolectric gives it the whole width
@@ -175,6 +178,7 @@ roborazzi {
  * not at every start of the app (ADR-0022):
  *   skills/<id>/pack.yaml, skills/categories.yaml → assets/packs/<id>/pack.json, assets/packs/categories.json
  *   nlu-data/he/<name>.yaml                       → assets/nlu/he/<name>.json
+ *   nlu-data/benchmark/he                         → assets/nlu/check.tsv
  */
 @CacheableTask
 abstract class PrepareOzerAssetsTask : DefaultTask() {
@@ -192,6 +196,9 @@ abstract class PrepareOzerAssetsTask : DefaultTask() {
     @get:Internal
     abstract val lexiconDir: DirectoryProperty
 
+    @get:Internal
+    abstract val benchmarkDir: DirectoryProperty
+
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
@@ -207,7 +214,7 @@ abstract class PrepareOzerAssetsTask : DefaultTask() {
         processes.javaexec {
             classpath = tool
             mainClass.set("io.github.efrul.ozersheli.cli.PrepareAssets")
-            args(skillsDir.get(), lexiconDir.get(), outputDir.get())
+            args(skillsDir.get(), lexiconDir.get(), benchmarkDir.get(), outputDir.get())
         }
     }
 }
@@ -230,9 +237,11 @@ val prepareOzerAssets = tasks.register<PrepareOzerAssetsTask>("prepareOzerAssets
     val root = rootProject.layout.projectDirectory
     skillsDir.set(root.dir("skills"))
     lexiconDir.set(root.dir("nlu-data/he"))
+    benchmarkDir.set(root.dir("nlu-data/benchmark/he"))
     sources.from(
         root.dir("skills").asFileTree.matching { include("categories.yaml", "*/pack.yaml") },
         root.dir("nlu-data/he").asFileTree.matching { include("*.yaml") },
+        root.dir("nlu-data/benchmark/he").asFileTree.matching { include("*.jsonl") },
     )
     tool.from(assetToolClasspath)
 }
@@ -312,6 +321,10 @@ androidComponents {
 
 dependencies {
     implementation(project(":core:builtins")) // pure builtins; brings core:engine, core:skills and core:nlu
+    implementation(project(":core:zim")) // Wikipedia from a file on the phone (ADR-0023)
+    // The native code of zstd for Android is in the .aar; the .jar, for the tests, has that of computers.
+    implementation(libs.zstd.jni) { artifact { type = "aar" } }
+    testRuntimeOnly(libs.zstd.jni)
     implementation(project(":android:designsystem"))
     implementation(project(":android:data"))
     implementation(project(":android:widgets"))
@@ -330,6 +343,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
+    testImplementation(testFixtures(project(":core:zim")))
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)

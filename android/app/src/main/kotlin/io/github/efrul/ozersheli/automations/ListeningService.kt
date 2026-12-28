@@ -15,6 +15,7 @@ import androidx.core.app.ServiceCompat
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.DeviceEvents
+import io.github.efrul.ozersheli.builtins.PhoneEvents
 import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 
 /**
@@ -78,9 +79,16 @@ class ListeningService : Service() {
         /** What each watch is called in the notification, in the order it lists them. */
         private val WATCH_NAMES = linkedMapOf(
             DeviceEvents.BATTERY_LOW to R.string.listening_battery,
+            DeviceEvents.BATTERY_HIGH to R.string.listening_battery,
             DeviceEvents.POWER to R.string.listening_power,
             DeviceEvents.HEADPHONES to R.string.listening_headphones,
             DeviceEvents.WIFI to R.string.listening_wifi,
+            DeviceEvents.INTERNET to R.string.listening_internet,
+            PhoneEvents.SCREEN to R.string.listening_screen,
+            PhoneEvents.MODE to R.string.listening_mode,
+            PhoneEvents.MUSIC to R.string.listening_music,
+            PhoneEvents.INSTALLS to R.string.listening_installs,
+            PhoneEvents.APP to R.string.listening_app,
         )
 
         /** Starts the service listening for [watches] (`watch` of [DeviceEvents]). */
@@ -90,7 +98,7 @@ class ListeningService : Service() {
 
         /** The service's notification: what it listens for ("סוללה · וויפי"); a tap opens the app. */
         fun notification(context: Context, watches: Collection<String>): Notification {
-            val names = WATCH_NAMES.filterKeys { it in watches }.values.map(context::getString)
+            val names = WATCH_NAMES.filterKeys { it in watches }.values.distinct().map(context::getString)
             val text = names.joinToString(" · ").ifEmpty { context.getString(R.string.listening_any) }
             val open = PendingIntent.getActivity(
                 context,

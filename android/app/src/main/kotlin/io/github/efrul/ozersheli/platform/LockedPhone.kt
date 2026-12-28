@@ -33,30 +33,61 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
          */
         val PRIVATE: Set<String> = setOf(
             "notes.search",
+            "notes.read",
             "notes.append",
             "notes.delete",
             "reminders.list",
             "reminders.complete",
+            "reminders.move",
             "reminders.snooze",
+            "lists.all",
+            "lists.has",
+            // Deleting, as of a note.
+            "lists.change",
             "lists.show",
+            // Deleting, as of a note, and it tells what is written there.
+            "events.change",
             "calendar.events",
+            // Changing and deleting, as of a note; the times themselves are on the synagogue's door.
+            "minyanim.change",
+            "minyanim.remove",
             "calllog.last",
             "calllog.find",
             "contacts.number",
+            "contacts.numbers",
+            "contacts.address",
+            "contacts.who",
+            "contacts.mail",
+            "contacts.whatsapp",
             // It says a number, like contacts.number, and not only through the call log it reads.
             "contacts.show",
             "notifications.read",
             "notifications.reply",
+            "notifications.latest",
+            "notifications.clear",
+            // Asked by hand, "אם מחכה הודעה מאמא תרטיט" says who wrote, and "אם אני בפגישה" what is in the calendar.
+            "condition.alert",
+            "condition.event",
+            // Asked for by hand it says what came; an automation that reads aloud runs also with the phone locked.
+            "notifications.aloud",
             "sms.send",
             "screen.read",
+            "clipboard.read",
+            "media.latest",
             "screen.capture",
             "history.last",
+            // Which apps are used, and for how long.
+            "usage.time",
             "automations.list",
             // They do whatever they were built to, reading and sending too. Resuming asks on the tile as well.
             "automations.run",
             "automations.resume",
+            "automations.delete",
             "macro.run",
             "intent.send",
+            // The names of people, and what was asked last.
+            "hearing.list",
+            "hearing.forget",
         )
     }
 }

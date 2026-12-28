@@ -16,6 +16,7 @@ import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.platform.AndroidNotifications
+import io.github.efrul.ozersheli.platform.MediaAccess
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.PhoneSongs
 import io.github.efrul.ozersheli.stt.SpeechError
@@ -35,6 +36,9 @@ enum class ResultAction(
 ) {
     UNDO(R.string.action_undo, OzerIcons.Undo, back = true),
     EDIT(R.string.action_edit, OzerIcons.Edit),
+
+    /** The automation that waits to be saved, in the editor (docs/design/screens.md §7, "מהקול"). */
+    EDIT_AUTOMATION(R.string.action_edit, OzerIcons.Edit),
     OPEN(R.string.action_open, OzerIcons.OpenInNew),
     CANCEL(R.string.action_cancel, OzerIcons.Close, back = true),
     CONFIRM(R.string.action_confirm, OzerIcons.Check, primary = true),
@@ -46,6 +50,9 @@ enum class ResultAction(
     TYPE_INSTEAD(R.string.action_type_instead, OzerIcons.Keyboard),
     LISTEN_AGAIN(R.string.action_listen_again, OzerIcons.Mic, primary = true),
     SPEECH_SETTINGS(R.string.action_speech_settings, OzerIcons.Settings),
+
+    /** An automation of a place that was not saved ([Failures.isUnknownPlace]): the settings of the places. */
+    PLACES(R.string.action_places, OzerIcons.Place, primary = true),
     GRANT_MIC(R.string.action_grant_mic, OzerIcons.Mic, primary = true),
     GRANT_CONTACTS(
         R.string.action_grant_contacts,
@@ -78,6 +85,22 @@ enum class ResultAction(
         permission = Manifest.permission.CALL_PHONE,
     ),
 
+    /** "לסיים את השיחה". In the same group of permissions as [GRANT_PHONE]: with it Android asks nothing more. */
+    GRANT_END_CALL(
+        R.string.action_grant_end_call,
+        OzerIcons.Call,
+        primary = true,
+        permission = Manifest.permission.ANSWER_PHONE_CALLS,
+    ),
+
+    /** Automations that wait for a call ("כשאמא מתקשרת"). */
+    GRANT_PHONE_STATE(
+        R.string.action_grant_phone_state,
+        OzerIcons.Call,
+        primary = true,
+        permission = Manifest.permission.READ_PHONE_STATE,
+    ),
+
     /**
      * Automations and conditions that see Bluetooth devices ("כשאני נכנס לאוטו"), from Android 12. Before it the
      * permission is only a name, and nothing asks for it ([io.github.efrul.ozersheli.platform.CapabilityChecker]).
@@ -90,8 +113,15 @@ enum class ResultAction(
         permission = Manifest.permission.BLUETOOTH_CONNECT,
     ),
 
-    /** The music files of the phone, for a player that shows nobody what it has ([PhoneSongs]). */
-    GRANT_MUSIC(R.string.action_grant_music, OzerIcons.Music, primary = true, permission = PhoneSongs.ACCESS),
+    /**
+     * The sound files of the phone, for a player that shows nobody what it has ([PhoneSongs]) and for its recordings.
+     * Until Android 12 it is all the files, the photos too.
+     */
+    GRANT_MUSIC(R.string.action_grant_files, OzerIcons.Music, primary = true, permission = PhoneSongs.ACCESS),
+
+    /** The photos and the videos of the phone, for the newest one ([MediaAccess]). */
+    GRANT_PHOTOS(R.string.action_grant_photos, OzerIcons.Camera, primary = true, permission = MediaAccess.PHOTOS),
+    GRANT_VIDEOS(R.string.action_grant_videos, OzerIcons.Camera, primary = true, permission = MediaAccess.VIDEOS),
 
     /**
      * The name of a Wi-Fi network in the background, after precise location. From Android 11 the request opens the
@@ -114,6 +144,14 @@ enum class ResultAction(
         permission = AndroidNotifications.ACCESS,
     ),
 
+    /** Which app is in front ("כשאני פותח את וייז"): a special access too. */
+    USAGE_ACCESS(
+        R.string.action_grant_usage,
+        OzerIcons.Settings,
+        primary = true,
+        permission = Manifest.permission.PACKAGE_USAGE_STATS,
+    ),
+
     /** The request waits for the phone to be unlocked ([PrivacyGate.LOCKED]), and runs once it is. */
     UNLOCK(R.string.action_unlock, OzerIcons.LockOpen, primary = true),
 
@@ -124,7 +162,7 @@ enum class ResultAction(
 
     companion object {
         private val SENDS = setOf("sms.compose", "sms.send", "map.send", "notifications.reply")
-        private val DELETES = setOf("notes.delete")
+        private val DELETES = setOf("notes.delete", "automations.delete", "minyan.remove", "lists.delete")
 
         /** The button that lets the tool [toolId] go on, saying what will happen when that is known. */
         fun confirming(toolId: String?): ResultAction = when (toolId) {
@@ -197,12 +235,16 @@ data class ResultUi(
     /** Confirmation token for [ResultAction.CONFIRM]. */
     val token: String? = null,
     val toolId: String? = null,
+    /** Where what was done lives in the app: what "פתח" opens. */
+    val place: AnswerPlace? = null,
     /** Simple actions close the overlay by themselves after a few seconds (docs/design/screens.md §3). */
     val autoClose: Boolean = false,
     /** The engine asked a question; the next request answers it. */
     val awaitingAnswer: Boolean = false,
     /** The request can be opened in the keyboard, to be fixed and sent again (the design review, D22). */
     val editable: Boolean = false,
+    /** Something was done before the rest failed: all of it is not simply done again. */
+    val partly: Boolean = false,
 ) {
     /**
      * The assistant asked something that can be answered by voice: a question, a confirmation ("כן"), or a choice
@@ -247,7 +289,11 @@ private const val READING_PER_CHAR_MS = 100L
  * other part, and not one block of text. An answer of one sentence is one part.
  */
 object AnswerParts {
-    private val SENTENCE_END = Regex("(?<=[.!?])\\s+")
+    /** How an action begins to say that there was nothing to do. */
+    val NOTHING_DONE = listOf("אין ", "לא ", "עוד אין ", "עוד לא ", "כבר יש ")
+
+    /** The dot of an initial ("א. ב. יהושע") ends no sentence. */
+    private val SENTENCE_END = Regex("""(?<=[.!?])(?<!(?:^|[\s.(])\p{L}\.)\s+""")
 
     fun of(text: String): List<String> {
         val parts = text.split('\n').flatMap { it.split(SENTENCE_END) }.map { it.trim() }.filter { it.isNotEmpty() }
@@ -300,8 +346,9 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         val told = ask?.let { say.removeSuffix(it).trimEnd() } ?: say
         val words = if (agenda == null || agenda.isEmpty) told else told.replace(agenda.told, "").trim()
         val parts = AnswerParts.of(words)
-        // An action that asks which one was meant ("לאיזה נועם?") did nothing yet.
-        val done = card?.done == true && rows.isEmpty() && !parts.first().endsWith("?")
+        // An action that asks which one was meant ("לאיזה נועם?") did nothing yet, and "אין טיימר פעיל" did nothing.
+        val done = card?.done == true && rows.isEmpty() && !parts.first().endsWith("?") &&
+            AnswerParts.NOTHING_DONE.none { parts.first().startsWith(it) }
         val times = if (!done && rows.isEmpty() && agenda == null) {
             parts.singleOrNull()?.let(TimesInText::of)
         } else {
@@ -334,6 +381,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             chips = followUps.map { it.toChip() },
             editable = card?.toolId != null,
             toolId = card?.toolId,
+            place = AnswerPlace.of(card?.toolId, card?.data.orEmpty()),
             // "לאיזה נועם?" is answered by a tap on a row, or by its name.
             awaitingAnswer = asksWhich,
         ).closingWhenRead()
@@ -345,7 +393,11 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         title = summary.removeSuffix(CONFIRM_QUESTION).trimEnd(),
         body = card?.body?.takeUnless { summary.contains(it) },
         outgoing = Outgoing.of(card),
-        actions = listOf(ResultAction.CANCEL, ResultAction.confirming(card?.toolId)),
+        actions = listOfNotNull(
+            ResultAction.CANCEL,
+            ResultAction.EDIT_AUTOMATION.takeIf { saves },
+            ResultAction.confirming(card?.toolId),
+        ),
         token = token,
         editable = true,
         toolId = card?.toolId,
@@ -387,14 +439,22 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             title = parts.first(),
             lines = parts.drop(1),
             // A request that failed for want of a permission offers it, and runs again once it is granted; retrying
-            // alone would fail the same way.
-            actions = listOf(
+            // alone would fail the same way. What was done before it failed is taken back first, and when it cannot be, as
+            // a message that went, the request is opened to leave that out.
+            actions = listOfNotNull(
+                ResultAction.UNDO.takeIf { undoable },
                 when {
                     locked -> ResultAction.UNLOCK
+
                     Failures.isInTheWords(reason) -> ResultAction.EDIT
-                    else -> ResultAction.granting(MissingAccess.permission(reason)) ?: ResultAction.RETRY
+
+                    Failures.isUnknownPlace(reason) -> ResultAction.PLACES
+
+                    else -> ResultAction.granting(MissingAccess.permission(reason))
+                        ?: ResultAction.RETRY.takeIf { done == null || undoable } ?: ResultAction.EDIT
                 },
             ),
+            partly = done != null || undoable,
             editable = true,
         )
     }

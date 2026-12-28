@@ -147,6 +147,13 @@ object Alerts {
         NotificationManagerCompat.from(context).cancel(key, ID)
     }
 
+    /** Closes the alerts whose key starts with one of [kinds]: after a restore, the ids in them are of other rows. */
+    fun closeOf(context: Context, vararg kinds: String) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.activeNotifications.mapNotNull { it.tag }.filter { key -> kinds.any(key::startsWith) }
+            .forEach { close(context, it) }
+    }
+
     /** The alert [key]'s notification is gone already: its screen closes too. */
     internal fun gone(key: String) {
         closing.tryEmit(key)

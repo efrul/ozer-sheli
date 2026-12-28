@@ -2,12 +2,18 @@ package io.github.efrul.ozersheli.cli
 
 import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.nlu.InstalledApps
+import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.NluConfig
+import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.nlu.SlotSpec
+import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.learned.LearnedTools
 import io.github.efrul.ozersheli.nlu.learned.LearningLine
 import io.github.efrul.ozersheli.nlu.learned.ToolNet
+import io.github.efrul.ozersheli.nlu.learned.ValueLine
+import io.github.efrul.ozersheli.nlu.learned.ValueNet
 import io.github.efrul.ozersheli.skills.CategoriesLoader
 import io.github.efrul.ozersheli.skills.CategoryTree
 import io.github.efrul.ozersheli.skills.InstalledPack
@@ -16,10 +22,12 @@ import io.github.efrul.ozersheli.skills.KnownName
 import io.github.efrul.ozersheli.skills.LoadedPack
 import io.github.efrul.ozersheli.skills.PackLoader
 import io.github.efrul.ozersheli.skills.PackSource
+import io.github.efrul.ozersheli.skills.PackTester
 import io.github.efrul.ozersheli.skills.ParsedCategories
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import io.github.efrul.ozersheli.skills.isAskedFor
 import io.github.efrul.ozersheli.skills.learningLines
+import io.github.efrul.ozersheli.skills.valueLines
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.InvalidPathException
@@ -198,16 +206,54 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
      * What the learned layer learns from (docs/nlu/learned-layer.md §3): the packs of [registry], and `--phrasings`, or
      * `nlu-data/phrasings`.
      */
-    fun learningLines(registry: SkillRegistry): List<LearningLine> {
-        val phrasings = args.value("phrasings")?.let(workspace::path) ?: workspace.defaultPath(Workspace.PHRASINGS)
-        return registry.learningLines() + Phrasings.load(phrasings) { registry.tool(it)?.isAskedFor == true }
+    fun learningLines(registry: SkillRegistry): List<LearningLine> =
+        registry.learningLines() + Phrasings.load(phrasings) {
+            registry.tool(it)?.isAskedFor == true
+        }
+
+    /** The same for where the free text of a request is (docs/nlu/learned-layer.md §5). */
+    fun valueLines(registry: SkillRegistry): List<ValueLine> {
+        val slots = registry.intentSpecs().associate { it.toolId to it.slots }
+        val marked = registry.valueLines() + Phrasings.values(phrasings, slots::get)
+        return marked + readValues(registry, slots, marked.mapTo(HashSet()) { it.text })
     }
+
+    /** Of the requests without marks, those that the rules read as their tool: with the free text that they read. */
+    private fun readValues(
+        registry: SkillRegistry,
+        slots: Map<String, Map<String, SlotSpec>>,
+        marked: Set<String>,
+    ): List<ValueLine> {
+        val recognizer = recognizer(registry, NluConfig())
+        val context = RecognitionContext(PackTester.DEFAULT_NOW, kinds = setOf(IntentKind.ACTION, IntentKind.QUERY))
+        val lines = Phrasings.load(phrasings) { it in slots }
+            .filter { it.text !in marked && ValueLine.slots(slots[it.tool].orEmpty()).isNotEmpty() }
+        return lines.parallelStream().map { line ->
+            val tool = line.tool
+            val read = recognizer.recognize(line.text, context).maxByOrNull { it.score }
+                ?.takeIf { it.toolId == tool && it.score >= SURELY_READ && it.unparsed.isEmpty() }
+                ?: return@map emptyList<ValueLine>()
+            val said = read.params.mapValues { (_, value) ->
+                when (value) {
+                    is SlotValue.Text -> value.value
+                    is SlotValue.Entity -> value.raw
+                    else -> null
+                }
+            }
+            valueLines(line.text, tool, slots.getValue(tool), said).filter { it.value != null }
+        }.toList().flatten()
+    }
+
+    private val phrasings: Path
+        get() = args.value("phrasings")?.let(workspace::path) ?: workspace.defaultPath(Workspace.PHRASINGS)
 
     /**
      * The learned layer that `ozer learn` wrote to the folder `--learned`; null without that option. Throws [CliFailure]
      * when it cannot be read.
      */
-    fun learned(): LearnedTools? = learnedFile(LearnCommand.NET, ToolNet::read)?.let(::LearnedTools)
+    fun learned(): LearnedTools? = learnedFile(LearnCommand.NET, ToolNet::read)?.let {
+        LearnedTools(it, values = learnedFile(LearnCommand.VALUES, ValueNet::read))
+    }
 
     /** The network of [learned], and the requests that a phone learns an added tool against. */
     fun network(): Pair<ToolNet, List<LearningLine>>? {
@@ -223,6 +269,11 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
         } catch (e: IOException) {
             throw CliFailure("cannot read ${workspace.display(file)}: ${e.message}. Run ozer learn")
         }
+    }
+
+    private companion object {
+        /** What the rules read with this score is right nearly always. */
+        const val SURELY_READ = 0.85
     }
 
     /** The recognizer for [registry]'s tools. Throws [CliFailure] when none is available. */

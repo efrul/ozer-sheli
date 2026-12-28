@@ -24,8 +24,10 @@ class DeviceConditionsTest {
         var headphones: Read<Boolean> = Read.Value(false)
         var bluetooth: Read<List<BluetoothDevice>> = Read.Value(emptyList())
         var wifiConnected: Read<Boolean> = Read.Value(false)
+        var internet: Read<Boolean> = Read.Value(false)
         var wifiNetwork: Read<String?> = Read.Value(null)
         var ringer: Read<String> = Read.Value("normal")
+        var states: Set<String> = emptySet()
         var reads = 0
 
         override suspend fun battery() = battery.also { reads++ }
@@ -36,9 +38,13 @@ class DeviceConditionsTest {
 
         override suspend fun wifiConnected() = wifiConnected.also { reads++ }
 
+        override suspend fun internet() = internet.also { reads++ }
+
         override suspend fun wifiNetwork() = wifiNetwork.also { reads++ }
 
         override suspend fun ringer() = ringer.also { reads++ }
+
+        override suspend fun phone(state: String) = Read.Value(state in states).also { reads++ }
     }
 
     private val phone = Phone()
@@ -108,6 +114,8 @@ class DeviceConditionsTest {
         phone.battery = Read.Value(Battery(100, charging = true))
         assertEquals(true, check("condition.charging").value())
         assertEquals(false, check("condition.battery.below", "percent" to 99).value())
+        assertEquals(true, check("condition.battery.above", "percent" to 80).value())
+        assertEquals("כשהסוללה מעל 50%", check("condition.battery.above").data["text"])
     }
 
     @Test
@@ -175,25 +183,47 @@ class DeviceConditionsTest {
     }
 
     @Test
+    fun `what the phone is doing`() = runTest {
+        phone.states = setOf("call", "screen_on")
+        assertEquals(true, check("condition.phone", "state" to "call").value())
+        assertEquals(false, check("condition.phone", "state" to "locked").value())
+        assertEquals(mapOf("text" to "בזמן שיחה"), dryRun("condition.phone", "state" to "call").data)
+        assertFalse(dryRun("condition.phone", "state" to "asleep").ok)
+        assertFalse(dryRun("condition.phone").ok)
+    }
+
+    @Test
+    fun `the internet is there or not, over any network`() = runTest {
+        assertEquals(mapOf("text" to "כשיש אינטרנט"), dryRun("condition.internet").data)
+        assertEquals(false, check("condition.internet").value())
+        phone.internet = Read.Value(true)
+        assertEquals(true, check("condition.internet").value())
+    }
+
+    @Test
     fun `NONE says nothing, and the device conditions are in the catalog, not pure, with automations`() = runTest {
         assertEquals(Read.Unknown("no phone"), DeviceState.NONE.battery())
         assertEquals(
             setOf(
                 "condition.battery.below",
+                "condition.battery.above",
                 "condition.charging",
                 "condition.headphones",
                 "condition.bluetooth",
                 "condition.wifi",
+                "condition.internet",
                 "condition.ringer",
+                "condition.phone",
             ),
             DeviceConditions.ids,
         )
         val pure = PureBuiltins.all().map { it.id }.toSet()
+        val since6 = setOf("condition.phone", "condition.internet", "condition.battery.above")
         for (id in DeviceConditions.ids) {
             val spec = PureBuiltins.catalog.getValue(id)
             assertFalse(spec.pure, id)
             assertFalse(id in pure, id)
-            assertEquals("0.4", spec.since, id)
+            assertEquals(if (id in since6) "0.6" else "0.4", spec.since, id)
         }
         assertEquals(
             setOf("android.permission.BLUETOOTH_CONNECT"),

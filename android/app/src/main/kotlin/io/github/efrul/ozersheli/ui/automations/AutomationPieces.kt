@@ -6,18 +6,21 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.iconOf
+import io.github.efrul.ozersheli.assist.words
 import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.ConditionNode
+import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.engine.Template
 import io.github.efrul.ozersheli.executors.IntentSend
+import io.github.efrul.ozersheli.executors.hebrewPrefix
 import io.github.efrul.ozersheli.platform.Access
 import io.github.efrul.ozersheli.platform.PhoneSetting
 import io.github.efrul.ozersheli.ui.places.icon
@@ -50,8 +53,18 @@ class SavedPieces(
  * values ("בהירות: 30"), to be confirmed; on a list of what will happen it reads as something to do ("בהירות 30%"). A
  * tool without words here, of an added pack for one, keeps the engine's.
  */
-class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
-    constructor(context: Context) : this({ id, args -> context.getString(id, *args) })
+class AutomationPieces(
+    /** What is said of going to a saved place, by its id; null for one that is not known here. */
+    private val placeTo: (String) -> String? = { Places.ALL[it]?.to },
+    private val string: (Int, Array<out Any>) -> String,
+) {
+    constructor(context: Context) : this(string = { id, args -> context.getString(id, *args) })
+
+    /** With the places that the user added, as they are [now][places]. */
+    constructor(context: Context, places: () -> List<SavedPlace>) : this(
+        { id -> places().firstOrNull { it.id == id }?.words?.to ?: Places.ALL[id]?.to },
+        { id, args -> context.getString(id, *args) },
+    )
 
     /** A step, [said] being how the engine says it. */
     fun step(step: PlanStep, said: String?): Piece = Piece(
@@ -115,6 +128,52 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
         return when (step.call) {
             "torch.set" -> switched(args.text("state"), string(R.string.automation_torch))
 
+            "steps.wait" -> args.seconds("duration").takeIf { it > 0 }
+                ?.let { string(R.string.automation_wait, HebrewText.duration(it.toLong())) }
+                ?: (args["until"] as? JsonObject)?.text(SAID)?.let { string(R.string.automation_wait_until, it) }
+
+            "steps.restore" -> string(R.string.pick_restore)
+
+            "speech.say" -> args.plain("text")?.let { string(R.string.automation_speak, it) }
+
+            "notify.show" -> args.plain("text")?.let { string(R.string.automation_alert, it) }
+
+            "clipboard.copy" -> args.plain("text")?.let { string(R.string.automation_copy, it) }
+
+            "phone.vibrate" -> string(R.string.automation_buzz)
+
+            "notifications.aloud" -> string(R.string.automation_aloud)
+
+            "screen.off" -> string(R.string.automation_screen_off)
+
+            "media.control" -> when (args.text("command")) {
+                "pause" -> string(R.string.automation_player_pause)
+                "next" -> string(R.string.automation_player_next)
+                "play" -> string(R.string.automation_player_play)
+                else -> null
+            }
+
+            "timer.set" -> args.seconds("duration").takeIf { it > 0 && args.plain("label") == null }
+                ?.let { string(R.string.automation_timer, HebrewText.duration(it.toLong())) }
+
+            "phone.call" -> if ("contact" !in args) {
+                string(R.string.automation_call_open)
+            } else {
+                args["contact"].written()?.takeIf { args.size == 1 }
+                    ?.let { string(R.string.automation_call, hebrewPrefix("ל", it)) }
+            }
+
+            "rotation.set" -> switched(args.text("state"), string(R.string.automation_rotation))
+
+            "screen.timeout" -> args.seconds("duration").takeIf { it > 0 }
+                ?.let { string(R.string.automation_timeout, HebrewText.duration(it.toLong())) }
+
+            "torch.toggle" -> string(R.string.automation_switch_over, string(R.string.automation_torch))
+
+            "setting.toggle" -> SETTINGS[args.text("setting")]?.let { (name, _) ->
+                string(R.string.automation_switch_over, string(name))
+            }
+
             "setting.switch" -> SETTINGS[args.text("setting")]?.let { (name, _) ->
                 switched(args.text("state"), string(name))
             }
@@ -145,7 +204,31 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
             "reminders.create" -> reminder(args)
 
-            AppSteps.OPEN -> args.plain("app")?.let { string(R.string.automation_open, it) }
+            "notes.create" -> if ("text" !in args) {
+                string(R.string.automation_note_open)
+            } else {
+                args["text"].written()?.let { string(R.string.automation_note, it) }
+            }
+
+            "music.play" -> when {
+                "query" !in args -> string(R.string.automation_music_open).takeIf { args.isEmpty() }
+                "kind" in args || "order" in args || "mix" in args -> null
+                else -> args["query"].written()?.let { string(R.string.automation_music, it) }
+            }
+
+            "navigate.to" -> if (DESTINATION !in args) {
+                string(R.string.automation_navigate_open)
+            } else {
+                args[DESTINATION].written()?.let { string(R.string.automation_navigate, hebrewPrefix("ל", it)) }
+            }
+
+            "navigate.home" -> args.text("place")?.let(placeTo)?.let { string(R.string.automation_navigate, it) }
+
+            "sms.compose" -> message(R.string.automation_sms, args)
+
+            "whatsapp.send" -> message(R.string.automation_whatsapp, args)
+
+            AppSteps.OPEN, AppSteps.START -> args.plain("app")?.let { string(R.string.automation_open, it) }
 
             AppSteps.SETTING -> when (val setting = setting(args)) {
                 null -> null
@@ -174,13 +257,30 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
     /** A reminder when the automation runs, or a while after it. One of a date of its own keeps the engine's words. */
     private fun reminder(args: Map<String, JsonElement>): String? {
-        val text = args.text("text") ?: return null
         val time = args["when"]
         val later = (time as? JsonObject)?.text(SAID)
+        if ("text" !in args) {
+            val whenRun = time == null || args.text("when") == NOW
+            return if (later == null && whenRun) string(R.string.automation_reminder_open) else null
+        }
+        val text = args["text"].written() ?: return null
         return when {
             later != null -> string(R.string.automation_reminder_later, later, text)
             time == null || args.text("when") == NOW -> string(R.string.automation_reminder, text)
             else -> null
+        }
+    }
+
+    private fun message(@StringRes how: Int, args: Map<String, JsonElement>): String? {
+        val name = if (args.text("app") == "whatsapp") R.string.automation_whatsapp else how
+        // What was left to be asked about is not said, and the rest is: "הודעה לאמא".
+        val to = if ("contact" in args) hebrewPrefix("ל", args["contact"].written() ?: return null) else ""
+        val text = if ("text" in args) args["text"].written() ?: return null else ""
+        val all = string(name, to, text)
+        return when {
+            text.isEmpty() -> all.substringBeforeLast(':').trim()
+            to.isEmpty() -> all.replaceFirst(" :", ":")
+            else -> all
         }
     }
 
@@ -194,6 +294,7 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
         /** The times of a plan that are of the moment it runs (docs/skills-system/plan-ir.md §3). */
         private const val NOW = "{now}"
+        private const val DESTINATION = "destination"
         private const val SAID = "said"
         private const val FULL = 100
 
@@ -219,8 +320,13 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
         private const val THEN = ", ואז "
 
         /** The steps of [automation] as they were said when it was saved. */
-        fun said(automation: SavedAutomation): List<String> =
-            automation.thenText?.split(THEN)?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+        fun said(automation: SavedAutomation): List<String> = automation.thenText?.let(::parted).orEmpty()
+
+        /** [steps] in one sentence, as the engine joins them; [parted] is the way back. */
+        fun joined(steps: List<String>): String = steps.joinToString(THEN)
+
+        /** The steps that [text] says one after another. */
+        fun parted(text: String): List<String> = text.split(THEN).map { it.trim() }.filter { it.isNotEmpty() }
 
         /**
          * When [automation] fires, as a list says it: "כשמחברים אוזניות" for the "בכל פעם שמחברים אוזניות" that was
@@ -259,6 +365,12 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
             "trigger.charging", "trigger.charged" -> OzerIcons.Charging
 
+            "trigger.minyan" -> OzerIcons.Synagogue
+
+            "trigger.every", "trigger.every.days" -> OzerIcons.Timer
+
+            "trigger.alarm" -> OzerIcons.Alarm
+
             SaidCommands.TOOL -> OzerIcons.Voice
 
             else -> deviceIcon(call.call)
@@ -267,10 +379,11 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
         @DrawableRes
         fun conditionIcon(call: PlanCall): Int = when (call.call) {
             "condition.time.between" -> OzerIcons.Schedule
-            "condition.weekday" -> OzerIcons.Today
+            "condition.weekday", "condition.monthday", "condition.date", "condition.event" -> OzerIcons.Today
             "condition.is_shabbat" -> OzerIcons.Candle
             "condition.charging" -> OzerIcons.Charging
             "condition.ringer" -> OzerIcons.Volume
+            "condition.phone" -> OzerIcons.Smartphone
             else -> deviceIcon(call.call)
         }
 
@@ -280,7 +393,21 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             tool.endsWith(".headphones") -> OzerIcons.Headphones
             tool.endsWith(".car") -> OzerIcons.Car
             tool.endsWith(".bluetooth") -> OzerIcons.Bluetooth
-            tool.endsWith(".wifi") -> OzerIcons.Wifi
+            tool.endsWith(".wifi") || tool.endsWith(".internet") -> OzerIcons.Wifi
+            tool == "trigger.message" -> OzerIcons.Chat
+            tool == "trigger.alert" -> OzerIcons.Notifications
+            tool.startsWith("trigger.call") -> OzerIcons.Call
+            tool.startsWith("trigger.app") -> OzerIcons.Apps
+            tool == "trigger.screen.unlock" -> OzerIcons.LockOpen
+            tool == "trigger.screen.state" || tool == "trigger.phone.start" -> OzerIcons.Smartphone
+            tool == "trigger.nfc" || tool == "trigger.mode" -> OzerIcons.Smartphone
+            tool == "trigger.music" -> OzerIcons.Music
+            tool == "trigger.installs" -> OzerIcons.Download
+            tool.startsWith("trigger.event") || tool.startsWith("trigger.calendar") -> OzerIcons.Today
+            tool == "condition.place" -> OzerIcons.Place
+            tool == "condition.zmanim" -> OzerIcons.Sun
+            tool == "trigger.sleep" -> OzerIcons.Moon
+            tool.startsWith("trigger.shabbat") -> OzerIcons.Candle
             else -> OzerIcons.Bolt
         }
 
@@ -294,6 +421,12 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             step.call.startsWith("ringer.") -> OzerIcons.Volume
             step.call.startsWith("dnd.") -> OzerIcons.DoNotDisturb
             step.call.startsWith("brightness.") -> OzerIcons.Brightness
+            step.call == "steps.wait" -> OzerIcons.Timer
+            step.call == "steps.restore" -> OzerIcons.Undo
+            step.call == "speech.say" || step.call == "notifications.aloud" -> OzerIcons.Speak
+            step.call == "notify.show" -> OzerIcons.Notifications
+            step.call == "clipboard.copy" -> OzerIcons.Copy
+            step.call in PHONE -> OzerIcons.Smartphone
             step.call.startsWith("sms.") || step.call.startsWith("whatsapp.") -> OzerIcons.Chat
             step.call == AppSteps.SETTING -> setting(step.args)?.icon ?: OzerIcons.Settings
             step.call == AppSteps.INTENT -> if (AppSteps.HOW in step.args) OzerIcons.Code else OzerIcons.Shortcut
@@ -317,9 +450,9 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
             tool == "dnd.set" -> listOf(Access.DO_NOT_DISTURB)
 
-            tool == "brightness.set" -> listOf(Access.WRITE_SETTINGS)
+            tool in WRITES_SETTINGS -> listOf(Access.WRITE_SETTINGS)
 
-            tool in REMINDERS -> listOf(Access.NOTIFICATIONS)
+            tool == "notify.show" || tool in REMINDERS -> listOf(Access.NOTIFICATIONS)
 
             tool in setOf("sms.compose", "whatsapp.send", "phone.call") -> listOf(Access.CONTACTS)
 
@@ -327,16 +460,36 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
             tool.startsWith("calendar.") -> listOf(Access.CALENDAR)
 
+            tool in HEARS_ALERTS -> listOf(Access.READ_NOTIFICATIONS)
+
+            tool in SEES_APPS -> listOf(Access.USAGE)
+
+            // Whose number it is, is read from the call log and the contacts.
+            tool == "trigger.call.stranger" || (tool.startsWith("trigger.call.") && "from" in args) ->
+                listOf(Access.PHONE_STATE, Access.CALL_LOG, Access.CONTACTS)
+
+            tool.startsWith("trigger.call.") -> listOf(Access.PHONE_STATE)
+
             else -> emptyList()
         }
 
+        private val WRITES_SETTINGS = setOf("brightness.set", "rotation.set", "rotation.lock", "screen.timeout")
         private val PLACE = listOf(Access.LOCATION, Access.BACKGROUND_LOCATION)
-        private val REMINDERS =
-            setOf("reminders.create", "reminders.repeat", "reminders.monthly", "reminders.hebrew_yearly")
+        private val PHONE = setOf("phone.vibrate", "rotation.set", "rotation.lock", "screen.timeout")
+        private val SEES_APPS = setOf("trigger.app.open", "trigger.app.close", "condition.app")
+        private val HEARS_ALERTS = setOf("trigger.message", "trigger.alert", "condition.alert")
+        private val REMINDERS = setOf(
+            "reminders.create",
+            "reminders.repeat",
+            "reminders.monthly",
+            "reminders.hebrew_monthly",
+            "reminders.month_day",
+            "reminders.hebrew_yearly",
+        )
     }
 }
 
 /** The value of [name] as text; null when it is missing or not a single value. */
 internal fun Map<String, JsonElement>.text(name: String): String? = (get(name) as? JsonPrimitive)?.contentOrNull
 
-private fun Map<String, JsonElement>.percent(name: String): Int? = text(name)?.toDoubleOrNull()?.toInt()
+internal fun Map<String, JsonElement>.percent(name: String): Int? = text(name)?.toDoubleOrNull()?.toInt()

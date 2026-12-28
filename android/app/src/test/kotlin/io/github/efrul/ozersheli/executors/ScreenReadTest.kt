@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.platform.ScreenContent
+import io.github.efrul.ozersheli.platform.lookAt
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,17 +17,19 @@ class ScreenReadTest {
     @Test
     fun `reads the screen the window was opened over, and nothing once it closed`() = runTest {
         val screen = ScreenContent()
-        val read = ScreenRead(screen)
+        val read = ScreenRead(lookAt(screen))
         assertFalse(read.invoke(emptyMap(), context).ok)
 
+        screen.open()
         screen.update("מרפאת השיניים\nלתורים: 02-6543210\nאו בנייד 050-1234567")
         val result = read.invoke(emptyMap(), context)
         assertTrue(result.ok)
         assertEquals("מרפאת השיניים\nלתורים: 02-6543210\nאו בנייד 050-1234567", result.data["text"])
         assertEquals(listOf("026543210", "0501234567"), result.data["numbers"])
 
-        screen.clear()
+        screen.close()
         assertFalse(read.invoke(emptyMap(), context).ok)
+        screen.open()
         screen.update("   ")
         assertFalse(read.invoke(emptyMap(), context).ok)
     }
@@ -71,7 +74,7 @@ class ScreenReadTest {
         assertEquals(null, ScreenContent.gist("08:12\nהיום"))
         val screen = ScreenContent()
         screen.update(chat)
-        val data = ScreenRead(screen).invoke(emptyMap(), context).data
+        val data = ScreenRead(lookAt(screen)).invoke(emptyMap(), context).data
         assertEquals("רחוב הרצל 12, רמת גן", data["address"])
         assertEquals("תאספו אותו בדרך? ותביאו עוגה", data["gist"])
     }

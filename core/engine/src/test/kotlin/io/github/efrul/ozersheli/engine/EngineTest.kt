@@ -238,6 +238,34 @@ class EngineTest {
         assertInstanceOf(Response.Failed::class.java, engine.run(Plan(emptyList()), "ריק"))
     }
 
+    /** "לשאול בכל פעם" (U45): what a step was made without is asked each time, before the approval and before any step runs. */
+    @Test
+    fun `an action asks for what its steps were made without`() = runTest {
+        val engine = engine()
+        val note = PlanStep("s2", "notes.create")
+        val torchOn = PlanStep("s1", "torch.set", mapOf("state" to JsonPrimitive("on")))
+        assertEquals(listOf("מה לרשום?"), engine.questions(PlanCall(note.call)))
+        assertEquals(emptyList<String>(), engine.questions(PlanCall(torchOn.call, torchOn.args)))
+
+        assertInstanceOf(AutomationCheck.Ok::class.java, engine.check(Plan(listOf(note)), listOf("פתק")))
+        val plan = Plan(listOf(torchOn, note), options = PlanOptions(confirm = ConfirmOption.ALWAYS))
+        val asked = assertInstanceOf(Response.NeedsInput::class.java, engine.run(plan, "פתק באור"))
+        assertEquals("מה לרשום?", asked.question)
+        assertEquals("off", torchState)
+        val approve = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(Request("לקחת מטרייה")))
+        assertTrue("לקחת מטרייה" in approve.summary, approve.summary)
+        assertTrue(notes.calls.isEmpty())
+        engine.confirm(approve.token)
+        assertEquals("on", torchState)
+        assertEquals("לקחת מטרייה", notes.calls.single()["text"])
+
+        // The next time it asks again, and it can be let go.
+        assertInstanceOf(Response.NeedsInput::class.java, engine.run(plan, "פתק באור"))
+        assertInstanceOf(Response.Done::class.java, engine.handle(Request("ביטול")))
+        assertEquals(1, notes.calls.size)
+        assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(Request("לקחת מטרייה")))
+    }
+
     @Test
     fun `holds says whether a plan's conditions hold now, and runs no step`() = runTest {
         var friday = true
@@ -349,7 +377,7 @@ class EngineTest {
         assertTrue(reminders.calls.isEmpty())
 
         engine.handle(request("תזכיר לי לקנות חלב"))
-        val late = engine.handle(request("מחר בשמונה", now = NOW.plusSeconds(61)))
+        val late = engine.handle(request("מחר בשמונה", now = NOW.plusMinutes(12)))
         assertInstanceOf(Response.NotUnderstood::class.java, late)
         assertTrue(reminders.calls.isEmpty())
     }
@@ -488,6 +516,27 @@ class EngineTest {
     }
 
     @Test
+    fun `what was picked for the same words before is not asked about again`() = runTest {
+        val picks = MemoryChoiceStore()
+        val first = engine(EngineOptions(picks = picks))
+        assertInstanceOf(Response.DidYouMean::class.java, first.handle(request("קרוב")))
+        assertInstanceOf(Response.Done::class.java, first.handle(request("השני")))
+
+        // Also after the engine was made anew. A mark or a space more is the same request.
+        val engine = engine(EngineOptions(picks = picks))
+        val later = NOW.plusHours(1)
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("קרוב ", now = later)))
+        assertEquals(2, notes.calls.size)
+        assertEquals("off", torchState)
+        // Said again at once: it may not have been what was wanted.
+        assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("קרוב", now = later.plusSeconds(20))))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("הראשון", now = later.plusSeconds(30))))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("קרוב", now = later.plusHours(1))))
+        assertEquals(2, notes.calls.size)
+        assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("תדליק", now = later.plusHours(2))))
+    }
+
+    @Test
     fun `a high score with a small margin is not run without asking`() = runTest {
         val engine = engine()
         val options = assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("קרוב"))).options
@@ -548,7 +597,8 @@ class EngineTest {
             return engine(recognizer = TableRecognizer(mapOf(text to listOf(reading)), compounds)).handle(request(text))
         }
 
-        assertInstanceOf(Response.Done::class.java, handle(one.copy(mayBeSeveral = true), two))
+        val done = assertInstanceOf(Response.Done::class.java, handle(one.copy(mayBeSeveral = true), two))
+        assertTrue("חלב. הפנס" in done.say, "a full stop between what the two say: ${done.say}")
         assertEquals("חלב", notes.calls.single()["text"])
         assertEquals("on", torch.calls.single()["state"])
 
@@ -643,7 +693,7 @@ class EngineTest {
     fun `a single medium candidate is confirmed first`() = runTest {
         val engine = engine()
         val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("פנס")))
-        assertEquals("התכוונתם לזה: פנס?", asked.summary)
+        assertEquals("התכוונתם לזה: פנס: תדליק?", asked.summary)
         assertEquals("off", torchState)
         assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
         assertEquals("on", torchState)
@@ -689,6 +739,12 @@ class EngineTest {
         assertEquals("off", torchState)
         val nothing = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בטל את הפעולה")))
         assertEquals("אין פעולה שאפשר לבטל.", nothing.say)
+    }
+
+    @Test
+    fun `to undo a deletion says that it is back`() {
+        assertEquals("החזרתי את מה שבוטל: כל התזכורות.", Texts.undone("ביטול כל התזכורות"))
+        assertEquals("החזרתי את מה שנמחק: רשימה (קניות).", Texts.undone("מחיקת רשימה (קניות)"))
     }
 
     @Test
@@ -916,6 +972,24 @@ class EngineTest {
     }
 
     @Test
+    fun `an automation that waits to be saved goes to the editor once, and is not saved by a yes`() = runTest {
+        val saved = mutableListOf<Plan>()
+        val engine = engine(EngineOptions(automations = { plan -> saved.add(plan) }))
+        val text = "כשאגיע הביתה תדליק את הפנס"
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text)))
+        assertTrue(asked.saves)
+
+        val parts = engine.toEdit(asked.token)!!
+        assertEquals("trigger.location.arrive", parts.trigger?.call)
+        assertEquals(listOf("torch.set"), parts.steps.map { it.step.call })
+        assertEquals(engine.draft(text)?.steps, parts.steps)
+        assertNull(engine.toEdit(asked.token))
+        engine.handle(request("כן"))
+        assertInstanceOf(Response.Failed::class.java, engine.confirm(asked.token))
+        assertEquals(emptyList<Plan>(), saved)
+    }
+
+    @Test
     fun `a trigger that cannot be saved says why in its tool's words`() = runTest {
         val unsaved = FakeBuiltin("trigger.location.arrive") { BuiltinResult.fail("no position saved for home") }
         val engine = engine(EngineOptions(automations = { true }), builtins = listOf(unsaved))
@@ -1009,7 +1083,7 @@ class EngineTest {
             assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text))).summary
 
         assertEquals("לשמור אוטומציה? כל יום ב-07:00: פנס: תדליק", offered("כל יום בשבע תדליק את הפנס"))
-        assertEquals("לשמור אוטומציה? פעם אחת, ב-07:00 (מחר ב-07:00): פנס: תדליק", offered("בשבע תדליק את הפנס"))
+        assertEquals("לשמור אוטומציה? פעם אחת, מחר ב-07:00: פנס: תדליק", offered("בשבע תדליק את הפנס"))
         assertEquals("לשמור אוטומציה? בכל פעם, ב-07:00: פנס: תדליק", offered("בכל פעם שהשעה שבע תדליק את הפנס"))
         // A condition that says nothing of itself is said by its tool and values.
         assertEquals(
@@ -1063,6 +1137,37 @@ class EngineTest {
             "לשמור אוטומציה? כל יום ב-07:00, רק בסופי שבוע, אם לא סוללה נמוכה: 20: פנס: תדליק",
             offered("כל יום בשבע תדליק את הפנס אם זה סוף שבוע והסוללה לא חלשה"),
         )
+    }
+
+    @Test
+    fun `an automation that holds at a time no condition says is asked about without it`() = runTest {
+        val arrive = FakeBuiltin("trigger.location.arrive") {
+            BuiltinResult(data = mapOf("watch" to "place", "text" to "כשמגיעים הביתה"))
+        }
+        val home = interpretation(
+            "trigger.location.arrive",
+            "place" to SlotValue.Entity(SlotType.PLACE, "הביתה"),
+        )
+        val text = "כשאני מגיע הביתה מחר תדליק את הפנס"
+        val tomorrow = CompoundInterpretation(
+            CompoundKind.AUTOMATION,
+            home,
+            steps = listOf(interpretation("torch.set", "state" to on)),
+            score = 0.9,
+            leftOut = listOf("מחר"),
+        )
+        val saved = mutableListOf<Plan>()
+        val engine = engine(
+            EngineOptions(automations = { plan -> saved.add(plan) }),
+            TableRecognizer(single, mapOf(text to tomorrow)),
+            builtins = listOf(arrive),
+        )
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text)))
+        assertEquals("הבנתי: בכל פעם שמגיעים הביתה: פנס: תדליק, אבל לא את \"מחר\". לשמור בלי זה?", asked.summary)
+        assertTrue(saved.isEmpty())
+        assertEquals(Response.Done("שמרתי את האוטומציה."), engine.confirm(asked.token))
+        assertEquals("trigger.location.arrive", saved.single().trigger?.call)
+        assertNull(engine.draft(text), "no page opens as if it had not been said")
     }
 
     @Test

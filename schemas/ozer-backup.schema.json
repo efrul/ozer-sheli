@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/efrul/ozer-sheli/schemas/ozer-backup.schema.json",
+  "title": "ozer-backup/1: a backup of the user's data (\"גיבוי\")",
+  "description": "The tables and the settings of the app in one file, written and read by the app only when the user asks (Backup, Backups). Spec: docs/platform/backup.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "app", "made", "database", "tables", "settings"],
+  "properties": {
+    "format": {
+      "description": "Format name and major version. Only a breaking change raises the number (ADR-0012).",
+      "const": "ozer-backup/1"
+    },
+    "app": {
+      "description": "The app's version name; empty when unknown.",
+      "type": "string"
+    },
+    "made": {
+      "description": "When the file was written, in UTC.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "database": {
+      "description": "The version of the database that it was made from. A later one than the app's own is not restored.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "tables": {
+      "description": "Every table by its name, row after row. The columns are those of android/data/schemas for the version in `database`.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/value" }
+        }
+      }
+    },
+    "settings": {
+      "description": "The settings by their keys, each with its type.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/setting" }
+    },
+    "nfc_tags": {
+      "description": "The NFC tags that automations wait for: the id of each, in hex, with the name that the automation calls it by. Not in a file from before 0.6.0.",
+      "type": "object",
+      "propertyNames": { "pattern": "^([0-9a-f]{2})+$" },
+      "additionalProperties": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "value": {
+      "description": "The value of a column; bytes are in base64.",
+      "oneOf": [
+        { "type": ["null", "number", "string"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["base64"],
+          "properties": {
+            "base64": { "type": "string", "contentEncoding": "base64" }
+          }
+        }
+      ]
+    },
+    "setting": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "boolean": { "type": "boolean" },
+        "int": { "type": "integer" },
+        "long": { "type": "integer" },
+        "float": { "type": "number" },
+        "double": { "type": "number" },
+        "string": { "type": "string" },
+        "strings": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

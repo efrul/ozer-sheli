@@ -41,7 +41,8 @@ class HebrewNumbersTest {
     @CsvSource(
         delimiter = '|',
         value = [
-            "20 אחוז|20", "עשרים אחוזים|20", "15%|15", "חמישים אחוז|50", "מקסימום|100", "מקסימלית|100", "חצי|50",
+            "20 אחוז|20", "עשרים אחוזים|20", "15%|15", "חמישים אחוז|50", "מקסימום|100", "מקסימלית|100", "מינימום|0",
+            "חצי|50",
         ],
     )
     fun `parses percents`(text: String, value: Double) {
@@ -65,6 +66,14 @@ class HebrewNumbersTest {
         assertNull(HebrewNumbers.gematria("סופ״ש"), "letters that are no number")
         assertNull(HebrewNumbers.gematria("ג׳ו"))
         assertNull(HebrewNumbers.parse("כ״ג"), "only an integer slot reads letters")
+    }
+
+    @Test
+    fun `reads a number below zero only where it may be one`() {
+        assertEquals(-40.0, HebrewNumbers.parseSignedWords(listOf("מינוס", "ארבעים")))
+        assertEquals(40.0, HebrewNumbers.parseSignedWords(listOf("ארבעים")))
+        assertNull(HebrewNumbers.parseSignedWords(listOf("מינוס")))
+        assertNull(HebrewNumbers.parse("מינוס ארבעים"))
     }
 
     @Test
@@ -99,6 +108,8 @@ class HebrewDurationsTest {
             "דקה|60", "שתי דקות|120", "עשר דקות|600", "10 דקות|600", "רבע שעה|900", "חצי שעה|1800", "שעה|3600",
             "שעתיים|7200", "שעה וחצי|5400", "שעה ועשר דקות|4200", "חצי דקה|30", "שלושים שניות|30", "דקה וחצי|90",
             "שלוש דקות וחצי|210", "יומיים|172800", "שבוע|604800",
+            "ישר דקות|600",
+            "לישר דקות|600",
         ],
     )
     fun `parses durations`(text: String, seconds: Long) {
@@ -272,7 +283,14 @@ class HebrewDatesTest {
             "ביום שלישי|2026-12-22", "שלישי הבא|2026-12-22", "ביום רביעי|2026-12-16", "רביעי הבא|2026-12-23",
             "ביום שישי|2026-12-18",
             "בשבת|2026-12-19", "ב-15 בינואר|2027-01-15", "15/1|2027-01-15", "1.5.2027|2027-05-01",
+            "5 באוקטובר 1990|1990-10-05", "14 במאי שנת 1948|1948-05-14", "5.10.90|1990-10-05", "5.10.35|2035-10-05",
             "20 בדצמבר|2026-12-20", "בעוד שבוע|2026-12-23", "בעוד יומיים|2026-12-18",
+            "ראש חודש|2027-01-09", "בראש חודש שבט|2027-01-09", "ביום האחרון של החודש|2026-12-31",
+            "בסוף החודש|2026-12-31", "באמצע החודש|2027-01-15",
+            "בסוף החודש העברי|2027-01-08", "היום האחרון של טבת|2027-01-08",
+            "ביום האחרון של שבט|2027-02-07",
+            "לפני שלושה ימים|2026-12-13", "לפני שבוע|2026-12-09", "לפני שנה|2025-12-16", "לפני 45 יום|2026-11-01",
+            "בתחילת החודש|2027-01-01", "שנה מהיום|2027-12-16", "עשרה ימים מהיום|2026-12-26",
         ],
     )
     fun `parses dates`(text: String, expected: String) {
@@ -281,7 +299,17 @@ class HebrewDatesTest {
 
     @Test
     fun `rejects non-dates`() {
-        for (t in listOf("שלום", "בשמונה")) assertNull(HebrewDates.parse(t, today), t)
+        for (t in listOf(
+            "שלום",
+            "בשמונה",
+            "ראש חודש ינואר",
+            "היום האחרון",
+            "סוף",
+            "לפני יום שני",
+            "לפני שעה",
+        )) {
+            assertNull(HebrewDates.parse(t, today), t)
+        }
     }
 
     @Test
@@ -376,6 +404,29 @@ class HebrewDateTimesTest {
             "ב-15 בינואר בשבע וחצי|2027-01-15T07:30",
             "בראשון לחודש בתשע|2027-01-01T09:00",
             "בעשירי לחודש בשמונה|2027-01-10T08:00",
+            // The week first, and then its day.
+            "בשבוע הבא ביום שלישי בעשר|2026-12-22T10:00",
+            "שבוע הבא ביום ראשון בשמונה בבוקר|2026-12-20T08:00",
+            // The evening after Shabbat, at an hour.
+            "במוצאי שבת בתשע|2026-12-19T21:00",
+            "במוצ״ש בשמונה וחצי|2026-12-19T20:30",
+            "בתשע במוצאי שבת|2026-12-19T21:00",
+            // Half a year is six months, and ten days and a half keep the hour.
+            "בעוד חצי שנה|2027-06-16T14:00",
+            "בעוד שבוע וחצי|2026-12-26T14:00",
+            // The midnight to come.
+            "היום בחצות|2026-12-17T00:00",
+            "הערב בחצות|2026-12-17T00:00",
+            "בסוף היום|2026-12-16T19:00",
+            // A day of a month with a dot, and no hour and minutes.
+            "ב-7.3 בשמונה בערב|2027-03-07T20:00",
+            "ב-10.12|2027-12-10T09:00",
+            "ב-30 בחודש הבא בעשר|2027-01-30T10:00",
+            "ב-29 בפברואר בעשר|2028-02-29T10:00",
+            // The part of the day after the day is the hour's.
+            "בעשר מחר בבוקר|2026-12-17T10:00",
+            "בשמונה מחר בערב|2026-12-17T20:00",
+            "בליל שבת בעשר|2026-12-18T22:00",
         ],
     )
     fun `parses date and time together`(text: String, expected: String) {
@@ -403,6 +454,8 @@ class HebrewDateTimesTest {
     @Test
     fun `rejects non-datetimes`() {
         assertNull(HebrewDateTimes.parse("לקנות חלב", NOW))
+        // Zmanim, and no midnight and no nine in the morning.
+        for (text in listOf("בחצות היום", "במוצאי שבת")) assertNull(HebrewDateTimes.parse(text, NOW), text)
     }
 
     @Test
@@ -417,6 +470,11 @@ class HebrewWeekdaysTest {
     @Test
     fun `parses day sets`() {
         assertEquals(DayOfWeek.entries.toSet(), HebrewWeekdays.parse("כל יום"))
+        assertEquals(HebrewWeekdays.parse("בימי חול"), HebrewWeekdays.parse("כל יום חול"))
+        assertEquals(HebrewWeekdays.parse("בימי חול"), HebrewWeekdays.parse("כל ימי החול"))
+        assertEquals(HebrewWeekdays.parse("כל יום"), HebrewWeekdays.parse("לכל ימות השבוע"))
+        assertEquals(DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY, HebrewWeekdays.parse("כל יום חוץ משבת"))
+        assertEquals(HebrewWeekdays.parse("בימי חול"), HebrewWeekdays.parse("כל יום חוץ מיום שישי ושבת"))
         assertEquals(
             setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY),
             HebrewWeekdays.parse("בימי חול"),
@@ -493,8 +551,9 @@ class SimpleSlotsTest {
         delimiter = '|',
         value = [
             "054-1234567|0541234567", "0541234567|0541234567", "+972541234567|+972541234567", "03-1234567|031234567",
-            "*2700|*2700", "101|101", "1-800-222-333|1800222333",
+            "*2700|*2700", "כוכבית 2700|*2700", "כוכבית שתיים שבע אפס אפס|*2700", "101|101", "1-800-222-333|1800222333",
             "אפס חמש ארבע שש שבע שמונה תשע אפס אחת שתיים|0546789012", "מאה ואחת|101",
+            "1201|1201", "1221|1221",
         ],
     )
     fun `parses phone numbers`(text: String, expected: String) {
@@ -512,7 +571,9 @@ class SimpleSlotsTest {
 
     @Test
     fun `rejects what is not a phone number`() {
-        for (t in listOf("12", "שלום", "054", "05412345678901", "שש")) assertNull(PhoneNumbers.parse(t), t)
+        for (t in listOf("12", "2026", "1986", "שלום", "054", "05412345678901", "שש")) {
+            assertNull(PhoneNumbers.parse(t), t)
+        }
     }
 
     @Test
@@ -600,6 +661,15 @@ class HebrewExpressionsTest {
     }
 
     @Test
+    fun `a percentage is of what it is added to or taken from`() {
+        for (text in listOf("240 פחות 15 אחוז", "240 ועוד 18%", "100 פחות עשרה אחוזים ועוד 5")) {
+            assertEquals(text, parse(text)?.text, text)
+        }
+        // These are of calc.percent, and "10 אחוז" is a number of its own.
+        for (text in listOf("15 אחוז מ-240", "10 אחוז", "8 כפול 10 אחוז")) assertNull(parse(text), text)
+    }
+
+    @Test
     fun `writes a misheard operator as it should be, with a penalty`() {
         val match = parse("עשרים וחמש קפול שתיים")!!
         assertEquals("עשרים וחמש כפול שתיים", match.text)
@@ -649,6 +719,7 @@ class HebrewCalendarDatesTest {
             "יד באדר א׳|2027-02-21", "יד באדר א|2027-02-21", "יד באדר ראשון|2027-02-21", "ג תמוז|2027-07-08",
             "בכ בטבת|2026-12-30", "בא׳ בניסן|2027-04-08", "בג׳ בתמוז|2027-07-08", "יב' שבט|2027-01-20",
             "י ב בשבט|2027-01-20", "עד י ב בשבט|2027-01-20", "כ ה באדר|2027-04-03", "כו׳ בטבת|2027-01-05",
+            "יח'שבט|2027-01-26", "בא אייר|2027-05-08",
             "כף טבת|2026-12-30", "בכף בטבת|2026-12-30", "יוד גימל בשבט|2027-01-21", "למד ניסן|2027-05-07",
             "כף הא באדר|2027-04-03",
         ],

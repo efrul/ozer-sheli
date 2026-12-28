@@ -1,10 +1,15 @@
 package io.github.efrul.ozersheli.ui.automations
 
+import android.Manifest
 import android.app.Application
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
+import io.github.efrul.ozersheli.actions.ActionPlans
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -44,7 +49,7 @@ import java.util.concurrent.CountDownLatch
  * tiles, one from a sentence or an idea, and one that was saved and is changed.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class AutomationPageTest {
     private companion object {
         const val WAIT_MS = 10_000L
@@ -94,8 +99,8 @@ class AutomationPageTest {
     fun everyTileOfThePickersIsAToolOfThePacks() = runBlocking {
         val tools = graph.engine.automationTools()
         val ids = tools.map { it.id }.toSet()
-        val tiles = AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)
-        assertEquals("eleven triggers and ten conditions, and no tile of a pack twice", 21, tiles.size)
+        val tiles = (AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)).flatMap { it.tiles }
+        assertEquals("not under a tool's name, but in words of the app", emptyList<String>(), named(tiles))
         tiles.flatMap { tile -> (tile.opens as? Opens.Options)?.options.orEmpty() }.forEach { option ->
             assertTrue(option.call.call, option.call.call in ids)
             // A place says itself once its position was saved.
@@ -105,6 +110,9 @@ class AutomationPageTest {
         }
         assertTrue("no actions", tools.none { it.id == "torch.set" })
     }
+
+    /** The [tiles] that have no look of their own here: a new tool of the app's packs should get one. */
+    private fun named(tiles: List<PartTile>) = tiles.map { it.label.text }.filter { it.isNotEmpty() }
 
     @Test
     fun aRequestInWordsIsOneStepOrNone() = runBlocking {
@@ -160,6 +168,21 @@ class AutomationPageTest {
         once.setStep(null, torch)
         idleUntil { once.state.value.complete }
         assertEquals("פעם אחת, ב-07:00", once.state.value.trigger?.piece?.text)
+    }
+
+    /** The page is still seen, and can be tapped, while it fades out. */
+    @Test
+    fun aSecondTapOnSaveDoesNotSaveAnother() {
+        val vm = page(sentence = "כשמחברים אוזניות תדליק את הפנס")
+        idleUntil { vm.state.value.complete }
+        saved(vm)
+        idleUntil { !vm.state.value.saving }
+        vm.save()
+        repeat(30) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(STEP_MS)
+        }
+        assertEquals(1, runBlocking { graph.automations.all() }.size)
     }
 
     @Test
@@ -312,6 +335,17 @@ class AutomationPageTest {
         assertTrue("Wi-Fi opens a panel here", vm.state.value.steps.single().opensPanel)
     }
 
+    /** A reminder at a place is of the next time there, and the page says so and keeps it. */
+    @Test
+    fun aReminderAtAPlaceIsOfTheNextTime() {
+        val once = page(sentence = "תזכירו לי כשאגיע הביתה לקנות חלב")
+        idleUntil { once.state.value.complete }
+        assertEquals("פעם אחת, כשמגיעים הביתה", once.state.value.trigger!!.piece.text)
+        val always = page(sentence = "תזכירו לי בכל פעם שאני מגיע הביתה לקנות חלב")
+        idleUntil { always.state.value.complete }
+        assertEquals("כשמגיעים הביתה", always.state.value.trigger!!.piece.text)
+    }
+
     /** "בסיום" (U42): a trigger with an end offers it, one without does not, and "להחזיר למה שהיה" is saved. */
     @Test
     fun anEndIsOfferedAndSaved() {
@@ -332,16 +366,73 @@ class AutomationPageTest {
         assertEquals(SavedAutomation.END_RESTORE, saved(vm).first.onEnd)
     }
 
+    /** What puts back at the end does so also when the page was saved before the engine said what the end is. */
     @Test
-    fun aStepIsTried_andSaysWhatItDid() {
-        val vm = page()
-        var said: String? = null
-        scope.launch { said = vm.messages.first() }
-        assertTrue(runBlocking { vm.setWords(null, "כמה זה 2 ועוד 3") })
+    fun theEndIsKeptWhenThePageIsSavedBeforeTheEngineIsReady() {
+        val first = page(sentence = "כל יום מ-23:00 עד 7:00 תדליק את הפנס")
+        idleUntil { first.state.value.complete && first.state.value.end != null }
+        val (automation, _) = saved(first)
+        assertEquals(SavedAutomation.END_RESTORE, automation.onEnd)
+
+        val ready = CountDownLatch(1)
+        val starting = object : AppGraph(app, WidgetShots.clock, { database }) {
+            override fun createEngine() = ready.await().let { super.createEngine() }
+        }
+        val vm = AutomationPageViewModel(starting, automation.id)
+        scope.launch { vm.state.collect {} }
         idleUntil { vm.state.value.steps.isNotEmpty() }
-        vm.tryStep(0)
-        idleUntil { said != null }
-        assertTrue(said, "5" in said!!)
+        vm.rename("לילה")
+        vm.save()
+        ready.countDown()
+        val now = { runBlocking { graph.automations.all() }.single() }
+        idleUntil { now().name == "לילה" }
+        assertEquals(SavedAutomation.END_RESTORE, now().onEnd)
+    }
+
+    @Test
+    fun oneThatAsksFirstSaysThatNotificationsAreOff_untilTheyAreAllowed() {
+        val vm = page(sentence = "כשמחברים אוזניות תשאל אותי אם להדליק את הפנס")
+        idleUntil { vm.state.value.askFirst && vm.state.value.askMissing == Access.NOTIFICATIONS }
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        vm.refresh()
+        idleUntil { vm.state.value.askMissing == null }
+        assertTrue(saved(vm).first.askFirst)
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        assertFalse(vm.setAskFirst(true))
+        assertTrue("nothing to ask of", vm.setAskFirst(false))
+    }
+
+    @Test
+    fun stepsAreMoved_andKeepTheirIds() {
+        val vm = page(sentence = "כשמחברים אוזניות תדליק את הפנס")
+        assertTrue(runBlocking { vm.setWords(null, "תזכיר לי לקחת כביסה") })
+        idleUntil { vm.state.value.steps.size == 2 }
+        vm.moveSteps(vm.state.value.steps.map { it.step.id }.reversed())
+        idleUntil { vm.state.value.steps.first().piece.text == "תזכורת: לקחת כביסה" }
+        val plan = PlanJson.parse(saved(vm).first.plan)
+        assertEquals(listOf("reminders.create", "torch.set"), plan.steps.map { it.call })
+        assertEquals("another step may use the answer of one", 2, plan.steps.map { it.id }.toSet().size)
+    }
+
+    /** "להפעיל לבד": a new automation does what a personal action does, and waits only for its "מתי". */
+    @Test
+    fun aPersonalActionIsMadeToRunByItself() {
+        val work = PlanStep("s2", "navigate.home", mapOf("place" to JsonPrimitive("work")))
+        val steps = listOf(torch.copy(id = "s1") to "להדליק פנס", work to "ניווט (לעבודה)")
+        val does = ActionDoes.RunPlan(PlanJson.encode(ActionPlans.of(steps, askFirst = false)))
+        val action = runBlocking { graph.personalActions.save(Action("", "יוצאים", "home", does)) }
+        val request = runBlocking {
+            graph.personalActions.save(Action("", "ערב", "moon", ActionDoes.Say("תבשלו לי מרק")))
+        }
+        fun of(id: String) = AutomationPageViewModel(graph, action = id).also { vm ->
+            scope.launch { vm.state.collect {} }
+            idleUntil { !vm.state.value.loading }
+        }
+        val vm = of(action)
+        assertEquals("יוצאים", vm.name)
+        assertEquals(listOf("להדליק פנס", "לנווט לעבודה"), vm.state.value.steps.map { it.piece.text })
+        assertNull(vm.state.value.trigger)
+        assertEquals("what is not a step waits to be put in words", "תבשלו לי מרק", of(request).state.value.unclear)
     }
 
     @Test

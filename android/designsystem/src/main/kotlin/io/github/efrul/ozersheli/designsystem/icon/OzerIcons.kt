@@ -8,6 +8,9 @@ import io.github.efrul.ozersheli.designsystem.R
  * clocks, media, search and check marks are not (docs/design/README.md §1).
  */
 object OzerIcons {
+    /** The app's own mark, where it speaks of itself (docs/design/README.md §4). What it does keeps an icon of its own. */
+    @DrawableRes val Golem = R.drawable.ic_golem
+
     @DrawableRes val Add = R.drawable.ic_add
 
     @DrawableRes val Close = R.drawable.ic_close
@@ -382,6 +385,7 @@ object OzerIcons {
         "calendar_month" -> Month
         "hebcal", "date" -> Today
         "search", "web", "travel_explore" -> Search
+        "wiki" -> Book
         "help" -> Help
         "info" -> Info
         "lightbulb" -> Lightbulb

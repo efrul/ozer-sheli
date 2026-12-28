@@ -68,6 +68,34 @@ class OffersTest {
     }
 
     @Test
+    fun `a reading that the guess is sure of too runs, unless a word that was left out may matter`() {
+        val whole = Specificity(literalWords = 3, whole = true)
+        val read = Interpretation("a", emptyMap(), 0.76, specificity = whole)
+        val sure = guess("a" to 0.9, "x" to 0.05)
+        assertTrue(config.agrees(read, sure, asksOnly = false))
+        assertFalse(config.agrees(read, guess("a" to 0.89, "x" to 0.05), asksOnly = false))
+        assertFalse(config.agrees(read, guess("x" to 0.95, "a" to 0.05), asksOnly = false))
+        assertFalse(config.agrees(read, null, asksOnly = false))
+        assertFalse(config.agrees(read.copy(strange = listOf("בלונדון")), sure, asksOnly = true))
+        assertTrue(config.agrees(read.copy(leftOut = listOf("אצלי")), sure, asksOnly = false))
+        assertFalse(config.agrees(read.copy(unparsed = listOf("לעשרים דקות")), sure, asksOnly = true))
+        assertFalse(config.agrees(read.copy(score = 0.55), sure, asksOnly = true))
+        // One that only answers may have free words that no words of the sentence lead to.
+        val loose = read.copy(specificity = Specificity(freeWords = 2, literalWords = 1))
+        assertFalse(config.agrees(loose, sure, asksOnly = false))
+        assertTrue(config.agrees(loose, sure, asksOnly = true))
+    }
+
+    @Test
+    fun `a whole sentence with no free words is exact`() {
+        val read = Interpretation("a", emptyMap(), 1.0, specificity = Specificity(literalWords = 3, whole = true))
+        assertTrue(config.isExact(read))
+        assertFalse(config.isExact(read.copy(score = 0.9)))
+        assertFalse(config.isExact(read.copy(specificity = Specificity(literalWords = 3))))
+        assertFalse(config.isExact(read.copy(specificity = Specificity(literalWords = 3, freeWords = 1, whole = true))))
+    }
+
+    @Test
     fun `a tool that the guess does not know is doubted only because of another tool`() {
         assertFalse(config.doubts("new", guess("x" to 0.05, "a" to 0.01).copy(none = 0.94)))
         assertTrue(config.doubts("new", guess("x" to 0.95, "a" to 0.01).copy(none = 0.04)))

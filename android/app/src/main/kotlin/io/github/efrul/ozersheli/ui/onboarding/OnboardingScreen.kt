@@ -47,7 +47,7 @@ import io.github.efrul.ozersheli.ui.customize.PresetCard
 
 /** The steps of the onboarding (docs/design/screens.md §11), in order. Every one can be skipped. */
 enum class OnboardingStep(@DrawableRes val icon: Int, @StringRes val title: Int, @StringRes val body: Int) {
-    WELCOME(OzerIcons.Sparkle, R.string.onboarding_welcome_title, R.string.onboarding_welcome_body),
+    WELCOME(OzerIcons.Golem, R.string.onboarding_welcome_title, R.string.onboarding_welcome_body),
     ASSISTANT(OzerIcons.Sparkle, R.string.onboarding_assistant_title, R.string.onboarding_assistant_body),
     ACCESS(OzerIcons.Mic, R.string.onboarding_access_title, R.string.onboarding_access_body),
     MORE(OzerIcons.Person, R.string.onboarding_more_title, R.string.onboarding_more_body),
@@ -76,6 +76,8 @@ data class OnboardingUiState(
      * shown (docs/design/screens.md §11, U30).
      */
     val batteryNeeded: Boolean = true,
+    /** Whether the phone has Unihertz's "App blocker", which stops the app until it is excluded there. */
+    val appBlocker: Boolean = false,
     val preset: PresetId = PresetId.DYNAMIC,
     val dark: Boolean = false,
     /** Wallpaper colors in the style previews; off in screenshot tests. */
@@ -88,6 +90,7 @@ class OnboardingActions(
     val onGrantNotifications: () -> Unit = {},
     val onGrantContacts: () -> Unit = {},
     val onBattery: () -> Unit = {},
+    val onAppBlocker: () -> Unit = {},
     val onPreset: (PresetId) -> Unit = {},
     val onStep: (OnboardingStep) -> Unit = {},
     /** Finished or skipped to the end: back to the dashboard, and the welcome card goes away. */
@@ -151,10 +154,10 @@ fun OnboardingScreen(
                     OnboardingIllustration(step)
                     Text(title, style = MaterialTheme.typography.headlineMediumEmphasized)
                 }
-                val body = if (step == OnboardingStep.MORE && !state.batteryNeeded) {
-                    R.string.onboarding_more_body_contacts
-                } else {
-                    step.body
+                val body = when {
+                    step == OnboardingStep.MORE && state.appBlocker -> R.string.onboarding_more_body_blocker
+                    step == OnboardingStep.MORE && !state.batteryNeeded -> R.string.onboarding_more_body_contacts
+                    else -> step.body
                 }
                 Text(
                     addressedString(body),
@@ -230,7 +233,16 @@ private fun StepContent(step: OnboardingStep, state: OnboardingUiState, actions:
                 state.contactsGranted,
                 onClick = actions.onGrantContacts,
             )
-            if (state.batteryNeeded) {
+            // Whether the app is excluded there is not something the phone tells: the row only opens it.
+            if (state.appBlocker) {
+                GrantRow(
+                    OzerIcons.Battery,
+                    R.string.onboarding_blocker,
+                    done = false,
+                    action = R.string.action_open,
+                    onClick = actions.onAppBlocker,
+                )
+            } else if (state.batteryNeeded) {
                 GrantRow(
                     OzerIcons.Battery,
                     R.string.onboarding_battery,

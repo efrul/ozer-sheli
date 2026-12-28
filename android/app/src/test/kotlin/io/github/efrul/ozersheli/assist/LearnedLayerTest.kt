@@ -10,6 +10,8 @@ import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.ResolvedIntent
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.nlu.Guess
+import io.github.efrul.ozersheli.nlu.SlotType
+import io.github.efrul.ozersheli.nlu.ValueSpan
 import io.github.efrul.ozersheli.nlu.learned.ToolNet
 import io.github.efrul.ozersheli.packs.PackStore
 import io.github.efrul.ozersheli.skills.SkillRegistry
@@ -111,7 +113,7 @@ class LearnedLayerTest {
         assertEquals(Guess.NOTHING, layer.guess(EARLY))
         layer.follow(registry())
         assertEquals("alarm.set", layer.first(EARLY))
-        assertEquals("nothing was added, and nothing is learned", listOf("net.bin"), opened)
+        assertEquals("nothing was added, and nothing is learned", listOf("net.bin", "values.bin"), opened)
     }
 
     @Test
@@ -122,7 +124,7 @@ class LearnedLayerTest {
             assertEquals("coffee.make", first("בא לי שתכין לי הפוך גדול"))
         }
         val file = learned.list().orEmpty().single()
-        assertEquals(listOf("net.bin", "lines.tsv"), opened)
+        assertEquals(listOf("net.bin", "values.bin", "lines.tsv"), opened)
 
         // The next time the app starts.
         opened.clear()
@@ -130,7 +132,7 @@ class LearnedLayerTest {
             follow(registry())
             assertEquals("coffee.make", first("בא לי שתכין לי הפוך גדול"))
         }
-        assertEquals("read from the file, and not learned again", listOf("net.bin"), opened)
+        assertEquals("read from the file, and not learned again", listOf("net.bin", "values.bin"), opened)
 
         // An update of the pack is another thing to learn, and takes the place of the first.
         install(sentence = "תמזוג [לי] {drink}")
@@ -182,6 +184,15 @@ class LearnedLayerTest {
     @Test
     fun `the engine offers what the layer guessed`() = runTest {
         assertEquals("alarm.set", answer(EARLY).offered())
+    }
+
+    @Test
+    fun `the free text of a request that was guessed is found in it`() {
+        val layer = layer()
+        layer.follow(registry())
+        val words = "אסור לי לשכוח לקנות חלב".split(' ')
+        val span = layer.locate("reminders.create", SlotType.TEXT, words, taken = emptySet(), most = words.size)
+        assertEquals(ValueSpan(3..4, afterLetter = false), span)
     }
 
     /** The tool that is asked about first. With no other that may have been meant, the question is about it alone. */
