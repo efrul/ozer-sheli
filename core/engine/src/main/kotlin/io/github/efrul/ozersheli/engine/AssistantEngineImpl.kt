@@ -891,8 +891,8 @@ class DefaultAssistantEngine(
         }
         val joined = " ו" in best.text
         val onlyIf = top != null && saysIf(top)
-        val unsure = top == null || top.score < config.executeThreshold || top.mayBeSeveral || commandAsked || lacks ||
-            joined || onlyIf
+        val several = commandAsked || lacks || joined || onlyIf
+        val unsure = top == null || top.score < config.executeThreshold || top.mayBeSeveral || several
         // What can be put back may be asked for a while, whose words read as a value too: "ווליום לחמש דקות" is no 5%.
         if (unsure || invoker.restorable(top!!.toolId)) {
             val compound = recognizeCompound(best.text, context)
