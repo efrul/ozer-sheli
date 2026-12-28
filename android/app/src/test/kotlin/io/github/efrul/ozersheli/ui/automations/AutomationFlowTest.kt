@@ -29,6 +29,7 @@ import io.github.efrul.ozersheli.screenshots.WidgetShots
 import io.github.efrul.ozersheli.screenshots.setThemed
 import io.github.efrul.ozersheli.ui.navigation.ActionEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
+import io.github.efrul.ozersheli.ui.navigation.HomeRoute
 import io.github.efrul.ozersheli.ui.navigation.OzerNavHost
 import io.github.efrul.ozersheli.ui.navigation.ScreenLinks
 import kotlinx.coroutines.CoroutineScope
@@ -65,12 +66,10 @@ class AutomationFlowTest {
         graph.appScope.cancel()
     }
 
+    private val assistant by lazy { graph.newAssistantController(app, scope, withSpeech = false) }
+
     private fun open(route: Any) = compose.setThemed {
-        OzerNavHost(
-            graph,
-            graph.newAssistantController(app, scope, withSpeech = false),
-            links.apply { open(route) },
-        )
+        OzerNavHost(graph, assistant, links.apply { open(route) })
     }
 
     private fun waitFor(text: String) = compose.waitUntil("\"$text\" is on the screen", WAIT_MS) {
@@ -94,7 +93,19 @@ class AutomationFlowTest {
         compose.onAllNodes(hasContentDescription(field)).onLast().performTextReplacement(text)
     }
 
-    private fun notes() = runBlocking { graph.notes.notes.first() }.map { "${it.title} ${it.body}".trim() }
+    /** Waits until [done], and lets the main thread go on meanwhile: what is saved from a page comes back to it. */
+    private fun until(what: String, done: suspend () -> Boolean) = compose.waitUntil(what, WAIT_MS) {
+        compose.waitForIdle()
+        runBlocking { done() }
+    }
+
+    /** The one that [all] has, once it was saved. */
+    private fun <T> saved(all: suspend () -> List<T>): T {
+        until("it is saved") { all().isNotEmpty() }
+        return runBlocking { all() }.single()
+    }
+
+    private suspend fun notes() = graph.notes.notes.first().map { "${it.title} ${it.body}".trim() }
 
     @Test
     fun `an automation is built by touch, saved and run`() {
@@ -118,13 +129,12 @@ class AutomationFlowTest {
         }
         compose.onNode(hasText("שמירה")).assertIsEnabled()
         tap("שמירה")
-        compose.waitUntil(WAIT_MS) { runBlocking { graph.automations.all() }.isNotEmpty() }
 
-        val saved = runBlocking { graph.automations.all() }.single()
+        val saved = saved { graph.automations.all() }
         val plan = PlanJson.parse(saved.plan)
         assertEquals("trigger.charging", plan.trigger?.call)
         assertEquals(listOf("notes.create"), plan.steps.map { it.call })
-        assertEquals(emptyList<String>(), notes())
+        assertEquals(emptyList<String>(), runBlocking { notes() })
 
         // Back on the list, its card leads to its page, and there it is run once, whatever its condition says.
         compose.waitUntil("the page is closed", WAIT_MS) {
@@ -132,8 +142,14 @@ class AutomationFlowTest {
         }
         tap("כשמחברים את הטלפון לטעינה")
         tap("הרצה עכשיו")
-        compose.waitUntil(WAIT_MS) { notes().isNotEmpty() }
-        assertEquals("the words of a note are not read as a time", listOf("מחר בשמונה לחניה 14"), notes())
+        until("the note is written") { notes().isNotEmpty() }
+        assertEquals(
+            "the words of a note are not read as a time",
+            listOf("מחר בשמונה לחניה 14"),
+            runBlocking {
+                notes()
+            },
+        )
     }
 
     /** The steps of an action are kept in their order, and "להפעיל לבד" makes an automation of them. */
@@ -156,8 +172,7 @@ class AutomationFlowTest {
         tap("אישור")
         waitFor("להתקשר לסבתא")
         tap("שמירה")
-        compose.waitUntil(WAIT_MS) { runBlocking { graph.personalActions.all() }.isNotEmpty() }
-        val action = runBlocking { graph.personalActions.all() }.single()
+        val action = saved { graph.personalActions.all() }
         val steps = PlanJson.parse((action.does as ActionDoes.RunPlan).plan).steps
         assertEquals(listOf("notes.create", "timer.set", "phone.call"), steps.map { it.call })
 
@@ -173,8 +188,7 @@ class AutomationFlowTest {
         waitFor("כשמחברים אוזניות")
         listOf("פתק: יצאתי", "טיימר: 5 דקות", "להתקשר לסבתא").forEach(::waitFor)
         tap("שמירה")
-        compose.waitUntil(WAIT_MS) { runBlocking { graph.automations.all() }.isNotEmpty() }
-        val plan = PlanJson.parse(runBlocking { graph.automations.all() }.single().plan)
+        val plan = PlanJson.parse(saved { graph.automations.all() }.plan)
         assertEquals("trigger.headphones", plan.trigger?.call)
         assertEquals(steps.map { it.call to it.args }, plan.steps.map { it.call to it.args })
     }
@@ -209,10 +223,30 @@ class AutomationFlowTest {
         tap("אוזניות")
         tap("מחברים")
         tap("שמירה")
-        compose.waitUntil(WAIT_MS) { runBlocking { graph.automations.all() }.isNotEmpty() }
-        val plan = PlanJson.parse(runBlocking { graph.automations.all() }.single().plan)
+        val plan = PlanJson.parse(saved { graph.automations.all() }.plan)
         assertEquals(listOf("volume.set", "notes.create", "notes.create"), plan.steps.map { it.call })
         assertEquals(listOf("s1", "s2", "s3"), plan.steps.map { it.id })
+    }
+
+    /** "עריכה" on "לשמור אוטומציה?" opens what was understood. */
+    @Test
+    fun `an automation that was asked for is changed before it is saved`() {
+        open(HomeRoute)
+        compose.waitForIdle()
+        compose.runOnUiThread { assistant.submitText("כשמחברים אוזניות תדליק את הפנס ואז תרשום פתק אוזניות") }
+        waitFor("אישור")
+        tap("עריכה")
+        waitFor("כשמחברים אוזניות")
+        waitFor("פתק: אוזניות")
+        assertEquals(emptyList<Any>(), runBlocking { graph.automations.all() })
+        tap("פעולה")
+        tap("עוצמה")
+        tap("40%")
+        tap("אישור")
+        waitFor("עוצמה 40%")
+        tap("שמירה")
+        val plan = PlanJson.parse(saved { graph.automations.all() }.plan)
+        assertEquals(listOf("torch.set", "notes.create", "volume.set"), plan.steps.map { it.call })
     }
 
     private companion object {

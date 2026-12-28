@@ -26,6 +26,7 @@ import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.engine.AutomationCheck
+import io.github.efrul.ozersheli.engine.AutomationDraftParts
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
 import io.github.efrul.ozersheli.engine.ConditionNode
@@ -151,7 +152,8 @@ data class AutomationPage(
  * The page of one automation, to see and to change (docs/design/screens.md §7): automation [id], or a new one, empty or
  * from a [sentence] that is understood as a request for an automation. With [command] it is a new command of the
  * user's own: empty, or from what was said after "כשאני אומר", as far as that is understood. With [action] a new one does
- * what that personal action does ("להפעיל לבד"), and only waits for its "מתי". What is changed here is
+ * what that personal action does ("להפעיל לבד"), and only waits for its "מתי". With [waiting] it is the one that the
+ * assistant asked whether to save ([io.github.efrul.ozersheli.engine.AssistantEngine.toEdit]). What is changed here is
  * kept in a draft until [save], which checks it as the engine checks such a request
  * ([io.github.efrul.ozersheli.engine.AssistantEngine.check]); only the switch, a run by hand and deleting take effect at
  * once.
@@ -162,6 +164,7 @@ class AutomationPageViewModel(
     private val sentence: String? = null,
     private val command: String? = null,
     private val action: String? = null,
+    private val waiting: String? = null,
 ) : ViewModel() {
     /** The parts as they are on the page now. */
     private data class Draft(
@@ -358,12 +361,15 @@ class AutomationPageViewModel(
         }
         if (command != null) return newCommand(command)
         if (action != null) return byItself(action)
+        waiting?.let { token -> runCatching { graph.engine.toEdit(token) }.getOrNull() }?.let { return of(it) }
         return sentence?.let { understood(it) } ?: Draft()
     }
 
     /** What the request [text] for an automation says, or null when it is not understood as one. */
-    private suspend fun understood(text: String): Draft? {
-        val parts = runCatching { graph.engine.draft(text) }.getOrNull() ?: return null
+    private suspend fun understood(text: String): Draft? =
+        runCatching { graph.engine.draft(text) }.getOrNull()?.let(::of)
+
+    private fun of(parts: AutomationDraftParts): Draft {
         val trigger = parts.trigger
         return Draft(
             trigger = trigger,

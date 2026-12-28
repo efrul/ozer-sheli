@@ -372,12 +372,22 @@ class AssistantSession(context: Context) :
         if (controller.onAction(action)) return
         when (action) {
             ResultAction.OPEN -> launch(openIntentFor(context, controller.state.value.result?.place))
+
+            ResultAction.EDIT_AUTOMATION ->
+                launch(editAutomationIntent(context, controller.waitingToken, controller.lastAsked?.text))
+
             ResultAction.SPEECH_SETTINGS -> launch(speechSettingsIntent(context))
+
             ResultAction.PLACES -> launch(placesIntent(context))
+
             ResultAction.GRANT_MIC -> openActivity(WidgetIntents.MODE_LISTEN)
+
             ResultAction.NOTIFICATION_ACCESS -> launch(AndroidNotifications.accessIntent(context))
+
             ResultAction.USAGE_ACCESS -> launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+
             ResultAction.UNLOCK -> handOver(permission = null)
+
             else -> action.permission?.let(::handOver)
         }
     }

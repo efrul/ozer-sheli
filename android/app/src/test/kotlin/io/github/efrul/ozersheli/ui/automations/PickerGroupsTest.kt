@@ -65,8 +65,8 @@ class PickerGroupsTest {
     @Config(qualifiers = Shots.MINI_PHONE)
     fun whatToDo_andThePersonalActions() {
         val mine = listOf(
-            Action("a1", "יוצאים מהבית", "directions_car", ActionDoes.Say("")),
-            Action("a2", "לילה טוב", "bedtime", ActionDoes.Say("")),
+            Action("a1", "יוצאים מהבית", "navigation", ActionDoes.Say("")),
+            Action("a2", "לילה טוב", "alarms", ActionDoes.Say("")),
         )
         compose.setThemed {
             DoPanel(onPick = {

@@ -36,6 +36,9 @@ enum class ResultAction(
 ) {
     UNDO(R.string.action_undo, OzerIcons.Undo, back = true),
     EDIT(R.string.action_edit, OzerIcons.Edit),
+
+    /** The automation that waits to be saved, in the editor (docs/design/screens.md §7, "מהקול"). */
+    EDIT_AUTOMATION(R.string.action_edit, OzerIcons.Edit),
     OPEN(R.string.action_open, OzerIcons.OpenInNew),
     CANCEL(R.string.action_cancel, OzerIcons.Close, back = true),
     CONFIRM(R.string.action_confirm, OzerIcons.Check, primary = true),
@@ -384,7 +387,11 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         title = summary.removeSuffix(CONFIRM_QUESTION).trimEnd(),
         body = card?.body?.takeUnless { summary.contains(it) },
         outgoing = Outgoing.of(card),
-        actions = listOf(ResultAction.CANCEL, ResultAction.confirming(card?.toolId)),
+        actions = listOfNotNull(
+            ResultAction.CANCEL,
+            ResultAction.EDIT_AUTOMATION.takeIf { saves },
+            ResultAction.confirming(card?.toolId),
+        ),
         token = token,
         editable = true,
         toolId = card?.toolId,

@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.assist.AgendaKeys
 import io.github.efrul.ozersheli.assist.ChipKeys
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.createMenuItems
+import io.github.efrul.ozersheli.assist.editAutomationIntent
 import io.github.efrul.ozersheli.assist.openIntent
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
@@ -122,6 +123,11 @@ class MainActivityIntentsTest {
             assertEquals(screen, MainActivity::class.java.name, found?.activityInfo?.name)
             assertEquals(screen, route, MainActivity.routeFor(intent))
         }
+        // "עריכה" on "לשמור אוטומציה?", over another app.
+        assertEquals(
+            AutomationEditRoute(idea = "כשמחברים אוזניות תדליק את הפנס", waiting = "t"),
+            MainActivity.routeFor(editAutomationIntent(app, "t", "כשמחברים אוזניות תדליק את הפנס")),
+        )
         val friday = Intent(MainActivity.ACTION_OPEN_ZMANIM).putExtra(WidgetIntents.EXTRA_DATE, "2026-12-25")
         assertEquals(ZmanimRoute("2026-12-25"), MainActivity.routeFor(friday))
     }
