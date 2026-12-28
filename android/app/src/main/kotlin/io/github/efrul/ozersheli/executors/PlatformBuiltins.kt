@@ -38,6 +38,7 @@ import io.github.efrul.ozersheli.platform.PhoneHeading
 import io.github.efrul.ozersheli.platform.WhereNow
 import io.github.efrul.ozersheli.tts.PhoneVoice
 import kotlinx.coroutines.flow.first
+import java.time.LocalDateTime
 
 /**
  * All platform builtins (docs/skills-system/builtins.md). The engine gets these together with the pure builtins
@@ -131,7 +132,12 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         EventsChange(graph.events, zone, changed = graph.eventAlerts::reschedule),
         CallLogLast(CallLogReader(context, zone)),
         CallLogFind(CallLogReader(context, zone)),
-        SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label) },
+        SystemAlarms(context).let { alarms ->
+            AlarmNext(alarms, alarms::label, own = { now ->
+                OwnAlarms.next(graph.reminders.pendingNow(), now.atZone(zone()).toInstant())
+                    ?.let { LocalDateTime.ofInstant(it, zone()) }
+            })
+        },
         StopwatchStart(graph.stopwatch),
         StopwatchStop(graph.stopwatch),
         StopwatchStatus(graph.stopwatch),

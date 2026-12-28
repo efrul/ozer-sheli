@@ -162,7 +162,7 @@ enum class ResultAction(
 
     companion object {
         private val SENDS = setOf("sms.compose", "sms.send", "map.send", "notifications.reply")
-        private val DELETES = setOf("notes.delete", "automations.delete", "minyan.remove")
+        private val DELETES = setOf("notes.delete", "automations.delete", "minyan.remove", "lists.delete")
 
         /** The button that lets the tool [toolId] go on, saying what will happen when that is known. */
         fun confirming(toolId: String?): ResultAction = when (toolId) {
