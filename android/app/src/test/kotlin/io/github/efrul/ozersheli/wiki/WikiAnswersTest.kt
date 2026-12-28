@@ -93,6 +93,7 @@ class WikiAnswersTest {
         file = ZimWriter()
             .metadata("Title", "ויקיפדיה")
             .article("פוטוסינתזה", "<p>פוטוסינתזה היא תהליך שבו צמח מייצר סוכר.</p><p>${long.repeat(4)}</p>")
+            .article("כלורופיל", "<p>${long.repeat(6)}</p>")
             .article("תות (פרי)", "<p>תות הוא פרי.</p>")
             .article("תות (סדרה)", "<p>תות היא סדרה.</p>")
             .writeTo(folder.newFile("wiki.zim"))
@@ -115,6 +116,17 @@ class WikiAnswersTest {
         while (last.followUps.any { it.label == "המשך" }) last = ask("תמשיכי לקרוא")
         assertEquals("זה כל מה שיש בקובץ על פוטוסינתזה.", ask("ספר לי עוד").say)
         assertEquals(emptyList<Any?>(), searched + played)
+    }
+
+    @Test
+    fun `something interesting is an article to read, and then another`() = runTest {
+        assertEquals("פתחתי חיפוש ברשת.", ask("ספר לי משהו מעניין").say)
+        choose()
+        val answer = ask("תספרי לי עובדה מעניינת")
+        assertTrue(answer.say, answer.say.startsWith("כלורופיל, מתוך ויקיפדיה."))
+        assertEquals(listOf("המשך", "משהו אחר"), answer.followUps.map { it.label })
+        assertTrue(ask("המשך").say.startsWith("כלורופיל, המשך."))
+        assertEquals(listOf<String?>("עובדה מעניינת"), searched)
     }
 
     @Test
@@ -150,6 +162,7 @@ class WikiAnswersTest {
                 "מלחמת ששת הימים",
                 "<table class='infobox'><tr><th>תאריכים</th><td>5–10 ביוני 1967</td></tr></table><p>מלחמה.</p>",
             )
+            .article("המהפכה הצרפתית", "<p>המהפכה הצרפתית התחוללה בין 1789 ל-1799. היא שינתה את אירופה.</p>")
             .writeTo(folder.newFile("people.zim"))
         val born = ask("איפה נולד דוד לוי")
         assertEquals("מקום הלידה של דוד לוי, מתוך ויקיפדיה.\nצפת, ישראל.", born.say)
@@ -162,6 +175,10 @@ class WikiAnswersTest {
         assertEquals(
             "התאריכים של מלחמת ששת הימים, מתוך ויקיפדיה.\n5–10 ביוני 1967.",
             ask("מתי הייתה מלחמת ששת הימים").say,
+        )
+        assertEquals(
+            "המהפכה הצרפתית, מתוך ויקיפדיה.\nהמהפכה הצרפתית התחוללה בין 1789 ל-1799.",
+            ask("מתי הייתה המהפכה הצרפתית").say,
         )
         assertEquals(1, searched.size)
     }
@@ -183,6 +200,35 @@ class WikiAnswersTest {
             ask("הבמאי או הבמאית של מגדל (סרט, 1997)").say,
         )
         assertEquals("בערך שבקובץ לא מצאתי את השחקנים של ספינה.", ask("מי שיחק בספינה").say)
+    }
+
+    @Test
+    fun `who has a role is said with the month that the file is of`() = runTest {
+        fun state(vararg rows: Pair<String, String>) = "<table class='infobox'>" +
+            rows.joinToString("") { (name, said) -> "<tr><th>$name</th><td>$said</td></tr>" } + "</table><p>מדינה.</p>"
+        file = ZimWriter()
+            .metadata("Title", "ויקיפדיה")
+            .metadata("Date", "2026-10-31")
+            .article("לוביה", state("ראש המדינה" to "מלך לוביה", "מלך לוביה" to "דוד השלישי"))
+            .article(
+                "ישראל",
+                state(
+                    "ראש המדינה" to "נשיא המדינה",
+                    "נשיא המדינה" to "דנה כהן",
+                    "ראש הרשות המבצעת" to "ראש הממשלה",
+                    "ראש הממשלה" to "רון לוי",
+                ),
+            )
+            .writeTo(folder.newFile("states.zim"))
+        assertEquals(
+            "ראש המדינה של לוביה, מתוך ויקיפדיה.\nמלך לוביה: דוד השלישי, נכון לאוקטובר 2026.",
+            ask("מי הנשיא של לוביה").say,
+        )
+        assertEquals("בערך שבקובץ לא מצאתי את ראש הממשלה של לוביה.", ask("מי ראש ממשלת לוביה").say)
+        assertEquals(
+            "ראש הממשלה של ישראל, מתוך ויקיפדיה.\nראש הממשלה: רון לוי, נכון לאוקטובר 2026.",
+            ask("מי ראש הממשלה").say,
+        )
     }
 
     @Test

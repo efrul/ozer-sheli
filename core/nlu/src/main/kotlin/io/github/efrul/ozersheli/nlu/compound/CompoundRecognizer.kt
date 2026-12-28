@@ -295,10 +295,10 @@ internal class CompoundRecognizer(
         val clear = inOrder != null && inOrder.steps.all(isWhole) &&
             (listOfNotNull(inOrder.trigger) + inOrder.conditions + inOrder.steps)
                 .all { it.score >= config.executeThreshold }
-        if (!clear) {
+        if (!clear || endsInValue(inOrder, normalized, tokens)) {
             lastsUntil(normalized, tokens, context, single)?.let { return it }
-            during(normalized, tokens, context, single)?.let { return it }
         }
+        if (!clear) during(normalized, tokens, context, single)?.let { return it }
         val found = inOrder.takeIf { clear }
             ?: (if (lacks(single)) inside(normalized, tokens, context) else null)
             ?: inOrder
@@ -329,6 +329,18 @@ internal class CompoundRecognizer(
             found.trigger?.params?.containsKey(UNTIL_PARAM) == true &&
                 (listOf(found.trigger) + found.steps).all { it.unparsed.isEmpty() && it.missing.isEmpty() }
         }
+    }
+
+    /**
+     * Whether the "עד …" that the automation [found] ends with is a value of its last step ("תשתיק את הטלפון עד שש" is a
+     * quiet until six) and not of its words ("להזכיר לי לעבוד עד שש"): then it may as well be when the trigger is over,
+     * which the automation shows and puts back.
+     */
+    private fun endsInValue(found: CompoundInterpretation?, normalized: NormalizedText, tokens: List<Token>): Boolean {
+        val until = Ending.until(tokens) ?: return false
+        val said = normalized.originalSpan(tokens[until].start, tokens.last().end)
+        return found?.trigger != null &&
+            found.steps.last().params.values.none { it is SlotValue.Text && said in it.raw }
     }
 
     /**

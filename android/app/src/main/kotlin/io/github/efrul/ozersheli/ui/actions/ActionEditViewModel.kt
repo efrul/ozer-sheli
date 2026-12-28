@@ -88,6 +88,10 @@ data class ActionEdit(
     val canTile: Boolean get() = whole !is ActionDoes.OpenScreen
 }
 
+/** What was removed, by the [words] of its row, and all the [parts] before that. */
+@Immutable
+data class RemovedStep(val words: String, val parts: List<ActionPart>)
+
 /**
  * The page of a personal action (U17, docs/design/screens.md §17). [id] is null for a new one. [edit] is what is chosen
  * on it now, and [kept] what was saved.
@@ -110,6 +114,8 @@ data class ActionDraft(
     /** [ActionEdit.showWhen] as its row says it, and what it needs and was not allowed yet. */
     val condition: Piece? = null,
     val missing: Access? = null,
+    /** The step that was removed last, while it can still be put back. */
+    val removed: RemovedStep? = null,
     val loaded: Boolean = false,
     val saving: Boolean = false,
     /** Saved or deleted: the screen closes. */
@@ -298,7 +304,11 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
         }
     }
 
-    private fun change(change: (ActionEdit) -> ActionEdit) = draft.update { it.with(change(it.edit)) }
+    /** Once other parts are there, what was removed before does not come back into them. */
+    private fun change(change: (ActionEdit) -> ActionEdit) = draft.update { old ->
+        val new = old.with(change(old.edit))
+        if (new.edit.parts == old.edit.parts) new else new.copy(removed = null)
+    }
 
     fun setName(name: String) = change { it.copy(name = name) }
 
@@ -373,7 +383,19 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
 
     private val PlanStep.number: Int? get() = id.removePrefix("s").toIntOrNull()
 
-    fun remove(index: Int) = change { it.copy(parts = it.parts.filterIndexed { i, _ -> i != index }) }
+    fun remove(index: Int) = draft.update { old ->
+        val words = old.lines.getOrNull(index)?.piece?.text ?: return@update old
+        old.with(old.edit.copy(parts = old.edit.parts.filterIndexed { i, _ -> i != index }))
+            .copy(removed = RemovedStep(words, old.edit.parts))
+    }
+
+    /** "ביטול" of the last [remove]. */
+    fun putBack() {
+        val parts = draft.value.removed?.parts ?: return
+        change { it.copy(parts = parts) }
+    }
+
+    fun forgetRemoved() = draft.update { it.copy(removed = null) }
 
     /** The steps by the [keys] of their rows, in the order they were dragged into. */
     fun move(keys: List<String>) = change { edit ->

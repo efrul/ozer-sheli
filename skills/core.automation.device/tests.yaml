@@ -262,7 +262,7 @@ tests:
   - text: "כשאני מתיישב באוטו תפעיל וייז"
     plan: { kind: automation, trigger: trigger.car, steps: [apps.start] }
   - text: "כשאני פותח את יוטיוב תסובב את המסך"
-    plan: { kind: automation, trigger: trigger.app.open, steps: [rotation.set] }
+    plan: { kind: automation, trigger: trigger.app.open, steps: [screen.turn] }
   # "And" goes on with one more condition.
   - text: "אם אני בבית ואחרי עשר בלילה תשתיק את הטלפון"
     plan: { kind: immediate, conditions: [condition.place, condition.time.between], steps: [ringer.set] }

@@ -21,11 +21,16 @@ lexicon:
       # "שאול מעורר", "ישן מעורר" and the like are how speech recognition hears "שעון מעורר".
       alarm_word: "(שעון [מעורר]|השכמה|אזעקה|אלרם|אלארם|מעורר|המעורר|שאול מעורר|ישן מעורר|שון מעורר|דיון מעורר|עיתון מעורר|שעות מעורר|שעון מעובר|שעון מעודד|שעון מאוחר|שעון מיותר|alarm)"
       # Getting up, for the alarm of some days of the week: "אנחנו צריכות לקום כל בוקר בשש".
+      all_of: "(כל)"
+      # Must be said (<and_at!>): "בשבע בבוקר" is one alarm.
+      and_at: "(וגם|גם|ו|ול|וב)"
       only_once: "(רק הפעם|רק פעם אחת|הפעם|לפעם אחת|חד פעמי|רק מחר|רק למחר)"
       get_up: "(לקום|שאקום|שנקום|להתעורר|שאתעורר)"
       to_sleep: "(אני|אנחנו) (הולך|הולכת|הולכים|הולכות) לישון"
-      # "שעון עצר" stays a timer: "שעון עצר לחמש דקות" counts down. "סטופר" is the stopwatch.
+      # "שעון עצר לחמש דקות" counts down, and "שעון עצר" alone is the stopwatch, as "סטופר" is.
       timer_word: "(טיימר|שעון עצר)"
+      own_timer: "(טיימר)"
+      stop_clock: "(שעון עצר|שעון העצר)"
       stopwatch_word: "(סטופר|הסטופר|סטופווטש|stopwatch)"
       have_to: "[אני|אנחנו] (צריך|צריכה|צריכים|צריכות|רוצה|רוצים|רוצות|חייב|חייבת|חייבים)"
       # Must be said (<named!>): the days of "שעון מעורר לשבע בימים ראשון עד חמישי" are no name of the alarm.
@@ -91,12 +96,16 @@ tools:
         # Without the hour: it is asked for ("לאיזו שעה?").
         - "~set [לי|לנו] <alarm_word>"
         - "<alarm_word> [ל|ב]{time}"
+        # An alert at an hour, and nothing about what, is an alarm: "כוונו התראה לשש וחצי".
+        - "(~set|~add) [לי|לנו] [את] (התראה|ההתראה) [שלי|חדשה] [ל|ב|לשעה]{time} [מחר]"
+        - "(~set|~add) [לי|לנו] התראה (מחר|למחר) [ב|ל]{time}"
         - "<alarm_word> [מחר] [ב]{time}"
         - "~do [לי|לנו] <alarm_word> (ל|ב){time}"
-        - "[<have_to>] (לקום|שאקום|שנקום) [מחר] [ב]{time}"
-        - "~see_to (שאקום|שנקום|להעיר אותי) [מחר] [ב]{time}"
+        - "[<have_to>] <get_up> [מחר] [ב]{time}"
+        - "~see_to (<get_up>|להעיר אותי) [מחר] [ב]{time}"
         - "[ל|ב]{time} <alarm_word> [מחר]"
     examples:
+      - "להתעורר בשבע ועשרים"
       - "תכוון שעון מעורר"
       - text: "אני הולך לישון, תעיר אותי בשתיים בצהריים"
         params: { time: "14:00" }
@@ -140,6 +149,12 @@ tools:
         params: { time: "05:58" }
       - text: "עיתון מעורר לשש וחצי"
         params: { time: "06:30" }
+      - text: "כוונו התראה לשש וחצי בבוקר"
+        params: { time: "06:30" }
+      - text: "תוסיפו התראה לשש ועשרים מחר"
+        params: { time: "06:20" }
+      - text: "תשימי לי התראה למחר בשבע"
+        params: { time: "07:00" }
       - text: "תעירו אותי בעוד ישר דקות"
         now: "2026-12-16T13:00"
         params: { time: "13:10" }
@@ -152,6 +167,8 @@ tools:
       - "לא צריך להעיר אותי מחר בשש"
       - "שעון מעורר לשבע בימים ראשון עד חמישי"
       - "תעירו אותי כל יום בשבע"
+      - "מה ההתראות שלי"
+      - "תשימו התראה מחר בשבע לקנות חלב"
 
   - id: alarm.set_days
     kind: action
@@ -197,8 +214,8 @@ tools:
         - "[~set|~do] [לי|לנו] <alarm_word> [קבוע] [ל|ב]{time} {days} [עם] <named!> {label}"
         - "~wake [אותי|אותנו] {days} [ב]{time}"
         - "~wake [אותי|אותנו] [ב]{time} {days}"
-        - "[~see_to|<have_to>] <get_up> {days} [ב]{time}"
-        - "[~see_to|<have_to>] <get_up> [ב]{time} {days}"
+        - "[~see_to|<have_to>] <get_up> {days!} [ב]{time}"
+        - "[~see_to|<have_to>] <get_up> [ב]{time} {days!}"
         - "{days} [ב]{time} (<alarm_word>|<get_up>|~wake [אותי|אותנו])"
         - "[~set|~do] [לי|לנו] <alarm_word> [קבוע] {days}"
         - "~wake [אותי|אותנו] {days}"
@@ -266,6 +283,46 @@ tools:
     say:
       he: "כיוונתי שעון מעורר ל-{time}. אין בטלפון אפליקציית שעון, ולכן הוא נשמר בתזכורות."
       he.fail: "לא הצלחתי לכוון שעון מעורר."
+
+  - id: alarm.twice
+    kind: action
+    name: { he: "שני שעונים מעוררים" }
+    description: { he: "מכוון שני שעונים מעוררים בבקשה אחת: 'תעירו אותי בשבע וברבע לשמונה'." }
+    params:
+      time: { type: time, required: true, prefer: morning, ask: { he: "לאיזו שעה?" } }
+      second: { type: time, required: true, prefer: morning, ask: { he: "ולאיזו עוד שעה?" } }
+    run:
+      steps:
+        - { call: alarm.set, args: { time: "{time}" } }
+        - { call: alarm.set, args: { time: "{second}" } }
+    confirm: never
+    say:
+      he: "כיוונתי שעונים מעוררים ל-{time} ול-{second}"
+      he.fail: "לא הצלחתי לכוון את שני השעונים."
+    sentences:
+      he:
+        - "~set [לי|לנו] [שני] [<alarm_word>|שעונים [מעוררים]] [מחר] [ל|ב]{time!} <and_at!> [ל|ב]{second!}"
+        - "~wake [אותי|אותנו] [מחר] [ב]{time!} <and_at!> [ב]{second!}"
+        - "(<alarm_word>|שעונים [מעוררים]) [מחר] [ל|ב]{time!} <and_at!> [ל|ב]{second!}"
+    examples:
+      - text: "תעירו אותי בשבע וברבע לשמונה"
+        params: { time: "07:00", second: "07:45" }
+      - text: "תכוון שעון מעורר לשש ולשש וחצי"
+        params: { time: "06:00", second: "06:30" }
+      - text: "תעיר אותי מחר בחמש וגם בחמש ורבע"
+        params: { time: "05:00", second: "05:15" }
+      - text: "שעון מעורר ל-6:30 ול-7:00"
+        params: { time: "06:30", second: "07:00" }
+      - "תכווני שני שעונים לשבע ולשבע ועשרה"
+      - "תעירי אותנו בשמונה ובשמונה ועשרים"
+      - "לכוון שעונים מעוררים לשש ולשבע"
+      - "תעיר אותי בשש ובשש ורבע"
+      - "תשימו שעון מעורר ל-5:45 ול-6:15"
+      - "שעונים לשבע ולשמונה"
+    negatives:
+      - "תעירו אותי בשבע וחצי"
+      - "תכוון שעון מעורר לשבע ועשרים"
+      - "תזכיר לי בשבע ובשמונה לקחת כדור"
 
   # The step of an automation: "שעה לפני הנץ תעיר אותי", "כל יום בשבע אם זה לא חג". By itself the request asks for an
   # hour, so the engine never runs this one alone.
@@ -348,6 +405,43 @@ tools:
       - "תבטל את השעון של שבע"
       - "תכבה את הטיימר"
       - "לא צריך חלב"
+
+  - id: alarm.dismiss_all
+    kind: action
+    name: { he: "ביטול כל השעונים המעוררים" }
+    description: { he: "מבטל את כל השעונים המעוררים שמכוונים באפליקציית השעון, אחרי שאלה אחת. שעון שחוזר מדלג על הפעם הקרובה." }
+    tags: [wake]
+    params: {}
+    run:
+      intent:
+        action: android.intent.action.DISMISS_ALARM
+        extras:
+          android.intent.extra.alarm.SEARCH_MODE: "android.all"
+        flags: [NEW_TASK]
+    confirm: always
+    say:
+      he: "ביטלתי את השעונים המעוררים."
+      he.fail: "לא הצלחתי לבטל את השעונים. אפשר לבטל אותם באפליקציית השעון."
+    fallback: [alarm.dismiss_own]
+    sentences:
+      he:
+        - "(~cancel|~turn_off|~stop|~delete) [לי|לנו] [את] <all_of!> (השעונים|שעוני) [המעוררים|מעוררים|שלי|שיש לי|של מחר]"
+        - "(~cancel|~turn_off|~stop|~delete) [לי|לנו] [את] <all_of!> (ההשכמות|האזעקות|האלרמים)"
+    examples:
+      - "תבטל את כל השעונים"
+      - "תמחקי את כל השעונים המעוררים"
+      - "תכבו את כל השעונים"
+      - "לבטל את כל ההשכמות"
+      - "תבטלו לי את כל השעונים המעוררים שלי"
+      - "בטל את כל השעונים של מחר"
+      - "תכבה את כל האזעקות"
+      - "תמחק את כל השעונים שיש לי"
+      - "תבטלי את כל השעונים המעוררים"
+      - "לכבות את כל השעונים המעוררים"
+    negatives:
+      - "תבטל את השעון המעורר"
+      - "תבטל את כל הטיימרים"
+      - "תמחק את כל התזכורות"
 
   - id: alarm.skip
     kind: action
@@ -502,8 +596,9 @@ tools:
         - "[(~set|~start|~put)] [לי|לנו] <timer_word> (ל|עבור|בשביל){label} (ל|של){duration}"
         - "(~set|~start|~put) [לי|לנו] <stopwatch_word> (ל|של){duration}"
         - "<stopwatch_word> (ל|של){duration}"
-        - "(~set|~start|~put) [לי|לנו] <timer_word>"
-        - "<timer_word>"
+        # Without a time "שעון עצר" is the stopwatch.
+        - "(~set|~start|~put) [לי|לנו] (טיימר)"
+        - "(טיימר)"
     examples:
       - text: "תכוון טיימר לעשר דקות"
         params: { duration: 600 }
@@ -592,14 +687,14 @@ tools:
       request: { he: "{item.stop}" }
     sentences:
       he:
-        - "(~cancel|~turn_off|~stop|~delete) [את] <timer_word> [שמצלצל|שלי|שרץ]"
-        - "(~cancel|~turn_off|~stop|~delete) [את] <timer_word> (של|ל|עבור|בשם){label}"
-        - "(~cancel|~turn_off|~stop|~delete) [את] <timer_word> (של|ל){duration}"
+        - "(~cancel|~turn_off|~stop|~delete) [את] <own_timer> [שמצלצל|שלי|שרץ]"
+        - "(~cancel|~turn_off|~stop|~delete) [את] <own_timer> (של|ל|עבור|בשם){label}"
+        - "(~cancel|~turn_off|~stop|~delete) [את] <own_timer> (של|ל){duration}"
         - "(~cancel|~turn_off|~stop|~delete) [את] {which}"
-        - "(די|מספיק) [עם] <timer_word>"
-        - "~mute [את] <timer_word>"
-        - "(סטופ|stop) <timer_word>"
-        - "<timer_word> (מצלצל|צלצל|מזמזם) [~turn_off|~stop] [אותו]"
+        - "(די|מספיק) [עם] <own_timer>"
+        - "~mute [את] <own_timer>"
+        - "(סטופ|stop) <own_timer>"
+        - "<own_timer> (מצלצל|צלצל|מזמזם) [~turn_off|~stop] [אותו]"
     examples:
       - "תכבה את הטיימר"
       - "תעצרי את הטיימר"
@@ -608,7 +703,6 @@ tools:
       - "כבה את הטיימר"
       - "תכבו את הטיימר שמצלצל"
       - "די עם הטיימר"
-      - "תעצור את שעון העצר"
       - "להפסיק את הטיימר"
       - "בבקשה תכבה את הטיימר"
       - text: "תבטלו את הטיימר של הפסטה"
@@ -747,7 +841,7 @@ tools:
     sentences:
       he:
         - "~show [לי] [את] [כל] (שעונים|שעונים המעוררים|השכמות)"
-        - "~open [את] (שעונים|שעונים המעוררים|השעון|מעוררים|אלרמים|אלארמים)"
+        - "~open [את] (שעונים|שעונים המעוררים|השעון|השעון המעורר|שעון מעורר|מעוררים|אלרמים|אלארמים)"
         - "(אילו|איזה) (שעונים|השכמות) (מכוונים|יש לי)"
         - "(אלרמים|אלארמים|שעונים מעוררים)"
         - "(מה|אילו) [ה](שעונים|שעונים המעוררים) (שלי|שיש לי)"
@@ -756,6 +850,7 @@ tools:
     examples:
       - "תראה לי את השעונים"
       - "תפתח את השעונים המעוררים"
+      - "תפתחו את השעון המעורר"
       - "אילו שעונים מכוונים"
       - "תראי לי את כל השעונים"
       - "תפתח את השעון"
@@ -924,6 +1019,7 @@ tools:
       he:
         - "(~start|~turn_on|~set|~put) [לי|לנו] [את] <stopwatch_word>"
         - "<stopwatch_word> [עכשיו|מעכשיו]"
+        - "[~start|~turn_on|~set|~put] [לי|לנו] [את] (שעון עצר) [עכשיו|מעכשיו]"
         - "(~start|~turn_on) [לי|לנו] [את] (מדידת זמן|מדידת הזמן)"
         - "~measure [את] (זמן|הזמן) [מעכשיו]"
         - "~start (למדוד|לספור) [את] (זמן|הזמן)"
@@ -940,6 +1036,8 @@ tools:
       - "הפעל סטופר"
       - "תשים לי סטופר"
       - "start stopwatch"
+      - "תפעילו שעון עצר"
+      - "שעון עצר"
     negatives:
       - "תפעיל טיימר לחמש דקות"
       - "תעצור את הסטופר"
@@ -983,6 +1081,42 @@ tools:
       - "תפעיל סטופר"
       - "כמה זמן עבר בסטופר"
       - "תכבה את השעון המעורר"
+
+  - id: stopwatch.or_timer
+    kind: action
+    name: { he: "עצירת שעון עצר" }
+    description: { he: "'שעון עצר' הוא הסטופר, ועם זמן הוא טיימר: עוצר את הסטופר כשהוא רץ, ואחרת את הטיימר." }
+    params: {}
+    run:
+      steps:
+        - { call: stopwatch.status, as: w }
+        - { call: stopwatch.stop, if: "w.running" }
+        - { call: timer.dismiss, if: "!w.running" }
+    confirm: never
+    say:
+      he: "{result.text|default:עצרתי את שעון העצר.}"
+      he.fail: "לא הצלחתי לעצור את שעון העצר."
+    sentences:
+      he:
+        - "(~stop|~turn_off|~cancel|~pause|~finish|~delete) [את] <stop_clock!> [שלי|שרץ]"
+        - "(די|מספיק|סטופ|stop) [עם|ל] <stop_clock!>"
+        - "<stop_clock!> (~stop|עצור|סטופ|stop)"
+    examples:
+      - "תעצור את שעון העצר"
+      - "תעצרי את שעון העצר"
+      - "לכבות את שעון העצר"
+      - "תבטלו את שעון העצר"
+      - "סטופ לשעון העצר"
+      - "מספיק עם שעון העצר"
+      - "תפסיקי את שעון העצר שלי"
+      - "עצור את שעון העצר"
+      - "תעצרו שעון עצר"
+      - "שעון העצר, סטופ"
+    negatives:
+      - "תעצור את הסטופר"
+      - "תעצור את הטיימר"
+      - "שעון עצר"
+      - "שעון עצר לחמש דקות"
 
   - id: stopwatch.status
     kind: query

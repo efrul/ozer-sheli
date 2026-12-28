@@ -1,8 +1,10 @@
 package io.github.efrul.ozersheli.assist
 
+import io.github.efrul.ozersheli.data.model.Shul
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.engine.EntityValue
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.skills.KnownKind
 import io.github.efrul.ozersheli.skills.KnownName
@@ -71,5 +73,21 @@ class PlaceNamesTest {
         assertNull(resolve("דיזנגוף סנטר"))
         assertNull("another kind of name", resolve("הסופר", SlotType.CONTACT))
         assertEquals(mapOf("point" to "31.77,35.23"), resolve("31.77,35.23"))
+    }
+
+    @Test
+    fun `a synagogue of the user is a place too, after the saved places`() = runTest {
+        val shuls = listOf(
+            Shul(1, "אוהל משה", address = "הדקל 5, חולון", createdAt = 0, updatedAt = 0),
+            Shul(2, "היכל שלום", createdAt = 0, updatedAt = 0, latitude = 31.5, longitude = 35.0),
+            Shul(3, "הגדול", createdAt = 0, updatedAt = 0),
+            Shul(4, "בית ספר", address = "אחרת", createdAt = 0, updatedAt = 0),
+        )
+        val resolver = PlaceResolver(shuls = { shuls }) { places }
+        suspend fun at(said: String) = resolver.resolve(SlotType.PLACE, said, context)
+        assertEquals("הדקל 5, חולון", at("בית הכנסת אוהל משה")?.get(EntityValue.WHERE))
+        assertEquals("31.5,35.0", at("היכל שלום")?.get("point"))
+        assertNull("looked for by its name", at("הגדול"))
+        assertEquals("הגפן 3, חיפה", at("בית ספר")?.get(EntityValue.WHERE))
     }
 }

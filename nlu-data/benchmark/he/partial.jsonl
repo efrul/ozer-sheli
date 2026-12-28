@@ -1,6 +1,6 @@
-{"id": "part-0001", "text": "תשתיקו את הטלפון לעשרים דקות", "tool": null, "tags": ["near-miss", "plural"], "now": "2026-12-16T10:00"}
-{"id": "part-0002", "text": "תדליק את הפנס לחמש דקות", "tool": null, "tags": ["near-miss", "masc"], "now": "2026-12-16T10:00"}
-{"id": "part-0003", "text": "תעבירי לשקט עד שמונה בערב", "tool": null, "tags": ["near-miss", "fem"], "now": "2026-12-16T10:00"}
+{"id": "part-0001", "text": "תשתיקו את הטלפון לעשרים דקות", "tool": "quiet.hold", "params": {"duration": 1200}, "tags": ["plural"], "now": "2026-12-16T10:00"}
+{"id": "part-0002", "text": "תדליק את הפנס לחמש דקות", "tool": "setting.hold", "params": {"setting": "torch", "state": "on", "duration": 300}, "tags": ["masc"], "now": "2026-12-16T10:00"}
+{"id": "part-0003", "text": "תעבירי לשקט עד שמונה בערב", "tool": "quiet.hold", "params": {"quiet": "silent", "until": "2026-12-16T20:00"}, "tags": ["fem"], "now": "2026-12-16T10:00"}
 {"id": "part-0004", "text": "תפתח את המצלמה בעוד עשר דקות", "tool": null, "tags": ["near-miss", "masc"], "now": "2026-12-16T10:00"}
 {"id": "part-0005", "text": "מתי יום ההולדת של יעל", "tool": "calendar.find", "params": {"what": "יום ההולדת של יעל"}, "tags": ["indirect"], "now": "2026-12-16T10:00"}
 {"id": "part-0006", "text": "תקריאו לי", "tool": null, "tags": ["near-miss", "short"], "now": "2026-12-16T10:00"}

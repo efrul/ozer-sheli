@@ -14,6 +14,10 @@ permissions: [android.permission.READ_CONTACTS, android.permission.SEND_SMS]
 lexicon:
   he:
     rules:
+      mail_word: "(מייל|אימייל|דוא״ל|דואל|דואר אלקטרוני|הודעת מייל|mail|email)"
+      pass_on: "(~send|תעביר|תעבירי|תעבירו|להעביר)"
+      number_of: "(המספר|הטלפון|הנייד|הסלולרי|מספר הטלפון|מספר הנייד|מספר) (של|אצל)"
+      about: "(בנושא|על|בעניין|עם הנושא|שהנושא שלו)"
       whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
       that: "ש"
       sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
@@ -26,6 +30,9 @@ lists:
   msg_app:
     - { id: sms, he: [בהודעה, בסמס, הודעה, סמס, sms] }
     - { id: whatsapp, he: [בוואטסאפ, בווטסאפ, וואטסאפ, ווטסאפ, whatsapp] }
+  with_video:
+    - { id: "true", he: [וידאו, וידיאו, ווידאו, שיחת וידאו, וידאו צ׳אט, מצלמה] }
+    - { id: "false", he: [קול, קולית, שיחת קול] }
 
 tools:
   - id: sms.compose
@@ -87,6 +94,8 @@ tools:
         - "~write <sms_word> ל{contact} [ש]{text}"
         - "~write ב <sms_word> ל{contact} [ש]{text}"
         - "(תודיע|תודיעי|תודיעו|הודע|להודיע) ל{contact} ש{text}"
+        # Without "ש", or to the user ("תגידו לי ש…"), it is no message.
+        - "~tell ל{contact!} <that!>{text!}"
         - "(תעדכן|תעדכני|תעדכנו|עדכן|לעדכן) את {contact} ש{text}"
         - "~write (הודעה|<sms_word>) ל{contact} [ש]{text}"
         # "תשלח הודעה שאני מאחר": to whom is asked, and nobody is called "שאני".
@@ -101,6 +110,8 @@ tools:
       - text: "תכתוב לאבא שאני אגיע בשמונה"
         params: { contact: "אבא", text: "אני אגיע בשמונה" }
       - "הודעה לשרה שהפגישה בוטלה"
+      - text: "תגידו לאמא שאני בדרך"
+        params: { contact: "אמא", text: "אני בדרך" }
       - text: "תשלח לאמא שבת שלום"
         params: { contact: "אמא", text: "שבת שלום" }
       - text: "תשלח הודעה לאמא שאני מגיע עכשיו"
@@ -197,7 +208,251 @@ tools:
       - "תפתח את וואטסאפ"
       - "תתקשר לאמא בוואטסאפ"
 
+  # The number of one contact, in a message to another (after 0.5.0-beta.2).
+  - id: contacts.send_number
+    kind: action
+    name: { he: "שליחת מספר של איש קשר" }
+    description: { he: "שולח לאיש קשר ב-SMS את המספר של איש קשר אחר, אחרי אישור. רק לשמוע את המספר: contacts.number." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "למי לשלוח?" } }
+      whose: { type: contact, required: true, ask: { he: "המספר של מי?" } }
+    run:
+      steps:
+        - { call: contacts.find, as: w, args: { query: "{whose.query}", require: true } }
+        - { call: contacts.find, as: c, if: "!w.ambiguous", args: { query: "{contact.query}", require: true } }
+        - call: sms.send
+          args: { number: "{c.phone}", name: "{c.name}", text: "{w.name}: {w.phone}" }
+          if: "!w.ambiguous && !c.ambiguous"
+        # "לאיזה דוד?": nothing is sent before it is clear whose number, and to whom.
+        - { call: contacts.find, as: which, if: "!w.ambiguous && c.ambiguous", args: { query: "{contact.query}" } }
+    # Someone's number, sent to another person: always a preview first.
+    confirm: always
+    say:
+      he: "{result.text|default:שלחתי את המספר.}"
+      he.fail: "לא מצאתי באנשי הקשר את {contact} או את {whose}."
+    rows:
+      each: which.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "לשלוח ל{item.name} את המספר של {whose}" }
+    sentences:
+      he:
+        - "<pass_on!> ל{contact} [ב][<sms_word>] [עם] [את] <number_of!> {whose!}"
+        - "<pass_on!> [<sms_word>] [עם] [את] <number_of!> {whose!} ל{contact!}"
+    examples:
+      - text: "תשלחו לרונית את המספר של דני"
+        params: { contact: "רונית", whose: "דני" }
+      - text: "תשלח לאמא את הטלפון של דוד משה"
+        params: { contact: "אמא", whose: "דוד משה" }
+      - text: "תעבירי לאבא את מספר הטלפון של רונית"
+        params: { contact: "אבא", whose: "רונית" }
+      - text: "תשלחי את המספר של דני לרונית"
+        params: { contact: "רונית", whose: "דני" }
+      - "שלח לאחותי את הנייד של אמא"
+      - "אפשר לשלוח לדני את המספר של אבא"
+      - "תעביר לסבא את הטלפון של הרופא"
+      - "תשלח לרונית הודעה עם המספר של דני"
+      - "לשלוח את הטלפון של אמא לדני"
+      - "תשלחו לדוד משה את מספר הנייד של אבא"
+      - "תשלחו לשירה את מספר הטלפון של הרופא"
+      - "תשלחי את הטלפון של סבתא לרחל"
+    negatives:
+      - "מה המספר של דני"
+      - "תשלח לדני הודעה שהמספר השתנה"
+      - "תן לי את המספר של דני"
+      - "תשלח לאמא את המיקום שלי"
+
+  # A call in WhatsApp opens the row that it keeps for the number in the contacts (after 0.5.0-beta.2).
+  - id: whatsapp.call
+    kind: action
+    name: { he: "שיחת וואטסאפ" }
+    description: { he: "מתקשר לאיש קשר בוואטסאפ, בשיחה רגילה או בשיחת וידאו, אחרי אישור. שיחת טלפון: phone.call." }
+    requires:
+      apps: [com.whatsapp]
+    params:
+      contact: { type: contact, required: true, ask: { he: "למי להתקשר?" } }
+      video: { type: enum, list: with_video, required: false, default: "false" }
+    run:
+      steps:
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          as: c
+        - call: contacts.whatsapp
+          args: { number: "{c.phone}", video: "{video}" }
+          if: "c.found && !c.ambiguous"
+          as: w
+        - call: whatsapp.open_call
+          args: { uri: "{w.uri}", type: "{w.type}" }
+          if: "c.found && !c.ambiguous"
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          if: "c.ambiguous"
+          as: which
+    confirm: always
+    say:
+      he: "{result.text|default:פתחתי שיחה בוואטסאפ.}"
+      he.fail: "לא מצאתי את {contact} בוואטסאפ. אפשר לומר \"להתקשר ל{contact}\", לשיחת טלפון."
+    rows:
+      each: result.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "שיחת וואטסאפ ל{item.name}" }
+    sentences:
+      he:
+        - "~call [ב]{video!} (ל|אל |עם ){contact} [(ב|דרך|ב-) <whatsapp>]"
+        - "~call (ל|אל ){contact} [ב]{video!} [(ב|דרך|ב-) <whatsapp>]"
+        - "~call (ל|אל ){contact} (ב|דרך|ב-) <whatsapp> [ב{video!}]"
+        - "~call (ב|דרך|ב-) <whatsapp> [ב{video!}] (ל|אל ){contact}"
+        - "[~do|~open] [לי] שיחת {video!} (ל|עם |אל ){contact} [(ב|דרך|ב-) <whatsapp>]"
+        - "[~do|~open] [לי] שיחת <whatsapp> (ל|עם |אל ){contact}"
+        - "[~do|~open] [לי] שיחה ב <whatsapp> (ל|עם |אל ){contact}"
+    examples:
+      - text: "תתקשרו לאמא בוואטסאפ"
+        params: { contact: "אמא" }
+      - text: "שיחת וידאו עם רונית"
+        params: { contact: "רונית", video: "true" }
+      - text: "תתקשרי בווידאו לאבא"
+        params: { contact: "אבא", video: "true" }
+      - text: "שיחת וואטסאפ לדני"
+        params: { contact: "דני" }
+      - text: "להתקשר לסבתא בשיחת וידאו"
+        params: { contact: "סבתא", video: "true" }
+      - "תתקשר בווטסאפ לדוד משה"
+      - "תעשה לי שיחת וידאו עם אמא"
+      - "אפשר להתקשר לרונית דרך וואטסאפ"
+      - "תפתחי שיחת וידאו עם אבא בוואטסאפ"
+      - "תצלצל לאחותי בוואטסאפ"
+      - "שיחה בוואטסאפ עם אמא"
+    negatives:
+      - "תתקשר לאמא"
+      - "תשלח לאמא בוואטסאפ שאני בדרך"
+      - "תצלם וידאו"
+      - "תפתח את וואטסאפ"
+      - "תרשום ביומן שיחת וידאו עם רונית מחר בעשר"
+
+  - id: whatsapp.chat
+    kind: action
+    name: { he: "צ'אט בוואטסאפ" }
+    description: { he: "פותח את הצ'אט עם איש קשר בוואטסאפ, בלי הודעה. עם הודעה: whatsapp.send." }
+    requires:
+      apps: [com.whatsapp]
+    params:
+      contact: { type: contact, required: true, ask: { he: "עם מי?" } }
+    run:
+      steps:
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          as: c
+        - call: whatsapp.open_chat
+          args: { phone: "{c.intl}" }
+          if: "c.found && !c.ambiguous"
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          if: "c.ambiguous"
+          as: which
+    confirm: ambiguous
+    say:
+      he: "{result.text|default:פתחתי את הצ'אט.}"
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    rows:
+      each: result.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "לפתוח צ׳אט עם {item.name}" }
+    sentences:
+      he:
+        - "~open [לי] [את] (צ׳אט|הצ׳אט|צאט|הצאט|התכתבות|ההתכתבות) [(ב|של) <whatsapp>] (עם|של) {contact} [ב <whatsapp>]"
+        - "~open [לי] [את] <whatsapp> (עם|של|אצל) {contact}"
+        - "(~open|~show) [לי] [את] ה(שיחה|הודעות) (עם|של) {contact} ב <whatsapp>"
+        - "[ה]צ׳אט (עם|של) {contact}"
+    examples:
+      - text: "תפתחו את הצ'אט עם רונית"
+        params: { contact: "רונית" }
+      - text: "תפתח צ'אט עם אמא בוואטסאפ"
+        params: { contact: "אמא" }
+      - text: "תפתחי את וואטסאפ עם אבא"
+        params: { contact: "אבא" }
+      - "הצ'אט עם אמא"
+      - "תפתח לי את ההתכתבות עם דוד משה"
+      - "תראה לי את השיחה עם דני בוואטסאפ"
+      - "לפתוח וואטסאפ עם רונית"
+      - "אפשר לפתוח את הצאט של אמא"
+      - "פתח את הצ'אט עם אחותי"
+      - "תראו לי את ההודעות של רונית בוואטסאפ"
+    negatives:
+      - "תפתח את וואטסאפ"
+      - "תשלח לאמא בוואטסאפ שאני בדרך"
+      - "תפתח את הצ'אט"
+      - "תראה לי את ההודעות מאמא"
+
+  # Only opened, in the user's mail app, and sent there by a tap (after 0.5.0-beta.2).
+  - id: mail.write
+    kind: action
+    name: { he: "מייל לאיש קשר" }
+    description: { he: "פותח מייל חדש באפליקציית המייל, אל הכתובת ששמורה אצל איש קשר, עם הנושא והטקסט שנאמרו. שולחים שם, בלחיצה. הודעה: sms.compose." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "למי לכתוב?" } }
+      subject: { type: text, required: false, as_said: true, default: "" }
+      text: { type: text, required: false, as_said: true, default: "" }
+    run:
+      steps:
+        - call: contacts.mail
+          args: { query: "{contact.query}", optional: true }
+          as: c
+        # Someone whose mail is not in the contacts: the mail opens all the same, and the address is written there.
+        - call: mail.open
+          args: { to: "{c.mail|default:}", subject: "{subject}", text: "{text}" }
+          if: "!c.ambiguous"
+          as: m
+        - call: contacts.mail
+          args: { query: "{contact.query}" }
+          if: "c.ambiguous"
+          as: which
+    confirm: ambiguous
+    say:
+      he: "{which.question|default:פתחתי מייל.} {c.note|default:}"
+      he.fail: "לא הצלחתי לפתוח מייל. אולי אין בטלפון אפליקציית מייל."
+    rows:
+      each: which.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    sentences:
+      he:
+        - "(~send|~write) [לי] <mail_word> (ל|אל ){contact} [<about!> {subject!}]"
+        - "(~send|~write) [לי] <mail_word> (ל|אל ){contact} <that!>{text!}"
+        - "(~send|~write) (ל|אל ){contact} <mail_word> [<about!> {subject!}]"
+        - "(~send|~write) (ל|אל ){contact} <mail_word> <that!>{text!}"
+        - "<mail_word> [חדש] (ל|אל ){contact} [<about!> {subject!}]"
+        - "<mail_word> [חדש] (ל|אל ){contact} <that!>{text!}"
+        - "(~send|~write) [לי] <mail_word> [חדש]"
+    examples:
+      - text: "תשלחו מייל לרונית"
+        params: { contact: "רונית" }
+      - text: "תכתוב מייל לדני שהמסמך מוכן"
+        params: { contact: "דני", text: "המסמך מוכן" }
+      - text: "תשלחי לאבא מייל בנושא החשבונית"
+        params: { contact: "אבא", subject: "החשבונית" }
+      - "שלח מייל למנהל"
+      - "תכתבי לי מייל לרונית שאני חולה"
+      - "לשלוח אימייל לדוד משה"
+      - "תשלח לאמא מייל שהגענו"
+      - "מייל לרונית על הפגישה"
+      - "אפשר בבקשה לכתוב מייל לדני"
+      - "מייל חדש לרונית"
+      - "תכתוב מייל חדש"
+    negatives:
+      - "תשלח לרונית הודעה שהמסמך מוכן"
+      - "מה המייל של רונית"
+      - "כמה זה 5 מייל בקילומטרים"
+      - "תפתח את המייל"
+
   # To a number that was said, and not to a contact (after 0.5.0-beta.2: the filter "intl").
+  # The number is found when it is asked for, and the message opens or goes as any other (sms.compose).
   - id: sms.to_number
     kind: action
     name: { he: "הודעה למספר" }
@@ -277,6 +532,39 @@ tools:
         data: "smsto:{number|digits}"
         extras:
           sms_body: "{text}"
+        flags: [NEW_TASK]
+    confirm: never
+
+  - id: whatsapp.open_call
+    kind: action
+    name: { he: "פתיחת שיחת וואטסאפ" }
+    description: { he: "כלי פנימי: פותח שיחת וואטסאפ מהשורה שלו באנשי הקשר (contacts.whatsapp)." }
+    requires:
+      apps: [com.whatsapp]
+    params:
+      uri: { type: text, required: true }
+      type: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "{uri}"
+        type: "{type}"
+        package: com.whatsapp
+        flags: [NEW_TASK]
+    confirm: never
+
+  - id: mail.open
+    kind: action
+    name: { he: "פתיחת מייל חדש" }
+    description: { he: "כלי פנימי: פותח מייל חדש באפליקציית המייל, עם נמען, נושא וטקסט." }
+    params:
+      to: { type: text, required: false, default: "" }
+      subject: { type: text, required: false, default: "" }
+      text: { type: text, required: false, default: "" }
+    run:
+      intent:
+        action: android.intent.action.SENDTO
+        data: "mailto:{to|url}?subject={subject|url}&body={text|url}"
         flags: [NEW_TASK]
     confirm: never
 

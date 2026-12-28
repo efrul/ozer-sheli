@@ -453,6 +453,11 @@ class AssistActivity : ComponentActivity() {
                 finish()
             }
 
+            ResultAction.EDIT_AUTOMATION -> {
+                startActivity(editAutomationIntent(this, controller.waitingToken, controller.lastAsked?.text))
+                finish()
+            }
+
             ResultAction.SPEECH_SETTINGS -> {
                 startActivity(speechSettingsIntent(this))
                 finish()

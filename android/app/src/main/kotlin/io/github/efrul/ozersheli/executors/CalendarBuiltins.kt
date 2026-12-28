@@ -30,6 +30,7 @@ import io.github.efrul.ozersheli.builtins.HebrewDates as KosherDates
  * `calendar.events`: what there is on a day (docs/design/screens.md §18), the events of both calendars and the
  * reminders. `date` is the day (today by default); `range: week` is the seven days from it, `range: two_days` it and the
  * day after it, and `range: next` the first event after now. A day that is past has only its events: a reminder that came is not one any more.
+ * `range: free` says when the day is free ([FreeTime]), or at `time` if that is given.
  * `text` instead looks for what has that name ([SaidName]): the next one, or else the last one that was.
  *
  * → `count` (events), `reminders` (how many), `items` and `days` for the card ([planData]), `date`, `day` ("מחר"), and
@@ -86,12 +87,28 @@ class CalendarEvents(
                 result(both, day, label, Agenda.days(both, label, now), now)
             }
 
+            FREE -> {
+                val plan = plans.day(day, withReminders = false)
+                val at = Args.string(args, "time")?.let(Values::parseTime)
+                free(listOf(plan), day, Agenda.dayLabel(day, today), FreeTime.text(plan, at, now), now)
+            }
+
+            FREE_WEEK -> {
+                val week = List(DAYS_IN_WEEK.toInt()) { plans.day(day.plusDays(it.toLong()), withReminders = false) }
+                val label = if (day == today) COMING_WEEK else "בשבוע מ-" + HebrewDates.dayMonth(day)
+                free(week.filter { it.entries.isNotEmpty() }, day, label, FreeTime.week(week, label, now), now)
+            }
+
             else -> {
                 val plan = plans.day(day, withReminders = !day.isBefore(today))
                 result(listOf(plan), day, Agenda.dayLabel(day, today), Agenda.day(plan, now), now)
             }
         }
     }
+
+    /** When it is free: what the days have does not say it, so a card shows the words too. */
+    private suspend fun free(days: List<DayPlan>, day: LocalDate, label: String, text: String, now: LocalDateTime) =
+        result(days, day, label, text, now).let { it.copy(data = it.data + ("free" to true)) }
 
     private suspend fun result(
         days: List<DayPlan>,
@@ -119,6 +136,8 @@ class CalendarEvents(
         const val MONTH = "month"
         const val TWO_DAYS = "two_days"
         const val BIRTHDAYS = "birthdays"
+        const val FREE = "free"
+        const val FREE_WEEK = "free_week"
         const val MOST_BIRTHDAYS = 5
         const val DAYS_IN_WEEK = 7L
         const val COMING_WEEK = "בשבוע הקרוב"

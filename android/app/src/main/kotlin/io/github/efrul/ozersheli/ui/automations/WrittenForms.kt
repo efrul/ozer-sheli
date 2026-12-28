@@ -266,25 +266,25 @@ private fun NavigateForm(given: PlanCall?, asks: Boolean, places: List<SavedPlac
     }
 }
 
-/** How long to wait before the next step, from a second to a day, in seconds as `steps.wait` takes it. */
+/** For how long [what] is, from a second to a day, in seconds as its tool takes it. */
 @Composable
-internal fun WaitForm(given: Map<String, JsonElement>, onMade: (PlanCall?) -> Unit) {
-    // One that waits until an hour ("עד שש") stays so until a time is picked here.
+internal fun LengthForm(what: Opens.Length, given: Map<String, JsonElement>, onMade: (PlanCall?) -> Unit) {
+    // A wait until an hour ("עד שש") stays so until a time is picked here.
     val untilTime = "until" in given
     var seconds by remember {
-        mutableIntStateOf(given.seconds("duration").takeIf { it > 0 } ?: if (untilTime) 0 else WAITS.first())
+        mutableIntStateOf(given.seconds("duration").takeIf { it > 0 } ?: if (untilTime) 0 else what.ready.first())
     }
     var asking by remember { mutableStateOf(false) }
     LaunchedEffect(seconds) {
-        onMade(PlanCall(WAIT, if (seconds > 0) mapOf("duration" to JsonPrimitive(seconds)) else given))
+        onMade(PlanCall(what.tool, if (seconds > 0) mapOf("duration" to JsonPrimitive(seconds)) else given))
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Choices(WAITS, seconds, { HebrewText.duration(it.toLong()) }, more = {
-            val other = seconds > 0 && seconds !in WAITS
+        Choices(what.ready, seconds, { HebrewText.duration(it.toLong()) }, more = {
+            val other = seconds > 0 && seconds !in what.ready
             val label = if (other) HebrewText.duration(seconds.toLong()) else stringResource(R.string.offset_other)
             FilterPill(label, other, { asking = true })
         }) { seconds = it }
-        FormNote(R.string.pick_wait_note)
+        what.note?.let { FormNote(it) }
     }
     if (asking) {
         OffsetDialog(
@@ -301,7 +301,16 @@ internal fun WaitForm(given: Map<String, JsonElement>, onMade: (PlanCall?) -> Un
 
 internal const val WAIT = "steps.wait"
 
-private val WAITS = listOf(10, 30, 60, 5 * 60, 10 * 60, 30 * 60, 60 * 60)
+/** At what level, in percent: in tens, and one that was said ("45 אחוז") as it was. */
+@Composable
+internal fun LevelForm(tool: String, given: Map<String, JsonElement>, onMade: (PlanCall?) -> Unit) {
+    var level by remember { mutableStateOf(given.percent("level")) }
+    val levels = remember { (LEVELS + listOfNotNull(level)).distinct().sorted() }
+    LaunchedEffect(level) { onMade(level?.let { PlanCall(tool, mapOf("level" to JsonPrimitive(it))) }) }
+    Choices(levels, level, { stringResource(R.string.pick_percent, it) }) { level = it }
+}
+
+private val LEVELS = (10..100 step 10).toList()
 
 /** A line under a form that says what is not seen in it. */
 @Composable

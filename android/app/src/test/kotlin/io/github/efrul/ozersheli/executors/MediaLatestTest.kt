@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.executors
 
 import android.Manifest
 import android.app.Application
+import android.app.PendingIntent
 import android.content.ContentProvider
 import android.content.ContentResolver
 import android.content.ContentValues
@@ -21,8 +22,11 @@ import io.github.efrul.ozersheli.assist.toResultUi
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.platform.Unattended
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -99,13 +103,38 @@ class MediaLatestTest {
     private fun opened(): Intent? = shadowOf(app).nextStartedActivity
 
     @Test
+    fun `Android asks before the last one goes to the trash, and no automation does it`() = runTest {
+        allow(Manifest.permission.READ_MEDIA_IMAGES)
+        file("images", 2, "DCIM/Camera/2.jpg", now.withHour(14).withMinute(32), "image/jpeg")
+        val asked = mutableListOf<Uri>()
+        val question = PendingIntent.getActivity(app, 0, Intent("trash"), PendingIntent.FLAG_IMMUTABLE).intentSender
+        val latest = MediaLatest(app) { uri -> question.also { asked += uri } }
+        val args = mapOf("kind" to "photo", "trash" to true)
+        val context = BuiltinContext(now, zone = zone)
+        assertEquals(
+            "התמונה האחרונה, היום ב-14:32: אנדרואיד שואל אם להעביר לאשפה.",
+            latest.invoke(args, context).data["text"],
+        )
+        assertEquals(listOf("content://media/external/images/media/2"), asked.map { "$it" })
+
+        assertFalse(withContext(Unattended("כל ערב")) { latest.invoke(args, context) }.ok)
+        assertEquals(1, asked.size)
+
+        // Android 10 has no such question: the photo opens, and is deleted there.
+        val older = MediaLatest(app) { null }.invoke(args, context)
+        assertEquals("פתחתי את התמונה האחרונה, היום ב-14:32. למחוק אפשר משם.", older.data["text"])
+    }
+
+    @Test
     fun `the photo that the camera took last, and not a later picture of an app or of the screen`() = runTest {
         allow(Manifest.permission.READ_MEDIA_IMAGES)
         file("images", 1, "DCIM/Camera/1.jpg", now.minusDays(3), "image/jpeg")
         file("images", 2, "DCIM/Camera/2.jpg", now.minusDays(1).withHour(14).withMinute(32), "image/jpeg")
         file("images", 3, "DCIM/Screenshots/3.png", now.minusHours(2), "image/png")
         file("images", 4, "Pictures/Chat/4.jpg", now.minusHours(1), "image/jpeg")
-        assertEquals("אתמול ב-14:32", ask("photo").data["when"])
+        val photo = ask("photo").data
+        assertEquals("אתמול ב-14:32", photo["when"])
+        assertEquals("פתחתי את התמונה האחרונה, אתמול ב-14:32.", photo["text"])
         val shown = opened()!!
         assertEquals(Intent.ACTION_VIEW, shown.action)
         assertEquals("content://media/external/images/media/2", shown.dataString)

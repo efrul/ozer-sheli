@@ -467,17 +467,27 @@ class DefaultAssistantEngine(
         val plan = whenFired(PlanBuilder.compound(compound, text), compound.steps, now)
         if (PlanValidator(registry, options.filters).validate(plan).isNotEmpty()) return@withLock null
         if (plan.steps.size != compound.steps.size) return@withLock null
-        AutomationDraftParts(
-            trigger = plan.trigger,
-            conditions = plan.conditions?.calls().orEmpty(),
-            steps = plan.steps.zip(compound.steps) { step, said ->
-                AutomationStep(step, texts.named(told(said, now), now))
-            },
-            condition = plan.conditions,
-            repeat = plan.options.repeat,
-            putBack = compound.putBack,
-        )
+        parts(plan, compound, now)
     }
+
+    override suspend fun toEdit(token: String): AutomationDraftParts? = mutex.withLock {
+        expire(LocalDateTime.now(clock))
+        val waiting = confirmations[token]?.action as? Action.Save ?: return@withLock null
+        confirmations.remove(token)
+        waiting.parts
+    }
+
+    /** [plan], which [compound] was understood as at [now], for the editor. */
+    private fun parts(plan: Plan, compound: CompoundInterpretation, now: LocalDateTime) = AutomationDraftParts(
+        trigger = plan.trigger,
+        conditions = plan.conditions?.calls().orEmpty(),
+        steps = plan.steps.zip(compound.steps) { step, read ->
+            AutomationStep(step, texts.named(told(read, now), now))
+        },
+        condition = plan.conditions,
+        repeat = plan.options.repeat,
+        putBack = compound.putBack,
+    )
 
     override suspend fun describe(call: PlanCall): String? = mutex.withLock {
         val outcome = runCatching { dryRun(call, LocalDateTime.now(clock)) }.getOrNull() ?: return@withLock null
@@ -879,14 +889,14 @@ class DefaultAssistantEngine(
             // "כל יום חצי שעה לפני השקיעה" says when, and what to do is asked first: with it, it is an automation.
             if (isByTheSun(top, zman)) return Meant.One(best.text, Decision.Run(top))
         }
+        val joined = " ו" in best.text
         val onlyIf = top != null && saysIf(top)
         // "תשלח לי התראה כשהסוללה חלשה" is not a notification that says "כשהסוללה חלשה".
         val onlyWhen = top?.toolId == NOTIFY && top.params[NOTIFY_TEXT].let {
             it is SlotValue.Text && (it.value.startsWith(WHEN) || it.value.startsWith("$IF "))
         }
-        val unsure =
-            top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks || onlyIf ||
-                onlyWhen
+        val several = commandAsked || lacks || joined || onlyIf || onlyWhen
+        val unsure = top == null || top.score < config.executeThreshold || top.mayBeSeveral || several
         // What can be put back may be asked for a while, whose words read as a value too: "ווליום לחמש דקות" is no 5%.
         if (unsure || invoker.restorable(top!!.toolId)) {
             val compound = recognizeCompound(best.text, context)
@@ -897,9 +907,7 @@ class DefaultAssistantEngine(
                 compound != null && compound.steps.lastOrNull()?.toolId == RESTORE -> complete(compound)
 
                 // "בשבתות תפעיל נא לא להפריע": when to do it was not a part of what was read.
-                compound?.kind == CompoundKind.AUTOMATION && compound.score > top.score -> complete(compound)
-
-                !unsure -> false
+                !unsure -> compound?.kind == CompoundKind.AUTOMATION && compound.score > top.score && complete(compound)
 
                 // "כשאני אומר לילה טוב תכבו את הפנס" says the whole command: it is offered for saving, and the tool that
                 // opens a new one to be written by hand is for a request that is not understood to its end. Without "אומר"
@@ -919,6 +927,10 @@ class DefaultAssistantEngine(
                     compound.score >= config.executeThreshold -> true
 
                 onlyWhen && compound?.kind == CompoundKind.AUTOMATION && complete(compound) -> true
+
+                // "שימו ווליום על 30 ותנגנו" as one sets the volume, and says nothing of the music.
+                joined && !lacks && top.score >= config.executeThreshold && !top.mayBeSeveral ->
+                    compound != null && isMissedBy(top, compound, best.text)
 
                 // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
                 // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
@@ -999,6 +1011,25 @@ class DefaultAssistantEngine(
             val at = words.indexOf(IF)
             at > 0 && words.take(at).none { it in ASKED_ABOUT }
         }
+
+    /**
+     * Whether [top], a clear reading of the whole [text], left out or swallowed a request after an "ו" that [compound] has:
+     * different things to do, all of them clear. What follows in a message may be said to whom it is sent ("תכתבו לדני
+     * שאני מאחר ותתקשר אליי"), so there it stays.
+     */
+    private fun isMissedBy(top: Interpretation, compound: CompoundInterpretation, text: String): Boolean {
+        val steps = compound.steps
+        if (compound.marked || compound.trigger != null || compound.conditions.isNotEmpty()) return false
+        if (steps.distinctBy { it.toolId }.size < maxOf(2, steps.size) || !complete(compound)) return false
+        if (steps.any { it.score < config.executeThreshold || it.unparsed.isNotEmpty() }) return false
+        val next = compound.said.drop(1)
+        if (next.size != steps.size - 1 || next.any { " ו${it.removePrefix("ו")}" !in text }) return false
+        val texts = top.params.values.filterIsInstance<SlotValue.Text>().map { it.value }
+        if (next.none { said -> texts.any { said in it } }) return compound.score > top.score
+        // "לקנות נרות ולנסוע לכותל" is all of it what to be reminded of.
+        if (next.any { it.removePrefix("ו").startsWith("ל") }) return false
+        return top.params.values.none { it is SlotValue.Entity } && steps.drop(1).all { it.score >= SURE_SCORE }
+    }
 
     /** Whether [top], which opens a new command, is a guess, and [compound] is clear and speaks of no command. */
     private fun clearerThan(top: Interpretation, compound: CompoundInterpretation): Boolean =
@@ -1187,6 +1218,14 @@ class DefaultAssistantEngine(
                 }
             }
             return withWhom(compound.copy(steps = asked))
+        }
+        if (compound.kind == CompoundKind.AUTOMATION && compound.steps.any { it.toolId == REPLY_LATEST }) {
+            // Nobody is there to be asked whose message is meant: "תענה לו" and "תענה" are to whom the event is from.
+            val someone = FROM to SlotValue.Text("לו", "לו")
+            val named = compound.steps.map {
+                if (it.toolId == REPLY_LATEST) it.copy(toolId = REPLY, params = it.params + someone) else it
+            }
+            return withWhom(compound.copy(steps = named))
         }
         val parts = listOfNotNull(compound.trigger) + compound.conditions
         if (parts.isEmpty()) return compound
@@ -1613,7 +1652,10 @@ class DefaultAssistantEngine(
         )
     }
 
-    /** "תכבו אותו" after "תדליקו את הפנס" is "תכבו את הפנס", when a tool of the same pack is sure of it. */
+    /**
+     * "תכבו אותו" after "תדליקו את הפנס" is "תכבו את הפנס", when a tool of the same pack is sure of it. Or one of
+     * another pack that takes who or what was asked about: "תשלחו אותו לרונית" after "מה המספר של אמא".
+     */
     private suspend fun sameThing(
         last: LastRun,
         verb: String,
@@ -1625,9 +1667,14 @@ class DefaultAssistantEngine(
         val whole = "$verb ${last.utterance.substringAfter(' ', "")} $rest".trim()
         val read = recognize(whole, recognition(now)).firstOrNull() ?: return null
         val pack = registry.tool(last.interpretation.toolId)?.pack?.id
+        fun entities(of: Interpretation) = of.params.values.mapNotNull { (it as? SlotValue.Entity)?.query }
+        val about = entities(last.interpretation)
         return whole.takeIf {
             read.score >= config.executeThreshold && read.missing.isEmpty() &&
-                registry.tool(read.toolId)?.pack?.id == pack
+                (
+                    registry.tool(read.toolId)?.pack?.id == pack ||
+                        (about.isNotEmpty() && entities(read).containsAll(about))
+                    )
         }
     }
 
@@ -2238,9 +2285,10 @@ class DefaultAssistantEngine(
                 },
             )
         val text = texts.automation(saved, compound, now, data, conditions, next = false)
-        val token = remember(Action.Save(saved, text, command, putBack = back != null), now)
+        val save = Action.Save(saved, text, command, parts(saved, compound, now), putBack = back != null)
+        val token = remember(save, now)
         val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
-        return Response.NeedsConfirmation(question, ResultCard(title, question), token)
+        return Response.NeedsConfirmation(question, ResultCard(title, question), token, saves = true)
     }
 
     /**
@@ -2653,9 +2701,17 @@ class DefaultAssistantEngine(
 
         data class Proceed(val interpretation: Interpretation, val utterance: String) : Action
 
-        /** [command] is what is said to run it, when it is a command ([Commands]). */
-        data class Save(val plan: Plan, val text: AutomationText, val command: String?, val putBack: Boolean = false) :
-            Action
+        /**
+         * [command] is what is said to run it, when it is a command ([Commands]); [parts] are for the editor, and
+         * [putBack] is when what it changes goes back at its end.
+         */
+        data class Save(
+            val plan: Plan,
+            val text: AutomationText,
+            val command: String?,
+            val parts: AutomationDraftParts,
+            val putBack: Boolean = false,
+        ) : Action
 
         /** "בטל" asked about [entry] first: it was no longer the last thing that happened. */
         class Undo(val entry: UndoStack.Entry) : Action
@@ -2698,6 +2754,9 @@ class DefaultAssistantEngine(
         /** Readings of a chip that is finished by the answer: the one that lacks a value may be behind another. */
         const val GO_ON_RESULTS = 5
         const val MAX_CHOICES = 3
+
+        /** What comes after "ו" is a request of its own, although it may be the rest of a text, from this score. */
+        const val SURE_SCORE = 0.95
 
         /** Values of a step from where things are now, that may be taken again. */
         val STEPS = setOf("up", "down", "next", "previous")
@@ -2772,6 +2831,10 @@ class DefaultAssistantEngine(
 
         /** How a trigger's text starts: "כשהסוללה יורדת ל-20%". */
         const val WHEN = "כש"
+
+        /** The answer to a message that does not say whose, which asks first, and the one that does. */
+        const val REPLY_LATEST = "notifications.reply_latest"
+        const val REPLY = "notifications.reply"
 
         /** The param of a trigger that is a person, and how a step reads who the event is from. */
         const val FROM = "from"
@@ -3282,7 +3345,11 @@ internal class Summaries(private val registry: SkillRegistry) {
             toolId = toolId,
             icon = icon(toolId),
             actions = actions,
-            done = plan.steps.any { registry.tool(it.call)?.tool?.kind == ToolKind.ACTION },
+            done = plan.steps.any { step ->
+                registry.tool(step.call)?.tool?.kind == ToolKind.ACTION &&
+                    // "עוד לא שמורים מניינים" is an answer, though what was asked for is an action.
+                    report.steps.none { it.id == step.id && it.data["nothing"] == true }
+            },
             data = report.steps.lastOrNull { it.status == StepStatus.OK }?.data.orEmpty(),
         )
     }

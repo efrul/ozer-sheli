@@ -810,8 +810,10 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
         val ran = result.steps.filter { it.status == StepStatus.OK || it.status == StepStatus.FAILED }
         // Several screens that wait for a tap are told of once.
         val say = ran.filterIndexed { i, step -> !step.waiting || ran.indexOfFirst { it.waiting } == i }
-            .mapNotNull { it.say?.takeIf { text -> text.isNotBlank() } }
-            .joinToString(" ")
+            .mapNotNull { it.say?.trim()?.takeIf { text -> text.isNotEmpty() } }
+            // What a step says may have no full stop, and with another after it the two would be read as one sentence.
+            .reduceOrNull { all, next -> if (all.last() in SENTENCE_ENDS) "$all $next" else "$all. $next" }
+            .orEmpty()
         val later = result.later?.let { (after, left) ->
             val rest = plan.copy(kind = PlanKind.IMMEDIATE, trigger = null, conditions = null, steps = left)
             LaterSteps(after, rest, before + result.values, trigger, result.changed)
@@ -889,3 +891,5 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
         const val NOT = "לא "
     }
 }
+
+private val SENTENCE_ENDS = setOf('.', '!', '?', ':', '…')

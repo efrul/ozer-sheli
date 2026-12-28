@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.DeviceState
 import io.github.efrul.ozersheli.builtins.MinyanNext
 import io.github.efrul.ozersheli.builtins.Minyanim
+import io.github.efrul.ozersheli.builtins.MinyanimTimes
 import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.builtins.PhoneApps
 import io.github.efrul.ozersheli.builtins.PhonePlace
@@ -62,7 +63,7 @@ object DryRun {
             TriggerAlarm() + TriggerCalendarEvent() + TriggerCalendarChange() + TriggerNfc() +
             ConditionPlace(SavedPlaces.ANY, PhonePlace.NONE) + ConditionEvent() +
             ConditionAlert(PhoneApps.ANY, PhoneScreen.NONE) + ConditionApp(PhoneApps.ANY, PhoneScreen.NONE) +
-            MinyanNext(Minyanim.SAMPLE) + TriggerMinyan(Minyanim.SAMPLE)
+            MinyanNext(Minyanim.SAMPLE) + MinyanimTimes(Minyanim.SAMPLE) + TriggerMinyan(Minyanim.SAMPLE)
         val skip = pure + ENGINE_BUILTINS + real.map { it.id }
         return catalog.values.filter { it.id !in skip }.map(::Stub) + real
     }
@@ -147,6 +148,22 @@ object DryRun {
             )
         }
 
+        "contacts.mail" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "mail" to "name@example.com",
+                "ambiguous" to false,
+                "text" to "המייל של ${c["name"]}: name@example.com.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
+        "contacts.whatsapp" -> mapOf(
+            "uri" to "content://com.android.contacts/data/1",
+            "type" to "vnd.android.cursor.item/vnd.com.whatsapp.voip.call",
+        )
+
         "contacts.who" -> Values.text(args["number"]).let {
             mapOf("found" to true, "name" to "רונית לב", "number" to it, "text" to "$it הוא המספר של רונית לב (נייד).")
         }
@@ -179,7 +196,7 @@ object DryRun {
             "text" to "השעון המעורר הבא: מחר ב-06:30, בעוד 11 שעות.",
         )
 
-        "battery.status" -> mapOf("percent" to 80L, "charging" to false)
+        "battery.status" -> mapOf("percent" to 80L, "charging" to false, "text" to "הסוללה ב-80%.")
 
         else -> spec.returns.mapValues { (_, value) -> sample(value.type) }
     }

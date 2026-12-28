@@ -190,15 +190,18 @@ class LockedPhoneTest {
             "notes.create", "notes.open", "reminders.create", "reminder.notify",
             "lists.add", "lists.remove", "lists.create", "lists.clear_done", "lists.move", "events.add",
             "assistant.undo", "assistant.repeat", "assistant.help",
-            "torch.set", "volume.set", "volume.adjust", "ringer.set", "dnd.set", "brightness.set", "device.toggle",
+            "torch.set", "volume.set", "volume.adjust", "volume.sound", "ringer.set", "dnd.set", "brightness.set",
+            "device.toggle", "change.hold", "change.back", "text.size", "screen.turn",
+            "setting.state", "sound.status",
             "battery.status", "storage.status", "clipboard.write", "settings.open", "media.control", "media.session",
             // What the phone plays, and on what: as its own controls on the lock screen.
             "music.find", "music.start", "music.library", "music.mode", "bluetooth.connect", "bluetooth.devices",
             "bluetooth.battery", "wifi.network", "phone.about",
             // An encyclopedia says nothing of whoever owns the phone.
             "wiki.answer", "wiki.fact", "wiki.next",
-            "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial", "phone.end", "screen.off",
-            "location.here", "places.saved", "places.remember", "alarm.next",
+            "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial", "phone.end", "phone.answer",
+            "screen.off", "media.seek",
+            "location.here", "compass.read", "places.saved", "places.remember", "alarm.next",
             "transit.departures", "transit.nearby", "transit.route", "transit.line", "transit.dial",
             "app.query", "content.query", "stopwatch.start", "stopwatch.stop", "stopwatch.status",
             "timers.change", "timers.start", "timers.stop", "timers.left",
@@ -213,7 +216,7 @@ class LockedPhoneTest {
             "trigger.notification",
             "trigger.minyan",
             // The prayers of a synagogue are on its door.
-            "minyanim.next", "minyanim.add", "minyanim.remind",
+            "minyanim.next", "minyanim.times", "minyanim.add", "minyanim.remind",
         )
         val platform = BuiltinCatalog.PLATFORM.map { it.id }.toSet()
         assertEquals("not decided yet", emptySet<String>(), platform - LockedPhone.PRIVATE - open)

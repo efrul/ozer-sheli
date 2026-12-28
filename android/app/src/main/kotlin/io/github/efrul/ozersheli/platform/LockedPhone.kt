@@ -38,14 +38,17 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "notes.delete",
             "reminders.list",
             "reminders.complete",
+            "reminders.move",
             "reminders.snooze",
             "lists.all",
             "lists.has",
             // Deleting, as of a note.
             "lists.change",
             "lists.show",
+            // Deleting, as of a note, and it tells what is written there.
+            "events.change",
             "calendar.events",
-            // Deleting, as of a note; the times themselves are on the synagogue's door.
+            // Changing and deleting, as of a note; the times themselves are on the synagogue's door.
             "minyanim.change",
             "minyanim.remove",
             "calllog.last",
@@ -54,10 +57,14 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "contacts.numbers",
             "contacts.address",
             "contacts.who",
+            "contacts.mail",
+            "contacts.whatsapp",
             // It says a number, like contacts.number, and not only through the call log it reads.
             "contacts.show",
             "notifications.read",
             "notifications.reply",
+            "notifications.latest",
+            "notifications.clear",
             // Asked by hand, "אם מחכה הודעה מאמא תרטיט" says who wrote, and "אם אני בפגישה" what is in the calendar.
             "condition.alert",
             "condition.event",

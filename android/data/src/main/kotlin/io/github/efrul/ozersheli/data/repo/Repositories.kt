@@ -410,12 +410,13 @@ class RemindersRepository(
     /**
      * Reminds about [id] again at [at] (snooze, "tomorrow"). A one-time reminder moves to [at]. A repeating one gets a
      * one-time copy at [at] and keeps its own times, so snoozing a daily 08:00 reminder does not make it 08:10 from
-     * then on; if the repeating one is due by [at], that time is skipped, since the copy stands for it.
+     * then on; if the repeating one is due by [at], that time is skipped, since the copy stands for it. With [instead]
+     * its next time is skipped also when [at] is before it: "תזיזו את התזכורת לשבע", of eight.
      *
      * Returns the reminders that changed, the one due at [at] first, so the caller can arm their alarms; empty if [id]
      * does not exist.
      */
-    suspend fun remindAgain(id: Long, at: Instant): List<Reminder> {
+    suspend fun remindAgain(id: Long, at: Instant, instead: Boolean = false): List<Reminder> {
         val reminder = dao.get(id) ?: return emptyList()
         if (reminder.repeat == ReminderRepeat.NONE) {
             val moved = reminder.copy(triggerAt = at.toEpochMilli(), done = false, doneAt = null)
@@ -429,8 +430,9 @@ class RemindersRepository(
             alertStyle = reminder.alertStyle,
         )
         val changed = mutableListOf(copy.copy(id = dao.insert(copy)))
-        if (reminder.triggerAt <= at.toEpochMilli()) {
-            val series = reminder.copy(triggerAt = nextOccurrence(reminder, at).toEpochMilli())
+        if (instead || reminder.triggerAt <= at.toEpochMilli()) {
+            val after = maxOf(at, Instant.ofEpochMilli(reminder.triggerAt))
+            val series = reminder.copy(triggerAt = nextOccurrence(reminder, after).toEpochMilli())
             dao.update(series)
             changed += series
         }
