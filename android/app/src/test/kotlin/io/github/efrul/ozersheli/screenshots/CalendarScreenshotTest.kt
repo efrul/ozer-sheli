@@ -174,6 +174,16 @@ class CalendarScreenshotTest {
         )
     }
 
+    /** An event that is there has "מחיקה" too, beside the title and "שמירה". */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE_ZOOMED)
+    fun editEvent() = compose.capture("calendar_edit") {
+        Event(
+            EventDraft(id = 1, title = "חתונה של רוני", date = LocalDate.of(2027, 1, 5), start = LocalTime.of(19, 0)),
+            onDelete = {},
+        )
+    }
+
     /** The end of the editor: when to alert and how, one more alert, the place and the note. */
     @Test
     fun eventAlerts() {
@@ -226,12 +236,12 @@ class CalendarScreenshotTest {
         CalendarScreen(view = view(basis, day = day), actions = NoActions(), onBack = {})
 
     @Composable
-    private fun Event(draft: EventDraft) = EventScreen(
+    private fun Event(draft: EventDraft, onDelete: (() -> Unit)? = null) = EventScreen(
         draft = draft,
         context = EventContext(today = today, sunset = DayZmanim.sunset(draft.date), dates = dates),
         onChange = {},
         onSave = {},
-        onDelete = null,
+        onDelete = onDelete,
         onClose = {},
     )
 
