@@ -31,6 +31,8 @@ lexicon:
         לשתות|לנוח|לישון|לקום|להתלבש|להתקלח|לצחצח|להתפלל|לברך|ללמוד|לקרוא|לתרגל|להתאמן|למדוד|להיבדק|לקבוע|להגיש|להדפיס|\
         לחתום|לסיים|להתחיל|להתכונן|לרשום|להירשם|לחדש|לעדכן|לבטל|לאחל|לטפל|להאכיל|לשמור|לתקן)"
 
+      # What is written in the calendar, by the word that its name starts with.
+      dated: "(יום הולדת|יום ההולדת|יומולדת|יום הנישואין|יום הנישואים|אזכרה|פגישה|חתונה|ברית|טיסה|טיול|מבחן|תור|מסיבה|אירוע|הופעה|ראיון|ניתוח|אסיפה|אסיפת|בר מצווה|בר המצווה|בת מצווה|בת המצווה)"
       reminder: "(תזכורת|רימיינדר)"
       i_did: "[כבר] (סיימתי|סיימנו|הספקתי|הספקנו|גמרתי|גמרנו|עשיתי|עשינו|סימנתי|סימנו) [כבר]"
       weekday_name: "(יום ראשון|יום שני|יום שלישי|יום רביעי|יום חמישי|יום שישי|שבת)"
@@ -775,6 +777,94 @@ tools:
       - "תבטל את הטיימר"
       - "אין לי חלב"
       - "אין לי רכב היום, מה לוקחים לבאר שבע"
+
+  - id: reminders.two
+    kind: action
+    name: { he: "שתי תזכורות" }
+    description: { he: "מכוון שתי תזכורות שונות מבקשה אחת: 'תזכירו לי לקנות חלב בשמונה ולהתקשר לאמא בתשע'." }
+    params:
+      text: { type: text, required: true, ask: { he: "על מה להזכיר?" } }
+      other: { type: text, required: true, ask: { he: "ועל מה עוד?" } }
+      date: { type: date, required: false }
+      at: { type: time, required: true, prefer: daytime, ask: { he: "באיזו שעה?" } }
+      second: { type: time, required: true, prefer: daytime, ask: { he: "ובאיזו שעה השנייה?" } }
+    run:
+      steps:
+        - { call: reminders.create, args: { text: "{text}", when: "{date}T{at}" }, if: "date" }
+        - { call: reminders.create, args: { text: "{other}", when: "{date}T{second}" }, if: "date" }
+        - { call: reminders.create, args: { text: "{text}", when: "{at}" }, if: "!date" }
+        - { call: reminders.create, args: { text: "{other}", when: "{second}" }, if: "!date" }
+    confirm: never
+    say:
+      he: "כיוונתי שתי תזכורות: ב-{at} {text}, וב-{second} {other}"
+      he.fail: "לא הצלחתי לכוון את שתי התזכורות. אולי אחת השעות כבר עברה."
+    sentences:
+      he:
+        - "~remind [לי|לנו] [{date}] {text:to_do!} ב{at!} (ו|וגם ){other:to_do!} ב{second!}"
+        - "~remind [לי|לנו] {text:to_do!} {date!} ב{at!} (ו|וגם ){other:to_do!} ב{second!}"
+        - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם )ב{second!} {other:to_do!}"
+        - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם ){other:to_do!} ב{second!}"
+    examples:
+      - text: "תזכירו לי לקנות חלב בשמונה ולהתקשר לאמא בתשע"
+        params: { text: "לקנות חלב", other: "להתקשר לאמא", at: "08:00", second: "09:00" }
+      - text: "תזכיר לי מחר בשמונה לקחת תרופה ובעשר להתקשר לרופא"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-17", text: "לקחת תרופה", other: "להתקשר לרופא", at: "08:00", second: "10:00" }
+      - text: "תזכירי לי לשלם ארנונה מחר בתשע ולאסוף חבילה בחמש"
+        now: "2026-12-16T14:00"
+        params: { text: "לשלם ארנונה", other: "לאסוף חבילה", second: "17:00" }
+      - "להזכיר לי להוציא את הכביסה בשתיים ולהתקשר לסבתא בשש"
+      - "תזכיר לי מחר לקנות מתנה בעשר ולשלוח את המכתב באחת עשרה"
+      - "תזכירו לנו בשבע לצאת מהבית ובשמונה להתקשר לגן"
+      - "תזכיר לי לתדלק בארבע ולקנות לחם בחמש"
+      - "תזכירי לי ביום ראשון בתשע לבדוק את המייל ובשתים עשרה לשלם לחשמלאי"
+      - "תזכיר לי להשקות את העציצים בשש ולזרוק את הזבל בשבע"
+      - "תזכירו לי להחזיר ספר לספרייה בשלוש ולאסוף את הילדים בארבע"
+    negatives:
+      - "תזכיר לי בשמונה לקנות חלב ולהתקשר לאמא"
+      - "תזכיר לי לקנות חלב ולחם בשמונה"
+      - "תזכיר לי כל יום בשמונה ובתשע לקחת תרופה"
+
+  - id: reminders.before_event
+    kind: action
+    name: { he: "תזכורת לפני אירוע שביומן" }
+    description: { he: "מזכיר דבר כמה ימים לפני אירוע שרשום ביומן: 'תזכיר לי שבוע לפני יום ההולדת של דנה לקנות מתנה'. התזכורת בתשע בבוקר, או בשעה שנאמרה." }
+    params:
+      text: { type: text, required: true, ask: { he: "על מה להזכיר?" } }
+      what: { type: text, required: true, ask: { he: "לפני איזה אירוע?" } }
+      before: { type: duration, required: true, ask: { he: "כמה זמן לפני?" } }
+      at: { type: time, required: false, default: "09:00", prefer: daytime }
+    run:
+      steps:
+        - { call: calendar.find, args: { what: "{what}" }, as: e }
+        - { call: date.add, args: { date: "{e.date}", duration: "-{before}" }, as: d, if: "e.count > 0 || e.reminders > 0" }
+        - { call: reminders.create, args: { text: "{text}", when: "{d.date}T{at}" }, if: "d.date" }
+    confirm: never
+    say:
+      he: "כיוונתי תזכורת {d.date|day} ב-{at}: {text}"
+      he.fail: "לא מצאתי ביומן אירוע כזה, או שהמועד לפניו כבר עבר."
+    sentences:
+      he:
+        - "~remind [לי|לנו] {before!} לפני {what:dated!} {text:to_do!} [ב{at}]"
+        - "~remind [לי|לנו] {text:to_do!} {before!} לפני {what:dated!}"
+    examples:
+      - text: "תזכיר לי שבוע לפני יום ההולדת של דנה לקנות מתנה"
+        params: { before: 604800, text: "לקנות מתנה" }
+      - text: "תזכירו לי יומיים לפני החתונה של נועה לקחת את החליפה"
+        params: { before: 172800, text: "לקחת את החליפה" }
+      - text: "תזכירי לי להזמין עוגה שלושה ימים לפני יום ההולדת של אבא"
+        params: { before: 259200, text: "להזמין עוגה" }
+      - "תזכיר לי יום לפני הפגישה עם הרואה חשבון להכין את המסמכים"
+      - "תזכיר לי שבועיים לפני הטיסה לחדש את הדרכון"
+      - "להזכיר לי לשלוח ברכה יום לפני יום הנישואין של ההורים"
+      - "תזכירו לנו שבוע לפני האזכרה של סבא להודיע למשפחה"
+      - "תזכיר לי לארוז יום לפני הטיול לגליל"
+      - "תזכירי לי יומיים לפני המבחן להתחיל לחזור על החומר"
+      - "תזכיר לי שלושה ימים לפני המסיבה לקנות בלונים"
+    negatives:
+      - "תזכיר לי שעה לפני השקיעה להדליק נרות"
+      - "תזכיר לי בעוד שבוע לקנות מתנה"
+      - "תזכיר לי שבוע לפני פסח לקנות מצות"
 
   - id: reminders.move
     kind: action
