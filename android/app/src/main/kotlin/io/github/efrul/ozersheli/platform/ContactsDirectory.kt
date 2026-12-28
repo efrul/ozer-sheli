@@ -52,6 +52,9 @@ data class ContactPhone(
     }
 }
 
+/** An address of a contact as their card has it, in one line, with its [kind] ("בית", "עבודה", or the user's label). */
+data class ContactAddress(val contactId: Long, val name: String, val address: String, val kind: String? = null)
+
 /** A contact that [ContactsDirectory.find] found, and how well; [remembered] when it was the user's pick for the name. */
 data class ContactMatch(val phone: ContactPhone, val score: Double, val remembered: Boolean = false)
 
@@ -164,6 +167,38 @@ class ContactsDirectory private constructor(
             .take(limit)
     }
 
+    /**
+     * The addresses of the contact that [query] names: of the one it fits best, or of each that it fits as well and has
+     * one. Someone called just that and with no address is not another one with a longer name. Only a name said right,
+     * whole or its first word, unless [near]: a place whose name sounds like a contact's is not their home.
+     */
+    suspend fun addresses(query: String, near: Boolean = false): List<ContactAddress> = withContext(Dispatchers.IO) {
+        if (!canRead()) return@withContext emptyList()
+        val found = source.addresses()
+        val key = normalize(query)
+        if (key.isEmpty() || found.isEmpty()) return@withContext emptyList()
+        val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
+        val nicknames = source.nicknames()
+        val picked = choices.picked(key)
+        fun score(id: Long, name: String): Double {
+            val score = keys.maxOf { rank(it, name, nicknames[id].orEmpty()) }
+            return if (id == picked && score >= FIRST_WORD) FULL_NAME else score
+        }
+        val scores = found.associate { it.contactId to score(it.contactId, it.name) }
+        val best = maxOf(scores.values.max(), source.phones().maxOfOrNull { score(it.contactId, it.name) } ?: 0.0)
+        val least = maxOf(best - CLOSE, if (near) IN_NAME else FIRST_WORD)
+        found.filter { scores.getValue(it.contactId) >= least }
+            .map { it.copy(name = ContactName.said(it.name)) }
+            .distinctBy { it.contactId to it.address }
+    }
+
+    /** Whose number [number] is, however it is written ("050-1234567", "+972501234567"); null for nobody's. */
+    suspend fun whose(number: String): ContactPhone? = withContext(Dispatchers.IO) {
+        if (!canRead()) return@withContext null
+        val said = ContactPhone(0, "", number, primary = false).international
+        source.phones().firstOrNull { it.international == said }?.let { it.copy(name = ContactName.said(it.name)) }
+    }
+
     /** Remembers that [query] means the contact [contactId], picked after "לאיזה…?". */
     fun pick(query: String, contactId: Long) = choices.pick(normalize(query), contactId)
 
@@ -255,6 +290,9 @@ interface ContactSource {
 
     /** The nicknames of each contact, by contact id. */
     fun nicknames(): Map<Long, List<String>>
+
+    /** Every address of every contact, a contact's home first. */
+    fun addresses(): List<ContactAddress> = emptyList()
 }
 
 /** The phone's contacts (`ContactsContract`, `READ_CONTACTS`). */
@@ -308,6 +346,40 @@ class ProviderContacts(private val context: Context) : ContactSource {
             }
         }
         return map
+    }
+
+    override fun addresses(): List<ContactAddress> {
+        val result = mutableListOf<ContactAddress>()
+        var homes = 0
+        context.contentResolver.query(
+            ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.StructuredPostal.CONTACT_ID,
+                ContactsContract.CommonDataKinds.StructuredPostal.DISPLAY_NAME_PRIMARY,
+                ContactsContract.CommonDataKinds.StructuredPostal.FORMATTED_ADDRESS,
+                ContactsContract.CommonDataKinds.StructuredPostal.TYPE,
+                ContactsContract.CommonDataKinds.StructuredPostal.LABEL,
+            ),
+            null,
+            null,
+            null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val lines = c.getString(2)?.lines().orEmpty().map { it.trim().trimEnd(',') }.filter { it.isNotEmpty() }
+                if (lines.isEmpty()) continue
+                val type = c.getInt(3)
+                val kind = when (type) {
+                    ContactsContract.CommonDataKinds.StructuredPostal.TYPE_HOME -> PhoneLine.HOME.word
+                    ContactsContract.CommonDataKinds.StructuredPostal.TYPE_WORK -> PhoneLine.WORK.word
+                    ContactsContract.CommonDataKinds.StructuredPostal.TYPE_CUSTOM -> c.getString(4)?.trim()
+                    else -> null
+                }?.ifEmpty { null }
+                val address = ContactAddress(c.getLong(0), c.getString(1).orEmpty(), lines.joinToString(", "), kind)
+                val home = type == ContactsContract.CommonDataKinds.StructuredPostal.TYPE_HOME
+                if (home) result.add(homes++, address) else result += address
+            }
+        }
+        return result
     }
 
     private fun kindOf(type: Int, label: String?): String? = when (type) {

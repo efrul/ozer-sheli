@@ -695,7 +695,7 @@ object BuiltinCatalog {
         spec(
             "notes.create",
             "פתק חדש",
-            mapOf(TEXT to p(ParamType.TEXT, true)),
+            mapOf(TEXT to p(ParamType.TEXT, true), "title" to p(ParamType.TEXT)),
             r("id" to ValueType.TEXT),
             undoable = true,
         ),
@@ -1097,6 +1097,39 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "contacts.address",
+            "הכתובת של איש קשר",
+            mapOf("query" to p(ParamType.TEXT, true)),
+            r(
+                "count" to ValueType.INTEGER,
+                "name" to ValueType.TEXT,
+                "address" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CONTACTS),
+            description =
+            "The address on the contact's card, or a row for each one when there are several. No address is " +
+                "a failure.",
+            since = "0.5",
+        ),
+        spec(
+            "contacts.who",
+            "של מי המספר",
+            mapOf("number" to p(ParamType.PHONE, true)),
+            r(
+                "found" to ValueType.BOOLEAN,
+                "name" to ValueType.TEXT,
+                "number" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CONTACTS),
+            description = "Whose number it is in the contacts, or that it is not there.",
+            since = "0.5",
+        ),
+        spec(
             "contacts.find",
             "חיפוש איש קשר",
             mapOf(
@@ -1110,6 +1143,7 @@ object BuiltinCatalog {
                 "name" to ValueType.TEXT,
                 "phone" to ValueType.TEXT,
                 "phoneDigits" to ValueType.TEXT,
+                "uri" to ValueType.TEXT,
                 "intl" to ValueType.TEXT,
                 "ambiguous" to ValueType.BOOLEAN,
                 "card" to ValueType.TEXT,

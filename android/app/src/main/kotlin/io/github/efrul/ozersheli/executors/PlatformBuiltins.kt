@@ -104,6 +104,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         PhoneEnd(PhoneCall(context, graph.root, { graph.settings.assistant.first().rootActions }, graph.capabilities)),
         ContactsFind(ContactsDirectory(context), graph.lockedPhone::isClosed),
         ContactsNumbers(ContactsDirectory(context)),
+        ContactsAddress(ContactsDirectory(context)),
+        ContactsWho(ContactsDirectory(context)),
         CalendarEvents(plans, dayNames, canConnect = {
             graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
         }),
