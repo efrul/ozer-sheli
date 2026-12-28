@@ -467,6 +467,8 @@ class HebrewWeekdaysTest {
     fun `parses day sets`() {
         assertEquals(DayOfWeek.entries.toSet(), HebrewWeekdays.parse("כל יום"))
         assertEquals(HebrewWeekdays.parse("בימי חול"), HebrewWeekdays.parse("כל יום חול"))
+        assertEquals(HebrewWeekdays.parse("בימי חול"), HebrewWeekdays.parse("כל ימי החול"))
+        assertEquals(HebrewWeekdays.parse("כל יום"), HebrewWeekdays.parse("לכל ימות השבוע"))
         assertEquals(DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY, HebrewWeekdays.parse("כל יום חוץ משבת"))
         assertEquals(HebrewWeekdays.parse("בימי חול"), HebrewWeekdays.parse("כל יום חוץ מיום שישי ושבת"))
         assertEquals(

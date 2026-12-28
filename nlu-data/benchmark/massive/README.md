@@ -1,6 +1,6 @@
 # מבחן MASSIVE: בקשות מתורגמות מאנגלית
 
-> נתונים. עודכן: 2026-12-22 · מפרט: [docs/nlu/evaluation.md](../../../docs/nlu/evaluation.md) · יוצר:
+> נתונים. עודכן: 2026-12-28 · מפרט: [docs/nlu/evaluation.md](../../../docs/nlu/evaluation.md) · יוצר:
 > [tools/nlu-eval/massive.py](../../../tools/nlu-eval/massive.py)
 
 2,566 בקשות לעוזר בעברית מ-MASSIVE, שמופו לכלים שלנו. מבחן נפרד מהמבחן הראשי ומהמבחן העיוור: הבקשות תורגמו ועובדו מאנגלית,
@@ -28,7 +28,7 @@ ozer bench --data nlu-data/benchmark/massive                         # מול ה
 | `audio_volume_up`, `audio_volume_down`, `audio_volume_mute` | `volume.adjust`, `volume.mute` |
 | `calendar_set`, `calendar_query` | `calendar.add` ו-`calendar.events`, או `reminders.create` ו-`reminders.list` כשמדובר בתזכורת |
 | `datetime_query` | `time.now` או `date.today` |
-| `lists_createoradd`, `lists_query`, `lists_remove` | `lists.add`, `lists.show`, `lists.remove` |
+| `lists_createoradd`, `lists_query`, `lists_remove` | `lists.add`, `lists.show`, `lists.remove`. כשמדובר ברשימה עצמה ולא במה שבה, 46 שורות שנקראו אחת אחת (`LATER`): `lists.create`, `lists.all`, `lists.delete`, `lists.clear_done` ו-`lists.empty` |
 | `play_music`, `play_podcasts`, `play_audiobook` | `music.play` (בלי שיר או אמן מסוים: `media.control`) |
 | `music_query` | `media.now` |
 | `qa_factoid`, `qa_definition`, `qa_maths` | `wiki.ask` ("מה זה", "ספר לי על"), `wiki.detail` ("בן כמה", "מה בירת", "מי נשיא"), `wiki.life` ("מתי X נולד") ו-`wiki.place` ("כמה תושבים יש ב"; `question` ב-`massive.py`, מ-2026-12-27, ומ-2026-12-28 גם "תאר את"), אחרת `web.search`; `calc.evaluate` |
@@ -39,7 +39,7 @@ ozer bench --data nlu-data/benchmark/massive                         # מול ה
 
 לא נכנסו: אורות בבית (זה לא הפנס), רכבות ודרכים (`transport_query`, כוונה אחת לכמה פעולות שלנו: 60 מהן ב[מבחן
 התחבורה](../transit/README.md), בתוויות שנקראו אחת אחת), רדיו, מחיקת אירוע או שעון, המרת אזורי
-זמן, השעה בעיר אחרת, הגדרות של הנגן, והוספת איש קשר.
+זמן, השעה בעיר אחרת (חוץ מ-3 שורות), הגדרות של הנגן, והוספת איש קשר.
 
 ## התוצאות
 
@@ -71,9 +71,14 @@ ozer bench --data nlu-data/benchmark/massive                         # מול ה
 זו לא נסיגה של ההבנה, אלא שורות שנכנסו למבחן. בדחייה נשארו שלוש שורות חדשות: "תגידי לי מה התוצאה של המשחק" (חדשות), "שער
 המנייה הנוכחי של פייסבוק" (נקרא כשער מטבע), ו"רושם ראשוני טוב" (פתק).
 
+**2026-12-28: 53 תוויות עברו לכלים שנוספו.** 46 שורות של רשימות (למעלה), 3 של השעה במקום אחר (`time.in`), ו-4 של "איפה … נולד"
+(`wiki.life`). הן נקראו לפי מה שהבקשה אומרת, ו"נקה את הרשימה" הוא `lists.clear_done` כמו שהחבילה החליטה. דיוק הכוונה הוא 52.6% עם
+התוויות החדשות. `baseline.json` עוד מהתוויות הישנות.
+
 חלק מהפער הוא בין הכוונות של MASSIVE להחלטות שלנו, ולא בהבנה:
 
-- "התראה" בתרגום היא לפעמים שעון מעורר ("כווני התראה לתשע בבוקר"), ואצלנו היא תזכורת.
+- "התראה" בתרגום היא לפעמים שעון מעורר ("כווני התראה לתשע בבוקר"). מ-2026-12-28 התראה לשעה, בלי לומר על מה, היא שעון מעורר גם אצלנו,
+  ועם מה להזכיר היא תזכורת.
 - "מצב שקט" מסומן ב-MASSIVE כהשתקה, ואצלנו הוא מצב השקט של הטלפון (`ringer.set`).
 - הרבה בקשות מתורגמות מילה במילה ("התקן את ההתראה שלי לשעה שבע בבוקר"), וכאלה עברית מדוברת לא אומרת.
 

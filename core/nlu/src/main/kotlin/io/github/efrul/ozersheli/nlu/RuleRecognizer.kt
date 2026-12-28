@@ -255,6 +255,7 @@ class RuleRecognizer @JvmOverloads constructor(
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
         fun best(said: String) =
             if (kinds.isEmpty()) null else recognize(said, context.copy(kinds = kinds)).firstOrNull()
+        compound.putBackLater(text, context, ::best)?.let { return it }
         compound.withPutBack(text, context, ::best)?.let { return it }
         compound.forSoLong(text, context, ::best)?.let { return it }
         val single = best(text)

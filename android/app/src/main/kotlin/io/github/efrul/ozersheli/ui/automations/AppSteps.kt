@@ -16,6 +16,9 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 object AppSteps {
     const val OPEN = "apps.open"
+
+    /** "תפעילו וייז", which opens an app as [OPEN] does. */
+    const val START = "apps.start"
     const val SETTING = "settings.open"
     const val INTENT = "intent.send"
 

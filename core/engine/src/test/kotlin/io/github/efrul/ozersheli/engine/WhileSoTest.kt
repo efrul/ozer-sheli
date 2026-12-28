@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.engine
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -46,6 +47,15 @@ class WhileSoTest {
     private suspend fun draft(text: String): AutomationDraftParts =
         requireNotNull(packs.engine.draft(text)) { "not an automation: $text" }
 
+    @Test
+    fun `all of Shabbat is for what goes back after it, and a reminder then wants an hour`() = runTest {
+        for (text in listOf("כל שבת תשתיק את הטלפון", "בשבתות תשתיק את הטלפון", "תשתיק את הטלפון בשבת")) {
+            // Its trigger says until when, and the app puts back then what was changed.
+            assertDraft(text, "trigger.shabbat.during", putBack = false, "ringer.set")
+        }
+        assertNull(packs.engine.draft("כל שבת תזכיר לי לקרוא תהילים"))
+    }
+
     private suspend fun ask(text: String): Response = packs.engine.handle(Request(text))
 
     private suspend fun assertDraft(text: String, trigger: String, putBack: Boolean, vararg steps: String) {
@@ -72,6 +82,17 @@ class WhileSoTest {
         val withCondition = draft("כשאני בעבודה תעביר לרטט אם זה יום חול")
         assertEquals("trigger.place.arrive", withCondition.trigger?.call)
         assertEquals(listOf("condition.weekday"), withCondition.conditions.map { it.call })
+    }
+
+    @Test
+    fun `what is not so starts when it stops being so`() = runTest {
+        val left = draft("כשאני לא בבית תשתיק את הטלפון")
+        assertEquals("trigger.place.leave", left.trigger?.call)
+        assertTrue(left.conditions.isEmpty())
+        assertFalse(left.putBack, "leaving has no end")
+        assertDraft("כשאין אינטרנט תשתיק את הטלפון", "trigger.internet", putBack = true, "ringer.set")
+        assertEquals(""""disconnected"""", draft("כשאין וויפי תרטיט").trigger!!.args.getValue("state").toString())
+        assertNull(packs.engine.draft("כשאני לא מגיע הביתה תרטיט"), "no opposite of something that happens")
     }
 
     @Test

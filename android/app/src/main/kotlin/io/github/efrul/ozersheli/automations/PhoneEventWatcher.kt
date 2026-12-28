@@ -47,12 +47,15 @@ private typealias PendingEvent = suspend () -> Map<String, Any?>?
  * one to [dispatch] ([AutomationEvents.dispatch]), one after the other. It listens only for what an automation that is
  * on waits for ([watching], their `watch`):
  *
- * - the battery falling (`battery_low`) and filling up while it charges (`power`, `full`): the battery broadcast;
+ * - the battery falling (`battery_low`), rising (`battery_high`) and filling up while it charges (`power`, `full`):
+ *   the battery broadcast;
  * - the charger connected and disconnected (`power`): the power broadcasts;
  * - headphones (`headphones`): the audio outputs, wired, USB or Bluetooth, but not a Bluetooth car or speaker
  *   ([AndroidDeviceState.headphonesConnected]);
  * - Wi-Fi (`wifi`): a network callback, and the network's name from the Wi-Fi service, which Android tells only with
  *   location;
+ * - the internet (`internet`): the default network's callback. It is gone only after [OFFLINE_MS], since a phone that
+ *   goes from Wi-Fi to mobile data is without it for a moment;
  * - Bluetooth (`bluetooth`): [BluetoothEventReceiver] in the manifest, which this turns on and off. Android delivers it
  *   also while the app is not running;
  * - the phone unlocked, and its screen on and off (`screen`): the screen's broadcasts;
@@ -104,10 +107,11 @@ class PhoneEventWatcher(
     @MainThread
     fun listen(watches: Set<String>) {
         watched = watches
-        battery.listen(DeviceEvents.BATTERY_LOW in watches || DeviceEvents.POWER in watches)
+        battery.listen(watches.any { it in BATTERY })
         power.listen(DeviceEvents.POWER in watches)
         headphones.listen(DeviceEvents.HEADPHONES in watches)
         wifi.listen(DeviceEvents.WIFI in watches)
+        internet.listen(DeviceEvents.INTERNET in watches)
         screen.listen(PhoneEvents.SCREEN in watches)
         modes.listen(PhoneEvents.MODE in watches)
         music.listen(PhoneEvents.MUSIC in watches)
@@ -339,6 +343,9 @@ class PhoneEventWatcher(
                 if (DeviceEvents.BATTERY_LOW in watched && previous != null && now < previous) {
                     emit(mapOf("watch" to DeviceEvents.BATTERY_LOW, "level" to now, "previous" to previous))
                 }
+                if (DeviceEvents.BATTERY_HIGH in watched && previous != null && now > previous) {
+                    emit(mapOf("watch" to DeviceEvents.BATTERY_HIGH, "level" to now, "previous" to previous))
+                }
             }
             val wasFull = full
             full = isFull(intent)
@@ -487,7 +494,52 @@ class PhoneEventWatcher(
         private suspend fun name(): String? = (deviceState.wifiNetwork() as? Read.Value)?.value
     }
 
+    /** The internet, over any network: an event when it comes back, and when it has been gone for [OFFLINE_MS]. */
+    private val internet = object : ConnectivityManager.NetworkCallback() {
+        private var registered = false
+        private var online = false
+        private val gone = Runnable {
+            if (registered && online) changed(false)
+        }
+
+        fun listen(on: Boolean) {
+            if (on == registered) return
+            val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return
+            registered = on
+            if (on) {
+                online = deviceState.online(connectivity.activeNetwork?.let(connectivity::getNetworkCapabilities))
+                connectivity.registerDefaultNetworkCallback(this, main)
+            } else {
+                main.removeCallbacks(gone)
+                connectivity.unregisterNetworkCallback(this)
+            }
+        }
+
+        override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) =
+            seen(deviceState.online(networkCapabilities))
+
+        override fun onLost(network: Network) = seen(false)
+
+        private fun seen(now: Boolean) {
+            if (!registered) return
+            main.removeCallbacks(gone)
+            if (now == online) return
+            if (now) changed(true) else main.postDelayed(gone, OFFLINE_MS)
+        }
+
+        private fun changed(now: Boolean) {
+            online = now
+            val state = if (now) DeviceEvents.CONNECTED else DeviceEvents.DISCONNECTED
+            emit(mapOf("watch" to DeviceEvents.INTERNET, "state" to state))
+        }
+    }
+
     private companion object {
+        const val OFFLINE_MS = 30_000L
+
+        /** What the battery's broadcast tells. */
+        val BATTERY = setOf(DeviceEvents.BATTERY_LOW, DeviceEvents.BATTERY_HIGH, DeviceEvents.POWER)
+
         val STATES = mapOf(
             Intent.ACTION_USER_PRESENT to PhoneEvents.UNLOCKED,
             Intent.ACTION_SCREEN_ON to PhoneEvents.ON,
