@@ -24,6 +24,8 @@ lexicon:
       # Must be said (!): what deletes or changes something is never read into a request that has no such verb.
       # Said after the hour: "כל יום בשש וחצי חוץ משבת". Before it, it is read as days of the week.
       not_shabbat: "(חוץ משבת|מלבד שבת|פרט לשבת|לא בשבת|חוץ מבשבת|בלי שבת)"
+      next_day: "(מחר|למחר)"
+      shift_it: "(~move|~snooze|~change|תקדים|תקדימי|תקדימו|להקדים|תאחר|תאחרי|תאחרו)"
       call_off: "(~cancel|~turn_off|~stop|~delete)"
       all_of: "(כל)"
       one_more: "(עוד)"
@@ -90,6 +92,8 @@ tools:
     fallback: [alarm.set_own]
     sentences:
       he:
+        - "<alarm_word> <next_day!> [ב|ל]{time!}"
+        - "~set [לי|לנו] <alarm_word> <next_day!> [ב|ל]{time!}"
         - "~set [לי|לנו] <alarm_word> [ל|ב]{time}"
         - "~set [לי|לנו] <alarm_word> [ל|ב]{time} [עם] <named!> {label}"
         - "~wake [אותי|אותנו] [מחר] [ב]{time}"
@@ -110,6 +114,10 @@ tools:
         - "~see_to (<get_up>|להעיר אותי) [מחר] [ב]{time}"
         - "[ל|ב]{time} <alarm_word> [מחר]"
     examples:
+      - text: "שעון מעורר למחר בשש"
+        params: { time: "06:00" }
+      - text: "תכוון לי שעון מעורר למחר ברבע לשבע"
+        params: { time: "06:45" }
       - "להתעורר בשבע ועשרים"
       - "תכוון שעון מעורר"
       - text: "אני הולך לישון, תעיר אותי בשתיים בצהריים"
@@ -534,6 +542,43 @@ tools:
       - "תבטלי את ההשכמה של מחר"
       - "תכבה את השעון של שבע"
       - "מתי השעון המעורר של מחר"
+
+  - id: alarm.move
+    kind: action
+    name: { he: "שעון מעורר לשעה אחרת" }
+    description: { he: "מבטל את השעון המעורר הקרוב ומכוון במקומו שעון לשעה שנאמרה: 'תזיזו את השעון המעורר לשבע'." }
+    tags: [wake]
+    params:
+      time: { type: time, required: true, prefer: morning, ask: { he: "לאיזו שעה?" } }
+    run:
+      steps:
+        - { call: alarm.dismiss, onError: continue }
+        - { call: alarm.set, args: { time: "{time}" } }
+    confirm: ambiguous
+    say:
+      he: "ביטלתי את השעון המעורר הקרוב, וכיוונתי שעון ל-{time}."
+      he.fail: "לא הצלחתי לכוון שעון מעורר."
+    sentences:
+      he:
+        - "<shift_it!> [לי|לנו] [את] <alarm_word> [הקרוב|הבא|של מחר|של הבוקר] ל{time!}"
+    examples:
+      - text: "תזיז את השעון המעורר לשבע"
+        params: { time: "07:00" }
+      - text: "תשנו את השעון המעורר לשש וחצי"
+        params: { time: "06:30" }
+      - text: "תקדימי לי את השעון המעורר לחמש ורבע"
+        params: { time: "05:15" }
+      - "תעבירו את השעון המעורר לשמונה"
+      - "להזיז את השעון המעורר לשבע ועשרה"
+      - "תדחה את השעון המעורר לרבע לשמונה"
+      - "תשני את השעון המעורר של מחר לשש"
+      - "תקדים את השעון המעורר לשש ועשרים"
+      - "תשנה לי את השעון המעורר ל-6:40"
+      - "תדחו את השעון המעורר הקרוב לתשע"
+    negatives:
+      - "תבטל את השעון המעורר של שבע"
+      - "תכוון שעון מעורר לשבע"
+      - "תזיז את הפגישה לשבע"
 
   - id: alarm.dismiss_at
     kind: action
