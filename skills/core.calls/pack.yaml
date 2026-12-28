@@ -146,7 +146,7 @@ tools:
         - "(שיחה|חיוג) ל{contact} {line!} [{speaker!}]"
         - "(שיחה|חיוג) ל{contact} {speaker!}"
         - "~call {speaker!} (ל|אל ){contact}"
-        - "(~call|~dial) (ל|אל ){contact} <then_press!> {digits!} [<once_answered!>]"
+        - "(~call|~dial) (ל|אל ){contact} [{line!}] [{speaker!}] <then_press!> {digits!} [<once_answered!>]"
         - "(~call|~dial) (ל|אל ){contact} <once_answered!> <then_press!> {digits!}"
         # Nothing but the verb: what is missing is asked.
         - "(~call|~dial|שיחה|חיוג)"
@@ -194,6 +194,10 @@ tools:
         params: { contact: "רונית", speaker: "true" }
       - text: "תתקשר לבנק ותקיש 3"
         params: { contact: "בנק", digits: "3" }
+      - text: "תתקשר לאמא בנייד ותקיש 3"
+        params: { contact: "אמא", line: mobile, digits: "3" }
+      - text: "תתקשרו לבנק ברמקול ותקישו אחת שתיים"
+        params: { contact: "בנק", speaker: "true", digits: "אחת שתיים" }
       - text: "תתקשרו למרפאה ותקישו 2 אחרי שעונים"
         params: { contact: "מרפאה", digits: "2" }
       - text: "תתקשרו לבית"
@@ -885,7 +889,7 @@ tools:
         - "{service} (חיוג|תחייג|תחייגי|תחייגו|חייג|חייגי)"
         - "(הצילו|חירום|מצב חירום|עזרה דחופה|אני צריך עזרה דחופה|אני צריכה עזרה דחופה)"
         - "(תוציא|תוציאי|תוציאו|הוצא) שיחה ל{service}"
-        - "(תזמין|תזמיני|תזמינו|להזמין) [לי|לנו] [ל]{service} [דחוף|מהר|עכשיו]"
+        - "(תזמין|תזמיני|תזמינו|להזמין) [לי|לנו] [ל]{service!} [דחוף|מהר|עכשיו]"
         # "תקרא לי" alone is "read to me": calling for help needs the service, with its ל (U13).
         - "(תקרא|תקראי|תקראו|לקרוא) [לנו] ל{service} [דחוף|מהר|עכשיו]"
         - "(מה|איזה) (מספר|טלפון) (של|ל){service}"

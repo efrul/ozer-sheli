@@ -233,8 +233,9 @@ fun rememberLongDictation(rows: Boolean, onSaid: (Dictated) -> Unit): DictationH
         view.keepScreenOn = host.state.listening
         onDispose { view.keepScreenOn = false }
     }
-    // The microphone does not stay open behind another app.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { host.state.keep() }
+    // The microphone does not stay open behind another app, nor under the assistant's activity, which only pauses this
+    // one: its request would be written here, and it would not hear it itself.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { host.state.keep() }
     return host
 }
 

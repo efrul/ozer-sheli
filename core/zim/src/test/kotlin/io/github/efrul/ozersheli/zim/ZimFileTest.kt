@@ -58,6 +58,14 @@ class ZimFileTest {
     }
 
     @Test
+    fun `a position before the file is an error of the file`() {
+        val file = File(folder, "short.zim").apply { writeBytes(ByteArray(100)) }
+        ChannelSource.of(file).use { source ->
+            assertThrows(EOFException::class.java) { source.read(-8, ByteArray(8), 8) }
+        }
+    }
+
+    @Test
     fun `files from before 2021 keep the articles in A and the titles in a list`() {
         val zim = ZimFile.open(BytesSource(writer(ZimWriter.Packing.XZ, version = 5 to 0).bytes()))
         assertEquals('A', zim.articles)

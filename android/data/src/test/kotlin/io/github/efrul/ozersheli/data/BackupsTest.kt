@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.data
 
 import android.app.Application
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -14,6 +16,7 @@ import io.github.efrul.ozersheli.data.backup.Backups
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
@@ -33,6 +36,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -141,6 +146,46 @@ class BackupsTest {
     }
 
     @Test
+    fun `settings that can't be written change nothing in the tables either`() = runBlocking {
+        to.notes.create("פתק", "שנשאר")
+        from.notes.create("אחר", "")
+        val backup = from.backups.make()
+        val full = object : DataStore<Preferences> {
+            override val data = to.store.data
+
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw IOException("no space left")
+        }
+        val backups = Backups(to.db, full, clock, app = "0.6.0")
+        assertThrows(IOException::class.java) { runBlocking { backups.restore(backup) } }
+        assertEquals(listOf("פתק"), to.notes.search("").map { it.title })
+    }
+
+    @Test
+    fun `a row that points at nothing changes nothing, and the database goes on`() = runBlocking {
+        to.notes.create("פתק", "שנשאר")
+        val broken = """{"format": "ozer-backup/1", "database": 11, "tables": {"notes": [], "note_items": [
+            {"id": 1, "noteId": 77, "text": "קמח", "done": 0, "position": 0}]}}"""
+        assertThrows(Exception::class.java) { runBlocking { to.backups.restore(read(broken)) } }
+        to.notes.create("אחרי", "")
+        assertEquals(setOf("פתק", "אחרי"), to.notes.search("").map { it.title }.toSet())
+    }
+
+    @Test
+    fun `what an automation has to put back on this phone is still there after a restore`() = runBlocking {
+        val automations = AutomationsRepository(to.db, clock)
+        val saved = automations.add("{}", "כל לילה")
+        val gone = automations.add("{}", "בדרך לעבודה")
+        val backup = to.backups.make().text().replace("\"id\": \"${gone.id}\"", "\"id\": \"other\"")
+        for (id in listOf(saved.id, gone.id)) {
+            automations.keepRestores(id, "{\"on\": true}", listOf(Triple("s1", "ringer.set", "{}")))
+        }
+        to.backups.restore(read(backup))
+        assertEquals(listOf("ringer.set"), automations.restores(saved.id).map { it.toolId })
+        assertEquals("and not of one that did not come back", 1, automations.restoreEnds().size)
+    }
+
+    @Test
     fun `an older backup without a column or a table fits`() = runBlocking {
         val old = """{"format": "ozer-backup/1", "database": 6, "tables": {"notes": [
             {"id": 5, "title": "ישן", "createdAt": 1, "updatedAt": 2, "gone": "x"}]}}"""
@@ -148,6 +193,17 @@ class BackupsTest {
         to.backups.restore(read(old))
         assertEquals(listOf(5L), to.notes.search("").map { it.id })
         assertEquals("what the file does not know stays", 1, to.lists.allLists().size)
+    }
+
+    @Test
+    fun `a file too long to be a backup is not read whole`() {
+        val endless = object : InputStream() {
+            override fun read() = 0
+
+            override fun read(b: ByteArray, off: Int, len: Int) = len
+        }
+        assertNull(Backup.textOf(endless, most = 100_000))
+        assertEquals("שלום", Backup.textOf("שלום".byteInputStream()))
     }
 
     @Test

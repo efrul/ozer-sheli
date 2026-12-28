@@ -46,6 +46,8 @@ lexicon:
       car: "(האוטו|הרכב|המכונית|האוטושלי|הרכבשלי|המכוניתשלי|האוטושלנו|הרכבשלנו|המכוניתשלנו)"
       to_car: "(אוטו|רכב|מכונית|אוטו שלי|רכב שלי|מכונית שלי|אוטו שלנו|רכב שלנו)"
       parking_spot: "(החניה|החניהשלי|החניהשלנו|מקוםהחניה|מיקוםהחניה|מקוםחניה|איפההחניה|המקום של החניה|המיקום של החניה)"
+      # Where a car was left, by the first word that says it.
+      parking_at: "(בקומה|בקומת|במפלס|בחניון|ברחוב|בכניסה|בחניה|בעמדה|במספר|ליד|מול|מאחורי|מתחת|קומה|מפלס|חניון|עמדה|אזור)"
       parked: "(חניתי|חנינו|החניתי|החנינו|השארתי|השארנו|אני חונה|אנחנו חונים)"
       this_place: "(המקום הזה|המיקום הזה|המקום|המיקום|המיקום שלי|המיקום הנוכחי|הנקודה הזאת|הנקודה|את זה)"
       named: "(בשם|בתור|תחת השם|ותקרא לו|ותקראי לו)"
@@ -360,7 +362,7 @@ tools:
         - "(<distance>|<how_far>|<how_many_km>) [יש|זה] [מפה|מכאן|<from_me>] (ל|עד ){destination} [מפה|מכאן|<from_me>]"
         - "<how_far> [מפה|מכאן|<from_me>] [זה|נמצא|נמצאת] {destination} [מפה|מכאן|<from_me>]"
         - "כמהזה (רחוק|רחוקה) [מפה|מכאן|<from_me>] (ל|עד ){destination}"
-        - "[האם] יש <congestion> [עכשיו] (בדרך|בנסיעה) ל{destination}"
+        - "[האם] יש <congestion> [עכשיו] [בדרך|בנסיעה] ל{destination}"
     examples:
       - text: "כמה דקות ברגל לתחנה"
         params: { destination: "תחנה", mode: w }
@@ -368,6 +370,8 @@ tools:
         params: { destination: "ים", mode: w }
       - text: "כמה זמן לוקח לנסוע לחיפה"
         params: { destination: "חיפה" }
+      - text: "יש פקקים לירושלים"
+        params: { destination: "ירושלים" }
       - text: "כמה זמן נשאר עד שנגיע לאילת"
         params: { destination: "אילת" }
       - text: "כמה זמן להגיע מכאן לשוק"
@@ -570,6 +574,7 @@ tools:
         - "(מה|איך) (המצבבכבישים|המצבבדרכים|המצבבכביש) [{road}] [עכשיו|כרגע|היום]"
         - "[האם] כביש {road} (פקוק|עמוס|פתוח|חסום|סגור) [עכשיו|כרגע|היום]"
         - "מה (קורה|המצב) עם (התנועה|הפקקים|העומסים) [עכשיו|כרגע|היום]"
+        - "(איך|מה) (הכבישים|קורה בכבישים) [עכשיו|כרגע|היום]"
         - "(מה|איך) (מצבהתנועה|התנועה|נראית התנועה|העומס) [עכשיו|כרגע|היום] (בכבישים|בדרכים|בכביש [{road}]|על הכביש) [עכשיו|כרגע|היום]"
         - "(מה|איך|מהו) <traffic_word> [הנוכחי|הנוכחית] [עכשיו|כרגע|היום] [בעיר|באזור|בסביבה|בכבישים|בכביש {road}] [עכשיו|כרגע|היום]"
         - "~show [לי|לנו] (<congestion>|<traffic_word>|מפת הפקקים) [(ב|על) (<map_word>|<gmaps>)]"
@@ -614,15 +619,24 @@ tools:
     run:
       steps:
         - { call: contacts.find, as: c, args: { query: "{contact.query}", require: true } }
-        - { call: location.here, as: h }
+        - { call: location.here, as: h, if: "!c.ambiguous" }
         - call: sms.send
           as: m
           args: { number: "{c.phone}", text: "{h.text} https://maps.google.com/?q={h.lat},{h.lon}", name: "{c.name}" }
+          if: "!c.ambiguous"
+        # "לאיזה נועם?": nothing is sent before it is clear to whom.
+        - { call: contacts.find, as: which, if: "c.ambiguous", args: { query: "{contact.query}" } }
     # Where the user is, sent to another person: always a preview first.
     confirm: always
     say:
-      he: "{m.text}"
+      he: "{result.text}"
       he.fail: "לא הצלחתי לשלוח את המיקום. צריך ש-{contact} יהיה באנשי הקשר, ושהמיקום יהיה מופעל בטלפון."
+    rows:
+      each: result.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "לשלוח את המיקום שלי ל-{item.name}" }
     sentences:
       he:
         - "~send ל{contact} [ב] [<sms_word>] [(עם|את)] <my_location>"
@@ -709,12 +723,19 @@ tools:
     kind: action
     name: { he: "שמירת מקום החניה" }
     description: { he: "שומר את המיקום הנוכחי כמקום החניה, בפתק \"מיקום החניה\". למצוא אותו אחר כך: parking.find. פרט אחר על החניה (קומה, מספר) הוא פתק רגיל." }
-    params: {}
+    params:
+      # "חניתי בקומה מינוס 3": the title of the note, and kept also where the phone has no location, as under the ground.
+      detail: { type: text, required: false }
     run:
       steps:
-        - { call: location.here, as: h }
+        - { call: location.here, as: h, if: "!detail" }
+        - { call: location.here, as: g, if: "detail", onError: continue }
         # The whole note is the point as a geo: link takes it, "lat,lon(label)". parking.find reads it back as it is.
-        - { call: notes.create, args: { text: "{h.lat},{h.lon}(מיקום החניה)" } }
+        - { call: notes.create, args: { text: "{h.lat},{h.lon}(מיקום החניה)" }, if: "!detail" }
+        - call: notes.create
+          args: { title: "החניה: {detail}", text: "{g.lat},{g.lon}(מיקום החניה)" }
+          if: "detail && g.ok"
+        - { call: notes.create, args: { title: "החניה: {detail}", text: "(מיקום החניה)" }, if: "detail && !g.ok" }
     confirm: never
     say:
       he: "שמרתי את מקום החניה. אפשר לשאול \"איפה חניתי\"."
@@ -729,6 +750,9 @@ tools:
         - "<parked> [<car>] (פה|כאן)"
         - "<car> (חונה|נמצא|נמצאת|עומד|עומדת) (פה|כאן)"
         - "<parked> (פה|כאן) (~remember|~save) [לי] [המקום|המיקום]"
+        - "<parked!> [<car>] [(פה|כאן)] {detail:parking_at!}"
+        - "(~remember|~save|~write|~remind) [לי|לנו] ש<parked!> [<car>] {detail:parking_at!}"
+        - "[(~remember|~save|~write)] [לי|לנו] [ש](<car!>|<parking_spot!>) [חונה|נמצא|נמצאת|עומד|עומדת] {detail:parking_at!}"
     examples:
       - "תזכור איפה חניתי"
       - "תשמור את מקום החניה"
@@ -742,10 +766,16 @@ tools:
       - "תסמני איפה האוטו חונה"
       - "תזכור את מקום החניה שלי"
       - "תזכיר איפה אנחנו חונים"
+      - text: "חניתי בקומה מינוס 3"
+        params: { detail: "בקומה מינוס 3" }
+      - text: "תזכור שחניתי ליד הסופר"
+        params: { detail: "ליד הסופר" }
+      - text: "האוטו בקומה 2"
+        params: { detail: "בקומה 2" }
+      - "תרשמי לי שהחניה בקומה מינוס שתיים"
     negatives:
       - "איפה חניתי"
       - "תזכירו לי איפה חנינו"
-      - "תרשמי לי שהחניה בקומה מינוס שתיים"
       - "תמחק את הפתק על החניה"
       - "איפה החניה הכי קרובה"
       - "תשמור פתק: מספר החניה 42"
@@ -761,10 +791,14 @@ tools:
         # The search falls back to single words, so another note about parking may come first: it is not a point.
         - call: map.point
           args: { point: "{n.items.0.text}" }
-          if: "n.count > 0 && '(מיקום החניה)' in n.items.0.text"
+          if: "n.count > 0 && ',' in n.items.0.text && '(מיקום החניה)' in n.items.0.text"
+        # Kept with no location: what was said of it is all there is.
+        - call: notes.search
+          args: { query: "(מיקום החניה)" }
+          if: "n.count > 0 && n.items.0.title && n.items.0.text == '(מיקום החניה)'"
     confirm: never
     say:
-      he: "פתחתי במפה את מקום החניה."
+      he: "{n.items.0.title|default:פתחתי במפה את מקום החניה}."
       he.fail: "לא מצאתי מקום חניה שמור. כשחונים אפשר לומר \"תזכור איפה חניתי\"."
     sentences:
       he:

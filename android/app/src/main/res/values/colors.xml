@@ -2,6 +2,6 @@
 <resources>
     <!-- Window background before Compose draws (M3 baseline neutral 98 / 6). -->
     <color name="window_background">#FFF9F9FF</color>
-    <!-- Launcher icon: seed blue of the default preset. -->
-    <color name="launcher_background">#FF2F6FDE</color>
+    <!-- Launcher icon: the assistant's own blue, as in the icons of what it does (colors_icons.xml). -->
+    <color name="launcher_background">@color/icon_assistant_container</color>
 </resources>

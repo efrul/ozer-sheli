@@ -162,21 +162,30 @@ class AssistantSay : Builtin {
 
 /**
  * `time.now {}` → `time` (`HH:mm`), `date` (`yyyy-MM-dd`), `datetime`, `weekday` ("רביעי") and `text` ("יום רביעי, 16
- * בדצמבר"). It is the request's own time ([BuiltinContext.now]), so a reply, a test and a dry run agree.
+ * בדצמבר"). It is the request's own time ([BuiltinContext.now]), so a reply, a test and a dry run agree. With `city`
+ * ("london", "לונדון") it is the time there, and `text` says it beside the time here ([WorldClock]).
  */
 class TimeNow : Builtin {
     override val id: String = "time.now"
 
-    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val date = context.now.toLocalDate()
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val place = Args.text(args, "city")?.let {
+            WorldClock.find(it) ?: throw ArgumentException("unknown city '$it'")
+        }
+        val now = place?.let { WorldClock.at(it, context.now, context.zone) } ?: context.now
+        val date = now.toLocalDate()
         val weekday = HebrewText.weekday(date)
-        return BuiltinResult(
+        BuiltinResult(
             data = mapOf(
-                "time" to Values.hm(context.now.toLocalTime()),
+                "time" to Values.hm(now.toLocalTime()),
                 "date" to date.toString(),
-                "datetime" to ParamValues.formatDateTime(context.now),
+                "datetime" to ParamValues.formatDateTime(now),
                 "weekday" to weekday,
-                "text" to "יום $weekday, ${HebrewText.date(date)}",
+                "text" to (
+                    place?.let { WorldClock.text(it, context.now, now) }
+                        ?: "יום $weekday, ${HebrewText.date(date)}"
+                    ),
+                "city" to place?.name.orEmpty(),
             ),
         )
     }

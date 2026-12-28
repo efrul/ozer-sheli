@@ -65,6 +65,13 @@ class CalendarTriggersTest {
     }
 
     @Test
+    fun `an event on the last day that the app follows has a time`() = runTest {
+        // 59 days ahead: the app saw it already, so it will not be news later.
+        val far = next(calendar(slot("רופא", "2027-02-17T09:00")), "before" to 3600)
+        assertEquals("2027-02-17T08:00+02:00", far["at"])
+    }
+
+    @Test
     fun `only events whose title has the words`() = runTest {
         val doctor = next(day, "words" to "רופא")
         assertEquals("2026-12-21T08:00+02:00", doctor["at"])

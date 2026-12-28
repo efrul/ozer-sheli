@@ -57,6 +57,15 @@ class MinyanimRepositoryTest {
     }
 
     @Test
+    fun aSynagogueDeletedWhileItWasEditedIsSavedAgain() = runTest {
+        val open = repo.save(shul("אוהל משה"), listOf(mincha(795)))
+        repo.delete(open.shul.id)
+        repo.save(open.shul.copy(area = "גבעת הזית"), open.minyanim)
+        assertEquals("גבעת הזית", repo.all().single().shul.area)
+        assertEquals(open.minyanim, repo.all().single().minyanim)
+    }
+
+    @Test
     fun aDeletedSynagogueComesBackAsItWas() = runTest {
         val saved = repo.save(shul("אוהל משה"), listOf(mincha(795).copy(days = "1,3")))
         val added = repo.add(saved.shul.id, Minyan(shulId = 0, prayer = "arvit", zman = "tzeit", offset = 5))

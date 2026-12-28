@@ -225,6 +225,14 @@ class WikiAnswersTest {
     @Test
     fun `with no article open, going on is for the player`() = runTest {
         choose()
+        for (more in listOf("מה עוד", "ספר לי עוד")) {
+            val none = engine.handle(Request(more, now = LocalDateTime.parse("2026-12-27T20:00")))
+            assertEquals(
+                "אין מה להמשיך. אפשר לשאול למשל \"מה זה פוטוסינתזה\".",
+                (none as Response.Failed).say,
+            )
+        }
+        assertEquals(emptyList<Any?>(), played)
         assertEquals("המשכתי לנגן.", ask("תמשיך").say)
         assertEquals(listOf<Any?>("play"), played)
     }

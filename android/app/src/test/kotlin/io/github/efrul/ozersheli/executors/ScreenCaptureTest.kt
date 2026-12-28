@@ -40,7 +40,7 @@ class ScreenCaptureTest {
         assertTrue(result.ok)
         assertEquals("Screenshot_20261221-094105_ozer.png", result.data["name"])
         assertEquals("שמרתי צילום מסך בתמונות.", result.data["text"])
-        screen.clear()
+        screen.close()
         assertNull(screen.screenshot)
     }
 

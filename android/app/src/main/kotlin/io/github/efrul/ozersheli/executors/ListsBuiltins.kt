@@ -152,20 +152,151 @@ class ListsCreate(private val lists: ListsRepository) : Builtin {
     )
 }
 
-/** `lists.clear_done`: `list` → `list`, `count` (items removed). Undo puts them back. */
+/** `lists.clear_done`: `list` → `list`, `count` (items removed), `text`. Undo puts them back. */
 class ListsClearDone(private val lists: ListsRepository) : Builtin {
     override val id = "lists.clear_done"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val list = lists.resolve(args) ?: return BuiltinResult.fail("list not found")
-        if (context.dryRun) {
-            val count = lists.get(list.id)?.items?.count { it.done } ?: 0
-            return BuiltinResult(data = mapOf("list" to list.name, "count" to count))
-        }
+        if (context.dryRun) return answer(list, lists.get(list.id)?.items?.count { it.done } ?: 0)
         val removed = lists.clearDone(list.id)
+        val answer = answer(list, removed.size)
+        return if (removed.isEmpty()) answer else answer.copy(undo = { lists.restoreItems(removed) })
+    }
+
+    private fun answer(list: TaskList, count: Int): BuiltinResult {
+        val text = if (count == 0) {
+            "אין פריטים מסומנים ברשימת ${list.name}."
+        } else {
+            "הורדתי מרשימת ${list.name} ${items(count)}."
+        }
+        return BuiltinResult(data = mapOf("list" to list.name, "listId" to list.id, "count" to count, "text" to text))
+    }
+
+    private fun items(count: Int) = if (count == 1) "פריט אחד שסומן" else "$count פריטים שסומנו"
+}
+
+private fun itemCount(count: Int) = when (count) {
+    0 -> "ריקה"
+    1 -> "פריט אחד"
+    else -> "$count פריטים"
+}
+
+/** `lists.all` → `count`, `text` ("יש 2 רשימות: קניות וסידורים."), `items`: `name`, `detail` ("3 פריטים"), `show`. */
+class ListsAll(private val lists: ListsRepository) : Builtin {
+    override val id = "lists.all"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val all = lists.allLists()
+        val text = when (all.size) {
+            0 -> "אין עדיין רשימות."
+            1 -> "יש רשימה אחת: ${all.single().name}."
+            else -> "יש ${all.size} רשימות: ${hebrewJoin(all.map { it.name })}."
+        }
+        val items = all.map { list ->
+            val open = lists.get(list.id)?.items?.count { !it.done } ?: 0
+            mapOf("name" to list.name, "detail" to itemCount(open), "show" to "מה יש ברשימת ${list.name}")
+        }
+        return BuiltinResult(data = mapOf("count" to all.size, "text" to text, "items" to items))
+    }
+}
+
+/**
+ * `lists.has`: is `item` in `list` (or `to`)? → `found`, `list`, `text` ("כן, ברשימת קניות: 2 חלב."). An item that is
+ * checked is not one still to buy, and `text` says so.
+ */
+class ListsHas(private val lists: ListsRepository) : Builtin {
+    override val id = "lists.has"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val item = Args.string(args, "item")?.trim()?.ifEmpty { null } ?: return BuiltinResult.fail("missing item")
+        val list = lists.resolve(args)
+        val name = list?.name ?: listName(args) ?: ListsAdd.DEFAULT_LIST
+        val found = list?.let { lists.findItems(it.id, item) }.orEmpty()
+        val open = found.filterNot { it.done }
+        val text = when {
+            open.isNotEmpty() -> "כן, ברשימת $name: ${hebrewJoin(open.map(ItemQuantity::inline))}."
+            found.isNotEmpty() -> "ברשימת $name, וכבר סומן: ${hebrewJoin(found.map(ItemQuantity::inline))}."
+            else -> "לא מצאתי ברשימת $name: $item."
+        }
+        return BuiltinResult(data = mapOf("found" to open.isNotEmpty(), "list" to name, "text" to text))
+    }
+}
+
+/**
+ * `lists.change`: `do` is `empty` (every item goes), `delete` (the list too) or `rename` (to `name`), of the list whose
+ * very name is said: a name that only starts like it ("קניות לחג" beside "קניות") changes nothing → `list`, `count` (its
+ * items) and `text`. Undo puts back the list as it was.
+ */
+class ListsChange(private val lists: ListsRepository) : Builtin {
+    override val id = "lists.change"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val said = listName(args) ?: return BuiltinResult.fail("missing list")
+        val list = lists.findExactly(said) ?: return BuiltinResult.fail("list not found")
+        val items = lists.get(list.id)?.items.orEmpty()
+        val name = Args.string(args, "name")?.trim(' ', '"').orEmpty()
+        val (text, undo) = when (Args.string(args, "do")) {
+            "empty" -> {
+                if (!context.dryRun) lists.removeItems(items)
+                "רוקנתי את רשימת ${list.name}." to suspend { lists.restoreItems(items) }
+            }
+
+            "delete" -> {
+                if (!context.dryRun) lists.deleteList(list.id)
+                "מחקתי את רשימת ${list.name}." to suspend { lists.restoreList(list, items) }
+            }
+
+            "rename" -> {
+                if (name.isEmpty()) return BuiltinResult.fail("missing name")
+                if (lists.findExactly(name).let { it != null && it.id != list.id }) {
+                    return BuiltinResult(
+                        data = mapOf("list" to list.name, "count" to items.size, "text" to "כבר יש רשימה בשם $name."),
+                    )
+                }
+                if (!context.dryRun) lists.renameList(list.id, name)
+                "השם של רשימת ${list.name} הוא עכשיו $name." to suspend { lists.renameList(list.id, list.name) }
+            }
+
+            else -> return BuiltinResult.fail("bad change")
+        }
         return BuiltinResult(
-            data = mapOf("list" to list.name, "listId" to list.id, "count" to removed.size),
-            undo = { lists.restoreItems(removed) },
+            data = mapOf("list" to list.name, "count" to items.size, "text" to text),
+            undo = if (context.dryRun) null else undo,
         )
     }
+}
+
+/**
+ * `lists.move`: `item`, from `list` (any list that has it, when none is said) to the list `to`, which is made when there
+ * is none → `list`, `moved`, `text`. Undo puts the items back in their place.
+ */
+class ListsMove(private val lists: ListsRepository) : Builtin {
+    override val id = "lists.move"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val target = Args.string(args, "to")?.takeIf { it.isNotBlank() } ?: return BuiltinResult.fail("missing list")
+        val texts = Args.items(args, "item")
+        val from = Args.string(args, "list")?.takeIf { it.isNotBlank() }
+        val sources = if (from == null) lists.allLists() else listOfNotNull(lists.findList(from))
+        val known = lists.findList(target)
+        val items = texts.mapNotNull { text ->
+            sources.filter { it.id != known?.id }.firstNotNullOfOrNull { lists.findItems(it.id, text).firstOrNull() }
+        }.distinctBy { it.id }
+        if (items.isEmpty()) return BuiltinResult.fail("item not found")
+        val moved = items.map(ItemQuantity::inline)
+        if (context.dryRun) return answer(known?.name ?: target, moved)
+        val (list, created) = lists.findOrCreate(target)
+        lists.moveItems(items, list.id)
+        return answer(list.name, moved).copy(
+            undo = {
+                lists.putBack(items)
+                if (created) lists.deleteList(list.id)
+            },
+        )
+    }
+
+    private fun answer(list: String, moved: List<String>) = BuiltinResult(
+        data = mapOf("list" to list, "moved" to moved, "text" to "העברתי לרשימת $list: ${hebrewJoin(moved)}."),
+    )
 }

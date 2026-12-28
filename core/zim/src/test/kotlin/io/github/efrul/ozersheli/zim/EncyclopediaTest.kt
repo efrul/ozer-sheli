@@ -96,6 +96,20 @@ class EncyclopediaTest {
     }
 
     @Test
+    fun `lists of one meaning that lead to each other are no answer`() {
+        fun list(to: String) = page(
+            "<p>האם התכוונתם ל...</p><ul><li><a href=\"./$to\">$to</a></li></ul><table class=\"dmbox\"></table>",
+        )
+        val file = ZimWriter().article("כהן", list("לוי")).article("לוי", list("כהן"))
+            .article("בר", list("בר_(פירושונים)")).redirect("בר (פירושונים)", "בר")
+            .article("גל", list("גל_(ים)")).article("גל (ים)", article("גל"))
+        val wiki = Encyclopedia(ZimFile.open(BytesSource(file.bytes())))
+        assertEquals(Lookup.Nothing, wiki.find("כהן"))
+        assertEquals(Lookup.Nothing, wiki.find("בר"))
+        assertEquals("גל (ים)", (wiki.find("גל") as? Lookup.Found)?.article?.title)
+    }
+
+    @Test
     fun `a chapter of an article is found by what it is of`() {
         val land = page(
             "<p>לוביה היא מדינה.</p><h2>היסטוריה וארכאולוגיה</h2><h3>העת העתיקה</h3><p>בראשית היו שבטים.</p>" +

@@ -3,6 +3,8 @@ package io.github.efrul.ozersheli.ui.automations
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
@@ -20,11 +23,13 @@ import io.github.efrul.ozersheli.designsystem.component.TitleField
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.Template
 import io.github.efrul.ozersheli.platform.AppEntry
+import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.common.OffsetDialog
 import io.github.efrul.ozersheli.ui.common.offsetText
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.time.LocalTime
 
 /**
  * What a form of its own asks about: something that happens on the phone, between people or in the calendar, and the
@@ -42,11 +47,13 @@ enum class Happening(vararg val tools: String) {
     EVENT_NOW("condition.event"),
     ALERT_NOW("condition.alert"),
     APP_NOW("condition.app"),
+    EVERY(EVERY_HOURS, EVERY_DAYS),
     ;
 
     /** Whether the form shows [call] whole; one that says more, by voice, is chosen anew and not cut. */
     fun holds(call: PlanCall): Boolean = call.call in tools && when (this) {
         MESSAGE -> "app" !in call.args
+        EVERY -> "round" !in call.args && "days" !in call.args && call.args.text("every") in EVERY_CHOICES
         SUN -> (SUN_SIDES + "light").count { it in call.args } == 1
         else -> true
     }
@@ -73,10 +80,11 @@ internal fun ColumnScope.HappeningForm(
             Happening.CALENDAR -> CalendarForm(given?.call, args, onCall)
             Happening.TAG -> TagForm(args, onCall)
             Happening.SUN -> SunForm(args, onCall)
-            Happening.MINYAN -> MinyanForm(args, picks, onCall)
+            Happening.MINYAN -> MinyanForm(given, picks, onCall)
             Happening.EVENT_NOW -> EventNowForm(args, onCall)
             Happening.ALERT_NOW -> AlertNowForm(args, picks, onCall)
             Happening.APP_NOW -> AppNowForm(args, picks, onCall)
+            Happening.EVERY -> EveryForm(args, onCall)
         }
     }
     val call = made
@@ -207,20 +215,25 @@ private fun Ahead(before: Int, onBefore: (Int) -> Unit) {
             before = before / MINUTE,
             onBefore = {
                 asking = false
-                onBefore(maxOf(it, 0) * MINUTE)
+                onBefore(it * MINUTE)
             },
             onDismiss = { asking = false },
+            // The triggers have no "after", and it would be read as the time itself.
+            onlyBefore = true,
         )
     }
 }
 
-/** Before a prayer in the user's synagogues, or as it starts: each one of them, or one prayer or place. */
+/** Before a prayer in the user's synagogues, or as it starts: each one of them, or one prayer, place or some days. */
 @Composable
-private fun MinyanForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
+private fun MinyanForm(given: PlanCall?, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
+    val args = given?.args.orEmpty()
     val saved by produceState(emptyList<String>(), picks) { value = picks.shuls() }
     var prayer by remember { mutableStateOf(args.text("prayer")) }
     var shul by remember { mutableStateOf(args.text("shul")) }
-    var before by remember { mutableIntStateOf(if (args.isEmpty()) MINYAN_BEFORE else args.seconds("before")) }
+    // One that was said as "לפני כל מניין" has no values at all, and is not a new one.
+    var before by remember { mutableIntStateOf(if (given == null) MINYAN_BEFORE else args.seconds("before")) }
+    var days by remember { mutableStateOf(args.days("days").ifEmpty { WEEK }) }
     Choices(listOf<Prayer?>(null) + Prayer.entries, prayer?.let(Prayer::of), {
         it?.label ?: stringResource(R.string.pick_minyan_any)
     }) { prayer = it?.id }
@@ -233,12 +246,17 @@ private fun MinyanForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: 
         }) { shul = it }
     }
     Ahead(before) { before = it }
-    val values = buildMap {
+    FieldLabel(stringResource(R.string.pick_days_title))
+    // A prayer on no day at all would never come: the last one stays.
+    WeekdayCircles(days, onDays = { if (it.isNotEmpty()) days = it })
+    val values = buildMap<String, JsonElement> {
         prayer?.let { put("prayer", JsonPrimitive(it)) }
         shul?.let { put("shul", literal(it)) }
         if (before > 0) put("before", JsonPrimitive(before))
+        // Without days it is every day.
+        if (days != WEEK) put("days", days.json())
     }
-    Made(true, Happening.MINYAN.tools.first(), args - "prayer" - "shul" - "before" + values, onCall)
+    Made(true, Happening.MINYAN.tools.first(), args - setOf("prayer", "shul", "before", "days") + values, onCall)
 }
 
 @Composable
@@ -300,6 +318,27 @@ private fun AppNowForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: 
     Made(app.isNotBlank(), Happening.APP_NOW.tools.first(), named("app", app), onCall)
 }
 
+/** Every so many minutes or hours, between two hours of the day; or every few days, weeks or months, at an hour. */
+@Composable
+private fun EveryForm(args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit) {
+    var every by remember { mutableStateOf(args.text("every") ?: "1h") }
+    var from by remember { mutableStateOf(args.time("from") ?: LocalTime.of(8, 0)) }
+    var to by remember { mutableStateOf(args.time("to") ?: LocalTime.of(22, 0)) }
+    var time by remember { mutableStateOf(args.time("time") ?: LocalTime.of(8, 0)) }
+    Choices(EVERY_CHOICES.keys.toList(), every, { stringResource(EVERY_CHOICES.getValue(it)) }) { every = it }
+    fun hour(value: LocalTime) = JsonPrimitive(HebrewDates.time(value))
+    val often = every.last() == 'm' || every.last() == 'h'
+    val values = if (often) {
+        FromTo(from, to, onFrom = { from = it }, onTo = { to = it })
+        mapOf("from" to hour(from), "to" to hour(to))
+    } else {
+        Row(Modifier.fillMaxWidth(), Arrangement.Center) { TimeBox(time, onTime = { time = it }) }
+        // The day that it is counted from stays with it.
+        args.filterKeys { it == "start" } + ("time" to hour(time))
+    }
+    Made(true, if (often) EVERY_HOURS else EVERY_DAYS, values + ("every" to JsonPrimitive(every)), onCall)
+}
+
 /** Hands on the call of a form each time that it changes, and null while the form is not [whole]. */
 @Composable
 private fun Made(whole: Boolean, tool: String, args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit) {
@@ -322,6 +361,25 @@ private const val CALL_OVER = "trigger.call.over"
 private const val EVENT_START = "trigger.event.start"
 private const val EVENT_END = "trigger.event.end"
 private const val CALENDAR_CHANGE = "trigger.calendar.change"
+
+private const val EVERY_HOURS = "trigger.every"
+private const val EVERY_DAYS = "trigger.every.days"
+
+/** The intervals to choose from, as the packs name them; others are said ("כל שלושה שבועות"). */
+private val EVERY_CHOICES = linkedMapOf(
+    "15m" to R.string.pick_every_15m,
+    "30m" to R.string.pick_every_30m,
+    "1h" to R.string.pick_every_1h,
+    "2h" to R.string.pick_every_2h,
+    "3h" to R.string.pick_every_3h,
+    "4h" to R.string.pick_every_4h,
+    "2d" to R.string.pick_every_2d,
+    "3d" to R.string.pick_every_3d,
+    "2w" to R.string.pick_every_2w,
+    "2mo" to R.string.pick_every_2mo,
+    "3mo" to R.string.pick_every_3mo,
+    "6mo" to R.string.pick_every_6mo,
+)
 
 private const val MINUTE = 60
 private const val DARK = "dark"
