@@ -69,6 +69,14 @@ class HebrewNumbersTest {
     }
 
     @Test
+    fun `reads a number below zero only where it may be one`() {
+        assertEquals(-40.0, HebrewNumbers.parseSignedWords(listOf("מינוס", "ארבעים")))
+        assertEquals(40.0, HebrewNumbers.parseSignedWords(listOf("ארבעים")))
+        assertNull(HebrewNumbers.parseSignedWords(listOf("מינוס")))
+        assertNull(HebrewNumbers.parse("מינוס ארבעים"))
+    }
+
+    @Test
     fun `rejects what is not a number`() {
         for (t in listOf("שלום", "עשרים שלום", "", "אחת אחת")) assertNull(HebrewNumbers.parse(t), t)
     }

@@ -576,7 +576,8 @@ class EngineTest {
             return engine(recognizer = TableRecognizer(mapOf(text to listOf(reading)), compounds)).handle(request(text))
         }
 
-        assertInstanceOf(Response.Done::class.java, handle(one.copy(mayBeSeveral = true), two))
+        val done = assertInstanceOf(Response.Done::class.java, handle(one.copy(mayBeSeveral = true), two))
+        assertTrue("חלב. הפנס" in done.say, "a full stop between what the two say: ${done.say}")
         assertEquals("חלב", notes.calls.single()["text"])
         assertEquals("on", torch.calls.single()["state"])
 

@@ -1748,7 +1748,11 @@ object BuiltinCatalog {
         spec(
             "wiki.fact",
             "פרט מוויקיפדיה",
-            mapOf("query" to p(ParamType.TEXT, true), "what" to p(ParamType.TEXT, true)),
+            mapOf(
+                "query" to p(ParamType.TEXT, true),
+                "what" to p(ParamType.TEXT, true),
+                "event" to p(ParamType.TEXT),
+            ),
             r(
                 "file" to ValueType.BOOLEAN,
                 "found" to ValueType.BOOLEAN,

@@ -75,7 +75,7 @@
 {"id": "oos-0091", "text": "תספר לי סיפור לפני השינה", "tool": null, "tags": ["out-of-scope", "masc"]}
 {"id": "oos-0092", "text": "lol זה היה מצחיק", "tool": null, "tags": ["out-of-scope", "english-mix", "slang"]}
 {"id": "oos-0093", "text": "אני מרגיש בודד היום", "tool": null, "tags": ["out-of-scope", "first-person"]}
-{"id": "oos-0094", "text": "מי ראש הממשלה של צרפת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "oos-0094", "text": "מי ראש הממשלה של צרפת", "tool": "wiki.detail", "tags": []}
 {"id": "oos-0095", "text": "יש לי כאב ראש, מה לקחת?", "tool": null, "tags": ["out-of-scope"]}
 {"id": "oos-0096", "text": "איפה אפשר לקנות מטרייה", "tool": null, "tags": ["near-miss", "out-of-scope"]}
 {"id": "oos-0097", "text": "תוציא את הפקק של האמבטיה", "tool": null, "tags": ["near-miss", "out-of-scope"]}

@@ -11,6 +11,17 @@ tests:
     plan: { steps: [reminders.cancel, phone.call] }
   - text: "תבטל את התזכורת ותדליק את הפנס"
     plan: { steps: [reminders.cancel, torch.set] }
+  # Two things to do are two reminders when each has its own hour, and one when they share it.
+  - text: "תזכיר לי לקנות חלב בשמונה ולהתקשר לאמא בתשע"
+    plan: { steps: [reminders.create, reminders.create] }
+  - text: "תזכירי לי מחר לקחת כדור בשמונה בערב ולנעול את הדלת בעשר"
+    plan: { steps: [reminders.create, reminders.create] }
+  - text: "תזכיר לי לקנות חלב ולהתקשר לאמא בתשע"
+    tool: reminders.create
+    params: { text: "לקנות חלב ולהתקשר לאמא" }
+  - text: "תזכיר לי מחר בבוקר לקנות חלב ולהתקשר לאמא"
+    tool: reminders.create
+    params: { text: "לקנות חלב ולהתקשר לאמא" }
   # "עברי" says which month it is, and is not a word of the reminder.
   - text: "תזכיר לי בט״ו בכל חודש עברי בתשע לברך"
     tool: reminders.hebrew_monthly

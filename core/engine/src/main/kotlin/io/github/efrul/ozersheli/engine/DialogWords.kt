@@ -42,7 +42,16 @@ internal object DialogWords {
     fun correction(text: String): String? {
         val words = words(text)
         val opening = CORRECTION.firstOrNull { words.size > it.size && words.take(it.size) == it } ?: return null
-        val rest = words.drop(opening.size).dropWhile { it == "ל" || it == "את" || it == "זה" }
+        val said = words.drop(opening.size)
+        // "התכוונתי למחר ולא להיום", "לא היום אלא מחר": only one of the two is what was meant.
+        val not = if ("התכוונתי" in opening) said.indexOf("ולא") else -1
+        val but = if (opening.first() == "לא") said.indexOf("אלא") else -1
+        val meant = when {
+            but > 0 && but < said.lastIndex -> said.drop(but + 1)
+            not > 0 && not < said.lastIndex -> said.take(not)
+            else -> said
+        }
+        val rest = meant.dropWhile { it == "ל" || it == "את" || it == "זה" }
         return rest.joinToString(" ").trimEnd('.', '!', '?').ifBlank { null }
     }
 
