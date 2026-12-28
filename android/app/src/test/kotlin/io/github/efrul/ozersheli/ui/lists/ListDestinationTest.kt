@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -35,6 +34,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -129,11 +129,9 @@ class ListDestinationTest {
         waitFor("לשלוח דוח")
         isOnLists()
         goBack()
-        // The dashboard, where a section can also have a button "הכול", but no pill that is chosen.
-        compose.waitUntil(10_000) {
-            compose.onAllNodes(hasText("רשימות") and isSelected()).fetchSemanticsNodes().isEmpty()
-        }
-        compose.onNodeWithContentDescription("פריט חדש").assertDoesNotExist()
+        compose.waitForIdle()
+        // Nothing is left under it: this is the dashboard, which has an "הכול" of its own once it is filled.
+        assertFalse(back.hasEnabledCallbacks())
     }
 
     @Test

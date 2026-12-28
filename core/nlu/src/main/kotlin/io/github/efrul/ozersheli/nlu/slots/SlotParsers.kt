@@ -71,8 +71,11 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
             SlotType.DURATION -> HebrewDurations.parseWords(words)?.let { ParsedSlot(SlotValue.Duration(it, raw)) }
                 ?: HebrewDurations.minutesAlone(words)?.let { ParsedSlot(SlotValue.Duration(it, raw), NO_UNIT) }
 
-            SlotType.TIME -> HebrewTimes.parseWords(words, now, spec.prefer)
-                ?.let { ParsedSlot(SlotValue.Time(it, raw)) }
+            SlotType.TIME -> HebrewTimes.parseWords(words, now, spec.prefer)?.let { time ->
+                val clock = if (spec.asSaid) HebrewTimes.parseClock(words, 0, words.size) else null
+                val other = clock?.takeIf { it.ambiguous }?.let(HebrewTimes::candidates)?.firstOrNull { it != time }
+                ParsedSlot(SlotValue.Time(time, raw, other))
+            }
 
             SlotType.DATE -> HebrewDates.parseWords(words, now.toLocalDate())
                 ?.takeIf { it.calendar || spec.prefer != TimePreference.CALENDAR }

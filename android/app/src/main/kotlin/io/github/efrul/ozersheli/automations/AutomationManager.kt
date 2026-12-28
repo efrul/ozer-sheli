@@ -378,13 +378,12 @@ class AutomationManager(
 
     /**
      * Puts back the values kept for automation [id], now that its trigger ended, takes them away, and records it in
-     * the history; tells the user only when one of them failed. Returns the record, or null when nothing was kept.
+     * the history; tells the user only when one of them failed. Returns the record, or null when nothing was kept, or
+     * another automation holds it now ([AutomationsRepository.takeRestores]).
      */
     private suspend fun putBack(id: String, runner: AutomationRunner): AutomationRun? {
         cancelLaterOf(id)
-        val restores = lock.withLock {
-            repository.restores(id).also { repository.dropRestores(id) }
-        }
+        val restores = lock.withLock { repository.takeRestores(id) }
         if (restores.isEmpty()) return null
         val calls = restores.map { Restore(it.toolId, data(it.previous).orEmpty()) }
         val run = runner.putBack(id, calls, ZonedDateTime.ofInstant(clock.instant(), zone()))

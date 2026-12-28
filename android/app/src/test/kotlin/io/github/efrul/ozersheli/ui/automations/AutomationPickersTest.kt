@@ -1,15 +1,19 @@
 package io.github.efrul.ozersheli.ui.automations
 
 import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -18,7 +22,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
@@ -75,6 +81,7 @@ class AutomationPickersTest {
 
     private var tools by mutableStateOf<List<AutomationTool>?>(null)
     private var picked: PlanCall? = null
+    private var dismissed = 0
     private val places = listOf(
         SavedPlace(SavedPlace.HOME, address = "הרצל 10, ירושלים", position = SavedPosition(31.78, 35.21)),
         SavedPlace(SavedPlace.WORK),
@@ -87,13 +94,17 @@ class AutomationPickersTest {
             current = current,
             preview = { CallPreview(ok = true, data = mapOf("text" to "שעה לפני הדלקת הנרות")) },
             onPick = { picked = it },
-            onDismiss = {},
+            onDismiss = { dismissed++ },
             today = LocalDate.of(2025, 12, 24),
             places = PlacePicks(places, add = { it.copy(id = "new") }),
         )
     }
 
     private fun place(tool: String, id: String) = PlanCall(tool, mapOf("place" to JsonPrimitive(id)))
+
+    /** The middle of what is behind the panel is under it, so by its name and not by a touch there. */
+    private fun touchOutside() =
+        compose.onNodeWithContentDescription("סגירת הגיליון").performSemanticsAction(SemanticsActions.OnClick)
 
     private fun waiting() = compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
 
@@ -119,6 +130,30 @@ class AutomationPickersTest {
         compose.onNodeWithText("חצי שעה לפני").performClick()
         compose.onNodeWithText("אישור").performClick()
         assertEquals(beforeCandles.args + ("before" to JsonPrimitive(1_800)), picked?.args)
+    }
+
+    /** A touch outside, a drag down and "back" lost what was filled in the form, without a word. */
+    @Test
+    fun aFormWithAChangeAsksBeforeItCloses() {
+        tools = loaded
+        open(current = beforeCandles)
+        compose.onNodeWithText("חצי שעה לפני").performClick()
+        touchOutside()
+        compose.onNodeWithText("לשמור את השינויים?").assertIsDisplayed()
+        assertEquals(0, dismissed)
+        compose.onNodeWithText("שמירה").performClick()
+        assertEquals(beforeCandles.args + ("before" to JsonPrimitive(1_800)), picked?.args)
+    }
+
+    @Test
+    fun aFormThatWasOnlyOpenedClosesAtOnce() {
+        tools = loaded
+        open(current = beforeCandles)
+        compose.onNodeWithText("שעה לפני").assertIsSelected()
+        touchOutside()
+        compose.waitForIdle()
+        compose.onNodeWithText("לשמור את השינויים?").assertDoesNotExist()
+        assertEquals(1, dismissed)
     }
 
     /** A date and days of the week do not go together: the last one chosen stays. */
@@ -267,5 +302,52 @@ class AutomationPickersTest {
         tester.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("אישור").performClick()
         assertEquals("notes.create" to JsonPrimitive("לקנות חלב"), step?.let { it.call to it.args["text"] })
+    }
+
+    /** The fields of a form are in the panel's own window, which only an activity that is made again keeps. */
+    private fun turning(panel: @Composable () -> Unit): () -> Unit {
+        val screen = (compose as AndroidComposeTestRule<*, *>).activityRule as ActivityScenarioRule<*>
+        val show = {
+            screen.scenario.onActivity { activity ->
+                (activity as ComponentActivity).setContent {
+                    OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) { panel() }
+                }
+            }
+            compose.waitForIdle()
+        }
+        show()
+        return {
+            screen.scenario.recreate()
+            show()
+        }
+    }
+
+    /** A form that lacked something has no step yet, and started again from nothing. */
+    @Test
+    fun turningThePhoneKeepsAFormThatIsNotWholeYet() {
+        var step: PlanStep? = null
+        val turn = turning { DoPanel(onPick = { step = it }, onWords = { false }, onDismiss = {}) }
+        compose.onNodeWithText("הודעה").performScrollTo().performClick()
+        compose.onNodeWithText("וואטסאפ").performClick()
+        compose.onNodeWithContentDescription("למי?").performTextReplacement("אמא")
+        compose.waitForIdle()
+        turn()
+        compose.onNodeWithText("וואטסאפ").assertIsSelected()
+        compose.onNodeWithContentDescription("מה לכתוב?").performTextReplacement("הגעתי")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(
+            Triple("whatsapp.send", JsonPrimitive("אמא"), JsonPrimitive("הגעתי")),
+            step?.let { Triple(it.call, it.args["contact"], it.args["text"]) },
+        )
+    }
+
+    @Test
+    fun turningThePhoneKeepsAnIntentThatIsNotWholeYet() {
+        val turn = turning { DoPanel(onPick = {}, onWords = { false }, onDismiss = {}) }
+        compose.onNodeWithText("אינטנט").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("שם (לא חובה)").performTextReplacement("לפתוח מפה")
+        compose.waitForIdle()
+        turn()
+        compose.onNodeWithText("לפתוח מפה").assertExists()
     }
 }

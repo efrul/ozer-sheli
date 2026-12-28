@@ -779,7 +779,7 @@ internal class CompoundRecognizer(
                 plan.cuts.all { it.hard } && !(swallowed && judged.any { isNoCommand(tokens, it) })
             if (!strong && single != null && plan.score <= single.score && !fills(plan, single)) return null
         }
-        return build(plan, analysis.repeat, tokens, normalized)
+        return build(plan, analysis.repeat, tokens, normalized, SameDay(context.now))
     }
 
     /**
@@ -1622,7 +1622,8 @@ internal class CompoundRecognizer(
      */
     private fun commandsInText(tokens: List<Token>, segment: Segment): Int {
         if (segment.role == Role.ACTION) return 0
-        val free = segment.interpretation.specificity?.freeWords ?: 0
+        // The words that a text must start with are the template's: in "בקניון תעבירו" the free one is only "תעבירו".
+        val free = segment.interpretation.specificity?.let { it.freeWords + if (it.headed > 0) 1 else 0 } ?: 0
         return (segment.start.token until segment.end).filter { tokens[it].type != TokenType.PUNCT }
             .takeLast(free).drop(1).count { tokens[it].key in commandForms }
     }
@@ -1684,6 +1685,7 @@ internal class CompoundRecognizer(
         repeat: Boolean,
         tokens: List<Token>,
         normalized: NormalizedText,
+        sameDay: SameDay,
     ): CompoundInterpretation {
         var trigger: Interpretation? = null
         val conditions = ArrayList<Interpretation>()
@@ -1706,17 +1708,23 @@ internal class CompoundRecognizer(
             }
         }
         val automation = trigger != null || repeat || triggerMarker
+        val said = plan.segments.filter { it.role == Role.ACTION }.map { s ->
+            normalized.originalSpan(tokens[s.start.token].startOf(s.start.offset), tokens[s.end - 1].end)
+        }
         return CompoundInterpretation(
             kind = if (automation) CompoundKind.AUTOMATION else CompoundKind.IMMEDIATE,
             trigger = trigger,
             conditions = conditions,
-            steps = steps,
+            // A question about a day is no plan for it: "מה יש לי מחר ותזכיר לי בתשע…".
+            steps = if (automation || steps.any { kindOf(it.toolId) != IntentKind.ACTION }) {
+                steps
+            } else {
+                steps.zip(said, sameDay::of)
+            },
             repeat = if (recurs && automation) Repeat.ALWAYS else Repeat.ONCE,
             score = plan.score,
             marked = repeat || plan.segments.any { it.role != Role.ACTION && it.role != Role.UNMARKED },
-            said = plan.segments.filter { it.role == Role.ACTION }.map { s ->
-                normalized.originalSpan(tokens[s.start.token].startOf(s.start.offset), tokens[s.end - 1].end)
-            },
+            said = said,
         )
     }
 
