@@ -840,6 +840,8 @@ class DefaultAssistantEngine(
             .distinct()
             .take(RANK_WEIGHTS.size)
         twoAutomations(text, now)?.let { return it }
+        // Not one reminder of 9:52: "תזכיר לי לשתות מים כל חצי שעה בין שמונה לעשר".
+        everyBetween(text, recognition(now))?.let { return handleCompound(it, text, now) }
         val meant = meant(hypotheses, recognition(now, lastTool?.first))
         return when (meant) {
             is Meant.Parts -> handleCompound(meant.compound, meant.said, now)
@@ -1131,7 +1133,19 @@ class DefaultAssistantEngine(
 
     /** [text] as a request of several parts, or as an automation; null when it is neither. */
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
-        SaidTrigger.named(text).let { whileAfter(it, context) ?: compound(it, context) }
+        SaidTrigger.named(text).let { said ->
+            everyBetween(said, context) ?: whileAfter(said, context) ?: compound(said, context)
+        }
+
+    /** An automation of every while between hours that end the request ([SaidTrigger.hoursFirst]). */
+    private suspend fun everyBetween(text: String, context: RecognitionContext): CompoundInterpretation? =
+        SaidTrigger.hoursFirst(text).firstNotNullOfOrNull { said ->
+            compound(said, context)?.takeIf {
+                val every = it.trigger
+                every?.toolId == EVERY && EVERY_FROM in every.params && every.unparsed.isEmpty() && complete(it) &&
+                    it.score >= config.executeThreshold && it.steps.all { step -> step.unparsed.isEmpty() }
+            }
+        }
 
     /**
      * An automation that runs a while after its trigger ("חמש דקות אחרי שאני יוצא מהבית"): it waits first, and then does
@@ -2958,6 +2972,8 @@ class DefaultAssistantEngine(
         const val MESSAGE = "trigger.message"
         const val ZMANIM = "trigger.zmanim"
         const val ZMAN_AFTER = "after"
+        const val EVERY = "trigger.every"
+        const val EVERY_FROM = "from"
         const val SLEEP = "trigger.sleep"
         const val ALL_SHABBAT = "trigger.shabbat.during"
         const val ALOUD = "notifications.aloud"

@@ -519,6 +519,8 @@ U45 מ"ל-0.5".
   ב-`TwoAutomationsTest`.
 - [x] "חמש דקות אחרי שאני יוצא מהבית תכבה וויפי" (המתנה כצעד ראשון), "כשאני יוצא מהבית והוויפי דלוק תכבה אותו" (`condition.phone`
   של וויפי ובלוטות׳), ושם של מקום או פקודה לא בולע תנאי שבא אחריו ב"ו". נבדק ב-`WhileSoTest`, ב-`SaidTriggerTest`, ב-`AndroidDeviceStateTest`.
+- [x] "תזכיר לי לשתות מים כל חצי שעה בין שמונה לעשר" (קודם נקראה כתזכורת אחת ב-09:52), ו"כשאני מסיימת לדבר בטלפון". נבדק ב-`WhileSoTest`
+  וב-`SaidTriggerTest`.
 - [ ] **בעבודה עכשיו (ו):** עוד בקשות טבעיות של אוטומציות שלא מובנות.
 
 **נבדק:** בדיקות הליבה, `WhereNowTest`, ‏`PeopleEventsTest`, ‏`PhoneEventWatcherTest`, ‏`SpeechBuiltinsTest`, ‏`CalendarFollowerTest`, ‏`NfcTagsTest`, ‏`ozer validate --strict`
