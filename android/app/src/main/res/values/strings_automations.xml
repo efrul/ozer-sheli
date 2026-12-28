@@ -296,6 +296,10 @@
     <string name="pick_now_dnd">נא לא להפריע</string>
     <string name="pick_now_airplane">מצב טיסה</string>
     <string name="pick_now_saver">חיסכון בסוללה</string>
+    <string name="pick_now_wifi_on">הוויפי דלוק</string>
+    <string name="pick_now_wifi_off">הוויפי כבוי</string>
+    <string name="pick_now_bluetooth_on">הבלוטות׳ דלוק</string>
+    <string name="pick_now_bluetooth_off">הבלוטות׳ כבוי</string>
     <string name="pick_event_now">אירוע עכשיו</string>
     <string name="pick_alert_now">התראה מחכה</string>
     <string name="pick_alert_from">ממי? (לא חובה)</string>

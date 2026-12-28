@@ -81,6 +81,7 @@ class SentencesHereTest {
             RecognitionContext(
                 PackTester.DEFAULT_NOW,
                 kinds = setOf(IntentKind.ACTION, IntentKind.QUERY),
+                apps = KnownInExamples.apps,
                 known = KnownInExamples.known(
                     mapOf(
                         Known.AUTOMATIONS to automations,

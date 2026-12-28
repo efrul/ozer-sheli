@@ -107,6 +107,19 @@ class CalendarEventsTest {
     }
 
     @Test
+    fun `next week is from its Sunday, and next month from its first day`() = runTest {
+        // Today is a Wednesday, the 16th of December.
+        val days = "2026-12-19 2026-12-20 2026-12-26 2026-12-27 2027-01-01 2027-01-31 2027-02-01"
+            .split(' ').map(LocalDate::parse)
+        val calendar = FakeCalendar(true, days.associateWith { listOf(CalendarEntry("ישיבה", it.atTime(9, 0))) })
+        suspend fun asked(range: String) = tool(calendar).invoke(mapOf("range" to range), context).data
+        val week = asked("next_week")
+        assertEquals(listOf("2026-12-20", "2026-12-26"), week.days().map { it["date"] })
+        assertEquals("בשבוע הבא", week["day"])
+        assertEquals(listOf("2027-01-01", "2027-01-31"), asked("next_month").days().map { it["date"] })
+    }
+
+    @Test
     fun `when the coming week is free, the days with nothing first`() = runTest {
         suspend fun free(byDay: Map<LocalDate, List<CalendarEntry>>) =
             tool(FakeCalendar(true, byDay)).invoke(mapOf("range" to "free_week"), context).data
