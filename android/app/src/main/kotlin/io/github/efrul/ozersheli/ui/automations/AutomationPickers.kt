@@ -100,10 +100,13 @@ import io.github.efrul.ozersheli.ui.places.PlaceActions
 import io.github.efrul.ozersheli.ui.places.PlacePanel
 import io.github.efrul.ozersheli.ui.places.icon
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -252,6 +255,12 @@ private fun tileSaver(tiles: List<TileGroup>?): Saver<MutableState<PartTile?>, I
     return Saver(save = { all.indexOf(it.value) }, restore = { mutableStateOf(all.getOrNull(it)) })
 }
 
+/** Keeps what a form was made of when the phone is turned: the tool, and its values as JSON. */
+private val callSaver = Saver<PlanCall?, ArrayList<String>>(
+    save = { call -> call?.let { arrayListOf(it.call, JsonObject(it.args).toString()) } },
+    restore = { (tool, args) -> PlanCall(tool, Json.parseToJsonElement(args).jsonObject) },
+)
+
 /**
  * A [Panel] with [tiles] in their groups, and after a tap on one of them what it opens. [above] comes over the tiles.
  * While the [tiles] are null it says that they are on their way. A place that is added on the way ([places]) is the one
@@ -292,7 +301,9 @@ private fun PartPanel(
         }
     }
     // What the form of a step was last made of; "אישור" picks it.
-    var made by remember(open, zman) { mutableStateOf<PlanCall?>(null) }
+    var made by rememberSaveable(open, zman, stateSaver = callSaver) { mutableStateOf<PlanCall?>(null) }
+    // What the form starts from: once the phone was turned, what it was left with there.
+    val start = remember(open, zman) { made?.takeIf { open?.opens?.asksFor(it) == true } } ?: current
     val form = open != null && open.opens.hasForm && !listed
     // Why the intent that was tried did not go.
     var failed by remember(open) { mutableStateOf<String?>(null) }
@@ -334,7 +345,7 @@ private fun PartPanel(
             }
         },
     ) {
-        val given = current?.takeIf { open?.opens?.asksFor(it) == true }?.args.orEmpty()
+        val given = start?.takeIf { open?.opens?.asksFor(it) == true }?.args.orEmpty()
         when (val opens = open?.opens) {
             null, is Opens.Part, is Opens.Mine -> {
                 above()
@@ -389,13 +400,13 @@ private fun PartPanel(
             Opens.MonthDays -> MonthDaysForm(given, preview) { made = it }
 
             is Opens.Happens ->
-                HappeningForm(opens.what, current?.takeIf(opens.what::holds), picks, preview) { made = it }
+                HappeningForm(opens.what, start?.takeIf(opens.what::holds), picks, preview) { made = it }
 
             is Opens.Values -> ValuesForm(opens.tool, given, preview) { made = it }
 
             is Opens.Text -> {
                 val saved by produceState(emptyList<SavedPlace>(), picks) { value = picks.places() }
-                WrittenForm(opens.what, current?.takeIf(opens.what::holds), asks, saved) { made = it }
+                WrittenForm(opens.what, start?.takeIf(opens.what::holds), asks, saved) { made = it }
             }
 
             is Opens.Length -> LengthForm(opens, given) { made = it }
@@ -411,7 +422,7 @@ private fun PartPanel(
 
             Opens.Ready -> ready()
 
-            Opens.ByHand -> IntentForm(current?.takeIf(AppSteps::isByHand), picks, failed) {
+            Opens.ByHand -> IntentForm(start?.takeIf(AppSteps::isByHand), picks, failed) {
                 made = it
                 failed = null
             }

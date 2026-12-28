@@ -492,7 +492,7 @@
     <string name="listening_installs">התקנת אפליקציות</string>
     <string name="listening_app">אפליקציה שנפתחת</string>
     <!-- After an NFC tag was tapped, over whatever is on screen. -->
-    <string name="nfc_learned">מעכשיו זה התג "%1$s".</string>
+    <string name="nfc_learned">מעכשיו זה התג „%1$s”.</string>
     <string name="nfc_unknown">אין אוטומציה שמחכה לתג הזה.</string>
     <string name="nfc_changing">אי אפשר לזכור את הכרטיס הזה: המספר שלו משתנה בכל פעם.</string>
     <string name="channel_stopwatch">סטופר</string>
@@ -668,6 +668,9 @@
     <string name="settings_stopped_how">איך מחריגים את גולם</string>
     <string name="settings_stopped_battery">בפרטי האפליקציה, תחת „סוללה”, לבחור „ללא הגבלות”. עד אנדרואיד 11 זה נקרא „אל תבצע אופטימיזציה”.</string>
     <string name="settings_stopped_maker">בטלפונים שעוצרים אפליקציות יש בדרך כלל גם רשימה של היצרן, כמו „App blocker”, „הפעלה אוטומטית” או „אפליקציות מוגנות”, בהגדרות הסוללה או באפליקציית האבטחה. גם שם צריך לאשר ל„גולם” לפעול ברקע.</string>
+    <!-- Unihertz's own list, on a phone that has it: its names are as the phone writes them, in English also in Hebrew. -->
+    <string name="settings_stopped_blocker">בטלפון הזה App blocker עוצר כל אפליקציה שהחלון שלה נסגר. כדי להחריג את „גולם”, צריך להיכנס אליו שם ולכבות את Background cleanup, את Start blocker ואת Boot blocker.</string>
+    <string name="settings_stopped_open_blocker">פתיחת App blocker</string>
     <string name="settings_stopped_until">האזהרה נעלמת אחרי שהטלפון מפסיק לעצור את האפליקציה.</string>
     <string name="settings_stopped_open">פרטי האפליקציה</string>
     <string name="settings_default_title">עוזר ברירת מחדל</string>
@@ -707,7 +710,7 @@
     <string name="onboarding_welcome_title">ברוכים הבאים לגולם</string>
     <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכול נשמר רק אצלכם.</string>
     <string name="onboarding_assistant_title">עוזר ברירת מחדל</string>
-    <string name="onboarding_assistant_body">כשגולם הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב"גולם".</string>
+    <string name="onboarding_assistant_body">כשגולם הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב„גולם”.</string>
     <string name="onboarding_assistant_action">בחירת עוזר</string>
     <string name="onboarding_access_title">מיקרופון והתראות</string>
     <string name="onboarding_access_body">המיקרופון בשביל בקשות בדיבור, וההתראות בשביל תזכורות. אפשר גם רק להקליד.</string>
@@ -715,12 +718,14 @@
     <string name="onboarding_notifications">התראות</string>
     <string name="onboarding_allow">לאשר</string>
     <string name="onboarding_more_title">עוד כמה דברים</string>
-    <string name="onboarding_more_body">לא חובה. אנשי קשר בשביל "התקשר לאמא", ופטור מחיסכון בסוללה כדי שהתזכורות יגיעו בזמן.</string>
+    <string name="onboarding_more_body">לא חובה. אנשי קשר בשביל „התקשר לאמא”, ופטור מחיסכון בסוללה כדי שהתזכורות יגיעו בזמן.</string>
     <string name="onboarding_contacts">אנשי קשר</string>
-    <string name="onboarding_more_body_contacts">לא חובה. גישה לאנשי הקשר, בשביל "להתקשר לאמא".</string>
+    <string name="onboarding_more_body_contacts">לא חובה. גישה לאנשי הקשר, בשביל „להתקשר לאמא”.</string>
+    <string name="onboarding_more_body_blocker">לא חובה. אנשי קשר בשביל „להתקשר לאמא”. ב-App blocker נכנסים ל„גולם” ומכבים את Background cleanup, את Start blocker ואת Boot blocker, כדי שהתזכורות יגיעו בזמן.</string>
+    <string name="onboarding_blocker">App blocker של הטלפון</string>
     <string name="onboarding_battery">פטור מחיסכון בסוללה</string>
     <string name="onboarding_style_title">איזה סגנון?</string>
-    <string name="onboarding_style_body">אפשר לשנות תמיד במסך "מראה".</string>
+    <string name="onboarding_style_body">אפשר לשנות תמיד במסך „מראה”.</string>
     <string name="onboarding_finish_title">אפשר להתחיל</string>
     <string name="onboarding_finish_body">נסו להגיד או להקליד:</string>
     <string name="onboarding_finish_examples">\"תזכיר לי מחר בשמונה לקנות חלב\"\n\"תוסיף חלב וביצים לרשימת קניות\"\n\"איזה תאריך עברי היום\"</string>
@@ -896,7 +901,7 @@
     <string name="history_empty">עוד אין בקשות</string>
     <string name="history_empty_body">כל בקשה לעוזר נשמרת כאן, בטלפון בלבד: מה נאמר, איך הובן ומה נענה.</string>
     <string name="history_off">ההיסטוריה כבויה</string>
-    <string name="history_off_body">אפשר להפעיל אותה בהגדרות, ב"היסטוריית בקשות".</string>
+    <string name="history_off_body">אפשר להפעיל אותה בהגדרות, ב„היסטוריית בקשות”.</string>
     <string name="history_not_understood">לא הובן</string>
     <string name="history_outcome_done">בוצע</string>
     <string name="history_outcome_asked">שאלה או אישור</string>

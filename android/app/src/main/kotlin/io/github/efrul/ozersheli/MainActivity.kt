@@ -58,8 +58,10 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
  */
 class MainActivity : ComponentActivity() {
     private val assistant: AssistantViewModel by viewModels { AssistantViewModel.Factory }
-    private val links = ScreenLinks()
     private var pendingImport by mutableStateOf<Uri?>(null)
+
+    // A file that was opened with the app is not reviewed later, when an editor stayed open instead of its screen.
+    private val links = ScreenLinks(onForgotten = { pendingImport = null })
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(HebrewLocale.wrap(newBase))

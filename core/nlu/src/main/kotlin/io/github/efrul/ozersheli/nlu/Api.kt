@@ -393,6 +393,10 @@ data class Specificity(
     val listItems: Int = 0,
     /** All of the tool's sentence was said: no word, letter or value that it must have is missing. */
     val whole: Boolean = false,
+    /** Free texts that start with a word that the template gives: "{text:to_do}". */
+    val headed: Int = 0,
+    /** Those of [headed] that are this word alone, "לצאת". Each is still one of [freeWords]. */
+    val heads: Int = 0,
 ) {
     /** Words the template accounts for itself: as template words or as typed values. */
     val anchored: Int get() = typedSlots + literalWords
@@ -409,8 +413,17 @@ data class Specificity(
             listItems > other.listItems
     }
 
-    /** True when this reading leaves no more words to free text than [other] and accounts for at least as many. */
-    fun covers(other: Specificity): Boolean = freeWords <= other.freeWords && anchored >= other.anchored
+    /**
+     * True when this reading leaves no more words to free text than [other] and accounts for at least as many. Between two
+     * that have a text with a given first word, that word alone is not free: "שעתיים לפני הטיסה לצאת" is an event and what
+     * to do before it, more than an event of the name "טיסה לצאת".
+     */
+    fun covers(other: Specificity): Boolean {
+        val given = headed > 0 && other.headed > 0
+        val free = if (given) freeWords - heads else freeWords
+        val others = if (given) other.freeWords - other.heads else other.freeWords
+        return free <= others && anchored >= other.anchored
+    }
 }
 
 data class RecognitionContext(

@@ -71,7 +71,11 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         openPanel = { panel -> SettingsOpen.open(context, screens, panel) },
         states = graph.switchStates,
     )
-    val holdable = Holdable(RingerSet(context), DndSet(context), TorchSet(graph.torch), toggle)
+    val holdable = Holdable(RingerSet(context, screens), DndSet(context, screens), TorchSet(graph.torch), toggle)
+    val ownAlarm: suspend (LocalDateTime) -> LocalDateTime? = { now ->
+        OwnAlarms.next(graph.reminders.pendingNow(), now.atZone(zone()).toInstant())
+            ?.let { LocalDateTime.ofInstant(it, zone()) }
+    }
     return listOf(
         NotesCreate(graph.notes),
         NotesAppend(graph.notes),
@@ -97,13 +101,13 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         VolumeSet(context),
         VolumeAdjust(context),
         VolumeSound(context),
-        RingerSet(context),
-        DndSet(context),
-        BrightnessSet(context),
-        RotationSet(context),
-        ScreenTimeout(context),
-        TextSize(context),
-        ScreenTurn(context),
+        RingerSet(context, screens),
+        DndSet(context, screens),
+        BrightnessSet(context, screens),
+        RotationSet(context, screens),
+        ScreenTimeout(context, screens),
+        TextSize(context, screens),
+        ScreenTurn(context, screens),
         UsageTime(AndroidUsage(context, graph.appIndex, ScreenTime(context) { graph.clock.zone })),
         PhoneVibrate(context),
         NotifyShow(context),
@@ -135,12 +139,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         EventsChange(graph.events, zone, changed = graph.eventAlerts::reschedule),
         CallLogLast(CallLogReader(context, zone)),
         CallLogFind(CallLogReader(context, zone)),
-        SystemAlarms(context).let { alarms ->
-            AlarmNext(alarms, alarms::label, own = { now ->
-                OwnAlarms.next(graph.reminders.pendingNow(), now.atZone(zone()).toInstant())
-                    ?.let { LocalDateTime.ofInstant(it, zone()) }
-            })
-        },
+        SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label, ownAlarm) },
         StopwatchStart(graph.stopwatch),
         StopwatchStop(graph.stopwatch),
         StopwatchStatus(graph.stopwatch),
@@ -194,7 +193,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TriggerApp(phoneApps),
         TriggerNotification(phoneApps),
         TriggerNfc { NfcAdapter.getDefaultAdapter(context) != null },
-        TriggerAlarm { SystemAlarms(context).next()?.at },
+        TriggerAlarm { now -> listOfNotNull(SystemAlarms(context).next()?.at, ownAlarm(now)).minOrNull() },
         TriggerCalendarEvent(graph.calendarTimes),
         TriggerCalendarChange(graph.calendarTimes),
         SpeechSay(voice),

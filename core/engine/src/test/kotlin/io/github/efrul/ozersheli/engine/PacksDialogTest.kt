@@ -183,12 +183,27 @@ class PacksDialogTest {
             packs.say(text)
             assertEquals(times.toList(), reminders.calls.map { it["when"].toString() }, text)
         }
-        sets("תזכיר לי שעתיים לפני הטיסה להזמין מונית", "2026-12-31T12:00")
-        sets("תזכיר לי יומיים לפני הטיסה לארוז מזוודה", "2026-12-29T09:00")
+        sets("תזכיר לי שעתיים לפני הטיסה לצאת", "2026-12-31T12:00")
+        sets("תזכיר לי יומיים לפני הטיסה לארוז", "2026-12-29T09:00")
         // One of the whole day has no hour to count from.
         hour = null
-        sets("תזכיר לי שעתיים לפני הטיסה להזמין מונית")
-        sets("תזכיר לי יומיים לפני הטיסה לארוז מזוודה", "2026-12-29T09:00")
+        sets("תזכיר לי שעתיים לפני הטיסה לצאת")
+        sets("תזכיר לי יומיים לפני הטיסה לארוז", "2026-12-29T09:00")
+    }
+
+    @Test
+    fun `before an event is cancelled the question says which, and none is asked about when there is none`() = runTest {
+        var there = true
+        val change = FakeBuiltin("events.change") {
+            val event = mapOf("title" to "ישיבת צוות", "when" to "מחר ב-10:00")
+            if (there) BuiltinResult(data = event) else BuiltinResult.fail("no such event")
+        }
+        val packs = PacksFixture("core.calendar", builtins = listOf(change))
+        val asked = packs.say("תבטלו את הפגישה מחר")
+        assertInstanceOf(Response.NeedsConfirmation::class.java, asked, "$asked")
+        assertEquals("ביטול אירוע ביומן: ישיבת צוות, מחר ב-10:00. לבצע?", (asked as Response.NeedsConfirmation).summary)
+        there = false
+        assertInstanceOf(Response.Failed::class.java, packs.say("תבטלו את הפגישה מחר"))
     }
 
     @Test

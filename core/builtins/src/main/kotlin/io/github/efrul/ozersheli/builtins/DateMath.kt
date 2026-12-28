@@ -4,6 +4,8 @@ import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
+import io.github.efrul.ozersheli.nlu.SaidCalendar
+import io.github.efrul.ozersheli.skills.ParamValues
 import java.time.LocalDate
 import java.time.Period
 import java.time.YearMonth
@@ -12,7 +14,8 @@ import java.time.temporal.ChronoUnit
 /**
  * `date.since { date | year }` → `days`, `years` and `text`: how long ago a day was ("עברו 300 ימים, שהם 9 חודשים ו-25
  * ימים"), and how old who was born then is (`age`: "41", or "40 או 41" by a [year] alone). A date with no year that is
- * still to come is of the year before: the date slot gives the next one. Fails for a day that is not past.
+ * still to come is of the year before, by the calendar that it was said in: the date slot gives the next one. So is a day
+ * of the week of the week before. Fails for a day that is not past.
  */
 class DateSince : Builtin {
     override val id: String = "date.since"
@@ -32,7 +35,16 @@ class DateSince : Builtin {
             return@guarded BuiltinResult(data = mapOf("years" to age, "age" to said, "text" to text))
         }
         val given = Args.date(args, "date", context.now) ?: return@guarded BuiltinResult.fail("missing date")
-        val date = if (given.isAfter(today) && given.minusYears(1) <= today) given.minusYears(1) else given
+        val calendar = Args.text(args, "date")?.let(ParamValues::calendarOf)
+        val past = when {
+            calendar == SaidCalendar.HEBREW -> HebrewYearly.yearBefore(given)
+
+            // "מיום שלישי": a date of a month says its calendar (`as_said`).
+            calendar == null && given <= today.plusDays(WEEK) -> given.minusDays(WEEK)
+
+            else -> given.minusYears(1)
+        }
+        val date = if (given.isAfter(today) && past <= today) past else given
         if (!date.isBefore(today)) return@guarded BuiltinResult.fail("not past")
         val days = ChronoUnit.DAYS.between(date, today)
         val period = Period.between(date, today)
@@ -75,6 +87,7 @@ class DateSince : Builtin {
 
     private companion object {
         const val OLDEST = 1000
+        const val WEEK = 7L
     }
 }
 

@@ -98,6 +98,19 @@ object HebrewYearly {
         return months.map { m -> date(day, m, rule, year) }
     }
 
+    /** [date] a Hebrew year earlier: י׳ בניסן of the year before. */
+    fun yearBefore(date: LocalDate): LocalDate {
+        val calendar = JewishCalendar(date)
+        val year = calendar.jewishYear - 1
+        val leap = JewishCalendar.isJewishLeapYear(year)
+        val month = when {
+            calendar.jewishMonth == ADAR_2 && !leap -> ADAR
+            calendar.jewishMonth == ADAR && !calendar.isJewishLeapYear && leap -> ADAR_2
+            else -> calendar.jewishMonth
+        }
+        return date(calendar.jewishDayOfMonth, month, rule = null, year)
+    }
+
     private fun date(day: Int, month: Int, rule: String?, year: Int): LocalDate {
         val calendar = JewishCalendar(year, month, 1)
         val length = calendar.daysInJewishMonth

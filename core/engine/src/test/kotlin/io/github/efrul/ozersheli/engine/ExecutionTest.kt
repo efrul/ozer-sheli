@@ -336,6 +336,19 @@ class ExecutionTest {
     }
 
     @Test
+    fun `what a builtin says of its failure takes the place of its tool's words`() = runTest {
+        var say: String? = "אין לי איפה לשמור."
+        val failing = FakeBuiltin("notes.create") { BuiltinResult.fail("no access").copy(say = say) }
+        val runner = PlanRunner(ToolInvoker(registry, mapOf(failing.id to failing), RecordingLauncher()))
+        val plan = PlanJson.parse(
+            """{ "ir": "ozer-plan/1", "steps": [ { "id": "s1", "call": "notes.create", "args": { "text": "חלב" } } ] }""",
+        )
+        assertEquals("אין לי איפה לשמור.", runner.run(plan, context).steps.single().say)
+        say = null
+        assertEquals("לא הצלחתי לשמור את הפתק.", runner.run(plan, context).steps.single().say)
+    }
+
+    @Test
     fun `a condition that cannot be checked stops the run, and so does its negation`() = runTest {
         var wifiReadable = false
         val wifi = FakeBuiltin("condition.wifi") {

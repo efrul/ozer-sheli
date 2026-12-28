@@ -40,6 +40,12 @@
       "description": "The settings by their keys, each with its type.",
       "type": "object",
       "additionalProperties": { "$ref": "#/$defs/setting" }
+    },
+    "nfc_tags": {
+      "description": "The NFC tags that automations wait for: the id of each, in hex, with the name that the automation calls it by. Not in a file from before 0.6.0.",
+      "type": "object",
+      "propertyNames": { "pattern": "^([0-9a-f]{2})+$" },
+      "additionalProperties": { "type": "string" }
     }
   },
   "$defs": {

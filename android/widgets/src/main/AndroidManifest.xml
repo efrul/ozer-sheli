@@ -74,7 +74,8 @@
                 android:resource="@xml/widget_notes_info" />
         </receiver>
 
-        <!-- Next up 2x1 to 4x2: reminders with "done", and the next alarm (it redraws when the alarm changes). -->
+        <!-- Next up 2x1 to 4x2: reminders with "done", and the next alarm (it redraws when the alarm or the clock
+             changes). -->
         <receiver
             android:name=".nextup.NextUpWidgetReceiver"
             android:exported="true"
@@ -82,6 +83,8 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

@@ -13,6 +13,7 @@ import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.hebrewdate.SideTime
 import io.github.efrul.ozersheli.widgets.hebrewdate.Zman
 import io.github.efrul.ozersheli.widgets.nextup.NextUpItem
+import io.github.efrul.ozersheli.widgets.nextup.nextUpChange
 import io.github.efrul.ozersheli.widgets.nextup.nextUpItems
 import io.github.efrul.ozersheli.widgets.note.chosen
 import io.github.efrul.ozersheli.widgets.note.from
@@ -73,6 +74,20 @@ class WidgetContentTest {
         val items = nextUpItems(later + overdue, alarm = null, limit = 3)
 
         assertEquals(listOf(9L, 1L, 2L), items.map { it.key })
+    }
+
+    /** It is drawn again when that happens: at 04:16 it still had the date of the day before. */
+    @Test
+    fun nextUpIsRightUntilAReminderComesAnEventIsOverOrTheDayIs() {
+        val evening = today.atTime(20, 0).atZone(zone)
+        val overdue = NextUpItem.Task(1, "overdue", at(today, 9))
+        val meeting = NextUpItem.Event(40, "team", at(today, 19), at(today, 21), key = -2)
+        val call = NextUpItem.Task(2, "call", at(today, 20, 30))
+        val tomorrow = NextUpItem.Alarm(at(today.plusDays(1), 6))
+
+        assertEquals(at(today, 20, 30), nextUpChange(listOf(overdue, meeting, call, tomorrow), evening))
+        assertEquals("the event ends", at(today, 21), nextUpChange(listOf(overdue, meeting, tomorrow), evening))
+        assertEquals("midnight", at(today.plusDays(1), 0), nextUpChange(listOf(overdue, tomorrow), evening))
     }
 
     @Test

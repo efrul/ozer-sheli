@@ -1,10 +1,12 @@
 package io.github.efrul.ozersheli.widgets.nextup
 
 import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.provider.AlarmClock
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -116,6 +118,8 @@ class NextUpWidget : GlanceAppWidget() {
                 deps.calendarChanges.drop(1).collect { value = deps.upcomingEvents(minute) }
             }
             val items = nextUpItems(reminders, deps.nextAlarm(), events)
+            val change = nextUpChange(items, now)
+            LaunchedEffect(change) { NextUpWidgetReceiver.redrawAt(context, change) }
             WidgetTheme(settings, appearance) { NextUpContent(items, now) }
         }
     }
@@ -132,12 +136,15 @@ class NextUpWidget : GlanceAppWidget() {
     }
 }
 
-/** Also redraws when the next alarm changes (a broadcast that still reaches manifest receivers). */
+/**
+ * Also redraws when the next alarm, the clock or the time zone changes (broadcasts that still reach manifest receivers),
+ * and when what it shows is over ([redrawAt]).
+ */
 class NextUpWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = NextUpWidget()
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED) {
+        if (intent.action in REDRAW_ACTIONS) {
             val pending = goAsync()
             scope.launch {
                 try {
@@ -151,8 +158,29 @@ class NextUpWidgetReceiver : GlanceAppWidgetReceiver() {
         super.onReceive(context, intent)
     }
 
-    private companion object {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    companion object {
+        private const val ACTION_REDRAW = "io.github.efrul.ozersheli.widgets.action.REDRAW_NEXT_UP"
+        private val REDRAW_ACTIONS = setOf(
+            AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            ACTION_REDRAW,
+        )
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        /**
+         * Redraws every next up widget soon after [at] ([nextUpChange]). The alarm is inexact and does not wake the
+         * device (no permission needed); a later call replaces it.
+         */
+        fun redrawAt(context: Context, at: Instant) {
+            val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+            val intent = Intent(context, NextUpWidgetReceiver::class.java).setAction(ACTION_REDRAW)
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val operation = PendingIntent.getBroadcast(context, 0, intent, flags)
+            alarms.set(AlarmManager.RTC, at.plusSeconds(REDRAW_DELAY_S).toEpochMilli(), operation)
+        }
+
+        private const val REDRAW_DELAY_S = 5L
     }
 }
 
@@ -220,6 +248,16 @@ internal fun nextUpItems(
 }
 
 private const val MAX_ITEMS = 12
+
+/**
+ * When the widget is no longer right as it was drawn [now]: a reminder's time comes, an event or the alarm is over, or
+ * the day in the header is.
+ */
+internal fun nextUpChange(items: List<NextUpItem>, now: ZonedDateTime): Instant {
+    val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone).toInstant()
+    val over = items.map { if (it is NextUpItem.Event) it.end else it.at }
+    return (over.filter { it.isAfter(now.toInstant()) } + midnight).min()
+}
 
 @Composable
 private fun NextUpContent(items: List<NextUpItem>, now: ZonedDateTime) {

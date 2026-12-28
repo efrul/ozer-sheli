@@ -22,6 +22,7 @@ import io.github.efrul.ozersheli.nlu.HeardFix
 import io.github.efrul.ozersheli.packs.BuiltinPacks
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.SecureSettings
+import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import io.github.efrul.ozersheli.tts.AndroidSpeaker
 import io.github.efrul.ozersheli.tts.HebrewVoice
@@ -187,6 +188,7 @@ class SettingsViewModel(private val graph: AppGraph, private val opened: Setting
     private fun withPhone(state: SettingsUiState) = state.copy(
         loaded = true,
         forceStopped = graph.lastExit.wasForceStop(),
+        appBlocker = SystemSettings.hasAppBlocker(graph.context),
         isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
         // Before Android 9 there is nothing to ask for: the devices are not offered at all.
         bluetoothListed = !graph.voiceOutputs.canMatchBluetooth() || graph.voiceOutputs.canListBluetooth(),

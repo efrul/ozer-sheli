@@ -127,6 +127,18 @@ class NotificationsBuiltinsTest {
     }
 
     @Test
+    fun `a heart in the name of her chat is no reason to answer in the group`() = runTest {
+        val phone = Phone(
+            notifications = listOf(
+                ActiveNotification("k3", whatsapp, "WhatsApp", "משפחה: אמא", "מי מביא חלות?", at("19:59"), true),
+                ActiveNotification("k2", whatsapp, "WhatsApp", "אמא ❤️ (2 הודעות)", "מתי באים?", at("19:40"), true),
+            ),
+        )
+        NotificationsReply(phone).invoke(mapOf("from" to "אמא", "text" to "אני בדרך"), context)
+        assertEquals(listOf("k2" to "אני בדרך"), phone.replies)
+    }
+
+    @Test
     fun `a reply goes to who wrote, and not to who mentioned them`() = runTest {
         val family = "אבא: בדרך\nרונית: יופי"
         val phone = Phone(
