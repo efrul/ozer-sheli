@@ -844,12 +844,12 @@ tools:
         - "(מגיע|מגיעה|יגיע|תגיע|מתחיל|מתחילה) [הזמן של|זמן|שעת] {event}"
         - "{event} (מגיע|מגיעה|מתחיל|מתחילה)"
     examples:
+      - text: "בהדלקת נרות"
+        params: { event: candle_lighting }
       - text: "מהדלקת נרות עד צאת השבת"
         params: { event: candle_lighting, until: havdalah }
       - text: "מהשקיעה עד הזריחה"
         params: { event: sunset, until: sunrise }
-      - text: "בהדלקת נרות"
-        params: { event: candle_lighting }
       - text: "נכנסת שבת"
         params: { event: candle_lighting }
       - text: "בכל צאת שבת"
