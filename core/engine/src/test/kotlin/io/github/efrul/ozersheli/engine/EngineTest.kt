@@ -1055,7 +1055,7 @@ class EngineTest {
             assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text))).summary
 
         assertEquals("לשמור אוטומציה? כל יום ב-07:00: פנס: תדליק", offered("כל יום בשבע תדליק את הפנס"))
-        assertEquals("לשמור אוטומציה? פעם אחת, ב-07:00 (מחר ב-07:00): פנס: תדליק", offered("בשבע תדליק את הפנס"))
+        assertEquals("לשמור אוטומציה? פעם אחת, מחר ב-07:00: פנס: תדליק", offered("בשבע תדליק את הפנס"))
         assertEquals("לשמור אוטומציה? בכל פעם, ב-07:00: פנס: תדליק", offered("בכל פעם שהשעה שבע תדליק את הפנס"))
         // A condition that says nothing of itself is said by its tool and values.
         assertEquals(

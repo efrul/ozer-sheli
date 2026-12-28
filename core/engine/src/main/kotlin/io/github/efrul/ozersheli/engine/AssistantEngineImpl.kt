@@ -2919,7 +2919,8 @@ internal class Summaries(private val registry: SkillRegistry) {
 
                 nextText == null || nextText == text -> append(once(text))
 
-                recurs(text) -> append("פעם אחת, ").append(nextText)
+                // "מחר ב-07:00" says all of "ב-07:00".
+                recurs(text) || nextText.endsWith(" $text") -> append("פעם אחת, ").append(nextText)
 
                 else -> append("פעם אחת, ").append(text).append(" (").append(nextText).append(")")
             }

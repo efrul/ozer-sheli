@@ -110,6 +110,13 @@ class AssistantSheetTest {
 
     private fun SemanticsNodeInteraction.top() = fetchSemanticsNode().boundsInRoot.top
 
+    @Test
+    fun `what has no more to say than that it was done says it once`() {
+        val said = Response.Done("בוצע.", ResultCard("הגברה והנמכה", toolId = "volume.adjust", done = true))
+        show(AssistantUiState(phase = AssistantPhase.RESULT, result = said.toResultUi("אחר…")))
+        compose.onNodeWithText("בוצע", substring = true).assertIsDisplayed()
+    }
+
     /** The sheet paints its own background, so it also has to choose what is written on it: black was lost in the dark. */
     @Test
     fun `what a sheet shows is in the color of its surface, in the dark too`() {

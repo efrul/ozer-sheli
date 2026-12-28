@@ -123,6 +123,11 @@ negation holds, no step runs, and the user is told.
 | `lists.add` | `list` (default "קניות"), `to` (the name of a list that there is, before `list`; 0.5), `items` ("חלב, לחם וביצים" is split into items; a quantity such as "2 חלב" or "קילו עגבניות" is kept apart from its item and shown at the side of the row) | `list`, `items[]` | yes | 0.1 |
 | `lists.create` | `name`, with items after a colon ("ציוד לטיול: פנס, מפה"; 0.5) | `list`, `listId`, `created`, `items`, `text`, `ask` | yes | 0.1 |
 | `lists.remove` | `list`, `item` | `removed`, `listId` | yes | 0.1 |
+| `lists.all` | – | `count`, `text`, `items[]` (`name`, `detail`, `show`: the request that reads it out) | – | 0.5 |
+| `lists.has` | `item`, `list`, `to` | `found`, `list`, `text` | – | 0.5 |
+| `lists.clear_done` | `list` | `list`, `count`, `text` (0.5) | yes | 0.1 |
+| `lists.change` | `do`: `empty`, `delete` or `rename` (with `name`); `list`, by its very name | `list`, `count`, `text` | yes | 0.5 |
+| `lists.move` | `item`, `to` (made when there is none), `list` (any that has it without one) | `list`, `moved[]`, `text` | yes | 0.5 |
 | `lists.show` | `list` | `items[]`, `summary` | – | 0.1 |
 | `assistant.help` | `examples` (0.5: a list of `{ text, icon }`, the sentences the answer shows; without it, one sentence of each category) | `examples[]`, `summary` | – | 0.1 |
 | `assistant.undo` | – | – | – | 0.1 |
@@ -174,6 +179,8 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `phone.end` | – (ends the call that goes on, or turns down the one that rings) | `done`, `text` | `android.permission.ANSWER_PHONE_CALLS`; not needed with root actions on | 0.5 |
 | `sms.send` | `number`, `text`, `name` (for the answer). Opens the message in the SMS app when it cannot send. `confirm: always` | `sent`, `opened`, `text` | `android.permission.SEND_SMS` | 0.3 |
 | `calllog.last` | `type`: `any` (default), `missed`, `incoming`, `outgoing` | `found`, `name`, `number`, `callTo` ("לאמא"), `time`, `day`, `count`, `items`, `ask` ("לחייג לאחת מהן?", empty when there is nobody to call), `text` | `android.permission.READ_CALL_LOG` | 0.3 |
+| `contacts.address` | `query` | `count`, `name`, `address` (when there is one), `items[]` (`name`, `detail`, `request`), `text`; fails without an address | – | 0.5 |
+| `contacts.who` | `number` | `found`, `name`, `number`, `text` | – | 0.5 |
 | `contacts.numbers` | `query`; `all: true` for everyone with that name in theirs, and not only the contact that is meant. No match is a failure | `count`, `name`, `text`, `items` (`name`, `detail`, `request`: a row for each number, when there are several) | `android.permission.READ_CONTACTS` | 0.5 |
 | `calllog.find` | `contact` (optional, a name); `type`: `any` (default), `from`, `to`, `missed`, `unreturned` (numbers whose latest call of the last week was missed); `day`: `any` (default), `today`, `yesterday` | `found`, `count`, `name`, `number`, `callTo`, `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`, and for a row `detail`, `icon`, `request`), `ask`, `text` | `android.permission.READ_CALL_LOG` | 0.4 |
 | `calendar.events` | `date` (optional; today without it), and since 0.5 `range` (optional: `week`, seven days from the date, `two_days`, the date and the day after it, `next`, the next event, or `birthdays`, the next five birthdays that the calendar has), and `text` (optional: looks for an event or a reminder by its name, the next one in a year or else the last one). The assistant's own calendar, and the phone's when it may be read; since 0.5 the reminders of those days too | `count` (events), `reminders`, `items` (`kind`: event, phone or reminder, `title`, `time`, `end`, `allDay`, `location`), `days`, `day`, `text` | optional: `android.permission.READ_CALENDAR`, for the phone's calendar (since 0.5; needed before) | 0.3 |
