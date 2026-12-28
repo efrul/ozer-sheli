@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.tts
 
 import android.app.Application
 import android.os.Looper
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -48,6 +49,26 @@ class AndroidSpeakerTest {
         idle()
         assertEquals("cut off", listOf("לאיזו שעה?"), done)
         assertEquals("by the assistant itself", emptyList<String>(), cut)
+    }
+
+    @Test
+    fun `it speaks at the speed that was asked for, from the next answer`() {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.forLanguageTag("he-IL"))
+        val speed = VoiceSpeed(ApplicationProvider.getApplicationContext())
+        assertEquals(1f, speed.rate())
+        speed.factor = 0.1f
+        assertEquals("no slower than that", VoiceSpeed.SLOWEST, speed.rate())
+        Settings.Secure.putInt(
+            ApplicationProvider.getApplicationContext<Application>().contentResolver,
+            Settings.Secure.TTS_DEFAULT_RATE,
+            150,
+        )
+        speed.factor = 2f
+        assertEquals("on top of the phone's own", 3f, speed.rate())
+        say("שלום")
+        engine().onInitListener.onInit(TextToSpeech.SUCCESS)
+        idle()
+        assertEquals("שלום", engine().lastSpokenText)
     }
 
     @Test
