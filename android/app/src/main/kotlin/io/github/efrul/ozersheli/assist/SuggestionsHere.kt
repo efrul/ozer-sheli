@@ -31,11 +31,13 @@ class SuggestionsHere(private val graph: AppGraph, private val things: PhoneThin
 
     override suspend fun known(action: Action): Boolean? {
         val text = learned(action) ?: return builtIn(action)
+        if (deletes(action.icon)) return false
         return read[key(text)]?.let { here(action.icon, it) }
     }
 
     override suspend fun fits(action: Action): Boolean {
         val text = learned(action) ?: return builtIn(action)
+        if (deletes(action.icon)) return false
         val key = key(text)
         return here(action.icon, read[key] ?: named(text, action.icon).also { read[key] = it })
     }
@@ -55,6 +57,11 @@ class SuggestionsHere(private val graph: AppGraph, private val things: PhoneThin
     /** The words of an action that was learned from history; the ranking gives it the tool that ran as its icon. */
     private fun learned(action: Action): String? = (action.does as? ActionDoes.Say)?.text
         ?.takeIf { action.id.startsWith(SuggestionRanker.LEARNED_PREFIX) && '.' in action.icon }
+
+    /** "לבטל את כל התזכורות" was wanted then. As one tap on the dashboard it is only a way to lose things. */
+    private fun deletes(toolId: String): Boolean =
+        toolId.substringAfter('.').let { it.startsWith("delete") || it.startsWith("cancel") } ||
+            toolId == "alarm.dismiss_all"
 
     private fun key(text: String) = graph.packStore.revision.value to text
 
