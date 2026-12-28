@@ -216,7 +216,7 @@ class LockedPhoneTest {
             "trigger.notification",
             "trigger.minyan",
             // The prayers of a synagogue are on its door.
-            "minyanim.next", "minyanim.add", "minyanim.remind",
+            "minyanim.next", "minyanim.times", "minyanim.add", "minyanim.remind",
         )
         val platform = BuiltinCatalog.PLATFORM.map { it.id }.toSet()
         assertEquals("not decided yet", emptySet<String>(), platform - LockedPhone.PRIVATE - open)

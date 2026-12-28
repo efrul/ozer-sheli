@@ -183,7 +183,7 @@ class MinyanimTest {
         // Asked when it fired, it is tomorrow's.
         val second = trigger.at("${sunday}T13:00", "prayer" to "mincha", "shul" to "אוהל משה", "before" to 900)
         assertEquals("2026-12-21T13:00", second.data["next"])
-        assertEquals("בשעה של כל מניין", trigger.at("${sunday}T12:50").data["text"])
+        assertEquals("בשעה של מניין", trigger.at("${sunday}T12:50").data["text"])
         assertFalse(TriggerMinyan({ emptyList() }).at("${sunday}T12:50").ok)
     }
 
@@ -217,6 +217,22 @@ class MinyanimTest {
             it.copy(area = "הרובע הצפוני", position = ShulPosition(31.7836, 35.2000))
         }
     } + rule(7, "היכל שלום", Prayer.MINCHA, time = "12:55").copy(position = ShulPosition(32.8, 35.0))
+
+    @Test
+    fun `the times of a synagogue are as they were saved`() = runTest {
+        val times = MinyanimTimes { rules.map { it.copy(note = "פרטי") } }
+        val one = times.at("${sunday}T12:50", "shul" to "אוהל משה").data
+        assertEquals(
+            "זמני התפילות באוהל משה:\nשחרית: בימי חול ב-06:30\nמנחה: בימי חול ב-13:15\nערבית: בימי חול ב-20:15",
+            one["text"],
+        )
+        assertEquals(3L, one["count"])
+        val all = times.at("${sunday}T12:50").data["text"] as String
+        assertEquals(2, all.split("\n\n").size, all)
+        assertTrue("מנחה: כל יום חוץ משבת 20 דקות לפני השקיעה" in all, all)
+        assertEquals(0L, times.at("${sunday}T12:50", "shul" to "היכל שלום").data["count"])
+        assertEquals(0L, MinyanimTimes { emptyList() }.at("${sunday}T12:50").data["count"])
+    }
 
     @Test
     fun `the last one of the day`() = runTest {

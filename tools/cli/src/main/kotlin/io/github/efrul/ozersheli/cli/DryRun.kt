@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.DeviceState
 import io.github.efrul.ozersheli.builtins.MinyanNext
 import io.github.efrul.ozersheli.builtins.Minyanim
+import io.github.efrul.ozersheli.builtins.MinyanimTimes
 import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.builtins.PhoneApps
 import io.github.efrul.ozersheli.builtins.PhonePlace
@@ -62,7 +63,7 @@ object DryRun {
             TriggerAlarm() + TriggerCalendarEvent() + TriggerCalendarChange() + TriggerNfc() +
             ConditionPlace(SavedPlaces.ANY, PhonePlace.NONE) + ConditionEvent() +
             ConditionAlert(PhoneApps.ANY, PhoneScreen.NONE) + ConditionApp(PhoneApps.ANY, PhoneScreen.NONE) +
-            MinyanNext(Minyanim.SAMPLE) + TriggerMinyan(Minyanim.SAMPLE)
+            MinyanNext(Minyanim.SAMPLE) + MinyanimTimes(Minyanim.SAMPLE) + TriggerMinyan(Minyanim.SAMPLE)
         val skip = pure + ENGINE_BUILTINS + real.map { it.id }
         return catalog.values.filter { it.id !in skip }.map(::Stub) + real
     }

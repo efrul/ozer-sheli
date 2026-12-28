@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.MinyanNext
 import io.github.efrul.ozersheli.builtins.Minyanim
+import io.github.efrul.ozersheli.builtins.MinyanimTimes
 import io.github.efrul.ozersheli.builtins.PhoneApp
 import io.github.efrul.ozersheli.builtins.PhoneApps
 import io.github.efrul.ozersheli.builtins.TriggerAlarm
@@ -196,6 +197,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ConditionAlert(phoneApps, screenNow),
         ConditionApp(phoneApps, screenNow),
         MinyanNext(saidMinyanim, graph.zmanimPlace),
+        MinyanimTimes(saidMinyanim),
         MinyanimAdd(graph.minyanim, graph::minyanimChanged),
         MinyanimRemind(graph.minyanim, graph::minyanimChanged),
         MinyanimChange(graph.minyanim, graph::minyanimChanged),
