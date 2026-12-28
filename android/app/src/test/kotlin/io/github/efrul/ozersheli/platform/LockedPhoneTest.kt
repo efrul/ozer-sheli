@@ -199,7 +199,7 @@ class LockedPhoneTest {
             "music.find", "music.start", "music.library", "music.mode", "bluetooth.connect", "bluetooth.devices",
             "bluetooth.battery", "wifi.network", "phone.about",
             // An encyclopedia says nothing of whoever owns the phone.
-            "wiki.answer", "wiki.fact", "wiki.next",
+            "wiki.answer", "wiki.fact", "wiki.next", "wiki.save",
             "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial", "phone.end", "phone.answer",
             "screen.off", "media.seek",
             "location.here", "places.saved", "places.remember", "alarm.next",

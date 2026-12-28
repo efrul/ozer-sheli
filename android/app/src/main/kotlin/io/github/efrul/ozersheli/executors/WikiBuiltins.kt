@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.executors
 
+import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
@@ -24,19 +25,38 @@ import kotlin.random.Random
  * and the assistant are talking about now, and after [OPEN_MINUTES] they are not.
  */
 class WikiTalk {
-    private class Now(val at: LocalDateTime, val reading: Reading?, val next: Int, val options: List<Article.Meaning>)
+    /** What was said of [title], in its order, and where it is from. */
+    class Said(val title: String, val source: String, val lines: List<String>)
+
+    private class Now(
+        val at: LocalDateTime,
+        val options: List<Article.Meaning> = emptyList(),
+        val reading: Reading? = null,
+        val next: Int = 0,
+        /** What was asked for, which may not be how the article is called. */
+        val query: String = "",
+        val source: String = "",
+        val lines: List<String> = emptyList(),
+    )
 
     @Volatile
     private var last: Now? = null
 
-    /** [reading] was opened, and its parts before [next] were said. */
-    fun read(reading: Reading, now: LocalDateTime, next: Int = 1) {
-        last = Now(now, reading, next, emptyList())
+    /** The article of [query] was opened, and its first part was said; or only [fact] of it, a line. */
+    fun read(reading: Reading, query: String, source: String, now: LocalDateTime, fact: String? = null) {
+        last = Now(
+            at = now,
+            reading = reading,
+            next = if (fact == null) 1 else 0,
+            query = query,
+            source = source,
+            lines = listOfNotNull(fact ?: reading.parts.firstOrNull()).filter(String::isNotBlank),
+        )
     }
 
     /** It was asked which of [options] was meant. */
     fun asked(options: List<Article.Meaning>, now: LocalDateTime) {
-        last = Now(now, null, 0, options)
+        last = Now(now, options)
     }
 
     /** The article that is being read, and the number of its next part; null when none is. */
@@ -44,7 +64,25 @@ class WikiTalk {
 
     /** The next part of what is being read was said. */
     fun advance(now: LocalDateTime) {
-        last = at(now)?.let { Now(now, it.reading, it.next + 1, it.options) }
+        last = at(now)?.let {
+            val part = it.reading?.parts?.getOrNull(it.next)
+            Now(now, it.options, it.reading, it.next + 1, it.query, it.source, it.lines + listOfNotNull(part))
+        }
+    }
+
+    /**
+     * What was said of [query] just now, or of anything when it is null: by the name that was asked for, or by that of the
+     * article, also without what is in its parentheses. After a fact alone, how the article opens is with it. Null when it
+     * was of something else.
+     */
+    fun said(query: String?, now: LocalDateTime): Said? {
+        val on = at(now) ?: return null
+        val reading = on.reading ?: return null
+        val title = reading.title
+        val names = listOf(on.query, title, title.substringBefore(" (")).map(::letters)
+        if (query != null && letters(query) !in names) return null
+        val lines = on.lines + if (on.next == 0) reading.parts.take(1) else emptyList()
+        return Said(title, on.source, lines).takeIf { lines.isNotEmpty() }
     }
 
     /** The one of the meanings that were offered which [said] names in full, whatever marks were lost on the way. */
@@ -60,7 +98,7 @@ class WikiTalk {
     }
 }
 
-/** What the two tools that look a name up in the file share: the file, the meanings of a name, and why there is no answer. */
+/** What the tools that look a name up in the file share: the file, the meanings of a name, and why there is no answer. */
 sealed class WikiLookup(private val wiki: WikiSource, protected val talk: WikiTalk) : Builtin {
     /** What the file calls itself, "ויקיפדיה", and the month it is of, "אוקטובר 2026". */
     protected class Source(val title: String, val month: String?)
@@ -156,16 +194,18 @@ class WikiAnswer(wiki: WikiSource, talk: WikiTalk, private val random: Random = 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         if (Args.bool(args, "random") == true) {
             return look(ANY, context, request = { "מה זה $it" }, find = { it.any(random) }) { article, source ->
-                article(article, source, context)
+                article(article, ANY, source, context)
             }
         }
         val query = Args.string(args, "query") ?: return BuiltinResult.fail("missing query")
-        return look(query, context, request = { "מה זה $it" }) { article, source -> article(article, source, context) }
+        return look(query, context, request = { "מה זה $it" }) { article, source ->
+            article(article, query, source, context)
+        }
     }
 
-    private fun article(article: Article, source: Source, context: BuiltinContext): BuiltinResult {
+    private fun article(article: Article, query: String, source: Source, context: BuiltinContext): BuiltinResult {
         val reading = Reading.of(article)
-        if (!context.dryRun) talk.read(reading, context.now)
+        if (!context.dryRun) talk.read(reading, query, source.title, context.now)
         return BuiltinResult(
             data = mapOf(
                 "file" to true,
@@ -211,7 +251,7 @@ class WikiFact(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
             context,
             request = { fact.question(it) },
             find = { it.find(query, fact, context.now.toLocalDate()) },
-        ) { article, source -> say(fact, article, source, context) }
+        ) { article, source -> say(fact, article, query, source, context) }
         return answer.copy(data = mapOf("question" to fact.question(query.trim())) + answer.data)
     }
 
@@ -222,10 +262,23 @@ class WikiFact(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
         val NOT_THERE = BuiltinResult(data = mapOf("found" to false, "more" to false))
     }
 
-    private fun say(fact: Fact, article: Article, source: Source, context: BuiltinContext): BuiltinResult {
+    private fun say(
+        fact: Fact,
+        article: Article,
+        query: String,
+        source: Source,
+        context: BuiltinContext,
+    ): BuiltinResult {
         val reading = Reading.of(article)
-        if (!context.dryRun) talk.read(reading, context.now, next = 0)
         val said = fact.of(article, context.now.toLocalDate())
+        if (!context.dryRun) {
+            val line = when {
+                said == null -> ""
+                said.whole -> said.text
+                else -> "${fact.question(article.title)}: ${said.text.trimEnd('.')}."
+            }
+            talk.read(reading, query, source.title, context.now, fact = line)
+        }
         return BuiltinResult(
             data = mapOf(
                 "file" to true,
@@ -274,4 +327,51 @@ class WikiNext(private val talk: WikiTalk) : Builtin {
             ),
         )
     }
+}
+
+/**
+ * `wiki.save { query? }`: writes a note of what Wikipedia says of a name → `file` and `items` as `wiki.answer`, `saved`, `id`
+ * and `title` (of the note, as the article is called), and `text` ("שמרתי בפתק "כינור" את מה שקראתי, מתוך ויקיפדיה.", or why
+ * not). What was said of it in the last few minutes, with every "המשך", is what is written, and nothing is asked: that is
+ * the answer the user means. Otherwise the opening of the article is looked up. Without a [query] it is what was said last.
+ * Undo deletes the note.
+ */
+class WikiSave(wiki: WikiSource, talk: WikiTalk, private val notes: NotesRepository) : WikiLookup(wiki, talk) {
+    override val id = "wiki.save"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val query = Args.string(args, "query")
+        talk.said(query, context.now)?.let { return save(it, "את מה שקראתי", context) }
+        if (query == null) return nothing("עוד לא קראתי ערך. אפשר לומר למשל \"תשמרו את הערך ירושלים בפתק\".")
+        var found: WikiTalk.Said? = null
+        val answer = look(query, context, request = { "תשמרו את הערך $it מוויקיפדיה בפתק" }) { article, source ->
+            val reading = Reading.of(article)
+            found = WikiTalk.Said(reading.title, source.title, reading.parts.take(1))
+            BuiltinResult()
+        }
+        found?.let { return save(it, "את תחילת הערך", context) }
+        if (answer.data["file"] == false) return nothing("כדי לשמור ערך בוחרים קובץ של ויקיפדיה בהגדרות.", file = false)
+        return answer.copy(data = answer.data + ("saved" to false))
+    }
+
+    private suspend fun save(said: WikiTalk.Said, what: String, context: BuiltinContext): BuiltinResult {
+        val note = if (context.dryRun) {
+            null
+        } else {
+            notes.create(title = said.title, body = (said.lines + "מתוך ${said.source}").joinToString("\n"))
+        }
+        return BuiltinResult(
+            data = mapOf(
+                "file" to true,
+                "saved" to true,
+                "id" to note?.id,
+                "title" to said.title,
+                "text" to "שמרתי בפתק \"${said.title}\" $what, מתוך ${said.source}.",
+            ),
+            undo = note?.let { { notes.delete(it.id) } },
+        )
+    }
+
+    private fun nothing(why: String, file: Boolean = true) =
+        BuiltinResult(data = mapOf("file" to file, "saved" to false, "text" to why))
 }

@@ -19,6 +19,11 @@ lexicon:
       wikipedia: "(ויקיפדיה|בויקיפדיה|בוויקיפדיה|מויקיפדיה|מוויקיפדיה|ויקיפדיא|בויקיפדיא)"
       # "מה אתה יודע" without it asks what the assistant can do (assistant.help).
       about: "על"
+      # What is saved of an article, for wiki.note.
+      entry: "[את] (הערך|ערך|הערך על|ערך על|התקציר של|תקציר של|התקציר של הערך|תקציר הערך|הפתיח של|הפתיח של הערך)"
+      wiki_said: "[את] (התשובה|התשובה האחרונה|ההסבר|המידע|מה שכתוב|מה שיש|מה שאומרת|מה שאמרת|מה שקראת)"
+      in_a_note: "(כפתק|בפתק|בפתקים|לפתק|לפתקים|בפתק חדש|לפתק חדש|כפתק חדש)"
+      of_entry: "(על|של|על הערך|מהערך|של הערך)"
 
 lists:
   # What an article says of its subject, as it is asked: the ids are those of wiki.fact. One value of each is its label
@@ -643,6 +648,66 @@ tools:
       - "מתי הייתה השיחה האחרונה עם אמא"
       - "מתי מתחילה הפגישה"
       - "מה זה מלחמת ששת הימים"
+
+  - id: wiki.note
+    kind: action
+    name: { he: "ערך מוויקיפדיה בפתק" }
+    description: { he: "שומר בפתק את מה שנקרא עכשיו מהערך בוויקיפדיה. ערך שלא נשאלו עליו נקרא מהקובץ, ונשמר הפתיח שלו. התשובה האחרונה, על כל דבר: answer.note." }
+    params:
+      query: { type: text, required: false }
+    run:
+      builtin: wiki.save
+      args: { query: "{query}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לשמור את הערך בפתק."
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    sentences:
+      he:
+        - "(~save|~write|~add|~put) [לי|לנו] <entry!> {query} [<wikipedia>] <in_a_note!>"
+        - "(~save|~write|~add|~put) [לי|לנו] <in_a_note!> <entry!> {query} [<wikipedia>]"
+        - "(~save|~write|~add|~put) [לי|לנו] <entry!> <wikipedia!> [<of_entry>] {query} [<in_a_note>]"
+        - "~save [לי|לנו] <entry!> {query} <wikipedia!>"
+        - "(~save|~write|~add|~put) [לי|לנו] <wiki_said!> <wikipedia!> <of_entry> {query} <in_a_note!>"
+        - "(~save|~write|~add|~put) [לי|לנו] <wiki_said!> <of_entry> {query} <wikipedia!> <in_a_note!>"
+        - "(~save|~write|~add|~put) [לי|לנו] <in_a_note!> <wiki_said!> <wikipedia!> <of_entry> {query}"
+        - "(~save|~write|~add|~put) [לי|לנו] <wikipedia!> <entry!> {query} [<in_a_note>]"
+        # The one that was just read.
+        - "(~save|~write|~add|~put) [לי|לנו] <wiki_said!> <wikipedia!> <in_a_note!>"
+        - "(~save|~write|~add|~put) [לי|לנו] [את] (הערך|הערך הזה) [<wikipedia>] <in_a_note!>"
+    examples:
+      - text: "תשמור את הערך כינור מוויקיפדיה בפתקים"
+        params: { query: "כינור" }
+      - text: "תשמור את התשובה מוויקיפדיה על הערך כינור בפתקים"
+        params: { query: "כינור" }
+      - text: "תשמרי לי את הערך ירושלים בפתק"
+        params: { query: "ירושלים" }
+      - text: "תרשום לי בפתק את הערך על ים המלח"
+        params: { query: "ים המלח" }
+      - text: "תוסיפו לפתקים את הערך פוטוסינתזה מוויקיפדיה"
+        params: { query: "פוטוסינתזה" }
+      - text: "תשמרו את מה שכתוב בוויקיפדיה על הרמב״ם בפתק"
+        params: { query: "הרמב״ם" }
+      - text: "לשמור את התקציר של פורים בפתק"
+        params: { query: "פורים" }
+      - text: "אממ תשמור את הערך מצדה מוויקיפדיה בבקשה"
+        params: { query: "מצדה" }
+      - text: "תשמרי את הערך מוויקיפדיה על קיפוד בפתק חדש"
+        params: { query: "קיפוד" }
+      - "תשמור את הערך הזה בפתק"
+      - "תשמרי את התשובה מוויקיפדיה בפתק"
+      - "תשמרו את הערך מוויקיפדיה בפתקים"
+    negatives:
+      - "תשמור את התשובה בפתק"
+      - "תרשום פתק על ירושלים"
+      - "תוסיף לפתק רעיונות טיול לכנרת"
+      - "תשמור בפתק שהקוד הוא 4521"
+      - "תפתח את הערך על ירושלים"
 
   - id: wiki.more
     kind: query

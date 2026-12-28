@@ -184,6 +184,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         WikiAnswer(graph.wiki, wikiTalk),
         WikiFact(graph.wiki, wikiTalk),
         WikiNext(wikiTalk),
+        WikiSave(graph.wiki, wikiTalk, graph.notes),
         PlacesSaved(places),
         PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
         TriggerPlace(graph.savedPlaces),

@@ -1951,6 +1951,24 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "wiki.save",
+            "ערך מוויקיפדיה בפתק",
+            mapOf("query" to p(ParamType.TEXT)),
+            r(
+                "file" to ValueType.BOOLEAN,
+                "saved" to ValueType.BOOLEAN,
+                "id" to ValueType.TEXT,
+                "title" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            description =
+            "Writes a note of what was just read of an article of Wikipedia, by its name or the last one; " +
+                "of one that was not, how it opens. Several meanings are items to choose from, as in wiki.answer.",
+            since = "0.5",
+        ),
+        spec(
             "places.saved",
             "כתובת שמורה",
             mapOf("place" to p(ParamType.TEXT, true)),

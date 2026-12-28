@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.engine.AllCapabilities
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.Builtin
@@ -18,6 +20,7 @@ import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.executors.WikiAnswer
 import io.github.efrul.ozersheli.executors.WikiFact
 import io.github.efrul.ozersheli.executors.WikiNext
+import io.github.efrul.ozersheli.executors.WikiSave
 import io.github.efrul.ozersheli.executors.WikiTalk
 import io.github.efrul.ozersheli.packs.PackStore
 import io.github.efrul.ozersheli.zim.ChannelSource
@@ -25,7 +28,9 @@ import io.github.efrul.ozersheli.zim.Encyclopedia
 import io.github.efrul.ozersheli.zim.Fact
 import io.github.efrul.ozersheli.zim.ZimFile
 import io.github.efrul.ozersheli.zim.ZimWriter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -109,16 +114,32 @@ class WikiAnswersTest {
         override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext) = BuiltinResult.fail("no log")
     }
 
+    private val clock = Clock.fixed(Instant.parse("2026-12-27T18:00:00Z"), ZoneId.of("Asia/Jerusalem"))
+    private val db by lazy { OzerDatabase.inMemory(ApplicationProvider.getApplicationContext()) }
+    private val notes by lazy { NotesRepository(db.notes(), clock) }
+
+    @After
+    fun close() = db.close()
+
     private val engine: AssistantEngine by lazy {
         val talk = WikiTalk()
         EngineFactory(
             ApplicationProvider.getApplicationContext<Application>().assets,
             PackStore(File(folder.root, "imported")),
         ).create(
-            listOf(WikiAnswer(source, talk), WikiFact(source, talk), WikiNext(talk), player, contacts, calls, calendar),
+            listOf(
+                WikiAnswer(source, talk),
+                WikiFact(source, talk),
+                WikiNext(talk),
+                WikiSave(source, talk, notes),
+                player,
+                contacts,
+                calls,
+                calendar,
+            ),
             launcher,
             AllCapabilities,
-            Clock.fixed(Instant.parse("2026-12-27T18:00:00Z"), ZoneId.of("Asia/Jerusalem")),
+            clock,
         )
     }
 
@@ -313,6 +334,62 @@ class WikiAnswersTest {
         Fact.entries.forEach { fact ->
             assertEquals("$fact", "לאיזו משמעות של תות הכוונה? תות (סדרה) ותות (פרי).", ask("${fact.label} של תות").say)
         }
+    }
+
+    private suspend fun written() = notes.notes.first().map { it.title to it.body }
+
+    @Test
+    fun `what was just read of an article is saved in a note, with nothing asked`() = runTest {
+        choose()
+        val first = ask("מה זה פוטוסינתזה").say.substringAfter("\n")
+        val second = ask("המשך").say.substringAfter("\n")
+        val saved = ask("תשמור את התשובה מוויקיפדיה על הערך פוטוסינתזה בפתקים")
+        assertEquals("שמרתי בפתק \"פוטוסינתזה\" את מה שקראתי, מתוך ויקיפדיה.", saved.say)
+        assertEquals(listOf("פוטוסינתזה" to "$first\n$second\nמתוך ויקיפדיה"), written())
+        assertEquals(emptyList<Any?>(), searched + played)
+    }
+
+    @Test
+    fun `an article that was not asked of is looked up and saved`() = runTest {
+        val none = ask("תשמור את הערך כלורופיל מוויקיפדיה בפתקים")
+        assertEquals("כדי לשמור ערך בוחרים קובץ של ויקיפדיה בהגדרות.", none.say)
+        choose()
+        ask("מה זה פוטוסינתזה")
+        val saved = ask("תשמור את הערך כלורופיל מוויקיפדיה בפתקים")
+        assertEquals("שמרתי בפתק \"כלורופיל\" את תחילת הערך, מתוך ויקיפדיה.", saved.say)
+        val (title, body) = written().single()
+        assertEquals("כלורופיל", title)
+        assertTrue(body, body.startsWith("הסוכר שנוצר") && body.endsWith("\nמתוך ויקיפדיה"))
+        assertEquals("אין ערך על \"הרצל\" בוויקיפדיה שבטלפון.", ask("תשמור את הערך הרצל בפתק").say)
+        assertEquals("that wrote nothing", 1, written().size)
+    }
+
+    @Test
+    fun `the one that is read is the one that is meant, and else it is asked which`() = runTest {
+        choose()
+        assertTrue(ask("תשמור את הערך הזה בפתק").say.startsWith("עוד לא קראתי ערך."))
+        val which = ask("תשמור את הערך תות בפתק")
+        assertEquals("לאיזו משמעות של תות הכוונה? תות (סדרה) ותות (פרי).", which.say)
+        assertEquals("שמרתי בפתק \"תות (פרי)\" את תחילת הערך, מתוך ויקיפדיה.", ask(which.rows[1].request!!).say)
+        ask("מה זה תות (סדרה)")
+        assertEquals("שמרתי בפתק \"תות (סדרה)\" את מה שקראתי, מתוך ויקיפדיה.", ask("תשמור את הערך תות בפתק").say)
+        ask("תשמרו את הערך הזה בפתק")
+        assertEquals(listOf("תות (סדרה)", "תות (סדרה)", "תות (פרי)"), written().map { it.first }.sorted())
+    }
+
+    @Test
+    fun `of a fact, the note says it and how the article opens`() = runTest {
+        file = ZimWriter()
+            .metadata("Title", "ויקיפדיה")
+            .article(
+                "דוד לוי",
+                "<table class='infobox'><tr><th>לידה</th><td>3 במרץ 1950<br>צפת, ישראל</td></tr></table><p>דוד לוי הוא צייר.</p>",
+            )
+            .writeTo(folder.newFile("people.zim"))
+        ask("איפה נולד דוד לוי")
+        ask("תשמור את התשובה מוויקיפדיה על דוד לוי בפתק")
+        val said = "מקום הלידה של דוד לוי: צפת, ישראל.\nדוד לוי הוא צייר.\nמתוך ויקיפדיה"
+        assertEquals(listOf("דוד לוי" to said), written())
     }
 
     @Test
