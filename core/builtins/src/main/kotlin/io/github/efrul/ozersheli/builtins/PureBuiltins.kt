@@ -1456,7 +1456,7 @@ object BuiltinCatalog {
         ),
         spec(
             "events.change",
-            "ביטול או העברה של אירוע ביומן",
+            "ביטול, העברה או אורך של אירוע ביומן",
             mapOf(
                 "do" to p(ParamType.TEXT, true),
                 "text" to p(ParamType.TEXT),
@@ -1465,19 +1465,22 @@ object BuiltinCatalog {
                 "date" to p(ParamType.DATE),
                 "time" to p(ParamType.TIME),
                 "by" to p(ParamType.DURATION),
+                "length" to p(ParamType.DURATION),
             ),
             r(
                 "id" to ValueType.TEXT,
                 "title" to ValueType.TEXT,
                 "date" to ValueType.DATE,
                 "time" to ValueType.TIME,
+                "until" to ValueType.TIME,
                 "when" to ValueType.TEXT,
             ),
             undoable = true,
             description =
             "Cancels an event of the assistant's own calendar (do: delete) or moves it (do: move) to date " +
-                "and time, or later by a duration. It is the next one whose name is text, or the only one of its day " +
-                "and hour (at). An event that repeats, and one of the phone's calendars, are not changed.",
+                "and time, or later by a duration (sooner with do: earlier). do: longer and do: shorter change how " +
+                "long it is, by that duration or to length. It is the next one whose name is text, or the only one " +
+                "of its day and hour (at). An event that repeats, and one of the phone's calendars, are not changed.",
             since = "0.5",
         ),
         spec(

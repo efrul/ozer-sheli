@@ -30,6 +30,7 @@ lexicon:
       empty_it: "(~empty_out)"
       clear_it: "(~clear)"
       move_it: "(~move)"
+      instead: "(במקום)"
       send_it: "(~send|~share)"
       everything: "(הכל|הכול|<all_items>)"
       ran_out: "(נגמר|נגמרה|נגמרו)"
@@ -75,6 +76,8 @@ tools:
         - "~write [את] {item} ב <list_word> {list}"
         - "~put [את] {item} ב <list_word> {list}"
         - "{item} ל <list_word> {list}"
+        # "רשימת קניות: אורז", of a list that there is.
+        - "<list_word!> {to!} {item!}"
         - "[אני|אנחנו] (צריך|צריכה|צריכים|צריכות|חייב|חייבת|חייבים|חייבות) <to_buy!> [את] {item}"
         - "<to_buy!> {item}"
         - "(~write|~put) ב <list_word> {list} [את] {item}"
@@ -91,6 +94,8 @@ tools:
         # Nothing but the verb: what is missing is asked.
         - "~add"
     examples:
+      - text: "רשימת קניות: אורז ופסטה"
+        params: { item: "אורז ופסטה" }
       - text: "תוסיף חלב לרשימת קניות"
         params: { item: "חלב", list: "קניות" }
       - text: "תוסיפי חלב וביצים לרשימת הקניות"
@@ -764,7 +769,14 @@ tools:
         - "<move_it!> [לי|לנו] [את] {item} מ <list_word!> {list} ל{to}"
         - "<move_it!> [לי|לנו] ל <list_word!> {to} [את] {item}"
         - "<move_it!> [לי|לנו] [את] {item} לרשימה אחרת"
+        # "את השמשייה תעבירו לרשימה של הים".
+        - "[את] {item} <move_it!> [אותו|אותה|אותם] ל <list_word!> {to}"
+        - "(~put|~write|~add) [את] {item} (ב|ל) <list_word!> {to} <instead!> (ב|ל) <list_word!> {list}"
     examples:
+      - text: "תשימו את המגבת ברשימת הים במקום ברשימת הקניות"
+        params: { item: "המגבת", to: { query: "הים" }, list: { query: "הקניות" } }
+      - text: "את השמשייה תעבירו לרשימה של הים"
+        params: { item: "השמשייה", to: { query: "הים" } }
       - text: "תעבירו את החלב לרשימת הסידורים"
         params: { item: "החלב", to: "הסידורים" }
       - text: "תעבירי את הנורות מרשימת הקניות לרשימת הבית"

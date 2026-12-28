@@ -36,6 +36,7 @@ lexicon:
       # Must be said (<and_at!>): without it "בשמונה בבוקר" would be eight and the morning, two times of one reminder.
       and_at: "(וגם|גם|ו|ול|וב)"
       weekly_one: "(תזכורת|רימיינדר) (שבועית|שבועי)"
+      steady_one: "(תזכורת|רימיינדר) (חוזרת|חוזר|קבועה|קבוע)"
       # Must be said: "ב-26 כל חודש" is the 26th of a month as it is.
       hebrew_one: "(עברי|העברי)"
       # Must be said: "תזכורת שבועית … ביום חמישי" moves nothing.
@@ -43,6 +44,12 @@ lexicon:
       # After what it is about: "התזכורת על המזגן, תמחקו אותה", "תזכורת המוסך כבר מיותרת".
       drop_it: "[כבר] (~delete [אותה]|~cancel [אותה]|~remove [אותה]|מיותרת|לא רלוונטית|לא צריך [אותה]|לא צריכה [אותה])"
       reminder: "(תזכורת|רימיינדר)"
+      # With one day. "כל שבוע ביום שני" is read as days of the week (reminders.repeat).
+      each_week: "(מדי שבוע|פעם בשבוע|אחת לשבוע)"
+      was_done: "[כבר] (בוצעה|נעשתה|טופלה|סודרה)"
+      # "התזכורת לספרייה צריכה להיות מחר" moves the one that there is.
+      should_be: "(צריכה להיות|צריכה לעבור|אמורה להיות|שתהיה|תהיה|עוברת|עברה)"
+      another_one: "(ועוד אחת|ואחת|ועוד תזכורת|ותזכורת)"
       i_did: "[כבר] (סיימתי|סיימנו|הספקתי|הספקנו|גמרתי|גמרנו|עשיתי|עשינו|סימנתי|סימנו) [כבר]"
       weekday_name: "(יום ראשון|יום שני|יום שלישי|יום רביעי|יום חמישי|יום שישי|שבת)"
       # What no reminder repeats by yet. Every two days or every few hours is an automation (trigger.every).
@@ -52,11 +59,22 @@ lists:
   twice_daily:
     - id: daily
       he: [פעמיים ביום, פעמיים בכל יום, כל יום פעמיים, 2 פעמים ביום]
+  # One day of the week, and no date: "תזכורת קבועה ב-5 בינואר" is not of every week.
+  one_weekday:
+    - { id: "1", he: [ביום ראשון, ליום ראשון] }
+    - { id: "2", he: [ביום שני, ליום שני] }
+    - { id: "3", he: [ביום שלישי, ליום שלישי] }
+    - { id: "4", he: [ביום רביעי, ליום רביעי] }
+    - { id: "5", he: [ביום חמישי, ליום חמישי] }
+    - { id: "6", he: [ביום שישי, ליום שישי] }
+    - { id: "7", he: [בשבת, לשבת, ביום שבת, במוצאי שבת, במוצ״ש] }
   reminder_range:
     - id: today
       he: [היום, להיום, של היום, הבוקר, הערב]
     - id: tomorrow
       he: [מחר, למחר, של מחר]
+    - id: two_days
+      he: [היום ומחר, להיום ולמחר, של היום ומחר, של היום ושל מחר]
     - id: week
       he: [השבוע, לשבוע, של השבוע, השבוע הזה, בשבוע הקרוב]
   # A day of every month that is named and not numbered. The ids are repeats of reminders.create and events.add.
@@ -437,6 +455,45 @@ tools:
       - "כל הכבוד"
       - "תזכיר לי לקנות חלב"
 
+  - id: reminders.steady_on
+    kind: action
+    name: { he: "תזכורת חוזרת ביום קבוע" }
+    description: { he: "תזכורת בכל שבוע, כשאומרים 'חוזרת' או 'קבועה' ויום אחד בשבוע: 'תזכורת קבועה ביום שלישי בעשר להשקות עציצים'." }
+    params:
+      text: { type: text, required: true, ask: { he: "על מה להזכיר?" } }
+      day: { type: enum, list: one_weekday, required: true, ask: { he: "באיזה יום בשבוע?" } }
+      at: { type: time, required: true, prefer: daytime, ask: { he: "באיזו שעה?" } }
+    run:
+      steps:
+        - { call: reminders.repeat, args: { text: "{text}", days: ["{day}"], at: "{at}" } }
+    confirm: never
+    say:
+      he: "כיוונתי תזכורת בכל שבוע, ב-{at}: {text}"
+      he.fail: "לא הצלחתי לכוון את התזכורת."
+    sentences:
+      he:
+        - "[~set|~do|~add] [לי|לנו] <steady_one!> [על] [ש]{text} {day!} [ב{at}]"
+        - "[~set|~do|~add] [לי|לנו] <steady_one!> {day!} [ב{at}] [על] [ש]{text}"
+    examples:
+      - text: "תזכורת חוזרת ביום שלישי בעשר להשקות עציצים"
+        params: { text: "להשקות עציצים", day: "3", at: "10:00" }
+      - text: "תזכורת קבועה להתקשר לסבא ביום שישי באחת עשרה"
+        params: { text: "להתקשר לסבא", day: "6", at: "11:00" }
+      - text: "תעשו לי תזכורת קבועה ביום ראשון בשמונה להגיש דוח שעות"
+        params: { text: "להגיש דוח שעות", day: "1", at: "08:00" }
+      - "תזכורת קבועה לנקות את האקווריום ביום חמישי בארבע"
+      - "תוסיפי תזכורת חוזרת ביום רביעי בשבע לאימון"
+      - "תכוון לי תזכורת קבועה ביום שני בתשע לשלוח חשבוניות"
+      - "תזכורת חוזרת לקחת את הכלב לטיול ארוך בשבת בחמש"
+      - "תעשה תזכורת חוזרת ביום שישי בשתיים להוציא חלות"
+      - text: "תזכורת קבועה ביום ראשון להביא תיק ספורט"
+        params: { text: "להביא תיק ספורט", day: "1" }
+      - "תזכורת קבועה ביום שלישי בעשרים וחצי לצפות בשיעור"
+    negatives:
+      - "תזכורת ביום שלישי בעשר להשקות עציצים"
+      - "תזכורת קבועה כל יום בשמונה לקחת כדור"
+      - "תזכירו לי ביום שישי באחת להתקשר לסבא"
+
   - id: reminders.weekly_on
     kind: action
     name: { he: "תזכורת שבועית" }
@@ -456,6 +513,8 @@ tools:
       he:
         - "[~set|~do|~add] [לי|לנו] <weekly_one!> [על] [ש]{text} {day!} [ב{at}]"
         - "[~set|~do|~add] [לי|לנו] <weekly_one!> [ל]{day!} [ב{at}] [על] [ש]{text}"
+        - "~remind [לי|לנו] <each_week!> {day!} [ב{at}] [ש]{text}"
+        - "~remind [לי|לנו] [ש]{text} <each_week!> {day!} [ב{at}]"
     examples:
       - text: "תזכורת שבועית לנקות את הפילטר ביום חמישי בחמש"
         params: { text: "לנקות את הפילטר", at: "17:00" }
@@ -514,6 +573,8 @@ tools:
         - "(כל|בכל|מדי) חודש ב{day} [לחודש|בחודש] [{at}] ~remind [לי|לנו|אותי|אותנו] [ש]{text}"
         - "ב{day} (כל|בכל|לכל|של כל) חודש [{at}] ~remind [לי|לנו|אותי|אותנו] [ש]{text}"
         - "[~set|~do] [לי|לנו] (תזכורת|רימיינדר) (לכל|בכל|כל) {day!} (לחודש|בחודש) [{at}] [על] [ש]{text}"
+        - "[~set|~do] [לי|לנו] <reminder!> (כל|בכל|מדי) חודש ב{day!} [לחודש|בחודש] [{at}] [על] [ש]{text}"
+        - "[~set|~do] [לי|לנו] <reminder!> [על] [ש]{text} (כל|בכל|מדי) חודש ב{day!} [לחודש|בחודש] [{at}]"
         - "[~set|~do] [לי|לנו] (תזכורת|רימיינדר) [על] [ש]{text} (לכל|בכל|כל) {day!} (לחודש|בחודש) [{at}]"
     examples:
       - "תזכורת לכל 12 בחודש בשש לבדוק את החיוב"
@@ -884,6 +945,8 @@ tools:
         - "~remind [לי|לנו] {text:to_do!} {date!} ב{at!} (ו|וגם ){other:to_do!} ב{second!}"
         - "~remind [לי|לנו] {text:to_do!} [{date!}] ב{at!} (ו|וגם ){other:to_do!} {day!} ב{second!}"
         - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם )ב{second!} {other:to_do!}"
+        - "[~set|~do] [לי|לנו] <reminder!> [{date}] {text:to_do!} ב{at!} <another_one!> {other:to_do!} ב{second!}"
+        - "[~set|~do] [לי|לנו] <reminder!> [{date}] ב{at!} {text:to_do!} <another_one!> ב{second!} {other:to_do!}"
         - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם ){day!} ב{second!} {other:to_do!}"
         - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם ){other:to_do!} ב{second!}"
     examples:
@@ -987,6 +1050,10 @@ tools:
         - "<another_time!> [לי|לנו] [את] <reminder!> [הזאת|הזו|הקרובה] ב{by!}"
         - "<another_time!> [לי|לנו] [את] <reminder!> [של|על|ש]{text} (לעוד|בעוד) {in!}"
         - "<another_time!> [לי|לנו] [את] <reminder!> [הזאת|הזו|הקרובה] (לעוד|בעוד) {in!}"
+        - "<reminder!> [של|על|ש|ל]{text} <another_time!> [אותה|אותו] (ל|אל ){date!} [{time}]"
+        - "<reminder!> [של|על|ש|ל]{text} <another_time!> [אותה|אותו] ל{time!}"
+        - "<reminder!> [של|על|ש|ל]{text} <should_be!> [ל]{date!} [{time}]"
+        - "<reminder!> [של|על|ש|ל]{text} <should_be!> (ב|ל){time!}"
     examples:
       - text: "תדחו את התזכורת של הרופא למחר"
         now: "2026-12-16T14:00"
@@ -1083,7 +1150,7 @@ tools:
         - "<i_did!> [את|עם] <reminder!> [של|על|ש]{text}"
         - "~mark [לי|לנו] [ש|את|על] <reminder!> [של|על|ש]{text} (כבוצעה|כבוצע|שבוצעה|בוצעה|כנעשתה)"
         - "~mark [לי|לנו] [ש|את|על] <reminder!> [הזאת|הזו|הקרובה] (כבוצעה|כבוצע|שבוצעה|בוצעה|כנעשתה)"
-        - "<reminder!> [של|על|ש]{text} (בוצעה|כבר בוצעה|נעשתה)"
+        - "<reminder!> [של|על|ש]{text} <was_done!>"
     examples:
       - text: "סיימתי לקחת את התרופה"
         params: { text: "לקחת את התרופה" }
