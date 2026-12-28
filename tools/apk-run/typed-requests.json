@@ -33,7 +33,7 @@
         },
         {
           "op": "assert_text",
-          "contains": "0 מתוך 2"
+          "contains": "נשארו 2"
         }
       ]
     },
