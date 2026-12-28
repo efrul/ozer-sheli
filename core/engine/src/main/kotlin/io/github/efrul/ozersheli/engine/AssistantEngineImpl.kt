@@ -891,15 +891,11 @@ class DefaultAssistantEngine(
         }
         val joined = " ו" in best.text
         val onlyIf = top != null && saysIf(top)
-        val anotherThing = top != null && saysAnotherThing(top)
         val unsure = top == null || top.score < config.executeThreshold || top.mayBeSeveral || commandAsked || lacks ||
             joined || onlyIf
         // What can be put back may be asked for a while, whose words read as a value too: "ווליום לחמש דקות" is no 5%.
         if (unsure || invoker.restorable(top!!.toolId)) {
             val compound = recognizeCompound(best.text, context)
-            // "תזכיר לי לקנות חלב בשמונה ולהתקשר לאמא בתשע": each of the two has its own hour.
-            val twoHours = anotherThing && compound?.marked == false && compound.steps.size == 2 &&
-                compound.steps.all { it.toolId == top.toolId } && complete(compound)
             val beatsTop = when {
                 top == null -> true
 
@@ -925,8 +921,6 @@ class DefaultAssistantEngine(
                 onlyIf && compound?.repeat == Repeat.ALWAYS && compound.conditions.isNotEmpty() && complete(compound) &&
                     compound.score >= config.executeThreshold -> true
 
-                twoHours -> true
-
                 // "שימו ווליום על 30 ותנגנו" as one sets the volume, and says nothing of the music.
                 joined && !lacks && top.score >= config.executeThreshold && !top.mayBeSeveral ->
                     compound != null && isMissedBy(top, compound, best.text)
@@ -936,7 +930,7 @@ class DefaultAssistantEngine(
                 else -> compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
             }
             if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
-                val one = if (compound.marked || twoHours) {
+                val one = if (compound.marked) {
                     null
                 } else {
                     reading {
@@ -1029,11 +1023,6 @@ class DefaultAssistantEngine(
         if (next.any { it.removePrefix("ו").startsWith("ל") }) return false
         return top.params.values.none { it is SlotValue.Entity } && steps.drop(1).all { it.score >= SURE_SCORE }
     }
-
-    /** Whether [reading] has an hour, and its text says something else to do too: "לקנות חלב בשמונה ולהתקשר לאמא". */
-    private fun saysAnotherThing(reading: Interpretation): Boolean =
-        reading.params.values.any { it is SlotValue.DateTime } &&
-            reading.params.values.any { it is SlotValue.Text && " ול" in it.value }
 
     /** Whether [top], which opens a new command, is a guess, and [compound] is clear and speaks of no command. */
     private fun clearerThan(top: Interpretation, compound: CompoundInterpretation): Boolean =

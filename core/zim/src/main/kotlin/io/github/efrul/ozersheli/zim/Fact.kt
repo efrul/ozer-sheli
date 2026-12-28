@@ -33,6 +33,9 @@ enum class Fact(
         "נישאה?|התחתנה?|נשוי|נשואה",
     ),
     CHILDREN("children", "הילדים", listOf("ילדים", "מספר ילדים"), "ילדיו|ילדיה|ילדים"),
+    CHILDREN_COUNT("children_count", "מספר הילדים", listOf("מספר ילדים", "ילדים"), NEVER),
+    PARTY("party", "המפלגה", listOf("מפלגה", "סיעה"), NEVER),
+    RELIGION("religion", "הדת", listOf("דת", "השקפה דתית"), NEVER),
     CAPITAL("capital", "עיר הבירה", listOf("עיר בירה", "בירה", "בירת המחוז"), "בירתה?|בירתו|הבירה"),
     POPULATION("population", "מספר התושבים", listOf("אוכלוסייה", "‑ בעיר", "- בעיר"), "תושבים|נפש|אוכלוסייתה?"),
     LANGUAGE("language", "השפה הרשמית", listOf("שפה רשמית", "שפות רשמיות"), "השפה הרשמית|השפות הרשמיות"),
@@ -43,7 +46,7 @@ enum class Fact(
         "founded",
         "תאריך הייסוד",
         listOf("תאריך ייסוד", "תאריך הקמה", "ייסוד", "הקמה"),
-        "נוסדה?|הוקמה?|קמה|ייסודה|הקמתה",
+        "נוסדה?|הוקמה?|קמה|ייסודה|הקמתה|עצמאותה|בעצמאות",
     ),
     FOUNDERS("founders", "המייסדים", listOf("מייסדים", "מייסד", "מייסדת"), "ייסדו?|ייסדה|מייסדיה?|מייסדיו"),
     AUTHOR(
@@ -153,7 +156,11 @@ enum class Fact(
 
         POPULATION, AREA, HEIGHT, LENGTH, DEPTH, WIDTH -> row(article)?.replace(RANK, "")?.replace(TWICE, "$1")?.trim()
 
-        FOUNDED, HAPPENED -> row(article)?.takeIf { it.any(Char::isDigit) }
+        HAPPENED -> row(article)?.takeIf { it.any(Char::isDigit) }
+
+        // A state also has "הקמה: עצמאות מהממלכה המאוחדת", and the date in a row of that name.
+        FOUNDED -> (rows.map { article.facts[it] } + article.facts.filterKeys { it.startsWith("עצמאות ") }.values)
+            .firstOrNull { it != null && it.any(Char::isDigit) }
 
         // The box says what the role is called, and in a row of that name who has it: "ראש המדינה: מלך ספרד", and then
         // "מלך ספרד: פליפה השישי".
