@@ -218,9 +218,8 @@ class AutomationManager(
             // Turned off while it ran, and not by its own last run: the rest does not come either.
             val stopped = state.enabled && !recorded.enabled
             if (!stopped) run.later?.let { keepLater(it, id, saved.name ?: saved.title) }
-            // Whoever asked not to hear of every run still hears of one that failed. A run that only left a screen
-            // waiting for a tap has its notification already.
-            val told = run.outcome != FireOutcome.RAN || (saved.notifyAfterRun && !run.onlyWaits())
+            // Whoever asked not to hear of every run still hears of one that failed.
+            val told = run.outcome != FireOutcome.RAN || (saved.notifyAfterRun && !run.onlyNotified())
             if (told && run.outcome in NOTIFIED) notifier.ran(recorded, run)
         }
         return run
@@ -271,7 +270,7 @@ class AutomationManager(
         } else {
             repository.recordRun(run.entry())
             if (saved.onEnd == SavedAutomation.END_RESTORE) keepRestores(saved.id, kept.later.trigger.orEmpty(), run)
-            val told = run.outcome != FireOutcome.RAN || (saved.notifyAfterRun && !run.onlyWaits())
+            val told = run.outcome != FireOutcome.RAN || (saved.notifyAfterRun && !run.onlyNotified())
             if (told) notifier.ran(saved, run)
         }
         // As in [fire]: turned off while these ran.
@@ -518,8 +517,15 @@ class AutomationManager(
             null
         }
 
-        private fun AutomationRun.onlyWaits(): Boolean =
-            steps.filter { it.status == StepStatus.OK }.let { ran -> ran.isNotEmpty() && ran.all { it.waiting } }
+        /**
+         * Whether all that a run did is a notification of its own: a screen that waits for a tap, or the text that it was
+         * asked to show. Another one, that says it was shown, would only repeat it.
+         */
+        private fun AutomationRun.onlyNotified(): Boolean = steps.filter { it.status == StepStatus.OK }
+            .let { ran -> ran.isNotEmpty() && ran.all { it.waiting || it.call == NOTIFY } }
+
+        /** The step that shows a notification with a text ([io.github.efrul.ozersheli.executors.NotifyShow]). */
+        private const val NOTIFY = "notify.show"
 
         private fun Plan.automation(saved: SavedAutomation) =
             Automation(saved.id, this, saved.enabled, saved.runs, saved.lastRunAt?.let(Instant::ofEpochMilli))
