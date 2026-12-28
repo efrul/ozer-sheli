@@ -94,6 +94,9 @@ tools:
         # Without the hour: it is asked for ("לאיזו שעה?").
         - "~set [לי|לנו] <alarm_word>"
         - "<alarm_word> [ל|ב]{time}"
+        # An alert at an hour, and nothing about what, is an alarm: "כוונו התראה לשש וחצי".
+        - "(~set|~add) [לי|לנו] [את] (התראה|ההתראה) [שלי|חדשה] [ל|ב|לשעה]{time} [מחר]"
+        - "(~set|~add) [לי|לנו] התראה (מחר|למחר) [ב|ל]{time}"
         - "<alarm_word> [מחר] [ב]{time}"
         - "~do [לי|לנו] <alarm_word> (ל|ב){time}"
         - "[<have_to>] (לקום|שאקום|שנקום) [מחר] [ב]{time}"
@@ -143,6 +146,12 @@ tools:
         params: { time: "05:58" }
       - text: "עיתון מעורר לשש וחצי"
         params: { time: "06:30" }
+      - text: "כוונו התראה לשש וחצי בבוקר"
+        params: { time: "06:30" }
+      - text: "תוסיפו התראה לשש ועשרים מחר"
+        params: { time: "06:20" }
+      - text: "תשימי לי התראה למחר בשבע"
+        params: { time: "07:00" }
       - text: "תעירו אותי בעוד ישר דקות"
         now: "2026-12-16T13:00"
         params: { time: "13:10" }
@@ -155,6 +164,8 @@ tools:
       - "לא צריך להעיר אותי מחר בשש"
       - "שעון מעורר לשבע בימים ראשון עד חמישי"
       - "תעירו אותי כל יום בשבע"
+      - "מה ההתראות שלי"
+      - "תשימו התראה מחר בשבע לקנות חלב"
 
   - id: alarm.set_days
     kind: action

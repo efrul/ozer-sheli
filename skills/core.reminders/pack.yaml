@@ -150,6 +150,9 @@ tools:
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [ל]{when} [על] [ש]{text}"
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [על] [ש]{text} {when}"
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [חדשה] [על] [ש]{text}"
+        # An alert is a reminder when it says about what. With nothing but an hour it is an alarm (alarm.set).
+        - "(~set|~create|~add|~do) [לי|לנו] התראה [חדשה] [ל]{when} [על|לגבי] [ש]{text}"
+        - "(~set|~create|~add|~do) [לי|לנו] התראה [חדשה] [על|לגבי] [ש]{text} {when}"
         - "{when} ~remind [לי|לנו|אותי|אותנו] [ש]{text}"
         - "<dont_forget!> {when} [ש]{text}"
         - "<dont_forget!> [ש]{text} {when}"
@@ -256,6 +259,12 @@ tools:
         now: "2026-12-16T10:00"
         params: { text: "לקרוא שמע" }
       - "תזכירו"
+      - text: "תשימו התראה מחר בשבע לקנות חלב"
+        now: "2026-12-16T10:00"
+        params: { text: "לקנות חלב", when: "2026-12-17T07:00" }
+      - text: "תגדירו לי התראה להתקשר לשיפוצניק מחר בעשר"
+        now: "2026-12-16T10:00"
+        params: { text: "להתקשר לשיפוצניק", when: "2026-12-17T10:00" }
       # Two times: the first is when, and the other is of what to do.
       - text: "תזכיר לי מחר להכין שיעורים ליום חמישי"
         now: "2026-12-14T10:00"
@@ -294,6 +303,7 @@ tools:
       - "תגידו לי מה השעה"
       - "תרשום פתק לקנות חלב"
       - "תעיר אותי מחר בשש"
+      - "כוונו התראה לשש וחצי בבוקר"
       - "מה התזכורות שלי"
       - "תכוון טיימר לעשר דקות"
       - "תזכיר לי כל יום ראשון בשמונה לשים את הפח"
