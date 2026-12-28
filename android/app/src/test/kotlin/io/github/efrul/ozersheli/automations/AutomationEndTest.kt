@@ -97,7 +97,7 @@ class AutomationEndTest {
 
     @Test
     fun `what is asked for a while goes back when the time is over, also after the process was killed`() = runTest {
-        val done = app.engine.handle(Request("תדליק את הפנס לעשרים דקות", now = now)) as Response.Done
+        val done = app.engine.handle(Request(FOR_A_WHILE, now = now)) as Response.Done
         assertTrue(done.say, done.say.endsWith("בעוד 20 דקות הכול יחזור למה שהיה."))
         assertTrue(torchOn)
         val (id, at) = alarms.set.entries.single()
@@ -109,7 +109,7 @@ class AutomationEndTest {
         assertFalse("the torch is back off", torchOn)
 
         // "ביטול" puts it back at once, and nothing waits.
-        app.engine.handle(Request("תדליק את הפנס לעשרים דקות", now = now))
+        app.engine.handle(Request(FOR_A_WHILE, now = now))
         app.engine.undo()
         assertFalse(torchOn)
         assertTrue(alarms.set.toString(), alarms.set.keys.none { it != id })
@@ -325,5 +325,10 @@ class AutomationEndTest {
 
     private object NoLauncher : IntentLauncher {
         override suspend fun launch(intent: ResolvedIntent): LaunchResult = LaunchResult.Launched
+    }
+
+    private companion object {
+        /** By its steps: "לעשרים דקות" alone is a tool of its own (`setting.hold`). */
+        const val FOR_A_WHILE = "תדליק את הפנס ואחרי עשרים דקות תחזיר למה שהיה"
     }
 }
