@@ -182,8 +182,6 @@ tools:
         - "(~call|~dial|שיחה|חיוג)"
         - "call [ל]{contact}"
     examples:
-      - "call לסבתא"
-      - "תנו לי לדבר עם יעל"
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
       - text: "תתקשר לסבא שוב"
@@ -201,6 +199,10 @@ tools:
       - "בבקשה תתקשר ליוסי"
       - "חייג לאחי"
       - "אפשר להתקשר לאמא"
+      - text: "call לסבתא"
+        params: { contact: "סבתא" }
+      - text: "תנו לי לדבר עם יעל"
+        params: { contact: "יעל" }
       - text: "אני רוצה לדבר עם אמא"
         params: { contact: "אמא" }
       - text: "תעשי טלפון לדני"
