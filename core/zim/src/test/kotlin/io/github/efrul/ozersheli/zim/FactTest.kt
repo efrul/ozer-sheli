@@ -91,6 +91,12 @@ class FactTest {
         val land = article("היא מדינה באפריקה, לחוף הים.")
         assertEquals("היא מדינה באפריקה, לחוף הים.", Fact.CONTINENT.said(land))
         assertEquals(null, Fact.ANTHEM.said(land))
+        val state = article("מדינה.", "הקמה" to "עצמאות מהאימפריה", "עצמאות מהאימפריה" to "25 במאי 1946")
+        assertEquals("25 במאי 1946", Fact.FOUNDED.said(state))
+        val declared = article("המדינה הוקמה בלב הים. היא הכריזה על עצמאותה ב-14 במאי 1948.")
+        assertEquals("היא הכריזה על עצמאותה ב-14 במאי 1948.", Fact.FOUNDED.said(declared))
+        val lived = article("משורר.", "לידה" to "3 במרץ 1850, צפת", "פטירה" to "7 ביוני 1920, יפו")
+        assertEquals("3 במרץ 1850 – 7 ביוני 1920", Fact.LIVED.said(lived))
         assertEquals("דוד", Fact.FATHER.said(article("מלך.", "אב" to "דוד", "אם" to "בת שבע")))
     }
 
