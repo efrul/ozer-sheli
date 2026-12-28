@@ -31,6 +31,7 @@ lexicon:
       # Marked with "!" below: "תסיימו את הטיימר" ends no call, and "תענו לשיחה" is not "אל תענו".
       the_call: "(שיחה|השיחה|שיחת הטלפון|השיחה הזאת|השיחה הנוכחית|השיחה הנכנסת|שיחה הנכנסת)"
       hang_up: "~disconnect"
+      all_numbers: "(המספרים|הטלפונים)"
       the_numbers: "(המספרים|מספרי הטלפון|מספרי טלפון|הטלפונים)"
       dont_answer: "אל (תענה|תעני|תענו)"
       a_phone: "(טלפון|טלפון שמצלצל)"
@@ -901,9 +902,12 @@ tools:
       request: { he: "{item.request}" }
     sentences:
       he:
-        - "[מה|מהם|אילו|איזה] [את] כל <the_numbers> (של|אצל) {contact}"
-        - "(~show|~find|~give|~search|~read) [לי|לנו] [את] [כל] <the_numbers> (של|אצל) {contact}"
-        - "(מה|מהם) <the_numbers> (של|אצל) {contact}"
+        - "[מה|מהם|אילו|איזה] [את] כל <the_numbers!> (של|אצל) {contact}"
+        - "(~show|~find|~give|~search|~read) [לי|לנו] [את] כל <the_numbers> (של|אצל) {contact}"
+        # Not "מספרי הטלפון" here: it is one letter from "מספר הטלפון", which contacts.number answers.
+        - "(~show|~find|~give|~search|~read) [לי|לנו] [את] <all_numbers!> (של|אצל) {contact}"
+        - "מה <all_numbers!> (של|אצל) {contact}"
+        - "מהם <the_numbers!> (של|אצל) {contact}"
         - "(אילו|איזה) (מספרים|מספרי טלפון|טלפונים) (יש|יש לי) (ל|של ){contact}"
         - "כל (אנשי הקשר|הקשרים) (בשם|שקוראים להם) {contact}"
         - "(~show|~find) [לי|לנו] [את] [כל] (אנשי הקשר|הקשרים) (בשם|שקוראים להם) {contact}"
