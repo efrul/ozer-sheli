@@ -111,6 +111,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
             graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
         }),
         EventsAdd(graph.events, { graph.settings.calendar.first() }, zone, changed = graph.eventAlerts::reschedule),
+        EventsChange(graph.events, zone, changed = graph.eventAlerts::reschedule),
         CallLogLast(CallLogReader(context, zone)),
         CallLogFind(CallLogReader(context, zone)),
         SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label) },

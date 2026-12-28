@@ -1246,9 +1246,40 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "events.change",
+            "ביטול או העברה של אירוע ביומן",
+            mapOf(
+                "do" to p(ParamType.TEXT, true),
+                "text" to p(ParamType.TEXT),
+                "day" to p(ParamType.DATE),
+                "at" to p(ParamType.TIME),
+                "date" to p(ParamType.DATE),
+                "time" to p(ParamType.TIME),
+                "by" to p(ParamType.DURATION),
+            ),
+            r(
+                "id" to ValueType.TEXT,
+                "title" to ValueType.TEXT,
+                "date" to ValueType.DATE,
+                "time" to ValueType.TIME,
+                "when" to ValueType.TEXT,
+            ),
+            undoable = true,
+            description =
+            "Cancels an event of the assistant's own calendar (do: delete) or moves it (do: move) to date " +
+                "and time, or later by a duration. It is the next one whose name is text, or the only one of its day " +
+                "and hour (at). An event that repeats, and one of the phone's calendars, are not changed.",
+            since = "0.5",
+        ),
+        spec(
             "calendar.events",
             "אירועים ביומן",
-            mapOf("date" to p(ParamType.DATE), "range" to p(ParamType.TEXT), "text" to p(ParamType.TEXT)),
+            mapOf(
+                "date" to p(ParamType.DATE),
+                "range" to p(ParamType.TEXT),
+                "time" to p(ParamType.TIME),
+                "text" to p(ParamType.TEXT),
+            ),
             r(
                 "count" to ValueType.INTEGER,
                 "reminders" to ValueType.INTEGER,
@@ -1263,7 +1294,8 @@ object BuiltinCatalog {
             "What there is on one day (today by default), all-day things first: the events of the assistant's own " +
                 "calendar, those of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the " +
                 "settings), and since 0.5 the reminders. range: week is the seven days from it, two_days it and the " +
-                "day after it, next the first event after now, and birthdays the next five in the coming year. " +
+                "day after it, next the first event after now, birthdays the next five in the coming year, and " +
+                "free when the day is free, or whether it is at time. " +
                 "text instead looks for an event or a reminder by its name: the next one in the coming year, or else " +
                 "the last one of the past year.",
             since = "0.3",
