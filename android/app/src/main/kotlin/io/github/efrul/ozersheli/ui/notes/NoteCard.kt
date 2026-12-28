@@ -115,7 +115,7 @@ fun NoteCard(
 
                     more > 0 -> MoreRows(more, end)
 
-                    // Nothing is left to do here, and still the card does not show all that there is.
+                    // All that is open is here, and still this is not all that there is in the list.
                     checked > 0 -> Text(
                         pluralStringResource(R.plurals.note_more_checked, checked, checked),
                         end,

@@ -254,6 +254,9 @@ private val MAY_BE_CUT = setOf(
     "להתקשר לאמא",
     "קומה 2, ליד המעלית",
     "טיול בנחל עמוד, פיקניק בפארק הירקון, לבקר את דודה רינה",
+    "רעיונות לסוף השבוע",
+    // A list in the widget of the notes.
+    "• חלב 3%\n• לחם אחיד פרוס\n• עגבניות\n• גבינה לבנה\n✓ ביצים L",
 )
 
 /** The data the screens show: one morning in December, in Israel. */
