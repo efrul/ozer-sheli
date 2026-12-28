@@ -2,7 +2,6 @@
 <!-- Hebrew is the default locale (ADR-0011): gender-neutral, plural address. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="iw">
     <!-- The app's mark in the command bar (the first letter of "עוזר"). -->
-    <string name="widget_mark" translatable="false">ע</string>
 
     <string name="widget_command_bar_label">סרגל פקודה</string>
     <string name="widget_command_bar_description">הקשה פותחת את העוזר, והמיקרופון מתחיל להאזין מיד.</string>

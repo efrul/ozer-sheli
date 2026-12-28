@@ -26,6 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -94,6 +95,30 @@ class DictationShortcutsTest {
         // One that has no icon gets none.
         DictationShortcuts.rename(app, note)
         assertEquals(1, shortcuts.pinnedShortcuts.size)
+    }
+
+    @Test
+    fun `the icons follow what is deleted and renamed elsewhere, as by voice`() {
+        val list = runBlocking { graph.lists.findOrCreate("קניות").first }
+        val note = runBlocking { graph.notes.create("רעיונות", "") }
+        val ofNote = DictationPlace(DictationPlace.Kind.NOTE, note.id, "רעיונות")
+        DictationShortcuts.pin(app, DictationPlace.of(list))
+        DictationShortcuts.pin(app, ofNote)
+        // The simulated phone says of none that it is disabled, but does not pin it again; and it does not find one that
+        // was renamed among the pinned, so that this comes last.
+        fun isGone() = !DictationShortcuts.pin(app, ofNote)
+        fun names() = shortcuts.pinnedShortcuts.map { it.shortLabel }
+        val following = graph.appScope.launch { graph.followDictationPlaces() }
+        fun until(what: () -> Boolean) = compose.waitUntil(10_000) { what() }
+        // Put away is not gone.
+        runBlocking { graph.notes.archive(listOf(note.id)) }
+        Thread.sleep(300)
+        assertFalse(isGone())
+        runBlocking { graph.notes.throwOut(listOf(note.id)) }
+        until(::isGone)
+        runBlocking { graph.lists.renameList(list.id, "מכולת") }
+        until { "מכולת" in names() }
+        following.cancel()
     }
 
     private fun open(route: Any) = compose.setThemed {
