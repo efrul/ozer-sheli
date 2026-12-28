@@ -265,7 +265,7 @@ class WhichContactTest {
     }
 
     @Test
-    fun `אבא is nobody called Avi, and who says אבי may mean their father`() = runTest {
+    fun `Dad is nobody called Avi, and who says Avi may mean their father`() = runTest {
         val others = listOf(
             ContactPhone(1, "אבי לוי", "0521112222", primary = false),
             ContactPhone(2, "אמיר כהן", "0533334444", primary = false),
@@ -297,9 +297,8 @@ class WhichContactTest {
             ContactPhone(1, "דני כהן", "0521112222", primary = false),
             ContactPhone(5, "דני כהן", "+972-52-111-2222", primary = false),
         )
-        suspend fun ask(contacts: List<ContactPhone>) =
-            ContactsFind(ContactsDirectory(Contacts(contacts), Memory()))
-                .invoke(mapOf("query" to "דני כהן"), BuiltinContext(now)).data
+        suspend fun ask(contacts: List<ContactPhone>) = ContactsFind(ContactsDirectory(Contacts(contacts), Memory()))
+            .invoke(mapOf("query" to "דני כהן"), BuiltinContext(now)).data
 
         val one = ask(twice)
         assertEquals(false, one["ambiguous"])

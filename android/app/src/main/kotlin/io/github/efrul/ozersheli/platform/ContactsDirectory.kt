@@ -156,7 +156,9 @@ class ContactsDirectory private constructor(
         val best = matches.firstOrNull() ?: return emptyList()
         val meant = when {
             all -> matches.filter { it.score >= minOf(IN_NAME, best.score - CLOSE) }
+
             ambiguous(matches) -> matches.filter { it.score >= best.score - CLOSE }
+
             // One who is saved twice with one number may have others in either.
             else -> matches.filter {
                 it.phone.international == best.phone.international && it.score >= best.score - CLOSE

@@ -85,7 +85,7 @@ class CallLogFindTest {
     }
 
     @Test
-    fun `the calls with אבא are not those with somebody called Avi`() = runTest {
+    fun `the calls with Dad are not those with somebody called Avi`() = runTest {
         val avi = CallEntry("אבי לוי", "0541112222", CallKind.INCOMING, now.minusHours(1), 60)
         assertEquals(false, run("contact" to "אבא", history = FakeHistory(true, listOf(avi))).data["found"])
     }
