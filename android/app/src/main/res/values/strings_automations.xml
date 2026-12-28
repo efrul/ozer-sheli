@@ -247,6 +247,7 @@
     <string name="pick_disconnect">מתנתקים</string>
     <string name="pick_battery">סוללה</string>
     <string name="pick_battery_to">יורדת ל-%1$d%%</string>
+    <string name="pick_battery_up">עולה ל-%1$d%%</string>
     <string name="pick_battery_full">מלאה</string>
     <string name="pick_charger">מטען</string>
     <string name="pick_hours">בין שעות</string>
@@ -355,8 +356,8 @@
     <string name="pick_purim">פורים</string>
     <string name="pick_omer">ספירת העומר</string>
     <string name="pick_charging">בטעינה</string>
-    <string name="pick_battery_low">סוללה נמוכה</string>
     <string name="pick_battery_under">פחות מ-%1$d%%</string>
+    <string name="pick_battery_over">יותר מ-%1$d%%</string>
     <string name="pick_in_car">ברכב</string>
     <string name="pick_ringer">צלצול</string>
     <string name="pick_silent">שקט</string>

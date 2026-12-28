@@ -41,8 +41,8 @@ class ConditionsTest {
         suspend fun hours(end: Pair<String, String>, now: String) =
             ConditionTimeBetween().invoke(mapOf(end), at("2026-12-16T$now")).data
 
-        assertEquals("אחרי 20:00", hours("from" to "20:00", "21:00")["text"])
-        assertEquals("לפני 07:00", hours("to" to "07:00", "06:30")["text"])
+        assertEquals("בין 20:00 ל-06:00", hours("from" to "20:00", "21:00")["text"])
+        assertEquals("בין 00:00 ל-07:00", hours("to" to "07:00", "06:30")["text"])
         // The evening goes on until the morning, and the morning until midnight.
         assertEquals(true, hours("from" to "20:00", "02:00")["value"])
         assertEquals(false, hours("from" to "20:00", "07:00")["value"])

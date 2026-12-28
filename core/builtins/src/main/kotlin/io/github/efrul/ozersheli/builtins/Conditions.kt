@@ -21,7 +21,7 @@ import java.time.LocalTime
 /**
  * `condition.time.between { from, to, period }`: whether it is now from `from` until `to` (`to` itself is out). A range
  * that crosses midnight (22:00 to 06:00) holds at night; `from` equal to `to` holds all day. One of them alone takes the
- * other end from the day ([ends]): "אחרי שמונה בערב", "לפני שבע בבוקר". `period` names a part of the day instead
+ * other end from the day ([ends]): "אחרי שמונה בערב", "לפני שבע בבוקר", and the text says both. `period` names a part of the day instead
  * ([PERIODS]: `morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00); `from` or `to`
  * given with it replace that end.
  */
@@ -33,9 +33,7 @@ class ConditionTimeBetween : Builtin {
             PERIODS[it] ?: throw ArgumentException("unknown period '$it' (${PERIODS.keys.joinToString(", ")})")
         }
         fun end(name: String) = if (Args.text(args, name) == null) null else TriggerArgs.time(args, name)
-        val after = end("from")
-        val before = end("to")
-        val (from, to) = ends(after ?: period?.from, before ?: period?.to)
+        val (from, to) = ends(end("from") ?: period?.from, end("to") ?: period?.to)
             ?: throw ArgumentException("'from' is missing")
         val now = context.now.toLocalTime()
         val value = when {
@@ -45,8 +43,6 @@ class ConditionTimeBetween : Builtin {
         }
         val text = when {
             period != null && period.from == from && period.to == to -> period.text
-            period == null && before == null -> "אחרי ${Values.hm(from)}"
-            period == null && after == null -> "לפני ${Values.hm(to)}"
             else -> "בין ${Values.hm(from)} ל-${Values.hm(to)}"
         }
         BuiltinResult(data = mapOf("value" to value, "text" to text))

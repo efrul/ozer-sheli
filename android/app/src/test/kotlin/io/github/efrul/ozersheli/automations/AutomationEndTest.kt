@@ -19,6 +19,7 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.FireOutcome
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.engine.LaunchResult
+import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.ResolvedIntent
@@ -196,6 +197,13 @@ class AutomationEndTest {
         assertTrue(app.repository.restores(saved.id).isEmpty())
         assertNull(app.manager.fire(saved.id, event = disconnected))
         assertTrue(torchOn)
+    }
+
+    @Test
+    fun `all of Shabbat puts back what it changed, and an hour before it does not`() {
+        fun end(tool: String) = AutomationManager.byDefault(PlanCall(tool)).onEnd
+        assertEquals(SavedAutomation.END_RESTORE, end("trigger.shabbat.during"))
+        assertEquals(SavedAutomation.END_KEEP, end("trigger.shabbat.before"))
     }
 
     @Test

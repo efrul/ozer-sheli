@@ -114,6 +114,8 @@ class DeviceConditionsTest {
         phone.battery = Read.Value(Battery(100, charging = true))
         assertEquals(true, check("condition.charging").value())
         assertEquals(false, check("condition.battery.below", "percent" to 99).value())
+        assertEquals(true, check("condition.battery.above", "percent" to 80).value())
+        assertEquals("כשהסוללה מעל 50%", check("condition.battery.above").data["text"])
     }
 
     @Test
@@ -204,6 +206,7 @@ class DeviceConditionsTest {
         assertEquals(
             setOf(
                 "condition.battery.below",
+                "condition.battery.above",
                 "condition.charging",
                 "condition.headphones",
                 "condition.bluetooth",
@@ -215,11 +218,12 @@ class DeviceConditionsTest {
             DeviceConditions.ids,
         )
         val pure = PureBuiltins.all().map { it.id }.toSet()
+        val since5 = setOf("condition.phone", "condition.internet", "condition.battery.above")
         for (id in DeviceConditions.ids) {
             val spec = PureBuiltins.catalog.getValue(id)
             assertFalse(spec.pure, id)
             assertFalse(id in pure, id)
-            assertEquals(if (id in setOf("condition.phone", "condition.internet")) "0.5" else "0.4", spec.since, id)
+            assertEquals(if (id in since5) "0.5" else "0.4", spec.since, id)
         }
         assertEquals(
             setOf("android.permission.BLUETOOTH_CONNECT"),

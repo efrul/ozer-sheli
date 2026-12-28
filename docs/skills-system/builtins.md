@@ -384,7 +384,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 
 טריגר של זמן עונה כמו שאילתה: מתי הוא מופעל בפעם הבאה. האפליקציה מחמשת שם alarm מדויק
 (`AlarmManager.setExactAndAllowWhileIdle`), ושואלת שוב אחרי שהוא מופעל, אחרי אתחול ואחרי שינוי של השעון או של אזור הזמן.
-טריגר של המכשיר עונה במקום זמן למה להאזין: `watch` (`battery_low`, `power`, `headphones`, `bluetooth`, `wifi`), הארגומנטים
+טריגר של המכשיר עונה במקום זמן למה להאזין: `watch` (`battery_low`, `battery_high`, `power`, `headphones`, `bluetooth`, `wifi`), הארגומנטים
 שלו אחרי קריאה, שהאפליקציה משווה אליהם כל אירוע, `text`, ו-`permissions` כשהאפליקציה צריכה הרשאה כדי לראות את האירוע.
 טריגר שיש לו סוף עונה גם `end`: התשובה של הסוף, עם `state` ו-`text` משלו ("כשמנתקים אוזניות"), שהאפליקציה משווה אליה
 אירועים באותה דרך. יש סוף לחיבור לטעינה, לאוזניות, לבלוטות' ולוויפי (`state: connected`), ולהגעה למקום (הסוף הוא יציאה
@@ -407,6 +407,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.alarm` | `before` (משך, רשות) | כמו `trigger.time.at`, לשעון המעורר הקרוב של הטלפון (`getNextAlarmClock`, מכל אפליקציה), וגם `repeats` ו-`follows: alarm`: האפליקציה שואלת שוב כשהשעון הקרוב משתנה. כשאין שעון, `watch: alarm.next` במקום `at` | 0.5 |
 | `trigger.minyan` | `prayer`, `shul` (בלי שניהם: כל תפילה ששמורה), `before` (משך; בלי: בזמן התפילה), `days` (חג נחשב שבת, וערב חג יום שישי) | כמו `trigger.time.at` (`text`: "רבע שעה לפני מנחה באוהל משה"), ועוד השדות של [`minyanim.next`](#מניינים). הזמן הבא מחושב מהתפילות ששמורות, ושינוי בהן מחשב אותו מחדש. נכשל כשאין תפילה כזאת | 0.5 |
 | `trigger.battery.below` | `percent` (1–99; בלי: 15, כמו האזהרה של אנדרואיד) | `watch: battery_low`, `percent`, `text` ("כשהסוללה יורדת ל-20%"). מופעל כשהסוללה יורדת ל-`percent` או פחות, פעם אחת בכל ירידה: הרמה צריכה לעלות מעליו לפני שהוא מופעל שוב | 0.4 |
+| `trigger.battery.above` | `percent` (1–99; בלי: 80), `reaches` ("מגיעה ל-": מתחת ל-50 היא סוללה שיורדת, כמו `trigger.battery.below`) | `watch: battery_high`, `percent`, `text` ("כשהסוללה עולה ל-80%"). פעם אחת בכל עלייה | 0.5 |
 | `trigger.charging` | `state`: `connected` (בלי: חיבור לטעינה), `disconnected`, או `full` (הסוללה התמלאה בזמן טעינה) | `watch: power`, `state`, `text` ("כשמחברים את הטלפון לטעינה", "כשהסוללה מתמלאת") | 0.4 |
 | `trigger.headphones` | `state`: `connected` (בלי) או `disconnected` | `watch: headphones`, `state`, `text` ("כשמחברים אוזניות"). אוזניות חוטיות, USB או בלוטות', אבל לא רכב או רמקול בבלוטות' (ראו "אוזניות" למטה) | 0.4 |
 | `trigger.bluetooth` | `state`, `kind` (`car`, `speaker`, `watch`, `headphones`, לפי הסוג שהמכשיר מדווח), `device` (חלק משם המכשיר; גובר על `kind`) | `watch: bluetooth`, `state`, `kind`, `device`, `text` ("כשהטלפון מתחבר לרכב בבלוטות'"), `permissions`: `BLUETOOTH_CONNECT`, שאנדרואיד 12 ומעלה דורש כדי לראות חיבורי בלוטות' | 0.4 |
@@ -421,7 +422,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.installs` | `state`: `installed` (ברירת מחדל) או `removed` | `watch: installs`, `state`, `text` ("כשמותקנת אפליקציה"). עדכון לא נחשב | 0.5 |
 | `steps.wait` | `duration`: משנייה עד יום, או `until`: תאריך ושעה, עד שבוע מעכשיו. הצעדים שאחריו באים רק אז: עד 10 שניות במקום, ויותר מזה האפליקציה שומרת אותם ([ADR-0027](../adr/0027-waiting-between-steps.md)). בתוך `run.steps` של כלי מותר רק עד 10 שניות, ונכשל כשאין אחריו צעד | `seconds`, `long` (האם נשמר להמשך), `text` ("ההמשך בעוד 5 דקות.", "ההמשך ב-06:00.", ולפני `steps.restore` "בעוד 5 דקות הכול יחזור למה שהיה."; ריק בהמתנה קצרה) | 0.5 |
 | `steps.restore` | – | `text` ("החזרתי למה שהיה."). מחזיר את מה שהצעדים שלפניו באותה תוכנית שינו, גם אחרי המתנה ארוכה: רק יכולות שאפשר להחזיר אותן (`restorable`: צלצול, נא לא להפריע, עוצמה, בהירות, סיבוב, פנס). מה ששונה ביד בינתיים לא חוזר. נכשל כשאין מה להחזיר | 0.5 |
-| `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00). מ-0.6 גם רק אחד מהם: `from` משעה בערב או בלילה הוא עד 06:00, ומשעה אחרת עד חצות. `to` של שעה בבוקר הוא מחצות, ושל שעה אחרת מ-06:00 | `value`, `text` ("בין 22:00 ל-06:00", "אחרי 20:00", "לפני 07:00", "בלילה") | 0.4 |
+| `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00). מ-0.6 גם רק אחד מהם: `from` משעה בערב או בלילה הוא עד 06:00, ומשעה אחרת עד חצות. `to` של שעה בבוקר הוא מחצות, ושל שעה אחרת מ-06:00 | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |
 | `condition.monthday` | `day` (1–31), `to` (עד איזה יום, כולל; גם מעל סוף החודש), או `period` במקומם (`start` 1–10, `middle` 11–20, `end` מ-21, `last` היום האחרון) | `value`, `text` ("ב-10 לחודש", "בין ה-25 ל-5 לחודש", "בסוף החודש") | 0.5 |
 | `condition.is_shabbat` | `city` | `value`, `text` ("בשבת או בחג"); בשבת או בחג גם `until` (סוף השבת, בשעון של המכשיר) ו-`name` ("צאת השבת", "צאת החג") | 0.4 |
@@ -440,6 +441,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
 | `condition.battery.below` | `percent` (1–99; בלי: 15) | `value` (הסוללה ב-`percent` או פחות), `level` (הרמה שנקראה), `text` ("כשהסוללה ב-20% או פחות") | 0.4 |
+| `condition.battery.above` | `percent` (1–99; בלי: 50) | `value` (הסוללה מעל `percent`), `level`, `text` ("כשהסוללה מעל 50%") | 0.5 |
 | `condition.charging` | – | `value` (הטלפון מחובר לחשמל, בטעינה או מלא), `text` ("בזמן טעינה") | 0.4 |
 | `condition.headphones` | – | `value` (אוזניות מחוברות: חוטיות, USB או בלוטות'), `text` ("כשאוזניות מחוברות") | 0.4 |
 | `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (חלק משם המכשיר; גובר על `kind`) | `value` (מכשיר כזה מחובר; בלי שניהם, כל מכשיר), `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions`: `BLUETOOTH_CONNECT` | 0.4 |

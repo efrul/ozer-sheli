@@ -300,3 +300,17 @@ tests:
     plan: { kind: automation, trigger: trigger.battery.below, steps: [alarm.wake] }
   - text: "כשסבתא מתקשרת ולא עניתי תשלח לה הודעה שאחזור עוד מעט"
     plan: { kind: automation, trigger: trigger.call.over, steps: [sms.compose] }
+
+  # Shabbat by its name: all of it, before it and after it.
+  - text: "כל שבת תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.shabbat.during, steps: [ringer.set] }
+  - text: "תשתיקי את הטלפון בשבת"
+    plan: { kind: automation, trigger: trigger.shabbat.during, steps: [ringer.set] }
+  - text: "כל יום שישי שעתיים לפני שבת תזכיר לי לשים פלטה"
+    plan: { kind: automation, trigger: trigger.shabbat.before, steps: [reminders.create] }
+  - text: "שעה אחרי שבת תדליק את הוויפי"
+    plan: { kind: automation, trigger: trigger.shabbat.after, steps: [setting.switch] }
+  - text: "אחרי שבת תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.shabbat.after, steps: [torch.set] }
+  - text: "אם זה אחרי עשר בלילה תשתיק את הטלפון"
+    plan: { kind: immediate, conditions: [condition.time.between], steps: [ringer.set] }
