@@ -209,6 +209,8 @@ internal class CompoundRecognizer(
         val normalized = HebrewNormalizer.normalize(text)
         val tokens = Tokenizer.tokenize(normalized)
         val at = Ending.putBack(tokens) ?: return null
+        // "ובעוד שעה תחזיר" is a wait and then to put back, and the hour is not when to start.
+        if ((1 until at).any { waitAt(tokens, it, afterTrigger = true)?.next?.token == at }) return null
         val rest = normalized.originalSpan(tokens[0].start, tokens[at - 1].end)
         return recognize(rest, context, single(rest))?.takeIf { it.trigger != null }?.copy(putBack = true)
     }
@@ -1476,6 +1478,7 @@ internal class CompoundRecognizer(
 
         /** What words that were left out cost a reading, at the least. */
         const val LEFT_OUT = 0.005
+
         /** The tool that puts back what the steps before it changed. */
         const val RESTORE_TOOL = "steps.restore"
         val WAITS: Set<String> = setOf(

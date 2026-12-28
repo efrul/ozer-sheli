@@ -144,4 +144,28 @@ class PacksDialogTest {
         )
         assertEquals(1, read("תזכיר לי מחר לקנות חלב ולהתקשר לאמא בתשע").size)
     }
+
+    @Test
+    fun `what ends by itself is put back once, and nothing older is undone`() = runTest {
+        var undone = 0
+        val reminders = FakeBuiltin("reminders.create") { BuiltinResult(undo = { undone++ }) }
+        val hold = FakeBuiltin("change.hold")
+        val ringer = FakeBuiltin("ringer.set")
+        val packs = PacksFixture(
+            "core.reminders",
+            "core.assistant",
+            "core.automation",
+            "core.device",
+            restorable = listOf("ringer.set"),
+            builtins = listOf(reminders, hold, ringer),
+        )
+        for (text in listOf("תשתיק את הטלפון לשעה ותחזיר", "תשתיק את הטלפון עד שש ותחזיר")) {
+            assertInstanceOf(Response.Done::class.java, packs.say("תזכיר לי מחר לקנות חלב"))
+            assertInstanceOf(Response.Done::class.java, packs.say(text), text)
+        }
+        assertEquals(2, hold.calls.size)
+        // The step would undo the reminder that came before the request.
+        assertInstanceOf(Response.Failed::class.java, packs.say("תזכיר לי מחר להתקשר לדני ותבטל"))
+        assertEquals(0, undone)
+    }
 }

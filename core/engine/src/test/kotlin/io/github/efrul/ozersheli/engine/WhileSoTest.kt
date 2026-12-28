@@ -11,6 +11,7 @@ class WhileSoTest {
     private val packs = PacksFixture(
         "core.automation",
         "core.automation.device",
+        "core.assistant",
         "core.device",
         "core.messages",
         "core.reminders",
@@ -84,6 +85,19 @@ class WhileSoTest {
         assertDraft("כשאני מגיע לעבודה תשתיק את הטלפון לשעה", "trigger.place.arrive", putBack = false, "quiet.hold")
         val quiet = draft("כשאני מגיע לעבודה תשתיק את הטלפון עד ארבע").steps.single().step
         assertEquals("""{"said":"ארבע"}""", quiet.args.getValue("until").toString(), "each day anew")
+    }
+
+    @Test
+    fun `a while that ends by itself needs no words to put it back`() = runTest {
+        val quiet = "כשאני מגיע לעבודה תשתיק את הטלפון לשעה ותחזיר"
+        assertDraft(quiet, "trigger.place.arrive", putBack = false, "quiet.hold")
+        val steps = arrayOf("ringer.set", "steps.wait", "steps.restore")
+        for (text in listOf(
+            "כשאני מגיע לעבודה תעביר לרטט ובעוד שעה תחזיר",
+            "כשאני מגיע לעבודה תעביר לרטט ואחרי שעה תבטל",
+        )) {
+            assertDraft(text, "trigger.place.arrive", putBack = false, *steps)
+        }
     }
 
     @Test
