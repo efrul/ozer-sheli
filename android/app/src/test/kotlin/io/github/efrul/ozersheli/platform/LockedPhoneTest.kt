@@ -188,7 +188,7 @@ class LockedPhoneTest {
         // received, or it sends something in their name; otherwise into this list.
         val open = setOf(
             "notes.create", "notes.open", "reminders.create", "reminder.notify",
-            "lists.add", "lists.remove", "lists.create", "lists.clear_done", "events.add",
+            "lists.add", "lists.remove", "lists.create", "lists.clear_done", "lists.move", "events.add",
             "assistant.undo", "assistant.repeat", "assistant.help",
             "torch.set", "volume.set", "volume.adjust", "ringer.set", "dnd.set", "brightness.set", "device.toggle",
             "battery.status", "storage.status", "clipboard.write", "settings.open", "media.control", "media.session",
@@ -212,7 +212,7 @@ class LockedPhoneTest {
             "trigger.calendar.event", "trigger.calendar.change", "trigger.nfc", "trigger.app", "trigger.notification",
             "trigger.minyan",
             // The prayers of a synagogue are on its door.
-            "minyanim.next", "minyanim.add", "minyanim.change", "minyanim.remind",
+            "minyanim.next", "minyanim.add", "minyanim.remind",
         )
         val platform = BuiltinCatalog.PLATFORM.map { it.id }.toSet()
         assertEquals("not decided yet", emptySet<String>(), platform - LockedPhone.PRIVATE - open)
