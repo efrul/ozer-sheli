@@ -27,6 +27,7 @@ import io.github.efrul.ozersheli.nlu.slots.RangeOnDay
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.slots.WhenInText
 import io.github.efrul.ozersheli.nlu.slots.WhenWords
+import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
 import io.github.efrul.ozersheli.nlu.template.TemplateCompiler
@@ -213,7 +214,10 @@ class RuleRecognizer @JvmOverloads constructor(
         )
     }
 
-    override fun recognize(text: String, context: RecognitionContext): List<Interpretation> {
+    override fun recognize(text: String, context: RecognitionContext): List<Interpretation> =
+        readings(ZmanTimes.listed(text), context)
+
+    private fun readings(text: String, context: RecognitionContext): List<Interpretation> {
         val readings = recognizeSpan(text, context).map {
             if (people(it, context) !=
                 null
@@ -251,8 +255,10 @@ class RuleRecognizer @JvmOverloads constructor(
             HourByEvent.leaveOut(it, slots[it.toolId].orEmpty(), text, context.now, context.zmanim)
         }.map { AnotherTime.leaveOut(it, slots[it.toolId].orEmpty(), text, context.now) }
 
-    override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? {
-        if (text.isBlank()) return null
+    override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
+        if (text.isBlank()) null else compoundOf(ZmanTimes.listed(text), context)
+
+    private fun compoundOf(text: String, context: RecognitionContext): CompoundInterpretation? {
         compound.withAsking(text) { recognizeCompound(it, context) }?.let { return it }
         // The compound must beat the best request the text is on its own; a trigger or a condition alone is not one.
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
@@ -441,15 +447,15 @@ class RuleRecognizer @JvmOverloads constructor(
         listNames: List<List<String>>,
         names: InstalledApps?,
     ): Boolean = listNames.isNotEmpty() && names != null && m.captures.any { c ->
-            val query = (c.value as? SlotValue.Entity)?.query ?: return@any false
-            val words = query.split(' ')
-            intent.slots[c.name]?.type == SlotType.LIST &&
-                listNames.any { name ->
-                    val both = minOf(name.size, words.size)
-                    name.size != words.size && name.subList(0, both) == words.subList(0, both) &&
-                        (name.size > words.size || names.distance(name) == null)
-                }
-        }
+        val query = (c.value as? SlotValue.Entity)?.query ?: return@any false
+        val words = query.split(' ')
+        intent.slots[c.name]?.type == SlotType.LIST &&
+            listNames.any { name ->
+                val both = minOf(name.size, words.size)
+                name.size != words.size && name.subList(0, both) == words.subList(0, both) &&
+                    (name.size > words.size || names.distance(name) == null)
+            }
+    }
 
     private fun matchContext(lattice: Lattice, context: RecognitionContext) = MatchContext(
         lattice,
