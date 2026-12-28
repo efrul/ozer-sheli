@@ -143,7 +143,7 @@ internal object HeldWhen {
     }
 
     /** "בימי ראשון עד חמישי", "בסופי שבוע", "ביום שישי", and not "כל יום", which is always. */
-    private fun isDays(words: List<String>): Boolean {
+    fun isDays(words: List<String>): Boolean {
         val last = SlotWords.key(words.last())
         if (last in LEADS_ON || SlotWords.isBareProclitic(words.last())) return false
         val days = HebrewWeekdays.parseWords(words, oneDay = true) ?: return false

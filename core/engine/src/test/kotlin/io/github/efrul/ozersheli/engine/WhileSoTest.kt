@@ -126,6 +126,17 @@ class WhileSoTest {
     }
 
     @Test
+    fun `a part of the day in which something is so is told, and days are a condition`() = runTest {
+        for (text in listOf("כשאני בבית רק בלילה תשתיק את הטלפון", "כשאני בבית בלילה תשתיק את הטלפון")) {
+            val asked = ask(text) as Response.NeedsConfirmation
+            assertTrue(asked.summary.endsWith("אבל לא את \"בלילה\". לשמור בלי זה?"), asked.summary)
+        }
+        val friday = draft("כשאני בעבודה ביום שישי תשתיק את הטלפון")
+        assertEquals("trigger.place.arrive", friday.trigger?.call)
+        assertEquals(listOf("condition.weekday"), friday.conditions.map { it.call })
+    }
+
+    @Test
     fun `the question says when it is put back, and there is none without an end`() = runTest {
         val asked = ask("כשאני מגיע לעבודה תשתיק את הטלפון ותחזיר כשאני יוצא")
         assertTrue(asked is Response.NeedsConfirmation, asked.toString())

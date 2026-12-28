@@ -379,7 +379,11 @@ internal class CompoundRecognizer(
         val kinds = setOf(IntentKind.ACTION, IntentKind.QUERY)
         val single = recognizeSpan(text, context.copy(kinds = kinds, maxResults = 1)).firstOrNull()
         val base = parts(restOf, Tokenizer.tokenize(restOf), context, single) ?: return null
-        val trigger = base.trigger?.takeUnless(::isTime) ?: return null
+        if (base.trigger == null) {
+            val said = spans.filter { it.from in out }.map { span -> (span.from until span.to).map { tokens[it].text } }
+            return heldWhile(base, found, conditions, said)
+        }
+        val trigger = base.trigger.takeUnless(::isTime) ?: return null
         // "כשמגיע יום שישי": without the day it waits for an hour that nobody said.
         if (trigger.missing.any { it !in found?.trigger?.missing.orEmpty() }) return null
         if (found?.trigger?.let(::isTime) == true) {
@@ -406,6 +410,27 @@ internal class CompoundRecognizer(
             repeat = if (found?.repeat == Repeat.ALWAYS) Repeat.ALWAYS else base.repeat,
             leftOut = leftOut,
         )
+    }
+
+    /**
+     * [base], of what is so for a while ("כשאני בבית"), with the words that say when it holds too ([said]): days are a
+     * condition of when it starts, and a part of the day is not ("בלילה" may come when one is home already), so it is
+     * told as left out. Null when [base] is no such request, or [found] does something else.
+     */
+    private fun heldWhile(
+        base: CompoundInterpretation,
+        found: CompoundInterpretation?,
+        conditions: List<Interpretation>,
+        said: List<List<String>>,
+    ): CompoundInterpretation? {
+        if (base.kind != CompoundKind.AUTOMATION || base.conditions.isEmpty()) return null
+        if (found != null && found.steps.map { it.toolId } != base.steps.map { it.toolId }) return null
+        val days = conditions.size == said.size && said.all(HeldWhen::isDays)
+        return if (days) {
+            base.copy(conditions = base.conditions + conditions)
+        } else {
+            base.copy(leftOut = said.map { it.joinToString(" ") })
+        }
     }
 
     /** The conditions that [words], when something holds, say: one, or two ("ביום שישי בערב"); null for none. */
