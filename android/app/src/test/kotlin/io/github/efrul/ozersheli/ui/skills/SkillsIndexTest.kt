@@ -85,6 +85,7 @@ class SkillsIndexTest {
         val tester = PackTester(
             recognizer,
             toolLookup = { registry.tool(it)?.tool },
+            apps = KnownInExamples.apps,
             known = KnownInExamples.known(),
         )
         val plural = PluralSentences(registry)
