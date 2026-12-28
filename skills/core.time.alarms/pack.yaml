@@ -23,6 +23,7 @@ lexicon:
       # Getting up, for the alarm of some days of the week: "אנחנו צריכות לקום כל בוקר בשש".
       only_once: "(רק הפעם|רק פעם אחת|הפעם|לפעם אחת|חד פעמי|רק מחר|רק למחר)"
       get_up: "(לקום|שאקום|שנקום|להתעורר|שאתעורר)"
+      to_sleep: "(אני|אנחנו) (הולך|הולכת|הולכים|הולכות) לישון"
       # "שעון עצר" stays a timer: "שעון עצר לחמש דקות" counts down. "סטופר" is the stopwatch.
       timer_word: "(טיימר|שעון עצר)"
       stopwatch_word: "(סטופר|הסטופר|סטופווטש|stopwatch)"
@@ -82,6 +83,13 @@ tools:
         - "~set [לי|לנו] <alarm_word> [ל|ב]{time}"
         - "~set [לי|לנו] <alarm_word> [ל|ב]{time} [עם] <named!> {label}"
         - "~wake [אותי|אותנו] [מחר] [ב]{time}"
+        # The day after the hour: "בשבע מחר בבוקר" is one alarm, at seven.
+        - "~wake [אותי|אותנו] [ב]{time} מחר [בבוקר]"
+        - "~set [לי|לנו] <alarm_word> [ל|ב]{time} מחר [בבוקר]"
+        # "אני הולך לישון, תעיר אותי בשתיים" is one request, and nobody sets off for a place.
+        - "<to_sleep!> ~wake [אותי|אותנו] [מחר] [ב]{time}"
+        # Without the hour: it is asked for ("לאיזו שעה?").
+        - "~set [לי|לנו] <alarm_word>"
         - "<alarm_word> [ל|ב]{time}"
         - "<alarm_word> [מחר] [ב]{time}"
         - "~do [לי|לנו] <alarm_word> (ל|ב){time}"
@@ -89,10 +97,15 @@ tools:
         - "~see_to (שאקום|שנקום|להעיר אותי) [מחר] [ב]{time}"
         - "[ל|ב]{time} <alarm_word> [מחר]"
     examples:
+      - "תכוון שעון מעורר"
+      - text: "אני הולך לישון, תעיר אותי בשתיים בצהריים"
+        params: { time: "14:00" }
       - text: "אני צריך לקום מחר בשש"
         params: { time: "06:00" }
       - text: "תעיר אותי בשש וחצי"
         params: { time: "06:30" }
+      - text: "תעיר אותי בשבע מחר בבוקר"
+        params: { time: "07:00" }
       - text: "תכווני שעון מעורר לרבע לשבע"
         params: { time: "06:45" }
       - text: "תעיר אותי מחר בשבע"
@@ -190,6 +203,8 @@ tools:
         - "[~set|~do] [לי|לנו] <alarm_word> [קבוע] {days}"
         - "~wake [אותי|אותנו] {days}"
     examples:
+      - text: "תעירו אותי כל יום חוץ משבת בשבע"
+        params: { days: [1, 2, 3, 4, 5, 6], time: "07:00" }
       - text: "תעירו אותי כל יום בשבע"
         params: { days: [1, 2, 3, 4, 5, 6, 7], time: "07:00" }
       - text: "שעון מעורר בימים ראשון ושלישי בשש וחצי"
@@ -813,7 +828,7 @@ tools:
       he:
         - "כמה (זמן|דקות|שניות) (נשאר|נשארו|עוד) (ל|ב)<timer_word>"
         - "[עוד] כמה (זמן|דקות|שניות) (נשאר|נשארו|עוד) (ל|ב)<timer_word> (של|ל|עבור){label}"
-        - "~show [לי|לנו] [את] (<timer_word>|טיימרים)"
+        - "(~show|לראות) [לי|לנו] [את] (<timer_word>|טיימרים) [שרץ|שרצים|פעיל|פעילים]"
         - "(טיימרים|הטיימרים) [שלי|שלנו]"
         - "מה (עם|קורה עם|המצב של) <timer_word>"
         - "(מתי|עוד כמה זמן) <timer_word> (נגמר|מצלצל|מסתיים)"

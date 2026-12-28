@@ -120,6 +120,7 @@ tools:
         - "<waze> (ל|אל ){destination}"
         - "(~open|~turn_on) <waze> (ל|אל ){destination}"
         - "~do [לי] (ניווט|מסלול) (ל|אל ){destination}"
+        - "ניווט {destination}"
         # Nothing but the verb: what is missing is asked.
         - "~navigate"
         # Where to and nothing else: a town, a street and a house. Without "ל" it may be a trip or a map too, so the tools of
@@ -139,6 +140,8 @@ tools:
         params: { destination: "הרצל 14 בחולון" }
       - "תנווט לבית של סבתא"
       - "ניווט לנמל התעופה"
+      - text: "ניווט חיפה"
+        params: { destination: "חיפה" }
       - "איך מגיעים לבית החולים איכילוב"
       - "תנווט אותי לרחוב הרצל 10 ראשון לציון"
       - "תנווט לתחנה המרכזית בוויז"

@@ -191,9 +191,10 @@ class LockedPhoneTest {
             "lists.add", "lists.remove", "lists.create", "lists.clear_done", "lists.move", "events.add",
             "assistant.undo", "assistant.repeat", "assistant.help",
             "torch.set", "volume.set", "volume.adjust", "ringer.set", "dnd.set", "brightness.set", "device.toggle",
-            "battery.status", "storage.status", "settings.open", "media.control", "media.session",
+            "battery.status", "storage.status", "clipboard.write", "settings.open", "media.control", "media.session",
             // What the phone plays, and on what: as its own controls on the lock screen.
             "music.find", "music.start", "music.library", "music.mode", "bluetooth.connect", "bluetooth.devices",
+            "bluetooth.battery", "wifi.network", "phone.about",
             // An encyclopedia says nothing of whoever owns the phone.
             "wiki.answer", "wiki.fact", "wiki.next",
             "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial", "phone.end", "screen.off",
@@ -203,9 +204,10 @@ class LockedPhoneTest {
             "timers.change", "timers.start", "timers.stop", "timers.left",
             "automations.pause", "trigger.place", "condition.battery.below", "condition.charging",
             "condition.headphones", "condition.bluetooth", "condition.wifi", "condition.ringer", "condition.phone",
-            "condition.place",
+            "condition.place", "condition.app",
             // They say what they are told, and show nothing that is on the phone.
-            "phone.vibrate", "notify.show", "speech.say", "clipboard.copy", "rotation.set", "screen.timeout",
+            "phone.vibrate", "notify.show", "speech.say", "hearing.fix", "clipboard.copy", "rotation.set",
+            "screen.timeout",
             // Saving an automation tells what it waits for, and not what came.
             "trigger.calendar.event", "trigger.calendar.change", "trigger.nfc", "trigger.app", "trigger.notification",
             "trigger.minyan",

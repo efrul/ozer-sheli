@@ -44,6 +44,16 @@ def dated(today):
     return lambda text: "hebcal.convert" if re.search(r"\bמחר\b", text) else today
 
 
+def parasha(text):
+    """The portion of a Shabbat that is named ("בשבת הקרובה") is hebcal.parsha_on, from 2026-12-27."""
+    return "hebcal.parsha_on" if "בשבת הקרובה" in text else "hebcal.parsha"
+
+
+def rosh_chodesh(text):
+    """That of a month that is named ("ראש חודש טבת") is a date to count to, from 2026-12-27."""
+    return "hebcal.until" if re.search(r"ראש חודש (?!הבא|מתי)[א-ת]", text) else "hebcal.next"
+
+
 def call(text):
     return "phone.dial_number" if re.search(r"\d{3}", text) else "phone.call"
 
@@ -124,7 +134,8 @@ def wiki(text):
 def out_of_scope(text):
     """Out of scope in the old assistant. Translation is translate.to from 2026-12-20 (app.translate). From 2026-12-21
     the questions that need the internet are answered that the assistant works without it (core.web, U74): the
-    weather, the news, sports results and exchange rates."""
+    weather, the news, sports results and exchange rates. The time in another place ("מה השעה בלונדון") is time.in, from
+    2026-12-28 (core.hebcal)."""
     if text.startswith("תתרגם "):
         return "translate.to"
     if re.search(r"מזג האוויר|גשם", text):
@@ -133,6 +144,8 @@ def out_of_scope(text):
         return "web.news"
     if re.search(r"שער ה", text):
         return "web.rates"
+    if text.startswith("מה השעה ב"):
+        return "time.in"
     return None
 
 
@@ -150,8 +163,8 @@ LABELS = {
     "hebdate": (dated("hebcal.today"), None),
     "date_convert": ("hebcal.convert", None),
     "holiday": ("hebcal.next", None),
-    "roshchodesh": ("hebcal.next", None),
-    "parasha": ("hebcal.parsha", None),
+    "roshchodesh": (rosh_chodesh, None),
+    "parasha": (parasha, None),
     "zmanim": (zmanim, None),
     "shabbat": (shabbat, None),
     "dafyomi": ("hebcal.daf_yomi", None),

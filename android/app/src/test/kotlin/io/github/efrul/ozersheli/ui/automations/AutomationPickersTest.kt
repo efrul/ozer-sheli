@@ -20,8 +20,10 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
+import io.github.efrul.ozersheli.engine.ConditionNode
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.screenshots.Shots
 import io.github.efrul.ozersheli.screenshots.setThemed
@@ -161,5 +163,44 @@ class AutomationPickersTest {
         compose.onNodeWithText("שמירה").performClick()
         compose.mainClock.advanceTimeBy(1_000)
         assertEquals(place("trigger.place.arrive", "new"), picked)
+    }
+
+    /** "לא בין 23:00 ל-07:00": changing the hours does not turn the condition over. */
+    @Test
+    fun aConditionThatMustNotHoldStaysSoWhenItsValuesChange() {
+        val hours = PlanCall(
+            "condition.time.between",
+            mapOf("from" to JsonPrimitive("23:00"), "to" to JsonPrimitive("07:00")),
+        )
+        val not = ConditionNode.Not(ConditionNode.Call(hours))
+        val changed = mutableListOf<ConditionNode>()
+        compose.setThemed {
+            AutomationScreen(
+                AutomationPage(
+                    loading = false,
+                    trigger = WhenRow(PlanCall("trigger.headphones"), Piece(OzerIcons.Headphones, "כשמחברים אוזניות")),
+                    conditions = listOf(IfRow(not, Piece(OzerIcons.Schedule, "לא בין 23:00 ל-07:00"))),
+                    tools = listOf(
+                        AutomationTool(
+                            hours.call,
+                            AutomationTool.Kind.CONDITION,
+                            name = hours.call,
+                            icon = null,
+                            tags = emptyList(),
+                            params = emptyList(),
+                        ),
+                    ),
+                ),
+                name = "",
+                actions = AutomationActions(
+                    onCondition = { _, node -> changed += node },
+                    preview = { CallPreview(ok = true, data = mapOf("text" to "בין 23:00 ל-07:00")) },
+                ),
+            )
+        }
+        compose.onNodeWithText("לא בין 23:00 ל-07:00").performScrollTo().performClick()
+        compose.onNodeWithText("שינוי").performClick()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(listOf<ConditionNode>(not), changed)
     }
 }

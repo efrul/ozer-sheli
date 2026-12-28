@@ -11,17 +11,20 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Values
+import io.github.efrul.ozersheli.minyan.at
 import io.github.efrul.ozersheli.minyan.called
 import io.github.efrul.ozersheli.minyan.daysOf
 import io.github.efrul.ozersheli.minyan.rule
+import io.github.efrul.ozersheli.minyan.whereIs
 import io.github.efrul.ozersheli.skills.ParamValues
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * `minyanim.add { prayer, shul, time | zman, before, after, days }`: saves a prayer of a synagogue (ADR-0024), and the
- * synagogue when there is none of that name. `prayer` is a [Prayer] id; `shul` the synagogue's id or name; `time` its hour,
- * at the half of the day that the prayer is in ([Prayer.at]), or `zman`, a `zmanim.get` id, with `before` or `after` it.
- * Without `days` it is Sunday to Thursday, and the answer says so.
+ * `minyanim.add { prayer, shul, time | zman, before, after, days | day }`: saves a prayer of a synagogue (ADR-0024),
+ * and the synagogue when there is none of that name. `prayer` is a [Prayer] id; `shul` the synagogue's id or name;
+ * `time` its hour, at the half of the day that the prayer is in ([Prayer.at]), or `zman`, a `zmanim.get` id, with
+ * `before` or `after` it. `day` is one day of the week ("ביום שישי"). Without `days` or `day` it is Sunday to Thursday,
+ * or the day of a zman that only some days have ([MinyanTimes.daysOfZman]), and the answer says so.
  *
  * → `id`, `shul`, `shulId`, `added` (false when it was there already) and `text` ("הוספתי: מנחה באוהל משה, בימי חול
  * ב-13:15."). Undo removes the prayer, and the synagogue when it came with it.
@@ -35,7 +38,9 @@ class MinyanimAdd(private val minyanim: MinyanimRepository, private val changed:
         val time = Args.string(args, "time")?.let(Values::parseTime)?.let(prayer::at)
         val zman = Args.string(args, "zman")?.takeIf { it in MinyanTimes.ZMANIM }
         if (time == null && zman == null) return BuiltinResult.fail("missing time")
-        val days = Args.weekdays(args, "days").ifEmpty { WEEKDAYS }
+        val days = Args.weekdays(args, "days")
+            .ifEmpty { setOfNotNull(Args.int(args, "day")?.takeIf { it in MinyanTimes.EVERY_DAY }) }
+            .ifEmpty { MinyanTimes.daysOfZman(zman.takeIf { time == null }) ?: WEEKDAYS }
         val row = Minyan(
             shulId = 0,
             prayer = prayer.id,
@@ -81,7 +86,7 @@ class MinyanimAdd(private val minyanim: MinyanimRepository, private val changed:
 
 /**
  * `minyanim.remind { prayer, shul, before, off }`: a reminder before every one of the saved prayers, each time it comes: of
- * `prayer`, of `shul`, or of all. `before` is how long before it, a quarter of an hour without one; `off` stops them.
+ * `prayer`, of `shul` (a synagogue or a neighborhood), or of all. `before` is how long before it, a quarter of an hour without one; `off` stops them.
  *
  * → `count` (how many prayers), and `text` ("אזכיר רבע שעה לפני כל מנחה באוהל משה."). When none is saved `count` is 0 and
  * `text` says so. Undo puts back what each had.
@@ -95,10 +100,9 @@ class MinyanimRemind(private val minyanim: MinyanimRepository, private val chang
         val off = args["off"]?.toString() == "true"
         val before = minutes(args, "before").takeIf { it > 0 } ?: DEFAULT_MINUTES
         val all = minyanim.all()
-        val shul = said?.let { all.called(it) }
-        val of = (if (said == null) all else listOfNotNull(shul)).flatMap { it.minyanim }
+        val of = (if (said == null) all else all.at(said)).flatMap { it.minyanim }
             .filter { prayer == null || it.prayer == prayer.id }
-        val where = said?.let { " " + ShulNames.at(shul?.shul?.name ?: it) }.orEmpty()
+        val where = said?.let { " " + all.whereIs(it) }.orEmpty()
         val what = if (prayer == null) "מניין" else prayer.label
         if (of.isEmpty()) {
             val none = when {

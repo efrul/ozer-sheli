@@ -16,6 +16,7 @@ import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.platform.AndroidNotifications
+import io.github.efrul.ozersheli.platform.MediaAccess
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.PhoneSongs
 import io.github.efrul.ozersheli.stt.SpeechError
@@ -109,8 +110,15 @@ enum class ResultAction(
         permission = Manifest.permission.BLUETOOTH_CONNECT,
     ),
 
-    /** The music files of the phone, for a player that shows nobody what it has ([PhoneSongs]). */
-    GRANT_MUSIC(R.string.action_grant_music, OzerIcons.Music, primary = true, permission = PhoneSongs.ACCESS),
+    /**
+     * The sound files of the phone, for a player that shows nobody what it has ([PhoneSongs]) and for its recordings.
+     * Until Android 12 it is all the files, the photos too.
+     */
+    GRANT_MUSIC(R.string.action_grant_files, OzerIcons.Music, primary = true, permission = PhoneSongs.ACCESS),
+
+    /** The photos and the videos of the phone, for the newest one ([MediaAccess]). */
+    GRANT_PHOTOS(R.string.action_grant_photos, OzerIcons.Camera, primary = true, permission = MediaAccess.PHOTOS),
+    GRANT_VIDEOS(R.string.action_grant_videos, OzerIcons.Camera, primary = true, permission = MediaAccess.VIDEOS),
 
     /**
      * The name of a Wi-Fi network in the background, after precise location. From Android 11 the request opens the
@@ -151,7 +159,7 @@ enum class ResultAction(
 
     companion object {
         private val SENDS = setOf("sms.compose", "sms.send", "map.send", "notifications.reply")
-        private val DELETES = setOf("notes.delete", "automations.delete")
+        private val DELETES = setOf("notes.delete", "automations.delete", "minyan.remove")
 
         /** The button that lets the tool [toolId] go on, saying what will happen when that is known. */
         fun confirming(toolId: String?): ResultAction = when (toolId) {

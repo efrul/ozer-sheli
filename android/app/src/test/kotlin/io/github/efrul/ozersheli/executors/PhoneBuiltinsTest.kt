@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.media.AudioManager
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
@@ -22,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import java.time.LocalDateTime
 
 /** `phone.end` ("לסיים את השיחה") and `screen.off` ("לכבות את המסך"). */
@@ -104,11 +106,27 @@ class PhoneBuiltinsTest {
         assertEquals(emptyList<String>(), root.ran)
         enabled = true
         assertTrue(call.allowed())
+        assertFalse("a call of another app", call.end())
+        assertEquals(emptyList<String>(), root.ran)
+        audio.mode = AudioManager.MODE_IN_CALL
         assertTrue(call.end())
         assertEquals(listOf(PhoneKeys.END_CALL), root.ran)
         shadowOf(app).grantPermissions(Manifest.permission.ANSWER_PHONE_CALLS)
         enabled = false
         assertTrue("by the permission", call.allowed())
+    }
+
+    @Test
+    fun `before Android 9 no permission is asked for, as none ends a call`() = runTest {
+        val sdk = Build.VERSION.SDK_INT
+        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", Build.VERSION_CODES.O_MR1)
+        try {
+            val call = PhoneCall(app, Root(), { false })
+            assertTrue(call.allowed())
+            assertFalse(call.end())
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", sdk)
+        }
     }
 
     @Test

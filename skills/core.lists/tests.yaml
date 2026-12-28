@@ -14,3 +14,13 @@ tests:
   - text: "תוסיף מחברת וספר לרשימת הקניות"
     tool: lists.add
     params: { item: "מחברת וספר" }
+  # Without "רשימה" there is no new list: "ולחם" is no list called "חם", and the assistant asks.
+  - text: "תוסיפי חלב ולחם"
+    tool: lists.add
+    params: { item: "חלב ולחם" }
+  # To buy is not what the assistant can do: it asks, and what one has to buy goes in at once.
+  - text: "תוכלי לקנות כרטיס לרכבת"
+    tool: lists.add.asked
+  - text: "אני צריכה לקנות כרטיס לרכבת"
+    tool: lists.add
+    params: { item: "כרטיס לרכבת" }

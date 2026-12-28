@@ -60,7 +60,7 @@ class ForceStopWarningScreenshotTest {
 
         compose.onNodeWithText("פרטי האפליקציה").performClick()
         assertTrue(opened)
-        compose.onNodeWithText("איך מחריגים את עוזר שלי").assertDoesNotExist()
+        compose.onNodeWithText("איך מחריגים את גולם").assertDoesNotExist()
     }
 
     /** "הסתרה" takes the warning away, and what it says stays as a row of the accesses, with the same explanation. */
@@ -74,7 +74,7 @@ class ForceStopWarningScreenshotTest {
 
         compose.onNodeWithText("הרשאות ופרטיות").performClick()
         compose.onNodeWithText("פעילות ברקע").performClick()
-        compose.onNodeWithText("איך מחריגים את עוזר שלי").assertIsDisplayed()
+        compose.onNodeWithText("איך מחריגים את גולם").assertIsDisplayed()
         // There is no warning left that would go away.
         compose.onNodeWithText("האזהרה נעלמת", substring = true).assertDoesNotExist()
     }

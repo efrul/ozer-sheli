@@ -2,6 +2,14 @@
 
 שינויים בחבילה `core.recorder`. הפורמט לפי [Keep a Changelog](https://keepachangelog.com/he/1.1.0/), והגרסאות לפי SemVer.
 
+## [0.2.0] - 2026-12-28
+
+### נוסף
+
+- `recorder.latest`: "תשמיעו את ההקלטה האחרונה".
+- `recorder.share_latest`: "תשתפו את ההקלטה האחרונה".
+- `recorder.start`: "תקליטו אותי".
+
 ## [0.1.1] - 2026-12-21
 
 ### נוסף

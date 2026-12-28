@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,6 +34,7 @@ import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.screenshots.Shots
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -204,13 +207,14 @@ class NoteRowsTest {
     }
 
     @Test
-    fun `the checked rows are apart, fold, and are cleared together`() {
-        open("מים", "לחם", "פירות", checked = setOf(1))
-        assertEquals(listOf("מים", "פירות"), texts())
-        row("לחם").assertExists()
-        compose.onNodeWithText("סומנו (1)").performClick()
-        row("לחם").assertDoesNotExist()
-        compose.onNodeWithText("סומנו (1)").performClick()
+    fun `a checked row stays in its place, and they are cleared together`() {
+        open("מים", "לחם", "פירות")
+        compose.onNode(isToggleable() and hasContentDescription("לחם")).performClick()
+        assertEquals(listOf("מים", "לחם", "פירות"), draft.items.map { it.text })
+        assertTrue(draft.items[1].done)
+        val tops = listOf("מים", "לחם", "פירות").map { row(it).fetchSemanticsNode().positionInRoot.y }
+        assertEquals("where it was", tops.sorted(), tops)
+        compose.onNodeWithText("סומנו (1)").assertExists()
         compose.onNodeWithText("ניקוי המסומנים").performClick()
         assertEquals(listOf("מים", "פירות"), draft.items.map { it.text })
         compose.onNodeWithText("סומנו (1)").assertDoesNotExist()

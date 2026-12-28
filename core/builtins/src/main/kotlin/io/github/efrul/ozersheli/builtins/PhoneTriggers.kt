@@ -21,7 +21,10 @@ object PhoneEvents {
     /** A notification of another app came: `app`, `label`, `from`, `chat`, `message`, and `kind` ([MESSAGE]). */
     const val NOTIFICATION = "notification"
 
-    /** A phone call: `state` ([RINGING] and the rest), `number`, and `from`, the contact's name. */
+    /**
+     * A phone call: `state` ([RINGING] and the rest), `number`, and `from`, the contact's name; `unsure` when it could
+     * not be told whether it is a contact's.
+     */
     const val CALL = "call"
 
     /** The phone finished starting up. */
@@ -32,6 +35,12 @@ object PhoneEvents {
 
     /** A mode of the phone changed: `state` is what it is now, one of the keys of [MODES]. */
     const val MODE = "mode"
+
+    /** Music, a video or a podcast: `state` is [STARTED] or [STOPPED]. */
+    const val MUSIC = "music"
+
+    /** The apps on the phone: `state` is [INSTALLED] or [REMOVED], `app` (its package) and `label`, when it is known. */
+    const val INSTALLS = "installs"
 
     /** The modes that `trigger.mode` waits for, and how the card says each. */
     val MODES: Map<String, String> = linkedMapOf(
@@ -44,11 +53,21 @@ object PhoneEvents {
         "normal" to "כשהטלפון חוזר לצלצל",
     )
 
+    /** The mode that ends each of [MODES] that has an end. */
+    internal val MODE_ENDS: Map<String, String> = mapOf(
+        "airplane_on" to "airplane_off",
+        "saver_on" to "saver_off",
+    )
+
     const val UNLOCKED = "unlocked"
     const val ON = "on"
     const val OFF = "off"
     const val OPENED = "opened"
     const val CLOSED = "closed"
+    const val STARTED = "started"
+    const val STOPPED = "stopped"
+    const val INSTALLED = "installed"
+    const val REMOVED = "removed"
 
     /** A notification with words that somebody wrote, and not a notice of an app. */
     const val MESSAGE = "message"
@@ -81,7 +100,7 @@ object PhoneEvents {
     const val CONTACTS = "android.permission.READ_CONTACTS"
 
     /** The watches of this object. */
-    val WATCHES: Set<String> = setOf(SCREEN, APP, NOTIFICATION, CALL, BOOT, NFC, MODE)
+    val WATCHES: Set<String> = setOf(SCREEN, APP, NOTIFICATION, CALL, BOOT, NFC, MODE, MUSIC, INSTALLS)
 
     /**
      * Whether [event] is the one that a trigger armed with [armed] waits for, both of the same `watch`, one of
@@ -90,7 +109,7 @@ object PhoneEvents {
     internal fun matches(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean = when (text(armed, "watch")) {
         BOOT -> true
 
-        MODE -> text(event, "state") == text(armed, "state")
+        MODE, MUSIC, INSTALLS -> text(event, "state") == text(armed, "state")
 
         NFC -> text(armed, "tag")?.let { isTag(it, text(event, "tag")) } ?: true
 
@@ -113,7 +132,8 @@ object PhoneEvents {
 
     private fun isCaller(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean {
         val name = text(event, "from")
-        if (text(armed, "who") == STRANGER) return name == null
+        // Somebody who could not be looked up may be a contact.
+        if (text(armed, "who") == STRANGER) return name == null && text(event, "unsure") != "true"
         val number = text(armed, "number")
         val from = text(armed, "from")
         if (number == null && from == null) return true
@@ -133,7 +153,7 @@ object PhoneEvents {
         }
         val words = text(armed, "words") ?: return true
         val said = listOfNotNull(text(event, "from"), text(event, "message")).joinToString(" ")
-        return People.fold(words) in People.fold(said)
+        return People.has(said, words)
     }
 
     /** Two ways to write one number: "+972-50-123-4567" and "0501234567" end alike. */
@@ -166,10 +186,10 @@ fun interface PhoneApps {
 
 /** Names of people, as a request says them and as a phone shows them. */
 internal object People {
-    /** One person by several names: "אמא" is also "אימא" and "Mom". */
+    /** One person by several names: "אמא" is also "אימא" and "Mom", and not "אמי", which is a first name too. */
     private val SAME = listOf(
-        setOf("אמא", "אימא", "אמי", "mom", "mum", "mother", "ima"),
-        setOf("אבא", "אבי", "dad", "father", "aba", "abba"),
+        setOf("אמא", "אימא", "mom", "mum", "mother", "ima"),
+        setOf("אבא", "dad", "father", "aba", "abba"),
         setOf("סבתא", "savta", "grandma"),
         setOf("סבא", "saba", "grandpa"),
     )
@@ -188,11 +208,17 @@ internal object People {
         }
     }.trim().replace(Regex(" +"), " ")
 
+    /** Whether [text] has [words] in it, however they are written; a sign alone ("❤️") is looked for as it is. */
+    fun has(text: String, words: String): Boolean =
+        fold(words).let { if (it.isEmpty()) words in text else it in fold(text) }
+
     /** Whether somebody shown as [shown] ("אמא ❤️", "דני כהן") is the one who was called [said] ("אמא", "דני"). */
     fun isCalled(shown: String, said: String): Boolean {
         val name = " ${fold(shown)} "
         val asked = fold(said).removeSuffix(" שלי")
         if (asked.isEmpty()) return false
+        // "אבא של יונתן" is neither one's own father nor Yonatan: only all of these words are that person.
+        if (SAME.any { same -> same.any { " $it של " in name } }) return " של " in asked && " $asked " in name
         val names = SAME.firstOrNull { asked in it } ?: setOf(asked)
         return names.any { " $it " in name }
     }
@@ -361,7 +387,8 @@ class TriggerNfc(private val present: () -> Boolean = { true }) : Builtin {
 
 /**
  * `trigger.mode { state }`: the phone goes into a mode or out of it ([PhoneEvents.MODES]: `airplane_on`, `saver_off`,
- * `silent`…). Answers what to watch: `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק").
+ * `silent`…). Answers what to watch: `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק"), and the `end` of one
+ * that goes on until another.
  */
 class TriggerMode : Builtin {
     override val id: String = "trigger.mode"
@@ -370,7 +397,45 @@ class TriggerMode : Builtin {
         val state = Args.requireText(args, "state").lowercase()
         val text = PhoneEvents.MODES[state]
             ?: throw ArgumentException("'state' is ${PhoneEvents.MODES.keys.joinToString(", ")}, not '$state'")
-        DeviceArgs.answer(PhoneEvents.MODE, text, mapOf("state" to state))
+        val end = PhoneEvents.MODE_ENDS[state]?.let { DeviceArgs.TriggerEnd(it, PhoneEvents.MODES.getValue(it)) }
+        DeviceArgs.answer(PhoneEvents.MODE, text, mapOf("state" to state), end = end)
+    }
+}
+
+/**
+ * `trigger.music { state }`: music, a video or a podcast begins on the phone (`started`, the default) or stops
+ * (`stopped`), in any app. Answers what to watch: `watch: music`, `state`, `text` ("כשמתחילה להתנגן מוזיקה") and, for the
+ * beginning, `end`: when it stops.
+ */
+class TriggerMusic : Builtin {
+    override val id: String = "trigger.music"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val states = listOf(PhoneEvents.STARTED, PhoneEvents.STOPPED)
+        val state = PhoneArgs.oneOf(args, "state", PhoneEvents.STARTED, states)
+        val started = state == PhoneEvents.STARTED
+        val stops = "כשהמוזיקה נעצרת"
+        DeviceArgs.answer(
+            PhoneEvents.MUSIC,
+            if (started) "כשמתחילה להתנגן מוזיקה" else stops,
+            mapOf("state" to state),
+            end = DeviceArgs.TriggerEnd(PhoneEvents.STOPPED, stops).takeIf { started },
+        )
+    }
+}
+
+/**
+ * `trigger.installs { state }`: an app is installed (`installed`, the default) or removed (`removed`); an update is
+ * neither. Answers what to watch: `watch: installs`, `state`, `text` ("כשמותקנת אפליקציה").
+ */
+class TriggerInstalls : Builtin {
+    override val id: String = "trigger.installs"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val states = listOf(PhoneEvents.INSTALLED, PhoneEvents.REMOVED)
+        val state = PhoneArgs.oneOf(args, "state", PhoneEvents.INSTALLED, states)
+        val text = if (state == PhoneEvents.INSTALLED) "כשמותקנת אפליקציה" else "כשמוסרת אפליקציה"
+        DeviceArgs.answer(PhoneEvents.INSTALLS, text, mapOf("state" to state))
     }
 }
 

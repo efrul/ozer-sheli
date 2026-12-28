@@ -35,6 +35,8 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
     ),
     BLUETOOTH(Manifest.permission.BLUETOOTH_CONNECT, R.string.access_bluetooth, OzerIcons.Bluetooth),
     MUSIC(PhoneSongs.ACCESS, R.string.access_music, OzerIcons.Music),
+    PHOTOS(MediaAccess.PHOTOS, R.string.access_photos, OzerIcons.Camera),
+    VIDEOS(MediaAccess.VIDEOS, R.string.access_videos, OzerIcons.Camera),
     NOTIFICATIONS(Manifest.permission.POST_NOTIFICATIONS, R.string.access_notifications, OzerIcons.Notifications),
     MICROPHONE(Manifest.permission.RECORD_AUDIO, R.string.access_microphone, OzerIcons.Mic),
     DO_NOT_DISTURB(
@@ -77,6 +79,7 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
     }
 
     companion object {
+        /** Null too for a permission that this Android does not have, such as that of the photos before Android 13. */
         fun of(permission: String): Access? = entries.firstOrNull { it.permission == permission }
 
         /** The [permissions] of a pack that the user decides on, in its order: install-time ones are left out. */

@@ -33,6 +33,7 @@ import io.github.efrul.ozersheli.builtins.MinyanTimes
 import io.github.efrul.ozersheli.builtins.Prayer
 import io.github.efrul.ozersheli.data.model.Minyan
 import io.github.efrul.ozersheli.data.model.Shul
+import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.designsystem.component.FilterPill
 import io.github.efrul.ozersheli.designsystem.component.GroupFieldRow
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
@@ -58,6 +59,8 @@ import io.github.efrul.ozersheli.ui.common.TimeDialog
 import io.github.efrul.ozersheli.ui.common.alertText
 import io.github.efrul.ozersheli.ui.common.offsetText
 import io.github.efrul.ozersheli.ui.common.typingArea
+import io.github.efrul.ozersheli.ui.places.Located
+import io.github.efrul.ozersheli.ui.places.PositionRow
 import io.github.efrul.ozersheli.ui.zmanim.hm
 import java.io.Serializable
 import java.time.LocalTime
@@ -73,7 +76,7 @@ data class ShulDraft(val shul: Shul, val minyanim: List<Minyan> = emptyList()) :
 
 /**
  * A new synagogue, or one to change (docs/design/screens.md §19), as an event of the calendar is written: its name, its
- * address and a note, and its prayers, each a row that opens [MinyanForm]. Closing it after a change ([changed]) asks first.
+ * address, its neighborhood, where it is and a note, and its prayers, each a row that opens [MinyanForm]. Closing it after a change ([changed]) asks first.
  */
 @Composable
 fun ShulScreen(
@@ -84,6 +87,7 @@ fun ShulScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     changed: Boolean = false,
+    locate: suspend () -> Located = { Located.Unknown(R.string.place_not_found) },
 ) {
     // The prayer being changed, by its place in the list; one after the last for a new one.
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -153,6 +157,21 @@ fun ShulScreen(
                         onChange = { onChange(draft.copy(shul = shul.copy(address = it))) },
                         plainIcon = OzerIcons.Place,
                         singleLine = true,
+                    )
+                    GroupFieldRow(
+                        value = shul.area.orEmpty(),
+                        label = stringResource(R.string.shul_area),
+                        onChange = { onChange(draft.copy(shul = shul.copy(area = it))) },
+                        plainIcon = OzerIcons.Map,
+                        singleLine = true,
+                    )
+                    PositionRow(
+                        position = shul.latitude?.let { lat -> shul.longitude?.let { SavedPosition(lat, it) } },
+                        locate = locate,
+                        onPosition = {
+                            onChange(draft.copy(shul = shul.copy(latitude = it?.latitude, longitude = it?.longitude)))
+                        },
+                        why = stringResource(R.string.shul_here_body),
                     )
                     GroupFieldRow(
                         value = shul.note.orEmpty(),
@@ -304,7 +323,11 @@ private fun MinyanForm(
                     FilterPill(
                         MinyanTimes.zmanName(id).orEmpty(),
                         id == minyan.zman,
-                        { minyan = minyan.copy(zman = id) },
+                        {
+                            // "צאת השבת" on the weekdays would never come: the day goes with it.
+                            val ofZman = MinyanTimes.daysOfZman(id)?.let(::daysOf)
+                            minyan = minyan.copy(zman = id, days = ofZman ?: minyan.days)
+                        },
                     )
                 }
             }

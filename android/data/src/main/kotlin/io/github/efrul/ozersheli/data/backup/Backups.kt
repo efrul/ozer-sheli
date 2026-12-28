@@ -66,8 +66,9 @@ class Backups(
     }
 
     /**
-     * What is in [backup] in place of what there is now. All of the tables or none: when a row does not fit, nothing
-     * changes and this throws. What belongs to this phone and not to the user stays as it is ([OF_THE_PHONE]).
+     * What is in [backup] in place of what there is now. All of it or nothing: when a row does not fit, or the settings
+     * can't be written, nothing changes and this throws. What belongs to this phone and not to the user stays as it is
+     * ([OF_THE_PHONE]).
      */
     suspend fun restore(backup: Backup) {
         database.withTransaction {
@@ -75,6 +76,8 @@ class Backups(
             // The rows of a table may point to rows of one that is filled later.
             db.execSQL("PRAGMA defer_foreign_keys = TRUE")
             val replaced = tables(db).filter { it in backup.tables }
+            // They would go with their automations, and they are of this phone.
+            val waiting = if (AUTOMATIONS in replaced) rows(db, RESTORES) else JsonArray(emptyList())
             replaced.forEach { db.execSQL("DELETE FROM `$it`") }
             for (table in replaced) {
                 val columns = columns(db, table)
@@ -82,8 +85,24 @@ class Backups(
                     insert(db, table, columns.filter { it.name in row || it.missing != null }, row)
                 }
             }
+            keepRestores(db, waiting)
+            // The commit would find it too, and leave the transaction open: Android does not roll such a one back.
+            db.query("PRAGMA foreign_key_check").use {
+                check(!it.moveToFirst()) { "a row of ${it.getString(0)} points at nothing" }
+            }
+            // Last, and before the commit: where the settings can't be written, the tables go back too.
+            backup.settings?.let { from -> settings.edit { putSettings(it, from) } }
         }
-        backup.settings?.let { from -> settings.edit { putSettings(it, from) } }
+    }
+
+    /** Puts back the rows of [RESTORES] whose automation came back too: at its end, the phone is as it was. */
+    private fun keepRestores(db: SupportSQLiteDatabase, waiting: JsonArray) {
+        val columns = columns(db, RESTORES)
+        for (row in waiting.filterIsInstance<JsonObject>()) {
+            val of = row["automationId"].asPrimitive()?.contentOrNull ?: continue
+            val back = db.query("SELECT 1 FROM $AUTOMATIONS WHERE id = ?", arrayOf(of)).use { it.moveToFirst() }
+            if (back) insert(db, RESTORES, columns.filter { it.name in row }, row)
+        }
     }
 
     private fun tables(db: SupportSQLiteDatabase): List<String> =
@@ -196,9 +215,13 @@ class Backups(
 
     private companion object {
         const val BYTES = "base64"
+        const val AUTOMATIONS = "automations"
 
-        /** Room's own, Android's, and what an automation has to put back on this phone when it ends. */
-        val NOT_DATA = setOf("room_master_table", "android_metadata", "automation_restores")
+        /** What an automation has to put back on this phone when it ends. */
+        const val RESTORES = "automation_restores"
+
+        /** Room's own, Android's, and [RESTORES]. */
+        val NOT_DATA = setOf("room_master_table", "android_metadata", RESTORES)
 
         /**
          * Settings that a file does not change: root, which is given on each phone by hand (ADR-0017), where updates

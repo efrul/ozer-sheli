@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.zim
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 class EncyclopediaTest {
     private fun page(body: String) = "<html><head><script>var x = '<p>לא</p>'</script></head><body><h1>כותרת</h1>" +
@@ -92,6 +93,60 @@ class EncyclopediaTest {
         val which = wiki.find("רמה") as Lookup.Which
         assertEquals(listOf("רמה (גאוגרפיה)", "רמה (שם)"), which.options.map { it.title })
         assertEquals(listOf("אילן א", "אילן ב"), (wiki.find("אילן") as Lookup.Which).options.map { it.title })
+    }
+
+    @Test
+    fun `lists of one meaning that lead to each other are no answer`() {
+        fun list(to: String) = page(
+            "<p>האם התכוונתם ל...</p><ul><li><a href=\"./$to\">$to</a></li></ul><table class=\"dmbox\"></table>",
+        )
+        val file = ZimWriter().article("כהן", list("לוי")).article("לוי", list("כהן"))
+            .article("בר", list("בר_(פירושונים)")).redirect("בר (פירושונים)", "בר")
+            .article("גל", list("גל_(ים)")).article("גל (ים)", article("גל"))
+        val wiki = Encyclopedia(ZimFile.open(BytesSource(file.bytes())))
+        assertEquals(Lookup.Nothing, wiki.find("כהן"))
+        assertEquals(Lookup.Nothing, wiki.find("בר"))
+        assertEquals("גל (ים)", (wiki.find("גל") as? Lookup.Found)?.article?.title)
+    }
+
+    @Test
+    fun `a chapter of an article is found by what it is of`() {
+        val land = page(
+            "<p>לוביה היא מדינה.</p><h2>היסטוריה וארכאולוגיה</h2><h3>העת העתיקה</h3><p>בראשית היו שבטים.</p>" +
+                "<h2>כלכלה</h2><p>הכלכלה נשענת על נפט.</p><h3>תחבורה</h3><p>אין בה רכבות.</p>",
+        )
+        val file = ZimWriter().article("לוביה", land).article("כלכלת טוניס", article("כלכלת טוניס"))
+        val wiki = Encyclopedia(ZimFile.open(BytesSource(file.bytes())))
+        fun parts(said: String) = (wiki.find(said) as? Lookup.Found)?.article?.let { it.title to Reading.of(it).parts }
+        assertEquals(
+            "לוביה, כלכלה" to listOf("הכלכלה נשענת על נפט.", "תחבורה: אין בה רכבות."),
+            parts("הכלכלה של לוביה"),
+        )
+        assertEquals(
+            "לוביה, היסטוריה וארכאולוגיה" to listOf("העת העתיקה: בראשית היו שבטים."),
+            parts("ההיסטוריה של לוביה"),
+        )
+        assertEquals("לוביה, תחבורה" to listOf("אין בה רכבות."), parts("התחבורה של לוביה"))
+        assertEquals("כלכלת טוניס", parts("הכלכלה של טוניס")?.first)
+        assertEquals(null, parts("המטבח של לוביה"))
+        assertEquals(null, parts("הכלכלה של ארץ אחרת"))
+    }
+
+    @Test
+    fun `who directed it is asked of the film, and not of the ship`() {
+        fun film(by: String) = page("""<table class="infobox"><tr><th>בימוי</th><td>$by</td></tr></table><p>סרט.</p>""")
+        val file = ZimWriter().article("ספינה", article("ספינה")).article("ספינה (סרט, 1997)", film("דוד לוי"))
+            .article(
+                "מגדל",
+                article("מגדל"),
+            ).article("מגדל (סרט)", film("דנה כהן")).article("מגדל (סרט, 1950)", film("רון"))
+        val wiki = Encyclopedia(ZimFile.open(BytesSource(file.bytes())))
+        val today = LocalDate.of(2026, 12, 27)
+        fun title(found: Lookup) = (found as? Lookup.Found)?.article?.title
+        assertEquals("ספינה (סרט, 1997)", title(wiki.find("ספינה", Fact.DIRECTOR, today)))
+        assertEquals("ספינה", title(wiki.find("ספינה", Fact.COUNTRY, today)))
+        assertEquals("ספינה", title(wiki.find("ספינה", Fact.PAINTER, today)))
+        assertEquals(2, (wiki.find("המגדל", Fact.DIRECTOR, today) as Lookup.Which).options.size)
     }
 
     @Test

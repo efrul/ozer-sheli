@@ -43,6 +43,27 @@ class PhoneTriggersTest {
     }
 
     @Test
+    fun `music begins, and has an end`() = runTest {
+        val begins = armed(TriggerMusic())
+        assertEquals("כשמתחילה להתנגן מוזיקה", begins["text"])
+        assertTrue(begins.on("music", "state" to "started"))
+        assertFalse(begins.on("music", "state" to "stopped"))
+        assertEquals("כשהמוזיקה נעצרת", (begins["end"] as Map<*, *>)["text"])
+        val stops = armed(TriggerMusic(), "state" to "stopped")
+        assertTrue(stops.on("music", "state" to "stopped"))
+        assertFalse("end" in stops)
+    }
+
+    @Test
+    fun `an app is installed or removed`() = runTest {
+        assertTrue(armed(TriggerInstalls()).on("installs", "state" to "installed", "app" to "com.film"))
+        val removed = armed(TriggerInstalls(), "state" to "removed")
+        assertEquals("כשמוסרת אפליקציה", removed["text"])
+        assertFalse(removed.on("installs", "state" to "installed"))
+        assertFalse(TriggerInstalls().invoke(mapOf("state" to "updated"), context).ok)
+    }
+
+    @Test
     fun `an NFC tag, by its name or any`() = runTest {
         val kitchen = armed(TriggerNfc(), "tag" to "המטבח")
         assertEquals("כשמצמידים את הטלפון לתג \"המטבח\"", kitchen["text"])
@@ -100,6 +121,9 @@ class PhoneTriggersTest {
         assertEquals("כשמגיעה התראה עם המילים \"קוד אימות\"", words["text"])
         assertTrue(words.on("notification", "message" to "זה קוד-אימות: 1234"))
         assertFalse(words.on("notification", "message" to "שלום"))
+        val heart = armed(TriggerNotification(apps), "words" to "❤️")
+        assertTrue(heart.on("notification", "message" to "לילה טוב ❤️"))
+        assertFalse(heart.on("notification", "message" to "לילה טוב"))
         assertEquals(
             "כשמגיעה הודעה מדני ב-WhatsApp",
             said(TriggerNotification(apps), "from" to "דני", "app" to "com.whatsapp"),
@@ -127,8 +151,24 @@ class PhoneTriggersTest {
         assertEquals("כשיש שיחה נכנסת ממספר לא מוכר", stranger["text"])
         assertTrue(stranger.on("call", "state" to "ringing", "number" to "0520000000"))
         assertFalse(stranger.on("call", "state" to "ringing", "from" to "דני"))
+        assertFalse(stranger.on("call", "state" to "ringing", "number" to "0520000000", "unsure" to true))
+        assertTrue(stranger.on("call", "state" to "ringing", "number" to "0520000000", "unsure" to false))
         assertEquals("כשמסתיימת שיחה עם דני", said(TriggerCall(), "state" to "ended", "from" to "דני"))
         assertEquals("כשמתקשרים לדני", said(TriggerCall(), "state" to "outgoing", "from" to "דני"))
+    }
+
+    @Test
+    fun `somebody else's father, or one called Avi, is not Dad`() = runTest {
+        suspend fun calls(from: String, shown: String) =
+            armed(TriggerCall(), "from" to from).on("call", "state" to "ringing", "from" to shown)
+        for (dad in listOf("אבא", "אבא 💙", "אבא נייד", "אבא שלי", "Dad")) assertTrue(calls("אבא", dad), dad)
+        for (other in listOf("אבי לוי", "אבא של יונתן")) assertFalse(calls("אבא", other), other)
+        assertFalse(calls("אמא", "אמי כהן"))
+        assertTrue(calls("אבי", "אבי לוי"))
+        assertFalse(calls("אבי", "אבא"))
+        assertTrue(calls("אבא של יונתן", "אבא של יונתן ❤️"))
+        assertFalse(calls("יונתן", "אבא של יונתן"))
+        assertTrue(calls("יונתן", "הנייד של יונתן"))
     }
 
     @Test

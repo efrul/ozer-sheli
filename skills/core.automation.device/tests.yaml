@@ -176,6 +176,14 @@ tests:
   - text: "כשאני סורקת תג תדליקי את הפנס"
     plan: { kind: automation, trigger: trigger.nfc, steps: [torch.set] }
 
+  # What is on the phone now: a notification that waits, an app on the screen.
+  - text: "כל ערב בתשע תדליק את הפנס אם מחכה לי הודעה מאמא"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.alert], steps: [torch.set] }
+  - text: "אם וייז פתוח תגביר את הווליום"
+    plan: { kind: immediate, conditions: [condition.app], steps: [volume.adjust] }
+  - text: "כשאני מחבר מטען תשתיק את הטלפון אם יוטיוב לא על המסך"
+    plan: { kind: automation, trigger: trigger.charging, conditions: [not condition.app], steps: [ringer.set] }
+
   # What the phone does now (condition.phone), and a mode that changed (trigger.mode).
   - text: "אם אני בשיחה תרטיט"
     plan: { kind: immediate, conditions: [condition.phone], steps: [phone.vibrate] }
@@ -205,10 +213,14 @@ tests:
     plan: { kind: automation, trigger: trigger.place.toward, steps: [setting.switch] }
   - text: "אם אני אצל סבתא תדליק וויפי"
     plan: { kind: immediate, conditions: [condition.place.new], steps: [setting.switch] }
-  # What is on the phone now: a notification that waits, an app on the screen.
-  - text: "כל ערב בתשע תדליק את הפנס אם מחכה לי הודעה מאמא"
-    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.alert], steps: [torch.set] }
-  - text: "אם וייז פתוח תגביר את הווליום"
-    plan: { kind: immediate, conditions: [condition.app], steps: [volume.adjust] }
-  - text: "כשאני מחבר מטען תשתיק את הטלפון אם יוטיוב לא על המסך"
-    plan: { kind: automation, trigger: trigger.charging, conditions: [not condition.app], steps: [ringer.set] }
+  # Music and apps that come and go (trigger.music, trigger.installs).
+  - text: "כשמתחילה מוזיקה תפעיל נא לא להפריע"
+    plan: { kind: automation, trigger: trigger.music, steps: [dnd.set] }
+  - text: "כשהמוזיקה נעצרת תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.music, steps: [torch.set] }
+  - text: "כשאני שם מוזיקה תגביר את הווליום"
+    plan: { kind: automation, trigger: trigger.music, steps: [volume.adjust] }
+  - text: "כשמתקינים אפליקציה חדשה תשלח לי התראה לבדוק הרשאות"
+    plan: { kind: automation, trigger: trigger.installs, steps: [notify.show] }
+  - text: "כשאני מוחק אפליקציה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.installs, steps: [torch.set] }

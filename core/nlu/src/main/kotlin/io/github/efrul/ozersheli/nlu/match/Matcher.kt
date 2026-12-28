@@ -302,6 +302,17 @@ internal class MatchContext(
         // A name that is known is one, whatever its words say elsewhere: "אושר עד", "תחנת הדלק".
         if (type == SlotType.PLACE && places.isLongName(keys)) return isPlaceName(words, keys, start, end, nameStarted)
         if (keys.last() in STOP_LAST) return false
+        // "השיר | הזה של מי" names no song.
+        if (keys.first() in THIS_ONE || keyOf(lattice.tokenOf(start)) in THIS_ONE) return false
+        // "תיצרו רשימה עבורי" and "תנגנו שוב" say no name.
+        if (type == SlotType.TEXT && keys.size == 1 && keys[0] in NO_TEXT) return false
+        if (type == SlotType.TEXT && startsAnother(keys, start)) return false
+        // "אל תוסיפי את החלב לרשימה" forbids, and is nothing to put in a list.
+        if (type == SlotType.TEXT && keys.size > 1 && keys[0] in negations && keys[1] in commandForms &&
+            onlyFillersBefore(start)
+        ) {
+            return false
+        }
         if (cutsBeside(keys, end)) return false
         if (type == SlotType.TEXT && cutsDuration(words, end)) return false
         if (keys.first() in UNITS_OF_TIME && afterNumber(start)) return false
@@ -321,6 +332,7 @@ internal class MatchContext(
         // Nor inside its first word: "שאני יוצא" of "כשאני יוצא".
         if (keys.first() in ENTITY_STOP_FIRST || startsClause(keyOf(lattice.tokenOf(start)))) return false
         if (type == SlotType.APP && isThing(words.first())) return false
+        if (cutsPhrase(start, end)) return false
         if (crossesSentenceEnd(start, end)) return false
         for ((i, k) in keys.withIndex()) {
             val command = k in commandForms || (k.length > 2 && k[0] == 'ו' && k.substring(1) in commandForms)
@@ -341,6 +353,37 @@ internal class MatchContext(
         if (type == SlotType.CONTACT && (first until last).any { tokens[it].type in numeric }) return false
         if ((first until last).all { tokens[it].type in numeric || tokens[it].type == TokenType.PUNCT }) return false
         return HebrewNumbers.parseWords(words) == null
+    }
+
+    /**
+     * Whether a free text with the [keys] is the start of a request, and says that it is another one: "איך | רשימת המשימות"
+     * and "תכיני | רשימה של ההתראות" add nothing to a list. A text that is the whole request is not cut from one.
+     */
+    private fun startsAnother(keys: List<String>, start: Int): Boolean =
+        lattice.isBoundary(start) && (QuestionWords.starts(keys.first()) || keys.any { it in commandForms }) &&
+            keys.indices.any { i ->
+                (keys[i] in commandForms || (i == 0 && QuestionWords.starts(keys[i]))) &&
+                    onlyFillersBefore(lattice.boundaryNode(lattice.tokenOf(start) + i))
+            }
+
+    /** Whether nothing but fillers comes before [node]: "היי רובוט | תכיני". */
+    private fun onlyFillersBefore(node: Int): Boolean {
+        val reached = hashSetOf(lattice.boundaryNode(0))
+        for (token in 0 until lattice.tokenOf(node)) {
+            val at = lattice.boundaryNode(token)
+            if (at !in reached) continue
+            if (lattice.tokens[token].type == TokenType.PUNCT) reached += lattice.boundaryNode(token + 1)
+            lattice.unitsFrom[at].filter { it.kind == UnitKind.FILLER }.forEach { reached += it.to }
+        }
+        return node in reached
+    }
+
+    /**
+     * Whether [end] is inside a phrase that is said as one ("אני צריך", "תודה רבה"): "רונית תודה" of "לרונית תודה רבה" is no
+     * name, and the message is not "רבה".
+     */
+    private fun cutsPhrase(start: Int, end: Int): Boolean = (start until end).any { node ->
+        lattice.isBoundary(node) && lattice.unitsFrom[node].any { it.kind == UnitKind.FILLER && it.to > end }
     }
 
     /** Whether a known contact is called by the words from [start] and on after [end]: "רונית" of "רונית לב". */
@@ -373,7 +416,7 @@ internal class MatchContext(
         nameStarted: Boolean,
     ): Boolean {
         val first = lattice.tokenOf(start)
-        if (keyOf(first) in WHICH_ONE || places.isHere(keys.first())) return false
+        if (keyOf(first) in WHICH_ONE || places.isHere(keys.first()) || keys == MY_PLACE) return false
         if (keys.indices.any { tellsOfWay(keys, it) }) return false
         if (SlotWords.matches(keys.last(), PlaceNames.BEFORE_REST_OF_NAME) && wordFrom(end)) return false
         if (!isWholeKnownName(start, end, nameStarted) || !endsBeforeOrigin(keys, first, end)) return false
@@ -888,6 +931,14 @@ internal class MatchContext(
         /** The letters before such a word. After "ה" it has no number: "מהתחנה 8" is at eight. */
         const val NO_ARTICLE: String = "ובלכמ"
 
+        /** Words that point at the one just named: no name starts with them. */
+        private val THIS_ONE: Set<String> = SlotWords.keys("הזה", "הזאת", "הזו", "האלה", "האלו")
+
+        /** Where the one who asks is, as "מכאן": "כמה רחוקה אילת מהמיקום שלי". */
+        private val MY_PLACE: List<String> = listOf("המיקום", "שלי").map(HebrewNormalizer::key)
+        private val NO_TEXT: Set<String> =
+            SlotWords.keys("עבורי", "עבורנו", "בשבילי", "בשבילנו", "אותי", "אותנו", "שוב")
+
         /** Words before the name of a street, which a number after it is a house of, and the most words of such a name. */
         val STREETS: Set<String> = SlotWords.keys("רחוב", "רח׳", "שדרות", "שד׳", "דרך", "סמטת")
         const val STREET_WORDS = 3
@@ -899,7 +950,7 @@ internal class MatchContext(
         val NOT_OF_PLACE: Set<String> = SlotWords.keys(
             "כדי", "כי", "אני", "אנחנו", "צריך", "צריכה", "צריכים", "צריכות", "רוצה", "רוצים", "להגיע", "לנסוע",
             "יוצא", "יוצאת", "יוצאים", "יוצאות", "נוסע", "נוסעת", "נוסעים", "נוסעות", "מגיע", "מגיעה", "מגיעים",
-            "מגיעות", "עולה", "כרטיס", "כרטיסי",
+            "מגיעות", "עולה", "כרטיס", "כרטיסי", "קורה", "משהו",
         )
 
         /** "הכי מהר" and "הכי קצרה" are how to go, and no part of the place ([MatchContext.tellsOfWay]). */
@@ -1285,6 +1336,9 @@ internal class Matcher(private val ctx: MatchContext) {
             val m = lattice.boundaryNode(k)
             if (!lattice.hasContent(l, m) && !(spec.type == SlotType.ENUM && ctx.isLetter(l, m))) continue
             if (free) {
+                // A text this long is what was pasted or dictated, and goes on to the end: every other place where it could
+                // end costs a reading of its own.
+                if (words > LONG_TEXT && (k until tokens.size).any { tokens[it].type != TokenType.PUNCT }) continue
                 if (!ctx.plausibleCapture(spec.type, l, m, nameStarted)) continue
                 val past = if (spec.type.isEntity) pastWhen(node.id, spec.type, k) else null
                 val rest = better(solve(node.id, m), past) ?: continue
@@ -1567,16 +1621,20 @@ internal class Matcher(private val ctx: MatchContext) {
      */
     private fun procliticMatches(node: TemplateNode, l: Int): List<Pair<Int, Double>> {
         val stack = node.stack
+        // "חלב ולחם" is one more item, and no list "חם": before a free value a ו goes on with what was said.
+        val withVav = !beforeFreeSlot(node)
         val out = ArrayList<Pair<Int, Double>>(2)
+        val before = lattice.tokens.getOrNull(lattice.tokenOf(l))?.text?.take(lattice.offsetOf(l))
+        if (!withVav && before == "ו") return out
         for (u in lattice.unitsFrom[l]) {
             if (!u.surface || (u.kind != UnitKind.PROCLITIC && u.kind != UnitKind.WORD)) continue
             if (u.key == stack) {
                 out += u.to to 0.0
-            } else if (u.key == "ו$stack") {
+            } else if (u.key == "ו$stack" && withVav) {
                 out += u.to to LIGHT_PROCLITIC
             }
         }
-        chains(l, "", stack, node.beforeSlot, out)
+        chains(l, "", stack, node.beforeSlot, withVav, out)
         return out
     }
 
@@ -1585,6 +1643,7 @@ internal class Matcher(private val ctx: MatchContext) {
         letters: String,
         stack: String,
         allowWeak: Boolean,
+        withVav: Boolean,
         out: MutableList<Pair<Int, Double>>,
     ) {
         for (u in lattice.unitsFrom[l]) {
@@ -1593,10 +1652,10 @@ internal class Matcher(private val ctx: MatchContext) {
             when {
                 now == stack -> out += u.to to 0.0
 
-                now == "ו$stack" -> out += u.to to LIGHT_PROCLITIC
+                now == "ו$stack" -> if (withVav) out += u.to to LIGHT_PROCLITIC
 
-                now.length < stack.length + 1 && (stack.startsWith(now) || "ו$stack".startsWith(now)) ->
-                    chains(u.to, now, stack, allowWeak, out)
+                now.length < stack.length + 1 && (stack.startsWith(now) || (withVav && "ו$stack".startsWith(now))) ->
+                    chains(u.to, now, stack, allowWeak, withVav, out)
             }
         }
     }
@@ -1788,6 +1847,8 @@ internal class Matcher(private val ctx: MatchContext) {
     )
 
     internal companion object {
+        const val LONG_TEXT = 40
+
         /** The article, glued to the word after it. */
         const val THE = "ה"
 

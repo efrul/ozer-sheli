@@ -29,6 +29,9 @@ internal object HolyDayEve {
     fun isAt(words: List<String>, i: Int): Boolean =
         SlotWords.key(words[i]) in WORDS && isHolyDay(words, i + 1) && !isAfterHour(words, i)
 
+    /** Whether [words] name the eve of a holy day somewhere: "ערב פסח לשרוף חמץ". */
+    fun isIn(words: List<String>): Boolean = words.indices.any { isAt(words, it) }
+
     /** Whether the word at [i] of [words] is the eve of Shabbat: Friday. */
     fun isOfShabbat(words: List<String>, i: Int): Boolean = isAt(words, i) && SlotWords.key(words[i + 1]) in shabbat
 

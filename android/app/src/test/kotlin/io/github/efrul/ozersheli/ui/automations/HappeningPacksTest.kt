@@ -5,7 +5,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.engine.AutomationCheck
+import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
+import io.github.efrul.ozersheli.engine.PlanKind
 import io.github.efrul.ozersheli.screenshots.Shots
 import io.github.efrul.ozersheli.screenshots.WidgetShots
 import kotlinx.coroutines.runBlocking
@@ -58,6 +62,8 @@ class HappeningPacksTest {
             call("trigger.calendar.change", "state" to "added"),
             call("trigger.calendar.change", "state" to "changed"),
             call("trigger.calendar.change", "state" to "removed"),
+            call("trigger.every", "every" to "1h", "from" to "08:00", "to" to "22:00"),
+            call("trigger.every.days", "every" to "2w", "time" to "08:00"),
             call("trigger.nfc"),
             call("trigger.nfc", "tag" to "מיטה"),
             call("trigger.screen.unlock"),
@@ -80,7 +86,9 @@ class HappeningPacksTest {
     @Test
     fun thePacksTakeWhatTheTilesPick(): Unit = runBlocking {
         val tools = graph.engine.automationTools()
-        val calls = (AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)).flatMap { tile ->
+        val calls = (AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)).flatMap {
+            it.tiles
+        }.flatMap { tile ->
             when (val opens = tile.opens) {
                 is Opens.Part -> listOf(opens.call)
                 is Opens.Options -> opens.options.map { it.call }
@@ -89,6 +97,52 @@ class HappeningPacksTest {
         }
         assertTrue("$calls", calls.size > 10)
         assertEquals(emptyList<PlanCall>(), unsaid(calls))
+    }
+
+    /** Each tile and form of "מה לעשות?", as a step of an automation that can be saved, in words of the page's own. */
+    @Test
+    fun thePacksTakeWhatIsDone(): Unit = runBlocking {
+        val written = listOf(
+            call("reminders.create", "text" to "לקחת כביסה", "when" to ReminderTimes.NOW),
+            call("reminders.create", "text" to "לקחת כביסה", "when" to ReminderTimes.later(30)),
+            call("sms.compose", "contact" to named("אמא"), "text" to "בדרך"),
+            call("whatsapp.send", "contact" to named("אמא"), "text" to "בדרך"),
+            call("phone.call", "contact" to "אמא"),
+            call("phone.call", "contact" to named("אמא")),
+            call("notes.create", "text" to "מספר החניה"),
+            call("music.play", "query" to "שירים שקטים"),
+            call("speech.say", "text" to "ברוכים הבאים"),
+            call("notify.show", "text" to "לחבר מטען"),
+            call("clipboard.copy", "text" to "שלום"),
+            call("navigate.to", "destination" to named("הרצל 1 חיפה")),
+            call("navigate.home", "place" to "home"),
+            call("steps.wait", "duration" to 300),
+        )
+        val tiles = AutomationTiles.actions(call("trigger.message")).flatMap { it.tiles }.flatMap { tile ->
+            when (val opens = tile.opens) {
+                is Opens.Part -> listOf(opens.call)
+                is Opens.Options -> opens.options.map { it.call }
+                else -> emptyList()
+            }
+        }
+        val pieces = AutomationPieces(ApplicationProvider.getApplicationContext())
+        val headphones = call("trigger.headphones", "state" to "connected")
+        val not = (written + tiles).mapNotNull { call ->
+            val step = AutomationTiles.step(call).copy(id = "s1")
+            val text = pieces.step(step, null).text
+            val plan = Plan(steps = listOf(step), kind = PlanKind.AUTOMATION, trigger = headphones)
+            val checked = graph.engine.check(plan, listOf(text))
+            "$call $checked".takeIf { checked !is AutomationCheck.Ok || text == "פעולה" }
+        }
+        assertEquals(emptyList<String>(), not)
+        // Every one has an icon of its own.
+        assertEquals(
+            emptyList<PlanCall>(),
+            (written + tiles).filter {
+                AutomationPieces.stepIcon(AutomationTiles.step(it)) ==
+                    OzerIcons.Bolt
+            },
+        )
     }
 
     /**

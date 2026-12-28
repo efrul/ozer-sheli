@@ -14,8 +14,8 @@ data class NoteDraft(
     val pinned: Boolean = false,
     val loaded: Boolean = false,
     /**
-     * Checklist mode (docs/design/screens.md §4): [items] are its rows, in the order they were put in. Checked ones are
-     * shown last, and go back to their place when the check is taken off. A row that is not saved yet has an id below 0.
+     * Checklist mode (docs/design/screens.md §4): [items] are its rows, in their order; one that is checked stays in its
+     * place. A row that is not saved yet has an id below 0.
      */
     val checklist: Boolean = false,
     val items: List<NoteItem> = emptyList(),
@@ -61,7 +61,7 @@ data class Written(
         if (row != null) return Cursor(NoteField.Row(row.id), endOfChange(texts[row.id].orEmpty(), row.text))
         val left = items.mapTo(HashSet()) { it.id }
         val gone = old.items.indexOfFirst { it.id !in left }.takeIf { it >= 0 } ?: return null
-        val before = old.items.take(gone).lastOrNull { !it.done } ?: return null
+        val before = old.items.take(gone).lastOrNull { it.id in left } ?: return null
         return Cursor(NoteField.Row(before.id), before.text.length)
     }
 }
@@ -154,9 +154,9 @@ internal fun NoteDraft.removeRow(id: Long): NoteDraft = copy(items = items.filte
 
 /** "Delete" at the start of a row that is not the first: its words go on in the row before it. */
 internal fun NoteDraft.joinRow(id: Long): NoteDraft {
-    val at = open.indexOfFirst { it.id == id }
-    val before = open.getOrNull(at - 1) ?: return this
-    val joined = before.copy(text = before.text + open[at].text)
+    val at = items.indexOfFirst { it.id == id }
+    val before = items.getOrNull(at - 1) ?: return this
+    val joined = before.copy(text = before.text + items[at].text)
     return copy(
         items = items.mapNotNull { row ->
             when (row.id) {
@@ -173,11 +173,10 @@ internal fun NoteDraft.joinRow(id: Long): NoteDraft {
 internal fun NoteDraft.writeAfter(id: Long): NoteDraft =
     copy(writeIn = items.firstOrNull { it.id == id }?.let { Cursor(NoteField.Row(id), it.text.length) })
 
-/** The open rows in the order [ids]; the checked ones keep the places between them. */
+/** The rows in the order [ids]; one that is not in them stays last. */
 internal fun NoteDraft.reorder(ids: List<Long>): NoteDraft {
-    val byId = items.associateBy { it.id }
-    val next = ids.mapNotNull { byId[it] }.iterator()
-    return copy(items = items.map { if (it.done || !next.hasNext()) it else next.next() })
+    val order = ids.withIndex().associate { (at, id) -> id to at }
+    return copy(items = items.sortedBy { order[it.id] ?: ids.size })
 }
 
 /** Takes the check off every row. */
@@ -216,7 +215,6 @@ internal fun NoteDraft.asChecklist(on: Boolean): NoteDraft = when {
 }
 
 /** The note as text, to send to another app: a row that is checked has a check. */
-internal fun NoteDraft.asText(): String =
-    (listOf(title, body) + open.map { "• ${it.text}" } + done.map { "✓ ${it.text}" })
-        .filter { it.isNotBlank() }
-        .joinToString("\n")
+internal fun NoteDraft.asText(): String = (listOf(title, body) + items.map { (if (it.done) "✓ " else "• ") + it.text })
+    .filter { it.isNotBlank() }
+    .joinToString("\n")

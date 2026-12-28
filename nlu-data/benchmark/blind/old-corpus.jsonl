@@ -48,7 +48,7 @@
 {"id": "old-o48", "text": "איזה פרשה קוראים בשבת", "tool": "hebcal.parsha", "tags": []}
 {"id": "old-o49", "text": "פרשת השבוע", "tool": "hebcal.parsha", "tags": ["short"]}
 {"id": "old-o50", "text": "מה פרשת השבוע הבא", "tool": "hebcal.parsha", "tags": []}
-{"id": "old-o51", "text": "איזו פרשה בשבת הקרובה", "tool": "hebcal.parsha", "tags": []}
+{"id": "old-o51", "text": "איזו פרשה בשבת הקרובה", "tool": "hebcal.parsha_on", "tags": []}
 {"id": "old-o52", "text": "מה קוראים השבת בתורה", "tool": "hebcal.parsha", "tags": []}
 {"id": "old-o53", "text": "איזו פרשה קוראים השבוע", "tool": "hebcal.parsha", "tags": []}
 {"id": "old-o54", "text": "תגיד לי מה הפרשה השבוע", "tool": "hebcal.parsha", "tags": []}
@@ -102,7 +102,7 @@
 {"id": "old-o102", "text": "מתי ראש חודש", "tool": "hebcal.next", "tags": []}
 {"id": "old-o103", "text": "מתי ראש חודש הבא", "tool": "hebcal.next", "tags": []}
 {"id": "old-o104", "text": "ראש חודש מתי", "tool": "hebcal.next", "tags": []}
-{"id": "old-o105", "text": "מתי ראש חודש טבת", "tool": "hebcal.next", "tags": []}
+{"id": "old-o105", "text": "מתי ראש חודש טבת", "tool": "hebcal.until", "tags": []}
 {"id": "old-o106", "text": "מה הדף היומי", "tool": "hebcal.daf_yomi", "tags": []}
 {"id": "old-o107", "text": "איזה דף היום", "tool": "hebcal.daf_yomi", "tags": []}
 {"id": "old-o108", "text": "הדף היומי", "tool": "hebcal.daf_yomi", "tags": ["short"]}
@@ -370,7 +370,7 @@
 {"id": "old-o379", "text": "תכתוב פתק לקנות מתנה לאמא", "tool": "notes.create", "tags": []}
 {"id": "old-o380", "text": "תשמור פתק: מספר החניה 42", "tool": "notes.create", "tags": ["digits"]}
 {"id": "old-o381", "text": "פתק חדש: להתקשר לאינסטלטור", "tool": "notes.create", "tags": []}
-{"id": "old-o382", "text": "תרשמי לי שהחניה בקומה מינוס שתיים", "tool": "notes.create", "tags": []}
+{"id": "old-o382", "text": "תרשמי לי שהחניה בקומה מינוס שתיים", "tool": "parking.save", "tags": []}
 {"id": "old-o383", "text": "רשום לי שצריך להחליף פילטר", "tool": "notes.create", "tags": []}
 {"id": "old-o384", "text": "תזכור שהמפתח אצל השכן", "tool": "notes.create", "tags": []}
 {"id": "old-o385", "text": "תכתוב לעצמך שאני חייב למשה מאה שקל", "tool": "notes.create", "tags": []}
@@ -415,11 +415,11 @@
 {"id": "old-o436", "text": "מי היה הרצל", "tool": "wiki.ask", "tags": []}
 {"id": "old-o437", "text": "מה זה חור שחור", "tool": "wiki.ask", "tags": []}
 {"id": "old-o438", "text": "תסביר לי מה זה אינפלציה", "tool": "wiki.ask", "tags": []}
-{"id": "old-o439", "text": "מי כתב את התנ\"ך", "tool": "web.search", "tags": []}
+{"id": "old-o439", "text": "מי כתב את התנ\"ך", "tool": "wiki.detail", "tags": []}
 {"id": "old-o440", "text": "מה בירת צרפת", "tool": "wiki.detail", "tags": []}
 {"id": "old-o441", "text": "כמה תושבים יש בישראל", "tool": "wiki.place", "tags": []}
 {"id": "old-o442", "text": "מתי קמה המדינה", "tool": "wiki.detail", "tags": []}
-{"id": "old-o443", "text": "מי המציא את הטלפון", "tool": "web.search", "tags": []}
+{"id": "old-o443", "text": "מי המציא את הטלפון", "tool": "wiki.detail", "tags": []}
 {"id": "old-o444", "text": "מה המשמעות של המילה אדיב", "tool": "web.search", "tags": []}
 {"id": "old-o445", "text": "מה ההגדרה של פרדוקס", "tool": "wiki.ask", "tags": []}
 {"id": "old-o446", "text": "מה זה פנס", "tool": "wiki.ask", "tags": []}
@@ -647,5 +647,5 @@
 {"id": "old-o702", "text": "יש התרעות צבע אדום?", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o703", "text": "מתי האוטובוס הבא בקו 480", "tool": null, "tags": ["out-of-scope", "digits"]}
 {"id": "old-o704", "text": "כמה עולה ביטקוין", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o705", "text": "מה השעה בניו יורק", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o706", "text": "מה השעה בלונדון", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o705", "text": "מה השעה בניו יורק", "tool": "time.in", "tags": []}
+{"id": "old-o706", "text": "מה השעה בלונדון", "tool": "time.in", "tags": []}

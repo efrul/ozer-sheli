@@ -97,9 +97,8 @@ class AutomationPageTest {
     fun everyTileOfThePickersIsAToolOfThePacks() = runBlocking {
         val tools = graph.engine.automationTools()
         val ids = tools.map { it.id }.toSet()
-        val tiles = AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)
-        // The prayers have the icon of the synagogues, and their values are chosen as those of any pack are (ADR-0024).
-        assertEquals("not under a tool's name, but in words of the app", listOf("לפני מניין"), named(tiles))
+        val tiles = (AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)).flatMap { it.tiles }
+        assertEquals("not under a tool's name, but in words of the app", emptyList<String>(), named(tiles))
         tiles.flatMap { tile -> (tile.opens as? Opens.Options)?.options.orEmpty() }.forEach { option ->
             assertTrue(option.call.call, option.call.call in ids)
             // A place says itself once its position was saved.
@@ -167,6 +166,21 @@ class AutomationPageTest {
         once.setStep(null, torch)
         idleUntil { once.state.value.complete }
         assertEquals("פעם אחת, ב-07:00", once.state.value.trigger?.piece?.text)
+    }
+
+    /** The page is still seen, and can be tapped, while it fades out. */
+    @Test
+    fun aSecondTapOnSaveDoesNotSaveAnother() {
+        val vm = page(sentence = "כשמחברים אוזניות תדליק את הפנס")
+        idleUntil { vm.state.value.complete }
+        saved(vm)
+        idleUntil { !vm.state.value.saving }
+        vm.save()
+        repeat(30) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(STEP_MS)
+        }
+        assertEquals(1, runBlocking { graph.automations.all() }.size)
     }
 
     @Test
@@ -337,6 +351,29 @@ class AutomationPageTest {
         vm.setRestore(true)
         idleUntil { vm.state.value.end?.restore == true }
         assertEquals(SavedAutomation.END_RESTORE, saved(vm).first.onEnd)
+    }
+
+    /** What puts back at the end does so also when the page was saved before the engine said what the end is. */
+    @Test
+    fun theEndIsKeptWhenThePageIsSavedBeforeTheEngineIsReady() {
+        val first = page(sentence = "כל יום מ-23:00 עד 7:00 תדליק את הפנס")
+        idleUntil { first.state.value.complete && first.state.value.end != null }
+        val (automation, _) = saved(first)
+        assertEquals(SavedAutomation.END_RESTORE, automation.onEnd)
+
+        val ready = CountDownLatch(1)
+        val starting = object : AppGraph(app, WidgetShots.clock, { database }) {
+            override fun createEngine() = ready.await().let { super.createEngine() }
+        }
+        val vm = AutomationPageViewModel(starting, automation.id)
+        scope.launch { vm.state.collect {} }
+        idleUntil { vm.state.value.steps.isNotEmpty() }
+        vm.rename("לילה")
+        vm.save()
+        ready.countDown()
+        val now = { runBlocking { graph.automations.all() }.single() }
+        idleUntil { now().name == "לילה" }
+        assertEquals(SavedAutomation.END_RESTORE, now().onEnd)
     }
 
     @Test

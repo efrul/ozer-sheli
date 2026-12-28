@@ -117,7 +117,7 @@ class MinyanAlerts(
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             ),
         )
-        val navigate = shul?.address?.takeIf { it.isNotBlank() }?.let { address ->
+        val navigate = shul?.destination?.let { address ->
             AlertButton(context.getString(R.string.minyan_alert_navigate), activity(key, navigation(address)))
         }
         return Alert(
@@ -147,7 +147,7 @@ class MinyanAlerts(
         /** One can still be caught this long after it started. */
         private val LATE: Duration = Duration.ofMinutes(5)
 
-        /** Asks a map app for [address], whichever is the phone's. */
+        /** Asks a map app for [address] ([destination]), whichever is the phone's. */
         fun navigation(address: String): Intent =
             Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(address)))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

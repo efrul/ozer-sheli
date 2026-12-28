@@ -5,18 +5,22 @@ import android.app.Application
 import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.NetworkInfo
+import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Looper
 import android.provider.Settings
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.DeviceEvents
@@ -47,6 +51,7 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.shadows.ShadowNetworkInfo
 import org.robolectric.shadows.ShadowWifiInfo
 import org.robolectric.util.ReflectionHelpers
+import java.time.Duration
 
 /** The watcher turns what the phone broadcasts into the events automations wait for, and only for what they wait for. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -315,18 +320,71 @@ class PhoneEventWatcherTest {
     }
 
     @Test
+    fun `music that begins and stops, but not a gap between songs`() {
+        val audio = app.getSystemService(AudioManager::class.java)
+        val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
+        val alert = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
+        fun plays(vararg what: AudioAttributes, seconds: Long) {
+            shadowOf(audio).setActivePlaybackConfigurationsFor(what.toList(), true)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
+        }
+        start()
+        plays(media, seconds = 10)
+        watch(PhoneEvents.MUSIC)
+        plays(media, alert, seconds = 10)
+        plays(seconds = 1)
+        plays(media, seconds = 10)
+        assertTrue(events.toString(), events.isEmpty())
+        plays(alert, seconds = 10)
+        plays(media, seconds = 1)
+        plays(seconds = 10)
+        plays(media, seconds = 10)
+        assertEquals(listOf("stopped", "started"), events.map { it["state"] })
+        watch()
+        plays(seconds = 10)
+        assertEquals(2, events.size)
+    }
+
+    @Test
+    fun `an app that is installed or removed, and not one that is updated`() {
+        fun packages(action: String, updates: Boolean = false) {
+            val app = Uri.parse("package:com.film")
+            this.app.sendBroadcast(Intent(action, app).putExtra(Intent.EXTRA_REPLACING, updates))
+            idle()
+        }
+        start()
+        packages(Intent.ACTION_PACKAGE_ADDED)
+        watch(PhoneEvents.INSTALLS)
+        packages(Intent.ACTION_PACKAGE_REMOVED, updates = true)
+        packages(Intent.ACTION_PACKAGE_ADDED, updates = true)
+        assertTrue(events.toString(), events.isEmpty())
+        packages(Intent.ACTION_PACKAGE_ADDED)
+        packages(Intent.ACTION_PACKAGE_REMOVED)
+        assertEquals(
+            listOf("installed" to "com.film", "removed" to "com.film"),
+            events.map {
+                it["state"] to it["app"]
+            },
+        )
+    }
+
+    @Test
     fun `calls reach the app only while an automation waits for one`() {
         val receiver = ComponentName(app, CallEventReceiver::class.java)
+        val state = app.getSharedPreferences("call_state", Context.MODE_PRIVATE)
         start()
         watch(PhoneEvents.CALL)
         assertEquals(
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             app.packageManager.getComponentEnabledSetting(receiver),
         )
+        // It stopped listening while the phone rang: the next call is not a part of that one.
+        state.edit { putString("state", "RINGING") }
         watch()
         assertEquals(
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             app.packageManager.getComponentEnabledSetting(receiver),
         )
+        assertTrue(state.all.isEmpty())
     }
 }

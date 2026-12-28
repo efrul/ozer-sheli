@@ -34,6 +34,7 @@ import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.engine.ChoiceStore
+import io.github.efrul.ozersheli.nlu.HeardFix
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.VoiceOutput
@@ -150,6 +151,28 @@ class SettingsScreenshotTest {
      * "תשובה בקול" only with chosen devices (U29): wired headphones and the paired Bluetooth devices, each chosen by the
      * whole row, and "יש חיבור עכשיו" under the one connected now.
      */
+    @Test
+    fun `words that are heard wrong`() {
+        var fixes by mutableStateOf(listOf(HeardFix("נועה", "נועם"), HeardFix("מוביט אוס", "מוביטוס")))
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(loaded = true, hearing = fixes),
+                actions = SettingsActions(
+                    onHearing = { before, after -> fixes = listOfNotNull(after) + (fixes - setOfNotNull(before)) },
+                ),
+                onBack = {},
+                initialTopic = SettingsTopic.HEARING,
+            )
+        }
+        compose.captureRoot("settings_hearing")
+        compose.onNodeWithText("מוביטוס").performClick()
+        compose.onNodeWithText("מוביט אוס").performTextReplacement("מובי טוס")
+        compose.onNodeWithText("שמירה").performClick()
+        assertEquals(HeardFix("מובי טוס", "מוביטוס"), fixes.first())
+        compose.onNodeWithText("הוספת תיקון").performClick()
+        compose.onNodeWithText("שמירה").assertIsNotEnabled()
+    }
+
     @Test
     fun settingsVoiceDevices() {
         val chosen = mutableListOf<Pair<String, Boolean>>()

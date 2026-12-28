@@ -173,6 +173,12 @@ class ConditionsTest {
         assertEquals(false, zmanim("2026-12-17T12:00", "before" to "candle_lighting")["value"])
         assertEquals(true, zmanim("2026-12-20T01:00", "after" to "havdalah")["value"])
         assertEquals(false, zmanim("2026-12-20T20:00", "after" to "havdalah")["value"])
+        // Tisha B'Av, Thursday 23.7.2026, and Yom Kippur, Monday 21.9.2026, begin on the evening before.
+        assertEquals(false, zmanim("2026-07-22T12:00", "after" to "fast_start")["value"])
+        assertEquals(true, zmanim("2026-07-22T21:00", "after" to "fast_start")["value"])
+        assertEquals(true, zmanim("2026-07-23T12:00", "after" to "fast_start")["value"])
+        assertEquals(true, zmanim("2026-09-20T20:00", "after" to "fast_start")["value"])
+        assertEquals(false, zmanim("2026-09-22T12:00", "after" to "fast_start")["value"])
     }
 
     @Test
@@ -186,5 +192,55 @@ class ConditionsTest {
         assertFalse(light("2026-12-18T12:00", "dim").ok)
         assertFalse(ConditionZmanim().invoke(emptyMap(), at("2026-12-18T12:00")).ok)
         assertFalse(ConditionZmanim().invoke(mapOf("after" to "lunch"), at("2026-12-18T12:00")).ok)
+    }
+
+    @Test
+    fun `a day of the month, a month, and a special day`() = runTest {
+        suspend fun date(now: String, vararg args: Pair<String, Any?>) =
+            ConditionDate().invoke(mapOf(*args), at("${now}T12:00")).data
+
+        assertEquals(
+            mapOf("value" to true, "text" to "ב-15 בדצמבר"),
+            date(
+                "2026-12-15",
+                "day" to 15,
+                "month" to "december",
+            ),
+        )
+        assertEquals(
+            mapOf("value" to false, "text" to "ב-15 בדצמבר"),
+            date(
+                "2026-11-15",
+                "day" to 15,
+                "month" to "december",
+            ),
+        )
+        // 2026-12-11 is the first of Tevet 5787, the second day of Rosh Chodesh, in Chanukah.
+        assertEquals(mapOf("value" to true, "text" to "בחודש טבת"), date("2026-12-11", "month" to "tevet"))
+        assertEquals(mapOf("value" to true, "text" to "בא׳ בטבת"), date("2026-12-11", "month" to "tevet", "day" to 1))
+        assertEquals(true, date("2026-12-11", "kind" to "rosh_chodesh")["value"])
+        assertEquals(true, date("2026-12-11", "kind" to "chanukah")["value"])
+        assertEquals(false, date("2026-12-13", "kind" to "rosh_chodesh")["value"])
+        // The tenth of Tevet, the eve of Pesach 5787, a day of its Chol HaMoed, and the Omer.
+        assertEquals(true, date("2026-12-20", "kind" to "fast")["value"])
+        assertEquals(true, date("2027-04-21", "kind" to "holiday_eve")["value"])
+        assertEquals(false, date("2026-12-18", "kind" to "holiday_eve")["value"])
+        assertEquals(true, date("2027-04-25", "kind" to "chol_hamoed")["value"])
+        assertEquals(true, date("2027-04-25", "kind" to "omer")["value"])
+        // Purim is the 14th of Adar, and in Jerusalem the 15th too. 5787 is a leap year, and either Adar is "אדר".
+        assertEquals(true, date("2027-03-23", "kind" to "purim", "city" to "תל אביב")["value"])
+        assertEquals(false, date("2027-03-24", "kind" to "purim", "city" to "תל אביב")["value"])
+        assertEquals(true, date("2027-03-24", "kind" to "purim")["value"])
+        assertEquals(
+            listOf(true, true),
+            listOf("2027-02-15", "2027-03-15").map {
+                date(it, "month" to "adar")["value"]
+            },
+        )
+
+        assertFalse(ConditionDate().invoke(mapOf("day" to 5), at("2026-12-15T12:00")).ok)
+        assertFalse(ConditionDate().invoke(emptyMap(), at("2026-12-15T12:00")).ok)
+        assertFalse(ConditionDate().invoke(mapOf("day" to 32, "month" to "may"), at("2026-12-15T12:00")).ok)
+        assertFalse(ConditionDate().invoke(mapOf("month" to "smarch"), at("2026-12-15T12:00")).ok)
     }
 }

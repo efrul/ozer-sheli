@@ -108,7 +108,7 @@ fun AppGraph.appPicks(): AppPicks {
         },
         opens = offers::nameOf,
         places = settings.places::first,
-        shuls = { minyanim.all().map { it.shul.name } },
+        shuls = { minyanim.all().let { all -> all.map { it.shul.name } + all.mapNotNull { it.shul.area }.distinct() } },
         onTry = { call ->
             val step = PlanStep(id = "s1", call = call.call, args = call.args)
             val said = try {

@@ -27,7 +27,7 @@
     <string name="phone_icon_airplane">מצב טיסה</string>
     <string name="phone_icon_battery">סוללה</string>
 
-    <!-- "ווידג'טים ואייקונים" in the settings, and the question that the launcher's "עוזר שלי" asks. -->
+    <!-- "ווידג'טים ואייקונים" in the settings, and the question that the launcher's "גולם" asks. -->
     <string name="phone_icons_icons">אייקונים</string>
     <string name="phone_icons_hint">נגיעה מוסיפה למסך הבית של הטלפון.</string>
     <string name="phone_icons_own">פעולות ואוטומציות שלי</string>

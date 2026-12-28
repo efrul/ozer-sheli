@@ -12,9 +12,11 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Values
+import io.github.efrul.ozersheli.minyan.at
 import io.github.efrul.ozersheli.minyan.called
 import io.github.efrul.ozersheli.minyan.daysOf
 import io.github.efrul.ozersheli.minyan.rule
+import io.github.efrul.ozersheli.minyan.whereIs
 
 /**
  * `minyanim.change { prayer, shul, time | zman, before, after, days }`: a prayer that is saved is from now on at another
@@ -43,6 +45,8 @@ class MinyanimChange(private val minyanim: MinyanimRepository, private val chang
                 zman = zman,
                 offset =
                 minutes(args, "after") - minutes(args, "before"),
+                // "לצאת השבת" of a prayer of the weekdays would never come.
+                days = MinyanTimes.daysOfZman(zman)?.let(::daysOf) ?: old.days,
             )
 
             else -> old
@@ -118,13 +122,13 @@ class MinyanimRemove(private val minyanim: MinyanimRepository, private val chang
 /** The [one] prayer that was meant, or [why] there is none, as it is said. */
 private class SavedPrayer(val one: Pair<Shul, Minyan>?, val why: String = "")
 
-/** The only [prayer] here: of the synagogue [said], or of all without one, and at [minute] of the day when it is given. */
+/** The only [prayer] here: of the synagogue or neighborhood [said], or of all without one, and at [minute] of the day when it is given. */
 private fun List<ShulWithMinyanim>.saved(prayer: Prayer, said: String?, minute: Int? = null): SavedPrayer {
     if (isEmpty()) return SavedPrayer(null, "עוד לא שמורים מניינים.")
-    val of = if (said == null) this else listOf(called(said) ?: return SavedPrayer(null, notSaved(said)))
+    val of = if (said == null) this else at(said).ifEmpty { return SavedPrayer(null, notSaved(said)) }
     val all = of.flatMap { shul -> shul.minyanim.filter { it.prayer == prayer.id }.map { shul.shul to it } }
     val asked = all.filter { minute == null || it.second.minute == minute }
-    val where = said?.let { " " + ShulNames.at(of.single().shul.name) }.orEmpty()
+    val where = said?.let { " " + whereIs(it) }.orEmpty()
     val hour = minute?.let { " ב-%02d:%02d".format(it / 60, it % 60) }.orEmpty()
     return when (asked.size) {
         0 -> SavedPrayer(null, "לא שמורה תפילת ${prayer.label}$where$hour.")

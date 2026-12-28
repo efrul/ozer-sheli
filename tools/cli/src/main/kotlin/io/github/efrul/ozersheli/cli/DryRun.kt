@@ -127,6 +127,29 @@ object DryRun {
     private fun sample(spec: BuiltinSpec, args: Map<String, Any?>): Map<String, Any?> = when (spec.id) {
         "contacts.find" -> mapOf("found" to true) + contact(Values.text(args["query"]))
 
+        "contacts.numbers" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "text" to "המספר של ${c["name"]}: ${c["phone"]}.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
+        "contacts.address" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "address" to "הדקל 5, חולון",
+                "text" to "הכתובת של ${c["name"]}: הדקל 5, חולון.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
+        "contacts.who" -> Values.text(args["number"]).let {
+            mapOf("found" to true, "name" to "רונית לב", "number" to it, "text" to "$it הוא המספר של רונית לב (נייד).")
+        }
+
         "lists.add" -> mapOf("list" to Values.text(args["to"]).ifEmpty { Values.text(args["list"]) })
 
         "lists.create" -> Values.text(args["name"]).let {
@@ -145,15 +168,6 @@ object DryRun {
 
         "notes.read" -> Values.text(args["note"]).ifEmpty { "רעיונות" }.let {
             mapOf("title" to it, "text" to "טיול לכנרת", "summary" to "$it: טיול לכנרת", "more" to false)
-        }
-
-        "contacts.numbers" -> contact(Values.text(args["query"])).let { c ->
-            mapOf(
-                "count" to 1L,
-                "name" to c["name"],
-                "text" to "המספר של ${c["name"]}: ${c["phone"]}.",
-                "items" to emptyList<Any>(),
-            )
         }
 
         "alarm.next" -> mapOf(
@@ -182,5 +196,6 @@ object DryRun {
         "phone" to SAMPLE_PHONE,
         "phoneDigits" to SAMPLE_PHONE.filter(Char::isDigit),
         "intl" to "+972" + SAMPLE_PHONE.filter(Char::isDigit).drop(1),
+        "uri" to "content://com.android.contacts/contacts/1",
     )
 }

@@ -47,20 +47,27 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "lists.show",
             "calendar.events",
             // Deleting, as of a note; the times themselves are on the synagogue's door.
+            "minyanim.change",
             "minyanim.remove",
             "calllog.last",
             "calllog.find",
             "contacts.number",
             "contacts.numbers",
+            "contacts.address",
+            "contacts.who",
             // It says a number, like contacts.number, and not only through the call log it reads.
             "contacts.show",
             "notifications.read",
             "notifications.reply",
+            // Asked by hand, "אם מחכה הודעה מאמא תרטיט" says who wrote, and "אם אני בפגישה" what is in the calendar.
+            "condition.alert",
+            "condition.event",
             // Asked for by hand it says what came; an automation that reads aloud runs also with the phone locked.
             "notifications.aloud",
             "sms.send",
             "screen.read",
             "clipboard.read",
+            "media.latest",
             "screen.capture",
             "history.last",
             "automations.list",
@@ -68,11 +75,11 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "automations.run",
             "automations.resume",
             "automations.delete",
-            // They change what was saved, as the notes and the automations. What is there, and more of it, is open.
-            "minyanim.change",
-            "minyanim.remove",
             "macro.run",
             "intent.send",
+            // The names of people, and what was asked last.
+            "hearing.list",
+            "hearing.forget",
         )
     }
 }

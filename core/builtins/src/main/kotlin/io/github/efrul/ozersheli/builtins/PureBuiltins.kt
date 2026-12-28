@@ -54,6 +54,7 @@ object PureBuiltins {
         Gematria(),
         TriggerTimeAt(),
         TriggerZmanim(place),
+        TriggerEvery(),
         TriggerBatteryBelow(),
         TriggerCharging(),
         TriggerHeadphones(),
@@ -64,12 +65,15 @@ object PureBuiltins {
         TriggerCall(),
         TriggerBoot(),
         TriggerMode(),
+        TriggerMusic(),
+        TriggerInstalls(),
         StepsWait(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionMonthDay(),
         ConditionIsShabbat(place),
         ConditionZmanim(place),
+        ConditionDate(place),
     )
 
     /** The standard template filters plus `hebdate`. */
@@ -153,8 +157,8 @@ object BuiltinCatalog {
         spec(
             "calc.percent",
             "אחוזים",
-            mapOf("percent" to p(ParamType.NUMBER, true), "of" to p(ParamType.NUMBER, true)),
-            r("value" to ValueType.NUMBER, TEXT to ValueType.TEXT),
+            mapOf("percent" to p(ParamType.NUMBER), "part" to p(ParamType.TEXT), "of" to p(ParamType.NUMBER, true)),
+            r("value" to ValueType.NUMBER, TEXT to ValueType.TEXT, "said" to ValueType.TEXT),
             ToolKind.QUERY,
             pure = true,
         ),
@@ -256,7 +260,12 @@ object BuiltinCatalog {
             "hebcal.convert",
             "המרת תאריך",
             mapOf("date" to p(ParamType.DATE, true)),
-            r("hebrew" to ValueType.TEXT, "parsha" to ValueType.TEXT, "holiday" to ValueType.TEXT),
+            r(
+                "hebrew" to ValueType.TEXT,
+                "parsha" to ValueType.TEXT,
+                "parshaText" to ValueType.TEXT,
+                "holiday" to ValueType.TEXT,
+            ),
             ToolKind.QUERY,
             pure = true,
         ),
@@ -404,6 +413,26 @@ object BuiltinCatalog {
                     "havdalah at its end. until: the zman it lasts to; what the steps changed goes back then.",
             ),
             spec(
+                "trigger.every",
+                "כל כמה זמן",
+                mapOf(
+                    "every" to p(ParamType.TEXT, true),
+                    "from" to p(ParamType.TIME),
+                    "to" to p(ParamType.TIME),
+                    "round" to p(ParamType.TEXT),
+                    "days" to p(ParamType.WEEKDAYS),
+                    "time" to p(ParamType.TIME),
+                    "start" to p(ParamType.DATE),
+                ),
+                TRIGGER_RETURNS + r("repeats" to ValueType.BOOLEAN),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description =
+                "Every so long: 30m, 2h (from 08:00 to 22:00, or from/to, or round: day for the night too), " +
+                    "2d, 2w, 3mo (at time, 08:00 by default, counted from the date start). At least 10 minutes.",
+            ),
+            spec(
                 "trigger.battery.below",
                 "כשהסוללה יורדת",
                 mapOf("percent" to p(ParamType.PERCENT)),
@@ -521,6 +550,26 @@ object BuiltinCatalog {
                 description = "state: airplane_on, airplane_off, saver_on, saver_off, silent, vibrate or normal.",
             ),
             spec(
+                "trigger.music",
+                "כשמוזיקה מתחילה או נעצרת",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: started (default) or stopped.",
+            ),
+            spec(
+                "trigger.installs",
+                "כשאפליקציה מותקנת או מוסרת",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: installed (default) or removed. An update is neither.",
+            ),
+            spec(
                 "trigger.boot",
                 "כשהטלפון נדלק",
                 emptyMap(),
@@ -590,6 +639,22 @@ object BuiltinCatalog {
                 description = "after, before: zmanim.get ids. After a zman of the evening holds until sunrise, after " +
                     "one of the day until midnight; both: between them. light: dark or light, instead of them.",
             ),
+            spec(
+                "condition.date",
+                "בתאריך או ביום מיוחד",
+                mapOf(
+                    "day" to p(ParamType.NUMBER),
+                    "month" to p(ParamType.TEXT),
+                    "kind" to p(ParamType.TEXT),
+                    "city" to p(ParamType.TEXT),
+                ),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = "0.5",
+                description = "day of the month; month: december, or elul, and then day is of the Hebrew month; " +
+                    "kind: rosh_chodesh, fast, chol_hamoed, holiday_eve, chanukah, purim or omer. All that are given hold.",
+            ),
         )
 
     /** The version automations come in. */
@@ -630,7 +695,7 @@ object BuiltinCatalog {
         spec(
             "notes.create",
             "פתק חדש",
-            mapOf(TEXT to p(ParamType.TEXT, true)),
+            mapOf(TEXT to p(ParamType.TEXT, true), "title" to p(ParamType.TEXT)),
             r("id" to ValueType.TEXT),
             undoable = true,
         ),
@@ -846,7 +911,15 @@ object BuiltinCatalog {
             undoable = true,
             since = "0.5",
         ),
-        spec("history.last", "הפעולה האחרונה", null, kind = ToolKind.QUERY),
+        spec(
+            "history.last",
+            "בקשות קודמות",
+            mapOf("query" to p(ParamType.TEXT), "date" to p(ParamType.DATE)),
+            r("count" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            description = "What was asked before: the last request and its answer, or those of a day or a word.",
+            since = "0.5",
+        ),
         spec("assistant.undo", "ביטול", emptyMap()),
         spec(
             "assistant.repeat",
@@ -976,6 +1049,21 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "media.latest",
+            "התמונה או ההקלטה האחרונה",
+            mapOf("kind" to p(ParamType.TEXT, true), "share" to p(ParamType.BOOLEAN)),
+            r("name" to ValueType.TEXT, "when" to ValueType.TEXT),
+            description = "Opens the newest `photo`, `screenshot`, `video` or `recording` of the phone, or shares it.",
+            since = "0.5",
+        ),
+        spec(
+            "clipboard.write",
+            "העתקה ללוח",
+            mapOf("text" to p(ParamType.TEXT, true)),
+            r("copied" to ValueType.TEXT),
+            since = "0.5",
+        ),
+        spec(
             "clipboard.read",
             "מה הועתק",
             emptyMap(),
@@ -1032,6 +1120,39 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "contacts.address",
+            "הכתובת של איש קשר",
+            mapOf("query" to p(ParamType.TEXT, true)),
+            r(
+                "count" to ValueType.INTEGER,
+                "name" to ValueType.TEXT,
+                "address" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CONTACTS),
+            description =
+            "The address on the contact's card, or a row for each one when there are several. No address is " +
+                "a failure.",
+            since = "0.5",
+        ),
+        spec(
+            "contacts.who",
+            "של מי המספר",
+            mapOf("number" to p(ParamType.PHONE, true)),
+            r(
+                "found" to ValueType.BOOLEAN,
+                "name" to ValueType.TEXT,
+                "number" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CONTACTS),
+            description = "Whose number it is in the contacts, or that it is not there.",
+            since = "0.5",
+        ),
+        spec(
             "contacts.find",
             "חיפוש איש קשר",
             mapOf(
@@ -1045,6 +1166,7 @@ object BuiltinCatalog {
                 "name" to ValueType.TEXT,
                 "phone" to ValueType.TEXT,
                 "phoneDigits" to ValueType.TEXT,
+                "uri" to ValueType.TEXT,
                 "intl" to ValueType.TEXT,
                 "ambiguous" to ValueType.BOOLEAN,
                 "card" to ValueType.TEXT,
@@ -1137,8 +1259,9 @@ object BuiltinCatalog {
             "What there is on one day (today by default), all-day things first: the events of the assistant's own " +
                 "calendar, those of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the " +
                 "settings), and since 0.5 the reminders. range: week is the seven days from it, two_days it and the " +
-                "day after it, next the first event after now, and birthdays the next five in the coming year. text " +
-                "instead looks for an event or a reminder by its name: the next one in the coming year, or else the last one of the past year.",
+                "day after it, next the first event after now, and birthdays the next five in the coming year. " +
+                "text instead looks for an event or a reminder by its name: the next one in the coming year, or else " +
+                "the last one of the past year.",
             since = "0.3",
         ),
         spec(
@@ -1174,6 +1297,37 @@ object BuiltinCatalog {
             ToolKind.ACTION,
             description = "Says text aloud with the phone's Hebrew voice, and waits until it was said. Not spoken in " +
                 "silent mode without headphones. Fails with no_voice when the phone has no Hebrew voice.",
+            since = "0.5",
+        ),
+        spec(
+            "hearing.fix",
+            "תיקון שמיעה",
+            mapOf("heard" to p(ParamType.TEXT, true), "meant" to p(ParamType.TEXT, true)),
+            r(
+                "heard" to ValueType.TEXT,
+                "meant" to ValueType.TEXT,
+                "again" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            description = "Keeps that what speech recognition writes as heard is meant: from then on it is put right " +
+                "before a spoken request is understood. again is the last request, put right.",
+            since = "0.5",
+        ),
+        spec(
+            "hearing.list",
+            "תיקוני השמיעה",
+            emptyMap(),
+            r("count" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            since = "0.5",
+        ),
+        spec(
+            "hearing.forget",
+            "מחיקת תיקון שמיעה",
+            mapOf("word" to p(ParamType.TEXT, true)),
+            r("removed" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
             since = "0.5",
         ),
         spec(
@@ -1327,6 +1481,35 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf("android.permission.BLUETOOTH_CONNECT"),
             description = "The paired Bluetooth devices, which are connected, and a request that connects each.",
+            since = "0.5",
+        ),
+        spec(
+            "bluetooth.battery",
+            "סוללה של מכשיר בלוטות׳",
+            mapOf("device" to p(ParamType.TEXT), "kind" to p(ParamType.TEXT)),
+            r("name" to ValueType.TEXT, "percent" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            permissions = setOf("android.permission.BLUETOOTH_CONNECT"),
+            description = "How much battery a connected Bluetooth device has left, when it tells the phone.",
+            since = "0.5",
+        ),
+        spec(
+            "wifi.network",
+            "השם של הוויפי",
+            emptyMap(),
+            r("connected" to ValueType.BOOLEAN, "name" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            permissions = setOf("android.permission.ACCESS_FINE_LOCATION"),
+            description = "The Wi-Fi that the phone is on. Android tells its name only with location.",
+            since = "0.5",
+        ),
+        spec(
+            "phone.about",
+            "על הטלפון",
+            mapOf("what" to p(ParamType.TEXT, true)),
+            r(TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            description = "The `version` of Android, the `model` of the phone, or since when it is on (`uptime`).",
             since = "0.5",
         ),
         spec(
@@ -1962,9 +2145,12 @@ object BuiltinCatalog {
                     "date" to p(ParamType.DATE),
                     "before" to p(ParamType.DURATION),
                     "count" to p(ParamType.INTEGER),
+                    "lat" to p(ParamType.NUMBER),
+                    "lon" to p(ParamType.NUMBER),
                 ),
                 MINYAN_RETURNS + r(
                     "count" to ValueType.INTEGER,
+                    "meters" to ValueType.INTEGER,
                     "shulId" to ValueType.TEXT,
                     "at" to ValueType.DATETIME,
                     "remindAt" to ValueType.DATETIME,
@@ -1977,8 +2163,9 @@ object BuiltinCatalog {
                 since = "0.5",
                 description =
                 "The coming prayers of the user's own synagogues, on the first day that has any. prayer: shacharit, " +
-                    "mincha or arvit. shul: one of them, by its id or name. after and until: hours. before: how " +
-                    "long before the prayer remindAt is, and remindText says that a reminder was set for it. " +
+                    "mincha or arvit. shul: one of them, by its id or name, or the neighborhood of some. after and " +
+                    "until: hours. before: how long before the prayer remindAt is, and remindText says that a " +
+                    "reminder was set for it. lat and lon: the next one in each that is near there, nearest first. " +
                     "With none, count is 0 and text says why.",
             ),
             spec(
@@ -1992,6 +2179,7 @@ object BuiltinCatalog {
                     "before" to p(ParamType.DURATION),
                     "after" to p(ParamType.DURATION),
                     "days" to p(ParamType.WEEKDAYS),
+                    "day" to p(ParamType.TEXT),
                 ),
                 r(
                     "id" to ValueType.TEXT,
@@ -2003,7 +2191,8 @@ object BuiltinCatalog {
                 undoable = true,
                 since = "0.5",
                 description = "Saves a prayer of a synagogue, and the synagogue when there is none of that name: at " +
-                    "time, or at zman (a zmanim.get id), before or after it. Sunday to Thursday without days.",
+                    "time, or at zman (a zmanim.get id), before or after it. On days or on one day, 1 to 7; without " +
+                    "them Sunday to Thursday, or the day of candle_lighting or havdalah.",
             ),
             spec(
                 "minyanim.remind",

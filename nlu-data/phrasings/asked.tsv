@@ -9850,7 +9850,7 @@ web.search	מי בנה את הפירמידות
 wiki.detail	באיזו שנה קמה המדינה
 web.search	מה קרה במלחמת ששת הימים
 web.search	למה פרצה מלחמת העולם הראשונה
-web.search	מתי הומצא הטלפון
+wiki.detail	מתי הומצא הטלפון
 web.search	מי גילה את אמריקה
 web.search	עבודה על המהפכה הצרפתית
 web.search	כמה פעמים ברזיל זכתה במונדיאל
@@ -9898,7 +9898,7 @@ web.search	אטרקציות לילדים ביום גשום
 web.search	איך מוציאים דרכון לקטין
 web.search	מה שעות הצ'ק אין הנהוגות במלון
 web.search	סרטים מומלצים לכל המשפחה
-web.search	מי שיחק בגבעת חלפון
+wiki.place	מי שיחק בגבעת חלפון
 web.search	על מה הסדרה שטיסל
 web.search	מתי יוצאת העונה הבאה של פאודה
 web.search	מה הסוף של הסרט אינספשן
@@ -9922,9 +9922,9 @@ web.search	איך מקפלים חולצה כמו בחנות
 web.search	איך להיפטר מנמלים בבית
 web.search	מי זה הבעל שם טוב
 web.search	מי זאת מרי קירי
-web.search	מי המציא את החשמל
+wiki.detail	מי המציא את החשמל
 web.search	מי הוא מנכ״ל אפל
-web.search	מי צייר את המונה ליזה
+wiki.detail	מי צייר את המונה ליזה
 web.search	מה פירוש המילה פרגמטי
 wiki.ask	מה זה לשון סגי נהור
 web.search	מילה נרדפת לשמח
@@ -11090,6 +11090,41 @@ minyan.open	תציג את המניינים השמורים
 minyan.open	הכתובת של בית הכנסת לא נכונה, איפה משנים
 minyan.open	נוסף חדר תפילה, איפה כותבים הערה על המניין
 minyan.next	איפה יש מניין למנחה קרוב
+minyan.next	איפה מתפללים מנחה בשכונת גבעת הזית
+minyan.next	מה המניינים של גבעת הזית
+minyan.next	מתי יש ערבית אצלנו בגבעת הזית
+minyan.nearby	איפה יש מניין לידי עכשיו
+minyan.nearby	יש פה באזור איזה מניין?
+minyan.nearby	אני באמצע הדרך וצריך מנחה, איפה הכי קרוב
+minyan.nearby	איזה בית כנסת הכי קרוב אליי מתפלל עכשיו
+minyan.nearby	לאן הכי קרוב ללכת לערבית
+minyan.nearby	תבדקי איפה יש מנחה ברדיוס הליכה
+minyan.nearby	מה הכי קרוב אליי למעריב
+minyan.nearby	מניין בסביבה שלי
+minyan.nearby	איפה אני יכול לתפוס מנחה כאן באזור
+minyan.nearby	יש מעריב לא רחוק מפה
+minyan.nearby	תמצא מניין הכי קרוב למיקום שלי
+minyan.nearby	מניינים בסביבה
+minyan.nearby	מניינים לידי
+minyan.nearby	איפה מתפללים פה קרוב
+minyan.nearby	צריך מניין דחוף, מה הכי קרוב
+minyan.nearby	יש שחרית קרוב לבית כרגע לפי המיקום
+minyan.nearby	איפה מתפללים שחרית קרוב למקום שאני נמצא בו
+minyan.nearby	תראה לי מניינים לפי המרחק ממני
+minyan.nearby	מניינים מהקרוב לרחוק
+minyan.nearby	כמה רחוק המניין הכי קרוב
+minyan.nearby	איפה יש תפילה בסביבה הקרובה
+minyan.nearby	מנחה באזור שלי
+minyan.nearby	ערבית הכי קרוב לפה
+minyan.nearby	יש מנין פה מסביב
+minyan.nearby	לפי המיקום שלי איפה המניין
+minyan.nearby	איזה מניין במרחק הליכה ממני
+minyan.nearby	היכן המניין הסמוך אליי
+minyan.nearby	אני כאן בשכונה, איפה מתפללים
+minyan.nearby	תחפשו לנו מניין קרוב למקום שאנחנו נמצאים בו
+minyan.nearby	מניין ליד המיקום הנוכחי
+minyan.nearby	איפה תופסים פה מעריב
+minyan.nearby	מי מתפלל מנחה קרוב אליי
 alarm.set_days	כל בוקר בשש ורבע תעיר אותי
 alarm.set_days	אני עובדת ראשון עד חמישי, תעירי אותי בשש
 alarm.set_days	השכמה יומית ב-6:30
@@ -11510,3 +11545,70 @@ reminders.create	אנחנו חייבים לצאת לדרך רבע שעה אחר�
 lists.add	אנחנו צריכים לקנות ביצים וקוטג׳
 lists.add	לקנות סוללות
 lists.add	אני חייבת לקנות אבקת כביסה
+wiki.detail	מי המציא את האופניים
+wiki.detail	מי המציא את המחשב הראשון
+wiki.detail	תגיד לי מי המציא את הרדיו
+wiki.detail	מי המציאה את הכביסה היבשה
+wiki.detail	מי המציאו את המטוס
+wiki.detail	מי הממציא של הנורה
+wiki.detail	מי היה הממציא של הדפוס
+wiki.detail	מי גילה את הפניצילין
+wiki.detail	מי גילתה את הרדיום
+wiki.detail	תגידי מי גילה את כוח המשיכה
+wiki.detail	מי המציא את השפה אספרנטו
+wiki.detail	אתה יודע מי המציא את הקוקה קולה
+wiki.detail	מתי הומצאה הטלוויזיה
+wiki.detail	מתי הומצא הגלגל
+wiki.detail	מתי המציאו את האינטרנט
+wiki.detail	מתי המציאו את המקרר
+wiki.detail	מתי גילו את אוסטרליה
+wiki.detail	מתי התגלה כוכב הלכת אורנוס
+wiki.detail	מתי התגלתה האנטיביוטיקה
+wiki.detail	באיזו שנה הומצא מנוע הקיטור
+wiki.detail	באיזו שנה הומצאה המצלמה
+wiki.detail	מה המטבע של פולין
+wiki.detail	תגיד מה המטבע של הונגריה
+wiki.detail	איזה מטבע יש להודו
+wiki.detail	מהו המטבע של דנמרק
+wiki.detail	מי ביים את רשימת שינדלר
+wiki.detail	מי הבמאי של הסנדק
+wiki.detail	אתה זוכר מי ביים את אי טי
+wiki.detail	מי ביימה את ליידי בירד
+wiki.detail	מי היה הבמאי של שובו של הג'דיי
+wiki.detail	מי השחקנים של סיינפלד
+wiki.detail	מי השחקנים הראשיים של שטיסל
+wiki.detail	מתי יצא הסרט פורסט גאמפ
+wiki.detail	מתי יצא הספר הנסיך הקטן
+wiki.detail	באיזו שנה יצא הסרט מטריקס
+wiki.detail	מתי יצאה הסדרה משחקי הכס
+wiki.detail	מי צייר את גרניקה
+wiki.detail	מי צייר את ליל כוכבים
+wiki.detail	תגידי לי מי צייר את הצעקה
+wiki.detail	מי הצייר של הנערה עם עגיל הפנינה
+wiki.detail	באיזו מדינה נמצאת ברצלונה
+wiki.detail	באיזו מדינה נמצא מגדל פיזה
+wiki.detail	באיזו ארץ נמצאת מכה
+wiki.detail	באיזה מדינה נמצאת קזבלנקה
+wiki.detail	באיזו מדינה נמצאים מפלי הניאגרה
+wiki.place	באיזה מטבע משתמשים ביפן
+wiki.place	איזה מטבע יש בצ'כיה
+wiki.place	מה המטבע בתאילנד
+wiki.place	מי שיחק בפורסט גאמפ
+wiki.place	מי משחקת בבארבי
+wiki.place	מי השחקנים בחברים
+wiki.place	מי מככב בגלדיאטור
+wiki.place	תגיד לי מי שיחק בסנדק
+wiki.place	מי הכוכבים בסקס והעיר הגדולה
+wiki.ask	מי זה היה משה מונטיפיורי
+wiki.ask	מי זאת הייתה רוזה פארקס
+wiki.ask	מי זה היה נפוליאון בכלל
+wiki.ask	מה זאת אומרת אירוניה
+wiki.ask	מה זאת אומרת היפותזה
+web.search	מידע על לוויתנים
+web.search	פרטים על המהפכה הצרפתית
+wiki.ask	תקריאי לי על הנילוס מתוך ויקיפדיה
+wiki.ask	ספר לי על איינשטיין מוויקיפדיה
+calls.last	מי זה היה על הקו
+calls.last	מי זאת הייתה שהתקשרה קודם
+calendar.events	ספרו לי על היום שלי
+calendar.events	תספרי לנו על הפגישות שלנו השבוע

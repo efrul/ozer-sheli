@@ -58,16 +58,16 @@ class NoteDraftTest {
         assertEquals("where they were joined", Cursor(NoteField.Row(1), 3), draft.writeIn)
         val first = checklist("חלב", "לחם")
         assertSame("there is none before the first", first, first.joinRow(1))
-        // A checked row between them stands elsewhere on the screen.
+        // A checked row stays in its place, and is the one before.
         val checked = checklist("חלב", "ביצים", "לחם").let { d -> d.setRow(d.items[1].copy(done = true)) }
-        assertEquals(listOf("חלבלחם", "ביצים"), checked.joinRow(3).texts)
+        assertEquals(listOf("חלב", "ביציםלחם"), checked.joinRow(3).texts)
     }
 
     @Test
-    fun `rows are dragged among the open ones, and checked ones keep their places`() {
+    fun `rows are dragged, checked or not`() {
         val draft = checklist("א", "ב", "ג", "ד").check(setOf(2))
         assertEquals(listOf(1L, 3L, 4L), draft.open.map { it.id })
-        assertEquals(listOf(4L, 2L, 1L, 3L), draft.reorder(listOf(4, 1, 3)).items.map { it.id })
+        assertEquals(listOf(4L, 1L, 2L, 3L), draft.reorder(listOf(4, 1, 2, 3)).items.map { it.id })
     }
 
     @Test
@@ -99,7 +99,7 @@ class NoteDraftTest {
     @Test
     fun `a note is sent as text, with what is checked marked`() {
         val draft = checklist("מגבת", "כובע", "").check(setOf(1)).withoutBlankRows()
-        assertEquals("לטיול\n• כובע\n✓ מגבת", draft.copy(title = "לטיול").asText())
+        assertEquals("לטיול\n✓ מגבת\n• כובע", draft.copy(title = "לטיול").asText())
         assertEquals("שורה\nועוד", NoteDraft(body = "שורה\nועוד").asText())
     }
 

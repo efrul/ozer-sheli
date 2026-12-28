@@ -98,4 +98,15 @@ class FactTest {
     fun `every fact is found by its id`() {
         assertEquals(Fact.entries, Fact.entries.map { Fact.of(it.id) })
     }
+
+    @Test
+    fun `who invented it is told where it names it, or in a chapter of the invention`() {
+        fun article(then: Article.Paragraph) = Article("מצנח (כלי)", listOf(Article.Paragraph("כלי."), then))
+        val history = Article.Paragraph("אדם אחר המציא את הגלגל. דוד לוי המציא את המצנח בשנת 1802.", "היסטוריה")
+        assertEquals("דוד לוי המציא את המצנח בשנת 1802.", Fact.INVENTOR.said(article(history)))
+        assertEquals("דוד לוי המציא את המצנח בשנת 1802.", Fact.INVENTED.said(article(history)))
+        val many = Article.Paragraph("היו לו ממציאים רבים.", "המצאת המצנח")
+        assertEquals("היו לו ממציאים רבים.", Fact.INVENTOR.said(article(many)))
+        assertEquals(null, Fact.INVENTOR.said(article(Article.Paragraph("הוא גילה שהחומר יציב."))))
+    }
 }

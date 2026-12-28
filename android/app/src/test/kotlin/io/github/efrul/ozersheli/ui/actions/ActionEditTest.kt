@@ -221,6 +221,21 @@ class ActionEditTest {
 
     private val quiet = PlanStep("", "ringer.set", mapOf("mode" to JsonPrimitive("silent")))
 
+    /** The page is still seen, and can be tapped, while it fades out. */
+    @Test
+    fun aSecondTapOnSaveDoesNotSaveAnother() {
+        val vm = page()
+        runBlocking { vm.setStep(null, quiet) }
+        vm.save()
+        idleUntil { vm.state.value.done }
+        vm.save()
+        repeat(20) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(STEP_MS)
+        }
+        assertEquals(1, runBlocking { graph.personalActions.all() }.size)
+    }
+
     /** Steps are one plan, which asks first when that was chosen, and says then what it is about to do. */
     @Test
     fun severalStepsAreSavedAsAPlan_andChangedLater() {

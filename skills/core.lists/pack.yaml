@@ -54,12 +54,12 @@ tools:
         request: { he: "מה יש ברשימת {result.list}" }
     sentences:
       he:
-        - "~add [את] {item} ל <list_word> {list}"
-        - "~add [את] {item} ל{list}"
+        # Not "~add {item} ל{list}": without "רשימה" only a list that there is ({to!}), or "חלב ולחם" is milk in a new list "חם".
+        - "~add [את] {item} ל <list_word!> {list}"
         - "(~add|~write|~put) [לי] [את] {item} (לרשימה|לרשימת הקניות|לקניות)"
         - "(~add|~write|~put) [לי] (לרשימה|לרשימת הקניות|לקניות) [את] {item}"
         - "(~write|~put) [לי] (בקניות|ברשימת הקניות|ברשימה) [את] {item}"
-        - "~add ל <list_word> {list} [את] {item}"
+        - "~add ל <list_word> {list} [שלי|שלנו] [את] {item}"
         - "~write [את] {item} ב <list_word> {list}"
         - "~put [את] {item} ב <list_word> {list}"
         - "{item} ל <list_word> {list}"
@@ -70,7 +70,7 @@ tools:
         - "(~add|~write|~put) [לי] (לרשימה|לרשימת קניות|לרשימת הקניות|לקניות) לקנות [את] {item}"
         # What has run out is asked about, and not added without a question: without "לקנות" half of the sentence is missing.
         - "<ran_out!> [לי|לנו] [בבית|במקרר] [ה]{item} לקנות"
-        - "(~add|~write|~put) [לי|לנו] (לרשימה|ברשימה|לרשימת|ברשימת) [של] {to!} [את] {item}"
+        - "(~add|~write|~put) [לי|לנו] (לרשימה|ברשימה|לרשימת|ברשימת) [של] {to!} [שלי|שלנו] [את] {item}"
         - "(~add|~write|~put) [לי|לנו] (ל|ב){to!} [את] {item}"
         # What to add is asked about: "להוסיף לרשימת סידורים".
         - "~add [לי|לנו] ל <list_word> {list}"
@@ -125,11 +125,68 @@ tools:
         params: { item: "גבינה צהובה" }
       - text: "אנחנו צריכות לקנות בצל"
         params: { item: "בצל" }
+      - text: "תוסיף לרשימת הסידורים שלי לשלם חשמל"
+        params: { to: "הסידורים", item: "לשלם חשמל" }
     negatives:
+      - "אפשר לקנות מתנה לדני"
+      - "תוכלי לקנות כרטיס לרכבת"
+      - "תוסיף חמש דקות לטיימר"
+      - "איך רשימת הסידורים"
+      - "תכינו רשימה של דברים לטיול"
       - "מה ברשימת הקניות"
       - "תמחק חלב מהרשימה"
       - "תרשום פתק לבדוק את הביטוח"
       - "תזכיר לי לקנות חלב מחר"
+
+  - id: lists.add.asked
+    kind: action
+    name: { he: "להוסיף לרשימת הקניות" }
+    description: { he: "כשמבקשים מהעוזר לקנות ('אפשר לקנות מתנה לדני', 'תוכלי לקנות כרטיס לרכבת'), או שואלים אם אפשר לקנות: הוא לא קונה, ולכן שואל אם לרשום ברשימת הקניות. 'לקנות חלב' ו'אני צריך לקנות חלב' נרשמים מיד." }
+    params:
+      item: { type: text, required: true, ask: { he: "מה להוסיף?" } }
+    run:
+      builtin: lists.add
+      args: { list: "קניות", items: "{item}" }
+    # The assistant can't buy, and nobody spoke of a list, so it is asked.
+    confirm: always
+    say:
+      he: "הוספתי לרשימת {result.list}: {item}"
+      he.fail: "לא הצלחתי להוסיף לרשימה."
+    sentences:
+      he:
+        # These words are fillers elsewhere; said in the template, they keep "לקנות …" from lists.add.
+        - "[האם] (אפשר|ניתן|תוכל|תוכלי|תוכלו|אתה יכול|את יכולה|אתם יכולים|אתן יכולות) [בבקשה] <to_buy!> [לי|לנו] [את] {item}"
+        - "(אולי|האם) [אפשר|תוכל|תוכלי|תוכלו] <to_buy!> [לי|לנו] [את] {item}"
+    examples:
+      - text: "אפשר לקנות מתנה לדני"
+        params: { item: "מתנה לדני" }
+      - text: "תוכלי לקנות כרטיס לרכבת"
+        params: { item: "כרטיס לרכבת" }
+      - text: "תוכל בבקשה לקנות לי פיצה"
+        params: { item: "פיצה" }
+      - text: "אתה יכול לקנות לי נעליים"
+        params: { item: "נעליים" }
+      - text: "את יכולה לקנות כרטיסים להופעה"
+        params: { item: "כרטיסים להופעה" }
+      - text: "אפשר לקנות חלב בשבת?"
+        params: { item: "חלב בשבת" }
+      - text: "האם אפשר לקנות כרטיס באוטובוס"
+        params: { item: "כרטיס באוטובוס" }
+      - text: "תוכלו לקנות לנו פרחים"
+        params: { item: "פרחים" }
+      - text: "אולי תוכלי לקנות סוכר"
+        params: { item: "סוכר" }
+      - text: "אתם יכולים לקנות עוגה"
+        params: { item: "עוגה" }
+      - text: "אפשר בבקשה לקנות את הספר החדש"
+        params: { item: "הספר החדש" }
+    negatives:
+      - "לקנות חלב"
+      - "אני צריך לקנות חלב"
+      - "צריך לקנות סבון כלים"
+      - "אפשר להוסיף חלב לרשימת הקניות"
+      - "אפשר להזכיר לי לקנות חלב"
+      - "אפשר לתרגם לאנגלית לקנות"
 
   - id: lists.create
     kind: action
@@ -180,6 +237,9 @@ tools:
       - "רשימה חדשה"
       - "תפתח לי רשימה חדשה"
       - "תוסיפו רשימה חדשה"
+      - text: "תכינו רשימה של ציוד לטיול"
+        params: { name: "ציוד לטיול" }
+      - "תיצרו רשימה חדשה עבורי"
     negatives:
       - "תפתח את רשימת הקניות"
       - "תוסיף חלב לרשימה"
@@ -264,6 +324,8 @@ tools:
         - "(~remove|~delete) (מהרשימה|מהקניות|מרשימת הקניות) [את] {item}"
         - "(~remove|~delete) מ <list_word> {list} את {item}"
         - "~mark [את] {item} (כבוצע|כנקנה|שנקנה)"
+        - "~mark [את] {item} ברשימה"
+        - "~mark [את] {item} ב <list_word> {list}"
         - "(קניתי|קנינו|כבר קניתי) [את] {item}"
         - "(קניתי|קנינו) כבר [את] {item}"
         - "[את] {item} (כבר קניתי|כבר קנינו|קניתי כבר|קנינו כבר)"
@@ -280,6 +342,10 @@ tools:
       - text: "תמחקי ביצים מהרשימה"
         params: { item: "ביצים" }
       - "תסמן את הקפה כנקנה"
+      - text: "תסמנו קמח ברשימה"
+        params: { item: "קמח" }
+      - text: "סמני את הסוכר ברשימת הקניות"
+        params: { item: "הסוכר", list: "הקניות" }
       - "קניתי כבר את העגבניות"
       - text: "את הביצים כבר קנינו"
         params: { item: "הביצים" }
@@ -327,6 +393,9 @@ tools:
         - "(מה|מה יש|מה כתוב|יש משהו) ברשימה"
         - "~show [לי] [את] <list_word> {list}"
         - "~read [לי] [את] <list_word> {list}"
+        - "(~read|~tell|~say) [לי|לנו] (מה|מה יש|מה כתוב) ב <list_word!> {list}"
+        # The list must be said: "אפשר להגיד לי את המספר של דני" asks for something else.
+        - "(~tell|~say) [לי] [את] <list_word!> {list}"
         # One list by its name is shown here; "תפתח את הרשימות" is the screen (screens.open of core.assistant).
         - "~open [לי] [את] <list_word> {list}"
         - "~show [לי] [את] הרשימה"
@@ -369,7 +438,10 @@ tools:
         params: { list: "קניות" }
       - text: "מטלות לשבת"
         params: { list: "מטלות לשבת" }
+      - text: "תגידו לי את רשימת הקניות"
+        params: { list: "הקניות" }
     negatives:
+      - "אפשר להגיד לי את המספר של דני"
       - "ארון בגדים"
       - "מה יש לי היום ומחר"
       - "מה התוכניות שלי להיום"

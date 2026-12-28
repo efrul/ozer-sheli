@@ -139,6 +139,27 @@ class AutomationPieces(
 
             "phone.vibrate" -> string(R.string.automation_buzz)
 
+            "notifications.aloud" -> string(R.string.automation_aloud)
+
+            "screen.off" -> string(R.string.automation_screen_off)
+
+            "media.control" -> when (args.text("command")) {
+                "pause" -> string(R.string.automation_player_pause)
+                "next" -> string(R.string.automation_player_next)
+                "play" -> string(R.string.automation_player_play)
+                else -> null
+            }
+
+            "timer.set" -> args.seconds("duration").takeIf { it > 0 && args.plain("label") == null }
+                ?.let { string(R.string.automation_timer, HebrewText.duration(it.toLong())) }
+
+            "phone.call" -> if ("contact" !in args) {
+                string(R.string.automation_call_open)
+            } else {
+                args["contact"].written()?.takeIf { args.size == 1 }
+                    ?.let { string(R.string.automation_call, hebrewPrefix("ל", it)) }
+            }
+
             "rotation.set" -> switched(args.text("state"), string(R.string.automation_rotation))
 
             "screen.timeout" -> args.seconds("duration").takeIf { it > 0 }
@@ -343,6 +364,8 @@ class AutomationPieces(
 
             "trigger.minyan" -> OzerIcons.Synagogue
 
+            "trigger.every", "trigger.every.days" -> OzerIcons.Timer
+
             SaidCommands.TOOL -> OzerIcons.Voice
 
             else -> deviceIcon(call.call)
@@ -351,7 +374,7 @@ class AutomationPieces(
         @DrawableRes
         fun conditionIcon(call: PlanCall): Int = when (call.call) {
             "condition.time.between" -> OzerIcons.Schedule
-            "condition.weekday", "condition.monthday", "condition.event" -> OzerIcons.Today
+            "condition.weekday", "condition.monthday", "condition.date", "condition.event" -> OzerIcons.Today
             "condition.is_shabbat" -> OzerIcons.Candle
             "condition.charging" -> OzerIcons.Charging
             "condition.ringer" -> OzerIcons.Volume
@@ -373,6 +396,8 @@ class AutomationPieces(
             tool == "trigger.screen.unlock" -> OzerIcons.LockOpen
             tool == "trigger.screen.state" || tool == "trigger.phone.start" -> OzerIcons.Smartphone
             tool == "trigger.nfc" || tool == "trigger.mode" -> OzerIcons.Smartphone
+            tool == "trigger.music" -> OzerIcons.Music
+            tool == "trigger.installs" -> OzerIcons.Download
             tool.startsWith("trigger.event") || tool.startsWith("trigger.calendar") -> OzerIcons.Today
             tool == "condition.place" -> OzerIcons.Place
             tool == "condition.zmanim" -> OzerIcons.Sun
@@ -429,7 +454,7 @@ class AutomationPieces(
 
             tool in HEARS_ALERTS -> listOf(Access.READ_NOTIFICATIONS)
 
-            tool.startsWith("trigger.app.") || tool == "condition.app" -> listOf(Access.USAGE)
+            tool in SEES_APPS -> listOf(Access.USAGE)
 
             // Whose number it is, is read from the call log and the contacts.
             tool == "trigger.call.stranger" || (tool.startsWith("trigger.call.") && "from" in args) ->
@@ -443,11 +468,13 @@ class AutomationPieces(
         private val WRITES_SETTINGS = setOf("brightness.set", "rotation.set", "rotation.lock", "screen.timeout")
         private val PLACE = listOf(Access.LOCATION, Access.BACKGROUND_LOCATION)
         private val PHONE = setOf("phone.vibrate", "rotation.set", "rotation.lock", "screen.timeout")
+        private val SEES_APPS = setOf("trigger.app.open", "trigger.app.close", "condition.app")
         private val HEARS_ALERTS = setOf("trigger.message", "trigger.alert", "condition.alert")
         private val REMINDERS = setOf(
             "reminders.create",
             "reminders.repeat",
             "reminders.monthly",
+            "reminders.hebrew_monthly",
             "reminders.month_day",
             "reminders.hebrew_yearly",
         )

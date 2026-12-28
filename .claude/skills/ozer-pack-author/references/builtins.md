@@ -50,6 +50,7 @@ as a `weekdays` param gives them.
 |---|---|---|---|
 | `trigger.time.at` | `time`, `days` (none: every day), `date` (once, on that date), `until` (since 0.6: the hour it lasts to) | `at` (ISO-8601 with the offset), `next`, `text` ("בימי חול ב-07:00"), `nextText` ("מחר ב-07:00"), `end` with `until`; fails when it never fires again | 0.4 |
 | `trigger.zmanim` | `event` (a `zmanim.get` id), `offset` (seconds or ISO-8601, negative is before) or `before` / `after` (a duration, as a `duration` param gives it), `days`, `date` (since 0.5: the zman of that date, once), `city`, `opinion` (`mga` or `gra`), `until` (since 0.6: the zman it lasts to) | as `trigger.time.at`, plus `time` and `date` of the zman itself, `name`, `event`, `city` | 0.4 |
+| `trigger.every` | `every`: `30m`, `2h`, `2d`, `2w` or `3mo`, at least 10 minutes. Minutes and hours: `from` and `to` (08:00 to 22:00), `round: day` (the night too), `days`. Days, weeks and months: `time` (08:00), `start` (the date it is counted from) | as `trigger.time.at`, plus `repeats`, and `keep` (`start`): values the engine saves in the automation | 0.5 |
 | `trigger.minyan` | `prayer`, `shul` (any saved prayer without them), `before` (a duration), `days` | as `trigger.time.at`, plus what `minyanim.next` returns | 0.5 |
 | `trigger.battery.below` | `percent` (1–99, default 15) | `watch: battery_low`, `percent`, `text` ("כשהסוללה יורדת ל-20%"); fires once each time the level falls to `percent` or below | 0.4 |
 | `trigger.charging` | `state`: `connected` (default), `disconnected`, `full` | `watch: power`, `state`, `text` ("כשמחברים את הטלפון לטעינה") | 0.4 |
@@ -67,12 +68,15 @@ as a `weekdays` param gives them.
 | `trigger.call` | `state`: `ringing` (default), `answered`, `ended`, `missed`, `outgoing`; `from`, `number`; `who: unknown` for a number that is not a contact's | `watch: call`, these, `text`, `permissions` (phone state; with a person also the call log and contacts) | 0.5 |
 | `trigger.boot` | – | `watch: boot`, `text`: the phone has started up | 0.5 |
 | `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate` or `normal` | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק") | 0.5 |
+| `trigger.music` | `state`: `started` (default) or `stopped` | `watch: music`, `state`, `text` ("כשמתחילה להתנגן מוזיקה"), and `end` for the beginning; music, a video or a podcast in any app | 0.5 |
+| `trigger.installs` | `state`: `installed` (default) or `removed` | `watch: installs`, `state`, `text` ("כשמותקנת אפליקציה"); an update is neither | 0.5 |
 | `steps.wait` | `duration`: a second to a day; the steps after it come then. Inside a tool's own `steps`, up to 10 seconds; fails when no step comes after it | `seconds`, `long`, `text` ("ההמשך בעוד 5 דקות.", empty for a short wait) | 0.5 |
 | `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
 | `condition.monthday` | `day` (1–31), `to` (the last day of a range, in; over the end of the month too), or instead `period` (`start` 1–10, `middle` 11–20, `end` from 21, `last` the last day) | `value`, `text` ("ב-10 לחודש") | 0.5 |
 | `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |
 | `condition.zmanim` | `after`, `before` (`zmanim.get` ids), or `light`: `dark` or `light`; `city`, `opinion` | `value`, `text` ("אחרי השקיעה"); after a zman of the evening holds until sunrise, after one of the day until midnight | 0.5 |
+| `condition.date` | `month` (`january`…`december`, or `tishrei`…`elul`), `day` of that month (1–31), `kind`: `rosh_chodesh`, `fast`, `chol_hamoed`, `holiday_eve`, `chanukah`, `purim` or `omer`; `city`. All that are given hold | `value`, `text` ("בראש חודש") | 0.5 |
 
 `candle_lighting` comes on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day in a row,
 `fast_start` and `fast_end` on fast days, and the other zmanim every day; `days: [6]` keeps Friday's candle lighting
@@ -129,6 +133,9 @@ negation holds, no step runs, and the user is told.
 | `assistant.help` | `examples` (0.5: a list of `{ text, icon }`, the sentences the answer shows; without it, one sentence of each category) | `examples[]`, `summary` | – | 0.1 |
 | `assistant.undo` | – | – | – | 0.1 |
 | `assistant.repeat` | – | `text`: what the assistant last said or asked; fails when there is nothing yet | – | 0.3 |
+| `hearing.fix` | `heard`, `meant`: from now on what is heard as `heard` in a spoken request is `meant` | `heard`, `meant`, `text`, `again` (the last request, put right; empty when it had not the word); fails when the words are the same or sound nothing alike | yes | 0.5 |
+| `hearing.list` | – | `count`, `items[]` (`heard`, `meant`), `text` | – | 0.5 |
+| `hearing.forget` | `word`: what is heard, or what is meant | `removed`, `text` | yes | 0.5 |
 
 ## Device (platform)
 
@@ -147,7 +154,13 @@ negation holds, no step runs, and the user is told.
 | `clipboard.copy` | `text` | `text` | – | 0.5 |
 | `battery.status` | – | `percent`, `charging` | – | 0.1 |
 | `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
+| `bluetooth.battery` | `device`, `kind` | battery of the connected device, or of each: `name`, `percent`, `text` | `BLUETOOTH_CONNECT` | 0.5 |
+| `wifi.network` | – | `connected`, `name`, `text`; no name while location is off | `ACCESS_FINE_LOCATION` | 0.5 |
+| `phone.about` | `what`* (`version`, `model`, `uptime`) | `text` | – | 0.5 |
 | `clipboard.read` | – (what is marked as sensitive, such as a password, is not said) | `found`, `copied`, `text` | – | 0.5 |
+| `clipboard.write` | `text`* | `copied` | – | 0.5 |
+| `media.latest` | `kind`* (`photo`, `screenshot`, `video`, `recording`), `share` (opens the share menu instead) | opens the newest one; `name`, `when` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or `READ_MEDIA_AUDIO`, by the kind: the pack declares what it needs | 0.5 |
+| `history.last` | `query`, `date` | `count`, `text`, `items` (`text`, `detail`): what was asked before | – | 0.5 |
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`; since 0.5 about 40 screens (`accessibility`, `keyboard`, `language`, `vpn`, `sim`, `storage`, `developer`…), as in the list `settings_screen` of `core.device` | `panel` | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |
 | `apps.open` | `app`: name or nickname as spoken | `package` | – | 0.1 |
@@ -167,6 +180,8 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `phone.end` | – (ends the call that goes on, or turns down the one that rings) | `done`, `text` | `android.permission.ANSWER_PHONE_CALLS`; not needed with root actions on | 0.5 |
 | `sms.send` | `number`, `text`, `name` (for the answer). Opens the message in the SMS app when it cannot send. `confirm: always` | `sent`, `opened`, `text` | `android.permission.SEND_SMS` | 0.3 |
 | `calllog.last` | `type`: `any` (default), `missed`, `incoming`, `outgoing` | `found`, `name`, `number`, `callTo` ("לאמא"), `time`, `day`, `count`, `items`, `ask` ("לחייג לאחת מהן?", empty when there is nobody to call), `text` | `android.permission.READ_CALL_LOG` | 0.3 |
+| `contacts.address` | `query` | `count`, `name`, `address` (when there is one), `items[]` (`name`, `detail`, `request`), `text`; fails without an address | – | 0.5 |
+| `contacts.who` | `number` | `found`, `name`, `number`, `text` | – | 0.5 |
 | `contacts.numbers` | `query`; `all: true` for everyone with that name in theirs, and not only the contact that is meant. No match is a failure | `count`, `name`, `text`, `items` (`name`, `detail`, `request`: a row for each number, when there are several) | `android.permission.READ_CONTACTS` | 0.5 |
 | `calllog.find` | `contact` (optional, a name); `type`: `any` (default), `from`, `to`, `missed`, `unreturned` (numbers whose latest call of the last week was missed); `day`: `any` (default), `today`, `yesterday` | `found`, `count`, `name`, `number`, `callTo`, `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`, and for a row `detail`, `icon`, `request`), `ask`, `text` | `android.permission.READ_CALL_LOG` | 0.4 |
 | `calendar.events` | `date` (optional; today without it), and since 0.5 `range` (optional: `week`, seven days from the date, `two_days`, the date and the day after it, `next`, the next event, or `birthdays`, the next five birthdays that the calendar has), and `text` (optional: looks for an event or a reminder by its name, the next one in a year or else the last one). The assistant's own calendar, and the phone's when it may be read; since 0.5 the reminders of those days too | `count` (events), `reminders`, `items` (`kind`: event, phone or reminder, `title`, `time`, `end`, `allDay`, `location`), `days`, `day`, `text` | optional: `android.permission.READ_CALENDAR`, for the phone's calendar (since 0.5; needed before) | 0.3 |
@@ -190,7 +205,7 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 | `timers.left` | `label`, `duration` | `count`, `text` ("הטיימר יצלצל בעוד 4 דקות, ב-14:10."), `items[]` when there are several | none | 0.5 |
 | `places.saved` | `place`: `home`, `work`, or the id or the name of a place the user added | what is saved for it in the settings ("מקומות"): `place` (its id), `address` (as written, or "lat,lon" without one), `label` ("הבית"), `to` ("הביתה", "לסבתא"), `geo`, `point` ("lat,lon(name)", or the address), `latitude` and `longitude` when its position was saved; fails with `places.saved: none` when nothing was, and `places.saved: unknown place '…'` | none | 0.3 |
 | `places.remember` | `place`: as in `places.saved`; another name is a new place | saves the phone's position now as the place's, for `trigger.place`: `place`, `label`, `added` (true for a new one), `latitude`, `longitude`, `accuracy` (meters), `text` ("שמרתי את המיקום הנוכחי בתור הבית."); fails with `no fresh position` (older than 2 minutes) or `position not precise: <meters>` (over 500); undo puts back the position before | `android.permission.ACCESS_FINE_LOCATION` | 0.4 |
-| `minyanim.next` | `prayer` (`shacharit`, `mincha`, `arvit`), `shul` (id or name), `after`, `until` (hours), `date`, `before` (a duration, for `remindAt`), `count` | the coming prayers of the user's own synagogues: `text`, `count`, `prayer`, `prayerName`, `shul`, `shulId`, `where`, `time`, `date`, `at`, `remindAt`, `remindText`, `items`; with none, `count` is 0 and `none` says why | - | 0.5 |
+| `minyanim.next` | `prayer` (`shacharit`, `mincha`, `arvit`), `shul` (id or name, or a neighborhood), `after`, `until` (hours), `date`, `before` (a duration, for `remindAt`), `count`, `lat` and `lon` (only what is within 5 km of there: the next one in each, nearest first) | the coming prayers of the user's own synagogues: `text`, `count`, `prayer`, `prayerName`, `shul`, `shulId`, `where`, `time`, `date`, `at`, `remindAt`, `remindText`, `meters`, `items`; with none, `count` is 0 and `none` says why | - | 0.5 |
 | `minyanim.add` | `prayer`, `shul`, and `time`, or `zman` (a `zmanim.get` id) with `before` or `after`; `days` (Sunday to Thursday without them) | saves the prayer, and the synagogue when it is new: `id`, `shul`, `shulId`, `added` (false when it is there already), `text`; undo | - | 0.5 |
 | `minyanim.remind` | `prayer`, `shul`, `before` (a quarter of an hour without it), `off` | a reminder before every saved prayer of those, not on Shabbat and holidays: `count`, `text`; undo | - | 0.5 |
 | `minyanim.change` | `prayer`, `shul`, `time`, or `zman` with `before` or `after`; `days` | moves a saved prayer; `count` is 0 and `text` says why when none, or several, fit; undo | - | 0.5 |

@@ -17,6 +17,8 @@ enum class Fact(
     private val rows: List<String>,
     /** A word that a sentence which says it has. */
     private val words: String,
+    /** What it is asked of, when a name is also of something else: "טיטניק (סרט, 1997)" for who played in it. */
+    val kinds: List<String> = emptyList(),
 ) {
     BORN_WHERE("born_where", "מקום הלידה", listOf("לידה", "מקום לידה"), "נולדה?"),
     BORN_WHEN("born_when", "תאריך הלידה", listOf("לידה", "תאריך לידה"), "נולדה?"),
@@ -44,8 +46,27 @@ enum class Fact(
         "נוסדה?|הוקמה?|קמה|ייסודה|הקמתה",
     ),
     FOUNDERS("founders", "המייסדים", listOf("מייסדים", "מייסד", "מייסדת"), "ייסדו?|ייסדה|מייסדיה?|מייסדיו"),
-    AUTHOR("author", "המחבר או המחברת", listOf("מאת", "מחבר", "מילים", "כתיבה"), "כתבה?|חיברה?|מאת|נכתבה?|מחברו|מחברה"),
-    COMPOSER("composer", "הלחן", listOf("לחן", "מלחין"), "הלחינה?|לחן|הולחן|הולחנה"),
+    AUTHOR(
+        "author",
+        "המחבר או המחברת",
+        listOf("מאת", "מחבר", "מילים", "כתיבה"),
+        "כתבה?|חיברה?|מאת|נכתבה?|מחברו|מחברה",
+        listOf("ספר", "רומן", "שיר", "מחזה", "סדרת ספרים"),
+    ),
+    COMPOSER(
+        "composer",
+        "הלחן",
+        listOf("לחן", "מלחין"),
+        "הלחינה?|לחן|הולחן|הולחנה",
+        listOf("שיר", "יצירה", "אופרה"),
+    ),
+    INVENTOR(
+        "inventor",
+        "הממציא או המגלה",
+        listOf("ממציא", "ממציאים", "ממציאה", "מגלה", "מגלים"),
+        "(?:הומצאה?|התגלתה|התגלה|פותחה?) (?:[^.]{0,60} )?(?:על ידי|בידי)",
+    ),
+    INVENTED("invented", "תאריך ההמצאה", listOf("תאריך המצאה", "שנת המצאה", "תאריך גילוי"), "הומצאה?|הומצאו"),
     FATHER("father", "שם האב", listOf("אב"), "אביו|אביה|בנו של|בתו של"),
     MOTHER("mother", "שם האם", listOf("אם"), "אימו|אמו|אימה|אמה"),
     CONTINENT(
@@ -55,6 +76,36 @@ enum class Fact(
         "יבשת|באירופה|באסיה|באפריקה|באוקיאניה|בצפון אמריקה|בדרום אמריקה|במרכז אמריקה",
     ),
     ANTHEM("anthem", "ההמנון", listOf("המנון לאומי", "המנון"), "ההמנון|המנונה"),
+    CURRENCY("currency", "המטבע", listOf("מטבע", "מטבע רשמי"), "המטבע"),
+    COUNTRY("country", "המדינה", listOf("מדינה", "ארץ", "מדינות", "מיקום"), "היא|הוא|הינה|הינו"),
+    DIRECTOR(
+        "director",
+        "הבמאי או הבמאית",
+        listOf("בימוי", "במאי", "במאים"),
+        "ביימה?|ביימו|בבימויו?|בבימויה|בבימוים",
+        listOf("סרט", "סדרת", "מחזמר", "מחזה"),
+    ),
+    ACTORS(
+        "actors",
+        "השחקנים",
+        listOf("שחקנים ראשיים", "שחקנים", "משחק"),
+        "בכיכובו?|בכיכובה|בכיכובם|מככבים|מככבת?|שיחקו",
+        listOf("סרט", "סדרת", "מחזמר", "מחזה"),
+    ),
+    RELEASED(
+        "released",
+        "תאריך היציאה לאור",
+        listOf("הקרנת בכורה", "תאריך הוצאה", "תאריך הפצה", "תאריך הפצה ראשוני", "תאריך יציאה"),
+        "יצאה?|הוקרנה?|שודרה?|פורסמה?|ראתה? אור",
+        listOf("סרט", "ספר", "סדרת", "רומן", "אלבום"),
+    ),
+    PAINTER(
+        "painter",
+        "הצייר או הציירת",
+        listOf("צייר", "ציירת", "אמן", "יוצר"),
+        "ציירה?|ציורו|ציורה|פרי מכחולו|פרי מכחולה",
+        listOf("ציור"),
+    ),
     HAPPENED(
         "happened",
         "התאריכים",
@@ -67,6 +118,7 @@ enum class Fact(
     fun of(article: Article, today: LocalDate): Said? =
         value(article, today)?.takeIf { it.isNotBlank() }?.let { Said(it, whole = false) }
             ?: sentence(article)?.let { Said(it, whole = true) }
+            ?: invention(article)?.let { Said(it, whole = true) }
 
     data class Said(val text: String, val whole: Boolean)
 
@@ -92,10 +144,29 @@ enum class Fact(
      */
     private fun sentence(article: Article): String? {
         val says = Regex("""(?<![א-ת])ו?(?:$words)(?![א-ת])""")
-        return article.paragraphs.asSequence().takeWhile { it.heading == null }.flatMap { Reading.sentences(it.text) }
-            .firstOrNull {
-                it.length <= LONGEST && says.containsMatchIn(it) && (this !in NUMBERS || NUMBER.containsMatchIn(it))
-            }
+        fun answers(sentence: String) =
+            sentence.length <= LONGEST && (this !in NUMBERS || NUMBER.containsMatchIn(sentence))
+
+        fun first(paragraphs: Sequence<Article.Paragraph>, says: Regex) =
+            paragraphs.flatMap { Reading.sentences(it.text) }.firstOrNull { answers(it) && says.containsMatchIn(it) }
+        return first(article.paragraphs.asSequence().takeWhile { it.heading == null }, says)
+            ?: inventing(article)?.let { first(article.paragraphs.asSequence(), it) }
+    }
+
+    /** What a chapter of its own opens with: "המצאת הטלפון", which had many inventors. */
+    private fun invention(article: Article): String? {
+        if (this != INVENTOR && this != INVENTED) return null
+        val chapter = listOf("המצאת", "המצאה", "ההמצאה").firstNotNullOfOrNull(article::chapter) ?: return null
+        return Reading.of(chapter).parts.firstOrNull()
+    }
+
+    /** Who invented it is told in the history of it, in a sentence that has to name it: "המציא את הטלפון". */
+    private fun inventing(article: Article): Regex? {
+        if (this != INVENTOR && this != INVENTED) return null
+        val name = "ה?" + Regex.escape(article.title.substringBefore(" (").removePrefix("ה"))
+        val by = if (this == INVENTOR) " (?:[^.]{0,60} )?(?:על ידי|בידי)" else ""
+        val found = """(?:המציאה?|המציאו|גילה|גילתה|גילו) את $name(?![א-ת])"""
+        return Regex("""$found|(?<![א-ת])$name (?:הומצאה?|התגלתה|התגלה)$by""")
     }
 
     companion object {
@@ -104,7 +175,7 @@ enum class Fact(
         private const val LONGEST = 300
 
         private val NUMBERS =
-            setOf(BORN_WHEN, DIED_WHEN, AGE, POPULATION, AREA, HEIGHT, LENGTH, FOUNDED, HAPPENED)
+            setOf(BORN_WHEN, DIED_WHEN, AGE, POPULATION, AREA, HEIGHT, LENGTH, FOUNDED, INVENTED, RELEASED, HAPPENED)
         private val NUMBER = Regex("""\d|מיליון|מיליארד|אלף|אלפים""")
 
         /** Older than anyone who is alive: the article does not say that they died. */
