@@ -565,7 +565,8 @@ tools:
         - "~set [את] <volume_word> (ל|על){level} [אחוז]"
         - "(תעביר|תעבירי|העבר) [את] <volume_word> (ל|על){level} [אחוז]"
         - "<volume_word> (ל|על){level} [אחוז]"
-        - "(~lower|~raise) [את] <volume_word> <up_to!>{level} [אחוז]"
+        - "(~lower|~raise) [את] (<volume_word>|<media_word>) <up_to!>{level} [אחוז]"
+        - "(~lower|~raise|תחליש|תחלישי|תחלישו|תגביר|תגבירי|תגבירו|תנמיך|תנמיכי|תנמיכו) [לי] [את] <media_word!> (ל|על ){level!} [אחוז]"
         - "<volume_word> {level}"
     examples:
       - text: "תעביר את הווליום לחמישים אחוז"
@@ -588,6 +589,12 @@ tools:
         params: { level: 50 }
       - text: "volume 20"
         params: { level: 20 }
+      - text: "תנמיך את המוזיקה ל-20 אחוז"
+        params: { level: 20 }
+      - text: "תגבירו את המוזיקה לחמישים אחוז"
+        params: { level: 50 }
+      - text: "תוריד את המוזיקה ל-30"
+        params: { level: 30 }
     negatives:
       - "תגביר את הווליום"
       - "תעלה את הקול בעשרה אחוז"
@@ -657,7 +664,9 @@ tools:
         - "{direction} [לי] [קצת|טיפה|עוד] [את] (<volume_word>|<media_word>) [קצת|טיפה]"
         - "(<volume_word>|<media_word>) {direction}"
         - "{direction} [לי] [את] <volume_word!> <by_how_much!>{by!} [אחוז]"
+        - "{direction} [לי] [את] <media_word!> <by_how_much!>{by!} [אחוז]"
         - "{direction} <by_how_much!>{by!} [אחוז] [את] <volume_word!>"
+        - "{direction} <by_how_much!>{by!} [אחוז] [את] <media_word!>"
         - "[קצת|טיפה|עוד] {direction} [קצת|טיפה|עוד]"
         - "{direction} [לי] [את] [<volume_word>|<media_word>] (ב|ב-|עוד |עד ){steps!} <a_step!>"
         - "{direction} [לי] [את] [<volume_word>|<media_word>] {steps!} <a_step!>"
@@ -695,6 +704,8 @@ tools:
       - text: "תעלה את הקול בעשרה אחוז"
         params: { direction: up, by: 10 }
       - text: "תוריד את הווליום בעשרים אחוז"
+        params: { direction: down, by: 20 }
+      - text: "תנמיך את המוזיקה ב-20 אחוז"
         params: { direction: down, by: 20 }
       - text: "תחליש את הקול קצת"
         params: { direction: down }
@@ -2649,7 +2660,7 @@ tools:
         - "{direction} [קצת|טיפה|עוד] [את] (התאורה|האור) (של המסך|במסך|של <phone_word>)"
         - "<brightness_word> (על|ל){level} [אחוז]"
         # "תעלו את הבהירות למקסימום": to a level, whichever way it is from here.
-        - "(~raise|~lower) [את] <brightness_word> (ל|עד |עד ה|על ){level} [אחוז]"
+        - "(~raise|~lower) [את] <brightness_word!> (ל|עד |עד ה|על ){level} [אחוז]"
         - "{direction} [לי] [קצת|טיפה|עוד] [את] <brightness_word!> <by_how_much!>{by!} [אחוז]"
         - "{direction} <by_how_much!>{by!} [אחוז] [את] <brightness_word!>"
     examples:
