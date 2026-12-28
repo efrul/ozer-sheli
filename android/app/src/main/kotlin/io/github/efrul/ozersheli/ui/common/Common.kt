@@ -61,6 +61,7 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.isLargeFont
+import io.github.efrul.ozersheli.designsystem.component.shrinkToFit
 import io.github.efrul.ozersheli.designsystem.component.shrinkWhenLarge
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -102,16 +103,25 @@ fun OzerSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
     }
 }
 
-/** The title of a top bar: with a large font it shrinks to fit beside the buttons, and only then it is cut. */
+/**
+ * The title of a top bar: with a large font it shrinks to fit beside the buttons, and only then it is cut. A [crowded] bar,
+ * with a wide button and one more beside the title, has too little room for it on a small phone with any font.
+ */
 @Composable
-internal fun BarTitle(title: String, modifier: Modifier = Modifier) = Text(
+internal fun BarTitle(title: String, modifier: Modifier = Modifier, crowded: Boolean = false) = Text(
     title,
     modifier = modifier,
     style = barTitleStyle,
     maxLines = 1,
     overflow = TextOverflow.Ellipsis,
-    autoSize = shrinkWhenLarge(barTitleStyle, least = 14.sp),
+    autoSize = if (crowded) {
+        shrinkToFit(barTitleStyle, BAR_TITLE_LEAST)
+    } else {
+        shrinkWhenLarge(barTitleStyle, BAR_TITLE_LEAST)
+    },
 )
+
+private val BAR_TITLE_LEAST = 14.sp
 
 private val barTitleStyle: TextStyle
     @Composable get() = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, lineHeight = 26.sp)
