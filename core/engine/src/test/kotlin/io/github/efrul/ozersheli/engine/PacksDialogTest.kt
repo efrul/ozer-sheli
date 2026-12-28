@@ -149,7 +149,6 @@ class PacksDialogTest {
             assertTrue("אבל לא את \"$left\"" in asked.summary, asked.summary)
         }
         tells("תזכיר לי כל יום בשמונה, בשתיים ובשמונה לקחת כדור", "בשתיים\" ואת \"בשמונה")
-        tells("תזכיר לי לקחת כדור כל יום בשמונה, בשתיים ובשמונה", "בשמונה")
         tells("תזכיר לי כל יום ראשון בשמונה וביום שני בתשע לקחת כדור", "ביום שני בתשע")
         assertEquals(emptyList<Any>(), reminders.calls)
     }

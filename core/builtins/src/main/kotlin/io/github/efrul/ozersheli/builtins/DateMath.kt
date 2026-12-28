@@ -38,8 +38,10 @@ class DateSince : Builtin {
         val calendar = Args.text(args, "date")?.let(ParamValues::calendarOf)
         val past = when {
             calendar == SaidCalendar.HEBREW -> HebrewYearly.yearBefore(given)
+
             // "מיום שלישי": a date of a month says its calendar (`as_said`).
             calendar == null && given <= today.plusDays(WEEK) -> given.minusDays(WEEK)
+
             else -> given.minusYears(1)
         }
         val date = if (given.isAfter(today) && past <= today) past else given

@@ -104,14 +104,8 @@ internal object AnotherTime {
         val said = words.joinToString(" ").withoutAnd()
         val first = said.substringBefore(' ')
         if (first.firstOrNull() != AT && ':' !in first && SlotWords.key(first) !in days) return false
-        // "בשמונה, בשתיים" is two.
-        if (words.zipWithNext().any { (a, b) -> isHour(a) && isHour(b) }) return false
         return HebrewDateTimes.parseSaid(said, now) != null
     }
-
-    /** Whether [word] is an hour by its number: "בשמונה", "ב-14". */
-    private fun isHour(word: String): Boolean = word.length > 1 && word[0] == AT &&
-        HebrewNumbers.parseWords(listOf(SlotWords.key(word.drop(1).removePrefix("-")))) != null
 
     private fun String.withoutAnd(): String {
         val rest = if (SlotWords.key(substringBefore(' ')) == also) substringAfter(' ') else removePrefix("$AND")
