@@ -13,6 +13,9 @@
 - `assistant.hello`: גם "שלום בית", שלא מתחיל ניווט הביתה.
 - `hearing.fix`: "אמרתי נועם, לא נועה" שומר מילה שנשמעת תמיד לא נכון, והיא מתוקנת בכל בקשה שנאמרת. `hearing.show` ו-`hearing.forget` אומרים אילו
   תיקונים יש, ומוחקים אחד.
+- `assistant.about`: "מי אתה", "איך קוראים לך". `assistant.shabbat`: "שבת שלום", עם הכניסה והיציאה. `assistant.holiday`:
+  "חג שמח". `assistant.bye`: "להתראות". `assistant.hello`: "ערב טוב", "שבוע טוב", "אתה שומע אותי".
+- `assistant.night`: "לילה טוב" אומר מתי השעון המעורר הבא ומה יש מחר. `assistant.never_mind`: "לא משנה".
 
 ### תוקן
 
