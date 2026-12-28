@@ -150,6 +150,7 @@ class WikiAnswersTest {
                 "מלחמת ששת הימים",
                 "<table class='infobox'><tr><th>תאריכים</th><td>5–10 ביוני 1967</td></tr></table><p>מלחמה.</p>",
             )
+            .article("המהפכה הצרפתית", "<p>המהפכה הצרפתית התחוללה בין 1789 ל-1799. היא שינתה את אירופה.</p>")
             .writeTo(folder.newFile("people.zim"))
         val born = ask("איפה נולד דוד לוי")
         assertEquals("מקום הלידה של דוד לוי, מתוך ויקיפדיה.\nצפת, ישראל.", born.say)
@@ -162,6 +163,10 @@ class WikiAnswersTest {
         assertEquals(
             "התאריכים של מלחמת ששת הימים, מתוך ויקיפדיה.\n5–10 ביוני 1967.",
             ask("מתי הייתה מלחמת ששת הימים").say,
+        )
+        assertEquals(
+            "המהפכה הצרפתית, מתוך ויקיפדיה.\nהמהפכה הצרפתית התחוללה בין 1789 ל-1799.",
+            ask("מתי הייתה המהפכה הצרפתית").say,
         )
         assertEquals(1, searched.size)
     }

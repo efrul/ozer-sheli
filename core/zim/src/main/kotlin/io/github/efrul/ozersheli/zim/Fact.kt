@@ -76,6 +76,13 @@ enum class Fact(
         "יבשת|באירופה|באסיה|באפריקה|באוקיאניה|בצפון אמריקה|בדרום אמריקה|במרכז אמריקה",
     ),
     ANTHEM("anthem", "ההמנון", listOf("המנון לאומי", "המנון"), "ההמנון|המנונה"),
+    LIVED("lived", "שנות החיים", emptyList(), NEVER),
+    OCCUPATION("occupation", "העיסוק", listOf("עיסוק", "מקצוע", "תחום עיסוק", "תחום כתיבה"), "היה|הייתה|הוא|היא"),
+    DEPTH("depth", "העומק", listOf("עומק מרבי", "עומק", "עומק ממוצע"), "עומקה?|עומקו|לעומק|בעומק"),
+    WIDTH("width", "הרוחב", listOf("רוחב", "רוחב מרבי", "רוחב ממוצע"), "רוחבה?|רוחבו|לרוחב|ברוחב"),
+    SYMBOL("symbol", "הסמל הכימי", listOf("סמל כימי"), "סמלו הכימי|שסמלו"),
+    SEASONS("seasons", "מספר העונות", listOf("מספר עונות", "עונות"), "עונות", listOf("סדרת", "סדרה")),
+    EPISODES("episodes", "מספר הפרקים", listOf("מספר פרקים", "פרקים"), "פרקים", listOf("סדרת", "סדרה")),
     CURRENCY("currency", "המטבע", listOf("מטבע", "מטבע רשמי"), "המטבע"),
     COUNTRY("country", "המדינה", listOf("מדינה", "ארץ", "מדינות", "מיקום"), "היא|הוא|הינה|הינו"),
     DIRECTOR(
@@ -112,8 +119,9 @@ enum class Fact(
     HAPPENED(
         "happened",
         "התאריכים",
-        listOf("תאריכים", "תאריך"),
-        "פרצה?|התרחשה?|נמשכה?|התחוללה?|נערכה?|התקיימה?|החלה?|הסתיימה?",
+        listOf("תאריכים", "תאריך", "תאריך התרחשות", "תקופת התחרות", "תאריך יצירה", "תאריך החלטה"),
+        "פרצה?|התרחשה?|נמשכה?|התחוללה?|התחוללו|נערכה?|נערכו|התקיימה?|התקיימו|התנהלה?|נחתמה?|" +
+            "נחתמו|החלה?|החלו|הסתיימה?|הסתיימו|הייתה|היה|היו",
     ),
     ;
 
@@ -137,9 +145,13 @@ enum class Fact(
 
         AGE -> age(article, today)
 
+        LIVED -> listOf(BORN_WHEN, DIED_WHEN).map { date(article, it) }.let { (born, died) ->
+            born?.let { if (died == null) "מ-$it" else "$it – $died" }
+        }
+
         CAPITAL -> row(article)?.replace(COORDINATES, "")?.replace(BIGGEST, "")?.trim(' ', ',')
 
-        POPULATION, AREA, HEIGHT, LENGTH -> row(article)?.replace(RANK, "")?.replace(TWICE, "$1")?.trim()
+        POPULATION, AREA, HEIGHT, LENGTH, DEPTH, WIDTH -> row(article)?.replace(RANK, "")?.replace(TWICE, "$1")?.trim()
 
         FOUNDED, HAPPENED -> row(article)?.takeIf { it.any(Char::isDigit) }
 
@@ -160,9 +172,13 @@ enum class Fact(
      * on is often of someone else: the statue of who was asked about, the company that came before.
      */
     private fun sentence(article: Article): String? {
-        val says = Regex("""(?<![א-ת])ו?(?:$words)(?![א-ת])""")
-        fun answers(sentence: String) =
-            sentence.length <= LONGEST && (this !in NUMBERS || NUMBER.containsMatchIn(sentence))
+        val says = Regex("""(?<![א-ת])[וש]?(?:$words)(?![א-ת])""")
+        fun answers(sentence: String) = sentence.length <= LONGEST &&
+            when (this) {
+                HAPPENED -> YEAR.containsMatchIn(sentence)
+                in NUMBERS -> NUMBER.containsMatchIn(sentence)
+                else -> true
+            }
 
         fun first(paragraphs: Sequence<Article.Paragraph>, says: Regex) =
             paragraphs.flatMap { Reading.sentences(it.text) }.firstOrNull { answers(it) && says.containsMatchIn(it) }
@@ -192,7 +208,9 @@ enum class Fact(
         private const val LONGEST = 300
 
         private val NUMBERS =
-            setOf(BORN_WHEN, DIED_WHEN, AGE, POPULATION, AREA, HEIGHT, LENGTH, FOUNDED, INVENTED, RELEASED, HAPPENED)
+            setOf(BORN_WHEN, DIED_WHEN, AGE, POPULATION, AREA, HEIGHT, LENGTH, DEPTH, WIDTH) +
+                setOf(FOUNDED, INVENTED, RELEASED, SEASONS, EPISODES)
+        private val YEAR = Regex("""(?<![\d,.])\d{3,4}(?![\d,.]\d|\d)""")
         private val NUMBER = Regex("""\d|מיליון|מיליארד|אלף|אלפים""")
 
         /** Older than anyone who is alive: the article does not say that they died. */

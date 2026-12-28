@@ -17,8 +17,6 @@ lexicon:
       wikipedia: "(ויקיפדיה|בויקיפדיה|בוויקיפדיה|מויקיפדיה|מוויקיפדיה|ויקיפדיא|בויקיפדיא)"
       # "מה אתה יודע" without it asks what the assistant can do (assistant.help).
       about: "על"
-      # Without it "מתי הייתה" is of a call or a meeting.
-      war: "מלחמת"
 
 lists:
   # What an article says of its subject, as it is asked: the ids are those of wiki.fact. One value of each is its label
@@ -53,11 +51,31 @@ lists:
     - { id: actors, he: [מי השחקנים של, מי השחקנים הראשיים של, השחקנים של] }
     - { id: released, he: [מתי יצא הסרט, מתי יצא הספר, מתי יצאה הסדרה, באיזו שנה יצא הסרט, באיזו שנה יצא הספר, תאריך היציאה לאור של] }
     - { id: painter, he: [מי צייר את, מי ציירה את, מי הצייר של, הצייר או הציירת של] }
+    - { id: lived, he: [מתי חי, מתי חיה, באיזו שנה חי, באילו שנים חי, באילו שנים חיה, באיזו תקופה חי, באיזו מאה חי, שנות החיים של] }
+    - { id: occupation, he: [מה המקצוע של, מה היה המקצוע של, מה העיסוק של, במה עסק, במה עסקה, העיסוק של] }
+    - { id: depth, he: [מה העומק של, מהו העומק של, כמה עמוק, כמה עמוקה, העומק של] }
+    - { id: width, he: [מה הרוחב של, מהו הרוחב של, הרוחב של] }
+    - { id: symbol, he: [מה הסמל הכימי של, מהו הסמל הכימי של, הסמל הכימי של] }
+    - { id: seasons, he: [כמה עונות יש לסדרה, כמה עונות יש לתוכנית, מספר העונות של] }
+    - { id: episodes, he: [כמה פרקים יש לסדרה, מספר הפרקים של] }
     - { id: country, he: [באיזו מדינה נמצא, באיזו מדינה נמצאת, באיזו מדינה נמצאים, באיזה מדינה נמצא, באיזה מדינה נמצאת, באיזו ארץ נמצא, באיזו ארץ נמצאת, המדינה של] }
     - { id: happened, he: [התאריכים של] }
     - { id: prime_minister, he: [מי ראש הממשלה של, מי ראש הממשלה הנוכחי של, מי ראש ממשלת, מיהו ראש הממשלה של, מי הקנצלר של, מי קנצלר, ראש הממשלה של] }
     - { id: president, he: [מי הנשיא של, מי הנשיא הנוכחי של, מי הנשיאה של, מי נשיא, מי נשיאת, מיהו נשיא, מיהו הנשיא של, מי המלך של, מי מלך, מי ראש המדינה של, ראש המדינה של] }
     - { id: mayor, he: [מי ראש העיר של, מי ראשת העיר של, מי ראש עיריית, מי ראשת עיריית, מיהו ראש העיר של, ראש העיר של] }
+  # What is said before the name of an event, for wiki.fact. Without it "מתי הייתה" is of a call or a meeting.
+  event:
+    - { id: war, he: [מלחמת] }
+    - { id: operation, he: [מבצע] }
+    - { id: revolution, he: [המהפכה] }
+    - { id: revolution_of, he: [מהפכת] }
+    - { id: battle, he: [קרב] }
+    - { id: revolt, he: [מרד] }
+    - { id: agreement, he: [הסכם] }
+    - { id: declaration, he: [הצהרת] }
+    - { id: trial, he: [משפט] }
+    - { id: conference, he: [ועידת] }
+    - { id: olympics, he: [אולימפיאדת] }
   # Of the state that is not named, since it is this one: "מי ראש הממשלה".
   fact_here:
     - { id: prime_minister, he: [ראש הממשלה, ראש ממשלת ישראל, ראש הממשלה של ישראל, ראש הממשלה שלנו] }
@@ -74,6 +92,8 @@ lists:
     - { id: population, he: [כמה תושבים יש, כמה תושבים, כמה אנשים גרים, כמה אנשים חיים] }
     - { id: language, he: [איזו שפה מדברים, איזה שפה מדברים, מה השפה הרשמית, באיזו שפה מדברים] }
     - { id: currency, he: [באיזה מטבע משתמשים, איזה מטבע יש, מה המטבע] }
+    - { id: seasons, he: [כמה עונות יש, כמה עונות היו] }
+    - { id: episodes, he: [כמה פרקים יש, כמה פרקים היו] }
     - { id: actors, he: [מי שיחק, מי שיחקה, מי משחק, מי משחקת, מי השחקנים, מי מככב, מי הכוכבים] }
   # What is said to a player that was paused, too.
   go_on:
@@ -119,6 +139,7 @@ tools:
         - "(מה זה|מה זאת|מהו|מהי|מיהו|מיהי|מי היה|מי הייתה|מי היו) [בכלל|בעצם|בדיוק|אומר] {query}"
         - "מי (זה היה|זאת הייתה|זו הייתה|אלה היו) {query}"
         - "מה זאת אומרת {query}"
+        - "על מה (הספר|הסרט|הסדרה|המחזה) {query}"
         - "(מה|מהו|מהי) (ההגדרה של|המשמעות של) {query}"
         - "(~tell|~explain) [לי|לנו] [(הכול|קצת|משהו|בקצרה)] (על|מה זה|מי היה|מיהו|מיהי) {query}"
         - "~read [לי|לנו] על {query}"
@@ -143,6 +164,8 @@ tools:
       - "מי הייתה גולדה מאיר"
       - text: "מי זה היה הרצל"
         params: { query: "הרצל" }
+      - text: "על מה הסרט מטריקס"
+        params: { query: "מטריקס" }
       - text: "מה זאת אומרת דמוקרטיה"
         params: { query: "דמוקרטיה" }
       - text: "תקריא לי על מצדה מוויקיפדיה"
@@ -220,7 +243,7 @@ tools:
       he:
         - "[~tell [לי|לנו]] {what} {query}"
         # Of a father or a wife, and not wiki.ask of "אביו של שלמה".
-        - "[~tell [לי|לנו]] (מי היה|מי הייתה|מיהו|מיהי) {what} {query}"
+        - "[~tell [לי|לנו]] (מי היה|מי הייתה|מיהו|מיהי|מהו|מהי|מה היה|מה הייתה) {what} {query}"
         - "{what} {query} (כשהוא|כשהיא) (מת|מתה|נפטר|נפטרה)"
     examples:
       - text: "איפה נולד הרמב״ם"
@@ -258,6 +281,14 @@ tools:
         params: { what: father, query: "שלמה המלך" }
       - text: "באיזו יבשת נמצאת מצרים"
         params: { what: continent, query: "מצרים" }
+      - text: "מתי חי הרמב״ם"
+        params: { what: lived, query: "הרמב״ם" }
+      - text: "מה המקצוע של נפתלי בנט"
+        params: { what: occupation, query: "נפתלי בנט" }
+      - text: "מה העומק של הכינרת"
+        params: { what: depth, query: "הכינרת" }
+      - text: "מה הסמל הכימי של ברזל"
+        params: { what: symbol, query: "ברזל" }
       - text: "מה המטבע של יפן"
         params: { what: currency, query: "יפן" }
       - text: "מי ביים את גבעת חלפון"
@@ -330,6 +361,8 @@ tools:
       - text: "מי שיחק בטיטניק"
         params: { what: actors, query: "טיטניק" }
       - "באיזה מטבע משתמשים בתאילנד"
+      - text: "כמה עונות יש בחברים"
+        params: { what: seasons, query: "חברים" }
       - "כמה תושבים בחיפה"
       - "תגידי לי כמה תושבים יש בירושלים"
       - "כמה אנשים חיים בסין?"
@@ -451,16 +484,17 @@ tools:
       - "איפה הטלפון נמצא"
       - "מתי יש לי פגישה"
 
-  - id: wiki.war
+  - id: wiki.event
     kind: query
-    name: { he: "מתי הייתה מלחמה" }
-    description: { he: "אומר מתי הייתה מלחמה, מתי פרצה ומתי הסתיימה, מקובץ ויקיפדיה שבטלפון. בלי קובץ נפתח חיפוש ברשת." }
+    name: { he: "מתי הייתה מלחמה או מהפכה" }
+    description: { he: "אומר מתי הייתה מלחמה, מתי פרצה ומתי הסתיימה, וגם מתי היו מבצע, מהפכה, קרב, מרד, הסכם, הצהרה, משפט, ועידה ואולימפיאדה, מקובץ ויקיפדיה שבטלפון. בלי קובץ נפתח חיפוש ברשת." }
     params:
-      query: { type: text, required: true, ask: { he: "איזו מלחמה?" } }
+      event: { type: enum, list: event, required: true }
+      query: { type: text, required: true, ask: { he: "של מה?" } }
     run:
       steps:
         - call: wiki.fact
-          args: { query: "מלחמת {query}", what: happened }
+          args: { query: "{query}", event: "{event}", what: happened }
           as: w
         - call: web.search
           args: { query: "{w.question}" }
@@ -483,11 +517,18 @@ tools:
         if: "w.file"
     sentences:
       he:
-        - "[~tell [לי|לנו]] (מתי|באיזו שנה|באיזה שנה|באילו שנים) (הייתה|היתה|פרצה|התחילה|החלה|נגמרה|הסתיימה|התרחשה) <war!> {query}"
-        - "[~tell [לי|לנו]] כמה זמן (נמשכה|ארכה|הייתה) <war!> {query}"
+        - "[~tell [לי|לנו]] (מתי|באיזו שנה|באיזה שנה|באילו שנים) (הייתה|היתה|היה|היו|פרצה|פרץ|התחילה|התחיל|החלה|החל|נגמרה|נגמר|הסתיימה|הסתיים|התרחשה|התרחש|נחתם|נערך|נערכה|התקיים|התקיימה|ניתנה) {event} {query}"
+        - "[~tell [לי|לנו]] כמה זמן (נמשכה|נמשך|ארכה|ארך|הייתה|היה) {event} {query}"
     examples:
       - text: "מתי הייתה מלחמת ששת הימים"
-        params: { query: "ששת הימים" }
+        params: { event: war, query: "ששת הימים" }
+      - text: "מתי היה מבצע אנטבה"
+        params: { event: operation, query: "אנטבה" }
+      - text: "מתי הייתה המהפכה הצרפתית"
+        params: { event: revolution, query: "הצרפתית" }
+      - text: "באיזו שנה נחתם הסכם אוסלו"
+        params: { event: agreement, query: "אוסלו" }
+      - "כמה זמן נמשך קרב סטלינגרד"
       - text: "מתי פרצה מלחמת העולם השנייה"
         params: { query: "העולם השנייה" }
       - "באיזו שנה הייתה מלחמת יום הכיפורים"

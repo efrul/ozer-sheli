@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.wiki.WikiSource
 import io.github.efrul.ozersheli.zim.Article
 import io.github.efrul.ozersheli.zim.Encyclopedia
+import io.github.efrul.ozersheli.zim.Event
 import io.github.efrul.ozersheli.zim.Fact
 import io.github.efrul.ozersheli.zim.Lookup
 import io.github.efrul.ozersheli.zim.Reading
@@ -171,15 +172,17 @@ class WikiAnswer(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
 }
 
 /**
- * `wiki.fact { query, what }`: one thing that the article of a name says ([Fact], by its id: `born_where`, `capital`) →
+ * `wiki.fact { query, what, event? }`: one thing that the article of a name says ([Fact], by its id: `born_where`, `capital`) →
  * as `wiki.answer`, and `question` ("מקום הלידה של הרצל": what to search when there is no file). `text` is "מקום הלידה של
- * בנימין זאב הרצל, מתוך ויקיפדיה. פשט, האימפריה האוסטרית.", and "המשך" reads the article itself.
+ * בנימין זאב הרצל, מתוך ויקיפדיה. פשט, האימפריה האוסטרית.", and "המשך" reads the article itself. [Event] is what
+ * the query is of, when it was said before its name: `operation` of "קדש".
  */
 class WikiFact(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
     override val id = "wiki.fact"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val query = Args.string(args, "query")?.removeSuffix(" היום") ?: return BuiltinResult.fail("missing query")
+        val name = Args.string(args, "query")?.removeSuffix(" היום") ?: return BuiltinResult.fail("missing query")
+        val query = Args.string(args, "event")?.let(Event::of)?.of(name) ?: name
         val what = Args.string(args, "what") ?: return BuiltinResult.fail("missing what")
         val fact = Fact.of(what) ?: return BuiltinResult.fail("unknown fact: $what")
         val answer = look(

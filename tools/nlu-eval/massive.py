@@ -106,7 +106,7 @@ A_FACT = re.compile(
     r"|(מי|מיהו) (ראשת? (הממשלה|העיר|המדינה) (הנוכחי )?של|ראשת? (ממשלת|עיריית)|הנשיאה? של|נשיאת?|המלך של|מלך) "
     r"|(מה|מהו) ההמנון (הלאומי )?של |באיז[הו] יבשת )")
 A_LIFE = re.compile(r"^(מתי|איפה|היכן|באיז[הו] (עיר|מדינה|שנה|תאריך)) .+ (נולדה?|נפטרה?|מתה?|נהרגה?|נרצחה?)\??$")
-A_WAR = re.compile(r"(מתי|באיז[הו] שנה|כמה זמן) (הייתה|היתה|פרצה|התחילה|החלה|נגמרה|הסתיימה|נמשכה|ארכה) מלחמת ")
+A_WAR = re.compile(r"(מתי|באיז[הו] שנה|כמה זמן) (הייתה|היתה|פרצה|התחילה|החלה|נגמרה|הסתיימה|נמשכה|ארכה) (מלחמת|מהפכת|המהפכה) ")
 OF_A_PLACE = re.compile(r"כמה תושבים (יש )?ב|כמה אנשים (גרים|חיים) ב|איז[הו] שפה מדברים ב|מי (שיחקה?|משחקת?|מככבת?) ב|מי השחקנים ב")
 
 
@@ -119,7 +119,7 @@ def question(text):
     if A_LIFE.search(text):
         return "wiki.life"
     if A_WAR.search(text):
-        return "wiki.war"
+        return "wiki.event"
     if OF_A_PLACE.search(text):
         return "wiki.place"
     return "wiki.ask" if WHAT_IS.search(text) and not NOT_AN_ARTICLE.search(text) else "web.search"
