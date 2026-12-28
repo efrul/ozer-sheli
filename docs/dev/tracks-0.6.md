@@ -517,6 +517,8 @@ U45 מ"ל-0.5".
   ו"כשהטלפון יורד מתחת ל-15 אחוז". מפעיל שחסר לו זמן שואל אותו, ולא מוותר עליו. נבדק ב-`WhileSoTest` וב-`TriggersTest`.
 - [x] שתי אוטומציות במשפט אחד: "תכבה את הוויפי כשאני יוצא מהבית ותדליק אותו כשאני חוזר" (`TwoAutomations`), עם שאלה אחת. נבדק
   ב-`TwoAutomationsTest`.
+- [x] "חמש דקות אחרי שאני יוצא מהבית תכבה וויפי" (המתנה כצעד ראשון), "כשאני יוצא מהבית והוויפי דלוק תכבה אותו" (`condition.phone`
+  של וויפי ובלוטות׳), ושם של מקום או פקודה לא בולע תנאי שבא אחריו ב"ו". נבדק ב-`WhileSoTest`, ב-`SaidTriggerTest`, ב-`AndroidDeviceStateTest`.
 - [ ] **בעבודה עכשיו (ו):** עוד בקשות טבעיות של אוטומציות שלא מובנות.
 
 **נבדק:** בדיקות הליבה, `WhereNowTest`, ‏`PeopleEventsTest`, ‏`PhoneEventWatcherTest`, ‏`SpeechBuiltinsTest`, ‏`CalendarFollowerTest`, ‏`NfcTagsTest`, ‏`ozer validate --strict`

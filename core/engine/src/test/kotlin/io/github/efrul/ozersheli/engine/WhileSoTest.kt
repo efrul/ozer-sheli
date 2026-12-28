@@ -65,6 +65,21 @@ class WhileSoTest {
     }
 
     @Test
+    fun `a while after something is a wait before the rest, and a zman counts it by itself`() = runTest {
+        for (text in listOf(
+            "חמש דקות אחרי שאני יוצא מהבית תשתיק את הטלפון",
+            "תשתיק את הטלפון חמש דקות אחרי שאני יוצא מהבית",
+        )) {
+            assertDraft(text, "trigger.place.leave", putBack = false, "steps.wait", "ringer.set")
+        }
+        assertDraft("שעה אחרי שיוצאת שבת תשתיק את הטלפון", "trigger.zmanim", putBack = false, "ringer.set")
+        assertEquals(
+            setOf("event", "after"),
+            draft("שעה אחרי שיוצאת שבת תשתיק את הטלפון").trigger!!.args.keys,
+        )
+    }
+
+    @Test
     fun `dark is at nightfall, every day`() = runTest {
         for (text in listOf("תדליק את הפנס כשחשוך", "כשחשוך בחוץ תדליק את הפנס")) {
             assertDraft(text, "trigger.zmanim", putBack = false, "torch.set")

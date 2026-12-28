@@ -448,7 +448,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `condition.wifi` | `network` (שם הרשת) | `value` (מחובר לוויפי, או לרשת הזו), `text` ("כשהטלפון מחובר לרשת Home"); עם `network` גם `permissions`: מיקום מדויק ומיקום ברקע | 0.4 |
 | `condition.internet` | – | `value` (יש אינטרנט עכשיו, בוויפי או בנתונים ניידים), `text` ("כשיש אינטרנט") | 0.5 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` או `normal`, כמו ב-`ringer.set` | `value`, `text` ("במצב שקט", "במצב רטט", "במצב צלצול"). רטט אינו שקט | 0.4 |
-| `condition.phone` | `state`: `locked`, `unlocked`, `screen_on`, `screen_off`, `call` (גם שיחה באפליקציה), `music`, `airplane`, `saver` או `dnd` | `value`, `text` ("כשהטלפון נעול", "בזמן שיחה"). בלי הרשאה | 0.5 |
+| `condition.phone` | `state`: `locked`, `unlocked`, `screen_on`, `screen_off`, `call` (גם שיחה באפליקציה), `music`, `airplane`, `saver`, `dnd`, `wifi_on`, `wifi_off`, `bluetooth_on` או `bluetooth_off` (המתג, ולא החיבור) | `value`, `text` ("כשהטלפון נעול", "בזמן שיחה"). בלי הרשאה | 0.5 |
 
 הסוג של מכשיר בלוטות' נקבע לפי ה-class שהוא מדווח, לפי המספרים של Bluetooth SIG (`DeviceEvents.bluetoothKind`):
 
