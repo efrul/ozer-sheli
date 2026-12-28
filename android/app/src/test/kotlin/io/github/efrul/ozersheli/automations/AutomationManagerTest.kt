@@ -65,6 +65,7 @@ class AutomationManagerTest {
     private lateinit var engine: AssistantEngine
     private val alarms = RecordingAlarms()
     private val notified = mutableListOf<AutomationRun>()
+    private val asked = mutableMapOf<String, Duration>()
     private val torch = Recording("torch.set")
     private val settings = Waiting("settings.open")
     private val laters = PrefsLaterRuns(context.getSharedPreferences("later_test", Context.MODE_PRIVATE))
@@ -81,7 +82,19 @@ class AutomationManagerTest {
             runner = { engine.automations() },
             paused = { paused },
             alarms = alarms,
-            notifier = { _, run -> notified += run },
+            notifier = object : AutomationNotifier {
+                override fun ran(automation: SavedAutomation, run: AutomationRun) {
+                    notified += run
+                }
+
+                override fun asks(later: LaterRun, automation: SavedAutomation, within: Duration) {
+                    asked[later.id] = within
+                }
+
+                override fun waited(id: String) {
+                    asked -= id
+                }
+            },
             clock = clock,
             laters = laters,
             zone = { deviceZone },
@@ -410,6 +423,59 @@ class AutomationManagerTest {
         assertEquals(1, torch.calls.size)
         assertTrue(laters.all().isEmpty())
         assertTrue(alarms.armed.isEmpty())
+    }
+
+    @Test
+    fun `one that asks first runs only once it is approved`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס")
+        repository.setOptions(saved.id) { it.copy(askFirst = true) }
+        val tomorrow = Instant.parse("2026-12-17T05:00:00Z")
+        clock.now = tomorrow
+        assertEquals(FireOutcome.ASKED, manager.fire(saved.id, armedAt = tomorrow)?.outcome)
+        val question = LaterRun.ask(saved.id)
+        assertEquals(mapOf(question to Duration.ofHours(2)), asked.toMap())
+        assertTrue(torch.calls.isEmpty())
+        assertNull("a question has no alarm, which would run it", alarms.armed[question])
+
+        // After a reboot it is asked again, for what is left of its time.
+        asked.clear()
+        clock.now = tomorrow.plus(Duration.ofMinutes(30))
+        manager.restoreAlarms()
+        assertEquals(mapOf(question to Duration.ofMinutes(90)), asked.toMap())
+        assertNull(alarms.armed[question])
+
+        assertEquals(FireOutcome.RAN, manager.fire(question)?.outcome)
+        assertEquals(1, torch.calls.size)
+        assertTrue(asked.isEmpty())
+        assertNull("only once", manager.fire(question))
+        assertEquals(listOf("ran", "asked"), repository.runs(saved.id).first().map { it.outcome })
+        assertEquals(listOf(FireOutcome.RAN), notified.map { it.outcome })
+        assertEquals(1, repository.get(saved.id)?.runs)
+    }
+
+    @Test
+    fun `one that asks first runs nothing after a no, after two hours, or once it is off`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס")
+        repository.setOptions(saved.id) { it.copy(askFirst = true) }
+        val question = LaterRun.ask(saved.id)
+        suspend fun ask(day: Int) {
+            clock.now = Instant.parse("2026-12-${day}T05:00:00Z")
+            assertEquals(FireOutcome.ASKED, manager.fire(saved.id, armedAt = clock.now)?.outcome)
+            assertEquals(setOf(question), asked.keys.toSet())
+        }
+        ask(17)
+        manager.cancelLater(question)
+        assertNull(manager.fire(question))
+
+        ask(18)
+        clock.now = clock.now.plus(Duration.ofHours(3))
+        assertNull(manager.fire(question))
+
+        ask(19)
+        manager.setEnabled(saved.id, false)
+        assertTrue(asked.isEmpty())
+        assertNull(manager.fire(question))
+        assertTrue(torch.calls.isEmpty())
     }
 
     @Test

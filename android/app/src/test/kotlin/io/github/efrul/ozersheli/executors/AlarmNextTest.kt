@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.executors
 
+import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -7,6 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /** `alarm.next` over a fake of the phone's next alarm clock. */
 class AlarmNextTest {
@@ -41,6 +43,24 @@ class AlarmNextTest {
         assertFalse(data.containsKey("in"))
         assertEquals("com.example.sleep", data["package"])
         assertFalse("an app without a name to show", data.containsKey("app"))
+    }
+
+    @Test
+    fun `an alarm that the assistant keeps is one too`() = runTest {
+        val zone = ZoneId.of("Asia/Jerusalem")
+        fun at(time: String) = LocalDateTime.parse(time).atZone(zone).toInstant()
+        fun reminder(text: String, time: String) =
+            Reminder(text = text, triggerAt = at(time).toEpochMilli(), createdAt = 0)
+        val pending = listOf(
+            reminder("לקנות חלב", "2026-12-19T05:00"),
+            reminder("שעון מעורר", "2026-12-18T23:00"),
+            reminder("שעון מעורר תפילה", "2026-12-19T06:30"),
+        )
+        val own = OwnAlarms.next(pending, at("2026-12-18T23:17"))
+        assertEquals(at("2026-12-19T06:30"), own)
+        val said = AlarmNext({ null }, own = { own?.let { LocalDateTime.ofInstant(it, zone) } })
+            .invoke(emptyMap(), context)
+        assertEquals("השעון המעורר הבא: מחר ב-06:30, בעוד 7 שעות ו-12 דקות.", said.data["text"])
     }
 
     @Test

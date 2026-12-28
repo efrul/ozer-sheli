@@ -676,7 +676,8 @@ class PackValidator(
                     val message = "`known: ${spec.known.name.lowercase()}` is of a param of type $types"
                     warning("param", at.key("known"), message)
                 }
-                if (spec.knownOnly && spec.known == null) {
+                // An app is one of the installed ones without saying so.
+                if (spec.knownOnly && spec.known == null && spec.type != ParamType.APP) {
                     error("param", at.key("known_only"), "`known_only` needs `known`, the names the value is one of")
                 }
                 if (spec.asSaid && spec.type != ParamType.DATETIME && spec.type != ParamType.TEXT) {

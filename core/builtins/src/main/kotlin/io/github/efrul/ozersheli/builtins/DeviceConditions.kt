@@ -45,6 +45,9 @@ interface DeviceState {
     /** Whether the phone is connected to Wi-Fi. */
     suspend fun wifiConnected(): Read<Boolean>
 
+    /** Whether there is internet now, over Wi-Fi or mobile data. */
+    suspend fun internet(): Read<Boolean> = Read.Unknown("the phone does not say")
+
     /** The name of the Wi-Fi network the phone is connected to, or null when it is not connected to one. */
     suspend fun wifiNetwork(): Read<String?>
 
@@ -99,10 +102,12 @@ object DeviceConditions {
     /** The device conditions, reading [device]. */
     fun all(device: DeviceState): List<Builtin> = listOf(
         ConditionBatteryBelow(device),
+        ConditionBatteryAbove(device),
         ConditionCharging(device),
         ConditionHeadphones(device),
         ConditionBluetooth(device),
         ConditionWifi(device),
+        ConditionInternet(device),
         ConditionRinger(device),
         ConditionPhone(device),
     )
@@ -153,6 +158,23 @@ class ConditionBatteryBelow(private val device: DeviceState) : Builtin {
         if (context.dryRun) return@guarded DeviceConditions.answer(null, text)
         DeviceConditions.checked(device.battery()) { battery ->
             DeviceConditions.answer(battery.percent <= percent, text, mapOf("level" to battery.percent.toLong()))
+        }
+    }
+}
+
+/**
+ * `condition.battery.above { percent }`: whether the battery is above `percent` (1–99, 50 when missing). Answers
+ * `value`, `level` and `text` ("כשהסוללה מעל 50%").
+ */
+class ConditionBatteryAbove(private val device: DeviceState) : Builtin {
+    override val id: String = "condition.battery.above"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val percent = DeviceArgs.percent(args, "percent", TriggerBatteryAbove.HALF)
+        val text = "כשהסוללה מעל $percent%"
+        if (context.dryRun) return@guarded DeviceConditions.answer(null, text)
+        DeviceConditions.checked(device.battery()) { battery ->
+            DeviceConditions.answer(battery.percent > percent, text, mapOf("level" to battery.percent.toLong()))
         }
     }
 }
@@ -232,6 +254,17 @@ class ConditionWifi(private val device: DeviceState) : Builtin {
             val value = name != null && DeviceEvents.isNetwork(name, network)
             DeviceConditions.answer(value, text, permissions = permissions)
         }
+    }
+}
+
+/** `condition.internet`: whether there is internet, over Wi-Fi or mobile data. Answers `value` and `text`. */
+class ConditionInternet(private val device: DeviceState) : Builtin {
+    override val id: String = "condition.internet"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val text = "כשיש אינטרנט"
+        if (context.dryRun) return DeviceConditions.answer(null, text)
+        return DeviceConditions.checked(device.internet()) { DeviceConditions.answer(it, text) }
     }
 }
 

@@ -745,10 +745,10 @@ def check(pack, path, strict):
             if floor is not None and floor < (0, 5, 0):
                 r.error(W, f'tool {t.get("id")}: known came in engine 0.5.0; start engine at ">=0.5.0"')
 
-    # known_only: the value is one of the `known` names, so it needs them (ozer validate: param).
+    # known_only: the value is one of the `known` names, so it needs them, but for an app (ozer validate: param).
     for t in tools:
         for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
-            if isinstance(p, dict) and p.get('known_only') and not p.get('known'):
+            if isinstance(p, dict) and p.get('known_only') and not p.get('known') and p.get('type') != 'app':
                 r.error(W, f'tool {t.get("id")}: params.{name}.known_only needs known, the names the value is one of')
 
     # as_said: a day said without a time stays a day, and a text keeps every word, from engine 0.5; only on datetime and

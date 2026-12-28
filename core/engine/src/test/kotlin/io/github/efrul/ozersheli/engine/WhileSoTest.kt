@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.engine
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -14,8 +15,8 @@ class WhileSoTest {
         "core.device",
         "core.messages",
         "core.reminders",
-        restorable = listOf("ringer.set", "volume.adjust"),
-        builtins = listOf(Place, Event),
+        restorable = listOf("ringer.set", "volume.adjust", "volume.set", "torch.set", "brightness.set"),
+        builtins = listOf(Place, Event, Hour),
     )
 
     /** Arriving is over when one leaves, and leaving is never over. */
@@ -28,6 +29,14 @@ class WhileSoTest {
             val text = if (arrives) "כשמגיעים לעבודה" else "כשיוצאים מהעבודה"
             return BuiltinResult(data = mapOf("watch" to "place", "text" to text, "end" to end))
         }
+    }
+
+    private object Hour : Builtin {
+        override val id = "trigger.time.at"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext) = BuiltinResult(
+            data = mapOf("at" to "2026-12-16T23:30:00+02:00", "text" to "ב-${args["time"]}", "nextText" to "היום"),
+        )
     }
 
     private object Event : Builtin {
@@ -45,6 +54,34 @@ class WhileSoTest {
 
     private suspend fun draft(text: String): AutomationDraftParts =
         requireNotNull(packs.engine.draft(text)) { "not an automation: $text" }
+
+    @Test
+    fun `all of Shabbat is for what goes back after it, and a reminder then wants an hour`() = runTest {
+        for (text in listOf("כל שבת תשתיק את הטלפון", "בשבתות תשתיק את הטלפון", "תשתיק את הטלפון בשבת")) {
+            // Its trigger says until when, and the app puts back then what was changed.
+            assertDraft(text, "trigger.shabbat.during", putBack = false, "ringer.set")
+        }
+        assertNull(packs.engine.draft("כל שבת תזכיר לי לקרוא תהילים"))
+    }
+
+    @Test
+    fun `dark is at nightfall, every day`() = runTest {
+        for (text in listOf("תדליק את הפנס כשחשוך", "כשחשוך בחוץ תדליק את הפנס")) {
+            assertDraft(text, "trigger.zmanim", putBack = false, "torch.set")
+            assertEquals(""""tzeit"""", draft(text).trigger!!.args.getValue("event").toString())
+            assertEquals("Always", draft(text).repeat.toString())
+        }
+    }
+
+    @Test
+    fun `a trigger that lacks an hour asks it, and the answer goes on with the automation`() = runTest {
+        for (text in listOf("כשאני הולך לישון תשתיק את הטלפון", "תשתיק את הטלפון כשאני הולך לישון")) {
+            assertEquals("at", (ask(text) as? Response.NeedsInput)?.param, text)
+            val asked = ask("באחת עשרה וחצי בלילה")
+            assertTrue(asked is Response.NeedsConfirmation && "ב-23:30" in asked.summary, "$text: $asked")
+        }
+        assertEquals("by", (ask("לפני שבת תשתיק את הטלפון") as? Response.NeedsInput)?.param)
+    }
 
     private suspend fun ask(text: String): Response = packs.engine.handle(Request(text))
 
@@ -75,6 +112,17 @@ class WhileSoTest {
     }
 
     @Test
+    fun `what is not so starts when it stops being so`() = runTest {
+        val left = draft("כשאני לא בבית תשתיק את הטלפון")
+        assertEquals("trigger.place.leave", left.trigger?.call)
+        assertTrue(left.conditions.isEmpty())
+        assertFalse(left.putBack, "leaving has no end")
+        assertDraft("כשאין אינטרנט תשתיק את הטלפון", "trigger.internet", putBack = true, "ringer.set")
+        assertEquals(""""disconnected"""", draft("כשאין וויפי תרטיט").trigger!!.args.getValue("state").toString())
+        assertNull(packs.engine.draft("כשאני לא מגיע הביתה תרטיט"), "no opposite of something that happens")
+    }
+
+    @Test
     fun `for a while, an automation waits and puts back by itself`() = runTest {
         val hour = arrayOf("volume.adjust", "steps.wait", "steps.restore")
         assertDraft("כשאני מגיע לעבודה תגביר את הווליום לשעה", "trigger.place.arrive", putBack = false, *hour)
@@ -84,6 +132,17 @@ class WhileSoTest {
         assertDraft("כשאני מגיע לעבודה תשתיק את הטלפון לשעה", "trigger.place.arrive", putBack = false, "quiet.hold")
         val quiet = draft("כשאני מגיע לעבודה תשתיק את הטלפון עד ארבע").steps.single().step
         assertEquals("""{"said":"ארבע"}""", quiet.args.getValue("until").toString(), "each day anew")
+    }
+
+    @Test
+    fun `the minutes of two things are of both, and no level of the last one`() = runTest {
+        for ((text, last) in listOf(
+            "תדליק את הפנס ותגביר את הווליום לעשרים דקות" to "volume.adjust",
+            "תדליק את הפנס ותנמיך את הבהירות לעשרים דקות" to "brightness.set",
+        )) {
+            val steps = arrayOf("torch.set", last, "steps.wait", "steps.restore")
+            assertDraft("כשאני מגיע לעבודה $text", "trigger.place.arrive", putBack = false, *steps)
+        }
     }
 
     @Test
@@ -122,6 +181,25 @@ class WhileSoTest {
         assertTrue(ask("כשאני יוצא מהעבודה תשתיק את הטלפון ותחזיר בסוף") is Response.Failed)
         val message = ask("כשמתחילה פגישה תשלח הודעה לאמא שאני עסוק ותחזיר בסוף")
         assertTrue(message is Response.Failed, message.toString())
+    }
+
+    @Test
+    fun `one may be said to ask first, and the question before it is saved says so`() = runTest {
+        for (text in listOf(
+            "כשאני מגיע לעבודה תשאל אותי אם להשתיק את הטלפון",
+            "כשאני מגיע לעבודה תציע לי להשתיק את הטלפון",
+            "כשאני מגיע לעבודה תשתיק את הטלפון אבל תשאל אותי קודם",
+        )) {
+            assertTrue(draft(text).askFirst, text)
+            assertDraft(text, "trigger.place.arrive", putBack = false, "ringer.set")
+        }
+        val both = draft("כשאני מגיע לעבודה תשתיק את הטלפון ותחזיר כשאני יוצא ותשאל אותי קודם")
+        assertTrue(both.askFirst && both.putBack)
+        assertFalse(draft("כשאני מגיע לעבודה תשתיק את הטלפון").askFirst)
+
+        val asked = ask("כשאני מגיע לעבודה תשאל אותי אם להשתיק את הטלפון")
+        assertTrue(asked is Response.NeedsConfirmation, asked.toString())
+        assertTrue((asked as Response.NeedsConfirmation).summary.endsWith(": שקט, רק אחרי אישור"), asked.summary)
     }
 
     @Test

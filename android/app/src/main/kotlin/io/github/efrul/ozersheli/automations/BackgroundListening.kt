@@ -60,9 +60,11 @@ class BackgroundListening(
          */
         val IN_PROCESS: Set<String> = setOf(
             DeviceEvents.BATTERY_LOW,
+            DeviceEvents.BATTERY_HIGH,
             DeviceEvents.POWER,
             DeviceEvents.HEADPHONES,
             DeviceEvents.WIFI,
+            DeviceEvents.INTERNET,
             PhoneEvents.SCREEN,
             PhoneEvents.MODE,
             PhoneEvents.MUSIC,
