@@ -9,6 +9,9 @@ of the packs, and the names and texts that the phrasings mark as values. So the 
     python3 -m pip install pyyaml
     python3 tools/nlu-eval/split_pairs.py --out pairs.jsonl --count 30000
 
+`split_written.jsonl`, next to this file, has 496 more that were written by hand, one by one, by a writer who saw the tools
+and not the test. They are in the same form, most of them of the kinds that are hard to put together.
+
 The pairs are written outside the repository. MASSIVE is in them (CC BY 4.0), so a model that learns from them says so.
 What they are for, and what they lack: docs/research/planner-0.7.md.
 """
