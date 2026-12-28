@@ -10,7 +10,12 @@ import java.time.LocalDateTime
 import kotlin.math.floor
 
 /** A typed slot value and its fuzzy penalty (0 unless an enum synonym matched fuzzily). */
-internal class ParsedSlot(val value: SlotValue, val penalty: Double = 0.0)
+internal class ParsedSlot(
+    val value: SlotValue,
+    val penalty: Double = 0.0,
+    /** The name of a list that there may not be yet: "סידורים" of "תוסיפו לרשימה סידורים: לקנות נורה". */
+    val isNewName: Boolean = false,
+)
 
 /**
  * Dispatches a span of words to the parser of a slot type (docs/nlu/stage1-rules.md §4).

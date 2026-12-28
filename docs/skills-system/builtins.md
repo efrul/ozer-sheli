@@ -151,7 +151,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 "לקנות ביצים" מוצא את "ביצים". `lists.create` מקבל `name`, ומ-0.5 גם פריטים אחרי
 נקודתיים ("ציוד לטיול: פנס, מפה"), ומחזיר `list`, `listId`, `created` (לא, כשכבר יש רשימה בשם הזה), `items`, `text` ו-`ask` (מה
 לשאול אחרי זה). ל-`lists.add` ול-`lists.show` יש מ-0.5 גם `to`: שם של רשימה שיש, שקודם ל-`list`. כך כלי נותן את
-שניהם, `list` עם ברירת המחדל ו-`to` כשנאמר שם מוכר (`known: lists`).
+שניהם, `list` עם ברירת המחדל ו-`to` כשנאמר שם מוכר (`known: lists`) או שם חדש לפני נקודתיים.
 
 `lists.all` מחזיר `count`, `text` ו-`items` (`name`, `detail`, `show`: הבקשה שמקריאה את הרשימה). `lists.has` אומר אם `item` ברשימה:
 `found` ו-`text`. `lists.change` עושה `do` לרשימה `list`: ‏`empty` (כל הפריטים), `delete` (גם הרשימה) או `rename` (לשם `name`), ורק

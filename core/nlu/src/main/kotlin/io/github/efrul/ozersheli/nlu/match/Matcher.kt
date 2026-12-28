@@ -36,7 +36,14 @@ import io.github.efrul.ozersheli.nlu.text.TokenType
 import java.time.LocalDateTime
 
 /** A value captured for a slot. [free] is true for free-text and entity slots. */
-internal class SlotCapture(val name: String, val value: SlotValue, val free: Boolean, val words: Int)
+internal class SlotCapture(
+    val name: String,
+    val value: SlotValue,
+    val free: Boolean,
+    val words: Int,
+    /** [ParsedSlot.isNewName] */
+    val isNewName: Boolean = false,
+)
 
 /** The best reading of the input by one template. */
 internal class TemplateMatch(
@@ -119,6 +126,23 @@ internal class MatchContext(
     /** The names that [spec] takes and nothing else ([SlotSpec.knownOnly]), or null when any words do. */
     fun exactNames(spec: SlotSpec): InstalledApps? =
         spec.known?.takeIf { spec.knownOnly }?.let { names(it) ?: InstalledApps.NONE }
+
+    /**
+     * The token of the colon after the name of a list that starts at [start], right after "לרשימה" or "לרשימת": what is
+     * before a colon is the whole name, also of a list that there is not yet ("תוסיפו לרשימה סידורים: לקנות נורה").
+     * Null without a colon, with nothing after it, or when the words before it name no list ("לרשימה את הדברים
+     * הבאים: …").
+     */
+    fun colonAfterList(start: Int): Int? {
+        val tokens = lattice.tokens
+        val first = lattice.tokenOf(start)
+        if (!lattice.isBoundary(start) || first == 0 || tokens[first - 1].key !in INTO_LIST) return null
+        val colon = (first until tokens.size).firstOrNull { tokens[it].type == TokenType.PUNCT } ?: return null
+        val isName = tokens[colon].text == COLON && colon - first in 1..MAX_LIST_NAME &&
+            tokens[first].key !in NO_LIST_NAME && tokens[colon - 1].key !in OURS &&
+            (colon + 1 until tokens.size).any { tokens[it].type != TokenType.PUNCT }
+        return colon.takeIf { isName && plausibleCapture(SlotType.LIST, start, lattice.boundaryNode(colon)) }
+    }
 
     /**
      * What a name of [kind] is like, among the types of slots: "דוד" is a boiler to open, and also someone to call. A note
@@ -921,6 +945,22 @@ internal class MatchContext(
         /** What a time by a zman costs next to an hour of the clock ([byZman]). */
         const val BY_ZMAN = 0.1
 
+        const val COLON = ":"
+
+        /** What the name of a list comes after, and the most words it has before a colon ([colonAfterList]). */
+        val INTO_LIST: Set<String> =
+            setOf("לרשימה", "ברשימה", "לרשימת", "ברשימת").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        const val MAX_LIST_NAME = 4
+
+        /** Whose list it is, and no part of its name: "לרשימת הקניות שלי: חלב". */
+        val OURS: Set<String> = setOf("שלי", "שלנו").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** What starts no name of a list, but tells what comes after the colon: "לרשימה כמה דברים: חלב, ביצים". */
+        val NO_LIST_NAME: Set<String> = setOf(
+            "של", "את", "גם", "עוד", "כמה", "כל", "מה", "לי", "לנו", "לקנות", "דברים", "הדברים", "פריטים", "הפריטים",
+            "הבאים", "הזאת", "הזו", "הזה", "חדשה", "החדשה", "בבקשה", "שלי", "שלנו",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
         /** [installedApp]'s cache entry for a span that names no installed app. */
         const val NO_NAME = -1.0
 
@@ -1352,7 +1392,9 @@ internal class Matcher(private val ctx: MatchContext) {
         onlyName?.let { return knownName(it, node, l) }
         if (node.keys.isNotEmpty()) return textFrom(node, l)
         if (node.role?.let { ctx.mayStartAt(l, it) } == false) return null
-        ctx.exactNames(spec)?.let { return exactName(node, l, it) }
+        ctx.exactNames(spec)?.let { names ->
+            return exactName(node, l, names, colon = if (spec.known == Known.LISTS) ctx.colonAfterList(l) else null)
+        }
         val free = SlotParsers.isFreeText(spec.type)
         val maxWords = when {
             !free -> ctx.maxWords(spec)
@@ -1405,21 +1447,25 @@ internal class Matcher(private val ctx: MatchContext) {
         return best
     }
 
-    /** One of [names] at [l], and nothing else: it weighs like the words of the template, and counts as a typed value. */
-    private fun exactName(node: TemplateNode, l: Int, names: InstalledApps): Best? {
+    /**
+     * One of [names] at [l], and nothing else: it weighs like the words of the template, and counts as a typed value.
+     * So does all that is said up to the token [colon], the name of a new list ([MatchContext.colonAfterList]).
+     */
+    private fun exactName(node: TemplateNode, l: Int, names: InstalledApps, colon: Int?): Best? {
         val tokens = lattice.tokens
         val firstToken = lattice.tokenOf(l)
-        if (names.isEmpty || firstToken >= tokens.size) return null
+        if ((names.isEmpty && colon == null) || firstToken >= tokens.size) return null
         if (lattice.isBoundary(l) && tokens[firstToken].type == TokenType.PUNCT) return null
         var best: Best? = null
         var words = 0
         for (k in firstToken + 1..tokens.size) {
             if (tokens[k - 1].type == TokenType.PUNCT) continue
             words++
-            if (words > names.maxWords) break
+            if (words > names.maxWords && (colon == null || k > colon)) break
             val m = lattice.boundaryNode(k)
             if (!lattice.hasContent(l, m)) continue
-            val distance = names.distance(lattice.spanWords(l, m)) ?: continue
+            val known = names.distance(lattice.spanWords(l, m))
+            val distance = known ?: if (k == colon) 0.0 else continue
             val rest = solve(node.id, m) ?: continue
             val total = WORD_WEIGHT * words
             val matched = total * (1.0 - distance)
@@ -1432,7 +1478,7 @@ internal class Matcher(private val ctx: MatchContext) {
                 rM = matched,
                 rT = total,
                 typed = 1,
-                capture = CaptureRef(node, l, m, words, ParsedSlot(value, distance)),
+                capture = CaptureRef(node, l, m, words, ParsedSlot(value, distance, isNewName = known == null)),
             )
         }
         return best
@@ -1566,7 +1612,15 @@ internal class Matcher(private val ctx: MatchContext) {
     private fun materialize(c: CaptureRef): SlotCapture {
         val spec = c.node.slot!!
         val parsed = c.parsed
-        if (parsed != null) return SlotCapture(c.node.slotName, parsed.value, free = false, words = c.words)
+        if (parsed != null) {
+            return SlotCapture(
+                c.node.slotName,
+                parsed.value,
+                free = false,
+                words = c.words,
+                isNewName = parsed.isNewName,
+            )
+        }
         val start = if (spec.type == SlotType.PLACE) pastDirection(c.start, c.end) else c.start
         val raw = lattice.spanRaw(start, c.end)
         val value = if (spec.type.isEntity) {
