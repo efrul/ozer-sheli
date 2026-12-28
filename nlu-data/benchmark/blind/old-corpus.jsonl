@@ -486,7 +486,7 @@
 {"id": "old-o507", "text": "תעביר למצב רטט", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": []}
 {"id": "old-o508", "text": "רטט", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": ["short"]}
 {"id": "old-o509", "text": "שים על רטט", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": []}
-{"id": "old-o510", "text": "תבטל מצב שקט", "tool": "ringer.normal", "params": {}, "tags": []}
+{"id": "old-o510", "text": "תבטל מצב שקט", "tool": "ringer.normal", "tags": []}
 {"id": "old-o511", "text": "צלצול רגיל", "tool": "ringer.set", "params": {"mode": "normal"}, "tags": ["short"]}
 {"id": "old-o512", "text": "תחזיר את הצלצול", "tool": "ringer.set", "params": {"mode": "normal"}, "tags": []}
 {"id": "old-o513", "text": "נא לא להפריע", "tool": "dnd.set", "tags": []}

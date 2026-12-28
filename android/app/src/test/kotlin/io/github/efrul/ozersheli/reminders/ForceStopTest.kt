@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.Context
 import android.os.Looper
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
@@ -94,6 +95,18 @@ class ForceStopTest {
         assertFalse(SystemEventReceiver.isNewBoot(app))
         boots(6)
         assertTrue(SystemEventReceiver.isNewBoot(app))
+    }
+
+    @Test
+    fun `the first force stop after an update is no start of the phone either`() {
+        fun boots(count: Int) = Settings.Global.putInt(app.contentResolver, Settings.Global.BOOT_COUNT, count)
+        boots(5)
+        app.getSharedPreferences("boot", Context.MODE_PRIVATE).edit().clear().commit()
+        SystemEventReceiver.rememberBoot(app)
+        assertFalse(SystemEventReceiver.isNewBoot(app))
+        boots(6)
+        SystemEventReceiver.rememberBoot(app)
+        assertTrue("another process does not hide a start", SystemEventReceiver.isNewBoot(app))
     }
 
     private fun reminder(text: String, at: Long): Reminder =

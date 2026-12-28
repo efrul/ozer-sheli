@@ -40,7 +40,7 @@ class TriggerEvery : Builtin {
             "h" -> byMinutes(number * MINUTES, args, context)
             "d" -> byDays(number, ChronoUnit.DAYS, HebrewText.duration(number * DAY), args, context)
             "w" -> byDays(number, ChronoUnit.WEEKS, counted(number, "שבוע", "שבועיים", "שבועות"), args, context)
-            else -> byDays(number, ChronoUnit.MONTHS, counted(number, "חודש", "חודשיים", "חודשים"), args, context)
+            else -> byDays(number, ChronoUnit.MONTHS, months(number), args, context)
         }
     }
 
@@ -131,6 +131,9 @@ class TriggerEvery : Builtin {
             if (given == null) REPEATS + (AutomationRunner.KEEP to mapOf("start" to start.toString())) else REPEATS,
         )
     }
+
+    private fun months(number: Long): String =
+        if (number == 24L) "שנתיים" else counted(number, "חודש", "חודשיים", "חודשים")
 
     private fun counted(number: Long, one: String, two: String, many: String): String = when (number) {
         1L -> one

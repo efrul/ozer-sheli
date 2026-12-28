@@ -17,11 +17,13 @@ import io.github.efrul.ozersheli.nlu.match.SlotCapture
 import io.github.efrul.ozersheli.nlu.match.SpokenValues
 import io.github.efrul.ozersheli.nlu.match.TemplateMatch
 import io.github.efrul.ozersheli.nlu.match.ToolNames
+import io.github.efrul.ozersheli.nlu.slots.AnotherTime
 import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HourByEvent
 import io.github.efrul.ozersheli.nlu.slots.HouseNumbers
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
+import io.github.efrul.ozersheli.nlu.slots.RangeOnDay
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.slots.WhenInText
 import io.github.efrul.ozersheli.nlu.slots.WhenWords
@@ -247,7 +249,7 @@ class RuleRecognizer @JvmOverloads constructor(
     private fun recognizeSpan(text: String, context: RecognitionContext): List<Interpretation> =
         recognizeRanked(text, context).map {
             HourByEvent.leaveOut(it, slots[it.toolId].orEmpty(), text, context.now, context.zmanim)
-        }
+        }.map { AnotherTime.leaveOut(it, slots[it.toolId].orEmpty(), text, context.now) }
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? {
         if (text.isBlank()) return null
@@ -260,7 +262,9 @@ class RuleRecognizer @JvmOverloads constructor(
         compound.withPutBack(text, context, ::best)?.let { return it }
         compound.forSoLong(text, context, ::best)?.let { return it }
         val single = best(text)
-        compound.recognize(text, context, single)?.let { return it }
+        // A reading that takes one of two times that were said is no reason not to look for two requests.
+        val whole = single?.let { AnotherTime.disregarded(it, text, context.now) }
+        compound.recognize(text, context, whole)?.let { return it }
         val reading = single?.takeIf { it.score >= config.suggestThreshold } ?: return null
         val people = people(reading, context) ?: return null
         return SeveralPeople.each(text, reading, people) {
@@ -337,7 +341,10 @@ class RuleRecognizer @JvmOverloads constructor(
                     strange = r.match.skipped.flatMap(::strange),
                 ) to r.intent
             }
-            .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now, context.zmanim) }
+            .map { (reading, intent) ->
+                val moved = WhenInText.move(reading, intent.slots, text, context.now, context.zmanim)
+                RangeOnDay.place(moved, intent.slots, context.now)
+            }
     }
 
     /**
@@ -439,7 +446,8 @@ class RuleRecognizer @JvmOverloads constructor(
      * item, and one that is none lowers the score by [UNKNOWN_NAME]. A template that is only a slot of names already
      * matches names only. In one with no word of its own ("{line} ב{stop}") the name alone says what was meant: one
      * that the device does not know is a guess after a letter ("5 בכיכר השעון"), and no match without it ("5 תפוחים").
-     * A slot of known names only ([SlotSpec.knownOnly]) has no guess: another name is no match.
+     * A slot of known names only ([SlotSpec.knownOnly]) has no guess: another name is no match, but for a new list's
+     * before a colon ([SlotCapture.isNewName]).
      */
     private fun known(m: TemplateMatch, intent: IntentSpec, context: RecognitionContext): TemplateMatch? {
         if (m.template.onlyName == Known.ADDRESSES) return m.withScore(m.score * ONLY_ADDRESS)
@@ -450,6 +458,10 @@ class RuleRecognizer @JvmOverloads constructor(
         var addresses = 0
         for (c in m.captures) {
             val spec = intent.slots[c.name] ?: continue
+            if (c.isNewName) {
+                found++
+                continue
+            }
             // No apps means they are not known; a kind given with no names (no automation saved) is known and empty.
             val names = context.names(spec.kindOfNames ?: continue)
             if (names == null) {
@@ -583,7 +595,7 @@ class RuleRecognizer @JvmOverloads constructor(
                 val words = run.subList(from, from + len)
                 val text = words.joinToString(" ")
                 val told = MeaningfulWords.isValue(text) || MeaningfulWords.isRepeat(words) ||
-                    (len > 1 && WhenWords.say(words))
+                    (if (len > 1) WhenWords.say(words) else WhenWords.isPartOfThisDay(words[0]))
                 if (told) return text
             }
         }
@@ -799,14 +811,20 @@ class RuleRecognizer @JvmOverloads constructor(
 
         val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
 
-        /** [intent] with the slots whose value may be said by a zman marked ([SlotSpec.byZmanim]). */
+        /**
+         * [intent] with the slots whose value may be said by a zman marked ([SlotSpec.byZmanim]), and those that are only
+         * the day of what has its hours apart ([SlotSpec.dayAlone]).
+         */
         fun withZmanim(intent: IntentSpec): IntentSpec {
             val slots = intent.slots
             // An alarm rings once; a weekly reminder, a trigger and a condition have an hour that stays.
             val once = intent.kind in SINGLE_KINDS && slots.values.none { it.type == SlotType.WEEKDAYS } &&
                 slots.values.none { it.required && it.type != SlotType.TIME && !SlotParsers.isFreeText(it.type) }
+            val hasRest = slots.values.any { it.type == SlotType.TIME || it.type == SlotType.DATE }
             return intent.copy(
                 slots = slots.mapValues { (_, spec) ->
+                    val day = hasRest && spec.type == SlotType.DATETIME && spec.asSaid
+                    if (day) return@mapValues spec.copy(dayAlone = true)
                     val moment = spec.type == SlotType.DATETIME || (spec.type == SlotType.TIME && once)
                     if (moment) spec.copy(byZmanim = true) else spec
                 },

@@ -108,6 +108,11 @@ internal object DialogWords {
     /** Whether [word] stands for a person ("אליו") that was named before. */
     fun isPerson(word: String): Boolean = word in PERSON
 
+    private val ANYONE = setOf("מישהו", "מישהי", "מישהו אחר", "כל אחד", "כולם", "אנשים", "כל אדם")
+
+    /** Whether [name] is nobody in particular: "כשמישהו מתקשר" is whoever calls. */
+    fun isAnyone(name: String): Boolean = name.trim() in ANYONE
+
     /** Whether [word] stands for a thing ("אותו") that was named before. */
     fun isThing(word: String): Boolean = word in THING
 

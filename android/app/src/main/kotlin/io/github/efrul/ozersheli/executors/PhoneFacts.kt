@@ -114,7 +114,7 @@ class PhoneAbout(private val onFor: () -> Duration = { Duration.ofMillis(SystemC
     }
 
     private fun uptime(context: BuiltinContext): String {
-        val since = context.now.minus(onFor())
+        val since = context.zoned.minus(onFor())
         val day = Agenda.dayLabel(since.toLocalDate(), context.now.toLocalDate())
         return "הטלפון דולק מאז $day ב-${HebrewDates.time(since.toLocalTime())}."
     }

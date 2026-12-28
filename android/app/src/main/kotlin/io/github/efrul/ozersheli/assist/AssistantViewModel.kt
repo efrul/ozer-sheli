@@ -20,11 +20,10 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
 
     companion object {
         /**
-         * With the application of the activity itself. The factory that an activity has by default keeps the first
-         * application of the process: on a phone there is only one, but a test then talks to the engine of the test
-         * before it, which stopped with its application.
+         * Makes it for the application that its activity is in. The factory that `viewModels()` takes by itself keeps the
+         * first application of the process: on a phone there is only one, and in the tests one for each test.
          */
-        val FACTORY: ViewModelProvider.Factory = viewModelFactory {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer { AssistantViewModel(checkNotNull(this[APPLICATION_KEY])) }
         }
     }

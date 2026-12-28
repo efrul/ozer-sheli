@@ -28,6 +28,9 @@ internal object Ending {
         var at = verb + 1
         while (at < words.size && (words[at].isEmpty() || words[at] in BACK || words[at] in THINGS)) at++
         if (at < words.size && !isEnd(words, at, words.size)) return null
+        // "תזכיר לי לקחת את הספר ולהחזיר אותו" is of what to remember: "ולהחזיר" is asked for only with when.
+        val isInfinitive = words[verb].removePrefix("ו") in INFINITIVES
+        if (isInfinitive && (at == words.size || words.take(verb).any { it in REMIND })) return null
         var start = verb
         if (at == words.size) {
             // "וכשאני יוצא תחזיר": the clause is the words before the verb.
@@ -159,10 +162,12 @@ internal object Ending {
     private val FOR = keys("למשך", "במשך", "לעוד")
     private val COMING = keys("הקרוב", "הקרובה", "הקרובות", "הקרובים", "הבאה", "הבאות")
 
-    private val VERBS = keys(
-        "תחזיר", "תחזירי", "תחזירו", "החזר", "החזירי", "החזירו", "להחזיר", "שתחזיר", "שתחזירי", "שתחזירו",
-        "תשחזר", "תשחזרי", "תשחזרו", "לשחזר",
+    private val INFINITIVES = keys("להחזיר", "לשחזר")
+    private val VERBS = INFINITIVES + keys(
+        "תחזיר", "תחזירי", "תחזירו", "החזר", "החזירי", "החזירו", "שתחזיר", "שתחזירי", "שתחזירו",
+        "תשחזר", "תשחזרי", "תשחזרו",
     )
+    private val REMIND = keys("תזכיר", "תזכירי", "תזכירו", "תזכורת", "להזכיר")
 
     /** What comes back. A thing with a place of its own is none of these: "ותחזיר את הספר לספרייה". */
     private val BACK = keys(

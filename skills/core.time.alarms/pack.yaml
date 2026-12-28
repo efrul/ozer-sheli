@@ -689,7 +689,8 @@ tools:
         if: "app == 'own'"
     sentences:
       he:
-        - "~set [לי|לנו] <timer_word> [ל|של]{duration}"
+        - "(~set|~put) [לי|לנו] <timer_word> [ל|של|בעוד ]{duration}"
+        - "~add [לי|לנו] [עוד] <timer_word!> [ל|של]{duration!}"
         - "~start [לי|לנו] <timer_word> [ל|של]{duration}"
         - "<timer_word> [ל|של]{duration}"
         - "~count [לי] {duration}"
@@ -722,6 +723,16 @@ tools:
       - "בבקשה טיימר לשתי דקות"
       - text: "תשים טיימר לעשר דקות בשם פסטה"
         params: { duration: 600, label: "פסטה" }
+      - text: "תשים טיימר עשר דקות"
+        params: { duration: 600 }
+      - text: "תשים טיימר בעוד חמש דקות"
+        params: { duration: 300 }
+      - text: "שים טיימר רבע שעה"
+        params: { duration: 900 }
+      - text: "שים לי טיימר 5 דקות"
+        params: { duration: 300 }
+      - text: "תוסיף טיימר של חמש דקות"
+        params: { duration: 300 }
       - text: "תשימו טיימר של 10 דקות לפסטה"
         params: { duration: 600, label: "פסטה" }
       - text: "טיימר לביצים לשבע דקות"
@@ -743,6 +754,7 @@ tools:
       - "תזכיר לי בעוד עשר דקות להוציא את העוגה"
       - "כמה זמן נשאר בטיימר"
       - "תכבה את הטיימר"
+      - "תוסיף לטיימר עוד דקה"
 
   # The clock app's timer, for whoever chose it. Without a clock app it is the assistant's after all.
   - id: timer.two
@@ -883,12 +895,14 @@ tools:
       he.fail: "לא הצלחתי להוסיף זמן לטיימר."
     sentences:
       he:
-        - "~add [לי|לנו] [עוד] {by!} [ל|ב|על ]<timer_word!> [(של|ל|בשם){label}]"
-        - "~add [לי|לנו] [ל|ב]<timer_word!> [עוד] {by!}"
-        # "שימי טיימר 45" is a new one.
+        # "ל" or "על" on the timer, or "עוד", says that there is one: "שים טיימר עשר דקות" is a new one, timer.set.
+        - "~add [לי|לנו] [עוד] {by!} (ל|ב|על )<timer_word!> [(של|ל|בשם){label}]"
+        - "~add [לי|לנו] (לטיימר|בטיימר|על הטיימר) [עוד] {by!}"
         - "~put [לי|לנו] <one_more!> {by!} [ל|ב|על ]<timer_word!> [(של|ל|בשם){label}]"
+        - "~put [לי|לנו] (לטיימר|בטיימר|על הטיימר) [עוד] {by!}"
         - "~put [לי|לנו] [ל|ב]<timer_word!> <one_more!> {by!}"
-        - "[עוד] {by!} (לטיימר|בטיימר|על הטיימר)"
+        - "[עוד] {by!} (לטיימר|על הטיימר)"
+        - "עוד {by!} בטיימר"
         - "(תאריך|תאריכי|תאריכו|להאריך) [לי|לנו] [את] <timer_word!> [ב|בעוד ]{by}"
         - "~add [לי|לנו] [עוד] זמן [ל|ב]<timer_word!>"
     examples:
@@ -909,6 +923,10 @@ tools:
       - "הוסף 3 דקות לטיימר"
       - "תשימי עוד חמש דקות על הטיימר"
     negatives:
+      - "תשים טיימר עשר דקות"
+      - "שים לי טיימר 5 דקות"
+      - "תוסיף טיימר של חמש דקות"
+      - "חמש דקות בטיימר"
       - "תשימי טיימר 45 דקות"
       - "תשימו טיימר לחמש דקות"
       - "טיימר חמש דקות"

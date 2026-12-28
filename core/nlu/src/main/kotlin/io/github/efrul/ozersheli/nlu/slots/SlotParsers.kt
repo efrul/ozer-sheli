@@ -10,7 +10,12 @@ import java.time.LocalDateTime
 import kotlin.math.floor
 
 /** A typed slot value and its fuzzy penalty (0 unless an enum synonym matched fuzzily). */
-internal class ParsedSlot(val value: SlotValue, val penalty: Double = 0.0)
+internal class ParsedSlot(
+    val value: SlotValue,
+    val penalty: Double = 0.0,
+    /** The name of a list that there may not be yet: "סידורים" of "תוסיפו לרשימה סידורים: לקנות נורה". */
+    val isNewName: Boolean = false,
+)
 
 /**
  * Dispatches a span of words to the parser of a slot type (docs/nlu/stage1-rules.md §4).
@@ -73,10 +78,18 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
                 ?.takeIf { it.calendar || spec.prefer != TimePreference.CALENDAR }
                 ?.let { ParsedSlot(SlotValue.Date(it.date, raw)) }
 
-            SlotType.DATETIME -> HebrewDateTimes.saidWords(words, now, spec.prefer)
-                ?.let { ParsedSlot(it.value(raw, spec.asSaid)) }
+            SlotType.DATETIME -> (
+                if (spec.dayAlone) {
+                    HebrewDateTimes.dayWords(words, now)
+                } else {
+                    HebrewDateTimes.saidWords(words, now, spec.prefer)
+                }
+                )?.let { ParsedSlot(it.value(raw, spec.asSaid)) }
 
-            SlotType.WEEKDAYS -> HebrewWeekdays.parseWords(words)?.let { ParsedSlot(SlotValue.Weekdays(it, raw)) }
+            // As they were said: "בימי שני ורביעי" is every week, and "ביום שני ורביעי" does not say so.
+            SlotType.WEEKDAYS -> HebrewWeekdays.parseWords(words)
+                ?.takeIf { !spec.asSaid || !HebrewWeekdays.saysRepeat(words) }
+                ?.let { ParsedSlot(SlotValue.Weekdays(it, raw)) }
 
             SlotType.BOOLEAN -> HebrewBooleans.parseWords(words, onWords, offWords)
                 ?.let { ParsedSlot(SlotValue.Bool(it, raw)) }

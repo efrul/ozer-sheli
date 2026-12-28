@@ -30,7 +30,7 @@ lexicon:
       write_it: "(~add|~write|~put|<fix_verb>|~schedule)"
       free: "(פנוי|פנויה|פנויים|פנויות)"
       # What takes some days, and is not one event of a day.
-      days_name: "(חופשה|חופש|חופשת|נופש|מילואים|טיול|קייטנה|סמינר|כנס|השתלמות|נסיעה|שמירה|מחנה|אירוח|תערוכה|פסטיבל)"
+      days_name: "(חופשה|חופש|חופשת|נופש|מילואים|טיול|קייטנה|סמינר|כנס|השתלמות|נסיעה|שמירה|תורנות|משמרת|מחנה|אירוח|תערוכה|פסטיבל)"
       # The first word of what is written after its time: the name of an event, or something to do.
       named_or_do: "(פגישה|פגישת|ישיבה|ישיבת|אסיפה|אסיפת|מפגש|שיחה|שיחת|ביקור|שיעור|אימון|מבחן|ראיון|הרצאה|תור|חתונה|מסיבה|טיול|כנס|להתקשר|לשלוח|לשלם|לקנות|להזמין|להכין|להביא|לקחת|להחזיר|לאסוף|להגיש|לבדוק|ללכת|לנסוע|לסיים|לקבוע|לתקן|לבקר)"
       # What comes every year on its date.
@@ -448,9 +448,10 @@ tools:
         ask: { he: "באילו ימים?" }
         suggest: ["כל יום ראשון", "כל יום", "בימי חול"]
       time: { type: time, required: false, prefer: daytime }
+      until: { type: time, required: false, prefer: daytime }
     run:
       builtin: events.add
-      args: { title: "{title}", days: "{days}", time: "{time|default:}" }
+      args: { title: "{title}", days: "{days}", time: "{time|default:}", until: "{until|default:}" }
     confirm: never
     say:
       he: "{result.text}"
@@ -467,6 +468,15 @@ tools:
         - "<event_word> (קבוע|קבועה|שבועי|שבועית) (ל|ב) <cal_word> {title} {days} [{time}]"
         - "(~add|~write|<fix_verb>) <event_word> (קבוע|קבועה|שבועי|שבועית) [ל|ב] [<cal_word>] {title} {days} [{time}]"
         - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_noun} {days} [{time}]"
+        # What says that it repeats is a word of its own, so that it is no part of the name ("אימון בימי").
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {title} (כל|בכל|בימי|בימים) {days!} [{time}]"
+        - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_noun!} (כל|בכל|בימי|בימים) {days!} [{time}]"
+        # What repeats is always in the assistant's calendar, and "גוגל" is no part of its name.
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <google_word!> {title} {days!} [{time}]"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <google_word!> {title} {days!} (מ{time!} [ו]עד|בין {time!} ל) {until!}"
+        - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title} {days!} (מ{time!} [ו]עד|בין {time!} ל) {until!}"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {title} [כל|בכל|בימי|בימים] {days!} (מ{time!} [ו]עד|בין {time!} ל) {until!}"
+        - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_noun!} [כל|בכל|בימי|בימים] {days!} (מ{time!} [ו]עד|בין {time!} ל) {until!}"
         - "[<write_it>] [לי|לנו] [<to_cal>] {title:weekly_name!} {days!} [ב{time}] [<to_cal>]"
         - "<write_it!> [לי|לנו] {title} {days!} [ב{time}] <to_cal!>"
     examples:
@@ -486,6 +496,14 @@ tools:
         params: { title: "ניקיון", days: [5] }
       - text: "תקבעי לי אימון כל יום שני וחמישי בשבע בבוקר"
         params: { title: "אימון", days: [2, 5], time: "07:00" }
+      - text: "תוסיפו ליומן חוג ציור כל יום שלישי מחמש עד שש"
+        params: { title: "חוג ציור", days: [3], time: "17:00", until: "18:00" }
+      - text: "תקבעי לי חוג כל יום שלישי מחמש עד שש"
+        params: { title: "חוג", days: [3], time: "17:00", until: "18:00" }
+      - text: "תרשום ביומן אימון בימי שני ורביעי בשבע"
+        params: { title: "אימון", days: [2, 4], time: "07:00" }
+      - text: "תוסיפי ליומן עבודה בימים ראשון עד חמישי מתשע עד חמש"
+        params: { title: "עבודה", days: [1, 2, 3, 4, 5], time: "09:00", until: "17:00" }
       - "תקבע ביומן פיזיותרפיה כל יום שני ורביעי בארבע"
       - "תרשום ביומן תפילה כל יום בשבע בבוקר"
       - "אירוע קבוע ליומן חזרת מקהלה כל יום רביעי בשמונה בערב"
@@ -494,9 +512,66 @@ tools:
       - "תוסיף ליומן ביקור אצל סבתא כל שבת אחרי הצהריים"
     negatives:
       - "תוסיף ליומן חוג ציור ביום שלישי בחמש"
+      # Only what says "כל", "בימי" or "קבוע" repeats (calendar.add.each).
+      - "תוסיף ליומן אימון ביום שני ורביעי בשבע"
+      - "תוסיף ליומן כנס בחמישי ושישי"
       - "תזכיר לי כל יום ראשון בשמונה לשים את הפח"
       - "תוסיף ליומן יום הולדת לאמא כל שנה בי״ז בתמוז"
       - "מה יש לי ביומן ביום שלישי"
+
+  - id: calendar.add.each
+    kind: action
+    name: { he: "אירוע בכל אחד מהימים" }
+    description: { he: "רושם ביומן של העוזר אותו אירוע פעם אחת בכל אחד מהימים שנאמרו: 'אימון ביום שני ורביעי בשבע', 'משמרת ביום ראשון ושני מתשע עד חמש'. לימים ברצף: כמה ימים ביומן. לאירוע שחוזר כל שבוע אומרים 'כל' או 'בימי'." }
+    params:
+      title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
+      # As they were said: without "כל" and "בימי", which are of what comes every week (calendar.add.weekly).
+      days: { type: weekdays, as_said: true, required: true, ask: { he: "באילו ימים?" }, suggest: ["ביום ראשון ושלישי"] }
+      time: { type: time, required: false, prefer: daytime }
+      until: { type: time, required: false, prefer: daytime }
+    run:
+      builtin: events.add
+      args: { title: "{title}", days: "{days}", time: "{time|default:}", until: "{until|default:}", repeat: none }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לרשום את האירוע."
+    followups:
+      - label: { he: "לפתוח את היומן" }
+        request: { he: "לפתוח את היומן {result.date|day}" }
+    sentences:
+      he:
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> [את] {title} [יום|ביום|ב] {days!} [{time}]"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> [את] {title} [יום|ביום|ב] {days!} (מ{time!} [ו]עד|בין {time!} ל) {until!}"
+        - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_noun!} (יום|ביום) {days!} [{time}]"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <google_word!> {title} [יום|ביום|ב] {days!} [{time}]"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <google_word!> {title} [יום|ביום|ב] {days!} (מ{time!} [ו]עד|בין {time!} ל) {until!}"
+        - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title} (יום|ביום) {days!} (מ{time!} [ו]עד|בין {time!} ל) {until!}"
+        - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_name!} (יום|ביום) {days!} (מ{time!} [ו]עד|בין {time!} ל) {until!}"
+    examples:
+      - text: "תוסיפו ליומן אימון ביום שני ורביעי בשבע בערב"
+        params: { title: "אימון", days: [2, 4], time: "19:00" }
+      - text: "תוסיף ליומן כנס בחמישי ושישי"
+        params: { title: "כנס", days: [5, 6] }
+      - text: "תרשמי ביומן אימון שני ורביעי בשבע"
+        params: { title: "אימון", days: [2, 4], time: "07:00" }
+      - text: "תוסיף ליומן עבודה ביום ראשון ושני מתשע עד חמש"
+        params: { title: "עבודה", days: [1, 2], time: "09:00", until: "17:00" }
+      - text: "תקבעו לנו ישיבה ביום ראשון ושלישי בעשר"
+        params: { title: "ישיבה", days: [1, 3], time: "10:00" }
+      - "תכניסי ליומן פיזיותרפיה ביום שני וחמישי בארבע"
+      - "תוסיפי ליומן משמרת ביום ראשון ורביעי משלוש עד שש"
+      - "תרשום ביומן השתלמות ביום רביעי וחמישי"
+      - "אפשר להוסיף ליומן מבחן ביום ראשון ורביעי בתשע?"
+      - "לקבוע שיעור נהיגה ביום שלישי וחמישי בחמש"
+    negatives:
+      - "תוסיף ליומן אימון בימי שני ורביעי בשבע"
+      - "תוסיף ליומן ישיבה בכל יום שני ורביעי בשבע"
+      - "תוסיף ליומן חוג ציור כל יום שלישי בחמש"
+      - "תוסיף ליומן חוג ציור ביום שלישי בחמש"
+      - "תוסיף ליומן חופשה מיום ראשון עד יום חמישי"
+      - "תוסיף ליומן תורנות מיום ראשון עד יום חמישי מתשע עד חמש"
+      - "תעיר אותי בשבע מראשון עד חמישי"
 
   - id: calendar.add.month_day
     kind: action
@@ -594,7 +669,64 @@ tools:
       - "תפתח את יומן גוגל"
       - "מה יש לי ביומן גוגל מחר"
 
-  # Internal: a new event in a calendar app, ready to save there. Called by the tools above.
+  - id: calendar.add.google_range
+    kind: action
+    name: { he: "אירוע עם סוף ביומן גוגל" }
+    description: { he: "פותח את יומן גוגל עם אירוע חדש, משעה עד שעה או בכמה ימים. האירוע נשמר כשלוחצים שמירה שם. אירוע עם שעה אחת: אירוע חדש ביומן גוגל." }
+    params:
+      title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
+      date: { type: datetime, as_said: true, required: true, prefer: daytime, ask: { he: "באיזה יום?" }, suggest: ["היום", "מחר"] }
+      from: { type: time, required: false, prefer: daytime }
+      until: { type: time, required: false, prefer: daytime }
+      last: { type: date, required: false }
+    requires: { apps: [com.google.android.calendar] }
+    run:
+      steps:
+        - call: calendar.insert.between
+          args: { title: "{title}", when: "{date.date}T{from}", end: "{date.date}T{until}", app: com.google.android.calendar }
+          if: "from && until > from"
+        # After midnight, which is of the next day: the end is set there.
+        - call: calendar.insert
+          args: { title: "{title}", when: "{date.date}T{from}", app: com.google.android.calendar }
+          if: "from && until <= from"
+        # Some whole days: the form is of the first, and its name says until when.
+        - call: calendar.insert
+          args: { title: "{title} עד {last|date}", when: "{date}", app: com.google.android.calendar }
+          if: "last"
+    confirm: never
+    say:
+      he: "פתחתי אירוע חדש ביומן גוגל: {title}. כדי לשמור אותו, לוחצים שמירה."
+      he.fail: "לא הצלחתי לפתוח את יומן גוגל."
+    sentences:
+      he:
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <google_word!> [את] {title} [{date}] (מ{from!} [ו]עד|בין {from!} ל) {until!}"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <google_word!> [{date}] (מ{from!} [ו]עד|בין {from!} ל) {until!} [את] {title}"
+        - "(~add|~write|~put|<fix_verb>) [את] {title} [{date}] (מ{from!} [ו]עד|בין {from!} ל) {until!} (ל|ב|אל ) <google_word!>"
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <google_word!> [את] {title} (מ{date!} [ו]עד|בין {date!} ל) {last!}"
+    examples:
+      - text: "תוסיף ליומן גוגל פגישה עם דנה מחר מעשר עד אחת עשרה"
+        now: "2026-12-28T10:00"
+        params: { title: "פגישה עם דנה", date: "2026-12-29", from: "10:00", until: "11:00" }
+      - text: "תוסיף ליומן גוגל חופשה מיום ראשון עד יום חמישי"
+        now: "2026-12-28T10:00"
+        params: { title: "חופשה", date: "2027-01-03", last: "2027-01-07" }
+      - text: "תרשמי בגוגל קלנדר מסיבה מחר בערב משמונה עד עשר"
+        now: "2026-12-28T10:00"
+        params: { title: "מסיבה", date: "2026-12-29", from: "20:00", until: "22:00" }
+      - text: "תכניסו ליומן גוגל מחר מתשע עד עשר ראיון עבודה"
+        now: "2026-12-28T10:00"
+        params: { title: "ראיון עבודה", from: "09:00", until: "10:00" }
+      - "תקבע ביומן גוגל ישיבת צוות ביום ראשון בין עשר לשתים עשרה"
+      - "שימי ביומן גוגל שיעור נהיגה ביום רביעי מארבע עד חמש"
+      - "אפשר להוסיף ליומן גוגל אסיפת הורים מחרתיים משש עד שבע?"
+      - "תוסיפי לגוגל קלנדר נופש מ-5 בינואר עד 8 בינואר"
+      - "תרשום ביומן גוגל תור לרופא מחר מ-9:00 עד 9:30"
+      - "תוסיפו חתונה של דנה ב-20 בינואר משבע עד עשר ליומן גוגל"
+    negatives:
+      - "תוסיף ליומן גוגל פגישה עם דנה מחר בעשר"
+      - "תוסיף ליומן פגישה עם דנה מחר מעשר עד אחת עשרה"
+      - "מה יש לי ביומן גוגל מחר מעשר עד אחת עשרה"
+
   - id: calendar.add.named
     kind: action
     name: { he: "לרשום ביומן" }
@@ -668,7 +800,8 @@ tools:
     description: { he: "רושם ביומן אירוע שנאמר גם מתי הוא נגמר: 'תוסיפו ליומן ישיבה מחר מעשר עד אחת עשרה', או כמה זמן הוא נמשך." }
     params:
       title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
-      date: { type: date, required: false }
+      # Only the day, or a part of it, whose hours these are: "מחר בערב משמונה עד עשר".
+      date: { type: datetime, as_said: true, required: false, prefer: daytime }
       from: { type: time, required: false, prefer: daytime }
       until: { type: time, required: false, prefer: daytime }
       when: { type: datetime, required: false, prefer: daytime }
@@ -676,7 +809,7 @@ tools:
     run:
       steps:
         - call: events.add
-          args: { title: "{title}", when: "{date}T{from}", until: "{until|default:}", length: "{length|default:}" }
+          args: { title: "{title}", when: "{date.date}T{from}", until: "{until|default:}", length: "{length|default:}" }
           if: "date && from"
         - call: events.add
           args: { title: "{title}", when: "{from}", until: "{until|default:}", length: "{length|default:}" }
@@ -699,6 +832,13 @@ tools:
         - "<write_it!> [לי|לנו] [<to_cal>] {title} [{date}] <between!> {from!} ל{until!}"
         - "<write_it!> [לי|לנו] [<to_cal>] {title} {when!} <lasting!> {length!}"
     examples:
+      - text: "תכניסי ליומן מסיבה מחר בערב משמונה עד עשר"
+        now: "2026-12-28T10:00"
+        params: { title: "מסיבה", date: "2026-12-29", from: "20:00", until: "22:00" }
+      # Today, and eight in the morning is behind.
+      - text: "תוסיף ליומן ישיבה היום משמונה עד תשע"
+        now: "2026-12-28T10:00"
+        params: { title: "ישיבה", date: "2026-12-28", from: "20:00", until: "21:00" }
       - text: "תוסיפו ליומן ישיבה מחר מעשר עד אחת עשרה"
         now: "2026-12-16T14:00"
         params: { title: "ישיבה", date: "2026-12-17", from: "10:00", until: "11:00" }
@@ -724,6 +864,8 @@ tools:
       - "קבע ישיבה מחר מ-14:00 עד 15:00"
       - "תוסיף ליומן ביקור אצל סבתא בשבת מארבע עד שש"
     negatives:
+      - "תוסיף ליומן חוג ציור כל יום שלישי מחמש עד שש"
+      - "תוסיף ליומן גוגל פגישה עם דנה מחר מעשר עד אחת עשרה"
       - "תקבע לי ישיבה לתשע בבוקר"
       - "תוסיפו ליומן פגישה עם יעל מחר בעשר"
       - "תקבע לי פגישה עם רונית מחר בעשר"
@@ -737,7 +879,8 @@ tools:
     description: { he: "אירוע שנאמר בשם שלו ובשעות שלו, בלי 'תוסיפו': 'פגישה מחר מעשר עד אחת עשרה'. לפני שהוא נרשם יש שאלה אחת." }
     params:
       title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
-      date: { type: date, required: false }
+      # Only the day, or a part of it, whose hours these are: "מחר בערב משמונה עד עשר".
+      date: { type: datetime, as_said: true, required: false, prefer: daytime }
       from: { type: time, required: false, prefer: daytime }
       until: { type: time, required: false, prefer: daytime }
       when: { type: datetime, required: false, prefer: daytime }
@@ -745,7 +888,7 @@ tools:
     run:
       steps:
         - call: events.add
-          args: { title: "{title}", when: "{date}T{from}", until: "{until|default:}", length: "{length|default:}" }
+          args: { title: "{title}", when: "{date.date}T{from}", until: "{until|default:}", length: "{length|default:}" }
           if: "date && from"
         - call: events.add
           args: { title: "{title}", when: "{from}", until: "{until|default:}", length: "{length|default:}" }
@@ -767,6 +910,9 @@ tools:
         - "{date} מ{from!} <up_to!> {until!} {title:event_name!}"
         - "{title:event_name!} {when!} <lasting!> {length!}"
     examples:
+      - text: "אסיפת דיירים מחר בערב משמונה עד תשע"
+        now: "2026-12-28T10:00"
+        params: { title: "אסיפת דיירים", date: "2026-12-29", from: "20:00", until: "21:00" }
       - text: "פגישה מחר מעשר עד אחת עשרה"
         now: "2026-12-16T14:00"
         params: { title: "פגישה", date: "2026-12-17", from: "10:00", until: "11:00" }
@@ -846,16 +992,29 @@ tools:
   - id: calendar.add.days
     kind: action
     name: { he: "כמה ימים ביומן" }
-    description: { he: "רושם דבר שנמשך כמה ימים ('חופשה מיום ראשון עד יום חמישי'), אירוע לכל היום בכל יום מהם." }
+    description: { he: "רושם דבר שנמשך כמה ימים ('חופשה מיום ראשון עד יום חמישי'), אירוע בכל יום מהם: לכל היום, או בשעות שנאמרו ('…מתשע עד חמש')." }
     params:
       title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
       date: { type: date, required: false }
       # "מ-3 עד 7 בפברואר": the month is said once, with the last day.
       day: { type: number, required: false }
-      last: { type: date, required: true, ask: { he: "עד מתי?" } }
+      # The same of a Hebrew month: "מי״ז עד כ״א בתמוז".
+      letters: { type: integer, required: false }
+      from: { type: time, required: false, prefer: daytime }
+      until: { type: time, required: false, prefer: daytime }
+      last: { type: date, required: false }
+      # The last day after a day that is a number alone, as it was said: by it "מ-10 עד 15 בניסן" is of the Hebrew month,
+      # and "מ-3 עד 7 בפברואר" is not.
+      end: { type: datetime, as_said: true, required: false }
     run:
-      builtin: events.add
-      args: { title: "{title}", when: "{date|default:}", day: "{day|default:}", last: "{last}" }
+      steps:
+        - call: events.add
+          args: { title: "{title}", when: "{date|default:}", day: "{day|default:}", last: "{last|default:}{end|default:}" }
+          if: "!from && !letters"
+        - call: events.add
+          args: { title: "{title}", when: "{date}T{from}", until: "{until}", last: "{last}" }
+          if: "from"
+        - { call: events.add, args: { title: "{title}", day: "{letters}", hebrew: true, last: "{last}" }, if: "letters" }
     confirm: ambiguous
     say:
       he: "{result.text}"
@@ -869,8 +1028,17 @@ tools:
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <to_cal!> {title} מ{date!} [ו]עד {last!}"
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <to_cal!> מ{date!} [ו]עד {last!} {title}"
         - "מ{date!} [ו]עד {last!} {title:days_name!}"
-        - "[<write_it>] [לי|לנו] [<to_cal>] {title:days_name!} מ{day!} [ו]עד {last!} [<to_cal>]"
-        - "<write_it!> [לי|לנו] <to_cal!> {title} מ{day!} [ו]עד {last!}"
+        - "[<write_it>] [לי|לנו] [<to_cal>] {title:days_name!} מ{day!} [ו]עד {end!} [<to_cal>]"
+        - "<write_it!> [לי|לנו] <to_cal!> {title} מ{day!} [ו]עד {end!}"
+        - "[<write_it>] [לי|לנו] [<to_cal>] {title:event_name!} מ{date!} [ו]עד {last!}"
+        - "[<write_it>] [לי|לנו] [<to_cal>] {title:days_name!} בין {date!} ל{last!}"
+        - "<write_it!> [לי|לנו] <to_cal!> {title} בין {date!} ל{last!}"
+        - "[<write_it>] [לי|לנו] [<to_cal>] {title:days_name!} מ{letters!} [ו]עד {last!}"
+        - "<write_it!> [לי|לנו] <to_cal!> {title} מ{letters!} [ו]עד {last!}"
+        # The hours of each of the days.
+        - "<write_it!> [לי|לנו] [<to_cal>] {title} מ{date!} [ו]עד {last!} (מ{from!} [ו]עד|בין {from!} ל) {until!}"
+        - "{title:event_name!} מ{date!} [ו]עד {last!} (מ{from!} [ו]עד|בין {from!} ל) {until!}"
+        - "{title:days_name!} מ{date!} [ו]עד {last!} (מ{from!} [ו]עד|בין {from!} ל) {until!}"
     examples:
       - text: "חופשה מיום ראשון עד יום חמישי"
         now: "2026-12-16T14:00"
@@ -886,10 +1054,31 @@ tools:
         params: { title: "מילואים", date: "2027-01-03", last: "2027-01-14" }
       - text: "תוסיפו ליומן חופשה מ-3 עד 7 בפברואר"
         now: "2026-12-16T14:00"
-        params: { title: "חופשה", day: 3, last: "2027-02-07" }
+        params: { title: "חופשה", day: 3, end: "2027-02-07" }
       - text: "נופש באילת מיום שני עד יום רביעי"
         now: "2026-12-16T14:00"
         params: { title: "נופש באילת" }
+      - text: "תקבעו לנו טיול בין יום ראשון ליום שלישי"
+        now: "2026-12-28T10:00"
+        params: { title: "טיול", date: "2027-01-03" }
+      - text: "תוסיפו ליומן טיול מ-10 עד 15 בניסן"
+        now: "2026-12-28T10:00"
+        params: { title: "טיול", day: 10, end: "2027-04-22" }
+      - text: "קייטנה מי״ז עד כ״א בתמוז"
+        now: "2026-12-28T10:00"
+        params: { title: "קייטנה", letters: 17, last: "2027-07-26" }
+      - text: "ביקור של סבתא מיום שישי עד יום ראשון"
+        now: "2026-12-28T10:00"
+        params: { title: "ביקור של סבתא", date: "2027-01-01", last: "2027-01-03" }
+      - text: "שיפוץ במטבח מ-5 בינואר עד 8 בינואר"
+        now: "2026-12-28T10:00"
+        params: { title: "שיפוץ במטבח", date: "2027-01-05", last: "2027-01-08" }
+      - text: "שימי ביומן תורנות מיום ראשון עד יום חמישי מתשע עד חמש"
+        now: "2026-12-28T10:00"
+        params: { title: "תורנות", date: "2027-01-03", from: "09:00", until: "17:00" }
+      - text: "תורנות מיום ראשון עד יום חמישי מתשע עד חמש"
+        now: "2026-12-28T10:00"
+        params: { title: "תורנות", from: "09:00", until: "17:00" }
       - "תוסיפי ליומן סמינר מיום ראשון עד יום שלישי"
       - "טיול לצפון מיום חמישי עד יום שבת"
       - "קייטנה מ-5 ביולי עד 20 ביולי"
@@ -898,6 +1087,8 @@ tools:
     negatives:
       - "תוסיפו ליומן חופשה ביום ראשון"
       - "כמה ימים מיום ראשון עד יום חמישי"
+      - "תוסיף ליומן עבודה בימים ראשון עד חמישי"
+      - "תוסיף ליומן להגיש את העבודה עד יום חמישי"
       - "תשתיקו את הטלפון מיום ראשון עד יום חמישי"
       - "מה יש לי מיום ראשון עד יום חמישי"
 
@@ -1184,6 +1375,8 @@ tools:
     params:
       what: { type: text, required: false }
       day: { type: date, required: false }
+      # The hour it is at now: "הפגישה של עשר".
+      at: { type: time, required: false, prefer: daytime }
       date: { type: date, required: false }
       time: { type: time, required: false, prefer: daytime }
       by: { type: duration, required: false }
@@ -1195,6 +1388,7 @@ tools:
         do: "{way|default:move}"
         text: "{what|default:}"
         day: "{day|default:}"
+        at: "{at|default:}"
         date: "{date|default:}"
         time: "{time|default:}"
         by: "{by|default:}"
@@ -1210,6 +1404,8 @@ tools:
         - "<shift_it!> [לי|לנו] [את] {what:event_name!} של {day!} ל({date!}|{time!})"
         - "<shift_it!> [לי|לנו] [את] <event_word!> של {day!} ל({date!}|{time!})"
         - "<shift_it!> [לי|לנו] [את] {what:event_name!} ב{by!}"
+        - "<shift_it!> [לי|לנו] [את] {what:event_name!} (של |מ|ב){at!} ל{time!}"
+        - "<shift_it!> [לי|לנו] [את] {what:event_name!} (של |מ|ב){at!} (ל|אל ){date!} [ב{time}]"
         - "{what:event_name!} <moved!> (ל|אל ){date!} [ב{time}]"
         - "{what:event_name!} <moved!> ל{time!}"
         - "{what:event_name!} <moved!> מ{day!} (ל|אל ){date!} [ב{time}]"
@@ -1254,6 +1450,11 @@ tools:
       - text: "תשנה את הפגישה של מחר לשעה 11"
         now: "2026-12-16T14:00"
         params: { day: "2026-12-17", time: "11:00" }
+      - text: "תדחה את הפגישה של עשר לאחת עשרה"
+        params: { what: "פגישה", at: "10:00", time: "11:00" }
+      - text: "תעביר את הפגישה בעשר ליום ראשון"
+        now: "2026-12-28T10:00"
+        params: { what: "פגישה", at: "10:00", date: "2027-01-03" }
       - "לדחות את התור לרופא למחר"
       - "תעבירו את האסיפה לשעה שבע בערב"
       - "תדחה את הארוחה עם ההורים ליום שישי"
@@ -1373,6 +1574,7 @@ tools:
       - "מתי החג הבא"
       - "מה האירוע הקרוב"
 
+  # Internal: a new event in a calendar app, ready to save there. Called by the tools above.
   - id: calendar.insert
     kind: action
     name: { he: "אירוע חדש באפליקציית היומן" }
@@ -1391,6 +1593,31 @@ tools:
           title: "{title}"
           beginTime: { long: "{when.epochMillis}" }
           allDay: { bool: "{when.dayOnly}" }
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי אירוע חדש ביומן: {title}. כדי לשמור אותו, לוחצים שמירה."
+      he.fail: "לא מצאתי אפליקציית יומן."
+
+  - id: calendar.insert.between
+    kind: action
+    name: { he: "אירוע עם שעת סיום באפליקציית היומן" }
+    description: { he: "פותח אפליקציית יומן עם אירוע חדש, משעה עד שעה, לשמירה שם. נקרא מאירוע עם סוף ביומן גוגל." }
+    params:
+      title: { type: text, required: true }
+      when: { type: datetime, required: true }
+      end: { type: datetime, required: true }
+      app: { type: text, required: false }
+    run:
+      intent:
+        action: android.intent.action.INSERT
+        data: "content://com.android.calendar/events"
+        type: vnd.android.cursor.dir/event
+        package: "{app|default:}"
+        extras:
+          title: "{title}"
+          beginTime: { long: "{when.epochMillis}" }
+          endTime: { long: "{end.epochMillis}" }
         flags: [NEW_TASK]
     confirm: never
     say:

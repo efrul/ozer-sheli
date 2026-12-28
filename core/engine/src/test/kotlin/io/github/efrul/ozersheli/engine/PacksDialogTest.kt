@@ -4,7 +4,9 @@ import io.github.efrul.ozersheli.nlu.Known
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.LocalDateTime
 
 /** Short conversations with the project's packs: what is missing is asked, and the answer is read with what it answers. */
 class PacksDialogTest {
@@ -106,6 +108,52 @@ class PacksDialogTest {
     }
 
     @Test
+    fun `two hours of a day are two reminders, also as an answer, and one undo takes both back`() = runTest {
+        var undone = 0
+        val reminders = FakeBuiltin("reminders.create") { BuiltinResult(undo = { undone++ }) }
+        val packs = PacksFixture(
+            "core.reminders",
+            "core.time.alarms",
+            "core.automation",
+            "core.assistant",
+            builtins = listOf(reminders),
+        )
+        suspend fun sets(text: String, vararg hours: String) {
+            reminders.calls.clear()
+            assertInstanceOf(Response.Done::class.java, packs.say(text), text)
+            assertEquals(hours.toList(), reminders.calls.map { it["when"].toString() }, text)
+            assertEquals(setOf("לקחת כדור"), reminders.calls.map { it["text"] }.toSet(), text)
+        }
+        sets("תזכיר לי כל יום בשמונה בבוקר ובשמונה בערב לקחת כדור", "08:00", "20:00")
+        packs.say("בטל")
+        assertEquals(2, undone)
+
+        assertInstanceOf(Response.NeedsInput::class.java, packs.say("תזכיר לי כל יום לקחת כדור"))
+        sets("בשמונה בבוקר ובשמונה בערב", "08:00", "20:00")
+        sets("תזכיר לי פעמיים ביום לקחת כדור", "08:00", "20:00")
+        // One hour with its minutes answers as before.
+        assertInstanceOf(Response.NeedsInput::class.java, packs.say("תזכיר לי כל יום לקחת כדור"))
+        sets("בשמונה ועשרים", "08:20")
+        // The days with the hour, after "מתי להזכיר?".
+        assertInstanceOf(Response.NeedsInput::class.java, packs.say("תזכיר לי לקחת כדור"))
+        sets("כל יום בשמונה", "08:00")
+        assertEquals("reminders.repeat", packs.tool)
+    }
+
+    @Test
+    fun `a second time that a tool does not take is told, and nothing is set before a yes`() = runTest {
+        val reminders = FakeBuiltin("reminders.create")
+        val packs = PacksFixture("core.reminders", "core.time.alarms", "core.automation", builtins = listOf(reminders))
+        suspend fun tells(text: String, left: String) {
+            val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, packs.say(text), text)
+            assertTrue("אבל לא את \"$left\"" in asked.summary, asked.summary)
+        }
+        tells("תזכיר לי כל יום בשמונה, בשתיים ובשמונה לקחת כדור", "בשתיים\" ואת \"בשמונה")
+        tells("תזכיר לי כל יום ראשון בשמונה וביום שני בתשע לקחת כדור", "ביום שני בתשע")
+        assertEquals(emptyList<Any>(), reminders.calls)
+    }
+
+    @Test
     fun `two things with an hour each are two reminders`() = runTest {
         val packs = PacksFixture("core.reminders", "core.calls")
         suspend fun read(text: String) = packs.engine.meaning(text).readings.map { it.summary }
@@ -114,5 +162,85 @@ class PacksDialogTest {
             read("תזכיר לי מחר לקנות חלב בשמונה ולהתקשר לאמא בתשע"),
         )
         assertEquals(1, read("תזכיר לי מחר לקנות חלב ולהתקשר לאמא בתשע").size)
+    }
+
+    @Test
+    fun `hours before an event are before its own hour, and days before it are at nine`() = runTest {
+        var hour: String? = "14:00"
+        val reminders = FakeBuiltin("reminders.create")
+        val events = FakeBuiltin("calendar.events") {
+            val found = mapOf("time" to hour, "date" to "2026-12-31")
+            BuiltinResult(data = mapOf("count" to 1L, "date" to "2026-12-31", "items" to listOf(found)))
+        }
+        val add = FakeBuiltin("date.add") { args ->
+            val said = args["date"].toString().let { if ('T' in it) it else "${it}T00:00" }
+            val at = LocalDateTime.parse(said).plusSeconds(args["duration"].toString().toLong())
+            BuiltinResult(data = mapOf("date" to at.toLocalDate().toString(), "datetime" to at.toString()))
+        }
+        val packs = PacksFixture("core.reminders", "core.calendar", builtins = listOf(reminders, events, add))
+        suspend fun sets(text: String, vararg times: String) {
+            reminders.calls.clear()
+            packs.say(text)
+            assertEquals(times.toList(), reminders.calls.map { it["when"].toString() }, text)
+        }
+        sets("תזכיר לי שעתיים לפני הטיסה להזמין מונית", "2026-12-31T12:00")
+        sets("תזכיר לי יומיים לפני הטיסה לארוז מזוודה", "2026-12-29T09:00")
+        // One of the whole day has no hour to count from.
+        hour = null
+        sets("תזכיר לי שעתיים לפני הטיסה להזמין מונית")
+        sets("תזכיר לי יומיים לפני הטיסה לארוז מזוודה", "2026-12-29T09:00")
+    }
+
+    @Test
+    fun `an automation is not only in the morning and also only in the evening`() = runTest {
+        val home = FakeBuiltin("trigger.place") { BuiltinResult(data = mapOf("text" to "בכל פעם שמגיעים הביתה")) }
+        val packs = PacksFixture(
+            "core.automation",
+            "core.automation.device",
+            "core.device",
+            builtins = listOf(home),
+            automations = { true },
+        )
+        val asked = packs.say("כשאני מגיע הביתה בבוקר ובערב תדליק את הפנס")
+        assertInstanceOf(Response.NeedsConfirmation::class.java, asked, "$asked")
+        assertTrue("אבל לא את \"בבוקר ובערב\"" in (asked as Response.NeedsConfirmation).summary, asked.summary)
+    }
+
+    @Test
+    fun `two hours with no day are each its next time, as in one reminder`() = runTest {
+        val reminders = FakeBuiltin("reminders.create")
+        val packs = PacksFixture("core.reminders", "core.calls", builtins = listOf(reminders))
+        suspend fun sets(text: String, vararg times: String) {
+            reminders.calls.clear()
+            packs.say(text)
+            assertEquals(times.toList(), reminders.calls.map { it["when"].toString() }, text)
+        }
+        sets("תזכיר לי לקנות חלב בשמונה ולהתקשר לאמא בתשע", "2026-12-16T20:00", "2026-12-16T21:00")
+        sets("תזכיר לי לקחת כדור בשמונה ובתשע", "2026-12-16T20:00", "2026-12-16T21:00")
+        sets("תזכיר לי מחר לקנות חלב בשמונה ולהתקשר לאמא בתשע", "2026-12-17T08:00", "2026-12-17T09:00")
+    }
+
+    @Test
+    fun `what ends by itself is put back once, and nothing older is undone`() = runTest {
+        var undone = 0
+        val reminders = FakeBuiltin("reminders.create") { BuiltinResult(undo = { undone++ }) }
+        val hold = FakeBuiltin("change.hold")
+        val ringer = FakeBuiltin("ringer.set")
+        val packs = PacksFixture(
+            "core.reminders",
+            "core.assistant",
+            "core.automation",
+            "core.device",
+            restorable = listOf("ringer.set"),
+            builtins = listOf(reminders, hold, ringer),
+        )
+        for (text in listOf("תשתיק את הטלפון לשעה ותחזיר", "תשתיק את הטלפון עד שש ותחזיר")) {
+            assertInstanceOf(Response.Done::class.java, packs.say("תזכיר לי מחר לקנות חלב"))
+            assertInstanceOf(Response.Done::class.java, packs.say(text), text)
+        }
+        assertEquals(2, hold.calls.size)
+        // The step would undo the reminder that came before the request.
+        assertInstanceOf(Response.Failed::class.java, packs.say("תזכיר לי מחר להתקשר לדני ותבטל"))
+        assertEquals(0, undone)
     }
 }

@@ -135,7 +135,10 @@ fun EventScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    BarTitle(stringResource(if (draft.id == 0L) R.string.event_new else R.string.event_edit))
+                    BarTitle(
+                        stringResource(if (draft.id == 0L) R.string.event_new else R.string.event_edit),
+                        crowded = onDelete != null,
+                    )
                 },
                 expandedHeight = TOP_BAR_HEIGHT,
                 navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.event_close), close) },

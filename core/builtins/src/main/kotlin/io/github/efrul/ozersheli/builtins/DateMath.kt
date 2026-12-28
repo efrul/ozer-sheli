@@ -24,7 +24,12 @@ class DateSince : Builtin {
             if (year !in OLDEST..today.year) return@guarded BuiltinResult.fail("bad year")
             val age = today.year - year
             val said = if (age == 0) "0" else "${age - 1} או $age"
-            return@guarded BuiltinResult(data = mapOf("years" to age, "age" to said, "text" to "עברו $age שנים"))
+            val text = when (age) {
+                0 -> "עברה פחות משנה"
+                1 -> "עברה שנה"
+                else -> "עברו ${count(age, "שנה", "שנתיים", "שנים")}"
+            }
+            return@guarded BuiltinResult(data = mapOf("years" to age, "age" to said, "text" to text))
         }
         val given = Args.date(args, "date", context.now) ?: return@guarded BuiltinResult.fail("missing date")
         val date = if (given.isAfter(today) && given.minusYears(1) <= today) given.minusYears(1) else given

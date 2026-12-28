@@ -6,8 +6,8 @@ internal object SaidTrigger {
     class After(val length: String, val rest: String)
 
     /**
-     * The ways to read a while after something in [text]: "חמש דקות אחרי שאני יוצא מהבית תכבה וויפי" is "כשאני יוצא מהבית
-     * תכבה וויפי" after "חמש דקות". The longest while is first.
+     * The ways to read a while after something in [text]: "חמש דקות אחרי שאני יוצא מהבית תכבה וויפי" is "כשאני יוצא
+     * מהבית תכבה וויפי" after "חמש דקות". The longest while is first.
      */
     fun after(text: String): List<After> {
         val words = text.trim().split(SPACES)
@@ -54,13 +54,14 @@ internal object SaidTrigger {
     }
 
     /**
-     * [text] with what is on or off in place of its pronoun: "אם הוויפי דלוק תכבה אותו" is to turn off "את הוויפי". The
-     * same [text] when it says no such thing.
+     * [text] with what is on or off in place of its pronoun: "אם הוויפי דלוק תכבה אותו" is to turn off "את הוויפי".
+     * Only after a verb that turns on or off: in "כשהמסך דלוק תפתח את הקובץ ותמחק אותו" it is the file. The same [text]
+     * when it says no such thing.
      */
     fun named(text: String): String {
         val on = ON.find(text) ?: return text
         val (thing, _, rest) = on.destructured
-        return text.replaceRange(on.groups[REST]!!.range, rest.replaceFirst(IT, " את $thing"))
+        return text.replaceRange(on.groups[REST]!!.range, SWITCHED.replaceFirst(rest, "$1 את $thing"))
     }
 
     private val SPACES = Regex("\\s+")
@@ -82,5 +83,6 @@ internal object SaidTrigger {
 
     private const val REST = 3
     private val ON = Regex("(?:^|\\s)(?:ו|ש|כש)?(ה[א-ת׳']{3,}) (דלוק|דלוקה|פועל|פועלת|מופעל|כבוי|כבויה)(\\s.*)$")
-    private val IT = Regex(" (אותו|אותה)(?=\\s|$)")
+    private const val SWITCHES = "תכבה|תכבי|תכבו|לכבות|תדליקי?|תדליקו|להדליק|תפעילי?|תפעילו|להפעיל"
+    private val SWITCHED = Regex("((?:^|\\s)ו?(?:$SWITCHES)) (?:אותו|אותה)(?=\\s|$)")
 }

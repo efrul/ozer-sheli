@@ -274,7 +274,7 @@ open class AppGraph(
                 // What is on the phone is of rows that are gone, and their ids may be of others now.
                 replaced.forEach(reminderScheduler::cancel)
                 Alerts.closeOf(context, "reminder-", "event-", "minyan-")
-                eventAlerts.forgetPutOff()
+                eventAlerts.forgetPutOff(rangUntil)
                 reminderScheduler.passedElsewhere(reminders, rangUntil)
                 alarmRestorer.restore()
                 // The names of the synagogues are known again too, and the automations are armed anew.

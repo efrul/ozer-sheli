@@ -50,6 +50,9 @@ sealed interface RepeatOption {
     data object Always : RepeatOption
 
     data class Times(val times: Int) : RepeatOption
+
+    /** Whether it runs a single time: [Once], or [Times] of one, which an event keeps ("בפעם הבאה שמגיעים הביתה"). */
+    val single: Boolean get() = this == Once || this == Times(1)
 }
 
 /** A call of a tool or builtin with arguments: literal JSON values or `{templates}`. */

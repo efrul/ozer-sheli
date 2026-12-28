@@ -17,7 +17,7 @@ import java.nio.file.Path
 
 /**
  * "לאיזה נועם?" is asked with a row for each contact (docs/design/screens.md §18), and is answered by words as well as
- * by a tap ([Response.Done.asksWhich]): the pack of the calls itself, over contacts in memory.
+ * by a tap ([Response.Done.asksWhich]): the packs of the calls and of the contacts, over contacts in memory.
  */
 class WhichRowTest {
     /** Each contact's name, and where its number is. */
@@ -43,14 +43,17 @@ class WhichRowTest {
                 "ambiguous" to (found.size > 1),
                 "name" to found.firstOrNull()?.first,
                 "phone" to found.firstOrNull()?.second,
+                "uri" to found.firstOrNull()?.let { "content://contacts/${contacts.indexOf(it)}" },
                 "items" to items,
                 "text" to "לאיזה $query? ${found.joinToString(" או ") { it.first }}?",
             ),
         )
     }
 
-    private fun call(name: String) =
-        listOf(interpretation("phone.call", "contact" to SlotValue.Entity(SlotType.CONTACT, name)))
+    private val launcher = RecordingLauncher()
+
+    private fun call(name: String, tool: String = "phone.call") =
+        listOf(interpretation(tool, "contact" to SlotValue.Entity(SlotType.CONTACT, name)))
 
     private val engine = DefaultAssistantEngine(
         TableRecognizer(
@@ -58,18 +61,21 @@ class WhichRowTest {
                 "תתקשר לנועם" to call("נועם"),
                 "להתקשר לנועם לוי" to call("נועם לוי"),
                 "להתקשר לנועם כהן בית" to call("נועם כהן בית"),
+                "תערוך את איש הקשר נועם" to call("נועם", "contacts.edit"),
+                "לערוך את איש הקשר נועם לוי" to call("נועם לוי", "contacts.edit"),
                 "תרשום לקנות חלב" to listOf(interpretation("notes.create", "text" to SlotValue.Text("לקנות חלב"))),
             ),
         ),
         SkillRegistry.build(
             listOf(
                 InstalledPack(PackLoader.load(Path.of("../../skills/core.calls")).pack!!),
+                InstalledPack(PackLoader.load(Path.of("../../skills/app.contacts")).pack!!),
                 InstalledPack(EngineFixtures.pack),
             ),
             builtins = EngineFixtures.specs,
         ),
         listOf(finder, dialed, notes),
-        RecordingLauncher(),
+        launcher,
     )
 
     private suspend fun say(text: String, vararg alternatives: String, later: Long = 0) =
@@ -98,6 +104,16 @@ class WhichRowTest {
             assertEquals("מתקשרים אל נועם כהן בית.", done(say(said)).say, said)
             dialed.calls.clear()
         }
+    }
+
+    @Test
+    fun `whose card to edit is asked too`() = runTest {
+        val asked = done(say("תערוך את איש הקשר נועם"))
+        assertTrue(asked.asksWhich, asked.toString())
+        assertEquals(contacts.map { "לערוך את איש הקשר ${it.first}" }, asked.rows.map { it.request })
+        assertTrue(launcher.launched.isEmpty())
+        done(say("לוי"))
+        assertEquals("content://contacts/0", launcher.launched.single().data)
     }
 
     @Test

@@ -467,8 +467,9 @@ class AutomationPageViewModel(
             val answer = preview(call)
             val place = call.args.text("place")?.let { id -> places.first().firstOrNull { it.id == id } }
             val said = answer?.data?.get("text") as? String ?: pieces.unsaid(call, place?.words) ?: toolName(call)
-            // An event on the phone, unlike a time, comes again and again whatever was said.
-            val once = draft.options.repeat == RepeatOption.Once && answer?.data?.get("at") != null
+            // An event on the phone, unlike a time, comes again and again, unless it was asked for once.
+            val repeat = draft.options.repeat
+            val once = repeat.single && (repeat != RepeatOption.Once || answer?.data?.get("at") != null)
             val piece = pieces.trigger(
                 call,
                 if (once) graph.context.getString(R.string.automation_once, said) else said,

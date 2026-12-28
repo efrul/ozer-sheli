@@ -334,4 +334,36 @@ object Fixtures {
 
     /** [asking], with the trigger of commands. */
     val commands: RuleRecognizer by lazy { RuleRecognizer(intents + questions + said, global) }
+
+    /** The triggers of every few hours and days, and a request that starts with when it is: "בערב יש לי פגישה". */
+    private val counted: List<IntentSpec> = listOf(
+        IntentSpec(
+            "trigger.every",
+            kind = IntentKind.TRIGGER,
+            sentences = listOf("כל (שעה|חצי שעה|שעתיים) [{days}]"),
+            slots = mapOf("days" to spec(SlotType.WEEKDAYS, required = false)),
+        ),
+        IntentSpec(
+            "trigger.every.days",
+            kind = IntentKind.TRIGGER,
+            sentences = listOf("כל (יומיים|שבועיים) [{start}] [{time}]"),
+            slots = mapOf(
+                "start" to spec(SlotType.DATE, required = false),
+                "time" to spec(SlotType.TIME, required = false, prefer = TimePreference.DAYTIME),
+            ),
+        ),
+        IntentSpec("calendar.add", sentences = listOf("(בערב|ביום ראשון) [יש] [לי] פגישה")),
+    )
+
+    /** [recognizer], with the triggers of every few hours and days, and a reminder that may say when first. */
+    val counting: RuleRecognizer by lazy {
+        val whenFirst = intents.map {
+            if (it.toolId == "reminders.create") {
+                it.copy(sentences = it.sentences + "{when} ~remind [<me>] [ש]{text}")
+            } else {
+                it
+            }
+        }
+        RuleRecognizer(whenFirst + counted, global)
+    }
 }

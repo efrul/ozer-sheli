@@ -68,6 +68,9 @@ internal object Shots {
     const val MINI_PHONE = "he-rIL-ldrtl-w349dp-h597dp-220dpi"
     const val MINI_PHONE_FONT = 1.31f
 
+    /** [MINI_PHONE] with the display size of Android's settings one step up: for what fits there by a few dp only. */
+    const val MINI_PHONE_ZOOMED = "he-rIL-ldrtl-w339dp-h604dp-220dpi"
+
     const val SDK = 36
 
     private const val DIR = "src/test/screenshots"

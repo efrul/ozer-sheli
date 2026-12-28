@@ -1,0 +1,51 @@
+# Cross-tool tests for core.calendar: hours, days and what repeats.
+tests:
+  # Two hours are the start and the end, of the part of the day that was said, and of today those still to come.
+  - text: "תוסיף ליומן פגישה עם דני מעשר עד אחת עשרה"
+    now: "2026-12-28T10:00"
+    tool: calendar.add.range
+    params: { title: "פגישה עם דני", from: "10:00", until: "11:00" }
+  - text: "תוסיף ליומן ישיבה היום משמונה עד תשע"
+    now: "2026-12-28T15:00"
+    tool: calendar.add.range
+    params: { title: "ישיבה", date: "2026-12-28", from: "20:00", until: "21:00" }
+  - text: "תוסיף ליומן ישיבה ביום שני מעשר עד אחת עשרה"
+    now: "2026-12-28T15:00"
+    tool: calendar.add.range
+    params: { title: "ישיבה", date: "2027-01-04", from: "10:00", until: "11:00" }
+  - text: "תרשום ביומן תורנות מחר מעשר בלילה עד שתיים"
+    now: "2026-12-28T10:00"
+    tool: calendar.add.range
+    params: { title: "תורנות", date: "2026-12-29", from: "22:00", until: "02:00" }
+  # "עד" of a trip and of a last day, with one time.
+  - text: "תוסיף ליומן נסיעה מחיפה עד אילת מחר בעשר"
+    now: "2026-12-28T10:00"
+    tool: calendar.add
+    params: { title: "נסיעה מחיפה עד אילת", when: "2026-12-29T10:00" }
+  - text: "תוסיף ליומן להגיש את העבודה עד יום חמישי"
+    now: "2026-12-28T10:00"
+    tool: calendar.add
+    params: { title: "להגיש את העבודה", when: "2026-12-31" }
+  # An event repeats only when it is said to.
+  - text: "תוסיף ליומן חופשה מראשון עד חמישי"
+    now: "2026-12-28T10:00"
+    tool: calendar.add.days
+    params: { title: "חופשה", date: "2027-01-03" }
+  - text: "תוסיף ליומן נופש מ-3 עד 7 בפברואר"
+    now: "2026-12-28T10:00"
+    tool: calendar.add.days
+    params: { title: "נופש", day: 3, end: "2027-02-07" }
+  - text: "תוסיף ליומן אימון ביום שני ורביעי בשבע"
+    tool: calendar.add.each
+    params: { title: "אימון", days: [2, 4], time: "07:00" }
+  - text: "תוסיף ליומן ישיבה בכל יום שני ורביעי בשבע"
+    tool: calendar.add.weekly
+    params: { title: "ישיבה", days: [2, 4], time: "07:00" }
+  - text: "תוסיף אירוע קבוע אימון שני ורביעי בשבע"
+    tool: calendar.add.weekly
+    params: { title: "אימון", days: [2, 4], time: "07:00" }
+  # Alarms and reminders on some days of the week go on repeating.
+  - text: "תעיר אותי בשבע מראשון עד חמישי"
+    tool: alarm.set_days
+  - text: "תזכיר לי ראשון עד חמישי בשבע לקחת כדור"
+    tool: reminders.repeat
