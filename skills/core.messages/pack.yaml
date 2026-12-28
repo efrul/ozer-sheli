@@ -16,7 +16,7 @@ lexicon:
     rules:
       whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
       that: "ש"
-      sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
+      sms_word: "(הודעה|הודעת טקסט|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
 
 lists:
   # How "תשלח הודעה ל…" goes, chosen in the assistant's settings ("ברירות מחדל"); SMS until one is chosen. The first
@@ -90,6 +90,8 @@ tools:
         # Nothing but the verb: what is missing is asked.
         - "~send [<sms_word>]"
     examples:
+      - text: "תשלחו הודעת טקסט לנועה שהחוג התבטל"
+        params: { contact: "נועה", text: "החוג התבטל" }
       - text: "תשלח לאמא הודעה שאני בדרך"
         params: { contact: "אמא", text: "אני בדרך" }
       - text: "תשלחי הודעה לדני שאני מאחר"

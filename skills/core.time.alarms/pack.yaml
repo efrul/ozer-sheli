@@ -81,6 +81,9 @@ tools:
     sentences:
       he:
         - "~set [לי|לנו] <alarm_word> [ל|ב]{time}"
+        - "(~set|~put|~turn_on) [לי|לנו] [את] <alarm_word!> (מחר|למחר) [ב|ל]{time}"
+        - "~turn_on [לי|לנו] [את] <alarm_word!> [ל|ב]{time} [מחר]"
+        - "~set [לי|לנו] את <alarm_word!> [ל|ב]{time} [מחר]"
         - "~set [לי|לנו] <alarm_word> [ל|ב]{time} [עם] <named!> {label}"
         - "~wake [אותי|אותנו] [מחר] [ב]{time}"
         # The day after the hour: "בשבע מחר בבוקר" is one alarm, at seven.
@@ -143,6 +146,10 @@ tools:
         params: { time: "05:58" }
       - text: "עיתון מעורר לשש וחצי"
         params: { time: "06:30" }
+      - text: "תשימו שעון מעורר למחר בעשרה לשבע"
+        params: { time: "06:50" }
+      - text: "תפעילי שעון מעורר לשש ורבע"
+        params: { time: "06:15" }
       - text: "כוונו התראה לשש וחצי בבוקר"
         params: { time: "06:30" }
       - text: "תוסיפו התראה לשש ועשרים מחר"
@@ -298,12 +305,17 @@ tools:
     fallback: [alarm.dismiss_own]
     sentences:
       he:
-        - "(~cancel|~turn_off|~stop|~delete) [את] <alarm_word> [הבא|הקרוב|שלי] [של|ל] [מחר|הבוקר]"
+        - "(~cancel|~turn_off|~stop|~delete) [את] <alarm_word> [הבא|הקרוב|שלי] [של|ל] [מחר [בבוקר]|הבוקר]"
+        # "אני כבר ער, תבטלו את האלרם": why, and then the request.
+        - "(אני|אנחנו) [כבר] (ער|ערה|ערים|ערות|קמתי|קמנו|התעוררתי|התעוררנו) [אז] (~cancel|~turn_off|~stop) [את] <alarm_word>"
+        - "[כבר] (קמתי|קמנו|התעוררתי|התעוררנו) [אז] (~cancel|~turn_off|~stop) [את] <alarm_word>"
         - "(איןצורך|לאצריך|לאצריכה|לאצריכים|לאצריכות) [ב]<alarm_word> [מחר|הבוקר]"
         - "(איןצורך|לאצריך|לאצריכה|לאצריכים|לאצריכות) [ל]~wake [אותי|אותנו] [מחר|הבוקר]"
         - "~mute [את] <alarm_word>"
         - "(סטופ|stop) <alarm_word>"
     examples:
+      - "אני כבר ערה, תכבו את השעון המעורר"
+      - "תבטלי את השעון המעורר של מחר בבוקר"
       - "תבטל את השעון המעורר"
       - "תכבי את השעון המעורר"
       - "תבטלי את ההשכמה של מחר"

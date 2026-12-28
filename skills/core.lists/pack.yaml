@@ -70,6 +70,7 @@ tools:
         - "(~add|~write|~put) [לי] (לרשימה|לרשימת קניות|לרשימת הקניות|לקניות) לקנות [את] {item}"
         # What has run out is asked about, and not added without a question: without "לקנות" half of the sentence is missing.
         - "<ran_out!> [לי|לנו] [בבית|במקרר] [ה]{item} לקנות"
+        - "<ran_out!> [לי|לנו] [בבית|במקרר] [ה]{item} (~add|~write|~put) [לי|לנו] [את זה|אותו|אותה|אותם] (לרשימה|ברשימה|לרשימת הקניות|לקניות)"
         - "(~add|~write|~put) [לי|לנו] (לרשימה|ברשימה|לרשימת|ברשימת) [של] {to!} [שלי|שלנו] [את] {item}"
         - "(~add|~write|~put) [לי|לנו] (ל|ב){to!} [את] {item}"
         # What to add is asked about: "להוסיף לרשימת סידורים".
@@ -79,6 +80,10 @@ tools:
         # Nothing but the verb: what is missing is asked.
         - "~add"
     examples:
+      - text: "רשום ביצים לרשימה"
+        params: { item: "ביצים" }
+      - text: "נגמר לנו הקפה, תוסיפו לרשימה"
+        params: { item: "קפה" }
       - text: "תוסיף חלב לרשימת קניות"
         params: { item: "חלב", list: "קניות" }
       - text: "תוסיפי חלב וביצים לרשימת הקניות"
@@ -389,6 +394,8 @@ tools:
     sentences:
       he:
         - "(מה|מה יש|מה כתוב|יש משהו) ב <list_word> {list}"
+        - "מה (חסר|נשאר|עוד יש|עוד נשאר) ב <list_word!> {list}"
+        - "מה (חסר|נשאר|עוד יש|עוד נשאר) (ברשימה|בקניות)"
         - "(מה|מה יש|מה כתוב) ב{list}"
         - "(מה|מה יש|מה כתוב|יש משהו) ברשימה"
         - "~show [לי] [את] <list_word> {list}"
@@ -409,6 +416,7 @@ tools:
         # The name of a list and nothing else.
         - "{list}"
     examples:
+      - "מה נשאר ברשימת הקניות"
       - text: "מה ברשימת הקניות"
         params: { list: "הקניות" }
       - "מה יש ברשימה"
@@ -516,7 +524,9 @@ tools:
         if: "result.found == false"
     sentences:
       he:
-        - "[האם] (יש|כתוב|רשום|נמצא|<wrote>) [לנו|לי|כבר] [את] {item!} <in_list!>"
+        # "רשום סוכר לרשימה" tells to write it there, and "רשום סוכר ברשימה?" asks.
+        - "[האם] (יש|כתוב|רשום|נמצא) [לנו|לי|כבר] [את] {item!} (ברשימה|ברשימות)"
+        - "[האם] <wrote> [לנו|לי|כבר] [את] {item!} <in_list!>"
         - "[האם] (יש|כתוב|רשום|נמצא|<wrote>) [לנו|לי|כבר] [את] {item!} ב <list_word!> {list}"
         - "[האם] {item!} (כבר|נמצא|נמצאת|נמצאים|רשום|כתוב) <in_list!>"
         - "[האם] {item!} (כבר|נמצא|נמצאת|נמצאים|רשום|כתוב) ב <list_word!> {list}"

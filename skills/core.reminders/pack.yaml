@@ -151,6 +151,8 @@ tools:
         # Where one has to go is a way there ("אני צריך להגיע לחיפה עד שמונה"), and to get up is an alarm.
         - "<have_to!> {when!} {text:chore!}"
         - "<have_to!> {text:chore!} {when!}"
+        # Of what is asked: "אני צריכה תזכורת בעוד עשרים דקות".
+        - "[(<have_to>|אני רוצה|אנחנו רוצים)] (תזכורת|רימיינדר) [חדשה] [ל]{when!}"
         # Nothing but the verb: what is missing is asked.
         - "~remind"
     examples:
@@ -350,7 +352,10 @@ tools:
         - "<tell_me!> {days} [{at}] {text:to_do!}"
         - "<tell_me!> {text:to_do!} {days} [{at}]"
         - "{days} [{at}] <tell_me!> {text:to_do!}"
+        # Without a word for a reminder: what is to be done, and the days of it.
+        - "{days!} [{at}] {text:to_do!}"
     examples:
+      - "כל יום חמישי לקנות פרחים בעשר בבוקר"
       - text: "כל יום שני להוציא את הפח תזכורת"
         params: { days: [2], text: "להוציא את הפח" }
       - text: "תזכיר לי כל יום ראשון בשמונה לשים את הפח"
@@ -687,7 +692,9 @@ tools:
         - "(תזכורות|התזכורות) [שלי|שלנו] [{range}]"
         - "(מה|מה יש) [לי] ב(רשימת התזכורות|תזכורות) [שלי]"
         - "(על מה|מה) (ביקשתי|ביקשנו) ~remind [לי|לנו]"
+        - "(על מה|מה|אילו תזכורות|איזה תזכורות) (הזכרתי|רשמתי|קבעתי|שמתי) לעצמי [{range}]"
     examples:
+      - "מה הזכרתי לעצמי להיום"
       - text: "מה התזכורות שלי"
         params: { range: week }
       - text: "אילו תזכורות יש לי היום"
@@ -734,9 +741,12 @@ tools:
         # By when it is, and not by its words.
         - "(~delete|~cancel|~remove) [את] (תזכורת|רימיינדר) [של|ל|ש] ({day} [{at}]|{at} [{day}])"
         - "(לאצריך|לאצריכה|לאצריכים|לאצריכות|איןצורך) [ל]~remind [לי|לנו] [ש|על|את] {text}"
+        - "(לאצריך|לאצריכה|לאצריכים|לאצריכות|איןצורך) [יותר|כבר] [ב|את ](תזכורת|התזכורת|רימיינדר) [של|על|ש|ל]{text}"
         - "אל (תזכיר|תזכירי|תזכירו) [לי|לנו] [ש|על|את] {text}"
         - "אל (תזכיר|תזכירי|תזכירו) [לי|לנו] {day!} [{at}] [ש|על|את] {text}"
     examples:
+      - text: "לא צריך יותר את התזכורת על השטיח"
+        params: { text: "השטיח" }
       - "תמחק את התזכורת"
       - text: "תבטל את התזכורת לקנות חלב"
         params: { text: "לקנות חלב" }
