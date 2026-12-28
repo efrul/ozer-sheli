@@ -48,7 +48,7 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             // Deleting, as of a note, and it tells what is written there.
             "events.change",
             "calendar.events",
-            // Deleting, as of a note; the times themselves are on the synagogue's door.
+            // Changing and deleting, as of a note; the times themselves are on the synagogue's door.
             "minyanim.change",
             "minyanim.remove",
             "calllog.last",
