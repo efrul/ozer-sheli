@@ -13,6 +13,9 @@ import android.os.Bundle
 import androidx.core.app.PendingIntentCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONException
@@ -99,11 +102,11 @@ class AppQueryChannel(private val context: Context) : AppQueries {
                 return AppAnswer.Failed(NOT_SUPPORTED)
             }
             val text = withTimeoutOrNull(WAIT_MS) {
+                val closed = launch { window.closed() }
                 select<String?> {
                     reply.onAwait { it }
-                    // Its window is gone, and an answer that was on its way would be here by now.
-                    window.closed.onAwait { withTimeoutOrNull(LATE_MS) { reply.await() } }
-                }
+                    closed.onJoin { null }
+                }.also { closed.cancel() }
             } ?: return AppAnswer.Failed(TIMEOUT)
             return parse(text).also { remember(app, it) }
         } finally {
@@ -113,16 +116,27 @@ class AppQueryChannel(private val context: Context) : AppQueries {
     }
 
     /**
-     * The other app's window over ours: it has [closed] when a screen of ours that it covered is in front again. An app
-     * that closes it and answers nothing (it crashed, or does not know who asks) is not waited for until [WAIT_MS].
-     * Nothing closes when nothing of ours was in front: an automation.
+     * The other app's window over ours: it has [closed] when a screen of ours that it covered is in front again, and
+     * stays there. An app that closes it and answers nothing (it crashed, or does not know who asks) is not waited for
+     * until [WAIT_MS]. Nothing closes when nothing of ours was in front: an automation.
      */
     private class OtherWindow(private val app: Application?) : Application.ActivityLifecycleCallbacks {
-        val closed = CompletableDeferred<Unit>()
+        private val inFront = MutableStateFlow(false)
         private var covered = false
 
         init {
             app?.registerActivityLifecycleCallbacks(this)
+        }
+
+        /**
+         * Returns once the window is gone, and an answer that was on its way would be here by now. When the phone turns,
+         * Android builds the screen under the window anew, and that one is in front for a moment: it closes nothing.
+         */
+        suspend fun closed() {
+            do {
+                inFront.first { it }
+                val coveredAgain = withTimeoutOrNull(LATE_MS) { inFront.first { !it } } != null
+            } while (coveredAgain)
         }
 
         fun leave() {
@@ -131,10 +145,11 @@ class AppQueryChannel(private val context: Context) : AppQueries {
 
         override fun onActivityPaused(activity: Activity) {
             covered = true
+            inFront.value = false
         }
 
         override fun onActivityResumed(activity: Activity) {
-            if (covered) closed.complete(Unit)
+            if (covered) inFront.value = true
         }
 
         override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit

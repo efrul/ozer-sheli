@@ -121,6 +121,24 @@ class AppQueryChannelTest {
         assertEquals(AppAnswer.Failed(AppQueryChannel.TIMEOUT), asking.await())
     }
 
+    /** When the phone turns, Android builds our screen anew under its window, and that one is in front for a moment. */
+    @Test
+    fun `turning the phone while its window asks the user closes nothing`() = runTest {
+        install(withQuery = true)
+        val ours = Robolectric.buildActivity(Activity::class.java).setup()
+        val asking = async { AppQueryChannel(app).query(DATA, JSONObject().put("type", "info")) }
+        runCurrent()
+        val reply = received().second
+        ours.pause().resume()
+        runCurrent()
+        ours.pause()
+        advanceTimeBy(20_000)
+        runCurrent()
+        assertFalse("its window still asks the user", asking.isCompleted)
+        answer(reply, """{"ok":true,"data":{"api_version":1}}""")
+        assertTrue(asking.await() is AppAnswer.Ok)
+    }
+
     /** The window closes a moment before the broadcast with the answer comes. */
     @Test
     fun `an answer that comes just after the window closed counts`() = runTest {
