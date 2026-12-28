@@ -214,7 +214,7 @@ mark. For an event of a calendar: without a time it takes the whole day, and one
 In a tool that also has a `time` or a `date` param, the hour or the other day is said in that one, and this param is only
 the day: "מחר" of "מחר מעשר עד אחת עשרה".
 
-**Days as they were said** (`as_said: true` on a `weekdays` param, engine 0.5). Only days that nobody said repeat: "ביום שני
+**Days as they were said** (`as_said: true` on a `weekdays` param, engine 0.6). Only days that nobody said repeat: "ביום שני
 ורביעי", and not "כל יום שני" or "בימי שני ורביעי". For an action once on each of the days.
 
 **A text as it was said** (`as_said: true` on a `text` param, engine 0.5, after 0.5.0-beta.1). The value is every word
@@ -340,7 +340,7 @@ say:
 ```
 
 Placeholders: `{param}`, `{param.field}`, `{result.field}` (for builtins that return data, or a step's `as` name).
-Filters: `|url`, `|digits`, `|intl` (a phone number with its country, "972541234567"; since 0.5), `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|relative` (מחר ב-08:00,
+Filters: `|url`, `|digits`, `|intl` (a phone number with its country, "972541234567"; since 0.6), `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|relative` (מחר ב-08:00,
 ביום שישי), `|day` (the day alone: היום, מחר, ביום שישי, ב-28 בדצמבר; engine 0.3), `|hebdate` (ו׳ בטבת), `|days` (a
 `weekdays` value as said: "כל יום ראשון", "בימי חול"), `|default:text`.
 
@@ -395,7 +395,7 @@ rows:
 - `say` stays the whole answer, and only it is spoken: write a head line, up to 3 items and "ועוד N" there.
 - A tapped `request` is not checked against the recognizer first, unlike a follow-up: write it so it is understood.
 
-### 8.3 A question at the end (`ask`, engine 0.5, after 0.5.0-beta.2)
+### 8.3 A question at the end (`ask`, engine 0.6)
 
 An answer that people nearly always act on can ask about it: "לחייג לאחת מהן?" after the last calls.
 
@@ -497,7 +497,7 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 | `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
 | A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
-| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary`, `known`, `as_said`, `{param:rule}` and `{param:4-6}` in a sentence and the `!` of a sentence 0.5.0, `phrasings` 0.6.0 (`engine-feature`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary`, `rows`, `known` with `automations` or `places`, `as_said` of a `datetime` or a `text`, `{param:rule}` of a text and the `!` of a sentence 0.5.0; `ask` of a tool, the other kinds of `known`, `known_only`, `as_said` of a `time` or of `weekdays`, `{param:rule}` of a place, `{param:4-6}` and `phrasings` 0.6.0 (`engine-feature`) | error |
 | `summary` longer than 80 characters (`summary`) | warning |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |
@@ -524,7 +524,8 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
   The same for `rows`, from `engine: ">=0.5.0"`.
 - A pack with a `summary` needs `engine: ">=0.5.0"`: older engines refuse the unknown field. The same for `phrasings`,
   from `engine: ">=0.6.0"`.
-- A list item with `known: places` or `known: shuls` needs `engine: ">=0.5.0"`: in an older engine every item must have an `id`.
+- A list item with `known: places` needs `engine: ">=0.5.0"`, and one with `known: shuls` `">=0.6.0"`: in an older engine every
+  item must have an `id`.
 - A pack whose sentences use `{param!}` or `<rule!>` (sentences.md §5) needs `engine: ">=0.5.0"`: older engines, and
   0.5.0-beta.1, read the `!` as a part of the name and refuse the pack.
 - Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A

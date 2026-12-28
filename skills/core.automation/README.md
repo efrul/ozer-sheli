@@ -14,7 +14,7 @@
 | | |
 |---|---|
 | גרסה | 0.3.0 |
-| מנוע | `>=0.5.0` (בגלל `summary`) |
+| מנוע | `>=0.6.0` (בגלל `steps.*`, `trigger.*` ו-`condition.*`) |
 | קטגוריה | `automation`: הטריגרים ב-`automation/triggers`, התנאים ב-`automation/conditions`, וניהול האוטומציות ב-`automation` |
 | הרשאות | `READ_CALENDAR`, רק לטריגרים של היומן, כדי שגם האירועים של יומן הטלפון ייחשבו |
 

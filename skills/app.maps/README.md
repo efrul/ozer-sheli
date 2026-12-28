@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | גרסה | 0.1.4 |
-| מנוע | `>=0.5.0` (בגלל `summary`) |
+| מנוע | `>=0.6.0` (בגלל `known: addresses`) |
 | קטגוריה | `navigation` |
 | הרשאות | `ACCESS_FINE_LOCATION` (המיקום הנוכחי), `READ_CONTACTS` ו-`SEND_SMS` (שליחת המיקום) |
 | אפליקציות | Google Maps. רשות: Organic Maps (נקודה שמורה בלי אינטרנט), OsmAnd (הקלטת מסלול) |

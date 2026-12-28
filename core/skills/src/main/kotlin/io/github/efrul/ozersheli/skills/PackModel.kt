@@ -315,7 +315,7 @@ data class ParamSpec(
     /** The names the value is one of, when the device knows them (`automations`, `contacts`). */
     val known: KnownKind? = null,
     /**
-     * Whether the value must be one of the [known] names: a request with another name does not match (engine 0.5.0).
+     * Whether the value must be one of the [known] names: a request with another name does not match (engine 0.6.0).
      */
     @SerialName("known_only")
     val knownOnly: Boolean = false,

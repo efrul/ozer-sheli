@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.notes
 version: 0.4.0
-engine: ">=0.5.0"
+engine: ">=0.6.0"
 name: { he: "פתקים", en: "Notes" }
 description: { he: "רישום פתקים מהירים, הוספה לפתק שיש, הקראה של פתק, חיפוש בפתקים ומחיקת פתק." }
 summary: { he: "לרשום פתק מהיר, להוסיף לפתק שיש ולחפש בפתקים" }

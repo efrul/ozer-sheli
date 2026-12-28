@@ -19,7 +19,7 @@
 | | |
 |---|---|
 | גרסה | 0.3.0 |
-| מנוע | `>=0.5.0` (בגלל `summary`) |
+| מנוע | `>=0.6.0` (בגלל `known: contacts`, `trigger.*` ו-`condition.*`) |
 | קטגוריה | `automation`: הטריגרים ב-`automation/triggers`, והתנאים ב-`automation/conditions` |
 | הרשאות | `BLUETOOTH_CONNECT`: איזה מכשיר התחבר, או מחובר, בבלוטות' (אנדרואיד 12 ומעלה). `ACCESS_FINE_LOCATION` ו-`ACCESS_BACKGROUND_LOCATION`: שם רשת הוויפי, שאנדרואיד נותן רק עם הרשאת מיקום, גם ברקע; והגעה למקום שמור או יציאה ממנו, שאנדרואיד מודיע עליהן רק איתן; והבדיקה אם הטלפון נמצא שם. `PACKAGE_USAGE_STATS`: איזו אפליקציה פתוחה. `BIND_NOTIFICATION_LISTENER_SERVICE` (גישה להתראות): מי כתב ומה. `READ_PHONE_STATE`: שיש שיחה, ו-`READ_CALL_LOG` עם `READ_CONTACTS`: ממי היא. כל הרשאה נדרשת רק כשאוטומציה או בקשה צריכות אותה |
 

@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.wiki
 version: 0.1.0
-engine: ">=0.5.0"
+engine: ">=0.6.0"
 name: { he: "ויקיפדיה", en: "Wikipedia" }
 description: { he: "עונה מי היה ומה זה מתוך קובץ של ויקיפדיה שבטלפון, בלי רשת. הקובץ נבחר בהגדרות, ובלעדיו נפתח חיפוש ברשת." }
 summary: { he: "לשאול מי היה ומה זה, גם בלי רשת" }

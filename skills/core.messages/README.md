@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | גרסה | 0.4.0 |
-| מנוע | `>=0.5.0` אחרי 0.5.0-beta.2 (בגלל המסנן `intl`) |
+| מנוע | `>=0.6.0` (בגלל `known: contacts`, `contacts.*` והמסנן `intl`) |
 | קטגוריה | `communication/messages` |
 | הרשאות | `android.permission.READ_CONTACTS`, ‏`android.permission.SEND_SMS` (תפקיד העוזר נותן אותה מאנדרואיד 10) |
 | אפליקציות | `com.whatsapp` (לפחות אחת, לפי הכלי) |

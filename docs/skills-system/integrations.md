@@ -104,7 +104,7 @@
 [ADR-0016](../adr/0016-notification-listener.md)), החבילה `core.notifications`, "מה מתנגן" ב-`core.music`, כפתור "גישה
 להתראות" בכרטיס, ושורה בהגדרות עם ההסבר על "הגדרות מוגבלות". `trigger.notification` עוד מחכה לאוטומציות.
 
-**נכנס ב-0.5:** `music.start`, `music.library` ו-`music.mode` ([builtins.md](builtins.md#מכשיר-פלטפורמה)): אמן, אלבום, פלייליסט ותיקייה
+**נכנס ב-0.6:** `music.start`, `music.library` ו-`music.mode` ([builtins.md](builtins.md#מכשיר-פלטפורמה)): אמן, אלבום, פלייליסט ותיקייה
 מתוך הספרייה שהנגן מראה (`MediaBrowserService`), וסדר אקראי וחזרה ([מחקר §4](../research/app-integrations.md#4-מוזיקה-ומדיה)).
 
 ### 3.6 `screen.context` דרך `onHandleAssist`

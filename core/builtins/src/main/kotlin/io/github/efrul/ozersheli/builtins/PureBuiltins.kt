@@ -268,7 +268,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             pure = true,
             description = "How long from now to a time (an hour is its next one), since it with past, or from an hour.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "time.change",
@@ -284,7 +284,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             pure = true,
             description = "When the clock moves next to summer or winter time, in the phone's zone.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "hebcal.today",
@@ -335,7 +335,7 @@ object BuiltinCatalog {
             "What the daily cycles learn on a day: the Rambam (one chapter and three), two mishnayot, Tehillim by " +
                 "the day of the Hebrew month, and the daf yomi. study: rambam, rambam1, rambam3, mishna or tehillim; " +
                 "without it all of them.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "hebcal.next",
@@ -404,7 +404,7 @@ object BuiltinCatalog {
             r("said" to ValueType.BOOLEAN, TEXT to ValueType.TEXT, "date" to ValueType.DATE),
             ToolKind.QUERY,
             pure = true,
-            since = "0.5",
+            since = "0.6",
             description =
             "Whether tachanun, hallel or yaale (Yaaleh Veyavo) is said on a day, or what rain is said in " +
                 "the Amidah and until when; part all is all that is said that day. said is null where communities " +
@@ -417,7 +417,7 @@ object BuiltinCatalog {
             r(TEXT to ValueType.TEXT, "date" to ValueType.DATE),
             ToolKind.QUERY,
             pure = true,
-            since = "0.5",
+            since = "0.6",
             description =
             "The next molad, levana (the times to bless the moon), mevarchim (the next Shabbat that blesses " +
                 "a month) or tekufa; whether the year is a leap year (leap), and the next shmita.",
@@ -435,7 +435,7 @@ object BuiltinCatalog {
             ),
             ToolKind.QUERY,
             pure = true,
-            since = "0.5",
+            since = "0.6",
             description =
             "How long ago a day was, and the age of who was born then. By a year alone the age is one of " +
                 "two. A date with no year is the last one that was. Fails for a day that is not past.",
@@ -447,7 +447,7 @@ object BuiltinCatalog {
             r("days" to ValueType.INTEGER, TEXT to ValueType.TEXT),
             ToolKind.QUERY,
             pure = true,
-            since = "0.5",
+            since = "0.6",
             description = "How many days a month (1 to 12) has, this year or the next time it comes.",
         ),
         spec(
@@ -529,7 +529,7 @@ object BuiltinCatalog {
                 TRIGGER_RETURNS + r("repeats" to ValueType.BOOLEAN),
                 ToolKind.TRIGGER,
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description =
                 "Every so long: 30m, 2h (from 08:00 to 22:00, or from/to, or round: day for the night too), " +
                     "2d, 2w, 3mo (at time, 08:00 by default, counted from the date start). At least 10 minutes.",
@@ -552,7 +552,7 @@ object BuiltinCatalog {
                 DEVICE_RETURNS + r("percent" to ValueType.INTEGER),
                 ToolKind.TRIGGER,
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "When the battery rises to percent (default 80). reaches: under 50 it falls to it, as " +
                     "trigger.battery.below.",
             ),
@@ -607,7 +607,7 @@ object BuiltinCatalog {
                 DEVICE_RETURNS + r("state" to ValueType.TEXT),
                 ToolKind.TRIGGER,
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "state: connected (default) or disconnected. Over Wi-Fi or mobile data.",
             ),
             spec(
@@ -627,7 +627,7 @@ object BuiltinCatalog {
                 DEVICE_RETURNS + r("state" to ValueType.TEXT),
                 ToolKind.TRIGGER,
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "state: unlocked (default), or the screen turns on or off.",
             ),
             spec(
@@ -648,7 +648,7 @@ object BuiltinCatalog {
                 ToolKind.TRIGGER,
                 permissions = setOf(PhoneEvents.PHONE_STATE, READ_CALL_LOG, READ_CONTACTS),
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "state: ringing (default), answered, ended, missed or outgoing. from, number: one " +
                     "person; who: unknown, for a number that is not a contact's.",
             ),
@@ -658,7 +658,7 @@ object BuiltinCatalog {
                 mapOf("duration" to p(ParamType.DURATION), "until" to p(ParamType.DATETIME)),
                 r("seconds" to ValueType.DURATION, "long" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "The steps after it come only after the duration, up to a day, or at `until`, up to a " +
                     "week from now. Not inside a tool's own steps, but for 10 seconds or less.",
             ),
@@ -668,7 +668,7 @@ object BuiltinCatalog {
                 emptyMap(),
                 r(TEXT to ValueType.TEXT),
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "Puts back what the steps before it changed (the ringer, the torch), also after a wait.",
             ),
             spec(
@@ -678,7 +678,7 @@ object BuiltinCatalog {
                 DEVICE_RETURNS,
                 ToolKind.TRIGGER,
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "state: airplane_on, airplane_off, saver_on, saver_off, silent, vibrate or normal.",
             ),
             spec(
@@ -688,7 +688,7 @@ object BuiltinCatalog {
                 DEVICE_RETURNS,
                 ToolKind.TRIGGER,
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "state: started (default) or stopped.",
             ),
             spec(
@@ -698,7 +698,7 @@ object BuiltinCatalog {
                 DEVICE_RETURNS,
                 ToolKind.TRIGGER,
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "state: installed (default) or removed. An update is neither.",
             ),
             spec(
@@ -708,7 +708,7 @@ object BuiltinCatalog {
                 DEVICE_RETURNS,
                 ToolKind.TRIGGER,
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "When the phone has started up.",
             ),
             spec(
@@ -740,7 +740,7 @@ object BuiltinCatalog {
                 CONDITION_RETURNS,
                 ToolKind.CONDITION,
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "Day day of the month (1-31), or the days from day until to, over the end of the month " +
                     "too. period (start, middle, end, last) instead of day and to.",
             ),
@@ -767,7 +767,7 @@ object BuiltinCatalog {
                 CONDITION_RETURNS,
                 ToolKind.CONDITION,
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "after, before: zmanim.get ids. After a zman of the evening holds until sunrise, after " +
                     "one of the day until midnight; both: between them. light: dark or light, instead of them.",
             ),
@@ -783,7 +783,7 @@ object BuiltinCatalog {
                 CONDITION_RETURNS,
                 ToolKind.CONDITION,
                 pure = true,
-                since = "0.5",
+                since = "0.6",
                 description = "day of the month; month: december, or elul, and then day is of the Hebrew month; " +
                     "kind: rosh_chodesh, fast, chol_hamoed, holiday_eve, chanukah, purim or omer. All that are given hold.",
             ),
@@ -856,7 +856,7 @@ object BuiltinCatalog {
                 "more" to ValueType.BOOLEAN,
             ),
             ToolKind.QUERY,
-            since = "0.5",
+            since = "0.6",
         ),
         spec("notes.open", "פתיחת פתק", null),
         spec(
@@ -910,7 +910,7 @@ object BuiltinCatalog {
             emptyMap(),
             r(TEXT to ValueType.TEXT),
             description = "Turns the screen off, as the power button does. Needs root and \"פעולות רוט\" on.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec("notes.delete", "מחיקת פתק", null, undoable = true),
         spec(
@@ -963,7 +963,7 @@ object BuiltinCatalog {
             ),
             undoable = true,
             description = "Which: text, at, day, or which: rang. To when: in, by, or date and time.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec("reminder.notify", "התראה", null),
         spec(
@@ -1012,7 +1012,7 @@ object BuiltinCatalog {
             emptyMap(),
             r("count" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
             ToolKind.QUERY,
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "lists.has",
@@ -1020,7 +1020,7 @@ object BuiltinCatalog {
             mapOf("item" to p(ParamType.TEXT, true), "list" to p(ParamType.LIST), "to" to p(ParamType.TEXT)),
             r("found" to ValueType.BOOLEAN, "list" to ValueType.TEXT, TEXT to ValueType.TEXT),
             ToolKind.QUERY,
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "lists.change",
@@ -1029,7 +1029,7 @@ object BuiltinCatalog {
             r("list" to ValueType.TEXT, "count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
             undoable = true,
             description = "do: empty, delete or rename (to name). Only the list of that very name.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "lists.move",
@@ -1041,7 +1041,7 @@ object BuiltinCatalog {
             ),
             r("list" to ValueType.TEXT, "moved" to ValueType.LIST, TEXT to ValueType.TEXT),
             undoable = true,
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "history.last",
@@ -1050,7 +1050,7 @@ object BuiltinCatalog {
             r("count" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
             ToolKind.QUERY,
             description = "What was asked before: the last request and its answer, or those of a day or a word.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec("assistant.undo", "ביטול", emptyMap()),
         spec(
@@ -1109,7 +1109,7 @@ object BuiltinCatalog {
             undoable = true,
             restorable = true,
             description = "The volume of `ring`, `alarm`, `notification` or `call`: a level, an extreme or a way.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "ringer.set",
@@ -1142,7 +1142,7 @@ object BuiltinCatalog {
             ),
             ToolKind.QUERY,
             description = "Whether a setting of device.toggle, `torch` or `dnd` is on, or how it rings (`ringer`).",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "sound.status",
@@ -1151,7 +1151,7 @@ object BuiltinCatalog {
             r("mode" to ValueType.TEXT, "level" to ValueType.PERCENT, TEXT to ValueType.TEXT),
             ToolKind.QUERY,
             description = "How loud `media`, `ring`, `alarm` or `call` is; without one, how the phone rings and all.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "change.hold",
@@ -1167,7 +1167,7 @@ object BuiltinCatalog {
             description =
             "Changes `ringer`, `dnd`, `torch` or a setting of device.toggle for a duration or until a time, " +
                 "at most a week, and puts back then what was before (change.back).",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "change.back",
@@ -1179,7 +1179,7 @@ object BuiltinCatalog {
             ),
             r(TEXT to ValueType.TEXT),
             description = "The end of change.hold, which keeps this call for its time. Not for packs.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "brightness.set",
@@ -1200,7 +1200,7 @@ object BuiltinCatalog {
             "רטט",
             emptyMap(),
             description = "Three short buzzes, also in silent mode.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "notify.show",
@@ -1209,14 +1209,14 @@ object BuiltinCatalog {
             r(TEXT to ValueType.TEXT),
             undoable = true,
             description = "A notification that says text, with a sound.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "clipboard.copy",
             "העתקה ללוח",
             mapOf(TEXT to p(ParamType.TEXT, true)),
             r(TEXT to ValueType.TEXT),
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "rotation.set",
@@ -1226,7 +1226,7 @@ object BuiltinCatalog {
             undoable = true,
             restorable = true,
             description = "Whether the screen turns with the phone: on (the default) or off.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "screen.timeout",
@@ -1236,7 +1236,7 @@ object BuiltinCatalog {
             undoable = true,
             restorable = true,
             description = "How long the screen stays on untouched, from 15 seconds to 30 minutes.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "compass.read",
@@ -1252,7 +1252,7 @@ object BuiltinCatalog {
             description =
             "Which way the phone points, and the way to `north`, `east`, `south`, `west`, `jerusalem` or a " +
                 "locality of the bundled list. Only a place takes the position.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "usage.time",
@@ -1262,7 +1262,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf(PhoneEvents.USAGE_ACCESS),
             description = "How long the phone or one app was used `today` or `yesterday`, and which apps the most.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "screen.turn",
@@ -1271,7 +1271,7 @@ object BuiltinCatalog {
             r("way" to ValueType.TEXT, TEXT to ValueType.TEXT),
             undoable = true,
             description = "Turns the screen `wide` or `tall` and holds it; without `way`, to the other of the two.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "text.size",
@@ -1280,7 +1280,7 @@ object BuiltinCatalog {
             r("percent" to ValueType.INTEGER, TEXT to ValueType.TEXT),
             undoable = true,
             description = "The size of the text on the whole phone: a step `bigger` or `smaller`, or `normal`.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "battery.status",
@@ -1300,7 +1300,7 @@ object BuiltinCatalog {
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "media.latest",
@@ -1312,14 +1312,14 @@ object BuiltinCatalog {
             ),
             r("what" to ValueType.TEXT, "name" to ValueType.TEXT, "when" to ValueType.TEXT, TEXT to ValueType.TEXT),
             description = "Opens the newest `photo`, `screenshot`, `video` or `recording`, shares or trashes it.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "clipboard.write",
             "העתקה ללוח",
             mapOf("text" to p(ParamType.TEXT, true)),
             r("copied" to ValueType.TEXT),
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "clipboard.read",
@@ -1328,7 +1328,7 @@ object BuiltinCatalog {
             r("found" to ValueType.BOOLEAN, "copied" to ValueType.TEXT, TEXT to ValueType.TEXT),
             ToolKind.QUERY,
             description = "The text on the clipboard. Not what was marked as sensitive, such as a password.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec("settings.open", "הגדרות", mapOf("panel" to p(ParamType.TEXT, true)), opensScreen = true),
         spec("media.control", "שליטה במדיה", mapOf("command" to p(ParamType.TEXT, true))),
@@ -1375,7 +1375,7 @@ object BuiltinCatalog {
             permissions = setOf(READ_CONTACTS),
             description = "Every number of the contact, or of each one the name fits as well; with all, of everyone " +
                 "with that name. No match is a failure.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "contacts.address",
@@ -1393,7 +1393,7 @@ object BuiltinCatalog {
             description =
             "The address on the contact's card, or a row for each one when there are several. No address is " +
                 "a failure.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "contacts.who",
@@ -1408,7 +1408,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf(READ_CONTACTS),
             description = "Whose number it is in the contacts, or that it is not there.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "contacts.mail",
@@ -1428,7 +1428,7 @@ object BuiltinCatalog {
             permissions = setOf(READ_CONTACTS),
             description = "The mail address on the contact's card, or a row for each contact that the name fits as " +
                 "well. No address is a failure, unless optional.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "contacts.whatsapp",
@@ -1440,7 +1440,7 @@ object BuiltinCatalog {
             description =
             "The row that WhatsApp keeps in the contacts to call the number, for an intent. A number that " +
                 "is not in WhatsApp is a failure.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "contacts.find",
@@ -1500,7 +1500,7 @@ object BuiltinCatalog {
             description =
             "Ends the call that goes on, or turns down the one that rings (needs ANSWER_PHONE_CALLS, or " +
                 "root). With no call, done is false and text says so.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "phone.answer",
@@ -1509,7 +1509,7 @@ object BuiltinCatalog {
             r("done" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
             description =
             "Answers the call that rings (needs ANSWER_PHONE_CALLS, or root). With none, done is false and text says so.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "events.add",
@@ -1573,7 +1573,7 @@ object BuiltinCatalog {
                 "and time, or later by a duration (sooner with do: earlier). do: longer and do: shorter change how " +
                 "long it is, by that duration or to length. It is the next one whose name is text, or the only one " +
                 "of its day and hour (at). An event that repeats, and one of the phone's calendars, are not changed.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "calendar.events",
@@ -1627,7 +1627,7 @@ object BuiltinCatalog {
             ToolKind.ACTION,
             description = "Reads aloud the message that the automation ran on (trigger.notification), or the newest " +
                 "notification. Not spoken in silent mode without headphones.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "assistant.voice",
@@ -1638,7 +1638,7 @@ object BuiltinCatalog {
             description =
             "speed: `slower`, `faster` or `normal`; or replies, when it answers aloud: `always`, `spoken` " +
                 "(to what was said to it) or `never`.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "speech.say",
@@ -1648,7 +1648,7 @@ object BuiltinCatalog {
             ToolKind.ACTION,
             description = "Says text aloud with the phone's Hebrew voice, and waits until it was said. Not spoken in " +
                 "silent mode without headphones. Fails with no_voice when the phone has no Hebrew voice.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "hearing.fix",
@@ -1663,7 +1663,7 @@ object BuiltinCatalog {
             undoable = true,
             description = "Keeps that what speech recognition writes as heard is meant: from then on it is put right " +
                 "before a spoken request is understood. again is the last request, put right.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "hearing.list",
@@ -1671,7 +1671,7 @@ object BuiltinCatalog {
             emptyMap(),
             r("count" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
             ToolKind.QUERY,
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "hearing.forget",
@@ -1679,7 +1679,7 @@ object BuiltinCatalog {
             mapOf("word" to p(ParamType.TEXT, true)),
             r("removed" to ValueType.INTEGER, TEXT to ValueType.TEXT),
             undoable = true,
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "notifications.reply",
@@ -1707,7 +1707,7 @@ object BuiltinCatalog {
             ),
             ToolKind.QUERY,
             description = "The newest notification that takes a reply, and the request that answers it with `text`.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "notifications.clear",
@@ -1715,7 +1715,7 @@ object BuiltinCatalog {
             emptyMap(),
             r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
             description = "Dismisses the notifications that the user could swipe away; needs notification access.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "media.seek",
@@ -1725,7 +1725,7 @@ object BuiltinCatalog {
             description =
             "Moves what is playing `forward` or `back` by a duration (half a minute without one), or to " +
                 "its `start`; needs notification access.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "media.session",
@@ -1758,7 +1758,7 @@ object BuiltinCatalog {
                 "said, as the library of the player has it, or as the user usually means. When none of them tells it " +
                 "asks for the param `kind` of the tool, or lets the player search.",
             permissions = setOf(READ_MEDIA_AUDIO),
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "music.start",
@@ -1782,7 +1782,7 @@ object BuiltinCatalog {
                 "name, also in random order. Several of one name, or none, are items to choose from. For a name " +
                 "alone it only has the text: every player takes that by itself, from the pack (`music.find`).",
             permissions = setOf(READ_MEDIA_AUDIO),
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "music.library",
@@ -1804,7 +1804,7 @@ object BuiltinCatalog {
             description = "The artists, albums, playlists or folders of a player, with a request that " +
                 "plays each; with `name`, whether there is one of that name.",
             permissions = setOf(READ_MEDIA_AUDIO),
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "music.mode",
@@ -1813,7 +1813,7 @@ object BuiltinCatalog {
             r("done" to ValueType.BOOLEAN, "player" to ValueType.TEXT, TEXT to ValueType.TEXT),
             description = "The order and the repeating of the player that plays: shuffle, in_order, repeat_one or " +
                 "repeat_all, on or off.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "device.toggle",
@@ -1849,7 +1849,7 @@ object BuiltinCatalog {
             description = "Connects a paired Bluetooth device by its name or by what it is, or disconnects it: up to " +
                 "Android 10 by itself, from Android 11 as root once the user turned root actions on. Otherwise it " +
                 "opens the Bluetooth settings. Several that fit are items to choose from.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "bluetooth.devices",
@@ -1865,7 +1865,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf("android.permission.BLUETOOTH_CONNECT"),
             description = "The paired Bluetooth devices, which are connected, and a request that connects each.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "bluetooth.battery",
@@ -1875,7 +1875,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf("android.permission.BLUETOOTH_CONNECT"),
             description = "How much battery a connected Bluetooth device has left, when it tells the phone.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "wifi.network",
@@ -1885,7 +1885,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf("android.permission.ACCESS_FINE_LOCATION"),
             description = "The Wi-Fi that the phone is on. Android tells its name only with location.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "phone.about",
@@ -1894,7 +1894,7 @@ object BuiltinCatalog {
             r(TEXT to ValueType.TEXT),
             ToolKind.QUERY,
             description = "The `version` of Android, the `model` of the phone, or since when it is on (`uptime`).",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "wiki.answer",
@@ -1912,7 +1912,7 @@ object BuiltinCatalog {
             description = "What the opening of an article says, by its name, out of the file of Wikipedia (ZIM) that " +
                 "the user chose in the settings. Without a file there is no text. Several meanings are items to " +
                 "choose from. With random it is any article.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "wiki.fact",
@@ -1934,7 +1934,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             description = "One thing that an article of the file of Wikipedia says of its subject: where or when " +
                 "they were born or died, their age, the capital of a country, how high a mountain is. As wiki.answer.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "wiki.next",
@@ -1948,7 +1948,7 @@ object BuiltinCatalog {
             ),
             ToolKind.QUERY,
             description = "The next part of the article that wiki.answer opened in the last few minutes, if one is.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "wiki.save",
@@ -1966,7 +1966,7 @@ object BuiltinCatalog {
             description =
             "Writes a note of what was just read of an article of Wikipedia, by its name or the last one; " +
                 "of one that was not, how it opens. Several meanings are items to choose from, as in wiki.answer.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "places.saved",
@@ -2307,7 +2307,7 @@ object BuiltinCatalog {
             r("changed" to ValueType.INTEGER, TEXT to ValueType.TEXT),
             undoable = true,
             description = "do: add (by: how long), pause or resume. The one that is named, or the only one it fits.",
-            since = "0.5",
+            since = "0.6",
         ),
         spec(
             "timers.left",
@@ -2381,7 +2381,7 @@ object BuiltinCatalog {
                     "deleted" to ValueType.BOOLEAN,
                     TEXT to ValueType.TEXT,
                 ),
-                since = "0.5",
+                since = "0.6",
                 description =
                 "Deletes the saved automation or command called name, found as automations.run finds it. " +
                     "When several are called so, deletes none (deleted: false) and says which. Undo brings it back. " +
@@ -2402,7 +2402,7 @@ object BuiltinCatalog {
                 mapOf("before" to p(ParamType.DURATION)),
                 TRIGGER_RETURNS + r("repeats" to ValueType.BOOLEAN),
                 ToolKind.TRIGGER,
-                since = "0.5",
+                since = "0.6",
                 description = "The phone's next alarm clock, whichever app set it, or before (a duration) it.",
             ),
             spec(
@@ -2418,7 +2418,7 @@ object BuiltinCatalog {
                 ),
                 ToolKind.TRIGGER,
                 permissions = setOf(READ_CALENDAR),
-                since = "0.5",
+                since = "0.6",
                 description = "edge: start (default) or end of an event with a time, or before (a duration) it. " +
                     "words: in its title. The next event's title, start, end and location are there for the steps.",
             ),
@@ -2433,7 +2433,7 @@ object BuiltinCatalog {
                 ),
                 ToolKind.TRIGGER,
                 permissions = setOf(READ_CALENDAR),
-                since = "0.5",
+                since = "0.6",
                 description = "state: added, changed or removed; without it, any of them. words: in the event's title.",
             ),
             spec(
@@ -2442,7 +2442,7 @@ object BuiltinCatalog {
                 mapOf("tag" to p(ParamType.TEXT)),
                 DEVICE_RETURNS + r("tag" to ValueType.TEXT),
                 ToolKind.TRIGGER,
-                since = "0.5",
+                since = "0.6",
                 description = "tag: what the user calls it; the first unknown tag that is tapped gets the name. " +
                     "Without it, any tag. Fails on a phone without NFC.",
             ),
@@ -2453,7 +2453,7 @@ object BuiltinCatalog {
                 DEVICE_RETURNS + r("app" to ValueType.TEXT, "label" to ValueType.TEXT, "state" to ValueType.TEXT),
                 ToolKind.TRIGGER,
                 permissions = setOf(PhoneEvents.USAGE_ACCESS),
-                since = "0.5",
+                since = "0.6",
                 description = "app: a name or a package. state: opened (default) or closed. Needs usage access.",
             ),
             spec(
@@ -2476,7 +2476,7 @@ object BuiltinCatalog {
                 ),
                 ToolKind.TRIGGER,
                 permissions = setOf(PhoneEvents.NOTIFICATION_ACCESS),
-                since = "0.5",
+                since = "0.6",
                 description = "kind: message, for what somebody wrote. from: a person or a group. app: a name or a " +
                     "package. words: said in it. The event has from, message and label for the steps. Needs " +
                     "notification access.",
@@ -2509,7 +2509,7 @@ object BuiltinCatalog {
                 CONDITION_RETURNS + r("permissions" to ValueType.LIST),
                 ToolKind.CONDITION,
                 permissions = setOf(FINE_LOCATION, BACKGROUND_LOCATION),
-                since = "0.5",
+                since = "0.6",
                 description = "Whether the phone is at place, home, work or a place the user added, with a position " +
                     "saved for it. radius: as in trigger.place.",
             ),
@@ -2519,7 +2519,7 @@ object BuiltinCatalog {
                 mapOf("words" to p(ParamType.TEXT)),
                 CONDITION_RETURNS + r("title" to ValueType.TEXT, "permissions" to ValueType.LIST),
                 ToolKind.CONDITION,
-                since = "0.5",
+                since = "0.6",
                 description = "Whether an event of the calendar goes on now, with words in its title when they are " +
                     "given. Not an all-day event.",
             ),
@@ -2529,7 +2529,7 @@ object BuiltinCatalog {
                 mapOf("app" to p(ParamType.TEXT), "from" to p(ParamType.TEXT), "words" to p(ParamType.TEXT)),
                 CONDITION_RETURNS + r("permissions" to ValueType.LIST),
                 ToolKind.CONDITION,
-                since = "0.5",
+                since = "0.6",
                 description = "Whether a notification waits on the phone now: of app, of a person or a group from, " +
                     "with words, or any.",
             ),
@@ -2539,7 +2539,7 @@ object BuiltinCatalog {
                 mapOf("app" to p(ParamType.TEXT, true)),
                 CONDITION_RETURNS + r("permissions" to ValueType.LIST),
                 ToolKind.CONDITION,
-                since = "0.5",
+                since = "0.6",
                 description = "Whether app, a name or a package, is on the screen now.",
             ),
         )
@@ -2579,7 +2579,7 @@ object BuiltinCatalog {
                     TEXT to ValueType.TEXT,
                 ),
                 ToolKind.QUERY,
-                since = "0.5",
+                since = "0.6",
                 description =
                 "The coming prayers of the user's own synagogues, on the first day that has any. prayer: shacharit, " +
                     "mincha or arvit. shul: one of them, by its id or name, or the neighborhood of some. after and " +
@@ -2594,7 +2594,7 @@ object BuiltinCatalog {
                 mapOf("shul" to p(ParamType.TEXT)),
                 r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
                 ToolKind.QUERY,
-                since = "0.5",
+                since = "0.6",
                 description =
                 "The times of the prayers as they were saved, a line for each, to read or to share: of the synagogue " +
                     "or the neighborhood shul, or of all. With none, count is 0 and text says why.",
@@ -2620,7 +2620,7 @@ object BuiltinCatalog {
                     TEXT to ValueType.TEXT,
                 ),
                 undoable = true,
-                since = "0.5",
+                since = "0.6",
                 description = "Saves a prayer of a synagogue, and the synagogue when there is none of that name: at " +
                     "time, or at zman (a zmanim.get id), before or after it. On days or on one day, 1 to 7; without " +
                     "them Sunday to Thursday, or the day of candle_lighting or havdalah. shul alone saves the synagogue.",
@@ -2636,7 +2636,7 @@ object BuiltinCatalog {
                 ),
                 r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
                 undoable = true,
-                since = "0.5",
+                since = "0.6",
                 description =
                 "A reminder before every saved prayer, each time it comes: of prayer, of shul, or of all. " +
                     "before: a quarter of an hour without one. off stops them.",
@@ -2655,7 +2655,7 @@ object BuiltinCatalog {
                 ),
                 r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
                 undoable = true,
-                since = "0.5",
+                since = "0.6",
                 description = "Moves a saved prayer to another time, zman or days; what is not given stays. With " +
                     "several such prayers, or none, count is 0 and text says so.",
             ),
@@ -2669,7 +2669,7 @@ object BuiltinCatalog {
                 ),
                 r("count" to ValueType.INTEGER, "removed" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
                 undoable = true,
-                since = "0.5",
+                since = "0.6",
                 description =
                 "Deletes a saved prayer, and without prayer the synagogue shul with all of its prayers. " +
                     "time: which of several. With several such prayers, or none, removed is false and text says so.",
@@ -2685,7 +2685,7 @@ object BuiltinCatalog {
                 ),
                 TRIGGER_RETURNS + MINYAN_RETURNS,
                 ToolKind.TRIGGER,
-                since = "0.5",
+                since = "0.6",
                 description =
                 "At each coming prayer of the user's own synagogues, or before it: of prayer, of shul, on " +
                     "days, or of all. Fails when none is saved.",
@@ -2724,7 +2724,7 @@ object BuiltinCatalog {
                 mapOf("percent" to p(ParamType.PERCENT)),
                 CONDITION_RETURNS + r("level" to ValueType.INTEGER),
                 ToolKind.CONDITION,
-                since = "0.5",
+                since = "0.6",
                 description = "Whether the battery is above percent (default 50).",
             ),
             spec(
@@ -2773,7 +2773,7 @@ object BuiltinCatalog {
                 emptyMap(),
                 CONDITION_RETURNS,
                 ToolKind.CONDITION,
-                since = "0.5",
+                since = "0.6",
                 description = "Whether there is internet, over Wi-Fi or mobile data.",
             ),
             spec(
@@ -2791,7 +2791,7 @@ object BuiltinCatalog {
                 mapOf("state" to p(ParamType.TEXT, true)),
                 CONDITION_RETURNS,
                 ToolKind.CONDITION,
-                since = "0.5",
+                since = "0.6",
                 description = "Whether the phone is in state: locked, unlocked, screen_on, screen_off, call, music, " +
                     "airplane, saver, dnd, wifi_on, wifi_off, bluetooth_on or bluetooth_off.",
             ),

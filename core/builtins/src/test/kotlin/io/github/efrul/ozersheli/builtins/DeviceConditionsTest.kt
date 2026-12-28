@@ -218,12 +218,12 @@ class DeviceConditionsTest {
             DeviceConditions.ids,
         )
         val pure = PureBuiltins.all().map { it.id }.toSet()
-        val since5 = setOf("condition.phone", "condition.internet", "condition.battery.above")
+        val since6 = setOf("condition.phone", "condition.internet", "condition.battery.above")
         for (id in DeviceConditions.ids) {
             val spec = PureBuiltins.catalog.getValue(id)
             assertFalse(spec.pure, id)
             assertFalse(id in pure, id)
-            assertEquals(if (id in since5) "0.5" else "0.4", spec.since, id)
+            assertEquals(if (id in since6) "0.6" else "0.4", spec.since, id)
         }
         assertEquals(
             setOf("android.permission.BLUETOOTH_CONNECT"),

@@ -162,7 +162,7 @@ class DeviceTriggersTest {
         for (id in ids) {
             val spec = PureBuiltins.catalog.getValue(id)
             assertTrue(spec.pure, id)
-            assertEquals(if (id in setOf("trigger.internet", "trigger.battery.above")) "0.5" else "0.4", spec.since, id)
+            assertEquals(if (id in setOf("trigger.internet", "trigger.battery.above")) "0.6" else "0.4", spec.since, id)
             assertTrue(id in all, id)
         }
         assertEquals(

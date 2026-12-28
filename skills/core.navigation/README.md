@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | גרסה | 0.7.1 |
-| מנוע | `>=0.5.0` (בגלל `summary`) |
+| מנוע | `>=0.6.0` (בגלל `known: addresses`) |
 | קטגוריה | `navigation` |
 | הרשאות | `android.permission.ACCESS_FINE_LOCATION`, ל"איפה אני" ולשמירת המיקום של מקום. מבקשים אותה מכרטיס התשובה בבקשה הראשונה |
 | אפליקציות | `com.waze`, `com.gettaxi.android`, `com.yandex.yango`, `com.google.android.apps.maps`, `app.organicmaps`, `net.osmand.plus` / `net.osmand`, `ari.moovidos.com`, או כל אפליקציית מפות (`geo:`) |

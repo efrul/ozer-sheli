@@ -259,10 +259,26 @@ class PackValidator(
                     "`known` came in engine $KNOWN_SINCE; an older one refuses the pack. Start the range at " +
                         "\">=$KNOWN_SINCE\""
                 error("engine-feature", root.key("engine"), message)
+            } else if (NAMES_SINCE > lowest) {
+                // The kinds of names that came later: an engine between the two refuses the value.
+                val kinds = pack.tools.flatMap { tool -> tool.params.values.mapNotNull { it.known } } +
+                    pack.lists.values.flatMap { items -> items.mapNotNull { it.known } }
+                val names = kinds.filterNot { it in FIRST_KNOWN }.map { "`known: ${it.name.lowercase()}`" } +
+                    pack.tools.filter { tool -> tool.params.values.any { it.knownOnly } }.map { "`known_only`" }
+                if (names.isNotEmpty()) {
+                    val message = "${names.distinct().sorted().joinToString(", ")} came in engine $NAMES_SINCE; an " +
+                        "older one refuses the pack. Start the range at \">=$NAMES_SINCE\""
+                    error("engine-feature", root.key("engine"), message)
+                }
             }
-            if (pack.tools.any { tool -> tool.params.values.any { it.asSaid } } && AS_SAID_SINCE > lowest) {
+            val asSaid = pack.tools.flatMap { tool -> tool.params.values.filter { it.asSaid }.map { it.type } }
+            if (asSaid.isNotEmpty() && AS_SAID_SINCE > lowest) {
                 val message = "`as_said` came in engine $AS_SAID_SINCE; an older one refuses the pack. Start the " +
                     "range at \">=$AS_SAID_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            } else if (asSaid.any { it in LATER_AS_SAID_TYPES } && LATER_AS_SAID_SINCE > lowest) {
+                val message = "`as_said` of a time or of weekdays came in engine $LATER_AS_SAID_SINCE; an older one " +
+                    "reads the value as if it were not there. Start the range at \">=$LATER_AS_SAID_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
             val counted = patterns.any { SentenceSyntax.analyze(it).counted.isNotEmpty() }
@@ -278,6 +294,15 @@ class PackValidator(
             if (heads && HEADS_SINCE > lowest) {
                 val message = "a text that starts with given words (\"{title:event_noun}\") came in engine " +
                     "$HEADS_SINCE; an older one refuses the pack. Start the range at \">=$HEADS_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
+            val placeHeads = pack.tools.any { tool ->
+                tool.hebrewSentences.flatMap { SentenceSyntax.analyze(it).heads }
+                    .any { (slot, _) -> tool.params[slot]?.type == ParamType.PLACE }
+            }
+            if (placeHeads && !(HEADS_SINCE > lowest) && PLACE_HEADS_SINCE > lowest) {
+                val message = "a place that starts with given words came in engine $PLACE_HEADS_SINCE; an older one " +
+                    "refuses the pack. Start the range at \">=$PLACE_HEADS_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
             if (pack.tools.any { it.phrasings.isNotEmpty() } && PHRASINGS_SINCE > lowest) {
@@ -921,7 +946,7 @@ class PackValidator(
         private val ROWS_SINCE = SemVer(0, 5, 0)
 
         /** A tool's `ask` (§5.11). */
-        private val ASK_SINCE = SemVer(0, 5, 0)
+        private val ASK_SINCE = SemVer(0, 6, 0)
 
         /** The engine that knows `prefer: calendar` on a date param (stage1-rules §4, U24). */
         private val CALENDAR_SINCE = SemVer(0, 5, 0)
@@ -929,20 +954,32 @@ class PackValidator(
         /** The engine that knows a param's `known`. */
         private val KNOWN_SINCE = SemVer(0, 5, 0)
 
+        /** The kinds of names that came with `known`; the others, and `known_only`, came in [NAMES_SINCE]. */
+        private val FIRST_KNOWN = setOf(KnownKind.AUTOMATIONS, KnownKind.PLACES)
+
+        private val NAMES_SINCE = SemVer(0, 6, 0)
+
         /** The types of a param that `as_said` changes. */
         private val AS_SAID_TYPES = setOf(ParamType.DATETIME, ParamType.TIME, ParamType.TEXT, ParamType.WEEKDAYS)
 
         /** The engine that knows a param's `as_said`. */
         private val AS_SAID_SINCE = SemVer(0, 5, 0)
 
+        /** The types whose `as_said` came later, and the engine that knows it. */
+        private val LATER_AS_SAID_TYPES = setOf(ParamType.TIME, ParamType.WEEKDAYS)
+        private val LATER_AS_SAID_SINCE = SemVer(0, 6, 0)
+
         /** The engine that knows a text that starts with given words, "{title:event_noun}". */
         private val HEADS_SINCE = SemVer(0, 5, 0)
+
+        /** The engine that knows a place that starts with given words. */
+        private val PLACE_HEADS_SINCE = SemVer(0, 6, 0)
 
         /** The engine that knows the mark of what must be said in a sentence (stage1-rules §2.5). */
         private val SAID_SINCE = SemVer(0, 5, 0)
 
         /** The engine that knows a number of so many digits in a sentence, "{code:4-6}". */
-        private val DIGITS_SINCE = SemVer(0, 5, 0)
+        private val DIGITS_SINCE = SemVer(0, 6, 0)
 
         /** The engine that knows a tool's `phrasings`. */
         private val PHRASINGS_SINCE = SemVer(0, 6, 0)

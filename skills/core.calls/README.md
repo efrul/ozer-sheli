@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | גרסה | 0.7.0 |
-| מנוע | `>=0.5.0`, אחרי 0.5.0-beta.2 (בגלל `rows` ו-`ask`) |
+| מנוע | `>=0.6.0` (בגלל `ask`, `known: contacts` ו-`wiki.answer`) |
 | קטגוריה | `communication/calls` |
 | הרשאות | `android.permission.READ_CONTACTS`, ‏`android.permission.READ_CALL_LOG` (לשיחה האחרונה. תפקיד העוזר נותן אותה מאנדרואיד 10, ובלעדיו הכרטיס מבקש אותה). `android.permission.ANSWER_PHONE_CALLS` (לסיום שיחה, מהכרטיס). `CALL_PHONE` של האפליקציה, רק ל"חיוג ישיר" |
 

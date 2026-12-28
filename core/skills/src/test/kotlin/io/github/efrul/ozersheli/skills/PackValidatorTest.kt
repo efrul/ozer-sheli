@@ -308,7 +308,7 @@ class PackValidatorTest {
 
     @Test
     fun `known names need engine 0_5 and a text param`() {
-        fun issues(engine: String, type: String = "text") = validator
+        fun issues(engine: String, type: String = "text", known: String = "known: automations") = validator
             .validate(
                 TestEnv.parse(
                     """
@@ -322,7 +322,7 @@ class PackValidatorTest {
                       - id: test.known.run
                         name: { he: "כלי" }
                         params:
-                          name: { type: $type, required: true, known: automations }
+                          name: { type: $type, required: true, $known }
                         run: { builtin: test.echo }
                     """.trimIndent(),
                 ),
@@ -334,6 +334,11 @@ class PackValidatorTest {
         assertEquals(listOf("engine-feature"), issues(">=0.4.0"))
         // On a number param it does nothing.
         assertEquals(listOf("param"), issues(">=0.5.0", type = "number"))
+        // 0.5.0-beta.2 has only the automations: it refuses the other names, and the field that says "only these".
+        for (later in listOf("known: contacts", "known: automations, known_only: true")) {
+            assertEquals(listOf("engine-feature"), issues(">=0.5.0", known = later), later)
+            assertEquals(emptyList<String>(), issues(">=0.6.0", known = later), later)
+        }
     }
 
     @Test
@@ -370,6 +375,10 @@ class PackValidatorTest {
         // Engine 0.4 does not know the field, and would refuse the pack.
         val old = issues("""{ known: places, he: ["ל{name}"] }""", engine = ">=0.4.0")
         assertEquals(listOf("engine-feature"), old)
+        // 0.5.0-beta.2 has the places alone.
+        val shuls = """{ known: shuls, he: ["ב{name}"] }"""
+        assertEquals(listOf("engine-feature"), issues(shuls))
+        assertEquals(emptyList<String>(), issues(shuls, engine = ">=0.6.0"))
         // Where the name is said is written once in every form, and the names bring their own ids.
         assertEquals(listOf("list"), issues("""{ known: places, he: ["ל{name}", סבתא] }"""))
         assertEquals(listOf("list"), issues("""{ id: other, known: places, he: ["ל{name}"] }"""))
@@ -405,6 +414,11 @@ class PackValidatorTest {
         assertEquals(emptyList<String>(), issues(">=0.5.0", type = "text"))
         assertEquals(listOf("engine-feature"), issues(">=0.4.0"))
         assertEquals(listOf("param"), issues(">=0.5.0", type = "date"))
+        // Of an hour and of weekdays it came later.
+        for (type in listOf("time", "weekdays")) {
+            assertEquals(listOf("engine-feature"), issues(">=0.5.0", type), type)
+            assertEquals(emptyList<String>(), issues(">=0.6.0", type), type)
+        }
     }
 
     @Test
@@ -464,12 +478,15 @@ class PackValidatorTest {
         assertEquals(emptyList<String>(), issues(">=0.5.0"))
         assertEquals(listOf("engine-feature"), issues(">=0.4.0"))
         assertEquals(listOf("sentence-slot"), issues(">=0.5.0", type = "contact"))
+        // A place that starts with given words came later.
+        assertEquals(listOf("engine-feature"), issues(">=0.5.0", type = "place"))
+        assertEquals(emptyList<String>(), issues(">=0.6.0", type = "place"))
         assertEquals(1, issues(">=0.5.0", rule = "nope").size)
     }
 
     @Test
-    fun `a number of digits and a slot of names alone need engine 0_5 and the right type`() {
-        fun issues(sentence: String, param: String, engine: String = ">=0.5.0") = validator
+    fun `a number of digits and a slot of names alone need engine 0_6 and the right type`() {
+        fun issues(sentence: String, param: String, engine: String = ">=0.6.0") = validator
             .validate(
                 TestEnv.parse(
                     """

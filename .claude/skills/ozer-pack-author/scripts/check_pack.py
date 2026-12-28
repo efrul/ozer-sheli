@@ -479,6 +479,8 @@ def check(pack, path, strict):
             first = lowest_release(pack.get('engine') or '')
             if first is not None and first < (0, 5, 0):
                 r.error(f'list {lname}', 'known came in engine 0.5.0; start engine at ">=0.5.0"')
+            elif first is not None and first < (0, 6, 0) and item['known'] == 'shuls':
+                r.error(f'list {lname}', 'known: shuls came in engine 0.6.0; start engine at ">=0.6.0"')
 
     # Tools
     tools = [t for t in (pack.get('tools') or []) if isinstance(t, dict)]
@@ -744,12 +746,16 @@ def check(pack, path, strict):
                           f'{" or ".join(types)}')
             if floor is not None and floor < (0, 5, 0):
                 r.error(W, f'tool {t.get("id")}: known came in engine 0.5.0; start engine at ">=0.5.0"')
+            elif floor is not None and floor < (0, 6, 0) and p.get('known') != 'automations':
+                r.error(W, f'tool {t.get("id")}: known: {p["known"]} came in engine 0.6.0; start engine at ">=0.6.0"')
 
     # known_only: the value is one of the `known` names, so it needs them, but for an app (ozer validate: param).
     for t in tools:
         for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
             if isinstance(p, dict) and p.get('known_only') and not p.get('known') and p.get('type') != 'app':
                 r.error(W, f'tool {t.get("id")}: params.{name}.known_only needs known, the names the value is one of')
+            if isinstance(p, dict) and p.get('known_only') and floor is not None and floor < (0, 6, 0):
+                r.error(W, f'tool {t.get("id")}: known_only came in engine 0.6.0; start engine at ">=0.6.0"')
 
     # as_said: a day said without a time stays a day, and a text keeps every word, from engine 0.5; only on datetime,
     # text and weekdays params (ozer validate: engine-feature, param).
@@ -757,10 +763,14 @@ def check(pack, path, strict):
         for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
             if not isinstance(p, dict) or not p.get('as_said'):
                 continue
-            if p.get('type') not in ('datetime', 'text', 'weekdays'):
-                r.warn(W, f'tool {t.get("id")}: params.{name}.as_said only affects datetime, text and weekdays params')
+            if p.get('type') not in ('datetime', 'time', 'text', 'weekdays'):
+                r.warn(W, f'tool {t.get("id")}: params.{name}.as_said only affects datetime, time, text and weekdays '
+                          f'params')
             if floor is not None and floor < (0, 5, 0):
                 r.error(W, f'tool {t.get("id")}: as_said came in engine 0.5.0; start engine at ">=0.5.0"')
+            elif floor is not None and floor < (0, 6, 0) and p.get('type') in ('time', 'weekdays'):
+                r.error(W, f'tool {t.get("id")}: as_said of a {p["type"]} param came in engine 0.6.0; start engine at '
+                           f'">=0.6.0"')
 
     # "{title:event_noun}": a text that starts with given words, from engine 0.5; only a text (ozer validate:
     # engine-feature, sentence-slot).
@@ -772,6 +782,9 @@ def check(pack, path, strict):
                 r.error(W, f'tool {t.get("id")}: {{{slot}:{rule}}}: only a text or a place starts with given words')
         if given and floor is not None and floor < (0, 5, 0):
             r.error(W, f'tool {t.get("id")}: {{param:rule}} came in engine 0.5.0; start engine at ">=0.5.0"')
+        elif floor is not None and floor < (0, 6, 0) and any(
+                ((t.get('params') or {}).get(slot) or {}).get('type') == 'place' for slot, _ in given):
+            r.error(W, f'tool {t.get("id")}: {{param:rule}} of a place came in engine 0.6.0; start engine at ">=0.6.0"')
 
     # A template that is only "{app}" is an installed app's name from engine 0.4; an older engine reads it as free text
     # that takes any short request (ozer validate: engine-feature).
@@ -826,8 +839,8 @@ def check(pack, path, strict):
         chips = [f for f in t.get('followups') or [] if isinstance(f, dict)]
         if not (isinstance(t.get('rows'), dict) and t['rows'].get('request')) and not chips:
             r.error(tw, 'ask needs something to say yes to: rows with a request, or a follow-up')
-        if floor is not None and floor < (0, 5, 0):
-            r.error(W, f'tool {t.get("id")}: ask came in engine 0.5.0; start engine at ">=0.5.0"')
+        if floor is not None and floor < (0, 6, 0):
+            r.error(W, f'tool {t.get("id")}: ask came in engine 0.6.0; start engine at ">=0.6.0"')
 
     # phrasings: requests for the learned layer only (format.md §10), from engine 0.6 (ozer validate: engine-feature,
     # phrasings).

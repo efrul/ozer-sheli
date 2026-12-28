@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | גרסה | 0.6.0 |
-| מנוע | `>=0.5.0` (בגלל `summary`) |
+| מנוע | `>=0.6.0` (בגלל `ask`, `phone.vibrate` ו-`notify.show`) |
 | קטגוריה | `device/settings` |
 | הרשאות | `ACCESS_NOTIFICATION_POLICY` (מצב שקט ונא לא להפריע), `WRITE_SETTINGS` (בהירות, סיבוב וזמן כיבוי המסך), `POST_NOTIFICATIONS` (התראה), `VIBRATE` (רטט), `BLUETOOTH_CONNECT` (מכשירי בלוטות׳, מאנדרואיד 12), `PACKAGE_USAGE_STATS` (זמן מסך) |
 

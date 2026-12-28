@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.minyan
 version: 0.1.0
-engine: ">=0.5.0"                         # known: shuls, summary, rows
+engine: ">=0.6.0"                         # known: shuls, summary, rows
 name: { he: "מניינים", en: "Minyanim" }
 description: { he: "התפילות בבתי הכנסת שלכם: מתי המניין הקרוב ואיפה, מתי מנחה בבית כנסת מסוים, הוספת תפילה בשעה קבועה או לפי השקיעה, ותזכורת או אוטומציה לפני מניין. בלי אינטרנט." }
 summary: { he: "מתי המניין הקרוב בבתי הכנסת שלכם, ותזכורת לפניו" }

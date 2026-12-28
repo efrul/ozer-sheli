@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | גרסה | 0.1.0 |
-| מנוע | `>=0.5.0` (בגלל `known: shuls`) |
+| מנוע | `>=0.6.0` (בגלל `known: shuls`, `minyanim.*` ו-`trigger.minyan`) |
 | קטגוריה | `time/calendar` |
 | הרשאות | `ACCESS_FINE_LOCATION`, רק ל"מניין קרוב אליי" |
 
