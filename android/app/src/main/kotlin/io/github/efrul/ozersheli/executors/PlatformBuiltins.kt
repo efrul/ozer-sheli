@@ -120,6 +120,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ContactsNumbers(ContactsDirectory(context)),
         ContactsAddress(ContactsDirectory(context)),
         ContactsWho(ContactsDirectory(context)),
+        ContactsMail(ContactsDirectory(context)),
+        ContactsWhatsApp(ContactsDirectory(context)),
         CalendarEvents(plans, dayNames, canConnect = {
             graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
         }),

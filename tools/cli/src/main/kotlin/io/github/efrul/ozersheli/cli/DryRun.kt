@@ -147,6 +147,22 @@ object DryRun {
             )
         }
 
+        "contacts.mail" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "mail" to "name@example.com",
+                "ambiguous" to false,
+                "text" to "המייל של ${c["name"]}: name@example.com.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
+        "contacts.whatsapp" -> mapOf(
+            "uri" to "content://com.android.contacts/data/1",
+            "type" to "vnd.android.cursor.item/vnd.com.whatsapp.voip.call",
+        )
+
         "contacts.who" -> Values.text(args["number"]).let {
             mapOf("found" to true, "name" to "רונית לב", "number" to it, "text" to "$it הוא המספר של רונית לב (נייד).")
         }

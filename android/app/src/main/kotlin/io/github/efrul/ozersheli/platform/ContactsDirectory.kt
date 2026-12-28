@@ -55,6 +55,12 @@ data class ContactPhone(
 /** An address of a contact as their card has it, in one line, with its [kind] ("בית", "עבודה", or the user's label). */
 data class ContactAddress(val contactId: Long, val name: String, val address: String, val kind: String? = null)
 
+/** A mail address of a contact, with its [kind] ("בית", "עבודה", or the user's label). */
+data class ContactMail(val contactId: Long, val name: String, val mail: String, val kind: String? = null)
+
+/** What an app such as WhatsApp keeps in the contacts to call [number] with it: the row to open, by its [id]. */
+data class ContactAppCall(val id: Long, val number: String)
+
 /** A contact that [ContactsDirectory.find] found, and how well; [remembered] when it was the user's pick for the name. */
 data class ContactMatch(val phone: ContactPhone, val score: Double, val remembered: Boolean = false)
 
@@ -172,9 +178,33 @@ class ContactsDirectory private constructor(
      * one. Someone called just that and with no address is not another one with a longer name. Only a name said right,
      * whole or its first word, unless [near]: a place whose name sounds like a contact's is not their home.
      */
-    suspend fun addresses(query: String, near: Boolean = false): List<ContactAddress> = withContext(Dispatchers.IO) {
+    suspend fun addresses(query: String, near: Boolean = false): List<ContactAddress> =
+        having(query, near, source::addresses, ContactAddress::contactId, ContactAddress::name)
+            .map { it.copy(name = ContactName.said(it.name)) }
+            .distinctBy { it.contactId to it.address }
+
+    /** The mail addresses of the contact that [query] names, as [addresses] finds where they live. */
+    suspend fun mails(query: String): List<ContactMail> =
+        having(query, near = true, source::mails, ContactMail::contactId, ContactMail::name)
+            .map { it.copy(name = ContactName.said(it.name)) }
+            .distinctBy { it.contactId to it.mail.lowercase() }
+
+    /** The row that calls [number] in WhatsApp, with [video] or without; null for a number that is not there. */
+    suspend fun whatsappCall(number: String, video: Boolean): ContactAppCall? = withContext(Dispatchers.IO) {
+        if (!canRead()) return@withContext null
+        val said = ContactPhone(0, "", number, primary = false).international.filter(Char::isDigit)
+        source.appCalls(if (video) WHATSAPP_VIDEO else WHATSAPP_VOICE).firstOrNull { it.number == said }
+    }
+
+    private suspend fun <T> having(
+        query: String,
+        near: Boolean,
+        read: () -> List<T>,
+        id: (T) -> Long,
+        name: (T) -> String,
+    ): List<T> = withContext(Dispatchers.IO) {
         if (!canRead()) return@withContext emptyList()
-        val found = source.addresses()
+        val found = read()
         val key = normalize(query)
         if (key.isEmpty() || found.isEmpty()) return@withContext emptyList()
         val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
@@ -184,12 +214,10 @@ class ContactsDirectory private constructor(
             val score = keys.maxOf { rank(it, name, nicknames[id].orEmpty()) }
             return if (id == picked && score >= FIRST_WORD) FULL_NAME else score
         }
-        val scores = found.associate { it.contactId to score(it.contactId, it.name) }
+        val scores = found.associate { id(it) to score(id(it), name(it)) }
         val best = maxOf(scores.values.max(), source.phones().maxOfOrNull { score(it.contactId, it.name) } ?: 0.0)
         val least = maxOf(best - CLOSE, if (near) IN_NAME else FIRST_WORD)
-        found.filter { scores.getValue(it.contactId) >= least }
-            .map { it.copy(name = ContactName.said(it.name)) }
-            .distinctBy { it.contactId to it.address }
+        found.filter { scores.getValue(id(it)) >= least }
     }
 
     /** Whose number [number] is, however it is written ("050-1234567", "+972501234567"); null for nobody's. */
@@ -215,6 +243,10 @@ class ContactsDirectory private constructor(
             if (best.score >= FULL_NAME) return second.score >= FULL_NAME
             return second.score >= best.score - CLOSE
         }
+
+        /** What WhatsApp calls its rows in the contacts, one for a call and one for a video call. */
+        const val WHATSAPP_VOICE = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call"
+        const val WHATSAPP_VIDEO = "vnd.android.cursor.item/vnd.com.whatsapp.video.call"
 
         /** Scores this close are the same answer to the name. */
         private const val CLOSE = 0.015
@@ -293,6 +325,12 @@ interface ContactSource {
 
     /** Every address of every contact, a contact's home first. */
     fun addresses(): List<ContactAddress> = emptyList()
+
+    /** Every mail address of every contact, a contact's main one first. */
+    fun mails(): List<ContactMail> = emptyList()
+
+    /** The rows of [mimeType] that an app put in the contacts, each with its number in digits ("972501234567"). */
+    fun appCalls(mimeType: String): List<ContactAppCall> = emptyList()
 }
 
 /** The phone's contacts (`ContactsContract`, `READ_CONTACTS`). */
@@ -377,6 +415,54 @@ class ProviderContacts(private val context: Context) : ContactSource {
                 val address = ContactAddress(c.getLong(0), c.getString(1).orEmpty(), lines.joinToString(", "), kind)
                 val home = type == ContactsContract.CommonDataKinds.StructuredPostal.TYPE_HOME
                 if (home) result.add(homes++, address) else result += address
+            }
+        }
+        return result
+    }
+
+    override fun mails(): List<ContactMail> {
+        val result = mutableListOf<ContactMail>()
+        context.contentResolver.query(
+            ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Email.CONTACT_ID,
+                ContactsContract.CommonDataKinds.Email.DISPLAY_NAME_PRIMARY,
+                ContactsContract.CommonDataKinds.Email.ADDRESS,
+                ContactsContract.CommonDataKinds.Email.TYPE,
+                ContactsContract.CommonDataKinds.Email.LABEL,
+            ),
+            null,
+            null,
+            "${ContactsContract.CommonDataKinds.Email.IS_SUPER_PRIMARY} DESC",
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val mail = c.getString(2)?.trim().orEmpty()
+                if ('@' !in mail) continue
+                val kind = when (c.getInt(3)) {
+                    ContactsContract.CommonDataKinds.Email.TYPE_HOME -> PhoneLine.HOME.word
+                    ContactsContract.CommonDataKinds.Email.TYPE_WORK -> PhoneLine.WORK.word
+                    ContactsContract.CommonDataKinds.Email.TYPE_CUSTOM -> c.getString(4)?.trim()
+                    else -> null
+                }?.ifEmpty { null }
+                result += ContactMail(c.getLong(0), c.getString(1).orEmpty(), mail, kind)
+            }
+        }
+        return result
+    }
+
+    override fun appCalls(mimeType: String): List<ContactAppCall> {
+        val result = mutableListOf<ContactAppCall>()
+        context.contentResolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            arrayOf(ContactsContract.Data._ID, ContactsContract.Data.DATA1),
+            "${ContactsContract.Data.MIMETYPE} = ?",
+            arrayOf(mimeType),
+            null,
+        )?.use { c ->
+            // "972501234567@s.whatsapp.net"
+            while (c.moveToNext()) {
+                val number = c.getString(1)?.substringBefore('@')?.filter(Char::isDigit).orEmpty()
+                if (number.isNotEmpty()) result += ContactAppCall(c.getLong(0), number)
             }
         }
         return result

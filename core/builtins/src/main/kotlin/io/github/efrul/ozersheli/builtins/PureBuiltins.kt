@@ -1310,6 +1310,38 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "contacts.mail",
+            "המייל של איש קשר",
+            mapOf("query" to p(ParamType.TEXT, true), "optional" to p(ParamType.BOOLEAN)),
+            r(
+                "count" to ValueType.INTEGER,
+                "name" to ValueType.TEXT,
+                "mail" to ValueType.TEXT,
+                "ambiguous" to ValueType.BOOLEAN,
+                "question" to ValueType.TEXT,
+                "note" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CONTACTS),
+            description = "The mail address on the contact's card, or a row for each contact that the name fits as " +
+                "well. No address is a failure, unless optional.",
+            since = "0.5",
+        ),
+        spec(
+            "contacts.whatsapp",
+            "שורת השיחה של וואטסאפ",
+            mapOf("number" to p(ParamType.PHONE, true), "video" to p(ParamType.BOOLEAN)),
+            r("uri" to ValueType.TEXT, "type" to ValueType.TEXT),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CONTACTS),
+            description =
+            "The row that WhatsApp keeps in the contacts to call the number, for an intent. A number that " +
+                "is not in WhatsApp is a failure.",
+            since = "0.5",
+        ),
+        spec(
             "contacts.find",
             "חיפוש איש קשר",
             mapOf(

@@ -33,7 +33,6 @@ lexicon:
       the_numbers: "(המספרים|מספרי הטלפון|מספרי טלפון|הטלפונים)"
       dont_answer: "אל (תענה|תעני|תענו)"
       a_phone: "(טלפון|טלפון שמצלצל)"
-      the_star: "(כוכבית|הכוכבית)"
       pick_up: "(תענה|תעני|תענו|ענה|עני|ענו|לענות|תקבל|תקבלי|תקבלו|קבל|קבלי|לקבל|תרים|תרימי|תרימו|הרם|הרימי|להרים)"
       then_press: "[ואז|ואחרי זה] (ותקיש|ותקישי|ותקישו|ולהקיש|תקיש|תקישי|תקישו|להקיש|ותלחץ|ותלחצי|ותלחצו|ותלחץ על|ותלחצו על|שלוחה)"
       once_answered: "(אחרי שעונים|כשעונים|אחרי שיענו|כשיענו|אחרי שענו|אחרי המענה)"
@@ -226,46 +225,6 @@ tools:
       - "מה המספר של אמא"
       - "מתי יעל התקשרה אליי"
 
-  # "*6565", as it is said. Written with the star, it is phone.dial_number.
-  - id: phone.dial_star
-    kind: action
-    name: { he: "חיוג למספר כוכבית" }
-    description: { he: "מתקשר למספר מקוצר שמתחיל בכוכבית: מיד כשההגדרה \"חיוג ישיר\" מופעלת, ואחרת בחייגן." }
-    params:
-      code: { type: integer, required: true, ask: { he: "כוכבית ומה?" } }
-    run:
-      builtin: phone.dial
-      args: { number: "*{code}" }
-    confirm: ambiguous
-    say:
-      he: "{result.text}"
-    sentences:
-      he:
-        - "(~call|~dial|חיוג) [ל]<the_star!> {code!}"
-        - "<the_star!> {code!}"
-    examples:
-      - text: "תחייג כוכבית 6565"
-        params: { code: 6565 }
-      - text: "תתקשר לכוכבית 2700"
-        params: { code: 2700 }
-      - text: "חייגי לכוכבית 5100"
-        params: { code: 5100 }
-      - text: "תתקשרו לכוכבית 3456"
-        params: { code: 3456 }
-      - text: "כוכבית 8840"
-        params: { code: 8840 }
-      - text: "חיוג לכוכבית 9090"
-        params: { code: 9090 }
-      - text: "תחייגי כוכבית 5 1 0 0"
-        params: { code: 5100 }
-      - "להתקשר לכוכבית 2700"
-      - "בבקשה תחייג כוכבית 4455"
-      - "אפשר להתקשר לכוכבית 6050"
-    negatives:
-      - "תחייג 1800123456"
-      - "תתקשר לאמא"
-      - "כוכב"
-
   - id: phone.dial_number
     kind: action
     name: { he: "חיוג למספר" }
@@ -301,6 +260,10 @@ tools:
       - "התקשר ל-*2700"
       - text: "תחייג לכוכבית 2700"
         params: { number: "*2700" }
+      - text: "תחייגי כוכבית 5 1 0 0"
+        params: { number: "*5100" }
+      - text: "כוכבית 8840"
+        params: { number: "*8840" }
       - "תחייגו ל 0779998877"
       - text: "תתקשרי ל-0523456789"
         params: { number: "0523456789" }

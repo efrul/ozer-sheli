@@ -1573,7 +1573,10 @@ class DefaultAssistantEngine(
         )
     }
 
-    /** "תכבו אותו" after "תדליקו את הפנס" is "תכבו את הפנס", when a tool of the same pack is sure of it. */
+    /**
+     * "תכבו אותו" after "תדליקו את הפנס" is "תכבו את הפנס", when a tool of the same pack is sure of it. Or one of
+     * another pack that takes who or what was asked about: "תשלחו אותו לרונית" after "מה המספר של אמא".
+     */
     private suspend fun sameThing(
         last: LastRun,
         verb: String,
@@ -1585,9 +1588,14 @@ class DefaultAssistantEngine(
         val whole = "$verb ${last.utterance.substringAfter(' ', "")} $rest".trim()
         val read = recognize(whole, recognition(now)).firstOrNull() ?: return null
         val pack = registry.tool(last.interpretation.toolId)?.pack?.id
+        fun entities(of: Interpretation) = of.params.values.mapNotNull { (it as? SlotValue.Entity)?.query }
+        val about = entities(last.interpretation)
         return whole.takeIf {
             read.score >= config.executeThreshold && read.missing.isEmpty() &&
-                registry.tool(read.toolId)?.pack?.id == pack
+                (
+                    registry.tool(read.toolId)?.pack?.id == pack ||
+                        (about.isNotEmpty() && entities(read).containsAll(about))
+                    )
         }
     }
 
