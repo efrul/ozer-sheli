@@ -32,6 +32,7 @@ lexicon:
       at_shul: "(בבית הכנסת|בבית כנסת)"
       a_minyan: "(מניין|מנין|מניינים|מנינים|זמני תפילה|זמני התפילות|תפילה|שחרית|מנחה|ערבית|מעריב)"
       prayer_times: "(זמני התפילות|זמני תפילות|זמני התפילה|זמני תפילה|שעות התפילה|שעות התפילות|זמני המניינים|שעות המניינים)"
+      wake_clock: "(שעון [מעורר]|השכמה|אלרם|אלארם|מעורר)"
       nedarim: "(נדרים פלוס|נדרים+|נדרים +)"
       near_me: "((קרוב|קרובה|הקרוב|הקרובה|הכי קרוב|הכי קרובה) (אליי|אלי|אלינו|לכאן|לפה|למקום שלי|למיקום שלי|למיקום הנוכחי)|הכי קרוב|הכי קרובה|לידי|לידינו|לידנו|בסביבה|באזור|באזור שלי|בשכונה|פה בסביבה|כאן בסביבה|ליד המקום שלי|במרחק הליכה)"
 
@@ -648,6 +649,74 @@ tools:
       - "תזכיר לי עשר דקות לפני השקיעה להתפלל מנחה"
       - "תזכיר לי מחר בשמונה לקנות חלב"
       - "מתי המניין הקרוב"
+
+  # Rings over the whole screen until it is stopped, as alarm.wake: the clock app has no day for an alarm, and the next
+  # prayer may be only on Shabbat.
+  - id: minyan.wake
+    kind: action
+    name: { he: "השכמה לפני מניין" }
+    description: { he: "מעיר לפני התפילה הקרובה בבתי הכנסת שלכם, כתזכורת שמצלצלת על כל המסך עד שעוצרים אותה. בלי לומר כמה זמן לפני: 45 דקות. לשעה מסוימת: כיוון שעון מעורר." }
+    tags: [wake]
+    params:
+      prayer: { type: enum, list: prayer, required: false }
+      shul: { type: enum, list: shul, required: false }
+      before: { type: duration, required: false }
+    run:
+      steps:
+        - call: minyanim.next
+          as: m
+          args:
+            prayer: "{prayer|default:}"
+            shul: "{shul|default:}"
+            before: "{before|default:2700}"
+        - call: reminders.create
+          args: { text: "{m.prayerName} {m.where} ב-{m.time}", when: "{m.remindAt}", style: full }
+          if: "m.count > 0"
+        # Without one, it is said why.
+        - { call: assistant.say, if: "m.count == 0" }
+    confirm: never
+    say:
+      he: "{m.wakeText}"
+      he.fail: "לא הצלחתי לכוון השכמה לפני המניין."
+    sentences:
+      he:
+        # The next one is tomorrow's in the evening, and today's after midnight, whichever the user calls it.
+        - "~wake [אותי|אותנו] [מחר] [בבוקר] {before} לפני [ה] ({prayer!}|מניין|מנין) [{shul}] [מחר] [בבוקר]"
+        - "~wake [אותי|אותנו] [מחר] [בבוקר] [בזמן] (ל|לפני) [ה] ({prayer!}|מניין|מנין) [{shul}] [מחר] [בבוקר]"
+        - "[~set|~do] [לי|לנו] <wake_clock!> [מחר] [ל] {before} לפני [ה] ({prayer!}|מניין|מנין) [{shul}] [מחר] [בבוקר]"
+        - "[~set|~do] [לי|לנו] <wake_clock!> [מחר] (ל|לפני) [ה] ({prayer!}|מניין|מנין) [{shul}] [מחר] [בבוקר]"
+        - "[אני|אנחנו] [צריך|צריכה|צריכים|צריכות|רוצה|רוצים|רוצות|חייב|חייבת|חייבים] (לקום|שאקום|שנקום) [מחר] [{before} לפני|ל|לפני] [ה] ({prayer!}|מניין|מנין) [{shul}] [מחר] [בבוקר]"
+    examples:
+      - text: "תעיר אותי חצי שעה לפני שחרית באוהל משה"
+        params: { prayer: shacharit, shul: "אוהל משה", before: 1800 }
+      - text: "תעירי אותי מחר חצי שעה לפני שחרית"
+        params: { prayer: shacharit, before: 1800 }
+      - text: "תעירו אותנו לשחרית"
+        params: { prayer: shacharit }
+      - text: "תעיר אותי בזמן לשחרית באוהל משה"
+        params: { prayer: shacharit, shul: "אוהל משה" }
+      - text: "שעון מעורר 40 דקות לפני שחרית באוהל משה"
+        params: { prayer: shacharit, shul: "אוהל משה", before: 2400 }
+      - text: "תכוון שעון לשחרית"
+        params: { prayer: shacharit }
+      - text: "תכווני לי שעון מעורר לפני שחרית במניין המרכזי"
+        params: { prayer: shacharit, shul: "המניין המרכזי" }
+      - text: "השכמה לשחרית מחר"
+        params: { prayer: shacharit }
+      - text: "אני צריך לקום לשחרית"
+        params: { prayer: shacharit }
+      - text: "אני רוצה לקום שעה לפני שחרית"
+        params: { prayer: shacharit, before: 3600 }
+      - text: "תעיר אותי עשרים דקות לפני המניין"
+        params: { before: 1200 }
+      - text: "תעירו אותי רבע שעה לפני מנחה"
+        params: { prayer: mincha, before: 900 }
+    negatives:
+      - "תעיר אותי בשבע"
+      - "תעיר אותי שעה לפני הזריחה"
+      - "תזכיר לי חצי שעה לפני שחרית באוהל משה"
+      - "תעיר אותי"
+      - "תכוון שעון מעורר"
 
   - id: minyan.remind_always
     kind: action

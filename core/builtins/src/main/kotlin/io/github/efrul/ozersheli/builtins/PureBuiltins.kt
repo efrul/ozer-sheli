@@ -2392,6 +2392,7 @@ object BuiltinCatalog {
                     "at" to ValueType.DATETIME,
                     "remindAt" to ValueType.DATETIME,
                     "remindText" to ValueType.TEXT,
+                    "wakeText" to ValueType.TEXT,
                     "items" to ValueType.LIST,
                     "none" to ValueType.TEXT,
                     TEXT to ValueType.TEXT,
@@ -2402,9 +2403,9 @@ object BuiltinCatalog {
                 "The coming prayers of the user's own synagogues, on the first day that has any. prayer: shacharit, " +
                     "mincha or arvit. shul: one of them, by its id or name, or the neighborhood of some. after and " +
                     "until: hours. before: how long before the prayer remindAt is, and remindText says that a " +
-                    "reminder was set for it. last: only the last one of the day. lat and lon: the next one in " +
-                    "each that is near there, nearest first. " +
-                    "With none, count is 0 and text says why.",
+                    "reminder was set for it, and wakeText an alarm. last: only the last one of the day. lat and " +
+                    "lon: the next one in each that is near there, nearest first. With none, count is 0 and text " +
+                    "says why.",
             ),
             spec(
                 "minyanim.times",
