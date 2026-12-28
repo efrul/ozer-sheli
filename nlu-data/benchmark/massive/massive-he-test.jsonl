@@ -1911,7 +1911,7 @@
 {"id": "massive-13310", "text": "כמה זה שתיים ועוד שתיים", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13312", "text": "אלקסה קיבלתי דולרים להחודש כמה אני יכול לבזבז בכל יום החודש", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13318", "text": "אני רוצה לדעת באיזה סופר קרוב יש את המחיר הכי טוב ללחם ללא גלוטן", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13330", "text": "מה הגודל של ראשתן גדול ראש", "tool": "web.search", "tags": []}
+{"id": "massive-13330", "text": "מה הגודל של ראשתן גדול ראש", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13340", "text": "הייתי רוצה לחשב את התשובה הנכונה מתוצאות חיפוש כמו וולפראם אלפא.", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13341", "text": "אני רוצה שזה יזכור את ההעדפות שלי וימליץ לי על דברים בהתבסס עליהן כאשר אני שואל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13342", "text": "אני רוצה שיהיה אפשרי לומר לי סטטיסטיקה על דברים שעשיתי למשל באיזו תדירות אכלתי בחוץ החודש הזה", "tool": null, "tags": ["out-of-scope"]}
@@ -1978,7 +1978,7 @@
 {"id": "massive-13693", "text": "איפה זה המרידיאן הראשי", "tool": "web.search", "tags": []}
 {"id": "massive-13694", "text": "ביוגרפיה של איש", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13705", "text": "מה היא מערכת פליטות אלקטרונית", "tool": "web.search", "tags": []}
-{"id": "massive-13706", "text": "תתאר רוטור", "tool": "web.search", "tags": []}
+{"id": "massive-13706", "text": "תתאר רוטור", "tool": "wiki.ask", "tags": []}
 {"id": "massive-13714", "text": "מה זה מנגו", "tool": "wiki.ask", "tags": []}
 {"id": "massive-13717", "text": "האם באמת אתה יכול לראות את רוסיה מאלסקה", "tool": "web.search", "tags": []}
 {"id": "massive-13722", "text": "תני לי מידע על שערי המרה להיום מדולר אמריקאי לין יפני", "tool": "web.rates", "tags": []}
@@ -2002,7 +2002,7 @@
 {"id": "massive-13823", "text": "מה המרחק לשמש", "tool": "web.search", "tags": []}
 {"id": "massive-13847", "text": "מה שער החילופין לכסף של מקסיקו", "tool": "web.rates", "tags": []}
 {"id": "massive-13853", "text": "איפה בכדור הארץ יש הכי הרבה הרי געש", "tool": "web.search", "tags": []}
-{"id": "massive-13854", "text": "מתי אלביס מת", "tool": "web.search", "tags": []}
+{"id": "massive-13854", "text": "מתי אלביס מת", "tool": "wiki.life", "tags": []}
 {"id": "massive-13855", "text": "מה הם השירים הכי פופולרים של של ליידי גאגא", "tool": "media.now", "tags": []}
 {"id": "massive-13858", "text": "תציג לי את מניית apple עכשיו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13863", "text": "מה ההגדרה של הגיון", "tool": "wiki.ask", "tags": []}
@@ -2027,11 +2027,11 @@
 {"id": "massive-13984", "text": "השלכות למעשים", "tool": "web.search", "tags": []}
 {"id": "massive-13986", "text": "מכונית מובילה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13997", "text": "כמה הבית הממוצע", "tool": "web.search", "tags": []}
-{"id": "massive-14000", "text": "תתארי עצלן", "tool": "web.search", "tags": []}
-{"id": "massive-14001", "text": "תגידי לי את כל מה שאת יודעת על עצלנים", "tool": "web.search", "tags": []}
+{"id": "massive-14000", "text": "תתארי עצלן", "tool": "wiki.ask", "tags": []}
+{"id": "massive-14001", "text": "תגידי לי את כל מה שאת יודעת על עצלנים", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14011", "text": "מתי יום ההולדת של חוה אלברשטיין", "tool": "web.search", "tags": []}
 {"id": "massive-14015", "text": "מה נקודות הציון של קו המשווה", "tool": "web.search", "tags": []}
-{"id": "massive-14023", "text": "תאר גיהנום", "tool": "web.search", "tags": []}
+{"id": "massive-14023", "text": "תאר גיהנום", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14025", "text": "אחד ועוד שתיים שווה", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-14026", "text": "אם עיפרון עולה ארבע דולר וספר עשר דולר כמה אני צריך לשלם אם אני קונה שני עפרונות ושלושה ספרים", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-14029", "text": "מה שער ההמרה של דולר אמריקאי ויורו", "tool": "web.rates", "tags": []}
@@ -2048,7 +2048,7 @@
 {"id": "massive-14096", "text": "איפה הרי הגולן", "tool": "web.search", "tags": []}
 {"id": "massive-14101", "text": "מה דוד לוי מתכנן", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14115", "text": "תן לי פרטים על חול סלעים", "tool": "wiki.ask", "tags": []}
-{"id": "massive-14116", "text": "תאר חול סלעים", "tool": "web.search", "tags": []}
+{"id": "massive-14116", "text": "תאר חול סלעים", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14117", "text": "איפה ממוקמות הפירמידות", "tool": "web.search", "tags": []}
 {"id": "massive-14118", "text": "הצג פרטים גאוגרפים על פירמידות", "tool": "web.search", "tags": []}
 {"id": "massive-14126", "text": "הצג ביוגרפיה של שרית חדד", "tool": "web.search", "tags": []}
@@ -2081,9 +2081,9 @@
 {"id": "massive-14308", "text": "מה השווי של ליאונרדו דיקאפריו", "tool": "web.search", "tags": []}
 {"id": "massive-14315", "text": "הרגע הזה הכי חשוב או הכי פחות חשוב בהיסטוריה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14316", "text": "כמה גדולה אלסקה", "tool": "web.search", "tags": []}
-{"id": "massive-14317", "text": "מה הגודל של ארצות הברית", "tool": "web.search", "tags": []}
+{"id": "massive-14317", "text": "מה הגודל של ארצות הברית", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14323", "text": "מה הצבע של פיטאיה", "tool": "web.search", "tags": []}
-{"id": "massive-14330", "text": "איפה סטיב ג'ובס נולד", "tool": "web.search", "tags": []}
+{"id": "massive-14330", "text": "איפה סטיב ג'ובס נולד", "tool": "wiki.life", "tags": []}
 {"id": "massive-14339", "text": "ספרי לי על כלכלה ותמג בהודו מול סין", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14342", "text": "מה מחיר המניה של שופרסל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14347", "text": "מה זה היפותזה", "tool": "wiki.ask", "tags": []}
@@ -2095,11 +2095,11 @@
 {"id": "massive-14368", "text": "מה יהיה אוכלוסיית העולם בעוד עשרים שנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14370", "text": "תגיד לי מה המקצוע של סלבריטי", "tool": "web.search", "tags": []}
 {"id": "massive-14378", "text": "הגדרה של מהירות", "tool": "wiki.ask", "tags": []}
-{"id": "massive-14382", "text": "מה הגודל של עזריאלי", "tool": "web.search", "tags": []}
+{"id": "massive-14382", "text": "מה הגודל של עזריאלי", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14395", "text": "מה הנקודה הכי עמוקה בעולם", "tool": "web.search", "tags": []}
 {"id": "massive-14406", "text": "תני לי מידע על המנייה של מוטורולה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14412", "text": "תתארי לי את חוקי משחק הפוטבול החדשים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-14414", "text": "תאר כונן קשיח של מחשב", "tool": "web.search", "tags": []}
+{"id": "massive-14414", "text": "תאר כונן קשיח של מחשב", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14417", "text": "איזה אוקיינוס נמצא ביבשת שלנו", "tool": "web.search", "tags": []}
 {"id": "massive-14418", "text": "מה לפיד עושה ביום יום שלו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14419", "text": "האם יש לגל סרט חדש השנה", "tool": "web.search", "tags": []}
@@ -2120,7 +2120,7 @@
 {"id": "massive-14504", "text": "אולי בכמה פגישות מהטמה גנדי השתתף", "tool": "web.search", "tags": []}
 {"id": "massive-14505", "text": "מי ראש הממשלה הנוכחי של ישראל", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14508", "text": "סכמי לי את הספר האחרון בסדרה סיפור על אש וקרח של ג'ורג' אר אר מרטין", "tool": "web.search", "tags": []}
-{"id": "massive-14509", "text": "איפה הבאבא סאלי נולד", "tool": "web.search", "tags": []}
+{"id": "massive-14509", "text": "איפה הבאבא סאלי נולד", "tool": "wiki.life", "tags": []}
 {"id": "massive-14526", "text": "מהו מחיר הדולר", "tool": "web.rates", "tags": []}
 {"id": "massive-14530", "text": "תעדכני אותי כששער ההמרה בין הפאונד האנגלי לדולר האמריקאי יהיה כפי שציפיתי", "tool": "web.rates", "tags": []}
 {"id": "massive-14539", "text": "מצא פרטים גיאוגרפיים על המקום הזה", "tool": "web.search", "tags": []}
@@ -2148,13 +2148,13 @@
 {"id": "massive-14653", "text": "מהי אוכלוסיית ישראל", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14658", "text": "מה שער החליפים של יורו ודולר", "tool": "web.rates", "tags": []}
 {"id": "massive-14661", "text": "מה שנת הלידה של בנימין נתניהו", "tool": "wiki.detail", "tags": []}
-{"id": "massive-14668", "text": "תתארי מוצר xy", "tool": "web.search", "tags": []}
+{"id": "massive-14668", "text": "תתארי מוצר xy", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14673", "text": "ספר לי בבקשה על ממלכת החיות ביער האמזונס", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14683", "text": "מה התחביב של ביבי נתניהו", "tool": "web.search", "tags": []}
-{"id": "massive-14684", "text": "מי ראש ממשלת רוסיה", "tool": "web.search", "tags": []}
+{"id": "massive-14684", "text": "מי ראש ממשלת רוסיה", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14690", "text": "אוקיי גוגל מהו נשיא", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14700", "text": "מה זה בדיוק סתימה לבנה", "tool": "wiki.ask", "tags": []}
-{"id": "massive-14701", "text": "תאר את משחק הקלפים מלחמה", "tool": "web.search", "tags": []}
+{"id": "massive-14701", "text": "תאר את משחק הקלפים מלחמה", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14705", "text": "אוקיי גוגל איפה גל גדות גרה", "tool": "web.search", "tags": []}
 {"id": "massive-14706", "text": "איפה גל גדות גרה", "tool": "web.search", "tags": []}
 {"id": "massive-14742", "text": "מה שער היורו והדולר האמריקאי עכשיו", "tool": "web.rates", "tags": []}
@@ -2179,10 +2179,10 @@
 {"id": "massive-14877", "text": "מה התנאים האקלימים באזור הזה", "tool": "web.search", "tags": []}
 {"id": "massive-14879", "text": "המשמעות של", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14884", "text": "מה המדינה הכי פחות מועדת לטורנדו בכל ארצות הברית", "tool": "web.search", "tags": []}
-{"id": "massive-14889", "text": "בבקשה תאר את הפרויקט הזה למעני", "tool": "web.search", "tags": []}
+{"id": "massive-14889", "text": "בבקשה תאר את הפרויקט הזה למעני", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14891", "text": "באיזה אזור האדם הזה מצטיין", "tool": "web.search", "tags": []}
 {"id": "massive-14904", "text": "המניות עלו או ירדו", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-14912", "text": "מתי הנשיא יצחק שמיר נולד", "tool": "web.search", "tags": []}
+{"id": "massive-14912", "text": "מתי הנשיא יצחק שמיר נולד", "tool": "wiki.life", "tags": []}
 {"id": "massive-14917", "text": "כשהאלבום הבא של עומר אדם יוצא", "tool": "web.search", "tags": []}
 {"id": "massive-14919", "text": "איך המניות של megatel הייתה שבוע שעבר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14925", "text": "האם המחיר של מניית יוחננוף עולה ויורדת", "tool": null, "tags": ["out-of-scope"]}
@@ -2205,7 +2205,7 @@
 {"id": "massive-15056", "text": "בן כמה החבר החדש של יעל בר זוהר", "tool": "wiki.detail", "tags": []}
 {"id": "massive-15062", "text": "מידע על ליסה אן בבקשה", "tool": "web.search", "tags": []}
 {"id": "massive-15075", "text": "סירי איפה האמריקנים הראשונים התיישבו", "tool": "web.search", "tags": []}
-{"id": "massive-15092", "text": "תתארי טלוויזיית סמסונג", "tool": "web.search", "tags": []}
+{"id": "massive-15092", "text": "תתארי טלוויזיית סמסונג", "tool": "wiki.ask", "tags": []}
 {"id": "massive-15094", "text": "חפש את מספר האנשים החיים בתל אביב", "tool": "web.search", "tags": []}
 {"id": "massive-15095", "text": "באיזה אזור ממוקמת אילת", "tool": "web.search", "tags": []}
 {"id": "massive-15109", "text": "סירי בבקשה תבדקי שערי חליפין", "tool": "web.rates", "tags": []}
