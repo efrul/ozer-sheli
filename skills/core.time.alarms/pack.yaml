@@ -26,6 +26,8 @@ lexicon:
       not_shabbat: "(חוץ משבת|מלבד שבת|פרט לשבת|לא בשבת|חוץ מבשבת|בלי שבת)"
       next_day: "(מחר|למחר)"
       shift_it: "(~move|~snooze|~change|תקדים|תקדימי|תקדימו|להקדים|תאחר|תאחרי|תאחרו)"
+      and_more: "(ו|ול|ועוד|וגם|ועוד אחד|ועוד אחת)"
+      a_timer: "(טיימר|טיימרים|שני טיימרים)"
       call_off: "(~cancel|~turn_off|~stop|~delete)"
       all_of: "(כל)"
       one_more: "(עוד)"
@@ -743,6 +745,44 @@ tools:
       - "תכבה את הטיימר"
 
   # The clock app's timer, for whoever chose it. Without a clock app it is the assistant's after all.
+  - id: timer.two
+    kind: action
+    name: { he: "שני טיימרים" }
+    description: { he: "מפעיל שני טיימרים ביחד: 'טיימר ל-3 דקות ועוד טיימר ל-10 דקות'." }
+    params:
+      first: { type: duration, required: true, ask: { he: "לכמה זמן הטיימר הראשון?" } }
+      second: { type: duration, required: true, ask: { he: "ולכמה זמן השני?" } }
+    requires: { builtins: [timers.start] }
+    run:
+      steps:
+        - { call: timers.start, args: { duration: "{first}" } }
+        - { call: timers.start, args: { duration: "{second}" } }
+    confirm: never
+    say:
+      he: "הפעלתי שני טיימרים: {first|human} ו-{second|human}."
+      he.fail: "לא הצלחתי להפעיל את שני הטיימרים."
+    sentences:
+      he:
+        - "[(~set|~start|~put)] [לי|לנו] <a_timer!> [אחד] [ל|של]{first!} <and_more!> <a_timer!> [ל|של]{second!}"
+        - "[(~set|~start|~put)] [לי|לנו] <a_timer!> [אחד] [ל|של]{first!} <and_more!> [ל|של]{second!}"
+    examples:
+      - text: "טיימר ל-3 דקות ועוד טיימר ל-10 דקות"
+        params: { first: 180, second: 600 }
+      - text: "תפעיל שני טיימרים, של 5 דקות ושל 12 דקות"
+        params: { first: 300, second: 720 }
+      - "תפעילי טיימר לרבע שעה ועוד אחד לחצי שעה"
+      - "שים טיימר לשתי דקות וטיימר לשמונה דקות"
+      - "טיימר של 4 דקות וגם טיימר של 9 דקות"
+      - "תשימו שני טיימרים ל-10 דקות ול-20 דקות"
+      - "להפעיל טיימר ל-7 דקות ועוד טיימר ל-15 דקות"
+      - "תכוונו טיימר לשש דקות ועוד אחד לשעה"
+      - "טיימר לחמש דקות ועוד אחד לשלושים דקות"
+      - "תשימי לי טיימר ל-2 דקות וגם טיימר ל-6 דקות"
+    negatives:
+      - "טיימר ל-10 דקות"
+      - "טיימר לשעה ורבע"
+      - "תוסיף 5 דקות לטיימר"
+
   - id: timer.set_phone
     kind: action
     name: { he: "טיימר באפליקציית השעון" }
