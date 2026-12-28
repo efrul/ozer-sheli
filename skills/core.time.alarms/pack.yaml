@@ -29,6 +29,8 @@ lexicon:
       to_sleep: "(אני|אנחנו) (הולך|הולכת|הולכים|הולכות) לישון"
       # "שעון עצר לחמש דקות" counts down, and "שעון עצר" alone is the stopwatch, as "סטופר" is.
       timer_word: "(טיימר|שעון עצר)"
+      own_timer: "(טיימר)"
+      stop_clock: "(שעון עצר|שעון העצר)"
       stopwatch_word: "(סטופר|הסטופר|סטופווטש|stopwatch)"
       have_to: "[אני|אנחנו] (צריך|צריכה|צריכים|צריכות|רוצה|רוצים|רוצות|חייב|חייבת|חייבים)"
       # Must be said (<named!>): the days of "שעון מעורר לשבע בימים ראשון עד חמישי" are no name of the alarm.
@@ -96,10 +98,11 @@ tools:
         - "<alarm_word> [ל|ב]{time}"
         - "<alarm_word> [מחר] [ב]{time}"
         - "~do [לי|לנו] <alarm_word> (ל|ב){time}"
-        - "[<have_to>] (לקום|שאקום|שנקום) [מחר] [ב]{time}"
-        - "~see_to (שאקום|שנקום|להעיר אותי) [מחר] [ב]{time}"
+        - "[<have_to>] <get_up> [מחר] [ב]{time}"
+        - "~see_to (<get_up>|להעיר אותי) [מחר] [ב]{time}"
         - "[ל|ב]{time} <alarm_word> [מחר]"
     examples:
+      - "להתעורר בשבע ועשרים"
       - "תכוון שעון מעורר"
       - text: "אני הולך לישון, תעיר אותי בשתיים בצהריים"
         params: { time: "14:00" }
@@ -200,8 +203,8 @@ tools:
         - "[~set|~do] [לי|לנו] <alarm_word> [קבוע] [ל|ב]{time} {days} [עם] <named!> {label}"
         - "~wake [אותי|אותנו] {days} [ב]{time}"
         - "~wake [אותי|אותנו] [ב]{time} {days}"
-        - "[~see_to|<have_to>] <get_up> {days} [ב]{time}"
-        - "[~see_to|<have_to>] <get_up> [ב]{time} {days}"
+        - "[~see_to|<have_to>] <get_up> {days!} [ב]{time}"
+        - "[~see_to|<have_to>] <get_up> [ב]{time} {days!}"
         - "{days} [ב]{time} (<alarm_word>|<get_up>|~wake [אותי|אותנו])"
         - "[~set|~do] [לי|לנו] <alarm_word> [קבוע] {days}"
         - "~wake [אותי|אותנו] {days}"
@@ -673,14 +676,14 @@ tools:
       request: { he: "{item.stop}" }
     sentences:
       he:
-        - "(~cancel|~turn_off|~stop|~delete) [את] <timer_word> [שמצלצל|שלי|שרץ]"
-        - "(~cancel|~turn_off|~stop|~delete) [את] <timer_word> (של|ל|עבור|בשם){label}"
-        - "(~cancel|~turn_off|~stop|~delete) [את] <timer_word> (של|ל){duration}"
+        - "(~cancel|~turn_off|~stop|~delete) [את] <own_timer> [שמצלצל|שלי|שרץ]"
+        - "(~cancel|~turn_off|~stop|~delete) [את] <own_timer> (של|ל|עבור|בשם){label}"
+        - "(~cancel|~turn_off|~stop|~delete) [את] <own_timer> (של|ל){duration}"
         - "(~cancel|~turn_off|~stop|~delete) [את] {which}"
-        - "(די|מספיק) [עם] <timer_word>"
-        - "~mute [את] <timer_word>"
-        - "(סטופ|stop) <timer_word>"
-        - "<timer_word> (מצלצל|צלצל|מזמזם) [~turn_off|~stop] [אותו]"
+        - "(די|מספיק) [עם] <own_timer>"
+        - "~mute [את] <own_timer>"
+        - "(סטופ|stop) <own_timer>"
+        - "<own_timer> (מצלצל|צלצל|מזמזם) [~turn_off|~stop] [אותו]"
     examples:
       - "תכבה את הטיימר"
       - "תעצרי את הטיימר"
@@ -689,7 +692,6 @@ tools:
       - "כבה את הטיימר"
       - "תכבו את הטיימר שמצלצל"
       - "די עם הטיימר"
-      - "תעצור את שעון העצר"
       - "להפסיק את הטיימר"
       - "בבקשה תכבה את הטיימר"
       - text: "תבטלו את הטיימר של הפסטה"
@@ -1068,6 +1070,42 @@ tools:
       - "תפעיל סטופר"
       - "כמה זמן עבר בסטופר"
       - "תכבה את השעון המעורר"
+
+  - id: stopwatch.or_timer
+    kind: action
+    name: { he: "עצירת שעון עצר" }
+    description: { he: "'שעון עצר' הוא הסטופר, ועם זמן הוא טיימר: עוצר את הסטופר כשהוא רץ, ואחרת את הטיימר." }
+    params: {}
+    run:
+      steps:
+        - { call: stopwatch.status, as: w }
+        - { call: stopwatch.stop, if: "w.running" }
+        - { call: timer.dismiss, if: "!w.running" }
+    confirm: never
+    say:
+      he: "{result.text|default:עצרתי את שעון העצר.}"
+      he.fail: "לא הצלחתי לעצור את שעון העצר."
+    sentences:
+      he:
+        - "(~stop|~turn_off|~cancel|~pause|~finish|~delete) [את] <stop_clock!> [שלי|שרץ]"
+        - "(די|מספיק|סטופ|stop) [עם|ל] <stop_clock!>"
+        - "<stop_clock!> (~stop|עצור|סטופ|stop)"
+    examples:
+      - "תעצור את שעון העצר"
+      - "תעצרי את שעון העצר"
+      - "לכבות את שעון העצר"
+      - "תבטלו את שעון העצר"
+      - "סטופ לשעון העצר"
+      - "מספיק עם שעון העצר"
+      - "תפסיקי את שעון העצר שלי"
+      - "עצור את שעון העצר"
+      - "תעצרו שעון עצר"
+      - "שעון העצר, סטופ"
+    negatives:
+      - "תעצור את הסטופר"
+      - "תעצור את הטיימר"
+      - "שעון עצר"
+      - "שעון עצר לחמש דקות"
 
   - id: stopwatch.status
     kind: query
