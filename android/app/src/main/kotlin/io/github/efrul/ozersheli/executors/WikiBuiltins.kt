@@ -186,16 +186,26 @@ class WikiAnswer(wiki: WikiSource, talk: WikiTalk, private val random: Random = 
  * `wiki.fact { query, what, event? }`: one thing that the article of a name says ([Fact], by its id: `born_where`, `capital`) →
  * as `wiki.answer`, and `question` ("מקום הלידה של הרצל": what to search when there is no file). `text` is "מקום הלידה של
  * בנימין זאב הרצל, מתוך ויקיפדיה. פשט, האימפריה האוסטרית.", and "המשך" reads the article itself. [Event] is what
- * the query is of, when it was said before its name: `operation` of "קדש".
+ * the query is of, when it was said before its name: `operation` of "קדש". With `what: day` the query says the day itself,
+ * "יארצייט של הרמב״ם" ([Fact.ofDay]), and there is a `text` only when the file has it.
  */
 class WikiFact(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
     override val id = "wiki.fact"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val name = Args.string(args, "query")?.removeSuffix(" היום") ?: return BuiltinResult.fail("missing query")
+        if (Args.string(args, "what") == DAY) {
+            // The calendar did not have it. When the file does not either, there is nothing to add.
+            val (fact, whose) = Fact.ofDay(name) ?: return NOT_THERE
+            return answer(fact, whose, context).takeIf { it.data["found"] == true } ?: NOT_THERE
+        }
         val query = Args.string(args, "event")?.let(Event::of)?.of(name) ?: name
         val what = Args.string(args, "what") ?: return BuiltinResult.fail("missing what")
         val fact = Fact.of(what) ?: return BuiltinResult.fail("unknown fact: $what")
+        return answer(fact, query, context)
+    }
+
+    private suspend fun answer(fact: Fact, query: String, context: BuiltinContext): BuiltinResult {
         val answer = look(
             query,
             context,
@@ -206,6 +216,11 @@ class WikiFact(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
     }
 
     private fun Fact.question(name: String) = "$label של $name"
+
+    private companion object {
+        const val DAY = "day"
+        val NOT_THERE = BuiltinResult(data = mapOf("found" to false, "more" to false))
+    }
 
     private fun say(fact: Fact, article: Article, source: Source, context: BuiltinContext): BuiltinResult {
         val reading = Reading.of(article)
