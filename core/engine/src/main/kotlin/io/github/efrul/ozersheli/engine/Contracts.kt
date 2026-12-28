@@ -276,7 +276,17 @@ sealed interface Response {
 
     data class DidYouMean(val options: List<Suggestion>) : Response
     data class NotUnderstood(val say: String) : Response
-    data class Failed(val say: String, val reason: String? = null) : Response
+
+    /**
+     * It did not work, for [reason]. Of several things [done] says those that were done before the one that failed; it is
+     * the start of [say] too. With [undoable] they can be taken back, as before trying it all again.
+     */
+    data class Failed(
+        val say: String,
+        val reason: String? = null,
+        val done: String? = null,
+        val undoable: Boolean = false,
+    ) : Response
 }
 
 interface AssistantEngine {
