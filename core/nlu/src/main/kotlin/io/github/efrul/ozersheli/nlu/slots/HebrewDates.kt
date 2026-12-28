@@ -77,6 +77,7 @@ object HebrewDates {
     /** "לפני שלושה ימים". What comes before a day or a holiday ("לפני שבת") is not a date. */
     private val agoWord = SlotWords.key("לפני")
     private val yearWord = SlotWords.keys("שנת", "בשנת")
+    private val fromTodayWords = SlotWords.keys("מהיום", "מעכשיו")
     private val ofMonth = SlotWords.keys("לחודש", "בחודש", "החודש")
     private val leading = SlotWords.keys("ב", "ל", "עד", "מ", "של", "ה", "על", "בתאריך", "תאריך")
     private val weekendPhrases: List<List<String>> = listOf(
@@ -133,6 +134,7 @@ object HebrewDates {
         }
         // "בעוד שלושה ימים", "בעוד שבוע"; "בעוד שבועיים ביום חמישי".
         if (k in inWords) return relative(words, p + 1, today) ?: weeksThenWeekday(words, p + 1, today)
+        fromToday(words, p, today)?.let { return it }
         if (k == agoWord) return relative(words, p + 1, today, ago = true)
         // A day of the month said as an ordinal: "בראשון לחודש", "העשירי בינואר". Before the weekday, which shares the
         // words ראשון…שישי: followed by "לחודש" or a month, "ראשון" is the 1st and not Sunday.
@@ -319,6 +321,15 @@ object HebrewDates {
     /** [day] in the Sunday-based week [weeks] weeks after this one: "חמישי בעוד שבוע" is "חמישי בשבוע הבא". */
     private fun inWeeks(day: DayOfWeek, weeks: Int, today: LocalDate): DateMatch =
         DateMatch(today.plusDays((7L * weeks - today.dayOfWeek.sunday0() + day.sunday0())))
+
+    /** "שלושה ימים מהיום", "שנה מעכשיו". */
+    private fun fromToday(words: List<String>, p: Int, today: LocalDate): DateMatch? = if (words.size > p + 1 &&
+        SlotWords.key(words.last()) in fromTodayWords
+    ) {
+        relative(words.dropLast(1), p, today)
+    } else {
+        null
+    }
 
     /** "שלושה ימים", "שבוע", "יומיים", "חודש", "שנתיים" after "בעוד", or, with [ago], after "לפני". */
     private fun relative(words: List<String>, p: Int, today: LocalDate, ago: Boolean = false): DateMatch? {
