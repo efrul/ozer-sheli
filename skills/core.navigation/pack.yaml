@@ -135,12 +135,12 @@ tools:
         - "{destination}"
         - "ל{destination}"
     examples:
+      - text: "נווט לקניון עזריאלי"
+        params: { destination: "קניון עזריאלי" }
       - text: "בואו ניסע לאילת"
         params: { destination: "אילת" }
       - text: "תנווטו לחיפה דרך וויז"
         params: { destination: "חיפה" }
-      - text: "נווט לקניון עזריאלי"
-        params: { destination: "קניון עזריאלי" }
       - text: "לחיפה"
         params: { destination: "חיפה" }
       - text: "לרחוב הדקל 5 בחולון"
