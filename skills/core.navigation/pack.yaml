@@ -14,6 +14,8 @@ permissions: [android.permission.ACCESS_FINE_LOCATION]
 lexicon:
   he:
     rules:
+      the_nav: "(הניווט|ניווט|ההנחיות|המסלול|ההנחיות לדרך|הנחיות הנסיעה)"
+      to_nav: "(לנווט|להנחות)"
       a_taxi: "(מונית|מוניות|טקסי|גט טקסי|גט מונית)"
       order_it: "(תזמין|תזמיני|תזמינו|הזמן|הזמיני|להזמין|תשיג|תשיגי|תשיגו|להשיג|תקרא|תקראי|תקראו|קרא|קראי|קרה|תביא|תביאי|תביאו|~find|~search)"
       now_word: "(עכשיו|דחוף|מהר|מיד)"
@@ -819,6 +821,65 @@ tools:
     confirm: never
     say:
       he: "פתחתי את {destination} ב-OsmAnd. כדי לנווט, בוחרים את המקום ולוחצים על ניווט."
+
+  # No app lets another one stop its navigation.
+  - id: navigate.stop
+    kind: action
+    name: { he: "עצירת הניווט" }
+    description: { he: "פותח את Waze, או את Google Maps, לעצור שם את הניווט: אפליקציה אחרת לא יכולה לעצור אותו." }
+    params: {}
+    requires:
+      apps: [com.waze]
+    run:
+      intent:
+        action: android.intent.action.MAIN
+        categories: [android.intent.category.LAUNCHER]
+        package: com.waze
+        flags: [NEW_TASK]
+    fallback: [navigate.stop_maps]
+    confirm: never
+    say:
+      he: "פתחתי את Waze. עצירת הניווט בלחיצה שם."
+      he.fail: "לא מצאתי אפליקציית ניווט."
+    sentences:
+      he:
+        - "(~stop|~finish|~cancel|~close|~turn_off) [לי|לנו] [את] <the_nav!> [ב<waze>]"
+        - "(תפסיק|תפסיקי|תפסיקו|להפסיק|~stop) <to_nav!> [אותי|אותנו]"
+        - "(סיימתי|סיימנו|הגעתי|הגענו) (לנווט|את הניווט|את הנסיעה)"
+    examples:
+      - "תעצור את הניווט"
+      - "תפסיקי לנווט"
+      - "תבטלו את הניווט"
+      - "לעצור את הניווט"
+      - "תסגור את הניווט"
+      - "תפסיק את הניווט"
+      - "תכבה את הניווט"
+      - "תעצרו את ההנחיות"
+      - "תבטל את המסלול"
+      - "תפסיקו לנווט אותנו"
+    negatives:
+      - "תנווט הביתה"
+      - "תפסיק להקליט את המסלול"
+      - "תעצור את הטיימר"
+      - "תעצור את המוזיקה"
+
+  - id: navigate.stop_maps
+    kind: action
+    name: { he: "עצירת הניווט ב-Google Maps" }
+    description: { he: "פנימי: פותח את Google Maps. navigate.stop קורא לו כש-Waze לא מותקן." }
+    params: {}
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.MAIN
+        categories: [android.intent.category.LAUNCHER]
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את Google Maps. עצירת הניווט בלחיצה שם."
+      he.fail: "לא מצאתי אפליקציית ניווט."
 
   # No app takes an address here: where to is said in it.
   - id: taxi.open
