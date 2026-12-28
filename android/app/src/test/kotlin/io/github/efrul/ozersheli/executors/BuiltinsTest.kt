@@ -55,6 +55,7 @@ class BuiltinsTest {
     private class FakeAlarms : ReminderAlarms {
         val scheduled = mutableListOf<Reminder>()
         val cancelled = mutableListOf<Long>()
+        val closed = mutableListOf<Long>()
 
         override fun schedule(reminder: Reminder) {
             scheduled += reminder
@@ -62,6 +63,10 @@ class BuiltinsTest {
 
         override fun cancel(id: Long) {
             cancelled += id
+        }
+
+        override fun close(id: Long) {
+            closed += id
         }
     }
 
@@ -477,13 +482,15 @@ class BuiltinsTest {
     @Test
     fun `the reminder of an automation comes instead of its last one, which was not marked done`() = runTest {
         val reminders = RemindersRepository(db.reminders(), clock)
-        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+        val alarms = FakeAlarms()
+        val create = RemindersCreate(reminders, alarms) { zone }
         val old = clock.instant().minusSeconds(3600)
-        reminders.create("לשתות מים", old, ReminderRepeat.NONE)
+        val last = reminders.create("לשתות מים", old, ReminderRepeat.NONE)
         reminders.create("לקנות חלב", old, ReminderRepeat.NONE)
         val water = mapOf("text" to "לשתות מים", "when" to now.toString())
         withContext(Unattended("כל שעה")) { create.invoke(water, BuiltinContext(now)) }
         assertEquals(listOf("לקנות חלב", "לשתות מים"), reminders.pending.first().map { it.text }.sorted())
+        assertEquals("its notification goes with it", listOf(last.id), alarms.closed)
         // By hand, both stay.
         create.invoke(water + ("when" to "20:00"), BuiltinContext(now))
         assertEquals(3, reminders.pending.first().size)

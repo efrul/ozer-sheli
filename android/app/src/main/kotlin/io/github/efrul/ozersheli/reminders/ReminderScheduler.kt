@@ -64,6 +64,9 @@ class ReminderScheduler(private val context: Context, private val clock: Clock, 
         alarms.cancel(pendingIntent(id))
     }
 
+    /** Closes the alert of reminder [id], which rang. */
+    fun close(id: Long) = Notifications.cancelReminder(context, id)
+
     /**
      * Arms every open reminder again: each time the process starts, and after boot, an app update or a clock change.
      * One whose time passed and that never rang rings now; one that rang for that time does not ring again.
