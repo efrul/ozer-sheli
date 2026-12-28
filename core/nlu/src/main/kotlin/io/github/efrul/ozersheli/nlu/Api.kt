@@ -509,6 +509,8 @@ enum class Repeat { ONCE, ALWAYS }
  * only read that way: that "תדליק את הפנס בשבע" waits for an hour, or that a "ו" starts another request.
  *
  * [said]: the words of each of [steps], when they are known.
+ *
+ * [putBack]: when the trigger is over, what the steps changed goes back to what it was ("ותחזיר כשאני יוצא").
  */
 data class CompoundInterpretation(
     val kind: CompoundKind,
@@ -519,6 +521,7 @@ data class CompoundInterpretation(
     val score: Double,
     val marked: Boolean = false,
     val said: List<String> = emptyList(),
+    val putBack: Boolean = false,
 )
 
 data class NluConfig(

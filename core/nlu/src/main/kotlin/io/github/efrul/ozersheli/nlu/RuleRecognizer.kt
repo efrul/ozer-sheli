@@ -247,9 +247,12 @@ class RuleRecognizer @JvmOverloads constructor(
         if (text.isBlank()) return null
         // The compound must beat the best request the text is on its own; a trigger or a condition alone is not one.
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
-        val single = if (kinds.isEmpty()) emptyList() else recognize(text, context.copy(kinds = kinds))
-        compound.recognize(text, context, single.firstOrNull())?.let { return it }
-        val reading = single.firstOrNull()?.takeIf { it.score >= config.suggestThreshold } ?: return null
+        fun best(said: String) =
+            if (kinds.isEmpty()) null else recognize(said, context.copy(kinds = kinds)).firstOrNull()
+        compound.withPutBack(text, context, ::best)?.let { return it }
+        val single = best(text)
+        compound.recognize(text, context, single)?.let { return it }
+        val reading = single?.takeIf { it.score >= config.suggestThreshold } ?: return null
         val people = people(reading, context) ?: return null
         return SeveralPeople.each(text, reading, people) {
             recognizeSpan(it, context.copy(kinds = kinds)).firstOrNull()

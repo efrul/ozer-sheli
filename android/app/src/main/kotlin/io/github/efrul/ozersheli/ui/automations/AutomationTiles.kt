@@ -190,6 +190,20 @@ object AutomationTiles {
             R.string.pick_group_time,
             Own(PartTile(TileLabel(R.string.pick_zman), OzerIcons.Candle, Opens.Zman), "trigger.zmanim"),
             happens(R.string.pick_every, OzerIcons.Timer, Happening.EVERY),
+            Own(
+                PartTile(
+                    TileLabel(R.string.pick_alarm),
+                    OzerIcons.Alarm,
+                    Opens.Options(
+                        listOf(
+                            option(R.string.pick_alarm_rings, call(ALARM), OzerIcons.Alarm),
+                            option(R.string.pick_alarm_before, call(ALARM, "before" to 600), OzerIcons.Alarm, 10),
+                            option(R.string.pick_alarm_before, call(ALARM, "before" to 1800), OzerIcons.Alarm, 30),
+                        ),
+                    ),
+                ),
+                ALARM,
+            ),
             happens(R.string.pick_minyan, OzerIcons.Synagogue, Happening.MINYAN),
         ),
         OwnGroup(
@@ -448,6 +462,7 @@ object AutomationTiles {
     private const val MODE = "trigger.mode"
     private const val MUSIC = "trigger.music"
     private const val INSTALLS = "trigger.installs"
+    private const val ALARM = "trigger.alarm"
     private const val DATE = "condition.date"
     private const val SCREEN = "trigger.screen.state"
 
