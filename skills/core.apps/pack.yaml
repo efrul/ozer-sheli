@@ -80,10 +80,12 @@ tools:
         - "~enter [לי|לנו] את {app}"
         - "open {app}"
     examples:
-      - "תיכנסי לאפליקציה של פייסבוק"
-      - "open spotify"
       - text: "תפתח את וייז"
         params: { app: "וייז" }
+      - text: "תיכנסי לאפליקציה של פייסבוק"
+        params: { app: "פייסבוק" }
+      - text: "open spotify"
+        params: { app: "spotify" }
       - text: "תפעיל את וייז"
         params: { app: "וייז" }
       - text: "תפתחי וואטסאפ"
