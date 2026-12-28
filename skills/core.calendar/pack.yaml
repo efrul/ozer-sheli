@@ -37,6 +37,13 @@ lexicon:
       # An event of every week, by its first two words: "פגישה שבועית עם המנהלת".
       weekly_name: "(פגישה שבועית|פגישה קבועה|ישיבה שבועית|ישיבה קבועה|שיחה שבועית|שיחה קבועה|אסיפה שבועית|אסיפה קבועה|ארוחה שבועית|ארוחה קבועה|סדנה שבועית|סדנה קבועה|\
         מפגש שבועי|מפגש קבוע|שיעור שבועי|שיעור קבוע|אימון שבועי|אימון קבוע|ביקור שבועי|ביקור קבוע|חוג שבועי|חוג קבוע)"
+      # Must be said (!): what deletes or changes something is never read into a request that has no such verb.
+      take_off: "(~delete|~cancel|~remove)"
+      shift_it: "(~move|~snooze|~change)"
+      lasting: "(למשך|לאורך)"
+      # Must be said too: "לשבע בבוקר" is one hour, and not seven to eight.
+      up_to: "(עד)"
+      between: "(בין)"
       # Said of an event that somebody else moved or called off.
       moved: "(נדחה|נדחתה|נדחית|הוקדם|הוקדמה|עבר|עברה|עובר|עוברת|זז|זזה)"
       called_off: "(התבטל|התבטלה|בוטל|בוטלה|מבוטל|מבוטלת)"
@@ -613,11 +620,11 @@ tools:
         request: { he: "לפתוח את היומן {result.date|day}" }
     sentences:
       he:
-        - "<write_it!> [לי|לנו] [<to_cal>] {title} [{date}] מ{from!} עד {until!}"
-        - "<write_it!> [לי|לנו] [<to_cal>] [{date}] מ{from!} עד {until!} {title}"
-        - "<write_it!> [לי|לנו] {title} [{date}] מ{from!} עד {until!} <to_cal>"
-        - "<write_it!> [לי|לנו] [<to_cal>] {title} [{date}] בין {from!} ל{until!}"
-        - "<write_it!> [לי|לנו] [<to_cal>] {title} {when!} (למשך|לאורך) {length!}"
+        - "<write_it!> [לי|לנו] [<to_cal>] {title} [{date}] מ{from!} <up_to!> {until!}"
+        - "<write_it!> [לי|לנו] [<to_cal>] [{date}] מ{from!} <up_to!> {until!} {title}"
+        - "<write_it!> [לי|לנו] {title} [{date}] מ{from!} <up_to!> {until!} <to_cal>"
+        - "<write_it!> [לי|לנו] [<to_cal>] {title} [{date}] <between!> {from!} ל{until!}"
+        - "<write_it!> [לי|לנו] [<to_cal>] {title} {when!} <lasting!> {length!}"
     examples:
       - text: "תוסיפו ליומן ישיבה מחר מעשר עד אחת עשרה"
         now: "2026-12-16T14:00"
@@ -644,6 +651,7 @@ tools:
       - "קבע ישיבה מחר מ-14:00 עד 15:00"
       - "תוסיף ליומן ביקור אצל סבתא בשבת מארבע עד שש"
     negatives:
+      - "תקבע לי ישיבה לתשע בבוקר"
       - "תוסיפו ליומן פגישה עם יעל מחר בעשר"
       - "תקבע לי פגישה עם רונית מחר בעשר"
       - "מחר מעשר עד שתיים תשתיק את הטלפון"
@@ -681,10 +689,10 @@ tools:
         request: { he: "לפתוח את היומן {result.date|day}" }
     sentences:
       he:
-        - "{title:event_name!} [{date}] מ{from!} עד {until!}"
-        - "{title:event_name!} [{date}] בין {from!} ל{until!}"
-        - "{date} מ{from!} עד {until!} {title:event_name!}"
-        - "{title:event_name!} {when!} (למשך|לאורך) {length!}"
+        - "{title:event_name!} [{date}] מ{from!} <up_to!> {until!}"
+        - "{title:event_name!} [{date}] <between!> {from!} ל{until!}"
+        - "{date} מ{from!} <up_to!> {until!} {title:event_name!}"
+        - "{title:event_name!} {when!} <lasting!> {length!}"
     examples:
       - text: "פגישה מחר מעשר עד אחת עשרה"
         now: "2026-12-16T14:00"
@@ -961,12 +969,12 @@ tools:
       he.fail: "לא מצאתי ביומן של העוזר אירוע אחד כזה. אירוע שחוזר מוחקים בלוח השנה, ואירוע של יומן הטלפון באפליקציה שלו."
     sentences:
       he:
-        - "(~delete|~cancel|~remove) [לי|לנו] [את] {what:event_name!} [מ<cal_word>]"
-        - "(~delete|~cancel|~remove) [לי|לנו] [את] {what:event_name!} [של] {day!} [ב{at}] [מ<cal_word>]"
-        - "(~delete|~cancel|~remove) [לי|לנו] [את] {what:event_name!} [של] ב{at!} [מ<cal_word>]"
-        - "(~delete|~cancel|~remove) [לי|לנו] [את] <event_word!> [של] {day!} [ב{at}] [מ<cal_word>]"
-        - "(~delete|~cancel|~remove) [לי|לנו] מ<cal_word!> [את] {what} [{day}]"
-        - "(~delete|~cancel|~remove) [לי|לנו] [את] {what} מ<cal_word!>"
+        - "<take_off!> [לי|לנו] [את] {what:event_name!} [מ<cal_word>]"
+        - "<take_off!> [לי|לנו] [את] {what:event_name!} [של] {day!} [ב{at}] [מ<cal_word>]"
+        - "<take_off!> [לי|לנו] [את] {what:event_name!} [של] ב{at!} [מ<cal_word>]"
+        - "<take_off!> [לי|לנו] [את] <event_word!> [של] {day!} [ב{at}] [מ<cal_word>]"
+        - "<take_off!> [לי|לנו] מ<cal_word!> [את] {what} [{day}]"
+        - "<take_off!> [לי|לנו] [את] {what} מ<cal_word!>"
         - "{what:event_name!} <called_off!>"
         - "{what:event_name!} [של] {day!} [ב{at}] <called_off!>"
     examples:
@@ -1024,12 +1032,12 @@ tools:
       he.fail: "לא מצאתי ביומן של העוזר אירוע אחד כזה, או שהזמן החדש כבר עבר. אירוע שחוזר, או של יומן הטלפון, מעבירים שם."
     sentences:
       he:
-        - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} (ל|אל ){date!} [ב{time}]"
-        - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} ל{time!}"
-        - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} [של] מ{day!} (ל|אל ){date!} [ב{time}]"
-        - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} של {day!} ל({date!}|{time!})"
-        - "(~move|~snooze|~change) [לי|לנו] [את] <event_word!> של {day!} ל({date!}|{time!})"
-        - "(~move|~snooze) [לי|לנו] [את] {what:event_name!} ב{by!}"
+        - "<shift_it!> [לי|לנו] [את] {what:event_name!} (ל|אל ){date!} [ב{time}]"
+        - "<shift_it!> [לי|לנו] [את] {what:event_name!} ל{time!}"
+        - "<shift_it!> [לי|לנו] [את] {what:event_name!} [של] מ{day!} (ל|אל ){date!} [ב{time}]"
+        - "<shift_it!> [לי|לנו] [את] {what:event_name!} של {day!} ל({date!}|{time!})"
+        - "<shift_it!> [לי|לנו] [את] <event_word!> של {day!} ל({date!}|{time!})"
+        - "<shift_it!> [לי|לנו] [את] {what:event_name!} ב{by!}"
         - "{what:event_name!} <moved!> (ל|אל ){date!} [ב{time}]"
         - "{what:event_name!} <moved!> ל{time!}"
         - "{what:event_name!} <moved!> ב{by!}"

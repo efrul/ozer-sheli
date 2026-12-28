@@ -21,7 +21,10 @@ lexicon:
       # "שאול מעורר", "ישן מעורר" and the like are how speech recognition hears "שעון מעורר".
       alarm_word: "(שעון [מעורר]|השכמה|אזעקה|אלרם|אלארם|מעורר|המעורר|שאול מעורר|ישן מעורר|שון מעורר|דיון מעורר|עיתון מעורר|שעות מעורר|שעון מעובר|שעון מעודד|שעון מאוחר|שעון מיותר|alarm)"
       # Getting up, for the alarm of some days of the week: "אנחנו צריכות לקום כל בוקר בשש".
+      # Must be said (!): what deletes or changes something is never read into a request that has no such verb.
+      call_off: "(~cancel|~turn_off|~stop|~delete)"
       all_of: "(כל)"
+      one_more: "(עוד)"
       # Must be said (<and_at!>): "בשבע בבוקר" is one alarm.
       and_at: "(וגם|גם|ו|ול|וב)"
       only_once: "(רק הפעם|רק פעם אחת|הפעם|לפעם אחת|חד פעמי|רק מחר|רק למחר)"
@@ -378,8 +381,8 @@ tools:
     fallback: [alarm.dismiss_own]
     sentences:
       he:
-        - "(~cancel|~turn_off|~stop|~delete) [לי|לנו] [את] <all_of!> (השעונים|שעוני) [המעוררים|מעוררים|שלי|שיש לי|של מחר]"
-        - "(~cancel|~turn_off|~stop|~delete) [לי|לנו] [את] <all_of!> (ההשכמות|האזעקות|האלרמים)"
+        - "<call_off!> [לי|לנו] [את] <all_of!> (השעונים|שעוני) [המעוררים|מעוררים|שלי|שיש לי|של מחר]"
+        - "<call_off!> [לי|לנו] [את] <all_of!> (ההשכמות|האזעקות|האלרמים)"
     examples:
       - "תבטל את כל השעונים"
       - "תמחקי את כל השעונים המעוררים"
@@ -691,8 +694,11 @@ tools:
       he.fail: "לא הצלחתי להוסיף זמן לטיימר."
     sentences:
       he:
-        - "(~add|~put) [לי|לנו] [עוד] {by!} [ל|ב|על ]<timer_word!> [(של|ל|בשם){label}]"
-        - "(~add|~put) [לי|לנו] [ל|ב]<timer_word!> [עוד] {by!}"
+        - "~add [לי|לנו] [עוד] {by!} [ל|ב|על ]<timer_word!> [(של|ל|בשם){label}]"
+        - "~add [לי|לנו] [ל|ב]<timer_word!> [עוד] {by!}"
+        # "שימי טיימר 45" is a new one.
+        - "~put [לי|לנו] <one_more!> {by!} [ל|ב|על ]<timer_word!> [(של|ל|בשם){label}]"
+        - "~put [לי|לנו] [ל|ב]<timer_word!> <one_more!> {by!}"
         - "[עוד] {by!} (לטיימר|בטיימר|על הטיימר)"
         - "(תאריך|תאריכי|תאריכו|להאריך) [לי|לנו] [את] <timer_word!> [ב|בעוד ]{by}"
         - "~add [לי|לנו] [עוד] זמן [ל|ב]<timer_word!>"
@@ -714,6 +720,7 @@ tools:
       - "הוסף 3 דקות לטיימר"
       - "תשימי עוד חמש דקות על הטיימר"
     negatives:
+      - "תשימי טיימר 45 דקות"
       - "תשימו טיימר לחמש דקות"
       - "טיימר חמש דקות"
       - "כמה זמן נשאר לטיימר"
