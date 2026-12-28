@@ -140,8 +140,6 @@ internal class CompoundRecognizer(
     /** Keys of the words between the verb of a request and what it is about ("תזכיר לי", "תעיר אותי"). */
     private val forMe: Set<String> = FOR_ME.map(HebrewNormalizer::key).toSet()
 
-    private val twoHours = TwoHours(config, ::isCommand, forMe, recognizeSpan)
-
     /** Keys of the object pronouns a later part refers back with ("אותו", "אותה", "אותם", "אותן"). */
     private val pronouns: Set<String> = PRONOUNS.map(HebrewNormalizer::key).toSet()
 
@@ -201,7 +199,6 @@ internal class CompoundRecognizer(
         val normalized = HebrewNormalizer.normalize(text)
         val tokens = Tokenizer.tokenize(normalized)
         if (tokens.size < 2 || tokens.size > MAX_TOKENS) return null
-        twoHours.recognize(text, context, single)?.let { return it }
         val inOrder = inOrder(normalized, tokens, context, single)
         // "תזכיר לי | כשנכנסת שבת | לכבות את הדוד" in its order is a reminder of nothing, and then another action.
         val clear = inOrder != null && inOrder.steps.all(isWhole) &&
