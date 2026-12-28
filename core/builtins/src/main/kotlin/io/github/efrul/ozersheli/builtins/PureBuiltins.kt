@@ -51,6 +51,10 @@ object PureBuiltins {
         HebcalNext(hebrewDates),
         ZmanimGet(place),
         HebcalOmer(place),
+        HebcalPrayer(place),
+        HebcalMonth(hebrewDates),
+        DateSince(),
+        MonthLength(),
         Gematria(),
         TriggerTimeAt(),
         TriggerZmanim(place),
@@ -166,7 +170,8 @@ object BuiltinCatalog {
             "convert.unit",
             "המרת יחידות",
             mapOf(
-                "value" to p(ParamType.NUMBER, true),
+                "value" to p(ParamType.NUMBER),
+                "signed" to p(ParamType.TEXT),
                 "from" to p(ParamType.TEXT, true),
                 "to" to p(ParamType.TEXT),
             ),
@@ -349,6 +354,58 @@ object BuiltinCatalog {
             pure = true,
             since = "0.3",
             description = "From sunset at the place, the count of the coming night. Fails outside the Omer.",
+        ),
+        spec(
+            "hebcal.prayer",
+            "מה אומרים בתפילה",
+            mapOf("part" to p(ParamType.TEXT, true), "date" to p(ParamType.DATE)),
+            r("said" to ValueType.BOOLEAN, TEXT to ValueType.TEXT, "date" to ValueType.DATE),
+            ToolKind.QUERY,
+            pure = true,
+            since = "0.5",
+            description =
+            "Whether tachanun, hallel or yaale (Yaaleh Veyavo) is said on a day, or what rain is said in " +
+                "the Amidah and until when. said is null where communities differ, and text says so.",
+        ),
+        spec(
+            "hebcal.month",
+            "המולד, ברכת הלבנה והשנה",
+            mapOf("what" to p(ParamType.TEXT, true)),
+            r(TEXT to ValueType.TEXT, "date" to ValueType.DATE),
+            ToolKind.QUERY,
+            pure = true,
+            since = "0.5",
+            description =
+            "The next molad, levana (the times to bless the moon), mevarchim (the next Shabbat that blesses " +
+                "a month) or tekufa; whether the year is a leap year (leap), and the next shmita.",
+        ),
+        spec(
+            "date.since",
+            "כמה זמן עבר מאז",
+            mapOf("date" to p(ParamType.DATE), "year" to p(ParamType.INTEGER)),
+            r(
+                "date" to ValueType.DATE,
+                "days" to ValueType.INTEGER,
+                "years" to ValueType.INTEGER,
+                "age" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            pure = true,
+            since = "0.5",
+            description =
+            "How long ago a day was, and the age of who was born then. By a year alone the age is one of " +
+                "two. A date with no year is the last one that was. Fails for a day that is not past.",
+        ),
+        spec(
+            "date.month_days",
+            "כמה ימים בחודש",
+            mapOf("month" to p(ParamType.INTEGER, true), "year" to p(ParamType.INTEGER)),
+            r("days" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            pure = true,
+            since = "0.5",
+            description = "How many days a month (1 to 12) has, this year or the next time it comes.",
         ),
         spec(
             "calc.gematria",
@@ -1225,6 +1282,7 @@ object BuiltinCatalog {
                 "until" to p(ParamType.TIME),
                 "length" to p(ParamType.DURATION),
                 "last" to p(ParamType.DATE),
+                "before" to p(ParamType.DURATION),
             ),
             r(
                 "id" to ValueType.TEXT,

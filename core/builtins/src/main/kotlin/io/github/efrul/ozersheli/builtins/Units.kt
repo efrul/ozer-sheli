@@ -5,9 +5,9 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 
 /**
- * `convert.unit { value, from, to }` → `value`, `text`. Length, weight, volume (with the Israeli kitchen cup of 240
+ * `convert.unit { value | signed, from, to }` → `value`, `text`. Length, weight, volume (with the Israeli kitchen cup of 240
  * ml, tablespoon 15 ml and teaspoon 5 ml), temperature and time. Units are given by Hebrew name (singular or plural,
- * with or without ה), by symbol (`ק"מ`, `km`, `°F`) or by id (`km`).
+ * with or without ה), by symbol (`ק"מ`, `km`, `°F`) or by id (`km`). `signed` is a number below zero ("מינוס 40").
  *
  * The measures of the Sages (`amah`, `tefach`, `kezayit`, `reviit`…) have a size by each [SizeOpinion]: to or from one of today's
  * units `text` says each with its name ("48 סנטימטרים לפי ר׳ חיים נאה, …"), `opinions` lists them and `value` is the first.
@@ -17,7 +17,9 @@ class ConvertUnit(private val numbers: (String) -> Double? = { null }) : Builtin
     override val id: String = "convert.unit"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
-        val value = Args.requireNumber(args, "value", numbers)
+        // "מינוס 40" is an expression, as the calculator reads it.
+        val value = Args.text(args, "signed")?.ifBlank { null }?.let { Calculator(numbers).evaluate(it) }
+            ?: Args.requireNumber(args, "value", numbers)
         val from = Args.requireText(args, "from").let {
             Units.find(it)
                 ?: throw ArgumentException("unknown unit '$it'")
