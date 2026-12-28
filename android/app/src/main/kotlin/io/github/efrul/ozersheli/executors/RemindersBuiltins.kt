@@ -31,6 +31,9 @@ interface ReminderAlarms {
 
     /** Closes the alert of a reminder that rang. */
     fun close(id: Long) = Unit
+
+    /** The reminder whose alert came last, of those that are still on the phone, and when it came. */
+    fun shown(): Pair<Long, Instant>? = null
 }
 
 class SchedulerAlarms(private val scheduler: ReminderScheduler) : ReminderAlarms {
@@ -39,6 +42,8 @@ class SchedulerAlarms(private val scheduler: ReminderScheduler) : ReminderAlarms
     override fun cancel(id: Long) = scheduler.cancel(id)
 
     override fun close(id: Long) = scheduler.close(id)
+
+    override fun shown(): Pair<Long, Instant>? = scheduler.shown()
 }
 
 private fun Reminder.toData(zone: ZoneId): Map<String, Any?> {
@@ -410,7 +415,12 @@ class RemindersMove(
 
     private suspend fun find(args: Map<String, Any?>, now: LocalDateTime): Reminder? {
         if (Args.string(args, "which") != RANG) return reminders.findPending(args, zone())
-        return reminders.pendingNow().lastOrNull { !it.at(zone()).isAfter(now) }
+        val due = reminders.pendingNow().lastOrNull { !it.at(zone()).isAfter(now) }
+        // A repeating reminder went on to its next time as soon as it rang: only its alert tells that it came.
+        val (id, came) = alarms.shown() ?: return due
+        val shown = reminders.get(id)?.takeIf { !it.done } ?: return due
+        // One that came after it has no alert when it was swiped away.
+        return if (due != null && due.triggerAt > came.toEpochMilli()) due else shown
     }
 
     private fun newTime(args: Map<String, Any?>, was: LocalDateTime, now: LocalDateTime): LocalDateTime? {

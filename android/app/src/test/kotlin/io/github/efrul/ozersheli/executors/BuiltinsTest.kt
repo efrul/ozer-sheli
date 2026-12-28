@@ -56,6 +56,7 @@ class BuiltinsTest {
         val scheduled = mutableListOf<Reminder>()
         val cancelled = mutableListOf<Long>()
         val closed = mutableListOf<Long>()
+        var shown: Pair<Long, Instant>? = null
 
         override fun schedule(reminder: Reminder) {
             scheduled += reminder
@@ -68,6 +69,8 @@ class BuiltinsTest {
         override fun close(id: Long) {
             closed += id
         }
+
+        override fun shown() = shown
     }
 
     private fun trash(notes: NotesRepository) =
@@ -814,6 +817,27 @@ class BuiltinsTest {
             listOf("2026-12-17T07:00", "2026-12-18T08:00"),
             reminders.pending.first().map { local(it.triggerAt) },
         )
+    }
+
+    @Test
+    fun `again is about the repeating reminder that rang now, and not about an older one`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val milk = reminders.create("לקנות חלב", Instant.parse("2026-12-10T09:00:00Z"))
+        // It rang now, and went on to its next time.
+        val pill = reminders.create("לקחת כדור", Instant.parse("2026-12-17T10:00:00Z"), ReminderRepeat.DAILY)
+        val alarms = FakeAlarms().apply { shown = pill.id to Instant.parse("2026-12-16T10:00:00Z") }
+        val move = RemindersMove(reminders, alarms) { zone }
+        val again = mapOf("which" to "rang", "in" to 600L)
+        val result = move.invoke(again, context)
+        assertEquals("לקחת כדור", result.data["text"])
+        assertEquals("12:10", result.data["time"])
+        assertEquals("its own time stays", pill, reminders.get(pill.id))
+        assertEquals(milk, reminders.get(milk.id))
+        result.undo!!.invoke()
+
+        // One that rang after it, whose alert was swiped away.
+        alarms.shown = pill.id to Instant.parse("2026-12-09T10:00:00Z")
+        assertEquals("לקנות חלב", move.invoke(again, context).data["text"])
     }
 
     @Test
