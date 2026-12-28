@@ -17,6 +17,9 @@ data class Headline(val value: String, val label: String? = null) {
         private const val VALUE_MAX = 60
         private val FIGURE = Regex("""\d{1,2}:\d{2}|\d+(?:[.,]\d+)?%""")
         private val EQUALS = Regex("""(.+?) = (.+)""")
+
+        /** "15% מ-240 זה 36": the percentage is of the question, and the sum is the answer. */
+        private val PERCENT_OF = Regex("""(\d+(?:[.,]\d+)?% מ-\S+) זה (\S+)""")
         private val COLON = Regex("""(.+?): (.+)""")
 
         /** "כיוונתי שעון מעורר ל-07:00", "הפעלתי טיימר ל-10 דקות". */
@@ -40,6 +43,7 @@ data class Headline(val value: String, val label: String? = null) {
 
         private fun ofAnswer(text: String): Headline {
             EQUALS.matchEntire(text)?.let { return Headline(it.groupValues[2], it.groupValues[1]) }
+            PERCENT_OF.matchEntire(text)?.let { return Headline(it.groupValues[2], it.groupValues[1]) }
             val figure = FIGURE.findAll(text).singleOrNull()
             if (figure != null && text.length <= LABEL_MAX) {
                 val before = text.substring(0, figure.range.first).replace(JOINT, "")

@@ -170,6 +170,30 @@ class RepositoriesTest {
     }
 
     @Test
+    fun lists_whatIsTakenBackAfterItsListWasDeletedStaysOut() = runTest {
+        val repo = ListsRepository(db, clock)
+        val old = repo.createList("ישן")
+        val shopping = repo.createList("קניות")
+        val (milk, bread) = repo.addItems(old.id, listOf("חלב", "לחם"))
+        repo.removeItems(listOf(bread))
+        repo.moveItems(listOf(milk), shopping.id)
+        repo.deleteList(old.id)
+        repo.putBack(listOf(milk))
+        repo.restoreItems(listOf(bread))
+        assertEquals(listOf("חלב"), repo.get(shopping.id)!!.items.map { it.text })
+    }
+
+    @Test
+    fun lists_aNameThatWasTypedIsTheNameOfTheList() = runTest {
+        val repo = ListsRepository(db, clock)
+        val shopping = repo.createList("קניות")
+        assertEquals(shopping.id, repo.named("קניות").id)
+        assertNotEquals("not the one that it starts like", shopping.id, repo.named("קניות לשבת").id)
+        assertEquals("הורים", repo.named("הורים").name)
+        assertEquals(3, repo.allLists().size)
+    }
+
+    @Test
     fun lists_openItemsByListInOrder() = runTest {
         // The items line of the list cards (the design review, D18): open items only, in each list's order.
         val repo = ListsRepository(db, clock)
@@ -463,6 +487,22 @@ class RepositoriesTest {
     }
 
     @Test
+    fun automations_whatLaterStepsChangedIsKeptBesideTheFirst() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        repo.add("{}", "אוטומציה", id = "a1")
+        val end = """{"watch":"headphones","state":"disconnected"}"""
+        suspend fun keep(step: String, builtin: String, args: String) =
+            repo.keepRestores("a1", end, listOf(Triple(step, builtin, args)))
+        assertTrue(keep("s1", "ringer.set", """{"mode":"normal"}"""))
+        // The steps after a wait, and then the first one again before the end came.
+        assertTrue(keep("s3", "torch.set", """{"state":"off"}"""))
+        assertFalse(keep("s1", "ringer.set", """{"mode":"silent"}"""))
+        assertEquals(listOf("s1", "s3"), repo.restores("a1").map { it.stepId })
+        assertEquals("""{"mode":"normal"}""", repo.restores("a1").first().previous)
+        assertEquals(1, repo.restoreEnds().size)
+    }
+
+    @Test
     fun automations_oldRunsArePruned() = runTest {
         val repo = AutomationsRepository(db, clock)
         repo.add("{}", "אוטומציה", id = "a1")
@@ -657,6 +697,17 @@ class RepositoriesTest {
         assertEquals(listOf("green", "green", null), listOf(one, two, three).map { notes.get(it.id)!!.color })
         notes.putBack(before)
         assertEquals(before, notes.get(ids))
+    }
+
+    @Test
+    fun notes_whatWasWrittenSinceStaysWhenAChangeIsTakenBack() = runTest {
+        val before = NotesRepository(db.notes(), clock).create("ישן", "")
+        val notes = NotesRepository(db.notes(), Clock.offset(clock, Duration.ofSeconds(5)))
+        notes.setColor(listOf(before.id), "green")
+        notes.archive(listOf(before.id))
+        val written = notes.write(before.id, "חדש", "שורה", "green", pinned = false)!!
+        notes.putBack(listOf(before))
+        assertEquals(written.copy(color = null, archivedAt = null), notes.get(before.id))
     }
 
     @Test

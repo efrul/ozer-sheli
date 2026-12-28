@@ -25,7 +25,10 @@ import org.robolectric.annotation.GraphicsMode
 class LauncherIconTest {
     @Test
     fun `each picture is seen, and inside the safe zone`() {
-        val pictures = mapOf("app" to R.drawable.ic_launcher_foreground) +
+        val pictures = mapOf(
+            "app" to R.drawable.ic_launcher_foreground,
+            "app in one colour" to R.drawable.ic_launcher_monochrome,
+        ) +
             ShortcutIcon.entries.associate { it.id to it.picture }
         for ((name, picture) in pictures) {
             val (across, down) = drawnIn(picture)

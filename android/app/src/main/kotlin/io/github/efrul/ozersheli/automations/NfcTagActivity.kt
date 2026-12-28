@@ -2,10 +2,13 @@ package io.github.efrul.ozersheli.automations
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.nfc.NfcAdapter
+import android.nfc.Tag
 import android.os.Bundle
 import android.widget.Toast
+import androidx.core.content.IntentCompat
 import androidx.core.content.edit
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.R
@@ -84,7 +87,7 @@ class NfcTags(
 class NfcTagActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val id = intent?.getByteArrayExtra(NfcAdapter.EXTRA_ID)
+        val id = tagId(intent)
         val graph = (application as? OzerApp)?.graph
         if (id != null && graph != null) {
             val app = applicationContext
@@ -104,5 +107,16 @@ class NfcTagActivity : Activity() {
     companion object {
         /** Lets tags open this only while an automation waits for one. */
         fun enable(context: Context, on: Boolean) = ReceiverSwitch.set(context, NfcTagActivity::class.java, on)
+
+        /**
+         * The id of the tag that the system tells of in [intent], or null. Other apps can open this activity too, since
+         * the NFC service is one; that service always sends the tag itself, and an id alone is somebody else's.
+         */
+        internal fun tagId(intent: Intent?): ByteArray? {
+            if (intent == null || intent.action !in ACTIONS) return null
+            return IntentCompat.getParcelableExtra(intent, NfcAdapter.EXTRA_TAG, Tag::class.java)?.id
+        }
+
+        private val ACTIONS = setOf(NfcAdapter.ACTION_TECH_DISCOVERED, NfcAdapter.ACTION_TAG_DISCOVERED)
     }
 }

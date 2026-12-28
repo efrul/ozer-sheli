@@ -1,10 +1,12 @@
 package io.github.efrul.ozersheli.executors
 
 import android.Manifest
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.ContactsContract
 import android.telecom.TelecomManager
 import androidx.core.content.ContextCompat
 import io.github.efrul.ozersheli.engine.Builtin
@@ -117,7 +119,9 @@ class PhoneDial(
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val raw = Args.field(args, "number", "phone")?.toString() ?: Args.string(args, "number")
             ?: return BuiltinResult.fail("missing number")
-        val number = raw.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+        // A contact's number may go on after a pause of the dialer, with an extension: "03-5551234,,12".
+        val keys = raw.filter { it.isDigit() || it in "+*#,;" }
+        val number = keys.substringBefore(',').substringBefore(';')
         if (number.isEmpty()) return BuiltinResult.fail("bad number")
         val direct = CallMode.direct(args, directCalls)
         if (direct && !CallMode.allowed(this.context)) {
@@ -126,7 +130,7 @@ class PhoneDial(
         val action = CallMode.action(direct)
         // "פתחתי חיוג לנועם לוי.": the answer when the tool calls a contact by name (since 0.5).
         val pressed = Args.string(args, "digits")?.takeIf { it.isNotBlank() }?.let {
-            digits(it) ?: return BuiltinResult.fail("bad digits")
+            digits(it) ?: return BuiltinResult.fail(BAD_DIGITS)
         }
         val speaker = Args.bool(args, "speaker") == true
         val whom = Args.string(args, "name") ?: CallLines.number(number)
@@ -134,7 +138,7 @@ class PhoneDial(
             pressed?.let { " אחרי שיענו יוקש $it." }.orEmpty()
         val result = mapOf("number" to number, "direct" to direct, "action" to action, "text" to text)
         if (context.dryRun) return BuiltinResult(data = result)
-        val target = if (pressed == null) number else "$number$PAUSE$pressed"
+        val target = if (pressed == null) keys else "$keys$PAUSE$pressed"
         val intent = Intent(if (direct) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.fromParts("tel", target, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (speaker) intent.putExtra(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true)
@@ -146,13 +150,32 @@ class PhoneDial(
         }
     }
 
-    /** The keys to press in [said], written as digits or said as a number. */
-    private fun digits(said: String): String? = said.filter { it.isDigit() || it == '*' || it == '#' }
-        .ifEmpty { HebrewNumbers.parse(said)?.takeIf { it >= 0 && it % 1 == 0.0 }?.toLong()?.toString() }
+    /**
+     * The keys to press in [said], written as digits or said: as one number ("עשרים ושתיים") or key after key ("אחת
+     * שתיים שלוש", "שלוש ואז ארבע", "5 סולמית"). Null when a word of it is no key.
+     */
+    private fun digits(said: String): String? {
+        if (said.none(Char::isDigit)) whole(said)?.let { return it }
+        val keys = said.split(' ', ',', '.', '-').filter { it.isNotBlank() && it != "ואז" }.map { word ->
+            when {
+                word.all { it.isDigit() || it == '*' || it == '#' } -> word
+                word.removePrefix("ו") == "כוכבית" -> "*"
+                word.removePrefix("ו") == "סולמית" -> "#"
+                else -> whole(word) ?: return null
+            }
+        }
+        return keys.joinToString("").ifEmpty { null }
+    }
 
-    private companion object {
+    private fun whole(said: String): String? =
+        HebrewNumbers.parse(said)?.takeIf { it >= 0 && it % 1 == 0.0 }?.toLong()?.toString()
+
+    companion object {
+        /** Why a call was not made: what to press was not digits ([io.github.efrul.ozersheli.assist.Failures]). */
+        const val BAD_DIGITS = "bad digits"
+
         /** Two pauses of the dialer, about two seconds each, that start when the call is answered. */
-        const val PAUSE = ",,"
+        private const val PAUSE = ",,"
     }
 }
 
@@ -176,13 +199,18 @@ internal object CallMode {
  *
  * Since 0.5 (U7, docs/design/screens.md §18): `ambiguous` when several contacts fit the name as well
  * ([ContactsDirectory.ambiguous]), with `text` ("לאיזה נועם? נועם לוי, נועם כהן או נועם ומיכל?") and `items`, a row
- * for each (`name`, `kind`, `phone`, `detail` "נייד · 050-123-4567", `request` "להתקשר לנועם לוי"). When the next
+ * for each (`name`, `kind`, `phone`, `dial`, the number as a row's own request says it, `detail` "נייד · 050-123-4567",
+ * `request` "להתקשר לנועם לוי"). When the next
  * search, within [PICK_WINDOW_MINUTES], is one of them by its full name, it is remembered as that name's contact.
  * And `line` (`mobile`, `home` or `work`): that number of theirs ("תתקשרו לאמא בבית"). When the contact has none, `text`
  * says so and `items` are the numbers that there are, as when it is not clear who.
  * And `card`, the contact in one line ("יעל כהן: נייד 052-111-2222."), when it is clear who.
+ *
+ * It finds who to call with the phone locked too. So while the phone is [closed], the numbers that there are instead
+ * are not said, only their kinds, as `contacts.number` waits for the phone to be unlocked.
  */
-class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
+class ContactsFind(private val contacts: ContactsDirectory, private val closed: suspend () -> Boolean = { false }) :
+    Builtin {
     override val id = "contacts.find"
     override val permissions: Set<String> = setOf(Manifest.permission.READ_CONTACTS)
 
@@ -197,7 +225,7 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
         val matches = contacts.find(query, Args.int(args, "limit")?.coerceIn(1, 20) ?: 5, line)
         if (matches.isEmpty() && line != null) {
             val others = contacts.numbers(query, all = false)
-            if (others.isNotEmpty()) return withoutLine(line, others)
+            if (others.isNotEmpty()) return withoutLine(line, others, hidden = closed())
         }
         val best = matches.firstOrNull()?.phone
         if (best == null && Args.bool(args, "require") == true) return BuiltinResult.fail("no contact matches $query")
@@ -211,6 +239,8 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                 "name" to best?.name,
                 "phone" to best?.number,
                 "phoneDigits" to best?.digits,
+                "uri" to best?.let { ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, it.contactId) }
+                    ?.toString(),
                 "intl" to best?.international,
                 "count" to matches.size,
                 "matches" to matches.map { mapOf("name" to it.phone.name, "phone" to it.phone.number) },
@@ -221,9 +251,10 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                 "items" to shown.map { match ->
                     val phone = match.phone
                     val number = CallLines.number(phone.number)
+                    val dial = CallLines.dialed(phone.number)
                     // Two contacts by the same full name are told apart by their numbers.
                     val target = when {
-                        (sameNames[phone.name] ?: 0) > 1 -> number
+                        (sameNames[phone.name] ?: 0) > 1 -> dial
                         line != null -> "${phone.name} ב${line.word}"
                         else -> phone.name
                     }
@@ -231,6 +262,7 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                         "name" to phone.name,
                         "kind" to phone.kind,
                         "phone" to number,
+                        "dial" to dial,
                         "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),
                         "request" to "להתקשר ${hebrewPrefix("ל", target)}",
                     )
@@ -239,13 +271,17 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
         )
     }
 
-    /** "לא מצאתי לנועם לוי מספר בבית. יש נייד 050-123-4567.", with a row for each of [others], the numbers that there are. */
-    private fun withoutLine(line: PhoneLine, others: List<ContactPhone>): BuiltinResult {
+    /**
+     * "לא מצאתי לנועם לוי מספר בבית. יש נייד 050-123-4567.", with a row for each of [others], the numbers there are.
+     * With [hidden] only which there are, "יש נייד.", and no rows: a number is not said over the lock screen.
+     */
+    private fun withoutLine(line: PhoneLine, others: List<ContactPhone>, hidden: Boolean): BuiltinResult {
         val people = others.map { it.name }.distinct()
         val whom = people.singleOrNull()?.let { " ${hebrewPrefix("ל", it)}" }.orEmpty()
         val there = others.take(3).joinToString(", ") { phone ->
-            listOfNotNull(phone.name.takeIf { people.size > 1 }, phone.kind, CallLines.number(phone.number))
-                .joinToString(" ")
+            val number = CallLines.number(phone.number).takeIf { !hidden }
+            listOfNotNull(phone.name.takeIf { people.size > 1 }, phone.kind, number).joinToString(" ")
+                .ifEmpty { "מספר אחר" }
         }
         return BuiltinResult(
             data = mapOf(
@@ -254,15 +290,21 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                 "count" to others.size,
                 "ambiguous" to true,
                 "text" to "לא מצאתי$whom מספר ב${line.word}. יש $there.",
-                "items" to others.map { phone ->
-                    val number = CallLines.number(phone.number)
-                    mapOf(
-                        "name" to phone.name,
-                        "kind" to phone.kind,
-                        "phone" to number,
-                        "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),
-                        "request" to "להתקשר ${hebrewPrefix("ל", number)}",
-                    )
+                "items" to if (hidden) {
+                    emptyList()
+                } else {
+                    others.map { phone ->
+                        val number = CallLines.number(phone.number)
+                        val dial = CallLines.dialed(phone.number)
+                        mapOf(
+                            "name" to phone.name,
+                            "kind" to phone.kind,
+                            "phone" to number,
+                            "dial" to dial,
+                            "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),
+                            "request" to "להתקשר ${hebrewPrefix("ל", dial)}",
+                        )
+                    }
                 },
             ),
         )
@@ -337,6 +379,80 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
 }
 
 /**
+ * `contacts.address { query }` → `count`, `name`, `address` (when there is one), `items` and `text`: where the contact
+ * that `query` names lives ("הכתובת של דני לוי: הרצל 10, חולון."), as their card says. With several addresses, `items`
+ * has a row for each (`name`, `detail`, `request`, the way there). No address is a failure.
+ */
+class ContactsAddress(private val contacts: ContactsDirectory) : Builtin {
+    override val id = "contacts.address"
+    override val permissions: Set<String> = setOf(Manifest.permission.READ_CONTACTS)
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val query = Args.string(args, "query") ?: return BuiltinResult.fail("missing query")
+        if (!contacts.canRead()) return BuiltinResult.fail("permission READ_CONTACTS")
+        val found = contacts.addresses(query, near = true)
+        val first = found.firstOrNull() ?: return BuiltinResult.fail("no address for $query")
+        val only = first.takeIf { found.size == 1 }
+        return BuiltinResult(
+            data = mapOf(
+                "count" to found.size,
+                "name" to first.name,
+                "address" to only?.address,
+                "items" to if (only != null) {
+                    emptyList()
+                } else {
+                    found.map {
+                        mapOf(
+                            "name" to it.address,
+                            "detail" to listOfNotNull(it.name, it.kind).joinToString(" · "),
+                            "request" to "לנווט ${hebrewPrefix("ל", it.address)}",
+                        )
+                    }
+                },
+                "text" to found.groupBy { it.contactId }.values.joinToString("\n") { of ->
+                    val name = of.first().name
+                    if (of.size == 1) {
+                        "הכתובת של $name: ${of.first().address}."
+                    } else {
+                        "הכתובות של $name: " +
+                            of.joinToString("; ") { listOfNotNull(it.kind, it.address).joinToString(" ") } +
+                            "."
+                    }
+                },
+            ),
+        )
+    }
+}
+
+/**
+ * `contacts.who { number }` → `found`, `name`, `number` (in groups) and `text`: whose number it is in the contacts
+ * ("050-123-4567 הוא המספר של דני לוי (נייד)."), or that it is not there.
+ */
+class ContactsWho(private val contacts: ContactsDirectory) : Builtin {
+    override val id = "contacts.who"
+    override val permissions: Set<String> = setOf(Manifest.permission.READ_CONTACTS)
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val number = Args.string(args, "number") ?: return BuiltinResult.fail("missing number")
+        if (!contacts.canRead()) return BuiltinResult.fail("permission READ_CONTACTS")
+        val whose = contacts.whose(number)
+        val shown = CallLines.number(number)
+        return BuiltinResult(
+            data = mapOf(
+                "found" to (whose != null),
+                "name" to whose?.name,
+                "number" to shown,
+                "text" to if (whose == null) {
+                    "$shown לא שמור באנשי הקשר."
+                } else {
+                    "$shown הוא המספר של ${whose.name}${whose.kind?.let { " ($it)" }.orEmpty()}."
+                },
+            ),
+        )
+    }
+}
+
+/**
  * `contacts.numbers { query, all? }` → `count`, `name`, `items` and `text`: every number of the contact that `query` names
  * ("המספר של אמא: 050-123-4567.", or "המספרים של נועם לוי: נייד …, בית …."), and of each when several fit it as well.
  * With `all`, of everyone with that name in theirs. `items` (`name`, `detail`, `request`), a row for each number, only
@@ -370,7 +486,7 @@ class ContactsNumbers(private val contacts: ContactsDirectory) : Builtin {
                 "name" to first.name,
                 "items" to rows.map { phone ->
                     val number = CallLines.number(phone.number)
-                    val whom = if (byName.getValue(phone.name) > 1) number else phone.name
+                    val whom = if (byName.getValue(phone.name) > 1) CallLines.dialed(phone.number) else phone.name
                     mapOf(
                         "name" to phone.name,
                         "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),

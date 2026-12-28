@@ -174,7 +174,7 @@ fun IfPanel(
  * "מה לעשות?": a request in words, which [onWords] adds when it is understood as one step, and tiles for what is done
  * most, and for what the phone's apps and settings open ([picks]). With [start] it opens on words that were not
  * understood, to be put another way, and with [current] on the step that is being changed, when it was written by hand.
- * [ready] is what the app itself does, for the page of a personal action, which alone can open a screen or listen.
+ * [trigger] is what starts the automation: a message can be read aloud. [ready] is what the app itself does, for the page of a personal action, which alone can open a screen or listen.
  */
 @Composable
 fun DoPanel(
@@ -188,14 +188,15 @@ fun DoPanel(
     ready: List<Action> = emptyList(),
     onReady: (Action) -> Unit = {},
     asks: Boolean = false,
+    trigger: PlanCall? = null,
 ) {
     var words by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
     var unclear by remember { mutableStateOf(startUnclear) }
     val scope = rememberCoroutineScope()
     PartPanel(
         title = stringResource(R.string.pick_do),
-        tiles = remember(ready.isEmpty()) {
-            if (ready.isEmpty()) AutomationTiles.actions else AutomationTiles.actionsWithReady
+        tiles = remember(ready.isEmpty(), trigger) {
+            if (ready.isEmpty()) AutomationTiles.actions(trigger) else AutomationTiles.actionsWithReady
         },
         current = current,
         preview = { null },
@@ -402,6 +403,7 @@ private fun PartPanel(
             actions = PlaceActions(
                 locate = places.actions.locate,
                 onSave = { new ->
+                    adding = null
                     scope.launch { onPick(AutomationTiles.place(tool, (places.add?.invoke(new) ?: new).id)) }
                 },
                 onMap = places.actions.onMap,
@@ -564,12 +566,19 @@ private fun ColumnScope.ClockForm(
 private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
     var from by remember { mutableStateOf(given.time("from") ?: LocalTime.of(17, 0)) }
     var to by remember { mutableStateOf(given.time("to") ?: LocalTime.of(22, 0)) }
-    // The hour being changed: true from the start on, false only the end.
-    var asking by remember { mutableStateOf<Boolean?>(null) }
     val call = PlanCall(
         "condition.time.between",
         mapOf("from" to JsonPrimitive(HebrewDates.time(from)), "to" to JsonPrimitive(HebrewDates.time(to))),
     )
+    FromTo(from, to, onFrom = { from = it }, onTo = { to = it })
+    Said(call, preview, once = false, onMade)
+}
+
+/** Two hours, the start and the end, which a tap changes. */
+@Composable
+internal fun FromTo(from: LocalTime, to: LocalTime, onFrom: (LocalTime) -> Unit, onTo: (LocalTime) -> Unit) {
+    // The hour being changed: true from the start on, false only the end.
+    var asking by remember { mutableStateOf<Boolean?>(null) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -593,15 +602,14 @@ private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Prev
             start = start,
             from = from,
             to = to,
-            onFrom = { from = it },
+            onFrom = onFrom,
             onTo = {
                 asking = null
-                to = it
+                onTo(it)
             },
             onDismiss = { asking = null },
         )
     }
-    Said(call, preview, once = false, onMade)
 }
 
 @Composable
@@ -797,7 +805,7 @@ internal fun ColumnScope.Said(call: PlanCall, preview: Preview, once: Boolean, o
 
 /** A time in large digits, which a tap changes. */
 @Composable
-private fun TimeBox(
+internal fun TimeBox(
     time: LocalTime,
     onTime: (LocalTime) -> Unit,
     modifier: Modifier = Modifier,
@@ -955,20 +963,20 @@ private fun WordsField(
 private val LOADING_HEIGHT = 180.dp
 
 /** The days as the triggers count them: 1 is Sunday. */
-private val WEEK = (1..7).toSet()
+internal val WEEK = (1..7).toSet()
 
 /** How long after it starts an hour is offered as the end, before one is chosen: "מ-23:00 עד 07:00". */
 private const val NIGHT_HOURS = 8L
 private val WORKDAYS = (1..5).toSet()
 private val LETTERS = listOf("א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳")
 
-private fun Set<Int>.json() = JsonArray(sorted().map { JsonPrimitive(it) })
+internal fun Set<Int>.json() = JsonArray(sorted().map { JsonPrimitive(it) })
 
-private fun Map<String, JsonElement>.days(name: String): Set<Int> =
+internal fun Map<String, JsonElement>.days(name: String): Set<Int> =
     (get(name) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }?.toSet().orEmpty()
 
 internal fun Map<String, JsonElement>.seconds(name: String): Int =
     get(name)?.let(ParamValues::parseDurationSeconds)?.toInt() ?: 0
 
-private fun Map<String, JsonElement>.time(name: String): LocalTime? =
+internal fun Map<String, JsonElement>.time(name: String): LocalTime? =
     text(name)?.let { runCatching { LocalTime.parse(it) }.getOrNull() }

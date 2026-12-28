@@ -302,6 +302,20 @@ class AutomationRunner(
     }
 
     companion object {
+        /** In a trigger's answer: values that are saved in the automation with those it has, for each later time. */
+        const val KEEP = "keep"
+
+        /**
+         * [plan] with what its trigger, which answered [data], asks to [KEEP]: the day that "כל שבועיים" is counted from.
+         */
+        fun keep(plan: Plan, data: Map<String, Any?>): Plan {
+            val trigger = plan.trigger ?: return plan
+            val kept = (data[KEEP] as? Map<*, *>)?.entries?.associate { (name, value) ->
+                name.toString() to Values.toJson(value)
+            }
+            return if (kept.isNullOrEmpty()) plan else plan.copy(trigger = trigger.copy(args = trigger.args + kept))
+        }
+
         /**
          * [automation] after its plan ran at [at] with [report], and the entry of its history. Only a run whose
          * conditions held counts, and the last one that its `repeat` allows turns it off. [fire] ends with it, and so

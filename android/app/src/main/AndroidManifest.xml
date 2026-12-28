@@ -255,7 +255,7 @@
         </activity>
 
         <!--
-          "עוזר שלי" in other apps' lists of shortcuts (launchers, gestures, automation apps): asks which icon, and answers
+          "גולם" in other apps' lists of shortcuts (launchers, gestures, automation apps): asks which icon, and answers
           with it. Under it the same activity for each thing the app does (PhoneIcon), so that a launcher shows every one
           beside the widgets, 1 by 1, with its own icon; those answer at once.
         -->
@@ -636,7 +636,7 @@
         <service
             android:name=".surfaces.AssistTileService"
             android:exported="true"
-            android:icon="@drawable/ic_tile_assistant"
+            android:icon="@drawable/ic_golem"
             android:label="@string/tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

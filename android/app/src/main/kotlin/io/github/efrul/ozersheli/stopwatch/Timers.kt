@@ -148,14 +148,17 @@ class Timers(
         t.copy(endsAt = endsAt)
     }
 
-    /** "עוד דקה": a minute more. A timer that is ringing starts again for a minute. */
+    /** "עוד דקה": a minute more. */
+    fun addMinute(id: String) = add(id, MINUTE)
+
+    /** [millis] more. A timer that is ringing starts again for that long. */
     @Synchronized
-    fun addMinute(id: String) = change(id) { t ->
+    fun add(id: String, millis: Long) = change(id) { t ->
         val now = clock.millis()
         when {
-            t.ringing -> AppTimer(t.id, t.label, MINUTE, now + MINUTE, MINUTE, createdAt = t.createdAt)
-            t.endsAt != null -> t.copy(totalMillis = t.totalMillis + MINUTE, endsAt = t.endsAt + MINUTE)
-            else -> t.copy(totalMillis = t.totalMillis + MINUTE, leftMillis = t.leftMillis + MINUTE)
+            t.ringing -> AppTimer(t.id, t.label, millis, now + millis, millis, createdAt = t.createdAt)
+            t.endsAt != null -> t.copy(totalMillis = t.totalMillis + millis, endsAt = t.endsAt + millis)
+            else -> t.copy(totalMillis = t.totalMillis + millis, leftMillis = t.leftMillis + millis)
         }.also { updated -> updated.endsAt?.let { alarms.arm(id, it) } }
     }
 

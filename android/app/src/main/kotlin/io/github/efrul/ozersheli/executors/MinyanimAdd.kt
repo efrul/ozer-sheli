@@ -20,10 +20,11 @@ import io.github.efrul.ozersheli.skills.ParamValues
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * `minyanim.add { prayer, shul, time | zman, before, after, days }`: saves a prayer of a synagogue (ADR-0024), and the
- * synagogue when there is none of that name. `prayer` is a [Prayer] id; `shul` the synagogue's id or name; `time` its hour,
- * at the half of the day that the prayer is in ([Prayer.at]), or `zman`, a `zmanim.get` id, with `before` or `after` it.
- * Without `days` it is Sunday to Thursday, and the answer says so.
+ * `minyanim.add { prayer, shul, time | zman, before, after, days | day }`: saves a prayer of a synagogue (ADR-0024),
+ * and the synagogue when there is none of that name. `prayer` is a [Prayer] id; `shul` the synagogue's id or name;
+ * `time` its hour, at the half of the day that the prayer is in ([Prayer.at]), or `zman`, a `zmanim.get` id, with
+ * `before` or `after` it. `day` is one day of the week ("ביום שישי"). Without `days` or `day` it is Sunday to Thursday,
+ * or the day of a zman that only some days have ([MinyanTimes.daysOfZman]), and the answer says so.
  *
  * → `id`, `shul`, `shulId`, `added` (false when it was there already) and `text` ("הוספתי: מנחה באוהל משה, בימי חול
  * ב-13:15."). Undo removes the prayer, and the synagogue when it came with it.
@@ -37,7 +38,9 @@ class MinyanimAdd(private val minyanim: MinyanimRepository, private val changed:
         val time = Args.string(args, "time")?.let(Values::parseTime)?.let(prayer::at)
         val zman = Args.string(args, "zman")?.takeIf { it in MinyanTimes.ZMANIM }
         if (time == null && zman == null) return BuiltinResult.fail("missing time")
-        val days = Args.weekdays(args, "days").ifEmpty { WEEKDAYS }
+        val days = Args.weekdays(args, "days")
+            .ifEmpty { setOfNotNull(Args.int(args, "day")?.takeIf { it in MinyanTimes.EVERY_DAY }) }
+            .ifEmpty { MinyanTimes.daysOfZman(zman.takeIf { time == null }) ?: WEEKDAYS }
         val row = Minyan(
             shulId = 0,
             prayer = prayer.id,

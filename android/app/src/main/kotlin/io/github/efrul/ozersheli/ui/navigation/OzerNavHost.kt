@@ -591,7 +591,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onEditAction = { nav.navigate(ActionEditRoute(it)) },
             onOpenReminders = { nav.navigate(RemindersRoute()) },
             onOpenReminder = { nav.navigate(RemindersRoute(id = it)) },
-            onCompleteReminder = reminders::complete,
+            onCompleteReminder = { reminders.complete(it.id, it.at) },
             onNewReminder = { nav.navigate(RemindersRoute(create = true)) },
             onOpenLists = { nav.navigate(ListsRoute()) },
             onOpenList = { nav.navigate(ListRoute(it)) },

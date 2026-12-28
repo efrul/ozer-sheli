@@ -35,13 +35,14 @@ class PhoneCall(
     private val capabilities: CapabilityChecker = CapabilityChecker(context),
 ) : OngoingCall {
     /** By the sound of the phone, which needs no permission, and tells of a call in another app too. */
-    override fun state(): OngoingCall.State = when (context.getSystemService(AudioManager::class.java).mode) {
+    override fun state(): OngoingCall.State = when (sound()) {
         AudioManager.MODE_RINGTONE -> OngoingCall.State.RINGING
         AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION -> OngoingCall.State.TALKING
         else -> OngoingCall.State.NONE
     }
 
-    override suspend fun allowed(): Boolean = byTelecom() || asRoot()
+    /** Before Android 9 no permission would do, so none is asked for, and [end] says that it did not work. */
+    override suspend fun allowed(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.P || byTelecom() || asRoot()
 
     @SuppressLint("MissingPermission")
     override suspend fun end(): Boolean {
@@ -54,6 +55,8 @@ class PhoneCall(
             }
             if (ended) return true
         }
+        // The key ends a call of the phone alone. In a call of another app it only turns the screen off, and "works".
+        if (sound() == AudioManager.MODE_IN_COMMUNICATION) return false
         return asRoot() && root.run(PhoneKeys.END_CALL).ok
     }
 
@@ -79,6 +82,8 @@ class PhoneCall(
         }
         return state() == OngoingCall.State.TALKING
     }
+
+    private fun sound(): Int = context.getSystemService(AudioManager::class.java).mode
 
     private fun byTelecom() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
         capabilities.hasPermission(Manifest.permission.ANSWER_PHONE_CALLS)

@@ -21,8 +21,9 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * What the app keeps itself ([kept]: automations, lists, notes, stops) is known as it changes. What the phone keeps
  * ([read]: contacts, artists) is read again when a request comes and the last reading is [FRESH_MS] old, so a new
- * contact is known a few minutes later at most, and access that was just given counts from the next request. A request
- * never waits for that. A kind that was not read yet, or may not be read, is not known.
+ * contact is known a few minutes later at most. Without access it is tried again at each request, so access that was
+ * just given counts from the next one. A request never waits for that. A kind that was not read yet, or may not be
+ * read, is not known.
  *
  * @param kept the names of each kind ([Known]), as they change.
  * @param read reads the names of a kind, or gives null without access to them.
@@ -34,7 +35,9 @@ class KnownNamesIndex(
     private val elapsed: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private val names = MutableStateFlow<Map<String, InstalledApps>>(emptyMap())
-    private val lastRead = AtomicLong(NEVER)
+
+    /** When each kind of [read] was read last; [NEVER] too when it gave nothing, for want of access. */
+    private val lastRead = read.mapValues { AtomicLong(NEVER) }
 
     init {
         for ((kind, flow) in kept) scope.launch { flow.map(::clean).distinctUntilChanged().collect { put(kind, it) } }
@@ -48,10 +51,17 @@ class KnownNamesIndex(
 
     private fun refresh() {
         val now = elapsed()
-        val last = lastRead.get()
-        if (last != NEVER && now - last < FRESH_MS) return
-        if (!lastRead.compareAndSet(last, now)) return
-        for ((kind, names) in read) scope.launch { put(kind, runCatching { names() }.getOrNull()?.let(::clean)) }
+        for ((kind, names) in read) {
+            val lastOfKind = lastRead.getValue(kind)
+            val last = lastOfKind.get()
+            if (last != NEVER && now - last < FRESH_MS) continue
+            if (!lastOfKind.compareAndSet(last, now)) continue
+            scope.launch {
+                val called = runCatching { names() }.getOrNull()?.let(::clean)
+                put(kind, called)
+                if (called == null) lastOfKind.set(NEVER)
+            }
+        }
     }
 
     private fun put(kind: String, called: List<String>?) =

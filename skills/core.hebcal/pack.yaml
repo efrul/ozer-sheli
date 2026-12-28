@@ -32,6 +32,261 @@ lists:
       he: [משנה יומית, המשנה היומית, משניות יומיות, המשניות היומיות, משנה של היום, משניות של היום, המשנה של היום]
     - id: tehillim
       he: [תהילים יומי, תהילים היומי, התהילים היומי, תהילים של היום, תהילים היום, התהילים של היום, תהלים יומי, תהילים, תהלים]
+  # The places whose zmanim are known (ZmanimPlaces), and those whose clock is (WorldClock).
+  city:
+    - id: jerusalem
+      he: [ירושלים, ירושלים עיר הקודש]
+    - id: tel_aviv
+      he: [תל אביב, תל אביב יפו]
+    - id: haifa
+      he: [חיפה]
+    - id: beer_sheva
+      he: [באר שבע]
+    - id: petah_tikva
+      he: [פתח תקווה, פתח תקוה]
+    - id: bnei_brak
+      he: [בני ברק]
+    - id: netanya
+      he: [נתניה]
+    - id: ashdod
+      he: [אשדוד]
+    - id: ashkelon
+      he: [אשקלון]
+    - id: rishon_lezion
+      he: [ראשון לציון, ראשלצ]
+    - id: holon
+      he: [חולון]
+    - id: rehovot
+      he: [רחובות]
+    - id: modiin
+      he: [מודיעין, מודיעין מכבים רעות]
+    - id: beit_shemesh
+      he: [בית שמש]
+    - id: herzliya
+      he: [הרצליה]
+    - id: raanana
+      he: [רעננה]
+    - id: kfar_saba
+      he: [כפר סבא]
+    - id: hadera
+      he: [חדרה]
+    - id: zichron_yaakov
+      he: [זכרון יעקב]
+    - id: afula
+      he: [עפולה]
+    - id: tiberias
+      he: [טבריה]
+    - id: safed
+      he: [צפת, צפת עיר הקודש]
+    - id: nazareth
+      he: [נצרת, נוף הגליל]
+    - id: karmiel
+      he: [כרמיאל]
+    - id: ariel
+      he: [אריאל]
+    - id: efrat
+      he: [אפרת]
+    - id: maale_adumim
+      he: [מעלה אדומים]
+    - id: eilat
+      he: [אילת]
+    - id: new_york
+      he: [ניו יורק, ברוקלין, מנהטן]
+    - id: los_angeles
+      he: [לוס אנג'לס, לוס אנג׳לס, לוס אנגלס]
+    - id: miami
+      he: [מיאמי, פלורידה]
+    - id: toronto
+      he: [טורונטו]
+    - id: montreal
+      he: [מונטריאול]
+    - id: london
+      he: [לונדון]
+    - id: manchester
+      he: [מנצ'סטר, מנצ׳סטר, מנצסטר]
+    - id: paris
+      he: [פריז, פאריז]
+    - id: antwerp
+      he: [אנטוורפן]
+    - id: moscow
+      he: [מוסקבה, מוסקווה]
+    - id: buenos_aires
+      he: [בואנוס איירס, ארגנטינה]
+    - id: johannesburg
+      he: [יוהנסבורג]
+    - id: melbourne
+      he: [מלבורן]
+  clock_city:
+    - id: jerusalem
+      he: [ירושלים, ירושלים עיר הקודש]
+    - id: tel_aviv
+      he: [תל אביב, תל אביב יפו]
+    - id: new_york
+      he: [ניו יורק, ברוקלין, מנהטן]
+    - id: los_angeles
+      he: [לוס אנג'לס, לוס אנג׳לס, לוס אנגלס]
+    - id: miami
+      he: [מיאמי, פלורידה]
+    - id: toronto
+      he: [טורונטו, קנדה]
+    - id: montreal
+      he: [מונטריאול]
+    - id: london
+      he: [לונדון, אנגליה, בריטניה]
+    - id: manchester
+      he: [מנצ'סטר, מנצ׳סטר, מנצסטר]
+    - id: paris
+      he: [פריז, פאריז, צרפת]
+    - id: antwerp
+      he: [אנטוורפן]
+    - id: moscow
+      he: [מוסקבה, מוסקווה, רוסיה]
+    - id: buenos_aires
+      he: [בואנוס איירס, ארגנטינה]
+    - id: johannesburg
+      he: [יוהנסבורג, דרום אפריקה]
+    - id: melbourne
+      he: [מלבורן]
+    - id: israel
+      he: [ישראל, ארץ ישראל, הארץ]
+    - id: berlin
+      he: [ברלין, גרמניה]
+    - id: frankfurt
+      he: [פרנקפורט]
+    - id: munich
+      he: [מינכן]
+    - id: rome
+      he: [רומא, איטליה]
+    - id: milan
+      he: [מילאנו]
+    - id: madrid
+      he: [מדריד, ספרד]
+    - id: barcelona
+      he: [ברצלונה]
+    - id: lisbon
+      he: [ליסבון, פורטוגל]
+    - id: amsterdam
+      he: [אמסטרדם, הולנד]
+    - id: brussels
+      he: [בריסל, בלגיה]
+    - id: vienna
+      he: [וינה, אוסטריה]
+    - id: prague
+      he: [פראג, צ׳כיה, פרג]
+    - id: budapest
+      he: [בודפשט, הונגריה]
+    - id: warsaw
+      he: [ורשה, פולין, וורשה]
+    - id: krakow
+      he: [קרקוב]
+    - id: kyiv
+      he: [קייב, אוקראינה]
+    - id: uman
+      he: [אומן]
+    - id: athens
+      he: [אתונה, יוון]
+    - id: istanbul
+      he: [איסטנבול, טורקיה]
+    - id: zurich
+      he: [ציריך, שוויץ, שווייץ]
+    - id: geneva
+      he: [ז'נבה, ז׳נבה, גנבה]
+    - id: stockholm
+      he: [שטוקהולם, שוודיה]
+    - id: copenhagen
+      he: [קופנהגן, דנמרק]
+    - id: oslo
+      he: [אוסלו, נורווגיה]
+    - id: helsinki
+      he: [הלסינקי, פינלנד]
+    - id: dublin
+      he: [דבלין, אירלנד]
+    - id: bucharest
+      he: [בוקרשט, רומניה]
+    - id: sofia
+      he: [סופיה, בולגריה]
+    - id: cyprus
+      he: [קפריסין, לרנקה, ניקוסיה]
+    - id: tbilisi
+      he: [טביליסי, גאורגיה]
+    - id: baku
+      he: [באקו]
+    - id: dubai
+      he: [דובאי, אבו דאבי, איחוד האמירויות, האמירויות]
+    - id: cairo
+      he: [קהיר, מצרים]
+    - id: morocco
+      he: [מרוקו, קזבלנקה, מרקש]
+    - id: addis_ababa
+      he: [אדיס אבבה, אתיופיה]
+    - id: nairobi
+      he: [ניירובי, קניה]
+    - id: mumbai
+      he: [מומבאי, הודו, בומביי]
+    - id: delhi
+      he: [דלהי, ניו דלהי]
+    - id: kathmandu
+      he: [קטמנדו, נפאל]
+    - id: bangkok
+      he: [בנגקוק, תאילנד]
+    - id: singapore
+      he: [סינגפור]
+    - id: hong_kong
+      he: [הונג קונג]
+    - id: beijing
+      he: [בייג'ינג, סין, בייגינג, בייג׳ינג]
+    - id: shanghai
+      he: [שנגחאי]
+    - id: tokyo
+      he: [טוקיו, יפן]
+    - id: seoul
+      he: [סיאול, קוריאה, דרום קוריאה]
+    - id: manila
+      he: [מנילה, הפיליפינים, פיליפינים]
+    - id: sydney
+      he: [סידני]
+    - id: auckland
+      he: [אוקלנד, ניו זילנד]
+    - id: chicago
+      he: [שיקגו, שיקאגו]
+    - id: boston
+      he: [בוסטון]
+    - id: washington
+      he: [וושינגטון, וושינגטון די סי]
+    - id: philadelphia
+      he: [פילדלפיה]
+    - id: atlanta
+      he: [אטלנטה]
+    - id: houston
+      he: [יוסטון]
+    - id: dallas
+      he: [דאלאס]
+    - id: denver
+      he: [דנבר]
+    - id: las_vegas
+      he: [לאס וגאס]
+    - id: san_francisco
+      he: [סן פרנסיסקו, עמק הסיליקון]
+    - id: seattle
+      he: [סיאטל]
+    - id: vancouver
+      he: [ונקובר]
+    - id: mexico_city
+      he: [מקסיקו סיטי, מקסיקו]
+    - id: panama
+      he: [פנמה]
+    - id: sao_paulo
+      he: [סאו פאולו]
+    - id: rio
+      he: [ריו דה ז'נרו, ריו, ריו דה ז׳ניירו]
+    - id: santiago
+      he: [סנטיאגו, צ׳ילה]
+    - id: bogota
+      he: [בוגוטה, קולומביה]
+    - id: lima
+      he: [לימה, פרו]
+    - id: hawaii
+      he: [הוואי]
   zman:
     - id: candle_lighting
       he: [הדלקת נרות, מדליקים נרות, נרות, נרות שבת, כניסת שבת, כניסת השבת, נכנסת שבת, נכנסת השבת, שבת נכנסת, השבת נכנסת, כניסת החג,
@@ -332,6 +587,54 @@ tools:
       - "תעיר אותי בשעה שבע"
       - "כמה זמן נשאר בטיימר"
 
+  - id: time.in
+    kind: query
+    category: time
+    name: { he: "השעה במקום אחר" }
+    description: { he: "מה השעה עכשיו בעיר או במדינה אחרת ('מה השעה בלונדון'), וכמה זה יותר או פחות מכאן. בלי אינטרנט." }
+    params:
+      city: { type: enum, list: clock_city, required: true, ask: { he: "באיזו עיר?" }, suggest: [new_york, london] }
+    run:
+      builtin: time.now
+      args: { city: "{city}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחשב את השעה שם."
+    sentences:
+      he:
+        - "[(מה|כמה)] השעה [עכשיו|כרגע|בדיוק] [ב]{city!} [עכשיו|כרגע]"
+        - "~tell [לי] [(מה|כמה)] השעה [עכשיו|כרגע] [ב]{city!}"
+        - "(איזו|איזה) שעה [עכשיו|כרגע|יש] [ב]{city!} [עכשיו|כרגע]"
+        - "(שעון|השעון) [ב]{city!}"
+        - "[מה] (הפרש|הפרשי) (השעות|שעות) [עם|ל|מ|בין ישראל ל|בינינו לבין]{city!}"
+        - "כמה שעות הפרש [יש] [עם|ל|מ|בין ישראל ל]{city!}"
+    examples:
+      - text: "מה השעה בלונדון"
+        params: { city: "london" }
+      - text: "מה השעה עכשיו בניו יורק"
+        params: { city: "new_york" }
+      - text: "כמה השעה בטוקיו"
+        params: { city: "tokyo" }
+      - text: "איזו שעה עכשיו בלוס אנג׳לס"
+        params: { city: "los_angeles" }
+      - text: "תגידי לי מה השעה בפריז"
+        params: { city: "paris" }
+      - text: "שעון ניו יורק"
+        params: { city: "new_york" }
+      - text: "מה הפרש השעות עם תאילנד"
+        params: { city: "bangkok" }
+      - text: "איזה שעה בארגנטינה עכשיו"
+        params: { city: "buenos_aires" }
+      - "מה השעה בהודו"
+      - "תגידו לי מה השעה עכשיו בסידני"
+      - "השעה בברלין"
+      - "כמה שעות הפרש יש עם קנדה"
+    negatives:
+      - "מה השעה"
+      - "מתי השקיעה בלונדון"
+      - "מה מזג האוויר בלונדון"
+      - "תעיר אותי בשעה שבע"
+
   - id: date.today
     kind: query
     name: { he: "התאריך היום" }
@@ -354,6 +657,7 @@ tools:
         - "היום (ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת) או (ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)"
         - "~remind [לי|לנו] (מה|איזה) (התאריך|תאריך|יום) [יש] היום"
         - "(התאריך|תאריך) [(הלועזי|לועזי)] [היום|של היום]"
+        - "(~tell|~say|~show) [לי|לנו] [את] התאריך [(הלועזי|לועזי)] [היום|של היום]"
     examples:
       - "מה התאריך היום"
       - "מה היום?"
@@ -463,7 +767,7 @@ tools:
       builtin: hebcal.convert
       args: { date: "{date}" }
     say:
-      he: "הפרשה {date|day}: {result.parsha|default:לא נמצאה}."
+      he: "הפרשה {date|day}: {result.parshaText|default:לא נמצאה}."
       he.fail: "לא מצאתי את הפרשה."
     sentences:
       he:
@@ -642,6 +946,7 @@ tools:
       feast: { type: enum, list: feast, required: false }
       parsha: { type: enum, list: parsha, required: false }
       range: { type: enum, list: zman_range, required: false }
+      city: { type: enum, list: city, required: false }
     run:
       builtin: zmanim.get
       args:
@@ -649,16 +954,17 @@ tools:
         date: "{date|default:}"
         event: "{feast|default:}{parsha|default:}"
         range: "{range|default:}"
+        city: "{city|default:}"
     say:
       he: "{result.text}."
       he.fail: "לא הצלחתי לחשב את הזמן. כדאי לבחור עיר בהגדרות."
     followups:
       - label: { he: "כל זמני היום" }
         request: { he: "זמני היום" }
-        if: "!date && !feast && !parsha"
+        if: "!date && !feast && !parsha && !city"
       - label: { he: "כל הזמנים {date|day}" }
         request: { he: "זמני היום {date|day}" }
-        if: "date"
+        if: "date && !city"
     sentences:
       he:
         - "(מתי|באיזו שעה|באיזה שעה|מה שעת) {which} [<opinion>] [הזאת|הזו|הקרובה] [{date}]"
@@ -668,6 +974,8 @@ tools:
         - "(מתי|מאיזו שעה|מאיזה שעה|מאימתי) (אפשר|מותר|צריך) {which} [{date}]"
         - "עד (מתי|איזו שעה|איזה שעה) (אפשר|מותר|צריך) [ל]{which} [{date}]"
         - "(מתי|באיזו שעה) {which} [ב|של]{date}"
+        # In another city than the one of the settings: "מתי יוצאת שבת בירושלים".
+        - "[(מתי|באיזו שעה|באיזה שעה|מה שעת|מה|זמן|זמני)] {which} [<opinion>] [{date}] [ב|של|ל]{city} [{date}]"
         - "[מה|מהו|מהם] (זמן|זמני|שעת) {which} [הזאת|הזו|הקרובה] [{date}]"
         - "{which} [<opinion>] [הזאת|הזו|הקרובה] [{date}]"
         - "עוד כמה זמן (ל{which}|עד {which})"
@@ -744,6 +1052,15 @@ tools:
         params: { which: "candle_lighting", feast: "yom_kippur" }
       - text: "מתי הנץ בשביעי של פסח"
         params: { which: "sunrise", feast: "shvii_pesach" }
+      - text: "מתי יוצאת שבת בירושלים"
+        params: { which: "havdalah", city: "jerusalem" }
+      - text: "הדלקת נרות בחיפה"
+        params: { which: "candle_lighting", city: "haifa" }
+      - text: "מתי השקיעה מחר בצפת"
+        now: "2026-12-16T10:00"
+        params: { which: "sunset", city: "safed", date: "2026-12-17" }
+      - text: "כניסת שבת בלונדון"
+        params: { which: "candle_lighting", city: "london" }
     negatives:
       - "חצי שעה לפני השקיעה"
       - "לפני כמה זמן הייתה השקיעה"
@@ -856,23 +1173,27 @@ tools:
     name: { he: "זמני שבת" }
     description: { he: "הדלקת נרות וצאת השבת הקרובה, יחד. לזמן אחד (רק הדלקת נרות, רק שקיעה) יש את זמני היום." }
     tags: [shabbat]
+    params:
+      city: { type: enum, list: city, required: false }
     run:
       steps:
         - call: zmanim.get
-          args: { which: candle_lighting }
+          args: { which: candle_lighting, city: "{city|default:}" }
           as: candles
         - call: zmanim.get
-          args: { which: havdalah }
+          args: { which: havdalah, city: "{city|default:}" }
           as: havdalah
     say:
-      he: "{candles.label} ב-{candles.time}, {havdalah.label} ב-{havdalah.time}."
+      # {candles.place} is empty unless a city was said.
+      he: "{candles.label} ב-{candles.time}, {havdalah.label} ב-{havdalah.time}{candles.place}."
       he.fail: "לא הצלחתי לחשב את זמני השבת. כדאי לבחור עיר בהגדרות."
     followups:
       - label: { he: "פרשת השבוע" }
         request: { he: "מה פרשת השבוע" }
     sentences:
       he:
-        - "[מה|מהם] זמני (השבת|שבת) [השבוע|הזאת|הזו|הקרובה|הבאה]"
+        - "[מה|מהם] זמני (השבת|שבת) [השבוע|הזאת|הזו|הקרובה|הבאה] [[ב]{city}]"
+        - "(מתי|באיזו שעה|באיזה שעה) (נכנסת ויוצאת|מתחילה ונגמרת) (השבת|שבת) [ב]{city}"
         - "~tell [לי] [את] זמני (השבת|שבת) [השבוע|הזאת|הזו|הקרובה|הבאה]"
         - "(מתי|באיזו שעה|באיזה שעה) (השבת|שבת) (נכנסת ויוצאת|מתחילה ונגמרת)"
         - "(מתי|באיזו שעה|באיזה שעה) (נכנסת ויוצאת|מתחילה ונגמרת) (השבת|שבת)"
@@ -891,6 +1212,8 @@ tools:
       - "מתי שבת מתחילה ונגמרת"
       - "כניסת ויציאת שבת"
       - "זמני שבת הזאת"
+      - text: "זמני שבת בבני ברק"
+        params: { city: "bnei_brak" }
     negatives:
       - "מתי נכנסת שבת"
       - "מתי יוצאת שבת"
@@ -903,40 +1226,41 @@ tools:
     description: { he: "כל זמני היום יחד, מעלות השחר ועד צאת הכוכבים, של היום או של יום אחר (מחר, שבת), לפי המיקום השמור. לזמן אחד יש את זמני היום, ולהדלקת נרות וצאת שבת יחד את זמני שבת." }
     params:
       date: { type: date, required: false }
+      city: { type: enum, list: city, required: false }
     run:
       steps:
         - call: zmanim.get
-          args: { which: alot, date: "{date|default:+P0D}" }
+          args: { which: alot, date: "{date|default:+P0D}", city: "{city|default:}" }
           as: alot
         - call: zmanim.get
-          args: { which: misheyakir, date: "{date|default:+P0D}" }
+          args: { which: misheyakir, date: "{date|default:+P0D}", city: "{city|default:}" }
           as: misheyakir
         - call: zmanim.get
-          args: { which: sunrise, date: "{date|default:+P0D}" }
+          args: { which: sunrise, date: "{date|default:+P0D}", city: "{city|default:}" }
           as: sunrise
         - call: zmanim.get
-          args: { which: sof_shma, date: "{date|default:+P0D}" }
+          args: { which: sof_shma, date: "{date|default:+P0D}", city: "{city|default:}" }
           as: shma
         - call: zmanim.get
-          args: { which: sof_tefila, date: "{date|default:+P0D}" }
+          args: { which: sof_tefila, date: "{date|default:+P0D}", city: "{city|default:}" }
           as: tefila
         - call: zmanim.get
-          args: { which: chatzot, date: "{date|default:+P0D}" }
+          args: { which: chatzot, date: "{date|default:+P0D}", city: "{city|default:}" }
           as: chatzot
         - call: zmanim.get
-          args: { which: mincha_gedola, date: "{date|default:+P0D}" }
+          args: { which: mincha_gedola, date: "{date|default:+P0D}", city: "{city|default:}" }
           as: gedola
         - call: zmanim.get
-          args: { which: mincha_ketana, date: "{date|default:+P0D}" }
+          args: { which: mincha_ketana, date: "{date|default:+P0D}", city: "{city|default:}" }
           as: ketana
         - call: zmanim.get
-          args: { which: plag, date: "{date|default:+P0D}" }
+          args: { which: plag, date: "{date|default:+P0D}", city: "{city|default:}" }
           as: plag
         - call: zmanim.get
-          args: { which: sunset, date: "{date|default:+P0D}" }
+          args: { which: sunset, date: "{date|default:+P0D}", city: "{city|default:}" }
           as: sunset
         - call: zmanim.get
-          args: { which: tzeit, date: "{date|default:+P0D}" }
+          args: { which: tzeit, date: "{date|default:+P0D}", city: "{city|default:}" }
           as: tzeit
     confirm: never
     say:
@@ -951,6 +1275,7 @@ tools:
         - "(~show|~tell) [לי|לנו] [את] [כל] (זמני היום|הזמנים של היום|זמני יום) [של|ל|ב] [{date}]"
         - "(~show|~tell) [לי|לנו] [את] כל (הזמנים|זמני היום) [של|ל] {date}"
         - "(לוח|לוח הזמנים של|רשימת) (זמני היום|הזמנים) [של|ל] [{date}]"
+        - "[(~show|~tell)] [לי|לנו] [מה|מהם|את] [כל] (זמני היום|הזמנים|זמני יום|זמנים) [{date}] [ב|של|ל]{city} [{date}]"
         - "(כל|את כל) (הזמנים|זמני היום) [של|ל] [{date}]"
         - "(מתי|מה) [ה](תפילה|תפלה|זמן התפילה) (הבא|הבאה|הקרוב|הקרובה)"
     examples:
@@ -972,6 +1297,11 @@ tools:
       - "תראי לי את כל הזמנים של מחר"
       - "מתי התפילה הקרובה"
       - "מתי זמן התפילה הבא"
+      - text: "זמני היום בצפת"
+        params: { city: "safed" }
+      - text: "תראו לי את כל הזמנים של מחר בנתניה"
+        now: "2026-12-16T10:00"
+        params: { city: "netanya", date: "2026-12-17" }
     negatives:
       - "מתי השקיעה היום"
       - "זמני שבת"

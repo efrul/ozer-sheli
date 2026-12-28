@@ -63,6 +63,14 @@ class NotesUiStateTest {
     }
 
     @Test
+    fun `a note that is just being put away has one card in a search`() {
+        val away = listOf(notes[1].copy(archivedAt = 1))
+        val state = NotesUiState.build(notes, "רעיונות", NotesFilter.All, asList = false, archived = away)
+        assertEquals(listOf(notes[1]), state.notes)
+        assertEquals(emptyList<Note>(), state.foundInArchive)
+    }
+
+    @Test
     fun `lists, notes with a reminder and labels are chips, and filter`() {
         val withExtras = listOf(
             notes[0].copy(reminderId = 5),

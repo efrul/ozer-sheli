@@ -50,7 +50,7 @@ class ConditionEvent(private val calendar: CalendarTimes = CalendarTimes.EMPTY) 
         val now = listOf(today.minusDays(1), today).flatMap { calendar.on(it) }.firstOrNull {
             !it.start.isAfter(context.now) &&
                 (it.end ?: it.start.plusHours(1)).isAfter(context.now) &&
-                (words == null || People.fold(words) in People.fold(it.title))
+                (words == null || People.has(it.title, words))
         }
         // Without the phone's calendar, that there is none is not known.
         if (now == null && needed.isNotEmpty()) return@guarded BuiltinResult.fail("permission ${needed.first()}")
@@ -81,10 +81,7 @@ class ConditionAlert(private val apps: PhoneApps, private val screen: PhoneScree
             val value = alerts.any { alert ->
                 (app == null || alert.packageName == app.packageName) &&
                     (from == null || People.isCalled(alert.title.orEmpty(), from)) &&
-                    (
-                        words == null ||
-                            People.fold(words) in People.fold("${alert.title.orEmpty()} ${alert.text.orEmpty()}")
-                        )
+                    (words == null || People.has("${alert.title.orEmpty()} ${alert.text.orEmpty()}", words))
             }
             DeviceConditions.answer(value, text, permissions = permissions)
         }

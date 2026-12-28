@@ -156,7 +156,8 @@ tools:
     description: { he: "עונה להודעה האחרונה מאדם מסוים, מתוך ההתראה שלה, באותה אפליקציה (וואטסאפ, הודעות ועוד). תמיד אחרי אישור. הודעה חדשה, בלי התראה, היא sms.compose או whatsapp.send." }
     params:
       from: { type: text, required: true, ask: { he: "למי לענות?" } }
-      text: { type: text, required: true, ask: { he: "מה לענות?" } }
+      # What is sent is what was said, also "עכשיו" and "אולי" at its ends.
+      text: { type: text, required: true, as_said: true, ask: { he: "מה לענות?" } }
     run:
       builtin: notifications.reply
       args: { from: "{from}", text: "{text}" }
@@ -175,6 +176,8 @@ tools:
       - text: "תעני לדני שאגיע בשמונה"
         params: { from: "דני", text: "אגיע בשמונה" }
       - "תשיב לאבא שהכל בסדר"
+      - text: "תענה לאמא שאני בא עכשיו"
+        params: { from: "אמא", text: "אני בא עכשיו" }
       - "תענו לשרה שאני מתעכב"
       - "לענות למשה שכן"
       - "תגיב לרחל שתודה רבה"

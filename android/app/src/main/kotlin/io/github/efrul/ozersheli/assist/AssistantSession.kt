@@ -185,7 +185,6 @@ class AssistantSession(context: Context) :
 
     /** Until the screen came, its text and its picture, or did not. */
     private fun getScreen() {
-        graph.screen.clear()
         scope.launch {
             withTimeoutOrNull(LOOK_MS) {
                 while (graph.screen.text == null || graph.screen.screenshot == null) delay(LOOK_POLL_MS)
@@ -196,6 +195,7 @@ class AssistantSession(context: Context) :
 
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
+        graph.screen.open()
         if (looking) {
             getScreen()
             return
@@ -291,7 +291,7 @@ class AssistantSession(context: Context) :
         }
         if (graph.screenLook.cover === cover) graph.screenLook.cover = null
         // What goes on in the activity, typed or with a permission, goes on about the same screen.
-        if (goesOn) graph.screen.handOver() else graph.screen.clear()
+        if (goesOn) graph.screen.handOver() else graph.screen.close()
         goesOn = false
         screenChips.value = emptyList()
         controller.reset()
