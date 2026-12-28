@@ -157,8 +157,6 @@ tools:
         # Nothing but the verb: what is missing is asked.
         - "(~call|~dial|שיחה|חיוג)"
     examples:
-      - text: "תני לי לדבר עם סבתא"
-        params: { contact: "סבתא" }
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
       - text: "תתקשר לסבא שוב"
@@ -174,6 +172,8 @@ tools:
       - "בבקשה תתקשר ליוסי"
       - "חייג לאחי"
       - "אפשר להתקשר לאמא"
+      - text: "תני לי לדבר עם סבתא"
+        params: { contact: "סבתא" }
       - text: "אני רוצה לדבר עם אמא"
         params: { contact: "אמא" }
       - text: "תעשי טלפון לדני"
