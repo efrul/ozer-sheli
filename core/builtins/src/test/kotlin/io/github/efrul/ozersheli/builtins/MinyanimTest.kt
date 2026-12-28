@@ -183,7 +183,7 @@ class MinyanimTest {
         // Asked when it fired, it is tomorrow's.
         val second = trigger.at("${sunday}T13:00", "prayer" to "mincha", "shul" to "אוהל משה", "before" to 900)
         assertEquals("2026-12-21T13:00", second.data["next"])
-        assertEquals("בשעה של כל מניין", trigger.at("${sunday}T12:50").data["text"])
+        assertEquals("בשעה של מניין", trigger.at("${sunday}T12:50").data["text"])
         assertFalse(TriggerMinyan({ emptyList() }).at("${sunday}T12:50").ok)
     }
 

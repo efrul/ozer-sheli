@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -192,6 +193,14 @@ class HappeningFormsTest {
         assertEquals(mapOf("days" to days(1, 2, 3, 4, 5, 6)), ok().args)
         compose.onNodeWithContentDescription("יום שבת").performScrollTo().performClick()
         assertEquals(PlanCall("trigger.minyan"), ok())
+    }
+
+    /** "לפני כל מניין", without how long. */
+    @Test
+    fun aMinyanThatWasSaidWithoutHowLongIsAsLongBefore() {
+        openWhen(PlanCall("trigger.minyan", mapOf("lead" to JsonPrimitive("900"))))
+        compose.onNodeWithText("בזמן עצמו").assertIsNotSelected()
+        assertEquals(PlanCall("trigger.minyan", mapOf("before" to JsonPrimitive(900))), ok())
     }
 
     @Test

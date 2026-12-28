@@ -598,7 +598,7 @@ class TriggerMinyan(
             ?: throw ArgumentException("no such minyan")
         val shul = coming.rule.shul
         val area = said?.let { MinyanArgs.area(rules, it) }
-        val what = (prayer?.label ?: if (said == null) "כל מניין" else "תפילה") +
+        val what = (prayer?.label ?: if (said == null) "מניין" else "תפילה") +
             (if (said != null) " " + (area?.let(ShulNames::inArea) ?: ShulNames.at(shul)) else "")
         val on = if (days.isEmpty() || days.size == 7) "" else "${HebrewText.everyDays(days)}, "
         val text = on + if (before == 0L) "בשעה של $what" else "${HebrewText.duration(before)} לפני $what"
