@@ -22,7 +22,6 @@ import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HourByEvent
 import io.github.efrul.ozersheli.nlu.slots.HouseNumbers
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
-import io.github.efrul.ozersheli.nlu.slots.RangeOnDay
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.slots.WhenInText
 import io.github.efrul.ozersheli.nlu.slots.WhenWords
@@ -305,10 +304,7 @@ class RuleRecognizer @JvmOverloads constructor(
                     leftOut = r.match.skippedInside.map { it.joinToString(" ") },
                 ) to r.intent
             }
-            .map { (reading, intent) ->
-                val moved = WhenInText.move(reading, intent.slots, text, context.now, context.zmanim)
-                RangeOnDay.place(moved, intent.slots, context.now)
-            }
+            .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now, context.zmanim) }
     }
 
     /**
@@ -736,20 +732,14 @@ class RuleRecognizer @JvmOverloads constructor(
 
         val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
 
-        /**
-         * [intent] with the slots whose value may be said by a zman marked ([SlotSpec.byZmanim]), and those that are only
-         * the day of what has its hours apart ([SlotSpec.dayAlone]).
-         */
+        /** [intent] with the slots whose value may be said by a zman marked ([SlotSpec.byZmanim]). */
         fun withZmanim(intent: IntentSpec): IntentSpec {
             val slots = intent.slots
             // An alarm rings once; a weekly reminder, a trigger and a condition have an hour that stays.
             val once = intent.kind in SINGLE_KINDS && slots.values.none { it.type == SlotType.WEEKDAYS } &&
                 slots.values.none { it.required && it.type != SlotType.TIME && !SlotParsers.isFreeText(it.type) }
-            val hasRest = slots.values.any { it.type == SlotType.TIME || it.type == SlotType.DATE }
             return intent.copy(
                 slots = slots.mapValues { (_, spec) ->
-                    val day = hasRest && spec.type == SlotType.DATETIME && spec.asSaid
-                    if (day) return@mapValues spec.copy(dayAlone = true)
                     val moment = spec.type == SlotType.DATETIME || (spec.type == SlotType.TIME && once)
                     if (moment) spec.copy(byZmanim = true) else spec
                 },
