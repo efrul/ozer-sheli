@@ -331,6 +331,11 @@ class MinyanNext(
         val count = Args.number(args, "count")?.toInt()?.coerceIn(1, MAX_COUNT) ?: DEFAULT_COUNT
 
         val all = minyanim.all()
+        // Of none too, so that another app can be asked in its place: with the hours that were meant ("ערבית אחרי תשע" is
+        // 21:00), and with a name and not the id of a saved synagogue.
+        val wanted = said?.let { MinyanArgs.area(all, it) ?: MinyanArgs.of(all, it).firstOrNull()?.shul ?: it }
+        fun none(text: String, why: String) = none(text, why, from, until, wanted)
+
         if (all.isEmpty()) return@guarded none(NOTHING_SAVED, "empty")
         val here = MinyanArgs.position(args)
         val ofShul = (if (said == null) all else MinyanArgs.of(all, said)).let { rules ->
@@ -406,7 +411,7 @@ class MinyanNext(
         val rules = of.filter { it.shulId in meters && (prayer == null || it.prayer == prayer) }
         if (rules.isEmpty()) {
             val what = prayer?.let { "${it.label} קרובה" } ?: "מניין קרוב"
-            return none("בבתי הכנסת ששמרתם אין $what לכאן.", "near")
+            return none("בבתי הכנסת ששמרתם אין $what לכאן.", "near", from, until)
         }
         val now = context.zoned
         val coming = (
@@ -416,7 +421,7 @@ class MinyanNext(
             .filter { it.at.isAfter(now) }
             .filter { (from == null || it.time >= from) && (until == null || it.time <= until) }
         val day = coming.firstOrNull()?.date
-            ?: return none(nothing(prayer, null, from, until, date, context.now), "time")
+            ?: return none(nothing(prayer, null, from, until, date, context.now), "time", from, until)
         val items = coming.takeWhile { it.date == day }.distinctBy { it.rule.shulId }
             .sortedBy { meters.getValue(it.rule.shulId) }.take(count).toList()
         fun far(coming: ComingMinyan) = ShulPosition.distance(meters.getValue(coming.rule.shulId))
@@ -444,15 +449,19 @@ class MinyanNext(
         )
     }
 
-    private fun none(text: String, why: String) = BuiltinResult(
-        data = mapOf(
-            "text" to text,
-            "remindText" to text,
-            "wakeText" to text,
-            "count" to 0L,
-            "none" to why,
-        ),
-    )
+    private fun none(text: String, why: String, from: LocalTime?, until: LocalTime?, wanted: String? = null) =
+        BuiltinResult(
+            data = mapOf(
+                "text" to text,
+                "remindText" to text,
+                "wakeText" to text,
+                "count" to 0L,
+                "none" to why,
+                "after" to from?.let(Values::hm),
+                "until" to until?.let(Values::hm),
+                "wanted" to wanted,
+            ),
+        )
 
     /** "מנחה הקרובה: היום ב-16:20, באוהל משה, בעוד 25 דקות. אחריה: ב-16:40 בהיכל שלמה." */
     private fun text(

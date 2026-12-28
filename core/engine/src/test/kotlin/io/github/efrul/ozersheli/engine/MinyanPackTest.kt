@@ -19,12 +19,20 @@ import java.nio.file.Path
 class MinyanPackTest {
     private var next = mapOf<String, Any?>()
     private var asked = mapOf<String, Any?>()
+    private val queries = mutableListOf<Map<String, Any?>>()
+    private var answers: (Map<String, Any?>) -> BuiltinResult = { BuiltinResult.fail("app.query: internal") }
     private val reminders = mutableListOf<String>()
     private val builtins = listOf(
         FakeBuiltin("location.here") {
             BuiltinResult(data = mapOf("lat" to "31.77421", "lon" to "35.21763", "text" to "המיקום: ירושלים."))
         },
-        FakeBuiltin("assistant.say") { BuiltinResult(data = mapOf("nothing" to true)) },
+        FakeBuiltin("assistant.say") { args ->
+            BuiltinResult(data = mapOf("nothing" to true, "text" to args["text"]))
+        },
+        FakeBuiltin("app.query") { args ->
+            queries += args
+            answers(args)
+        },
         FakeBuiltin("reminders.create") { args ->
             reminders += args["text"] as String
             BuiltinResult()
@@ -47,6 +55,20 @@ class MinyanPackTest {
         launcher = launcher,
         capabilities = Apps(setOf("com.waze")),
     )
+
+    /** The same with the app "מניינים" on the phone. */
+    private val withApp = ToolInvoker(
+        registry = registry,
+        builtins = builtins.associateBy { it.id },
+        launcher = launcher,
+        capabilities = Apps(setOf("com.waze", MINYANIM)),
+    )
+
+    private suspend fun ask(tool: String, vararg args: Pair<String, Any?>) =
+        withApp.invoke(tool, args.toMap(), BuiltinContext(EngineFixtures.NOW)).also { assertTrue(it.ok, it.toString()) }
+
+    private fun found(count: Long, text: String = "ב'מניינים' מצאתי:", unread: Long = 0) =
+        BuiltinResult(data = mapOf("count" to count, "text" to text, "unread" to unread))
 
     private suspend fun run(tool: String, vararg args: Pair<String, Any?>) =
         invoker.invoke(tool, args.toMap(), BuiltinContext(EngineFixtures.NOW))
@@ -136,5 +158,92 @@ class MinyanPackTest {
         assertTrue(card().done)
         next = mapOf("count" to 0L, "text" to "עוד לא שמורים מניינים.")
         assertFalse(card().done)
+    }
+
+    @Test
+    fun `without the app the answer is what it was, and the app is not asked`() = runTest {
+        next = mapOf("count" to 0L, "text" to "עוד לא שמורים מניינים.", "none" to "empty")
+        run("minyan.next").let {
+            assertTrue(it.ok, it.toString())
+            assertEquals("עוד לא שמורים מניינים.", it.say)
+        }
+        assertFalse(run("minyan.at", "where" to "בני ברק").ok)
+        assertTrue(queries.isEmpty())
+    }
+
+    @Test
+    fun `what is saved comes before the app`() = runTest {
+        next = mapOf("count" to 1L, "text" to "מנחה הקרובה.")
+        assertEquals("מנחה הקרובה.", ask("minyan.next", "prayer" to "mincha").say)
+        assertEquals("מנחה הקרובה.", ask("minyan.at", "where" to "אוהל משה").say)
+        assertEquals("מנחה הקרובה.", ask("minyan.nearby").say)
+        assertTrue(queries.isEmpty())
+    }
+
+    @Test
+    fun `the app is asked in the fields of its contract, with the hours and the name that were meant`() = runTest {
+        next = mapOf("count" to 0L, "text" to "אין.", "after" to "21:00", "wanted" to "אוהל משה")
+        answers = { found(2) }
+        val said = ask("minyan.next", "prayer" to "arvit", "shul" to "3", "date" to "2026-12-17").say
+        assertEquals("ב'מניינים' מצאתי:", said)
+        val query = queries.single()
+        assertEquals(MINYANIM, query["app"])
+        assertEquals("arvit", query["prayer"])
+        assertEquals("אוהל משה", query["place"])
+        assertEquals("20261217", query["date"].toString())
+        assertEquals("21:00", query["time"])
+        assertEquals("{text}", query["line"])
+        assertEquals(null, query["until"])
+    }
+
+    @Test
+    fun `words that are no place are asked as a synagogue`() = runTest {
+        next = mapOf("count" to 0L, "text" to "אין.", "wanted" to "אוהל משה")
+        for (none in listOf(BuiltinResult.fail("app.query: not_found"), found(0))) {
+            queries.clear()
+            answers = { if (it["shul"] == null) none else found(1, "נמצא.") }
+            assertEquals("נמצא.", ask("minyan.at", "where" to "אוהל משה").say)
+            assertEquals(listOf(null, "אוהל משה"), queries.map { it["shul"] })
+        }
+    }
+
+    @Test
+    fun `an empty answer is not that there is none when some were not read yet`() = runTest {
+        next = mapOf("count" to 0L, "text" to "אין.", "wanted" to "בני ברק")
+        answers = { found(0, unread = 4) }
+        assertTrue("עוד לא נקראו" in ask("minyan.at", "where" to "בני ברק").say!!)
+        answers = { found(0) }
+        assertEquals("לא מצאתי מניין כזה, גם לא ב'מניינים'.", ask("minyan.at", "where" to "בני ברק").say)
+    }
+
+    @Test
+    fun `an app that refused is asked once, and one that failed leaves the answer as it was`() = runTest {
+        next = mapOf("count" to 0L, "text" to "עוד לא שמורים מניינים.", "wanted" to "בני ברק")
+        answers = { BuiltinResult.fail("app.query: denied") }
+        assertTrue("אין לי אישור" in ask("minyan.at", "where" to "בני ברק").say!!)
+        assertEquals(1, queries.size)
+        answers = { BuiltinResult.fail("app.query: not_ready") }
+        assertTrue("עוד אין" in ask("minyan.next").say!!)
+        answers = { BuiltinResult.fail("app.query: timeout") }
+        assertEquals("עוד לא שמורים מניינים.", ask("minyan.next").say)
+        queries.clear()
+        ask("minyan.next", "last" to "true")
+        assertTrue(queries.isEmpty(), "the app has no question about the last one")
+    }
+
+    @Test
+    fun `near the phone the app comes before the map`() = runTest {
+        next = mapOf("count" to 0L, "text" to "אין.", "none" to "near")
+        answers = { found(2, "קרוב.") }
+        assertEquals("קרוב.", ask("minyan.nearby").say)
+        assertEquals("distance", queries.single()["order"])
+        assertEquals(0, launcher.launched.size)
+        answers = { found(0) }
+        assertEquals("אין.", ask("minyan.nearby").say)
+        assertTrue(launcher.launched.single().data!!.startsWith("geo:0,0?q="))
+    }
+
+    private companion object {
+        const val MINYANIM = "io.github.efrul.minyanim"
     }
 }

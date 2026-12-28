@@ -158,7 +158,7 @@ class AssistantSay : Builtin {
     override val id: String = "assistant.say"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult =
-        BuiltinResult(data = mapOf("nothing" to true))
+        BuiltinResult(data = mapOf("nothing" to true, "text" to Args.text(args, "text")))
 }
 
 /**

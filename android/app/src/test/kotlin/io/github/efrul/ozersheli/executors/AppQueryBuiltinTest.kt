@@ -38,7 +38,14 @@ class AppQueryBuiltinTest {
     fun `the arguments are the query, and the answer's fields are the result's`() = runTest {
         val apps =
             FakeApps("""{"ok":true,"type":"stop","data":{"name":"סילבר","code":"2186","dial":{"number":"03"}}}""")
-        val args = mapOf("app" to DATA, "type" to "stop", "code" to "2186", "departures" to 2L, "when" to null)
+        val args = mapOf(
+            "app" to DATA,
+            "type" to "stop",
+            "code" to "2186",
+            "departures" to 2L,
+            "when" to null,
+            "to" to "",
+        )
         val result = AppQuery(apps).invoke(args, context)
         assertTrue(result.error, result.ok)
         val (app, query) = apps.asked.single()
@@ -48,6 +55,7 @@ class AppQueryBuiltinTest {
         assertEquals(2, query.getInt("departures"))
         assertFalse("its own arguments stay out of the query", query.has("app"))
         assertFalse("an empty argument is left out", query.has("when"))
+        assertFalse("and so is a blank one", query.has("to"))
         assertEquals("סילבר", result.data["name"])
         assertEquals(mapOf("number" to "03"), result.data["dial"])
         assertEquals(DATA, result.data["app"])
