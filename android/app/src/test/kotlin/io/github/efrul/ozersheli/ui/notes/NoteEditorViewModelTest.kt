@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.OzerApp
@@ -28,6 +29,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 /** The note editor's writes: the note, and what hangs on it (docs/design/screens.md §4). */
 @RunWith(AndroidJUnit4::class)
@@ -140,6 +143,39 @@ class NoteEditorViewModelTest {
         vm.undo(writing = false)
         await("only what is written") { rows(id).size == 2 }
         assertEquals("red" to true, stored(id)!!.color to stored(id)!!.pinned)
+    }
+
+    /** What was taken back is what was last read of the note, and it looked as if there was nothing to save. */
+    @Test
+    fun `a change that is taken back while it is being saved is taken back in the note too`() {
+        val id = checklist("מגבת", "כובע")
+        val vm = opened(id)
+        val held = CountDownLatch(1)
+        val done = CountDownLatch(1)
+        // Something else writes for long, such as a backup that is put back.
+        val writing = thread {
+            runBlocking {
+                graph.database.withTransaction {
+                    held.countDown()
+                    done.await()
+                }
+            }
+        }
+        held.await()
+        vm.update { d -> d.removeRow(d.items.first().id) }
+        vm.saveNow()
+        val looper = shadowOf(Looper.getMainLooper())
+        looper.idle()
+        vm.undo(writing = false)
+        repeat(20) {
+            looper.idleFor(Duration.ofMillis(100))
+            Thread.sleep(5)
+        }
+        done.countDown()
+        writing.join()
+        await("it is saved") { vm.draft.value.saved }
+        Thread.sleep(200)
+        await("as it is shown") { rows(id) == listOf("מגבת", "כובע") }
     }
 
     /** The message with "ביטול" is the app's, and is still there after the editor was left. */
