@@ -88,6 +88,7 @@ data class SlotSpec(
      * [SlotValue.DateTime.calendar]. For what differs without a time, like an event of a calendar. For [SlotType.TEXT]:
      * the value is every word of it, with the fillers at its edges that a text otherwise goes without ("שלום" of
      * "כשאני אומר שלום בית"). For words that are kept to be said again.
+     * For [SlotType.WEEKDAYS]: only days said without a word that repeats them ("כל", "בימי").
      */
     val asSaid: Boolean = false,
     /**
@@ -101,6 +102,12 @@ data class SlotSpec(
      * sunset would be the hour of every day.
      */
     val byZmanim: Boolean = false,
+    /**
+     * For [SlotType.DATETIME]: whether the value is only the day, or a part of it ("מחר בערב"), and never an hour. The
+     * recognizer sets it itself for an [asSaid] slot of a tool that has the hour or another day apart: "מעשר עד אחת |
+     * עשרה" is no day, and "בשני ורביעי" does not start at two.
+     */
+    val dayAlone: Boolean = false,
 ) {
     /** The kind of names the value is ([Known]), or null when any value goes. */
     val kindOfNames: String? get() = known ?: if (type == SlotType.APP) Known.APPS else null

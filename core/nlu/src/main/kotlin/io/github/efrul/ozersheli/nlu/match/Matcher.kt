@@ -170,7 +170,7 @@ internal class MatchContext(
     /** [words], said as [raw], as a value of [spec]: also words that do not stand together in the request. */
     fun parse(scope: Int, spec: SlotSpec, words: List<String>, raw: String): ParsedSlot? {
         val at = if (spec.type == SlotType.TIME) startOfTomorrow ?: now else now
-        if (midnight != null && spec.type in HOURS && ZmanTimes.saysMidnight(words)) {
+        if (midnight != null && !spec.dayAlone && spec.type in HOURS && ZmanTimes.saysMidnight(words)) {
             return byZman(spec, ZmanTimes.named(words, midnight), raw, at)
         }
         return parsers[scope].parse(spec, words, raw, at) ?: byZman(spec, words, raw, at)
@@ -327,6 +327,8 @@ internal class MatchContext(
         if ((afterEveryWeek(start) || afterEveryDay(start)) && startsWithWeekday(words)) return false
         if (keys.first() == ALWAYS && afterWeekday(start)) return false
         if (endsWithRepeat(words) && wordFrom(end)) return false
+        // "אימון בימי | שני ורביעי": the days that follow go with that word, and it is no part of a name.
+        if (keys.last() in OF_DAYS && beforeWeekday(end)) return false
         // Only how often it is, is no text: "תזכיר לי כל יום שישי" lacks what to do.
         if (type == SlotType.TEXT && MeaningfulWords.isRepeat(words)) return false
         if (endsWithProclitic(end) && wordFrom(end)) return false
@@ -756,6 +758,10 @@ internal class MatchContext(
         return j >= 0 && HebrewNormalizer.key(tokens[j].text) in EVERY
     }
 
+    /** Whether the word after [node] names a weekday. */
+    private fun beforeWeekday(node: Int): Boolean =
+        nextWord(node)?.let { HebrewWeekdays.parseWords(listOf(lattice.tokens[it].text), oneDay = true) } != null
+
     /** Whether the word before [node] names a weekday ("שני", "בשלישי", "ושבת"). */
     private fun afterWeekday(node: Int): Boolean {
         var k = lattice.tokenOf(node) - 1
@@ -1085,6 +1091,9 @@ internal class MatchContext(
 
         /** Days that make "ערב" one evening of the week: "כל ערב שישי". "שני" is also two of something. */
         val ONE_EVENING: Set<String> = SlotWords.keys("ראשון", "שלישי", "רביעי", "חמישי", "שישי", "ששי")
+
+        /** Words that the days they are of come after: "בימי שני ורביעי", "בימים ראשון עד חמישי". */
+        val OF_DAYS: Set<String> = SlotWords.keys("ימי", "בימי", "ימים", "בימים")
 
         /** Parts of the day that repeat after "כל": "כל ערב", "כל בוקר". */
         val PARTS_OF_DAY: Set<String> = setOf("בוקר", "צהריים", "צהרים", "ערב", "לילה")

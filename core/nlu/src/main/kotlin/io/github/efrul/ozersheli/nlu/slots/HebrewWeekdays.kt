@@ -79,6 +79,12 @@ object HebrewWeekdays {
      */
     fun parse(text: String, oneDay: Boolean = false): Set<DayOfWeek>? = parseWords(SlotWords.words(text), oneDay)
 
+    /** Whether [words], which name days, say that they repeat: "כל יום שלישי", "בימי שני ורביעי", and not "בחמישי ושישי". */
+    internal fun saysRepeat(words: List<String>): Boolean {
+        val keys = words.map { SlotWords.key(it) }
+        return keys.any { it in repeating || it == always } || phrases.any { it.first == keys }
+    }
+
     internal fun parseWords(words: List<String>, oneDay: Boolean = false): Set<DayOfWeek>? {
         if (words.isEmpty()) return null
         val keys = words.map { SlotWords.key(it) }
