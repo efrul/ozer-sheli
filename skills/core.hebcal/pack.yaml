@@ -2117,7 +2117,10 @@ tools:
     name: { he: "כמה זמן עבר מאז" }
     description: { he: "כמה ימים, חודשים ושנים עברו מאז תאריך. לתאריך שעוד יבוא יש את כמה ימים עד תאריך." }
     params:
-      date: { type: date, required: true, ask: { he: "מאיזה תאריך?" } }
+      # As it was said: "מי׳ בניסן" goes back by the Hebrew calendar.
+      date: { type: datetime, required: true, as_said: true, ask: { he: "מאיזה תאריך?" } }
+      # Never said here. With it the date is only a day: "כמה זמן עבר מאז שמונה" is of time.since.
+      at: { type: time, required: false }
     run:
       builtin: date.since
       args: { date: "{date}" }
@@ -2139,6 +2142,10 @@ tools:
         params: { date: "1948-05-14" }
       - text: "לפני כמה זמן היה 5 באוקטובר 1990"
         params: { date: "1990-10-05" }
+      - text: "כמה ימים עברו מי׳ בניסן"
+        now: "2026-12-28T10:00"
+        params: { date: "2027-04-17" }
+      - "כמה זמן עבר מיום שלישי"
       - "כמה זמן עבר מ-1 בינואר 2024"
       - "כמה חודשים עברו מאז 10 ביולי 2025"
       - "כמה ימים מאז 20 בנובמבר 2026"
@@ -2156,7 +2163,8 @@ tools:
     name: { he: "גיל לפי תאריך לידה" }
     description: { he: "בן או בת כמה מי שנולדו בתאריך או בשנה שנאמרו. לגיל של אדם מפורסם יש את הוויקיפדיה." }
     params:
-      date: { type: date, required: false }
+      date: { type: datetime, required: false, as_said: true }
+      at: { type: time, required: false }
       year: { type: number, required: false }
     run:
       builtin: date.since
