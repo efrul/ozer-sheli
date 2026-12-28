@@ -112,6 +112,9 @@ class EventsAddTest {
         assertEquals("2027-02-03T00:00" to "2027-02-07T00:00", saved().first().start() to saved().last().start())
         assertFalse(add("title" to "נצח", "when" to "2026-12-27", "last" to "2027-12-27").ok)
         assertFalse(add("title" to "נופש", "when" to "", "day" to 9, "last" to "2027-02-07").ok)
+        // "מ-10 עד 15 בניסן": the day is of the month that the last one was said by.
+        val trip = add("title" to "טיול", "when" to "", "day" to 10, "last" to "2027-04-22[u-ca=hebrew]")
+        assertEquals("2027-04-17", trip.data["date"])
     }
 
     @Test
