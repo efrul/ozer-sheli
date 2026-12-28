@@ -189,6 +189,7 @@ internal class MatchContext(
             ?.takeUnless { (spec.type in NUMBERS || spec.type in HOURS) && lattice.tokenOf(start) in inPlaceName }
             ?.takeUnless { spec.type == SlotType.ENUM && !isWholeKnownName(start, end) }
             ?.takeUnless { spec.type in WHEN && cutsZman(start, end) }
+            ?.takeUnless { spec.type in HOURS && (isRestOfHour(start) || countsTimes(end)) }
         typedCache[key] = parsed ?: NONE
         return parsed
     }
@@ -259,6 +260,28 @@ internal class MatchContext(
      */
     private fun cutsZman(start: Int, end: Int): Boolean =
         lattice.tokenOf(start) in insideZman || (zmanim != null && lattice.tokenOf(end) in insideZman)
+
+    /**
+     * Whether the word at [start] is the part of the day of an hour right before it: "בבוקר" of "בשמונה בבוקר ובשמונה
+     * בערב" is no time of its own, and there are two hours, and not three. In "כל חודש ב-5 בערב" five is the day.
+     */
+    private fun isRestOfHour(start: Int): Boolean {
+        val first = lattice.tokenOf(start)
+        val part = lattice.tokens[first].text
+        if (HebrewNormalizer.key(part).removePrefix(AT) !in PARTS_OF_DAY || ofMonth) return false
+        val before = lattice.tokens.subList(0, first).takeLastWhile { it.type != TokenType.PUNCT }.map { it.text }
+        return (1..minOf(before.size, MAX_HOUR_WORDS)).any { count ->
+            // Only after "ב": "באר שבע בבוקר" and "קו 5 בבוקר" say no hour.
+            val hour = before.takeLast(count).joinToString(" ")
+            hour.startsWith(AT) && HebrewTimes.parseClock("${hour.removePrefix(AT).trim()} $part") != null
+        }
+    }
+
+    /** Whether the request is of something every month, whose number is a day. */
+    private val ofMonth: Boolean by lazy { lattice.tokens.any { HebrewNormalizer.key(it.text) in MONTH } }
+
+    /** Whether the number that ends at [end] says how many times, and not when: "שלוש" of "שלוש פעמים ביום". */
+    private fun countsTimes(end: Int): Boolean = nextWord(end)?.let(::keyOf) == TIMES
 
     /** The tokens that go on from the first word of a zman. */
     private val insideZman: Set<Int> by lazy {
@@ -1140,6 +1163,13 @@ internal class MatchContext(
         /** Parts of the day that repeat after "כל": "כל ערב", "כל בוקר". */
         val PARTS_OF_DAY: Set<String> = setOf("בוקר", "צהריים", "צהרים", "ערב", "לילה")
             .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        const val AT = "ב"
+        val TIMES: String = HebrewNormalizer.key("פעמים")
+
+        /** The most words of an hour before its part of the day: "בשמונה ועשרים דקות בערב", "ב-8 וחצי בערב". */
+        const val MAX_HOUR_WORDS = 3
+        val MONTH: Set<String> = SlotWords.keys("חודש", "לחודש", "בחודש")
     }
 }
 

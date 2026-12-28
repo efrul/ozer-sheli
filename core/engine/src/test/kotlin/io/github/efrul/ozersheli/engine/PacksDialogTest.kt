@@ -132,6 +132,13 @@ class PacksDialogTest {
         assertInstanceOf(Response.NeedsInput::class.java, packs.say("תזכיר לי כל יום לקחת כדור"))
         sets("בשמונה בבוקר ובשמונה בערב", "08:00", "20:00")
         sets("תזכיר לי פעמיים ביום לקחת כדור", "08:00", "20:00")
+        // Three of them, said in any order, by how many, and as an answer.
+        val three = arrayOf("08:00", "14:00", "20:00")
+        sets("תזכיר לי לקחת כדור כל יום בשמונה, בשתיים ובשמונה", *three)
+        sets("תזכיר לי כל יום בשמונה בבוקר, בשתיים בצהריים ובשמונה בערב לקחת כדור", *three)
+        sets("תזכיר לי שלוש פעמים ביום לקחת כדור", *three)
+        assertInstanceOf(Response.NeedsInput::class.java, packs.say("תזכיר לי כל יום לקחת כדור"))
+        sets("בשמונה, בשתיים ובשמונה", *three)
         // One hour with its minutes answers as before.
         assertInstanceOf(Response.NeedsInput::class.java, packs.say("תזכיר לי כל יום לקחת כדור"))
         sets("בשמונה ועשרים", "08:20")
@@ -149,9 +156,28 @@ class PacksDialogTest {
             val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, packs.say(text), text)
             assertTrue("אבל לא את \"$left\"" in asked.summary, asked.summary)
         }
-        tells("תזכיר לי כל יום בשמונה, בשתיים ובשמונה לקחת כדור", "בשתיים\" ואת \"בשמונה")
+        tells(
+            "תזכיר לי כל יום ראשון בשמונה, ביום שני בתשע וביום שלישי בעשר לקחת כדור",
+            "ביום שני בתשע\" ואת \"ביום שלישי בעשר",
+        )
         tells("תזכיר לי כל יום ראשון בשמונה וביום שני בתשע לקחת כדור", "ביום שני בתשע")
         assertEquals(emptyList<Any>(), reminders.calls)
+    }
+
+    /** "שלוש פעמים ביום" was a reminder of "פעמים ביום" at three. */
+    @Test
+    fun `how many times is no hour, and what there is no reminder for is told`() = runTest {
+        val reminders = FakeBuiltin("reminders.create")
+        val packs = PacksFixture("core.reminders", "core.time.alarms", "core.automation", builtins = listOf(reminders))
+        for (text in listOf("תזכיר לי ארבע פעמים ביום לקחת כדור", "תזכירי לי להתעמל שלוש פעמים בשבוע")) {
+            packs.say(text)
+            assertEquals("reminders.other_repeat", packs.tool, text)
+        }
+        assertInstanceOf(Response.Done::class.java, packs.say("תזכיר לי בשלוש לקחת כדור"))
+        assertEquals("2026-12-16T15:00", reminders.calls.single()["when"].toString())
+        // The day of the month before a part of the day is a day.
+        packs.say("תזכיר לי לשלם ארנונה כל חודש ב-5 בערב")
+        assertEquals("reminders.monthly", packs.tool)
     }
 
     @Test
