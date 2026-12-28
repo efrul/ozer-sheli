@@ -21,6 +21,32 @@ class ItemSplitterTest {
         assertEquals(listOf("קילו קמח", "ק. מ. של חוט"), ItemSplitter.split("קילו קמח, ק. מ. של חוט"))
     }
 
+    /** Some speech engines write no marks at all. */
+    @Test
+    fun `splits known items that were said with nothing between them`() {
+        fun assertItems(text: String, vararg items: String) = assertEquals(items.toList(), ItemSplitter.split(text))
+        assertItems("גזרים קישועים בצל כוסברה", "גזרים", "קישועים", "בצל", "כוסברה")
+        assertItems("תפוחי אדמה בצל סגול שמן זית וחסה", "תפוחי אדמה", "בצל סגול", "שמן זית", "חסה")
+        assertItems("חלב שקדים לחם שום ביצים", "חלב שקדים", "לחם שום", "ביצים")
+        assertItems("2 קילו עגבניות 3 מלפפונים חצי קילו גבינה", "2 קילו עגבניות", "3 מלפפונים", "חצי קילו גבינה")
+        assertItems("עגבניות 2 קילו מלפפונים קילו", "עגבניות 2 קילו", "מלפפונים קילו")
+    }
+
+    @Test
+    fun `words that are not known items stay one`() {
+        for (text in listOf(
+            "גרביים חולצות מכנסיים",
+            "מרק בצל",
+            "להחליף סוללות בשלט",
+            "חלב 3 אחוז",
+            "קופסת תירס",
+            "אורז לבן",
+        )) {
+            assertEquals(listOf(text), ItemSplitter.split(text))
+        }
+        assertEquals(listOf("לקנות גזר", "בצל"), ItemSplitter.split("לקנות גזר בצל"))
+    }
+
     @Test
     fun `keeps words that only start with vav`() {
         assertEquals(listOf("גלידת וניל"), ItemSplitter.split("גלידת וניל"))

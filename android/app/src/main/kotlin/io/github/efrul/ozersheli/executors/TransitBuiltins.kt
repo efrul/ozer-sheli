@@ -299,7 +299,8 @@ internal object TransitText {
             "בתחנה $name:\n" + rows.take(MAX_ROWS).joinToString("\n") { row ->
                 // "מחר" once: after a last bus today at 14:33, "ב-12:43" alone would be earlier than it.
                 val then = row.next?.let { next ->
-                    val tomorrow = if (row.first.inMinutes <= minutesLeft && next.inMinutes > minutesLeft) "מחר " else ""
+                    val nextDay = row.first.inMinutes <= minutesLeft && next.inMinutes > minutesLeft
+                    val tomorrow = if (nextDay) "מחר " else ""
                     ", ואחריו ${tomorrow}ב-${next.time}"
                 }.orEmpty()
                 "קו ${row.line} ${hebrewPrefix("ל", row.headsign)}: ${whenLeaves(row.first, minutesLeft)}$then"

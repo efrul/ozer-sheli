@@ -130,6 +130,7 @@ internal object ItemSplitter {
         .flatMap(::splitConjunction)
         .map { it.trim().trim('.', '!', '?') }
         .filter { it.isNotEmpty() }
+        .flatMap(KnownItems::split)
 
     private fun splitConjunction(part: String): List<String> {
         val words = part.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
