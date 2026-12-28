@@ -30,6 +30,7 @@ lexicon:
       an_app: "(אפליקציה|האפליקציה|אפליקציית|יישום|היישום)"
       app_store: "(פליי סטור|פלייסטור|גוגל פליי|google play|play store|פליי|חנות [האפליקציות]|חנות של גוגל)"
       app_settings: "(הגדרות|ההגדרות)"
+      leave_it: "(~delete|~uninstall_app|~close|~stop)"
       app_page: "(פרטי|הפרטים|מידע|המידע|הרשאות|ההרשאות|המטמון|מטמון|הקאש)"
       the_home: "(מסך הבית|המסך הראשי|מסך הראשי|שולחן העבודה|דף הבית)"
 
@@ -61,6 +62,8 @@ tools:
         - "~open [את] {app}"
         - "~open ב{app}"
         - "~enter (ל|אל ){app}"
+        - "~enter [אל|את] (אפליקציה|אפליקציית|האפליקציה) [של] {app}"
+        - "~enter לאפליקציה [של] {app}"
         - "~run_app [את] {app}"
         - "~start [את] (אפליקציה|אפליקציית|האפליקציה) [של] {app}"
         # "תפעילו את וייז": an installed app ranks above music, and a name that is none ranks below (U64).
@@ -180,7 +183,7 @@ tools:
       he.fail: "לא מצאתי אפליקציה בשם {app}."
     sentences:
       he:
-        - "(~delete|~uninstall_app|~close|~stop) [את] <an_app!> [של] {app}"
+        - "<leave_it!> [את] <an_app!> [של] {app}"
         - "~uninstall_app [את] {app!} [מהטלפון|מהמכשיר]"
         - "~delete [את] {app!} (מהטלפון|מהמכשיר)"
         - "~close [את] {app!}"
@@ -189,7 +192,7 @@ tools:
         # With "של": "הגדרות המקלדת" and "הגדרות מצלמה" are screens of the phone.
         - "[~open|~show] [לי] [את] <app_settings!> [של] <an_app!> [של] {app}"
         - "[~open|~show] [לי] [את] <app_settings!> של {app!}"
-        - "(~delete|~uninstall_app|~close) [את] <an_app!>"
+        - "(~delete|~uninstall_app) [את] <an_app!>"
         - "(~delete|תנקה|תנקי|תנקו|נקה|לנקות) [את] <app_page!> של {app!}"
     examples:
       - text: "תסירו את האפליקציה פייסבוק"
@@ -208,9 +211,11 @@ tools:
       - "תראה לי את ההרשאות של האפליקציה מוביט"
       - "תסגרי את האפליקציה ספוטיפיי"
       - "תעצור את האפליקציה וויז"
-      - "תסגור את האפליקציה"
     negatives:
       - "תפתח את וואטסאפ"
+      # The one that is open: the home screen (apps.home).
+      - "תסגור את האפליקציה"
+      - "תיכנסי את האפליקציה של יוטיוב"
       - "תסיר חלב מהרשימה"
       - "תסגור את הפנס"
       - "תפתח הגדרות וויפי"

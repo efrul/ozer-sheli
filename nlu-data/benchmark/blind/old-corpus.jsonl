@@ -213,7 +213,7 @@
 {"id": "old-o222", "text": "תחייג אפס חמש אפס אחת שתיים שלוש ארבע חמש שש שבע", "tool": "phone.call", "tags": []}
 {"id": "old-o223", "text": "תחזור אליו", "tool": "phone.call", "tags": ["short"]}
 {"id": "old-o224", "text": "תתקשר בחזרה", "tool": "phone.call", "tags": ["short"]}
-{"id": "old-o225", "text": "תתקשר למי שהתקשר", "tool": "phone.call", "tags": []}
+{"id": "old-o225", "text": "תתקשר למי שהתקשר", "tool": "calls.last", "tags": []}
 {"id": "old-o226", "text": "תחזור לשיחה האחרונה", "tool": "phone.call", "tags": []}
 {"id": "old-o227", "text": "תחזיר צלצול", "tool": "phone.call", "tags": ["short"]}
 {"id": "old-o228", "text": "תתקשר לאמא בוואטסאפ", "tool": "phone.call", "tags": []}
@@ -284,12 +284,12 @@
 {"id": "old-o293", "text": "מה כתבו לי בווטסאפ", "tool": "notifications.read", "tags": []}
 {"id": "old-o294", "text": "תקריא את ההתראות", "tool": "notifications.read", "tags": []}
 {"id": "old-o295", "text": "יש משהו חדש בהתראות", "tool": "notifications.read", "tags": []}
-{"id": "old-o296", "text": "תענה לו שאני בדרך", "tool": "notifications.reply", "tags": []}
-{"id": "old-o297", "text": "תעני לה שאני מגיעה", "tool": "notifications.reply", "tags": []}
-{"id": "old-o298", "text": "תשיב לו שאני אחזור אליו", "tool": "notifications.reply", "tags": []}
-{"id": "old-o299", "text": "תחזיר לה הודעה שאני עסוק", "tool": "notifications.reply", "tags": []}
-{"id": "old-o300", "text": "תענה להודעה: בסדר גמור", "tool": "notifications.reply", "tags": []}
-{"id": "old-o301", "text": "תגיד לו שאני בדרך", "tool": "notifications.reply", "tags": []}
+{"id": "old-o296", "text": "תענה לו שאני בדרך", "tool": "notifications.reply_latest", "tags": []}
+{"id": "old-o297", "text": "תעני לה שאני מגיעה", "tool": "notifications.reply_latest", "tags": []}
+{"id": "old-o298", "text": "תשיב לו שאני אחזור אליו", "tool": "notifications.reply_latest", "tags": []}
+{"id": "old-o299", "text": "תחזיר לה הודעה שאני עסוק", "tool": "notifications.reply_latest", "tags": []}
+{"id": "old-o300", "text": "תענה להודעה: בסדר גמור", "tool": "notifications.reply_latest", "tags": []}
+{"id": "old-o301", "text": "תגיד לו שאני בדרך", "tool": "notifications.reply_latest", "tags": []}
 {"id": "old-o302", "text": "תעיר אותי בשש", "tool": "alarm.set", "tags": []}
 {"id": "old-o303", "text": "תעירי אותי בשבע בבוקר", "tool": "alarm.set", "tags": []}
 {"id": "old-o304", "text": "הער אותי בחמש וחצי", "tool": "alarm.set", "tags": []}

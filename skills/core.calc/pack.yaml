@@ -305,8 +305,6 @@ tools:
     description: { he: "ממיר כמות מיחידה ליחידה: אורך, משקל, נפח (גם כוסות, כפות וכפיות), טמפרטורה. לא מטבעות." }
     params:
       value: { type: number, required: false, default: 1 }
-      # "מינוס 40": a number below zero is an expression.
-      signed: { type: expression, required: false }
       from: { type: enum, list: unit, required: true, ask: { he: "מאיזו יחידה?" } }
       to: { type: enum, list: unit, required: true, ask: { he: "לאיזו יחידה?" } }
     returns:
@@ -314,7 +312,7 @@ tools:
       text: { type: text }
     run:
       builtin: convert.unit
-      args: { value: "{value}", signed: "{signed|default:}", from: "{from}", to: "{to}" }
+      args: { value: "{value}", from: "{from}", to: "{to}" }
     say:
       he: "{result.text}"
       he.fail: "את היחידות האלה אי אפשר להמיר זו לזו. אפשר לומר למשל: כמה זה 5 מייל בקילומטרים."
@@ -326,8 +324,6 @@ tools:
         - "כמה {to} (זה|הם|יש ב|יש|יוצא) {value} {from}"
         - "כמה {to} (ב|יש ב){value} {from}"
         - "{value} {from} זה כמה {to}"
-        - "[כמה] [זה|הם|יוצא] {signed!} {from!} (ב|ל){to!} [זה] [כמה]"
-        - "~convert [לי] [את] {signed!} {from!} (ל|ב){to!}"
         # Without a number it is one: "כמה זה אמה בסנטימטרים".
         - "[[כמה] (זה|הוא|היא|יוצא|יהיה)] {from} (ב|ל){to}"
         # "כמה כפיות בכף" asks how many of the first are in one of the second.
@@ -337,7 +333,7 @@ tools:
         - "כמה {to} (יש|זה|הם|נכנסים) (ב|ל){from} [אחד|אחת]"
     examples:
       - text: "כמה זה מינוס 40 צלזיוס בפרנהייט"
-        params: { signed: "מינוס 40", from: c, to: f }
+        params: { value: -40, from: c, to: f }
       - text: "כמה זה 5 מייל בקילומטרים"
         params: { value: 5, from: mi, to: km }
       - text: "כמה מיליליטר זה שלוש כוסות"

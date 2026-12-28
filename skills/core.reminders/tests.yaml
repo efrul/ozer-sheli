@@ -13,9 +13,10 @@ tests:
     plan: { steps: [reminders.cancel, torch.set] }
   # Two things to do are two reminders when each has its own hour, and one when they share it.
   - text: "תזכיר לי לקנות חלב בשמונה ולהתקשר לאמא בתשע"
-    plan: { steps: [reminders.create, reminders.create] }
+    tool: reminders.two
   - text: "תזכירי לי מחר לקחת כדור בשמונה בערב ולנעול את הדלת בעשר"
-    plan: { steps: [reminders.create, reminders.create] }
+    tool: reminders.two
+    params: { text: "לקחת כדור", other: "לנעול את הדלת", at: "20:00", second: "22:00" }
   - text: "תזכיר לי לקנות חלב ולהתקשר לאמא בתשע"
     tool: reminders.create
     params: { text: "לקנות חלב ולהתקשר לאמא" }

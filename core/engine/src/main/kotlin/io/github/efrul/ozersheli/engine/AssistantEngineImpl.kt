@@ -1140,6 +1140,14 @@ class DefaultAssistantEngine(
             }
             return withWhom(compound.copy(steps = asked))
         }
+        if (compound.kind == CompoundKind.AUTOMATION && compound.steps.any { it.toolId == REPLY_LATEST }) {
+            // Nobody is there to be asked whose message is meant: "תענה לו" and "תענה" are to whom the event is from.
+            val someone = FROM to SlotValue.Text("לו", "לו")
+            val named = compound.steps.map {
+                if (it.toolId == REPLY_LATEST) it.copy(toolId = REPLY, params = it.params + someone) else it
+            }
+            return withWhom(compound.copy(steps = named))
+        }
         val parts = listOfNotNull(compound.trigger) + compound.conditions
         if (parts.isEmpty()) return compound
         val person = parts.firstNotNullOfOrNull { part ->
@@ -2695,6 +2703,10 @@ class DefaultAssistantEngine(
         /** What wakes up at the moment it runs: a step of an automation, and never a request by itself. */
         const val WAKE = "alarm.wake"
         const val WAKE_AT = "alarm.set"
+
+        /** The answer to a message that does not say whose, which asks first, and the one that does. */
+        const val REPLY_LATEST = "notifications.reply_latest"
+        const val REPLY = "notifications.reply"
 
         /** The param of a trigger that is a person, and how a step reads who the event is from. */
         const val FROM = "from"

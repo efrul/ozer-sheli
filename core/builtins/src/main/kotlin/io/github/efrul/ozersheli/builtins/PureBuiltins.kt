@@ -171,7 +171,6 @@ object BuiltinCatalog {
             "המרת יחידות",
             mapOf(
                 "value" to p(ParamType.NUMBER),
-                "signed" to p(ParamType.TEXT),
                 "from" to p(ParamType.TEXT, true),
                 "to" to p(ParamType.TEXT),
             ),
