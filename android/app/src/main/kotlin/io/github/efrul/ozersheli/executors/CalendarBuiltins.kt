@@ -90,7 +90,13 @@ class CalendarEvents(
             FREE -> {
                 val plan = plans.day(day, withReminders = false)
                 val at = Args.string(args, "time")?.let(Values::parseTime)
-                result(listOf(plan), day, Agenda.dayLabel(day, today), FreeTime.text(plan, at, now), now)
+                free(listOf(plan), day, Agenda.dayLabel(day, today), FreeTime.text(plan, at, now), now)
+            }
+
+            FREE_WEEK -> {
+                val week = List(DAYS_IN_WEEK.toInt()) { plans.day(day.plusDays(it.toLong()), withReminders = false) }
+                val label = if (day == today) COMING_WEEK else "בשבוע מ-" + HebrewDates.dayMonth(day)
+                free(week.filter { it.entries.isNotEmpty() }, day, label, FreeTime.week(week, label, now), now)
             }
 
             else -> {
@@ -99,6 +105,10 @@ class CalendarEvents(
             }
         }
     }
+
+    /** When it is free: what the days have does not say it, so a card shows the words too. */
+    private suspend fun free(days: List<DayPlan>, day: LocalDate, label: String, text: String, now: LocalDateTime) =
+        result(days, day, label, text, now).let { it.copy(data = it.data + ("free" to true)) }
 
     private suspend fun result(
         days: List<DayPlan>,
@@ -127,6 +137,7 @@ class CalendarEvents(
         const val TWO_DAYS = "two_days"
         const val BIRTHDAYS = "birthdays"
         const val FREE = "free"
+        const val FREE_WEEK = "free_week"
         const val MOST_BIRTHDAYS = 5
         const val DAYS_IN_WEEK = 7L
         const val COMING_WEEK = "בשבוע הקרוב"

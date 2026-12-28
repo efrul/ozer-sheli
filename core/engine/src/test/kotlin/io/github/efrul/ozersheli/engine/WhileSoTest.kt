@@ -1,0 +1,142 @@
+package io.github.efrul.ozersheli.engine
+
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/** An automation that lasts: "כשאני בעבודה", "בזמן פגישות", "ותחזיר כשאני יוצא", "עד שש בבוקר". */
+class WhileSoTest {
+    private val packs = PacksFixture(
+        "core.automation",
+        "core.automation.device",
+        "core.device",
+        "core.messages",
+        "core.reminders",
+        restorable = listOf("ringer.set", "volume.adjust"),
+        builtins = listOf(Place, Event),
+    )
+
+    /** Arriving is over when one leaves, and leaving is never over. */
+    private object Place : Builtin {
+        override val id = "trigger.place"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+            val arrives = args["state"] == "arrive"
+            val end = mapOf("state" to "leave", "text" to "כשיוצאים מהעבודה").takeIf { arrives }
+            val text = if (arrives) "כשמגיעים לעבודה" else "כשיוצאים מהעבודה"
+            return BuiltinResult(data = mapOf("watch" to "place", "text" to text, "end" to end))
+        }
+    }
+
+    private object Event : Builtin {
+        override val id = "trigger.calendar.event"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext) = BuiltinResult(
+            data = mapOf(
+                "watch" to "calendar.event",
+                "text" to "כשמתחיל אירוע ביומן",
+                "end" to "18:00",
+                "ends" to mapOf("text" to "כשהאירוע נגמר"),
+            ),
+        )
+    }
+
+    private suspend fun draft(text: String): AutomationDraftParts =
+        requireNotNull(packs.engine.draft(text)) { "not an automation: $text" }
+
+    private suspend fun ask(text: String): Response = packs.engine.handle(Request(text))
+
+    private suspend fun assertDraft(text: String, trigger: String, putBack: Boolean, vararg steps: String) {
+        val draft = draft(text)
+        assertEquals(trigger, draft.trigger?.call, text)
+        assertEquals(putBack, draft.putBack, text)
+        assertEquals(steps.toList(), draft.steps.map { it.step.call }, text)
+    }
+
+    @Test
+    fun `what is so for a while starts with its trigger, and is put back after it`() = runTest {
+        for (text in listOf("כשאני בעבודה תשתיק את הטלפון", "תשתיק את הטלפון כל עוד אני בעבודה")) {
+            assertDraft(text, "trigger.place.arrive", putBack = true, "ringer.set")
+            assertEquals(""""work"""", draft(text).trigger!!.args.getValue("place").toString())
+        }
+        for (text in listOf(
+            "בזמן פגישות תשתיק את הטלפון",
+            "תשתיק את הטלפון בזמן פגישות",
+            "כשאני בפגישה תשתיק את הטלפון",
+        )) {
+            assertDraft(text, "trigger.event.start", putBack = true, "ringer.set")
+        }
+        assertDraft("כשאני עם אוזניות תגביר את הווליום", "trigger.headphones", putBack = true, "volume.adjust")
+        val withCondition = draft("כשאני בעבודה תעביר לרטט אם זה יום חול")
+        assertEquals("trigger.place.arrive", withCondition.trigger?.call)
+        assertEquals(listOf("condition.weekday"), withCondition.conditions.map { it.call })
+    }
+
+    @Test
+    fun `for a while, an automation waits and puts back by itself`() = runTest {
+        val hour = arrayOf("volume.adjust", "steps.wait", "steps.restore")
+        assertDraft("כשאני מגיע לעבודה תגביר את הווליום לשעה", "trigger.place.arrive", putBack = false, *hour)
+        val asked = ask("כשאני מגיע לעבודה תגביר את הווליום לשעה") as Response.NeedsConfirmation
+        assertTrue(asked.summary.endsWith("תגביר, ואחרי שעה להחזיר למה שהיה"), asked.summary)
+        // A quiet has a tool of its own for a while.
+        assertDraft("כשאני מגיע לעבודה תשתיק את הטלפון לשעה", "trigger.place.arrive", putBack = false, "quiet.hold")
+        val quiet = draft("כשאני מגיע לעבודה תשתיק את הטלפון עד ארבע").steps.single().step
+        assertEquals("""{"said":"ארבע"}""", quiet.args.getValue("until").toString(), "each day anew")
+    }
+
+    @Test
+    fun `what cannot be put back only starts then`() = runTest {
+        assertDraft("כשאני בבית תזכיר לי להוציא את הזבל", "trigger.place.arrive", putBack = false, "reminders.create")
+    }
+
+    @Test
+    fun `putting it back is said at the end, and is no step`() = runTest {
+        for (text in listOf(
+            "כשאני מגיע לעבודה תשתיק את הטלפון ותחזיר כשאני יוצא",
+            "כשאני מגיע לעבודה תשתיק את הטלפון וכשאני יוצא תחזיר",
+            "תשתיק את הטלפון כשאני מגיע לעבודה ותחזיר את הצליל כשאצא",
+        )) {
+            assertDraft(text, "trigger.place.arrive", putBack = true, "ringer.set")
+        }
+        assertDraft("כשאני מגיע לעבודה תשתיק את הטלפון", "trigger.place.arrive", putBack = false, "ringer.set")
+        // To the ringer, whatever it was before.
+        assertDraft(
+            "כשאני יוצא מהעבודה תגביר את הווליום ותחזיר לצלצול",
+            "trigger.place.leave",
+            putBack = false,
+            "volume.adjust",
+            "ringer.set",
+        )
+    }
+
+    @Test
+    fun `the question says when it is put back, and there is none without an end`() = runTest {
+        val asked = ask("כשאני מגיע לעבודה תשתיק את הטלפון ותחזיר כשאני יוצא")
+        assertTrue(asked is Response.NeedsConfirmation, asked.toString())
+        assertTrue(
+            (asked as Response.NeedsConfirmation).summary.endsWith(": שקט, וכשיוצאים מהעבודה להחזיר למה שהיה"),
+            asked.summary,
+        )
+        assertTrue(ask("כשאני יוצא מהעבודה תשתיק את הטלפון ותחזיר בסוף") is Response.Failed)
+        val message = ask("כשמתחילה פגישה תשלח הודעה לאמא שאני עסוק ותחזיר בסוף")
+        assertTrue(message is Response.Failed, message.toString())
+    }
+
+    @Test
+    fun `until when can be said at the end`() = runTest {
+        val night = draft("כל לילה באחת עשרה תשתיק את הטלפון עד שש בבוקר")
+        assertEquals("trigger.time.at", night.trigger?.call)
+        assertEquals(""""06:00"""", night.trigger!!.args.getValue("until").toString())
+        val shabbat = draft("בכניסת שבת תשתיק את הטלפון עד צאת השבת")
+        assertEquals("trigger.zmanim", shabbat.trigger?.call)
+        assertEquals(""""havdalah"""", shabbat.trigger!!.args.getValue("until").toString())
+        // A part of what to remember.
+        val said = packs.engine.meaning("תזכיר לי מחר בשמונה לעבוד עד שש").readings.first()
+        assertEquals("reminders.create", said.toolId)
+        assertFalse(
+            packs.engine.draft("כל יום בשמונה תזכיר לי לעבוד עד שש")?.trigger?.args.orEmpty().containsKey("until"),
+        )
+    }
+}

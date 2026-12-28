@@ -69,6 +69,14 @@ class HebrewNumbersTest {
     }
 
     @Test
+    fun `reads a number below zero only where it may be one`() {
+        assertEquals(-40.0, HebrewNumbers.parseSignedWords(listOf("מינוס", "ארבעים")))
+        assertEquals(40.0, HebrewNumbers.parseSignedWords(listOf("ארבעים")))
+        assertNull(HebrewNumbers.parseSignedWords(listOf("מינוס")))
+        assertNull(HebrewNumbers.parse("מינוס ארבעים"))
+    }
+
+    @Test
     fun `rejects what is not a number`() {
         for (t in listOf("שלום", "עשרים שלום", "", "אחת אחת")) assertNull(HebrewNumbers.parse(t), t)
     }
@@ -537,7 +545,7 @@ class SimpleSlotsTest {
         delimiter = '|',
         value = [
             "054-1234567|0541234567", "0541234567|0541234567", "+972541234567|+972541234567", "03-1234567|031234567",
-            "*2700|*2700", "101|101", "1-800-222-333|1800222333",
+            "*2700|*2700", "כוכבית 2700|*2700", "כוכבית שתיים שבע אפס אפס|*2700", "101|101", "1-800-222-333|1800222333",
             "אפס חמש ארבע שש שבע שמונה תשע אפס אחת שתיים|0546789012", "מאה ואחת|101",
         ],
     )

@@ -36,6 +36,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Clock
 import java.time.Duration
@@ -62,6 +63,9 @@ fun interface AutomationSink {
      * moment it was saved ("מחר"). The engine calls this one; by default the text is not kept.
      */
     suspend fun save(plan: Plan, text: AutomationText): Boolean = save(plan)
+
+    /** [save], and when [putBack], what the automation changes goes back when its trigger is over ("ותחזיר כשאני יוצא"). */
+    suspend fun save(plan: Plan, text: AutomationText, putBack: Boolean): Boolean = save(plan, text)
 }
 
 /** Keeps the steps of a request that come after a long wait, and runs them then (ADR-0027). */
@@ -432,7 +436,7 @@ class DefaultAssistantEngine(
     override suspend fun step(text: String, open: Boolean): AutomationStep? = mutex.withLock {
         val now = LocalDateTime.now(clock)
         listenFor(listOf(text))
-        val results = recognize(text.trim(), recognition(now, null))
+        val results = steps(text.trim(), recognition(now, null))
             .filter {
                 registry.tool(it.toolId)?.tool?.kind?.let { k -> k == ToolKind.ACTION || k == ToolKind.QUERY } ==
                     true
@@ -454,24 +458,36 @@ class DefaultAssistantEngine(
         val context = recognition(now, null)
         // As a request "שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד" is one reminder. Here an automation is asked for, so
         // its hour is not worked out, and is left to the trigger.
-        val compound = recognizeCompound(text, context)
+        val read = recognizeCompound(text, context)
             ?: zmanim?.let { recognizeCompound(text, context.copy(zmanim = null)) }
             ?: return@withLock null
+        val compound = whileSo(read) ?: read
         if (compound.kind != CompoundKind.AUTOMATION || compound.steps.isEmpty()) return@withLock null
         if (compound.trigger?.toolId == SAID && !saysCommand(compound)) return@withLock null
         val plan = whenFired(PlanBuilder.compound(compound, text), compound.steps, now)
         if (PlanValidator(registry, options.filters).validate(plan).isNotEmpty()) return@withLock null
         if (plan.steps.size != compound.steps.size) return@withLock null
-        AutomationDraftParts(
-            trigger = plan.trigger,
-            conditions = plan.conditions?.calls().orEmpty(),
-            steps = plan.steps.zip(compound.steps) { step, read ->
-                AutomationStep(step, texts.named(told(read, now), now))
-            },
-            condition = plan.conditions,
-            repeat = plan.options.repeat,
-        )
+        parts(plan, compound, now)
     }
+
+    override suspend fun toEdit(token: String): AutomationDraftParts? = mutex.withLock {
+        expire(LocalDateTime.now(clock))
+        val waiting = confirmations[token]?.action as? Action.Save ?: return@withLock null
+        confirmations.remove(token)
+        waiting.parts
+    }
+
+    /** [plan], which [compound] was understood as at [now], for the editor. */
+    private fun parts(plan: Plan, compound: CompoundInterpretation, now: LocalDateTime) = AutomationDraftParts(
+        trigger = plan.trigger,
+        conditions = plan.conditions?.calls().orEmpty(),
+        steps = plan.steps.zip(compound.steps) { step, read ->
+            AutomationStep(step, texts.named(told(read, now), now))
+        },
+        condition = plan.conditions,
+        repeat = plan.options.repeat,
+        putBack = compound.putBack,
+    )
 
     override suspend fun describe(call: PlanCall): String? = mutex.withLock {
         val outcome = runCatching { dryRun(call, LocalDateTime.now(clock)) }.getOrNull() ?: return@withLock null
@@ -873,11 +889,20 @@ class DefaultAssistantEngine(
             // "כל יום חצי שעה לפני השקיעה" says when, and what to do is asked first: with it, it is an automation.
             if (isByTheSun(top, zman)) return Meant.One(best.text, Decision.Run(top))
         }
+        val joined = " ו" in best.text
         val onlyIf = top != null && saysIf(top)
-        if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks || onlyIf) {
+        val several = commandAsked || lacks || joined || onlyIf
+        val unsure = top == null || top.score < config.executeThreshold || top.mayBeSeveral || several
+        // What can be put back may be asked for a while, whose words read as a value too: "ווליום לחמש דקות" is no 5%.
+        if (unsure || invoker.restorable(top!!.toolId)) {
             val compound = recognizeCompound(best.text, context)
             val beatsTop = when {
                 top == null -> true
+
+                // "תשתיק את הטלפון לעשרים דקות": what is changed is also put back, and nothing was left out.
+                compound != null && compound.steps.lastOrNull()?.toolId == RESTORE -> complete(compound)
+
+                !unsure -> false
 
                 // "כשאני אומר לילה טוב תכבו את הפנס" says the whole command: it is offered for saving, and the tool that
                 // opens a new one to be written by hand is for a request that is not understood to its end. Without "אומר"
@@ -895,6 +920,10 @@ class DefaultAssistantEngine(
                 // "כל יום בשמונה תזכיר לי לקחת כדור אם אני בבית": the reminder took the condition as a part of its text.
                 onlyIf && compound?.repeat == Repeat.ALWAYS && compound.conditions.isNotEmpty() && complete(compound) &&
                     compound.score >= config.executeThreshold -> true
+
+                // "שימו ווליום על 30 ותנגנו" as one sets the volume, and says nothing of the music.
+                joined && !lacks && top.score >= config.executeThreshold && !top.mayBeSeveral ->
+                    compound != null && isMissedBy(top, compound, best.text)
 
                 // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
                 // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
@@ -975,6 +1004,25 @@ class DefaultAssistantEngine(
             val at = words.indexOf(IF)
             at > 0 && words.take(at).none { it in ASKED_ABOUT }
         }
+
+    /**
+     * Whether [top], a clear reading of the whole [text], left out or swallowed a request after an "ו" that [compound] has:
+     * different things to do, all of them clear. What follows in a message may be said to whom it is sent ("תכתבו לדני
+     * שאני מאחר ותתקשר אליי"), so there it stays.
+     */
+    private fun isMissedBy(top: Interpretation, compound: CompoundInterpretation, text: String): Boolean {
+        val steps = compound.steps
+        if (compound.marked || compound.trigger != null || compound.conditions.isNotEmpty()) return false
+        if (steps.distinctBy { it.toolId }.size < maxOf(2, steps.size) || !complete(compound)) return false
+        if (steps.any { it.score < config.executeThreshold || it.unparsed.isNotEmpty() }) return false
+        val next = compound.said.drop(1)
+        if (next.size != steps.size - 1 || next.any { " ו${it.removePrefix("ו")}" !in text }) return false
+        val texts = top.params.values.filterIsInstance<SlotValue.Text>().map { it.value }
+        if (next.none { said -> texts.any { said in it } }) return compound.score > top.score
+        // "לקנות נרות ולנסוע לכותל" is all of it what to be reminded of.
+        if (next.any { it.removePrefix("ו").startsWith("ל") }) return false
+        return top.params.values.none { it is SlotValue.Entity } && steps.drop(1).all { it.score >= SURE_SCORE }
+    }
 
     /** Whether [top], which opens a new command, is a guess, and [compound] is clear and speaks of no command. */
     private fun clearerThan(top: Interpretation, compound: CompoundInterpretation): Boolean =
@@ -1057,13 +1105,88 @@ class DefaultAssistantEngine(
      * Single-tool readings of [text]: actions and queries. A trigger or a condition is only ever part of a compound
      * request ("כל יום בשבע תעביר לשקט"); "כל יום בשבע" on its own is not something to run.
      */
-    private suspend fun recognize(text: String, context: RecognitionContext): List<Interpretation> = reading {
+    private suspend fun recognize(text: String, context: RecognitionContext): List<Interpretation> =
+        steps(text, context).filterNot { it.toolId == WAKE }
+
+    /** [recognize] of what an automation does, which can also be to wake up when it runs. */
+    private suspend fun steps(text: String, context: RecognitionContext): List<Interpretation> = reading {
         recognizer.recognize(text, context.copy(kinds = SINGLE_KINDS)).sortedByDescending { it.score }
     }.orEmpty()
 
     /** [text] as a request of several parts, or as an automation; null when it is neither. */
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
-        reading { recognizer.recognizeCompound(text, context) }
+        reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)?.let(::puttingBack)
+
+    /**
+     * [compound] with what its own steps changed put back, in place of "ביטול" of what came before the request: "תשתיק את
+     * הטלפון ואחרי שעה תחזיר למה שהיה".
+     */
+    private fun puttingBack(compound: CompoundInterpretation): CompoundInterpretation {
+        val change = compound.steps.indexOfFirst { invoker.restorable(it.toolId) }
+        if (change < 0 || compound.steps.drop(change + 1).none { it.toolId == UNDO }) return compound
+        return compound.copy(
+            steps = compound.steps.mapIndexed { i, step ->
+                if (i > change && step.toolId == UNDO) step.copy(toolId = RESTORE) else step
+            },
+        )
+    }
+
+    /**
+     * [compound] with the person of its trigger or its condition in place of a word that points at them: "לה" of "כשאמא
+     * מתקשרת תשלח לה הודעה" is "אמא", and so is whoever a step lacks. Of a trigger that names nobody ("כשמגיעה הודעה תענה
+     * לו") it is whoever the event is from, when the trigger could name one; otherwise the step lacks a person.
+     */
+    private fun withWhom(compound: CompoundInterpretation): CompoundInterpretation {
+        if (compound.kind != CompoundKind.AUTOMATION && compound.steps.any { it.toolId == WAKE }) {
+            // Now nobody is woken: which hour is asked, as "תעירו אותי" by itself asks it.
+            val asked = compound.steps.map {
+                if (it.toolId ==
+                    WAKE
+                ) {
+                    it.copy(toolId = WAKE_AT, missing = listOf("time"))
+                } else {
+                    it
+                }
+            }
+            return withWhom(compound.copy(steps = asked))
+        }
+        if (compound.kind == CompoundKind.AUTOMATION && compound.steps.any { it.toolId == REPLY_LATEST }) {
+            // Nobody is there to be asked whose message is meant: "תענה לו" and "תענה" are to whom the event is from.
+            val someone = FROM to SlotValue.Text("לו", "לו")
+            val named = compound.steps.map {
+                if (it.toolId == REPLY_LATEST) it.copy(toolId = REPLY, params = it.params + someone) else it
+            }
+            return withWhom(compound.copy(steps = named))
+        }
+        val parts = listOfNotNull(compound.trigger) + compound.conditions
+        if (parts.isEmpty()) return compound
+        val person = parts.firstNotNullOfOrNull { part ->
+            part.params.values.firstOrNull { it is SlotValue.Entity && it.type == SlotType.CONTACT }
+        } as SlotValue.Entity?
+        val someone = compound.trigger?.let { params(it.toolId)[FROM]?.type?.slotType } == SlotType.CONTACT
+        return compound.copy(
+            steps = compound.steps.map { step ->
+                val types = params(step.toolId).mapValues { it.value.type.slotType }
+                val lacked = step.missing.filter { types[it] == SlotType.CONTACT }
+                if (person == null && !someone) return@map withoutPronouns(step)
+                val whom = person ?: SlotValue.Entity(SlotType.CONTACT, "לו")
+                val pointed = step.params.filterValues { person != null && isSomeone(it) }.mapValues { (_, value) ->
+                    if (value is SlotValue.Entity) whom else SlotValue.Text(whom.query, whom.raw)
+                }
+                step.copy(
+                    params = step.params + pointed + lacked.associateWith { whom },
+                    missing = step.missing - lacked.toSet(),
+                )
+            },
+        )
+    }
+
+    /** Whether [value] is all a word that points at a person: "אליו", "לה". */
+    private fun isSomeone(value: SlotValue): Boolean = when (value) {
+        is SlotValue.Entity -> value.type == SlotType.CONTACT && DialogWords.isPerson(value.query)
+        is SlotValue.Text -> DialogWords.isPerson(value.value)
+        else -> false
+    }
 
     /** Reads a request in [EngineOptions.reading]; null when the recognizer failed, or went too deep for its thread. */
     private suspend fun <T> reading(read: () -> T): T? = try {
@@ -1460,7 +1583,10 @@ class DefaultAssistantEngine(
         )
     }
 
-    /** "תכבו אותו" after "תדליקו את הפנס" is "תכבו את הפנס", when a tool of the same pack is sure of it. */
+    /**
+     * "תכבו אותו" after "תדליקו את הפנס" is "תכבו את הפנס", when a tool of the same pack is sure of it. Or one of
+     * another pack that takes who or what was asked about: "תשלחו אותו לרונית" after "מה המספר של אמא".
+     */
     private suspend fun sameThing(
         last: LastRun,
         verb: String,
@@ -1472,9 +1598,14 @@ class DefaultAssistantEngine(
         val whole = "$verb ${last.utterance.substringAfter(' ', "")} $rest".trim()
         val read = recognize(whole, recognition(now)).firstOrNull() ?: return null
         val pack = registry.tool(last.interpretation.toolId)?.pack?.id
+        fun entities(of: Interpretation) = of.params.values.mapNotNull { (it as? SlotValue.Entity)?.query }
+        val about = entities(last.interpretation)
         return whole.takeIf {
             read.score >= config.executeThreshold && read.missing.isEmpty() &&
-                registry.tool(read.toolId)?.pack?.id == pack
+                (
+                    registry.tool(read.toolId)?.pack?.id == pack ||
+                        (about.isNotEmpty() && entities(read).containsAll(about))
+                    )
         }
     }
 
@@ -1915,6 +2046,7 @@ class DefaultAssistantEngine(
         utterance: String,
         now: LocalDateTime,
     ): Response {
+        whileSo(compound)?.let { return handleCompound(it, utterance, now) }
         triggerChoice(compound, utterance, now)?.let { return it }
         val automation = compound.kind == CompoundKind.AUTOMATION
         val plan = PlanBuilder.compound(compound, utterance)
@@ -1928,13 +2060,35 @@ class DefaultAssistantEngine(
         // An automation too: once saved it also runs while the phone is locked, so saving it takes an unlocked one.
         heldBack(plan)?.let { return it }
         if (automation) return askToSave(plan, compound.copy(steps = compound.steps.map { told(it, now) }), now)
-        val needsConfirm = compound.score < config.executeThreshold || plan.steps.any { alwaysAsks(it.call) }
+        val left = compound.steps.flatMap { it.unparsed }
+        val needsConfirm = compound.score < config.executeThreshold || left.isNotEmpty() ||
+            plan.steps.any { alwaysAsks(it.call) }
         if (needsConfirm) {
             val summary = texts.sequence(compound, now)
             val token = remember(Action.Run(plan, texts.namedSequence(compound, now)), now)
-            return Response.NeedsConfirmation(Texts.confirm(summary), ResultCard(Texts.SEQUENCE_TITLE, summary), token)
+            val asked = if (left.isEmpty()) Texts.confirm(summary) else Texts.partly(summary, left)
+            return Response.NeedsConfirmation(asked, ResultCard(Texts.SEQUENCE_TITLE, summary), token)
         }
         return execute(plan, now, texts.namedSequence(compound, now))
+    }
+
+    /**
+     * An automation for as long as something is so ("כשאני בעבודה תשתיק את הטלפון", "בזמן פגישות…"), by what starts it:
+     * arriving at work, and what can be put back is put back when it is over. Null when it has a trigger, or what is so
+     * starts with nothing that the assistant can wait for ([STARTS]).
+     */
+    private fun whileSo(compound: CompoundInterpretation): CompoundInterpretation? {
+        if (compound.kind != CompoundKind.AUTOMATION || compound.trigger != null) return null
+        val so = compound.conditions.firstOrNull { !it.negated && it.toolId in STARTS } ?: return null
+        val (starts, always) = STARTS.getValue(so.toolId)
+        val tool = registry.tool(starts)?.tool ?: return null
+        val params = so.params.filterKeys { it in tool.params } +
+            always.mapValues { (_, id) -> SlotValue.Enum(id, id) }
+        return compound.copy(
+            trigger = so.copy(toolId = starts, params = params),
+            conditions = compound.conditions - so,
+            putBack = compound.steps.any { invoker.restorable(it.toolId) },
+        )
     }
 
     /**
@@ -1987,7 +2141,13 @@ class DefaultAssistantEngine(
             val params = params(step.call)
             val unsaid = params.keys.filter { it !in step.args && isSaidByTheTrigger(step.call, it) }
             val kept = SaidTimes.kept(said, params, now, zmanim).mapValues { SaidTimes.toJson(it.value) }
-            step.copy(args = step.args + kept + unsaid.associateWith { JsonPrimitive(NOW) })
+            // "תענה לו", of a trigger that names nobody: whoever the message or the call is from ([withWhom]).
+            val someone = said.params.filterValues(::isSomeone).mapValues { (_, value) ->
+                JsonPrimitive(EVENT_FROM).let {
+                    if (value is SlotValue.Entity) JsonObject(mapOf("query" to it)) else it
+                }
+            }
+            step.copy(args = step.args + kept + someone + unsaid.associateWith { JsonPrimitive(NOW) })
         },
     )
 
@@ -2038,11 +2198,23 @@ class DefaultAssistantEngine(
         val conditions = checks.map { outcome -> outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null } }
         val command = phrase(data)
         val asked = if (command != null) Texts.SAVE_COMMAND else Texts.SAVE_AUTOMATION
-        val question = asked + texts.automation(saved, compound, now, data, conditions).title
+        val back = if (compound.putBack) AutomationRunner.endOf(data)?.first else null
+        if (compound.putBack && back == null) return Response.Failed(Texts.NO_END, "the trigger has no end")
+        if (back != null && plan.steps.none { invoker.restorable(it.call) }) {
+            return Response.Failed(Texts.NOTHING_TO_PUT_BACK, "no step can be put back")
+        }
+        val question = asked + texts.automation(saved, compound, now, data, conditions).title +
+            back?.let(Texts::putBack).orEmpty() +
+            Texts.leftOut(
+                (listOfNotNull(compound.trigger) + compound.conditions + compound.steps).flatMap {
+                    it.unparsed
+                },
+            )
         val text = texts.automation(saved, compound, now, data, conditions, next = false)
-        val token = remember(Action.Save(saved, text, command), now)
+        val save = Action.Save(saved, text, command, parts(saved, compound, now), putBack = back != null)
+        val token = remember(save, now)
         val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
-        return Response.NeedsConfirmation(question, ResultCard(title, question), token)
+        return Response.NeedsConfirmation(question, ResultCard(title, question), token, saves = true)
     }
 
     /**
@@ -2096,7 +2268,7 @@ class DefaultAssistantEngine(
         return when {
             sink == null -> Response.Failed(Texts.NO_AUTOMATIONS, "no automation sink")
 
-            !sink.save(automation.plan, automation.text) ->
+            !sink.save(automation.plan, automation.text, automation.putBack) ->
                 Response.Failed(Texts.AUTOMATION_FAILED, "the automation was not saved")
 
             // The chip says the words of the command, to try it at once.
@@ -2455,8 +2627,17 @@ class DefaultAssistantEngine(
 
         data class Proceed(val interpretation: Interpretation, val utterance: String) : Action
 
-        /** [command] is what is said to run it, when it is a command ([Commands]). */
-        data class Save(val plan: Plan, val text: AutomationText, val command: String?) : Action
+        /**
+         * [command] is what is said to run it, when it is a command ([Commands]); [parts] are for the editor, and
+         * [putBack] is when what it changes goes back at its end.
+         */
+        data class Save(
+            val plan: Plan,
+            val text: AutomationText,
+            val command: String?,
+            val parts: AutomationDraftParts,
+            val putBack: Boolean = false,
+        ) : Action
 
         /** "בטל" asked about [entry] first: it was no longer the last thing that happened. */
         class Undo(val entry: UndoStack.Entry) : Action
@@ -2481,7 +2662,6 @@ class DefaultAssistantEngine(
         val ME = setOf("אליי", "אלי", "אלינו")
         const val HELP = "assistant.help"
         const val REPEAT = "assistant.repeat"
-        const val WAIT_TOOL = "steps.wait"
 
         /** What moves a thing by a step, and the two ways to: `volume.adjust`, and `brightness.set` itself. */
         const val ADJUST = ".adjust"
@@ -2500,6 +2680,9 @@ class DefaultAssistantEngine(
         /** Readings of a chip that is finished by the answer: the one that lacks a value may be behind another. */
         const val GO_ON_RESULTS = 5
         const val MAX_CHOICES = 3
+
+        /** What comes after "ו" is a request of its own, although it may be the rest of a text, from this score. */
+        const val SURE_SCORE = 0.95
 
         /** Values of a step from where things are now, that may be taken again. */
         val STEPS = setOf("up", "down", "next", "previous")
@@ -2529,6 +2712,30 @@ class DefaultAssistantEngine(
             "להחליט",
             "לחשוב",
         )
+
+        /** The trigger that starts what a condition says, and the item of its choice that does ([whileSo]). */
+        val STARTS = mapOf(
+            "condition.place" to ("trigger.place.arrive" to emptyMap()),
+            "condition.event" to ("trigger.event.start" to emptyMap()),
+            "condition.charging" to ("trigger.charging" to mapOf("state" to "connected")),
+            "condition.headphones" to ("trigger.headphones" to mapOf("state" to "connected")),
+            "condition.car" to ("trigger.car" to mapOf("state" to "connected")),
+            "condition.bluetooth" to ("trigger.bluetooth" to mapOf("state" to "connected")),
+            "condition.wifi" to ("trigger.wifi" to mapOf("state" to "connected")),
+            "condition.app" to ("trigger.app.open" to emptyMap<String, String>()),
+        )
+
+        /** What wakes up at the moment it runs: a step of an automation, and never a request by itself. */
+        const val WAKE = "alarm.wake"
+        const val WAKE_AT = "alarm.set"
+
+        /** The answer to a message that does not say whose, which asks first, and the one that does. */
+        const val REPLY_LATEST = "notifications.reply_latest"
+        const val REPLY = "notifications.reply"
+
+        /** The param of a trigger that is a person, and how a step reads who the event is from. */
+        const val FROM = "from"
+        const val EVENT_FROM = "{trigger.from}"
 
         /** The time an automation fires, for a step's date and time that was not said. */
         const val NOW = "{now}"
@@ -2789,6 +2996,12 @@ internal object Texts {
     /** An automation without a trigger: it runs when tapped or asked for. */
     const val NO_TRIGGER = "רק בנגיעה או בבקשה"
 
+    const val NO_END = "אי אפשר לדעת מתי זה נגמר, ולכן אין מתי להחזיר. אפשר לבקש את זה בלי \"ותחזיר\"."
+    const val NOTHING_TO_PUT_BACK = "אין כאן משהו שאפשר להחזיר למה שהיה. אפשר לבקש את זה בלי \"ותחזיר\"."
+
+    /** After what an automation does: ", וכשיוצאים מהעבודה להחזיר למה שהיה". */
+    fun putBack(end: String): String = ", ו$end להחזיר למה שהיה"
+
     const val AUTOMATION_NEVER = "לא מצאתי מתי האוטומציה תופעל: אולי הזמן שלה כבר עבר."
     const val LOCKED = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה."
 
@@ -2799,6 +3012,13 @@ internal object Texts {
     /** What was understood of a request and the part that was not (U12): "…, אבל לא את "לעשרים דקות". לעשות בלי זה?" */
     fun partly(summary: String, unparsed: List<String>): String =
         "הבנתי: $summary, אבל לא את " + unparsed.joinToString(" ואת ") { "\"$it\"" } + ". לעשות בלי זה?"
+
+    /** What was not understood of an automation, after the question whether to save it; nothing when all was. */
+    fun leftOut(unparsed: List<String>): String = if (unparsed.isEmpty()) {
+        ""
+    } else {
+        ". לא הבנתי את " + unparsed.joinToString(" ואת ") { "\"$it\"" }
+    }
 
     fun undone(label: String): String = "ביטלתי: $label."
 
@@ -2843,15 +3063,30 @@ internal object Texts {
 internal class Summaries(private val registry: SkillRegistry) {
     fun toolName(toolId: String): String = registry.tool(toolId)?.tool?.name?.text?.ifEmpty { null } ?: toolId
 
-    /** `תזכורת חדשה: לקנות חלב, מחר ב-08:00`. */
+    /**
+     * `תזכורת חדשה: לקנות חלב, מחר ב-08:00`. An action said without any value says the choice it makes by itself, for
+     * its name may name them all: "תשתיק את הטלפון" is `מצב שקט, רטט וצלצול: שקט`.
+     */
     fun interpretation(interpretation: Interpretation, now: LocalDateTime): String {
         val tool = registry.tool(interpretation.toolId)?.tool
         val values = interpretation.params.entries
             .sortedBy { (name, _) -> tool?.params?.keys?.indexOf(name) ?: 0 }
             .map { (name, value) -> value(interpretation.toolId, name, value, now) }
             .filter { it.isNotBlank() }
+            .ifEmpty { listOfNotNull(tool?.let { byDefault(interpretation.toolId, it) }) }
         val name = toolName(interpretation.toolId)
         return if (values.isEmpty()) name else "$name: ${values.joinToString(", ")}"
+    }
+
+    private fun byDefault(toolId: String, tool: Tool): String? {
+        if (tool.kind != ToolKind.ACTION) return null
+        val (param, spec) = tool.params.entries.firstOrNull {
+            it.value.type == ParamType.ENUM &&
+                it.value.default != null
+        }
+            ?: return null
+        val id = (spec.default as? JsonPrimitive)?.content
+        return registry.listEntries(toolId, param)?.firstOrNull { it.id == id }?.synonyms?.firstOrNull()
     }
 
     /** What was said for each param, by its name, in the words of [interpretation]. */
@@ -2866,10 +3101,35 @@ internal class Summaries(private val registry: SkillRegistry) {
     }
 
     fun namedSequence(compound: CompoundInterpretation, now: LocalDateTime): String =
-        compound.steps.joinToString(", ואז ") { named(it, now) }
+        inTurn(compound.steps, now) { named(it, now) }
 
     fun sequence(compound: CompoundInterpretation, now: LocalDateTime): String =
-        compound.steps.joinToString(", ואז ") { interpretation(it, now) }
+        inTurn(compound.steps, now) { interpretation(it, now) }
+
+    /**
+     * [steps] one after the other; what is put back after a wait is said as one: "מצב שקט: שקט, ואחרי 20 דקות להחזיר למה
+     * שהיה", "…, עד שש בבוקר, ואז להחזיר למה שהיה".
+     */
+    private fun inTurn(steps: List<Interpretation>, now: LocalDateTime, say: (Interpretation) -> String): String =
+        buildString {
+            for ((i, step) in steps.withIndex()) {
+                val wait = steps.getOrNull(i - 1)?.takeIf { it.toolId == WAIT_TOOL }
+                when {
+                    step.toolId == WAIT_TOOL && steps.getOrNull(i + 1)?.toolId == RESTORE -> continue
+
+                    step.toolId == RESTORE && wait != null -> {
+                        val (name, value) = wait.params.entries.firstOrNull() ?: continue
+                        // "עד השקיעה", of a zman that is kept as "בשקיעה".
+                        val said = value(WAIT_TOOL, name, value, now)
+                            .let { if (value is SlotValue.Text && ZmanTimes.areIn(it)) it.removePrefix("ב") else it }
+                        append(if (value is SlotValue.Duration) ", ואחרי $said להחזיר" else ", עד $said, ואז להחזיר")
+                        append(" למה שהיה")
+                    }
+
+                    else -> append(if (i == 0) "" else ", ואז ").append(say(step))
+                }
+            }
+        }
 
     /**
      * The automation in words, in parts; the save question asks about its [AutomationText.title], "כל יום ב-07:00, רק
@@ -2974,7 +3234,11 @@ internal class Summaries(private val registry: SkillRegistry) {
             toolId = toolId,
             icon = icon(toolId),
             actions = actions,
-            done = plan.steps.any { registry.tool(it.call)?.tool?.kind == ToolKind.ACTION },
+            done = plan.steps.any { step ->
+                registry.tool(step.call)?.tool?.kind == ToolKind.ACTION &&
+                    // "עוד לא שמורים מניינים" is an answer, though what was asked for is an action.
+                    report.steps.none { it.id == step.id && it.data["nothing"] == true }
+            },
             data = report.steps.lastOrNull { it.status == StepStatus.OK }?.data.orEmpty(),
         )
     }
@@ -3025,3 +3289,9 @@ internal class Summaries(private val registry: SkillRegistry) {
 private val SlotType.takesAnyWords: Boolean
     get() = this == SlotType.TEXT || this == SlotType.EXPRESSION || this == SlotType.URL || this == SlotType.CONTACT ||
         this == SlotType.APP || this == SlotType.PLACE || this == SlotType.LIST
+
+/** The step that waits before the ones after it (ADR-0027). */
+private const val WAIT_TOOL = "steps.wait"
+
+/** The step that puts back what the steps before it changed. */
+private const val RESTORE = "steps.restore"

@@ -119,6 +119,26 @@ class WrittenFormsTest {
     }
 
     @Test
+    fun aTimerOpensOnHowLongItIs() {
+        open(PlanCall("timer.set", mapOf("duration" to JsonPrimitive(25 * 60))))
+        compose.onNodeWithText("25 דקות").assertIsSelected()
+        tap("10 דקות")
+        compose.captureScreen("automation_do_timer")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals("טיימר: 10 דקות", said(picked.last()))
+    }
+
+    @Test
+    fun aLevelThatWasSaidIsAmongTheOthers() {
+        open(PlanCall("brightness.set", mapOf("level" to JsonPrimitive(45))))
+        compose.onNodeWithText("45%").assertIsSelected()
+        compose.captureScreen("automation_do_level")
+        tap("100%")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals("בהירות מלאה", said(picked.last()))
+    }
+
+    @Test
     fun aCallIsToWhomIsWritten() {
         open()
         tap("שיחה")

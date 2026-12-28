@@ -44,11 +44,17 @@ lexicon:
       traffic_word: "(התנועה|תנועה|מצבהתנועה|מצבהכבישים|הפקקים|עומסיהתנועה|תנאיהתנועה)"
       sms_word: "(הודעה|סמס|מסרון|הודעתסמס|הודעתטקסט|sms)"
       car: "(האוטו|הרכב|המכונית|האוטושלי|הרכבשלי|המכוניתשלי|האוטושלנו|הרכבשלנו|המכוניתשלנו)"
+      the_parking: "(החניה|חניה|החנייה|חנייה)"
+      way: "(כיוון|הכיוון)"
+      to_pray: "(להתפלל|מתפללים|מתפלל|מתפללת)"
       to_car: "(אוטו|רכב|מכונית|אוטו שלי|רכב שלי|מכונית שלי|אוטו שלנו|רכב שלנו)"
       parking_spot: "(החניה|החניהשלי|החניהשלנו|מקוםהחניה|מיקוםהחניה|מקוםחניה|איפההחניה|המקום של החניה|המיקום של החניה)"
       # Where a car was left, by the first word that says it.
       parking_at: "(בקומה|בקומת|במפלס|בחניון|ברחוב|בכניסה|בחניה|בעמדה|במספר|ליד|מול|מאחורי|מתחת|קומה|מפלס|חניון|עמדה|אזור)"
       parked: "(חניתי|חנינו|החניתי|החנינו|השארתי|השארנו|אני חונה|אנחנו חונים)"
+      # "דרך וויז" is with which app: core.navigation.
+      on_the_way: "(דרך)"
+      stopping: "((עם|ועם) (עצירה|תחנה|עצירת ביניים) [בדרך]|(ותעצור|ותעצרי|ותעצרו|ולעצור|תעצור|תעצרי|תעצרו) [בדרך])"
       this_place: "(המקום הזה|המיקום הזה|המקום|המיקום|המיקום שלי|המיקום הנוכחי|הנקודה הזאת|הנקודה|את זה)"
       named: "(בשם|בתור|תחת השם|ותקרא לו|ותקראי לו)"
       track: "(מסלול|המסלול|המסלול שלי|המסלול של הטיול|מסלול הליכה|מסלול טיול|מסלול נסיעה|הטיול|הטיול שלי|טיול)"
@@ -719,6 +725,81 @@ tools:
         flags: [NEW_TASK]
     confirm: never
 
+  # The way the phone faces (after 0.5.0-beta.2).
+  - id: map.compass
+    kind: query
+    name: { he: "מצפן" }
+    description: { he: "אומר לאיזה כיוון הטלפון פונה ואיפה הצפון. הכיוון של ירושלים או של יישוב אחר: map.direction." }
+    params: {}
+    run: { builtin: compass.read, args: {} }
+    say:
+      he: "{result.text}"
+      he.fail: "לא קיבלתי כיוון. אולי אין בטלפון מצפן."
+    followups:
+      - label: { he: "הכיוון של ירושלים" }
+        request: { he: "באיזה כיוון ירושלים" }
+    sentences:
+      he:
+        - "[~show|~turn_on] [לי] [את] [ה]מצפן"
+        - "(איפה|היכן|מה|לאן|באיזה כיוון|לאיזה כיוון) [נמצא] [ה](צפון|דרום|מזרח|מערב)"
+        - "(לאיזה|באיזה) כיוון (אני|הטלפון|אנחנו) [(פונה|פונים|מסתכל|מסתכלת|עומד|עומדת|מביט|מביטה)]"
+        - "איזה כיוון זה"
+    examples:
+      - "איפה הצפון"
+      - "מצפן"
+      - "לאיזה כיוון אני פונה"
+      - "תראו לי מצפן"
+      - "איפה המזרח"
+      - "באיזה כיוון הדרום"
+      - "לאיזה כיוון אני עומדת"
+      - "לאיזה כיוון הטלפון פונה"
+      - "היכן הצפון"
+      - "איזה כיוון זה"
+      - "באיזה כיוון נמצא המערב"
+    negatives:
+      - "תפתח את אפליקציית מצפן"
+      - "איפה אני"
+      - "באיזה כיוון ירושלים"
+      - "מה מזג האוויר בצפון"
+
+  - id: map.direction
+    kind: query
+    name: { he: "הכיוון של מקום" }
+    description: { he: "אומר באיזה כיוון ירושלים (לתפילה), או יישוב אחר בארץ, ולאן לפנות מהמקום שהטלפון פונה אליו. הדרך לשם: navigate.to." }
+    params:
+      place: { type: place, required: false, default: "ירושלים" }
+    run: { builtin: compass.read, args: { toward: "{place.query}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי את הכיוון. צריך טלפון עם מצפן, מיקום מופעל, ושם של יישוב בארץ."
+    sentences:
+      he:
+        - "(לאיזה|באיזה|מה|מהו|איזה) [ה]<way!> [(נמצאת|נמצא|של)] {place!}"
+        - "(לאיזה|באיזה|מה|מהו|איזה) [ה]<way!> [מכאן|מפה] ל{place!}"
+        - "[ה]<way!> של {place!}"
+        - "[(לאיזה|באיזה|מה|מהו|לאן|איפה)] [<way>] [(אני|אנחנו)] [צריך|צריכה|צריכים|אפשר] <to_pray!>"
+    examples:
+      - text: "באיזה כיוון ירושלים"
+        params: { place: "ירושלים" }
+      - text: "לאיזה כיוון ירושלים"
+        params: { place: "ירושלים" }
+      - text: "מה הכיוון לכותל"
+        params: { place: "כותל" }
+      - "לאיזה כיוון מתפללים"
+      - "באיזה כיוון צריך להתפלל"
+      - text: "באיזה כיוון חיפה"
+        params: { place: "חיפה" }
+      - "מה הכיוון של ירושלים"
+      - "הכיוון של ירושלים"
+      - "תגיד לי באיזה כיוון ירושלים"
+      - "לאן מתפללים"
+      - "איזה כיוון ירושלים מפה"
+      - "לאיזה כיוון נמצאת ירושלים"
+    negatives:
+      - "איפה הצפון"
+      - "תנווט לירושלים"
+      - "איך מגיעים לירושלים"
+
   - id: parking.save
     kind: action
     name: { he: "שמירת מקום החניה" }
@@ -748,6 +829,7 @@ tools:
         - "~remind איפה <parked> [<car>]"
         - "(~remember|~save|~write|~mark) [לי|לנו] איפה <car> [חונה|נמצא|נמצאת|עומד|עומדת]"
         - "<parked> [<car>] (פה|כאן)"
+        - "(חניתי|חנינו|החניתי|החנינו) [<car>]"
         - "<car> (חונה|נמצא|נמצאת|עומד|עומדת) (פה|כאן)"
         - "<parked> (פה|כאן) (~remember|~save) [לי] [המקום|המיקום]"
         - "<parked!> [<car>] [(פה|כאן)] {detail:parking_at!}"
@@ -809,6 +891,8 @@ tools:
         - "(~show|~tell) [לי|לנו] איפה (<parked>|<car>) [נמצא|נמצאת|חונה] [(ב|על) <map_word>]"
         - "~remind (לי|לנו) איפה (<parked>|<car>) [נמצא|נמצאת|חונה]"
         - "(~navigate|~bring|תחזיר|תחזירי|תחזירו|החזר|להחזיר) [אותי|אותנו] (ל|אל) <to_car>"
+        - "(~navigate|~bring|תחזיר|תחזירי|תחזירו|החזר|להחזיר) [אותי|אותנו] (ל|אל )(מקום|המקום) (שבו|איפה|ש) <parked!>"
+        - "[~navigate|~bring] [אותי|אותנו] (ל|אל )(מקום|המקום) <the_parking!> [שלי|שלנו]"
         - "איך (חוזרים|מגיעים|אני חוזר|אני חוזרת|אני מגיע|אני מגיעה) (ל|אל) <to_car>"
     examples:
       - "איפה חניתי"
@@ -816,6 +900,8 @@ tools:
       - "איפה השארתי את הרכב"
       - "תראה לי איפה חניתי"
       - "תנווט לאוטו"
+      - "תנווטו למקום שבו חניתי"
+      - "תנווט למקום החניה"
       - "תחזירי אותי לרכב"
       - "תמצא את האוטו שלי"
       - "איפה חנינו"
@@ -1015,6 +1101,95 @@ tools:
       - "תנווט לכביש 6"
       - "תנווט לחיפה בתחבורה ציבורית"
       - "תכבה את הוויפי"
+
+  # A stop on the way. Only the newer link has stops; Google Maps then needs a network, as for any new route.
+  - id: navigate.via
+    kind: action
+    name: { he: "ניווט עם עצירה בדרך" }
+    description: { he: "מתחיל ניווט ב-Google Maps ליעד, דרך מקום אחר ('תנווטו לחיפה דרך חדרה'). הביתה או לעבודה: navigate.via_saved." }
+    params:
+      destination: { type: place, required: true, ask: { he: "לאן לנווט?" } }
+      stop: { type: place, required: true, ask: { he: "איפה לעצור בדרך?" } }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://www.google.com/maps/dir/?api=1&destination={destination.query|url}&waypoints={stop.query|url}&travelmode=driving&dir_action=navigate"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי בגוגל מפות ניווט ל{destination}, עם עצירה: {stop}."
+      he.fail: "לא הצלחתי לפתוח את גוגל מפות."
+    sentences:
+      he:
+        - "(~navigate|~bring|~drive) [אותי|אותנו] ל{destination!} [אבל] <on_the_way!> {stop!}"
+        - "(~navigate|~bring|~drive) [אותי|אותנו] ל{destination!} [אבל] <stopping!> (ב|אצל |ליד ){stop!}"
+        - "(~navigate|~bring|~drive) [אותי|אותנו] <stopping!> ב{stop!} ל{destination!}"
+        - "(ניווט|מסלול|איך מגיעים|איך נוסעים) ל{destination!} <on_the_way!> {stop!}"
+        - "(ניווט|מסלול) ל{destination!} <stopping!> ב{stop!}"
+    examples:
+      - text: "תנווטו לחיפה דרך חדרה"
+        params: { destination: "חיפה", stop: "חדרה" }
+      - text: "תנווט לירושלים עם עצירה בלטרון"
+        params: { destination: "ירושלים", stop: "לטרון" }
+      - text: "קחי אותי לאילת דרך מצפה רמון"
+        params: { destination: "אילת", stop: "מצפה רמון" }
+      - "ניווט לטבריה דרך עפולה"
+      - "תנווטי לנתניה ותעצרי בדרך בהרצליה"
+      - "סע לצפת דרך כרמיאל"
+      - "איך מגיעים לבאר שבע דרך קריית גת"
+      - "תנווט עם עצירה בחדרה לחיפה"
+      - "לנווט לאשדוד עם עצירה ביבנה"
+      - "קח אותנו לערד דרך להבים"
+    negatives:
+      - "תנווט לחיפה"
+      - "תנווט לחיפה דרך וויז"
+      - "תנווט לחיפה בלי כבישי אגרה"
+      - "תנווט לדרך השלום"
+
+  - id: navigate.via_saved
+    kind: action
+    name: { he: "ניווט למקום שמור עם עצירה" }
+    description: { he: "מתחיל ניווט ב-Google Maps הביתה, לעבודה או למקום אחר ששמור בהגדרות, עם עצירה בדרך ('קחו אותי הביתה דרך הסופר')." }
+    params:
+      place: { type: enum, list: saved_place, required: true }
+      stop: { type: place, required: true, ask: { he: "איפה לעצור בדרך?" } }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      steps:
+        - { call: places.saved, as: p, args: { place: "{place}" } }
+        - { call: navigate.via, args: { destination: "{p.address}", stop: "{stop.query}" } }
+    confirm: never
+    say:
+      he: "פתחתי בגוגל מפות ניווט {p.to}, עם עצירה: {stop}."
+      he.fail: "כדי לנווט הביתה או לעבודה עם עצירה צריך לשמור את הכתובת בהגדרות, בקטע \"מקומות\"."
+    sentences:
+      he:
+        - "(~navigate|~bring|~drive) [אותי|אותנו] {place!} [אבל] <on_the_way!> {stop!}"
+        - "(~navigate|~bring|~drive) [אותי|אותנו] {place!} [אבל] <stopping!> (ב|אצל |ליד ){stop!}"
+        - "(ניווט|מסלול) {place!} (<on_the_way!> |<stopping!> ב){stop!}"
+    examples:
+      - text: "קח אותי הביתה דרך הסופר"
+        params: { place: home, stop: "הסופר" }
+      - text: "תנווטו לעבודה עם עצירה בתחנת דלק"
+        params: { place: work, stop: "תחנת דלק" }
+      - text: "תנווטי הביתה דרך רמת גן"
+        params: { place: home, stop: "רמת גן" }
+      - "סעי הביתה דרך הגן"
+      - "תנווט הביתה ותעצור בדרך בסופר"
+      - "ניווט לעבודה דרך הדואר"
+      - "קחו אותנו הביתה עם עצירה במכולת"
+      - "לנווט הביתה דרך חולון"
+      - "תנווטו למשרד דרך הבנק"
+      - "תוביל אותי הביתה דרך בית המרקחת"
+    negatives:
+      - "תנווט הביתה"
+      - "תנווט הביתה דרך וויז"
+      - "קח אותי הביתה באוטובוס"
+      - "תנווט הביתה בלי כבישי אגרה"
 
   - id: track.start
     kind: action

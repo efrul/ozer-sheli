@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.engine.Expected
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.skills.PackTester
@@ -83,6 +84,7 @@ class BenchCommand(private val env: CommandEnv) {
 
         printSummary(summary, baseline, baselineFile, regressions)
         learned?.let { printDecisions(runner, results, it) }
+        learned?.let { printWhole(results.map { r -> r.case }, WholeAssistant(env, registry, recognizer, config, it)) }
         env.args.value("report")?.let {
             write(workspace.path(it), BenchMarkdown.render(summary, baseline, regressions))
         }
@@ -113,6 +115,20 @@ class BenchCommand(private val env: CommandEnv) {
         for ((type, shares) in values) {
             console.out.println("  ${type.name.lowercase()}, ${shares.describe()}")
             if (env.args.flag("verbose")) shares.misses.forEach { console.out.println("    $it") }
+        }
+    }
+
+    /** How well the assistant as a whole understands every request, those of several parts too ([WholeAssistant]). */
+    private fun printWhole(cases: List<BenchCase>, assistant: WholeAssistant) {
+        val marked = assistant.mark(cases)
+        if (marked.isEmpty()) return
+        console.out.println("The whole assistant, as in the app, ${marked.size} requests:")
+        for (mark in Expected.Mark.entries) {
+            val these = marked.filter { it.mark == mark }
+            val share = percent(FULL * these.size / marked.size)
+            console.out.println("  ${mark.name.lowercase().padEnd(MARK_WIDTH)} $share")
+            if (mark == Expected.Mark.RIGHT || !env.args.flag("verbose")) continue
+            these.forEach { console.out.println("    ${it.describe()}") }
         }
     }
 
@@ -197,6 +213,7 @@ class BenchCommand(private val env: CommandEnv) {
         const val BASELINE_NAME = "baseline.json"
         val PRETTY = Json { prettyPrint = true }
         const val METRIC_WIDTH = 26
+        const val MARK_WIDTH = 7
         const val INTENT_WIDTH = 28
         const val FULL = 100.0
     }

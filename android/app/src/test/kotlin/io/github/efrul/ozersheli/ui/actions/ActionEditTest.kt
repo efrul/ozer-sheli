@@ -55,6 +55,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -274,6 +275,11 @@ class ActionEditTest {
         assertEquals(ActionDoes.Toggle(Switch.TORCH, set = true), vm.state.value.does())
         runBlocking { vm.setStep(null, quiet) }
         assertEquals(listOf("להדליק פנס", "לעבור למצב שקט"), vm.rows())
+        vm.remove(1)
+        assertEquals("לעבור למצב שקט", vm.state.value.removed?.words)
+        vm.putBack()
+        assertEquals(2, vm.state.value.lines.size)
+        assertNull(vm.state.value.removed)
         vm.remove(1)
         assertEquals(ActionDoes.Toggle(Switch.TORCH, set = true), vm.state.value.does())
         // One that was picked as a step is the same switch.

@@ -76,6 +76,9 @@ lists:
       he: [החודש, החודש הזה, לחודש הזה, של החודש, החודש הקרוב, בחודש הקרוב, לחודש הקרוב]
     - id: next
       he: [הבא, הבאה, הקרוב, הקרובה]
+  free_range:
+    - id: free_week
+      he: [השבוע, השבוע הזה, השבוע הקרוב, בשבוע הקרוב, בימים הקרובים, באיזה יום, באיזה ימים, באילו ימים, איזה יום]
   # Where a new event goes, chosen in the assistant's settings ("ברירות מחדל"): the assistant's own calendar, the
   # calendar app Android opens, or one app. The ids of the apps are their packages.
   cal_app:
@@ -1043,6 +1046,8 @@ tools:
         - "{what:event_name!} <moved!> ב{by!}"
         - "{what:event_name!} של {day!} <moved!> ל({date!}|{time!})"
     examples:
+      - text: "תזיזו את הפגישה עם הרופא לשעה אחת עשרה"
+        params: { what: "פגישה עם הרופא", time: "11:00" }
       - text: "הפגישה עם יואב נדחתה למחר בארבע"
         now: "2026-12-16T14:00"
         params: { what: "פגישה עם יואב", date: "2026-12-17", time: "16:00" }
@@ -1078,13 +1083,14 @@ tools:
   - id: calendar.free
     kind: query
     name: { he: "מתי פנוי" }
-    description: { he: "מתי אין אירועים ביומן באותו יום, בין שמונה בבוקר לעשר בלילה: 'מתי אני פנוי מחר'. ועם שעה, אם יש בה משהו." }
+    description: { he: "מתי אין אירועים ביומן ביום או בשבוע הקרוב, בין שמונה בבוקר לעשר בלילה: 'מתי אני פנוי מחר'. ועם שעה, אם יש בה משהו." }
     params:
       date: { type: date, required: false }
       time: { type: time, required: false, prefer: daytime }
+      range: { type: enum, list: free_range, required: false }
     run:
       builtin: calendar.events
-      args: { range: free, date: "{date|default:}", time: "{time|default:}" }
+      args: { range: "{range|default:free}", date: "{date|default:}", time: "{time|default:}" }
     say:
       he: "{result.text}"
       he.fail: "לא הצלחתי לקרוא את היומן."
@@ -1095,6 +1101,11 @@ tools:
     sentences:
       he:
         - "(מתי|איפה|באיזו שעה|באיזה שעה) (אני|אנחנו) <free!> [{date}]"
+        - "(מתי|איפה) (אני|אנחנו) <free!> {range!}"
+        - "(מתי|איפה) יש (לי|לנו) (זמן|חור|חלון|יום) [<free>] [ביומן] {range!}"
+        - "יש (לי|לנו) (זמן|חור|חלון|יום) <free!> [ביומן] {range!}"
+        # "באיזה יום" is itself of the whole week.
+        - "{range!} (אני|אנחנו) <free!> [השבוע|בשבוע הקרוב]"
         - "[האם] (אני|אנחנו) <free!> {date} [ב{time}]"
         - "[האם] (אני|אנחנו) <free!> ב{time} [{date}]"
         - "(מתי|איפה|באיזו שעה|באיזה שעה) יש (לי|לנו) (זמן|חור|חלון|שעה) <free> [ביומן] [{date}]"
@@ -1119,6 +1130,12 @@ tools:
         now: "2026-12-16T14:00"
         params: { date: "2026-12-17" }
       - "מתי אני פנויה"
+      - text: "מתי אני פנוי השבוע"
+        params: { range: free_week }
+      - text: "באיזה יום אנחנו פנויים השבוע"
+        params: { range: free_week }
+      - text: "יש לי יום פנוי בשבוע הקרוב"
+        params: { range: free_week }
       - "האם אני פנוי מחר בעשר"
       - "מתי יש לנו זמן ביומן"
       - "באיזו שעה אני פנוי היום"

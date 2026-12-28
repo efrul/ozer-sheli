@@ -286,7 +286,19 @@ internal suspend fun RemindersRepository.findPending(args: Map<String, Any?>, zo
             HebrewText.normalize(it.text).contains(key) ||
                 key.contains(HebrewText.normalize(it.text))
         }
+        ?: found.firstOrNull { it.isAbout(HebrewText.contentWords(key)) }
 }
+
+/** "לכביסה" and "הכביסה" are about "להוציא כביסה": every one of [words] is in the reminder, with or without a "ל". */
+private fun Reminder.isAbout(words: List<String>): Boolean {
+    val own = HebrewText.contentWords(text)
+    return words.isNotEmpty() && words.all { word ->
+        own.any { HebrewText.saysWord(it, word) || (it.length >= WHOLE_WORD && HebrewText.saysWord(word, it)) }
+    }
+}
+
+/** A shorter word begins too many others. */
+private const val WHOLE_WORD = 3
 
 private const val HALF_DAY = 12L
 private const val EVENING = 19
@@ -371,7 +383,9 @@ class RemindersMove(
                 data = target.copy(triggerAt = at.millis(zone())).toData(zone()) + once,
             )
         }
-        val changed = reminders.remindAgain(target.id, at.atZone(zone()).toInstant())
+        // Another day or hour is in place of the coming time, also when it is earlier. "in" may be of a time that rang.
+        val instead = listOf("date", "time").any { Args.string(args, it) != null }
+        val changed = reminders.remindAgain(target.id, at.atZone(zone()).toInstant(), instead)
         val moved = changed.firstOrNull() ?: return BuiltinResult.fail("reminder not found")
         changed.forEach(alarms::schedule)
         return BuiltinResult(

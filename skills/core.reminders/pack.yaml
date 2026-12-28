@@ -157,6 +157,9 @@ tools:
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [ל]{when} [על] [ש]{text}"
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [על] [ש]{text} {when}"
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [חדשה] [על] [ש]{text}"
+        # An alert is a reminder when it says about what. With nothing but an hour it is an alarm (alarm.set).
+        - "(~set|~create|~add|~do) [לי|לנו] התראה [חדשה] [ל]{when} [על|לגבי] [ש]{text}"
+        - "(~set|~create|~add|~do) [לי|לנו] התראה [חדשה] [על|לגבי] [ש]{text} {when}"
         - "{when} ~remind [לי|לנו|אותי|אותנו] [ש]{text}"
         - "<dont_forget!> {when} [ש]{text}"
         - "<dont_forget!> [ש]{text} {when}"
@@ -263,6 +266,12 @@ tools:
         now: "2026-12-16T10:00"
         params: { text: "לקרוא שמע" }
       - "תזכירו"
+      - text: "תשימו התראה מחר בשבע לקנות חלב"
+        now: "2026-12-16T10:00"
+        params: { text: "לקנות חלב", when: "2026-12-17T07:00" }
+      - text: "תגדירו לי התראה להתקשר לשיפוצניק מחר בעשר"
+        now: "2026-12-16T10:00"
+        params: { text: "להתקשר לשיפוצניק", when: "2026-12-17T10:00" }
       # Two times: the first is when, and the other is of what to do.
       - text: "תזכיר לי מחר להכין שיעורים ליום חמישי"
         now: "2026-12-14T10:00"
@@ -301,6 +310,7 @@ tools:
       - "תגידו לי מה השעה"
       - "תרשום פתק לקנות חלב"
       - "תעיר אותי מחר בשש"
+      - "כוונו התראה לשש וחצי בבוקר"
       - "מה התזכורות שלי"
       - "תכוון טיימר לעשר דקות"
       - "תזכיר לי כל יום ראשון בשמונה לשים את הפח"
@@ -853,14 +863,17 @@ tools:
       text: { type: text, required: true, ask: { he: "על מה להזכיר?" } }
       other: { type: text, required: true, ask: { he: "ועל מה עוד?" } }
       date: { type: date, required: false }
+      # Only when the second thing has a day of its own.
+      day: { type: date, required: false }
       at: { type: time, required: true, prefer: daytime, ask: { he: "באיזו שעה?" } }
       second: { type: time, required: true, prefer: daytime, ask: { he: "ובאיזו שעה השנייה?" } }
     run:
       steps:
         - { call: reminders.create, args: { text: "{text}", when: "{date}T{at}" }, if: "date" }
-        - { call: reminders.create, args: { text: "{other}", when: "{date}T{second}" }, if: "date" }
+        - { call: reminders.create, args: { text: "{other}", when: "{day}T{second}" }, if: "day" }
+        - { call: reminders.create, args: { text: "{other}", when: "{date}T{second}" }, if: "date && !day" }
         - { call: reminders.create, args: { text: "{text}", when: "{at}" }, if: "!date" }
-        - { call: reminders.create, args: { text: "{other}", when: "{second}" }, if: "!date" }
+        - { call: reminders.create, args: { text: "{other}", when: "{second}" }, if: "!date && !day" }
     confirm: never
     say:
       he: "כיוונתי שתי תזכורות: ב-{at} {text}, וב-{second} {other}"
@@ -869,7 +882,9 @@ tools:
       he:
         - "~remind [לי|לנו] [{date}] {text:to_do!} ב{at!} (ו|וגם ){other:to_do!} ב{second!}"
         - "~remind [לי|לנו] {text:to_do!} {date!} ב{at!} (ו|וגם ){other:to_do!} ב{second!}"
+        - "~remind [לי|לנו] {text:to_do!} [{date!}] ב{at!} (ו|וגם ){other:to_do!} {day!} ב{second!}"
         - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם )ב{second!} {other:to_do!}"
+        - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם ){day!} ב{second!} {other:to_do!}"
         - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם ){other:to_do!} ב{second!}"
     examples:
       - text: "תזכירו לי לקנות חלב בשמונה ולהתקשר לאמא בתשע"
@@ -887,6 +902,12 @@ tools:
       - "תזכירי לי ביום ראשון בתשע לבדוק את המייל ובשתים עשרה לשלם לחשמלאי"
       - "תזכיר לי להשקות את העציצים בשש ולזרוק את הזבל בשבע"
       - "תזכירו לי להחזיר ספר לספרייה בשלוש ולאסוף את הילדים בארבע"
+      - text: "תזכיר לי לקנות חלב מחר בשמונה ולהתקשר לאמא ביום ראשון בתשע"
+        now: "2026-12-16T14:00"
+        params: { text: "לקנות חלב", other: "להתקשר לאמא", date: "2026-12-17", day: "2026-12-20", second: "09:00" }
+      - text: "תזכיר לי מחר בשמונה לקנות חלב ומחרתיים בתשע להתקשר לאמא"
+        now: "2026-12-16T14:00"
+        params: { text: "לקנות חלב", other: "להתקשר לאמא", date: "2026-12-17", day: "2026-12-18" }
     negatives:
       - "תזכיר לי בשמונה לקנות חלב ולהתקשר לאמא"
       - "תזכיר לי לקנות חלב ולחם בשמונה"

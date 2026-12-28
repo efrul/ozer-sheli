@@ -153,7 +153,7 @@ private fun CallForm(tool: String?, args: Map<String, JsonElement>, onCall: (Pla
     var from by remember { mutableStateOf(args["from"]?.written().orEmpty()) }
     var chosen by remember {
         mutableStateOf(
-            if ("from" in args) {
+            if (tool == CALL_IN && "from" in args) {
                 Call.ONE
             } else {
                 Call.entries.firstOrNull { it.tool == tool && it.state == args.text("state") } ?: Call.ANY
@@ -161,10 +161,15 @@ private fun CallForm(tool: String?, args: Map<String, JsonElement>, onCall: (Pla
         )
     }
     Choices(Call.entries, chosen, { stringResource(it.label) }) { chosen = it }
-    if (chosen == Call.ONE) TitleField(from, stringResource(R.string.pick_call_who), { from = it }, focus = true)
-    val values = when (chosen) {
-        Call.ONE -> named("from", from)
-        else -> chosen.state?.let { mapOf("state" to JsonPrimitive(it)) }.orEmpty()
+    when {
+        chosen == Call.ONE -> TitleField(from, stringResource(R.string.pick_call_who), { from = it }, focus = true)
+
+        // A call that ended or was missed may be of one person too.
+        chosen.tool == CALL_OVER -> TitleField(from, stringResource(R.string.pick_call_with), { from = it })
+    }
+    val values = when {
+        chosen == Call.ONE -> named("from", from)
+        else -> chosen.state?.let { mapOf("state" to JsonPrimitive(it)) + named("from", from) }.orEmpty()
     }
     Made(chosen != Call.ONE || from.isNotBlank(), chosen.tool, values, onCall)
 }
@@ -231,8 +236,9 @@ private fun MinyanForm(given: PlanCall?, picks: AppPicks, onCall: (PlanCall?) ->
     val saved by produceState(emptyList<String>(), picks) { value = picks.shuls() }
     var prayer by remember { mutableStateOf(args.text("prayer")) }
     var shul by remember { mutableStateOf(args.text("shul")) }
-    // One that was said as "לפני כל מניין" has no values at all, and is not a new one.
-    var before by remember { mutableIntStateOf(if (given == null) MINYAN_BEFORE else args.seconds("before")) }
+    // One that was said as "בזמן מניין" has no values at all, and is not a new one. "לפני כל מניין" is a `lead`.
+    val said = args.seconds("before") + args.seconds("lead")
+    var before by remember { mutableIntStateOf(if (given == null) MINYAN_BEFORE else said) }
     var days by remember { mutableStateOf(args.days("days").ifEmpty { WEEK }) }
     Choices(listOf<Prayer?>(null) + Prayer.entries, prayer?.let(Prayer::of), {
         it?.label ?: stringResource(R.string.pick_minyan_any)
@@ -256,7 +262,12 @@ private fun MinyanForm(given: PlanCall?, picks: AppPicks, onCall: (PlanCall?) ->
         // Without days it is every day.
         if (days != WEEK) put("days", days.json())
     }
-    Made(true, Happening.MINYAN.tools.first(), args - setOf("prayer", "shul", "before", "days") + values, onCall)
+    Made(
+        true,
+        Happening.MINYAN.tools.first(),
+        args - setOf("prayer", "shul", "before", "lead", "days") + values,
+        onCall,
+    )
 }
 
 @Composable

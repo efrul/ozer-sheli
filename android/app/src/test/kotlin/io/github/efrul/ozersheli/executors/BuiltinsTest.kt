@@ -710,6 +710,19 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `a reminder is found by its words with other letters before them`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val laundry = reminders.create("להוציא כביסה", Instant.parse("2026-12-16T16:00:00Z"))
+        reminders.create("להתקשר לרופא", Instant.parse("2026-12-16T15:00:00Z"))
+        suspend fun found(text: String) = reminders.findPending(mapOf("text" to text), zone)?.text
+        listOf("כביסה", "לכביסה", "הכביסה", "להוציא את הכביסה", "הוצאת הכביסה").forEach { said ->
+            assertEquals(said, if (said == "הוצאת הכביסה") null else laundry.text, found(said))
+        }
+        assertEquals("להתקשר לרופא", found("הרופא"))
+        assertEquals(null, found("הבנק"))
+    }
+
+    @Test
     fun `a reminder moves to another day or hour, or later, and undo brings it back`() = runTest {
         val reminders = RemindersRepository(db.reminders(), clock)
         val move = RemindersMove(reminders, FakeAlarms()) { zone }
@@ -746,6 +759,14 @@ class BuiltinsTest {
         val (copy, series) = reminders.pending.first()
         assertEquals("2026-12-17T10:00", local(copy.triggerAt))
         assertEquals("2026-12-18T08:00", local(series.triggerAt))
+
+        result.undo!!.invoke()
+        RemindersMove(reminders, FakeAlarms()) { zone }.invoke(mapOf("time" to "07:00"), context)
+        assertEquals(
+            "moved to an earlier hour, it does not come at its own hour too",
+            listOf("2026-12-17T07:00", "2026-12-18T08:00"),
+            reminders.pending.first().map { local(it.triggerAt) },
+        )
     }
 
     @Test

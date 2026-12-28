@@ -115,11 +115,13 @@
     <string name="automation_add_if">תנאי</string>
     <string name="automation_add_do">פעולה</string>
     <string name="automation_change">שינוי</string>
+    <string name="automation_removed">הסרתי את „%1$s”</string>
     <string name="automation_remove">הסרה: %1$s</string>
     <string name="automation_restore">להחזיר למה שהיה</string>
     <!-- %1$s: "כשמנתקים אוזניות", %2$s: "תזכורת: לקחת כביסה". -->
     <string name="automation_restore_not">%1$s. לא יחזור: %2$s</string>
     <string name="automation_wait">להמתין %1$s</string>
+    <string name="automation_wait_until">להמתין עד %1$s</string>
     <string name="automation_speak">לומר בקול: %1$s</string>
     <string name="automation_alert">התראה: %1$s</string>
     <string name="automation_aloud">להקריא את ההודעה</string>
@@ -201,6 +203,7 @@
     <string name="pick_group_connection">חיבורים וסוללה</string>
     <string name="pick_group_phone">בטלפון</string>
     <string name="pick_group_tell">להודיע</string>
+    <string name="pick_group_mine">הפעולות שלי</string>
     <string name="pick_group_open">לפתוח</string>
     <string name="pick_group_more">מחבילות אחרות</string>
     <string name="pick_said">אומרים לעוזר</string>
@@ -208,6 +211,9 @@
     <string name="pick_clock_title">באיזו שעה?</string>
     <string name="pick_zman">זמני היום</string>
     <string name="pick_every">כל כמה זמן</string>
+    <string name="pick_alarm">השעון המעורר</string>
+    <string name="pick_alarm_rings">כשהוא מצלצל</string>
+    <string name="pick_alarm_before">%1$d דקות לפניו</string>
     <string name="pick_every_15m">כל רבע שעה</string>
     <string name="pick_every_30m">כל חצי שעה</string>
     <string name="pick_every_1h">כל שעה</string>
@@ -260,6 +266,7 @@
     <string name="pick_alert_note">מספיק אחד מהשניים.</string>
     <string name="pick_call_any">כל שיחה נכנסת</string>
     <string name="pick_call_who">מי מתקשר?</string>
+    <string name="pick_call_with">עם מי? (לא חובה)</string>
     <string name="pick_call_stranger">מספר לא מוכר</string>
     <string name="pick_call_ended">השיחה נגמרת</string>
     <string name="pick_call_missed">לא נענתה</string>
@@ -305,6 +312,7 @@
     <string name="pick_mode_saver_on">חיסכון בסוללה נדלק</string>
     <string name="pick_mode_saver_off">חיסכון בסוללה נכבה</string>
     <string name="pick_wait">המתנה</string>
+    <string name="pick_restore">להחזיר למה שהיה</string>
     <string name="pick_wait_note">הפעולות שאחריה באות כשהזמן עובר.</string>
     <string name="pick_speak">אמירה בקול</string>
     <string name="pick_speak_text">מה לומר?</string>

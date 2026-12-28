@@ -204,7 +204,7 @@ lists:
     - id: ended
       he: [מסתיימת, מסתיים, נגמרת, נגמר, נגמרה, הסתיימה, תסתיים, מתנתקת, מתנתק, התנתקה]
     - id: missed
-      he: [לא נענתה, לא נענית, שלא נענתה, שלא נענית, שלא עניתי לה, שפספסתי, שפיספסתי, שלא נענה, הוחמצה]
+      he: [לא נענתה, לא נענית, שלא נענתה, שלא נענית, שלא עניתי לה, שפספסתי, שפיספסתי, שלא נענה, הוחמצה, ולא עניתי, ולא ענינו, ואני לא עונה, ואני לא עניתי, ולא נענתה]
   # The ringer mode as condition.ringer checks it, in the words ringer.set (core.device) sets it with.
   ringer_state:
     - id: silent
@@ -1392,7 +1392,8 @@ tools:
     tags: [calls]
     params:
       state: { type: enum, list: call_end, required: true, ask: { he: "כשהשיחה מסתיימת, או כשלא עונים לה?" }, suggest: [ended, missed] }
-    run: { builtin: trigger.call, args: { state: "{state}" } }
+      from: { type: contact, required: false }
+    run: { builtin: trigger.call, args: { state: "{state}", from: "{from.query}" } }
     say:
       he: "{result.text}"
       he.fail: "לא הצלחתי לחכות לשיחה."
@@ -1400,6 +1401,10 @@ tools:
       he:
         - "[יש] [לי] <call_word> {state!}"
         - "{state!} [לי] <call_word>"
+        - "[יש] [לי] <call_word> {state!} (מ{from}|עם {from})"
+        - "[יש] [לי] <call_word> (מ{from}|עם {from}) {state!}"
+        - "{state!} [לי] <call_word> (מ{from}|עם {from})"
+        - "{from} <calls_me!> [אליי|אלי|אלינו|לי] {state!}"
     examples:
       - text: "השיחה מסתיימת"
         params: { state: ended }
@@ -1414,6 +1419,10 @@ tools:
       - "השיחה מתנתקת"
       - "יש שיחה שפספסתי"
       - "השיחה תסתיים"
+      - text: "יש שיחה שלא נענתה מאמא"
+        params: { state: missed, from: "אמא" }
+      - text: "נגמרת שיחה עם דני"
+        params: { state: ended, from: "דני" }
     negatives:
       - "מתקשרים אליי"
       - "תדליק את הפנס"

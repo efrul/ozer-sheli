@@ -47,6 +47,9 @@ class CalendarTriggersTest {
         assertEquals("חוג ציור", start["title"])
         assertEquals("17:00", start["start"])
         assertEquals("calendar", start["follows"])
+        // It lasts until the event ends, for what is put back then.
+        assertEquals(mapOf("at" to "2026-12-20T18:00+02:00", "text" to "כשהאירוע נגמר"), start["ends"])
+        assertEquals(null, next(day, "edge" to "end")["ends"])
         // One that already began can still end.
         assertEquals("2026-12-20T11:00+02:00", next(day, "edge" to "end")["at"])
         assertEquals("כשנגמר אירוע ביומן", next(day, "edge" to "end")["text"])

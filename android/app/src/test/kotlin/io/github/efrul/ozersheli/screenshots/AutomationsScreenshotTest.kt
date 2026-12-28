@@ -475,4 +475,20 @@ class AutomationsScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneCommandNotUnderstood() = commandNotUnderstood()
+
+    /** A step was removed: it can come back, and the rest can be tried before it is saved. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneStepRemoved() {
+        val now = command.copy(steps = command.steps.drop(1), changed = true)
+        compose.setThemed {
+            AutomationScreen(
+                now.copy(removed = command.steps.first().piece.text),
+                "",
+                AutomationActions(),
+                ways = command.phrases + "",
+            )
+        }
+        compose.captureRoot("command_step_removed")
+    }
 }

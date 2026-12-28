@@ -87,6 +87,14 @@ class AgendaTest {
     }
 
     @Test
+    fun `when a day is free is said over what it has`() {
+        val told = "היום פנוי עד 14:40 ומ-15:30."
+        val free = answer(told, data(DayPlan(today, listOf(meeting))) + mapOf("text" to told, "free" to true))
+        assertEquals(told, free.title)
+        assertEquals(listOf(meeting), free.agenda?.days?.single()?.items?.map { it.entry })
+    }
+
+    @Test
     fun `a free day is said in words`() {
         val told = "מחר אין אירועים ואין תזכורות."
         val free = answer(told, data(DayPlan(LocalDate.parse("2026-12-17"), emptyList())) + ("text" to told))

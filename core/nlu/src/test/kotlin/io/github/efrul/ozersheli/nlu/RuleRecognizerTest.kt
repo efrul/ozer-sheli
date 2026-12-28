@@ -355,6 +355,19 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `a skipped word that may make it another request is told`() {
+        fun strange(text: String) = recognizer.recognize(text, context).first { it.toolId == "torch.set" }.strange
+        assertEquals(listOf("בצימר"), strange("תדליק את הפנס בצימר"))
+        // The lexicon knows it only as no misspelling of "מטבע".
+        assertEquals(listOf("במטבח"), strange("תדליק את הפנס במטבח"))
+        assertEquals(listOf("עובד"), strange("הפנס לא עובד"))
+        assertEquals(listOf("תבטל"), strange("תבטל את הפנס"))
+        assertEquals(emptyList<String>(), strange("תדליק את הפנס"))
+        // A word of other requests, which says nothing here.
+        assertEquals(emptyList<String>(), strange("תדליק את הפנס השעה"))
+    }
+
+    @Test
     fun `days that a tool does not take are told, as one thing however many words say them`() {
         val requests = mapOf(
             "תכוון שעון מעורר לשבע בימים ראשון עד חמישי" to "בימים ראשון עד חמישי",

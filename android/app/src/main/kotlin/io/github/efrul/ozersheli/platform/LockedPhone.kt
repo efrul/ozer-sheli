@@ -57,10 +57,14 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "contacts.numbers",
             "contacts.address",
             "contacts.who",
+            "contacts.mail",
+            "contacts.whatsapp",
             // It says a number, like contacts.number, and not only through the call log it reads.
             "contacts.show",
             "notifications.read",
             "notifications.reply",
+            "notifications.latest",
+            "notifications.clear",
             // Asked by hand, "אם מחכה הודעה מאמא תרטיט" says who wrote, and "אם אני בפגישה" what is in the calendar.
             "condition.alert",
             "condition.event",

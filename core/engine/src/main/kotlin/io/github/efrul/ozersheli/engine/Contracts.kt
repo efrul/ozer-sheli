@@ -60,6 +60,10 @@ data class BuiltinContext(
      * answer, and not about the one before the request. Null in the first step.
      */
     val said: String? = null,
+    /** What the steps of the plan before a long wait changed, for a step after it that puts it back. */
+    val changed: List<Restore> = emptyList(),
+    /** The tool of the step after this one, which a wait tells of ("הכול יחזור למה שהיה"); null in the last step. */
+    val next: String? = null,
 ) {
     /** [now] in [zone], at [offset] in the hour that repeats; without [offset], the first of the two. */
     val zoned: ZonedDateTime get() = ZonedDateTime.ofLocal(now, zone, offset)
@@ -95,6 +99,8 @@ data class BuiltinResult(
      * run later ([LaterSteps]).
      */
     val pause: Duration? = null,
+    /** What the steps before this one changed is put back now (`steps.restore`), by whoever runs the plan. */
+    val putsBack: Boolean = false,
 ) {
     companion object {
         fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)
@@ -248,8 +254,16 @@ sealed interface Response {
         }
     }
 
-    /** Show a preview; call [AssistantEngine.confirm] with [token] to run it. */
-    data class NeedsConfirmation(val summary: String, val card: ResultCard?, val token: String) : Response
+    /**
+     * Show a preview; call [AssistantEngine.confirm] with [token] to run it. It [saves] when what waits is an automation
+     * or a command to save, which can be changed first ([AssistantEngine.toEdit]).
+     */
+    data class NeedsConfirmation(
+        val summary: String,
+        val card: ResultCard?,
+        val token: String,
+        val saves: Boolean = false,
+    ) : Response
 
     /** A required parameter is missing; the next request answers [question]. */
     data class NeedsInput(val question: String, val param: String, val suggestions: List<String> = emptyList()) :
@@ -316,6 +330,13 @@ interface AssistantEngine {
     suspend fun draft(text: String): AutomationDraftParts? = null
 
     /**
+     * The automation or the command that waits to be saved under [token] ([Response.NeedsConfirmation.saves]), for the
+     * editor to go on with it ("עריכה"). It is not asked about anymore, and a "כן" does not save it. Null when nothing
+     * like it waits: it was answered, or too long ago.
+     */
+    suspend fun toEdit(token: String): AutomationDraftParts? = null
+
+    /**
      * Whether [plan], an automation built by hand, can be saved, as a request for one is checked: its trigger and
      * conditions are asked as dry runs, and say why when they cannot be ("צריך לשמור קודם איפה הבית"). [steps] say its
      * steps, one each. A plan without a trigger is an action's, which may ask for what a step lacks. Nothing runs and
@@ -341,25 +362,3 @@ interface AssistantEngine {
      */
     suspend fun meaning(text: String): Meaning? = null
 }
-
-/**
- * What is done with a request.
- *
- * @property readings what it was understood as, best first; for [Does.SEVERAL] the parts, in the order that they are said.
- *   Empty when it was not understood.
- */
-data class Meaning(val does: Does, val readings: List<Understood>) {
-    enum class Does {
-        /** The first of [readings] is done, or a value that it lacks is asked for. */
-        RUN,
-
-        /** It is asked whether one of [readings] was meant; with none, it was not understood. */
-        ASK,
-
-        /** Several things, or an automation. */
-        SEVERAL,
-    }
-}
-
-/** How a request was understood: the tool, its values in words ("תזכורת: מחר ב-08:00, לקנות חלב"), and the score. */
-data class Understood(val toolId: String, val summary: String, val score: Double)
