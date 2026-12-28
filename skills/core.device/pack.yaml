@@ -66,6 +66,9 @@ lexicon:
       lock_it: "~lock"
       torch_word: "(פנס|הפנס|פלאש|פלאשלייט|פלאש לייט|אור הפנס|flashlight)"
       volume_word: "(עוצמה|עוצמת קול|עוצמת שמע|ווליום|וולום|קול|סאונד|volume)"
+      for_long: "(ל|למשך|במשך|לזמן של|לפרק זמן של)"
+      up_to: "(עד|עד השעה|עד לשעה|עד ל)"
+      quiet_set: "(תשים|תשימי|תשימו|שים|שימי|לשים|תעביר|תעבירי|תעבירו|העבר|העבירי|להעביר|תפעיל|תפעילי|תפעילו|הפעל|הפעילי|להפעיל|תעבור|תעברי|תעברו|לעבור|תדליק|תדליקי|תדליקו|תעשה|תעשי|תעשו)"
       volume_of: "(עוצמת|עוצמה של|העוצמה של|עוצמת הקול של|ווליום של|הווליום של|ווליום|קול של|הקול של)"
       battery_word: "(סוללה|בטריה|הסוללה|הבטריה|באטרי|באטריה|טעינה|הטעינה|הטענה)"
       # Both spellings, "מוזיקה" and "מוסיקה" (U72).
@@ -89,6 +92,47 @@ lexicon:
       brightness_word: "(בהירות|הבהירות|בהירות מסך|בהירות המסך|תאורת מסך|תאורת המסך|בהירות הטלפון|אור המסך|האור של המסך|brightness)"
 
 lists:
+  # What is asked for with an end ("לשעה", "עד שמונה"): quiet.hold and setting.hold.
+  quiet:
+    - id: silent
+      he: [שקט, מצב שקט, השתקה, סיילנט, silent, בלי צלצול]
+    - id: vibrate
+      he: [רטט, מצב רטט, ויברציה, ויבריישן, vibrate]
+    - id: dnd
+      he: [נא לא להפריע, לא להפריע, מצב נא לא להפריע, מצב לא להפריע, אל תפריע, אל תפריעי, אל תפריעו, אל תפריע לי, אל תפריעי לי, אל תפריעו לי, נלל, dnd]
+  # A zman that quiet lasts until: ids of zmanim.get.
+  until_zman:
+    - id: havdalah
+      he: [צאת שבת, צאת השבת, מוצאי שבת, סוף השבת, סוף שבת, צאת החג, מוצאי החג, סוף החג, אחרי שבת, אחרי השבת, אחרי החג]
+    - id: sunrise
+      he: [זריחה, הזריחה, הנץ, הנץ החמה]
+    - id: sunset
+      he: [שקיעה, השקיעה]
+    - id: tzeit
+      he: [צאת הכוכבים, צאת כוכבים]
+  held_setting:
+    - id: torch
+      he: [פנס, פלאש, פלאשלייט, אור הפנס]
+    - id: wifi
+      he: [וויפי, ווי פיי, וויי פיי, wifi, אינטרנט אלחוטי, רשת אלחוטית]
+    - id: bluetooth
+      he: [בלוטות׳, בלוטוס, בלוטוט, bluetooth]
+    - id: nfc
+      he: [nfc, אן אף סי]
+    - id: internet
+      he: [אינטרנט, נתונים, גלישה, נתונים סלולריים, נתונים ניידים]
+    - id: battery_saver
+      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, מצב חיסכון בסוללה]
+    - id: airplane
+      he: [מצב טיסה, מצב מטוס]
+    - id: hotspot
+      he: [נקודה חמה, נקודה חמה ניידת, נקודת גישה, hotspot, הוטספוט, הוט ספוט, שיתוף אינטרנט]
+    - id: dark_mode
+      he: [מצב כהה, מצב חשוך, מצב לילה, ערכת נושא כהה, dark mode]
+    - id: night_light
+      he: [אור לילה, מסנן אור כחול, night light]
+    - id: location
+      he: [מיקום, gps, ג׳י פי אס]
   # The volumes that Android keeps apart from that of the media.
   phone_sound:
     - id: ring
@@ -1753,6 +1797,145 @@ tools:
       - "תשים את הטלפון על רטט"
       - "תכבה את הפנס"
       - "תכבה את ההתראות"
+
+  - id: quiet.hold
+    kind: action
+    name: { he: "שקט לזמן קצוב" }
+    description: { he: "שקט, רטט או נא לא להפריע לזמן שנאמר, או עד שעה או זמן ביום, ואז חוזר מה שהיה. לשקט בלי סוף יש את מצב שקט." }
+    params:
+      quiet: { type: enum, list: quiet, required: false, default: silent }
+      duration: { type: duration, required: false }
+      until: { type: datetime, required: false }
+      zman: { type: enum, list: until_zman, required: false }
+    requires:
+      builtins: [change.hold]
+    run:
+      steps:
+        - { call: zmanim.get, as: z, args: { which: "{zman}" }, if: "zman" }
+        - { call: quiet.set_until, args: { quiet: "{quiet}", until: "{z.date}T{z.time}" }, if: "zman" }
+        - { call: quiet.set_until, args: { quiet: "{quiet}", duration: "{duration}", until: "{until}" }, if: "!zman" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי. לשקט ולנא לא להפריע העוזר צריך גישה לנא לא להפריע, והזמן הוא עד שבוע."
+    sentences:
+      he:
+        - "[<quiet_set>] [את] [<phone_word>] [על|ל|ב] {quiet!} <for_long!> {duration!}"
+        - "[<quiet_set>] [את] [<phone_word>] [על|ל|ב] {quiet!} <up_to!> {until!}"
+        - "[<quiet_set>] <for_long!> {duration!} [את] [<phone_word>] [על|ל|ב] {quiet!}"
+        - "~mute [את] <phone_word> <for_long!> {duration!}"
+        - "~mute [את] <phone_word> <up_to!> {until!}"
+        - "~mute <for_long!> {duration!}"
+        - "[<quiet_set>] [את] [<phone_word>] [על|ל|ב] {quiet!} <up_to!> {zman!}"
+        - "~mute [את] [<phone_word>] <up_to!> {zman!}"
+        - "~mute <up_to!> {until!}"
+    examples:
+      - text: "תשים על שקט לשעה"
+        params: { quiet: silent, duration: 3600 }
+      - text: "תשתיק את הטלפון לשעה"
+        params: { quiet: silent, duration: 3600 }
+      - text: "נא לא להפריע לשעתיים"
+        params: { quiet: dnd, duration: 7200 }
+      - text: "תעבירי לרטט לחצי שעה"
+        params: { quiet: vibrate, duration: 1800 }
+      - text: "מצב שקט למשך עשר דקות"
+        params: { quiet: silent, duration: 600 }
+      - text: "אל תפריעו לי בבקשה לשעה"
+        params: { quiet: dnd, duration: 3600 }
+      - text: "תפעיל מצב שקט לשלושת רבעי שעה"
+        params: { quiet: silent, duration: 2700 }
+      - text: "תשתיקי לשעה"
+        params: { quiet: silent, duration: 3600 }
+      - "תשים על שקט עד שמונה"
+      - "נא לא להפריע עד שבע בבוקר"
+      - "תשתיק את הטלפון עד מחר בבוקר"
+      - "שקט עד עשר"
+      - text: "תשים על שקט עד צאת השבת"
+        params: { quiet: silent, zman: havdalah }
+      - text: "נא לא להפריע עד סוף השבת"
+        params: { quiet: dnd, zman: havdalah }
+      - text: "תשתיקו את הטלפון עד מוצאי שבת"
+        params: { quiet: silent, zman: havdalah }
+      - text: "תשתיק את הטלפון עד הזריחה"
+        params: { quiet: silent, zman: sunrise }
+    negatives:
+      - "תשים על שקט"
+      - "נא לא להפריע"
+      - "תשתיק את המוזיקה"
+      - "טיימר לשעה"
+      - "כל יום בשבע תעביר לשקט"
+      - "תעביר לצלצול"
+
+  # The step of quiet.hold that changes it: "נא לא להפריע" is not a mode of the ringer.
+  - id: quiet.set_until
+    kind: action
+    name: { he: "שקט עד הסוף" }
+    description: { he: "כלי פנימי של quiet.hold." }
+    params:
+      quiet: { type: text, required: true }
+      duration: { type: duration, required: false }
+      until: { type: text, required: false }
+    requires:
+      builtins: [change.hold]
+    run:
+      steps:
+        - { call: change.hold, args: { what: dnd, value: "on", duration: "{duration}", until: "{until}" }, if: "quiet == 'dnd'" }
+        - { call: change.hold, args: { what: ringer, value: "{quiet}", duration: "{duration}", until: "{until}" }, if: "quiet != 'dnd'" }
+    confirm: never
+    say:
+      he: "{result.text}"
+
+  - id: setting.hold
+    kind: action
+    name: { he: "הגדרה לזמן קצוב" }
+    description: { he: "מדליק או מכבה פנס, וויפי, נקודה חמה, מצב כהה והגדרות אחרות לזמן שנאמר, או עד שעה או זמן ביום, ואז מחזיר. הגדרה שאנדרואיד לא נותן לשנות נפתחת במסך שלה, בלי סוף." }
+    params:
+      setting: { type: enum, list: held_setting, required: true }
+      state: { type: enum, list: power, required: false, default: "on" }
+      duration: { type: duration, required: false }
+      until: { type: datetime, required: false }
+    requires:
+      builtins: [change.hold]
+    run:
+      builtin: change.hold
+      args: { what: "{setting}", value: "{state}", duration: "{duration}", until: "{until}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לשנות את ההגדרה. הזמן הוא עד שבוע."
+    sentences:
+      he:
+        - "{state!} [לי] [את] {setting!} <for_long!> {duration!}"
+        - "{state!} [לי] [את] {setting!} <up_to!> {until!}"
+        - "{state!} <for_long!> {duration!} [את] {setting!}"
+        - "{setting!} <for_long!> {duration!}"
+        - "{setting!} <up_to!> {until!}"
+        - "(תעביר|תעבירי|תעבירו|להעביר) [[את] <phone_word>] ל{setting!} <for_long!> {duration!}"
+    examples:
+      - text: "תדליק פנס לדקה"
+        params: { setting: torch, state: "on", duration: 60 }
+      - text: "תפעיל נקודה חמה לשעה"
+        params: { setting: hotspot, state: "on", duration: 3600 }
+      - text: "תכבה את הוויפי לשעה"
+        params: { setting: wifi, state: "off", duration: 3600 }
+      - text: "תכבי את הנתונים לחצי שעה"
+        params: { setting: internet, state: "off", duration: 1800 }
+      - text: "מצב טיסה לשעתיים"
+        params: { setting: airplane, state: "on", duration: 7200 }
+      - text: "תדליקו את הבלוטות׳ למשך עשר דקות"
+        params: { setting: bluetooth, state: "on", duration: 600 }
+      - text: "תעביר את הטלפון למצב טיסה לשעה"
+        params: { setting: airplane, state: "on", duration: 3600 }
+      - "תכבה את הוויפי עד שבע"
+      - "תפעילי מצב כהה עד הבוקר"
+      - "תדליק נקודה חמה עד שמונה בערב"
+      - "תכבה את האינטרנט עד מחר בשבע"
+    negatives:
+      - "תדליק פנס"
+      - "תכבה את הוויפי"
+      - "טיימר לשעה"
+      - "תכבה את הטיימר"
+      - "תכבה את הוויפי בעוד שעה"
 
   - id: brightness.set
     kind: action

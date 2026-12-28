@@ -58,6 +58,14 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val phoneApps = PhoneApps { name -> graph.appIndex.resolve(name)?.let { PhoneApp(it.packageName, it.label) } }
     val voice = PhoneVoice(context)
     val wikiTalk = WikiTalk()
+    val toggle = DeviceToggle(
+        root = graph.root,
+        secure = graph.secureSettings,
+        rootEnabled = { graph.settings.assistant.first().rootActions },
+        openPanel = { panel -> SettingsOpen.open(context, screens, panel) },
+        states = graph.switchStates,
+    )
+    val holdable = Holdable(RingerSet(context), DndSet(context), TorchSet(graph.torch), toggle)
     return listOf(
         NotesCreate(graph.notes),
         NotesAppend(graph.notes),
@@ -136,13 +144,14 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ScreenRead(graph.screenLook),
         ScreenCapture(context, graph.screenLook),
         ScreenOff(graph.root) { graph.settings.assistant.first().rootActions },
-        DeviceToggle(
-            root = graph.root,
-            secure = graph.secureSettings,
-            rootEnabled = { graph.settings.assistant.first().rootActions },
-            openPanel = { panel -> SettingsOpen.open(context, screens, panel) },
-            states = graph.switchStates,
+        toggle,
+        ChangeHold(
+            holdable,
+            later = { later, label -> graph.automationManager.keep(later, label) },
+            waiting = { graph.laterRuns.all().mapNotNull { WaitingBack.of(it.id, it.later.plan) } },
+            cancel = { graph.automationManager.cancelLater(it) },
         ),
+        ChangeBack(holdable),
         BluetoothConnect(graph.bluetooth) { SettingsOpen.open(context, screens, "bluetooth") },
         BluetoothList(graph.bluetooth),
         BluetoothBattery(graph.bluetooth),

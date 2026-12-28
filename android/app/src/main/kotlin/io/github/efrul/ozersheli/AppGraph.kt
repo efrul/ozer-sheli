@@ -24,6 +24,7 @@ import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.AutomationQueue
 import io.github.efrul.ozersheli.automations.BackgroundListening
 import io.github.efrul.ozersheli.automations.CalendarFollower
+import io.github.efrul.ozersheli.automations.LaterRuns
 import io.github.efrul.ozersheli.automations.NfcTags
 import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.PlaceAlerts
@@ -298,6 +299,11 @@ open class AppGraph(
      */
     private val zone: () -> ZoneId = { clock.zone }
 
+    /** The steps that wait for their time (ADR-0027). */
+    val laterRuns: LaterRuns by lazy {
+        PrefsLaterRuns(context.getSharedPreferences("later_runs", Context.MODE_PRIVATE))
+    }
+
     /** Saves, arms and runs automations (docs/platform/automation.md); the engine saves confirmed ones through it. */
     val automationManager: AutomationManager by lazy {
         AutomationManager(
@@ -307,7 +313,7 @@ open class AppGraph(
             alarms = AutomationAlarmScheduler(context),
             notifier = AutomationNotifications(context),
             clock = clock,
-            laters = PrefsLaterRuns(context.getSharedPreferences("later_runs", Context.MODE_PRIVATE)),
+            laters = laterRuns,
             zone = zone,
         )
     }

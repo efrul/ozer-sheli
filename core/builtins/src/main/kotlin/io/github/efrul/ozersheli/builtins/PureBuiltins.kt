@@ -902,6 +902,34 @@ object BuiltinCatalog {
             since = "0.2",
         ),
         spec(
+            "change.hold",
+            "שינוי לזמן קצוב",
+            mapOf(
+                "what" to p(ParamType.TEXT, true),
+                "value" to p(ParamType.TEXT, true),
+                "duration" to p(ParamType.DURATION),
+                "until" to p(ParamType.DATETIME),
+            ),
+            r("until" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            undoable = true,
+            description =
+            "Changes `ringer`, `dnd`, `torch` or a setting of device.toggle for a duration or until a time, " +
+                "at most a week, and puts back then what was before (change.back).",
+            since = "0.5",
+        ),
+        spec(
+            "change.back",
+            "חזרה אחרי זמן קצוב",
+            mapOf(
+                "what" to p(ParamType.TEXT, true),
+                "to" to p(ParamType.TEXT, true),
+                "from" to p(ParamType.TEXT),
+            ),
+            r(TEXT to ValueType.TEXT),
+            description = "The end of change.hold, which keeps this call for its time. Not for packs.",
+            since = "0.5",
+        ),
+        spec(
             "brightness.set",
             "בהירות",
             mapOf("level" to p(ParamType.PERCENT), "direction" to p(ParamType.TEXT)),
