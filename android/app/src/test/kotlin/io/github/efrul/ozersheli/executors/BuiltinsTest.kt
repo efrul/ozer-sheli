@@ -639,6 +639,43 @@ class BuiltinsTest {
         assertEquals(before, reminders.pending.first())
     }
 
+    /** "ביטלתי, מחר ב-16:20" was said of a reminder of every day, and the day after it came again. */
+    @Test
+    fun `a reminder that repeats is cancelled whole, or one time of it by its day, and the answer says which`() =
+        runTest {
+            val reminders = RemindersRepository(db.reminders(), clock)
+            val alarms = FakeAlarms()
+            val complete = RemindersComplete(reminders, alarms) { zone }
+            reminders.create("לקנות חלב", Instant.parse("2026-12-16T18:00:00Z"))
+            reminders.create("להשקות עציצים", Instant.parse("2026-12-17T14:20:00Z"), ReminderRepeat.DAILY)
+            val before = reminders.pending.first()
+            suspend fun cancel(vararg args: Pair<String, Any?>) =
+                complete.invoke(args.toMap() + ("cancel" to true), BuiltinContext(now))
+            suspend fun left() = reminders.pending.first().map { it.text to local(it.triggerAt) }
+
+            val whole = cancel("text" to "להשקות עציצים")
+            assertEquals("ביטלתי את התזכורת שחוזרת כל יום ב-16:20: להשקות עציצים.", whole.data["told"])
+            assertEquals(listOf("לקנות חלב" to "2026-12-16T20:00"), left())
+            whole.undo!!.invoke()
+            assertEquals(before, reminders.pending.first())
+
+            val once = cancel("day" to "2026-12-17")
+            assertEquals(
+                "ביטלתי רק את הפעם של מחר ב-16:20: להשקות עציצים. התזכורת עוד חוזרת כל יום.",
+                once.data["told"],
+            )
+            assertEquals("להשקות עציצים" to "2026-12-18T16:20", left().last())
+            once.undo!!.invoke()
+
+            // By its hour and that it repeats, and none that does not repeat in its place.
+            val every = cancel("every" to "every", "at" to "16:20")
+            assertEquals("ביטלתי את התזכורת שחוזרת כל יום ב-16:20: להשקות עציצים.", every.data["told"])
+            assertFalse(cancel("every" to "every").ok)
+            assertFalse(cancel("text" to "להוציא את הכלב").ok)
+            assertEquals(listOf("לקנות חלב" to "2026-12-16T20:00"), left())
+            assertEquals("ביטלתי את התזכורת: לקנות חלב, היום ב-20:00.", cancel("text" to "הקרובה").data["told"])
+        }
+
     @Test
     fun `a reminder is found by its day and hour, said with no morning or evening`() = runTest {
         val reminders = RemindersRepository(db.reminders(), clock)

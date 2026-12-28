@@ -622,7 +622,7 @@ internal class TemplateCompiler(
             throw TemplateSyntaxException(template, position, reason, intent.toolId)
     }
 
-    private companion object {
+    companion object {
         /** Words that do not anchor a template when it has other literal words (docs/nlu/stage1-rules.md §1.4). */
         val WEAK_ANCHORS: Set<String> = setOf(
             "את", "לי", "לנו", "לך", "אותי", "אותנו", "של", "על", "עם", "אל", "גם", "זה", "זאת", "יש", "אני", "בבקשה",

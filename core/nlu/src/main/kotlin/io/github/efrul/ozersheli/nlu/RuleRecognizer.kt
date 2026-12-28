@@ -25,6 +25,7 @@ import io.github.efrul.ozersheli.nlu.slots.HouseNumbers
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.RangeOnDay
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
+import io.github.efrul.ozersheli.nlu.slots.SlotWords
 import io.github.efrul.ozersheli.nlu.slots.WhenInText
 import io.github.efrul.ozersheli.nlu.slots.WhenWords
 import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
@@ -303,7 +304,42 @@ class RuleRecognizer @JvmOverloads constructor(
         val command = commandSlots[toolId]?.takeIf { it !in params }
             ?.takeIf { params.keys.all { name -> intent.slots.getValue(name).required } }
         val missing = intent.slots.filter { (name, spec) -> spec.required && name !in params }.keys.toList()
-        return Interpretation(toolId, params, 0.0, Source.MODEL, missing = missing + listOfNotNull(command))
+        val read = Interpretation(toolId, params, 0.0, Source.MODEL, missing = missing + listOfNotNull(command))
+        val which =
+            intent.slots.entries.singleOrNull { (name, spec) -> spec.which && name !in params }?.key ?: return read
+        return withWhich(read, which, subjects.getOrPut(index) { subjectsOf(index) }, text)
+    }
+
+    /**
+     * [read] with the value of its slot [which]: what [text] says after one of [subjects], the things that the tool is about.
+     * "שטיח של התזכורת להשקות עציצים" was heard for "תמחק את", and the reminder is still said. When none of them is said,
+     * the value is asked for: any other one would be a guess ("תורידי לי את העציצים").
+     */
+    private fun withWhich(read: Interpretation, which: String, subjects: Set<String>, text: String): Interpretation {
+        val words = Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }
+        val at = words.indexOfFirst { SlotWords.matches(it.text, subjects) }
+        if (at < 0) return read.copy(missing = read.missing + which)
+        val rest = words.drop(at + 1).dropWhile { word ->
+            word.text.length == 1 ||
+                HebrewNormalizer.key(word.text).let { it in subjects || it in TemplateCompiler.WEAK_ANCHORS }
+        }
+        // "התזכורת של מחר": which one is said by its day.
+        val others = read.params.values.flatMapTo(HashSet()) { value -> SlotWords.words(value.raw).map(SlotWords::key) }
+        if (rest.all { HebrewNormalizer.key(it.text) in others }) return read
+        val said = rest.joinToString(" ") { it.text }
+        return read.copy(params = read.params + (which to SlotValue.Text(said, said)))
+    }
+
+    private val subjects = ConcurrentHashMap<Int, Set<String>>()
+
+    /** What the tool at [index] is about: the words, and no verbs, that most of its sentences have ("תזכורת"). */
+    private fun subjectsOf(index: Int): Set<String> {
+        val own = templates.filter { it.intentIndex == index }
+        val count = HashMap<String, Int>()
+        for (t in own) for (key in t.literalKeys) count.merge(key, 1, Int::plus)
+        return count.filter { (key, times) ->
+            times * 2 >= own.size && key.length > 2 && key !in verbsOf && key !in TemplateCompiler.WEAK_ANCHORS
+        }.keys
     }
 
     /**

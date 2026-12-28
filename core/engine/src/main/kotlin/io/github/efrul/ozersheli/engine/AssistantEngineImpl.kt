@@ -1155,6 +1155,18 @@ class DefaultAssistantEngine(
     }
 
     /**
+     * [reading], of words that are asked about, lacks which thing it is about when they say nothing of it: "ביטול תזכורת"
+     * that is chosen for words that were heard wrong asks which one, and does not take the next.
+     */
+    private fun asksWhich(reading: Interpretation): Interpretation {
+        if (reading.params.isNotEmpty() || reading.missing.isNotEmpty()) return reading
+        val which = registry.tool(reading.toolId)?.tool?.params?.entries?.singleOrNull { (_, spec) ->
+            !spec.required && spec.type == ParamType.TEXT && spec.ask != null && spec.default == null
+        }?.key ?: return reading
+        return reading.copy(missing = listOf(which))
+    }
+
+    /**
      * The one of [candidates] that was picked for the same words before. Null when none was, and when the words were
      * just read by it and are said again: it may not have been what was wanted, so it is asked once more.
      */
@@ -1428,8 +1440,9 @@ class DefaultAssistantEngine(
         return Response.NeedsConfirmation(Texts.partly(summary, top.unparsed), texts.card(top.toolId, summary), token)
     }
 
-    /** Asks which of [candidates] was meant: the only one is confirmed, and several are a choice. */
-    private suspend fun offer(candidates: List<Interpretation>, utterance: String, now: LocalDateTime): Response {
+    /** Asks which of [readings] was meant: the only one is confirmed, and several are a choice. */
+    private suspend fun offer(readings: List<Interpretation>, utterance: String, now: LocalDateTime): Response {
+        val candidates = readings.map(::asksWhich)
         candidates.firstOrNull()?.let { remember(it, now) }
         if (candidates.isEmpty()) return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
         val locked = lockedOut()

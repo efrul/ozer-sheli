@@ -100,6 +100,9 @@ lists:
     - { id: "5", he: [ביום חמישי, ליום חמישי] }
     - { id: "6", he: [ביום שישי, ליום שישי] }
     - { id: "7", he: [בשבת, לשבת, ביום שבת, במוצאי שבת, במוצ״ש] }
+  # Says that a reminder is one that repeats, however often.
+  every_time:
+    - { id: every, he: [כל יום, כל הימים, היומית, יומית, הקבועה, קבועה, החוזרת, חוזרת, כל שבוע, השבועית, שבועית, כל חודש, החודשית, כל בוקר, כל ערב] }
   reminder_range:
     - id: today
       he: [היום, להיום, של היום, הבוקר, הערב]
@@ -964,24 +967,29 @@ tools:
   - id: reminders.cancel
     kind: action
     name: { he: "ביטול תזכורת" }
-    description: { he: "מבטל תזכורת שעוד לא הגיעה: לפי מילים מתוכה או לפי היום והשעה שלה, ובלעדיהם את הקרובה ביותר." }
+    description: { he: "מבטל תזכורת שעוד לא הגיעה: לפי מילים מתוכה או לפי היום והשעה שלה, ובלעדיהם את הקרובה ביותר. תזכורת שחוזרת מתבטלת כולה, ולפי יום רק הפעם הזאת." }
     params:
-      text: { type: text, required: false }
+      text: { type: text, required: false, ask: { he: "איזו תזכורת לבטל?" } }
       at: { type: time, required: false, prefer: daytime }
       day: { type: date, required: false }
+      # One that repeats: "התזכורת של כל יום בשמונה".
+      every: { type: enum, list: every_time, required: false }
     run:
       builtin: reminders.complete
-      args: { text: "{text|default:}", at: "{at|default:}", day: "{day|default:}" }
+      args: { cancel: true, text: "{text|default:}", at: "{at|default:}", day: "{day|default:}", every: "{every|default:}" }
     confirm: never
     say:
-      he: "ביטלתי את התזכורת: {result.text}, {result.date|day} ב-{result.time}."
-      he.fail: "לא מצאתי תזכורת כזאת."
+      he: "{result.told}"
+      he.fail: "לא מצאתי תזכורת כזאת, ולא ביטלתי כלום."
     sentences:
       he:
         - "(~delete|~cancel|~remove) [את] (תזכורת|רימיינדר) [של|על|ש] {text}"
         - "(~delete|~cancel|~remove) [את] (תזכורת|רימיינדר) [הזאת|הזו|הקרובה|האחרונה]"
         # By when it is, and not by its words.
         - "(~delete|~cancel|~remove) [את] (תזכורת|רימיינדר) [של|ל|ש] ({day} [{at}]|{at} [{day}])"
+        # By that it repeats: "תבטלו את התזכורת של כל יום בשמונה", and what it says after it or before it.
+        - "(~delete|~cancel|~remove) [את] (תזכורת|רימיינדר) [של|ש] {every!} [{at}] [[של|על|ש] {text}]"
+        - "(~delete|~cancel|~remove) [את] (תזכורת|רימיינדר) [של|על|ש] {text} [של|ש] {every!} [{at}]"
         - "(לאצריך|לאצריכה|לאצריכים|לאצריכות|איןצורך) [ל]~remind [לי|לנו] [ש|על|את] {text}"
         - "(לאצריך|לאצריכה|לאצריכים|לאצריכות|איןצורך) [יותר|כבר] [ב|את ](תזכורת|התזכורת|רימיינדר) [של|על|ש|ל]{text}"
         - "אל (תזכיר|תזכירי|תזכירו) [לי|לנו] [ש|על|את] {text}"
@@ -1022,6 +1030,14 @@ tools:
         params: { day: "2026-12-17" }
       - text: "תמחקי את התזכורת של שמונה בערב"
         params: { at: "20:00" }
+      - text: "תבטל את התזכורת של כל יום בארבע 20"
+        params: { every: every, at: "16:20" }
+      - text: "תמחק את התזכורת כל יום להשקות את העציצים"
+        params: { every: every, text: "להשקות את העציצים" }
+      - text: "תבטלו את התזכורת היומית לקחת ויטמין"
+        params: { every: every, text: "לקחת ויטמין" }
+      - text: "תמחקי את התזכורת הקבועה"
+        params: { every: every }
     negatives:
       - "תזכיר לי מחר לקנות חלב"
       - "תמחק חלב מהרשימה"
@@ -1357,7 +1373,7 @@ tools:
     name: { he: "תזכורת בזמן אחר" }
     description: { he: "מעביר תזכורת שיש ליום או לשעה אחרים, או דוחה אותה. מתזכורת קבועה עוברת רק הפעם הקרובה." }
     params:
-      text: { type: text, required: false }
+      text: { type: text, required: false, ask: { he: "איזו תזכורת להעביר?" } }
       date: { type: date, required: false }
       time: { type: time, required: false, prefer: daytime }
       by: { type: duration, required: false }
@@ -1577,7 +1593,7 @@ tools:
     name: { he: "סימון תזכורת שבוצעה" }
     description: { he: "מסמן שמה שהתזכורת הזכירה כבר נעשה. תזכורת קבועה תגיע שוב בפעם הבאה שלה." }
     params:
-      text: { type: text, required: false }
+      text: { type: text, required: false, ask: { he: "איזו תזכורת כבר בוצעה?" } }
     run:
       steps:
         - { call: reminders.complete, args: { text: "{text|default:}" }, as: d }

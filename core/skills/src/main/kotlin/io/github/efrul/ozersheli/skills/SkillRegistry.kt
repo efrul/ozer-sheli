@@ -96,6 +96,7 @@ class SkillRegistry private constructor(
                         knownOnly = p.knownOnly,
                         asSaid = p.asSaid,
                         asked = p.ask != null || p.default != null,
+                        which = !p.required && p.ask != null && p.default == null && p.type == ParamType.TEXT,
                     )
                 },
                 priority = registered.priority,

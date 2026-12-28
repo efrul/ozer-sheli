@@ -257,6 +257,38 @@ class ReadAsTest {
         assertEquals(listOf("name"), read("automations.run", "הולכים לישון, מצב לילה").missing)
     }
 
+    /** What the tool cancels is after the word for it, also when the command was heard wrong; it is not the next one. */
+    @Test
+    fun `which one a guessed tool is about is what comes after its name`() {
+        val cancel = IntentSpec(
+            "reminders.cancel",
+            sentences = listOf(
+                "(תמחק|תבטל) [את] (תזכורת|רימיינדר) [של|על|ש] {text}",
+                "(תמחק|תבטל) [את] (תזכורת|רימיינדר) [הזאת|הקרובה]",
+                "(תמחק|תבטל) [את] (תזכורת|רימיינדר) [של] {day}",
+            ),
+            slots = mapOf(
+                "text" to SlotSpec(SlotType.TEXT, which = true),
+                "day" to slot(SlotType.DATE, required = false),
+            ),
+        )
+        val recognizer = RuleRecognizer(intents + cancel, global)
+        fun read(text: String) = recognizer.readAs("reminders.cancel", text, RecognitionContext(NOW))!!
+        val heard = read("שטיח של התזכורת להשקות את העציצים")
+        assertEquals("להשקות את העציצים", (heard.params.getValue("text") as SlotValue.Text).value)
+        assertEquals("העציצים", (read("המרק את התזכורת על העציצים").params.getValue("text") as SlotValue.Text).value)
+        assertEquals(setOf("day"), read("המרק את התזכורת של מחר").params.keys)
+        // Nothing after it is the next one, as when it is said right, and a request that does not name it is asked.
+        assertEquals(
+            emptyMap<String, SlotValue>() to emptyList<String>(),
+            read("המרק את התזכורת").let {
+                it.params to
+                    it.missing
+            },
+        )
+        assertEquals(listOf("text"), read("רדי לי מהעציצים").missing)
+    }
+
     @Test
     fun `an unknown tool has no reading`() {
         assertNull(recognizer.readAs("no.such.tool", "מחר בשבע", RecognitionContext(NOW)))

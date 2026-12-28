@@ -58,6 +58,16 @@ private fun Reminder.toData(zone: ZoneId): Map<String, Any?> {
     )
 }
 
+/** How often a reminder that repeats comes: "כל יום", "כל יום שלישי". */
+private fun Reminder.everyLabel(zone: ZoneId): String = when (repeat) {
+    ReminderRepeat.NONE -> ""
+    ReminderRepeat.DAILY -> "כל יום"
+    ReminderRepeat.WEEKDAYS -> "כל יום חול"
+    ReminderRepeat.WEEKLY -> "כל ${HebrewDates.weekday(at(zone).toLocalDate())}"
+    ReminderRepeat.HEBREW_YEARLY -> "כל שנה"
+    else -> "כל חודש"
+}
+
 private fun repeatOf(value: String?): ReminderRepeat? = when (value?.trim()?.lowercase()) {
     null, "", "none", "once" -> ReminderRepeat.NONE
     "daily", "day", "every_day" -> ReminderRepeat.DAILY
@@ -276,13 +286,17 @@ class RemindersList(private val plans: DayPlans, private val names: suspend () -
 
 /**
  * Finds a pending reminder by `id`, or by words of its `text`, its hour in `at` and its `day`; without them, the next one
- * due.
+ * due. Only [among] those that are asked about.
  */
-internal suspend fun RemindersRepository.findPending(args: Map<String, Any?>, zone: ZoneId): Reminder? {
+internal suspend fun RemindersRepository.findPending(
+    args: Map<String, Any?>,
+    zone: ZoneId,
+    among: (Reminder) -> Boolean = { true },
+): Reminder? {
     Args.long(args, "id")?.let { id -> return get(id)?.takeIf { !it.done } }
     val at = Args.string(args, "at")?.let { ParamValues.parseTime(it) }
     val day = Args.string(args, "day")?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
-    val all = pendingNow().map { it to LocalDateTime.ofInstant(Instant.ofEpochMilli(it.triggerAt), zone) }
+    val all = pendingNow().filter(among).map { it to LocalDateTime.ofInstant(Instant.ofEpochMilli(it.triggerAt), zone) }
         .filter { (_, rings) -> day == null || rings.toLocalDate() == day }
     fun ringing(hour: LocalTime) = all.filter { (_, rings) -> rings.toLocalTime() == hour }
     // "של שמונה" is 08:00, and when there is none then, 20:00. Said as an hour of the evening it is no other one.
@@ -292,7 +306,7 @@ internal suspend fun RemindersRepository.findPending(args: Map<String, Any?>, zo
         else -> ringing(at).ifEmpty { ringing(at.plusHours(HALF_DAY)) }
     }
     val found = pending.map { it.first }
-    val text = Args.string(args, "text") ?: return found.firstOrNull()
+    val text = Args.string(args, "text")?.takeUnless { it.trim() in NEXT } ?: return found.firstOrNull()
     val key = HebrewText.normalize(text)
     return found.firstOrNull { HebrewText.normalize(it.text) == key }
         ?: found.firstOrNull {
@@ -313,12 +327,19 @@ private fun Reminder.isAbout(words: List<String>): Boolean {
 /** A shorter word begins too many others. */
 private const val WHOLE_WORD = 3
 
+/** What says that the next one is meant, as an answer to "איזו תזכורת לבטל?". */
+private val NEXT = setOf("הקרובה", "הבאה", "הראשונה", "את הקרובה", "את הבאה", "את הראשונה")
+
 private const val HALF_DAY = 12L
 private const val EVENING = 19
 
 /**
  * `reminders.complete`: `id`, or `text`, the hour `at` (`HH:mm`) and the `day` → `id`, `text`. A repeating reminder moves to
  * its next time. Undo puts the reminder back as it was.
+ *
+ * With `cancel` (true) it is not to come: one that repeats ends, when it is found by its `text`, by `at` or by `every`
+ * (only one that repeats), and by its `day`, or when nothing says which, only that time of it is left out → also `told`, what
+ * was cancelled.
  *
  * With `all` (true): every one that waits, or that comes next on `day` → `count` and `text`. Then a repeating one ends too,
  * but for a `day`, where only that time of it is left out. They stay among the reminders that are done.
@@ -332,6 +353,7 @@ class RemindersComplete(
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         if (Args.bool(args, "all") == true) return all(args, context)
+        if (Args.bool(args, "cancel") == true) return cancel(args, context)
         val target = reminders.findPending(args, zone()) ?: return BuiltinResult.fail("reminder not found")
         if (context.dryRun) return BuiltinResult(data = target.toData(zone()))
         val updated = reminders.complete(target.id) ?: return BuiltinResult.fail("reminder not found")
@@ -339,6 +361,49 @@ class RemindersComplete(
         alarms.close(target.id)
         return BuiltinResult(
             data = target.toData(zone()),
+            undo = {
+                reminders.restore(target)
+                alarms.schedule(target)
+            },
+        )
+    }
+
+    private suspend fun cancel(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val every = !Args.string(args, "every").isNullOrBlank()
+        val target = reminders.findPending(args, zone()) { !every || it.repeat != ReminderRepeat.NONE }
+            ?: return BuiltinResult.fail("reminder not found")
+        val named = listOf("text", "at").any { arg ->
+            Args.string(args, arg)?.trim().let {
+                !it.isNullOrEmpty() &&
+                    it !in NEXT
+            }
+        }
+        val ofDay = !Args.string(args, "day").isNullOrBlank()
+        // "תבטלו את התזכורת של מחר" is one time of a reminder that repeats, and one that is named goes with all its times.
+        val once = target.repeat != ReminderRepeat.NONE && !every && (ofDay || !named)
+        val at = target.at(zone())
+        val time = HebrewDates.time(at.toLocalTime())
+        val day = Agenda.dayLabel(at.toLocalDate(), context.now.toLocalDate())
+        val told = when {
+            target.repeat == ReminderRepeat.NONE -> "ביטלתי את התזכורת: ${target.text}, $day ב-$time."
+
+            once -> "ביטלתי רק את הפעם של ${day.removePrefix("ב-").removePrefix("ב")} ב-$time: ${target.text}. " +
+                "התזכורת עוד חוזרת ${target.everyLabel(zone())}."
+
+            else -> "ביטלתי את התזכורת שחוזרת ${target.everyLabel(zone())} ב-$time: ${target.text}."
+        }
+        val data = target.toData(zone()) + ("told" to told)
+        if (context.dryRun) return BuiltinResult(data = data)
+        val next = if (once) reminders.complete(target.id)?.takeUnless { it.done } else null
+        if (next != null) {
+            alarms.schedule(next)
+        } else {
+            reminders.restore(target.copy(done = true, doneAt = context.now.millis(zone())))
+            alarms.cancel(target.id)
+        }
+        alarms.close(target.id)
+        return BuiltinResult(
+            data = data,
             undo = {
                 reminders.restore(target)
                 alarms.schedule(target)

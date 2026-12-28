@@ -99,6 +99,12 @@ data class SlotSpec(
      */
     val asked: Boolean = true,
     /**
+     * For an optional [SlotType.TEXT]: whether it says which of several things the tool is about ("ביטול תזכורת"), so that
+     * without it the tool takes another one. When such a tool was only guessed, the words after what it is about are the
+     * value ([Recognizer.readAs]), and a request that does not say what it is about is asked.
+     */
+    val which: Boolean = false,
+    /**
      * Whether the value may be said by a zman ("שעה לפני הזריחה", [Zmanim]). The recognizer sets it itself: for every
      * [SlotType.DATETIME], and for the [SlotType.TIME] of a tool that does its thing once. In one that repeats, today's
      * sunset would be the hour of every day.
