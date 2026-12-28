@@ -31,7 +31,18 @@ lexicon:
         לשתות|לנוח|לישון|לקום|להתלבש|להתקלח|לצחצח|להתפלל|לברך|ללמוד|לקרוא|לתרגל|להתאמן|למדוד|להיבדק|לקבוע|להגיש|להדפיס|\
         לחתום|לסיים|להתחיל|להתכונן|לרשום|להירשם|לחדש|לעדכן|לבטל|לאחל|לטפל|להאכיל|לשמור|לתקן)"
 
+      # What is written in the calendar, by the word that its name starts with.
+      dated: "(יום הולדת|יום ההולדת|יומולדת|יום הנישואין|יום הנישואים|אזכרה|פגישה|חתונה|ברית|טיסה|טיול|מבחן|תור|מסיבה|אירוע|הופעה|ראיון|ניתוח|אסיפה|אסיפת|בר מצווה|בר המצווה|בת מצווה|בת המצווה)"
+      reminder: "(תזכורת|רימיינדר)"
+      i_did: "[כבר] (סיימתי|סיימנו|הספקתי|הספקנו|גמרתי|גמרנו|עשיתי|עשינו|סימנתי|סימנו) [כבר]"
+      weekday_name: "(יום ראשון|יום שני|יום שלישי|יום רביעי|יום חמישי|יום שישי|שבת)"
+      # What no reminder repeats by yet. Every two days or every few hours is an automation (trigger.every).
+      other_repeat: "[ב]<weekday_name> (הראשון|הראשונה|השני|השנייה|השלישי|השלישית|הרביעי|הרביעית|האחרון|האחרונה) (של|ב) [כל] חודש"
+
 lists:
+  twice_daily:
+    - id: daily
+      he: [פעמיים ביום, פעמיים בכל יום, כל יום פעמיים, 2 פעמים ביום]
   reminder_range:
     - id: today
       he: [היום, להיום, של היום, הבוקר, הערב]
@@ -672,6 +683,7 @@ tools:
       he:
         - "(מה|אילו|איזה) [הן] תזכורות [שלי|שיש לי|יש לי|שקבעתי] [{range}]"
         - "(יש לי|יש) תזכורות [{range}]"
+        - "כמה תזכורות [יש] [לי|לנו] [{range}]"
         - "~show [לי] [את] תזכורות [שלי] [{range}]"
         - "~read [לי] [את] תזכורות [שלי] [{range}]"
         - "(תזכורות|התזכורות) [שלי|שלנו] [{range}]"
@@ -692,6 +704,8 @@ tools:
       - "תציג את התזכורות"
       - "מה יש ברשימת התזכורות שלי"
       - "על מה ביקשתי שתזכיר לי"
+      - text: "כמה תזכורות יש לי מחר"
+        params: { range: tomorrow }
     negatives:
       - "איזה תזכורות יש לי ביום ראשון"
       - "תזכיר לי מחר לקנות חלב"
@@ -763,3 +777,356 @@ tools:
       - "תבטל את הטיימר"
       - "אין לי חלב"
       - "אין לי רכב היום, מה לוקחים לבאר שבע"
+
+  - id: reminders.two
+    kind: action
+    name: { he: "שתי תזכורות" }
+    description: { he: "מכוון שתי תזכורות שונות מבקשה אחת: 'תזכירו לי לקנות חלב בשמונה ולהתקשר לאמא בתשע'." }
+    params:
+      text: { type: text, required: true, ask: { he: "על מה להזכיר?" } }
+      other: { type: text, required: true, ask: { he: "ועל מה עוד?" } }
+      date: { type: date, required: false }
+      # Only when the second thing has a day of its own.
+      day: { type: date, required: false }
+      at: { type: time, required: true, prefer: daytime, ask: { he: "באיזו שעה?" } }
+      second: { type: time, required: true, prefer: daytime, ask: { he: "ובאיזו שעה השנייה?" } }
+    run:
+      steps:
+        - { call: reminders.create, args: { text: "{text}", when: "{date}T{at}" }, if: "date" }
+        - { call: reminders.create, args: { text: "{other}", when: "{day}T{second}" }, if: "day" }
+        - { call: reminders.create, args: { text: "{other}", when: "{date}T{second}" }, if: "date && !day" }
+        - { call: reminders.create, args: { text: "{text}", when: "{at}" }, if: "!date" }
+        - { call: reminders.create, args: { text: "{other}", when: "{second}" }, if: "!date && !day" }
+    confirm: never
+    say:
+      he: "כיוונתי שתי תזכורות: ב-{at} {text}, וב-{second} {other}"
+      he.fail: "לא הצלחתי לכוון את שתי התזכורות. אולי אחת השעות כבר עברה."
+    sentences:
+      he:
+        - "~remind [לי|לנו] [{date}] {text:to_do!} ב{at!} (ו|וגם ){other:to_do!} ב{second!}"
+        - "~remind [לי|לנו] {text:to_do!} {date!} ב{at!} (ו|וגם ){other:to_do!} ב{second!}"
+        - "~remind [לי|לנו] {text:to_do!} [{date!}] ב{at!} (ו|וגם ){other:to_do!} {day!} ב{second!}"
+        - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם )ב{second!} {other:to_do!}"
+        - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם ){day!} ב{second!} {other:to_do!}"
+        - "~remind [לי|לנו] [{date}] ב{at!} {text:to_do!} (ו|וגם ){other:to_do!} ב{second!}"
+    examples:
+      - text: "תזכירו לי לקנות חלב בשמונה ולהתקשר לאמא בתשע"
+        params: { text: "לקנות חלב", other: "להתקשר לאמא", at: "08:00", second: "09:00" }
+      - text: "תזכיר לי מחר בשמונה לקחת תרופה ובעשר להתקשר לרופא"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-17", text: "לקחת תרופה", other: "להתקשר לרופא", at: "08:00", second: "10:00" }
+      - text: "תזכירי לי לשלם ארנונה מחר בתשע ולאסוף חבילה בחמש"
+        now: "2026-12-16T14:00"
+        params: { text: "לשלם ארנונה", other: "לאסוף חבילה", second: "17:00" }
+      - "להזכיר לי להוציא את הכביסה בשתיים ולהתקשר לסבתא בשש"
+      - "תזכיר לי מחר לקנות מתנה בעשר ולשלוח את המכתב באחת עשרה"
+      - "תזכירו לנו בשבע לצאת מהבית ובשמונה להתקשר לגן"
+      - "תזכיר לי לתדלק בארבע ולקנות לחם בחמש"
+      - "תזכירי לי ביום ראשון בתשע לבדוק את המייל ובשתים עשרה לשלם לחשמלאי"
+      - "תזכיר לי להשקות את העציצים בשש ולזרוק את הזבל בשבע"
+      - "תזכירו לי להחזיר ספר לספרייה בשלוש ולאסוף את הילדים בארבע"
+      - text: "תזכיר לי לקנות חלב מחר בשמונה ולהתקשר לאמא ביום ראשון בתשע"
+        now: "2026-12-16T14:00"
+        params: { text: "לקנות חלב", other: "להתקשר לאמא", date: "2026-12-17", day: "2026-12-20", second: "09:00" }
+      - text: "תזכיר לי מחר בשמונה לקנות חלב ומחרתיים בתשע להתקשר לאמא"
+        now: "2026-12-16T14:00"
+        params: { text: "לקנות חלב", other: "להתקשר לאמא", date: "2026-12-17", day: "2026-12-18" }
+    negatives:
+      - "תזכיר לי בשמונה לקנות חלב ולהתקשר לאמא"
+      - "תזכיר לי לקנות חלב ולחם בשמונה"
+      - "תזכיר לי כל יום בשמונה ובתשע לקחת תרופה"
+
+  - id: reminders.before_event
+    kind: action
+    name: { he: "תזכורת לפני אירוע שביומן" }
+    description: { he: "מזכיר דבר כמה ימים לפני אירוע שרשום ביומן: 'תזכיר לי שבוע לפני יום ההולדת של דנה לקנות מתנה'. התזכורת בתשע בבוקר, או בשעה שנאמרה." }
+    params:
+      text: { type: text, required: true, ask: { he: "על מה להזכיר?" } }
+      what: { type: text, required: true, ask: { he: "לפני איזה אירוע?" } }
+      before: { type: duration, required: true, ask: { he: "כמה זמן לפני?" } }
+      at: { type: time, required: false, default: "09:00", prefer: daytime }
+    run:
+      steps:
+        - { call: calendar.find, args: { what: "{what}" }, as: e }
+        - { call: date.add, args: { date: "{e.date}", duration: "-{before}" }, as: d, if: "e.count > 0 || e.reminders > 0" }
+        - { call: reminders.create, args: { text: "{text}", when: "{d.date}T{at}" }, if: "d.date" }
+    confirm: never
+    say:
+      he: "כיוונתי תזכורת {d.date|day} ב-{at}: {text}"
+      he.fail: "לא מצאתי ביומן אירוע כזה, או שהמועד לפניו כבר עבר."
+    sentences:
+      he:
+        - "~remind [לי|לנו] {before!} לפני {what:dated!} {text:to_do!} [ב{at}]"
+        - "~remind [לי|לנו] {text:to_do!} {before!} לפני {what:dated!}"
+    examples:
+      - text: "תזכיר לי שבוע לפני יום ההולדת של דנה לקנות מתנה"
+        params: { before: 604800, text: "לקנות מתנה" }
+      - text: "תזכירו לי יומיים לפני החתונה של נועה לקחת את החליפה"
+        params: { before: 172800, text: "לקחת את החליפה" }
+      - text: "תזכירי לי להזמין עוגה שלושה ימים לפני יום ההולדת של אבא"
+        params: { before: 259200, text: "להזמין עוגה" }
+      - "תזכיר לי יום לפני הפגישה עם הרואה חשבון להכין את המסמכים"
+      - "תזכיר לי שבועיים לפני הטיסה לחדש את הדרכון"
+      - "להזכיר לי לשלוח ברכה יום לפני יום הנישואין של ההורים"
+      - "תזכירו לנו שבוע לפני האזכרה של סבא להודיע למשפחה"
+      - "תזכיר לי לארוז יום לפני הטיול לגליל"
+      - "תזכירי לי יומיים לפני המבחן להתחיל לחזור על החומר"
+      - "תזכיר לי שלושה ימים לפני המסיבה לקנות בלונים"
+    negatives:
+      - "תזכיר לי שעה לפני השקיעה להדליק נרות"
+      - "תזכיר לי בעוד שבוע לקנות מתנה"
+      - "תזכיר לי שבוע לפני פסח לקנות מצות"
+
+  - id: reminders.move
+    kind: action
+    name: { he: "תזכורת בזמן אחר" }
+    description: { he: "מעביר תזכורת שיש ליום או לשעה אחרים, או דוחה אותה. מתזכורת קבועה עוברת רק הפעם הקרובה." }
+    params:
+      text: { type: text, required: false }
+      date: { type: date, required: false }
+      time: { type: time, required: false, prefer: daytime }
+      by: { type: duration, required: false }
+      in: { type: duration, required: false }
+    requires: { builtins: [reminders.move] }
+    run:
+      builtin: reminders.move
+      args:
+        text: "{text|default:}"
+        date: "{date|default:}"
+        time: "{time|default:}"
+        by: "{by|default:}"
+        in: "{in|default:}"
+    confirm: never
+    say:
+      he: "העברתי את התזכורת: {result.text}, {result.date|day} ב-{result.time}."
+      he.fail: "לא מצאתי תזכורת כזאת, או שהזמן החדש כבר עבר."
+    sentences:
+      he:
+        - "(~snooze|~move|~change) [לי|לנו] [את] <reminder!> [של|על|ש]{text} (ל|אל ){date!} [{time}]"
+        - "(~snooze|~move|~change) [לי|לנו] [את] <reminder!> [הזאת|הזו|הקרובה] (ל|אל ){date!} [{time}]"
+        - "(~snooze|~move|~change) [לי|לנו] [את] <reminder!> [של|על|ש]{text} ל{time!}"
+        - "(~snooze|~move|~change) [לי|לנו] [את] <reminder!> [הזאת|הזו|הקרובה] ל{time!}"
+        - "(~snooze|~move) [לי|לנו] [את] <reminder!> [של|על|ש]{text} ב{by!}"
+        - "(~snooze|~move) [לי|לנו] [את] <reminder!> [הזאת|הזו|הקרובה] ב{by!}"
+        - "(~snooze|~move) [לי|לנו] [את] <reminder!> [של|על|ש]{text} (לעוד|בעוד) {in!}"
+        - "(~snooze|~move) [לי|לנו] [את] <reminder!> [הזאת|הזו|הקרובה] (לעוד|בעוד) {in!}"
+    examples:
+      - text: "תדחו את התזכורת של הרופא למחר"
+        now: "2026-12-16T14:00"
+        params: { text: "הרופא", date: "2026-12-17" }
+      - text: "תעבירו את התזכורת של הרופא לשעה חמש"
+        params: { text: "הרופא", time: "17:00" }
+      - text: "תדחה את התזכורת בחצי שעה"
+        params: { by: 1800 }
+      - text: "תדחי את התזכורת על הכביסה בשעה"
+        params: { text: "הכביסה", by: 3600 }
+      - text: "תעביר את התזכורת ליום ראשון"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-20" }
+      - text: "לדחות את התזכורת לעוד עשר דקות"
+        params: { in: 600 }
+      - text: "תעבירי את התזכורת לשלם חשמל למחר בעשר"
+        now: "2026-12-16T14:00"
+        params: { text: "לשלם חשמל", date: "2026-12-17", time: "10:00" }
+      - text: "תדחה את התזכורת הזאת למחר"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-17" }
+      - text: "תשנו את התזכורת של הגינה לשמונה בערב"
+        params: { text: "הגינה", time: "20:00" }
+      - text: "אפשר לדחות את התזכורת של הפח ברבע שעה"
+        params: { text: "הפח", by: 900 }
+    negatives:
+      - "תבטלו את התזכורת של מחר"
+      - "תזכיר לי מחר לקנות חלב"
+      - "תדחה את השעון המעורר בחמש דקות"
+      - "תעבירו לשיר הבא"
+
+  - id: reminders.again
+    kind: action
+    name: { he: "להזכיר שוב" }
+    description: { he: "מזכיר שוב את מה שהגיע אחרון, אחרי הזמן שנאמר." }
+    params:
+      in: { type: duration, required: true, ask: { he: "בעוד כמה זמן?" }, suggest: ["10 דקות", "חצי שעה", "שעה"] }
+    requires: { builtins: [reminders.move] }
+    run:
+      steps:
+        - { call: reminders.move, args: { which: rang, in: "{in}" }, as: m }
+    confirm: never
+    say:
+      he: "אזכיר שוב {m.date|day} ב-{m.time}: {m.text}"
+      he.fail: "לא מצאתי תזכורת שהגיעה ועוד לא בוצעה."
+    sentences:
+      he:
+        - "~remind [לי|לנו] [את זה|על זה] (שוב|עוד פעם) [את זה|על זה] [בעוד|עוד] {in!}"
+        - "~remind [לי|לנו] [את זה|על זה] [בעוד|עוד] {in!} (שוב|עוד פעם)"
+        - "~remind [לי|לנו] [את זה|על זה] (שוב|עוד פעם) [אחר כך|יותר מאוחר]"
+        - "~snooze [לי|לנו] [את זה] [ב|בעוד ]{in!}"
+    examples:
+      - text: "תזכיר לי שוב בעוד עשר דקות"
+        params: { in: 600 }
+      - text: "תזכירו לי עוד פעם בעוד חצי שעה"
+        params: { in: 1800 }
+      - text: "תזכירי לי את זה שוב עוד שעה"
+        params: { in: 3600 }
+      - "תזכיר לי שוב"
+      - text: "תזכירו לנו בעוד רבע שעה שוב"
+        params: { in: 900 }
+      - text: "להזכיר לי שוב בעוד 5 דקות"
+        params: { in: 300 }
+      - "תזכירי לי שוב אחר כך"
+      - text: "תדחו את זה בעשר דקות"
+        params: { in: 600 }
+      - text: "תזכיר על זה שוב בעוד שעתיים"
+        params: { in: 7200 }
+      - "תזכירו לי עוד פעם יותר מאוחר"
+    negatives:
+      - "תזכיר לי בעוד עשר דקות להוציא את העוגה"
+      - "תזכיר לי מחר לקנות חלב"
+      - "תגיד את זה שוב"
+
+  - id: reminders.done
+    kind: action
+    name: { he: "סימון תזכורת שבוצעה" }
+    description: { he: "מסמן שמה שהתזכורת הזכירה כבר נעשה. תזכורת קבועה תגיע שוב בפעם הבאה שלה." }
+    params:
+      text: { type: text, required: false }
+    run:
+      steps:
+        - { call: reminders.complete, args: { text: "{text|default:}" }, as: d }
+    confirm: never
+    say:
+      he: "סימנתי שבוצע: {d.text}"
+      he.fail: "לא מצאתי תזכורת כזאת."
+    sentences:
+      he:
+        - "<i_did!> {text:to_do!}"
+        - "<i_did!> [את|עם] <reminder!> [של|על|ש]{text}"
+        - "~mark [לי|לנו] [ש|את|על] <reminder!> [של|על|ש]{text} (כבוצעה|כבוצע|שבוצעה|בוצעה|כנעשתה)"
+        - "~mark [לי|לנו] [ש|את|על] <reminder!> [הזאת|הזו|הקרובה] (כבוצעה|כבוצע|שבוצעה|בוצעה|כנעשתה)"
+        - "<reminder!> [של|על|ש]{text} (בוצעה|כבר בוצעה|נעשתה)"
+    examples:
+      - text: "סיימתי לקחת את התרופה"
+        params: { text: "לקחת את התרופה" }
+      - text: "תסמנו את התזכורת של הרופא כבוצעה"
+        params: { text: "הרופא" }
+      - "תסמן את התזכורת כבוצעה"
+      - text: "סיימתי את התזכורת של הכביסה"
+        params: { text: "הכביסה" }
+      - text: "כבר סיימנו להשקות את הגינה"
+        params: { text: "להשקות את הגינה" }
+      - text: "התזכורת על החשמל בוצעה"
+        params: { text: "החשמל" }
+      - "סמני את התזכורת הזאת כבוצעה"
+      - text: "הספקתי להתקשר לדנה"
+        params: { text: "להתקשר לדנה" }
+      - text: "סימנתי את התזכורת של הפח"
+        params: { text: "הפח" }
+      - text: "סיימתי לשלם את הארנונה"
+        params: { text: "לשלם את הארנונה" }
+    negatives:
+      - "תזכיר לי לקחת את התרופה"
+      - "תבטלו את התזכורת של הרופא"
+      - "קניתי כבר את העגבניות"
+      - "סיימתי"
+
+  - id: reminders.twice
+    kind: action
+    name: { he: "תזכורת בשתי שעות" }
+    description: { he: "מכוון אותה תזכורת לשתי שעות של אותו יום, פעם אחת או בימים קבועים ('כל יום בשמונה ובשמונה בערב', 'פעמיים ביום')." }
+    params:
+      text: { type: text, required: true, ask: { he: "על מה להזכיר?" } }
+      date: { type: date, required: false }
+      days: { type: weekdays, required: false }
+      at: { type: time, required: false, default: "08:00", prefer: daytime }
+      second: { type: time, required: false, default: "20:00", prefer: daytime }
+      daily: { type: enum, list: twice_daily, required: false }
+    run:
+      steps:
+        - { call: reminders.create, args: { text: "{text}", when: "{date}T{at}" }, if: "date" }
+        - { call: reminders.create, args: { text: "{text}", when: "{date}T{second}" }, if: "date" }
+        - { call: reminders.create, args: { text: "{text}", when: "{at}" }, if: "!date && !days && !daily" }
+        - { call: reminders.create, args: { text: "{text}", when: "{second}" }, if: "!date && !days && !daily" }
+        - { call: reminders.repeat, args: { text: "{text}", days: "{days}", at: "{at}" }, if: "days" }
+        - { call: reminders.repeat, args: { text: "{text}", days: "{days}", at: "{second}" }, if: "days" }
+        - { call: reminders.repeat, args: { text: "{text}", days: [1, 2, 3, 4, 5, 6, 7], at: "{at}" }, if: "daily" }
+        - { call: reminders.repeat, args: { text: "{text}", days: [1, 2, 3, 4, 5, 6, 7], at: "{second}" }, if: "daily" }
+    confirm: never
+    say:
+      he: "כיוונתי תזכורות ב-{at} וב-{second}: {text}"
+      he.fail: "לא הצלחתי לכוון את שתי התזכורות. אולי אחת השעות כבר עברה."
+    sentences:
+      he:
+        - "~remind [לי|לנו] [{date}] {at!} (וגם|גם|ו) [ב]{second!} [ש]{text}"
+        - "~remind [לי|לנו] {days!} {at!} (וגם|גם|ו) [ב]{second!} [ש]{text}"
+        - "~remind [לי|לנו] [ש]{text} {days!} {at!} (וגם|גם|ו) [ב]{second!}"
+        - "~remind [לי|לנו] [ש]{text} [{date}] {at!} (וגם|גם|ו) [ב]{second!}"
+        - "~remind [לי|לנו] {daily!} [ש]{text}"
+        - "~remind [לי|לנו] [ש]{text} {daily!}"
+        - "~remind [לי|לנו] {daily!} {at!} (וגם|גם|ו) [ב]{second!} [ש]{text}"
+    examples:
+      - text: "תזכירו לי מחר בבוקר וגם בערב לקחת תרופה"
+        now: "2026-12-16T14:00"
+        params: { text: "לקחת תרופה", date: "2026-12-17", second: "19:00" }
+      - text: "תזכירו לי כל יום בשמונה בבוקר ובשמונה בערב לקחת תרופה"
+        params: { text: "לקחת תרופה", at: "08:00", second: "20:00" }
+      - text: "תזכיר לי פעמיים ביום לשתות מים"
+        params: { text: "לשתות מים" }
+      - text: "תזכירי לי לבדוק לחץ דם פעמיים ביום"
+        params: { text: "לבדוק לחץ דם" }
+      - text: "תזכיר לי כל יום בעשר וגם בארבע לקום מהכיסא"
+        params: { text: "לקום מהכיסא", at: "10:00", second: "16:00" }
+      - text: "תזכירו לי בימי חול בשבע ובשתיים להוציא את הכלב"
+        params: { text: "להוציא את הכלב", at: "07:00", second: "14:00" }
+      - text: "תזכיר לי לקחת אנטיביוטיקה כל יום בשמונה ובשמונה בערב"
+        params: { text: "לקחת אנטיביוטיקה", at: "08:00", second: "20:00" }
+      - text: "תזכירי לי 2 פעמים ביום להאכיל את החתול"
+        params: { text: "להאכיל את החתול" }
+      - text: "להזכיר לי פעמיים ביום לעשות את התרגילים"
+        params: { text: "לעשות את התרגילים" }
+      - text: "תזכיר לי מחר בתשע ובחמש להתקשר לבנק"
+        now: "2026-12-16T14:00"
+        params: { text: "להתקשר לבנק", date: "2026-12-17", at: "09:00", second: "17:00" }
+    negatives:
+      - "תזכיר לי מחר בשמונה לקנות חלב"
+      - "תזכיר לי כל יום בשמונה לקחת כדור"
+      - "תזכיר לי מחר להתקשר לדנה וגם לקנות לחם"
+
+  - id: reminders.other_repeat
+    kind: query
+    name: { he: "תזכורת שחוזרת אחרת" }
+    description: { he: "אומר שתזכורת ביום חמישי הראשון של כל חודש עוד אין, ומציע את מה שיש." }
+    params:
+      text: { type: text, required: false }
+    run:
+      builtin: assistant.say
+    say:
+      he: "תזכורת שחוזרת כך עוד אין. אפשר כל יום, בימים קבועים בשבוע, או ביום קבוע בחודש."
+    followups:
+      - label: { he: "כל יום" }
+        request: { he: "להזכיר לי כל יום {text}" }
+        if: "text"
+      - label: { he: "כל חודש" }
+        request: { he: "להזכיר לי כל חודש {text}" }
+        if: "text"
+    sentences:
+      he:
+        - "~remind [לי|לנו] <other_repeat!> [ש]{text}"
+        - "~remind [לי|לנו] [ש]{text} <other_repeat!>"
+        - "<other_repeat!> ~remind [לי|לנו] [ש]{text}"
+    examples:
+      - text: "תזכיר לי ביום חמישי הראשון של כל חודש לשלם שכירות"
+        params: { text: "לשלם שכירות" }
+      - "תזכירי לי ביום ראשון האחרון של החודש להגיש דוח"
+      - "תזכירו לי להחליף מסנן ביום שני הראשון של כל חודש"
+      - "תזכיר לי ביום רביעי השלישי בכל חודש להתקשר לוועד"
+      - text: "ביום שישי האחרון של כל חודש תזכירו לי לנקות את המקרר"
+        params: { text: "לנקות את המקרר" }
+      - "להזכיר לי ביום שלישי השני של כל חודש לתרום דם"
+      - "תזכירי לנו בשבת הראשונה של כל חודש להביא עוגה"
+      - "תזכיר לי לבדוק את החשבון ביום ראשון הראשון של כל חודש"
+      - "תזכירו לי ביום חמישי האחרון בחודש לשלוח שעות"
+      - "הזכר לי ביום שני הרביעי של כל חודש לגבות כסף"
+    negatives:
+      - "תזכיר לי כל יום להשקות"
+      - "תזכיר לי ב-10 בכל חודש לשלם שכירות"
+      - "תזכיר לי כל יום ראשון להוציא את הפח"

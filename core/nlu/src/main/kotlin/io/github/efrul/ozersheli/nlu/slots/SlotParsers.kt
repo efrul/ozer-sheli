@@ -49,7 +49,7 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
     fun parse(spec: SlotSpec, words: List<String>, raw: String, now: LocalDateTime): ParsedSlot? {
         if (words.isEmpty()) return null
         return when (spec.type) {
-            SlotType.NUMBER -> HebrewNumbers.parseWords(words)?.let { ParsedSlot(SlotValue.Number(it, raw)) }
+            SlotType.NUMBER -> HebrewNumbers.parseSignedWords(words)?.let { ParsedSlot(SlotValue.Number(it, raw)) }
 
             // An integer can be a position said as an ordinal ("בעשירי לחודש" → 10), a day of a Hebrew month in
             // letters ("כ״ג" → 23), or a code said one digit at a time ("תחנה 2, 4, 6, 8" → 2468).

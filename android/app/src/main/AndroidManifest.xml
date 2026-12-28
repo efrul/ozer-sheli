@@ -805,6 +805,15 @@
             android:name=".updates.InstallStatusReceiver"
             android:exported="false" />
 
+        <!-- Arms the automations that wait for the alarm clock (trigger.alarm) when the next one is another. -->
+        <receiver
+            android:name=".automations.AlarmClockReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Re-arms reminders and automations after boot, app update and clock changes. -->
         <receiver
             android:name=".reminders.SystemEventReceiver"

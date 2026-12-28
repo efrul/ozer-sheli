@@ -18,9 +18,14 @@ lexicon:
       percent_word: "(אחוז|אחוזים|%)"
       # Must be said too: "רבע לשבע" is an hour.
       part_from: "(מ|מתוך |של )"
+      divide: "(חלק|חלקי|חלקו|תחלק|תחלקי|תחלקו|לחלק)"
+      people_word: "(אנשים|איש|חברים|ילדים|משתתפים|שותפים|משפחות|סועדים|חלקים)"
 
 lists:
   # A part of a number (calc.percent), and not of a percent: "חצי מ-90".
+  price_change:
+    - { id: less, he: [הנחה, הורדה, הנחת מזומן] }
+    - { id: more, he: [תוספת, טיפ, תשר, מע״מ, מעמ, העלאה, ריבית, עמלה] }
   part_of:
     - { id: half, he: [חצי, מחצית] }
     - { id: third, he: [שליש] }
@@ -210,6 +215,90 @@ tools:
       - "תעביר את הווליום לחמישים אחוז"
       - "רבע לשבע"
 
+  - id: calc.change
+    kind: query
+    name: { he: "הנחה, תוספת ומע״מ" }
+    description: { he: "כמה יוצא סכום אחרי הנחה באחוזים, או עם תוספת, טיפ או מע״מ." }
+    params:
+      of: { type: number, required: true, ask: { he: "מאיזה סכום?" } }
+      percent: { type: number, required: true, ask: { he: "כמה אחוזים?" } }
+      change: { type: enum, list: price_change, required: true }
+    run:
+      steps:
+        - call: calc.evaluate
+          args: { expression: "{of} פחות {percent} אחוז" }
+          if: "change == 'less'"
+        - call: calc.evaluate
+          args: { expression: "{of} ועוד {percent} אחוז" }
+          if: "change == 'more'"
+    say:
+      he: "יוצא {result.text}."
+      he.fail: "לא הצלחתי לחשב את זה."
+    sentences:
+      he:
+        - "[כמה] [זה|הם|יוצא|יעלה|יעלו] {of} [שקל|שקלים|דולר|יורו] (אחרי|עם|ועוד|פלוס|ב) {change!} [של] {percent!} <percent_word!> [כמה (זה|יוצא)]"
+        - "[כמה] [זה|הם|יוצא|יעלה|יעלו] {of} [שקל|שקלים|דולר|יורו] (אחרי|עם|ועוד|פלוס|ב|פחות) {percent!} <percent_word!> {change!} [כמה (זה|יוצא)]"
+        - "[כמה] (זה|יוצא) {percent!} <percent_word!> {change!} על {of!} [שקל|שקלים|דולר|יורו]"
+    examples:
+      - text: "כמה זה 240 אחרי הנחה של 15 אחוז"
+        params: { of: 240, percent: 15, change: less }
+      - text: "כמה זה 80 שקל עם 25% הנחה"
+        params: { of: 80, percent: 25, change: less }
+      - text: "כמה יוצא 300 פלוס 12 אחוז טיפ"
+        params: { of: 300, percent: 12, change: more }
+      - text: "150 שקל ועוד 18 אחוז מע״מ"
+        params: { of: 150, percent: 18, change: more }
+      - "כמה יעלה 1200 שקלים בהנחה של 30 אחוז"
+      - "כמה זה 60 שקל אחרי 10 אחוז הנחה"
+      - "כמה זה 450 עם מע״מ של 18 אחוז"
+      - "תגידי לי כמה זה 90 אחרי הנחה של 5 אחוז"
+      - "2000 שקל עם תוספת של 7 אחוז"
+      - "כמה יוצא 99 שקל עם 20% הנחה"
+    negatives:
+      - "כמה זה 15 אחוז מ-240"
+      - "כמה זה 240 פחות 15"
+      - "טיפ של 10 אחוז מ-200 שקל"
+      - "תזכיר לי לבקש הנחה"
+
+  - id: calc.split
+    kind: query
+    name: { he: "חלוקה בין אנשים" }
+    description: { he: "מחלק סכום בשווה: 'חלק 340 שקל ל-4 אנשים'." }
+    params:
+      total: { type: number, required: true, ask: { he: "איזה סכום לחלק?" } }
+      people: { type: number, required: true, ask: { he: "לכמה אנשים?" } }
+    run:
+      steps:
+        - call: calc.evaluate
+          args: { expression: "{total} חלקי {people}" }
+    say:
+      he: "{total} לחלק ל-{people}: {result.text} לכל אחד"
+      he.fail: "לא הצלחתי לחשב את זה."
+    sentences:
+      he:
+        - "<divide!> [לי|לנו] [חשבון של|סכום של|את] {total!} [שקל|שקלים|דולר|יורו] (ל|ב|בין |על ){people!} [<people_word>]"
+        - "{total!} [שקל|שקלים|דולר|יורו] (לחלק|חלקי|מחולק) (ל|ב|בין |על ){people!} <people_word!>"
+        - "כמה [יוצא|זה] (כל אחד|לכל אחד) [משלם|צריך לשלם] [מ|על ]{total!} [שקל|שקלים|דולר|יורו] (ל|ב|בין |על ){people!} [<people_word>]"
+    examples:
+      - text: "חלק 340 ל-4 אנשים"
+        params: { total: 340, people: 4 }
+      - text: "תחלקי לי 500 שקל בין 6 אנשים"
+        params: { total: 500, people: 6 }
+      - text: "לחלק חשבון של 270 בין שלושה"
+        params: { total: 270, people: 3 }
+      - text: "120 שקל לחלק ל-5 חברים"
+        params: { total: 120, people: 5 }
+      - "תחלקו 1000 שקל ל-8 משתתפים"
+      - "תחלק חשבון של 456 שקל בין 4"
+      - "כמה יוצא לכל אחד מ-900 שקל בין 12 אנשים"
+      - "חלקי 84 ל-7 ילדים"
+      - "תחלק את 350 שקלים ל-5 אנשים"
+      - "כמה כל אחד משלם על 240 שקל בין 3 אנשים"
+    negatives:
+      - "כמה זה 120 חלקי 8"
+      - "תחלק אותנו לקבוצות"
+      - "כמה זה 15 אחוז מ-240"
+
   - id: convert.unit
     kind: query
     name: { he: "המרת יחידות" }
@@ -243,6 +332,8 @@ tools:
         - "(מה זה|מה הם) {value} {from} (ב|ל){to}"
         - "כמה {to} (יש|זה|הם|נכנסים) (ב|ל){from} [אחד|אחת]"
     examples:
+      - text: "כמה זה מינוס 40 צלזיוס בפרנהייט"
+        params: { value: -40, from: c, to: f }
       - text: "כמה זה 5 מייל בקילומטרים"
         params: { value: 5, from: mi, to: km }
       - text: "כמה מיליליטר זה שלוש כוסות"
@@ -257,6 +348,12 @@ tools:
       - "כמה זה 30 מעלות צלזיוס בפרנהייט"
       - "כמה אונקיות הם 200 גרם"
       - "תמיר שישה רגל למטרים"
+      - text: "מינוס 40 צלזיוס בפרנהייט"
+        params: { value: -40, from: c, to: f }
+      - text: "כמה זה -40 צלזיוס בפרנהייט"
+        params: { value: -40, from: c, to: f }
+      - text: "כמה זה מינוס עשר מעלות צלזיוס בפרנהייט"
+        params: { value: -10, from: c, to: f }
       - text: "כמה זה אמה בסנטימטרים"
         params: { from: amah, to: cm }
       - text: "כמה טפחים באמה"

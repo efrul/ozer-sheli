@@ -55,6 +55,9 @@ def rosh_chodesh(text):
 
 
 def call(text):
+    """Whoever called ("תתקשר למי שהתקשר") is told and offered to call back by calls.last, from 2026-12-28."""
+    if "למי שהתקשר" in text:
+        return "calls.last"
     return "phone.dial_number" if re.search(r"\d{3}", text) else "phone.call"
 
 
@@ -174,7 +177,8 @@ LABELS = {
     "emergency": ("phone.emergency", None),
     "sms": ("sms.compose", None),
     "whatsapp": ("whatsapp.send", None),
-    "reply_msg": ("notifications.reply", None),
+    # None of them says whose message it is ("תענה לו שאני בדרך"), so it is the newest one, from 2026-12-28.
+    "reply_msg": ("notifications.reply_latest", None),
     "messages_read": (messages, None),
     "notifs_read": ("notifications.read", None),
     "contact_number": ("contacts.number", None),

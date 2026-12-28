@@ -26,7 +26,8 @@ internal data class DateMatch(
  *
  * Policy: a bare weekday or "הקרוב" is the nearest one (today counts); "הבא" skips today and tomorrow; "בשבוע הבא" is
  * that day in the next Sunday-based week. A day and month without a year is the next time that date comes, and a day of
- * the month ("ב-20 לחודש") the next time that day comes. An ordinal followed by "לחודש" or a month is a day of the month,
+ * the month ("ב-20 לחודש") the next time that day comes. One with a year is of that year, also a past one ("5 באוקטובר
+ * 1990", "5.10.90"). An ordinal followed by "לחודש" or a month is a day of the month,
  * even when it names a weekday too: "בראשון לחודש" is the 1st, "בראשון" alone is Sunday.
  */
 object HebrewDates {
@@ -72,6 +73,7 @@ object HebrewDates {
     private val dayWord = SlotWords.keys("יום", "ביום", "ליום", "מיום")
     private val weekWord = SlotWords.keys("שבוע", "בשבוע", "השבוע", "לשבוע")
     private val inWords = SlotWords.keys("בעוד", "עוד", "תוך", "בתוך", "אחרי", "לעוד")
+    private val yearWord = SlotWords.keys("שנת", "בשנת")
     private val ofMonth = SlotWords.keys("לחודש", "בחודש", "החודש")
     private val leading = SlotWords.keys("ב", "ל", "עד", "מ", "של", "ה", "על", "בתאריך", "תאריך")
     private val weekendPhrases: List<List<String>> = listOf(
@@ -136,7 +138,7 @@ object HebrewDates {
         // Numeric "15/1", "15.1.2027".
         if (p + 1 == n) {
             dmyRe.matchEntire(words[p])?.let { m ->
-                val year = m.groupValues[4].takeIf { it.isNotEmpty() }?.toInt()?.let { if (it < 100) 2000 + it else it }
+                val year = m.groupValues[4].takeIf { it.isNotEmpty() }?.toInt()?.let { fullYear(it, today) }
                 return dayMonth(m.groupValues[1].toInt(), m.groupValues[2].toInt(), year, today)
             }
         }
@@ -179,11 +181,19 @@ object HebrewDates {
         if (q < n) {
             var yk = words[q]
             if (SlotWords.key(yk) in leading && q + 1 < n) yk = words[++q]
-            year = yk.toIntOrNull()?.takeIf { it in 2000..2100 } ?: return null
+            if (SlotWords.key(yk) in yearWord && q + 1 < n) yk = words[++q]
+            year = yk.toIntOrNull()?.takeIf { it in FIRST_YEAR..LAST_YEAR } ?: return null
             q++
         }
         if (q != n) return null
         return dayMonth(day, month, year, today)
+    }
+
+    /** "90" of "5.10.90" is 1990, and "35" is 2035: two digits are of the hundred years around [today]. */
+    private fun fullYear(said: Int, today: LocalDate): Int {
+        if (said >= CENTURY) return said
+        val year = today.year / CENTURY * CENTURY + said
+        return if (year > today.year + YEARS_AHEAD) year - CENTURY else year
     }
 
     private fun relativeOf(word: String): Long? {
@@ -324,6 +334,11 @@ object HebrewDates {
             },
         )
     }
+
+    private const val FIRST_YEAR = 1800
+    private const val LAST_YEAR = 2200
+    private const val CENTURY = 100
+    private const val YEARS_AHEAD = 30
 
     /** Day index with Sunday = 0 … Saturday = 6. */
     private fun DayOfWeek.sunday0(): Int = value % 7

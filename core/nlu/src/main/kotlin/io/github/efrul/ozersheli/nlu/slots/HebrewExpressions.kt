@@ -12,22 +12,28 @@ internal class ExpressionMatch(val text: String, val penalty: Double)
  * not catch "כמה זה עולה?".
  *
  * The value is the span as said, with a misheard operator word written as it should be ("קפול" → "כפול") for the
- * calculator (`calc.evaluate`), which knows every operator here. Percentages are left out on purpose: "15 אחוז מ-240" is
- * `calc.percent`'s.
+ * calculator (`calc.evaluate`), which knows every operator here. A percentage is only one that is added or taken, "240
+ * פחות 15 אחוז": "15 אחוז מ-240" is `calc.percent`'s.
  */
 internal object HebrewExpressions {
     private enum class Position { BINARY, PREFIX, POSTFIX }
 
-    private class Operator(phrase: String, val position: Position, val divides: Boolean = false) {
+    private class Operator(
+        phrase: String,
+        val position: Position,
+        val divides: Boolean = false,
+        val adds: Boolean = false,
+        val percent: Boolean = false,
+    ) {
         val words: List<String> = phrase.split(' ')
         val keys: List<String> = words.map { SlotWords.key(it) }
     }
 
     private val operators: List<Operator> = listOf(
-        Operator("ועוד", Position.BINARY),
-        Operator("פלוס", Position.BINARY),
-        Operator("פחות", Position.BINARY),
-        Operator("מינוס", Position.BINARY),
+        Operator("ועוד", Position.BINARY, adds = true),
+        Operator("פלוס", Position.BINARY, adds = true),
+        Operator("פחות", Position.BINARY, adds = true),
+        Operator("מינוס", Position.BINARY, adds = true),
         Operator("מינוס", Position.PREFIX),
         Operator("כפול", Position.BINARY),
         Operator("כפל", Position.BINARY),
@@ -40,6 +46,9 @@ internal object HebrewExpressions {
         Operator("מחולק ב", Position.BINARY),
         Operator("בחזקת", Position.BINARY),
         Operator("בריבוע", Position.POSTFIX),
+        // Only of a number that is added or taken: "240 פחות 15 אחוז".
+        Operator("אחוז", Position.POSTFIX, percent = true),
+        Operator("אחוזים", Position.POSTFIX, percent = true),
         Operator("שורש", Position.PREFIX),
         Operator("שורש של", Position.PREFIX),
         Operator("השורש של", Position.PREFIX),
@@ -62,6 +71,7 @@ internal object HebrewExpressions {
         Regex("(?<=[\\d)])\\s*-\\s*(?=[\\d(])") to " פחות ",
         Regex("(?<![\\S])-") to " מינוס ",
         Regex("[()=]") to " ",
+        Regex("%") to " אחוז ",
     )
 
     /**
@@ -79,6 +89,7 @@ internal object HebrewExpressions {
         var count = 0
         var expectNumber = true
         var afterDivide = false
+        var afterAdding = false
         var i = 0
         while (i < words.size) {
             if (expectNumber) {
@@ -111,11 +122,13 @@ internal object HebrewExpressions {
                 penalty = maxOf(penalty, cost)
                 op = heard
             }
+            if (op.percent && !afterAdding) return null
             count++
             i += op.words.size
             if (op.position == Position.BINARY) {
                 expectNumber = true
                 afterDivide = op.divides
+                afterAdding = op.adds
             }
         }
         if (expectNumber || count == 0) return null

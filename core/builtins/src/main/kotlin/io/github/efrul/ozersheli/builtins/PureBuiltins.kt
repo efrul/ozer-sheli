@@ -51,6 +51,10 @@ object PureBuiltins {
         HebcalNext(hebrewDates),
         ZmanimGet(place),
         HebcalOmer(place),
+        HebcalPrayer(place),
+        HebcalMonth(hebrewDates),
+        DateSince(),
+        MonthLength(),
         Gematria(),
         TriggerTimeAt(),
         TriggerZmanim(place),
@@ -166,7 +170,7 @@ object BuiltinCatalog {
             "convert.unit",
             "המרת יחידות",
             mapOf(
-                "value" to p(ParamType.NUMBER, true),
+                "value" to p(ParamType.NUMBER),
                 "from" to p(ParamType.TEXT, true),
                 "to" to p(ParamType.TEXT),
             ),
@@ -223,7 +227,15 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             pure = true,
         ),
-        spec("assistant.say", "תשובה בלבד", emptyMap(), kind = ToolKind.QUERY, pure = true, since = "0.5"),
+        spec(
+            "assistant.say",
+            "תשובה בלבד",
+            emptyMap(),
+            r("nothing" to ValueType.BOOLEAN),
+            kind = ToolKind.QUERY,
+            pure = true,
+            since = "0.5",
+        ),
         spec(
             "time.now",
             "השעה והתאריך",
@@ -349,6 +361,58 @@ object BuiltinCatalog {
             pure = true,
             since = "0.3",
             description = "From sunset at the place, the count of the coming night. Fails outside the Omer.",
+        ),
+        spec(
+            "hebcal.prayer",
+            "מה אומרים בתפילה",
+            mapOf("part" to p(ParamType.TEXT, true), "date" to p(ParamType.DATE)),
+            r("said" to ValueType.BOOLEAN, TEXT to ValueType.TEXT, "date" to ValueType.DATE),
+            ToolKind.QUERY,
+            pure = true,
+            since = "0.5",
+            description =
+            "Whether tachanun, hallel or yaale (Yaaleh Veyavo) is said on a day, or what rain is said in " +
+                "the Amidah and until when. said is null where communities differ, and text says so.",
+        ),
+        spec(
+            "hebcal.month",
+            "המולד, ברכת הלבנה והשנה",
+            mapOf("what" to p(ParamType.TEXT, true)),
+            r(TEXT to ValueType.TEXT, "date" to ValueType.DATE),
+            ToolKind.QUERY,
+            pure = true,
+            since = "0.5",
+            description =
+            "The next molad, levana (the times to bless the moon), mevarchim (the next Shabbat that blesses " +
+                "a month) or tekufa; whether the year is a leap year (leap), and the next shmita.",
+        ),
+        spec(
+            "date.since",
+            "כמה זמן עבר מאז",
+            mapOf("date" to p(ParamType.DATE), "year" to p(ParamType.INTEGER)),
+            r(
+                "date" to ValueType.DATE,
+                "days" to ValueType.INTEGER,
+                "years" to ValueType.INTEGER,
+                "age" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            pure = true,
+            since = "0.5",
+            description =
+            "How long ago a day was, and the age of who was born then. By a year alone the age is one of " +
+                "two. A date with no year is the last one that was. Fails for a day that is not past.",
+        ),
+        spec(
+            "date.month_days",
+            "כמה ימים בחודש",
+            mapOf("month" to p(ParamType.INTEGER, true), "year" to p(ParamType.INTEGER)),
+            r("days" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            pure = true,
+            since = "0.5",
+            description = "How many days a month (1 to 12) has, this year or the next time it comes.",
         ),
         spec(
             "calc.gematria",
@@ -810,6 +874,29 @@ object BuiltinCatalog {
         ),
         spec("reminders.complete", "סימון תזכורת", null, undoable = true),
         spec("reminders.snooze", "דחיית תזכורת", null, undoable = true),
+        spec(
+            "reminders.move",
+            "תזכורת בזמן אחר",
+            mapOf(
+                "text" to p(ParamType.TEXT),
+                "at" to p(ParamType.TIME),
+                "day" to p(ParamType.DATE),
+                "which" to p(ParamType.TEXT),
+                "date" to p(ParamType.DATE),
+                "time" to p(ParamType.TIME),
+                "by" to p(ParamType.DURATION),
+                "in" to p(ParamType.DURATION),
+            ),
+            r(
+                TEXT to ValueType.TEXT,
+                "date" to ValueType.DATE,
+                "time" to ValueType.TIME,
+                "once" to ValueType.BOOLEAN,
+            ),
+            undoable = true,
+            description = "Which: text, at, day, or which: rang. To when: in, by, or date and time.",
+            since = "0.5",
+        ),
         spec("reminder.notify", "התראה", null),
         spec(
             "lists.add",
@@ -1301,12 +1388,17 @@ object BuiltinCatalog {
                 "days" to p(ParamType.WEEKDAYS),
                 "day" to p(ParamType.INTEGER),
                 "time" to p(ParamType.TIME),
+                "until" to p(ParamType.TIME),
+                "length" to p(ParamType.DURATION),
+                "last" to p(ParamType.DATE),
+                "before" to p(ParamType.DURATION),
             ),
             r(
                 "id" to ValueType.TEXT,
                 "title" to ValueType.TEXT,
                 "date" to ValueType.DATE,
                 "time" to ValueType.TIME,
+                "until" to ValueType.TIME,
                 "allDay" to ValueType.BOOLEAN,
                 "hebrew" to ValueType.BOOLEAN,
                 "when" to ValueType.TEXT,
@@ -1321,9 +1413,40 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "events.change",
+            "ביטול או העברה של אירוע ביומן",
+            mapOf(
+                "do" to p(ParamType.TEXT, true),
+                "text" to p(ParamType.TEXT),
+                "day" to p(ParamType.DATE),
+                "at" to p(ParamType.TIME),
+                "date" to p(ParamType.DATE),
+                "time" to p(ParamType.TIME),
+                "by" to p(ParamType.DURATION),
+            ),
+            r(
+                "id" to ValueType.TEXT,
+                "title" to ValueType.TEXT,
+                "date" to ValueType.DATE,
+                "time" to ValueType.TIME,
+                "when" to ValueType.TEXT,
+            ),
+            undoable = true,
+            description =
+            "Cancels an event of the assistant's own calendar (do: delete) or moves it (do: move) to date " +
+                "and time, or later by a duration. It is the next one whose name is text, or the only one of its day " +
+                "and hour (at). An event that repeats, and one of the phone's calendars, are not changed.",
+            since = "0.5",
+        ),
+        spec(
             "calendar.events",
             "אירועים ביומן",
-            mapOf("date" to p(ParamType.DATE), "range" to p(ParamType.TEXT), "text" to p(ParamType.TEXT)),
+            mapOf(
+                "date" to p(ParamType.DATE),
+                "range" to p(ParamType.TEXT),
+                "time" to p(ParamType.TIME),
+                "text" to p(ParamType.TEXT),
+            ),
             r(
                 "count" to ValueType.INTEGER,
                 "reminders" to ValueType.INTEGER,
@@ -1338,7 +1461,8 @@ object BuiltinCatalog {
             "What there is on one day (today by default), all-day things first: the events of the assistant's own " +
                 "calendar, those of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the " +
                 "settings), and since 0.5 the reminders. range: week is the seven days from it, two_days it and the " +
-                "day after it, next the first event after now, and birthdays the next five in the coming year. " +
+                "day after it, next the first event after now, birthdays the next five in the coming year, and " +
+                "free when the day is free, or whether it is at time. " +
                 "text instead looks for an event or a reminder by its name: the next one in the coming year, or else " +
                 "the last one of the past year.",
             since = "0.3",
@@ -1645,7 +1769,11 @@ object BuiltinCatalog {
         spec(
             "wiki.fact",
             "פרט מוויקיפדיה",
-            mapOf("query" to p(ParamType.TEXT, true), "what" to p(ParamType.TEXT, true)),
+            mapOf(
+                "query" to p(ParamType.TEXT, true),
+                "what" to p(ParamType.TEXT, true),
+                "event" to p(ParamType.TEXT),
+            ),
             r(
                 "file" to ValueType.BOOLEAN,
                 "found" to ValueType.BOOLEAN,
@@ -2102,6 +2230,15 @@ object BuiltinCatalog {
     private val PLACE_TRIGGERS: List<BuiltinSpec>
         get() = listOf(
             spec(
+                "trigger.alarm",
+                "השעון המעורר מצלצל",
+                mapOf("before" to p(ParamType.DURATION)),
+                TRIGGER_RETURNS + r("repeats" to ValueType.BOOLEAN),
+                ToolKind.TRIGGER,
+                since = "0.5",
+                description = "The phone's next alarm clock, whichever app set it, or before (a duration) it.",
+            ),
+            spec(
                 "trigger.calendar.event",
                 "אירוע ביומן",
                 mapOf("edge" to p(ParamType.TEXT), "before" to p(ParamType.DURATION), "words" to p(ParamType.TEXT)),
@@ -2257,11 +2394,13 @@ object BuiltinCatalog {
                     "date" to p(ParamType.DATE),
                     "before" to p(ParamType.DURATION),
                     "count" to p(ParamType.INTEGER),
+                    "last" to p(ParamType.TEXT),
                     "lat" to p(ParamType.NUMBER),
                     "lon" to p(ParamType.NUMBER),
                 ),
                 MINYAN_RETURNS + r(
                     "count" to ValueType.INTEGER,
+                    "place" to ValueType.TEXT,
                     "meters" to ValueType.INTEGER,
                     "shulId" to ValueType.TEXT,
                     "at" to ValueType.DATETIME,
@@ -2277,7 +2416,8 @@ object BuiltinCatalog {
                 "The coming prayers of the user's own synagogues, on the first day that has any. prayer: shacharit, " +
                     "mincha or arvit. shul: one of them, by its id or name, or the neighborhood of some. after and " +
                     "until: hours. before: how long before the prayer remindAt is, and remindText says that a " +
-                    "reminder was set for it. lat and lon: the next one in each that is near there, nearest first. " +
+                    "reminder was set for it. last: only the last one of the day. lat and lon: the next one in " +
+                    "each that is near there, nearest first. " +
                     "With none, count is 0 and text says why.",
             ),
             spec(

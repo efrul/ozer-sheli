@@ -3,7 +3,7 @@ id: core.apps
 version: 0.4.0
 engine: ">=0.5.0"
 name: { he: "אפליקציות", en: "Apps" }
-description: { he: "פתיחת כל אפליקציה מותקנת בשמה, בעברית או באנגלית." }
+description: { he: "פתיחת כל אפליקציה מותקנת בשמה, המסך שלה בהגדרות, וחיפוש אפליקציה חדשה בחנות." }
 summary: { he: "לפתוח כל אפליקציה בשמה, בעברית או באנגלית" }
 category: device/apps
 tags: [apps]
@@ -18,7 +18,20 @@ lexicon:
         fut: [תריץ, תריצי, תריצו]
         imp: [הרץ, הריצי, הריצו]
         inf: [להריץ]
+      uninstall_app:                    # "תסירו את פייסבוק"; the global `remove` also takes something off a list
+        fut: [תסיר, תסירי, תסירו]
+        imp: [הסר, הסירי, הסירו]
+        inf: [להסיר]
+      download_app:                     # "תורידי את ספוטיפיי"
+        fut: [תוריד, תורידי, תורידו]
+        imp: [הורד, הורידי, הורידו]
+        inf: [להוריד]
     rules:
+      an_app: "(אפליקציה|האפליקציה|אפליקציית|יישום|היישום)"
+      app_store: "(פליי סטור|פלייסטור|גוגל פליי|google play|play store|פליי|חנות [האפליקציות]|חנות של גוגל)"
+      app_settings: "(הגדרות|ההגדרות)"
+      leave_it: "(~delete|~uninstall_app|~close|~stop)"
+      app_page: "(פרטי|הפרטים|מידע|המידע|הרשאות|ההרשאות|המטמון|מטמון|הקאש)"
       the_home: "(מסך הבית|המסך הראשי|מסך הראשי|שולחן העבודה|דף הבית)"
 
 lists:
@@ -49,6 +62,8 @@ tools:
         - "~open [את] {app}"
         - "~open ב{app}"
         - "~enter (ל|אל ){app}"
+        - "~enter [אל|את] (אפליקציה|אפליקציית|האפליקציה) [של] {app}"
+        - "~enter לאפליקציה [של] {app}"
         - "~run_app [את] {app}"
         - "~start [את] (אפליקציה|אפליקציית|האפליקציה) [של] {app}"
         # "תפעילו את וייז": an installed app ranks above music, and a name that is none ranks below (U64).
@@ -147,6 +162,167 @@ tools:
       - "תפתח את וואטסאפ"
       - "מה אתה יודע לעשות"
       - "מה אפשר לבקש ממך"
+
+  # Android lets no app close or remove another one, so the assistant opens the screen that has the buttons for it.
+  - id: apps.info
+    kind: action
+    name: { he: "המסך של אפליקציה בהגדרות" }
+    description:
+      he: >-
+        פותח את המסך של אפליקציה בהגדרות הטלפון: שם מסירים אותה, עוצרים אותה, נותנים הרשאות ומנקים מטמון. לפתוח את
+        האפליקציה עצמה: apps.open; אפליקציה שלא מותקנת: apps.install.
+    params:
+      app: { type: app, required: true, ask: { he: "איזו אפליקציה?" } }
+    run:
+      steps:
+        - { call: apps.find, as: a, args: { query: "{app.query}" } }
+        - { call: apps.info_screen, args: { package: "{a.package}" }, if: "a.found" }
+    confirm: never
+    say:
+      he: "פתחתי את המסך של {a.label} בהגדרות. משם אפשר לעצור אותה, להסיר אותה ולתת הרשאות."
+      he.fail: "לא מצאתי אפליקציה בשם {app}."
+    sentences:
+      he:
+        - "<leave_it!> [את] <an_app!> [של] {app}"
+        - "~uninstall_app [את] {app!} [מהטלפון|מהמכשיר]"
+        - "~delete [את] {app!} (מהטלפון|מהמכשיר)"
+        - "~close [את] {app!}"
+        - "[~open|~show] [לי] [את] <app_page!> [של] <an_app!> [של] {app}"
+        - "[~open|~show] [לי] [את] <app_page!> [של] {app!}"
+        # With "של": "הגדרות המקלדת" and "הגדרות מצלמה" are screens of the phone.
+        - "[~open|~show] [לי] [את] <app_settings!> [של] <an_app!> [של] {app}"
+        - "[~open|~show] [לי] [את] <app_settings!> של {app!}"
+        - "(~delete|~uninstall_app) [את] <an_app!>"
+        - "(~delete|תנקה|תנקי|תנקו|נקה|לנקות) [את] <app_page!> של {app!}"
+    examples:
+      - text: "תסירו את האפליקציה פייסבוק"
+        params: { app: "פייסבוק" }
+      - text: "תמחק את האפליקציה טלגרם"
+        params: { app: "טלגרם" }
+      - text: "תסגור את יוטיוב"
+        params: { app: "יוטיוב" }
+      - text: "תפתחי את ההגדרות של וואטסאפ"
+        params: { app: "וואטסאפ" }
+      - "להסיר את פייסבוק"
+      - "תמחקי את יוטיוב מהטלפון"
+      - "ההרשאות של וואטסאפ"
+      - "פרטי האפליקציה וויז"
+      - "תנקו את המטמון של כרום"
+      - "תראה לי את ההרשאות של האפליקציה מוביט"
+      - "תסגרי את האפליקציה ספוטיפיי"
+      - "תעצור את האפליקציה וויז"
+    negatives:
+      - "תפתח את וואטסאפ"
+      # The one that is open: the home screen (apps.home).
+      - "תסגור את האפליקציה"
+      - "תיכנסי את האפליקציה של יוטיוב"
+      - "תסיר חלב מהרשימה"
+      - "תסגור את הפנס"
+      - "תפתח הגדרות וויפי"
+      - "תמחק את התזכורת"
+      - "תעצור את המוזיקה"
+      - "תסגרו את החלון"
+      - "תסגור את המוזיקה"
+      - "תפתח את הגדרות המקלדת"
+
+  - id: apps.info_screen
+    kind: action
+    name: { he: "המסך של חבילה בהגדרות" }
+    description: { he: "פנימי: פותח את המסך של אפליקציה לפי שם החבילה שלה. apps.info קורא לו." }
+    params:
+      package: { type: text, required: true }
+    run:
+      intent:
+        action: android.settings.APPLICATION_DETAILS_SETTINGS
+        data: "package:{package}"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he.fail: "לא הצלחתי לפתוח את הגדרות האפליקציה."
+
+  - id: apps.install
+    kind: action
+    name: { he: "חיפוש בחנות האפליקציות" }
+    description:
+      he: >-
+        פותח את חנות האפליקציות של הטלפון על חיפוש של אפליקציה, להתקנה בלחיצה. לפתוח אפליקציה מותקנת: apps.open.
+    params:
+      query: { type: text, required: true, ask: { he: "איזו אפליקציה לחפש?" } }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "market://search?q={query|url}&c=apps"
+        flags: [NEW_TASK]
+    # The store shows the results, and installing is a press there.
+    confirm: never
+    say:
+      he: "חיפשתי {query} בחנות האפליקציות. ההתקנה בלחיצה שם."
+      he.fail: "לא מצאתי חנות אפליקציות בטלפון."
+    sentences:
+      he:
+        - "~install [לי|לנו] [את] [<an_app!> [של]] {query}"
+        - "~download_app [לי|לנו] [את] <an_app!> [של] {query}"
+        - "~download_app [לי|לנו] [את] {query} (מ|מה)<app_store!>"
+        - "(~search|~find) [לי|לנו] ב<app_store!> [<an_app!>] [של|ל] {query}"
+        - "(~search|~find) [לי|לנו] [<an_app!>] [של] {query} ב<app_store!>"
+        - "(~search|~find) [לי|לנו] <an_app!> (של|ל){query}"
+        - "~install [לי|לנו] <an_app!>"
+    examples:
+      - text: "תתקין את וואטסאפ"
+        params: { query: "וואטסאפ" }
+      - text: "תתקיני לי אפליקציה של מתכונים"
+        params: { query: "מתכונים" }
+      - text: "תחפשו בפליי סטור מחשבון"
+        params: { query: "מחשבון" }
+      - text: "תורידי את האפליקציה מוביט"
+        params: { query: "מוביט" }
+      - "להתקין את טלגרם"
+      - "תורידו את ספוטיפיי מהחנות"
+      - "תחפש לי אפליקציה ללימוד אנגלית"
+      - "תמצאי אפליקציה של כושר בגוגל פליי"
+      - "אפשר להתקין אפליקציה"
+      - "תחפש בחנות האפליקציות סורק מסמכים"
+    negatives:
+      - "תפתח את וואטסאפ"
+      - "תוריד את עוצמת הקול"
+      - "תחפש ביוטיוב מתכונים"
+      - "תוריד חלב מהרשימה"
+      - "תחפש חנות נעליים באזור"
+      - "איזה אפליקציות פתוחות"
+
+  - id: apps.update
+    kind: action
+    name: { he: "עדכון אפליקציות" }
+    description: { he: "פותח את Google Play, ואומר איפה שם מעדכנים את האפליקציות. עדכון של אנדרואיד עצמו הוא בהגדרות." }
+    params: {}
+    run:
+      builtin: apps.open
+      args: { app: "com.android.vending" }
+    confirm: never
+    say:
+      he: "פתחתי את Google Play. העדכונים נמצאים שם תחת תמונת הפרופיל, ב״ניהול אפליקציות ומכשיר״."
+      he.fail: "Google Play לא מותקן בטלפון, ולכן אין לי מאיפה לעדכן."
+    sentences:
+      he:
+        - "~update [לי|לנו] [את] [כל] (אפליקציות|היישומים|האפליקציות) [שלי|בטלפון]"
+        - "[~search|~show|~open|~find] [לי] [את] [ה](עדכונים|עדכון) (של|ל)[כל] (אפליקציות|האפליקציות)"
+        - "(יש|האםיש) (עדכונים|עדכון) (לאפליקציות|של האפליקציות)"
+    examples:
+      - "תעדכנו את האפליקציות"
+      - "תעדכן את כל האפליקציות"
+      - "לעדכן אפליקציות"
+      - "יש עדכונים לאפליקציות"
+      - "תחפשי עדכונים לאפליקציות"
+      - "עדכונים של האפליקציות"
+      - "תעדכני לי את כל האפליקציות בטלפון"
+      - "אפשר לעדכן את האפליקציות שלי"
+      - "תראה לי את העדכונים של האפליקציות"
+      - "עדכון לכל האפליקציות"
+    negatives:
+      - "תעדכן את המספר של רונית"
+      - "תפתח את האפליקציה של הבנק"
+      - "מה חדש"
+      - "איזה אפליקציות יש לי"
 
   # What an automation, a command or a personal action of the user's opens in another app: one of its shortcuts or
   # screens, or an intent written by hand. The app builds it (docs/platform/automation.md §10), so there are no sentences.

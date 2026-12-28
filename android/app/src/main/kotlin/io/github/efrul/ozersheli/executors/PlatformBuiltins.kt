@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.builtins.MinyanNext
 import io.github.efrul.ozersheli.builtins.Minyanim
 import io.github.efrul.ozersheli.builtins.PhoneApp
 import io.github.efrul.ozersheli.builtins.PhoneApps
+import io.github.efrul.ozersheli.builtins.TriggerAlarm
 import io.github.efrul.ozersheli.builtins.TriggerApp
 import io.github.efrul.ozersheli.builtins.TriggerCalendarChange
 import io.github.efrul.ozersheli.builtins.TriggerCalendarEvent
@@ -76,6 +77,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         RemindersCreate(graph.reminders, alarms, zone),
         RemindersList(plans, dayNames),
         RemindersComplete(graph.reminders, alarms, zone),
+        RemindersMove(graph.reminders, alarms, zone),
         RemindersSnooze(graph.reminders, alarms, zone),
         ListsAdd(graph.lists),
         ListsRemove(graph.lists),
@@ -122,6 +124,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
             graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
         }),
         EventsAdd(graph.events, { graph.settings.calendar.first() }, zone, changed = graph.eventAlerts::reschedule),
+        EventsChange(graph.events, zone, changed = graph.eventAlerts::reschedule),
         CallLogLast(CallLogReader(context, zone)),
         CallLogFind(CallLogReader(context, zone)),
         SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label) },
@@ -178,6 +181,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TriggerApp(phoneApps),
         TriggerNotification(phoneApps),
         TriggerNfc { NfcAdapter.getDefaultAdapter(context) != null },
+        TriggerAlarm { SystemAlarms(context).next()?.at },
         TriggerCalendarEvent(graph.calendarTimes),
         TriggerCalendarChange(graph.calendarTimes),
         SpeechSay(voice),

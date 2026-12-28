@@ -25,6 +25,7 @@ lexicon:
       notif_word: "(התראות|התראה|הודעות|הודעה|נוטיפיקציות)"
       # Marked with "!" below: "תנקה את הרשימה" is not about them.
       all_notifs: "(התראות|נוטיפיקציות)"
+      clear_them: "(תנקה|תנקי|תנקו|נקה|נקי|לנקות|ניקוי|~delete|~remove|~clear|~close)"
       new_word: "(חדשות|חדשה|חדש|שלא קראתי|שלא נקראו)"
       wrote: "(כתב|כתבה|כתבו|שלח|שלחה|שלחו|רצה|רצתה|רצו)"
       # "תשמיע לי את ההודעות" too: core.music reads "תשמיע לי את…" as a song, and these words are more exact (U64).
@@ -275,8 +276,8 @@ tools:
       he.fail: "כדי לנקות את ההתראות צריך לתת לעוזר גישה להתראות."
     sentences:
       he:
-        - "(תנקה|תנקי|תנקו|נקה|נקי|לנקות|~delete|~remove|~clear|~close) [לי] [את] [כל] [ה]<all_notifs!> [שלי|מהטלפון|בטלפון]"
-        - "ניקוי [כל] [ה]<all_notifs!>"
+        # "… ואז את ההתראות" goes on with reading them: clearing has to be said.
+        - "<clear_them!> [לי] [את] [כל] [ה]<all_notifs!> [שלי|מהטלפון|בטלפון]"
     examples:
       - "תנקה את ההתראות"
       - "תנקי התראות"

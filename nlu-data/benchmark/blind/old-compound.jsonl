@@ -32,7 +32,7 @@
 {"id": "old-c45", "text": "תזכיר לי לקנות חלב וביצים", "tool": "reminders.create", "tags": []}
 {"id": "old-c46", "text": "תוסיף לרשימת הקניות חלב, לחם וביצים", "tool": "lists.add", "tags": []}
 {"id": "old-c47", "text": "תשלח לאמא שאני בדרך ואגיע בשמונה", "tool": "sms.compose", "tags": []}
-{"id": "old-c48", "text": "תנווט לחיפה דרך ואדי ערה", "tool": "navigate.to", "tags": []}
+{"id": "old-c48", "text": "תנווט לחיפה דרך ואדי ערה", "tool": "navigate.via", "tags": []}
 {"id": "old-c49", "text": "תרשום פתק: לקנות ורדים ולהתקשר לווטרינר", "tool": "notes.create", "tags": []}
 {"id": "old-c50", "text": "תעיר אותי בשש ורבע", "tool": "alarm.set", "tags": []}
 {"id": "old-c51", "text": "תזכיר לי מחר בבוקר להתקשר לדוד ולשאול אותו על המסיבה", "tool": "reminders.create", "tags": []}

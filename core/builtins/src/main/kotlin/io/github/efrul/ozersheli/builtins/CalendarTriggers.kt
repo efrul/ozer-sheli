@@ -85,6 +85,7 @@ object CalendarWatch {
  * Answers as [TriggerTimeAt] does, and also `title`, `start`, `end` and `location` of the event, for `{trigger.…}`; two
  * events of the same moment come as one, with both titles. When there is none in the next [CalendarWatch.DAYS] days it
  * answers what to watch instead. Either way `follows: calendar` tells the app to ask again when the calendar changes.
+ * A start lasts until the events end: `ends`, for "בסיום".
  */
 class TriggerCalendarEvent(private val calendar: CalendarTimes = CalendarTimes.EMPTY) : Builtin {
     override val id: String = "trigger.calendar.event"
@@ -106,7 +107,10 @@ class TriggerCalendarEvent(private val calendar: CalendarTimes = CalendarTimes.E
             if (needed.isEmpty()) emptyMap() else mapOf("permissions" to needed)
         val coming = coming(end, before, words, context.now)
         if (coming.isEmpty()) {
-            return@guarded BuiltinResult(data = mapOf("watch" to CalendarWatch.NONE_YET, "text" to text) + follows)
+            val ends = if (end) emptyMap() else mapOf("ends" to mapOf("text" to OVER))
+            return@guarded BuiltinResult(
+                data = mapOf("watch" to CalendarWatch.NONE_YET, "text" to text) + follows + ends,
+            )
         }
         val first = coming.first()
         TriggerArgs.answer(
@@ -118,6 +122,8 @@ class TriggerCalendarEvent(private val calendar: CalendarTimes = CalendarTimes.E
                 "start" to Values.hm(first.slot.start.toLocalTime()),
                 "end" to first.slot.end?.let { Values.hm(it.toLocalTime()) },
                 "location" to first.slot.location,
+                "ends" to coming.mapNotNull { it.slot.end }.maxOrNull()?.takeIf { !end }
+                    ?.let { TriggerArgs.end(zoned(it, context.zoned), OVER).second },
             ),
         )
     }
@@ -156,6 +162,10 @@ class TriggerCalendarEvent(private val calendar: CalendarTimes = CalendarTimes.E
             end -> "${HebrewText.duration(before)} לפני הסוף של כל $event"
             else -> "${HebrewText.duration(before)} לפני כל $event"
         }
+    }
+
+    private companion object {
+        const val OVER = "כשהאירוע נגמר"
     }
 }
 
