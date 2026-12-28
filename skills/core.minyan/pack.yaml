@@ -116,19 +116,28 @@ tools:
       date: { type: date, required: false }
       last: { type: enum, list: minyan_last, required: false }
     run:
-      builtin: minyanim.next
-      args:
-        prayer: "{prayer|default:}"
-        shul: "{shul|default:}{other|default:}"
-        after: "{after|default:}"
-        until: "{until|default:}"
-        date: "{date|default:}"
-        last: "{last|default:}"
+      steps:
+        - call: minyanim.next
+          as: c
+          args:
+            prayer: "{prayer|default:}"
+            shul: "{shul|default:}{other|default:}"
+            after: "{after|default:}"
+            until: "{until|default:}"
+            date: "{date|default:}"
+            last: "{last|default:}"
+        # What is saved comes first. The app has no "last", and its first one is not an answer to that.
+        - call: minyan.from_app
+          as: a
+          if: "c.count == 0 && !last"
+          args: { prayer: "{prayer}", where: "{c.wanted}", date: "{date}", after: "{c.after}", until: "{c.until}" }
+          onError: continue
+        - { call: assistant.say, if: "!a.ok", args: { text: "{c.text}" } }
     say:
       he: "{result.text}"
       he.fail: "לא הצלחתי לבדוק את המניינים."
     rows:
-      each: result.items
+      each: c.items
       icon: synagogue
       title: { he: "{item.title}" }
       detail: { he: "{item.detail}" }
@@ -287,12 +296,18 @@ tools:
         - call: minyanim.next
           as: c
           args: { prayer: "{prayer|default:}", after: "{after|default:}", lat: "{h.lat}", lon: "{h.lon}" }
-        - call: minyan.map
+        - call: minyan.app_ask
+          as: a
           if: "c.count == 0"
+          args: { prayer: "{prayer}", after: "{c.after}", lat: "{h.latitude}", lon: "{h.longitude}", order: distance, one_each: true }
+          onError: continue
+        - call: minyan.map
+          if: "c.count == 0 && !(a.count > 0)"
         # One of the last steps has to run, or the whole tool fails.
-        - { call: assistant.say, if: "c.count > 0" }
+        - { call: assistant.say, if: "!(a.count > 0)", args: { text: "{c.text}" } }
+        - { call: assistant.say, if: "a.count > 0", args: { text: "{a.text}" } }
     say:
-      he: "{c.text}"
+      he: "{result.text}"
       he.fail: "לא מצאתי את המיקום. אפשר לשאול גם לפי שכונה, או 'מתי המניין הקרוב'."
     rows:
       each: c.items
@@ -333,6 +348,154 @@ tools:
       - "מתי מנחה באוהל משה"
       - "איפה בית המרקחת הכי קרוב"
       - "בית כנסת קרוב אליי"
+
+  # Only with the app "מניינים": without it these words are what they were.
+  - id: minyan.at
+    kind: query
+    name: { he: "מניינים במקום אחר" }
+    description: { he: "התפילות הבאות בעיר, בשכונה או בבית כנסת שלא שמרתם, מהאפליקציה 'מניינים'. 'מתי מנחה בתל אביב' הוא זמן מזמני היום." }
+    requires:
+      apps: [io.github.efrul.minyanim]
+    params:
+      prayer: { type: enum, list: prayer, required: false }
+      where: { type: text, required: true, ask: { he: "באיזו עיר, או באיזה בית כנסת?" } }
+      after: { type: time, required: false }
+      until: { type: time, required: false }
+      date: { type: date, required: false }
+    run:
+      steps:
+        - call: minyanim.next
+          as: c
+          args: { prayer: "{prayer|default:}", shul: "{where}", after: "{after|default:}", until: "{until|default:}", date: "{date|default:}" }
+        - call: minyan.from_app
+          as: a
+          if: "c.count == 0"
+          args: { prayer: "{prayer}", where: "{where}", date: "{date}", after: "{c.after}", until: "{c.until}" }
+          onError: continue
+        - { call: assistant.say, if: "!a.ok", args: { text: "{c.text}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את המניינים."
+    sentences:
+      he:
+        - "[(מתי|איפה|היכן|איזה|אילו)] [יש] [ה] (מניין|מנין|מניינים|מנינים) [<coming>] [(ל|של ){prayer}] [{date}] ב{where}"
+        - "(מתי|באיזו שעה|באיזה שעה|בכמה) [יש|מתפללים] [ה]{prayer!} {date!} ב{where}"
+        - "(מתי|איפה) [יש] [ה]{prayer!} <coming!> [{date}] ב{where}"
+        - "<where!> [יש|אפשר להתפלל|מתפללים] [עוד|עכשיו] [ה]{prayer!} [<coming>] [{date}] ב{where}"
+        - "[(מתי|איפה)] [יש|מתפללים] [ה](<minyan_word>|{prayer}) [{date}] ב{where} (עד|לפני) [השעה] {until!}"
+        - "[(מתי|איפה)] [יש|מתפללים] [ה](<minyan_word>|{prayer}) [{date}] ב{where} (אחרי|החל מ) [השעה] {after!}"
+    examples:
+      - text: "מנחה בבני ברק עד שתיים"
+        now: "2026-12-16T11:00"
+        params: { prayer: mincha, where: "בני ברק", until: "14:00" }
+      - text: "איפה יש מנחה בבני ברק"
+        params: { prayer: mincha, where: "בני ברק" }
+      - text: "מתי המניין הבא ברמת גן"
+        params: { where: "רמת גן" }
+      - text: "מניינים בבית שמש"
+        params: { where: "בית שמש" }
+      - text: "איפה יש ערבית עכשיו בפתח תקווה"
+        params: { prayer: arvit, where: "פתח תקווה" }
+      - text: "איפה אפשר להתפלל שחרית מחר באלעד"
+        now: "2026-12-16T14:00"
+        params: { prayer: shacharit, date: "2026-12-17", where: "אלעד" }
+      - text: "ערבית בירושלים אחרי עשר"
+        now: "2026-12-16T18:00"
+        params: { prayer: arvit, where: "ירושלים" }
+      - text: "מתי שחרית מחר בזכור לאברהם"
+        now: "2026-12-16T14:00"
+        params: { prayer: shacharit, date: "2026-12-17", where: "זכור לאברהם" }
+      - text: "יש מניין בגבעת שמואל?"
+        params: { where: "גבעת שמואל" }
+      - text: "איפה יש מניין למעריב ברחובות"
+        params: { prayer: arvit, where: "רחובות" }
+      - text: "מתי מנחה הבאה בקרית ספר"
+        params: { prayer: mincha, where: "קרית ספר" }
+    negatives:
+      - "מתי מנחה בתל אביב"
+      - "מתי מנחה באוהל משה"
+      - "מניין קרוב אליי"
+      - "מתי המניין הקרוב"
+      - "איפה יש מסעדה בבני ברק"
+
+  - id: minyan.from_app
+    kind: query
+    name: { he: "מניינים מהאפליקציה" }
+    description: { he: "כלי פנימי: שואל את האפליקציה 'מניינים', לפי מקום ואחר כך לפי בית כנסת." }
+    requires:
+      apps: [io.github.efrul.minyanim]
+    params:
+      prayer: { type: enum, list: prayer, required: false }
+      where: { type: text, required: false }
+      after: { type: text, required: false }
+      until: { type: text, required: false }
+      date: { type: date, required: false }
+    run:
+      steps:
+        - call: minyan.app_ask
+          as: p
+          args: { prayer: "{prayer}", place: "{where}", date: "{date}", after: "{after}", until: "{until}" }
+          onError: continue
+        # The words are a town or a synagogue, and the app takes each in a field of its own. An empty list is a town
+        # that it knows, with no such minyan.
+        - call: minyan.app_ask
+          as: s
+          if: "where && p.error == 'app.query: not_found'"
+          args: { prayer: "{prayer}", shul: "{where}", date: "{date}", after: "{after}", until: "{until}" }
+          onError: continue
+        - { call: assistant.say, if: "p.count > 0", args: { text: "{p.text}" } }
+        - { call: assistant.say, if: "s.count > 0", args: { text: "{s.text}" } }
+        - call: assistant.say
+          if: "!(p.count > 0) && !(s.count > 0) && (p.unread > 0 || s.unread > 0)"
+          args: { text: "לא מצאתי מניין כזה, אבל ב'מניינים' יש בתי כנסת שעוד לא נקראו, ואולי יש בהם." }
+        - call: assistant.say
+          if: "!(p.count > 0) && !(s.count > 0) && !(p.unread > 0 || s.unread > 0) && (p.ok || s.ok || p.error == 'app.query: not_found')"
+          args: { text: "לא מצאתי מניין כזה, גם לא ב'מניינים'." }
+        - call: assistant.say
+          if: "p.error == 'app.query: denied'"
+          args: { text: "אין לי אישור לשאול את 'מניינים'. אפשר לאשר את העוזר בהגדרות שלה." }
+        - call: assistant.say
+          if: "p.error == 'app.query: not_ready'"
+          args: { text: "ב'מניינים' עוד לא נבחר מקום. אפשר לבחור אותו שם, או לשאול על עיר." }
+
+  - id: minyan.app_ask
+    kind: query
+    name: { he: "שאלה ל'מניינים'" }
+    description: { he: "כלי פנימי: שאלה אחת לאפליקציה 'מניינים'." }
+    requires:
+      apps: [io.github.efrul.minyanim]
+    params:
+      prayer: { type: enum, list: prayer, required: false }
+      place: { type: text, required: false }
+      shul: { type: text, required: false }
+      after: { type: text, required: false }
+      until: { type: text, required: false }
+      date: { type: date, required: false }
+      lat: { type: number, required: false }
+      lon: { type: number, required: false }
+      order: { type: text, required: false }
+      one_each: { type: boolean, required: false }
+    run:
+      builtin: app.query
+      args:
+        app: io.github.efrul.minyanim
+        type: next
+        prayer: "{prayer}"
+        place: "{place}"
+        shul: "{shul}"
+        date: "{date|digits}"               # yyyyMMdd, as in the contract
+        time: "{after}"
+        until: "{until}"
+        lat: "{lat}"                        # both or none; without them, from the place that the app has
+        lon: "{lon}"
+        order: "{order}"
+        one_each: "{one_each}"
+        count: 3
+        list: minyanim
+        line: "{{text}}"
+        title: "ב'מניינים' מצאתי:"
+        limit: 3
+    confirm: never
 
   - id: minyan.navigate
     kind: action

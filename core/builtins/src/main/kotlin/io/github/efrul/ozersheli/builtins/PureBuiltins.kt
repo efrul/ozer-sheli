@@ -235,8 +235,8 @@ object BuiltinCatalog {
         spec(
             "assistant.say",
             "תשובה בלבד",
-            emptyMap(),
-            r("nothing" to ValueType.BOOLEAN),
+            mapOf("text" to p(ParamType.TEXT)),
+            r("nothing" to ValueType.BOOLEAN, "text" to ValueType.TEXT),
             kind = ToolKind.QUERY,
             pure = true,
             since = "0.5",

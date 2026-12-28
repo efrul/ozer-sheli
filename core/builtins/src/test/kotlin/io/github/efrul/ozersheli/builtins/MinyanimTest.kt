@@ -136,6 +136,22 @@ class MinyanimTest {
         assertEquals(LocalDateTime.parse("2027-01-04T00:30"), after("2027-01-02T20:00"))
     }
 
+    /** For another app that is asked in its place: the hours that were meant, and a name and not the id of a synagogue. */
+    @Test
+    fun `with nothing to say it says what was wanted`() = runTest {
+        val none = next.at(
+            "${sunday}T12:00",
+            "prayer" to "arvit",
+            "after" to "11:00",
+            "shul" to rules.first().shulId.toString(),
+        ).data
+        assertEquals(0L, none["count"])
+        assertEquals("23:00", none["after"])
+        assertEquals(null, none["until"])
+        assertEquals("אוהל משה", none["wanted"])
+        assertEquals("היכל דוד", next.at("${sunday}T12:00", "shul" to "היכל דוד").data["wanted"])
+    }
+
     @Test
     fun `with nothing to say it says why`() = runTest {
         suspend fun none(vararg args: Pair<String, Any?>) = next.at("${sunday}T12:00", *args).data

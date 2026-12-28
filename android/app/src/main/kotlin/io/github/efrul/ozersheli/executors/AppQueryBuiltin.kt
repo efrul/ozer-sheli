@@ -24,7 +24,7 @@ class AppQuery(private val apps: AppQueries) : Builtin {
         val type = Args.string(args, "type") ?: return BuiltinResult.fail("missing type")
         val query = JSONObject().put("type", type)
         for ((key, value) in args) {
-            if (key !in OWN && value != null) query.put(key, Json.from(value))
+            if (key !in OWN && value != null && value != "") query.put(key, Json.from(value))
         }
         val data = when (val answer = apps.query(app, query)) {
             is AppAnswer.Failed -> return BuiltinResult.fail("app.query: ${answer.error}")
