@@ -87,6 +87,34 @@ class Decisions(
     }
 
     /**
+     * Whether the parts of [compound] are no way to read [text], which is one request ([results]) or was not understood.
+     * Either the guess is sure of what the rules read it as, and the parts that are something else are weak: "אני רוצה
+     * שהטלפון לא יפריע לי, תפעיל מצב אל תפריע" is no call before it. Or one of the parts is weak, and the guess does not
+     * have its tool for the words of that part: "לבדוק את האורז" is not the state of the battery.
+     */
+    fun isNoCompound(
+        text: String,
+        compound: CompoundInterpretation,
+        results: List<Interpretation>,
+        context: RecognitionContext,
+    ): Boolean {
+        val guess = guesser?.guess(text) ?: return false
+        val (weak, clear) = compound.steps.partition { it.score < config.executeThreshold }
+        if (weak.isEmpty()) return false
+        val sure = guess.tools.firstOrNull()?.takeIf { it.probability >= config.askThreshold }?.toolId
+        if (sure != null && sure == results.firstOrNull()?.toolId) {
+            val others = weak.filter { it.toolId != sure && !ofOnePack(it.toolId, sure) }
+            if (others.isNotEmpty() && others.all { isDoubted(it, guess, context) } &&
+                clear.all { it.toolId == sure || ofOnePack(it.toolId, sure) }
+            ) {
+                return true
+            }
+        }
+        return compound.steps.size == compound.said.size && compound.steps.zip(compound.said)
+            .any { it.first in weak && !isNamed(it.first, context) && !isGuessed(it) }
+    }
+
+    /**
      * Whether a step is also what the guess has for its own words: "תפעיל שקט" of "תפעיל שקט כל יום ב-22:00". The guesser
      * knows no automations, and takes the whole for a reminder, by its "כל יום".
      */

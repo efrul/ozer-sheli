@@ -55,10 +55,12 @@ lexicon:
       a_hundred: "(מאה|100)"
       to_me: "(אליי|אלי|אלינו)"
       starts_it: "(מדליק|מדליקה|מדליקים|מפעיל מחדש|מפעילה מחדש|מפעילים מחדש)"
-      # A battery that goes up, which no trigger or condition of the phone waits for (trigger.battery.above).
+      # A battery that goes up (trigger.battery.above), and one that gets to a percent, from which side is not said
+      # (trigger.battery.reach).
       over: "(מעל|יותר מ|גבוהה מ|גבוה מ|מעבר ל)"
       higher: "(גבוהה|גבוה)"
-      rises: "(עולה|עולים|תעלה|עלתה|מגיעה|מגיע|תגיע|יגיע|הגיעה|הגיע|עוברת|עובר|חוצה|נטענת|מתמלאת)"
+      rises: "(עולה|עולים|תעלה|עלתה|עוברת|עובר|חוצה|נטענת|מתמלאת)"
+      reaches: "(מגיעה|מגיע|תגיע|יגיע|הגיעה|הגיע)"
       # Full. Not "נטענת": the battery is charging. Not "נגמרה": it ran out.
       device_full: "(מלאה|מלא|מתמלאת|מתמלא|התמלאה|התמלא|נטענה|טעונה|טעון) [(לגמרי|עד הסוף|במלואה|במלואו)]"
       device_charge_verb: "(טוען|טוענת|טוענים|טוענות|אטען|מטעין|מטעינה|מטעינים|אטעין|נטעין)"
@@ -68,6 +70,7 @@ lexicon:
       # No percent to wait for, as 0 would be: the builtins' own, 15%.
       at_minimum: "(במינימום|למינימום|על מינימום|על המינימום)"
       device_low_state: "(חלשה|חלש|נמוכה|נמוך|כמעט ריקה|ריקה|כמעט גמורה|גמורה|קריטית|במצב קריטי|כמעט נגמרה|כמעט נגמרת|עומדת להיגמר|עומד להיגמר)"
+      the_net: "(אינטרנט|חיבור לאינטרנט|חיבור אינטרנט|אינטרנט סלולרי|רשת סלולרית|גלישה)"
       device_connected: "(מחובר|מחוברת|מחוברים|מחוברות)"
       device_car: "(רכב|אוטו|מכונית|מערכת הרכב|מערכת השמע של הרכב|מולטימדיה|מערכת המולטימדיה|דיבורית|אנדרואיד אוטו|android auto) [שלי]"
       # Arriving at a saved place, leaving it, and leaving for one (trigger.place.*). "חוזר" arrives ("חוזר הביתה") and
@@ -116,6 +119,12 @@ lists:
            יוצאים, יצא, יצאה, מפסיק, מפסיקה, מפסיקים, הפסיק, הפסיקה, נפסקת, נפסקה, נפסק, נעצרת, נעצרה]
   # Connecting and disconnecting headphones, a Bluetooth device or Wi-Fi, said of the device or of what the person
   # does with it. Getting in and out of the car is car_state.
+  # The internet coming back or going (trigger.internet).
+  net_state:
+    - id: connected
+      he: [חוזר, חזר, חוזרת, חזרה, יחזור, שב, מתחבר, מתחברת, מתחברים, התחבר, מתחדש, מגיע, הגיע]
+    - id: disconnected
+      he: [נופל, נפל, נופלת, נפלה, ייפול, מתנתק, מתנתקת, מתנתקים, התנתק, מנותק, נותק, נגמר, נעלם, נעלמת, הולך, נתקע, מפסיק לעבוד]
   link_state:
     - id: connected
       he: [מחבר, מחברת, מחברים, מחברות, אחבר, נחבר, חיבר, חיברה, חיברו, חיברתי, חיברנו, מתחבר, מתחברת, מתחברים,
@@ -132,7 +141,7 @@ lists:
   car_state:
     - id: connected
       he: [נכנס, נכנסת, נכנסים, נכנסות, נכנסתי, נכנסנו, אכנס, ניכנס, עולה, עולים, עולות, עלה, עלתה, עליתי, עלינו, אעלה,
-           נעלה, יושב, יושבת, יושבים, נוסע, נוסעת, נוסעים, מתניע, מתניעה, מתניעים, התנעתי, אתניע, נתניע, מדליק,
+           נעלה, יושב, יושבת, יושבים, מתיישב, מתיישבת, מתיישבים, התיישבתי, נוסע, נוסעת, נוסעים, מתניע, מתניעה, מתניעים, התנעתי, אתניע, נתניע, מדליק,
            מדליקה, מדליקים, הדלקתי, נדלק, נדלקת, מתחבר, מתחברת, מתחברים, התחבר, התחברה, מחובר, מחוברת, מחבר, מחברת,
            מחברים, חיברתי]
     - id: disconnected
@@ -268,6 +277,7 @@ tools:
         - "<device_battery!> <device_falls!> [(עד|אל)] [מתחת] ל{percent}"
         - "<device_battery!> <device_falls!>"
         - "<device_battery!> [<device_falls!>] [(היא|תהיה|נמצאת|עד|אל|מתחת)] <at_minimum!>"
+        - "<device_falls!> <battery_itself!> [[מתחת] ל{percent}]"
         - "<device_battery!> [(היא|תהיה|נמצאת)] <under!> ל{percent}"
         - "<device_battery!> <lower_than!> מ{percent}"
         - "<device_battery!> [(היא|תהיה|נמצאת)] ב{percent}"
@@ -365,27 +375,25 @@ tools:
     kind: trigger
     category: automation/triggers
     name: { he: "כשהסוללה עולה לאחוז מסוים" }
-    description: { he: "'כשהסוללה מעל 80 אחוז', 'כשהסוללה מגיעה ל-80': הטלפון לא מודיע על עלייה, ולכן העוזר אומר מה אפשר במקום, ולא שומר אוטומציה הפוכה. לסוללה מלאה יש את trigger.battery.full, ולסוללה שיורדת את trigger.battery.below." }
+    description: { he: "מפעיל אוטומציה כשהסוללה עולה בטעינה לאחוז מסוים או מעליו ('כשהסוללה מעל 80 אחוז', 'כשהסוללה עולה ל-80'), פעם אחת בכל עלייה. בלי אחוז: 80. לסוללה מלאה יש את trigger.battery.full, ולסוללה שיורדת את trigger.battery.below." }
     tags: [battery]
     params:
       percent: { type: percent, required: false }
-    # Never an automation: 0 is no percent of the builtin, and he.fail says what can be asked for.
-    run: { builtin: trigger.battery.below, args: { percent: 0 } }
+    run: { builtin: trigger.battery.above, args: { percent: "{percent}" } }
     say:
       he: "{result.text}"
-      he.fail: "עוד אי אפשר לחכות לסוללה שעולה לאחוז מסוים. אפשר לומר \"כשהסוללה מלאה\", או \"כשהסוללה יורדת ל-20 אחוז\"."
+      he.fail: "האחוז צריך להיות בין 1 ל-99. לסוללה מלאה אפשר לומר \"כשהסוללה מלאה\"."
     sentences:
       he:
         - "<device_battery!> [(היא|תהיה|נמצאת)] <over!> [ל]{percent}"
         - "<device_battery!> <rises!> [(עד|אל|מעל)] ל{percent}"
         - "<device_battery!> <rises!> [(את|מעל)] {percent}"
         - "(נשאר|נשארו|נשארים|יש|יהיו|יהיה) [לי] <over!> {percent} [(ב|של)] [<device_battery>]"
-        - "<device_phone> (מגיע|הגיע|יגיע) (ל|אל ){percent}"
         - "<device_battery!> <higher!>"
     examples:
       - text: "הסוללה מעל 80 אחוז"
         params: { percent: 80 }
-      - text: "הסוללה מגיעה ל-80 אחוז"
+      - text: "הסוללה עולה ל-80 אחוז"
         params: { percent: 80 }
       - text: "הבטריה עולה לתשעים אחוז"
         params: { percent: 90 }
@@ -397,17 +405,57 @@ tools:
         params: { percent: 80 }
       - text: "הסוללה תעלה מעל 85 אחוז"
         params: { percent: 85 }
-      - text: "הטלפון מגיע ל-80 אחוז"
+      - text: "הסוללה נטענת עד 80 אחוז"
         params: { percent: 80 }
       - "הסוללה גבוהה"
-      - "רמת הטעינה מגיעה לשמונים אחוז"
-      - "הסוללה נטענת עד 80 אחוז"
+      - "רמת הטעינה עולה לשמונים אחוז"
     negatives:
       - "הסוללה יורדת ל-20 אחוז"
       - "הסוללה מתחת ל-30 אחוז"
       - "הסוללה מגיעה ל-100 אחוז"
       - "הסוללה מלאה"
       - "יש פחות מעשרים אחוז סוללה"
+
+  # "מגיעה ל-20" does not say from which side: under half the battery falls to it, and above it is charging.
+  - id: trigger.battery.reach
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהסוללה מגיעה לאחוז מסוים" }
+    description: { he: "מפעיל אוטומציה כשהסוללה מגיעה לאחוז מסוים ('כשהסוללה מגיעה ל-80', 'כשהסוללה מגיעה לעשרים אחוז'): עד 49 אחוז כשהיא יורדת אליו, ומ-50 כשהיא עולה אליו בטעינה. למי שאומר לאיזה כיוון יש את trigger.battery.below ואת trigger.battery.above, ול-100 את trigger.battery.full." }
+    tags: [battery]
+    params:
+      percent: { type: percent, required: true, ask: { he: "לאיזה אחוז?" } }
+    run: { builtin: trigger.battery.above, args: { percent: "{percent}", reaches: true } }
+    say:
+      he: "{result.text}"
+      he.fail: "האחוז צריך להיות בין 1 ל-99. לסוללה מלאה אפשר לומר \"כשהסוללה מלאה\"."
+    sentences:
+      he:
+        - "<device_battery!> <reaches!> [(עד|אל)] [ל]{percent}"
+        - "<device_phone> <reaches!> (ל|אל ){percent}"
+    examples:
+      - text: "הסוללה מגיעה ל-80 אחוז"
+        params: { percent: 80 }
+      - text: "הסוללה מגיעה לעשרים אחוז"
+        params: { percent: 20 }
+      - text: "הטלפון מגיע ל-80 אחוז"
+        params: { percent: 80 }
+      - text: "הבטריה מגיעה ל-15 אחוז"
+        params: { percent: 15 }
+      - text: "הסוללה תגיע ל-85 אחוז"
+        params: { percent: 85 }
+      - text: "הסוללה הגיעה ל-30 אחוז"
+        params: { percent: 30 }
+      - text: "הטלפון מגיע לתשעים אחוז"
+        params: { percent: 90 }
+      - "רמת הטעינה מגיעה לשמונים אחוז"
+      - "הסוללה מגיעה עד 90 אחוז"
+      - "הבטרייה מגיעה לחמישים אחוז"
+    negatives:
+      - "הסוללה מגיעה ל-100 אחוז"
+      - "הסוללה יורדת ל-20 אחוז"
+      - "הסוללה עולה ל-80 אחוז"
+      - "אני מגיע הביתה"
 
   - id: trigger.charging
     kind: trigger
@@ -696,6 +744,49 @@ tools:
       - "הטלפון מתחבר לרכב"
       - "מחברים אוזניות"
       - "אני מגיע הביתה"
+
+  # The internet itself, over Wi-Fi or mobile data. "כשאין אינטרנט" and "כשיש אינטרנט" are condition.internet, which the
+  # engine turns into this trigger.
+  - id: trigger.internet
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשיש או אין אינטרנט" }
+    description: { he: "מפעיל אוטומציה כשהאינטרנט חוזר או נופל, בוויפי או בנתונים ניידים ('כשהאינטרנט חוזר', 'כשנופל האינטרנט'). נפילה היא חצי דקה בלי אינטרנט, כדי שמעבר מוויפי לסלולר לא ייחשב. לחיבור לוויפי עצמו יש את trigger.wifi." }
+    tags: [internet, network]
+    params:
+      state: { type: enum, list: net_state, required: true, ask: { he: "כשיש אינטרנט או כשאין?" } }
+    run: { builtin: trigger.internet, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "[<device_phone>] {state} [לי|לנו] [את|ל|מ|אל] <the_net!>"
+        - "<the_net!> {state} [לי|לנו]"
+    examples:
+      - text: "האינטרנט חוזר"
+        params: { state: connected }
+      - text: "חוזר האינטרנט"
+        params: { state: connected }
+      - text: "נופל האינטרנט"
+        params: { state: disconnected }
+      - text: "האינטרנט נופל"
+        params: { state: disconnected }
+      - text: "נגמר לי האינטרנט"
+        params: { state: disconnected }
+      - text: "הטלפון מתנתק מהאינטרנט"
+        params: { state: disconnected }
+      - text: "אני מתחבר לאינטרנט"
+        params: { state: connected }
+      - "האינטרנט חזר"
+      - "החיבור לאינטרנט מתנתק"
+      - "הרשת הסלולרית חוזרת"
+      - "האינטרנט נעלם לי"
+    negatives:
+      - "הטלפון מתחבר לוויפי"
+      - "הוויפי מתנתק"
+      - "אני מתחבר לאינטרנט האלחוטי"
+      - "אני חוזר הביתה"
+      - "הסוללה נגמרת"
 
   # Saved places: arriving at home or work, leaving, and leaving for the other one. Three tools, one for each way the
   # place is said ("הביתה", "מהבית", "לעבודה" of leaving home).
@@ -1537,15 +1628,14 @@ tools:
     kind: condition
     category: automation/conditions
     name: { he: "כשהסוללה מעל אחוז מסוים" }
-    description: { he: "'אם הסוללה מעל 50 אחוז': העוזר אומר איך לבקש את זה ('אם הסוללה לא מתחת ל-50 אחוז'), ולא בודק את ההפך. לסוללה נמוכה יש את condition.battery.below." }
+    description: { he: "מתקיים כשהסוללה מעל אחוז מסוים ('אם הסוללה מעל 50 אחוז'). בלי אחוז: 50. לסוללה נמוכה יש את condition.battery.below." }
     tags: [battery]
     params:
       percent: { type: percent, required: false }
-    # Never holds: 0 is no percent of the builtin, and he.fail says how to ask for it.
-    run: { builtin: condition.battery.below, args: { percent: 0 } }
+    run: { builtin: condition.battery.above, args: { percent: "{percent}" } }
     say:
       he: "{result.text}"
-      he.fail: "כדי לבדוק שהסוללה מעל אחוז מסוים אפשר לומר \"אם הסוללה לא מתחת ל-50 אחוז\"."
+      he.fail: "לא הצלחתי לבדוק כמה סוללה יש."
     sentences:
       he:
         - "<device_battery!> [(היא|נמצאת)] <over!> [ל]{percent}"
@@ -1779,6 +1869,40 @@ tools:
       - "הוויפי מתנתק"
       - "הטלפון מחובר לבלוטות׳"
       - "מתחברים לרשת בשם Home"
+
+  - id: condition.internet
+    kind: condition
+    category: automation/conditions
+    name: { he: "כשיש אינטרנט" }
+    description: { he: "מתקיים כשיש אינטרנט, בוויפי או בנתונים ניידים ('אם יש אינטרנט', 'אם אין לי אינטרנט'). לרגע שבו הוא חוזר או נופל יש את trigger.internet, ולחיבור לוויפי את condition.wifi." }
+    tags: [internet, network]
+    params: {}
+    run: { builtin: condition.internet }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק אם יש אינטרנט."
+    sentences:
+      he:
+        # Also "אם אין אינטרנט": the negation leaves "אינטרנט".
+        - "[יש] [לי|לנו|לטלפון] <the_net!>"
+        - "<the_net!> (עובד|עובדת|מחובר|מחוברת|זמין|פעיל)"
+        - "[<device_phone>] <device_connected> (ל|אל) <the_net!>"
+    examples:
+      - "יש אינטרנט"
+      - "יש לי אינטרנט"
+      - "יש לנו חיבור לאינטרנט"
+      - "האינטרנט עובד"
+      - "אני מחובר לאינטרנט"
+      - "הטלפון מחובר לאינטרנט"
+      - "אנחנו מחוברים לאינטרנט"
+      - "האינטרנט מחובר"
+      - "יש לטלפון אינטרנט"
+      - "אני מחוברת לרשת הסלולרית"
+    negatives:
+      - "יש וויפי"
+      - "אני מחובר לאינטרנט האלחוטי"
+      - "האינטרנט נופל"
+      - "תדליק את האינטרנט"
 
   - id: condition.ringer
     kind: condition

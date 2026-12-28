@@ -96,6 +96,26 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a condition goes on with another one after and`() {
+        for (text in listOf(
+            "אם זה שבת והסוללה מתחת ל-20 אחוז תדליק חיסכון",
+            "אם זה שבת וגם הסוללה מתחת ל-20 אחוז תדליק חיסכון",
+        )) {
+            val c = compound(text)
+            assertEquals(
+                listOf("condition.is_shabbat", "condition.battery.below"),
+                c.conditions.map {
+                    it.toolId
+                },
+                text,
+            )
+            assertEquals(listOf("settings.open"), c.steps.map { it.toolId }, text)
+        }
+        // After a command an "and" is one more command.
+        assertEquals(2, compound("אם זה שבת תדליק את הפנס ותפתח את וייז").steps.size)
+    }
+
+    @Test
     fun `a condition said in the negative`() {
         for (text in listOf("אם זה לא שבת תדליק את הפנס", "אם אין חג תדליק את הפנס", "תדליק את הפנס אלא אם זה שבת")) {
             val c = compound(text)

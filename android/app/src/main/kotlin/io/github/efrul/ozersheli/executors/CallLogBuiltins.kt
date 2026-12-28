@@ -77,6 +77,7 @@ class CallLogLast(private val calls: CallHistory) : Builtin {
         "found" to (call != null),
         "name" to call?.let { CallLines.who(it) },
         "number" to call?.number,
+        "saved" to (call?.name != null),
         "callback" to call?.let { it.name ?: it.number?.let(CallLines::number) },
         // "לאמא", "ל-050-123-4567": the call-back chip's request ("להתקשר {result.callTo}").
         "callTo" to call?.takeIf { it.name != null || it.number != null }?.let(CallLines::to),

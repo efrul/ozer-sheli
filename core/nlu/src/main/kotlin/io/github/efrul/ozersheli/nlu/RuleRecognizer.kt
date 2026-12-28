@@ -257,6 +257,7 @@ class RuleRecognizer @JvmOverloads constructor(
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
         fun best(said: String) =
             if (kinds.isEmpty()) null else recognize(said, context.copy(kinds = kinds)).firstOrNull()
+        compound.putBackLater(text, context, ::best)?.let { return it }
         compound.withPutBack(text, context, ::best)?.let { return it }
         compound.forSoLong(text, context, ::best)?.let { return it }
         val single = best(text)
@@ -548,13 +549,15 @@ class RuleRecognizer @JvmOverloads constructor(
      * A range of two times with a part of day said once, at its end ("בין שבע לתשע בערב"): the part of day is the
      * first one's too, 19:00 to 21:00, and not 07:00 to 21:00. The first takes the reading that comes closest before
      * the second ("בין עשר לשתים עשרה בלילה" is 22:00 to midnight). A second hour that could be either half of the day is
-     * the one that comes first after the first: "מאחת עשרה בלילה עד שבע" ends at 07:00, "מתשע עד חמש" at 17:00.
+     * the one that comes first after the first: "מאחת עשרה בלילה עד שבע" ends at 07:00, "מתשע עד חמש" at 17:00. With a day
+     * of its own the second is no end of the first: "בחמש … ומחר בתשע" is 09:00.
      */
     private fun sharePartOfDay(captures: List<SlotCapture>, params: MutableMap<String, SlotValue>) {
-        val times = captures.filter { it.value is SlotValue.Time }
+        val times = captures.filter { it.value is SlotValue.Time || it.value is SlotValue.Date }
         for ((a, b) in times.zipWithNext()) {
-            val first = a.value as SlotValue.Time
-            val second = b.value as SlotValue.Time
+            if (a.value !is SlotValue.Time || b.value !is SlotValue.Time) continue
+            val first = a.value
+            val second = b.value
             val clock = HebrewTimes.parseClock(first.raw) ?: continue
             val last = HebrewTimes.parseClock(second.raw) ?: continue
             if (last.ambiguous) {

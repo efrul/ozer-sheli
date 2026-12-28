@@ -21,6 +21,7 @@ data class Headline(val value: String, val label: String? = null) {
         /** "15% מ-240 זה 36": the percentage is of the question, and the sum is the answer. */
         private val PERCENT_OF = Regex("""(\d+(?:[.,]\d+)?% מ-\S+) זה (\S+)""")
         private val COLON = Regex("""(.+?): (.+)""")
+        private val QUOTED = Regex("""([^"]+): "([^"]+)"""")
 
         /** "כיוונתי שעון מעורר ל-07:00", "הפעלתי טיימר ל-10 דקות". */
         private val SET_TO = Regex("""(.+?) ל-(\d.*)""")
@@ -44,6 +45,8 @@ data class Headline(val value: String, val label: String? = null) {
         private fun ofAnswer(text: String): Headline {
             EQUALS.matchEntire(text)?.let { return Headline(it.groupValues[2], it.groupValues[1]) }
             PERCENT_OF.matchEntire(text)?.let { return Headline(it.groupValues[2], it.groupValues[1]) }
+            // What was asked is the answer, and not when: "ביקשתם היום ב-01:25: "מה השעה"".
+            QUOTED.matchEntire(text)?.let { return Headline(it.groupValues[2], it.groupValues[1]) }
             val figure = FIGURE.findAll(text).singleOrNull()
             if (figure != null && text.length <= LABEL_MAX) {
                 val before = text.substring(0, figure.range.first).replace(JOINT, "")

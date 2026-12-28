@@ -560,6 +560,33 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `all the reminders are cancelled, or those of a day, and undo brings them back`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val complete = RemindersComplete(reminders, FakeAlarms()) { zone }
+        assertFalse("there are none", complete.invoke(mapOf("all" to true), BuiltinContext(now)).ok)
+        reminders.create("לקנות חלב", Instant.parse("2026-12-16T18:00:00Z"))
+        reminders.create("לקחת כדור", Instant.parse("2026-12-17T06:00:00Z"), ReminderRepeat.DAILY)
+        reminders.create("להתקשר לרונית", Instant.parse("2026-12-17T12:00:00Z"))
+        val before = reminders.pending.first()
+
+        val tomorrow = complete.invoke(mapOf("all" to true, "day" to "2026-12-17"), BuiltinContext(now))
+        assertEquals("ביטלתי 2 תזכורות של מחר.", tomorrow.data["text"])
+        assertEquals(
+            "the one of every day comes the day after",
+            listOf("לקנות חלב" to "2026-12-16T20:00", "לקחת כדור" to "2026-12-18T08:00"),
+            reminders.pending.first().map { it.text to local(it.triggerAt) },
+        )
+        tomorrow.undo!!.invoke()
+        assertEquals(before, reminders.pending.first())
+
+        val all = complete.invoke(mapOf("all" to "true"), BuiltinContext(now))
+        assertEquals("ביטלתי 3 תזכורות.", all.data["text"])
+        assertEquals(emptyList<Reminder>(), reminders.pending.first())
+        all.undo!!.invoke()
+        assertEquals(before, reminders.pending.first())
+    }
+
+    @Test
     fun `a reminder is found by its day and hour, said with no morning or evening`() = runTest {
         val reminders = RemindersRepository(db.reminders(), clock)
         val create = RemindersCreate(reminders, FakeAlarms()) { zone }

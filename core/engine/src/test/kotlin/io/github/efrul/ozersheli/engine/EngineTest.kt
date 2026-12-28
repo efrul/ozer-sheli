@@ -721,6 +721,12 @@ class EngineTest {
     }
 
     @Test
+    fun `to undo a deletion says that it is back`() {
+        assertEquals("החזרתי את מה שבוטל: כל התזכורות.", Texts.undone("ביטול כל התזכורות"))
+        assertEquals("החזרתי את מה שנמחק: רשימה (קניות).", Texts.undone("מחיקת רשימה (קניות)"))
+    }
+
+    @Test
     fun `an engine that was built anew undoes what the one before it did`() = runTest {
         // The app builds another engine when a place gets a name: "בטל" right after is about naming it.
         val undo = UndoStack()

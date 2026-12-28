@@ -92,6 +92,26 @@ class EventsChangeTest {
     }
 
     @Test
+    fun `an event gets longer or shorter, also while it goes on, and comes sooner`() = runTest {
+        val now = event("ישיבה", "2026-12-22T09:30", "2026-12-22T10:30")
+        val longer = change("do" to "longer", "text" to "הישיבה", "by" to 1800L)
+        assertEquals("11:00", longer.data["until"])
+        assertEquals(millis("2026-12-22T11:00"), events.get(now.id)!!.endAt)
+        longer.undo!!.invoke()
+        assertEquals(millis("2026-12-22T10:30"), events.get(now.id)!!.endAt)
+        assertFalse("would be over", change("do" to "shorter", "text" to "ישיבה", "by" to 2700L).ok)
+
+        val open = event("פגישה עם דני", "2026-12-23T10:00")
+        assertEquals("10:45", change("do" to "shorter", "text" to "פגישה", "by" to 900L).data["until"])
+        assertEquals("12:00", change("do" to "longer", "text" to "פגישה", "length" to 7200L).data["until"])
+        assertFalse("nothing left of it", change("do" to "shorter", "text" to "פגישה", "by" to 7200L).ok)
+        assertEquals("מחר ב-09:30", change("do" to "earlier", "text" to "פגישה", "by" to 1800L).data["when"])
+        assertEquals("2026-12-23T09:30", startOf(open.id))
+        assertEquals(7200 * 1000L, events.get(open.id)!!.let { it.endAt!! - it.startAt })
+        assertFalse(change("do" to "longer", "text" to "פגישה").ok)
+    }
+
+    @Test
     fun `an event moves to another day or hour, and keeps its length and alerts`() = runTest {
         val meeting = event("פגישה עם דני", "2026-12-23T10:00", "2026-12-23T11:30")
         val moved = change("do" to "move", "text" to "פגישה עם דני", "date" to "2026-12-24")
