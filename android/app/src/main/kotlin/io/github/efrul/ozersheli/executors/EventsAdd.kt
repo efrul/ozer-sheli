@@ -15,12 +15,14 @@ import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.skills.ParamValues
 import io.github.efrul.ozersheli.ui.calendar.EventDraft
 import io.github.efrul.ozersheli.ui.calendar.eventOf
+import io.github.efrul.ozersheli.ui.calendar.forWholeDay
 import io.github.efrul.ozersheli.ui.calendar.newEvent
 import io.github.efrul.ozersheli.ui.calendar.ruleFor
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
  * `events.add`: a new event in the assistant's own calendar (ADR-0020), with no calendar app, account or permission.
@@ -30,6 +32,10 @@ import java.time.ZoneId
  * dates are chosen by in the settings. `repeat`: `yearly` (by the event's calendar), `monthly`, `weekly` or `daily`.
  * `month_end`, `hebrew_month_end` and `hebrew_monthly` with a `day` ([MonthDays]) need no `when`, and take `time`.
  * Or `days` (weekday numbers, Sunday = 1) with an optional `time`, for an event of every week ("כל יום שלישי בחמש").
+ * An event with an hour may end: at `until` (`HH:mm`, on the next day when it is not after the start) or after `length`
+ * (seconds, less than a day). With `last`, a date, `when` is the first of several whole days, up to
+ * [MOST_DAYS], or `day` is its number in the month of `last` ("מ-3 עד 7 בפברואר"): the calendar keeps an event of one
+ * day, so each day is one, and the alert is of the first.
  *
  * → `id`, `title`, `date`, `time` (none all day), `allDay`, `hebrew`, `when` ("מחר ב-10:00") and `text`. The alert is
  * the one new events get in the settings. Undo deletes the event. [changed] sets the alerts anew.
@@ -57,10 +63,18 @@ class EventsAdd(
             val hebrew = monthly != MonthDays.MONTH_END
             listOf(newEvent(date, settings, time).copy(title = title, hebrew = hebrew, repeat = monthly))
         } else {
-            listOf(once(args, title, context, settings) ?: return BuiltinResult.fail("missing or bad date"))
+            val last = Args.string(args, "last")?.let(Values::parseDate)
+            val from = Args.string(args, "when") ?: last?.let { firstOf(args, it) }
+            val one = once(args + ("when" to from), title, context, settings)
+                ?: return BuiltinResult.fail("missing or bad date")
+            if (last == null) listOf(one) else severalDays(one, last) ?: return BuiltinResult.fail("bad last day")
         }
         val first = drafts.minBy { it.date }
-        val whenText = whenText(first, days, Args.string(args, "when")?.let(ParamValues::calendarOf), today)
+        val whenText = if (drafts.size > 1 && days.isEmpty()) {
+            fromTo(first.date, drafts.last().date, today)
+        } else {
+            whenText(first, days, Args.string(args, "when")?.let(ParamValues::calendarOf), today)
+        }
         val saved = if (context.dryRun) emptyList() else drafts.map { events.save(eventOf(it, null, zone())) }
         if (saved.isNotEmpty()) changed()
         return BuiltinResult(
@@ -69,6 +83,7 @@ class EventsAdd(
                 "title" to title,
                 "date" to first.date.toString(),
                 "time" to if (first.allDay) null else Values.hm(first.start),
+                "until" to first.end?.takeIf { !first.allDay }?.let(Values::hm),
                 "allDay" to first.allDay,
                 "hebrew" to first.hebrew,
                 "when" to whenText,
@@ -108,8 +123,44 @@ class EventsAdd(
         }
         val draft = newEvent(at.toLocalDate(), settings, at.toLocalTime().takeIf { day == null })
             .copy(title = title, hebrew = hebrew, repeat = repeat.name)
+            .let { it.copy(end = endOf(args, it)) }
         // A date that not every year has gets the usual rule; the event's screen asks which one.
         return draft.copy(rule = ruleFor(draft))
+    }
+
+    /** The hour that the event of [draft] ends at, when one was said and it has an hour to start at. */
+    private fun endOf(args: Map<String, Any?>, draft: EventDraft): LocalTime? {
+        if (draft.allDay) return null
+        val until = Args.string(args, "until")?.let(Values::parseTime)
+        val length = Args.long(args, "length")?.takeIf { it in 1 until SECONDS_IN_DAY }
+        return (until ?: length?.let { draft.start.plusSeconds(it) })?.takeIf { it != draft.start }
+    }
+
+    /** "מ-3 עד 7 בפברואר": `day` is of the month of [last], in the calendar that the last day was said by. */
+    private fun firstOf(args: Map<String, Any?>, last: LocalDate): String? {
+        val hebrew = Args.string(args, "last")?.let(ParamValues::calendarOf) == SaidCalendar.HEBREW
+        val end = if (hebrew) HebrewYearly.of(last).first else last.dayOfMonth
+        val day = Args.int(args, "day")?.takeIf { it in 1 until end } ?: return null
+        return last.minusDays((end - day).toLong()).toString()
+    }
+
+    /**
+     * [first], and the same for each day after it, to [last]; null when that is not two days to [MOST_DAYS]. "מיום חמישי עד
+     * יום ראשון" is the Sunday after that Thursday.
+     */
+    private fun severalDays(first: EventDraft, last: LocalDate): List<EventDraft>? {
+        val end = if (last <= first.date && last.plusDays(DAYS_IN_WEEK.toLong()) > first.date) {
+            last.plusDays(DAYS_IN_WEEK.toLong())
+        } else {
+            last
+        }
+        val more = ChronoUnit.DAYS.between(first.date, end)
+        if (more !in 1 until MOST_DAYS) return null
+        val whole = if (first.allDay) first else forWholeDay(first, allDay = true, usual = null)
+        val day = whole.copy(repeat = EventRepeat.NONE.name, rule = null)
+        return (0..more).map { n ->
+            if (n == 0L) day else day.copy(date = first.date.plusDays(n), alerts = emptyList())
+        }
     }
 
     /** One event of every week for each of [days], from its next day on; all seven are one event of every day. */
@@ -132,10 +183,23 @@ class EventsAdd(
     /** The numbers of a `weekdays` param: Sunday = 1. */
     private companion object {
         const val DAYS_IN_WEEK = 7
+        const val SECONDS_IN_DAY = 24 * 3600L
+        const val MOST_DAYS = 31L
+
+        /** "מיום ראשון, 3 בינואר עד יום חמישי, 7 בינואר". */
+        fun fromTo(first: LocalDate, last: LocalDate, today: LocalDate): String {
+            val from = HebrewText.relativeDay(first, today).removePrefix("ב")
+            return "מ${if (from.first().isDigit()) "-" else ""}$from עד ${weekday(last)}, ${HebrewText.date(last)}"
+        }
 
         /** "מחר ב-10:00", "בי״ז בתמוז, יום חמישי", "כל שנה בי״ז בתמוז", "כל יום שלישי ב-17:00". */
         fun whenText(draft: EventDraft, days: Set<Int>, said: SaidCalendar?, today: LocalDate): String {
-            val time = if (draft.allDay) "" else " ב-${Values.hm(draft.start)}"
+            val end = draft.end
+            val time = when {
+                draft.allDay -> ""
+                end == null -> " ב-${Values.hm(draft.start)}"
+                else -> ", מ-${Values.hm(draft.start)} עד ${Values.hm(end)}"
+            }
             if (days.isNotEmpty()) return HebrewText.everyDays(days) + time
             val hebrew = "ב" + HebrewDates(true).format(draft.date, withYear = false)
             val day = when {
