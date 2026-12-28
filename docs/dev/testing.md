@@ -40,8 +40,11 @@
       }
   }
   EOF
-  ./gradlew -I /tmp/clock.init.gradle.kts --continue :core:engine:test :core:builtins:test :android:app:testDebugUnitTest
+  ./gradlew -I /tmp/clock.init.gradle.kts --continue :core:engine:test :core:builtins:test :tools:cli:test
+  ./gradlew -I /tmp/clock.init.gradle.kts :android:app:testDebugUnitTest --tests '*MinyanimAppTest*'
   ```
+
+  בדיקות האפליקציה רצות כך לאט בערך פי חמישה, ולכן מריצים מהן רק את המחלקות החדשות.
 
 ## 3. צילומי מסך (Roborazzi)
 
