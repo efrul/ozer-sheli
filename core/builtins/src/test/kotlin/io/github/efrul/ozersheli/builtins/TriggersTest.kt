@@ -52,6 +52,17 @@ class TriggersTest {
     }
 
     @Test
+    fun `an hour of going to bed is of the evening`() = runTest {
+        suspend fun text(time: String) = TriggerTimeAt()
+            .invoke(mapOf("time" to time, "night" to true), BuiltinContext(LocalDateTime.parse("2026-12-16T12:00")))
+            .data["text"]
+        assertEquals("ב-22:00", text("10:00"))
+        assertEquals("ב-23:30", text("23:30"))
+        assertEquals("ב-00:00", text("12:00"))
+        assertEquals("ב-01:00", text("01:00"))
+    }
+
+    @Test
     fun `a time of day fires today when it has not passed, else tomorrow`() = runTest {
         val wednesday = "2026-12-16T08:00"
         val tomorrow = timeAt(wednesday, "time" to "07:00").data

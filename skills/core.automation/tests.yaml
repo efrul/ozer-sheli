@@ -274,3 +274,5 @@ tests:
     plan: { kind: automation, trigger: trigger.shabbat.after, steps: [torch.set] }
   - text: "אם זה אחרי עשר בלילה תשתיק את הטלפון"
     plan: { kind: immediate, conditions: [condition.time.between], steps: [ringer.set] }
+  - text: "כשאני הולך לישון באחת עשרה בלילה תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.sleep, steps: [ringer.set] }

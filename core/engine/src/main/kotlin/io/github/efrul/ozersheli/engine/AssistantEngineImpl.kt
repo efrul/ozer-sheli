@@ -815,8 +815,8 @@ class DefaultAssistantEngine(
         val trigger = asked.compound.trigger ?: return null
         val tool = registry.tool(trigger.toolId)?.tool ?: return null
         val spec = tool.params.getValue(asked.param)
-        val picked = parseAnswer(text, spec, listEntries(tool, spec), now) as? SlotValue.Enum
-        if (picked == null) {
+        val picked = parseAnswer(text, spec, listEntries(tool, spec), now)
+        if (picked == null || (isChoice(spec) && picked !is SlotValue.Enum)) {
             val fresh = recognize(text, recognition(now)).firstOrNull()
             if (fresh != null && fresh.score >= config.executeThreshold) {
                 compoundQuestion = null
@@ -934,7 +934,12 @@ class DefaultAssistantEngine(
 
                 // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
                 // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
-                else -> compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
+                // One whose trigger only lacks an hour does, when the single reading is no clear one of all the words.
+                else -> compound?.let {
+                    val partly = top.unparsed.isNotEmpty() || top.score < config.executeThreshold
+                    it.score > top.score &&
+                        (complete(it) || top.missing.isNotEmpty() || (partly && asksOfTrigger(it)))
+                } == true
             }
             if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
                 val one = if (compound.marked) {
@@ -1124,6 +1129,8 @@ class DefaultAssistantEngine(
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
         reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)?.let(::puttingBack)
             ?.let { telling(it, context.now) }
+            // "כשאני הולך לישון" is every night.
+            ?.let { if (it.trigger?.toolId == SLEEP) it.copy(repeat = Repeat.ALWAYS) else it }
             // All of Shabbat is a time for what goes back after it. A reminder "כל שבת" wants an hour.
             ?.takeUnless { c -> c.trigger?.toolId == ALL_SHABBAT && c.steps.none { invoker.restorable(it.toolId) } }
 
@@ -1362,6 +1369,17 @@ class DefaultAssistantEngine(
     /** A question with a closed list of answers, the only kind whose answer is kept ("תמיד בפרדס"). */
     private fun isChoice(spec: ParamSpec) =
         spec.required && spec.default == null && spec.type == ParamType.ENUM && spec.ask != null
+
+    /** An hour or a length of time that a trigger lacks, and has a question for: "כשאני הולך לישון", "לפני שבת". */
+    private fun isAsked(spec: ParamSpec) = spec.ask != null && !spec.type.slotType.takesAnyWords
+
+    /** Whether all that [compound] lacks is a value of its trigger, which is asked before it is saved. */
+    private fun asksOfTrigger(compound: CompoundInterpretation): Boolean {
+        val trigger = compound.trigger ?: return false
+        val params = registry.tool(trigger.toolId)?.tool?.params ?: return false
+        return trigger.missing.isNotEmpty() && trigger.missing.all { name -> params[name]?.let(::isAsked) == true } &&
+            complete(compound.copy(trigger = trigger.copy(missing = emptyList())))
+    }
 
     /** The list [spec] asks from, in the pack of [tool]: tools that ask from the same list share the kept answer. */
     private fun choiceKey(tool: Tool, spec: ParamSpec) = "${registry.tool(tool.id)?.pack?.id ?: tool.id}/${spec.list}"
@@ -2150,6 +2168,7 @@ class DefaultAssistantEngine(
      */
     private fun whileSo(compound: CompoundInterpretation): CompoundInterpretation? {
         if (compound.kind != CompoundKind.AUTOMATION || compound.trigger != null) return null
+        byTheLight(compound)?.let { return it }
         val so = compound.conditions.firstOrNull { !it.negated && it.toolId in STARTS }
             ?: compound.conditions.firstOrNull { it.negated && it.toolId in STOPS }
             ?: return null
@@ -2162,6 +2181,24 @@ class DefaultAssistantEngine(
             conditions = compound.conditions - so,
             // Leaving a place and disconnecting have no end (docs/platform/automation.md §3.1), so nothing goes back.
             putBack = compound.steps.any { invoker.restorable(it.toolId) } && (!so.negated || so.toolId == ONLINE),
+        )
+    }
+
+    /** "תדליק את הפנס כשחשוך" is at nightfall, "כשאור בחוץ" at sunrise, and "כשזה אחרי השקיעה" at sunset. */
+    private fun byTheLight(compound: CompoundInterpretation): CompoundInterpretation? {
+        val so = compound.conditions.firstOrNull { !it.negated && it.toolId == "condition.zmanim" } ?: return null
+        if (registry.tool(ZMANIM) == null) return null
+        val light = so.params["light"] as? SlotValue.Enum
+        val zman = when {
+            light != null -> SlotValue.Enum(if (light.id == "dark") "tzeit" else "sunrise", light.raw)
+            "before" in so.params -> return null
+            else -> so.params["after"] ?: return null
+        }
+        return compound.copy(
+            trigger = so.copy(toolId = ZMANIM, params = mapOf("event" to zman)),
+            conditions = compound.conditions - so,
+            // It gets dark every day, and "כשחשוך" is no one evening.
+            repeat = Repeat.ALWAYS,
         )
     }
 
@@ -2180,7 +2217,7 @@ class DefaultAssistantEngine(
         val trigger = compound.trigger ?: return null
         val tool = registry.tool(trigger.toolId)?.tool ?: return null
         val (param, spec) = tool.params.entries.firstOrNull { (name, spec) ->
-            isChoice(spec) && trigger.params[name] == null
+            (isChoice(spec) || (name in trigger.missing && isAsked(spec))) && trigger.params[name] == null
         }?.toPair() ?: return null
         said(utterance, listEntries(tool, spec))?.let {
             return handleCompound(compound.withTrigger(param, it), utterance, now)
@@ -2796,6 +2833,7 @@ class DefaultAssistantEngine(
             "condition.car" to ("trigger.car" to mapOf("state" to "connected")),
             "condition.bluetooth" to ("trigger.bluetooth" to mapOf("state" to "connected")),
             "condition.wifi" to ("trigger.wifi" to mapOf("state" to "connected")),
+            "condition.is_shabbat" to (ALL_SHABBAT to emptyMap()),
             ONLINE to ("trigger.internet" to mapOf("state" to "connected")),
             "condition.app" to ("trigger.app.open" to emptyMap<String, String>()),
         )
@@ -2823,6 +2861,8 @@ class DefaultAssistantEngine(
         const val NOTIFY = "notify.show"
         const val NOTIFY_TEXT = "text"
         const val MESSAGE = "trigger.message"
+        const val ZMANIM = "trigger.zmanim"
+        const val SLEEP = "trigger.sleep"
         const val ALL_SHABBAT = "trigger.shabbat.during"
         const val ALOUD = "notifications.aloud"
 

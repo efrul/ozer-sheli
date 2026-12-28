@@ -443,13 +443,15 @@ object BuiltinCatalog {
                     "days" to p(ParamType.WEEKDAYS),
                     "date" to p(ParamType.DATE),
                     "until" to p(ParamType.TIME),
+                    "night" to p(ParamType.BOOLEAN),
                 ),
                 TRIGGER_RETURNS,
                 ToolKind.TRIGGER,
                 pure = true,
                 since = AUTOMATIONS,
                 description = "Every day at time, on the weekdays of days (Sunday = 1), or once on date. " +
-                    "Answers when it fires next. until: the hour it lasts to; what the steps changed goes back then.",
+                    "Answers when it fires next. until: the hour it lasts to; what the steps changed goes back then. " +
+                    "night: seven to twelve are of the evening.",
             ),
             spec(
                 "trigger.zmanim",
