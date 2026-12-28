@@ -22,7 +22,7 @@ dry-run stubs.
 | `text.match` | `query`, `items[]`, `limit`: fuzzy Hebrew matching | `matches[]` | 0.1 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
 | `date.add` | `date`, `duration`, `past` (optional: a date after today is the last one before it) | `date` | 0.1 |
-| `time.now` | – | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר") | 0.1 |
+| `time.now` | `city` (optional, 0.5: another place, by name or id) | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר"; with `city`: "בלונדון השעה 17:00, שעתיים פחות מכאן."), `city` | 0.1 |
 | `convert.unit` | `value`, `from`, `to`: length, weight, volume (cups and spoons too), temperature, time. Since 0.5 the measures of the Sages too (`amah`, `tefach`, `kezayit`, `reviit`…), and then `to` is optional | `value`, `text`; of a measure of the Sages by each opinion with its name, and `opinions`, `said` | 0.1 |
 | `list.filter` | `items[]`, `where` | `items[]` | 0.2 |
 
@@ -34,7 +34,7 @@ dry-run stubs.
 | `hebcal.convert` | `date` | `hebrew`, `dafYomi` ("ערכין ל׳") and the other fields of `hebcal.today` for that date | 0.1 |
 | `hebcal.learning` | `study` (optional: `rambam`, one chapter a day and three, `rambam1`, `rambam3`, `mishna` or `tehillim`; all of them without it, with the daf yomi), `date` (optional; today without it) | `text` (a line for each), `dafYomi`, `rambam`, `rambam3`, `mishna`, `tehillim`, `date` | 0.5 |
 | `hebcal.omer` | – | `day` (1–49), `text` ("היום 18 לעומר, שהם שני שבועות וארבעה ימים"), `hebrew`, `evening`; from sunset, the coming night's count; fails outside the Omer | 0.3 |
-| `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`; since 0.3 also `alot`, `misheyakir`, `sof_shma`, `sof_tefila`, `mincha_gedola`, `mincha_ketana`, `plag`, `tzeit_rt`, `chatzot_layla`, `fast_start`, `fast_end`), `date` (optional), `city` (optional: Israeli city or community abroad, Hebrew name or id); since 0.5 also `event` (as in `hebcal.next`, in place of `date`), `before` / `after` (a duration), `range` (`week`: `text` has seven days), `past` (the last one there was, and how long ago) | `time`, `text` (the answer; both the Magen Avraham's and the Gra's time for `sof_shma` and `sof_tefila`), `label`, `name`, `date`, `city`, `mga`, `gra` | 0.1 (new zmanim: 0.3, so a pack that offers them needs `engine: ">=0.3.0"`) |
+| `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`; since 0.3 also `alot`, `misheyakir`, `sof_shma`, `sof_tefila`, `mincha_gedola`, `mincha_ketana`, `plag`, `tzeit_rt`, `chatzot_layla`, `fast_start`, `fast_end`), `date` (optional), `city` (optional: Israeli city or community abroad, Hebrew name or id); since 0.5 also `event` (as in `hebcal.next`, in place of `date`), `before` / `after` (a duration), `range` (`week`: `text` has seven days), `past` (the last one there was, and how long ago) | `time`, `text` (the answer; both the Magen Avraham's and the Gra's time for `sof_shma` and `sof_tefila`), `label`, `name`, `date`, `city`, `place` (0.5: ", בחיפה" when `city` was given, else missing), `mga`, `gra` | 0.1 (new zmanim: 0.3, so a pack that offers them needs `engine: ">=0.3.0"`) |
 | `hebcal.next` | `event`: `shabbat`, `rosh_chodesh`, `holiday` (the next one of any kind, the default) or a holiday id or name (`pesach`, "ל״ג בעומר"); since 0.5 also a portion of the Torah or a named Shabbat, by its id in the `parsha` list of `core.hebcal` (`noach`, `shabbat_hagadol`). `back` (since 0.5): the last one before today | `date`, `daysLeft`, `text` ("עוד 12 ימים"), `name`, `hebrew` | 0.1 |
 
 Times use the saved location or the city chosen in settings (Jerusalem when none), and the Land of Israel calendar.
@@ -124,6 +124,11 @@ negation holds, no step runs, and the user is told.
 | `lists.add` | `list` (default "קניות"), `to` (the name of a list that there is, before `list`; 0.5), `items` ("חלב, לחם וביצים" is split into items; a quantity such as "2 חלב" or "קילו עגבניות" is kept apart from its item and shown at the side of the row) | `list`, `items[]` | yes | 0.1 |
 | `lists.create` | `name`, with items after a colon ("ציוד לטיול: פנס, מפה"; 0.5) | `list`, `listId`, `created`, `items`, `text`, `ask` | yes | 0.1 |
 | `lists.remove` | `list`, `item` | `removed`, `listId` | yes | 0.1 |
+| `lists.all` | – | `count`, `text`, `items[]` (`name`, `detail`, `show`: the request that reads it out) | – | 0.5 |
+| `lists.has` | `item`, `list`, `to` | `found`, `list`, `text` | – | 0.5 |
+| `lists.clear_done` | `list` | `list`, `count`, `text` (0.5) | yes | 0.1 |
+| `lists.change` | `do`: `empty`, `delete` or `rename` (with `name`); `list`, by its very name | `list`, `count`, `text` | yes | 0.5 |
+| `lists.move` | `item`, `to` (made when there is none), `list` (any that has it without one) | `list`, `moved[]`, `text` | yes | 0.5 |
 | `lists.show` | `list` | `items[]`, `summary` | – | 0.1 |
 | `assistant.help` | `examples` (0.5: a list of `{ text, icon }`, the sentences the answer shows; without it, one sentence of each category) | `examples[]`, `summary` | – | 0.1 |
 | `assistant.undo` | – | – | – | 0.1 |
@@ -149,6 +154,9 @@ negation holds, no step runs, and the user is told.
 | `clipboard.copy` | `text` | `text` | – | 0.5 |
 | `battery.status` | – | `percent`, `charging` | – | 0.1 |
 | `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
+| `bluetooth.battery` | `device`, `kind` | battery of the connected device, or of each: `name`, `percent`, `text` | `BLUETOOTH_CONNECT` | 0.5 |
+| `wifi.network` | – | `connected`, `name`, `text`; no name while location is off | `ACCESS_FINE_LOCATION` | 0.5 |
+| `phone.about` | `what`* (`version`, `model`, `uptime`) | `text` | – | 0.5 |
 | `clipboard.read` | – (what is marked as sensitive, such as a password, is not said) | `found`, `copied`, `text` | – | 0.5 |
 | `clipboard.write` | `text`* | `copied` | – | 0.5 |
 | `media.latest` | `kind`* (`photo`, `screenshot`, `video`, `recording`), `share` (opens the share menu instead) | opens the newest one; `name`, `when` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or `READ_MEDIA_AUDIO`, by the kind: the pack declares what it needs | 0.5 |
@@ -172,6 +180,8 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `phone.end` | – (ends the call that goes on, or turns down the one that rings) | `done`, `text` | `android.permission.ANSWER_PHONE_CALLS`; not needed with root actions on | 0.5 |
 | `sms.send` | `number`, `text`, `name` (for the answer). Opens the message in the SMS app when it cannot send. `confirm: always` | `sent`, `opened`, `text` | `android.permission.SEND_SMS` | 0.3 |
 | `calllog.last` | `type`: `any` (default), `missed`, `incoming`, `outgoing` | `found`, `name`, `number`, `callTo` ("לאמא"), `time`, `day`, `count`, `items`, `ask` ("לחייג לאחת מהן?", empty when there is nobody to call), `text` | `android.permission.READ_CALL_LOG` | 0.3 |
+| `contacts.address` | `query` | `count`, `name`, `address` (when there is one), `items[]` (`name`, `detail`, `request`), `text`; fails without an address | – | 0.5 |
+| `contacts.who` | `number` | `found`, `name`, `number`, `text` | – | 0.5 |
 | `contacts.numbers` | `query`; `all: true` for everyone with that name in theirs, and not only the contact that is meant. No match is a failure | `count`, `name`, `text`, `items` (`name`, `detail`, `request`: a row for each number, when there are several) | `android.permission.READ_CONTACTS` | 0.5 |
 | `calllog.find` | `contact` (optional, a name); `type`: `any` (default), `from`, `to`, `missed`, `unreturned` (numbers whose latest call of the last week was missed); `day`: `any` (default), `today`, `yesterday` | `found`, `count`, `name`, `number`, `callTo`, `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`, and for a row `detail`, `icon`, `request`), `ask`, `text` | `android.permission.READ_CALL_LOG` | 0.4 |
 | `calendar.events` | `date` (optional; today without it), and since 0.5 `range` (optional: `week`, seven days from the date, `two_days`, the date and the day after it, `next`, the next event, or `birthdays`, the next five birthdays that the calendar has), and `text` (optional: looks for an event or a reminder by its name, the next one in a year or else the last one). The assistant's own calendar, and the phone's when it may be read; since 0.5 the reminders of those days too | `count` (events), `reminders`, `items` (`kind`: event, phone or reminder, `title`, `time`, `end`, `allDay`, `location`), `days`, `day`, `text` | optional: `android.permission.READ_CALENDAR`, for the phone's calendar (since 0.5; needed before) | 0.3 |
@@ -191,6 +201,7 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 | `stopwatch.start`, `stopwatch.stop`, `stopwatch.status` | – | `seconds`, `clock` ("05:12"), `text`; `started`, `stopped`, `running` | none (the ongoing notification needs `POST_NOTIFICATIONS`) | 0.3 |
 | `timers.start` | `duration` (seconds), `label` | `id`, `seconds`, `until` ("14:10"), `text`; undo cancels it | none (ringing needs `POST_NOTIFICATIONS`) | 0.5 |
 | `timers.stop` | `label`, `duration` (the length it was started with), `which`: `all`; none of them: the one that rings, else the only one | `stopped`, `text`; when several run and none was named, `stopped` is 0 and `items[]` (`name`, `detail`, `left`, `stop`: the request that cancels it); undo puts back what had not ended | none | 0.5 |
+| `timers.change` | `do`: `add` (with `by`, a duration), `pause` or `resume`; `label` | `changed` (0 or 1), `text`; when several fit and none was named nothing changes and `text` asks; undo puts it back as it was | none | 0.5 |
 | `timers.left` | `label`, `duration` | `count`, `text` ("הטיימר יצלצל בעוד 4 דקות, ב-14:10."), `items[]` when there are several | none | 0.5 |
 | `places.saved` | `place`: `home`, `work`, or the id or the name of a place the user added | what is saved for it in the settings ("מקומות"): `place` (its id), `address` (as written, or "lat,lon" without one), `label` ("הבית"), `to` ("הביתה", "לסבתא"), `geo`, `point` ("lat,lon(name)", or the address), `latitude` and `longitude` when its position was saved; fails with `places.saved: none` when nothing was, and `places.saved: unknown place '…'` | none | 0.3 |
 | `places.remember` | `place`: as in `places.saved`; another name is a new place | saves the phone's position now as the place's, for `trigger.place`: `place`, `label`, `added` (true for a new one), `latitude`, `longitude`, `accuracy` (meters), `text` ("שמרתי את המיקום הנוכחי בתור הבית."); fails with `no fresh position` (older than 2 minutes) or `position not precise: <meters>` (over 500); undo puts back the position before | `android.permission.ACCESS_FINE_LOCATION` | 0.4 |

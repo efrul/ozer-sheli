@@ -80,7 +80,7 @@ internal fun ColumnScope.HappeningForm(
             Happening.CALENDAR -> CalendarForm(given?.call, args, onCall)
             Happening.TAG -> TagForm(args, onCall)
             Happening.SUN -> SunForm(args, onCall)
-            Happening.MINYAN -> MinyanForm(args, picks, onCall)
+            Happening.MINYAN -> MinyanForm(given, picks, onCall)
             Happening.EVENT_NOW -> EventNowForm(args, onCall)
             Happening.ALERT_NOW -> AlertNowForm(args, picks, onCall)
             Happening.APP_NOW -> AppNowForm(args, picks, onCall)
@@ -220,20 +220,25 @@ private fun Ahead(before: Int, onBefore: (Int) -> Unit) {
             before = before / MINUTE,
             onBefore = {
                 asking = false
-                onBefore(maxOf(it, 0) * MINUTE)
+                onBefore(it * MINUTE)
             },
             onDismiss = { asking = false },
+            // The triggers have no "after", and it would be read as the time itself.
+            onlyBefore = true,
         )
     }
 }
 
-/** Before a prayer in the user's synagogues, or as it starts: each one of them, or one prayer or place. */
+/** Before a prayer in the user's synagogues, or as it starts: each one of them, or one prayer, place or some days. */
 @Composable
-private fun MinyanForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
+private fun MinyanForm(given: PlanCall?, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
+    val args = given?.args.orEmpty()
     val saved by produceState(emptyList<String>(), picks) { value = picks.shuls() }
     var prayer by remember { mutableStateOf(args.text("prayer")) }
     var shul by remember { mutableStateOf(args.text("shul")) }
-    var before by remember { mutableIntStateOf(if (args.isEmpty()) MINYAN_BEFORE else args.seconds("before")) }
+    // One that was said as "לפני כל מניין" has no values at all, and is not a new one.
+    var before by remember { mutableIntStateOf(if (given == null) MINYAN_BEFORE else args.seconds("before")) }
+    var days by remember { mutableStateOf(args.days("days").ifEmpty { WEEK }) }
     Choices(listOf<Prayer?>(null) + Prayer.entries, prayer?.let(Prayer::of), {
         it?.label ?: stringResource(R.string.pick_minyan_any)
     }) { prayer = it?.id }
@@ -246,12 +251,17 @@ private fun MinyanForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: 
         }) { shul = it }
     }
     Ahead(before) { before = it }
-    val values = buildMap {
+    FieldLabel(stringResource(R.string.pick_days_title))
+    // A prayer on no day at all would never come: the last one stays.
+    WeekdayCircles(days, onDays = { if (it.isNotEmpty()) days = it })
+    val values = buildMap<String, JsonElement> {
         prayer?.let { put("prayer", JsonPrimitive(it)) }
         shul?.let { put("shul", literal(it)) }
         if (before > 0) put("before", JsonPrimitive(before))
+        // Without days it is every day.
+        if (days != WEEK) put("days", days.json())
     }
-    Made(true, Happening.MINYAN.tools.first(), args - "prayer" - "shul" - "before" + values, onCall)
+    Made(true, Happening.MINYAN.tools.first(), args - setOf("prayer", "shul", "before", "days") + values, onCall)
 }
 
 @Composable

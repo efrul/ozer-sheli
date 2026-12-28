@@ -10,7 +10,7 @@
     <string name="widget_mic">דיבור</string>
     <string name="widget_type">הקלדה</string>
     <string name="widget_plus">יצירה מהירה</string>
-    <string name="widget_assistant">עוזר שלי</string>
+    <string name="widget_assistant">גולם</string>
 
     <string name="widget_list_label">רשימה</string>
     <string name="widget_list_description">סימון פריטים ישירות מהמסך הראשי.</string>

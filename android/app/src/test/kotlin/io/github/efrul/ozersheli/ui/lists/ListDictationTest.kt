@@ -42,12 +42,7 @@ class ListDictationTest {
         runBlocking { graph.lists.addItems(list.id, listOf("אוהל")) }
         val vm = ListViewModel(graph, list.id)
         vm.state.launchIn(MainScope())
-        val end = System.nanoTime() + 20_000_000_000
-        while (vm.state.value.current == null) {
-            assertTrue("the list is read", System.nanoTime() < end)
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
-            Thread.sleep(20)
-        }
+        read(vm)
         vm.dictated(Dictated.Words("שק שינה\nפנס, מים", first = true))
         await(list.id, "אוהל", "שק שינה", "פנס", "מים")
         vm.dictated(Dictated.DropLine)
@@ -59,5 +54,28 @@ class ListDictationTest {
         vm.dictated(Dictated.DropLine)
         vm.dictated(Dictated.Words("כרית"))
         await(list.id, "אוהל", "כרית")
+    }
+
+    @Test
+    fun `what is said quickly is done in its order`() {
+        val list = runBlocking { graph.lists.findOrCreate("לטיול").first }
+        val vm = ListViewModel(graph, list.id)
+        vm.state.launchIn(MainScope())
+        read(vm)
+        repeat(30) {
+            vm.dictated(Dictated.Words("פנס"))
+            vm.dictated(Dictated.DropLine)
+        }
+        vm.dictated(Dictated.Words("כרית"))
+        await(list.id, "כרית")
+    }
+
+    private fun read(vm: ListViewModel) {
+        val end = System.nanoTime() + 20_000_000_000
+        while (vm.state.value.current == null) {
+            assertTrue("the list is read", System.nanoTime() < end)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+            Thread.sleep(20)
+        }
     }
 }

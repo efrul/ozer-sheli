@@ -113,7 +113,19 @@ internal object CallLines {
     fun who(call: CallEntry): String = call.name ?: call.number?.let(::number) ?: WITHHELD
 
     /** An Israeli number in the groups people read it in; others as dialed. */
-    fun number(raw: String): String {
+    fun number(raw: String): String = grouped(raw) ?: raw.trim()
+
+    /**
+     * [number] as a request that dials it says it. Any but an Israeli one goes without spaces: in "+1 212-555-1234" the
+     * "+" is no part of the number, and another number is dialed. What comes after a pause of the dialer is left out.
+     */
+    fun dialed(raw: String): String {
+        val main = raw.substringBefore(',').substringBefore(';')
+        val keys = main.filter { it.isDigit() || it in "+*#" }
+        return grouped(main) ?: if (keys.startsWith("00")) "+" + keys.drop(2) else keys
+    }
+
+    private fun grouped(raw: String): String? {
         val digits = raw.filter(Char::isDigit)
         val local = when {
             raw.trim().startsWith("+972") -> "0" + digits.removePrefix("972")
@@ -122,7 +134,7 @@ internal object CallLines {
         return when {
             local.length == 10 && local.startsWith("05") -> "${local.take(3)}-${local.substring(3, 6)}-${local.drop(6)}"
             local.length == 9 && local.startsWith("0") -> "${local.take(2)}-${local.substring(2, 5)}-${local.drop(5)}"
-            else -> raw.trim()
+            else -> null
         }
     }
 

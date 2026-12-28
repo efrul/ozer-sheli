@@ -65,6 +65,24 @@ class HearingBuiltinsTest {
     }
 
     @Test
+    fun `a number or a day is never a word that is always heard wrong`() = runTest {
+        val said = listOf(
+            "שש" to "שלוש",
+            "בשש" to "בשלוש",
+            "יום שישי" to "יום שלישי",
+            "בשלישי" to "בשישי",
+            "חמש" to "חמישים",
+            "18" to "8",
+        )
+        for ((heard, meant) in said) assertFalse(heard, fix(heard, meant).ok)
+        assertEquals(emptyList<HeardFix>(), kept)
+
+        kept += HeardFix("שש", "שלוש")
+        assertTrue("what was kept before can be taken away", fix("שלוש", "שש").ok)
+        assertEquals(emptyList<HeardFix>(), kept)
+    }
+
+    @Test
     fun `a fix is forgotten by either of its words`() = runTest {
         fix("נועה", "נועם")
         fix("דנה", "דינה")

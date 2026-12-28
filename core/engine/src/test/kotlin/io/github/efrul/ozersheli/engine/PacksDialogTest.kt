@@ -48,4 +48,16 @@ class PacksDialogTest {
         packs.say("בטל")
         asks("תשלח הודעה לרונית לב", "מה לכתוב?")
     }
+
+    @Test
+    fun `how long from now answers when, and an hour said with what to do is the hour`() = runTest {
+        val packs = PacksFixture("core.reminders", "core.time.alarms", "core.automation", "core.calls")
+        packs.say("תזכירו לי להתקשר לדני")
+        packs.say("בעוד שעה")
+        assertEquals("reminders.create", packs.tool)
+        assertEquals("תזכורת חדשה: להתקשר לדני, היום ב-15:00", packs.read)
+        packs.say("תזכירו לי מחר")
+        packs.say("להתקשר לדני בעשר")
+        assertEquals("תזכורת חדשה: להתקשר לדני, מחר ב-10:00", packs.read)
+    }
 }

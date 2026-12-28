@@ -129,8 +129,22 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     /** The notes [ids] as they are now, for [putBack] after a change to them. */
     suspend fun get(ids: Collection<Long>): List<Note> = dao.get(ids.toList())
 
-    /** Takes back what was done to several notes: each is again as it was. */
-    suspend fun putBack(notes: List<Note>) = notes.forEach { restore(it) }
+    /**
+     * Takes back what was done to several notes: each is again as it was, but for what was written in it since, and for
+     * a reminder that was set on it since.
+     */
+    suspend fun putBack(notes: List<Note>) = notes.forEach { note ->
+        val written = dao.get(note.id)?.takeIf { it.updatedAt > note.updatedAt } ?: note
+        restore(
+            note.copy(
+                title = written.title,
+                body = written.body,
+                checklist = written.checklist,
+                updatedAt = written.updatedAt,
+                reminderId = note.reminderId ?: written.reminderId,
+            ),
+        )
+    }
 
     suspend fun setPinned(ids: Collection<Long>, pinned: Boolean) = dao.setPinned(ids.toList(), pinned)
 
@@ -552,6 +566,12 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
 
     suspend fun deleteList(id: Long) = dao.deleteList(id)
 
+    /** A list that [deleteList] took comes back as it was, with its [items]. */
+    suspend fun restoreList(list: TaskList, items: List<ListItem>) = db.withTransaction {
+        dao.insertList(list)
+        restoreItems(items)
+    }
+
     /**
      * Finds a list by a spoken name: "רשימת הקניות", "הקניות" and "קניות" all find "קניות".
      * Returns null when nothing matches.
@@ -572,6 +592,9 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         val key = HebrewText.listKey(name)
         return dao.allLists().firstOrNull { key.isNotEmpty() && HebrewText.listKey(it.name) == key }
     }
+
+    /** The list of the name [name] as it was typed, a new one when there is none of that very name ([findExactly]). */
+    suspend fun named(name: String): TaskList = findExactly(name) ?: createList(name)
 
     suspend fun findOrCreate(name: String): Pair<TaskList, Boolean> {
         findList(name)?.let { return it to false }
@@ -605,7 +628,14 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
     }
 
     /** Puts items as they were before a change of theirs: checked or not, their text, their list and their place. */
-    suspend fun putBack(items: List<ListItem>) = db.withTransaction { items.forEach { dao.updateItem(it) } }
+    suspend fun putBack(items: List<ListItem>) =
+        db.withTransaction { withLiveList(items).forEach { dao.updateItem(it) } }
+
+    /** Those of [items] whose list is there: an item of one that was deleted since has nowhere to go back to. */
+    private suspend fun withLiveList(items: List<ListItem>): List<ListItem> {
+        val lists = dao.allLists().mapTo(HashSet()) { it.id }
+        return items.filter { it.listId in lists }
+    }
 
     suspend fun toggle(itemId: Long): ListItem? {
         val item = dao.getItem(itemId) ?: return null
@@ -659,8 +689,9 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         done
     }
 
+    /** Puts back items that were removed, unless their list is gone since. */
     suspend fun restoreItems(items: List<ListItem>) {
-        if (items.isNotEmpty()) dao.insertItems(items)
+        db.withTransaction { dao.insertItems(withLiveList(items)) }
     }
 }
 
@@ -737,12 +768,15 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     /**
      * Keeps what automation [id]'s steps changed, to put back when its trigger ends: [values] as (step id, builtin,
      * arguments as JSON), the order they were changed in, and [end], the trigger's answer for its end, as JSON.
-     * Values already kept are not replaced: they are what was there before the first of the runs, which is what
-     * goes back. Returns false when nothing was kept.
+     * The value already kept for a step is not replaced: it is what was there before the first of the runs, which is
+     * what goes back. The steps after a wait add theirs. Returns false when nothing was kept.
      */
     suspend fun keepRestores(id: String, end: String, values: List<Triple<String, String, String>>): Boolean =
         db.withTransaction {
-            if (values.isEmpty() || dao.get(id) == null || dao.restores(id).isNotEmpty()) return@withTransaction false
+            if (dao.get(id) == null) return@withTransaction false
+            val kept = dao.restores(id)
+            val added = values.filter { (step) -> kept.none { it.stepId == step } }
+            if (added.isEmpty()) return@withTransaction false
             val now = clock.millis()
             val endRow = AutomationRestore(
                 automationId = id,
@@ -751,8 +785,8 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
                 previous = end,
                 savedAt = now,
             )
-            val rows = listOf(endRow) +
-                values.map { (step, builtin, args) ->
+            val rows = listOfNotNull(endRow.takeIf { kept.isEmpty() }) +
+                added.map { (step, builtin, args) ->
                     AutomationRestore(
                         automationId = id,
                         stepId = step,

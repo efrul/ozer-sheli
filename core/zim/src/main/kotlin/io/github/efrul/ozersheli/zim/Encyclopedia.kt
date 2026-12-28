@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.zim
 
 import java.io.Closeable
+import java.time.LocalDate
 
 /** What was found for a name that was said. */
 sealed interface Lookup {
@@ -34,6 +35,27 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         val near = nearest(name)
         if (near != null && near.away == 0) return read(near.entry)
         return meanings(name).takeIf { it != Lookup.Nothing } ?: near?.let { read(it.entry) } ?: chapter(name)
+    }
+
+    /**
+     * The article of [said] that says [fact] as of [today]. A name can be of a ship and of the film about it, so when the
+     * first article does not say who played in it, those that are titled as a film are looked at. What [find] gives, when
+     * none of them says it.
+     */
+    fun find(said: String, fact: Fact, today: LocalDate): Lookup {
+        val first = find(said)
+        if (fact.kinds.isEmpty() || (first is Lookup.Found && fact.of(first.article, today) != null)) return first
+        val name = plain(said)
+        val works = names(name).flatMap { one -> fact.kinds.asSequence().map { "$one ($it" } }
+            .flatMap { zim.startingWith(it.replace(' ', '_'), MAX_LONGER) }
+            .distinctBy { zim.resolve(it).index }.take(MAX_LONGER)
+            .mapNotNull { entry -> (read(entry) as? Lookup.Found)?.let { entry to it } }
+            .filter { (_, found) -> fact.of(found.article, today) != null }.toList()
+        return when (works.size) {
+            0 -> first
+            1 -> works.single().second
+            else -> Lookup.Which(name, works.map { it.first.asMeaning() })
+        }
     }
 
     /** "הכלכלה של יפן": the article "כלכלת יפן", or what the article "יפן" says in its chapter "כלכלה". */
@@ -78,7 +100,10 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
     /** The article at [path], as a link or a meaning gives it. */
     fun open(path: String): Lookup = zim.find(path)?.let(::read) ?: Lookup.Nothing
 
-    private fun read(entry: ZimEntry): Lookup {
+    private fun read(entry: ZimEntry): Lookup = follow(entry, MAX_LISTS)
+
+    /** [lists]: how many lists of one meaning may lead on. In a damaged file they can lead to each other for ever. */
+    private fun follow(entry: ZimEntry, lists: Int): Lookup {
         val target = zim.resolve(entry)
         if (!target.isArticle) return Lookup.Nothing
         val article = ArticleText.of(zim.content(target).decodeToString(), target.title.replace('_', ' '))
@@ -88,7 +113,10 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         val here = article.meanings.filter { zim.find(it.path) != null }
         return when (here.size) {
             0 -> Lookup.Nothing
-            1 -> open(here.single().path).takeIf { it is Lookup.Found } ?: Lookup.Nothing
+
+            1 -> zim.find(here.single().path)?.takeIf { lists > 0 }?.let { follow(it, lists - 1) }
+                ?.takeIf { it is Lookup.Found } ?: Lookup.Nothing
+
             else -> Lookup.Which(article.title.substringBefore(" ("), here)
         }
     }
@@ -139,6 +167,7 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         /** Of a name that the wiki has a list of meanings for: they are its meanings, and not other names. */
         private const val MAX_LISTED = 20
         private const val MEANINGS_OF = "(פירושונים)"
+        private const val MAX_LISTS = 3
         private const val MAX_LONGER_NAMES = 40
         private const val MAX_NEAR = 3_000
         private const val MAX_WORDS_TO_JOIN = 5

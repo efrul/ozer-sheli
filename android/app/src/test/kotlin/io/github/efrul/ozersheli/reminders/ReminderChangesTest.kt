@@ -80,6 +80,18 @@ class ReminderChangesTest {
     }
 
     @Test
+    fun `a second tap on the same time does not skip the next one`() = runBlocking {
+        val daily = reminder(ReminderRepeat.DAILY)
+        val next = checkNotNull(changes.complete(daily.id, daily.triggerAt)?.now)
+        assertNull(changes.complete(daily.id, daily.triggerAt))
+        assertEquals(next, graph.reminders.get(daily.id))
+
+        val once = reminder()
+        assertNotNull(changes.complete(once.id, once.triggerAt))
+        assertNull("it is done, and stays what the first tap made it", changes.complete(once.id, once.triggerAt))
+    }
+
+    @Test
     fun `there is nothing to change when it is gone`() = runBlocking {
         assertNull(changes.delete(99))
         assertNull(changes.complete(99))

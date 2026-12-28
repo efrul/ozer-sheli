@@ -11,3 +11,10 @@ tests:
     plan: { steps: [reminders.cancel, phone.call] }
   - text: "תבטל את התזכורת ותדליק את הפנס"
     plan: { steps: [reminders.cancel, torch.set] }
+  # "עברי" says which month it is, and is not a word of the reminder.
+  - text: "תזכיר לי בט״ו בכל חודש עברי בתשע לברך"
+    tool: reminders.hebrew_monthly
+    params: { day: 15, text: "לברך", at: "09:00" }
+  - text: "תזכיר לי להפריש מעשר ב-10 בכל חודש עברי בשמונה בבוקר"
+    tool: reminders.hebrew_monthly
+    params: { day: 10, text: "להפריש מעשר", at: "08:00" }

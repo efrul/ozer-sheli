@@ -492,18 +492,24 @@ private fun PagePanel(
             picks = actions.picks,
         )
 
-        Picking.What.IF -> IfPanel(
-            tools = state.tools,
-            current = index?.let { state.conditions.getOrNull(it)?.node?.calls()?.singleOrNull() },
-            preview = actions.preview,
-            onPick = {
-                onDismiss()
-                actions.onCondition(index, ConditionNode.Call(it))
-            },
-            onDismiss = onDismiss,
-            places = PlacePicks(state.places, actions.places, actions.onAddPlace),
-            picks = actions.picks,
-        )
+        Picking.What.IF -> {
+            val old = index?.let { state.conditions.getOrNull(it)?.node }
+            IfPanel(
+                tools = state.tools,
+                current = old?.calls()?.singleOrNull(),
+                preview = actions.preview,
+                onPick = { call ->
+                    onDismiss()
+                    // "לא בין 23:00 ל-07:00" stays turned over when only its values change.
+                    val over = ((old as? ConditionNode.Not)?.item as? ConditionNode.Call)?.call?.call == call.call
+                    val node = ConditionNode.Call(call)
+                    actions.onCondition(index, if (over) ConditionNode.Not(node) else node)
+                },
+                onDismiss = onDismiss,
+                places = PlacePicks(state.places, actions.places, actions.onAddPlace),
+                picks = actions.picks,
+            )
+        }
 
         Picking.What.DO -> DoPanel(
             onPick = {
@@ -515,6 +521,7 @@ private fun PagePanel(
             start = open.start,
             current = index?.let { state.steps.getOrNull(it)?.step }?.let { PlanCall(it.call, it.args) },
             picks = actions.picks,
+            trigger = state.trigger?.call,
         )
 
         Picking.What.STEP -> PartMenu(

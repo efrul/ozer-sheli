@@ -4,6 +4,8 @@ import android.content.Context
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Marks a reminder done, opens it again or deletes it, from a screen or a widget (docs/design/screens.md §5): its alarm
@@ -21,8 +23,16 @@ class ReminderChanges(
      */
     class Changed internal constructor(val before: Reminder, val now: Reminder?, internal val notes: List<Long>)
 
-    /** Marks reminder [id] done; null when there is none. */
-    suspend fun complete(id: Long): Changed? = change(id) { reminders.complete(id) }
+    private val completing = Mutex()
+
+    /**
+     * Marks reminder [id] done; null when there is none. With [at], the time that was shown (epoch ms), only while it
+     * is open for that time: a second tap before the first is seen would skip the next time of a repeating one.
+     */
+    suspend fun complete(id: Long, at: Long? = null): Changed? = completing.withLock {
+        val shown = at == null || reminders.get(id)?.let { !it.done && it.triggerAt == at } == true
+        if (shown) change(id) { reminders.complete(id) } else null
+    }
 
     /** Opens reminder [id], which was done; null when there is none. */
     suspend fun reopen(id: Long): Changed? = change(id) { reminders.reopen(id) }

@@ -6,8 +6,11 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Bundle
+import androidx.core.os.BundleCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import org.junit.Assert.assertEquals
@@ -18,7 +21,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 /** The four ways an alert comes: quietly, with a sound, ringing, and ringing with a screen of its own. */
@@ -107,6 +112,29 @@ class AlertsTest {
 
     private fun alertOf(intent: Intent): Alert? =
         Alert.of(intent.getBundleExtra("io.github.efrul.ozersheli.extra.ALERT"))
+
+    /** The alerts that the screen of [controller] shows, as it keeps them for the one made in its place. */
+    private fun waiting(controller: ActivityController<AlertActivity>): Pair<Bundle, List<Alert?>> {
+        val kept = Bundle()
+        controller.saveInstanceState(kept)
+        val alerts = BundleCompat.getParcelableArrayList(kept, "waiting", Bundle::class.java).orEmpty()
+        return kept to alerts.map { Alert.of(it) }
+    }
+
+    @Test
+    @Config(application = OzerApp::class)
+    fun `the screen has all of its alerts after the phone was turned`() {
+        val first = alert(AlertStyle.FULL)
+        val second = alert(AlertStyle.FULL, key = "event-2")
+        val intent = AlertActivity.intent(context, first)
+        val screen = Robolectric.buildActivity(AlertActivity::class.java, intent).create()
+        screen.newIntent(AlertActivity.intent(context, second))
+        val (kept, before) = waiting(screen)
+        assertEquals(listOf(first, second), before)
+
+        val turned = Robolectric.buildActivity(AlertActivity::class.java, intent).create(kept)
+        assertEquals("the last that came is still the one that is seen", before, waiting(turned).second)
+    }
 
     @Test
     fun `a ring that ran out comes back quietly, and one swiped away does not`() {

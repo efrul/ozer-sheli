@@ -210,7 +210,9 @@ class AutomationManager(
             alarms.cancel(id)
         } else {
             if (saved.onEnd == SavedAutomation.END_RESTORE) keepRestores(id, armed, run)
-            run.later?.let { keepLater(it, id, saved.name ?: saved.title) }
+            // Turned off while it ran, and not by its own last run: the rest does not come either.
+            val stopped = state.enabled && !recorded.enabled
+            if (!stopped) run.later?.let { keepLater(it, id, saved.name ?: saved.title) }
             // Whoever asked not to hear of every run still hears of one that failed. A run that only left a screen
             // waiting for a tap has its notification already.
             val told = run.outcome != FireOutcome.RAN || (saved.notifyAfterRun && !run.onlyWaits())
@@ -267,7 +269,9 @@ class AutomationManager(
             val told = run.outcome != FireOutcome.RAN || (saved.notifyAfterRun && !run.onlyWaits())
             if (told) notifier.ran(saved, run)
         }
-        run.later?.let { keepLater(it, kept.automationId, kept.title) }
+        // As in [fire]: turned off while these ran.
+        val stopped = saved?.enabled == true && repository.get(saved.id)?.enabled != true
+        if (!stopped) run.later?.let { keepLater(it, kept.automationId, kept.title) }
         return run
     }
 

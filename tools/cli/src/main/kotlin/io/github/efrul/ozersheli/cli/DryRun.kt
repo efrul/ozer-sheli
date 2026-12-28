@@ -137,6 +137,20 @@ object DryRun {
             )
         }
 
+        "contacts.address" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "address" to "הדקל 5, חולון",
+                "text" to "הכתובת של ${c["name"]}: הדקל 5, חולון.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
+        "contacts.who" -> Values.text(args["number"]).let {
+            mapOf("found" to true, "name" to "רונית לב", "number" to it, "text" to "$it הוא המספר של רונית לב (נייד).")
+        }
+
         "lists.add" -> mapOf("list" to Values.text(args["to"]).ifEmpty { Values.text(args["list"]) })
 
         "lists.create" -> Values.text(args["name"]).let {
@@ -183,5 +197,6 @@ object DryRun {
         "phone" to SAMPLE_PHONE,
         "phoneDigits" to SAMPLE_PHONE.filter(Char::isDigit),
         "intl" to "+972" + SAMPLE_PHONE.filter(Char::isDigit).drop(1),
+        "uri" to "content://com.android.contacts/contacts/1",
     )
 }

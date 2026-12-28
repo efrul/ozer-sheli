@@ -139,6 +139,27 @@ class AutomationPieces(
 
             "phone.vibrate" -> string(R.string.automation_buzz)
 
+            "notifications.aloud" -> string(R.string.automation_aloud)
+
+            "screen.off" -> string(R.string.automation_screen_off)
+
+            "media.control" -> when (args.text("command")) {
+                "pause" -> string(R.string.automation_player_pause)
+                "next" -> string(R.string.automation_player_next)
+                "play" -> string(R.string.automation_player_play)
+                else -> null
+            }
+
+            "timer.set" -> args.seconds("duration").takeIf { it > 0 && args.plain("label") == null }
+                ?.let { string(R.string.automation_timer, HebrewText.duration(it.toLong())) }
+
+            "phone.call" -> if ("contact" !in args) {
+                string(R.string.automation_call_open)
+            } else {
+                args["contact"].written()?.takeIf { args.size == 1 }
+                    ?.let { string(R.string.automation_call, hebrewPrefix("ל", it)) }
+            }
+
             "rotation.set" -> switched(args.text("state"), string(R.string.automation_rotation))
 
             "screen.timeout" -> args.seconds("duration").takeIf { it > 0 }
@@ -455,6 +476,7 @@ class AutomationPieces(
             "reminders.create",
             "reminders.repeat",
             "reminders.monthly",
+            "reminders.hebrew_monthly",
             "reminders.month_day",
             "reminders.hebrew_yearly",
         )

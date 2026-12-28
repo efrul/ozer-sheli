@@ -44,7 +44,7 @@
 {"id": "oos-0056", "text": "צריך לקחת מטריה מחר?", "tool": null, "tags": ["near-miss", "indirect"]}
 {"id": "oos-0057", "text": "השעון שלי מקדים בחמש דקות", "tool": null, "tags": ["near-miss", "words-num"]}
 {"id": "oos-0058", "text": "אני שונא להתעורר מוקדם", "tool": null, "tags": ["near-miss", "first-person"]}
-{"id": "oos-0059", "text": "מה השעה בניו יורק עכשיו", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0059", "text": "מה השעה בניו יורק עכשיו", "tool": "time.in", "params": {"city": "new_york"}, "tags": ["near-miss"]}
 {"id": "oos-0060", "text": "באיזה תאריך נולד בן גוריון", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0061", "text": "מה הפרשה הכי ארוכה בתורה", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0062", "text": "למה מדליקים נרות בחנוכה", "tool": null, "tags": ["near-miss"]}
@@ -62,7 +62,7 @@
 {"id": "oos-0075", "text": "תדליק את הטלוויזיה", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0076", "text": "תעלה את החימום באוטו", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0077", "text": "תכתוב לי שיר יום הולדת לאמא", "tool": null, "tags": ["near-miss", "masc"]}
-{"id": "oos-0079", "text": "של מי המספר 052-9988776", "tool": null, "tags": ["near-miss", "digits"]}
+{"id": "oos-0079", "text": "של מי המספר 052-9988776", "tool": "contacts.who", "tags": ["digits"]}
 {"id": "oos-0080", "text": "כמה זמן נשאר לסוף הסרט", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0081", "text": "החג הזה היה ממש כיף", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0082", "text": "שבת שלום", "tool": null, "tags": ["near-miss", "short"]}

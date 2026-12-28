@@ -17,6 +17,8 @@ enum class Fact(
     private val rows: List<String>,
     /** A word that a sentence which says it has. */
     private val words: String,
+    /** What it is asked of, when a name is also of something else: "טיטניק (סרט, 1997)" for who played in it. */
+    val kinds: List<String> = emptyList(),
 ) {
     BORN_WHERE("born_where", "מקום הלידה", listOf("לידה", "מקום לידה"), "נולדה?"),
     BORN_WHEN("born_when", "תאריך הלידה", listOf("לידה", "תאריך לידה"), "נולדה?"),
@@ -44,8 +46,20 @@ enum class Fact(
         "נוסדה?|הוקמה?|קמה|ייסודה|הקמתה",
     ),
     FOUNDERS("founders", "המייסדים", listOf("מייסדים", "מייסד", "מייסדת"), "ייסדו?|ייסדה|מייסדיה?|מייסדיו"),
-    AUTHOR("author", "המחבר או המחברת", listOf("מאת", "מחבר", "מילים", "כתיבה"), "כתבה?|חיברה?|מאת|נכתבה?|מחברו|מחברה"),
-    COMPOSER("composer", "הלחן", listOf("לחן", "מלחין"), "הלחינה?|לחן|הולחן|הולחנה"),
+    AUTHOR(
+        "author",
+        "המחבר או המחברת",
+        listOf("מאת", "מחבר", "מילים", "כתיבה"),
+        "כתבה?|חיברה?|מאת|נכתבה?|מחברו|מחברה",
+        listOf("ספר", "רומן", "שיר", "מחזה", "סדרת ספרים"),
+    ),
+    COMPOSER(
+        "composer",
+        "הלחן",
+        listOf("לחן", "מלחין"),
+        "הלחינה?|לחן|הולחן|הולחנה",
+        listOf("שיר", "יצירה", "אופרה"),
+    ),
     INVENTOR(
         "inventor",
         "הממציא או המגלה",
@@ -62,6 +76,36 @@ enum class Fact(
         "יבשת|באירופה|באסיה|באפריקה|באוקיאניה|בצפון אמריקה|בדרום אמריקה|במרכז אמריקה",
     ),
     ANTHEM("anthem", "ההמנון", listOf("המנון לאומי", "המנון"), "ההמנון|המנונה"),
+    CURRENCY("currency", "המטבע", listOf("מטבע", "מטבע רשמי"), "המטבע"),
+    COUNTRY("country", "המדינה", listOf("מדינה", "ארץ", "מדינות", "מיקום"), "היא|הוא|הינה|הינו"),
+    DIRECTOR(
+        "director",
+        "הבמאי או הבמאית",
+        listOf("בימוי", "במאי", "במאים"),
+        "ביימה?|ביימו|בבימויו?|בבימויה|בבימוים",
+        listOf("סרט", "סדרת", "מחזמר", "מחזה"),
+    ),
+    ACTORS(
+        "actors",
+        "השחקנים",
+        listOf("שחקנים ראשיים", "שחקנים", "משחק"),
+        "בכיכובו?|בכיכובה|בכיכובם|מככבים|מככבת?|שיחקו",
+        listOf("סרט", "סדרת", "מחזמר", "מחזה"),
+    ),
+    RELEASED(
+        "released",
+        "תאריך היציאה לאור",
+        listOf("הקרנת בכורה", "תאריך הוצאה", "תאריך הפצה", "תאריך הפצה ראשוני", "תאריך יציאה"),
+        "יצאה?|הוקרנה?|שודרה?|פורסמה?|ראתה? אור",
+        listOf("סרט", "ספר", "סדרת", "רומן", "אלבום"),
+    ),
+    PAINTER(
+        "painter",
+        "הצייר או הציירת",
+        listOf("צייר", "ציירת", "אמן", "יוצר"),
+        "ציירה?|ציורו|ציורה|פרי מכחולו|פרי מכחולה",
+        listOf("ציור"),
+    ),
     HAPPENED(
         "happened",
         "התאריכים",
@@ -131,7 +175,7 @@ enum class Fact(
         private const val LONGEST = 300
 
         private val NUMBERS =
-            setOf(BORN_WHEN, DIED_WHEN, AGE, POPULATION, AREA, HEIGHT, LENGTH, FOUNDED, INVENTED, HAPPENED)
+            setOf(BORN_WHEN, DIED_WHEN, AGE, POPULATION, AREA, HEIGHT, LENGTH, FOUNDED, INVENTED, RELEASED, HAPPENED)
         private val NUMBER = Regex("""\d|מיליון|מיליארד|אלף|אלפים""")
 
         /** Older than anyone who is alive: the article does not say that they died. */

@@ -232,6 +232,7 @@ internal object BluetoothLines {
             "detail" to listOfNotNull(
                 DeviceEvents.BLUETOOTH_KINDS[device.kind],
                 "מחובר".takeIf { device.connected },
+                device.battery?.let { "$it%" },
             ).joinToString(" · "),
             "request" to when {
                 connects -> "להתחבר " + if (isKind) "למכשיר שנקרא $name" else after("ל", name)

@@ -3,6 +3,8 @@ package io.github.efrul.ozersheli.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
+import androidx.core.content.edit
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.automations.AutomationQueue
 import io.github.efrul.ozersheli.builtins.PhoneEvents
@@ -28,7 +30,7 @@ class SystemEventReceiver : BroadcastReceiver() {
             try {
                 graph.alarmRestorer.restore()
                 graph.automationQueue.rearmAll()
-                if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+                if (intent.action == Intent.ACTION_BOOT_COMPLETED && isNewBoot(context)) {
                     graph.automationEvents.dispatch(mapOf("watch" to PhoneEvents.BOOT))
                 }
                 if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) PhoneIcon.update(context)
@@ -38,14 +40,26 @@ class SystemEventReceiver : BroadcastReceiver() {
         }
     }
 
-    private companion object {
-        val HANDLED = setOf(
+    companion object {
+        private val HANDLED = setOf(
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             "android.intent.action.LOCKED_BOOT_COMPLETED",
         )
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        /**
+         * Whether the phone started up since this was last asked. From Android 15 an app that was force stopped gets
+         * `BOOT_COMPLETED` when it runs again, though the phone was never off.
+         */
+        internal fun isNewBoot(context: Context): Boolean {
+            val count = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+            val seen = context.getSharedPreferences("boot", Context.MODE_PRIVATE)
+            if (count >= 0 && seen.getInt("count", -1) == count) return false
+            seen.edit { putInt("count", count) }
+            return true
+        }
     }
 }
