@@ -36,8 +36,10 @@ lexicon:
       birthdays: "(ימי הולדת|ימי ההולדת|יומולדות|היומולדות)"
       a_birthday: "(יום הולדת|יום ההולדת|יומולדת)"
       coming: "(הקרובים|קרובים|הבאים|הקרוב|הבא|בקרוב|השבוע|החודש|השנה)"
-      fix_verb: "(תקבע|תקבעי|תקבעו|קבע|קבעי|קבעו|לקבוע)"
+      fix_verb: "(תקבע|תקבעי|תקבעו|קבע|קבעי|קבעו|לקבוע|תגדיר|תגדירי|תגדירו|הגדר|הגדירי|הגדירו|להגדיר)"
       # The last is how speech recognition writes "ליומן".
+      next_ones: "(הבאים|הקרובים|הבאות|הקרובות)"
+      i_have: "(יש לי|יש לנו)"
       to_cal: "((ל|ב|אל ) <cal_word>|לה יומן)"
       have_to: "[אני|אנחנו] (צריך|צריכה|צריכים|צריכות|אמור|אמורה|אמורים|חייב|חייבת|חייבים)"
       # Must be said: "אני צריך חניון קרוב" is about no day.
@@ -167,6 +169,7 @@ tools:
         - "<event_word> (חדש|חדשה) (ל|ב) <cal_word> {title} {when}"
         - "<cal_word> {title} {when}"
         - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_noun} {when}"
+        - "<i_have!> {title:event_name} {when} (~add|~write|<fix_verb>) (את זה|אותו|אותה|זאת)"
         # First the event, and then what to do with it.
         - "[יש] [לי|לנו] {title:event_name} {when} (~add|~write|~put) [לי|לנו|את זה|אותו|אותה] <to_cal!>"
         - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {when} {title:event_noun}"
@@ -183,6 +186,8 @@ tools:
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {title} {when}"
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {when} {title}"
     examples:
+      - "תגדירו פגישה עם נועה מחר בעשר"
+      - "יש לי ישיבה ביום חמישי בתשע, תרשמי את זה"
       - text: "תרשום ביומן ביום ראשון להכין שיעורים ליום שלישי"
         now: "2026-12-16T10:00"
         params: { title: "להכין שיעורים ליום שלישי", when: "2026-12-20" }
@@ -820,7 +825,13 @@ tools:
         # "סדר יום" of tomorrow, as people also call it.
         - "[מה|~show [לי] [את]|~read [לי] [את]] סדר יום [שלי|שלנו] [[של|ל]({date}|{range})]"
         - "(מה|מה עוד) <have_to!> <do_it!> [[ל]{date}|{range}]"
+        - "[האם] <have_to!> <do_it!> משהו ([ל]{date}|{range})"
+        - "מה (אני|אנחנו) (עושה|עושים|עושות) ([ל]{date}|{range})"
+        - "[(מה|מהם|~show [לי|לנו] [את]|~read [לי|לנו] [את])] <events_word> <next_ones!> [שלי|שלנו] [(ב|ל)<cal_word>]"
     examples:
+      - "מה אני עושה מחר"
+      - "תראו לי את האירועים הקרובים ביומן"
+      - "אני צריכה לעשות משהו מחר?"
       - "אנחנו פנויים ביום רביעי?"
       - "תזכיר לי מה יש לי מחר"
       - "איזה תזכורות יש לי ביום ראשון"

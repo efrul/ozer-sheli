@@ -406,6 +406,9 @@ tools:
         # One list by its name is shown here; "תפתח את הרשימות" is the screen (screens.open of core.assistant).
         - "~open [לי] [את] <list_word> {list}"
         - "~show [לי] [את] הרשימה"
+        - "~check [לי|לנו] [את] <list_word!> {list}"
+        - "~check [לי|לנו] [את|מה ב]הרשימה"
+        - "(נשאר|נשארו|יש|יש עוד) (משהו|דברים) (ברשימה|בקניות|ב <list_word!> {list})"
         - "~read [לי] [את] הרשימה"
         - "מה (צריך|עוד צריך|נשאר) לקנות"
         - "כמה (דברים|פריטים) [יש|נשארו] [לי|לנו] (ברשימה|בקניות|לקנות)"
@@ -416,6 +419,8 @@ tools:
         # The name of a list and nothing else.
         - "{list}"
     examples:
+      - "תבדקו את רשימת המתנות"
+      - "יש עוד משהו ברשימה?"
       - "מה נשאר ברשימת הקניות"
       - text: "מה ברשימת הקניות"
         params: { list: "הקניות" }

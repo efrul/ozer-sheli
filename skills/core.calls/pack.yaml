@@ -125,6 +125,7 @@ tools:
       request: { he: "{item.request}" }
     sentences:
       he:
+        - "(~give|תעביר|תעבירי|תעבירו) [לי|לנו|אותי|אותנו] לדבר עם {contact}"
         - "~call ל{contact}"
         - "~call אל {contact}"
         - "~dial (ל|אל ){contact}"
@@ -151,6 +152,7 @@ tools:
         # Nothing but the verb: what is missing is asked.
         - "(~call|~dial|שיחה|חיוג)"
     examples:
+      - "תנו לי לדבר עם יעל"
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
       - text: "תתקשרי לדני כהן"
