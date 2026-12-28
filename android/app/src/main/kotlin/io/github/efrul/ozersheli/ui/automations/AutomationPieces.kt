@@ -406,6 +406,7 @@ class AutomationPieces(
             tool.startsWith("trigger.event") || tool.startsWith("trigger.calendar") -> OzerIcons.Today
             tool == "condition.place" -> OzerIcons.Place
             tool == "condition.zmanim" -> OzerIcons.Sun
+            tool == "trigger.sleep" -> OzerIcons.Moon
             tool.startsWith("trigger.shabbat") -> OzerIcons.Candle
             else -> OzerIcons.Bolt
         }

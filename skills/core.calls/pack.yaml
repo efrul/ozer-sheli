@@ -182,10 +182,10 @@ tools:
     examples:
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
-      - text: "תנו לי לדבר עם סבתא"
-        params: { contact: "סבתא" }
       - text: "תתקשר לסבא שוב"
         params: { contact: "סבא" }
+      - text: "תני לי לדבר עם סבתא"
+        params: { contact: "סבתא" }
       - text: "תתקשרי לדני כהן"
         params: { contact: "דני כהן" }
       - text: "התקשר לאבא"
@@ -197,8 +197,6 @@ tools:
       - "בבקשה תתקשר ליוסי"
       - "חייג לאחי"
       - "אפשר להתקשר לאמא"
-      - text: "תני לי לדבר עם סבתא"
-        params: { contact: "סבתא" }
       - text: "אני רוצה לדבר עם אמא"
         params: { contact: "אמא" }
       - text: "תעשי טלפון לדני"

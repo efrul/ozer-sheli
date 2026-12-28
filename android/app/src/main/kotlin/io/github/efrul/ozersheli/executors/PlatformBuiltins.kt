@@ -38,7 +38,9 @@ import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.SensorCompass
 import io.github.efrul.ozersheli.platform.WhereNow
 import io.github.efrul.ozersheli.tts.PhoneVoice
+import io.github.efrul.ozersheli.tts.VoiceSpeed
 import kotlinx.coroutines.flow.first
+import java.time.LocalDateTime
 
 /**
  * All platform builtins (docs/skills-system/builtins.md). The engine gets these together with the pure builtins
@@ -102,7 +104,6 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ScreenTimeout(context),
         TextSize(context),
         ScreenTurn(context),
-        CompassRead(SensorCompass(context), graph.location, graph.zmanimPlace),
         UsageTime(AndroidUsage(context, graph.appIndex, ScreenTime(context) { graph.clock.zone })),
         PhoneVibrate(context),
         NotifyShow(context),
@@ -134,7 +135,12 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         EventsChange(graph.events, zone, changed = graph.eventAlerts::reschedule),
         CallLogLast(CallLogReader(context, zone)),
         CallLogFind(CallLogReader(context, zone)),
-        SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label) },
+        SystemAlarms(context).let { alarms ->
+            AlarmNext(alarms, alarms::label, own = { now ->
+                OwnAlarms.next(graph.reminders.pendingNow(), now.atZone(zone()).toInstant())
+                    ?.let { LocalDateTime.ofInstant(it, zone()) }
+            })
+        },
         StopwatchStart(graph.stopwatch),
         StopwatchStop(graph.stopwatch),
         StopwatchStatus(graph.stopwatch),
@@ -192,6 +198,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TriggerCalendarEvent(graph.calendarTimes),
         TriggerCalendarChange(graph.calendarTimes),
         SpeechSay(voice),
+        AssistantVoice(VoiceSpeed(context), graph.settings::setVoiceReplies),
         HearingFix(graph.hearing) { graph.history.last()?.text },
         HearingList(graph.hearing),
         HearingForget(graph.hearing),

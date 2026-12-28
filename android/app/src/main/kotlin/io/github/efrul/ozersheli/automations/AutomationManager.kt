@@ -13,6 +13,7 @@ import io.github.efrul.ozersheli.data.model.options
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.engine.Automation
 import io.github.efrul.ozersheli.engine.AutomationEnd
+import io.github.efrul.ozersheli.engine.AutomationHow
 import io.github.efrul.ozersheli.engine.AutomationRun
 import io.github.efrul.ozersheli.engine.AutomationRunner
 import io.github.efrul.ozersheli.engine.AutomationSink
@@ -117,16 +118,16 @@ class AutomationManager(
 
     override suspend fun save(plan: Plan): Boolean = save(plan, AutomationWords(""))
 
-    override suspend fun save(plan: Plan, text: AutomationText): Boolean = save(plan, text, putBack = false)
+    override suspend fun save(plan: Plan, text: AutomationText): Boolean = save(plan, text, AutomationHow())
 
-    override suspend fun save(plan: Plan, text: AutomationText, putBack: Boolean): Boolean = save(
+    override suspend fun save(plan: Plan, text: AutomationText, how: AutomationHow): Boolean = save(
         plan,
         AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool),
-        putBack,
+        how,
     )
 
-    private suspend fun save(plan: Plan, words: AutomationWords, putBack: Boolean = false): Boolean =
-        add(plan, words, byDefault(plan.trigger, putBack)) != null
+    private suspend fun save(plan: Plan, words: AutomationWords, how: AutomationHow = AutomationHow()): Boolean =
+        add(plan, words, byDefault(plan.trigger, how.putBack).copy(askFirst = how.askFirst)) != null
 
     /**
      * Saves a confirmed automation from the editor with how it runs ([options]: "בסיום" and the rest of its page's
