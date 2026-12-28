@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.Thing
 import io.github.efrul.ozersheli.assist.ThingsHere
@@ -36,7 +37,7 @@ import java.time.ZoneId
 
 /** The skills screen's catalog, from the packs the APK carries (docs/design/screens.md §8). */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class SkillsIndexTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val clock = Clock.fixed(Instant.parse("2026-12-16T06:00:00Z"), ZoneId.of("Asia/Jerusalem"))

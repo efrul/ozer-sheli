@@ -31,6 +31,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.BackgroundWork
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.Switch
@@ -68,6 +69,8 @@ import io.github.efrul.ozersheli.widgets.note.NoteWidget
 import io.github.efrul.ozersheli.widgets.note.NotesWidget
 import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
 import io.github.efrul.ozersheli.widgets.zmanim.ZmanimWidget
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -93,19 +96,31 @@ import io.github.efrul.ozersheli.widgets.R as WidgetR
  */
 class WidgetShotsApp :
     Application(),
+    BackgroundWork,
     WidgetDependenciesProvider {
     var clock: Clock = WidgetShots.clock
 
-    val graph: AppGraph by lazy {
-        object : AppGraph(this, WidgetShots.clock, OzerDatabase::inMemory) {
+    override val work: Job = SupervisorJob()
+
+    private var built: AppGraph? = null
+
+    val graph: AppGraph
+        @Synchronized
+        get() = built ?: object : AppGraph(this, WidgetShots.clock, OzerDatabase::inMemory) {
             override val clock: Clock get() = this@WidgetShotsApp.clock
             override val calendar: CalendarSource = WidgetShots.calendar
 
             override fun switchStates(): Flow<Map<Switch, SwitchState>> = flowOf(WidgetShots.switches)
-        }
-    }
+        }.also { built = it }
 
     override val widgetDependencies: WidgetDependencies get() = graph
+
+    /** Glance keeps the application of every widget that was drawn, and it must not keep the graph too. */
+    override fun onTerminate() {
+        work.cancel()
+        built = null
+        super.onTerminate()
+    }
 }
 
 internal object WidgetShots {

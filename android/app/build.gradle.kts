@@ -138,6 +138,9 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxHeapSize = "2g"
+                // A view model that a test makes by itself is never cleared: it goes on waiting for the settings, whose
+                // store is static, and keeps its whole graph (about 30 MB). A new JVM for every 60 classes frees them.
+                it.setForkEvery(60)
                 it.systemProperty("user.timezone", "Asia/Jerusalem")
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 // A dialog gets the size it asks for, as on a phone. Without this Robolectric gives it the whole width

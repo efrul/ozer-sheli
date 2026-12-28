@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.PhoneThings
 import io.github.efrul.ozersheli.assist.RequestThings
@@ -34,7 +35,7 @@ import org.robolectric.annotation.Config
 
 /** "מה אפשר לבקש" says only what this phone has (docs/design/screens.md §8), over the packs that the app carries. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class SentencesHereTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val graph = AppGraph(app, databaseFactory = OzerDatabase::inMemory)

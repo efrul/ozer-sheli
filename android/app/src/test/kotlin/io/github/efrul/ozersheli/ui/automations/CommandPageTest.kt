@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -39,7 +40,7 @@ import org.robolectric.annotation.Config
  * hand, from what was said as far as it was understood, and one that was saved and is changed.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class CommandPageTest {
     private companion object {
         const val WAIT_MS = 10_000L

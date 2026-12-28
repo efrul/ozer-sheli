@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.assist.newAssistantController
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.screenshots.Shots
@@ -43,7 +44,7 @@ import org.robolectric.annotation.Config
 
 /** The way between the lists, which are among the notes, and the page of one of them, in the app with its own data. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = PlainApp::class)
 class ListDestinationTest {
     @get:Rule
     val compose = createComposeRule()

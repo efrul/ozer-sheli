@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.db.OzerDatabase
@@ -28,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 /** "מתי?" and "רק אם" with every trigger and condition of the app's packs, in their groups. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = PlainApp::class)
 class PickerGroupsTest {
     @get:Rule(order = 0)
     val device = ShotDevice()

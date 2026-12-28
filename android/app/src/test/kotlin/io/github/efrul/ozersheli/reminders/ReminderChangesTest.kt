@@ -5,6 +5,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
@@ -27,7 +28,7 @@ import java.time.LocalDateTime
 
 /** Marking a reminder done or deleting it at a tap, and taking it back (docs/design/screens.md §5). */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class ReminderChangesTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val graph = AppGraph(context, WidgetShots.clock, OzerDatabase::inMemory)

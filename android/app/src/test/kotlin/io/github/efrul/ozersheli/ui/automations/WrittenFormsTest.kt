@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.engine.AutomationCheck
@@ -44,7 +45,7 @@ import java.time.LocalTime
 /** The steps with words of the user's in them: what is written stays as it is, and the rest is chosen next to it. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [Shots.SDK], qualifiers = Shots.MINI_PHONE, application = Application::class)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.MINI_PHONE, application = PlainApp::class)
 class WrittenFormsTest {
     @get:Rule(order = 0)
     val device = ShotDevice()

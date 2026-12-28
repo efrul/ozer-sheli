@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AutomationCheck
@@ -24,7 +25,7 @@ import org.robolectric.annotation.Config
 
 /** What the forms of [Happening] and the tiles make, against the packs of the app: each call is taken, and says itself. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [Shots.SDK], application = Application::class)
+@Config(sdk = [Shots.SDK], application = PlainApp::class)
 class HappeningPacksTest {
     private val graph =
         AppGraph(ApplicationProvider.getApplicationContext<Application>(), WidgetShots.clock, OzerDatabase::inMemory)

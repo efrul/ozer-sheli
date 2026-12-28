@@ -12,6 +12,7 @@ import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.Minyan
 import io.github.efrul.ozersheli.data.model.Shul
@@ -41,7 +42,7 @@ import java.time.LocalDateTime
  * the envelope of `ozer-app-query/1`. The app itself is a stand-in that is installed in Robolectric.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class MinyanimAppTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val graph = AppGraph(context, WidgetShots.clock, OzerDatabase::inMemory)

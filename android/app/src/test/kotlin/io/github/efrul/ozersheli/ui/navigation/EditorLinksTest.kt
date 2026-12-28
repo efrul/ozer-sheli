@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.assist.newAssistantController
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -40,7 +41,7 @@ import java.time.Duration
  * "back" does, and only then does the screen of the tap open (docs/design/screens.md §1).
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = PlainApp::class)
 class EditorLinksTest {
     @get:Rule
     val compose = createComposeRule()

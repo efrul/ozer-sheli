@@ -1,10 +1,10 @@
 package io.github.efrul.ozersheli.ui.home
 
-import android.app.Application
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.screenshots.WidgetShots
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** What the dashboard shows is worked out in the background, and is whole from the first moment that it is there. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class HomeViewModelTest {
     private val main = Looper.getMainLooper().thread
     private val askedOnMain = AtomicInteger()

@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -22,7 +23,7 @@ import org.robolectric.annotation.Config
 
 /** The chosen look is read when the process starts, before a window asks for it ([AppGraph.appearance]). */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class AppearanceAtStartTest {
     @get:Rule
     val compose = createComposeRule()

@@ -9,6 +9,7 @@ import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.alerts.Alerts
 import io.github.efrul.ozersheli.automations.AutomationQueue
 import io.github.efrul.ozersheli.data.backup.Backup
@@ -41,7 +42,7 @@ import java.time.LocalDate
 
 /** A restore in the app, and taking it back (docs/platform/backup.md). */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class AppBackupsTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val notifications = context.getSystemService(NotificationManager::class.java)

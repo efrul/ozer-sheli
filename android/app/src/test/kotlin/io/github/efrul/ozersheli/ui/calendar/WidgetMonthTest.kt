@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
@@ -20,7 +21,7 @@ import java.time.LocalDate
 
 /** The month widget shows what the calendar shows. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class WidgetMonthTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val wednesday = LocalDate.of(2026, 12, 16)

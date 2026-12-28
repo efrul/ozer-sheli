@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.actions.ActionPlaces
 import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.data.action.Action
@@ -65,7 +66,7 @@ import org.robolectric.annotation.Config
 
 /** The editor of a personal action (U17): choose what it does, name it, save it into "גישה מהירה". */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = Application::class)
+@Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = PlainApp::class)
 class ActionEditTest {
     private companion object {
         const val WAIT_MS = 10_000L

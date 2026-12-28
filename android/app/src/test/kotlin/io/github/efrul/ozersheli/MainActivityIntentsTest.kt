@@ -48,7 +48,7 @@ import java.time.LocalDate
 
 /** Intents that open the app on a screen: "open with" and "share" (docs/platform/updates.md §8), update notifications. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class MainActivityIntentsTest {
     private val file = Uri.parse("content://com.example.files/document/42")
 

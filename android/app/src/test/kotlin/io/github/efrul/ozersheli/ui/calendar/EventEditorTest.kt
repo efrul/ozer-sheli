@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -41,7 +42,7 @@ import java.time.ZonedDateTime
 
 /** What was written in the editor of an event is not lost: not by leaving it, not by a turn of the phone, not by the bin. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = Application::class)
+@Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = PlainApp::class)
 class EventEditorTest {
     @get:Rule
     val compose = createComposeRule()

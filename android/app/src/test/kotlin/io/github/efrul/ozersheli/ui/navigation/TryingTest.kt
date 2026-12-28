@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.assist.AssistantPhase
 import io.github.efrul.ozersheli.assist.ResultAction
@@ -53,7 +54,7 @@ import org.robolectric.annotation.Config
  * back to it. It used to go to the dashboard first.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = PlainApp::class)
 class TryingTest {
     @get:Rule
     val compose = createComposeRule()

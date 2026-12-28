@@ -21,17 +21,25 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+/**
+ * An application that everything of an [AppGraph] in the background is under, also of a graph that a test builds for
+ * itself. A test ends it with its application: what waits for a setting holds on to the graph otherwise.
+ */
+internal interface BackgroundWork {
+    val work: Job
+}
+
 /** The application: owns the [AppGraph] (ADR-0008) and starts the few things that run for the whole process. */
 class OzerApp :
     Application(),
+    BackgroundWork,
     WidgetDependenciesProvider {
     lateinit var graph: AppGraph
         private set
 
     override val widgetDependencies: WidgetDependencies get() = graph
 
-    /** Everything that runs in the background is under it, also that of a graph that a test builds for itself. */
-    internal val work: Job = SupervisorJob()
+    override val work: Job = SupervisorJob()
 
     override fun onCreate() {
         super.onCreate()

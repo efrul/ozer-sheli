@@ -8,6 +8,7 @@ import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.PlainApp
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.ZmanimSettings
@@ -25,7 +26,7 @@ import java.time.ZoneId
 
 /** Zmanim "לפי המיקום" in settings: [AppGraph.zmanimPlaceFor] and [LocationReader.lastKnown]. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [36], application = PlainApp::class)
 class ZmanimByLocationTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val clock = Clock.fixed(Instant.parse("2026-12-18T07:00:00Z"), ZoneId.of("Asia/Jerusalem"))
