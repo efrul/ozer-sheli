@@ -191,6 +191,15 @@ class TimersBuiltinsTest {
     }
 
     @Test
+    fun `taking back a change does not bring back a timer that was stopped since`() = runTest {
+        start("duration" to 600L)
+        val more = change("do" to "add", "by" to 300L)
+        timers.cancel(timers.timers.value.single().id)
+        more.undo!!()
+        assertTrue(timers.timers.value.isEmpty())
+    }
+
+    @Test
     fun `every one of them, when asked`() = runTest {
         repeat(3) { start("duration" to 600L + it) }
         val stopped = stop("which" to "all")

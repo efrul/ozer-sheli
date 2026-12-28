@@ -148,6 +148,8 @@ tools:
         - { call: contacts.find, args: { query: "{contact.query}", require: true }, as: c }
         # Which of them is asked with the full names: the card has to be the right one.
         - { call: contacts.edit_card, args: { uri: "{c.uri}", phone: "{phone|default:}" }, if: "!c.ambiguous" }
+        # The step that runs then, or the tool would fail for having done nothing.
+        - { call: contacts.find, args: { query: "{contact.query}" }, if: "c.ambiguous", as: which }
     confirm: never
     say:
       he: "{c.text|default:פתחתי את הכרטיס לעריכה. נשאר לשמור אותו.}"

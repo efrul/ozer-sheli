@@ -55,6 +55,7 @@ class BuiltinsTest {
     private class FakeAlarms : ReminderAlarms {
         val scheduled = mutableListOf<Reminder>()
         val cancelled = mutableListOf<Long>()
+        val closed = mutableListOf<Long>()
 
         override fun schedule(reminder: Reminder) {
             scheduled += reminder
@@ -62,6 +63,10 @@ class BuiltinsTest {
 
         override fun cancel(id: Long) {
             cancelled += id
+        }
+
+        override fun close(id: Long) {
+            closed += id
         }
     }
 
@@ -351,6 +356,9 @@ class BuiltinsTest {
         val renamed = change("do" to "rename", "list" to "קניות", "name" to "סופר")
         assertEquals("השם של רשימת קניות הוא עכשיו סופר.", renamed.data["text"])
         renamed.undo!!()
+        val called = change("do" to "rename", "list" to "קניות", "name" to "רשימת סופר")
+        assertEquals("סופר", lists.allLists().single().name)
+        called.undo!!()
 
         assertFalse("a name that starts like it", change("do" to "delete", "list" to "קניות לחג").ok)
         val deleted = change("do" to "delete", "list" to "רשימת הקניות")
@@ -373,6 +381,43 @@ class BuiltinsTest {
         assertEquals(listOf("קניות"), lists.allLists().map { it.name })
         assertEquals(listOf("חלב", "נורות"), lists.get(lists.findList("קניות")!!.id)!!.sortedItems.map { it.text })
         assertFalse(ListsMove(lists).invoke(mapOf("item" to "קפה", "to" to "בית"), BuiltinContext(now)).ok)
+    }
+
+    @Test
+    fun `undo keeps a new list that got other items since`() = runTest {
+        val lists = ListsRepository(db, clock)
+        val at = BuiltinContext(now)
+        ListsAdd(lists).invoke(mapOf("items" to "אוהל"), at)
+        val undos = listOf(
+            "טיול" to ListsMove(lists).invoke(mapOf("item" to "אוהל", "to" to "טיול"), at).undo!!,
+            "חג" to ListsCreate(lists).invoke(mapOf("name" to "חג: יין"), at).undo!!,
+            "בית" to ListsAdd(lists).invoke(mapOf("list" to "בית", "items" to "נורות"), at).undo!!,
+        )
+        for ((name, undo) in undos) {
+            val id = lists.findExactly(name)!!.id
+            lists.addItems(id, listOf("מפה"))
+            undo()
+            assertEquals(name, listOf("מפה"), lists.get(id)?.items?.map { it.text })
+        }
+        assertEquals(listOf("אוהל"), lists.get(lists.findExactly("קניות")!!.id)!!.items.map { it.text })
+    }
+
+    @Test
+    fun `an item moves to a new list whose name starts like the one it is in`() = runTest {
+        val lists = ListsRepository(db, clock)
+        ListsAdd(lists).invoke(mapOf("items" to "חלב"), BuiltinContext(now))
+        val moved = ListsMove(lists).invoke(mapOf("item" to "חלב", "to" to "קניות לחג"), BuiltinContext(now))
+        assertEquals("העברתי לרשימת קניות לחג: חלב.", moved.data["text"])
+        assertEquals(setOf("קניות", "קניות לחג"), lists.allLists().map { it.name }.toSet())
+        moved.undo!!()
+        val left = lists.allLists().single()
+        assertEquals("קניות", left.name)
+        assertEquals(listOf("חלב"), lists.get(left.id)!!.items.map { it.text })
+
+        // A part of the name still finds the list that there is.
+        val errands = lists.createList("סידורים לבית")
+        ListsMove(lists).invoke(mapOf("item" to "חלב", "to" to "סידורים"), BuiltinContext(now))
+        assertEquals(listOf("חלב"), lists.get(errands.id)!!.items.map { it.text })
     }
 
     @Test
@@ -477,13 +522,15 @@ class BuiltinsTest {
     @Test
     fun `the reminder of an automation comes instead of its last one, which was not marked done`() = runTest {
         val reminders = RemindersRepository(db.reminders(), clock)
-        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+        val alarms = FakeAlarms()
+        val create = RemindersCreate(reminders, alarms) { zone }
         val old = clock.instant().minusSeconds(3600)
-        reminders.create("לשתות מים", old, ReminderRepeat.NONE)
+        val last = reminders.create("לשתות מים", old, ReminderRepeat.NONE)
         reminders.create("לקנות חלב", old, ReminderRepeat.NONE)
         val water = mapOf("text" to "לשתות מים", "when" to now.toString())
         withContext(Unattended("כל שעה")) { create.invoke(water, BuiltinContext(now)) }
         assertEquals(listOf("לקנות חלב", "לשתות מים"), reminders.pending.first().map { it.text }.sorted())
+        assertEquals("its notification goes with it", listOf(last.id), alarms.closed)
         // By hand, both stay.
         create.invoke(water + ("when" to "20:00"), BuiltinContext(now))
         assertEquals(3, reminders.pending.first().size)

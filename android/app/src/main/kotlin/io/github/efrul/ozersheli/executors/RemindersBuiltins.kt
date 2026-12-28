@@ -28,12 +28,17 @@ interface ReminderAlarms {
     fun schedule(reminder: Reminder)
 
     fun cancel(id: Long)
+
+    /** Closes the alert of a reminder that rang. */
+    fun close(id: Long) = Unit
 }
 
 class SchedulerAlarms(private val scheduler: ReminderScheduler) : ReminderAlarms {
     override fun schedule(reminder: Reminder) = scheduler.schedule(reminder)
 
     override fun cancel(id: Long) = scheduler.cancel(id)
+
+    override fun close(id: Long) = scheduler.close(id)
 }
 
 private fun Reminder.toData(zone: ZoneId): Map<String, Any?> {
@@ -127,6 +132,8 @@ class RemindersCreate(
                 .filter { it.text == text && it.repeat == ReminderRepeat.NONE && it.triggerAt < now.toEpochMilli() }
                 .forEach {
                     alarms.cancel(it.id)
+                    // It rang: its notification would stay, with buttons of a reminder that is gone.
+                    alarms.close(it.id)
                     reminders.delete(it.id)
                 }
         }
