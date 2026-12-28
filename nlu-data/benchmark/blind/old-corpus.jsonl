@@ -216,7 +216,7 @@
 {"id": "old-o225", "text": "תתקשר למי שהתקשר", "tool": "phone.call", "tags": []}
 {"id": "old-o226", "text": "תחזור לשיחה האחרונה", "tool": "phone.call", "tags": []}
 {"id": "old-o227", "text": "תחזיר צלצול", "tool": "phone.call", "tags": ["short"]}
-{"id": "old-o228", "text": "תתקשר לאמא בוואטסאפ", "tool": "phone.call", "tags": []}
+{"id": "old-o228", "text": "תתקשר לאמא בוואטסאפ", "tool": "whatsapp.call", "tags": []}
 {"id": "old-o229", "text": "תתקשר לאבא בטלפון", "tool": "phone.call", "tags": []}
 {"id": "old-o230", "text": "תתקשר לבית", "tool": "phone.call", "tags": ["short"]}
 {"id": "old-o231", "text": "מה המספר של משה", "tool": "contacts.number", "tags": []}
@@ -632,7 +632,7 @@
 {"id": "old-o687", "text": "תזמין פיצה", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "old-o688", "text": "מה המצב בבורסה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o689", "text": "מי ניצח במשחק אתמול", "tool": "web.news", "tags": []}
-{"id": "old-o690", "text": "תשלח מייל לבוס", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o690", "text": "תשלח מייל לבוס", "tool": "mail.write", "tags": []}
 {"id": "old-o691", "text": "תפרסם בפייסבוק", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "old-o692", "text": "תמליץ לי על סרט", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o693", "text": "איך מכינים שקשוקה", "tool": null, "tags": ["out-of-scope"]}

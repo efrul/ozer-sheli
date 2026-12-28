@@ -68,7 +68,7 @@
 {"id": "oos-0082", "text": "שבת שלום", "tool": null, "tags": ["near-miss", "short"]}
 {"id": "oos-0083", "text": "יש סיכוי שירד גשם בשבת?", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0084", "text": "כמה עולה כרטיס לרכבת", "tool": null, "tags": ["near-miss"]}
-{"id": "oos-0085", "text": "תכתבי לי מייל לבוס שאני חולה", "tool": null, "tags": ["near-miss", "fem", "english-mix"]}
+{"id": "oos-0085", "text": "תכתבי לי מייל לבוס שאני חולה", "tool": "mail.write", "tags": ["fem", "english-mix"]}
 {"id": "oos-0087", "text": "תפתח את הדלת של האוטו", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0088", "text": "תזמין לי פיצה", "tool": null, "tags": ["out-of-scope", "masc", "short"]}
 {"id": "oos-0089", "text": "תשלם את החשבון של הארנונה", "tool": null, "tags": ["out-of-scope", "masc"]}
