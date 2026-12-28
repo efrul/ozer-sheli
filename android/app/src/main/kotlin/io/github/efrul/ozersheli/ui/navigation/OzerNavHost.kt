@@ -487,6 +487,8 @@ private fun ActionEditDestination(graph: AppGraph, trying: AssistantTry, id: Str
             onStep = { index, step -> vm.setStep(index, step) },
             onWords = vm::setWords,
             onRemove = vm::remove,
+            onPutBack = vm::putBack,
+            onRemovedGone = vm::forgetRemoved,
             onMove = vm::move,
             onTryStep = { run(vm.stepToTry(it)) },
             onSwitchMode = vm::setSwitchMode,

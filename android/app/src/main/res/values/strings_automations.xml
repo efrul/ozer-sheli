@@ -115,6 +115,7 @@
     <string name="automation_add_if">תנאי</string>
     <string name="automation_add_do">פעולה</string>
     <string name="automation_change">שינוי</string>
+    <string name="automation_removed">הסרתי את „%1$s”</string>
     <string name="automation_remove">הסרה: %1$s</string>
     <string name="automation_restore">להחזיר למה שהיה</string>
     <!-- %1$s: "כשמנתקים אוזניות", %2$s: "תזכורת: לקחת כביסה". -->
