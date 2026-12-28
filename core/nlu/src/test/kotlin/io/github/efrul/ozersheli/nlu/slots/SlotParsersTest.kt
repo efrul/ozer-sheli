@@ -553,6 +553,7 @@ class SimpleSlotsTest {
             "054-1234567|0541234567", "0541234567|0541234567", "+972541234567|+972541234567", "03-1234567|031234567",
             "*2700|*2700", "כוכבית 2700|*2700", "כוכבית שתיים שבע אפס אפס|*2700", "101|101", "1-800-222-333|1800222333",
             "אפס חמש ארבע שש שבע שמונה תשע אפס אחת שתיים|0546789012", "מאה ואחת|101",
+            "1201|1201", "1221|1221",
         ],
     )
     fun `parses phone numbers`(text: String, expected: String) {
@@ -570,7 +571,9 @@ class SimpleSlotsTest {
 
     @Test
     fun `rejects what is not a phone number`() {
-        for (t in listOf("12", "שלום", "054", "05412345678901", "שש")) assertNull(PhoneNumbers.parse(t), t)
+        for (t in listOf("12", "2026", "1986", "שלום", "054", "05412345678901", "שש")) {
+            assertNull(PhoneNumbers.parse(t), t)
+        }
     }
 
     @Test

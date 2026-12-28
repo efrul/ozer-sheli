@@ -139,10 +139,15 @@ class ChangeHold(
         return Duration.between(context.now.atZone(zone()).toInstant(), until)
     }
 
-    private fun end(until: LocalDateTime, now: LocalDateTime): String = if (until.toLocalDate() == now.toLocalDate()) {
-        "עד ${Values.hm(until.toLocalTime())}."
-    } else {
-        "עד ${HebrewText.dateTime(until, now)}."
+    private fun end(until: LocalDateTime, now: LocalDateTime): String {
+        val left = Duration.between(now, until)
+        // "עד 11:32" at 11:32 says nothing.
+        if (left < SHORT) return hebrewPrefix("ל", HebrewText.duration(left.seconds)) + "."
+        return if (until.toLocalDate() == now.toLocalDate()) {
+            "עד ${Values.hm(until.toLocalTime())}."
+        } else {
+            "עד ${HebrewText.dateTime(until, now)}."
+        }
     }
 
     /** What the notification of the wait, and the one at its end, call it. */
@@ -163,6 +168,9 @@ class ChangeHold(
     companion object {
         /** A week: a quiet phone over a holiday next to Shabbat is a few days. */
         val LONGEST: Duration = Duration.ofDays(7)
+
+        /** Less than these seconds is said by how long it is, and not by when it ends. */
+        val SHORT: Duration = Duration.ofMinutes(5)
         const val TOO_LONG = "change.hold: too_long"
     }
 }

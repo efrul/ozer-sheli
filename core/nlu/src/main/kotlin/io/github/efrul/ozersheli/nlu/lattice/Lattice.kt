@@ -120,8 +120,12 @@ internal class Lattice internal constructor(
         return false
     }
 
-    /** The original text of the span (what the user typed or said). */
-    fun spanRaw(start: Int, end: Int): String = normalized.originalSpan(startChar(start), endChar(end))
+    /** The original text of the span (what the user typed or said), with the mark that closes it: "תות (פרי)". */
+    fun spanRaw(start: Int, end: Int): String {
+        val last = endChar(end)
+        val opened = normalized.text.getOrNull(last) == ')' && spanText(start, end).let { '(' in it && ')' !in it }
+        return normalized.originalSpan(startChar(start), if (opened) last + 1 else last)
+    }
 
     /** Whether a minus sign is written right before the span: "-40", and not "ב-40", "10-40" or a dash between words. */
     fun minusBefore(start: Int): Boolean {

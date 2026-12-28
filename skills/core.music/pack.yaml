@@ -592,7 +592,7 @@ tools:
     name: { he: "קדימה ואחורה בתוך השיר" }
     description: { he: "מעביר את מה שמתנגן קדימה או אחורה בזמן שנאמר (חצי דקה, כשלא נאמר), או להתחלה. גם בשיעור או בפודקאסט. לשיר הבא ולקודם יש את media.control. דורש גישה להתראות." }
     params:
-      way: { type: enum, list: seek_way, required: true }
+      way: { type: enum, list: seek_way, required: false, default: forward }
       by: { type: duration, required: false }
     requires:
       builtins: [media.seek]
@@ -608,12 +608,16 @@ tools:
         - "<jump_to> [לי] [את] [<what_plays>] {way!} [ב] {by!}"
         - "<jump_to> [לי] [את] [<what_plays>] [ב] {by!} {way!}"
         - "<jump_to> [לי] [את] [<what_plays>] [קצת] {way!} [קצת]"
+        # "תריצו דקה": forward. Before an app of that name.
+        - "(תריץ|תריצי|תריצו|להריץ|תדלג|תדלגי|תדלגו|לדלג) [לי] [את] [<what_plays>] [ב]{by!}"
         - "{by!} {way!}"
         - "[קצת] {way!} {by!}"
         - "~play [את] [<what_plays>] {way!}"
     examples:
       - text: "תריץ קדימה חצי דקה"
         params: { way: forward, by: 30 }
+      - text: "תריצו דקה"
+        params: { by: 60 }
       - text: "תחזור עשר שניות"
         params: { way: back, by: 10 }
       - text: "תחזרו דקה אחורה"

@@ -562,7 +562,7 @@ tools:
       he: "העוצמה עכשיו {level}%."
     sentences:
       he:
-        - "~set [את] <volume_word> (ל|על){level} [אחוז]"
+        - "(~set|~change) [את] <volume_word> (ל|על){level} [אחוז]"
         - "(תעביר|תעבירי|העבר) [את] <volume_word> (ל|על){level} [אחוז]"
         - "<volume_word> (ל|על){level} [אחוז]"
         - "(~lower|~raise) [את] (<volume_word>|<media_word>) <up_to!>{level} [אחוז]"
@@ -574,6 +574,8 @@ tools:
       - text: "עוצמה על 30"
         params: { level: 30 }
       - "תכוון את העוצמה לשמונים"
+      - text: "תשני את עוצמת הקול לשלושים אחוז"
+        params: { level: 30 }
       - "ווליום על עשרים אחוז"
       - "תשים את עוצמת הקול על 40"
       - "תעבירי את הקול לשבעים אחוז"
@@ -2643,7 +2645,7 @@ tools:
       he.fail: "כדי לשנות את הבהירות צריך לאשר לעוזר לשנות הגדרות מערכת. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
     sentences:
       he:
-        - "~set [את] <brightness_word> (ל|על){level} [אחוז]"
+        - "(~set|~change) [את] <brightness_word> (ל|על){level} [אחוז]"
         - "(תעביר|תעבירי|העבר|להעביר) [את] <brightness_word> (ל|על){level} [אחוז]"
         - "<brightness_word> (ל|על){level} [אחוז]"
         - "<brightness_word> {level} [אחוז]"
@@ -2676,6 +2678,8 @@ tools:
       - text: "בהירות אוטומטית"
         params: { direction: auto }
       - "תכוון את הבהירות לשמונים אחוז"
+      - text: "תשנה את הבהירות ל-50 אחוז"
+        params: { level: 50 }
       - "בהירות מקסימום"
       - text: "תעלה את הבהירות למקסימום"
         params: { level: 100 }

@@ -35,7 +35,10 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         surname(name)?.let { return it }
         val near = nearest(name)
         if (near != null && near.away == 0) return read(near.entry)
-        return meanings(name).takeIf { it != Lookup.Nothing } ?: near?.let { read(it.entry) } ?: chapter(name)
+        return meanings(name).takeIf { it != Lookup.Nothing } ?: near?.let { read(it.entry) }
+            ?: chapter(name).takeIf { it != Lookup.Nothing }
+            // Only when there is nothing of the whole name, which also takes in what is close to the rest of it.
+            ?: KINDS.firstOrNull(name::startsWith)?.let { find(name.removePrefix(it)) } ?: Lookup.Nothing
     }
 
     /**
@@ -211,7 +214,10 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
         )
 
         /** What is said of a thing before its name: "המספר פאי". */
-        private val KINDS = listOf("העיר ", "המדינה ", "המושג ", "המונח ", "המספר ", "המחלה ", "החג ", "הנהר ", "החיה ")
+        private val KINDS = listOf(
+            "העיר ", "המדינה ", "המושג ", "המונח ", "המספר ", "המחלה ", "החג ", "הנהר ", "החיה ", "שכונת ", "השכונה ",
+            "היישוב ", "המושב ", "מושב ", "הקיבוץ ", "קיבוץ ", "המושבה ", "הכפר ", "האי ", "ההר ",
+        )
 
         /** The letters that a geresh gives another sound, which a recognizer leaves out: "זבוטינסקי". */
         private const val WITH_GERESH = "גזצ"
@@ -233,6 +239,8 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
             .replace(SPACES, " ")
             .trim(' ', '?', '!', '.', ',', ':')
             .let { if (it.count { c -> c == '"' } == 2) it.removeSurrounding("\"") else it }
+            // The mark at the end of a request is not of its last name: "תות (פרי".
+            .let { if ('(' in it && ')' !in it) "$it)" else it }
             .let { name -> BLESSINGS.firstOrNull(name::endsWith)?.let(name::removeSuffix) ?: name }
 
         /** [name], and what it could be called in its place, the likeliest first. */

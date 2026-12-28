@@ -135,9 +135,16 @@ object PhoneNumbers {
         val digits = joined.filter { it.isDigit() }
         return when {
             joined.startsWith("*") -> if (digits.length in 2..6) "*$digits" else null
+
             joined.startsWith("+") -> if (digits.length in 8..15) "+$digits" else null
+
             joined.startsWith("0") -> if (digits.length in 9..10) digits else null
+
+            // 100, 1201 and 1221, 1-800-….
+            joined.startsWith("12") && digits.length == 4 -> digits
+
             joined.startsWith("1") -> if (digits.length == 3 || digits.length in 7..11) digits else null
+
             else -> if (digits.length in 5..9) digits else null
         }
     }

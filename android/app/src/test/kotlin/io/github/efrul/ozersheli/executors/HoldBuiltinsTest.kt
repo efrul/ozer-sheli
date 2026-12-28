@@ -88,6 +88,10 @@ class HoldBuiltinsTest {
     @Test
     fun `until a time, also of another day`() = runTest {
         assertEquals("dnd.set: on, עד 20:00.", ask("dnd", "on", "until" to "2026-12-28T20:00").data["text"])
+        assertEquals("ringer.set: silent, ל-30 שניות.", ask("ringer", "silent", "duration" to 30L).data["text"])
+        assertEquals("ringer.set: silent, לשתי דקות.", ask("ringer", "silent", "duration" to 120L).data["text"])
+        waiting.clear()
+        ask("dnd", "on", "until" to "2026-12-28T20:00")
         assertEquals(Duration.ofHours(6), waiting.values.single().first.after)
         val text = ask("dnd", "on", "until" to "2026-12-29T07:00").data["text"]
         assertEquals("dnd.set: on, עד מחר ב-07:00.", text)

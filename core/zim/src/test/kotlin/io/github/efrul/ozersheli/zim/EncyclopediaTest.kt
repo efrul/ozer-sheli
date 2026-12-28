@@ -37,6 +37,14 @@ class EncyclopediaTest {
         .redirect("עגנון", "ש\"י עגנון")
         .let { Encyclopedia(ZimFile.open(BytesSource(it.bytes()))) }
 
+    /** "שכונת" is not in the title, which is close to what was said and not the same. */
+    @Test
+    fun `what is said of a place before its name is left out when there is no such article`() {
+        assertEquals("פוטוסינתזה", title("המושג פוטוסינטזה"))
+        assertEquals("תל אביב-יפו", title("היישוב תל אביב יפו"))
+        assertEquals("תות (פרי)", title("תות (פרי"))
+    }
+
     private fun title(said: String) = (wiki.find(said) as? Lookup.Found)?.article?.title
 
     @Test

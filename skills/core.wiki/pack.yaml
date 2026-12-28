@@ -166,6 +166,8 @@ tools:
         - "<wikipedia!> [על|מה זה|מי היה] {query}"
         - "[~open|~show|~read] [לי] [את] ערך [של|על] {query} <wikipedia!>"
     examples:
+      - text: "מה זה תות (פרי)"
+        params: { query: "תות (פרי)" }
       - text: "מה זה פוטוסינתזה"
         params: { query: "פוטוסינתזה" }
       - text: "מי היה הרמב״ם"
