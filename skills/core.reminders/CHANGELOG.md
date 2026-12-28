@@ -7,6 +7,7 @@
 ### נוסף
 
 - `reminders.cancel_all`: "תבטלו את כל התזכורות", "תמחק את התזכורות של היום", אחרי שאלה אחת.
+- `reminders.event`: "תזכיר לי חצי שעה לפני הפגישה עם דנה", ו-`reminders.thrice`: "מחר בעשר, באחת ובשלוש".
 - `reminders.not_shabbat`: "תזכירו לי כל יום בשמונה חוץ משבת". `reminders.of_note`: "תזכירו לי את הפתק האחרון מחר בבוקר". `reminders.again_on`: "תזכירו לי שוב מחר".
 - `reminders.steady_on`: "תזכורת קבועה ביום שלישי בעשר להשקות עציצים". `reminders.weekly_on`: גם "תזכירו לנו מדי שבוע ביום חמישי".
 - `reminders.monthly`: "תזכורת כל חודש ב-12 בתשע". `reminders.repeat`: "כל ימי החול", "לכל ימות השבוע".
