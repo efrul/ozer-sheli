@@ -233,11 +233,24 @@ class MinyanPackTest {
         assertEquals(1, queries.size)
         answers = { BuiltinResult.fail("app.query: not_ready") }
         assertTrue("לא נבחר מקום" in ask("minyan.next").say!!)
-        answers = { BuiltinResult.fail("app.query: timeout") }
+        answers = { BuiltinResult.fail("app.query: internal") }
         assertEquals("עוד לא שמורים מניינים.", ask("minyan.next").say)
         queries.clear()
         ask("minyan.next", "last" to "true")
         assertTrue(queries.isEmpty(), "the app has no question about the last one")
+    }
+
+    /** Heard as "there is no such minyan", what is saved hid that nobody had answered. */
+    @Test
+    fun `an app that did not answer is told of, whatever it was asked`() = runTest {
+        next = mapOf("count" to 0L, "text" to "לא שמורה תפילת ערבית.", "wanted" to "")
+        answers = { BuiltinResult.fail("app.query: timeout") }
+        val silent = "שאלתי את 'מניינים', והיא לא ענתה. אפשר לנסות שוב."
+        assertEquals(silent, ask("minyan.next").say)
+        assertEquals(1, queries.size)
+        // The words were no place that it knows, and then it did not answer about a synagogue.
+        answers = { BuiltinResult.fail(if (it["shul"] == null) "app.query: not_found" else "app.query: timeout") }
+        assertEquals(silent, ask("minyan.at", "where" to "זכור לאברהם").say)
     }
 
     @Test

@@ -457,6 +457,10 @@ tools:
         - call: assistant.say
           if: "p.error == 'app.query: not_ready'"
           args: { text: "ב'מניינים' עוד לא נבחר מקום. אפשר לבחור אותו שם, או לשאול על עיר." }
+        # Not "nothing is saved": that would sound as if there were no such minyan.
+        - call: assistant.say
+          if: "p.error == 'app.query: timeout' || s.error == 'app.query: timeout'"
+          args: { text: "שאלתי את 'מניינים', והיא לא ענתה. אפשר לנסות שוב." }
 
   - id: minyan.app_ask
     kind: query
