@@ -101,6 +101,12 @@ data class SlotSpec(
      * sunset would be the hour of every day.
      */
     val byZmanim: Boolean = false,
+    /**
+     * For [SlotType.DATETIME]: whether the value is only the day, or a part of it ("מחר בערב"), and never an hour. The
+     * recognizer sets it itself for an [asSaid] slot of a tool that has the hour or another day apart: "מעשר עד אחת |
+     * עשרה" is no day, and "בשני ורביעי" does not start at two.
+     */
+    val dayAlone: Boolean = false,
 ) {
     /** The kind of names the value is ([Known]), or null when any value goes. */
     val kindOfNames: String? get() = known ?: if (type == SlotType.APP) Known.APPS else null
