@@ -164,6 +164,7 @@ negation holds, no step runs, and the user is told.
 | `screen.turn` | `way` (`wide`, `tall`; without it, the other one) | `way`, `text`; undoable | "modify system settings" | 0.5 |
 | `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
 | `usage.time` | `app`, `day` (`today`, `yesterday`) | `minutes`, `text`, `items` (`name`, `detail`) | usage access | 0.5 |
+| `compass.read` | `to` (`north`, `east`, `south`, `west`, `jerusalem`) | `heading`, `bearing`, `turn` (degrees), `text` | `android.permission.ACCESS_FINE_LOCATION`, only for `jerusalem` | 0.5 |
 | `bluetooth.battery` | `device`, `kind` | battery of the connected device, or of each: `name`, `percent`, `text` | `BLUETOOTH_CONNECT` | 0.5 |
 | `wifi.network` | – | `connected`, `name`, `text`; no name while location is off | `ACCESS_FINE_LOCATION` | 0.5 |
 | `phone.about` | `what`* (`version`, `model`, `uptime`) | `text` | – | 0.5 |

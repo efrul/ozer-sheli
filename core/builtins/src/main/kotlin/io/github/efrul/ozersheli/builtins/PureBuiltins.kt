@@ -1164,6 +1164,20 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "compass.read",
+            "מצפן",
+            mapOf("to" to p(ParamType.TEXT)),
+            r(
+                "heading" to ValueType.INTEGER,
+                "bearing" to ValueType.INTEGER,
+                "turn" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "Which way the phone points, and the way to `north`, `east`, `south`, `west` or `jerusalem`.",
+            since = "0.5",
+        ),
+        spec(
             "usage.time",
             "זמן מסך",
             mapOf("app" to p(ParamType.TEXT), "day" to p(ParamType.TEXT)),
