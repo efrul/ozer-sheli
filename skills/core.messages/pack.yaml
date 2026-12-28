@@ -16,6 +16,8 @@ lexicon:
     rules:
       whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
       sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
+      # A person that was named before, or in the trigger of an automation.
+      to_them: "(לו|לה|להם|להן|אליו|אליה)"
 
 lists:
   # How "תשלח הודעה ל…" goes, chosen in the assistant's settings ("ברירות מחדל"); SMS until one is chosen. The first
@@ -61,6 +63,8 @@ tools:
     sentences:
       he:
         - "~send ל{contact} <sms_word> [ש]{text}"
+        # Whom "לה" points at is known only to an automation ("כשאמא מתקשרת תשלח לה הודעה"); by itself it is asked.
+        - "~send <to_them!> <sms_word> [ש]{text}"
         - "~send <sms_word> ל{contact} [ש]{text}"
         - "~write ל{contact} [<sms_word>] [ש]{text}"
         # "תשלח לאמא שבת שלום": without a word for a message. What is sent otherwise, a location or a file, says so.
@@ -126,6 +130,7 @@ tools:
       he:
         - "~send ל{contact} [הודעה] (ב|דרך|ב-) <whatsapp> [ש]{text}"
         - "~send ל{contact} <whatsapp> [ש]{text}"
+        - "~send <to_them!> [הודעה] (ב|דרך) <whatsapp> [ש]{text}"
         - "~send [הודעה|הודעת] [ב|דרך] <whatsapp> ל{contact} [ש]{text}"
         - "~send <whatsapp> ל{contact} [ש]{text}"
         - "~send ל{contact} <whatsapp> [ש]{text}"

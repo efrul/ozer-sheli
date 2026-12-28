@@ -325,14 +325,21 @@ internal class CompoundRecognizer(
         val marker = markers.filter { it.type == MarkerType.TRIGGER }.firstNotNullOfOrNull { matchAt(tokens, from, it) }
         val start = marker ?: Pos(from, 0)
         val whole = insideWhole(tokens)
-        val clauses = (start.token + 1 until tokens.size).mapNotNull { end ->
+        val clauses = (start.token + 1..tokens.size).mapNotNull { end ->
             if (end in whole || tokens[end - 1].type == TokenType.PUNCT) return@mapNotNull null
             clause(normalized, tokens, start, end, marked = marker != null, context)?.let { it to end }
         }
         for ((trigger, end) in clauses.sortedWith(compareBy({ -it.first.score }, { -it.second }))) {
             val head = normalized.originalSpan(tokens[0].start, tokens[from - 1].end)
-            val rest = (end until tokens.size).firstOrNull { tokens[it].type != TokenType.PUNCT } ?: continue
-            val action = "$head ${normalized.originalSpan(tokens[rest].start, tokens.last().end)}"
+            // "תעיר אותי | כל יום שעה לפני הנץ": what to do may be all said before the clause.
+            val rest = (end until tokens.size).firstOrNull { tokens[it].type != TokenType.PUNCT }
+            val action = if (rest ==
+                null
+            ) {
+                head
+            } else {
+                "$head ${normalized.originalSpan(tokens[rest].start, tokens.last().end)}"
+            }
             val kinds = setOf(IntentKind.ACTION, IntentKind.QUERY)
             val step = recognizeSpan(action, context.copy(kinds = kinds, maxResults = 1)).firstOrNull() ?: continue
             if (step.score < config.executeThreshold || step.unparsed.isNotEmpty() || !isWhole(step)) continue
@@ -889,11 +896,15 @@ internal class CompoundRecognizer(
 
     /**
      * Whether the negation word of the trigger clause [said] is a part of what happens and not its opposite: without it
-     * the clause is another trigger than [reading], which is a clear one, or none. "מתקשר מספר לא מוכר" is; "אמא לא מתקשרת" is not.
+     * the clause is another trigger than [reading], which is a clear one, or none. "מתקשר מספר לא מוכר" is, and so is
+     * "אמא מתקשרת ולא עניתי"; "אמא לא מתקשרת" is not.
      */
     private fun saidWith(said: String, reading: Interpretation, context: RecognitionContext): Boolean {
         if (reading.score < config.executeThreshold || reading.missing.isNotEmpty()) return false
-        val without = said.split(' ').filter { HebrewNormalizer.key(it) !in negations }.joinToString(" ")
+        // "אמא מתקשרת ולא עניתי" too, whose word is joined to what comes before it.
+        val without = said.split(' ').filterNot { word ->
+            HebrewNormalizer.key(word).let { it in negations || it.removePrefix("ו") in negations }
+        }.joinToString(" ")
         if (without.isBlank()) return false
         return recognizeSpan(without, context.copy(maxResults = 1)).firstOrNull()?.toolId != reading.toolId
     }

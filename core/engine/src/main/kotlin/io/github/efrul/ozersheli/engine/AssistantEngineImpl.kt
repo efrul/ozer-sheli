@@ -35,6 +35,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Clock
 import java.time.Duration
@@ -422,7 +423,7 @@ class DefaultAssistantEngine(
     override suspend fun step(text: String, open: Boolean): AutomationStep? = mutex.withLock {
         val now = LocalDateTime.now(clock)
         listenFor(listOf(text))
-        val results = recognize(text.trim(), recognition(now, null))
+        val results = steps(text.trim(), recognition(now, null))
             .filter {
                 registry.tool(it.toolId)?.tool?.kind?.let { k -> k == ToolKind.ACTION || k == ToolKind.QUERY } ==
                     true
@@ -1025,13 +1026,66 @@ class DefaultAssistantEngine(
      * Single-tool readings of [text]: actions and queries. A trigger or a condition is only ever part of a compound
      * request ("כל יום בשבע תעביר לשקט"); "כל יום בשבע" on its own is not something to run.
      */
-    private suspend fun recognize(text: String, context: RecognitionContext): List<Interpretation> = reading {
+    private suspend fun recognize(text: String, context: RecognitionContext): List<Interpretation> =
+        steps(text, context).filterNot { it.toolId == WAKE }
+
+    /** [recognize] of what an automation does, which can also be to wake up when it runs. */
+    private suspend fun steps(text: String, context: RecognitionContext): List<Interpretation> = reading {
         recognizer.recognize(text, context.copy(kinds = SINGLE_KINDS)).sortedByDescending { it.score }
     }.orEmpty()
 
     /** [text] as a request of several parts, or as an automation; null when it is neither. */
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
-        reading { recognizer.recognizeCompound(text, context) }
+        reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)
+
+    /**
+     * [compound] with the person of its trigger or its condition in place of a word that points at them: "לה" of "כשאמא
+     * מתקשרת תשלח לה הודעה" is "אמא", and so is whoever a step lacks. Of a trigger that names nobody ("כשמגיעה הודעה תענה
+     * לו") it is whoever the event is from, when the trigger could name one; otherwise the step lacks a person.
+     */
+    private fun withWhom(compound: CompoundInterpretation): CompoundInterpretation {
+        if (compound.kind != CompoundKind.AUTOMATION && compound.steps.any { it.toolId == WAKE }) {
+            // Now nobody is woken: which hour is asked, as "תעירו אותי" by itself asks it.
+            val asked = compound.steps.map {
+                if (it.toolId ==
+                    WAKE
+                ) {
+                    it.copy(toolId = WAKE_AT, missing = listOf("time"))
+                } else {
+                    it
+                }
+            }
+            return withWhom(compound.copy(steps = asked))
+        }
+        val parts = listOfNotNull(compound.trigger) + compound.conditions
+        if (parts.isEmpty()) return compound
+        val person = parts.firstNotNullOfOrNull { part ->
+            part.params.values.firstOrNull { it is SlotValue.Entity && it.type == SlotType.CONTACT }
+        } as SlotValue.Entity?
+        val someone = compound.trigger?.let { params(it.toolId)[FROM]?.type?.slotType } == SlotType.CONTACT
+        return compound.copy(
+            steps = compound.steps.map { step ->
+                val types = params(step.toolId).mapValues { it.value.type.slotType }
+                val lacked = step.missing.filter { types[it] == SlotType.CONTACT }
+                if (person == null && !someone) return@map withoutPronouns(step)
+                val whom = person ?: SlotValue.Entity(SlotType.CONTACT, "לו")
+                val pointed = step.params.filterValues { person != null && isSomeone(it) }.mapValues { (_, value) ->
+                    if (value is SlotValue.Entity) whom else SlotValue.Text(whom.query, whom.raw)
+                }
+                step.copy(
+                    params = step.params + pointed + lacked.associateWith { whom },
+                    missing = step.missing - lacked.toSet(),
+                )
+            },
+        )
+    }
+
+    /** Whether [value] is all a word that points at a person: "אליו", "לה". */
+    private fun isSomeone(value: SlotValue): Boolean = when (value) {
+        is SlotValue.Entity -> value.type == SlotType.CONTACT && DialogWords.isPerson(value.query)
+        is SlotValue.Text -> DialogWords.isPerson(value.value)
+        else -> false
+    }
 
     /** Reads a request in [EngineOptions.reading]; null when the recognizer failed, or went too deep for its thread. */
     private suspend fun <T> reading(read: () -> T): T? = try {
@@ -1930,7 +1984,13 @@ class DefaultAssistantEngine(
             val params = params(step.call)
             val unsaid = params.keys.filter { it !in step.args && isSaidByTheTrigger(step.call, it) }
             val kept = SaidTimes.kept(said, params, now, zmanim).mapValues { SaidTimes.toJson(it.value) }
-            step.copy(args = step.args + kept + unsaid.associateWith { JsonPrimitive(NOW) })
+            // "תענה לו", of a trigger that names nobody: whoever the message or the call is from ([withWhom]).
+            val someone = said.params.filterValues(::isSomeone).mapValues { (_, value) ->
+                JsonPrimitive(EVENT_FROM).let {
+                    if (value is SlotValue.Entity) JsonObject(mapOf("query" to it)) else it
+                }
+            }
+            step.copy(args = step.args + kept + someone + unsaid.associateWith { JsonPrimitive(NOW) })
         },
     )
 
@@ -2457,6 +2517,14 @@ class DefaultAssistantEngine(
             "להחליט",
             "לחשוב",
         )
+
+        /** What wakes up at the moment it runs: a step of an automation, and never a request by itself. */
+        const val WAKE = "alarm.wake"
+        const val WAKE_AT = "alarm.set"
+
+        /** The param of a trigger that is a person, and how a step reads who the event is from. */
+        const val FROM = "from"
+        const val EVENT_FROM = "{trigger.from}"
 
         /** The time an automation fires, for a step's date and time that was not said. */
         const val NOW = "{now}"

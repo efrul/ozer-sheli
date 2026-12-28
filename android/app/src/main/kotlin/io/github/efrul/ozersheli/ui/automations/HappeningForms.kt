@@ -153,7 +153,7 @@ private fun CallForm(tool: String?, args: Map<String, JsonElement>, onCall: (Pla
     var from by remember { mutableStateOf(args["from"]?.written().orEmpty()) }
     var chosen by remember {
         mutableStateOf(
-            if ("from" in args) {
+            if (tool == CALL_IN && "from" in args) {
                 Call.ONE
             } else {
                 Call.entries.firstOrNull { it.tool == tool && it.state == args.text("state") } ?: Call.ANY
@@ -161,10 +161,15 @@ private fun CallForm(tool: String?, args: Map<String, JsonElement>, onCall: (Pla
         )
     }
     Choices(Call.entries, chosen, { stringResource(it.label) }) { chosen = it }
-    if (chosen == Call.ONE) TitleField(from, stringResource(R.string.pick_call_who), { from = it }, focus = true)
-    val values = when (chosen) {
-        Call.ONE -> named("from", from)
-        else -> chosen.state?.let { mapOf("state" to JsonPrimitive(it)) }.orEmpty()
+    when {
+        chosen == Call.ONE -> TitleField(from, stringResource(R.string.pick_call_who), { from = it }, focus = true)
+
+        // A call that ended or was missed may be of one person too.
+        chosen.tool == CALL_OVER -> TitleField(from, stringResource(R.string.pick_call_with), { from = it })
+    }
+    val values = when {
+        chosen == Call.ONE -> named("from", from)
+        else -> chosen.state?.let { mapOf("state" to JsonPrimitive(it)) + named("from", from) }.orEmpty()
     }
     Made(chosen != Call.ONE || from.isNotBlank(), chosen.tool, values, onCall)
 }
