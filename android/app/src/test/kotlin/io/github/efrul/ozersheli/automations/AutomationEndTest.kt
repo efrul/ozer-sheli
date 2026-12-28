@@ -267,6 +267,38 @@ class AutomationEndTest {
         assertFalse(torchOn)
     }
 
+    @Test
+    fun `back to back, the end of the first and the second go in a row, and either order is right`() = runTest {
+        val saved = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
+        val alarm = AutomationManager.END_ALARM + saved.id
+        assertEquals(WorkAutomationQueue.workOf(saved.id), WorkAutomationQueue.workOf(alarm))
+
+        val nine = Instant.parse("2026-12-16T07:00:00Z")
+        val five = Instant.parse("2026-12-16T15:00:00Z")
+        val six = Instant.parse("2026-12-16T16:00:00Z")
+        val seven = Instant.parse("2026-12-16T17:00:00Z")
+        suspend fun begin(at: Instant, answer: String) {
+            app.repository.armed(saved.id, Arming(at.toEpochMilli(), "עכשיו", answer))
+            assertEquals(FireOutcome.RAN, app.manager.fire(saved.id, armedAt = at)?.outcome)
+        }
+        app.clock.now = nine
+        app.manager.fire(saved.id, armedAt = nine)
+
+        // The next one begins, and then comes the end of the one before.
+        app.clock.now = five
+        begin(five, """{"end":{"at":"2026-12-16T18:00+02:00","text":"ב-18:00"}}""")
+        assertNull(app.manager.fire(alarm, armedAt = five))
+        assertTrue(torchOn)
+
+        // The other way around.
+        app.clock.now = six
+        assertEquals(FireOutcome.RESTORED, app.manager.fire(alarm, armedAt = six)?.outcome)
+        begin(six, """{"end":{"at":"2026-12-16T19:00+02:00","text":"ב-19:00"}}""")
+        assertTrue(torchOn)
+        assertEquals(seven, alarms.set[alarm])
+        assertTrue(app.repository.restores(saved.id).single().previous.contains("\"off\""))
+    }
+
     /** One run of the app: the database, the automations and the engine, as a new process builds them. */
     private inner class Process {
         val db = OzerDatabase.create(context)
