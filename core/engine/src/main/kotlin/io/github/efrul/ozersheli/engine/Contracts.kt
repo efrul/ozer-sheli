@@ -73,8 +73,13 @@ data class BuiltinResult(
     val ok: Boolean = true,
     /** Fields available to `say` templates and later steps as `{result.x}` / `{<step>.x}`. */
     val data: Map<String, Any?> = emptyMap(),
-    /** Error text for logs; user-facing text comes from the tool's `say.he.fail`. */
+    /** Error text for logs; user-facing text comes from the tool's `say.he.fail`, or from [say]. */
     val error: String? = null,
+    /**
+     * What is said of a failure in place of the tool's `he.fail`, when that would not be true: it tells of an access
+     * screen that was opened, and in an automation the screen could only be left in a notification.
+     */
+    val say: String? = null,
     /** Reverts the action ("בטל"), when possible. */
     val undo: (suspend () -> Unit)? = null,
     /**

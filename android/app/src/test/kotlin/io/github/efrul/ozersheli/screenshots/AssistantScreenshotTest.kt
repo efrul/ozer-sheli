@@ -606,7 +606,7 @@ class AssistantScreenshotTest {
     fun miniPhoneResultRows() = resultRows()
 
     @Test
-    @Config(qualifiers = Shots.MINI_PHONE)
+    @Config(qualifiers = Shots.MINI_PHONE_ZOOMED)
     fun miniPhoneResultTransit() = resultTransit()
 
     @Test

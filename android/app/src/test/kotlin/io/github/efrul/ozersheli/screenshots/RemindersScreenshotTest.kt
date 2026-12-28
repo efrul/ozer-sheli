@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.HebrewYearly
 import io.github.efrul.ozersheli.data.model.AlertStyle
@@ -33,6 +34,7 @@ import io.github.efrul.ozersheli.ui.reminders.RemindersScreen
 import io.github.efrul.ozersheli.ui.reminders.RemindersUiState
 import io.github.efrul.ozersheli.ui.reminders.RemindersViewModel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +73,20 @@ class RemindersScreenshotTest {
 
     @Test
     fun reminders() = compose.capture("reminders") { Reminders() }
+
+    /** Nothing yet, and no notifications: what can be said is read whole, above the button. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE_ZOOMED)
+    fun nothingUnderTheCard() {
+        compose.setThemed { Reminders(RemindersUiState(notificationsAllowed = false, loading = false)) }
+        val hint = compose.onNodeWithText("אפשר ליצור תזכורת כאן", substring = true)
+        // As far as a finger goes: a scroll to the text would stop once it is on the screen, under the button.
+        compose.onRoot().performTouchInput { swipeUp(startY = bottom * 0.8f, endY = top) }
+        compose.captureRoot("reminders_empty")
+        val end = hint.fetchSemanticsNode().boundsInRoot.bottom
+        val button = compose.onNodeWithText("תזכורת חדשה", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+        assertTrue("the hint ends at $end, under the button at $button", end <= button)
+    }
 
     /** The tabs are side by side: a swipe goes between them, as does a tap on one. */
     @Test
@@ -188,7 +204,7 @@ class RemindersScreenshotTest {
     }
 
     @Composable
-    private fun Reminders() = RemindersScreen(
+    private fun Reminders(state: RemindersUiState = this.state) = RemindersScreen(
         state = state,
         onToggle = {},
         onEdit = {},

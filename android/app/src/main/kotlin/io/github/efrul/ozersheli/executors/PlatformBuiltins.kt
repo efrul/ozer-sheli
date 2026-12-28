@@ -71,7 +71,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         openPanel = { panel -> SettingsOpen.open(context, screens, panel) },
         states = graph.switchStates,
     )
-    val holdable = Holdable(RingerSet(context), DndSet(context), TorchSet(graph.torch), toggle)
+    val holdable = Holdable(RingerSet(context, screens), DndSet(context, screens), TorchSet(graph.torch), toggle)
     val ownAlarm: suspend (LocalDateTime) -> LocalDateTime? = { now ->
         OwnAlarms.next(graph.reminders.pendingNow(), now.atZone(zone()).toInstant())
             ?.let { LocalDateTime.ofInstant(it, zone()) }
@@ -101,13 +101,13 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         VolumeSet(context),
         VolumeAdjust(context),
         VolumeSound(context),
-        RingerSet(context),
-        DndSet(context),
-        BrightnessSet(context),
-        RotationSet(context),
-        ScreenTimeout(context),
-        TextSize(context),
-        ScreenTurn(context),
+        RingerSet(context, screens),
+        DndSet(context, screens),
+        BrightnessSet(context, screens),
+        RotationSet(context, screens),
+        ScreenTimeout(context, screens),
+        TextSize(context, screens),
+        ScreenTurn(context, screens),
         UsageTime(AndroidUsage(context, graph.appIndex, ScreenTime(context) { graph.clock.zone })),
         PhoneVibrate(context),
         NotifyShow(context),

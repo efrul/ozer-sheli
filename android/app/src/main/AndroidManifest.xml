@@ -185,6 +185,8 @@
         <intent>
             <action android:name="android.intent.action.WEB_SEARCH" />
         </intent>
+        <!-- Unihertz's list of what may run in the background: whether this phone has it (SystemSettings.hasAppBlocker). -->
+        <package android:name="com.agui.appblock" />
     </queries>
 
     <!-- No copy by Android of what the user wrote, to the cloud or to a new phone (docs/platform/backup.md §3). -->

@@ -412,7 +412,7 @@ class ToolInvoker(
                 if (other.ok) return other.copy(toolId = toolId)
             }
         }
-        return outcome.copy(say = say.failure(tool, sayScope))
+        return outcome.copy(say = outcome.say ?: say.failure(tool, sayScope))
     }
 
     private suspend fun run(
@@ -481,6 +481,7 @@ class ToolInvoker(
             error = result.error,
             undo = result.undo,
             restore = restore,
+            say = result.say.takeIf { !result.ok },
             waiting = result.ok && result.waiting,
             asks = result.asks.takeIf { !result.ok && context.mayAsk },
             pause = result.pause.takeIf { result.ok },

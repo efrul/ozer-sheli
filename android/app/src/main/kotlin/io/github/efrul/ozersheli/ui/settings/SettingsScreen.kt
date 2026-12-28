@@ -123,6 +123,8 @@ data class SettingsUiState(
     val forceStopped: Boolean = false,
     /** That warning was hidden: what it says stays only as a row of "הרשאות ופרטיות". */
     val stopWarningHidden: Boolean = false,
+    /** The phone has Unihertz's "App blocker": the explanation names what to turn off there, and opens it. */
+    val appBlocker: Boolean = false,
     val isDefaultAssistant: Boolean = false,
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
@@ -216,6 +218,8 @@ data class SettingsActions(
     val backup: BackupActions = BackupActions(),
     /** Opens the app's own page in the system settings, where its use of the battery is. */
     val onAppDetails: () -> Unit = {},
+    /** Opens "App blocker" ([SettingsUiState.appBlocker]). */
+    val onAppBlocker: () -> Unit = {},
     /** Hides the warning that the phone stops the app, for good. */
     val onHideStopWarning: () -> Unit = {},
     val onSetDefaultAssistant: () -> Unit = {},
@@ -489,6 +493,10 @@ fun SettingsScreen(
                 explainStop = false
                 actions.onAppDetails()
             },
+            onAppBlocker = {
+                explainStop = false
+                actions.onAppBlocker()
+            }.takeIf { state.appBlocker },
             onDismiss = { explainStop = false },
         )
     }
@@ -598,11 +606,17 @@ fun SettingsScreen(
 }
 
 /**
- * How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. When it
- * was opened from the warning ([warned]), also when that goes away.
+ * How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. On a
+ * phone whose list is known ([onAppBlocker]) that one comes first, by its own words and with a button that opens it.
+ * When the dialog was opened from the warning ([warned]), also when that goes away.
  */
 @Composable
-private fun ForceStopDialog(warned: Boolean, onAppDetails: () -> Unit, onDismiss: () -> Unit) {
+private fun ForceStopDialog(
+    warned: Boolean,
+    onAppDetails: () -> Unit,
+    onAppBlocker: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_stopped_how)) },
@@ -611,12 +625,16 @@ private fun ForceStopDialog(warned: Boolean, onAppDetails: () -> Unit, onDismiss
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (onAppBlocker != null) Text(stringResource(R.string.settings_stopped_blocker))
                 Text(stringResource(R.string.settings_stopped_battery))
-                Text(stringResource(R.string.settings_stopped_maker))
+                if (onAppBlocker == null) Text(stringResource(R.string.settings_stopped_maker))
                 if (warned) Text(stringResource(R.string.settings_stopped_until))
             }
         },
         confirmButton = {
+            if (onAppBlocker != null) {
+                TextButton(onClick = onAppBlocker) { Text(stringResource(R.string.settings_stopped_open_blocker)) }
+            }
             TextButton(onClick = onAppDetails) { Text(stringResource(R.string.settings_stopped_open)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
