@@ -174,8 +174,8 @@ class VolumeSet(private val context: Context) : Builtin {
 }
 
 /**
- * `volume.adjust`: `direction` (`up`, `down`, `mute`, `unmute`), optional `steps` (default 1) and `stream` →
- * `level`. Undo restores the previous level.
+ * `volume.adjust`: `direction` (`up`, `down`, `mute`, `unmute`), optional `steps` (default 1), or `by`, a percent of the
+ * whole range, and `stream` → `level`. Undo restores the previous level.
  */
 class VolumeAdjust(private val context: Context) : Builtin {
     override val id = "volume.adjust"
@@ -189,8 +189,10 @@ class VolumeAdjust(private val context: Context) : Builtin {
             "unmute" -> AudioManager.ADJUST_UNMUTE
             else -> return BuiltinResult.fail("bad direction")
         }
-        val steps = (Args.int(args, "steps") ?: 1).coerceIn(1, 10)
         val stream = streamOf(Args.string(args, "stream"))
+        // "בעשרים אחוז" of the whole range, whatever the number of steps that this phone has.
+        val by = Args.double(args, "by")?.let { (it / 100 * audio.getStreamMaxVolume(stream)).roundToInt() }
+        val steps = (by ?: Args.int(args, "steps") ?: 1).coerceIn(1, audio.getStreamMaxVolume(stream).coerceAtLeast(1))
         if (context.dryRun) return BuiltinResult(data = mapOf("level" to audio.percent(stream)))
         val before = audio.getStreamVolume(stream)
         return try {

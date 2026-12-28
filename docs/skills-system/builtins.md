@@ -212,11 +212,11 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | מזהה | API | מגבלות | גרסה |
 |---|---|---|---|
 | `torch.set` | `CameraManager.setTorchMode`. `state`: ‏`on`, ‏`off` או `toggle` (מחליף את המצב), ו-`text` אומר את המצב החדש ("כיביתי את הפנס.") | נכשל אם המצלמה בשימוש | 0.1 |
-| `volume.set` / `volume.adjust` | `AudioManager` | אנדרואיד 17: לא ברקע בלי שירות חזית | 0.1 |
+| `volume.set` / `volume.adjust` | `AudioManager`. ‏`volume.adjust`: ‏`direction`, ועם `steps` (דרגות, 1 כברירת מחדל) או, מ-0.5, `by` (אחוזים מכל הטווח) | אנדרואיד 17: לא ברקע בלי שירות חזית | 0.1 |
 | `volume.sound` | העוצמה של `sound`: `ring`, `alarm`, `notification` או `call`. עם `level` לרמה הזאת, עם `extreme` ל-`max`, ל-`half` או ל-`min` (10%, שעוד נשמע), ועם `direction` (`up`, `down`) שני צעדים → `level`, `text` ("עוצמת הצלצול עכשיו 70%."). אפשר לבטל | כמו `volume.set`; ב"נא לא להפריע" אנדרואיד עלול לסרב | 0.5 |
 | `ringer.set` | `AudioManager.setRingerMode`: `mode` (`silent`, `vibrate`, `normal`) → `mode`, `text` | שקט, ויציאה משקט, דורשים גישת "נא לא להפריע"; רטט לא | 0.2 |
 | `dnd.set` | `NotificationManager.setInterruptionFilter`: `state` (`on`, `off`, `toggle`) → `state`, `text`. "מופעל" הוא הכללים שהמשתמש הגדיר (`PRIORITY`) | דורש גישת "נא לא להפריע" | 0.2 |
-| `brightness.set` | `Settings.System`: `level` (0–100, מיקום המחוון) או `direction` (`up`, `down`, `auto`) → `level`, `auto`, `text` | דורש `WRITE_SETTINGS` | 0.2 |
+| `brightness.set` | `Settings.System`: `level` (0–100, מיקום המחוון) או `direction` (`up`, `down`, `auto`), ומ-0.5 עם `steps` (דרגות של 15 נקודות) או `by` (נקודות) → `level`, `auto`, `text` | דורש `WRITE_SETTINGS` | 0.2 |
 | `rotation.set` | `Settings.System`: `state` (`on`, ברירת המחדל, או `off`) → `state`, `text`: האם המסך מסתובב עם הטלפון | דורש `WRITE_SETTINGS` | 0.5 |
 | `screen.timeout` | `Settings.System`: `duration` (15 שניות עד 30 דקות; מעבר לזה הקצה הקרוב) → `seconds`, `text`: אחרי כמה זמן בלי נגיעה המסך נכבה | דורש `WRITE_SETTINGS` | 0.5 |
 | `phone.vibrate` | – : שלוש פעמים קצרות, גם ברקע וגם במצב שקט | `VIBRATE` | 0.5 |

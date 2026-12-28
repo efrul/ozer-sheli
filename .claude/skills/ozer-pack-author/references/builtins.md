@@ -156,11 +156,11 @@ negation holds, no step runs, and the user is told.
 |---|---|---|---|---|
 | `torch.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` (the new state, "כיביתי את הפנס.") | – | 0.1 |
 | `volume.set` | `level`: 0–100 | – | – | 0.1 |
-| `volume.adjust` | `direction`: `up` \| `down` | – | – | 0.1 |
+| `volume.adjust` | `direction`: `up` \| `down`; `steps` (1), or since 0.5 `by` (a percent of the whole range) | – | – | 0.1 |
 | `volume.sound` | `sound`* (`ring`, `alarm`, `notification`, `call`), `direction`, `level` or `extreme` (`max`, `half`, `min`) | `level`, `text`; undoable | – | 0.5 |
 | `ringer.set` | `mode`: `silent` \| `vibrate` \| `normal` | `mode`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
-| `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
+| `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto`; since 0.5 with `steps` (of 15 points) or `by` (points) | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
 | `rotation.set` | `state`: `on` (default) \| `off` | `state`, `text` | `android.permission.WRITE_SETTINGS` | 0.5 |
 | `screen.timeout` | `duration`: 15 seconds to 30 minutes | `seconds`, `text` | `android.permission.WRITE_SETTINGS` | 0.5 |
 | `phone.vibrate` | – | – | `android.permission.VIBRATE` | 0.5 |
