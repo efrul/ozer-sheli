@@ -473,7 +473,6 @@ class AutomationPieces(
         private val REMINDERS = setOf(
             "reminders.create",
             "reminders.repeat",
-            "reminders.repeat.twice",
             "reminders.monthly",
             "reminders.hebrew_monthly",
             "reminders.month_day",

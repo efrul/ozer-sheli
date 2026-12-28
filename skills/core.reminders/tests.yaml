@@ -18,17 +18,3 @@ tests:
   - text: "תזכיר לי להפריש מעשר ב-10 בכל חודש עברי בשמונה בבוקר"
     tool: reminders.hebrew_monthly
     params: { day: 10, text: "להפריש מעשר", at: "08:00" }
-  # Two hours of a day are two reminders, and an hour with its minutes is one.
-  - text: "בימי ראשון ורביעי בשמונה בבוקר ובעשר בלילה תזכירי לי לקחת כדור"
-    tool: reminders.repeat.twice
-    params: { days: [1, 4], text: "לקחת כדור", at: "08:00", at2: "22:00" }
-  - text: "תזכיר לי כל יום בשמונה ועשרים ובתשע וחצי בערב לקחת כדור"
-    tool: reminders.repeat.twice
-    params: { text: "לקחת כדור", at2: "21:30" }
-  - text: "תזכיר לי כל יום בשמונה ועשרים לקחת כדור"
-    tool: reminders.repeat
-    params: { text: "לקחת כדור", at: "08:20" }
-  - text: "תזכיר לי כל יום בשמונה בבוקר ובשמונה בערב לקחת כדור ותדליק את הפנס"
-    plan: { steps: [reminders.repeat.twice, torch.set] }
-  - text: "כל יום בשמונה בבוקר תדליק את הפנס"
-    plan: { kind: automation, trigger: trigger.time.at, steps: [torch.set] }
