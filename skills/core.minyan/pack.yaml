@@ -243,6 +243,8 @@ tools:
           args: { prayer: "{prayer|default:}", after: "{after|default:}", lat: "{h.lat}", lon: "{h.lon}" }
         - call: minyan.map
           if: "c.count == 0"
+        # One of the last steps has to run, or the whole tool fails.
+        - { call: assistant.say, if: "c.count > 0" }
     say:
       he: "{c.text}"
       he.fail: "לא מצאתי את המיקום. אפשר לשאול גם לפי שכונה, או 'מתי המניין הקרוב'."
@@ -299,6 +301,8 @@ tools:
           as: c
           args: { prayer: "{prayer|default:}", after: "{after|default:}", count: 1 }
         - { call: navigate.to, args: { destination: "{c.place}" }, if: "c.count > 0" }
+        # Without one, it is said why.
+        - { call: assistant.say, if: "c.count == 0" }
     confirm: never
     say:
       he: "{c.text}"
@@ -495,6 +499,8 @@ tools:
           as: r
           args: { text: "{m.prayerName} {m.where} ב-{m.time}", when: "{m.remindAt}" }
           if: "m.count > 0"
+        # Without one, it is said why.
+        - { call: assistant.say, if: "m.count == 0" }
     confirm: never
     say:
       he: "{m.remindText}"

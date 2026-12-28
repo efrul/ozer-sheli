@@ -1,0 +1,87 @@
+package io.github.efrul.ozersheli.engine
+
+import io.github.efrul.ozersheli.skills.InstalledPack
+import io.github.efrul.ozersheli.skills.PackLoader
+import io.github.efrul.ozersheli.skills.SkillRegistry
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.nio.file.Path
+
+/**
+ * What `core.minyan` does after it asked for the next minyan: the way to the synagogue, and a search on the map only when
+ * none that was saved is near (ADR-0024).
+ */
+class MinyanPackTest {
+    private var next = mapOf<String, Any?>()
+    private var asked = mapOf<String, Any?>()
+    private val reminders = mutableListOf<String>()
+    private val builtins = listOf(
+        FakeBuiltin("location.here") {
+            BuiltinResult(data = mapOf("lat" to "31.77421", "lon" to "35.21763", "text" to "המיקום: ירושלים."))
+        },
+        FakeBuiltin("assistant.say") { BuiltinResult() },
+        FakeBuiltin("reminders.create") { args ->
+            reminders += args["text"] as String
+            BuiltinResult()
+        },
+        FakeBuiltin("minyanim.next") { args ->
+            asked = args
+            BuiltinResult(data = next)
+        },
+    ).associateBy { it.id }
+    private val launcher = RecordingLauncher()
+    private val invoker = ToolInvoker(
+        registry = SkillRegistry.build(
+            listOf("core.minyan", "core.navigation")
+                .map { InstalledPack(PackLoader.load(Path.of("../../skills", it)).pack!!) },
+        ),
+        builtins = builtins,
+        launcher = launcher,
+        capabilities = Apps(setOf("com.waze")),
+    )
+
+    private suspend fun run(tool: String, vararg args: Pair<String, Any?>) =
+        invoker.invoke(tool, args.toMap(), BuiltinContext(EngineFixtures.NOW))
+
+    @Test
+    fun `the way to the next minyan is to its synagogue, and there is none without one`() = runTest {
+        next = mapOf("count" to 1L, "text" to "מנחה הקרובה.", "place" to "בית הכנסת אוהל משה")
+        run("minyan.navigate", "prayer" to "mincha").let { assertTrue(it.ok, it.toString()) }
+        assertEquals("mincha", asked["prayer"])
+        assertTrue(launcher.launched.single().data!!.startsWith("https://waze.com/ul?q="))
+        launcher.launched.clear()
+        next = mapOf("count" to 0L, "text" to "אין.", "none" to "empty")
+        run("minyan.navigate").let { assertTrue(it.ok, it.toString()) }
+        assertEquals(0, launcher.launched.size)
+    }
+
+    @Test
+    fun `near the phone the map is opened only when nothing that was saved is near`() = runTest {
+        next = mapOf("count" to 1L, "text" to "הכי קרוב: מנחה.")
+        run("minyan.nearby").let { assertTrue(it.ok, it.toString()) }
+        assertEquals("31.77421" to "35.21763", asked["lat"].toString() to asked["lon"].toString())
+        assertEquals(0, launcher.launched.size)
+        next = mapOf("count" to 0L, "text" to "אין.", "none" to "near")
+        run("minyan.nearby").let { assertTrue(it.ok, it.toString()) }
+        assertTrue(launcher.launched.single().data!!.startsWith("geo:0,0?q="))
+    }
+
+    @Test
+    fun `a reminder before it is kept only when there is one, and otherwise it is said why`() = runTest {
+        next = mapOf(
+            "count" to 1L,
+            "prayerName" to "מנחה",
+            "where" to "באוהל משה",
+            "time" to "13:15",
+            "remindAt" to "2026-12-16T13:00",
+            "remindText" to "כיוונתי תזכורת.",
+        )
+        assertEquals("כיוונתי תזכורת.", run("minyan.remind").say)
+        assertEquals(listOf("מנחה באוהל משה ב-13:15"), reminders)
+        next = mapOf("count" to 0L, "text" to "עוד לא שמורים מניינים.", "remindText" to "עוד לא שמורים מניינים.")
+        assertEquals("עוד לא שמורים מניינים.", run("minyan.remind").say)
+        assertEquals(1, reminders.size)
+    }
+}
