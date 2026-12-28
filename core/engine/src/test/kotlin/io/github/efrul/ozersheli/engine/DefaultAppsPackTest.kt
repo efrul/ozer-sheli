@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.skills.PackLoader
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -143,5 +144,47 @@ class DefaultAppsPackTest {
         assertTrue(run("calendar.add", *event, "app" to "com.samsung.android.calendar").ok)
         assertEquals("com.samsung.android.calendar", launcher.launched.last().packageName)
         assertEquals(1, own.calls.size, "not in ours as well")
+    }
+
+    @Test
+    fun `an event with an end keeps it in our calendar and in the chosen one`() = runTest {
+        val event = arrayOf("title" to "פגישה", "day" to "2026-12-22[u-ca=hebrew]", "from" to "10:00")
+        assertTrue(run("calendar.add.between", *event, "to" to "13:00").ok)
+        val args = own.calls.single()
+        assertEquals("2026-12-22[u-ca=hebrew]", args["when"])
+        assertEquals("10:00" to "13:00", args["time"] to args["end"])
+
+        val phone = run("calendar.add.between", *event, "to" to "13:00", "app" to "phone")
+        assertTrue(phone.ok, phone.error)
+        assertEquals("פתחתי אירוע חדש ביומן. כדי לשמור אותו, לוחצים שמירה.", phone.say)
+        fun extra(name: String) = (launcher.launched.last().extras.getValue(name) as ExtraValue.LongV).value
+        assertEquals(3 * 60 * 60 * 1000L, extra("endTime") - extra("beginTime"))
+        assertTrue(run("calendar.add.between", *event, "to" to "13:00", "app" to "com.samsung.android.calendar").ok)
+        assertEquals("com.samsung.android.calendar", launcher.launched.last().packageName)
+
+        // Which day comes after it no template can say, so it does not open at a wrong hour.
+        val launched = launcher.launched.size
+        assertFalse(run("calendar.add.between", *event, "to" to "01:00", "app" to "phone").ok)
+        assertEquals(launched, launcher.launched.size)
+        assertEquals(1, own.calls.size)
+    }
+
+    @Test
+    fun `an event of some days goes on to the last, or is once on each`() = runTest {
+        val until = arrayOf("title" to "חופשה", "when" to "2027-01-03", "until" to "2027-01-07")
+        assertTrue(run("calendar.add.days", *until).ok)
+        assertEquals("2027-01-07", own.calls.last()["until"].toString())
+        val phone = run("calendar.add.days", *until, "app" to "phone")
+        assertTrue(phone.ok, phone.error)
+        assertEquals(ExtraValue.Str("חופשה עד 7 בינואר 2027"), launcher.launched.single().extras["title"])
+
+        val first = arrayOf("title" to "חופשה", "first" to 5, "until" to "2027-01-08", "app" to "phone")
+        assertTrue(run("calendar.add.days", *first).ok)
+        assertEquals("5", own.calls.last()["day"].toString())
+        val days = arrayOf("title" to "אימון", "days" to listOf(2, 4), "time" to "19:00", "app" to "phone")
+        assertTrue(run("calendar.add.days", *days).ok)
+        assertEquals("none", own.calls.last()["repeat"])
+        assertEquals(3, own.calls.size)
+        assertEquals(1, launcher.launched.size)
     }
 }

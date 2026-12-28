@@ -211,6 +211,8 @@ by, in the notation of RFC 9557: `2027-07-22[u-ca=hebrew]` ("י״ז בתמוז")
 בשלוש"). "מחר" and "ביום שלישי" carry no mark. Every filter and field works on them; `{w.dayOnly}` says whether it is a
 day alone, and then `{w.epochMillis}` is its noon. In examples write the day alone (`when: "2027-07-22"`), without the
 mark. For an event of a calendar: without a time it takes the whole day, and one on a Hebrew date repeats by it.
+In a tool that also has a `time` or a `date` param, the hour or the other day is said in that one, and this param is only
+the day: "מחר" of "מחר מעשר עד אחת עשרה".
 
 **A text as it was said** (`as_said: true` on a `text` param, engine 0.5, after 0.5.0-beta.1). The value is every word
 that was said, with the fillers at its start and end: "שלום" of "כשאני אומר שלום בית". Without the field they are left
