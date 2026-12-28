@@ -86,6 +86,10 @@ class ResultUiTest {
             day.rows,
         )
         assertEquals("a list is looked at for as long as it takes", false, day.autoClose)
+        // One time by two opinions.
+        val prayer = Response.Done("סוף זמן תפילה מחר לפי המג״א: 09:34, ולפי הגר״א: 10:00.", null).toResultUi("אחר")
+        assertEquals("סוף זמן תפילה מחר", prayer.title)
+        assertEquals(listOf("לפי המג״א" to "09:34", "לפי הגר״א" to "10:00"), prayer.rows.map { it.title to it.value })
         // Two times without a title take the tool's name.
         val shabbat = Response.Done("הדלקת נרות ב-16:03, צאת השבת ב-17:20.", ResultCard("זמני שבת")).toResultUi("אחר")
         assertEquals("זמני שבת", shabbat.title)

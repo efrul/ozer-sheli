@@ -109,6 +109,7 @@ class RequestThings(
             "automations.pause" to listOf("" to Thing.AUTOMATION),
             "automations.resume" to listOf("" to Thing.AUTOMATION),
             "reminders.complete" to listOf("text" to Thing.REMINDER),
+            "reminders.snooze" to listOf("text" to Thing.REMINDER),
             "places.saved" to listOf("place" to Thing.PLACE),
             "minyanim.next" to listOf("shul" to Thing.SHUL),
             "minyanim.remind" to listOf("shul" to Thing.SHUL),

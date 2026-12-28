@@ -275,7 +275,19 @@ internal suspend fun RemindersRepository.findPending(args: Map<String, Any?>, zo
             HebrewText.normalize(it.text).contains(key) ||
                 key.contains(HebrewText.normalize(it.text))
         }
+        ?: found.firstOrNull { it.isAbout(HebrewText.contentWords(key)) }
 }
+
+/** "לכביסה" and "הכביסה" are about "להוציא כביסה": every one of [words] is in the reminder, with or without a "ל". */
+private fun Reminder.isAbout(words: List<String>): Boolean {
+    val own = HebrewText.contentWords(text)
+    return words.isNotEmpty() && words.all { word ->
+        own.any { HebrewText.saysWord(it, word) || (it.length >= WHOLE_WORD && HebrewText.saysWord(word, it)) }
+    }
+}
+
+/** A shorter word begins too many others. */
+private const val WHOLE_WORD = 3
 
 private const val HALF_DAY = 12L
 private const val EVENING = 19
@@ -306,7 +318,11 @@ class RemindersComplete(
     }
 }
 
-/** `reminders.snooze`: `id` or `text`, optional `minutes` (default 10) → `id`, `text`, `time`. Undo restores it. */
+/**
+ * `reminders.snooze`: `id` or `text`, and when it comes now → `id`, `text`, `date`, `time`. In `minutes` from now (10 when
+ * nothing is said), or later than it was by `by` seconds, or at `to` (as `when` of `reminders.create`), or on the date
+ * `to_day` at its own hour. Fails for a time in the past. Undo restores it.
+ */
 class RemindersSnooze(
     private val reminders: RemindersRepository,
     private val alarms: ReminderAlarms,
@@ -316,9 +332,11 @@ class RemindersSnooze(
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val target = reminders.findPending(args, zone()) ?: return BuiltinResult.fail("reminder not found")
-        val minutes = Args.long(args, "minutes")?.takeIf { it > 0 } ?: 10L
-        if (context.dryRun) return BuiltinResult(data = target.toData(zone()))
-        val changed = reminders.snooze(target.id, minutes)
+        val now = context.now.atZone(zone()).toInstant()
+        val at = snoozed(target, args, context, now) ?: return BuiltinResult.fail("missing or bad time")
+        if (at.isBefore(now.minusSeconds(60))) return BuiltinResult.fail("time is in the past")
+        if (context.dryRun) return BuiltinResult(data = target.copy(triggerAt = at.toEpochMilli()).toData(zone()))
+        val changed = reminders.remindAgain(target.id, at, instead = MOVES.any { Args.string(args, it) != null })
         val snoozed = changed.firstOrNull() ?: return BuiltinResult.fail("reminder not found")
         changed.forEach(alarms::schedule)
         return BuiltinResult(
@@ -333,5 +351,29 @@ class RemindersSnooze(
                 alarms.schedule(target)
             },
         )
+    }
+
+    /** When [target] comes now, or null when what was said of it is not a time. */
+    private fun snoozed(target: Reminder, args: Map<String, Any?>, context: BuiltinContext, now: Instant): Instant? {
+        val due = Instant.ofEpochMilli(target.triggerAt)
+        val day = Args.string(args, "to_day")
+        return when {
+            Args.string(args, "to") != null -> Args.instant(args, "to", context.now, zone())
+
+            // "למחר": at its own hour.
+            day != null -> runCatching { LocalDate.parse(day.take(10)) }.getOrNull()
+                ?.atTime(LocalDateTime.ofInstant(due, zone()).toLocalTime())?.atZone(zone())?.toInstant()
+
+            // One that already came, and waits, is put off from now.
+            Args.string(args, "by") != null ->
+                Args.long(args, "by")?.takeIf { it > 0 }?.let { maxOf(due, now).plusSeconds(it) }
+
+            else -> now.plusSeconds(60 * (Args.long(args, "minutes")?.takeIf { it > 0 } ?: 10L))
+        }
+    }
+
+    private companion object {
+        /** The arguments that say another time, and not a wait. */
+        val MOVES = setOf("to", "to_day")
     }
 }

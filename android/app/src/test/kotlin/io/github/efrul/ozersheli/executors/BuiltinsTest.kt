@@ -626,6 +626,53 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `reminders snooze puts off by a while, to an hour or to a day, and undo puts it back`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val alarms = FakeAlarms()
+        val snooze = RemindersSnooze(reminders, alarms) { zone }
+        val laundry = reminders.create("להוציא כביסה", Instant.parse("2026-12-16T16:00:00Z"))
+        suspend fun put(vararg how: Pair<String, Any?>): String? {
+            val result = snooze.invoke(mapOf("text" to "לכביסה", "by" to "", "to" to "", "to_day" to "") + how, context)
+            if (!result.ok) return result.error
+            val at = local(checkNotNull(reminders.get(laundry.id)).triggerAt)
+            checkNotNull(result.undo).invoke()
+            assertEquals(laundry, reminders.get(laundry.id))
+            return at
+        }
+        assertEquals("later than it was, and not than now", "2026-12-16T19:00", put("by" to 3600))
+        assertEquals("2026-12-16T21:30", put("to" to "2026-12-16T21:30"))
+        assertEquals("at its own hour", "2026-12-17T18:00", put("to_day" to "2026-12-17"))
+        assertEquals("2026-12-16T12:10", put())
+        assertEquals("time is in the past", put("to" to "2026-12-16T08:00"))
+        assertEquals("reminder not found", put("text" to "המכבסה", "by" to 3600))
+    }
+
+    @Test
+    fun `a repeating reminder that moves to an earlier hour does not come at its own hour too`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val snooze = RemindersSnooze(reminders, FakeAlarms()) { zone }
+        reminders.create("לקחת כדור", Instant.parse("2026-12-16T18:00:00Z"), ReminderRepeat.DAILY)
+        assertTrue(snooze.invoke(mapOf("to" to "2026-12-16T19:00"), context).ok)
+        assertEquals(
+            listOf("2026-12-16T19:00", "2026-12-17T20:00"),
+            reminders.pending.first().map { local(it.triggerAt) },
+        )
+    }
+
+    @Test
+    fun `a reminder is found by its words with other letters before them`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val laundry = reminders.create("להוציא כביסה", Instant.parse("2026-12-16T16:00:00Z"))
+        reminders.create("להתקשר לרופא", Instant.parse("2026-12-16T15:00:00Z"))
+        suspend fun found(text: String) = reminders.findPending(mapOf("text" to text), zone)?.text
+        listOf("כביסה", "לכביסה", "הכביסה", "להוציא את הכביסה", "הוצאת הכביסה").forEach { said ->
+            assertEquals(said, if (said == "הוצאת הכביסה") null else laundry.text, found(said))
+        }
+        assertEquals("להתקשר לרופא", found("הרופא"))
+        assertEquals(null, found("הבנק"))
+    }
+
+    @Test
     fun `a day past the end of a short month is its last day`() {
         val february = LocalDateTime.of(2027, 2, 3, 10, 0)
         assertEquals("2027-02-28T08:00", onDayOfMonth(31, LocalTime.of(8, 0), february).toString())
