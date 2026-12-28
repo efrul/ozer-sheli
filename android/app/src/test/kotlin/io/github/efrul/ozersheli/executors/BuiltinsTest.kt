@@ -356,6 +356,9 @@ class BuiltinsTest {
         val renamed = change("do" to "rename", "list" to "קניות", "name" to "סופר")
         assertEquals("השם של רשימת קניות הוא עכשיו סופר.", renamed.data["text"])
         renamed.undo!!()
+        val called = change("do" to "rename", "list" to "קניות", "name" to "רשימת סופר")
+        assertEquals("סופר", lists.allLists().single().name)
+        called.undo!!()
 
         assertFalse("a name that starts like it", change("do" to "delete", "list" to "קניות לחג").ok)
         val deleted = change("do" to "delete", "list" to "רשימת הקניות")

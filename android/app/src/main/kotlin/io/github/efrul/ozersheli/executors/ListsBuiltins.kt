@@ -236,7 +236,7 @@ class ListsChange(private val lists: ListsRepository) : Builtin {
         val said = listName(args) ?: return BuiltinResult.fail("missing list")
         val list = lists.findExactly(said) ?: return BuiltinResult.fail("list not found")
         val items = lists.get(list.id)?.items.orEmpty()
-        val name = Args.string(args, "name")?.trim(' ', '"').orEmpty()
+        val name = Args.string(args, "name")?.trim(' ', '"')?.replace(LIST_WORD, "")?.trim(' ', '"').orEmpty()
         val (text, undo) = when (Args.string(args, "do")) {
             "empty" -> {
                 if (!context.dryRun) lists.removeItems(items)
@@ -265,6 +265,11 @@ class ListsChange(private val lists: ListsRepository) : Builtin {
             data = mapOf("list" to list.name, "count" to items.size, "text" to text),
             undo = if (context.dryRun) null else undo,
         )
+    }
+
+    private companion object {
+        /** "לרשימת סופר" says that it is a list; its name is "סופר". */
+        val LIST_WORD = Regex("^ה?רשימ(ה|ת)( של)? ")
     }
 }
 
