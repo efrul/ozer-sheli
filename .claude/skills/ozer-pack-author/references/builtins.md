@@ -76,7 +76,8 @@ as a `weekdays` param gives them.
 | `trigger.mode` | `state`: `airplane_on`, `airplane_off`, `saver_on`, `saver_off`, `silent`, `vibrate` or `normal` | `watch: mode`, `state`, `text` ("כשמצב טיסה נדלק") | 0.5 |
 | `trigger.music` | `state`: `started` (default) or `stopped` | `watch: music`, `state`, `text` ("כשמתחילה להתנגן מוזיקה"), and `end` for the beginning; music, a video or a podcast in any app | 0.5 |
 | `trigger.installs` | `state`: `installed` (default) or `removed` | `watch: installs`, `state`, `text` ("כשמותקנת אפליקציה"); an update is neither | 0.5 |
-| `steps.wait` | `duration`: a second to a day; the steps after it come then. Inside a tool's own `steps`, up to 10 seconds; fails when no step comes after it | `seconds`, `long`, `text` ("ההמשך בעוד 5 דקות.", empty for a short wait) | 0.5 |
+| `steps.wait` | `duration`: a second to a day, or `until`: a datetime of the coming week; the steps after it come then. Inside a tool's own `steps`, up to 10 seconds; fails when no step comes after it | `seconds`, `long`, `text` ("ההמשך בעוד 5 דקות.", empty for a short wait) | 0.5 |
+| `steps.restore` | – | `text` ("החזרתי למה שהיה."). Puts back what the steps before it in the plan changed, also after a long wait: only what can be put back (ringer, do not disturb, volume, brightness, rotation, torch). What was changed by hand since stays. Fails when nothing was changed | 0.5 |
 | `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
 | `condition.monthday` | `day` (1–31), `to` (the last day of a range, in; over the end of the month too), or instead `period` (`start` 1–10, `middle` 11–20, `end` from 21, `last` the last day) | `value`, `text` ("ב-10 לחודש") | 0.5 |
@@ -150,7 +151,7 @@ negation holds, no step runs, and the user is told.
 | `torch.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` (the new state, "כיביתי את הפנס.") | – | 0.1 |
 | `volume.set` | `level`: 0–100 | – | – | 0.1 |
 | `volume.adjust` | `direction`: `up` \| `down` | – | – | 0.1 |
-| `volume.sound` | `sound`* (`ring`, `alarm`, `notification`, `call`), `direction` or `level` | `level`, `text`; undoable | – | 0.5 |
+| `volume.sound` | `sound`* (`ring`, `alarm`, `notification`, `call`), `direction`, `level` or `extreme` (`max`, `half`, `min`) | `level`, `text`; undoable | – | 0.5 |
 | `ringer.set` | `mode`: `silent` \| `vibrate` \| `normal` | `mode`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
@@ -161,13 +162,14 @@ negation holds, no step runs, and the user is told.
 | `clipboard.copy` | `text` | `text` | – | 0.5 |
 | `battery.status` | – | `percent`, `charging`, `text` (since 0.5; also how long is left, when Android can tell) | – | 0.1 |
 | `text.size` | `change`* (`bigger`, `smaller`, `normal`) | `percent`, `text`; undoable | "modify system settings" | 0.5 |
+| `screen.turn` | `way` (`wide`, `tall`; without it, the other one) | `way`, `text`; undoable | "modify system settings" | 0.5 |
 | `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
 | `bluetooth.battery` | `device`, `kind` | battery of the connected device, or of each: `name`, `percent`, `text` | `BLUETOOTH_CONNECT` | 0.5 |
 | `wifi.network` | – | `connected`, `name`, `text`; no name while location is off | `ACCESS_FINE_LOCATION` | 0.5 |
 | `phone.about` | `what`* (`version`, `model`, `uptime`) | `text` | – | 0.5 |
 | `clipboard.read` | – (what is marked as sensitive, such as a password, is not said) | `found`, `copied`, `text` | – | 0.5 |
 | `clipboard.write` | `text`* | `copied` | – | 0.5 |
-| `media.latest` | `kind`* (`photo`, `screenshot`, `video`, `recording`), `share` (opens the share menu instead) | opens the newest one; `text`, `what`, `name`, `when` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or `READ_MEDIA_AUDIO`, by the kind: the pack declares what it needs | 0.5 |
+| `media.latest` | `kind`* (`photo`, `screenshot`, `video`, `recording`), `share` (opens the share menu instead), `trash` (Android's own question whether to move it to the trash) | opens the newest one; `text`, `what`, `name`, `when` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or `READ_MEDIA_AUDIO`, by the kind: the pack declares what it needs | 0.5 |
 | `history.last` | `query`, `date` | `count`, `text`, `items` (`text`, `detail`): what was asked before | – | 0.5 |
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`; since 0.5 about 40 screens (`accessibility`, `keyboard`, `language`, `vpn`, `sim`, `storage`, `developer`…), as in the list `settings_screen` of `core.device` | `panel` | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |
@@ -190,6 +192,8 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `sms.send` | `number`, `text`, `name` (for the answer). Opens the message in the SMS app when it cannot send. `confirm: always` | `sent`, `opened`, `text` | `android.permission.SEND_SMS` | 0.3 |
 | `calllog.last` | `type`: `any` (default), `missed`, `incoming`, `outgoing` | `found`, `name`, `number`, `callTo` ("לאמא"), `time`, `day`, `count`, `items`, `ask` ("לחייג לאחת מהן?", empty when there is nobody to call), `text` | `android.permission.READ_CALL_LOG` | 0.3 |
 | `contacts.address` | `query` | `count`, `name`, `address` (when there is one), `items[]` (`name`, `detail`, `request`), `text`; fails without an address | – | 0.5 |
+| `contacts.mail` | `query`, `optional` | `count`, `name`, `mail`, `ambiguous` (several people: no `mail`, a `question`, and `items[]` with `name`, `detail`, `request`), `text`; fails without a mail unless `optional`, and then `note` says so | – | 0.5 |
+| `contacts.whatsapp` | `number`, `video` | `uri`, `type`: the row to open with `VIEW` in `com.whatsapp`; fails when the number is not there | – | 0.5 |
 | `contacts.who` | `number` | `found`, `name`, `number`, `text` | – | 0.5 |
 | `contacts.numbers` | `query`; `all: true` for everyone with that name in theirs, and not only the contact that is meant. No match is a failure | `count`, `name`, `text`, `items` (`name`, `detail`, `request`: a row for each number, when there are several) | `android.permission.READ_CONTACTS` | 0.5 |
 | `calllog.find` | `contact` (optional, a name); `type`: `any` (default), `from`, `to`, `missed`, `unreturned` (numbers whose latest call of the last week was missed); `day`: `any` (default), `today`, `yesterday` | `found`, `count`, `name`, `number`, `callTo`, `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`, and for a row `detail`, `icon`, `request`), `ask`, `text` | `android.permission.READ_CALL_LOG` | 0.4 |
@@ -218,6 +222,7 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 | `places.saved` | `place`: `home`, `work`, or the id or the name of a place the user added | what is saved for it in the settings ("מקומות"): `place` (its id), `address` (as written, or "lat,lon" without one), `label` ("הבית"), `to` ("הביתה", "לסבתא"), `geo`, `point` ("lat,lon(name)", or the address), `latitude` and `longitude` when its position was saved; fails with `places.saved: none` when nothing was, and `places.saved: unknown place '…'` | none | 0.3 |
 | `places.remember` | `place`: as in `places.saved`; another name is a new place | saves the phone's position now as the place's, for `trigger.place`: `place`, `label`, `added` (true for a new one), `latitude`, `longitude`, `accuracy` (meters), `text` ("שמרתי את המיקום הנוכחי בתור הבית."); fails with `no fresh position` (older than 2 minutes) or `position not precise: <meters>` (over 500); undo puts back the position before | `android.permission.ACCESS_FINE_LOCATION` | 0.4 |
 | `minyanim.next` | `prayer` (`shacharit`, `mincha`, `arvit`), `shul` (id or name, or a neighborhood), `after`, `until` (hours), `date`, `before` (a duration, for `remindAt`), `count`, `last` (only the last one of its day), `lat` and `lon` (only what is within 5 km of there: the next one in each, nearest first) | the coming prayers of the user's own synagogues: `text`, `count`, `prayer`, `prayerName`, `shul`, `shulId`, `where`, `place` (for `navigate.to`), `time`, `date`, `at`, `remindAt`, `remindText`, `meters`, `items`; with none, `count` is 0 and `none` says why | - | 0.5 |
+| `minyanim.times` | `shul` (id or name, or a neighborhood; all without it) | `text`: the prayers as they were saved, a line for each under its synagogue, without the notes; `count`, 0 with none, and then `text` says why | - | 0.5 |
 | `minyanim.add` | `prayer`, `shul`, and `time`, or `zman` (a `zmanim.get` id) with `before` or `after`; `days` (Sunday to Thursday without them) | saves the prayer, and the synagogue when it is new: `id`, `shul`, `shulId`, `added` (false when it is there already), `text`; undo | - | 0.5 |
 | `minyanim.remind` | `prayer`, `shul`, `before` (a quarter of an hour without it), `off` | a reminder before every saved prayer of those, not on Shabbat and holidays: `count`, `text`; undo | - | 0.5 |
 | `minyanim.change` | `prayer`, `shul`, `time`, or `zman` with `before` or `after`; `days` | moves a saved prayer; `count` is 0 and `text` says why when none, or several, fit; undo | - | 0.5 |
@@ -240,6 +245,7 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 | `wiki.next` | – | the next part of the article that `wiki.answer` opened in the last ten minutes: `open` (false, and no `text`, when none is), `title`, `more`, `text` | none | 0.5 |
 | `alarm.next` | – | `found`, `time`, `date`, `day` ("מחר"), `in` (within a day), `package`, `app`, `text` ("אין שעון מעורר מכוון." when none; not a failure) | none | 0.3 |
 | `location.here` | – | `place` (the nearest locality), `distanceKm`, `inside`, `lat`, `lon`, `geo` (`geo:` URI for a map chip), `text` | `android.permission.ACCESS_FINE_LOCATION` | 0.3 |
+| `compass.read` | `toward` (a locality; optional) | `heading`, `side`, `bearing`, `text`: which way the phone faces, or where the place is from there | with `toward`: `android.permission.ACCESS_FINE_LOCATION` | 0.5 |
 
 ## Public transport (platform, Moovidos)
 

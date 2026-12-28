@@ -19,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,9 +67,11 @@ import io.github.efrul.ozersheli.ui.automations.PageMenuItem
 import io.github.efrul.ozersheli.ui.automations.PartMenu
 import io.github.efrul.ozersheli.ui.automations.PlacePicks
 import io.github.efrul.ozersheli.ui.automations.Preview
+import io.github.efrul.ozersheli.ui.automations.RemovedMessage
 import io.github.efrul.ozersheli.ui.automations.RunNowButton
 import io.github.efrul.ozersheli.ui.automations.StepRowActions
 import io.github.efrul.ozersheli.ui.automations.StepRows
+import io.github.efrul.ozersheli.ui.automations.TryButton
 import io.github.efrul.ozersheli.ui.automations.TryRow
 import io.github.efrul.ozersheli.ui.common.AccessRow
 import io.github.efrul.ozersheli.ui.common.ActionIcon
@@ -99,6 +100,9 @@ class ActionEditActions(
     /** A request in words; false when it was not understood as a step. */
     val onWords: suspend (Int?, String) -> Boolean = { _, _ -> true },
     val onRemove: (Int) -> Unit = {},
+    /** The step that was removed last, back in its place; and that it is too late for that. */
+    val onPutBack: () -> Unit = {},
+    val onRemovedGone: () -> Unit = {},
     val onMove: (List<String>) -> Unit = {},
     val onTryStep: (Int) -> Unit = {},
     val onSwitchMode: (Boolean?) -> Unit = {},
@@ -152,6 +156,7 @@ fun ActionEditScreen(
             snackbar.showSnackbar(message)
         }
     }
+    RemovedMessage(draft.removed?.words, snackbar, actions.onPutBack, actions.onRemovedGone)
     BackHandler(onBack = back)
     Scaffold(
         topBar = {
@@ -160,9 +165,7 @@ fun ActionEditScreen(
                 if (saved && !draft.changed) {
                     RunNowButton(actions.onTry)
                 } else {
-                    TextButton(onClick = actions.onTry, enabled = draft.complete) {
-                        Text(stringResource(R.string.action_edit_try))
-                    }
+                    TryButton(actions.onTry, enabled = draft.complete)
                     Button(
                         onClick = { actions.onSave(false) },
                         enabled = draft.complete && !draft.saving,

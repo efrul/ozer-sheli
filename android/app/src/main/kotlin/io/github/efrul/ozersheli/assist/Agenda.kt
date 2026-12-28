@@ -78,7 +78,8 @@ data class AgendaAnswer(
             if (days.isEmpty()) return null
             return AgendaAnswer(
                 days = days,
-                told = data.text("text") ?: data.text("summary").orEmpty(),
+                // "מחר פנוי עד 10:00" is not on the cards.
+                told = if (data["free"] == true) "" else data.text("text") ?: data.text("summary").orEmpty(),
                 onlyReminders = data["only"] == "reminders",
                 connect = data["connect"] == true,
             )
