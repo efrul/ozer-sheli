@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.assist
 
 import android.Manifest
+import android.app.Application
 import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Looper
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -230,6 +232,13 @@ class AssistActivityTest {
         assertEquals(null, app.graph.screenLook.cover)
     }
 
+    /** Android's own factory keeps the first application of the process, and here that is the one of an earlier test. */
+    @Test
+    fun `its assistant is the one of the application it runs in`() {
+        ViewModelProvider.AndroidViewModelFactory.getInstance(Application())
+        assertSame(app, model(open(Intent.ACTION_VOICE_COMMAND)).getApplication<Application>())
+    }
+
     @Test
     fun `it is offered for the button of wired and Bluetooth headsets`() {
         assertEquals(
@@ -248,8 +257,10 @@ class AssistActivityTest {
         }
     }
 
-    private fun controller(window: ActivityController<AssistActivity>) =
-        ViewModelProvider(window.get())[AssistantViewModel::class.java].controller
+    private fun controller(window: ActivityController<AssistActivity>) = model(window).controller
+
+    private fun model(window: ActivityController<AssistActivity>) =
+        ViewModelProvider(window.get(), AssistantViewModel.Factory)[AssistantViewModel::class.java]
 
     private fun phase(window: ActivityController<AssistActivity>) = controller(window).state.value.phase
 
