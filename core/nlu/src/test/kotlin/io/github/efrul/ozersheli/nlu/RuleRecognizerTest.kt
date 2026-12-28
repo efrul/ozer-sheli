@@ -358,6 +358,8 @@ class RuleRecognizerTest {
     fun `a skipped word that may make it another request is told`() {
         fun strange(text: String) = recognizer.recognize(text, context).first { it.toolId == "torch.set" }.strange
         assertEquals(listOf("בצימר"), strange("תדליק את הפנס בצימר"))
+        // The lexicon knows it only as no misspelling of "מטבע".
+        assertEquals(listOf("במטבח"), strange("תדליק את הפנס במטבח"))
         assertEquals(listOf("עובד"), strange("הפנס לא עובד"))
         assertEquals(listOf("תבטל"), strange("תבטל את הפנס"))
         assertEquals(emptyList<String>(), strange("תדליק את הפנס"))
