@@ -836,7 +836,11 @@ open class AppGraph(
         choices = SettingsChoices(settings),
         privacy = lockedPhone,
         learned = learnedLayer,
-        entities = PlaceResolver({ contactAddresses.of(it) }, settings.places::first),
+        entities = PlaceResolver(
+            address = { contactAddresses.of(it) },
+            shuls = { minyanim.all().map { it.shul } },
+            places = settings.places::first,
+        ),
     )
 }
 

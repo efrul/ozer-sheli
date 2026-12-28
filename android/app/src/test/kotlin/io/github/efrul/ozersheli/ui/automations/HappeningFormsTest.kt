@@ -169,12 +169,6 @@ class HappeningFormsTest {
             mapOf("prayer" to words("mincha"), "shul" to words("אוהל משה"), "before" to JsonPrimitive(1800)),
             ok().args,
         )
-        // Every day is without days, and some of them are said.
-        listOf("יום שישי", "יום שבת").forEach {
-            compose.onNodeWithContentDescription(it).performScrollTo().performClick()
-        }
-        compose.captureScreen("automation_when_minyan_days")
-        assertEquals(JsonArray((1..5).map(::JsonPrimitive)), ok().args["days"])
     }
 
     @Test

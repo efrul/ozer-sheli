@@ -110,7 +110,7 @@ class MinyanimRemind(private val minyanim: MinyanimRepository, private val chang
                 prayer == null -> "לא שמורה תפילה$where."
                 else -> "לא שמורה תפילת $what$where."
             }
-            return BuiltinResult(data = mapOf("count" to 0L, "text" to none))
+            return BuiltinResult(data = mapOf("count" to 0L, "nothing" to true, "text" to none))
         }
         val text = if (off) {
             "ביטלתי את התזכורות לפני כל $what$where."

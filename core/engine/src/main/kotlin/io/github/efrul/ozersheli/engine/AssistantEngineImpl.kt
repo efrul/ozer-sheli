@@ -3165,7 +3165,11 @@ internal class Summaries(private val registry: SkillRegistry) {
             toolId = toolId,
             icon = icon(toolId),
             actions = actions,
-            done = plan.steps.any { registry.tool(it.call)?.tool?.kind == ToolKind.ACTION },
+            done = plan.steps.any { step ->
+                registry.tool(step.call)?.tool?.kind == ToolKind.ACTION &&
+                    // "עוד לא שמורים מניינים" is an answer, though what was asked for is an action.
+                    report.steps.none { it.id == step.id && it.data["nothing"] == true }
+            },
             data = report.steps.lastOrNull { it.status == StepStatus.OK }?.data.orEmpty(),
         )
     }
