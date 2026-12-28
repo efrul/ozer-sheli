@@ -62,7 +62,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * looks up in the ranking.
  */
 class AssistActivity : ComponentActivity() {
-    private val viewModel: AssistantViewModel by viewModels()
+    private val viewModel: AssistantViewModel by viewModels { AssistantViewModel.Factory }
     private val controller get() = viewModel.controller
     private val graph get() = (application as OzerApp).graph
     private var lastHandled = 0L
