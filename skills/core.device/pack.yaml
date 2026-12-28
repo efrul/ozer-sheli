@@ -65,6 +65,8 @@ lexicon:
       the_screen: "(מסך|המסך|מסך הטלפון)"
       lock_it: "~lock"
       whether: "האם"
+      on_which: "(על איזה מצב|באיזה מצב|על איזה צלצול|באיזה מצב צלצול)"
+      or_not: "(או כבוי|או דלוק|או מכובה|או לא)"
       is_so: "(דלוק|דלוקה|דולק|דולקת|פועל|פועלת|מופעל|מופעלת|פעיל|פעילה|כבוי|כבויה|מכובה|מחובר|מחוברת)"
       torch_word: "(פנס|הפנס|פלאש|פלאשלייט|פלאש לייט|אור הפנס|flashlight)"
       volume_word: "(עוצמה|עוצמת קול|עוצמת שמע|ווליום|וולום|קול|סאונד|volume)"
@@ -147,6 +149,45 @@ lists:
       he: [אור לילה, מסנן אור כחול, night light]
     - id: location
       he: [מיקום, gps, ג׳י פי אס]
+  # What can be asked whether it is on: setting.state.
+  asked_setting:
+    - id: torch
+      he: [פנס, פלאש, פלאשלייט]
+    - id: dnd
+      he: [נא לא להפריע, לא להפריע, מצב נא לא להפריע, dnd]
+    - id: wifi
+      he: [וויפי, ווי פיי, וויי פיי, wifi, אינטרנט אלחוטי, רשת אלחוטית]
+    - id: bluetooth
+      he: [בלוטות׳, בלוטוס, בלוטוט, bluetooth]
+    - id: nfc
+      he: [nfc, אן אף סי]
+    - id: internet
+      he: [אינטרנט, נתונים, גלישה, נתונים סלולריים, נתונים ניידים]
+    - id: battery_saver
+      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, מצב חיסכון בסוללה]
+    - id: airplane
+      he: [מצב טיסה, מצב מטוס]
+    - id: hotspot
+      he: [נקודה חמה, נקודה חמה ניידת, נקודת גישה, hotspot, הוטספוט, הוט ספוט]
+    - id: dark_mode
+      he: [מצב כהה, מצב חשוך, מצב לילה, ערכת נושא כהה, dark mode]
+    - id: night_light
+      he: [אור לילה, מסנן אור כחול, night light]
+    - id: location
+      he: [מיקום, gps, ג׳י פי אס]
+  # How the phone rings now, or how it is asked to: every one of them asks the same.
+  ringing:
+    - id: ringer
+      he: [שקט, מצב שקט, רטט, מצב רטט, צלצול, מצב צלצול, סיילנט, ויברציה, השתקה, מושתק]
+  sound_kind:
+    - id: media
+      he: [מוזיקה, המוזיקה, מוסיקה, המוסיקה, מדיה, המדיה, ווליום, הווליום, הקול, קול, סאונד, הסאונד, עוצמה, העוצמה, עוצמת קול]
+    - id: ring
+      he: [צלצול, צלצול הטלפון, צלצול של הטלפון, רינגטון]
+    - id: alarm
+      he: [שעון מעורר, צלצול השעון המעורר, צלצול של השעון המעורר]
+    - id: call
+      he: [שיחה, שיחות]
   # The volumes that Android keeps apart from that of the media.
   phone_sound:
     - id: ring
@@ -642,6 +683,114 @@ tools:
       - "תשתיק את הצלצול"
       - "תנתק את השיחה"
 
+  - id: setting.state
+    kind: query
+    name: { he: "האם הגדרה דלוקה" }
+    description: { he: "אומר אם הוויפי, הבלוטות׳, מצב טיסה, הפנס או הגדרה אחרת דלוקים עכשיו, בלי לשנות דבר. להדלקה ולכיבוי יש את setting.switch, ולמצב הצלצול את sound.status." }
+    params:
+      setting: { type: enum, list: asked_setting, required: true }
+    returns:
+      text: { type: text }
+    requires:
+      builtins: [setting.state]
+    run:
+      builtin: setting.state
+      args: { setting: "{setting}" }
+    say:
+      he: "{result.text}"
+    followups:
+      - label: { he: "{result.label}" }
+        request: { he: "{result.change}" }
+    sentences:
+      he:
+        # With the question word: "וויפי כבוי" alone turns it off.
+        - "<whether!> {setting!} <is_so!> [עכשיו|אצלי|בטלפון]"
+        - "{setting!} <is_so!> <or_not!>"
+        - "(מה|מהו) (מצב|המצב של) {setting!}"
+        - "(~check|תראה|תראי|תראו) [לי] (אם|ש) {setting!} <is_so!>"
+        - "<whether!> <phone_word!> (ב|על) [מצב] {setting!}"
+    examples:
+      - text: "האם הוויפי דלוק"
+        params: { setting: wifi }
+      - text: "האם מצב טיסה פועל"
+        params: { setting: airplane }
+      - text: "האם הטלפון על נא לא להפריע"
+        params: { setting: dnd }
+      - text: "הבלוטות׳ דלוק או כבוי"
+        params: { setting: bluetooth }
+      - text: "תבדקי אם המיקום מופעל"
+        params: { setting: location }
+      - text: "האם הפנס דולק"
+        params: { setting: torch }
+      - text: "מה מצב הוויפי"
+        params: { setting: wifi }
+      - text: "האם הנתונים הסלולריים מופעלים"
+        params: { setting: internet }
+      - text: "האם החיסכון בסוללה פועל"
+        params: { setting: battery_saver }
+      - text: "האם נא לא להפריע מופעל עכשיו"
+        params: { setting: dnd }
+      - text: "תבדקו אם הבלוטות׳ כבוי"
+        params: { setting: bluetooth }
+    negatives:
+      - "תדליק את הוויפי"
+      - "וויפי"
+      - "לאיזה וויפי אני מחובר"
+      - "מה מצב הסוללה"
+      - "תפתח הגדרות וויפי"
+
+  - id: sound.status
+    kind: query
+    name: { he: "מצב הצלצול והעוצמות" }
+    description: { he: "אומר אם הטלפון על צלצול, רטט או שקט, וכמה חזקים המוזיקה, הצלצול, השעון המעורר והשיחה. לשינוי יש את ringer.set, volume.set ו-volume.sound." }
+    params:
+      sound: { type: enum, list: sound_kind, required: false }
+      ringing: { type: enum, list: ringing, required: false }
+    returns:
+      text: { type: text }
+    requires:
+      builtins: [sound.status]
+    run:
+      builtin: sound.status
+      args: { sound: "{sound|default:}" }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "<whether!> <phone_word!> [נמצא] (ב|על) [מצב] {ringing!}"
+        - "<whether!> <phone_word!> {ringing!}"
+        - "(~check|תראה|תראי|תראו) [לי] (אם|ש) <phone_word!> (ב|על) [מצב] {ringing!}"
+        - "<phone_word!> (על|ב) {ringing!} או (על |ב){ringing!}"
+        # "מה מצב הטלפון" may be of its battery or its storage, and is asked about.
+        - "<on_which!> <phone_word!> [נמצא]"
+        - "(מה|מהי|כמה) [היא|זה] <volume_of!> {sound!} [עכשיו]"
+        - "(מה|מהי) (עוצמת הקול|העוצמה|הווליום|עוצמת השמע) [עכשיו|בטלפון]"
+        - "כמה (חזק|חזקה|גבוה|גבוהה) {sound!} [עכשיו]"
+        - "מה מצב (הצלצול|הצלצולים|הסאונד|הצלילים) [בטלפון]"
+    examples:
+      - "האם הטלפון על שקט"
+      - "תבדקי אם הטלפון על רטט"
+      - "האם הטלפון במצב שקט"
+      - "על איזה מצב הטלפון"
+      - "מה מצב הצלצול"
+      - text: "מה עוצמת הצלצול"
+        params: { sound: ring }
+      - text: "כמה חזק הצלצול"
+        params: { sound: ring }
+      - text: "מה העוצמה של השעון המעורר"
+        params: { sound: alarm }
+      - text: "כמה חזק הווליום"
+        params: { sound: media }
+      - "מה עוצמת הקול עכשיו"
+      - "הטלפון על שקט או על רטט"
+    negatives:
+      - "טלפון על שקט"
+      - "תשים את הטלפון על רטט"
+      - "הצלצול חלש מדי"
+      - "תגביר את הצלצול"
+      - "מה השעה"
+      - "מה מצב הטלפון"
+
   - id: text.size
     kind: action
     name: { he: "גודל הטקסט" }
@@ -1034,9 +1183,6 @@ tools:
         - "(איפה|איך (מגיעים|נכנסים|מגיע|מגיעה|נכנס|נכנסת) ל) הגדרות [של|ל] {setting}"
         # "תתחבר לרשת של הבית": the user chooses a network there, since Android lets no app do it.
         - "~link_up (ל|אל ){setting!} <whose_net!>"
-        # "האם הוויפי דלוק": a question, which turned it on. The assistant has no answer, and the screen shows it.
-        - "<whether!> {setting!} <is_so!>"
-        - "<whether!> <phone_word!> (ב|על) [מצב] {setting!}"
     examples:
       - text: "תפתח הגדרות בלוטות׳"
         params: { setting: bluetooth }
@@ -1066,13 +1212,8 @@ tools:
         params: { setting: settings }
       - text: "תתחבר לרשת של הבית"
         params: { setting: internet }
-      - text: "האם הוויפי דלוק"
-        params: { setting: wifi }
-      - text: "האם מצב טיסה פועל"
-        params: { setting: airplane }
-      - text: "האם הטלפון על שקט"
-        params: { setting: sound }
     negatives:
+      - "האם הוויפי דלוק"
       - "תדליק את הפנס"
       - "כמה סוללה יש לי"
       - "תפתח את וואטסאפ"

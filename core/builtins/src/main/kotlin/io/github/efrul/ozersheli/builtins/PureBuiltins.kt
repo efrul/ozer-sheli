@@ -973,6 +973,30 @@ object BuiltinCatalog {
             since = "0.2",
         ),
         spec(
+            "setting.state",
+            "האם הגדרה דלוקה",
+            mapOf("setting" to p(ParamType.TEXT, true)),
+            r(
+                "known" to ValueType.BOOLEAN,
+                "on" to ValueType.BOOLEAN,
+                TEXT to ValueType.TEXT,
+                "label" to ValueType.TEXT,
+                "change" to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "Whether a setting of device.toggle, `torch` or `dnd` is on, or how it rings (`ringer`).",
+            since = "0.5",
+        ),
+        spec(
+            "sound.status",
+            "מצב הצלצול והעוצמות",
+            mapOf("sound" to p(ParamType.TEXT)),
+            r("mode" to ValueType.TEXT, "level" to ValueType.PERCENT, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            description = "How loud `media`, `ring`, `alarm` or `call` is; without one, how the phone rings and all.",
+            since = "0.5",
+        ),
+        spec(
             "change.hold",
             "שינוי לזמן קצוב",
             mapOf(

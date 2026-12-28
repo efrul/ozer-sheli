@@ -153,6 +153,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ScreenCapture(context, graph.screenLook),
         ScreenOff(graph.root) { graph.settings.assistant.first().rootActions },
         toggle,
+        SettingState(graph.switchStates, { graph.torch.isOn }, AndroidPhoneSound(context)),
+        SoundStatus(AndroidPhoneSound(context)),
         ChangeHold(
             holdable,
             later = { later, label -> graph.automationManager.keep(later, label) },
