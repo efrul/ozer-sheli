@@ -14,6 +14,7 @@ permissions: [android.permission.POST_NOTIFICATIONS]
 lexicon:
   he:
     rules:
+      all_of: "(כל)"
       # Must be said (<dont_forget!>): "אל תתני לי לישון אחרי שבע" has the rest of it.
       dont_forget: "((אל תיתן|אל תתן|אל תתני|אל תתנו) (לי|לנו) לשכוח|שלא (אשכח|נשכח))"
       # "תגיד לי לקחת כדור" is a reminder, and "תגיד לי למה…", "תגיד לי לאן…" are questions: what is to be done starts
@@ -849,6 +850,46 @@ tools:
       - "תבטל את הטיימר"
       - "אין לי חלב"
       - "אין לי רכב היום, מה לוקחים לבאר שבע"
+
+  - id: reminders.cancel_all
+    kind: action
+    name: { he: "ביטול כל התזכורות" }
+    description: { he: "מבטל את כל התזכורות שעוד לא הגיעו, או את אלה של יום אחד, אחרי שאלה אחת. תזכורת אחת מבטלים ב-reminders.cancel." }
+    params:
+      day: { type: date, required: false }
+    run:
+      builtin: reminders.complete
+      args: { all: true, day: "{day|default:}" }
+    confirm: always
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי תזכורות לבטל."
+    sentences:
+      he:
+        - "(~delete|~cancel|~remove) [לי|לנו] [את] <all_of!> (תזכורות|רימיינדרים) [שלי|שלנו|שיש לי|שיש לנו|שנשארו]"
+        - "(~delete|~cancel|~remove) [לי|לנו] [את] [<all_of>] (תזכורות|רימיינדרים) [של|ל|ב] {day!}"
+    examples:
+      - "תבטלו את כל התזכורות"
+      - "תמחקו את כל התזכורות שלי"
+      - "למחוק את כל התזכורות"
+      - "תבטל לי את כל התזכורות שיש לי"
+      - "תורידי את כל התזכורות"
+      - "מחק את כל התזכורות שלי"
+      - text: "תבטלי את כל התזכורות של מחר"
+        now: "2026-12-16T14:00"
+        params: { day: "2026-12-17" }
+      - text: "תמחק את התזכורות של היום"
+        now: "2026-12-16T14:00"
+        params: { day: "2026-12-16" }
+      - text: "תבטלו את כל התזכורות ליום ראשון"
+        now: "2026-12-16T14:00"
+        params: { day: "2026-12-20" }
+      - "בטלי את כל התזכורות"
+    negatives:
+      - "תבטל את התזכורת"
+      - "תמחק את התזכורת על הרופא"
+      - "מה כל התזכורות שלי"
+      - "תבטל את כל השעונים"
 
   - id: reminders.two
     kind: action

@@ -3070,6 +3070,8 @@ internal object Texts {
     const val DONE = "בוצע."
     const val FAILED = "לא הצלחתי לבצע את הבקשה."
     const val EXPIRED = "הבקשה כבר לא בתוקף. אפשר לבקש שוב."
+    private const val CANCEL_NAME = "ביטול "
+    private const val DELETE_NAME = "מחיקת "
     const val RETRY = "לא הבנתי."
     const val WHICH_ROW = "איזה מהם? אפשר לומר שם, או \"הראשון\"."
     const val NOTHING_TO_UNDO = "אין פעולה שאפשר לבטל."
@@ -3131,7 +3133,12 @@ internal object Texts {
         ". לא הבנתי את " + unparsed.joinToString(" ואת ") { "\"$it\"" }
     }
 
-    fun undone(label: String): String = "ביטלתי: $label."
+    /** To undo a cancellation is to bring back: "ביטלתי: ביטול תזכורת" can be read either way. */
+    fun undone(label: String): String = when {
+        label.startsWith(CANCEL_NAME) -> "החזרתי את מה שבוטל: ${label.removePrefix(CANCEL_NAME)}."
+        label.startsWith(DELETE_NAME) -> "החזרתי את מה שנמחק: ${label.removePrefix(DELETE_NAME)}."
+        else -> "ביטלתי: $label."
+    }
 
     fun askUndo(label: String): String = "הפעולה האחרונה שאפשר לבטל: $label. לבטל אותה?"
 
