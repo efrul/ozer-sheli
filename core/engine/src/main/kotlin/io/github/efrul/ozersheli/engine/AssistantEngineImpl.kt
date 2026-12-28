@@ -1915,6 +1915,17 @@ class DefaultAssistantEngine(
         return parseAnswer(said.substringBefore(' '), asked, listEntries(tool, asked), now) != null
     }
 
+    /**
+     * Whether the reply [text] to "לאיזה פתק?" is a whole automation, "כל יום בעשר בלילה תעבירו לשקט", and so a new
+     * request. What to write or to remind of may be such words.
+     */
+    private suspend fun isAutomation(text: String, asked: ParamSpec, context: RecognitionContext): Boolean {
+        if (!asked.type.slotType.takesAnyWords || asked.type.slotType == SlotType.TEXT) return false
+        return recognizeCompound(text, context)?.let {
+            it.kind == CompoundKind.AUTOMATION && it.score >= config.executeThreshold && complete(it)
+        } == true
+    }
+
     /** Whether [text] starts with a verb as something to do: "להתקשר לרופא", and not "תתקשר לרופא". */
     private fun isInfinitive(text: String): Boolean {
         val first = ParamValues.normalizeText(text).substringBefore(' ')
@@ -1955,7 +1966,7 @@ class DefaultAssistantEngine(
         val other = fresh?.takeIf { it.toolId != tool.id && it.toolId != WAIT_TOOL && it.score >= least }
         val answers = other != null &&
             (isAnswer(text, other, spec) || isValue(text, other, spec, tool, now) || isByTheSun(text, spec, now))
-        if (other != null && !answers) {
+        if ((other != null && !answers) || isAutomation(text, spec, context)) {
             question = null
             return null
         }
