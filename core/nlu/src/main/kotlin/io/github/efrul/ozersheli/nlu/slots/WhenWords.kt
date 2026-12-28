@@ -77,6 +77,10 @@ internal object WhenWords {
     /** Whether all of [words] are a part of the day: "ערב", "בבוקר", "אחר הצהריים". */
     fun isPartOfDay(words: List<String>): Boolean = HebrewTimes.periodAt(words, 0)?.second == words.size
 
+    /** Whether [word] starts words that say when: "בערב", "ביום", "בשבת". The "ה" of "מה" is no day here. */
+    fun isFirst(word: String): Boolean =
+        SlotWords.key(word).let { it in first || (it.length > 2 && isValueWithProclitic(it)) }
+
     /** Whether an hour comes after [word]: "עד", "לפני", "סביבות". */
     fun leadsToHour(word: String): Boolean = SlotWords.key(word) in untilHour
 

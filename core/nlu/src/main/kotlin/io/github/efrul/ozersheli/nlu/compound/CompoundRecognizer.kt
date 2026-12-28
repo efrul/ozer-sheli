@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.nlu.slots.HolyDayEve
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.QuestionWords
 import io.github.efrul.ozersheli.nlu.slots.SlotWords
+import io.github.efrul.ozersheli.nlu.slots.WhenWords
 import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import io.github.efrul.ozersheli.nlu.text.NormalizedText
@@ -641,7 +642,9 @@ internal class CompoundRecognizer(
             for (k in from + 1 until until) {
                 if (tokens[k].type == TokenType.PUNCT || tokens[k - 1].type == TokenType.PUNCT) continue
                 if (k in whole) continue
-                cuts += Cut(k, Pos(k, 0), CutType.IMPLICIT, Role.ACTION, hard = startsCommand(tokens[k].key))
+                // Templates start with "בערב" and "ביום" too, and of "כל יומיים בשמונה | בערב תזכיר לי" that is no command.
+                val command = startsCommand(tokens[k].key) && !WhenWords.isFirst(tokens[k].text)
+                cuts += Cut(k, Pos(k, 0), CutType.IMPLICIT, Role.ACTION, hard = command)
             }
         }
         for (start in clauseStarts) {

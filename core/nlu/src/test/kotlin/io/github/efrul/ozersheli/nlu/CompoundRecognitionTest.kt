@@ -262,6 +262,37 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a leading clause has its part of the day and its day, though a request may start with them`() {
+        val evening = compound("כל יומיים בשמונה בערב תזכיר לי להשקות", Fixtures.counting)
+        assertEquals("trigger.every.days", evening.trigger?.toolId)
+        assertEquals("20:00", render(evening.trigger!!.params.getValue("time")))
+        assertEquals(mapOf("text" to "להשקות"), evening.steps.single().params.mapValues { render(it.value) })
+
+        val sunday = compound("כל שבועיים ביום ראשון תזכיר לי להשקות", Fixtures.counting)
+        assertEquals("trigger.every.days", sunday.trigger?.toolId)
+        assertEquals(setOf("start"), sunday.trigger!!.params.keys)
+        assertEquals(mapOf("text" to "להשקות"), sunday.steps.single().params.mapValues { render(it.value) })
+
+        val both = compound("כל שבועיים ביום ראשון בשבע בערב תזכיר לי להשקות", Fixtures.counting)
+        assertEquals("19:00", render(both.trigger!!.params.getValue("time")))
+        assertEquals(setOf("text"), both.steps.single().params.keys)
+    }
+
+    @Test
+    fun `one day after every few hours is the day of each of them`() {
+        for (every in listOf("כל שעה", "כל חצי שעה", "כל שעתיים")) {
+            val c = compound("$every בשבת תזכיר לי לנוח", Fixtures.counting)
+            assertEquals("trigger.every", c.trigger?.toolId, every)
+            val days = c.trigger!!.params.getValue("days") as SlotValue.Weekdays
+            assertEquals(setOf(DayOfWeek.SATURDAY), days.days, every)
+            assertEquals(mapOf("text" to "לנוח"), c.steps.single().params.mapValues { render(it.value) }, every)
+        }
+        // Nothing repeats: the day is of the reminder.
+        val once = Fixtures.counting.recognize("תזכיר לי בשבת לנוח", context).first()
+        assertEquals("reminders.create", once.toolId)
+    }
+
+    @Test
     fun `a zman trigger without a marker runs once unless it says every time`() {
         val once = compound("חצי שעה לפני כניסת שבת תכבה את הפנס")
         assertEquals("trigger.zmanim", once.trigger?.toolId)
