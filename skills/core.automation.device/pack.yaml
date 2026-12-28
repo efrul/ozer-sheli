@@ -277,6 +277,8 @@ tools:
         - "<device_battery!> <device_falls!> [(עד|אל)] [מתחת] ל{percent}"
         - "<device_battery!> <device_falls!>"
         - "<device_battery!> [<device_falls!>] [(היא|תהיה|נמצאת|עד|אל|מתחת)] <at_minimum!>"
+        - "<device_phone!> [שלי] <device_falls!> [(עד|אל)] [מתחת] ל{percent!}"
+        - "<device_phone!> [שלי] [(נמצא|עומד)] (על|מתחת ל) {percent!} [סוללה]"
         - "<device_falls!> <battery_itself!> [[מתחת] ל{percent}]"
         - "<device_battery!> [(היא|תהיה|נמצאת)] <under!> ל{percent}"
         - "<device_battery!> <lower_than!> מ{percent}"

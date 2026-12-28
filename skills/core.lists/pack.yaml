@@ -29,6 +29,7 @@ lexicon:
       take_off: "(~delete|~remove)"
       empty_it: "(~empty_out)"
       clear_it: "(~clear)"
+      copy_it: "(תעתיק|תעתיקי|תעתיקו|להעתיק|העתק|העתיקו|תעתק)"
       move_it: "(~move)"
       instead: "(במקום)"
       send_it: "(~send|~share)"
@@ -87,6 +88,7 @@ tools:
         - "(~add|~write|~put) [לי] (לרשימה|לרשימת קניות|לרשימת הקניות|לקניות) לקנות [את] {item}"
         # What has run out is asked about, and not added without a question: without "לקנות" half of the sentence is missing.
         - "<ran_out!> [לי|לנו] [בבית|במקרר] [ה]{item} לקנות"
+        - "<ran_out!> [לי|לנו] [בבית|במקרר] [ה]{item} (~add|~write|~put) [לי|לנו] [את זה|אותו|אותה|אותם] (לרשימה|ברשימה|לרשימת הקניות|לקניות)"
         - "(~add|~write|~put) [לי|לנו] (לרשימה|ברשימה|לרשימת|ברשימת) [של] {to!} [שלי|שלנו] [את] {item}"
         - "(~add|~write|~put) [לי|לנו] (ל|ב){to!} [את] {item}"
         # What to add is asked about: "להוסיף לרשימת סידורים".
@@ -97,7 +99,11 @@ tools:
         - "~add"
     examples:
       - text: "רשימת קניות: אורז ופסטה"
-        params: { item: "אורז ופסטה" }
+        params: { item: "אורז ופסטה", to: "קניות" }
+      - text: "רשום ביצים לרשימה"
+        params: { item: "ביצים" }
+      - text: "נגמר לנו הקפה, תוסיפו לרשימה"
+        params: { item: "קפה" }
       - text: "תוסיף חלב לרשימת קניות"
         params: { item: "חלב", list: "קניות" }
       - text: "תוסיפי חלב וביצים לרשימת הקניות"
@@ -362,7 +368,8 @@ tools:
         - "(~remove|~delete) <from_list_of!> {list}"
         - "(~remove|~delete) <from_list!>"
     examples:
-      - "תוריד מרשימת הקניות תפוחי אדמה"
+      - text: "תוריד מרשימת הקניות תפוחי אדמה"
+        params: { item: "תפוחי אדמה" }
       - text: "תמחק חלב מהרשימה"
         params: { item: "חלב" }
       - text: "תוריד את הלחם מרשימת הקניות"
@@ -421,6 +428,8 @@ tools:
     sentences:
       he:
         - "(מה|מה יש|מה כתוב|יש משהו) ב <list_word> {list}"
+        - "מה (חסר|נשאר|עוד יש|עוד נשאר) ב <list_word!> {list}"
+        - "מה (חסר|נשאר|עוד יש|עוד נשאר) (ברשימה|בקניות)"
         - "(מה|מה יש|מה כתוב) ב{list}"
         - "(מה|מה יש|מה כתוב|יש משהו) ברשימה"
         - "~show [לי] [את] <list_word> {list}"
@@ -444,7 +453,9 @@ tools:
         - "[האם] יש [לי|לנו] <list_word!> {list!}"
     examples:
       - "האם יש לי משהו ברשימה"
-      - "יש לי רשימה של ספרים?"
+      - text: "יש לי רשימה של ספרים?"
+        params: { list: { query: "ספרים" } }
+      - "מה נשאר ברשימת הקניות"
       - text: "מה ברשימת הקניות"
         params: { list: "הקניות" }
       - "מה יש ברשימה"
@@ -554,11 +565,11 @@ tools:
         if: "result.found == false"
     sentences:
       he:
-        - "[האם] (יש|נמצא|<wrote>) [לנו|לי|כבר] [את] {item!} <in_list!>"
-        - "[האם] (יש|נמצא|<wrote>) [לנו|לי|כבר] [את] {item!} <in_list_of!> {list}"
-        # "רשום חלב ברשימה" alone is "write it": lists.add.
-        - "(האם|כבר) (כתוב|רשום) [לנו|לי|כבר] [את] {item!} <in_list!>"
-        - "(האם|כבר) (כתוב|רשום) [לנו|לי|כבר] [את] {item!} <in_list_of!> {list}"
+        # "רשום סוכר לרשימה" tells to write it there, and "רשום סוכר ברשימה?" asks.
+        - "[האם] (יש|כתוב|רשום|נמצא) [לנו|לי|כבר] [את] {item!} (ברשימה|ברשימות)"
+        - "[האם] (יש|כתוב|רשום|נמצא) [לנו|לי|כבר] [את] {item!} (ברשימת|ברשימה של) {list}"
+        - "[האם] <wrote> [לנו|לי|כבר] [את] {item!} <in_list!>"
+        - "[האם] <wrote> [לנו|לי|כבר] [את] {item!} <in_list_of!> {list}"
         - "[האם] {item!} (כבר|נמצא|נמצאת|נמצאים|מופיע|מופיעה|רשום|כתוב) <in_list!>"
         - "[האם] {item!} (כבר|נמצא|נמצאת|נמצאים|מופיע|מופיעה|רשום|כתוב) <in_list_of!> {list}"
     examples:
@@ -826,6 +837,46 @@ tools:
       - "תוסיפו חלב לרשימת הסידורים"
       - "תוריד את הנורות מרשימת הבית"
       - "תעביר לי את השיר"
+
+  - id: lists.copy
+    kind: action
+    name: { he: "העתקת רשימה" }
+    description: { he: "מעתיק ללוח את מה שנשאר ברשימה, כדי להדביק בכל אפליקציה: 'תעתיקו את רשימת הקניות'." }
+    tags: [shopping]
+    params:
+      list: { type: list, required: false, default: "קניות" }
+    requires: { builtins: [clipboard.write] }
+    run:
+      steps:
+        - { call: lists.show, args: { list: "{list}" }, as: s }
+        - { call: clipboard.write, args: { text: "{s.summary}" }, if: "s.count > 0" }
+    confirm: never
+    say:
+      he: "העתקתי את רשימת {s.list}. אפשר להדביק."
+      he.fail: "לא מצאתי מה להעתיק ברשימה הזאת."
+    sentences:
+      he:
+        - "<copy_it!> [לי|לנו] [את] <list_word!> {list}"
+        - "<copy_it!> [לי|לנו] [את] (הרשימה|הקניות)"
+        - "<copy_it!> [לי|לנו] [את] [כל] מה [שיש|שנשאר|שכתוב] ב<list_word!> {list}"
+    examples:
+      - text: "תעתיקו את רשימת הקניות"
+        params: { list: { query: "הקניות" } }
+      - text: "תעתיק לי את רשימת הסידורים"
+        params: { list: { query: "הסידורים" } }
+      - "תעתיקי את הרשימה"
+      - "להעתיק את רשימת הציוד"
+      - "תעתיק את הרשימה של הטיול"
+      - "תעתיקו את כל מה שנשאר ברשימת הקניות"
+      - "תעתיקי לי את רשימת המתנות"
+      - "העתיקו את רשימת הקניות"
+      - "תעתיק מה שיש ברשימת הסופר"
+      - "להעתיק לי את רשימת המטלות"
+    negatives:
+      - "תעתיק את התשובה"
+      - "תשלחו את רשימת הקניות לדנה"
+      - "תעבירו את החלב לרשימת הסידורים"
+      - "תעתיקי את המספר של יעל"
 
   - id: lists.share
     kind: action

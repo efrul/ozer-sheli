@@ -13,6 +13,8 @@ import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
 import io.github.efrul.ozersheli.widgets.WidgetPreviews
 import io.github.efrul.ozersheli.widgets.WidgetUpdater
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -26,6 +28,9 @@ class OzerApp :
         private set
 
     override val widgetDependencies: WidgetDependencies get() = graph
+
+    /** Everything that runs in the background is under it, also that of a graph that a test builds for itself. */
+    internal val work: Job = SupervisorJob()
 
     override fun onCreate() {
         super.onCreate()
@@ -79,5 +84,14 @@ class OzerApp :
         graph.appScope.launch { WidgetPreviews.publishOnce(this@OzerApp) }
         // The daily update check (WorkManager) follows the "עדכונים" setting; "off" cancels it.
         graph.updates.start()
+    }
+
+    /**
+     * Only a simulated phone calls this, at the end of every test. What would go on waiting there for a setting or a
+     * note keeps its whole graph in memory, with all that the assistant understands, until the tests have no more.
+     */
+    override fun onTerminate() {
+        work.cancel()
+        super.onTerminate()
     }
 }

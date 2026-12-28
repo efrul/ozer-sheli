@@ -301,3 +301,5 @@ tests:
     plan: { kind: automation, trigger: trigger.place.leave, conditions: [not condition.wifi], steps: [torch.set] }
   - text: "כשאמא מתקשרת ואני בפגישה תשלח לה הודעה שאחזור"
     plan: { kind: automation, trigger: trigger.call.incoming, conditions: [condition.event], steps: [sms.compose] }
+  - text: "כשהטלפון יורד מתחת ל-15 אחוז תדליק חיסכון בסוללה"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [setting.switch] }

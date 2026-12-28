@@ -34,6 +34,24 @@ class PacksDialogTest {
     }
 
     @Test
+    fun `a whole automation after a question is a new request, and no name`() = runTest {
+        val packs = PacksFixture(
+            "core.navigation",
+            "core.device",
+            "core.automation",
+            "core.automation.device",
+            builtins = listOf(FakeBuiltin("trigger.time.at"), FakeBuiltin("ringer.set")),
+        )
+        val asked = assertInstanceOf(Response.NeedsInput::class.java, packs.say("ניווט ליעד"))
+        assertEquals("לאן לנווט?", asked.question)
+        val saved = assertInstanceOf(
+            Response.NeedsConfirmation::class.java,
+            packs.say("כל יום בעשר בלילה תעבירו לשקט"),
+        )
+        assertEquals(true, saved.saves)
+    }
+
+    @Test
     fun `the name of a tool asks what is missing, and the answer is read as after its verb`() = runTest {
         asks("ניווט ליעד", "לאן לנווט?")
         packs.say("לרמת גן")

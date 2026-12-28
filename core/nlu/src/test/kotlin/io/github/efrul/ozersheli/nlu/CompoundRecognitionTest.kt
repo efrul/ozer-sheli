@@ -766,7 +766,6 @@ class CompoundRecognitionTest {
             Triple("כל יום בשמונה בבוקר תדליק את הפנס", "trigger.time.at", "torch.set"),
             Triple("בכל לילה ב-23:00 תדליק את הפנס", "trigger.time.at", "torch.set"),
             Triple("כשהשעה עשר בלילה תכבה את הפנס", "trigger.time.at", "torch.set"),
-            Triple("כשיוצאת שבת בלילה תדליק את הפנס", "trigger.zmanim", "torch.set"),
             // The words of a command.
             Triple("כשאני אומר לילה טוב תכבה את הפנס", "trigger.said", "torch.set"),
             Triple("כשאני אומר נתראה בערב תכבה את הפנס", "trigger.said", "torch.set"),

@@ -253,6 +253,7 @@ class RuleRecognizer @JvmOverloads constructor(
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? {
         if (text.isBlank()) return null
+        compound.withAsking(text) { recognizeCompound(it, context) }?.let { return it }
         // The compound must beat the best request the text is on its own; a trigger or a condition alone is not one.
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
         fun best(said: String) =

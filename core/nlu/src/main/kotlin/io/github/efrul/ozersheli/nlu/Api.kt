@@ -529,6 +529,8 @@ enum class Repeat { ONCE, ALWAYS }
  * הפנס"). As with [Interpretation.unparsed], it is not saved as it is: the assistant asks whether to do without them.
  *
  * [putBack]: when the trigger is over, what the steps changed goes back to what it was ("ותחזיר כשאני יוצא").
+ *
+ * [askFirst]: the automation asks each time before its steps run ("תשאל אותי אם להדליק את הפנס").
  */
 data class CompoundInterpretation(
     val kind: CompoundKind,
@@ -541,6 +543,7 @@ data class CompoundInterpretation(
     val said: List<String> = emptyList(),
     val leftOut: List<String> = emptyList(),
     val putBack: Boolean = false,
+    val askFirst: Boolean = false,
 )
 
 data class NluConfig(

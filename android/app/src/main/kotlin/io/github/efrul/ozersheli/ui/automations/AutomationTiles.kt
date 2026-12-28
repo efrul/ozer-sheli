@@ -494,6 +494,7 @@ object AutomationTiles {
         "condition.place.new",
         "trigger.charged",
         "trigger.battery.reach",
+        "trigger.sleep",
         "trigger.shabbat.before",
         "trigger.shabbat.after",
         "trigger.shabbat.during",

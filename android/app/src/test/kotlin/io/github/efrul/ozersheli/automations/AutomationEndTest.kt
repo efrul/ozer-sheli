@@ -341,8 +341,9 @@ class AutomationEndTest {
 
         init {
             val store = PackStore(File(folder.root, "imported"))
+            val lights = listOf(Torch(), Dim)
             engine = EngineFactory(context.assets, store)
-                .create(listOf(Torch()), NoLauncher, AllCapabilities, clock, automations = manager, later = manager)
+                .create(lights, NoLauncher, AllCapabilities, clock, automations = manager, later = manager)
         }
 
         /** Says [text], confirms the automation the assistant offers, and returns it as it was saved. */
@@ -370,6 +371,13 @@ class AutomationEndTest {
                 restore = Restore(id, mapOf("state" to if (before) "on" else "off")),
             )
         }
+    }
+
+    private object Dim : Builtin {
+        override val id = "brightness.set"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext) =
+            BuiltinResult(data = mapOf("level" to 40), restore = Restore(id, mapOf("level" to 80)))
     }
 
     private class TestClock(var now: Instant, private val zone: ZoneId) : Clock() {

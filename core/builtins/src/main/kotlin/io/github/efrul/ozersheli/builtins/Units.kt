@@ -5,7 +5,7 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 
 /**
- * `convert.unit { value, from, to }` → `value`, `text`. Length, weight, volume (with the Israeli kitchen cup of 240
+ * `convert.unit { value, from, to }` → `value`, `text`. Length, area, weight, volume (with the Israeli kitchen cup of 240
  * ml, tablespoon 15 ml and teaspoon 5 ml), temperature and time. Units are given by Hebrew name (singular or plural,
  * with or without ה), by symbol (`ק"מ`, `km`, `°F`) or by id (`km`).
  *
@@ -146,6 +146,25 @@ object Units {
         MeasureUnit("ft", "length", "רגל", "רגל", listOf("רגל", "רגליים", "פיט", "ft", "feet", "foot"), 0.3048),
         MeasureUnit("yd", "length", "יארד", "יארד", listOf("יארד", "יארדים", "yd", "yard", "yards"), 0.9144),
         MeasureUnit("mi", "length", "מייל", "מייל", listOf("מייל", "מיילים", "מיל", "mi", "mile", "miles"), 1609.344),
+        // Area, base: square meter.
+        MeasureUnit(
+            "sqm",
+            "area",
+            "מטר רבוע",
+            "מטרים רבועים",
+            listOf("מ\"ר", "מטר מרובע", "מטרים מרובעים", "m2"),
+            1.0,
+        ),
+        MeasureUnit("dunam", "area", "דונם", "דונם", listOf("דונם", "דונמים", "dunam"), 1000.0),
+        MeasureUnit("ha", "area", "הקטר", "הקטר", listOf("הקטר", "הקטרים", "ha", "hectare"), 10_000.0),
+        MeasureUnit(
+            "sqkm",
+            "area",
+            "קילומטר רבוע",
+            "קילומטרים רבועים",
+            listOf("קמ\"ר", "km2"),
+            1_000_000.0,
+        ),
         // Weight, base: gram.
         MeasureUnit("mg", "weight", "מיליגרם", "מיליגרם", listOf("מ\"ג", "מיליגרם", "מיליגרמים", "mg"), 0.001),
         MeasureUnit("g", "weight", "גרם", "גרם", listOf("גרם", "גרמים", "גר'", "g"), 1.0),
