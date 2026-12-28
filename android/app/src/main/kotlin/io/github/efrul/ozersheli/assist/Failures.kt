@@ -41,6 +41,7 @@ internal object Failures {
         reason == PhoneDial.BAD_DIGITS -> R.string.fail_press_digits
         reason == ContactsFind.WHICH -> R.string.fail_which_contact
         reason == MediaLatest.NONE -> null
+        reason.startsWith(MediaLatest.PREFIX_SOME) -> R.string.fail_media_some
         reason.startsWith(MediaLatest.PREFIX) -> R.string.fail_media_access
         MissingAccess.permission(reason) in LOCATION -> R.string.fail_location_access
         reason == "location off" -> R.string.fail_location_off
