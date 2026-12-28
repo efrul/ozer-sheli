@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.ui.automations
 
+import android.Manifest
 import android.app.Application
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -374,6 +375,19 @@ class AutomationPageTest {
         val now = { runBlocking { graph.automations.all() }.single() }
         idleUntil { now().name == "לילה" }
         assertEquals(SavedAutomation.END_RESTORE, now().onEnd)
+    }
+
+    @Test
+    fun oneThatAsksFirstSaysThatNotificationsAreOff_untilTheyAreAllowed() {
+        val vm = page(sentence = "כשמחברים אוזניות תשאל אותי אם להדליק את הפנס")
+        idleUntil { vm.state.value.askFirst && vm.state.value.askMissing == Access.NOTIFICATIONS }
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        vm.refresh()
+        idleUntil { vm.state.value.askMissing == null }
+        assertTrue(saved(vm).first.askFirst)
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        assertFalse(vm.setAskFirst(true))
+        assertTrue("nothing to ask of", vm.setAskFirst(false))
     }
 
     @Test

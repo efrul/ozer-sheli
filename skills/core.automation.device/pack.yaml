@@ -219,7 +219,7 @@ lists:
   # What happens to a call besides ringing (trigger.call).
   call_end:
     - id: ended
-      he: [מסתיימת, מסתיים, נגמרת, נגמר, נגמרה, הסתיימה, תסתיים, מתנתקת, מתנתק, התנתקה]
+      he: [מסתיימת, מסתיים, נגמרת, נגמר, נגמרה, הסתיימה, תסתיים, מתנתקת, מתנתק, התנתקה, מסיים, מסיימת, מסיימים, אסיים, מנתק, מנתקת, אנתק]
     - id: missed
       he: [לא נענתה, לא נענית, שלא נענתה, שלא נענית, שלא עניתי לה, שפספסתי, שפיספסתי, שלא נענה, הוחמצה, ולא עניתי, ולא ענינו, ואני לא עונה, ואני לא עניתי, ולא נענתה]
   # The ringer mode as condition.ringer checks it, in the words ringer.set (core.device) sets it with.
@@ -1505,6 +1505,9 @@ tools:
         - "[יש] [לי] <call_word> {state!} (מ{from}|עם {from})"
         - "[יש] [לי] <call_word> (מ{from}|עם {from}) {state!}"
         - "{state!} [לי] <call_word> (מ{from}|עם {from})"
+        - "{state!} לדבר [בטלפון]"
+        - "{state!} לדבר [בטלפון] עם {from}"
+        - "{state!} את השיחה [(מ{from}|עם {from})]"
         - "{from} <calls_me!> [אליי|אלי|אלינו|לי] {state!}"
     examples:
       - text: "השיחה מסתיימת"
@@ -1520,6 +1523,10 @@ tools:
       - "השיחה מתנתקת"
       - "יש שיחה שפספסתי"
       - "השיחה תסתיים"
+      - text: "אני מסיים שיחה"
+        params: { state: ended }
+      - text: "אני מסיימת לדבר בטלפון עם סבא"
+        params: { state: ended, from: "סבא" }
       - text: "יש שיחה שלא נענתה מאמא"
         params: { state: missed, from: "אמא" }
       - text: "נגמרת שיחה עם דני"
