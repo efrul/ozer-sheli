@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,8 +54,10 @@ import io.github.efrul.ozersheli.ui.common.OzerMenu
 @Composable
 internal fun ColumnScope.IntentForm(given: PlanCall?, picks: AppPicks, failed: String?, onMade: (PlanCall?) -> Unit) {
     val start = remember { given?.let(IntentDraft::of) ?: IntentDraft() }
-    var draft by remember { mutableStateOf(start) }
-    var more by remember { mutableStateOf(listOf(start.type, start.categories, start.flags).any(String::isNotEmpty)) }
+    var draft by rememberSaveable { mutableStateOf(start) }
+    var more by rememberSaveable {
+        mutableStateOf(listOf(start.type, start.categories, start.flags).any(String::isNotEmpty))
+    }
     val screen = draft.how == IntentSend.SCREEN
     // What it opens on this phone; null until that is known.
     val opens by produceState<Pair<IntentDraft, String?>?>(null, draft) {

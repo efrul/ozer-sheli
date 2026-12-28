@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -59,7 +60,10 @@ enum class Happening(vararg val tools: String) {
     }
 }
 
-/** The form of [what], with the values of [given] in it. [onMade] gets null while something is missing. */
+/**
+ * The form of [what], with the values of [given] in it. [onMade] gets null while something is missing. One that can lack
+ * something keeps its own fields when the phone is turned, as there is no call yet to start from.
+ */
 @Composable
 internal fun ColumnScope.HappeningForm(
     what: Happening,
@@ -93,8 +97,8 @@ internal fun ColumnScope.HappeningForm(
 
 @Composable
 private fun AppForm(tool: String?, args: Map<String, JsonElement>, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
-    var chosen by remember { mutableStateOf(tool ?: APP_OPEN) }
-    var app by remember { mutableStateOf(args["app"]?.written().orEmpty()) }
+    var chosen by rememberSaveable { mutableStateOf(tool ?: APP_OPEN) }
+    var app by rememberSaveable { mutableStateOf(args["app"]?.written().orEmpty()) }
     Choices(listOf(APP_OPEN, APP_CLOSE), chosen, {
         stringResource(if (it == APP_OPEN) R.string.pick_app_opens else R.string.pick_app_closes)
     }) { chosen = it }
@@ -115,8 +119,8 @@ private fun AppField(app: String, label: Int, picks: AppPicks, focus: Boolean, o
 
 @Composable
 private fun MessageForm(args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit) {
-    var from by remember { mutableStateOf(args["from"]?.written().orEmpty()) }
-    var anyone by remember { mutableStateOf("from" !in args) }
+    var from by rememberSaveable { mutableStateOf(args["from"]?.written().orEmpty()) }
+    var anyone by rememberSaveable { mutableStateOf("from" !in args) }
     Choices(listOf(true, false), anyone, {
         stringResource(if (it) R.string.pick_from_anyone else R.string.pick_from_one)
     }) { anyone = it }
@@ -131,8 +135,8 @@ private fun MessageForm(args: Map<String, JsonElement>, onCall: (PlanCall?) -> U
 /** Of an app, with words in it, or both: one of every alert of the phone would never stop. */
 @Composable
 private fun AlertForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
-    var app by remember { mutableStateOf(args["app"]?.written().orEmpty()) }
-    var words by remember { mutableStateOf(args["words"]?.written().orEmpty()) }
+    var app by rememberSaveable { mutableStateOf(args["app"]?.written().orEmpty()) }
+    var words by rememberSaveable { mutableStateOf(args["words"]?.written().orEmpty()) }
     AppField(app, R.string.pick_alert_app, picks, focus = true) { app = it }
     TitleField(words, stringResource(R.string.pick_alert_words), { words = it })
     FormNote(R.string.pick_alert_note)
@@ -150,8 +154,8 @@ private enum class Call(val label: Int, val tool: String, val state: String? = n
 
 @Composable
 private fun CallForm(tool: String?, args: Map<String, JsonElement>, onCall: (PlanCall?) -> Unit) {
-    var from by remember { mutableStateOf(args["from"]?.written().orEmpty()) }
-    var chosen by remember {
+    var from by rememberSaveable { mutableStateOf(args["from"]?.written().orEmpty()) }
+    var chosen by rememberSaveable {
         mutableStateOf(
             if (tool == CALL_IN && "from" in args) {
                 Call.ONE
@@ -324,7 +328,7 @@ private fun AlertNowForm(args: Map<String, JsonElement>, picks: AppPicks, onCall
 
 @Composable
 private fun AppNowForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
-    var app by remember { mutableStateOf(args["app"]?.written().orEmpty()) }
+    var app by rememberSaveable { mutableStateOf(args["app"]?.written().orEmpty()) }
     AppField(app, R.string.pick_app_which, picks, focus = true) { app = it }
     Made(app.isNotBlank(), Happening.APP_NOW.tools.first(), named("app", app), onCall)
 }

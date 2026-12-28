@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.ui.automations
 
 import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
@@ -298,5 +302,52 @@ class AutomationPickersTest {
         tester.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("אישור").performClick()
         assertEquals("notes.create" to JsonPrimitive("לקנות חלב"), step?.let { it.call to it.args["text"] })
+    }
+
+    /** The fields of a form are in the panel's own window, which only an activity that is made again keeps. */
+    private fun turning(panel: @Composable () -> Unit): () -> Unit {
+        val screen = (compose as AndroidComposeTestRule<*, *>).activityRule as ActivityScenarioRule<*>
+        val show = {
+            screen.scenario.onActivity { activity ->
+                (activity as ComponentActivity).setContent {
+                    OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) { panel() }
+                }
+            }
+            compose.waitForIdle()
+        }
+        show()
+        return {
+            screen.scenario.recreate()
+            show()
+        }
+    }
+
+    /** A form that lacked something has no step yet, and started again from nothing. */
+    @Test
+    fun turningThePhoneKeepsAFormThatIsNotWholeYet() {
+        var step: PlanStep? = null
+        val turn = turning { DoPanel(onPick = { step = it }, onWords = { false }, onDismiss = {}) }
+        compose.onNodeWithText("הודעה").performScrollTo().performClick()
+        compose.onNodeWithText("וואטסאפ").performClick()
+        compose.onNodeWithContentDescription("למי?").performTextReplacement("אמא")
+        compose.waitForIdle()
+        turn()
+        compose.onNodeWithText("וואטסאפ").assertIsSelected()
+        compose.onNodeWithContentDescription("מה לכתוב?").performTextReplacement("הגעתי")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(
+            Triple("whatsapp.send", JsonPrimitive("אמא"), JsonPrimitive("הגעתי")),
+            step?.let { Triple(it.call, it.args["contact"], it.args["text"]) },
+        )
+    }
+
+    @Test
+    fun turningThePhoneKeepsAnIntentThatIsNotWholeYet() {
+        val turn = turning { DoPanel(onPick = {}, onWords = { false }, onDismiss = {}) }
+        compose.onNodeWithText("אינטנט").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("שם (לא חובה)").performTextReplacement("לפתוח מפה")
+        compose.waitForIdle()
+        turn()
+        compose.onNodeWithText("לפתוח מפה").assertExists()
     }
 }
