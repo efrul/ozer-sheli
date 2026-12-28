@@ -13,14 +13,7 @@ permissions: [android.permission.POST_NOTIFICATIONS]
 
 lexicon:
   he:
-    verbs:
-      put_off:
-        fut: [תדחה, תדחי, תדחו, תזיז, תזיזי, תזיזו, תעביר, תעבירי, תעבירו]
-        imp: [דחה, דחי, דחו, הזז, הזיזי, הזיזו, העבר, העבירי, העבירו]
-        inf: [לדחות, להזיז, להעביר]
     rules:
-      # Must be said (<a_reminder!>): "תזיזו את הפגישה למחר" is of the calendar.
-      a_reminder: "(תזכורת|התזכורת|רימיינדר|הרימיינדר)"
       # Must be said (<dont_forget!>): "אל תתני לי לישון אחרי שבע" has the rest of it.
       dont_forget: "((אל תיתן|אל תתן|אל תתני|אל תתנו) (לי|לנו) לשכוח|שלא (אשכח|נשכח))"
       # "תגיד לי לקחת כדור" is a reminder, and "תגיד לי למה…", "תגיד לי לאן…" are questions: what is to be done starts
@@ -770,57 +763,3 @@ tools:
       - "תבטל את הטיימר"
       - "אין לי חלב"
       - "אין לי רכב היום, מה לוקחים לבאר שבע"
-
-  - id: reminders.put_off
-    kind: action
-    name: { he: "דחיית תזכורת" }
-    description: { he: "דוחה תזכורת שעוד לא הגיעה או שממתינה: בכמה זמן, או ליום ולשעה אחרים. בלי שעה היא נשארת בשעה שלה. תזכורת חוזרת נדחית רק הפעם." }
-    params:
-      text: { type: text, required: false }
-      by: { type: duration, required: false }
-      day: { type: date, required: false }
-      to: { type: datetime, required: false }
-    run:
-      builtin: reminders.snooze
-      args: { text: "{text|default:}", by: "{by|default:}", to_day: "{day|default:}", to: "{to|default:}" }
-    confirm: never
-    say:
-      he: "התזכורת תגיע {result.date|day} ב-{result.time}: {result.text}"
-      he.fail: "לא מצאתי תזכורת כזאת, או שהזמן הזה כבר עבר."
-    sentences:
-      he:
-        - "~put_off [לי|לנו] [את] <a_reminder!> [הזאת|הזו|הקרובה|האחרונה] [ב|בעוד |עוד ]{by}"
-        - "~put_off [לי|לנו] [את] <a_reminder!> [הזאת|הזו|הקרובה|האחרונה] [ל]{day}"
-        - "~put_off [לי|לנו] [את] <a_reminder!> [הזאת|הזו|הקרובה|האחרונה] [ל]{to}"
-        - "~put_off [לי|לנו] [את] <a_reminder!> [של|על|ש] {text} (ב|בעוד |עוד ){by}"
-        - "~put_off [לי|לנו] [את] <a_reminder!> [של|על|ש] {text} [ל]{day}"
-        - "~put_off [לי|לנו] [את] <a_reminder!> [של|על|ש] {text} [ל]{to}"
-    examples:
-      - text: "תדחו את התזכורת לכביסה בשעה"
-        params: { text: "לכביסה", by: 3600 }
-      - text: "תדחה את התזכורת ברבע שעה"
-        params: { by: 900 }
-      - text: "תדחי את התזכורת בעוד חצי שעה"
-        params: { by: 1800 }
-      - text: "תדחו את התזכורת על הרופא למחר"
-        params: { text: "הרופא", day: "2026-12-17" }
-      - text: "תזיזו את התזכורת לשעה תשע בערב"
-        params: { to: "2026-12-16T21:00" }
-      - text: "תעבירו את התזכורת להתקשר לסבתא למחר בעשר"
-        params: { text: "להתקשר לסבתא", to: "2026-12-17T10:00" }
-      - text: "תעבירי את התזכורת הזאת למחר"
-        params: { day: "2026-12-17" }
-      - text: "אפשר לדחות את התזכורת לקנות חלב בשעתיים"
-        params: { text: "לקנות חלב", by: 7200 }
-      - text: "תזיז את התזכורת של הכביסה לשמונה בערב"
-        params: { text: "הכביסה", to: "2026-12-16T20:00" }
-      - text: "דחה את התזכורת הקרובה בעשר דקות"
-        params: { by: 600 }
-    negatives:
-      - "תדחה את השיחה"
-      - "תבטל את התזכורת לכביסה"
-      - "תזכיר לי מחר לקנות חלב"
-      - "תעביר לשיר הבא"
-      - "תזיזו את מנחה לשעה אחת"
-      - "תזיזו את הפגישה עם הרופא למחר"
-      - "תעבירו את החוג ליום שלישי בחמש"

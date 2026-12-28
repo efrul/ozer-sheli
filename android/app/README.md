@@ -60,7 +60,7 @@
 | `reminders.create` | `text`, `when` (ISO-8601, ‏`HH:mm` או מילישניות), `repeat` (`none`, `daily`, `weekdays`, `weekly`, `monthly`) | `id`, `text`, `epochMillis`, `time`, `date` | נכשל לזמן שעבר. undo מוחק גם את ההתראה |
 | `reminders.list` | `range` (`today`, `tomorrow`, `week`, `all`) | `count`, `items`, `summary` | |
 | `reminders.complete` | `id` או `text` | `id`, `text` | תזכורת חוזרת עוברת למועד הבא |
-| `reminders.snooze` | `id` או `text`, ומתי: `minutes` מעכשיו (ברירת מחדל 10), `by` שניות אחרי השעה שלה, `to` או `to_day` | `id`, `text`, `date`, `time` | |
+| `reminders.snooze` | `id` או `text`, `minutes` (ברירת מחדל 10) | `id`, `text`, `time` | |
 | `lists.add` | `list` (נוצרת אם חסרה), `items` או `item` (רשימה, או טקסט כמו "חלב, ביצים ולחם") | `list`, `listId`, `items`, `count`, `created` | undo מסיר את מה שנוסף |
 | `lists.remove` | `list`, `item` או `items` | `list`, `removed`, `count` | |
 | `lists.show` | `list` | `list`, `listId`, `count`, `total`, `items`, `done`, `summary` | |
