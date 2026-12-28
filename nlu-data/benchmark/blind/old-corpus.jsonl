@@ -122,7 +122,7 @@
 {"id": "old-o131", "text": "מה הפגישה הבאה שלי", "tool": "calendar.events", "tags": []}
 {"id": "old-o132", "text": "מה יש לי השבוע", "tool": "calendar.events", "tags": []}
 {"id": "old-o133", "text": "תקריא לי את היומן", "tool": "calendar.events", "tags": []}
-{"id": "old-o134", "text": "אני פנוי מחר בבוקר?", "tool": "calendar.events", "tags": []}
+{"id": "old-o134", "text": "אני פנוי מחר בבוקר?", "tool": "calendar.free", "tags": []}
 {"id": "old-o135", "text": "מתי הפגישה הבאה", "tool": "calendar.events", "tags": []}
 {"id": "old-o136", "text": "מה בלוח השנה שלי מחר", "tool": "calendar.events", "tags": []}
 {"id": "old-o137", "text": "יש לי משהו ביום חמישי", "tool": "calendar.events", "tags": []}

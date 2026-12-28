@@ -111,12 +111,12 @@ tools:
         # What to write is asked: "אני רוצה לשלוח הודעה לאבא".
         - "(~send|~write) <sms_word> ל{contact}"
     examples:
+      - text: "תשלח לאמא הודעה שאני בדרך"
+        params: { contact: "אמא", text: "אני בדרך" }
       - text: "אני רוצה לשלוח הודעה לדני"
         params: { contact: "דני" }
       - text: "תשלחו הודעת טקסט לנועה שהחוג התבטל"
         params: { contact: "נועה", text: "החוג התבטל" }
-      - text: "תשלח לאמא הודעה שאני בדרך"
-        params: { contact: "אמא", text: "אני בדרך" }
       - text: "תשלחי הודעה לדני שאני מאחר"
         params: { contact: "דני", text: "אני מאחר" }
       - text: "תכתוב לאבא שאני אגיע בשמונה"
