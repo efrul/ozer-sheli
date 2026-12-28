@@ -91,6 +91,13 @@ class EventsAddTest {
     }
 
     @Test
+    fun `an alert as long before it as was said`() = runTest {
+        add("title" to "ישיבה", "when" to "2026-12-23T10:00", "before" to 3600L)
+        add("title" to "טיול", "when" to "2026-12-24", "before" to 86_400L)
+        assertEquals(listOf("60", "900"), saved().map { it.reminders })
+    }
+
+    @Test
     fun `what takes some days is written in each, with an alert on the first`() = runTest {
         // Tuesday: "מיום ראשון עד יום חמישי" is the coming Sunday, and the Thursday after it and not this one.
         val holiday = add("title" to "חופשה", "when" to "2026-12-27", "last" to "2026-12-24")

@@ -1282,6 +1282,7 @@ object BuiltinCatalog {
                 "until" to p(ParamType.TIME),
                 "length" to p(ParamType.DURATION),
                 "last" to p(ParamType.DATE),
+                "before" to p(ParamType.DURATION),
             ),
             r(
                 "id" to ValueType.TEXT,

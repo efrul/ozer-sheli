@@ -33,7 +33,7 @@ import java.time.temporal.ChronoUnit
  * `month_end`, `hebrew_month_end` and `hebrew_monthly` with a `day` ([MonthDays]) need no `when`, and take `time`.
  * Or `days` (weekday numbers, Sunday = 1) with an optional `time`, for an event of every week ("כל יום שלישי בחמש").
  * An event with an hour may end: at `until` (`HH:mm`, on the next day when it is not after the start) or after `length`
- * (seconds, less than a day). With `last`, a date, `when` is the first of several whole days, up to
+ * (seconds, less than a day). `before` (seconds) is how long before it to remind, in place of the usual alert. With `last`, a date, `when` is the first of several whole days, up to
  * [MOST_DAYS], or `day` is its number in the month of `last` ("מ-3 עד 7 בפברואר"): the calendar keeps an event of one
  * day, so each day is one, and the alert is of the first.
  *
@@ -67,6 +67,7 @@ class EventsAdd(
             val from = Args.string(args, "when") ?: last?.let { firstOf(args, it) }
             val one = once(args + ("when" to from), title, context, settings)
                 ?: return BuiltinResult.fail("missing or bad date")
+                    .let { draft -> alertBefore(args, draft)?.let { draft.copy(alerts = listOf(it)) } ?: draft }
             if (last == null) listOf(one) else severalDays(one, last) ?: return BuiltinResult.fail("bad last day")
         }
         val first = drafts.minBy { it.date }
@@ -136,6 +137,15 @@ class EventsAdd(
         return (until ?: length?.let { draft.start.plusSeconds(it) })?.takeIf { it != draft.start }
     }
 
+    /**
+     * How many minutes before the event `before` (seconds) is. One of the whole day has its alerts by the midnight that it
+     * starts at, and "יום לפני" is nine in the morning of the day before.
+     */
+    private fun alertBefore(args: Map<String, Any?>, draft: EventDraft): Int? {
+        val minutes = Args.long(args, "before")?.takeIf { it > 0 }?.let { (it / 60).toInt() } ?: return null
+        return if (draft.allDay && minutes % MINUTES_IN_DAY == 0) minutes - NINE_IN_THE_MORNING else minutes
+    }
+
     /** "מ-3 עד 7 בפברואר": `day` is of the month of [last], in the calendar that the last day was said by. */
     private fun firstOf(args: Map<String, Any?>, last: LocalDate): String? {
         val hebrew = Args.string(args, "last")?.let(ParamValues::calendarOf) == SaidCalendar.HEBREW
@@ -185,6 +195,8 @@ class EventsAdd(
         const val DAYS_IN_WEEK = 7
         const val SECONDS_IN_DAY = 24 * 3600L
         const val MOST_DAYS = 31L
+        const val MINUTES_IN_DAY = 24 * 60
+        const val NINE_IN_THE_MORNING = 9 * 60
 
         /** "מיום ראשון, 3 בינואר עד יום חמישי, 7 בינואר". */
         fun fromTo(first: LocalDate, last: LocalDate, today: LocalDate): String {
