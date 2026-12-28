@@ -1680,7 +1680,8 @@ internal class Matcher(private val ctx: MatchContext) {
      * "ארוחת שישי בשבע": the weekday is both the end of the text ("ארוחת שישי", a noun in construct state needs the
      * word after it) and the start of the date ("שישי בשבע", Friday at 7). The date keeps it, and the text before it
      * gets a copy when the text ends with one of [CONSTRUCT_NOUNS] and the weekday is said bare, without "ב" or "יום".
-     * The "ערב" of "ארוחת ערב" is both in the same way: the name of the meal, and seven in the evening.
+     * The "ערב" of "ארוחת ערב" is both in the same way: the name of the meal, and seven in the evening. So is the "בוקר"
+     * of "ארוחת בוקר".
      */
     private fun withWeekdayComplement(capture: SlotCapture, ref: CaptureRef, next: CaptureRef): SlotCapture? {
         val text = capture.value as? SlotValue.Text ?: return null
@@ -2051,8 +2052,9 @@ internal class Matcher(private val ctx: MatchContext) {
             "ארוחת", "סעודת", "מסיבת", "ישיבת", "חתונת", "תפילת", "אסיפת", "פגישת", "הרצאת", "מוצאי",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
-        /** Weekday names said bare, without "ב" or "יום", and the evening of a dinner. */
-        private val ENDS_OF_NAME: Set<String> = setOf("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ערב")
-            .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        /** Weekday names said bare, without "ב" or "יום", and the part of the day of a meal. */
+        private val ENDS_OF_NAME: Set<String> =
+            setOf("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "בוקר", "צהריים", "צהרים", "ערב")
+                .mapTo(HashSet()) { HebrewNormalizer.key(it) }
     }
 }
