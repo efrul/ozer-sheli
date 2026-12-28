@@ -1517,6 +1517,8 @@ tools:
         - "<dial_it> [<now_word>] [ל|אל] <center> [של] כל הקווים (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
         # A stop's number says which center without the word מוקד.
         - "<dial_it> [<now_word>] (ל|אל) <stop_word> [מספר] {code} [<now_word>]"
+        # The stop first: "תחייג לתחנה 2186, קו 71".
+        - "<dial_it> [<now_word>] [ל|אל] [<center> [של]] <stop_word> [מספר] {code} [ל|ב|של] (<line_word> {line}|קווים {lines}|כל הקווים) [<now_word>]"
         - "<center> (ל|של) <stop_word> [מספר] {code}"
         - "<center> (ל|של) (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code}"
         - "(שיחה|חיוג) [ל|אל] <center> [של] [<line_word> {line}] (ב|של|ל) <stop_word> [מספר] {code}"
@@ -1527,6 +1529,7 @@ tools:
         - "<dial_it!> (לשמוע|לברר|לבדוק|לשאול) [מתי] [מגיע|יגיע|עובר|יעבור|בא] <line_word> {line} (ב|ל) <stop_word> [מספר] {code}"
         - "(<line_word> {line}|קווים {lines}|כל הקווים) [(ב|של|ל)] <stop_word> [מספר] {code} <dial_last!> [<now_word>]"
         - "[<center> (ל|של)] <stop_word> [מספר] {code} <dial_last!> [<now_word>]"
+        - "<stop_word> [מספר] {code} (<line_word> {line}|קווים {lines}|כל הקווים) <dial_last!> [<now_word>]"
         - "<dial_it!> [<now_word>] [ל|אל] (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל){code:3-6} [<now_word>]"
         - "(<line_word> {line}|קווים {lines}|כל הקווים) [ב]{code:3-6} <dial_last!> [<now_word>]"
         - "<dial_noun!> [ל|אל] <stop_word> [מספר] {code}"
@@ -1567,6 +1570,12 @@ tools:
         params: { code: 2186, line: 71 }
       - text: "תחייג לתחנה 2 186"
         params: { code: 2186 }
+      - text: "תחייג לתחנה 2186, קו 71"
+        params: { code: 2186, line: 71 }
+      - text: "תתקשרו למוקד של תחנה 3519. קווים 71 ו-74"
+        params: { code: 3519, lines: "71 ו-74" }
+      - text: "תחנה 2186 קו 71 תחייג"
+        params: { code: 2186, line: 71 }
     negatives:
       - "תתקשר לאמא"
       - "תתקשר מיד לאבא"
@@ -1600,6 +1609,7 @@ tools:
         - "<dial_it> [<now_word>] [ל|אל] <center> [של] <stop_word> {stop} [<now_word>]"
         # "תתקשר לתחנה הדקל" is no contact by that name. Not "לתחנת": a "תחנת מוניות" is one.
         - "<dial_it!> [<now_word>] (ל|אל) תחנה {stop} [<now_word>]"
+        - "<dial_it> [<now_word>] [ל|אל] [<center> [של]] <stop_word> {stop} [ל|ב|של] (<line_word> {line}|קווים {lines}|כל הקווים) [<now_word>]"
         - "<center> (ל|של) (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> {stop}"
         - "(<line_word> {line}|קווים {lines}|כל הקווים) [(ב|של|ל)] <stop_word> {stop} <dial_last!> [<now_word>]"
         # "קו 52 בהדר תחייג": the stop's name without the word תחנה, and the verb last (U53).
@@ -1623,6 +1633,8 @@ tools:
       - "תצלצל למוקד של תחנת הדקל"
       - text: "קו 52 בהדר תחייג"
         params: { line: 52, stop: "הדר" }
+      - text: "תחייג לתחנה הדקל, קו 52"
+        params: { line: 52, stop: "הדקל" }
       - text: "קו 52 בתחנה הדקל תחייגה"
         params: { line: 52, stop: "הדקל" }
       - text: "תתקשר לתחנה הדקל"
