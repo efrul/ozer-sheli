@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,6 +31,13 @@ class VolumeSoundTest {
         assertEquals(4, audio.getStreamVolume(AudioManager.STREAM_RING))
         result.undo!!.invoke()
         assertEquals(2, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    @Test
+    fun `the ring goes to its loudest, and at its lowest it is still heard`() = runTest {
+        suspend fun ask(extreme: String) = sound.invoke(mapOf("sound" to "ring", "extreme" to extreme), context).data
+        assertEquals("עוצמת הצלצול עכשיו 100%.", ask("max")["text"])
+        assertTrue((ask("min")["level"] as Number).toInt() in 1..20)
     }
 
     @Test

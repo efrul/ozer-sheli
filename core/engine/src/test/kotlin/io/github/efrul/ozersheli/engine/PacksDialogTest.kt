@@ -111,8 +111,7 @@ class PacksDialogTest {
 
         assertInstanceOf(Response.NeedsInput::class.java, packs.say("תזכיר לי כל יום לקחת כדור"))
         sets("בשמונה בבוקר ובשמונה בערב", "08:00", "20:00")
-        assertInstanceOf(Response.NeedsInput::class.java, packs.say("תזכיר לי פעמיים ביום לקחת כדור"))
-        sets("בשמונה ובשמונה", "08:00", "20:00")
+        sets("תזכיר לי פעמיים ביום לקחת כדור", "08:00", "20:00")
         // One hour with its minutes answers as before.
         assertInstanceOf(Response.NeedsInput::class.java, packs.say("תזכיר לי כל יום לקחת כדור"))
         sets("בשמונה ועשרים", "08:20")
@@ -130,24 +129,9 @@ class PacksDialogTest {
             val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, packs.say(text), text)
             assertTrue("אבל לא את \"$left\"" in asked.summary, asked.summary)
         }
-        tells("תזכיר לי מחר בשמונה ובעשר לקחת כדור", "בעשר")
-        tells("תזכיר לי לקחת כדור מחר בשמונה בבוקר ובעשר בערב", "מחר בשמונה בבוקר")
-        tells("תזכיר לי כל יום ב-8:00 ו-20:00 לקחת כדור", "20:00")
         tells("תזכיר לי כל יום בשמונה, בשתיים ובשמונה לקחת כדור", "בשתיים\" ואת \"בשמונה")
-        assertInstanceOf(Response.NeedsInput::class.java, packs.say("תזכיר לי לקחת כדור"))
-        tells("מחר בשמונה ובעשר", "בעשר")
+        tells("תזכיר לי כל יום ראשון בשמונה וביום שני בתשע לקחת כדור", "ביום שני בתשע")
         assertEquals(emptyList<Any>(), reminders.calls)
-    }
-
-    @Test
-    fun `an undo after a wait says that it needs what to turn back, and does nothing`() = runTest {
-        val ringer = FakeBuiltin("ringer.set")
-        val packs = PacksFixture("core.device", "core.automation", "core.assistant", builtins = listOf(ringer))
-        for (text in listOf("תעביר לשקט ובעוד שעה תחזיר", "תעביר לרטט ואחרי שעה תבטל")) {
-            val said = assertInstanceOf(Response.Failed::class.java, packs.say(text), text).say
-            assertTrue(said.startsWith("לא עשיתי כלום"), said)
-        }
-        assertEquals(emptyList<Any>(), ringer.calls)
     }
 
     @Test

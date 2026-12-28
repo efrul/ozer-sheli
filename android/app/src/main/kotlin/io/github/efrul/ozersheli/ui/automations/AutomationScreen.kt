@@ -68,6 +68,7 @@ import io.github.efrul.ozersheli.ui.icons.IconPanel
 import io.github.efrul.ozersheli.ui.places.PlaceActions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import java.io.Serializable
 
 /** What the page of an automation can do. An index is of the part that is changed, or null for one that is added. */
 class AutomationActions(
@@ -85,6 +86,11 @@ class AutomationActions(
     /** The steps of a personal action, added or in the place of the one at an index. */
     val onMine: (Int?, Action) -> Unit = { _, _ -> },
     val onRemoveStep: (Int) -> Unit = {},
+    /** The part that was removed last, back in its place; and that it is too late for that. */
+    val onPutBack: () -> Unit = {},
+    val onRemovedGone: () -> Unit = {},
+    /** Runs all the steps as they are on the page, saved or not. */
+    val onTry: () -> Unit = {},
     /** The ids of the steps in the order they were dragged into. */
     val onMoveSteps: (List<String>) -> Unit = {},
     val onTryStep: (Int) -> Unit = {},
@@ -109,14 +115,14 @@ class AutomationActions(
 )
 
 /** The panel that is open over the page: what is picked, which part it changes, and the words it starts from. */
-private data class Picking(val what: What, val index: Int? = null, val start: String = "") {
+private data class Picking(val what: What, val index: Int? = null, val start: String = "") : Serializable {
     enum class What { WHEN, IF, DO, CONDITION, STEP }
 }
 
 /**
  * One automation (docs/design/screens.md §7), on the same page to see and to change: its name, its switch, "מתי",
  * "רק אם", "מה לעשות", "בסיום", and how its last runs went. A tap on a part changes it; "שמירה" comes in the place of
- * "הרצה עכשיו" once something did, and leaving then asks. A new one starts here too, without a switch and runs.
+ * "הרצה עכשיו" once something did, with "ניסיון" for the steps as they are, and leaving then asks. A new one starts here too, without a switch and runs.
  *
  * A command has the ways to say it ([ways]) in the place of its name and of "מתי": they are both.
  */
@@ -129,7 +135,7 @@ fun AutomationScreen(
     ways: List<String> = emptyList(),
     messages: Flow<String> = emptyFlow(),
 ) {
-    var picking by remember { mutableStateOf<Picking?>(null) }
+    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var pinning by rememberSaveable { mutableStateOf(false) }
@@ -153,24 +159,33 @@ fun AutomationScreen(
             snackbar.showSnackbar(message)
         }
     }
+    RemovedMessage(state.removed, snackbar, actions.onPutBack, actions.onRemovedGone)
     BackHandler(onBack = back)
     Scaffold(
         modifier = modifier,
         topBar = {
             val title = when {
                 state.loading || !command -> ""
-                state.saved -> stringResource(R.string.create_command)
+
+                // The shorter one leaves room for "ניסיון" on a small phone.
+                state.saved || state.steps.isNotEmpty() -> stringResource(R.string.create_command)
+
                 else -> stringResource(R.string.command_new)
             }
             OzerTopBar(title = title, onBack = back) {
                 when {
                     state.loading || state.gone -> Unit
 
-                    changed -> Button(
-                        onClick = { actions.onSave(false) },
-                        enabled = complete && !state.saving,
-                        modifier = Modifier.padding(end = if (state.saved) 0.dp else 10.dp),
-                    ) { Text(stringResource(R.string.action_save)) }
+                    changed -> {
+                        if (!command || state.steps.isNotEmpty()) {
+                            TryButton(actions.onTry, enabled = state.steps.isNotEmpty(), icon = command)
+                        }
+                        Button(
+                            onClick = { actions.onSave(false) },
+                            enabled = complete && !state.saving,
+                            modifier = Modifier.padding(start = 4.dp, end = if (state.saved) 0.dp else 10.dp),
+                        ) { Text(stringResource(R.string.action_save)) }
+                    }
 
                     else -> RunNowButton(actions.onRunNow)
                 }

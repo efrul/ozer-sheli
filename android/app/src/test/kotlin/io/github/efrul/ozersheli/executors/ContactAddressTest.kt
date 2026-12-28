@@ -8,7 +8,9 @@ import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.platform.ContactAddress
+import io.github.efrul.ozersheli.platform.ContactAppCall
 import io.github.efrul.ozersheli.platform.ContactChoices
+import io.github.efrul.ozersheli.platform.ContactMail
 import io.github.efrul.ozersheli.platform.ContactPhone
 import io.github.efrul.ozersheli.platform.ContactSource
 import io.github.efrul.ozersheli.platform.ContactsDirectory
@@ -49,6 +51,22 @@ class ContactAddressTest {
             ContactAddress(8, "רונית שמש", "הערבה 6, לוד"),
             ContactAddress(9, "אבי רון", "הרימון 9, לוד"),
         )
+
+        override fun mails() = listOf(
+            ContactMail(1, "נועם לוי", "noam@example.com"),
+            ContactMail(6, "אמא", "home@example.com", "בית"),
+            ContactMail(6, "אמא", "office@example.com", "עבודה"),
+            ContactMail(7, "רונית גל", "ronit@example.com"),
+            ContactMail(8, "רונית שמש", "ronits@example.com"),
+        )
+
+        override fun appCalls(mimeType: String) = if (mimeType ==
+            ContactsDirectory.WHATSAPP_VOICE
+        ) {
+            listOf(ContactAppCall(41, "972521112222"))
+        } else {
+            emptyList()
+        }
     }
     private val choices = object : ContactChoices {
         override fun picked(key: String): Long? = null
@@ -73,6 +91,41 @@ class ContactAddressTest {
         assertFalse("someone else has a longer name and an address", ask("יעל").ok)
         assertFalse(ask("דנה").ok)
         assertFalse("Avi is not Dad", ask("אבא").ok)
+    }
+
+    @Test
+    fun `the mail of a contact is said`() = runTest {
+        suspend fun mail(name: String, vararg more: Pair<String, Any?>) =
+            ContactsMail(contacts).invoke(mapOf("query" to name, *more), context)
+        val one = mail("נועם").data
+        assertEquals("המייל של נועם לוי: noam@example.com.", one["text"])
+        assertEquals("noam@example.com", one["mail"])
+        val two = mail("אמא").data
+        assertEquals("המייל של אמא: בית home@example.com; עבודה office@example.com.", two["text"])
+        assertEquals("their main one", "home@example.com", two["mail"])
+        val people = mail("רונית").data
+        assertEquals(true, people["ambiguous"])
+        assertEquals("לאיזה רונית? רונית גל או רונית שמש?", people["question"])
+        assertNull(people["mail"])
+        assertEquals(
+            listOf("לכתוב מייל לרונית גל", "לכתוב מייל לרונית שמש"),
+            (people["items"] as List<*>).map { (it as Map<*, *>)["request"] },
+        )
+        assertFalse(mail("יעל").ok)
+        val none = mail("יעל", "optional" to true).data
+        assertEquals(0, none["count"])
+        assertEquals("אין כתובת מייל של יעל באנשי הקשר.", none["note"])
+    }
+
+    @Test
+    fun `a call in WhatsApp opens the row that it keeps for the number`() = runTest {
+        suspend fun call(number: String, video: Boolean) =
+            ContactsWhatsApp(contacts).invoke(mapOf("number" to number, "video" to video), context)
+        val voice = call("052-111-2222", false).data
+        assertEquals("content://com.android.contacts/data/41", voice["uri"])
+        assertEquals(ContactsDirectory.WHATSAPP_VOICE, voice["type"])
+        assertFalse(call("052-111-2222", true).ok)
+        assertFalse(call("0544445555", false).ok)
     }
 
     @Test

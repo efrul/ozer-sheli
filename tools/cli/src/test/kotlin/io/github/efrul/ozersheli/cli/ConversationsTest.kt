@@ -82,6 +82,9 @@ class ConversationsTest {
             "תתקשרו לרונית\tותשלחו לה הודעה שאני בדרך" to "confirms sms.compose: הודעה: רונית, אני בדרך",
             "תחנה 1234\tלהתקשר אליהם" to """does moovidos.call {"code":1234}""",
             "תנווטו לחיפה\tתנווטו לשם" to """does navigate.to {"destination":{"query":"חיפה"}}""",
+            // Another pack's tool, that takes who was asked about.
+            "מה המספר של אמא\tתשלחו אותו לרונית" to
+                """confirms contacts.send_number: שליחת מספר של איש קשר: רונית, אמא. לבצע?""",
             "תדליקו את הפנס\tתכבו אותו" to """does torch.set {"state":"off"}""",
             "תתקשרו אליו" to "asks phone.call.contact",
             "תתקשרו אליו\tלאמא" to """does phone.call {"contact":{"query":"אמא"}}""",

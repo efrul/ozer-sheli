@@ -174,6 +174,8 @@ data class IntentSpec(
     val names: List<String> = emptyList(),
     /** The tool never runs before the user agrees to it, as one that sends a message: it can be one for each person. */
     val asksFirst: Boolean = false,
+    /** What it changes can be put back later: it may be asked for a while ("לעשרים דקות", "עד שש", §5). */
+    val restorable: Boolean = false,
 )
 
 data class VerbForms(

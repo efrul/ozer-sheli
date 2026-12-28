@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.actions.asks
 import io.github.efrul.ozersheli.actions.stepsOf
 import io.github.efrul.ozersheli.assist.sayText
@@ -64,6 +65,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -143,6 +145,8 @@ data class AutomationPage(
     val places: List<SavedPlace> = emptyList(),
     /** The personal actions whose steps it can do. */
     val mine: List<Action> = emptyList(),
+    /** The condition or the step that was removed last, in its words, while it can still be put back. */
+    val removed: String? = null,
 ) {
     /** It has a trigger and something to do. */
     val complete: Boolean get() = trigger != null && steps.isNotEmpty()
@@ -180,6 +184,9 @@ class AutomationPageViewModel(
         data class Step(val step: PlanStep, val said: String? = null)
     }
 
+    /** What was removed, by the [words] of its row, and the parts before that. */
+    private data class Removed(val words: String, val conditions: List<ConditionNode>, val steps: List<Draft.Step>)
+
     /** The rows of a [Draft]. */
     private data class Rows(
         val trigger: WhenRow? = null,
@@ -199,6 +206,7 @@ class AutomationPageViewModel(
     private val kept = MutableStateFlow(Draft())
     private val tools = MutableStateFlow<List<AutomationTool>?>(null)
     private val saving = MutableStateFlow(false)
+    private val removed = MutableStateFlow<Removed?>(null)
 
     /** What is on the page was saved and it closes: another tap, while it still fades out, must not save it again. */
     private var over = false
@@ -321,6 +329,7 @@ class AutomationPageViewModel(
         .combine(note) { page, note -> page.copy(note = note.takeIf { page.command }) }
         .combine(unclear) { page, words -> page.copy(unclear = words) }
         .combine(mine) { page, mine -> page.copy(mine = mine) }
+        .combine(removed) { page, removed -> page.copy(removed = removed?.words) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AutomationPage())
 
@@ -556,7 +565,25 @@ class AutomationPageViewModel(
         show(now.with(index, text))
     }
 
-    private fun change(change: (Draft) -> Draft) = draft.update { it?.let(change) }
+    private fun change(change: (Draft) -> Draft) {
+        val old = draft.value ?: return
+        val new = draft.updateAndGet { it?.let(change) } ?: return
+        // Once other parts are there, what was removed before does not come back into them.
+        if (new.conditions != old.conditions || new.steps != old.steps) removed.value = null
+    }
+
+    private fun remove(words: String?, change: (Draft) -> Draft) {
+        val before = draft.value ?: return
+        change(change)
+        if (words != null) removed.value = Removed(words, before.conditions, before.steps)
+    }
+
+    /** "ביטול" of the last [removeStep] or [removeCondition]. */
+    fun putBack() = removed.value?.let { was -> change { it.copy(conditions = was.conditions, steps = was.steps) } }
+
+    fun forgetRemoved() {
+        removed.value = null
+    }
 
     fun setTrigger(call: PlanCall) {
         val command = call.call == SaidCommands.TOOL
@@ -589,7 +616,7 @@ class AutomationPageViewModel(
     fun setCondition(index: Int?, node: ConditionNode) =
         change { it.copy(conditions = it.conditions.with(index, node)) }
 
-    fun removeCondition(index: Int) = change { d ->
+    fun removeCondition(index: Int) = remove(state.value.conditions.getOrNull(index)?.piece?.text) { d ->
         d.copy(conditions = d.conditions.filterIndexed { i, _ -> i != index })
     }
 
@@ -631,7 +658,9 @@ class AutomationPageViewModel(
         return true
     }
 
-    fun removeStep(index: Int) = change { d -> d.copy(steps = d.steps.filterIndexed { i, _ -> i != index }) }
+    fun removeStep(index: Int) = remove(state.value.steps.getOrNull(index)?.piece?.text) { d ->
+        d.copy(steps = d.steps.filterIndexed { i, _ -> i != index })
+    }
 
     /** The steps by their [ids], in the order they were dragged into. */
     fun moveSteps(ids: List<String>) = change { d -> d.copy(steps = d.steps.sortedBy { ids.indexOf(it.step.id) }) }
@@ -654,6 +683,13 @@ class AutomationPageViewModel(
      */
     fun stepToTry(index: Int): Pair<Plan, String>? =
         state.value.steps.getOrNull(index)?.let { Plan(steps = listOf(it.step)) to it.piece.text }
+
+    /** All the steps as they are on the page, and what they are called: "ניסיון", without the trigger and conditions. */
+    fun toTry(): Pair<Plan, String>? {
+        val steps = state.value.steps.map { it.step to it.piece.text }.ifEmpty { return null }
+        val plan = ActionPlans.of(steps, askFirst = state.value.askFirst)
+        return plan to name.trim().ifEmpty { AutomationPieces.joined(steps.map { it.second }) }
+    }
 
     /** Saves a new place, for the trigger to wait for. */
     suspend fun addPlace(place: SavedPlace): SavedPlace = graph.savePlace(place)

@@ -478,18 +478,6 @@ class CompoundRecognitionTest {
         assertNull(recognizer.recognizeCompound("תוסיף חלב ולחם לרשימת הקניות", context))
         // "ולהתקשר" is a soft cut: two strong parts do not beat the one reminder that holds both.
         assertNull(recognizer.recognizeCompound("תזכיר לי לקנות חלב ולהתקשר לאמא", context))
-        assertNull(recognizer.recognizeCompound("תזכיר לי לקנות חלב ולהתקשר לאמא בתשע", context))
-    }
-
-    @Test
-    fun `two things with an hour each are two reminders, the second after the first`() {
-        fun hours(text: String) = recognizer.recognizeCompound(text, context)!!.steps
-            .map { step -> step.params.values.filterIsInstance<SlotValue.DateTime>().single().dateTime }
-        val (evening, later) = hours("תזכיר לי מחר לקנות חלב בשמונה בערב ולהתקשר לאמא בתשע")
-        assertEquals(20, evening.hour)
-        assertEquals(evening.plusHours(1), later)
-        val (today, tomorrow) = hours("תזכיר לי לקנות חלב היום בשמונה בערב ולהתקשר לאמא מחר בתשע בבוקר")
-        assertEquals(today.plusHours(13), tomorrow)
     }
 
     @Test

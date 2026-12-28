@@ -17,6 +17,7 @@ internal object FreeTime {
     private val NIGHT = LocalTime.of(22, 0)
     private val SHORTEST = Duration.ofMinutes(30)
     private const val AN_HOUR = 1L
+    private const val NO_HOURS = "אין אירועים עם שעה."
 
     private data class Busy(val from: LocalTime, val until: LocalTime, val title: String)
 
@@ -30,7 +31,7 @@ internal object FreeTime {
         val also = if (allDay.isEmpty()) "" else "\nכל היום: $allDay."
         if (at != null) return at(day, busy, at) + also
         if (busy.isEmpty()) {
-            return (if (allDay.isEmpty()) "$day אין אירועים ביומן." else "$day אין אירועים עם שעה.") +
+            return (if (allDay.isEmpty()) "$day אין אירועים ביומן." else "$day $NO_HOURS") +
                 also
         }
         val from = if (plan.date ==
@@ -52,6 +53,28 @@ internal object FreeTime {
             free.size == 1 -> "$day פנוי ${free.single()}."
             else -> "$day פנוי ${free.dropLast(1).joinToString(", ")} ו${free.last()}."
         } + also
+    }
+
+    /**
+     * "אין אירועים היום, מחר וביום רביעי." and then each of the other days of [days] as [text] tells it; [label] is what
+     * they are together ("בשבוע הקרוב").
+     */
+    fun week(days: List<DayPlan>, label: String, now: LocalDateTime): String {
+        val (busy, empty) = days.partition { it.entries.isNotEmpty() }
+        if (busy.isEmpty()) return "$label אין אירועים ביומן."
+        // One line a day, also with something that takes all of it: a line of its own would not say of which day it is.
+        val told = busy.map { plan ->
+            val lines = text(plan, null, now).lines()
+            val allDay = lines.getOrNull(1) ?: return@map lines.single()
+            if (lines[0].endsWith(NO_HOURS)) {
+                lines[0].removeSuffix(NO_HOURS) + allDay
+            } else {
+                "${lines[0].trimEnd('.')} (${allDay.trimEnd('.')})."
+            }
+        }
+        if (empty.isEmpty()) return told.joinToString("\n")
+        val names = empty.map { Agenda.dayLabel(it.date, now.toLocalDate()) }
+        return (listOf("אין אירועים ${hebrewJoin(names)}.") + told).joinToString("\n")
     }
 
     private fun at(day: String, busy: List<Busy>, at: LocalTime): String {

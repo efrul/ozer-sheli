@@ -73,6 +73,9 @@ class RuleRecognizer @JvmOverloads constructor(
     /** The slots that a template cannot be matched in full without ([CompiledTemplate.neededSlots]), by [slotKey]. */
     private val neededSlots: Map<String, Set<String>>
     private val vocabulary: Vocabulary
+
+    /** The words of the [vocabulary] that some sentence, list or value has: "מטבח" is only known not to be "מטבע". */
+    private val sentenceWords: Vocabulary
     private val places: PlaceNames
     private val addresses: Addresses
     private val latticeBuilder: LatticeBuilder
@@ -164,6 +167,7 @@ class RuleRecognizer @JvmOverloads constructor(
             lexicon.unlessMarkers + lexicon.negations + lexicon.repeatMarkers + lexicon.recurringWords
         for (m in markers) words += keysOf(m)
         val traps = lexicon.traps.mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        sentenceWords = Vocabulary(words.toSet(), verbForms, emptySet())
         words += traps
         vocabulary = Vocabulary(words, verbForms, traps)
         places = PlaceNames(lexicon.places)
@@ -185,6 +189,7 @@ class RuleRecognizer @JvmOverloads constructor(
             commandForms = commandForms,
             infinitives = verbForms - commandForms,
             startWords = startWords,
+            restorable = this.intents.filter { it.restorable }.mapTo(HashSet()) { it.toolId },
             kindOf = { toolId -> kinds[toolId] ?: IntentKind.ACTION },
             needsSlot = { reading -> needed(reading).isNotEmpty() },
             leavesOutItem = { reading ->
@@ -253,6 +258,7 @@ class RuleRecognizer @JvmOverloads constructor(
         fun best(said: String) =
             if (kinds.isEmpty()) null else recognize(said, context.copy(kinds = kinds)).firstOrNull()
         compound.withPutBack(text, context, ::best)?.let { return it }
+        compound.forSoLong(text, context, ::best)?.let { return it }
         val single = best(text)
         // A reading that takes one of two times that were said is no reason not to look for two requests.
         val whole = single?.let { AnotherTime.disregarded(it, text, context.now) }
@@ -591,7 +597,7 @@ class RuleRecognizer @JvmOverloads constructor(
 
     /**
      * The words of a skipped [run] that say the request may be about something else: those that no sentence has, "לא"
-     * ("זה לא עובד"), a verb that ends things ("תבטלו" of "תבטלו מצב שקט"), and whose it is ("המיקום של דני").
+     * ("זה לא עובד"), a verb that ends or changes things ("תבטלו" of "תבטלו מצב שקט"), and whose it is ("המיקום של דני").
      */
     private fun strange(run: List<String>): List<String> {
         val keys = run.map { HebrewNormalizer.key(it) }
@@ -606,7 +612,7 @@ class RuleRecognizer @JvmOverloads constructor(
         val key = HebrewNormalizer.key(word)
         return (0..MAX_PROCLITICS).any { cut ->
             key.length - cut >= MIN_KNOWN_LETTERS && key.take(cut).all { it in HebrewLetters.PROCLITIC_LETTERS } &&
-                vocabulary.isKnownStem(key.drop(cut))
+                sentenceWords.isKnownStem(key.drop(cut))
         }
     }
 
@@ -786,9 +792,10 @@ class RuleRecognizer @JvmOverloads constructor(
         const val MIN_KNOWN_LETTERS = 2
         const val OF = "של"
 
-        /** The verbs of the lexicon that undo what a request without them asks for. */
+        /** The verbs of the lexicon that say something else than what a request without them asks for. */
         val ENDING = setOf(
             "cancel", "undo", "turn_off", "stop", "pause", "finish", "close", "disconnect", "delete", "remove", "clear",
+            "raise", "lower",
         )
 
         private const val MINUTES_IN_DAY = 24 * 60L

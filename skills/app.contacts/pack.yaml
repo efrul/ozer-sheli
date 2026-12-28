@@ -22,6 +22,7 @@ lexicon:
     fillers: [לי, לנו, את]
     rules:
       edit_it: "(~edit|~change|~update|~repair)"
+      mail_address: "(המייל|האימייל|הדוא״ל|הדואל|[ה]כתובת (מייל|המייל|אימייל|האימייל|דוא״ל|הדוא״ל|דואל|הדואל))"
       card_field: "(מספר|מספר טלפון|כתובת|מייל)"
       his_field: "(המספר של|הטלפון של|מספר הטלפון של|הכתובת של|המייל של|השם של)"
       his_card: "(איש הקשר|אשת הקשר|הכרטיס של|כרטיס איש הקשר|הפרטים של|פרטי הקשר של)"
@@ -85,6 +86,56 @@ tools:
       - "איפה רונית"
       - "תנווט לאמא"
       - "איפה גר נשיא המדינה"
+
+  - id: contacts.email
+    kind: query
+    name: { he: "המייל של איש קשר" }
+    description: { he: "אומר את כתובת המייל ששמורה אצל איש קשר ('מה המייל של דני'). לכתוב לו מייל: mail.write." }
+    params:
+      contact: { type: contact, required: true, known: contacts, ask: { he: "של מי המייל?" } }
+    run:
+      builtin: contacts.mail
+      args: { query: "{contact.query}" }
+    say:
+      he: "{result.text}"
+      he.fail: "אין כתובת מייל של {contact} באנשי הקשר. אפשר להוסיף אותה שם: \"לערוך את איש הקשר {contact}\"."
+    rows:
+      each: result.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "לכתוב מייל" }
+        request: { he: "לכתוב מייל ל{contact}" }
+      - label: { he: "להעתיק" }
+        request: { he: "להעתיק {result.mail}" }
+        if: "result.mail"
+    sentences:
+      he:
+        - "[מה|מהי] <mail_address!> (של|אצל) {contact!}"
+        - "(~give|~show|~find|~tell|~search) [לי|לנו] [את] <mail_address!> (של|אצל) {contact!}"
+        - "(צריך|צריכה|צריכים) [את] <mail_address!> (של|אצל) {contact!}"
+        - "[האם] יש [לי] [את] <mail_address!> (של|ל){contact!}"
+    examples:
+      - text: "מה המייל של רונית"
+        params: { contact: "רונית" }
+      - text: "מה כתובת המייל של דוד משה"
+        params: { contact: "דוד משה" }
+      - text: "תנו לי את המייל של אמא"
+        params: { contact: "אמא" }
+      - "המייל של רונית לב"
+      - "תגידי לי את האימייל של רונית"
+      - "אני צריך את המייל של דוד משה"
+      - "יש לי את המייל של אמא"
+      - "תמצא את כתובת האימייל של רונית"
+      - "תוכל להראות לי את המייל של דוד משה"
+      - "מהי כתובת הדוא״ל של רונית"
+    negatives:
+      - "מה המספר של רונית"
+      - "מה הכתובת של רונית"
+      - "תשלח מייל לרונית"
+      - "כמה זה 5 מייל בקילומטרים"
 
   - id: contacts.who
     kind: query

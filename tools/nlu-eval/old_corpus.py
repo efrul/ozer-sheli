@@ -106,7 +106,9 @@ def silent(text):
 
 
 def app_open(text):
-    """"פתח את השעון" opens the alarms ("alarms.show"), as the clock pack decides."""
+    """"פתח את השעון" opens the alarms ("alarms.show"), as the clock pack decides, and "תפתח את ההגדרות" the settings."""
+    if "ההגדרות" in words(text):
+        return "settings.open"
     return "alarms.show" if "השעון" in words(text) else "apps.open"
 
 
@@ -141,7 +143,7 @@ def out_of_scope(text):
     2026-12-28 (core.hebcal)."""
     if text.startswith("תתרגם "):
         return "translate.to"
-    if re.search(r"מזג האוויר|גשם", text):
+    if re.search(r"מזג האוויר|גשם|הטמפרטורה", text):
         return "web.weather"
     if re.search(r"החדשות|מי ניצח", text):
         return "web.news"

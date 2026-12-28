@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.ClipboardManager
 import android.provider.Settings
+import android.view.Surface
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.automations.AutomationNotifications
@@ -100,6 +101,27 @@ class PhoneActionsTest {
         assertEquals(1f, size())
         Settings.System.putFloat(resolver, Settings.System.FONT_SCALE, 2f)
         assertEquals("הטקסט כבר בגודל הכי גדול.", ask("bigger").data["text"])
+    }
+
+    @Test
+    fun `the screen turns and stays so, and undo lets it turn by itself again`() = runTest {
+        fun auto() = Settings.System.getInt(resolver, Settings.System.ACCELEROMETER_ROTATION)
+        fun rotation() = Settings.System.getInt(resolver, Settings.System.USER_ROTATION)
+        Settings.System.putInt(resolver, Settings.System.ACCELEROMETER_ROTATION, 1)
+        Settings.System.putInt(resolver, Settings.System.USER_ROTATION, Surface.ROTATION_0)
+        suspend fun turn(way: String?) = ScreenTurn(app, { true }) { 0 }.invoke(mapOf("way" to way), now)
+        assertEquals(NO_ACCESS, ScreenTurn(app, { false }) { 0 }.invoke(emptyMap(), now).error)
+        assertEquals(1, auto())
+
+        // The screen is tall now, so without a way it turns wide.
+        val turned = turn(null)
+        assertEquals("wide", turned.data["way"])
+        assertEquals(0 to Surface.ROTATION_90, auto() to rotation())
+        turned.undo!!.invoke()
+        assertEquals(1 to Surface.ROTATION_0, auto() to rotation())
+
+        turn("tall")
+        assertEquals("it is held tall", 0 to Surface.ROTATION_0, auto() to rotation())
     }
 
     @Test

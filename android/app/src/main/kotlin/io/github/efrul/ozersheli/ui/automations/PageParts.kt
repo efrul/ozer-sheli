@@ -23,10 +23,14 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -234,6 +238,36 @@ fun NameField(name: String, hint: String, onName: (String) -> Unit, modifier: Mo
             }
         },
     )
+}
+
+/**
+ * "ניסיון", at the top of a page that is not saved as it is: runs what is on it. Beside a title it is only its [icon],
+ * since on a small phone there is no room for its word too.
+ */
+@Composable
+fun TryButton(onClick: () -> Unit, enabled: Boolean, icon: Boolean = false) {
+    val label = stringResource(R.string.action_edit_try)
+    if (icon) {
+        IconButton(onClick = onClick, enabled = enabled) { Icon(painterResource(OzerIcons.Run), label) }
+    } else {
+        TextButton(onClick = onClick, enabled = enabled) { Text(label) }
+    }
+}
+
+/**
+ * Says that a part of the page was removed, by its [words], with "ביטול" that puts it back: nothing asked before it.
+ * Null, once something else was changed, takes that away.
+ */
+@Composable
+fun RemovedMessage(words: String?, snackbar: SnackbarHostState, onPutBack: () -> Unit, onGone: () -> Unit) {
+    val text = stringResource(R.string.automation_removed, words.orEmpty())
+    val undo = stringResource(R.string.action_undo)
+    LaunchedEffect(words) {
+        if (words == null) return@LaunchedEffect
+        snackbar.currentSnackbarData?.dismiss()
+        val result = snackbar.showSnackbar(text, undo, duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed) onPutBack() else onGone()
+    }
 }
 
 /** "הרצה עכשיו", at the top of a page that is as it was saved. */

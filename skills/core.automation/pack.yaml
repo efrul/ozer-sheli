@@ -243,18 +243,20 @@ tools:
     kind: action
     category: automation
     name: { he: "המתנה" }
-    description: { he: "מחכה בין צעד לצעד: 'תדליקו את הפנס, תחכו דקה ותכבו אותו', 'ואחרי חמש דקות'. עד יום אחד. לבקשה אחת לשעה אחרת יש תזכורת או אוטומציה, ולספירה לאחור יש טיימר." }
+    description: { he: "מחכה בין צעד לצעד: 'תדליקו את הפנס, תחכו דקה ותכבו אותו', 'ואחרי חמש דקות'. עד יום אחד, או עד שעה שאומרים: 'תחכו עד שמונה'. לבקשה אחת לשעה אחרת יש תזכורת או אוטומציה, ולספירה לאחור יש טיימר." }
     tags: [time]
     params:
-      duration: { type: duration, required: true, ask: { he: "כמה זמן לחכות?" }, suggest: ["דקה", "חמש דקות"] }
+      duration: { type: duration, required: false }
+      until: { type: datetime, required: false }
     confirm: never
-    run: { builtin: steps.wait, args: { duration: "{duration}" } }
+    run: { builtin: steps.wait, args: { duration: "{duration}", until: "{until}" } }
     say:
       he: "{result.text}"
       he.fail: "אחרי ההמתנה צריך לבוא עוד משהו, עד יום אחד אחריה. למשל: \"תדליקו את הפנס, תחכו דקה ותכבו אותו\"."
     sentences:
       he:
         - "~wait_for [עוד] {duration}"
+        - "~wait_for עד [ל] {until}"
         - "(אחרי|לאחר|כעבור|בעוד|תוך) {duration}"
         - "(המתנה|השהיה|הפסקה) [של] {duration}"
     examples:
@@ -274,6 +276,9 @@ tools:
         params: { duration: 7200 }
       - text: "בעוד עשרים דקות"
         params: { duration: 1200 }
+      - text: "תחכה עד שמונה בערב"
+        now: "2026-12-16T14:00"
+        params: { until: "2026-12-16T20:00" }
       - "המתנה של דקה"
       - "להמתין שלושים שניות"
       - "השהיה של 5 שניות"
@@ -282,6 +287,19 @@ tools:
       - "תזכיר לי בעוד שעה"
       - "כמה זמן לחכות לאוטובוס"
       - "תעיר אותי בעוד שעה"
+
+  - id: steps.restore
+    kind: action
+    category: automation
+    name: { he: "להחזיר למה שהיה" }
+    description: { he: "מחזיר את מה שהצעדים שלפניו שינו, גם אחרי המתנה: 'תשתיקו את הטלפון לעשרים דקות', 'ואחרי שעה תחזירו למה שהיה'. רק מה שאפשר להחזיר: צלצול, נא לא להפריע, עוצמה, פנס ודומיהם." }
+    tags: [time]
+    params: {}
+    confirm: never
+    run: { builtin: steps.restore }
+    say:
+      he: "{result.text}"
+      he.fail: "לא היה מה להחזיר, או שהטלפון לא נתן לשנות את זה."
 
   - id: trigger.event.start
     kind: trigger
