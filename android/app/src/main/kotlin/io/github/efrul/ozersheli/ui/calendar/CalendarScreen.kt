@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,7 +24,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,12 +48,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -63,7 +59,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
@@ -148,7 +143,7 @@ interface CalendarActions {
  * The calendar (docs/design/screens.md §14, U21): a month with both dates on every day, by the Hebrew or the Gregorian
  * month, and under it what the selected day has, by time: our events, the phone's calendar and reminders. The title
  * goes a month back and forward, and opens the choice of a year, a month or a date. The month folds into one week when
- * the list is scrolled, and the day's zmanim have a button of their own. "+" opens a new event on the selected day.
+ * the list is scrolled, and the day's zmanim have a button in the top bar. "+" opens a new event on the selected day.
  *
  * The month, the week and the day under it turn with the finger, each to the one beside it.
  */
@@ -216,7 +211,7 @@ private fun DayPage(
         // The last row can be scrolled above the button.
         contentPadding = PaddingValues(bottom = 88.dp),
     ) {
-        item(key = "day") { DayLine(day, view, actions) }
+        item(key = "day") { DayLine(day, view) }
         item(key = "entries") {
             RowGroup {
                 if (entries.isEmpty()) {
@@ -268,7 +263,8 @@ private fun rememberFoldConnection(
 
 /**
  * The title: the month shown in both calendars between arrows to the months around it; a tap opens the choice. While
- * [months] turn it is already of the one that takes up most of the screen.
+ * [months] turn it is already of the one that takes up most of the screen. After it, the zmanim of the selected day and
+ * the way back to today.
  */
 @Composable
 private fun MonthBar(
@@ -290,7 +286,9 @@ private fun MonthBar(
         onPick = onPick,
         onStep = { forward -> actions.move(if (forward) 1 else -1) },
         onBack = onBack,
+        tight = true,
     ) {
+        ActionIcon(OzerIcons.Schedule, stringResource(R.string.zmanim_title), onClick = actions::zmanim)
         ActionIcon(OzerIcons.Today, stringResource(R.string.calendar_today), onClick = actions::today)
     }
 }
@@ -384,63 +382,34 @@ private fun FoldHandle(folded: Boolean, onFold: (Boolean) -> Unit) {
     }
 }
 
-/** The [day], by both dates and its holiday, and the button to its zmanim. */
+/** The [day], by both dates and its holiday. */
 @Composable
-private fun DayLine(day: LocalDate, view: CalendarView, actions: CalendarActions) {
+private fun DayLine(day: LocalDate, view: CalendarView) {
     val colors = MaterialTheme.colorScheme
     val holiday = remember(day, view.dates) { view.dates.holiday(day) }
-    Row(
-        modifier = Modifier
+    Column(
+        Modifier
             .fillMaxWidth()
             .padding(horizontal = OzerTheme.spacing.screen)
-            .padding(start = 6.dp, top = 2.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(start = 6.dp, top = 2.dp, bottom = 10.dp)
+            .semantics(mergeDescendants = true) { heading() },
     ) {
-        Column(
-            Modifier
-                .weight(1f)
-                .semantics(mergeDescendants = true) { heading() },
-        ) {
-            val civil = HebrewText.date(day)
-            val date = if (view.shown.hasHebrew) view.dates.format(day, withYear = false) else civil
-            Text(
-                stringResource(R.string.zmanim_day_other, HebrewText.weekday(day), date),
-                style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold),
-            )
-            val detail = buildAnnotatedString {
-                if (view.shown == CalendarDates.BOTH) append(civil)
-                if (holiday != null) {
-                    if (length > 0) append(" · ")
-                    withStyle(SpanStyle(color = colors.tertiary, fontWeight = FontWeight.Medium)) {
-                        append(holiday)
-                    }
+        val civil = HebrewText.date(day)
+        val date = if (view.shown.hasHebrew) view.dates.format(day, withYear = false) else civil
+        Text(
+            stringResource(R.string.zmanim_day_other, HebrewText.weekday(day), date),
+            style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold),
+        )
+        val detail = buildAnnotatedString {
+            if (view.shown == CalendarDates.BOTH) append(civil)
+            if (holiday != null) {
+                if (length > 0) append(" · ")
+                withStyle(SpanStyle(color = colors.tertiary, fontWeight = FontWeight.Medium)) {
+                    append(holiday)
                 }
             }
-            if (detail.isNotEmpty()) Text(detail, style = rowDetailStyle, color = colors.onSurfaceVariant)
         }
-        Surface(
-            onClick = actions::zmanim,
-            shape = OzerTheme.shapes.button,
-            color = colors.primaryContainer,
-            contentColor = colors.onPrimaryContainer,
-            modifier = Modifier.semantics { role = Role.Button },
-        ) {
-            Row(
-                modifier = Modifier
-                    .heightIn(min = 44.dp)
-                    .padding(start = 12.dp, end = 15.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                Icon(painterResource(OzerIcons.Schedule), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(
-                    stringResource(R.string.zmanim_title),
-                    style = rowDetailStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                    maxLines = 1,
-                )
-            }
-        }
+        if (detail.isNotEmpty()) Text(detail, style = rowDetailStyle, color = colors.onSurfaceVariant)
     }
 }
 
