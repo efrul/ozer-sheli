@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.builtins.ConditionTimeBetween
 import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
@@ -564,8 +565,17 @@ private fun ColumnScope.ClockForm(
 
 @Composable
 private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
-    var from by remember { mutableStateOf(given.time("from") ?: LocalTime.of(17, 0)) }
-    var to by remember { mutableStateOf(given.time("to") ?: LocalTime.of(22, 0)) }
+    var from by remember {
+        val start = if ("to" in given) LocalTime.MIDNIGHT else LocalTime.of(17, 0)
+        mutableStateOf(given.time("from") ?: start)
+    }
+    var to by remember {
+        mutableStateOf(
+            given.time("to")
+                ?: given.time("from")?.let { ConditionTimeBetween.until(it) }
+                ?: LocalTime.of(22, 0),
+        )
+    }
     val call = PlanCall(
         "condition.time.between",
         mapOf("from" to JsonPrimitive(HebrewDates.time(from)), "to" to JsonPrimitive(HebrewDates.time(to))),

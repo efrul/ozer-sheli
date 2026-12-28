@@ -896,6 +896,9 @@ class DefaultAssistantEngine(
                 // "תשתיק את הטלפון לעשרים דקות": what is changed is also put back, and nothing was left out.
                 compound != null && compound.steps.lastOrNull()?.toolId == RESTORE -> complete(compound)
 
+                // "בשבתות תפעיל נא לא להפריע": when to do it was not a part of what was read.
+                compound?.kind == CompoundKind.AUTOMATION && compound.score > top.score -> complete(compound)
+
                 !unsure -> false
 
                 // "כשאני אומר לילה טוב תכבו את הפנס" says the whole command: it is offered for saving, and the tool that
@@ -1090,6 +1093,8 @@ class DefaultAssistantEngine(
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
         reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)?.let(::puttingBack)
             ?.let { telling(it, context.now) }
+            // All of Shabbat is a time for what goes back after it. A reminder "כל שבת" wants an hour.
+            ?.takeUnless { c -> c.trigger?.toolId == ALL_SHABBAT && c.steps.none { invoker.restorable(it.toolId) } }
 
     /**
      * [compound] with what a step tells that only says "תודיע לי": what its trigger waited for ("הסוללה יורדת ל-20%"), in
@@ -2759,6 +2764,7 @@ class DefaultAssistantEngine(
         const val NOTIFY = "notify.show"
         const val NOTIFY_TEXT = "text"
         const val MESSAGE = "trigger.message"
+        const val ALL_SHABBAT = "trigger.shabbat.during"
         const val ALOUD = "notifications.aloud"
 
         /** Triggers that are an hour, which is nothing to tell about. */

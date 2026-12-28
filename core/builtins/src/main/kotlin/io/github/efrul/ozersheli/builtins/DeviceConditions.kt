@@ -102,6 +102,7 @@ object DeviceConditions {
     /** The device conditions, reading [device]. */
     fun all(device: DeviceState): List<Builtin> = listOf(
         ConditionBatteryBelow(device),
+        ConditionBatteryAbove(device),
         ConditionCharging(device),
         ConditionHeadphones(device),
         ConditionBluetooth(device),
@@ -157,6 +158,23 @@ class ConditionBatteryBelow(private val device: DeviceState) : Builtin {
         if (context.dryRun) return@guarded DeviceConditions.answer(null, text)
         DeviceConditions.checked(device.battery()) { battery ->
             DeviceConditions.answer(battery.percent <= percent, text, mapOf("level" to battery.percent.toLong()))
+        }
+    }
+}
+
+/**
+ * `condition.battery.above { percent }`: whether the battery is above `percent` (1–99, 50 when missing). Answers
+ * `value`, `level` and `text` ("כשהסוללה מעל 50%").
+ */
+class ConditionBatteryAbove(private val device: DeviceState) : Builtin {
+    override val id: String = "condition.battery.above"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val percent = DeviceArgs.percent(args, "percent", TriggerBatteryAbove.HALF)
+        val text = "כשהסוללה מעל $percent%"
+        if (context.dryRun) return@guarded DeviceConditions.answer(null, text)
+        DeviceConditions.checked(device.battery()) { battery ->
+            DeviceConditions.answer(battery.percent > percent, text, mapOf("level" to battery.percent.toLong()))
         }
     }
 }

@@ -19,6 +19,9 @@ object DeviceEvents {
     /** The battery level falls to `percent` or below. */
     const val BATTERY_LOW = "battery_low"
 
+    /** The battery level rises to `percent` or above. */
+    const val BATTERY_HIGH = "battery_high"
+
     /** The phone is put on charge, taken off it, or the battery is full while charging: `state`. */
     const val POWER = "power"
 
@@ -98,6 +101,7 @@ object DeviceEvents {
      * - [BATTERY_LOW]: `level`, and `previous`, the level before it. It is the one when the level falls to `percent`
      *   or below from above it, so it comes once each time the battery runs down. Without `previous` (the first
      *   reading after the app started) the fall was not seen, and it is not.
+     * - [BATTERY_HIGH]: the same, when the level rises to `percent` or above from below it.
      * - [POWER]: `state`, [CONNECTED], [DISCONNECTED] or [FULL].
      * - [HEADPHONES]: `state`.
      * - [BLUETOOTH]: `state`, and the device's name (`device`) and Bluetooth class of device (`class`), when Android
@@ -119,6 +123,12 @@ object DeviceEvents {
             val level = number(event["level"]) ?: return false
             val previous = number(event["previous"]) ?: return false
             return previous > percent && level <= percent
+        }
+        if (watch == BATTERY_HIGH) {
+            val percent = number(armed["percent"]) ?: return false
+            val level = number(event["level"]) ?: return false
+            val previous = number(event["previous"]) ?: return false
+            return previous < percent && level >= percent
         }
         if (watch == PLACE) {
             val place = text(armed["place"]) ?: return false
@@ -250,6 +260,29 @@ class TriggerBatteryBelow : Builtin {
     companion object {
         /** Android's own low battery warning comes at 15%. */
         const val DEFAULT_PERCENT = 15
+    }
+}
+
+/**
+ * `trigger.battery.above { percent, reaches }`: when the battery level rises to `percent` or above (1–99,
+ * [DEFAULT_PERCENT] when missing), once each time it does. `reaches: true` is of "מגיעה ל-20", which does not say
+ * which way: under [HALF] percent the battery falls to it, and it is [TriggerBatteryBelow]. Answers `watch:
+ * battery_high`, `percent` and `text` ("כשהסוללה עולה ל-80%").
+ */
+class TriggerBatteryAbove : Builtin {
+    override val id: String = "trigger.battery.above"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val percent = DeviceArgs.percent(args, "percent", DEFAULT_PERCENT)
+        val falls = args["reaches"]?.toString() == "true" && percent < HALF
+        if (falls) return@guarded TriggerBatteryBelow().invoke(mapOf("percent" to percent), context)
+        DeviceArgs.answer(DeviceEvents.BATTERY_HIGH, "כשהסוללה עולה ל-$percent%", mapOf("percent" to percent.toLong()))
+    }
+
+    companion object {
+        /** Where chargers stop to spare the battery. */
+        const val DEFAULT_PERCENT = 80
+        const val HALF = 50
     }
 }
 

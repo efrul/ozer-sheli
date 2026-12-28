@@ -246,3 +246,29 @@ tests:
     plan: { kind: automation, trigger: trigger.installs, steps: [notify.show] }
   - text: "כשאני מוחק אפליקציה תדליק את הפנס"
     plan: { kind: automation, trigger: trigger.installs, steps: [torch.set] }
+
+  # A battery that rises, and one that "reaches", which goes by how much.
+  - text: "כשהסוללה מגיעה ל-80 תגיד לי"
+    plan: { kind: automation, trigger: trigger.battery.reach, steps: [notify.tell] }
+  - text: "כשהסוללה מעל 80 אחוז תזכיר לי לנתק מהמטען"
+    plan: { kind: automation, trigger: trigger.battery.above, steps: [reminders.create] }
+  - text: "אם הסוללה מעל 50 תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.battery.above], steps: [torch.set] }
+  - text: "כשיורדת הסוללה תוריד את הבהירות"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [brightness.set] }
+  # An app by "תפעיל" and its name, as a step.
+  - text: "כשאני מחבר אוזניות תפעיל ספוטיפיי ותעלה את הווליום לחמישים אחוז"
+    plan: { kind: automation, trigger: trigger.headphones, steps: [apps.start, volume.set] }
+  - text: "כשאני מתיישב באוטו תפעיל וייז"
+    plan: { kind: automation, trigger: trigger.car, steps: [apps.start] }
+  - text: "כשאני פותח את יוטיוב תסובב את המסך"
+    plan: { kind: automation, trigger: trigger.app.open, steps: [rotation.set] }
+  # "And" goes on with one more condition.
+  - text: "אם אני בבית ואחרי עשר בלילה תשתיק את הטלפון"
+    plan: { kind: immediate, conditions: [condition.place, condition.time.between], steps: [ringer.set] }
+  - text: "כשאני מגיע הביתה והטלפון בטעינה תפעיל וויפי"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.charging], steps: [setting.switch] }
+  - text: "כשאני יוצא מהבית ואין וויפי תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.leave, conditions: [not condition.wifi], steps: [torch.set] }
+  - text: "כשאמא מתקשרת ואני בפגישה תשלח לה הודעה שאחזור"
+    plan: { kind: automation, trigger: trigger.call.incoming, conditions: [condition.event], steps: [sms.compose] }

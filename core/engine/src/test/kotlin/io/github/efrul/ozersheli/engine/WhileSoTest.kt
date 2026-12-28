@@ -47,6 +47,15 @@ class WhileSoTest {
     private suspend fun draft(text: String): AutomationDraftParts =
         requireNotNull(packs.engine.draft(text)) { "not an automation: $text" }
 
+    @Test
+    fun `all of Shabbat is for what goes back after it, and a reminder then wants an hour`() = runTest {
+        for (text in listOf("כל שבת תשתיק את הטלפון", "בשבתות תשתיק את הטלפון", "תשתיק את הטלפון בשבת")) {
+            // Its trigger says until when, and the app puts back then what was changed.
+            assertDraft(text, "trigger.shabbat.during", putBack = false, "ringer.set")
+        }
+        assertNull(packs.engine.draft("כל שבת תזכיר לי לקרוא תהילים"))
+    }
+
     private suspend fun ask(text: String): Response = packs.engine.handle(Request(text))
 
     private suspend fun assertDraft(text: String, trigger: String, putBack: Boolean, vararg steps: String) {

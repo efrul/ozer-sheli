@@ -250,11 +250,11 @@ U42 ([screens.md §7](../design/screens.md#עורך-ידני-מתוכנן), [ADR
   ב-[builtins.md](../skills-system/builtins.md#טריגרים-ותנאים). טריגר של זמן עונה מתי הוא מופעל בפעם הבאה (`at`, עם
   ההפרש מ-UTC). שעון הקיץ נבדק בגבולות שלו: שעה שהשעון מדלג עליה, שעה שהוא חוזר עליה, והדלקת נרות וצאת שבת בירושלים,
   בתל אביב ובניו יורק בשבועות שבהם השעון זז, מול KosherJava.
-- **טריגרים של המכשיר** (`core/builtins`, `DeviceTriggers.kt`): `trigger.battery.below`, `trigger.charging`,
+- **טריגרים של המכשיר** (`core/builtins`, `DeviceTriggers.kt`): `trigger.battery.below`, `trigger.battery.above`, `trigger.charging`,
   `trigger.headphones`, `trigger.bluetooth` ו-`trigger.wifi`. הם טהורים: במקום זמן הם עונים למה להאזין (`watch`), את
   הארגומנטים אחרי קריאה, שהאפליקציה משווה אליהם כל אירוע, ואת ההרשאות שהאפליקציה צריכה כדי לראות את האירוע
   (`BLUETOOTH_CONNECT` לבלוטות'; מיקום מדויק ומיקום ברקע לשם של רשת וויפי).
-- **תנאים של המכשיר** (`core/builtins`, `DeviceConditions.kt`): `condition.battery.below`, `condition.charging`,
+- **תנאים של המכשיר** (`core/builtins`, `DeviceConditions.kt`): `condition.battery.below`, `condition.battery.above`, `condition.charging`,
   `condition.headphones`, `condition.bluetooth`, `condition.wifi` ו-`condition.ringer`. ההיגיון בליבה, והאפליקציה קוראת
   את הטלפון בשבילם (`DeviceState`). בהרצה יבשה הם לא קוראים כלום: הם אומרים את עצמם, ואת ההרשאות שהאפליקציה צריכה כדי
   לקרוא את הטלפון, והעוזר מבקש אותן לפני השמירה כמו את אלה של הטריגר

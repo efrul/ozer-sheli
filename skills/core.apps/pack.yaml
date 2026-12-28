@@ -105,6 +105,43 @@ tools:
       - "שעון מעורר לשבע"
       - "מחשבון משכנתא"
 
+  # "תפעיל וייז", without "את": only an app that is installed, for "תפעיל חיסכון בסוללה" is a setting (stage1-rules §2.4).
+  - id: apps.start
+    kind: action
+    name: { he: "פתיחת אפליקציה" }
+    description: { he: "פותח אפליקציה שמותקנת בטלפון כשאומרים 'תפעילו' ואת השם שלה ('תפעילו וייז'). כל ניסוח אחר: apps.open." }
+    params:
+      app: { type: app, required: true, known_only: true, ask: { he: "איזו אפליקציה לפתוח?" } }
+    run:
+      builtin: apps.open
+      args: { app: "{app.query}" }
+    confirm: never
+    say:
+      he: "פתחתי את {app}."
+      he.fail: "לא מצאתי אפליקציה בשם {app}."
+    sentences:
+      he:
+        - "~start [לי] {app}"
+    examples:
+      - text: "תפעיל וייז"
+        params: { app: "וייז" }
+      - text: "תפעיל ספוטיפיי"
+        params: { app: "ספוטיפיי" }
+      - text: "תפעילי לי וואטסאפ"
+        params: { app: "וואטסאפ" }
+      - "תפעילו יוטיוב"
+      - "להפעיל וייז"
+      - "אפשר להפעיל ספוטיפיי"
+      - "תפעילי וייז בבקשה"
+      - "הפעל טלגרם"
+      - "תפעיל לי מוביט"
+      - "תפעילו ג׳ימייל"
+    negatives:
+      - "תפעיל חיסכון בסוללה"
+      - "תפעיל בלוטוס"
+      - "תפעיל את הפנס"
+      - "תפעיל שיר של עומר אדם"
+
   - id: apps.actions
     kind: query
     name: { he: "מה אפשר לעשות באפליקציה" }

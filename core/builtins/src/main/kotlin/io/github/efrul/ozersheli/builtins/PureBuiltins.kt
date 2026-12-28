@@ -56,6 +56,7 @@ object PureBuiltins {
         TriggerZmanim(place),
         TriggerEvery(),
         TriggerBatteryBelow(),
+        TriggerBatteryAbove(),
         TriggerCharging(),
         TriggerHeadphones(),
         TriggerBluetooth(),
@@ -444,6 +445,17 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "When the battery falls to percent or below (1-99, 15 by default), once each time. " +
                     "Answers what the app watches.",
+            ),
+            spec(
+                "trigger.battery.above",
+                "סוללה שעולה",
+                mapOf("percent" to p(ParamType.PERCENT), "reaches" to p(ParamType.BOOLEAN)),
+                DEVICE_RETURNS + r("percent" to ValueType.INTEGER),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "When the battery rises to percent (default 80). reaches: under 50 it falls to it, as " +
+                    "trigger.battery.below.",
             ),
             spec(
                 "trigger.charging",
@@ -2293,6 +2305,15 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "Whether the battery is at percent or below (1-99, 15 by default). level: the battery " +
                     "level read.",
+            ),
+            spec(
+                "condition.battery.above",
+                "כשהסוללה מעל אחוז",
+                mapOf("percent" to p(ParamType.PERCENT)),
+                CONDITION_RETURNS + r("level" to ValueType.INTEGER),
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether the battery is above percent (default 50).",
             ),
             spec(
                 "condition.charging",

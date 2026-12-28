@@ -54,6 +54,7 @@ as a `weekdays` param gives them.
 | `trigger.alarm` | `before` (a duration) | as `trigger.time.at`, for the phone's next alarm clock, whichever app set it; plus `repeats`, `follows: alarm`; `watch: alarm.next` when none is set | 0.5 |
 | `trigger.minyan` | `prayer`, `shul` (any saved prayer without them), `before` (a duration), `days` | as `trigger.time.at`, plus what `minyanim.next` returns | 0.5 |
 | `trigger.battery.below` | `percent` (1–99, default 15) | `watch: battery_low`, `percent`, `text` ("כשהסוללה יורדת ל-20%"); fires once each time the level falls to `percent` or below | 0.4 |
+| `trigger.battery.above` | `percent` (1–99, default 80), `reaches` ("מגיעה ל-": under 50 it is a falling battery, as `trigger.battery.below`) | `watch: battery_high`, `percent`, `text` ("כשהסוללה עולה ל-80%"); once each time the level rises to it | 0.5 |
 | `trigger.charging` | `state`: `connected` (default), `disconnected`, `full` | `watch: power`, `state`, `text` ("כשמחברים את הטלפון לטעינה") | 0.4 |
 | `trigger.headphones` | `state`: `connected` (default) or `disconnected` | `watch: headphones`, `state`, `text` ("כשמחברים אוזניות"); wired, USB or Bluetooth | 0.4 |
 | `trigger.bluetooth` | `state`, `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the device's name; wins over `kind`) | `watch: bluetooth`, `state`, `kind`, `device`, `text`, `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
@@ -74,7 +75,7 @@ as a `weekdays` param gives them.
 | `trigger.installs` | `state`: `installed` (default) or `removed` | `watch: installs`, `state`, `text` ("כשמותקנת אפליקציה"); an update is neither | 0.5 |
 | `steps.wait` | `duration`: a second to a day, or `until`: a datetime of the coming week; the steps after it come then. Inside a tool's own `steps`, up to 10 seconds; fails when no step comes after it | `seconds`, `long`, `text` ("ההמשך בעוד 5 דקות.", empty for a short wait) | 0.5 |
 | `steps.restore` | – | `text` ("החזרתי למה שהיה."). Puts back what the steps before it in the plan changed, also after a long wait: only what can be put back (ringer, do not disturb, volume, brightness, rotation, torch). What was changed by hand since stays. Fails when nothing was changed | 0.5 |
-| `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
+| `condition.time.between` | `from`, `to` (one is enough: from 22:00 is until 06:00, from before 18:00 until midnight, and `to` is from midnight), or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
 | `condition.monthday` | `day` (1–31), `to` (the last day of a range, in; over the end of the month too), or instead `period` (`start` 1–10, `middle` 11–20, `end` from 21, `last` the last day) | `value`, `text` ("ב-10 לחודש") | 0.5 |
 | `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |
@@ -98,6 +99,7 @@ negation holds, no step runs, and the user is told.
 | Id | Args | Returns | Since |
 |---|---|---|---|
 | `condition.battery.below` | `percent` (1–99, default 15) | `value` (at `percent` or below), `level`, `text` ("כשהסוללה ב-20% או פחות") | 0.4 |
+| `condition.battery.above` | `percent` (1–99, default 50) | `value` (above `percent`), `level`, `text` ("כשהסוללה מעל 50%") | 0.5 |
 | `condition.charging` | – | `value` (connected to power, charging or full), `text` ("בזמן טעינה") | 0.4 |
 | `condition.headphones` | – | `value` (wired, USB or Bluetooth), `text` ("כשאוזניות מחוברות") | 0.4 |
 | `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the name; wins over `kind`) | `value`, `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |

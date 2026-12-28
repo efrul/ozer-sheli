@@ -496,8 +496,9 @@ class AutomationManager(
             onEnd = if (putBack || lasts(trigger)) SavedAutomation.END_RESTORE else SavedAutomation.END_KEEP,
         )
 
-        /** Whether [trigger] was said to last until a time. */
-        internal fun lasts(trigger: PlanCall?): Boolean = trigger?.args?.containsKey("until") == true
+        /** Whether [trigger] was said to last until a time, or is all of Shabbat. */
+        internal fun lasts(trigger: PlanCall?): Boolean =
+            trigger != null && ("until" in trigger.args || trigger.call == "trigger.shabbat.during")
 
         /** A wait from this long is shown while it lasts, with a button that cancels it. */
         private val TOLD_FROM: Duration = Duration.ofMinutes(1)

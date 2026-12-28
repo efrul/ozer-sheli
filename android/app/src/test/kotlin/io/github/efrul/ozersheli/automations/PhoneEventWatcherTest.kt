@@ -123,6 +123,17 @@ class PhoneEventWatcherTest {
     }
 
     @Test
+    fun `the battery rising is an event, for who waits for it`() {
+        battery(50)
+        start()
+        watch(DeviceEvents.BATTERY_HIGH)
+        idle()
+        battery(80)
+        battery(79)
+        assertEquals(listOf(mapOf("watch" to "battery_high", "level" to 80, "previous" to 50)), events)
+    }
+
+    @Test
     fun `the charger connected and disconnected, and the battery full while it charges`() {
         battery(90, BatteryManager.BATTERY_STATUS_CHARGING, BatteryManager.BATTERY_PLUGGED_AC)
         start()

@@ -158,9 +158,10 @@ internal class CompoundRecognizer(
 
     /**
      * Why a request may be cut here. [LEAD] starts the request with a trigger clause without a marker (a cut before the
-     * first word); [TAIL] makes the rest of the request one (the last cut).
+     * first word); [TAIL] makes the rest of the request one (the last cut). [AND] is a "ו" that may add a condition to
+     * the clause before it, and may also be the first letter of a word.
      */
-    private enum class CutType { SEQUENCE, THEN, PUNCT, VAV, TRIGGER, CONDITION, IMPLICIT, LEAD, TAIL }
+    private enum class CutType { SEQUENCE, THEN, PUNCT, VAV, TRIGGER, CONDITION, AND, IMPLICIT, LEAD, TAIL }
 
     /** The segment before the cut ends at token boundary [end]; the next one starts at [next] with [role]. */
     private data class Cut(val end: Int, val next: Pos, val type: CutType, val role: Role, val hard: Boolean)
@@ -601,7 +602,11 @@ internal class CompoundRecognizer(
             if (main != null) {
                 val (m, hit) = main
                 when (m.type) {
-                    MarkerType.SEQUENCE -> cuts += Cut(i, hit, CutType.SEQUENCE, Role.ACTION, hard = true)
+                    MarkerType.SEQUENCE -> cuts += if (goesOnWithCondition(cuts, tokens, i, hit.token)) {
+                        Cut(i, hit, CutType.AND, Role.CONDITION, hard = false)
+                    } else {
+                        Cut(i, hit, CutType.SEQUENCE, Role.ACTION, hard = true)
+                    }
 
                     MarkerType.THEN -> cuts += Cut(i, hit, CutType.THEN, Role.ACTION, hard = true)
 
@@ -641,9 +646,17 @@ internal class CompoundRecognizer(
                     val rest = t.key.substring(1)
                     when {
                         // "ולא", "ואין": one more thing that is not so ("לא שבת ולא חג"), not a new command.
-                        rest in negations -> Unit
+                        // After "כש" it is a condition: "כשאני יוצא מהבית ואין וויפי".
+                        rest in negations -> if (cuts.lastOrNull()?.type == CutType.TRIGGER &&
+                            goesOnWithCondition(cuts, tokens, i, i)
+                        ) {
+                            cuts += Cut(i, Pos(i, 1), CutType.AND, Role.CONDITION, hard = false)
+                        }
 
                         rest in commandForms -> cuts += Cut(i, Pos(i, 1), CutType.VAV, Role.ACTION, hard = true)
+
+                        goesOnWithCondition(cuts, tokens, i, i) ->
+                            cuts += Cut(i, Pos(i, 1), CutType.AND, Role.CONDITION, hard = false)
 
                         rest in infinitives || rest in startWords ->
                             cuts += Cut(i, Pos(i, 1), CutType.VAV, Role.ACTION, hard = false)
@@ -787,6 +800,8 @@ internal class CompoundRecognizer(
             else -> return null
         }
         if (t.key.length - prefix.length < 2 || !t.text.startsWith(prefix)) return null
+        // "אחרי שבת", "אחרי שמונה": the letter is the word's own.
+        if (!vav && t.key in STARTS_WITH_SHIN) return null
         return Pos(j, prefix.length)
     }
 
@@ -1116,6 +1131,17 @@ internal class CompoundRecognizer(
     }
 
     /**
+     * Whether an "and" at token [at] goes on with the clause before it, and [next], what comes after it, is one more
+     * condition: "אם אני בבית ואחרי עשר בלילה תשתיק…". Nothing was asked for yet since "אם" or "כש", and nothing is there.
+     */
+    private fun goesOnWithCondition(cuts: List<Cut>, tokens: List<Token>, at: Int, next: Int): Boolean {
+        val clause = cuts.lastOrNull { it.role != Role.ACTION } ?: return false
+        if (cuts.last() !== clause || clause.role !in setOf(Role.CONDITION, Role.TRIGGER)) return false
+        fun commands(k: Int) = tokens[k].key.let { it in commandForms || it in infinitives }
+        return next < tokens.size && !commands(next) && (clause.next.token until at).none(::commands)
+    }
+
+    /**
      * How a part is said: [negated], the tokens of its negation word, which its reading leaves out ([drop]), and of the
      * ones that join another thing to it ("ולא"), which it reads as "או" ([or]).
      */
@@ -1248,10 +1274,10 @@ internal class CompoundRecognizer(
         return next.toolId == previous.toolId && items(next).isNotEmpty() && items(next) != items(previous)
     }
 
-    /** An implicit cut must directly follow a trigger or condition marker cut, or the start of a leading clause. */
-    private fun closesClause(chosen: List<Cut>): Boolean {
-        val last = chosen.lastOrNull() ?: return false
-        return last.type == CutType.TRIGGER || last.type == CutType.CONDITION || last.type == CutType.LEAD
+    /** An implicit cut must directly follow a trigger or condition cut, or the start of a leading clause. */
+    private fun closesClause(chosen: List<Cut>): Boolean = when (chosen.lastOrNull()?.type) {
+        CutType.TRIGGER, CutType.CONDITION, CutType.AND, CutType.LEAD -> true
+        else -> false
     }
 
     private fun build(
@@ -1327,6 +1353,15 @@ internal class CompoundRecognizer(
 
         /** The tool that puts back what the steps before it changed. */
         const val RESTORE_TOOL = "steps.restore"
+
+        /** Times that start with the letter of "אחרי ש…", "לפני ש…". */
+        val STARTS_WITH_SHIN: Set<String> = setOf(
+            "שבת", "שבתות", "שבוע", "שבועיים", "שבועות", "שעה", "שעתיים", "שעות", "שנה", "שנתיים", "שניה", "שנייה",
+            "שניות", "שקיעה", "שחרית", "שיעור", "שני", "שלישי", "שישי", "שביעי", "שתיים", "שתים", "שלוש", "שלושה",
+            "שש", "שישה", "שבע", "שבעה", "שמונה",
+        ).mapTo(mutableSetOf(), HebrewNormalizer::key)
+
+        /** The words that start a wait between steps, "אחרי חמש דקות". */
         val WAITS: Set<String> = setOf(
             "אחרי",
             "לאחר",

@@ -32,8 +32,24 @@ class ConditionsTest {
         assertEquals(false, between("09:00", "17:00", "2026-12-16T08:59"))
         // The same time twice is all day.
         assertEquals(true, between("08:00", "08:00", "2026-12-16T03:00"))
-        assertFalse(ConditionTimeBetween().invoke(mapOf("from" to "22:00"), at("2026-12-16T12:00")).ok)
+        assertFalse(ConditionTimeBetween().invoke(emptyMap(), at("2026-12-16T12:00")).ok)
         assertFalse(ConditionTimeBetween().invoke(mapOf("from" to "22:00", "to" to "late"), at("2026-12-16T12:00")).ok)
+    }
+
+    @Test
+    fun `after an hour of the evening is all the night, and before an hour is from midnight`() = runTest {
+        suspend fun check(arg: String, hour: String, now: String) =
+            ConditionTimeBetween().invoke(mapOf(arg to hour), at("2026-12-16T$now")).data
+
+        assertEquals("בין 22:00 ל-06:00", check("from", "22:00", "23:00")["text"])
+        assertEquals(true, check("from", "22:00", "02:00")["value"])
+        assertEquals(false, check("from", "22:00", "12:00")["value"])
+        assertEquals("בין 14:00 ל-00:00", check("from", "14:00", "15:00")["text"])
+        assertEquals(true, check("from", "14:00", "23:30")["value"])
+        assertEquals(false, check("from", "14:00", "02:00")["value"])
+        assertEquals("בין 00:00 ל-07:00", check("to", "07:00", "05:00")["text"])
+        assertEquals(true, check("to", "07:00", "05:00")["value"])
+        assertEquals(false, check("to", "07:00", "07:00")["value"])
     }
 
     @Test

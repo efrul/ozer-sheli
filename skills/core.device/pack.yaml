@@ -1165,6 +1165,8 @@ tools:
       he:
         - "{state!} [את] <turning_word>"
         - "<turning_word> {state!}"
+        # Turning the screen is letting it turn with the phone: on without a word for it.
+        - "(תסובב|תסובבי|תסובבו|לסובב|סובב|סובבי) [לי] [את] <the_screen!>"
     examples:
       - text: "תפעיל סיבוב מסך"
         params: { state: "on" }

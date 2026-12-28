@@ -228,7 +228,7 @@ class AutomationPieces(
 
             "whatsapp.send" -> message(R.string.automation_whatsapp, args)
 
-            AppSteps.OPEN -> args.plain("app")?.let { string(R.string.automation_open, it) }
+            AppSteps.OPEN, AppSteps.START -> args.plain("app")?.let { string(R.string.automation_open, it) }
 
             AppSteps.SETTING -> when (val setting = setting(args)) {
                 null -> null
@@ -406,6 +406,7 @@ class AutomationPieces(
             tool.startsWith("trigger.event") || tool.startsWith("trigger.calendar") -> OzerIcons.Today
             tool == "condition.place" -> OzerIcons.Place
             tool == "condition.zmanim" -> OzerIcons.Sun
+            tool.startsWith("trigger.shabbat") -> OzerIcons.Candle
             else -> OzerIcons.Bolt
         }
 
