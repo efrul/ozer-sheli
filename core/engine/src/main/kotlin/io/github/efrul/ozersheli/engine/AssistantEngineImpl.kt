@@ -459,6 +459,8 @@ class DefaultAssistantEngine(
             ?: return@withLock null
         if (compound.kind != CompoundKind.AUTOMATION || compound.steps.isEmpty()) return@withLock null
         if (compound.trigger?.toolId == SAID && !saysCommand(compound)) return@withLock null
+        // The editor has no place to ask about "מחר": it would open as if that had not been said.
+        if (compound.leftOut.isNotEmpty()) return@withLock null
         val plan = whenFired(PlanBuilder.compound(compound, text), compound.steps, now)
         if (PlanValidator(registry, options.filters).validate(plan).isNotEmpty()) return@withLock null
         if (plan.steps.size != compound.steps.size) return@withLock null
@@ -2075,7 +2077,8 @@ class DefaultAssistantEngine(
         val conditions = checks.map { outcome -> outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null } }
         val command = phrase(data)
         val asked = if (command != null) Texts.SAVE_COMMAND else Texts.SAVE_AUTOMATION
-        val question = asked + texts.automation(saved, compound, now, data, conditions).title
+        val told = texts.automation(saved, compound, now, data, conditions).title
+        val question = if (compound.leftOut.isEmpty()) asked + told else Texts.savePartly(told, compound.leftOut)
         val text = texts.automation(saved, compound, now, data, conditions, next = false)
         val token = remember(Action.Save(saved, text, command), now)
         val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
@@ -2822,7 +2825,14 @@ internal object Texts {
 
     /** What was understood of a request and the part that was not (U12): "…, אבל לא את "לעשרים דקות". לעשות בלי זה?" */
     fun partly(summary: String, unparsed: List<String>): String =
-        "הבנתי: $summary, אבל לא את " + unparsed.joinToString(" ואת ") { "\"$it\"" } + ". לעשות בלי זה?"
+        understood(summary, unparsed) + " לעשות בלי זה?"
+
+    /** An automation that says when it holds in words that no condition says: "…, אבל לא את "מחר". לשמור בלי זה?" */
+    fun savePartly(summary: String, leftOut: List<String>): String =
+        understood(summary, leftOut) + " לשמור בלי זה?"
+
+    private fun understood(summary: String, but: List<String>): String =
+        "הבנתי: $summary, אבל לא את " + but.joinToString(" ואת ") { "\"$it\"" } + "."
 
     fun undone(label: String): String = "ביטלתי: $label."
 
