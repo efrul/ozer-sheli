@@ -119,6 +119,7 @@ class QuietBuiltinsTest {
             Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
             Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE),
         )
+        assertEquals(mapOf("direction" to "auto"), half.restore?.args)
         checkNotNull(half.undo).invoke()
         assertEquals(200, Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS))
         assertEquals(
@@ -136,7 +137,9 @@ class QuietBuiltinsTest {
         )
 
         brightness.invoke(mapOf("level" to 50), now)
-        assertEquals(65, brightness.invoke(mapOf("direction" to "up"), now).data["level"])
+        val up = brightness.invoke(mapOf("direction" to "up"), now)
+        assertEquals(65, up.data["level"])
+        assertEquals(mapOf("level" to 50), up.restore?.args)
         assertEquals(100, brightness.invoke(mapOf("level" to 100), now).data["level"])
         assertEquals(255, Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS))
         assertEquals(true, brightness.invoke(mapOf("direction" to "auto"), now).data["auto"])

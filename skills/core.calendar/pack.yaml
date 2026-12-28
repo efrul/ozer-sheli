@@ -1270,6 +1270,7 @@ tools:
       - text: "מתי יש לי זמן פנוי ביום שלישי"
         now: "2026-12-16T14:00"
         params: { date: "2026-12-22" }
+      - "אנחנו פנויים ביום רביעי?"
       - text: "אנחנו פנויים בשבת?"
         now: "2026-12-16T14:00"
         params: { date: "2026-12-19" }
@@ -1309,11 +1310,13 @@ tools:
         prefill: true
     sentences:
       he:
+        - "(מי חוגג|מי חוגגת|מי חוגגים|למי יש|מי עם) [היום|מחר] <a_birthday!> [החודש|השבוע|בקרוב|<coming>]"
         - "(מתי|מה|אילו|איזה) [הם|יש] [לנו|לי] <birthdays!> [<coming>] [ב<cal_word>]"
         - "[(~show|~read) [לי|לנו] [את]] <birthdays!> [<coming>] [ב<cal_word>]"
         - "(מתי|מה|של מי|למי יש) [יש|הוא] <a_birthday!> <coming!>"
         - "(של מי|למי יש) <a_birthday!> [<coming>|עכשיו]"
     examples:
+      - "מי חוגג יום הולדת החודש"
       - "מתי ימי ההולדת הקרובים"
       - "ימי הולדת קרובים"
       - "מה ימי ההולדת הקרובים ביומן?"
@@ -1416,7 +1419,11 @@ tools:
         - "(~read|~show) [לי] [את] <events_word> [שלי] [של] [{range}|{date}]"
         # "ספר לי על הרצל" is of an encyclopedia (wiki.ask).
         - "~tell [לי|לנו] על (היום|<events_word>) (שלי|שלנו) [{range}|{date}]"
-        - "(מה|מתי) [<event_word>|התור|הישיבה] {range} [שלי|שלנו] [ב<cal_word>]"
+        - "מה [<event_word>|התור|הישיבה] {range} [שלי|שלנו] [ב<cal_word>]"
+        # When needs to be of something: "מתי שבועות" is the holiday, and not the weeks.
+        - "מתי (<event_word!>|התור|הישיבה) {range} [שלי|שלנו] [ב<cal_word>]"
+        # Whether one is free is calendar.free.
+        - "[האם] (אני|אנחנו) (עסוק|עסוקה|עסוקים|עסוקות) ({range}|[ל]{date})"
         - "(<event_word>|התור|הישיבה) {range} [שלי|שלנו]"
         - "מה הדבר {range!} [שלי|שלנו|שיש לי] [ב<cal_word>]"
         - "(מה|מה יש) (מתוכנן|בתוכנית) [לי|לנו] ({range}|[ל]{date})"
@@ -1443,6 +1450,7 @@ tools:
       - text: "תורים השבוע"
         params: { range: week }
       - "האם קבענו ארוחה בשבת"
+      - "אני עסוקה ביום רביעי?"
       - "תזכיר לי מה יש לי מחר"
       - "איזה תזכורות יש לי ביום ראשון"
       - "ספרי לי על היום שלי"

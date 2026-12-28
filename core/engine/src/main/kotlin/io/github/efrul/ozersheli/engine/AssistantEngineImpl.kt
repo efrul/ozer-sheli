@@ -64,9 +64,15 @@ fun interface AutomationSink {
      */
     suspend fun save(plan: Plan, text: AutomationText): Boolean = save(plan)
 
-    /** [save], and when [putBack], what the automation changes goes back when its trigger is over ("ותחזיר כשאני יוצא"). */
-    suspend fun save(plan: Plan, text: AutomationText, putBack: Boolean): Boolean = save(plan, text)
+    /** [save], with [how] it was said to run. */
+    suspend fun save(plan: Plan, text: AutomationText, how: AutomationHow): Boolean = save(plan, text)
 }
+
+/**
+ * How a request said that its automation runs. [putBack]: what it changes goes back when its trigger is over ("ותחזיר
+ * כשאני יוצא"). [askFirst]: it asks each time before it runs ("תשאל אותי אם להדליק את הפנס").
+ */
+data class AutomationHow(val putBack: Boolean = false, val askFirst: Boolean = false)
 
 /** Keeps the steps of a request that come after a long wait, and runs them then (ADR-0027). */
 fun interface LaterSink {
@@ -487,6 +493,7 @@ class DefaultAssistantEngine(
         condition = plan.conditions,
         repeat = plan.options.repeat,
         putBack = compound.putBack,
+        askFirst = compound.askFirst,
     )
 
     override suspend fun describe(call: PlanCall): String? = mutex.withLock {
@@ -815,8 +822,8 @@ class DefaultAssistantEngine(
         val trigger = asked.compound.trigger ?: return null
         val tool = registry.tool(trigger.toolId)?.tool ?: return null
         val spec = tool.params.getValue(asked.param)
-        val picked = parseAnswer(text, spec, listEntries(tool, spec), now) as? SlotValue.Enum
-        if (picked == null) {
+        val picked = parseAnswer(text, spec, listEntries(tool, spec), now)
+        if (picked == null || (isChoice(spec) && picked !is SlotValue.Enum)) {
             val fresh = recognize(text, recognition(now)).firstOrNull()
             if (fresh != null && fresh.score >= config.executeThreshold) {
                 compoundQuestion = null
@@ -839,6 +846,7 @@ class DefaultAssistantEngine(
             .filter { it.isNotEmpty() }
             .distinct()
             .take(RANK_WEIGHTS.size)
+        twoAutomations(text, now)?.let { return it }
         val meant = meant(hypotheses, recognition(now, lastTool?.first))
         return when (meant) {
             is Meant.Parts -> handleCompound(meant.compound, meant.said, now)
@@ -908,9 +916,7 @@ class DefaultAssistantEngine(
                 compound != null && compound.steps.lastOrNull()?.toolId == RESTORE -> complete(compound)
 
                 // "בשבתות תפעיל נא לא להפריע": when to do it was not a part of what was read.
-                compound?.kind == CompoundKind.AUTOMATION && compound.score > top.score -> complete(compound)
-
-                !unsure -> false
+                !unsure -> compound?.kind == CompoundKind.AUTOMATION && compound.score > top.score && complete(compound)
 
                 // "כשאני אומר לילה טוב תכבו את הפנס" says the whole command: it is offered for saving, and the tool that
                 // opens a new one to be written by hand is for a request that is not understood to its end. Without "אומר"
@@ -937,7 +943,12 @@ class DefaultAssistantEngine(
 
                 // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
                 // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
-                else -> compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
+                // One whose trigger only lacks an hour does, when the single reading is no clear one of all the words.
+                else -> compound?.let {
+                    val partly = top.unparsed.isNotEmpty() || top.score < config.executeThreshold
+                    it.score > top.score &&
+                        (complete(it) || top.missing.isNotEmpty() || (partly && asksOfTrigger(it)))
+                } == true
             }
             if (compound != null && compound.steps.isNotEmpty() && beatsTop &&
                 reading { decisions.isNoCompound(best.text, compound, best.results, recognition(context.now)) } != true
@@ -1129,6 +1140,8 @@ class DefaultAssistantEngine(
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
         reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)?.let(::puttingBack)
             ?.let { telling(it, context.now) }
+            // "כשאני הולך לישון" is every night.
+            ?.let { if (it.trigger?.toolId == SLEEP) it.copy(repeat = Repeat.ALWAYS) else it }
             // All of Shabbat is a time for what goes back after it. A reminder "כל שבת" wants an hour.
             ?.takeUnless { c -> c.trigger?.toolId == ALL_SHABBAT && c.steps.none { invoker.restorable(it.toolId) } }
 
@@ -1367,6 +1380,17 @@ class DefaultAssistantEngine(
     /** A question with a closed list of answers, the only kind whose answer is kept ("תמיד בפרדס"). */
     private fun isChoice(spec: ParamSpec) =
         spec.required && spec.default == null && spec.type == ParamType.ENUM && spec.ask != null
+
+    /** An hour or a length of time that a trigger lacks, and has a question for: "כשאני הולך לישון", "לפני שבת". */
+    private fun isAsked(spec: ParamSpec) = spec.ask != null && !spec.type.slotType.takesAnyWords
+
+    /** Whether all that [compound] lacks is a value of its trigger, which is asked before it is saved. */
+    private fun asksOfTrigger(compound: CompoundInterpretation): Boolean {
+        val trigger = compound.trigger ?: return false
+        val params = registry.tool(trigger.toolId)?.tool?.params ?: return false
+        return trigger.missing.isNotEmpty() && trigger.missing.all { name -> params[name]?.let(::isAsked) == true } &&
+            complete(compound.copy(trigger = trigger.copy(missing = emptyList())))
+    }
 
     /** The list [spec] asks from, in the pack of [tool]: tools that ask from the same list share the kept answer. */
     private fun choiceKey(tool: Tool, spec: ParamSpec) = "${registry.tool(tool.id)?.pack?.id ?: tool.id}/${spec.list}"
@@ -2159,6 +2183,49 @@ class DefaultAssistantEngine(
     }
 
     /**
+     * Two automations of one request ([TwoAutomations]), saved together after one question: "כשאני מגיע לעבודה תשתיק את
+     * הטלפון, וכשאני יוצא תגביר". Null when [text] is not two that are clear; and why, when one of them cannot be saved.
+     */
+    private suspend fun twoAutomations(text: String, now: LocalDateTime): Response? {
+        val halves = TwoAutomations.halves(text).ifEmpty { return null }
+        val context = recognition(now)
+        // "…וכשאני יוצא תחזיר" is one, which puts back what it changed.
+        if (recognizeCompound(text, context)?.putBack == true) return null
+        val (first, second) = halves.firstNotNullOfOrNull { half ->
+            val first = automation(half.first, context) ?: return@firstNotNullOfOrNull null
+            val thing = first.said.singleOrNull()?.substringAfter(' ', "")
+            val action = TwoAutomations.named(half.action, thing)
+            val second = if (TwoAutomations.isOnlyBack(half.clause)) {
+                val back = first.trigger?.let(TwoAutomations::opposite) ?: return@firstNotNullOfOrNull null
+                val clause = first.said.fold(half.first) { rest, said -> rest.replace(said, " ") }.trim()
+                automation("$clause $action", context)?.copy(trigger = back)
+            } else {
+                automation("${half.clause} $action", context)
+            } ?: return@firstNotNullOfOrNull null
+            (first to half.first) to (second to half.second)
+        } ?: return null
+        val asked = listOf(first, second).map { (compound, said) -> handleCompound(compound, said, now) }
+        asked.firstOrNull { it is Response.Failed }?.let { return it }
+        val saves = asked.map { response ->
+            val token = (response as? Response.NeedsConfirmation)?.token
+            confirmations.remove(token)?.action as? Action.Save
+        }
+        compoundQuestion = null
+        val (one, other) = saves.takeIf { null !in it }?.filterNotNull() ?: return null
+        val question = Texts.saveTwo(one.text.title, other.text.title)
+        val token = remember(Action.SaveTwo(one, other), now)
+        return Response.NeedsConfirmation(question, ResultCard(Texts.TWO_TITLE, question), token)
+    }
+
+    /** [text] as an automation that is clear and lacks nothing, and what it changes stays; null when it is none. */
+    private suspend fun automation(text: String, context: RecognitionContext): CompoundInterpretation? =
+        recognizeCompound(text, context)
+            ?.let { whileSo(it) ?: it }
+            ?.takeIf { it.kind == CompoundKind.AUTOMATION && it.trigger != null && complete(it) }
+            ?.takeIf { it.score >= config.executeThreshold && it.steps.all { step -> step.unparsed.isEmpty() } }
+            ?.copy(putBack = false)
+
+    /**
      * An automation for as long as something is so ("כשאני בעבודה תשתיק את הטלפון", "בזמן פגישות…"), by what starts it:
      * arriving at work, and what can be put back is put back when it is over. What is not so ("כשאין אינטרנט", "כשאני לא
      * בבית") starts when it stops being so. Null when it has a trigger, or what is so
@@ -2166,6 +2233,7 @@ class DefaultAssistantEngine(
      */
     private fun whileSo(compound: CompoundInterpretation): CompoundInterpretation? {
         if (compound.kind != CompoundKind.AUTOMATION || compound.trigger != null) return null
+        byTheLight(compound)?.let { return it }
         val so = compound.conditions.firstOrNull { !it.negated && it.toolId in STARTS }
             ?: compound.conditions.firstOrNull { it.negated && it.toolId in STOPS }
             ?: return null
@@ -2178,6 +2246,24 @@ class DefaultAssistantEngine(
             conditions = compound.conditions - so,
             // Leaving a place and disconnecting have no end (docs/platform/automation.md §3.1), so nothing goes back.
             putBack = compound.steps.any { invoker.restorable(it.toolId) } && (!so.negated || so.toolId == ONLINE),
+        )
+    }
+
+    /** "תדליק את הפנס כשחשוך" is at nightfall, "כשאור בחוץ" at sunrise, and "כשזה אחרי השקיעה" at sunset. */
+    private fun byTheLight(compound: CompoundInterpretation): CompoundInterpretation? {
+        val so = compound.conditions.firstOrNull { !it.negated && it.toolId == "condition.zmanim" } ?: return null
+        if (registry.tool(ZMANIM) == null) return null
+        val light = so.params["light"] as? SlotValue.Enum
+        val zman = when {
+            light != null -> SlotValue.Enum(if (light.id == "dark") "tzeit" else "sunrise", light.raw)
+            "before" in so.params -> return null
+            else -> so.params["after"] ?: return null
+        }
+        return compound.copy(
+            trigger = so.copy(toolId = ZMANIM, params = mapOf("event" to zman)),
+            conditions = compound.conditions - so,
+            // It gets dark every day, and "כשחשוך" is no one evening.
+            repeat = Repeat.ALWAYS,
         )
     }
 
@@ -2196,7 +2282,7 @@ class DefaultAssistantEngine(
         val trigger = compound.trigger ?: return null
         val tool = registry.tool(trigger.toolId)?.tool ?: return null
         val (param, spec) = tool.params.entries.firstOrNull { (name, spec) ->
-            isChoice(spec) && trigger.params[name] == null
+            (isChoice(spec) || (name in trigger.missing && isAsked(spec))) && trigger.params[name] == null
         }?.toPair() ?: return null
         said(utterance, listEntries(tool, spec))?.let {
             return handleCompound(compound.withTrigger(param, it), utterance, now)
@@ -2295,13 +2381,20 @@ class DefaultAssistantEngine(
         }
         val question = asked + texts.automation(saved, compound, now, data, conditions).title +
             back?.let(Texts::putBack).orEmpty() +
+            (if (compound.askFirst) Texts.ASKED_FIRST else "") +
             Texts.leftOut(
                 (listOfNotNull(compound.trigger) + compound.conditions + compound.steps).flatMap {
                     it.unparsed
                 },
             )
         val text = texts.automation(saved, compound, now, data, conditions, next = false)
-        val save = Action.Save(saved, text, command, parts(saved, compound, now), putBack = back != null)
+        val save = Action.Save(
+            saved,
+            text,
+            command,
+            parts(saved, compound, now),
+            AutomationHow(back != null, compound.askFirst),
+        )
         val token = remember(save, now)
         val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
         return Response.NeedsConfirmation(question, ResultCard(title, question), token, saves = true)
@@ -2349,6 +2442,8 @@ class DefaultAssistantEngine(
 
             is Action.Save -> heldBack(action.plan) ?: save(action)
 
+            is Action.SaveTwo -> heldBack(action.first.plan) ?: heldBack(action.second.plan) ?: saveTwo(action)
+
             // Asked about while it was still the last one: anything undone since leaves nothing to undo here.
             is Action.Undo -> if (undoStack.remove(action.entry)) undone(action.entry) else nothing()
         }
@@ -2358,7 +2453,7 @@ class DefaultAssistantEngine(
         return when {
             sink == null -> Response.Failed(Texts.NO_AUTOMATIONS, "no automation sink")
 
-            !sink.save(automation.plan, automation.text, automation.putBack) ->
+            !sink.save(automation.plan, automation.text, automation.how) ->
                 Response.Failed(Texts.AUTOMATION_FAILED, "the automation was not saved")
 
             // The chip says the words of the command, to try it at once.
@@ -2368,6 +2463,18 @@ class DefaultAssistantEngine(
             )
 
             else -> Response.Done(Texts.AUTOMATION_SAVED)
+        }
+    }
+
+    /** Saves both; when only the first was, the answer says so. */
+    private suspend fun saveTwo(two: Action.SaveTwo): Response {
+        val first = save(two.first)
+        if (first !is Response.Done) return first
+        val second = save(two.second)
+        return if (second is Response.Done) {
+            Response.Done(Texts.TWO_SAVED)
+        } else {
+            Response.Failed(Texts.ONE_SAVED, "the second automation was not saved")
         }
     }
 
@@ -2718,16 +2825,18 @@ class DefaultAssistantEngine(
         data class Proceed(val interpretation: Interpretation, val utterance: String) : Action
 
         /**
-         * [command] is what is said to run it, when it is a command ([Commands]); [parts] are for the editor, and
-         * [putBack] is when what it changes goes back at its end.
+         * [command] is what is said to run it, when it is a command ([Commands]); [parts] are for the editor.
          */
         data class Save(
             val plan: Plan,
             val text: AutomationText,
             val command: String?,
             val parts: AutomationDraftParts,
-            val putBack: Boolean = false,
+            val how: AutomationHow = AutomationHow(),
         ) : Action
+
+        /** Two automations that one request asked for. */
+        data class SaveTwo(val first: Save, val second: Save) : Action
 
         /** "בטל" asked about [entry] first: it was no longer the last thing that happened. */
         class Undo(val entry: UndoStack.Entry) : Action
@@ -2812,6 +2921,7 @@ class DefaultAssistantEngine(
             "condition.car" to ("trigger.car" to mapOf("state" to "connected")),
             "condition.bluetooth" to ("trigger.bluetooth" to mapOf("state" to "connected")),
             "condition.wifi" to ("trigger.wifi" to mapOf("state" to "connected")),
+            "condition.is_shabbat" to (ALL_SHABBAT to emptyMap()),
             ONLINE to ("trigger.internet" to mapOf("state" to "connected")),
             "condition.app" to ("trigger.app.open" to emptyMap<String, String>()),
         )
@@ -2846,6 +2956,8 @@ class DefaultAssistantEngine(
         /** What [NOTIFY] and [REMIND] say. */
         const val NOTIFY_TEXT = "text"
         const val MESSAGE = "trigger.message"
+        const val ZMANIM = "trigger.zmanim"
+        const val SLEEP = "trigger.sleep"
         const val ALL_SHABBAT = "trigger.shabbat.during"
         const val ALOUD = "notifications.aloud"
 
@@ -3116,6 +3228,11 @@ internal object Texts {
     const val SAVE_COMMAND = "לשמור פקודה? "
     const val SEQUENCE_TITLE = "כמה פעולות"
     const val AUTOMATION_SAVED = "שמרתי את האוטומציה."
+    const val TWO_TITLE = "שתי אוטומציות"
+    const val TWO_SAVED = "שמרתי את שתי האוטומציות."
+    const val ONE_SAVED = "שמרתי רק את הראשונה. את השנייה לא הצלחתי."
+
+    fun saveTwo(first: String, second: String): String = "לשמור שתי אוטומציות? הראשונה $first. השנייה $second"
     const val AUTOMATION_FAILED = "לא הצלחתי לשמור את האוטומציה."
     const val NO_AUTOMATIONS = "עוד אי אפשר לשמור אוטומציות בגרסה הזו."
 
@@ -3133,6 +3250,9 @@ internal object Texts {
 
     /** After what an automation does: ", וכשיוצאים מהעבודה להחזיר למה שהיה". */
     fun putBack(end: String): String = ", ו$end להחזיר למה שהיה"
+
+    /** After what an automation does, when it asks each time before it does it. */
+    const val ASKED_FIRST = ", רק אחרי אישור"
 
     const val AUTOMATION_NEVER = "לא מצאתי מתי האוטומציה תופעל: אולי הזמן שלה כבר עבר."
     const val LOCKED = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה."
