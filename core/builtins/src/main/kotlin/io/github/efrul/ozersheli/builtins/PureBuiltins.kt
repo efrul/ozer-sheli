@@ -2157,6 +2157,17 @@ object BuiltinCatalog {
                     "With none, count is 0 and text says why.",
             ),
             spec(
+                "minyanim.times",
+                "זמני התפילות",
+                mapOf("shul" to p(ParamType.TEXT)),
+                r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+                ToolKind.QUERY,
+                since = "0.5",
+                description =
+                "The times of the prayers as they were saved, a line for each, to read or to share: of the synagogue " +
+                    "or the neighborhood shul, or of all. With none, count is 0 and text says why.",
+            ),
+            spec(
                 "minyanim.add",
                 "הוספת תפילה בבית כנסת",
                 mapOf(

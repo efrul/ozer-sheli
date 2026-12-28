@@ -31,6 +31,7 @@ lexicon:
       shul_word: "(בית הכנסת|בית כנסת|בתי הכנסת|בתי כנסת)"
       at_shul: "(בבית הכנסת|בבית כנסת)"
       a_minyan: "(מניין|מנין|מניינים|מנינים|זמני תפילה|זמני התפילות|תפילה|שחרית|מנחה|ערבית|מעריב)"
+      prayer_times: "(זמני התפילות|זמני תפילות|זמני התפילה|זמני תפילה|שעות התפילה|שעות התפילות|זמני המניינים|שעות המניינים)"
       nedarim: "(נדרים פלוס|נדרים+|נדרים +)"
       near_me: "((קרוב|קרובה|הקרוב|הקרובה|הכי קרוב|הכי קרובה) (אליי|אלי|אלינו|לכאן|לפה|למקום שלי|למיקום שלי|למיקום הנוכחי)|הכי קרוב|הכי קרובה|לידי|לידינו|לידנו|בסביבה|באזור|באזור שלי|בשכונה|פה בסביבה|כאן בסביבה|ליד המקום שלי|במרחק הליכה)"
 
@@ -364,6 +365,68 @@ tools:
       - "איפה המניין הקרוב"
       - "נווט לתחנת הדלק הקרובה"
       - "נווט לבית הכנסת הקרוב"
+
+  - id: minyan.share
+    kind: action
+    name: { he: "שיתוף זמני התפילות" }
+    description: { he: "פותח את תפריט השיתוף עם זמני התפילות ששמרתם, של בית כנסת אחד או של כולם, לשליחה באפליקציה שבוחרים." }
+    params:
+      shul: { type: enum, list: shul, required: false }
+      # Whoever it is for is chosen in the app that sends it.
+      who: { type: text, required: false }
+    run:
+      steps:
+        - { call: minyanim.times, args: { shul: "{shul|default:}" }, as: t }
+        - { call: minyan.share_text, args: { text: "{t.text}" }, if: "t.count > 0" }
+        # Without any, it is said why.
+        - { call: assistant.say, if: "t.count == 0" }
+    confirm: never
+    say:
+      he: "{t.text}"
+      he.fail: "לא הצלחתי לפתוח את תפריט השיתוף."
+    sentences:
+      he:
+        - "(~send|~share) [לי|לנו] [את] <prayer_times!> [של] {shul!} [(ל|עם){who}]"
+        - "(~send|~share) [לי|לנו] [את] <prayer_times!> [(ל|עם){who}]"
+        - "(~send|~share) ל{who} [את] <prayer_times!> [של] {shul!}"
+        - "(~send|~share) ל{who} [את] <prayer_times!>"
+    examples:
+      - text: "תשתף את זמני התפילות של אוהל משה"
+        params: { shul: "אוהל משה" }
+      - text: "תשלחי את זמני התפילות באוהל משה לדנה"
+        params: { shul: "אוהל משה", who: "דנה" }
+      - text: "תשלחו ליואב את זמני התפילות"
+        params: { who: "יואב" }
+      - "לשתף את זמני התפילות"
+      - "שתפו את זמני המניינים"
+      - "אפשר לשלוח את שעות התפילה"
+      - text: "תשתפי את זמני התפילה עם אבא"
+        params: { who: "אבא" }
+      - "שלח את זמני המניינים"
+      - text: "תשתפו את שעות התפילות של אוהל משה"
+        params: { shul: "אוהל משה" }
+      - text: "תשלח לאמא את זמני התפילות של אוהל משה"
+        params: { shul: "אוהל משה", who: "אמא" }
+    negatives:
+      - "תשתף את רשימת הקניות"
+      - "מה זמני התפילות באוהל משה"
+      - "תשלחו הודעה לדנה"
+      - "תפתח את זמני התפילות"
+
+  - id: minyan.share_text
+    kind: action
+    name: { he: "תפריט השיתוף של זמני התפילות" }
+    description: { he: "כלי פנימי: פותח את תפריט השיתוף של אנדרואיד עם זמני התפילות." }
+    params:
+      text: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.SEND
+        type: text/plain
+        extras:
+          android.intent.extra.TEXT: "{text}"
+        flags: [NEW_TASK]
+    confirm: never
 
   # The app has a search for minyanim, but no documented link into it: it opens on its main screen.
   - id: minyan.nedarim
