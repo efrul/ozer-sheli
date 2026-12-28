@@ -984,10 +984,14 @@ class DefaultAssistantEngine(
             at > 0 && words.take(at).none { it in ASKED_ABOUT }
         }
 
-    /** Whether [reading] has an hour, and its text says something else to do too: "לקנות חלב בשמונה ולהתקשר לאמא". */
+    /**
+     * Whether [reading] has an hour, and it says something else to do too, or another hour, in its text or in what it
+     * left out: "לקנות חלב בשמונה ולהתקשר לאמא", "לקנות חלב ובתשע לצאת", "בשש ובשבע".
+     */
     private fun saysAnotherThing(reading: Interpretation): Boolean =
-        reading.params.values.any { it is SlotValue.DateTime } &&
-            reading.params.values.any { it is SlotValue.Text && " ול" in it.value }
+        reading.params.values.any { it is SlotValue.DateTime || it is SlotValue.Time } &&
+            (reading.params.values.mapNotNull { (it as? SlotValue.Text)?.value } + reading.unparsed)
+                .any { said -> ANOTHER.any { " $said".contains(it) } }
 
     /** Whether [top], which opens a new command, is a guess, and [compound] is clear and speaks of no command. */
     private fun clearerThan(top: Interpretation, compound: CompoundInterpretation): Boolean =
@@ -2530,6 +2534,9 @@ class DefaultAssistantEngine(
         val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
 
         const val IF = "אם"
+
+        /** What starts another thing to do with an hour of its own ([saysAnotherThing]). */
+        val ANOTHER = listOf(" ול", " וב")
 
         /** What an "אם" after it tells what to find out, and not when to do something ([saysIf]). */
         val ASKED_ABOUT = setOf(

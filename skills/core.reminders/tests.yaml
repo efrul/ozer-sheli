@@ -16,6 +16,13 @@ tests:
     plan: { steps: [reminders.create, reminders.create] }
   - text: "תזכירי לי מחר לקחת כדור בשמונה בערב ולנעול את הדלת בעשר"
     plan: { steps: [reminders.create, reminders.create] }
+  - text: "תזכיר לי מחר בשמונה לקנות חלב, ובתשע לצאת לעבודה"
+    plan: { steps: [reminders.create, reminders.create] }
+  - text: "תזכירו לי בעוד שעה להוציא את העוגה ובעוד שעתיים לכבות את התנור"
+    plan: { steps: [reminders.create, reminders.create] }
+  - text: "תזכיר לי מחר בשמונה לקנות חלב ובצל"
+    tool: reminders.create
+    params: { text: "לקנות חלב ובצל" }
   - text: "תזכיר לי לקנות חלב ולהתקשר לאמא בתשע"
     tool: reminders.create
     params: { text: "לקנות חלב ולהתקשר לאמא" }

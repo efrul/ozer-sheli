@@ -63,12 +63,15 @@ class PacksDialogTest {
 
     @Test
     fun `two things with an hour each are two reminders`() = runTest {
-        val packs = PacksFixture("core.reminders", "core.calls")
+        val packs = PacksFixture("core.reminders", "core.calls", "core.time.alarms", "core.automation")
         suspend fun read(text: String) = packs.engine.meaning(text).readings.map { it.summary }
         assertEquals(
             listOf("תזכורת חדשה: לקנות חלב, מחר ב-08:00", "תזכורת חדשה: להתקשר לאמא, מחר ב-09:00"),
             read("תזכיר לי מחר לקנות חלב בשמונה ולהתקשר לאמא בתשע"),
         )
+        // Two alarms, and not an automation that sets one of them at the hour of the other.
+        val alarms = packs.engine.meaning("תעירו אותי בשש ובשבע").readings
+        assertEquals(listOf("alarm.set", "alarm.set"), alarms.map { it.toolId })
         assertEquals(1, read("תזכיר לי מחר לקנות חלב ולהתקשר לאמא בתשע").size)
     }
 }
