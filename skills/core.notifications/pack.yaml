@@ -229,7 +229,7 @@ tools:
         request: { he: "{result.request}" }
     sentences:
       he:
-        - "(~answer|~reply|~respond) <to_them!> [בחזרה|בהודעה] [ש]{text}"
+        - "(~answer|~reply|~respond) <to_them!> [בחזרה|בהודעה|בוואטסאפ|בווטסאפ|בטלגרם|בסמס] [ש]{text}"
         - "(~answer|~reply|~respond) <to_last!> [ש|ב]{text}"
         - "(~answer|~reply|~respond) ש{text}"
         - "(~answer|~reply|~respond) <to_last!>"
@@ -238,6 +238,8 @@ tools:
         params: { text: "אני בדרך" }
       - text: "תעני לה שאגיע בשמונה"
         params: { text: "אגיע בשמונה" }
+      - text: "תענה לו בוואטסאפ שאני בדרך"
+        params: { text: "אני בדרך" }
       - text: "תענה שאני בדרך"
         params: { text: "אני בדרך" }
       - text: "תענו להודעה האחרונה שהכול בסדר"
