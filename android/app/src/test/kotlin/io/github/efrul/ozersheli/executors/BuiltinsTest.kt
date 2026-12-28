@@ -381,6 +381,24 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `an item moves to a new list whose name starts like the one it is in`() = runTest {
+        val lists = ListsRepository(db, clock)
+        ListsAdd(lists).invoke(mapOf("items" to "חלב"), BuiltinContext(now))
+        val moved = ListsMove(lists).invoke(mapOf("item" to "חלב", "to" to "קניות לחג"), BuiltinContext(now))
+        assertEquals("העברתי לרשימת קניות לחג: חלב.", moved.data["text"])
+        assertEquals(setOf("קניות", "קניות לחג"), lists.allLists().map { it.name }.toSet())
+        moved.undo!!()
+        val left = lists.allLists().single()
+        assertEquals("קניות", left.name)
+        assertEquals(listOf("חלב"), lists.get(left.id)!!.items.map { it.text })
+
+        // A part of the name still finds the list that there is.
+        val errands = lists.createList("סידורים לבית")
+        ListsMove(lists).invoke(mapOf("item" to "חלב", "to" to "סידורים"), BuiltinContext(now))
+        assertEquals(listOf("חלב"), lists.get(errands.id)!!.items.map { it.text })
+    }
+
+    @Test
     fun `the last note is the one written last, not one that says last (U68)`() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         listOf("השיר האחרון בהופעה", "קוד לשער 4512").forEach {

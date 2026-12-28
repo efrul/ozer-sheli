@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.data.model.TaskList
+import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.data.repo.ItemQuantity
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.engine.Builtin
@@ -269,7 +270,8 @@ class ListsChange(private val lists: ListsRepository) : Builtin {
 
 /**
  * `lists.move`: `item`, from `list` (any list that has it, when none is said) to the list `to`, which is made when there
- * is none → `list`, `moved`, `text`. Undo puts the items back in their place.
+ * is none → `list`, `moved`, `text`. A longer name than that of a list there is ("קניות לחג" beside "קניות") is another
+ * list. Undo puts the items back in their place.
  */
 class ListsMove(private val lists: ListsRepository) : Builtin {
     override val id = "lists.move"
@@ -279,14 +281,17 @@ class ListsMove(private val lists: ListsRepository) : Builtin {
         val texts = Args.items(args, "item")
         val from = Args.string(args, "list")?.takeIf { it.isNotBlank() }
         val sources = if (from == null) lists.allLists() else listOfNotNull(lists.findList(from))
-        val known = lists.findList(target)
+        val key = HebrewText.listKey(target)
+        val known = lists.findExactly(target)
+            ?: lists.findList(target)?.takeIf { HebrewText.listKey(it.name).startsWith(key) }
         val items = texts.mapNotNull { text ->
             sources.filter { it.id != known?.id }.firstNotNullOfOrNull { lists.findItems(it.id, text).firstOrNull() }
         }.distinctBy { it.id }
         if (items.isEmpty()) return BuiltinResult.fail("item not found")
         val moved = items.map(ItemQuantity::inline)
         if (context.dryRun) return answer(known?.name ?: target, moved)
-        val (list, created) = lists.findOrCreate(target)
+        val created = known == null
+        val list = known ?: lists.createList(HebrewText.listDisplayName(target))
         lists.moveItems(items, list.id)
         return answer(list.name, moved).copy(
             undo = {
