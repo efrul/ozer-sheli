@@ -14,6 +14,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.platform.Access
 import io.github.efrul.ozersheli.ui.common.AddBarEvent
 import io.github.efrul.ozersheli.ui.common.AddBarHost
 import io.github.efrul.ozersheli.ui.common.rememberAccessRequest
@@ -135,7 +136,7 @@ fun AutomationPageDestination(
                 },
                 onRestore = vm::setRestore,
                 onNotify = vm::setNotify,
-                onAskFirst = vm::setAskFirst,
+                onAskFirst = { ask -> if (!vm.setAskFirst(ask)) grant(Access.NOTIFICATIONS) },
                 onGrant = grant,
                 onSavePlace = vm::savePlace,
                 places = PlaceActions(locate = locate, onMap = { showOnMap(context, it) }),
