@@ -214,13 +214,14 @@ private fun Ahead(before: Int, onBefore: (Int) -> Unit) {
     }
 }
 
-/** Before a prayer in the user's synagogues, or as it starts: each one of them, or one prayer or place. */
+/** Before a prayer in the user's synagogues, or as it starts: each one of them, or one prayer or place; on some days. */
 @Composable
 private fun MinyanForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: (PlanCall?) -> Unit) {
     val saved by produceState(emptyList<String>(), picks) { value = picks.shuls() }
     var prayer by remember { mutableStateOf(args.text("prayer")) }
     var shul by remember { mutableStateOf(args.text("shul")) }
     var before by remember { mutableIntStateOf(if (args.isEmpty()) MINYAN_BEFORE else args.seconds("before")) }
+    var days by remember { mutableStateOf(args.days("days").ifEmpty { WEEK }) }
     Choices(listOf<Prayer?>(null) + Prayer.entries, prayer?.let(Prayer::of), {
         it?.label ?: stringResource(R.string.pick_minyan_any)
     }) { prayer = it?.id }
@@ -233,12 +234,16 @@ private fun MinyanForm(args: Map<String, JsonElement>, picks: AppPicks, onCall: 
         }) { shul = it }
     }
     Ahead(before) { before = it }
+    FieldLabel(stringResource(R.string.pick_days_title))
+    WeekdayCircles(days, onDays = { if (it.isNotEmpty()) days = it })
     val values = buildMap {
         prayer?.let { put("prayer", JsonPrimitive(it)) }
         shul?.let { put("shul", literal(it)) }
         if (before > 0) put("before", JsonPrimitive(before))
+        // Every day is without any: the prayers have days of their own.
+        if (days.size < WEEK.size) put("days", days.json())
     }
-    Made(true, Happening.MINYAN.tools.first(), args - "prayer" - "shul" - "before" + values, onCall)
+    Made(true, Happening.MINYAN.tools.first(), args - "prayer" - "shul" - "before" - "days" + values, onCall)
 }
 
 @Composable
