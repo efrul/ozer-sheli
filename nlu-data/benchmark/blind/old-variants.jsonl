@@ -1122,18 +1122,18 @@
 {"id": "old-v-oos-הנמך-futpl-1122", "text": "תנמיכו את החימום", "tool": null, "tags": ["plural", "out-of-scope"]}
 {"id": "old-v-oos-הנמך-inf-1123", "text": "אני צריכה להנמיך את החימום", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
 {"id": "old-v-oos-הנמך-inf-1124", "text": "תוכלי להנמיך את המזגן", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
-{"id": "old-v-oos-הזמן-impm-1125", "text": "הזמן מונית", "tool": null, "tags": ["masc", "out-of-scope"]}
+{"id": "old-v-oos-הזמן-impm-1125", "text": "הזמן מונית", "tool": "taxi.open", "tags": ["masc"]}
 {"id": "old-v-oos-הזמן-impm-1126", "text": "הזמן פיצה", "tool": null, "tags": ["masc", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-impf-1127", "text": "הזמיני פיצה", "tool": null, "tags": ["fem", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-impf-1128", "text": "הזמיני לי שולחן במסעדה", "tool": null, "tags": ["fem", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-futm-1129", "text": "תזמין לי שולחן במסעדה", "tool": null, "tags": ["masc", "out-of-scope"]}
-{"id": "old-v-oos-הזמן-futm-1130", "text": "תזמין מונית", "tool": null, "tags": ["masc", "out-of-scope"]}
-{"id": "old-v-oos-הזמן-futf-1131", "text": "תזמיני מונית", "tool": null, "tags": ["fem", "out-of-scope"]}
+{"id": "old-v-oos-הזמן-futm-1130", "text": "תזמין מונית", "tool": "taxi.open", "tags": ["masc"]}
+{"id": "old-v-oos-הזמן-futf-1131", "text": "תזמיני מונית", "tool": "taxi.open", "tags": ["fem"]}
 {"id": "old-v-oos-הזמן-futf-1132", "text": "תזמיני פיצה", "tool": null, "tags": ["fem", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-futpl-1133", "text": "תזמינו פיצה", "tool": null, "tags": ["plural", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-futpl-1134", "text": "תזמינו לי שולחן במסעדה", "tool": null, "tags": ["plural", "out-of-scope"]}
 {"id": "old-v-oos-הזמן-inf-1135", "text": "אפשר להזמין לי שולחן במסעדה", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
-{"id": "old-v-oos-הזמן-inf-1136", "text": "אפשר להזמין מונית", "tool": null, "tags": ["infinitive", "polite", "out-of-scope"]}
+{"id": "old-v-oos-הזמן-inf-1136", "text": "אפשר להזמין מונית", "tool": "taxi.open", "tags": ["infinitive", "polite"]}
 {"id": "old-v-oos-קנה-impm-1137", "text": "קנה כרטיס לרכבת", "tool": null, "tags": ["masc", "out-of-scope"]}
 {"id": "old-v-oos-קנה-impm-1138", "text": "קנה לי נעליים", "tool": null, "tags": ["masc", "out-of-scope"]}
 {"id": "old-v-oos-קנה-impf-1139", "text": "קני לי נעליים", "tool": null, "tags": ["fem", "out-of-scope"]}

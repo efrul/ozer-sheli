@@ -14,6 +14,9 @@ permissions: [android.permission.ACCESS_FINE_LOCATION]
 lexicon:
   he:
     rules:
+      a_taxi: "(מונית|מוניות|טקסי|גט טקסי|גט מונית)"
+      order_it: "(תזמין|תזמיני|תזמינו|הזמן|הזמיני|להזמין|תשיג|תשיגי|תשיגו|להשיג|תקרא|תקראי|תקראו|קרא|קראי|קרה|תביא|תביאי|תביאו|~find|~search)"
+      now_word: "(עכשיו|דחוף|מהר|מיד)"
       waze: "(וייז|ווייז|וויז|waze)"
       gmaps: "(גוגל מפות|גוגל מאפס|מפות גוגל|google maps)"
       organic: "(אורגניק מאפס|אורגניק מפות|אורגניק|organic maps)"
@@ -817,6 +820,89 @@ tools:
     say:
       he: "פתחתי את {destination} ב-OsmAnd. כדי לנווט, בוחרים את המקום ולוחצים על ניווט."
 
+  # No app takes an address here: where to is said in it.
+  - id: taxi.open
+    kind: action
+    name: { he: "הזמנת מונית" }
+    description: { he: "פותח את Gett או את Yango, מה שמותקן, להזמין מונית. בלי שתיהן: תחנות מוניות קרובות במפה. ההזמנה עצמה נעשית באפליקציה." }
+    params:
+      # Heard so that the request is understood whole; the app asks for them again.
+      to: { type: place, required: false }
+      when: { type: datetime, required: false }
+    requires:
+      apps: [com.gettaxi.android]
+    run:
+      intent:
+        action: android.intent.action.MAIN
+        categories: [android.intent.category.LAUNCHER]
+        package: com.gettaxi.android
+        flags: [NEW_TASK]
+    fallback: [taxi.yango, taxi.nearby]
+    confirm: never
+    say:
+      he: "פתחתי את Gett. ההזמנה בלחיצה שם."
+      he.fail: "לא מצאתי אפליקציה להזמנת מונית."
+    sentences:
+      he:
+        - "<order_it> [לי|לנו] [<now_word>] <a_taxi!> [<now_word>] [{when}]"
+        - "<order_it> [לי|לנו] <a_taxi!> (ל|אל |עד ){to} [{when}]"
+        - "(אני צריך|אני צריכה|אנחנו צריכים|צריך|צריכים) <a_taxi!> (ל|אל |עד ){to} [{when}]"
+        - "(אני צריך|אני צריכה|אנחנו צריכים|צריך|צריכים) [<now_word>] <a_taxi!> [<now_word>] [{when}]"
+        - "[איפה|איך] [יש|אפשר להשיג|אפשר להזמין|מזמינים] <a_taxi!> [<now_word>]"
+    examples:
+      - "תזמין לי מונית"
+      - text: "תזמינו לי מונית לתחנה המרכזית"
+        params: { to: "תחנה המרכזית" }
+      - "אני צריך מונית מחר בשבע בבוקר"
+      - "תזמיני מונית עכשיו"
+      - "תזמינו לנו מונית"
+      - "אני צריכה מונית"
+      - "להזמין מונית"
+      - "איפה יש מונית"
+      - "איך מזמינים מונית"
+      - "אנחנו צריכים מונית דחוף"
+      - "תשיג לי מונית"
+      - "תקראו לי מונית"
+      - "מונית"
+    negatives:
+      - "תנווט הביתה"
+      - "מתי האוטובוס הבא"
+      - "תזמין פיצה"
+
+  - id: taxi.yango
+    kind: action
+    name: { he: "הזמנת מונית ב-Yango" }
+    description: { he: "פנימי: פותח את Yango. taxi.open קורא לו כש-Gett לא מותקן." }
+    params: {}
+    requires:
+      apps: [com.yandex.yango]
+    run:
+      intent:
+        action: android.intent.action.MAIN
+        categories: [android.intent.category.LAUNCHER]
+        package: com.yandex.yango
+        flags: [NEW_TASK]
+    fallback: [taxi.nearby]
+    confirm: never
+    say:
+      he: "פתחתי את Yango. ההזמנה בלחיצה שם."
+      he.fail: "לא מצאתי אפליקציה להזמנת מונית."
+
+  - id: taxi.nearby
+    kind: action
+    name: { he: "תחנות מוניות קרובות" }
+    description: { he: "פנימי: חיפוש של תחנות מוניות באפליקציית המפות. taxi.open קורא לו כשאין אפליקציה להזמנת מונית." }
+    params: {}
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q=%D7%AA%D7%97%D7%A0%D7%AA%20%D7%9E%D7%95%D7%A0%D7%99%D7%95%D7%AA"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "חיפשתי במפה תחנות מוניות קרובות."
+      he.fail: "לא מצאתי אפליקציה של מפות."
+
   - id: location.here
     kind: query
     name: { he: "איפה אני" }
@@ -837,6 +923,8 @@ tools:
         - "(באיזה|באיזו|איזה|איזו) (יישוב|ישוב|עיר|מקום) (אני|אנחנו) [נמצא|נמצאת|נמצאים|נמצאות] [עכשיו|כרגע]"
         - "(~tell|~say) [לי|לנו] (איפה|באיזה מקום|באיזה יישוב) (אני|אנחנו) [נמצא|נמצאת|נמצאים|נמצאות]"
         - "(המיקום שלי|המיקום הנוכחי|מיקום נוכחי)"
+        - "(אני|אנחנו) (אבוד|אבודה|אבודים|אבודות|הולך לאיבוד|הולכת לאיבוד|הולכים לאיבוד)"
+        - "(הלכתי לאיבוד|הלכנו לאיבוד|התברברתי|התברברנו|איבדתי את הדרך|איבדנו את הדרך)"
         - "(מה|מהי) (הכתובת|כתובת) (שלי|הנוכחית|שאני נמצא בה|שאני נמצאת בה) [עכשיו|כרגע]"
         - "(באיזה|באיזו|איזה|איזו) (רחוב|כתובת) (אני|אנחנו) [נמצא|נמצאת|נמצאים|נמצאות] [עכשיו|כרגע]"
     examples:
@@ -849,6 +937,8 @@ tools:
       - "באיזה יישוב אני נמצא"
       - "באיזו עיר אנחנו עכשיו"
       - "תגיד לי איפה אני"
+      - "הלכנו לאיבוד"
+      - "אני אבודה"
       - "תגידי לי באיזה מקום אנחנו נמצאים"
       - "המיקום שלי"
       - "איפה אנחנו נמצאים כרגע?"

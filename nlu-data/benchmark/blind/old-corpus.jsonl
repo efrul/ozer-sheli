@@ -628,7 +628,7 @@
 {"id": "old-o683", "text": "מה החדשות", "tool": "web.news", "tags": ["short"]}
 {"id": "old-o684", "text": "מה שער הדולר", "tool": "web.rates", "tags": []}
 {"id": "old-o685", "text": "ספר לי בדיחה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o686", "text": "תזמין לי מונית", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o686", "text": "תזמין לי מונית", "tool": "taxi.open", "tags": []}
 {"id": "old-o687", "text": "תזמין פיצה", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "old-o688", "text": "מה המצב בבורסה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o689", "text": "מי ניצח במשחק אתמול", "tool": "web.news", "tags": []}

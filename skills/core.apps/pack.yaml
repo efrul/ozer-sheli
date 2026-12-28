@@ -28,6 +28,9 @@ lexicon:
         inf: [להוריד]
     rules:
       an_app: "(אפליקציה|האפליקציה|אפליקציית|יישום|היישום)"
+      silence_it: "(תשתיק|תשתיקי|תשתיקו|השתק|השתיקי|להשתיק|~turn_off|~turn_on|~stop|~cancel|~change|תחסום|תחסמי|תחסמו|לחסום)"
+      its_notifs: "(התראות|ההתראות|נוטיפיקציות|הנוטיפיקציות|צליל ההתראות)"
+      every_app: "(כל האפליקציות|כל האפליקציות הפתוחות|כל האפליקציות ברקע|האפליקציות הפתוחות|האפליקציות ברקע)"
       app_store: "(פליי סטור|פלייסטור|גוגל פליי|google play|play store|פליי|חנות [האפליקציות]|חנות של גוגל)"
       app_settings: "(הגדרות|ההגדרות)"
       leave_it: "(~delete|~uninstall_app|~close|~stop)"
@@ -193,6 +196,7 @@ tools:
         - "[~open|~show] [לי] [את] <app_settings!> [של] <an_app!> [של] {app}"
         - "[~open|~show] [לי] [את] <app_settings!> של {app!}"
         - "(~delete|~uninstall_app) [את] <an_app!>"
+        - "כמה (מקום|זיכרון|אחסון|סוללה|נתונים) (תופס|תופסת|לוקח|לוקחת|צורך|צורכת|אוכל|אוכלת) [<an_app>] {app!}"
         - "(~delete|תנקה|תנקי|תנקו|נקה|לנקות) [את] <app_page!> של {app!}"
     examples:
       - text: "תסירו את האפליקציה פייסבוק"
@@ -211,6 +215,8 @@ tools:
       - "תראה לי את ההרשאות של האפליקציה מוביט"
       - "תסגרי את האפליקציה ספוטיפיי"
       - "תעצור את האפליקציה וויז"
+      - text: "כמה מקום תופס וואטסאפ"
+        params: { app: "וואטסאפ" }
     negatives:
       - "תפתח את וואטסאפ"
       # The one that is open: the home screen (apps.home).
@@ -224,6 +230,63 @@ tools:
       - "תסגרו את החלון"
       - "תסגור את המוזיקה"
       - "תפתח את הגדרות המקלדת"
+
+  - id: apps.notifications
+    kind: action
+    name: { he: "ההתראות של אפליקציה" }
+    description:
+      he: >-
+        פותח בהגדרות הטלפון את ההתראות של אפליקציה, להשתיק אותן או להחזיר אותן בלחיצה. להשתיק את כל הטלפון: ringer.set.
+        ההתראות שהגיעו: notifications.read.
+    params:
+      app: { type: app, required: true, ask: { he: "של איזו אפליקציה?" } }
+    run:
+      steps:
+        - { call: apps.find, as: a, args: { query: "{app.query}" } }
+        - { call: apps.notifications_screen, args: { package: "{a.package}" }, if: "a.found" }
+    confirm: never
+    say:
+      he: "פתחתי את ההתראות של {a.label}. משם אפשר להשתיק אותן או להחזיר אותן."
+      he.fail: "לא מצאתי אפליקציה בשם {app}."
+    sentences:
+      he:
+        - "<silence_it> [לי|לנו] [את] <its_notifs!> (של|מ|ב) [<an_app>] {app!}"
+        - "[~open|~show] [לי] [את] <app_settings!> <its_notifs!> של [<an_app>] {app!}"
+    examples:
+      - text: "תשתיק התראות של וואטסאפ"
+        params: { app: "וואטסאפ" }
+      - text: "תכבו את ההתראות של יוטיוב"
+        params: { app: "יוטיוב" }
+      - text: "תפתחי את הגדרות ההתראות של טלגרם"
+        params: { app: "טלגרם" }
+      - "תשתיקי לי את ההתראות מפייסבוק"
+      - "להשתיק את ההתראות של מוביט"
+      - "תפסיק את ההתראות של טלגרם"
+      - "תבטלו התראות של פייסבוק"
+      - "תדליק את ההתראות של וואטסאפ"
+      - "תחסום התראות מיוטיוב"
+      - "הגדרות ההתראות של וויז"
+    negatives:
+      - "תקריא לי את ההתראות מוואטסאפ"
+      - "תשתיק את הטלפון"
+      - "תנקה את ההתראות"
+      - "ההגדרות של וואטסאפ"
+
+  - id: apps.notifications_screen
+    kind: action
+    name: { he: "ההתראות של חבילה בהגדרות" }
+    description: { he: "פנימי: פותח את ההתראות של אפליקציה לפי שם החבילה שלה. apps.notifications קורא לו." }
+    params:
+      package: { type: text, required: true }
+    run:
+      intent:
+        action: android.settings.APP_NOTIFICATION_SETTINGS
+        extras:
+          android.provider.extra.APP_PACKAGE: "{package}"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he.fail: "לא הצלחתי לפתוח את הגדרות ההתראות."
 
   - id: apps.info_screen
     kind: action
