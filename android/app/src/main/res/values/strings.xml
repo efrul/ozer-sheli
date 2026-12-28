@@ -165,6 +165,7 @@
     <!-- Speech errors (docs/platform/speech.md §4) -->
     <string name="speech_error_no_match">לא שמעתי. נסו שוב, או הקלידו.</string>
     <string name="speech_error_network">מנוע הדיבור הזה צריך אינטרנט. אפשר לבחור מנוע אחר בהגדרות, או להקליד.</string>
+    <string name="speech_error_disconnected">החיבור למנוע הדיבור התנתק. אפשר לנסות שוב, או להקליד.</string>
     <string name="speech_error_language">אין עברית במנוע הדיבור הזה. אפשר להוריד אותה בהגדרות המנוע, או לבחור מנוע אחר.</string>
     <string name="speech_error_permission">כדי להקשיב צריך הרשאת מיקרופון.</string>
     <string name="speech_error_engine_permission">למנוע הדיבור אין הרשאת מיקרופון. אפשר לאשר אותה בהגדרות, או לבחור מנוע אחר.</string>

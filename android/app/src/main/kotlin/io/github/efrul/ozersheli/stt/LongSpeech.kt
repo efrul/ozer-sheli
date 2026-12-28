@@ -75,7 +75,7 @@ class LongSpeech(private val speech: SpeechPort) : SpeechPort {
     /** Whether to listen again after [error]: a silence, or a failure that may pass. */
     private fun goesOn(error: SpeechError): Boolean = when (error) {
         SpeechError.NO_MATCH -> ++silences <= if (said) SILENCES else SILENCES_AT_FIRST
-        SpeechError.BUSY, SpeechError.OTHER -> ++failures <= FAILURES
+        SpeechError.BUSY, SpeechError.DISCONNECTED, SpeechError.OTHER -> ++failures <= FAILURES
         else -> false
     }
 

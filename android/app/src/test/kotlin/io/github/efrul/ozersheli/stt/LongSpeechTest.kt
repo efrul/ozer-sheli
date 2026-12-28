@@ -86,6 +86,15 @@ class LongSpeechTest {
     }
 
     @Test
+    fun `a connection to the engine that broke is a failure that may pass`() {
+        start()
+        engine.onEvent(SpeechEvent.Partial("חלב וביצים"))
+        engine.onEvent(SpeechEvent.Error(SpeechError.DISCONNECTED))
+        engine.onEvent(final("ולחם"))
+        assertEquals(listOf(piece("חלב וביצים"), piece("ולחם")), heard.drop(1))
+    }
+
+    @Test
     fun `cancelling from within a piece stops it`() {
         speech.start(emptyList()) { speech.cancel() }
         engine.onEvent(final("סוף הכתבה"))
