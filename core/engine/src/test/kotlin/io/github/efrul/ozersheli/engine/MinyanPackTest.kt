@@ -229,7 +229,10 @@ class MinyanPackTest {
     fun `an app that refused is asked once, and one that failed leaves the answer as it was`() = runTest {
         next = mapOf("count" to 0L, "text" to "עוד לא שמורים מניינים.", "wanted" to "בני ברק")
         answers = { BuiltinResult.fail("app.query: denied") }
-        assertTrue("אין לי אישור" in ask("minyan.at", "where" to "בני ברק").say!!)
+        val refused = ask("minyan.at", "where" to "בני ברק").say!!
+        assertTrue("אין לי אישור" in refused)
+        // Its settings cannot approve: they only forget a refusal, and its window asks again.
+        assertTrue("לשאול שוב" in refused && "מבטלים את הסירוב" in refused, refused)
         assertEquals(1, queries.size)
         answers = { BuiltinResult.fail("app.query: not_ready") }
         assertTrue("לא נבחר מקום" in ask("minyan.next").say!!)
