@@ -137,6 +137,14 @@ class WhileSoTest {
     }
 
     @Test
+    fun `what to remember may be to return something`() = runTest {
+        val text = "כשאני מגיע לעבודה תזכיר לי לקחת את הספר ולהחזיר אותו"
+        assertDraft(text, "trigger.place.arrive", putBack = false, "reminders.create")
+        val reminder = draft(text).steps.single().step
+        assertEquals(""""לקחת את הספר ולהחזיר אותו"""", reminder.args.getValue("text").toString())
+    }
+
+    @Test
     fun `the question says when it is put back, and there is none without an end`() = runTest {
         val asked = ask("כשאני מגיע לעבודה תשתיק את הטלפון ותחזיר כשאני יוצא")
         assertTrue(asked is Response.NeedsConfirmation, asked.toString())
