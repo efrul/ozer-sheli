@@ -74,7 +74,7 @@ lists:
     - id: mm
       he: [מילימטר, מילימטרים, מ"מ]
     - id: cm
-      he: [סנטימטר, סנטימטרים, ס"מ, סנטי]
+      he: [סנטימטר, סנטימטרים, ס"מ, סנטי, סמטר]  # "סמטר" is how speech recognition writes it
     - id: m
       he: [מטר, מטרים]
     - id: km
@@ -445,6 +445,8 @@ tools:
         - "כמה {to} (זה|הם|יש ב|יש|יוצא) {value} {from}"
         - "כמה {to} (ב|יש ב){value} {from}"
         - "{value} {from} זה כמה {to}"
+        # With no ב before the unit: "5 אמות סנטימטר".
+        - "{value!} {from!} {to!}"
         # Without a number it is one: "כמה זה אמה בסנטימטרים".
         - "[[כמה] (זה|הוא|היא|יוצא|יהיה)] {from} (ב|ל){to}"
         # "כמה כפיות בכף" asks how many of the first are in one of the second.
@@ -487,6 +489,10 @@ tools:
         params: { from: amah, to: tefach }
       - text: "כמה זה שתי רביעיות במיליליטר"
         params: { value: 2, from: reviit, to: ml }
+      - text: "5 אמות סנטימטר"
+        params: { value: 5, from: amah, to: cm }
+      - text: "חמש אמות סמטר"
+        params: { value: 5, from: amah, to: cm }
       - text: "3 כפות במיליליטרים"
         params: { value: 3, from: tbsp, to: ml }
     negatives:
