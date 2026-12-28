@@ -113,7 +113,7 @@ negation holds, no step runs, and the user is told.
 | `condition.wifi` | `network` (the network's name) | `value`, `text` ("כשהטלפון מחובר לרשת Home"); with `network` also `permissions` (fine and background location) | 0.4 |
 | `condition.internet` | – | `value` (there is internet now), `text` ("כשיש אינטרנט") | 0.5 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` or `normal` | `value`, `text` ("במצב שקט"); vibrate is not silent | 0.4 |
-| `condition.phone` | `state`: `locked`, `unlocked`, `screen_on`, `screen_off`, `call`, `music`, `airplane`, `saver` or `dnd` | `value`, `text` ("כשהטלפון נעול") | 0.5 |
+| `condition.phone` | `state`: `locked`, `unlocked`, `screen_on`, `screen_off`, `call`, `music`, `airplane`, `saver`, `dnd`, `wifi_on`, `wifi_off`, `bluetooth_on` or `bluetooth_off` (the switch, not a connection) | `value`, `text` ("כשהטלפון נעול") | 0.5 |
 | `condition.place` | `place` (`home`, `work` or an added place's id), `radius` (whole meters, 50–10,000, default 150) | `value`, `text` ("כשנמצאים בבית"), `permissions` (fine and background location); fails with no position saved for the place | 0.5 |
 | `condition.event` | `words` (in the title of the event) | `value`, `title`, `text` ("כשיש עכשיו אירוע ביומן"), `permissions` while the phone's calendar needs one; an event without an end is an hour long, and all-day events do not count | 0.5 |
 | `condition.alert` | `app` (a name or a package), `from` (a person or a group), `words`; with none of them, any notification | `value`, `text` ("כשיש התראה מוואטסאפ"), `permissions` (notification access); not ongoing ones, nor the assistant's; fails with `app not found` | 0.5 |
