@@ -41,6 +41,10 @@ interface NoteDao {
     )
     fun observeArchived(): Flow<List<Note>>
 
+    /** The ids of the notes of both, in one read: a note that moves between them is never missing. */
+    @Query("SELECT id FROM notes WHERE deletedAt IS NULL")
+    fun observeIds(): Flow<List<Long>>
+
     @Query("SELECT * FROM notes WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC, id DESC")
     fun observeTrashed(): Flow<List<Note>>
 

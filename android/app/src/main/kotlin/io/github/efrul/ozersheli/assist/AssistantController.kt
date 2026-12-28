@@ -321,7 +321,28 @@ class AssistantController(
      */
     fun rerun(request: Request? = lastRequest) {
         val again = request ?: return
-        submit(again.copy(now = LocalDateTime.now(clock)))
+        afterPart { submit(again.copy(now = LocalDateTime.now(clock))) }
+    }
+
+    /**
+     * [again], once what was done before the rest failed is taken back, so that it is not done twice. When it cannot be,
+     * the request opens in the keyboard, to leave it out.
+     */
+    private fun afterPart(again: () -> Unit) {
+        val result = state.value.result
+        when {
+            result?.partly != true -> again()
+
+            ResultAction.UNDO !in result.actions -> edit()
+
+            else -> {
+                job?.cancel()
+                job = scope.launch {
+                    undoQuietly()
+                    again()
+                }
+            }
+        }
     }
 
     /**
@@ -353,7 +374,7 @@ class AssistantController(
                 when {
                     again == null -> startListening()
                     state.value.phase == AssistantPhase.THINKING -> Unit
-                    plan != null -> runPlan(plan.first, plan.second, again.source)
+                    plan != null -> afterPart { runPlan(plan.first, plan.second, again.source) }
                     else -> rerun(again)
                 }
             }
@@ -400,16 +421,19 @@ class AssistantController(
         val undo = state.value.result?.actions?.contains(ResultAction.UNDO) == true
         job?.cancel()
         job = scope.launch {
-            if (undo) {
-                try {
-                    engine.undo()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // The keyboard still opens with the request.
-                }
-            }
+            if (undo) undoQuietly()
             startTyping(text)
+        }
+    }
+
+    /** Takes back what was done, and goes on also when it did not work. */
+    private suspend fun undoQuietly() {
+        try {
+            engine.undo()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The request still opens, or runs again.
         }
     }
 

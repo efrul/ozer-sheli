@@ -274,6 +274,30 @@ class AssistantControllerTest {
     }
 
     @Test
+    fun `trying again what was partly done takes that back first, or leaves it out by hand`() = runTest {
+        val engine = FakeEngine()
+        val c = controller(engine)
+        engine.next = Response.Failed("רשמתי. הפנס לא נדלק.", done = "רשמתי.", undoable = true)
+        c.submitText("תרשום חלב ותדליק את הפנס")
+        advanceUntilIdle()
+        assertEquals(listOf(ResultAction.UNDO, ResultAction.RETRY), c.state.value.result!!.actions)
+        c.onAction(ResultAction.RETRY)
+        advanceUntilIdle()
+        assertEquals(1, engine.undos)
+        assertEquals(2, engine.requests.size)
+
+        engine.next = Response.Failed("שלחתי. הפנס לא נדלק.", done = "שלחתי.")
+        c.submitText("תשלח לאמא שהגעתי ותדליק את הפנס")
+        advanceUntilIdle()
+        assertEquals(listOf(ResultAction.EDIT), c.state.value.result!!.actions)
+        c.rerun()
+        advanceUntilIdle()
+        assertEquals("it is not sent twice", 3, engine.requests.size)
+        assertEquals(AssistantPhase.TYPING, c.state.value.phase)
+        assertEquals(1, engine.undos)
+    }
+
+    @Test
     fun `try again after an action that failed runs the action again, not its name as a request`() = runTest {
         val engine = FakeEngine()
         val c = controller(engine)

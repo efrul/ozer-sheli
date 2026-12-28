@@ -194,6 +194,16 @@ data class RunReport(
     val undoable: Boolean get() = undo != null
 }
 
+/** What these steps say, one after the other. Several screens that wait for a tap are told of once. */
+internal fun List<StepReport>.told(): String =
+    filterIndexed { i, step -> !step.waiting || indexOfFirst { it.waiting } == i }
+        .mapNotNull { it.say?.trim()?.takeIf { text -> text.isNotEmpty() } }
+        .asSentences()
+
+/** What a step says may have no full stop, and with another after it the two would be read as one sentence. */
+internal fun List<String>.asSentences(): String =
+    reduceOrNull { all, next -> if (all.last() in SENTENCE_ENDS) "$all $next" else "$all. $next" }.orEmpty()
+
 /** Renders `say` texts. `he.variants` rotate per tool, so repeated requests do not sound the same. */
 class SayRenderer(private val filters: TemplateFilters = TemplateFilters.STANDARD) {
     private companion object {
@@ -828,13 +838,7 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
         before: Map<String, Any?>,
     ): RunReport {
         val result = invoker.runSteps(plan.steps, scope, context.copy(trigger = trigger.orEmpty()))
-        val ran = result.steps.filter { it.status == StepStatus.OK || it.status == StepStatus.FAILED }
-        // Several screens that wait for a tap are told of once.
-        val say = ran.filterIndexed { i, step -> !step.waiting || ran.indexOfFirst { it.waiting } == i }
-            .mapNotNull { it.say?.trim()?.takeIf { text -> text.isNotEmpty() } }
-            // What a step says may have no full stop, and with another after it the two would be read as one sentence.
-            .reduceOrNull { all, next -> if (all.last() in SENTENCE_ENDS) "$all $next" else "$all. $next" }
-            .orEmpty()
+        val say = result.steps.filter { it.status == StepStatus.OK || it.status == StepStatus.FAILED }.told()
         val later = result.later?.let { (after, left) ->
             LaterSteps(after, plan.left(left), before + result.values, trigger, result.changed)
         }

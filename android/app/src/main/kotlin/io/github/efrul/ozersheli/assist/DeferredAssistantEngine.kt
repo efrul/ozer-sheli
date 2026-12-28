@@ -93,8 +93,11 @@ class DeferredAssistantEngine(
 
     override fun lastUnderstood(): Understood? = answered?.lastUnderstood()
 
-    private fun Response.explained(): Response =
-        if (this is Response.Failed) explain(reason)?.let { copy(say = it) } ?: this else this
+    /** What failed in the app's own words, after what was done before it. */
+    private fun Response.explained(): Response {
+        val why = (this as? Response.Failed)?.let { explain(it.reason) } ?: return this
+        return copy(say = listOfNotNull(done, why).joinToString(" "))
+    }
 
     private suspend fun engine(): AssistantEngine {
         val deferred = current.get()

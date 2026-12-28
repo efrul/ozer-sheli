@@ -116,6 +116,7 @@ pip install "jsonschema==4.26.0"
 for dir in tools/docs-check tools/release tools/github; do python3 -m unittest discover -s "$dir"; done
 # ליבה
 ./gradlew --continue :core:nlu:test :core:skills:test :core:engine:test :core:builtins:test :tools:cli:test ktlintCheck
+./gradlew :core:zim:test   # הקורא של ויקיפדיה: עוד לא ב-ci.yml, ולכן רץ רק כאן
 # חבילות ומבחני ההבנה
 ./gradlew :tools:cli:installDist && export PATH="$PWD/tools/cli/build/install/ozer/bin:$PATH"
 ozer validate --strict skills/ && ozer test skills/

@@ -164,6 +164,38 @@ class PacksDialogTest {
         assertEquals(emptyList<Any>(), reminders.calls)
     }
 
+    /** The answer was only of the flashlight, and "בטל" took back what was done before the request. */
+    @Test
+    fun `of two things the first is told also when the second fails, and is what is taken back`() = runTest {
+        val undone = mutableListOf<String>()
+        val reminders = FakeBuiltin("reminders.create") { args ->
+            BuiltinResult(undo = { undone += args["text"].toString() })
+        }
+        val torch = FakeBuiltin("torch.set") { BuiltinResult.fail("no flash") }
+        val packs = PacksFixture(
+            "core.reminders",
+            "core.device",
+            "core.automation",
+            "core.assistant",
+            builtins = listOf(reminders, torch),
+        )
+        assertInstanceOf(Response.Done::class.java, packs.say("תזכיר לי מחר להתקשר לדני"))
+        val failed = assertInstanceOf(
+            Response.Failed::class.java,
+            packs.say("תזכיר לי מחר לקנות חלב ותדליק את הפנס"),
+        )
+        val done = checkNotNull(failed.done)
+        assertTrue("לקנות חלב" in done && done.endsWith("."), done)
+        assertTrue(failed.say.startsWith("$done "), failed.say)
+        assertTrue(failed.undoable)
+        packs.say("בטל")
+        assertEquals(listOf("לקנות חלב"), undone)
+        // One thing that fails has nothing before it.
+        val alone = assertInstanceOf(Response.Failed::class.java, packs.say("תדליק את הפנס"))
+        assertEquals(null, alone.done)
+        assertEquals(false, alone.undoable)
+    }
+
     /** "שלוש פעמים ביום" was a reminder of "פעמים ביום" at three. */
     @Test
     fun `how many times is no hour, and what there is no reminder for is told`() = runTest {

@@ -48,6 +48,12 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     /** Notes that were put away: they are not among [notes], and a search still finds them. */
     val archived: Flow<List<Note>> = dao.observeArchived()
 
+    /**
+     * The ids of [notes] and [archived] together: of all that are not in the trash. [notes] and [archived] change one
+     * after the other, and a note that is put away is for a moment in neither; here it is never missing.
+     */
+    val ids: Flow<List<Long>> = dao.observeIds()
+
     /** Notes in the trash, where nothing finds them. [purge] deletes them for good after [TRASH_DAYS] days. */
     val trashed: Flow<List<Note>> = dao.observeTrashed()
 

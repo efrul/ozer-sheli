@@ -683,6 +683,7 @@ class RepositoriesTest {
         notes.archive(listOf(old.id))
         assertEquals(listOf(new.id), notes.notes.first().map { it.id })
         assertEquals(listOf(old.id), notes.archived.first().map { it.id })
+        assertEquals("the ids are of both", setOf(old.id, new.id), notes.ids.first().toSet())
         assertEquals("a note that is put away is not pinned", false, notes.get(old.id)?.pinned)
         assertEquals("and comes last", listOf(new.id, old.id), notes.search("מתכון").map { it.id })
         assertEquals(listOf(new.id), notes.search("").map { it.id })
@@ -704,6 +705,7 @@ class RepositoriesTest {
         notes.throwOut(listOf(note.id))
         assertEquals(listOf(other.id), notes.notes.first().map { it.id })
         assertEquals(listOf(note.id), notes.trashed.first().map { it.id })
+        assertEquals(listOf(other.id), notes.ids.first())
         assertTrue(notes.search("קוד").isEmpty())
         assertNull(notes.findByTitle("קוד לשער"))
 

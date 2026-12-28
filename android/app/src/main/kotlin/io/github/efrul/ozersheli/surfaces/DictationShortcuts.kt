@@ -57,9 +57,9 @@ fun AppGraph.dictationPlaces(): Flow<List<DictationPlace>> = combine(lists.all, 
 
 /** Keeps the icons that dictate ([DictationShortcuts]) as the lists and the notes are, for as long as the app runs. */
 suspend fun AppGraph.followDictationPlaces() {
-    combine(lists.all, notes.notes, notes.archived, dictationPlaces()) { lists, notes, archived, places ->
+    combine(lists.all, notes.ids, dictationPlaces()) { lists, notes, places ->
         val there = lists.map { DictationShortcuts.idOf(DictationPlace.Kind.LIST, it.list.id) } +
-            (notes + archived).map { DictationShortcuts.idOf(DictationPlace.Kind.NOTE, it.id) }
+            notes.map { DictationShortcuts.idOf(DictationPlace.Kind.NOTE, it) }
         there.toSet() to places.associateBy(DictationShortcuts::idOf)
     }.distinctUntilChanged().collect { (there, places) -> DictationShortcuts.follow(context, there, places) }
 }

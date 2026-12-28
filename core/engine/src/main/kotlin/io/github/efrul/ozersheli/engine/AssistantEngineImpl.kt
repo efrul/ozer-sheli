@@ -2724,8 +2724,11 @@ class DefaultAssistantEngine(
         if (last != null && last != UNDO) lastTool = last to now
         val undo = report.undo
         lastUndo = null
-        if (report.ok && undo != null) {
-            undoStack.add(UndoStack.Entry(undo, label, now).also { lastUndo = it })
+        if (undo != null) {
+            // Of a run that failed, what was done before that: "בטל" is of it, and not of an older action.
+            val entry = UndoStack.Entry(undo, label, now)
+            undoStack.add(entry)
+            if (report.ok) lastUndo = entry
         }
         if (!report.conditionsMet) {
             return if (report.ok) {
@@ -2756,7 +2759,9 @@ class DefaultAssistantEngine(
         }
         val failed = report.steps.lastOrNull { it.status == StepStatus.FAILED }
         val say = failed?.say?.takeIf { it.isNotBlank() } ?: Texts.missing(failed?.missing) ?: Texts.FAILED
-        return Response.Failed(say, report.error)
+        val done = report.steps.filter { it.status == StepStatus.OK }.told().ifEmpty { null }
+            ?.let { if (it.last().isLetterOrDigit()) "$it." else it }
+        return Response.Failed(listOfNotNull(done, say).asSentences(), report.error, done, undoable = undo != null)
     }
 
     /** [report] with the steps after a long wait kept for then ([LaterSink]); undoing it takes them back too. */

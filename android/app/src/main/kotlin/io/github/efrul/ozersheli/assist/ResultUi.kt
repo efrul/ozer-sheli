@@ -243,6 +243,8 @@ data class ResultUi(
     val awaitingAnswer: Boolean = false,
     /** The request can be opened in the keyboard, to be fixed and sent again (the design review, D22). */
     val editable: Boolean = false,
+    /** Something was done before the rest failed: all of it is not simply done again. */
+    val partly: Boolean = false,
 ) {
     /**
      * The assistant asked something that can be answered by voice: a question, a confirmation ("כן"), or a choice
@@ -437,15 +439,22 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             title = parts.first(),
             lines = parts.drop(1),
             // A request that failed for want of a permission offers it, and runs again once it is granted; retrying
-            // alone would fail the same way.
-            actions = listOf(
+            // alone would fail the same way. What was done before it failed is taken back first, and when it cannot be, as
+            // a message that went, the request is opened to leave that out.
+            actions = listOfNotNull(
+                ResultAction.UNDO.takeIf { undoable },
                 when {
                     locked -> ResultAction.UNLOCK
+
                     Failures.isInTheWords(reason) -> ResultAction.EDIT
+
                     Failures.isUnknownPlace(reason) -> ResultAction.PLACES
-                    else -> ResultAction.granting(MissingAccess.permission(reason)) ?: ResultAction.RETRY
+
+                    else -> ResultAction.granting(MissingAccess.permission(reason))
+                        ?: ResultAction.RETRY.takeIf { done == null || undoable } ?: ResultAction.EDIT
                 },
             ),
+            partly = done != null || undoable,
             editable = true,
         )
     }
