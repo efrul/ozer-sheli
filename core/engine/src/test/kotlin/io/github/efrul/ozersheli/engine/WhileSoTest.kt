@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.engine
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -119,6 +120,31 @@ class WhileSoTest {
         assertEquals(trigger, draft.trigger?.call, text)
         assertEquals(putBack, draft.putBack, text)
         assertEquals(steps.toList(), draft.steps.map { it.step.call }, text)
+    }
+
+    @Test
+    fun `a reminder at a place is of the next time, and what is said to be every time is of each`() = runTest {
+        suspend fun asked(text: String) =
+            assertInstanceOf(Response.NeedsConfirmation::class.java, ask(text), text).summary
+        for (text in listOf(
+            "תזכירו לי כשאגיע לעבודה להתקשר לאמא",
+            "כשאני מגיע לעבודה תזכיר לי להתקשר לאמא",
+        )) {
+            assertEquals("לשמור אוטומציה? בפעם הבאה שמגיעים לעבודה: תזכורת חדשה: להתקשר לאמא", asked(text))
+            assertEquals(RepeatOption.Times(1), draft(text).repeat, "the editor keeps it: $text")
+        }
+        assertTrue("בפעם הבאה שיוצאים מהעבודה" in asked("תזכירי לי כשאצא מהעבודה להתקשר לאמא"))
+        // Said to be each time, or something that is done there and not a reminder.
+        for (text in listOf("תזכיר לי בכל פעם שאני מגיע לעבודה להתקשר לאמא", "כשאגיע לעבודה תשתיק את הטלפון")) {
+            assertTrue("בכל פעם ש" in asked(text), "$text: ${asked(text)}")
+        }
+        // On several days, or of anything else that happens.
+        for (text in listOf(
+            "כשאני מגיע לעבודה בימי חול תזכיר לי להתקשר לאמא",
+            "כשאני מחבר אוזניות תזכיר לי להתקשר לאמא",
+        )) {
+            assertEquals(RepeatOption.Once, draft(text).repeat, "left to be a rule: $text")
+        }
     }
 
     @Test
