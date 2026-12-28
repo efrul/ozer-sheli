@@ -96,7 +96,10 @@ tools:
         - "~search [לי|לנו] [<web_place>] (מידע|פרטים|עוד מידע|עוד פרטים|כתבות|מאמרים) (על|לגבי|בנושא|של) {query} [<web_place>]"
         # "תחפשי" alone: the search that asks what to look for.
         - "~search [לי|לנו]"
+        - "google {query}"
     examples:
+      - text: "google מתכון לפיצה"
+        params: { query: "מתכון לפיצה" }
       - text: "תחפש בגוגל מתכון לעוגת גבינה"
         params: { query: "מתכון לעוגת גבינה" }
       - text: "תגגל שעות פתיחה של הדואר"

@@ -214,10 +214,15 @@ tools:
         - "[(<have_to>|אני רוצה|אנחנו רוצים)] (תזכורת|רימיינדר) [חדשה] [ל]{when!}"
         # Nothing but the verb: what is missing is asked.
         - "~remind"
+        # With the English verb, as it is typed.
+        - "remind me [ל]{when} [ש]{text}"
+        - "remind me [ש]{text} {when}"
     examples:
       - text: "תזכיר לי מחר בשבע בבוקר לקחת את המטריה"
         now: "2026-12-16T14:00"
         params: { when: "2026-12-17T07:00", text: "לקחת את המטריה" }
+      - text: "remind me מחר בעשר לשלם ארנונה"
+        params: { text: "לשלם ארנונה" }
       - text: "אני צריכה להתקשר לרופא מחר בעשר"
         now: "2026-12-16T14:00"
         params: { text: "להתקשר לרופא", when: "2026-12-17T10:00" }
