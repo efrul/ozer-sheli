@@ -674,7 +674,7 @@ private fun RemindersDestination(graph: AppGraph, route: RemindersRoute, nav: Na
     }
     RemindersScreen(
         state = state,
-        onToggle = { if (it.done) reminders.reopen(it.id) else reminders.complete(it.id) },
+        onToggle = { if (it.done) reminders.reopen(it.id) else reminders.complete(it.id, it.triggerAt) },
         onEdit = { row ->
             editing = ReminderDraft(
                 id = row.id,

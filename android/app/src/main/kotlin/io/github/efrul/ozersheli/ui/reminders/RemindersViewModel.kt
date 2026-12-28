@@ -35,6 +35,8 @@ data class ReminderRow(
     val done: Boolean,
     val overdue: Boolean,
     val at: LocalDateTime,
+    /** [Reminder.triggerAt], which [at] alone does not tell in the hour that a clock change repeats. */
+    val triggerAt: Long,
     /** [Reminder.PRIORITY_LOW], [Reminder.PRIORITY_NORMAL] or [Reminder.PRIORITY_HIGH]. */
     val priority: Int = Reminder.PRIORITY_NORMAL,
     val hebrewRule: String? = null,
@@ -117,6 +119,7 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
                 done = r.done,
                 overdue = !r.done && at.isBefore(now),
                 at = at,
+                triggerAt = r.triggerAt,
                 priority = r.priority,
                 hebrewRule = r.hebrewRule,
                 hebrewDay = r.hebrewDay,
