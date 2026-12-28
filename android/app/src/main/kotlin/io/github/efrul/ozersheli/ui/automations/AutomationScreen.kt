@@ -65,6 +65,7 @@ import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.typingArea
 import io.github.efrul.ozersheli.ui.icons.IconPanel
+import io.github.efrul.ozersheli.ui.navigation.rememberLinkWaits
 import io.github.efrul.ozersheli.ui.places.PlaceActions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -151,10 +152,17 @@ fun AutomationScreen(
         name.isNotBlank() || said.isNotEmpty() || state.conditions.isNotEmpty() || state.steps.isNotEmpty() ||
             (state.trigger != null && !command)
     }
-    val back = { if (touched && !state.loading && !state.gone) leaving = true else actions.onBack() }
+    val loses = touched && !state.loading && !state.gone
+    val forgetLink = rememberLinkWaits(loses) { leaving = true }
+    val back = {
+        forgetLink()
+        if (loses) leaving = true else actions.onBack()
+    }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(messages) {
         messages.collect { message ->
+            // It could not be saved, and stays.
+            forgetLink()
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(message)
         }
@@ -263,7 +271,10 @@ fun AutomationScreen(
                 leaving = false
                 actions.onBack()
             },
-            onDismiss = { leaving = false },
+            onDismiss = {
+                leaving = false
+                forgetLink()
+            },
         )
     }
     if (deleting) {

@@ -338,9 +338,10 @@ fun OzerNavHost(
         nav.graph
     }
     DisposableEffect(links, nav, trying) {
-        links.attach { route ->
-            // A screen that a request tried from another one opened: "back" leads to where it was tried.
-            if (trying.on && route != HomeRoute) {
+        // A screen that a request tried from another one opened: "back" leads to where it was tried.
+        fun over(route: Any) = trying.on && route != HomeRoute
+        links.attach(leaves = { entry, route -> nav.currentBackStackEntry?.id == entry && !over(route) }) { route ->
+            if (over(route)) {
                 nav.navigate(route) { launchSingleTop = true }
                 trying.leave()
             } else {
@@ -349,8 +350,10 @@ fun OzerNavHost(
             }
             fromOutside = nav.currentBackStackEntry?.id
         }
-        onDispose { links.attach(null) }
+        onDispose { links.detach() }
     }
+    // After the call that left the editor, which may still have something to say to the screen under it.
+    LaunchedEffect(links, nav) { nav.currentBackStackEntryFlow.collect { links.moved(it.id) } }
     val look by graph.appearance.collectAsStateWithLifecycle()
     val alertStyle by graph.settings.alertStyle.collectAsStateWithLifecycle(AlertStyle.SOUND)
     val context = LocalContext.current
@@ -358,6 +361,7 @@ fun OzerNavHost(
     val messages = remember(scope) { Messages(scope) }
     CompositionLocalProvider(
         LocalMessages provides messages,
+        LocalScreenLinks provides links,
         LocalDateAsking provides rememberDateAsking(graph),
         LocalAlertStyle provides alertStyle,
         LocalSpeechInput provides remember { { long -> graph.speechInput(context, long) } },
