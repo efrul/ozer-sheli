@@ -393,6 +393,7 @@ private fun ColumnScope.HowItRuns(state: AutomationPage, actions: AutomationActi
             checked = state.askFirst,
             onChange = actions.onAskFirst,
         )
+        state.askMissing?.let { AccessRow(it, granted = false, onGrant = actions.onGrant) }
     }
     if (state.command) return
     GroupTitle(stringResource(R.string.automation_page_end))

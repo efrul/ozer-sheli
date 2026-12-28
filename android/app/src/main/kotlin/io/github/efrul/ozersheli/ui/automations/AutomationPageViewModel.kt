@@ -135,6 +135,8 @@ data class AutomationPage(
     val notify: Boolean = true,
     /** The command says what it is about to do, and waits for an approval. */
     val askFirst: Boolean = false,
+    /** It is to ask first, and cannot: what the phone has to allow for the question to be seen. */
+    val askMissing: Access? = null,
     val runs: List<RunRow> = emptyList(),
     /** Its parts are not as they were saved. */
     val changed: Boolean = false,
@@ -194,6 +196,7 @@ class AutomationPageViewModel(
         val steps: List<DoRow> = emptyList(),
         val end: EndRow? = null,
         val waitsForTap: Boolean = false,
+        val askMissing: Access? = null,
     )
 
     private val strings = automationStrings(graph.context)
@@ -320,6 +323,7 @@ class AutomationPageViewModel(
             end = rows.end,
             notify = draft.how.notifyAfterRun,
             askFirst = draft.how.askFirst,
+            askMissing = rows.askMissing,
             runs = runs,
             changed = draft != kept,
             saving = saving,
@@ -478,7 +482,7 @@ class AutomationPageViewModel(
             val holds = runCatching { graph.engine.holds(Plan(steps = emptyList(), conditions = node)) }.getOrNull()
             ifRow(node, holds, answers.values) { said[it].orEmpty() }
         }
-        return Rows(trigger, conditions, steps, end(draft, steps), waitsForTap(draft))
+        return Rows(trigger, conditions, steps, end(draft, steps), waitsForTap(draft), askMissing(draft))
     }
 
     /**
@@ -518,7 +522,7 @@ class AutomationPageViewModel(
             ifRow(node, holds = null) { said }
         }
         val steps = draft.steps.map { (step, said) -> pieces.step(step, said).let { DoRow(step, it, missing(it)) } }
-        return Rows(WhenRow(trigger, fires, missing(fires)), conditions, steps)
+        return Rows(WhenRow(trigger, fires, missing(fires)), conditions, steps, askMissing = askMissing(draft))
     }
 
     private suspend fun end(draft: Draft, steps: List<DoRow>): EndRow? {
@@ -680,8 +684,12 @@ class AutomationPageViewModel(
      */
     fun setAskFirst(ask: Boolean): Boolean {
         change { it.copy(how = it.how.copy(askFirst = ask)) }
-        return !ask || state.value.command || granted(Access.NOTIFICATIONS)
+        return draft.value?.let(::askMissing) == null
     }
+
+    /** The question of an automation is a notification; a command asks in the assistant. */
+    private fun askMissing(draft: Draft): Access? =
+        Access.NOTIFICATIONS.takeIf { draft.how.askFirst && !draft.isCommand && !granted(it) }
 
     /**
      * The step at [index] as a plan of its own and what it is called, to be tried in the assistant: there it can ask to

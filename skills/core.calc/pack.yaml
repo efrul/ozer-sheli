@@ -161,9 +161,9 @@ tools:
         - "~calculate [לי] (כמה|מה) (זה|יוצא|יהיה) {expression}"
         - "(מה|מהי) תוצאה של {expression}"
     examples:
-      - "מה השורש של 144"
       - text: "כמה זה 15 כפול 4"
         params: { expression: "15 כפול 4" }
+      - "מה השורש של 144"
       - text: "כמה זה שלוש ועוד ארבע"
         params: { expression: "שלוש ועוד ארבע" }
       - "תחשב 120 חלקי 8"
@@ -450,10 +450,10 @@ tools:
         - "(מה זה|מה הם) {value} {from} (ב|ל){to}"
         - "כמה {to} (יש|זה|הם|נכנסים) (ב|ל){from} [אחד|אחת]"
     examples:
-      - text: "כמה זה מינוס 40 צלזיוס בפרנהייט"
-        params: { value: -40, from: c, to: f }
       - text: "כמה זה 5 מייל בקילומטרים"
         params: { value: 5, from: mi, to: km }
+      - text: "כמה זה מינוס 40 צלזיוס בפרנהייט"
+        params: { value: -40, from: c, to: f }
       - text: "כמה מיליליטר זה שלוש כוסות"
         params: { value: 3, from: cup, to: ml }
       - text: "תמיר 100 פרנהייט לצלזיוס"

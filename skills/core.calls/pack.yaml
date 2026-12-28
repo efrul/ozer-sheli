@@ -183,10 +183,10 @@ tools:
         - "(~call|~dial|שיחה|חיוג)"
         - "call [ל]{contact}"
     examples:
-      - "call לסבתא"
-      - "תנו לי לדבר עם יעל"
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
+      - text: "תנו לי לדבר עם יעל"
+        params: { contact: "יעל" }
       - text: "תתקשר לסבא שוב"
         params: { contact: "סבא" }
       - text: "תני לי לדבר עם סבתא"
@@ -242,6 +242,8 @@ tools:
         params: { contact: "בית" }
       - "תתקשרו"
       - "להתקשר"
+      - text: "call לסבתא"
+        params: { contact: "סבתא" }
     negatives:
       - "מד״א חיוג"
       - "חיוג למשטרה"
@@ -895,9 +897,10 @@ tools:
         - "{contact} (מספר|מספר טלפון|טלפון|נייד|הטלפון|המספר)"
         - "(~tell|~say|~bring) [לי|לנו] [את] (המספר|הטלפון|מספר הטלפון|מספר) של {contact}"
     examples:
-      - "תגידי לי את הטלפון של חנה"
       - text: "מה המספר של אמא"
         params: { contact: "אמא" }
+      - text: "תגידי לי את הטלפון של חנה"
+        params: { contact: "חנה" }
       - text: "מה הטלפון של דני"
         params: { contact: "דני" }
       - text: "תני לי את המספר של יוסי כהן"
