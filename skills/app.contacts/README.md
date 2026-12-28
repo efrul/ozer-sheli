@@ -47,10 +47,10 @@
 
 - סוג: פעולה
 - פרמטרים: `name` (רשות)
-- ביצוע: רצף צעדים: `calllog.last` ← `contacts.card`, או `contacts.who`
+- ביצוע: רצף צעדים: `calllog.last` ← `contacts.new_card`, או `contacts.who`
 - דוגמאות: "תשמור את המספר שהתקשר" · "תשמרי את המספר האחרון שהתקשר בשם האינסטלטור"
 
-### `contacts.card`: כרטיס חדש עם מספר (פנימי)
+### `contacts.new_card`: כרטיס חדש עם מספר (פנימי)
 
 פותח כרטיס חדש עם מספר, ועם שם אם יש. רק מתוך `contacts.save_caller`.
 

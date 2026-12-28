@@ -372,7 +372,7 @@ tools:
         - call: calllog.last
           args: { type: incoming }
           as: l
-        - call: contacts.card
+        - call: contacts.new_card
           args: { phone: "{l.number}", name: "{name|default:}" }
           if: "l.number && !l.saved"
         - call: contacts.who
@@ -408,7 +408,7 @@ tools:
       - "תשמור את המספר 0521234567 בשם דני"
       - "תתקשר למי שהתקשר"
 
-  - id: contacts.card
+  - id: contacts.new_card
     kind: action
     name: { he: "כרטיס חדש עם מספר" }
     description: { he: "כלי פנימי: פותח כרטיס של איש קשר חדש עם המספר, ועם השם אם נאמר." }
