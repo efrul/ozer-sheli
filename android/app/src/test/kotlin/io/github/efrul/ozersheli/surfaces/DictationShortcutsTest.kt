@@ -104,15 +104,21 @@ class DictationShortcutsTest {
         val ofNote = DictationPlace(DictationPlace.Kind.NOTE, note.id, "רעיונות")
         DictationShortcuts.pin(app, DictationPlace.of(list))
         DictationShortcuts.pin(app, ofNote)
-        // The simulated phone says of none that it is disabled, but does not pin it again; and it does not find one that
-        // was renamed among the pinned, so that this comes last.
-        fun isGone() = !DictationShortcuts.pin(app, ofNote)
+        // The simulated phone says of none that it is disabled, but does not pin it again. It is asked itself, and not by
+        // the app, which first gives the icon its name: there, one with a new name is not among the pinned until it is
+        // pinned again, and what is deleted at that moment is missed. So the one that is renamed comes last, too.
+        val asked = DictationShortcuts.shortcut(app, ofNote).toShortcutInfo()
+        fun isGone() = runCatching { shortcuts.requestPinShortcut(asked, null) }.isFailure
         fun names() = shortcuts.pinnedShortcuts.map { it.shortLabel }
         val following = graph.appScope.launch { graph.followDictationPlaces() }
         fun until(what: () -> Boolean) = compose.waitUntil(10_000) { what() }
-        // Put away is not gone.
-        runBlocking { graph.notes.archive(listOf(note.id)) }
-        Thread.sleep(300)
+        // Put away, and back, is not gone, also not for a moment: the simulated phone does not take that back.
+        repeat(6) {
+            runBlocking { graph.notes.archive(listOf(note.id)) }
+            Thread.sleep(50)
+            runBlocking { graph.notes.unarchive(listOf(note.id)) }
+            Thread.sleep(50)
+        }
         assertFalse(isGone())
         runBlocking { graph.notes.throwOut(listOf(note.id)) }
         until(::isGone)
