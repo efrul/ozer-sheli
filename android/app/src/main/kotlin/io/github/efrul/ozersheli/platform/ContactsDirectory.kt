@@ -120,7 +120,7 @@ class ContactsDirectory private constructor(
             if (!canRead()) return@withContext emptyList()
             val key = normalize(query)
             if (key.isEmpty()) return@withContext emptyList()
-            val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
+            val keys = alike(key)
             // The contact picked before for this very name, after "לאיזה נועם?" (U7), comes first, but only while the name
             // still fits it: a contact id can name someone else, such as on a new phone that the choice came to in a
             // backup, and then the assistant would call them without asking.
@@ -162,8 +162,13 @@ class ContactsDirectory private constructor(
         val best = matches.firstOrNull() ?: return emptyList()
         val meant = when {
             all -> matches.filter { it.score >= minOf(IN_NAME, best.score - CLOSE) }
+
             ambiguous(matches) -> matches.filter { it.score >= best.score - CLOSE }
-            else -> listOf(best)
+
+            // One who is saved twice with one number may have others in either.
+            else -> matches.filter {
+                it.phone.international == best.phone.international && it.score >= best.score - CLOSE
+            }
         }.map { it.phone.contactId }
         return withContext(Dispatchers.IO) { if (once) kept else read() }
             .map { it.phone }
@@ -207,7 +212,7 @@ class ContactsDirectory private constructor(
         val found = read()
         val key = normalize(query)
         if (key.isEmpty() || found.isEmpty()) return@withContext emptyList()
-        val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
+        val keys = alike(key)
         val nicknames = source.nicknames()
         val picked = choices.picked(key)
         fun score(id: Long, name: String): Double {
@@ -238,7 +243,8 @@ class ContactsDirectory private constructor(
          */
         fun ambiguous(matches: List<ContactMatch>): Boolean {
             val best = matches.firstOrNull() ?: return false
-            val second = matches.getOrNull(1) ?: return false
+            // One number is one answer, whoever it is written under: the SIM's entry and Google's of the same person.
+            val second = matches.firstOrNull { it.phone.international != best.phone.international } ?: return false
             if (best.remembered) return false
             if (best.score >= FULL_NAME) return second.score >= FULL_NAME
             return second.score >= best.score - CLOSE
@@ -289,6 +295,16 @@ class ContactsDirectory private constructor(
             listOf("סבתא", "סבתא שלי", "grandma", "savta"),
             listOf("סבא", "סבא שלי", "grandpa", "saba"),
         ).map { group -> group.map { normalize(it) } }
+
+        /** The words for a parent that are a first name too: "אבא" is not "אבי לוי", nor "אמא" "אמיר כהן". */
+        private val NAMES_TOO = setOf("אמי", "אבי")
+
+        /**
+         * [key] (normalized) and the other words for the same relative, to look for in the names of the contacts. Who
+         * says "אבי" may mean their father, and nobody who says "אבא" means Avi.
+         */
+        fun alike(key: String): List<String> =
+            listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty().filterNot { it in NAMES_TOO }
 
         /** The NLU passes the name without its preposition ("תתקשרו לאמא" → "אמא"), so only text is normalized. */
         fun normalize(text: String): String = HebrewText.normalize(text)

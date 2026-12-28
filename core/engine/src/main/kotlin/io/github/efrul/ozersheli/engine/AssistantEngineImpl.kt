@@ -36,6 +36,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Clock
@@ -240,6 +241,9 @@ class DefaultAssistantEngine(
     /** The last single action, done or not, until something else runs: what "שוב פעם" and "עוד קצת" are about ([again]). */
     private var lastAction: LastRun? = null
 
+    /** Whether the last thing heard did [lastAction]; not when a request that did nothing came after it ([again]). */
+    private var heardLastAction = false
+
     /** [UndoStack.justDone] as the call that is being handled found it: what "בטל" in it may undo at once. */
     private var undoWindow: UndoStack.Entry? = null
 
@@ -301,6 +305,7 @@ class DefaultAssistantEngine(
         aboutPrivate = false
         openUndoWindow()
         expire(now)
+        val actionBefore = lastAction
         val before =
             OpenDialog(question, choice, confirmations.toMap(), lastRun, compoundQuestion, rowChoice, planQuestion)
         val text = DialogWords.withoutWhat(request.text.trim())
@@ -334,6 +339,7 @@ class DefaultAssistantEngine(
                 ?: lateAnswer(text, now)
                 ?: understand(request, text, now)
         }
+        heardLastAction = lastAction !== actionBefore
         if (response.isLockedOut()) reopen(before, now)
         // "תודה" after an action is about it: "בטל" right after still undoes it.
         if (Words.isThanks(text) && undoStack.justDone == null) undoStack.justDone = undoWindow
@@ -346,7 +352,11 @@ class DefaultAssistantEngine(
         openUndoWindow()
         expire(now)
         val pending = confirmations.remove(token) ?: return@withLock Response.Failed(Texts.EXPIRED, "unknown token")
-        runPending(pending, now).also { rememberSaid(it, now) }
+        val actionBefore = lastAction
+        runPending(pending, now).also {
+            heardLastAction = lastAction !== actionBefore
+            rememberSaid(it, now)
+        }
     }
 
     /** True when [text] asks to hear the last answer again ("מה אמרת?"), and nothing else. */
@@ -382,6 +392,8 @@ class DefaultAssistantEngine(
         val rows = (response as? Response.Done)?.takeIf { it.asksWhich }
         // What asks for one thing more ("עוד משהו?") waits for it, and not for a row ([goOnWith]).
         rowChoice = rows?.takeIf { question?.goesOn != true }?.let { RowChoice.of(it, now) }
+        // "לא הבנתי" answers nothing: "כן" after a cough is still about what was asked before it.
+        if (response is Response.NotUnderstood && openConfirmation() != null) return
         lastOpen = response.takeIf {
             it is Response.NeedsInput || it is Response.NeedsConfirmation || it is Response.DidYouMean || rows != null
         }
@@ -470,7 +482,9 @@ class DefaultAssistantEngine(
         val compound = whileSo(read) ?: read
         if (compound.kind != CompoundKind.AUTOMATION || compound.steps.isEmpty()) return@withLock null
         if (compound.trigger?.toolId == SAID && !saysCommand(compound)) return@withLock null
-        val plan = whenFired(PlanBuilder.compound(compound, text), compound.steps, now)
+        // The editor has no place to ask about "מחר": it would open as if that had not been said.
+        if (compound.leftOut.isNotEmpty()) return@withLock null
+        val plan = nextTime(whenFired(PlanBuilder.compound(compound, text), compound.steps, now))
         if (PlanValidator(registry, options.filters).validate(plan).isNotEmpty()) return@withLock null
         if (plan.steps.size != compound.steps.size) return@withLock null
         parts(plan, compound, now)
@@ -526,7 +540,7 @@ class DefaultAssistantEngine(
         val data = trigger?.data.orEmpty()
         val saved = toSave(plan, data)
         val fires = data["text"]?.let { Values.text(it) }?.ifBlank { null }
-            ?.let { if (saved.options.repeat == RepeatOption.Once) texts.once(it) else it }
+            ?.let { if (saved.options.repeat.single) texts.once(it) else it }
             ?: plan.trigger?.let { texts.toolName(it.call) }
             ?: Texts.NO_TRIGGER
         AutomationCheck.Ok(
@@ -1176,7 +1190,8 @@ class DefaultAssistantEngine(
         }
 
     private suspend fun compound(text: String, context: RecognitionContext): CompoundInterpretation? =
-        reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)?.let(::puttingBack)
+        reading { recognizer.recognizeCompound(text, context) }?.let(::fromAnyone)?.let(::withWhom)
+            ?.let(::puttingBack)
             ?.let { telling(it, context.now) }
             // "כשאני הולך לישון" is every night.
             ?.let { if (it.trigger?.toolId == SLEEP) it.copy(repeat = Repeat.ALWAYS) else it }
@@ -1243,10 +1258,28 @@ class DefaultAssistantEngine(
     }
 
     /**
-     * [compound] with what its own steps changed put back, in place of "ביטול" of what came before the request: "תשתיק את
-     * הטלפון ואחרי שעה תחזיר למה שהיה".
+     * [compound] with a trigger that names nobody in particular ("כשמישהו מתקשר") as one that names nobody: it waits for
+     * whoever calls, and not for a contact of that name.
      */
-    private fun puttingBack(compound: CompoundInterpretation): CompoundInterpretation {
+    private fun fromAnyone(compound: CompoundInterpretation): CompoundInterpretation {
+        val trigger = compound.trigger ?: return compound
+        val specs = params(trigger.toolId)
+        val anyone = trigger.params.filter { (name, value) ->
+            value is SlotValue.Entity && value.type == SlotType.CONTACT && specs[name]?.required == false &&
+                DialogWords.isAnyone(value.query)
+        }
+        return compound.copy(trigger = trigger.copy(params = trigger.params - anyone.keys))
+    }
+
+    /**
+     * [compound] with what its own steps changed put back, in place of "ביטול" of what came before the request: "תשתיק את
+     * הטלפון ואחרי שעה תחזיר למה שהיה". What ends by itself is back then: "תשתיק את הטלפון לשעה ותחזיר" is only that.
+     */
+    private fun puttingBack(said: CompoundInterpretation): CompoundInterpretation {
+        val (undo, others) = said.steps.partition { it.toolId == UNDO }
+        val isOver = others.isNotEmpty() && others.all { step -> mayCall(step.toolId) { it == HOLD } } &&
+            said.steps.first().toolId != UNDO && (undo.isNotEmpty() || said.putBack)
+        val compound = if (isOver) said.copy(steps = others, putBack = false) else said
         val change = compound.steps.indexOfFirst { invoker.restorable(it.toolId) }
         if (change < 0 || compound.steps.drop(change + 1).none { it.toolId == UNDO }) return compound
         return compound.copy(
@@ -1498,13 +1531,20 @@ class DefaultAssistantEngine(
 
     /**
      * "שוב פעם" after an action does it once more, rather than say its answer again, and "עוד קצת", "יותר" and "פחות"
-     * after the volume or the brightness move it another step. An action that always asks first asks again. Null for any
-     * other text, and after anything that is not an action: there "שוב פעם" is `assistant.repeat`.
+     * after the volume or the brightness move it another step. An action that always asks first asks again, and so does
+     * a call when a request that was not understood came between ([askOnceMore]). Null for any other text, and after
+     * anything that is not an action: there "שוב פעם" is `assistant.repeat`.
      */
     private suspend fun again(text: String, now: LocalDateTime): Response? {
         val last = lastAction?.takeUnless { it.at.plus(options.confirmationTimeout).isBefore(now) } ?: return null
         val tool = registry.tool(last.interpretation.toolId)?.tool ?: return null
-        if (DialogWords.isAgain(text)) return proceed(last.interpretation, last.utterance, now, confirmed = false)
+        if (DialogWords.isAgain(text)) {
+            return if (heardLastAction || !asksWhenUnsure(tool)) {
+                proceed(last.interpretation, last.utterance, now, confirmed = false)
+            } else {
+                askOnceMore(last, now)
+            }
+        }
         val step = DialogWords.step(text) ?: return null
         // "עוצמה 50" is another tool of the pack than the one that moves it, by convention "<what>.adjust".
         val moves = listOfNotNull(tool, registry.tool(tool.id.substringBeforeLast('.') + ADJUST)?.tool)
@@ -1519,6 +1559,29 @@ class DefaultAssistantEngine(
         }
         val moved = Interpretation(mover.id, mapOf(name to SlotValue.Enum(direction, text)), score = 1.0)
         return proceed(moved, text, now, confirmed = false)
+    }
+
+    /** Whether [tool] is asked about when it may not have been meant: `confirm: ambiguous`, or it calls somebody. */
+    private fun asksWhenUnsure(tool: Tool): Boolean = when (tool.effectiveConfirm) {
+        ConfirmPolicy.AMBIGUOUS -> true
+
+        // [proceed] asks about it anyway.
+        ConfirmPolicy.ALWAYS -> false
+
+        ConfirmPolicy.NEVER -> mayCall(tool.id) { it in REACH_SOMEBODY }
+    }
+
+    /**
+     * Asks before [last] is done once more: "שוב פעם" after "לא הבנתי" may be about what was not understood, and not
+     * about the call before it.
+     */
+    private suspend fun askOnceMore(last: LastRun, now: LocalDateTime): Response {
+        val read = last.interpretation
+        remember(read, now)
+        heldBack(listOf(read.toolId))?.let { return it }
+        val summary = texts.interpretation(read, now)
+        val token = remember(Action.Proceed(read, last.utterance), now)
+        return Response.NeedsConfirmation(Texts.confirm(summary), texts.card(read.toolId, summary), token)
     }
 
     /** Whether a list says which way to move something: it has "up" and "down" among its ids. */
@@ -1992,7 +2055,7 @@ class DefaultAssistantEngine(
         // What to remind of and what to write down are things to do: "להתקשר לרופא" after "על מה להזכיר?" calls nobody.
         if (asked.type.slotType == SlotType.TEXT && isInfinitive(text)) return true
         // "תתקשרי אליי" after "מה לכתוב?" is said to who reads it: the assistant calls nobody for "me".
-        if (asked.type.slotType == SlotType.TEXT &&
+        if (asked.type.slotType == SlotType.TEXT && registry.tool(fresh.toolId)?.tool?.kind != ToolKind.QUERY &&
             ParamValues.normalizeText(text).split(' ').any { it.trimEnd('.', '!', '?', ',') in ME }
         ) {
             return true
@@ -2125,6 +2188,11 @@ class DefaultAssistantEngine(
             question = null
             return proceed(instead, combined, now, confirmed = false)
         }
+        // "בשמונה בבוקר ובשמונה בערב" after "באיזו שעה?" is two hours, and the tool that asked would take one of them.
+        readings.firstOrNull()?.takeIf { saysMore(it, pending) }?.let { whole ->
+            question = null
+            return proceed(whole, combined, now, confirmed = false)
+        }
         val again = led.firstOrNull { it.toolId == tool.id } ?: readings.firstOrNull { it.toolId == tool.id }
         val value = again?.params?.get(pending.param)
             ?: parseAnswer(withoutTo(text, spec, context), spec, listEntries(tool, spec), now)
@@ -2151,7 +2219,25 @@ class DefaultAssistantEngine(
         pending.interpretation.unparsed.singleOrNull()?.takeIf { isByTheSun(pending.interpretation, it) }?.let { zman ->
             withTheSun(next, combined, zman, context)?.let { return handleCompound(it, combined, now) }
         }
+        // "מחר בשמונה ובעשר" after "מתי להזכיר?": one of them is taken, and the other is told, as in a request.
+        val left = again?.unparsed.orEmpty().filter { it in text }
+        if (left.isNotEmpty() && value == again?.params?.get(pending.param)) {
+            return partly(next.copy(unparsed = left), combined, now)
+        }
         return proceed(next, combined, now, pending.confirmed)
+    }
+
+    /**
+     * Whether [whole], the request of [pending] read together with its answer, is another tool that takes more of the
+     * answer than the one value that was asked. It is sure and lacks nothing, and has what was said before as it was.
+     */
+    private fun saysMore(whole: Interpretation, pending: Question): Boolean {
+        val known = pending.interpretation.params
+        val also = whole.params - known.keys
+        return whole.toolId != pending.interpretation.toolId && known.isNotEmpty() && also.size > 1 &&
+            whole.score >= config.executeThreshold && whole.missing.isEmpty() &&
+            whole.unparsed.isEmpty() && whole.leftOut.isEmpty() &&
+            ParamValues.toJson(whole.params - also.keys) == ParamValues.toJson(known)
     }
 
     /** [text] as whom to write to: "לאמא" after "למי לשלוח?" is אמא, when only that is a name of the contacts. */
@@ -2204,6 +2290,14 @@ class DefaultAssistantEngine(
         if (incomplete) {
             return asOne(compound, broken = true, emptyList(), utterance, now)
                 ?: Response.NotUnderstood(Texts.PARTS_MISSING)
+        }
+        // "תעבירו לשקט ובעוד שעה תחזירו": by then there is nothing to undo, and the phone would stay silent.
+        if (plan.steps.dropWhile { it.call != WAIT_TOOL }.any { it.call == UNDO }) {
+            return Response.Failed(Texts.UNDO_AFTER_WAIT, "an undo after a wait")
+        }
+        // What the plan does is not there to undo until all of it is done: this would undo what came before the request.
+        if (plan.steps.drop(1).any { it.call == UNDO }) {
+            return Response.Failed(Texts.NOTHING_TO_PUT_BACK, "an undo of its own plan")
         }
         // An automation too: once saved it also runs while the phone is locked, so saving it takes an unlocked one.
         heldBack(plan)?.let { return it }
@@ -2384,7 +2478,7 @@ class DefaultAssistantEngine(
      * that cannot be checked ("אם הסוללה מתחת ל-150 אחוז"); either says why in its tool's `he.fail`. A trigger that needs a permission to see its event, or a
      * condition that needs one to read the phone (`permissions` in their answers), fails with "missing permissions: …"
      * until it is granted, which the app turns into a button that asks for it. An automation whose trigger waits for an
-     * event (`watch`) repeats: "כשמחברים אוזניות" is a rule, not a single time. One that waits for words is a command
+     * event (`watch`) repeats: "כשמחברים אוזניות" is a rule, not a single time, but for a reminder at a place ([nextTime]). One that waits for words is a command
      * ([Commands]), and is asked about and saved as one.
      */
     private suspend fun askToSave(plan: Plan, compound: CompoundInterpretation, now: LocalDateTime): Response {
@@ -2408,7 +2502,7 @@ class DefaultAssistantEngine(
             val missing = MissingCapability(MissingCapability.Kind.PERMISSIONS, denied)
             return Response.Failed(Texts.missing(missing) ?: Texts.FAILED, missing.toString())
         }
-        val saved = toSave(plan, data)
+        val saved = toSave(nextTime(plan), data)
         val conditions = checks.map { outcome -> outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null } }
         val command = phrase(data)
         val asked = if (command != null) Texts.SAVE_COMMAND else Texts.SAVE_AUTOMATION
@@ -2417,14 +2511,15 @@ class DefaultAssistantEngine(
         if (back != null && plan.steps.none { invoker.restorable(it.call) }) {
             return Response.Failed(Texts.NOTHING_TO_PUT_BACK, "no step can be put back")
         }
-        val question = asked + texts.automation(saved, compound, now, data, conditions).title +
-            back?.let(Texts::putBack).orEmpty() +
-            (if (compound.askFirst) Texts.ASKED_FIRST else "") +
-            Texts.leftOut(
-                (listOfNotNull(compound.trigger) + compound.conditions + compound.steps).flatMap {
-                    it.unparsed
-                },
-            )
+        val ends = back?.let(Texts::putBack).orEmpty()
+        val asksFirst = if (compound.askFirst) Texts.ASKED_FIRST else ""
+        val told = texts.automation(saved, compound, now, data, conditions).title + ends + asksFirst
+        val unparsed = (listOfNotNull(compound.trigger) + compound.conditions + compound.steps).flatMap { it.unparsed }
+        val question = if (compound.leftOut.isEmpty()) {
+            asked + told + Texts.leftOut(unparsed)
+        } else {
+            Texts.savePartly(told, compound.leftOut + unparsed)
+        }
         val text = texts.automation(saved, compound, now, data, conditions, next = false)
         val save = Action.Save(
             saved,
@@ -2436,6 +2531,20 @@ class DefaultAssistantEngine(
         val token = remember(save, now)
         val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
         return Response.NeedsConfirmation(question, ResultCard(title, question), token, saves = true)
+    }
+
+    /**
+     * [plan] for the next time only when all it does is remind once a place is reached or left: "תזכירו לי כשאגיע הביתה
+     * לקנות חלב" is about the milk of today, and not of every day. As a [RepeatOption.Times] of one, since [toSave] makes
+     * a rule of an event with [RepeatOption.Once], which is also what a plan says that says nothing. "בכל פעם שאני
+     * מגיע", and "בימי חול", are every time.
+     */
+    private fun nextTime(plan: Plan): Plan {
+        val place = plan.trigger?.call?.startsWith(AT_PLACE) == true
+        val reminds = plan.steps.isNotEmpty() && plan.steps.all { it.call == REMIND }
+        val days = plan.conditions?.calls().orEmpty().any { (it.args[DAYS] as? JsonArray).orEmpty().size > 1 }
+        if (!place || !reminds || days || plan.options.repeat != RepeatOption.Once) return plan
+        return plan.copy(options = plan.options.copy(repeat = RepeatOption.Times(1)))
     }
 
     /**
@@ -2644,9 +2753,11 @@ class DefaultAssistantEngine(
             return Response.Done(Texts.OK)
         }
         val last = Words.beforeEnough(text)
-        val said = last ?: text
-        val least = if (isOrder(said)) config.suggestThreshold else config.executeThreshold
-        if (isCommand(said) && (recognize(said, recognition(now)).firstOrNull()?.score ?: 0.0) >= least) {
+        val reply = last ?: text
+        // "תוסיף חלב" after "מה להוסיף?" is the milk, unless it is a clear request ("תוסיף חלב לרשימת הקניות").
+        val said = addedBy(reply)
+        val least = if (said == reply && isOrder(reply)) config.suggestThreshold else config.executeThreshold
+        if (isCommand(reply) && (recognize(reply, recognition(now)).firstOrNull()?.score ?: 0.0) >= least) {
             question = null
             return null
         }
@@ -2665,6 +2776,16 @@ class DefaultAssistantEngine(
         if (last == null || response !is Response.Done) return response
         question = null
         return response.copy(say = response.say.removeSuffix("\n${response.ask}"), ask = null)
+    }
+
+    /** What [text] adds, when it tells to add it: "חלב" of "תוסיף חלב" after "מה להוסיף?"; else [text] itself. */
+    private fun addedBy(text: String): String {
+        val words = text.trim().split(' ').filter { it.isNotEmpty() }
+        val add = registry.globalLexicon.verbs["add"] ?: return text
+        val first = ParamValues.normalizeText(words.firstOrNull() ?: return text)
+        if (first !in add.fut && first !in add.imp) return text
+        val rest = words.drop(1).dropWhile { ParamValues.normalizeText(it) in ALSO }
+        return if (rest.isEmpty()) text else rest.joinToString(" ")
     }
 
     /** Whether [text] starts with an order: "תמחק את החלב" is asked about when it is unclear, and is no item. */
@@ -2897,6 +3018,9 @@ class DefaultAssistantEngine(
 
         /** Words for the one who speaks, as a message says them: "תתקשרי אליי". */
         val ME = setOf("אליי", "אלי", "אלינו")
+
+        /** Words between "תוסיף" and what is added. */
+        val ALSO = setOf("גם", "עוד", "לי", "לנו", "את")
         const val HELP = "assistant.help"
         const val REPEAT = "assistant.repeat"
 
@@ -2985,11 +3109,18 @@ class DefaultAssistantEngine(
         const val REPLY_LATEST = "notifications.reply_latest"
         const val REPLY = "notifications.reply"
 
+        /** What reaches another person at once, and is not undone. */
+        val REACH_SOMEBODY = setOf("phone.dial", "sms.send", REPLY)
+
         /** "תודיע לי" and "תגיד לי" with nothing to say but what happened ([telling]), and what does it. */
         const val TELL = "notify.tell"
         val TELLS = setOf("notify.event", TELL)
         const val NOTIFY = "notify.show"
         const val REMIND = "reminders.create"
+
+        /** The triggers of a place that is reached or left. */
+        const val AT_PLACE = "trigger.place."
+        const val DAYS = "days"
 
         /** What [NOTIFY] and [REMIND] say. */
         const val NOTIFY_TEXT = "text"
@@ -3247,6 +3378,8 @@ internal object Texts {
     const val RETRY = "לא הבנתי."
     const val WHICH_ROW = "איזה מהם? אפשר לומר שם, או \"הראשון\"."
     const val NOTHING_TO_UNDO = "אין פעולה שאפשר לבטל."
+    const val UNDO_AFTER_WAIT = "לא עשיתי כלום, כי צריך לומר מה להחזיר אחרי ההמתנה. " +
+        "למשל: תעבירו לשקט ובעוד שעה תחזירו את הצלצול."
     const val UNDO_FAILED = "לא הצלחתי לבטל את הפעולה."
     const val ASKING_EACH_TIME = "בסדר, אשאל בכל פעם."
     const val CORRECTED = "תיקנתי. "
@@ -3303,8 +3436,13 @@ internal object Texts {
     fun commandSaved(phrase: String): String = "שמרתי את הפקודה. אפשר לנסות: \"$phrase\"."
 
     /** What was understood of a request and the part that was not (U12): "…, אבל לא את "לעשרים דקות". לעשות בלי זה?" */
-    fun partly(summary: String, unparsed: List<String>): String =
-        "הבנתי: $summary, אבל לא את " + unparsed.joinToString(" ואת ") { "\"$it\"" } + ". לעשות בלי זה?"
+    fun partly(summary: String, unparsed: List<String>): String = understood(summary, unparsed) + " לעשות בלי זה?"
+
+    /** An automation that says when it holds in words that no condition says: "…, אבל לא את "מחר". לשמור בלי זה?" */
+    fun savePartly(summary: String, leftOut: List<String>): String = understood(summary, leftOut) + " לשמור בלי זה?"
+
+    private fun understood(summary: String, but: List<String>): String =
+        "הבנתי: $summary, אבל לא את " + but.joinToString(" ואת ") { "\"$it\"" } + "."
 
     /** What was not understood of an automation, after the question whether to save it; nothing when all was. */
     fun leftOut(unparsed: List<String>): String = if (unparsed.isEmpty()) {
@@ -3450,7 +3588,7 @@ internal class Summaries(private val registry: SkillRegistry) {
     ): AutomationText {
         val text = trigger["text"]?.let { Values.text(it) }?.ifBlank { null }
         val nextText = trigger["nextText"]?.let { Values.text(it) }?.ifBlank { null }?.takeIf { next }
-        val repeats = plan.options.repeat != RepeatOption.Once
+        val repeats = !plan.options.repeat.single
         val fires = buildString {
             when {
                 text == null -> {
@@ -3597,3 +3735,6 @@ private const val WAIT_FOR = "duration"
 
 /** The step that puts back what the steps before it changed. */
 private const val RESTORE = "steps.restore"
+
+/** The builtin of what is so for a while, and then is put back by itself: `quiet.hold`, `setting.hold`. */
+private const val HOLD = "change.hold"

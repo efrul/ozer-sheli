@@ -40,6 +40,7 @@ class CalendarTurnsTest {
     private var basis by mutableStateOf(MonthBasis.GREGORIAN)
     private var anchor by mutableStateOf(today)
     private var selected by mutableStateOf(today)
+    private val zmanim = mutableListOf<LocalDate>()
 
     /** As the calendar's destination does, without what is on the days. */
     private val actions = object : CalendarActions {
@@ -67,7 +68,9 @@ class CalendarTurnsTest {
 
         override fun open(entry: DayEntry) = Unit
 
-        override fun zmanim() = Unit
+        override fun zmanim() {
+            zmanim += selected
+        }
 
         override fun settings() = Unit
     }
@@ -168,6 +171,20 @@ class CalendarTurnsTest {
         compose.onNodeWithText("משהו ביום 1").performTouchInput { swipeLeft() }
         compose.waitForIdle()
         assertEquals(LocalDate.of(2026, 12, 31), selected)
+    }
+
+    @Test
+    fun `the zmanim of the selected day open from the bar, and not from the line of the day`() {
+        show()
+        swipe(today, on)
+        compose.onNodeWithText("זמני היום").assertDoesNotExist()
+        // The one node of this name, beside today, and not in a page that turns.
+        val button = compose.onNodeWithContentDescription("זמני היום")
+        val of = button.fetchSemanticsNode().boundsInRoot
+        val beside = compose.onNodeWithContentDescription("היום").fetchSemanticsNode().boundsInRoot
+        assertEquals(beside.top, of.top)
+        button.performClick()
+        assertEquals(listOf(LocalDate.of(2027, 1, 1)), zmanim)
     }
 
     @Test

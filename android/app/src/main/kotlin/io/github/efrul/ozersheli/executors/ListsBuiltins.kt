@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.data.model.TaskList
+import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.data.repo.ItemQuantity
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.engine.Builtin
@@ -28,9 +29,15 @@ private suspend fun ListsRepository.resolve(args: Map<String, Any?>): TaskList? 
 private fun listName(args: Map<String, Any?>): String? =
     Args.string(args, "to")?.takeIf { it.isNotBlank() } ?: Args.string(args, "list")
 
+/** Takes back that the list [id] was made: one that got items since stays, with them. */
+private suspend fun ListsRepository.deleteIfEmpty(id: Long) {
+    if (get(id)?.items.isNullOrEmpty()) deleteList(id)
+}
+
 /**
  * `lists.add`: `list` (created when missing), `items` (a list, or text such as "חלב, ביצים ולחם") → `list`,
- * `listId`, `items`, `count`, `created`. Undo removes the added items (and the list, if it was created).
+ * `listId`, `items`, `count`, `created`. Undo removes the added items (and the list, if it was created and has no
+ * others).
  */
 class ListsAdd(private val lists: ListsRepository) : Builtin {
     override val id = "lists.add"
@@ -61,7 +68,8 @@ class ListsAdd(private val lists: ListsRepository) : Builtin {
                 "created" to created,
             ),
             undo = {
-                if (created) lists.deleteList(list.id) else lists.removeItems(added)
+                lists.removeItems(added)
+                if (created) lists.deleteIfEmpty(list.id)
             },
         )
     }
@@ -118,7 +126,7 @@ class ListsShow(private val lists: ListsRepository) : Builtin {
 /**
  * `lists.create`: `name` (or `list`), with what goes into it after a colon ("ציוד לטיול: פנס, מפה") → `list`, `listId`,
  * `created` (false if it existed), `items`, `text` (what was done) and `ask` (what to put in it, or what else). Undo
- * deletes a new list, and takes the items out of one that was there.
+ * takes the items out, and deletes a new list that has no others.
  */
 class ListsCreate(private val lists: ListsRepository) : Builtin {
     override val id = "lists.create"
@@ -134,10 +142,13 @@ class ListsCreate(private val lists: ListsRepository) : Builtin {
         val added = lists.addItems(list.id, texts)
         return BuiltinResult(
             data = answer(list.name, existing == null, added.map(ItemQuantity::inline)) + ("listId" to list.id),
-            undo = when {
-                existing == null -> ({ lists.deleteList(list.id) })
-                added.isNotEmpty() -> ({ lists.removeItems(added) })
-                else -> null
+            undo = if (existing != null && added.isEmpty()) {
+                null
+            } else {
+                suspend {
+                    lists.removeItems(added)
+                    if (existing == null) lists.deleteIfEmpty(list.id)
+                }
             },
         )
     }
@@ -235,7 +246,7 @@ class ListsChange(private val lists: ListsRepository) : Builtin {
         val said = listName(args) ?: return BuiltinResult.fail("missing list")
         val list = lists.findExactly(said) ?: return BuiltinResult.fail("list not found")
         val items = lists.get(list.id)?.items.orEmpty()
-        val name = Args.string(args, "name")?.trim(' ', '"').orEmpty()
+        val name = Args.string(args, "name")?.trim(' ', '"')?.replace(LIST_WORD, "")?.trim(' ', '"').orEmpty()
         val (text, undo) = when (Args.string(args, "do")) {
             "empty" -> {
                 if (!context.dryRun) lists.removeItems(items)
@@ -265,11 +276,17 @@ class ListsChange(private val lists: ListsRepository) : Builtin {
             undo = if (context.dryRun) null else undo,
         )
     }
+
+    private companion object {
+        /** "לרשימת סופר" says that it is a list; its name is "סופר". */
+        val LIST_WORD = Regex("^ה?רשימ(ה|ת)( של)? ")
+    }
 }
 
 /**
  * `lists.move`: `item`, from `list` (any list that has it, when none is said) to the list `to`, which is made when there
- * is none → `list`, `moved`, `text`. Undo puts the items back in their place.
+ * is none → `list`, `moved`, `text`. A longer name than that of a list there is ("קניות לחג" beside "קניות") is another
+ * list. Undo puts the items back in their place, and deletes a list that was made and has no others.
  */
 class ListsMove(private val lists: ListsRepository) : Builtin {
     override val id = "lists.move"
@@ -279,19 +296,22 @@ class ListsMove(private val lists: ListsRepository) : Builtin {
         val texts = Args.items(args, "item")
         val from = Args.string(args, "list")?.takeIf { it.isNotBlank() }
         val sources = if (from == null) lists.allLists() else listOfNotNull(lists.findList(from))
-        val known = lists.findList(target)
+        val key = HebrewText.listKey(target)
+        val known = lists.findExactly(target)
+            ?: lists.findList(target)?.takeIf { HebrewText.listKey(it.name).startsWith(key) }
         val items = texts.mapNotNull { text ->
             sources.filter { it.id != known?.id }.firstNotNullOfOrNull { lists.findItems(it.id, text).firstOrNull() }
         }.distinctBy { it.id }
         if (items.isEmpty()) return BuiltinResult.fail("item not found")
         val moved = items.map(ItemQuantity::inline)
         if (context.dryRun) return answer(known?.name ?: target, moved)
-        val (list, created) = lists.findOrCreate(target)
+        val created = known == null
+        val list = known ?: lists.createList(HebrewText.listDisplayName(target))
         lists.moveItems(items, list.id)
         return answer(list.name, moved).copy(
             undo = {
                 lists.putBack(items)
-                if (created) lists.deleteList(list.id)
+                if (created) lists.deleteIfEmpty(list.id)
             },
         )
     }

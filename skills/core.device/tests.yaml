@@ -1,0 +1,5 @@
+# Whole requests that use this pack with others (pack-format.md §6).
+tests:
+  # Two questions, and no headphones called "ומה השעה".
+  - text: "כמה סוללה יש לאוזניות ומה השעה"
+    plan: { kind: immediate, steps: [bluetooth.battery, time.now] }

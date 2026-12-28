@@ -80,7 +80,7 @@ data class SlotSpec(
      * Whether the value must be one of the [known] names: a reading whose value is none of them is none at all, also
      * when the device does not say which names there are. For a sentence that would take anything ("תפעילו {artist}"),
      * or with the name next to a free text, without a word that says what it is: "תוסיפו לסידורים לקנות מתנה" is the list
-     * "סידורים" and what goes into it.
+     * "סידורים" and what goes into it. One name may be new, that of a list before a colon ("לרשימה סידורים: …").
      */
     val knownOnly: Boolean = false,
     /**
@@ -88,6 +88,7 @@ data class SlotSpec(
      * [SlotValue.DateTime.calendar]. For what differs without a time, like an event of a calendar. For [SlotType.TEXT]:
      * the value is every word of it, with the fillers at its edges that a text otherwise goes without ("שלום" of
      * "כשאני אומר שלום בית"). For words that are kept to be said again.
+     * For [SlotType.WEEKDAYS]: only days said without a word that repeats them ("כל", "בימי").
      */
     val asSaid: Boolean = false,
     /**
@@ -101,6 +102,12 @@ data class SlotSpec(
      * sunset would be the hour of every day.
      */
     val byZmanim: Boolean = false,
+    /**
+     * For [SlotType.DATETIME]: whether the value is only the day, or a part of it ("מחר בערב"), and never an hour. The
+     * recognizer sets it itself for an [asSaid] slot of a tool that has the hour or another day apart: "מעשר עד אחת |
+     * עשרה" is no day, and "בשני ורביעי" does not start at two.
+     */
+    val dayAlone: Boolean = false,
 ) {
     /** The kind of names the value is ([Known]), or null when any value goes. */
     val kindOfNames: String? get() = known ?: if (type == SlotType.APP) Known.APPS else null
@@ -518,6 +525,9 @@ enum class Repeat { ONCE, ALWAYS }
  *
  * [said]: the words of each of [steps], when they are known.
  *
+ * [leftOut]: words that say when the automation holds, and that no condition says ("מחר" of "כשאמא מתקשרת מחר תדליק את
+ * הפנס"). As with [Interpretation.unparsed], it is not saved as it is: the assistant asks whether to do without them.
+ *
  * [putBack]: when the trigger is over, what the steps changed goes back to what it was ("ותחזיר כשאני יוצא").
  *
  * [askFirst]: the automation asks each time before its steps run ("תשאל אותי אם להדליק את הפנס").
@@ -531,6 +541,7 @@ data class CompoundInterpretation(
     val score: Double,
     val marked: Boolean = false,
     val said: List<String> = emptyList(),
+    val leftOut: List<String> = emptyList(),
     val putBack: Boolean = false,
     val askFirst: Boolean = false,
 )

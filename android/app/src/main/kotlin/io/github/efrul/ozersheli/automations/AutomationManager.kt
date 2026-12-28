@@ -262,11 +262,17 @@ class AutomationManager(
         notifier.asks(asked, automation, ASKED_FOR)
     }
 
-    /** Takes back the steps that wait with [id]: they will not run. */
-    fun cancelLater(id: String) {
-        laters.take(id) ?: return
+    /** Takes back the steps that wait with [id]: they will not run. Returns what brings them back. */
+    fun cancelLater(id: String): () -> Unit {
+        val taken = laters.take(id) ?: return {}
         alarms.cancel(id)
         notifier.waited(id)
+        return {
+            laters.add(taken)
+            // One whose time passed meanwhile comes at once.
+            alarms.set(taken.id, Instant.ofEpochMilli(taken.at))
+            if (taken.later.after >= TOLD_FROM) notifier.waiting(taken)
+        }
     }
 
     /** Takes back what waits of automation [id]: it was turned off or deleted, or its trigger ended. */
@@ -329,10 +335,13 @@ class AutomationManager(
             step.restore.map { Triple(step.id, it.builtin, Values.toJson(it.args).toString()) }
         }
         lock.withLock {
-            // An end that passed unheard, with the alarm lost: what it was to put back waits for this end instead.
-            val unheard = endAt(id)?.takeIf { it <= clock.instant() }?.let { repository.restores(id) }.orEmpty()
-            if (unheard.isNotEmpty()) repository.dropRestores(id)
-            val before = unheard.map { Triple(it.stepId, it.toolId, it.previous) }
+            // An end that passed unheard, with the alarm lost: what it was to put back waits for this end instead. So
+            // does that of an end before this one: a meeting that began during another one, and lasts longer.
+            val until = timeOf(end)
+            val moved = endAt(id)?.takeIf { it <= clock.instant() || (until != null && until > it) }
+                ?.let { repository.restores(id) }.orEmpty()
+            if (moved.isNotEmpty()) repository.dropRestores(id)
+            val before = moved.map { Triple(it.stepId, it.toolId, it.previous) }
             val again = before.map { it.first }.toSet()
             val all = before + values.filter { it.first !in again }
             repository.keepRestores(id, Values.toJson(end).toString(), all)
@@ -344,7 +353,10 @@ class AutomationManager(
     private suspend fun endAt(id: String): Instant? =
         repository.restoreEnds().firstOrNull { it.automationId == id }?.let(::endTime)
 
-    private fun endTime(end: AutomationRestore): Instant? = (data(end.previous)?.get("at") as? String)?.let {
+    private fun endTime(end: AutomationRestore): Instant? = data(end.previous)?.let(::timeOf)
+
+    /** When [end], a trigger's answer for its end, comes, or null when it is an event. */
+    private fun timeOf(end: Map<String, Any?>): Instant? = (end["at"] as? String)?.let {
         runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull()
     }
 
@@ -490,9 +502,11 @@ class AutomationManager(
     /** Names automation [id] ("מצב לילה"); a blank [name] takes its name away. */
     suspend fun rename(id: String, name: String?): SavedAutomation? = repository.rename(id, name)
 
-    /** Deletes automation [id] with its history, and its alarm. */
+    /** Deletes automation [id] with its history, and its alarm. What it was to put back at its end goes back now. */
     suspend fun delete(id: String) {
         cancelLaterOf(id)
+        // Its end will not come any more: a phone that it made quiet would stay so.
+        if (repository.restores(id).isNotEmpty()) runner()?.let { putBack(id, it) }
         lock.withLock {
             alarms.cancel(id)
             alarms.cancel(END_ALARM + id)

@@ -7,6 +7,10 @@ tests:
     plan: { kind: automation, trigger: trigger.battery.below, steps: [brightness.set] }
   - text: "אם הסוללה יורדת מתחת ל-10 אחוז תדליק חיסכון בסוללה"
     plan: { kind: automation, trigger: trigger.battery.below, steps: [setting.switch] }
+  - text: "כשהסוללה במינימום תדליק חיסכון בסוללה"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [setting.switch] }
+  - text: "אם הסוללה במינימום תדליק חיסכון בסוללה"
+    plan: { kind: immediate, conditions: [condition.battery.below], steps: [setting.switch] }
   - text: "כשהסוללה מלאה תזכיר לי לנתק את המטען"
     plan: { kind: automation, trigger: trigger.battery.full, steps: [reminders.create] }
   # "תגיד לי ל…" is a reminder, and no search for what is to be done.
@@ -87,6 +91,31 @@ tests:
     plan: { kind: automation, trigger: trigger.charging, conditions: [condition.time.between], steps: [torch.set] }
   - text: "כשאני נכנס לאוטו תפתח את וייז אם זה לא שבת"
     plan: { kind: automation, trigger: trigger.car, conditions: [not condition.is_shabbat], steps: [apps.open] }
+
+  # When it holds, said without "אם": beside the trigger, or at the end after "רק".
+  - text: "כשאני מגיע הביתה בלילה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
+  - text: "כשאני מגיע הביתה תדליק את הפנס רק בלילה"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.time.between], steps: [torch.set] }
+  - text: "כשאני מחבר לטעינה בלילה תעביר למצב שקט"
+    plan: { kind: automation, trigger: trigger.charging, conditions: [condition.time.between], steps: [ringer.set] }
+  - text: "כשאני מגיע לעבודה בימי ראשון עד חמישי תעביר לשקט"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.weekday], steps: [ringer.set] }
+  - text: "כשאני מגיע הביתה ביום שישי תעביר לשקט"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.weekday], steps: [ringer.set] }
+  - text: "כשאני יוצא מהעבודה בימי חמישי תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.leave, conditions: [condition.weekday], steps: [torch.set] }
+  - text: "כשאמא מתקשרת רק בסופי שבוע תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.call.incoming, conditions: [condition.weekday], steps: [ringer.set] }
+  - text: "כשאמא מתקשרת בין עשר בלילה לשש בבוקר תעביר לרטט"
+    plan: { kind: automation, trigger: trigger.call.incoming, conditions: [condition.time.between], steps: [ringer.set] }
+  - text: "כשאני מגיע הביתה אחרי השקיעה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.zmanim], steps: [torch.set] }
+  # The words of a command, and the day that is asked about, stay what they are.
+  - text: "כשאני אומר לילה טוב תכבה את הפנס"
+    plan: { kind: automation, trigger: trigger.said, steps: [torch.set] }
+  - text: "כשאני מגיע הביתה תגיד לי מה מזג האוויר מחר"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [web.weather] }
 
   # A state: after "כש" the trigger, the moment it starts; after "אם" the condition, checked now. A change after "אם"
   # ("יורדת") is read by the trigger alone.

@@ -112,6 +112,9 @@ class EventsAddTest {
         assertEquals("2027-02-03T00:00" to "2027-02-07T00:00", saved().first().start() to saved().last().start())
         assertFalse(add("title" to "נצח", "when" to "2026-12-27", "last" to "2027-12-27").ok)
         assertFalse(add("title" to "נופש", "when" to "", "day" to 9, "last" to "2027-02-07").ok)
+        // "מ-10 עד 15 בניסן": the day is of the month that the last one was said by.
+        val trip = add("title" to "טיול", "when" to "", "day" to 10, "last" to "2027-04-22[u-ca=hebrew]")
+        assertEquals("2027-04-17", trip.data["date"])
     }
 
     @Test
@@ -184,6 +187,40 @@ class EventsAddTest {
         assertEquals("the first of them", "2026-12-23", result.data["date"])
         result.undo!!.invoke()
         assertTrue(saved().isEmpty())
+    }
+
+    @Test
+    fun `what comes every week ends at its hour too`() = runTest {
+        val result = add("title" to "חוג ציור", "days" to listOf(3), "time" to "17:00", "until" to "18:00")
+        assertEquals("רשמתי ביומן, כל יום שלישי, מ-17:00 עד 18:00: חוג ציור.", result.data["text"])
+        assertEquals(3_600_000L, saved().single().let { it.endAt!! - it.startAt })
+    }
+
+    @Test
+    fun `days that nobody said repeat are one event on the next of each`() = runTest {
+        // Tuesday at ten: at seven it has passed today.
+        val result = add("title" to "אימון", "days" to listOf(3, 4), "time" to "07:00", "repeat" to "none")
+        assertEquals("רשמתי ביומן, מחר וב-29 בדצמבר ב-07:00: אימון.", result.data["text"])
+        assertEquals(setOf("2026-12-23T07:00", "2026-12-29T07:00"), saved().map { it.start() }.toSet())
+        assertTrue(saved().all { it.repeat == EventRepeat.NONE })
+        result.undo!!.invoke()
+
+        add("title" to "כנס", "days" to listOf(5, 6), "time" to "", "repeat" to "none")
+        assertEquals(setOf("2026-12-24T00:00", "2026-12-25T00:00"), saved().map { it.start() }.toSet())
+        assertTrue(saved().all { it.allDay })
+    }
+
+    @Test
+    fun `some days with hours have them in each, and a Hebrew month is said once`() = runTest {
+        val duty = add("title" to "תורנות", "when" to "2026-12-27T09:00", "until" to "17:00", "last" to "2026-12-31")
+        assertEquals("רשמתי ביומן, מיום ראשון עד יום חמישי, 31 בדצמבר, מ-09:00 עד 17:00: תורנות.", duty.data["text"])
+        assertEquals(5, saved().size)
+        assertTrue(saved().all { !it.allDay && it.reminders != null && it.endAt!! - it.startAt == 8 * 3_600_000L })
+        duty.undo!!.invoke()
+
+        // כ״א בתמוז.
+        add("title" to "קייטנה", "day" to 17, "hebrew" to true, "last" to "2027-07-26")
+        assertEquals("2027-07-22T00:00" to "2027-07-26T00:00", saved().first().start() to saved().last().start())
     }
 
     @Test

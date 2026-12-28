@@ -80,14 +80,15 @@ data class WaitingBack(val id: String, val what: String, val to: String, val fro
  * keeps a `change.back` for the end ([LaterSink], ADR-0027), so it is put back also after a restart → `text` ("העברתי את
  * הטלפון לשקט, עד 15:00."), `until`. What comes back is what was before, or what an earlier hold that still waits was to
  * put back, which this one replaces; when it was so already, the opposite, as that is what a time to end asks for. A
- * setting that only its screen can change is opened there, and nothing is kept. Undo takes back both.
+ * setting that only its screen can change is opened there, and nothing is kept. Undo takes back both, and
+ * the earlier hold ends again at its own time.
  */
 class ChangeHold(
     private val holdable: Holdable,
     private val later: LaterSink,
-    /** Those that wait now, and what takes one of them away. */
+    /** Those that wait now, and what takes one of them away and returns what brings it back. */
     private val waiting: () -> List<WaitingBack>,
-    private val cancel: (String) -> Unit,
+    private val cancel: (String) -> () -> Unit,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) : Builtin {
     override val id = "change.hold"
@@ -112,7 +113,7 @@ class ChangeHold(
         val to = earlier.firstOrNull { it.from == before }?.to
             ?: before.takeIf { it != value }
             ?: Holdable.opposite(what, value)
-        earlier.forEach { cancel(it.id) }
+        val bringBack = earlier.map { cancel(it.id) }
         val back = PlanStep(
             id = "s1",
             call = ChangeBack.ID,
@@ -125,6 +126,7 @@ class ChangeHold(
             undo = {
                 takeBack()
                 result.undo?.invoke() ?: holdable.set(what, before, from = null, context)
+                bringBack.forEach { it() }
             },
             // An automation that puts things back at its end has its own time for it.
             restore = null,

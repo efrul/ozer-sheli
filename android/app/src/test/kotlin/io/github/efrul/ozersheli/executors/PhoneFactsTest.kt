@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.platform.PairedDevice
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -18,6 +19,7 @@ import org.robolectric.shadows.ShadowBuild
 import java.lang.reflect.Proxy
 import java.time.Duration
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /** "כמה סוללה יש לאוזניות", "לאיזה וויפי אני מחובר" and "כמה זמן הטלפון דולק". */
 @RunWith(AndroidJUnit4::class)
@@ -113,5 +115,13 @@ class PhoneFactsTest {
         assertEquals("אנדרואיד 16, עם עדכון אבטחה מ-5 בנובמבר 2026.", ask("version"))
         assertEquals("הדגם: Samsung SM-S911B.", ask("model"))
         assertEquals("הטלפון דולק מאז אתמול ב-14:00.", ask("uptime"))
+    }
+
+    @Test
+    fun `since when the phone is on, over the night that the clock changed`() = runTest {
+        // Turned on on Thursday at 20:00; on Friday at 2:00 the summer time began.
+        val saturday = BuiltinContext(LocalDateTime.parse("2026-03-28T12:00"), zone = ZoneId.of("Asia/Jerusalem"))
+        val said = PhoneAbout { Duration.ofHours(39) }.invoke(mapOf("what" to "uptime"), saturday).data["text"]
+        assertTrue("$said", "$said".endsWith(" ב-20:00."))
     }
 }

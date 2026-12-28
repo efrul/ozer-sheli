@@ -189,15 +189,18 @@
         <package android:name="com.agui.appblock" />
     </queries>
 
+    <!-- No copy by Android of what the user wrote, to the cloud or to a new phone (docs/platform/backup.md §3). -->
     <application
         android:name=".OzerApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Ozer">
+        android:theme="@style/Theme.Ozer"
+        tools:targetApi="31">
 
         <activity
             android:name=".MainActivity"

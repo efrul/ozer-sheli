@@ -138,6 +138,20 @@ class EventAlertsTest {
     }
 
     @Test
+    fun `what came due while the events were put aside by a restore is shown when they are back`() = runTest {
+        // The process started again in the meantime, without them.
+        goTo("2026-12-22T09:45")
+        event("פגישה")
+        alerts.forgetPutOff()
+        alerts.reschedule()
+        assertTrue("a restore is of events that alerted already", shown().isEmpty())
+
+        alerts.forgetPutOff(until = at("2026-12-22T08:00"))
+        alerts.reschedule()
+        assertEquals(listOf("פגישה: היום ב-10:00"), shown())
+    }
+
+    @Test
     fun `an alert that was put off comes again`() = runTest {
         val event = event("פגישה")
         alerts.reschedule()

@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.Failures
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.engine.AutomationRun
 import io.github.efrul.ozersheli.engine.FireOutcome
@@ -36,7 +37,7 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
             else -> run.say.ifBlank { context.getString(R.string.automation_ran) }
         }
         val about = automation.title.ifBlank { automation.nextText.orEmpty() }
-        val text = if (failed) listOf(run.say, about).filter { it.isNotBlank() }.joinToString("\n") else about
+        val text = if (failed) listOf(why(run), about).filter { it.isNotBlank() }.joinToString("\n") else about
         // A tap opens the automation that ran, with its runs; one request code for each, so each keeps its own id.
         val open = PendingIntent.getActivity(
             context,
@@ -136,7 +137,7 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
             .setContentTitle(
                 if (failed) context.getString(R.string.later_failed) else run.say.ifBlank { later.title },
             )
-            .setContentText(if (failed) run.say.ifBlank { later.title } else later.title)
+            .setContentText(if (failed) why(run).ifBlank { later.title } else later.title)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setAutoCancel(true)
@@ -144,6 +145,9 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
             .build()
         post(later.id.hashCode(), notification)
     }
+
+    /** Why [run] failed: the reason that something can be done about, or else what its steps said. */
+    private fun why(run: AutomationRun): String = Failures.text(run.error)?.let(context::getString) ?: run.say
 
     /** Shows [notification], unless the user lets the app show none (Android 13 and later). */
     private fun post(id: Int, notification: Notification) {

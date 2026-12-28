@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -73,19 +74,32 @@ class CalendarScreenshotTest {
         DayEntry("ישיבת צוות", EntrySource.DEVICE, time = LocalTime.of(9, 30), until = LocalTime.of(10, 15), id = 3),
     )
 
-    private fun view(basis: MonthBasis, shown: CalendarDates = CalendarDates.BOTH) = CalendarView(
-        month = CalendarModel.month(basis, today, dates, marks),
-        selected = today,
-        today = today,
-        entries = { if (it == today) CalendarModel.sorted(entries) else emptyList() },
-        shown = shown,
-    )
+    private fun view(basis: MonthBasis, shown: CalendarDates = CalendarDates.BOTH, day: LocalDate = today) =
+        CalendarView(
+            month = CalendarModel.month(basis, day, dates, marks),
+            selected = day,
+            today = today,
+            entries = { if (it == today) CalendarModel.sorted(entries) else emptyList() },
+            shown = shown,
+        )
 
     @Test
     fun gregorian() = compose.capture("calendar") { Month(MonthBasis.GREGORIAN) }
 
     @Test
     fun hebrew() = compose.capture("calendar_hebrew") { Month(MonthBasis.HEBREW) }
+
+    /** A month over six weeks, the highest there is: the line of the selected day is still over the "+". */
+    @Test
+    fun sixWeeks() = compose.capture("calendar_six_weeks") {
+        Month(MonthBasis.HEBREW, LocalDate.of(2027, 1, 9))
+    }
+
+    /** The longer name of a month in a leap year, between the arrows, with text of 200%. */
+    @Test
+    fun leapAdar() = compose.capture("calendar_leap_adar_large", fontScale = 2f) {
+        Month(MonthBasis.HEBREW, LocalDate.of(2027, 2, 21))
+    }
 
     /** Only the dates of one calendar, as chosen in the settings: the days have one number, and a larger one. */
     @Test
@@ -112,7 +126,7 @@ class CalendarScreenshotTest {
     fun list() {
         compose.setThemed { Month(MonthBasis.GREGORIAN) }
         val down = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-        compose.onNode(hasScrollToNodeAction() and down).performScrollToNode(hasText("ישיבת צוות"))
+        compose.onNode(hasScrollToNodeAction() and down).performScrollToNode(hasText("ארוחה אצל סבתא"))
         compose.captureScreen("calendar_day")
     }
 
@@ -141,7 +155,7 @@ class CalendarScreenshotTest {
             }
         }
         compose.setThemed { CalendarScreen(view = view(MonthBasis.GREGORIAN), actions = actions, onBack = {}) }
-        compose.onNodeWithText("זמני היום").performClick()
+        compose.onNodeWithContentDescription("זמני היום").performClick()
         assertEquals(1, opened)
     }
 
@@ -218,7 +232,8 @@ class CalendarScreenshotTest {
     }
 
     @Composable
-    private fun Month(basis: MonthBasis) = CalendarScreen(view = view(basis), actions = NoActions(), onBack = {})
+    private fun Month(basis: MonthBasis, day: LocalDate = today) =
+        CalendarScreen(view = view(basis, day = day), actions = NoActions(), onBack = {})
 
     @Composable
     private fun Event(draft: EventDraft, onDelete: (() -> Unit)? = null) = EventScreen(
