@@ -21,8 +21,10 @@ import io.github.efrul.ozersheli.events.DayPlans
 import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.CalendarSource
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.platform.Unattended
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -307,6 +309,73 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `which lists there are, and whether an item is in one`() = runTest {
+        val lists = ListsRepository(db, clock)
+        assertEquals("אין עדיין רשימות.", ListsAll(lists).invoke(emptyMap(), BuiltinContext(now)).data["text"])
+        ListsAdd(lists).invoke(mapOf("items" to "2 חלב ולחם"), BuiltinContext(now))
+        ListsAdd(lists).invoke(mapOf("list" to "סידורים", "items" to "דואר"), BuiltinContext(now))
+        lists.setDone(lists.findItems(lists.findList("קניות")!!.id, "לחם"), done = true)
+        val all = ListsAll(lists).invoke(emptyMap(), BuiltinContext(now)).data
+        assertEquals("יש 2 רשימות: קניות וסידורים.", all["text"])
+        assertEquals(
+            listOf("קניות" to "פריט אחד", "סידורים" to "פריט אחד"),
+            (all["items"] as List<*>).map { row -> (row as Map<*, *>).let { it["name"] to it["detail"] } },
+        )
+
+        suspend fun has(item: String) =
+            ListsHas(lists).invoke(mapOf("list" to "הקניות", "item" to item), BuiltinContext(now)).data["text"]
+        assertEquals("כן, ברשימת קניות: 2 חלב.", has("חלב"))
+        assertEquals("ברשימת קניות, וכבר סומן: לחם.", has("לחם"))
+        assertEquals("לא מצאתי ברשימת קניות: קפה.", has("קפה"))
+    }
+
+    @Test
+    fun `a list is cleaned, emptied, renamed and deleted, only by its very name, and undo brings it back`() = runTest {
+        val lists = ListsRepository(db, clock)
+        ListsAdd(lists).invoke(mapOf("items" to "חלב, לחם"), BuiltinContext(now))
+        val id = lists.findList("קניות")!!.id
+
+        suspend fun items() = lists.get(id)?.sortedItems?.map { it.text }
+
+        suspend fun change(vararg args: Pair<String, Any?>) =
+            ListsChange(lists).invoke(mapOf(*args), BuiltinContext(now))
+        lists.setDone(lists.findItems(id, "לחם"), done = true)
+        val cleaned = ListsClearDone(lists).invoke(mapOf("list" to "קניות"), BuiltinContext(now))
+        assertEquals("הורדתי מרשימת קניות פריט אחד שסומן.", cleaned.data["text"])
+        assertEquals(listOf("חלב"), items())
+        cleaned.undo!!()
+
+        val emptied = change("do" to "empty", "list" to "הקניות")
+        assertEquals(emptyList<String>(), items())
+        emptied.undo!!()
+        val renamed = change("do" to "rename", "list" to "קניות", "name" to "סופר")
+        assertEquals("השם של רשימת קניות הוא עכשיו סופר.", renamed.data["text"])
+        renamed.undo!!()
+
+        assertFalse("a name that starts like it", change("do" to "delete", "list" to "קניות לחג").ok)
+        val deleted = change("do" to "delete", "list" to "רשימת הקניות")
+        assertTrue(lists.allLists().isEmpty())
+        deleted.undo!!()
+        assertEquals(listOf("חלב", "לחם"), items())
+        assertEquals("קניות", lists.allLists().single().name)
+    }
+
+    @Test
+    fun `an item moves to another list, from whichever has it`() = runTest {
+        val lists = ListsRepository(db, clock)
+        ListsAdd(lists).invoke(mapOf("items" to "2 חלב, נורות"), BuiltinContext(now))
+        val moved = ListsMove(
+            lists,
+        ).invoke(mapOf("item" to "הנורות", "list" to "", "to" to "הבית"), BuiltinContext(now))
+        assertEquals("העברתי לרשימת בית: נורות.", moved.data["text"])
+        assertEquals(listOf("נורות"), lists.get(lists.findList("בית")!!.id)!!.sortedItems.map { it.text })
+        moved.undo!!()
+        assertEquals(listOf("קניות"), lists.allLists().map { it.name })
+        assertEquals(listOf("חלב", "נורות"), lists.get(lists.findList("קניות")!!.id)!!.sortedItems.map { it.text })
+        assertFalse(ListsMove(lists).invoke(mapOf("item" to "קפה", "to" to "בית"), BuiltinContext(now)).ok)
+    }
+
+    @Test
     fun `the last note is the one written last, not one that says last (U68)`() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         listOf("השיר האחרון בהופעה", "קוד לשער 4512").forEach {
@@ -403,6 +472,21 @@ class BuiltinsTest {
         val past = create.invoke(mapOf("text" to "מאוחר", "when" to "2026-12-16T09:00:00"), BuiltinContext(now))
         assertFalse(past.ok)
         assertTrue(alarms.scheduled.size == 1)
+    }
+
+    @Test
+    fun `the reminder of an automation comes instead of its last one, which was not marked done`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+        val old = clock.instant().minusSeconds(3600)
+        reminders.create("לשתות מים", old, ReminderRepeat.NONE)
+        reminders.create("לקנות חלב", old, ReminderRepeat.NONE)
+        val water = mapOf("text" to "לשתות מים", "when" to now.toString())
+        withContext(Unattended("כל שעה")) { create.invoke(water, BuiltinContext(now)) }
+        assertEquals(listOf("לקנות חלב", "לשתות מים"), reminders.pending.first().map { it.text }.sorted())
+        // By hand, both stay.
+        create.invoke(water + ("when" to "20:00"), BuiltinContext(now))
+        assertEquals(3, reminders.pending.first().size)
     }
 
     @Test

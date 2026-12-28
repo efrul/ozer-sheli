@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,6 +22,7 @@ import io.github.efrul.ozersheli.screenshots.ShotDevice
 import io.github.efrul.ozersheli.screenshots.Shots
 import io.github.efrul.ozersheli.screenshots.captureScreen
 import io.github.efrul.ozersheli.screenshots.setThemed
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -74,6 +76,8 @@ class HappeningFormsTest {
     }
 
     private fun words(text: String): JsonElement = JsonPrimitive(text)
+
+    private fun days(vararg days: Int): JsonElement = JsonArray(days.map { JsonPrimitive(it) })
 
     private fun named(name: String): JsonElement = JsonObject(mapOf("query" to words(name)))
 
@@ -141,6 +145,15 @@ class HappeningFormsTest {
         assertEquals(PlanCall("trigger.calendar.change", mapOf("state" to words("removed"))), ok())
     }
 
+    /** The triggers take only a time before: "אחרי" used to become the time itself. */
+    @Test
+    fun anEventHasNoAfter() {
+        openWhen()
+        tap("היומן")
+        tap("זמן אחר…")
+        compose.onNodeWithText("אחרי").assertDoesNotExist()
+    }
+
     @Test
     fun aMinyanIsOfAPrayer_somewhere_aWhileAhead() {
         openWhen()
@@ -154,6 +167,56 @@ class HappeningFormsTest {
             mapOf("prayer" to words("mincha"), "shul" to words("אוהל משה"), "before" to JsonPrimitive(1800)),
             ok().args,
         )
+        // Every day is without days, and some of them are said.
+        listOf("יום שישי", "יום שבת").forEach {
+            compose.onNodeWithContentDescription(it).performScrollTo().performClick()
+        }
+        compose.captureScreen("automation_when_minyan_days")
+        assertEquals(JsonArray((1..5).map(::JsonPrimitive)), ok().args["days"])
+    }
+
+    @Test
+    fun aMinyanMayBeOnlyOnSomeDays() {
+        openWhen()
+        tap("מניין")
+        tap("שחרית")
+        listOf("יום שישי", "יום שבת").forEach {
+            compose.onNodeWithContentDescription(it).performScrollTo().performClick()
+        }
+        assertEquals(
+            mapOf("prayer" to words("shacharit"), "before" to JsonPrimitive(600), "days" to days(1, 2, 3, 4, 5)),
+            ok().args,
+        )
+    }
+
+    /** One that was said opens as it is: at the time itself, and on its days; every day is no `days`. */
+    @Test
+    fun aMinyanThatWasSaidOpensAsItIs() {
+        openWhen(PlanCall("trigger.minyan", mapOf("days" to days(1, 2, 3, 4, 5, 6))))
+        compose.onNodeWithText("בזמן עצמו").assertIsSelected()
+        compose.onNodeWithContentDescription("יום שבת").assertIsOff()
+        assertEquals(mapOf("days" to days(1, 2, 3, 4, 5, 6)), ok().args)
+        compose.onNodeWithContentDescription("יום שבת").performScrollTo().performClick()
+        assertEquals(PlanCall("trigger.minyan"), ok())
+    }
+
+    @Test
+    fun aMinyanWithoutValuesIsNotANewOne() {
+        openWhen(PlanCall("trigger.minyan"))
+        compose.onNodeWithText("בזמן עצמו").assertIsSelected()
+        assertEquals(PlanCall("trigger.minyan"), ok())
+    }
+
+    @Test
+    fun anIntervalIsOfHoursOfTheDay_orOfDaysAtAnHour() {
+        openWhen()
+        tap("כל כמה זמן")
+        val hours = mapOf("from" to words("08:00"), "to" to words("22:00"), "every" to words("1h"))
+        assertEquals(PlanCall("trigger.every", hours), ok())
+        compose.captureScreen("automation_when_every")
+        tap("כל שבועיים")
+        val weeks = mapOf("time" to words("08:00"), "every" to words("2w"))
+        assertEquals(PlanCall("trigger.every.days", weeks), ok())
     }
 
     @Test

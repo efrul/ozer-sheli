@@ -19,6 +19,8 @@ data class PairedDevice(
     /** A kind of [DeviceEvents.BLUETOOTH_KINDS] ("car", "headphones"…), or null when it does not say. */
     val kind: String?,
     val connected: Boolean,
+    /** How much battery it has left, in percent: only of a connected device that tells it to the phone. */
+    val battery: Int? = null,
 )
 
 /** The paired Bluetooth devices, and connecting them: the phone's, or a fake in tests. */
@@ -81,7 +83,10 @@ class PhoneBluetooth(
     override suspend fun paired(): List<PairedDevice> = try {
         val connected = connected()
         adapter?.bondedDevices.orEmpty()
-            .map { PairedDevice(it.address, nameOf(it), kindOf(it), it.address in connected) }
+            .map { device ->
+                val on = device.address in connected
+                PairedDevice(device.address, nameOf(device), kindOf(device), on, if (on) batteryOf(device) else null)
+            }
             .sortedBy { it.name }
     } catch (_: SecurityException) {
         emptyList()
@@ -131,6 +136,13 @@ class PhoneBluetooth(
         false
     } catch (_: ReflectiveOperationException) {
         false
+    }
+
+    /** `getBatteryLevel` is not in the SDK, and is open to apps with BLUETOOTH_CONNECT. Below 0 it is not known. */
+    private fun batteryOf(device: BluetoothDevice): Int? = try {
+        (BluetoothDevice::class.java.getMethod("getBatteryLevel").invoke(device) as? Int)?.takeIf { it in 0..100 }
+    } catch (_: ReflectiveOperationException) {
+        null
     }
 
     private fun nameOf(device: BluetoothDevice): String {

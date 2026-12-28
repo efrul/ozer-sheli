@@ -27,6 +27,8 @@ lexicon:
       # An event that is said by its name alone, with its day ("ארוחה אצל דנה ביום רביעי בערב"). Here "תור" too: we only
       # write it down.
       event_name: "(<event_noun!>|תור|קידוש|אירוסין|שבע ברכות|בר מצווה|בת מצווה|חינה|תספורת|חלאקה|סדר|ועד|חזרה|שיפוץ|בדיקה|בדיקת|ניתוח|אירוע)"
+      # The first word of what is written after its time: the name of an event, or something to do.
+      named_or_do: "(פגישה|פגישת|ישיבה|ישיבת|אסיפה|אסיפת|מפגש|שיחה|שיחת|ביקור|שיעור|אימון|מבחן|ראיון|הרצאה|תור|חתונה|מסיבה|טיול|כנס|להתקשר|לשלוח|לשלם|לקנות|להזמין|להכין|להביא|לקחת|להחזיר|לאסוף|להגיש|לבדוק|ללכת|לנסוע|לסיים|לקבוע|לתקן|לבקר)"
       # What comes every year on its date.
       yearly_name: "(יום הולדת|יומולדת|יום נישואין|יום נישואים|יום השנה|אזכרה|יארצייט|יאהרצייט|יורצייט)"
       events_word: "(אירועים|האירועים|פגישות|הפגישות|תורים|התורים)"
@@ -155,7 +157,9 @@ tools:
       he:
         # Not ~set or ~put ("תכוון", "תשים"): without the calendar word they read as any request with a time,
         # and "תכוון חדש לשש וחצי" is an alarm. "תקבע" is spelled out instead.
-        - "(~add|~write|<fix_verb>) (ל|ב|אל ) <cal_word> {title} {when}"
+        # The time that comes first is the time, whatever else the name of the event has: "מחר בעשר ישיבה על יום ראשון".
+        - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {when!} [את] {title:named_or_do!}"
+        - "(~add|~write|<fix_verb>) (ל|ב|אל ) <cal_word> [את] {title} {when}"
         - "(~add|~write|<fix_verb>) (ל|ב|אל ) <cal_word> {when} {title}"
         - "(~add|~write|<fix_verb>) {title} (ל|ב|אל ) <cal_word> {when}"
         - "(~add|~write|<fix_verb>) {title} {when} (ל|ב|אל ) <cal_word>"
@@ -179,6 +183,14 @@ tools:
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {title} {when}"
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <event_word> [חדש|חדשה] <to_cal!> {when} {title}"
     examples:
+      - text: "תרשום ביומן ביום ראשון להכין שיעורים ליום שלישי"
+        now: "2026-12-16T10:00"
+        params: { title: "להכין שיעורים ליום שלישי", when: "2026-12-20" }
+      - text: "תוסיפו ליומן מחר בעשר פגישה עם דני על הישיבה של יום ראשון"
+        now: "2026-12-16T10:00"
+        params: { title: "פגישה עם דני על הישיבה של יום ראשון", when: "2026-12-17T10:00" }
+      - text: "תכניסי ליומן את הטיול השנתי ב-20 בינואר"
+        params: { title: "הטיול השנתי" }
       - text: "יש ברית של איתי ביום שלישי בעשר תוסיפו ליומן"
         now: "2026-12-16T14:00"
         params: { title: "ברית של איתי", when: "2026-12-22T10:00" }
@@ -633,6 +645,9 @@ tools:
       he:
         - "(מתי|באיזה תאריך|באיזה יום|באיזו שעה|באיזה שעה) [יש] [לי|לנו] {what:event_name}"
         - "(מתי|באיזה תאריך|באיזה יום) [יש] [לי|לנו] {what:yearly_name}"
+        # A question, and no reminder called "מתי הפגישה".
+        - "~remind [לי|לנו] (מתי|באיזה תאריך|באיזה יום|באיזו שעה|באיזה שעה) [יש] [לי|לנו] {what:event_name}"
+        - "~remind [לי|לנו] (מתי|באיזה תאריך|באיזה יום) [יש] [לי|לנו] {what:yearly_name}"
         - "(מתי|באיזה תאריך|באיזה יום|באיזו שעה|באיזה שעה) (היה|הייתה|היו|יהיה|תהיה) [לי|לנו] {what:event_name}"
         - "(מתי|באיזה תאריך|באיזה יום) (היה|הייתה|היו|יהיה|תהיה) [לי|לנו] {what:yearly_name}"
         - "(מתי|באיזה תאריך|באיזה יום) [יש] [לי|לנו] {what} (ב|לפי ה) <cal_word>"
@@ -640,6 +655,8 @@ tools:
         - "(~search|~find) [לי|לנו] [את|מתי] {what} ב<cal_word>"
         - "(עוד כמה|בעוד כמה) (זמן|ימים) [יש] [לי|לנו] {what:event_name}"
     examples:
+      - text: "תזכירי לי מתי הפגישה עם דני"
+        params: { what: "פגישה עם דני" }
       - text: "מתי החתונה של דנה"
         params: { what: "חתונה של דנה" }
       - text: "מתי התור לרופא"
@@ -765,6 +782,10 @@ tools:
         - "(מה|מה עוד) (יש|נשאר|מתוכנן) (לי|לנו) [לעשות] ([ל]{date}|{range})"
         - "(מה|מה עוד) (יש|נשאר) (לי|לנו) לעשות"
         - "(~show|~read|תגיד|תגידי|תגידו) [לי|לנו] מה (יש|נשאר|מתוכנן) (לי|לנו) [לעשות] ([ל]{date}|{range})"
+        # A question, and no reminder called "מה יש לי".
+        - "~remind [לי|לנו] מה (יש|מתוכנן) (לי|לנו) [לעשות] ([ל]{date}|{range})"
+        # The reminders of one day: they are told with the rest of that day.
+        - "(מה|אילו|איזה|~show [לי|לנו]|~read [לי|לנו]) [הן] [את] תזכורות [שלי|שיש לי|יש לי] {date!}"
         - "(יש לי|יש לנו|יש) משהו ([ל]{date}|{range})"
         # "סדר היום" is today's agenda: "היום" there is the day, "סדר היום של מחר" names another.
         - "[מה|~show [לי] [את]|~read [לי] [את]] סדר {date} [שלי|שלנו]"
@@ -784,6 +805,8 @@ tools:
         - "(~read|~show) [את] (יומן|היומן|קלנדר|הקלנדר|calendar|יומן גוגל|גוגל קלנדר) [שלי] [של] [{date}]"
         - "~read [את] (<cal_word>|<google_word>) [שלי] [של] [{date}]"
         - "(~read|~show) [לי] [את] <events_word> [שלי] [של] [{date}|{range}]"
+        # "ספר לי על הרצל" is of an encyclopedia (wiki.ask).
+        - "~tell [לי|לנו] על (היום|<events_word>) (שלי|שלנו) [{date}|{range}]"
         - "(מה|מתי) [<event_word>|התור|הישיבה] {range} [שלי|שלנו] [ב<cal_word>]"
         - "(<event_word>|התור|הישיבה) {range} [שלי|שלנו]"
         - "(מה|מה יש) (מתוכנן|בתוכנית) [לי|לנו] ([ל]{date}|{range})"
@@ -794,6 +817,10 @@ tools:
         - "[מה|~show [לי] [את]|~read [לי] [את]] סדר יום [שלי|שלנו] [[של|ל]({date}|{range})]"
         - "(מה|מה עוד) <have_to!> <do_it!> [[ל]{date}|{range}]"
     examples:
+      - "תזכיר לי מה יש לי מחר"
+      - "איזה תזכורות יש לי ביום ראשון"
+      - "ספרי לי על היום שלי"
+      - "ספר לי על הפגישות שלי מחר"
       - text: "מה התוכניות שלי להיום"
         now: "2026-12-16T10:00"
         params: { date: "2026-12-16" }

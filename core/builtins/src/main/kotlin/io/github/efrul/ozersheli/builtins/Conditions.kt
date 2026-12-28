@@ -225,8 +225,8 @@ class ConditionZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPla
             return end?.let { start to it }
         }
 
-        // What began yesterday evening still holds after midnight.
-        val value = (0L..1L).any { back ->
+        // What began yesterday evening still holds after midnight, and tomorrow's fast may begin this evening.
+        val value = (-1L..1L).any { back ->
             window(now.toLocalDate().minusDays(back))?.let { (from, to) -> !now.isBefore(from) && now.isBefore(to) }
                 ?: false
         }

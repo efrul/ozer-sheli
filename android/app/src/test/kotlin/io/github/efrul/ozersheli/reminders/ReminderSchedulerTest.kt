@@ -139,6 +139,17 @@ class ReminderSchedulerTest {
     }
 
     @Test
+    fun `what came due after the backup was made did not ring elsewhere`() = runTest {
+        val scheduler = scheduler()
+        val old = reminders.create("ישנה", ten - Duration.ofHours(3))
+        val missed = reminders.create("תרופה", ten - Duration.ofMinutes(5))
+        scheduler.passedElsewhere(reminders, until = ten - Duration.ofHours(1))
+        scheduler.rescheduleAll(reminders)
+        assertEquals("only the old one rang", setOf(missed.id), armed().keys)
+        assertTrue(old.id !in armed())
+    }
+
+    @Test
     fun `a snoozed reminder rings again at its new time`() = runTest {
         val scheduler = scheduler()
         val reminder = reminders.create("תנור", ten)

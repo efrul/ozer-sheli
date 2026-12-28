@@ -257,9 +257,14 @@ class PhoneEventWatcher(
                 while (isActive) {
                     if (power?.isInteractive != false) {
                         val to = System.currentTimeMillis()
-                        val opened = AppInFront.opened(context, from, to)
-                        // What was opened before listening began is no event: only the last one counts, as the start.
-                        for (app in if (first) opened.takeLast(1) else opened) front.changed(app).forEach(::emit)
+                        // What was opened before listening began is no event: the last app but the assistant, where
+                        // the automation was saved, is where the changes start from.
+                        val opened = if (first) {
+                            listOfNotNull(AppInFront.last(context, from, to))
+                        } else {
+                            AppInFront.opened(context, from, to)
+                        }
+                        for (app in opened) front.changed(app).forEach(::emit)
                         first = false
                         from = to
                     }
@@ -286,6 +291,8 @@ class PhoneEventWatcher(
                 override fun posted(sbn: StatusBarNotification) {
                     made.event(sbn)?.let(::emit)
                 }
+
+                override fun removed(sbn: StatusBarNotification) = made.gone(sbn)
             }
         }
     }

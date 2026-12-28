@@ -119,7 +119,10 @@ internal object WhenInText {
         val words = ZmanTimes.named(said.words.joinToString(" ") { text.substring(it) }, around = text)
         val whole = when {
             // "עד מחר בשמונה בסופר": the hour of a day that stays in the text is not the next such hour.
-            given == null -> words.takeIf { said.date != null || !saysDay(said.title, now) }
+            // Nor is the hour of "ערב פסח בעשר" the next ten o'clock: which day that is, is asked.
+            given == null -> words.takeIf {
+                said.date != null || !(saysDay(said.title, now) || HolyDayEve.isIn(SlotWords.words(said.title)))
+            }
 
             // "להתקשר מחר לדני" and "בשמונה", or "מחר" and "להתקשר לדני בשמונה".
             said.date != null && said.time == null && !saysDay(given, now) -> "$words $given"

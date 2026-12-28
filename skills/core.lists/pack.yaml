@@ -3,7 +3,7 @@ id: core.lists
 version: 0.3.0
 engine: ">=0.5.0"
 name: { he: "רשימות", en: "Lists" }
-description: { he: "רשימות קניות ומטלות: רשימה חדשה, הוספה, הסרה והקראה." }
+description: { he: "רשימות קניות ומטלות: רשימה חדשה, הוספה, הסרה, הקראה, העברה, ניקוי ושיתוף." }
 summary: { he: "לפתוח רשימת קניות או מטלות, להוסיף לה, להוריד ממנה ולשמוע אותה" }
 category: productivity/lists
 tags: [lists, shopping]
@@ -15,10 +15,16 @@ lexicon:
   he:
     rules:
       list_word: "(רשימת|רשימה של|הרשימה של)"
+      in_list: "(ברשימה|לרשימה|ברשימות)"
+      wrote: "(כתבתי|כתבנו|רשמתי|רשמנו|הוספתי|הוספנו|שמתי|שמנו)"
+      # What is checked, or was bought or done already.
+      checked: "(מה שסימנתי|מה שסימנו|מה שסומן|מה שמסומן|מה שכבר סומן|המסומנים|הפריטים המסומנים|מה שכבר קניתי|מה שכבר קנינו|מה שכבר עשיתי|מה שכבר עשינו|מה שקניתי|מה שקנינו)"
+      all_items: "(כל הפריטים|כל מה שיש|כל הדברים)"
       ran_out: "(נגמר|נגמרה|נגמרו)"
       # Must be said (<to_buy!>): "אני צריך להגיע לרחובות" has the rest of it.
       to_buy: "לקנות"
     verbs:
+      empty_out: { fut: [תרוקן, תרוקני, תרוקנו], imp: [רוקן, רוקני, רוקנו], inf: [לרוקן] }
       fill: { fut: [תמלא, תמלאי, תמלאו, נמלא], imp: [מלא, מלאי, מלאו], inf: [למלא] }
       dictate: { fut: [תכתיב, תכתיבי, תכתיבו, אכתיב, נכתיב], imp: [הכתב, הכתיבי, הכתיבו], inf: [להכתיב] }
 
@@ -48,12 +54,12 @@ tools:
         request: { he: "מה יש ברשימת {result.list}" }
     sentences:
       he:
-        - "~add [את] {item} ל <list_word> {list}"
-        - "~add [את] {item} ל{list}"
+        # Not "~add {item} ל{list}": without "רשימה" only a list that there is ({to!}), or "חלב ולחם" is milk in a new list "חם".
+        - "~add [את] {item} ל <list_word!> {list}"
         - "(~add|~write|~put) [לי] [את] {item} (לרשימה|לרשימת הקניות|לקניות)"
         - "(~add|~write|~put) [לי] (לרשימה|לרשימת הקניות|לקניות) [את] {item}"
         - "(~write|~put) [לי] (בקניות|ברשימת הקניות|ברשימה) [את] {item}"
-        - "~add ל <list_word> {list} [את] {item}"
+        - "~add ל <list_word> {list} [שלי|שלנו] [את] {item}"
         - "~write [את] {item} ב <list_word> {list}"
         - "~put [את] {item} ב <list_word> {list}"
         - "{item} ל <list_word> {list}"
@@ -64,7 +70,7 @@ tools:
         - "(~add|~write|~put) [לי] (לרשימה|לרשימת קניות|לרשימת הקניות|לקניות) לקנות [את] {item}"
         # What has run out is asked about, and not added without a question: without "לקנות" half of the sentence is missing.
         - "<ran_out!> [לי|לנו] [בבית|במקרר] [ה]{item} לקנות"
-        - "(~add|~write|~put) [לי|לנו] (לרשימה|ברשימה|לרשימת|ברשימת) [של] {to!} [את] {item}"
+        - "(~add|~write|~put) [לי|לנו] (לרשימה|ברשימה|לרשימת|ברשימת) [של] {to!} [שלי|שלנו] [את] {item}"
         - "(~add|~write|~put) [לי|לנו] (ל|ב){to!} [את] {item}"
         # What to add is asked about: "להוסיף לרשימת סידורים".
         - "~add [לי|לנו] ל <list_word> {list}"
@@ -119,13 +125,68 @@ tools:
         params: { item: "גבינה צהובה" }
       - text: "אנחנו צריכות לקנות בצל"
         params: { item: "בצל" }
+      - text: "תוסיף לרשימת הסידורים שלי לשלם חשמל"
+        params: { to: "הסידורים", item: "לשלם חשמל" }
     negatives:
+      - "אפשר לקנות מתנה לדני"
+      - "תוכלי לקנות כרטיס לרכבת"
+      - "תוסיף חמש דקות לטיימר"
       - "איך רשימת הסידורים"
       - "תכינו רשימה של דברים לטיול"
       - "מה ברשימת הקניות"
       - "תמחק חלב מהרשימה"
       - "תרשום פתק לבדוק את הביטוח"
       - "תזכיר לי לקנות חלב מחר"
+
+  - id: lists.add.asked
+    kind: action
+    name: { he: "להוסיף לרשימת הקניות" }
+    description: { he: "כשמבקשים מהעוזר לקנות ('אפשר לקנות מתנה לדני', 'תוכלי לקנות כרטיס לרכבת'), או שואלים אם אפשר לקנות: הוא לא קונה, ולכן שואל אם לרשום ברשימת הקניות. 'לקנות חלב' ו'אני צריך לקנות חלב' נרשמים מיד." }
+    params:
+      item: { type: text, required: true, ask: { he: "מה להוסיף?" } }
+    run:
+      builtin: lists.add
+      args: { list: "קניות", items: "{item}" }
+    # The assistant can't buy, and nobody spoke of a list, so it is asked.
+    confirm: always
+    say:
+      he: "הוספתי לרשימת {result.list}: {item}"
+      he.fail: "לא הצלחתי להוסיף לרשימה."
+    sentences:
+      he:
+        # These words are fillers elsewhere; said in the template, they keep "לקנות …" from lists.add.
+        - "[האם] (אפשר|ניתן|תוכל|תוכלי|תוכלו|אתה יכול|את יכולה|אתם יכולים|אתן יכולות) [בבקשה] <to_buy!> [לי|לנו] [את] {item}"
+        - "(אולי|האם) [אפשר|תוכל|תוכלי|תוכלו] <to_buy!> [לי|לנו] [את] {item}"
+    examples:
+      - text: "אפשר לקנות מתנה לדני"
+        params: { item: "מתנה לדני" }
+      - text: "תוכלי לקנות כרטיס לרכבת"
+        params: { item: "כרטיס לרכבת" }
+      - text: "תוכל בבקשה לקנות לי פיצה"
+        params: { item: "פיצה" }
+      - text: "אתה יכול לקנות לי נעליים"
+        params: { item: "נעליים" }
+      - text: "את יכולה לקנות כרטיסים להופעה"
+        params: { item: "כרטיסים להופעה" }
+      - text: "אפשר לקנות חלב בשבת?"
+        params: { item: "חלב בשבת" }
+      - text: "האם אפשר לקנות כרטיס באוטובוס"
+        params: { item: "כרטיס באוטובוס" }
+      - text: "תוכלו לקנות לנו פרחים"
+        params: { item: "פרחים" }
+      - text: "אולי תוכלי לקנות סוכר"
+        params: { item: "סוכר" }
+      - text: "אתם יכולים לקנות עוגה"
+        params: { item: "עוגה" }
+      - text: "אפשר בבקשה לקנות את הספר החדש"
+        params: { item: "הספר החדש" }
+    negatives:
+      - "לקנות חלב"
+      - "אני צריך לקנות חלב"
+      - "צריך לקנות סבון כלים"
+      - "אפשר להוסיף חלב לרשימת הקניות"
+      - "אפשר להזכיר לי לקנות חלב"
+      - "אפשר לתרגם לאנגלית לקנות"
 
   - id: lists.create
     kind: action
@@ -332,6 +393,7 @@ tools:
         - "(מה|מה יש|מה כתוב|יש משהו) ברשימה"
         - "~show [לי] [את] <list_word> {list}"
         - "~read [לי] [את] <list_word> {list}"
+        - "(~read|~tell|~say) [לי|לנו] (מה|מה יש|מה כתוב) ב <list_word!> {list}"
         # The list must be said: "אפשר להגיד לי את המספר של דני" asks for something else.
         - "(~tell|~say) [לי] [את] <list_word!> {list}"
         # One list by its name is shown here; "תפתח את הרשימות" is the screen (screens.open of core.assistant).
@@ -339,6 +401,8 @@ tools:
         - "~show [לי] [את] הרשימה"
         - "~read [לי] [את] הרשימה"
         - "מה (צריך|עוד צריך|נשאר) לקנות"
+        - "כמה (דברים|פריטים) [יש|נשארו] [לי|לנו] (ברשימה|בקניות|לקנות)"
+        - "כמה (דברים|פריטים) [יש|נשארו] [לי|לנו] ב <list_word!> {list}"
         - "<list_word> {list}"
         - "(~show|~read|~open) [לי|לנו] [את] [הרשימה] {to!}"
         - "(מה|מה יש|מה כתוב|יש משהו) (ברשימה|ב){to!}"
@@ -358,6 +422,9 @@ tools:
       - "מה עוד צריך לקנות"
       - "תראו לי את רשימת הקניות"
       - "מה נשאר לקנות"
+      - "כמה דברים יש ברשימה"
+      - text: "כמה פריטים נשארו ברשימת הציוד"
+        params: { list: "הציוד" }
       - text: "יש משהו ברשימה של הבית?"
         params: { list: "הבית" }
       - text: "תפתחי את רשימת הקניות"
@@ -382,3 +449,373 @@ tools:
       - "מה התזכורות שלי"
       - "מה רשמתי על המזגן"
       - "תפתח את הרשימות"
+
+  - id: lists.all
+    kind: query
+    name: { he: "הרשימות שלי" }
+    description: { he: "אומר אילו רשימות יש וכמה פריטים בכל אחת. מה יש ברשימה אחת: הקראת רשימה." }
+    params: {}
+    requires: { builtins: [lists.all] }
+    run:
+      builtin: lists.all
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק אילו רשימות יש."
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      icon: checklist
+      request: { he: "{item.show}" }
+    sentences:
+      he:
+        - "(אילו|איזה|אלו|כמה) רשימות [יש] [לי|לנו] [כאן|שמורות]"
+        - "[מה] שמות הרשימות [שלי|שלנו]"
+        - "מה הרשימות (שלי|שלנו|שיש)"
+        - "[האם] יש [לי|לנו] רשימות"
+        - "(~read|~show) [לי|לנו] [את] שמות הרשימות"
+    examples:
+      - "אילו רשימות יש לי"
+      - "איזה רשימות יש לנו"
+      - "כמה רשימות יש לי"
+      - "מה הרשימות שלי"
+      - "מה הרשימות שיש"
+      - "אלו רשימות יש כאן"
+      - "יש לי רשימות?"
+      - "איזה רשימות שמורות"
+      - "תקראי לי את שמות הרשימות"
+      - "מה שמות הרשימות שלנו"
+    negatives:
+      - "מה יש ברשימה"
+      - "תפתחו את הרשימות"
+      - "אילו תזכורות יש לי"
+
+  - id: lists.has
+    kind: query
+    name: { he: "האם זה ברשימה" }
+    description: { he: "אומר אם פריט אחד נמצא ברשימה. כל מה שיש בה: הקראת רשימה." }
+    params:
+      item: { type: text, required: true, ask: { he: "מה לחפש ברשימה?" } }
+      list: { type: list, required: false, default: "קניות" }
+    requires: { builtins: [lists.has] }
+    run:
+      builtin: lists.has
+      args: { list: "{list}", item: "{item}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק ברשימה."
+    followups:
+      - label: { he: "להוסיף {item}" }
+        request: { he: "להוסיף {item} לרשימת {result.list}" }
+        if: "result.found == false"
+    sentences:
+      he:
+        - "[האם] (יש|כתוב|רשום|נמצא|<wrote>) [לנו|לי|כבר] [את] {item!} <in_list!>"
+        - "[האם] (יש|כתוב|רשום|נמצא|<wrote>) [לנו|לי|כבר] [את] {item!} ב <list_word!> {list}"
+        - "[האם] {item!} (כבר|נמצא|נמצאת|נמצאים|רשום|כתוב) <in_list!>"
+        - "[האם] {item!} (כבר|נמצא|נמצאת|נמצאים|רשום|כתוב) ב <list_word!> {list}"
+    examples:
+      - text: "האם יש חלב ברשימה"
+        params: { item: "חלב" }
+      - text: "יש ביצים ברשימת הקניות?"
+        params: { item: "ביצים", list: "הקניות" }
+      - text: "הוספתי כבר קפה לרשימה?"
+        params: { item: "קפה" }
+      - text: "כתבתי סוללות ברשימה"
+        params: { item: "סוללות" }
+      - "יש כבר שמן זית ברשימה"
+      - "האם רשמנו את הלחם ברשימה"
+      - text: "האם העגבניות כבר ברשימה"
+        params: { item: "העגבניות" }
+      - "נמצא מלח ברשימה?"
+      - text: "האם יש אוהל ברשימת הציוד"
+        params: { item: "אוהל", list: "הציוד" }
+      - "שמנו נייר סופג ברשימה?"
+      - "יש לנו קמח ברשימת הסופר?"
+    negatives:
+      - "מה יש ברשימה"
+      - "יש משהו ברשימה"
+      - "תוסיפו חלב לרשימה"
+      - "תרשום עגבניות ברשימת הקניות"
+
+  - id: lists.clear_done
+    kind: action
+    name: { he: "ניקוי מה שסומן" }
+    description: { he: "מוריד מרשימה את הפריטים שכבר סומנו, ומשאיר את השאר. אפשר לבטל." }
+    tags: [shopping]
+    params:
+      list: { type: list, required: false, default: "קניות" }
+    run:
+      builtin: lists.clear_done
+      args: { list: "{list}" }
+    confirm: never
+    say:
+      he: "{result.text|default:ניקיתי את הרשימה.}"
+      he.fail: "לא מצאתי את הרשימה הזאת."
+    sentences:
+      he:
+        - "(~remove|~delete|~clear) [לי|לנו] [מהרשימה] [את] [כל] <checked!> [מהרשימה|ברשימה]"
+        - "(~remove|~delete|~clear) [לי|לנו] [את] [כל] <checked!> (מ|ב) <list_word> {list}"
+        - "(~remove|~delete|~clear) [לי|לנו] מ <list_word!> {list} [את] [כל] <checked!>"
+        - "~clear [לי|לנו] [את] (הרשימה|הקניות)"
+        - "~clear [לי|לנו] [את] <list_word> {list}"
+    examples:
+      - "תורידו את כל מה שסימנתי"
+      - "תמחק את כל מה שסימנתי ברשימה"
+      - "תמחקי את הפריטים המסומנים"
+      - "להוריד מהרשימה את מה שכבר קנינו"
+      - text: "תנקו מרשימת הסידורים את מה שסומן"
+        params: { list: "הסידורים" }
+      - "תנקו את הרשימה"
+      - text: "תנקי את רשימת הקניות"
+        params: { list: "הקניות" }
+      - "למחוק את כל מה שכבר קניתי"
+      - "תסיר את כל המסומנים מהרשימה"
+      - "נקה את רשימת הקניות"
+      - "תורידי את מה שכבר עשיתי מהרשימה"
+    negatives:
+      - "תורידו את החלב מהרשימה"
+      - "תרוקנו את הרשימה"
+      - "תנקו את ההתראות"
+      - "תמחקו את כל הפתקים"
+
+  - id: lists.empty
+    kind: action
+    name: { he: "ריקון רשימה" }
+    description: { he: "מוחק את כל הפריטים של רשימה, גם מה שלא סומן, והרשימה עצמה נשארת. אפשר לבטל." }
+    params:
+      list: { type: list, required: false, default: "קניות" }
+    requires: { builtins: [lists.change] }
+    run:
+      builtin: lists.change
+      args: { do: empty, list: "{list}" }
+    confirm: always
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי את הרשימה הזאת."
+    sentences:
+      he:
+        - "~empty_out [לי|לנו] [את] (הרשימה|הקניות)"
+        - "~empty_out [לי|לנו] [את] <list_word> {list}"
+        - "(~remove|~delete) [לי|לנו] [את] (הכל|הכול|<all_items>) (מהרשימה|ברשימה)"
+        - "(~remove|~delete) [לי|לנו] [את] (הכל|הכול|<all_items>) (מ|ב) <list_word> {list}"
+        - "(~remove|~delete) (מהרשימה|ברשימה) [את] (הכל|הכול|<all_items>)"
+    examples:
+      - "תרוקנו את הרשימה"
+      - text: "תרוקן את רשימת הקניות"
+        params: { list: "הקניות" }
+      - text: "תרוקני את רשימת הסידורים"
+        params: { list: "הסידורים" }
+      - "לרוקן את הרשימה"
+      - "תמחקו הכול מהרשימה"
+      - "תמחק את כל הפריטים מהרשימה"
+      - text: "תורידי הכל מרשימת הקניות"
+        params: { list: "הקניות" }
+      - "רוקנו את הקניות"
+      - "תמחקו את כל מה שיש ברשימה"
+      - text: "למחוק את כל הפריטים ברשימת הציוד"
+        params: { list: "הציוד" }
+    negatives:
+      - "תורידו את כל מה שסימנתי"
+      - "תמחקו את רשימת הקניות"
+      - "תמחקו את כל התזכורות"
+      - "תוריד את הלחם מהרשימה"
+
+  - id: lists.delete
+    kind: action
+    name: { he: "מחיקת רשימה" }
+    description: { he: "מוחק רשימה שלמה, עם כל מה שבה. רק את הפריטים: ריקון רשימה. אפשר לבטל." }
+    params:
+      list: { type: list, required: true, ask: { he: "איזו רשימה למחוק?" } }
+    requires: { builtins: [lists.change] }
+    run:
+      builtin: lists.change
+      args: { do: delete, list: "{list}" }
+    confirm: always
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי רשימה בשם הזה."
+    sentences:
+      he:
+        - "(~delete|~remove) [לי|לנו] [את] <list_word!> {list!}"
+        - "(~delete|~remove) [לי|לנו] [את] הרשימה [כולה|כולו|לגמרי]"
+        - "(~delete|~remove) [לי|לנו] [את] כל <list_word!> {list!}"
+    examples:
+      - text: "תמחקו את רשימת הסידורים"
+        params: { list: "הסידורים" }
+      - text: "תמחק את רשימת הקניות"
+        params: { list: "הקניות" }
+      - text: "למחוק את הרשימה של הטיול"
+        params: { list: "הטיול" }
+      - text: "תמחקי רשימת ציוד"
+        params: { list: "ציוד" }
+      - text: "מחק את רשימת המתנות"
+        params: { list: "המתנות" }
+      - "תמחקו את הרשימה"
+      - "תמחק את הרשימה כולה"
+      - text: "תסירו את רשימת המטלות"
+        params: { list: "המטלות" }
+      - text: "תוכלי למחוק את רשימת הספרים?"
+        params: { list: "הספרים" }
+      - text: "תמחקו את כל רשימת הסופר"
+        params: { list: "הסופר" }
+    negatives:
+      - "תמחקו חלב מהרשימה"
+      - "תמחק את הפתק"
+      - "תמחקו הכול מהרשימה"
+      - "תוריד מהרשימה חלב"
+
+  - id: lists.rename
+    kind: action
+    name: { he: "שינוי שם של רשימה" }
+    description: { he: "נותן לרשימה שיש שם אחר. רשימה חדשה: lists.create." }
+    params:
+      list: { type: list, required: true, ask: { he: "לאיזו רשימה לשנות את השם?" } }
+      name: { type: text, required: true, ask: { he: "איך לקרוא לה?" } }
+    requires: { builtins: [lists.change] }
+    run:
+      builtin: lists.change
+      args: { do: rename, list: "{list}", name: "{name}" }
+    confirm: ambiguous
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי רשימה בשם הזה."
+    sentences:
+      he:
+        - "~change [לי|לנו] [את] [ה]שם [של] <list_word!> {list} (ל|אל ){name}"
+        - "~change [לי|לנו] [את] [ה]שם [של] <list_word!> {list}"
+        - "~change [לי|לנו] ל <list_word!> {list} [את] [ה]שם (ל|אל ){name}"
+        - "(תקרא|תקראי|תקראו|לקרוא) ל <list_word!> {list} (בשם|מעכשיו) {name}"
+        - "~change [לי|לנו] [את] שם הרשימה"
+    examples:
+      - text: "תשנו את השם של רשימת סידורים למטלות"
+        params: { list: "סידורים", name: "מטלות" }
+      - text: "תשנה את השם של רשימת הסופר לקניות"
+        params: { list: "הסופר", name: "קניות" }
+      - text: "תשני את שם רשימת הטיול לציוד"
+        params: { list: "הטיול", name: "ציוד" }
+      - text: "לשנות את השם של רשימת הספרים"
+        params: { list: "הספרים" }
+      - "תשנה את שם הרשימה"
+      - text: "תחליפו את השם של הרשימה של הבית לתיקונים"
+        params: { list: "הבית", name: "תיקונים" }
+      - text: "תקראו לרשימת המתנות בשם הפתעות"
+        params: { list: "המתנות", name: "הפתעות" }
+      - text: "תשנו לרשימת הסידורים את השם למשימות"
+        params: { list: "הסידורים", name: "משימות" }
+      - "שנה את השם של רשימת הקניות לסופר"
+      - "תשנו בבקשה את השם של רשימת הלימודים לשיעורים"
+    negatives:
+      - "תקראו לי את רשימת הקניות"
+      - "רשימה חדשה מטלות"
+      - "תשנו את השעון"
+      - "תעבירו את החלב לרשימת הסידורים"
+
+  - id: lists.move
+    kind: action
+    name: { he: "העברה לרשימה אחרת" }
+    description: { he: "מעביר פריט מהרשימה שהוא בה לרשימה אחרת. פריט חדש: הוספה לרשימה." }
+    params:
+      item: { type: text, required: true, ask: { he: "מה להעביר?" } }
+      list: { type: list, required: false }
+      to: { type: list, required: true, ask: { he: "לאיזו רשימה?" } }
+    requires: { builtins: [lists.move] }
+    run:
+      builtin: lists.move
+      args: { item: "{item}", list: "{list|default:}", to: "{to}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי את {item} ברשימות."
+    followups:
+      - label: { he: "מה ברשימת {result.list}" }
+        request: { he: "מה יש ברשימת {result.list}" }
+    sentences:
+      he:
+        - "~move [לי|לנו] [את] {item} ל <list_word!> {to}"
+        - "~move [לי|לנו] [את] {item} מ <list_word!> {list} ל <list_word!> {to}"
+        - "~move [לי|לנו] [את] {item} מ <list_word!> {list} ל{to}"
+        - "~move [לי|לנו] ל <list_word!> {to} [את] {item}"
+        - "~move [לי|לנו] [את] {item} לרשימה אחרת"
+    examples:
+      - text: "תעבירו את החלב לרשימת הסידורים"
+        params: { item: "החלב", to: "הסידורים" }
+      - text: "תעבירי את הנורות מרשימת הקניות לרשימת הבית"
+        params: { item: "הנורות", list: "הקניות", to: "הבית" }
+      - text: "תעביר סוללות לרשימת הציוד"
+        params: { item: "סוללות", to: "הציוד" }
+      - text: "להעביר את המתנה לרשימה של הסידורים"
+        params: { item: "המתנה", to: "הסידורים" }
+      - text: "העבר את הביצים לרשימת הסופר"
+        params: { item: "הביצים", to: "הסופר" }
+      - "תעבירו את הלחם לרשימה אחרת"
+      - text: "תעבירו לרשימת המטלות את התיקון של הברז"
+        params: { item: "התיקון של הברז", to: "המטלות" }
+      - text: "תעבירי את האוהל מרשימת הבית לטיול"
+        params: { item: "האוהל", list: "הבית", to: "טיול" }
+      - "אפשר להעביר את הקפה לרשימת הקניות"
+      - "תעבירו בבקשה את הצבע לרשימת התיקונים"
+    negatives:
+      - "תעבירו לשיר הבא"
+      - "תוסיפו חלב לרשימת הסידורים"
+      - "תוריד את הנורות מרשימת הבית"
+      - "תעביר לי את השיר"
+
+  - id: lists.share
+    kind: action
+    name: { he: "שיתוף רשימה" }
+    description: { he: "פותח את תפריט השיתוף עם מה שנשאר ברשימה, לשליחה באפליקציה שבוחרים." }
+    tags: [shopping]
+    params:
+      list: { type: list, required: false, default: "קניות" }
+      # Whoever it is for is chosen in the app that sends it.
+      who: { type: text, required: false }
+    run:
+      steps:
+        - { call: lists.show, args: { list: "{list}" }, as: s }
+        - { call: lists.share_text, args: { text: "{s.summary}" }, if: "s.count > 0" }
+    confirm: never
+    say:
+      he: "פתחתי את תפריט השיתוף עם רשימת {s.list}."
+      he.fail: "לא מצאתי מה לשלוח ברשימה הזאת."
+    sentences:
+      he:
+        - "(~send|~share) [לי|לנו] [את] <list_word!> {list} [(ל|עם){who}]"
+        - "(~send|~share) [לי|לנו] [את] (הרשימה|הקניות) [(ל|עם){who}]"
+        - "(~send|~share) ל{who} [את] <list_word!> {list}"
+        - "(~send|~share) ל{who} [את] הרשימה"
+    examples:
+      - text: "תשלחו את רשימת הקניות לדנה"
+        params: { list: "הקניות", who: "דנה" }
+      - text: "תשתף את רשימת הציוד"
+        params: { list: "הציוד" }
+      - text: "תשלחי את הרשימה ליואב"
+        params: { who: "יואב" }
+      - text: "תשתפו את הרשימה עם אמא"
+        params: { who: "אמא" }
+      - text: "תשלח לדנה את רשימת הקניות"
+        params: { list: "הקניות", who: "דנה" }
+      - "לשתף את הרשימה"
+      - "שלח את רשימת הקניות"
+      - "תשתפי את רשימת הסידורים"
+      - "אפשר לשלוח את רשימת הסופר"
+      - "תשלחו ליעל את הרשימה"
+    negatives:
+      - "תשלחו הודעה לדנה"
+      - "תראו לי את רשימת הקניות"
+      - "תעבירו את החלב לרשימת הסידורים"
+
+  - id: lists.share_text
+    kind: action
+    name: { he: "תפריט השיתוף של רשימה" }
+    description: { he: "כלי פנימי: פותח את תפריט השיתוף של אנדרואיד עם הטקסט של רשימה." }
+    params:
+      text: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.SEND
+        type: text/plain
+        extras:
+          android.intent.extra.TEXT: "{text}"
+        flags: [NEW_TASK]
+    confirm: never

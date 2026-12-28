@@ -79,6 +79,24 @@ class MinyanimBuiltinsTest {
     }
 
     @Test
+    fun `a prayer is on the one day that was said, or that its zman has`() = runTest {
+        val friday = add.call("prayer" to "shacharit", "shul" to "אוהל משה", "time" to "07:00", "day" to "6")
+        assertEquals(setOf(6), minyanim.all().single().minyanim.single().weekdays)
+        friday.undo?.invoke()
+
+        val answer = add.call("prayer" to "arvit", "shul" to "אוהל משה", "zman" to "havdalah")
+        assertEquals(setOf(7), minyanim.all().single().minyanim.single().weekdays)
+        assertTrue(answer.data["text"].toString(), answer.data["text"].toString().contains("כל שבת"))
+        // It used to be of the weekdays, which have no havdalah, and never came.
+        val next = MinyanNext(Minyanim { minyanim.all().rules() }).call("prayer" to "arvit")
+        assertEquals(1L, next.data["count"])
+
+        add.call("prayer" to "mincha", "shul" to "אוהל משה", "time" to "13:15")
+        change.call("prayer" to "mincha", "zman" to "candle_lighting")
+        assertEquals(setOf(6), minyanim.all().single().minyanim.first { it.prayer == "mincha" }.weekdays)
+    }
+
+    @Test
     fun `what was added is what is asked for`() = runTest {
         add.call("prayer" to "mincha", "shul" to "אוהל משה", "time" to "13:15")
         val next = MinyanNext(Minyanim { minyanim.all().rules() }).call("prayer" to "mincha")

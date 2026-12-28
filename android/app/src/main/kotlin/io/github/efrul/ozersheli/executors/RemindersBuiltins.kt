@@ -11,8 +11,10 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.events.DayPlans
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.platform.Unattended
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.skills.ParamValues
+import kotlinx.coroutines.currentCoroutineContext
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -118,6 +120,15 @@ class RemindersCreate(
             val (first, repeat) = schedule.first()
             val preview = Reminder(text = text, triggerAt = first.millis(zone), repeat = repeat, createdAt = 0)
             return BuiltinResult(data = preview.toData(zone) + every)
+        }
+        // "כל שעה תזכיר לי לשתות מים": the one of this hour comes instead of the one before, which was not marked done.
+        if (currentCoroutineContext()[Unattended] != null && schedule.all { it.second == ReminderRepeat.NONE }) {
+            reminders.pendingNow()
+                .filter { it.text == text && it.repeat == ReminderRepeat.NONE && it.triggerAt < now.toEpochMilli() }
+                .forEach {
+                    alarms.cancel(it.id)
+                    reminders.delete(it.id)
+                }
         }
         val created = schedule.map { (first, repeat) ->
             reminders.create(

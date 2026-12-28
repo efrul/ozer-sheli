@@ -64,6 +64,15 @@ class SmsSendTest {
     }
 
     @Test
+    fun `it goes to the very number, or not at all`() = runTest {
+        val sms = FakeSms(allowed = true)
+        assertFalse(SmsSend(sms).invoke(args + ("number" to "*2700"), context).ok)
+        assertTrue(sms.sent.isEmpty() && sms.composed.isEmpty())
+        SmsSend(sms).invoke(args + ("number" to "03-5551234,,12"), context)
+        assertEquals("035551234", sms.sent.single().first)
+    }
+
+    @Test
     fun `a failed send falls back to the ready message, and no answer is said as such`() = runTest {
         val failing = FakeSms(allowed = true, outcome = SmsOutcome.FAILED)
         val failed = SmsSend(failing).invoke(args, context)

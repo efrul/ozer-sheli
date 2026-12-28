@@ -120,10 +120,11 @@ object HebrewDates {
             }
         }
         // "בשבוע הבא", "שבוע הבא".
-        if (k in weekWord && p + 2 == n &&
-            SlotWords.key(words[p + 1]) in nextWords
-        ) {
-            return DateMatch(today.plusWeeks(1))
+        if (k in weekWord && p + 1 < n && SlotWords.key(words[p + 1]) in nextWords) {
+            if (p + 2 == n) return DateMatch(today.plusWeeks(1))
+            // "בשבוע הבא ביום שלישי", as "ביום שלישי בשבוע הבא". Only a bare weekday: "הבא" after it is the week twice.
+            if (n - p - 2 > 2) return null
+            return weekday(words, p + 2, today)?.let { inWeeks(it.date.dayOfWeek, 1, today) }
         }
         // "בעוד שלושה ימים", "בעוד שבוע"; "בעוד שבועיים ביום חמישי".
         if (k in inWords) return relative(words, p + 1, today) ?: weeksThenWeekday(words, p + 1, today)
@@ -159,6 +160,12 @@ object HebrewDates {
             }
             return DateMatch(d, said = SaidCalendar.GREGORIAN)
         }
+        // "ב-30 בחודש הבא" is of the next month, also when this one's 30th is still to come.
+        if (SlotWords.key(words[q]) in ofMonth && q + 2 == n && SlotWords.key(words[q + 1]) in nextWords) {
+            val next = today.plusMonths(1)
+            if (day !in 1..next.lengthOfMonth()) return null
+            return DateMatch(next.withDayOfMonth(day), said = SaidCalendar.GREGORIAN)
+        }
         var mk = SlotWords.key(words[q])
         if ((mk == "ב" || mk == "ל") && q + 1 < n) {
             q++
@@ -193,9 +200,11 @@ object HebrewDates {
             return DateMatch(date, said = SaidCalendar.GREGORIAN)
         }
         val md = runCatching { MonthDay.of(month, day) }.getOrNull() ?: return null
-        var d = md.atYear(today.year)
-        if (d.isBefore(today)) d = md.atYear(today.year + 1)
-        return DateMatch(d, said = SaidCalendar.GREGORIAN)
+        // The 29th of February is of a leap year: "ב-29 בפברואר" is no 28th.
+        val year = generateSequence(today.year) {
+            it + 1
+        }.first { md.isValidYear(it) && !md.atYear(it).isBefore(today) }
+        return DateMatch(md.atYear(year), said = SaidCalendar.GREGORIAN)
     }
 
     private fun weekday(words: List<String>, start: Int, today: LocalDate): DateMatch? {

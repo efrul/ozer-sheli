@@ -114,6 +114,36 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
         saveAfter(SAVE_DELAY_MS)
     }
 
+    /** Whether the editor was left: its scope is cancelled then, and nothing more is saved in it. */
+    private var left = false
+    private var leaving: Job? = null
+
+    /** "ביטול" of a change to the rows, from its message, which is still there after the editor was left. */
+    fun takeBack(back: (NoteDraft) -> NoteDraft) {
+        if (!left) return update(back)
+        graph.appScope.launch {
+            // After what was written on leaving.
+            leaving?.join()
+            val d = back(asKept()).withoutBlankRows()
+            // A note that was left empty is gone, and comes back as a new one.
+            with(d.content) { graph.notes.write(d.id, title, body, color, pinned, rows) } ?: create(d.content)
+        }
+    }
+
+    /** The draft as it was left, or what the note says now, when it was written elsewhere since. */
+    private suspend fun asKept(): NoteDraft {
+        val draft = mutableDraft.value
+        val note = graph.notes.get(draft.id)?.takeIf { it.updatedAt > (stored?.updatedAt ?: 0L) } ?: return draft
+        return draft.copy(
+            title = note.title,
+            body = note.body,
+            color = note.color,
+            pinned = note.pinned,
+            checklist = note.checklist,
+            items = graph.notes.items(note.id).sortedBy { it.position },
+        )
+    }
+
     /** The one field that was typed in between [before] and [after], or null for any other change. */
     private fun typed(before: NoteDraft, after: NoteDraft): Typed? {
         val was = before.written
@@ -331,7 +361,8 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
      * that was emptied is deleted, and an empty new note is never created.
      */
     override fun onCleared() {
-        graph.appScope.launch {
+        left = true
+        leaving = graph.appScope.launch {
             // After a creation that is still going on, for its id.
             creating.withLock {}
             val d = mutableDraft.value.withoutBlankRows()
@@ -339,7 +370,7 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
                 !d.loaded || d.trashed -> Unit
                 d.id != 0L && d.isEmpty -> graph.notes.delete(d.id)
                 d.id != 0L -> write(d)
-                !d.isEmpty -> create(d.content)
+                !d.isEmpty -> mutableDraft.value = d.copy(id = create(d.content).id)
             }
         }
     }

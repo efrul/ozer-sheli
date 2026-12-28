@@ -75,7 +75,11 @@ class CalcAndUnitsTest {
         assertEquals("2.5", calc("5 חלקי 2").data["text"])
 
         val percent = CalcPercent().invoke(mapOf("percent" to 15L, "of" to 240L), context)
-        assertEquals(mapOf("value" to 36L, "text" to "36"), percent.data)
+        assertEquals(mapOf("value" to 36L, "text" to "36", "said" to "15%"), percent.data)
+        // "כמה זה חצי מ-90" is half of it, and not half a percent.
+        val half = CalcPercent().invoke(mapOf("percent" to "", "part" to "half", "of" to 90), context)
+        assertEquals(mapOf("value" to 45L, "text" to "45", "said" to "חצי"), half.data)
+        assertEquals("200", CalcPercent().invoke(mapOf("part" to "third", "of" to 600), context).data["text"])
         val words = CalcPercent().invoke(mapOf("percent" to "עשרים", "of" to "80"), context)
         assertEquals("16", words.data["text"])
         assertEquals("12.5", CalcPercent().invoke(mapOf("percent" to 12.5, "of" to 100), context).data["text"])

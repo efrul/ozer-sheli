@@ -11,7 +11,8 @@ import io.github.efrul.ozersheli.builtins.PhoneEvents
  * same words are no event. Nothing of a notification is kept beyond that (docs/adr/0016-notification-listener.md).
  */
 internal class NotificationEvents(private val own: String, private val label: (String) -> String) {
-    private val seen = object : LinkedHashMap<String, Int>() {
+    /** The words of the last [SEEN] notifications that came, by their keys; the one longest unheard goes first. */
+    private val seen = object : LinkedHashMap<String, Int>(SEEN, LOAD, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Int>?): Boolean = size > SEEN
     }
 
@@ -49,10 +50,21 @@ internal class NotificationEvents(private val own: String, private val label: (S
         )
     }
 
+    /**
+     * [sbn] left the phone: the same words again are another event. A message has its time, which tells a new one, and
+     * an app may take a conversation away only to show it again.
+     */
+    fun gone(sbn: StatusBarNotification) {
+        val notification = sbn.notification ?: return
+        val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
+        if (chat == null) seen.remove(sbn.key)
+    }
+
     private fun CharSequence?.text(): String? = this?.toString()?.trim()?.take(LONGEST)?.ifEmpty { null }
 
     private companion object {
         const val SEEN = 200
+        const val LOAD = 0.75f
 
         /** WorkManager, which carries the event to the run, takes little. */
         const val LONGEST = 1_000

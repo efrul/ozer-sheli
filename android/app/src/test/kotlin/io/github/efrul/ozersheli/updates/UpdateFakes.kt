@@ -42,7 +42,7 @@ internal class FakeApp(
     override val sdkInt: Int = 34,
     override val targetSdk: Int = 36,
     var signerDigests: Set<String> = setOf(Fixtures.SIGNER),
-    var installerInfo: InstallerInfo? = InstallerInfo(PACKAGE, "עוזר שלי", systemApp = false),
+    var installerInfo: InstallerInfo? = InstallerInfo(PACKAGE, "גולם", systemApp = false),
     var unknownSources: Boolean = true,
     var withoutUserAction: Boolean = true,
 ) : InstalledApp {

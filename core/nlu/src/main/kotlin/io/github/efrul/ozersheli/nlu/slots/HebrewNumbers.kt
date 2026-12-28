@@ -86,6 +86,7 @@ object HebrewNumbers {
     private val percentAliases: Map<String, Double> = buildMap {
         for (k in SlotWords.keys("מקסימום", "מקסימלי", "מקסימלית", "מקס", "max", "מלא", "מלאה")) put(k, 100.0)
         for (k in SlotWords.keys("חצי")) put(k, 50.0)
+        for (k in SlotWords.keys("מינימום", "מינימלי", "מינימלית", "min")) put(k, 0.0)
     }
 
     /** Positions said as ordinals. From the 11th on, Hebrew says the number ("האחד עשר", "ה-15"). */

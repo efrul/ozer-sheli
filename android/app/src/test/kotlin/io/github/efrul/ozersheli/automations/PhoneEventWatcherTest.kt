@@ -5,6 +5,7 @@ import android.app.Application
 import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
@@ -19,6 +20,7 @@ import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Looper
 import android.provider.Settings
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.DeviceEvents
@@ -369,16 +371,20 @@ class PhoneEventWatcherTest {
     @Test
     fun `calls reach the app only while an automation waits for one`() {
         val receiver = ComponentName(app, CallEventReceiver::class.java)
+        val state = app.getSharedPreferences("call_state", Context.MODE_PRIVATE)
         start()
         watch(PhoneEvents.CALL)
         assertEquals(
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             app.packageManager.getComponentEnabledSetting(receiver),
         )
+        // It stopped listening while the phone rang: the next call is not a part of that one.
+        state.edit { putString("state", "RINGING") }
         watch()
         assertEquals(
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             app.packageManager.getComponentEnabledSetting(receiver),
         )
+        assertTrue(state.all.isEmpty())
     }
 }

@@ -94,6 +94,7 @@ internal class CompoundRecognizer(
      * את {kind}" in "את הרמקולים". It names a thing, and not what happens to it.
      */
     private val leavesOutItem: (Interpretation) -> Boolean = { false },
+    private val runsByDefault: (Interpretation) -> Boolean = { false },
     /** Whether a reading has every value it needs, but for a date and time: those the trigger says. */
     private val isWhole: (Interpretation) -> Boolean = { true },
     private val recognizeSpan: (String, RecognitionContext) -> List<Interpretation>,
@@ -172,12 +173,23 @@ internal class CompoundRecognizer(
         private val freeWords = segments.filter { it.role != Role.ACTION }
             .sumOf { it.interpretation.specificity?.freeWords ?: 0 }
 
+        /** Whether a clause has no marker, so that only its words tell where it ends. */
+        private val unmarked = segments.any { it.role == Role.UNMARKED }
+
         /** A better [rank]; and as good, fewer parts, more of them starting with a command, less left to free text. */
         fun isBetterThan(other: Plan): Boolean = when {
+            // "כל שלושה ימים בתשע | תזכיר לי", and not "כל שלושה ימים | בתשע תזכיר לי".
+            unmarked && other.unmarked && segments.size == other.segments.size && commands != other.commands &&
+                abs(rank - other.rank) <= NEAR -> commands > other.commands
+
             abs(rank - other.rank) > TIE -> rank > other.rank
+
             segments.size != other.segments.size -> segments.size < other.segments.size
+
             freeWords == other.freeWords -> false
+
             commands != other.commands -> commands > other.commands
+
             else -> freeWords < other.freeWords
         }
     }
@@ -186,7 +198,7 @@ internal class CompoundRecognizer(
     fun recognize(text: String, context: RecognitionContext, single: Interpretation?): CompoundInterpretation? {
         val normalized = HebrewNormalizer.normalize(text)
         val tokens = Tokenizer.tokenize(normalized)
-        if (tokens.size < 2) return null
+        if (tokens.size < 2 || tokens.size > MAX_TOKENS) return null
         val inOrder = inOrder(normalized, tokens, context, single)
         // "תזכיר לי | כשנכנסת שבת | לכבות את הדוד" in its order is a reminder of nothing, and then another action.
         val clear = inOrder != null && inOrder.steps.all(isWhole) &&
@@ -206,18 +218,20 @@ internal class CompoundRecognizer(
     private fun eachTime(found: CompoundInterpretation, context: RecognitionContext): CompoundInterpretation? {
         if (found.kind != CompoundKind.IMMEDIATE || found.conditions.isEmpty()) return null
         val step = found.steps.singleOrNull() ?: return null
-        if (step.params.values.none { it is SlotValue.Weekdays }) return null
+        val repeats = step.params.values.any { it is SlotValue.Weekdays }
+        // "כל שעה" is no value of a reminder: it lacks when.
+        if (!repeats && step.missing.isEmpty()) return null
         val normalized = HebrewNormalizer.normalize(found.said.single())
         val tokens = Tokenizer.tokenize(normalized)
         // Of "כל בוקר | בשבע תזכיר לי", the clause is not all of when: it has to say the hour and the days of the step.
         val times = times(step)
-        val repeated = inside(normalized, tokens, context)?.takeIf { it.trigger?.let(::times) == times }
-            ?: inOrder(normalized, tokens, context, null)?.takeIf { it.trigger?.let(::times) == times }
-            ?: apart(step, found.said.single(), context)?.takeIf { it.trigger?.let(::times) == times }
+        fun CompoundInterpretation.sayWhen() = trigger?.let { !repeats || times(it) == times } == true
+        val repeated = inside(normalized, tokens, context)?.takeIf { it.sayWhen() }
+            ?: inOrder(normalized, tokens, context, null)?.takeIf { it.sayWhen() }
             ?: return null
         return repeated.copy(
             conditions = found.conditions,
-            repeat = Repeat.ALWAYS,
+            repeat = if (repeats) Repeat.ALWAYS else repeated.repeat,
             score = minOf(repeated.score, found.score),
             marked = true,
         )
@@ -230,32 +244,6 @@ internal class CompoundRecognizer(
             is SlotValue.Time -> it.time
             else -> null
         }
-    }
-
-    /**
-     * [said], which [step] reads, with the days and the hour of [step] taken out as the trigger, wherever each is said:
-     * "כל בוקר | בשבע | תזכיר לי לקחת מטריה". Null when one of the two is not clear.
-     */
-    private fun apart(step: Interpretation, said: String, context: RecognitionContext): CompoundInterpretation? {
-        val whens = step.params.values.filter { it is SlotValue.Weekdays || it is SlotValue.Time }
-            .map { it.raw }.filter { it.isNotBlank() }.distinct().sortedBy { said.indexOf(it) }
-        if (whens.isEmpty() || whens.any { it !in said }) return null
-        val clause = whens.joinToString(" ")
-        val rest = whens.fold(said) { text, raw -> text.replaceFirst(raw, " ") }.split(' ').filter { it.isNotBlank() }
-            .joinToString(" ")
-        val kinds = setOf(IntentKind.ACTION, IntentKind.QUERY)
-        fun read(text: String, kinds: Set<IntentKind>) =
-            recognizeSpan(text, context.copy(kinds = kinds, maxResults = 1)).firstOrNull()
-                ?.takeIf { it.score >= config.executeThreshold && it.unparsed.isEmpty() }
-        val trigger = read(clause, setOf(IntentKind.TRIGGER))?.takeIf { it.missing.isEmpty() } ?: return null
-        val action = read(rest, kinds)?.takeIf(isWhole) ?: return null
-        return CompoundInterpretation(
-            kind = CompoundKind.AUTOMATION,
-            trigger = trigger,
-            steps = listOf(action),
-            score = (trigger.score + action.score) / 2 - config.splitPenalty,
-            said = listOf(rest),
-        )
     }
 
     /** The parts of the request one after the other, or null when [single] is a better reading. */
@@ -667,6 +655,7 @@ internal class CompoundRecognizer(
         fun segment(start: Pos, end: Int, role: Role): Interpretation? {
             val (s, e) = trim(start, end) ?: return EMPTY
             return memo.cached(Triple(s, e, role)) {
+                if (memo.size >= MAX_PARTS) return@cached null
                 val negation = negation(tokens, s, e, role) ?: return@cached null
                 // The clause without its negation words: "זה לא שבת" is recognized as "זה שבת", and "לא שבת ולא חג"
                 // as "שבת או חג", which is what it says is not so.
@@ -706,6 +695,7 @@ internal class CompoundRecognizer(
                     .filter { it.score >= threshold && (role != Role.UNMARKED || saysWhen(tokens, s.token, e, it)) }
                 marked(readings, role)
                     ?.takeIf { !emptyCondition(it) }
+                    ?.takeIf { role != Role.ACTION || !runsByDefault(it) }
                     ?.takeIf { !negation.inside || saidWith(said, it, context.copy(kinds = allowed)) }
                     ?.let { if (negation.negated) it.copy(negated = true) else it }
             }
@@ -731,9 +721,12 @@ internal class CompoundRecognizer(
          */
         fun referring(previous: Segment, start: Pos, end: Int): Interpretation? {
             val range = words(start, end) ?: return null
-            val pronoun = range.firstOrNull { k ->
+            val said = range.firstOrNull { k ->
                 tokens[k].type == TokenType.WORD && tokens[k].key in pronouns && !(k == start.token && start.offset > 0)
-            } ?: return null
+            }
+            // "ואחרי שעה תכבה": a command alone is about the same thing, as if "אותו" were said.
+            val bare = said == null && range.first == range.last && isCommand(tokens[range.first])
+            val pronoun = said ?: if (bare) range.last + 1 else return null
             if (pronoun == range.first) return null
             negation(tokens, start, end, Role.ACTION) ?: return null
             return referMemo.cached(listOf(previous.start, previous.end, start, end)) {
@@ -751,7 +744,10 @@ internal class CompoundRecognizer(
                     start.token -> tokens[start.token].startOf(start.offset)
                     else -> tokens[range.first].start
                 }
-                val head = normalized.originalSpan(from, tokens[pronoun].start).trim()
+                val head = normalized.originalSpan(
+                    from,
+                    if (bare) tokens[range.last].end else tokens[pronoun].start,
+                ).trim()
                 val tail = if (pronoun < range.last) {
                     normalized.originalSpan(tokens[pronoun + 1].start, tokens[range.last].end).trim()
                 } else {
@@ -763,8 +759,39 @@ internal class CompoundRecognizer(
                 objects.mapNotNull { thing ->
                     val text = listOf(head, "$OBJECT_MARKER $thing", tail).filter { it.isNotEmpty() }.joinToString(" ")
                     recognizeSpan(text, context.copy(kinds = allowed, maxResults = 1)).firstOrNull()
-                }.filter { it.score >= config.executeThreshold }
+                }.filter { it.score >= config.executeThreshold && (!bare || turnsBack(previous.interpretation, it)) }
                     .maxWithOrNull(compareBy({ it.score }, { it.toolId == previous.interpretation.toolId }))
+            }
+        }
+
+        val carriedMemo = HashMap<List<Any>, Interpretation?>()
+
+        /**
+         * The action part from [start] to [end], which has no verb of its own, read with the one of [previous]: the
+         * "בלוטוס" of "תכבה וויפי ובלוטוס" is "תכבה בלוטוס", and not the name alone, which turns over whatever it is
+         * now. Null when it starts with a command, the previous part does not, or the reading is not clear.
+         */
+        fun carried(previous: Segment, start: Pos, end: Int): Interpretation? {
+            val range = words(start, end) ?: return null
+            val first = tokens[range.first]
+            val from = if (range.first == start.token) start.offset else 0
+            val said = first.key.drop(from)
+            if (first.type != TokenType.WORD || said in commandForms || said in infinitives) return null
+            if (QuestionWords.starts(said)) return null
+            val lead = words(previous.start, previous.end)?.first ?: return null
+            // A thing between the two that was not read ("הבלוטוס והוויפי והמיקום") would be left out without a word.
+            if (!isCommand(tokens[lead]) || previous.interpretation.score < config.executeThreshold) return null
+            negation(tokens, start, end, Role.ACTION) ?: return null
+            return carriedMemo.cached(listOf(previous.start, previous.end, start, end)) {
+                val allowed = context.kinds?.let { setOf(IntentKind.ACTION) intersect it } ?: setOf(IntentKind.ACTION)
+                if (allowed.isEmpty()) return@cached null
+                val verb = tokens[lead].startOf(if (lead == previous.start.token) previous.start.offset else 0)
+                val text = normalized.originalSpan(verb, tokens[lead].end) + " " +
+                    normalized.originalSpan(first.startOf(from), tokens[range.last].end)
+                recognizeSpan(text, context.copy(kinds = allowed, maxResults = 1)).firstOrNull()
+                    ?.takeIf { it.score >= config.executeThreshold && isWhole(it) && it.unparsed.isEmpty() }
+                    // Only things of the phone: "תזכיר לי לקנות חלב וביצים" is one reminder.
+                    ?.takeIf { it.params.isNotEmpty() && it.params.values.all { value -> value is SlotValue.Enum } }
             }
         }
 
@@ -783,7 +810,25 @@ internal class CompoundRecognizer(
             return kindOf(asked.interpretation.toolId) == IntentKind.QUERY && !(i == 0 && isCommand(first))
         }
 
+        /**
+         * Whether the clause without a marker in [segments] is only the day of an hour that a step says: "תעיר אותי בשבע |
+         * מחר בבוקר" is an alarm of tomorrow at seven, and nothing to do tomorrow at eight.
+         */
+        fun isDayOfHour(segments: List<Segment>): Boolean {
+            val clause = segments.firstOrNull { it.role == Role.UNMARKED } ?: return false
+            if (analysis.repeat || recurs(tokens, clause)) return false
+            return segments.any { s ->
+                s.role == Role.ACTION &&
+                    s.interpretation.params.values.any {
+                        it is SlotValue.Time || (it is SlotValue.DateTime && !it.dayOnly)
+                    }
+            }
+        }
+
+        var ways = 0
+
         fun evaluate(chosen: List<Cut>) {
+            ways++
             val parts = ArrayList<Triple<Pos, Int, Role>>(chosen.size + 1)
             var start = Pos(0, 0)
             var role = Role.ACTION
@@ -804,7 +849,10 @@ internal class CompoundRecognizer(
                 val own = segment(s, e, r)
                 val previous = segments.lastOrNull { it.role == Role.ACTION && !it.isWait }
                 val referred = if (r == Role.ACTION && previous != null) referring(previous, s, e) else null
+                val carried =
+                    if (r == Role.ACTION && previous != null && referred == null) carried(previous, s, e) else null
                 val interpretation = when {
+                    carried != null && (own == null || carried.score >= own.score) -> carried
                     referred == null -> own
                     own == null -> referred
                     referred.toolId != own.toolId && referred.score >= own.score -> referred
@@ -839,6 +887,7 @@ internal class CompoundRecognizer(
             ) {
                 return
             }
+            if (isDayOfHour(segments)) return
             if (segments.count { it.role != Role.ACTION && kindOf(it.interpretation.toolId) == IntentKind.TRIGGER } >
                 1
             ) {
@@ -855,6 +904,7 @@ internal class CompoundRecognizer(
         // Choose cut subsets in order; mandatory cuts are always taken. Implicit cuts only end a clause.
         val maxCuts = config.maxSegments + 1
         fun choose(from: Int, chosen: MutableList<Cut>) {
+            if (memo.size >= MAX_PARTS || ways > MAX_WAYS) return
             if (from == cuts.size) {
                 if (chosen.containsAll(mandatory)) evaluate(chosen)
                 return
@@ -1010,6 +1060,13 @@ internal class CompoundRecognizer(
     private fun emptyCondition(reading: Interpretation): Boolean =
         reading.params.isEmpty() && kindOf(reading.toolId) == IntentKind.CONDITION && needsSlot(reading)
 
+    /** Whether [next] does something else with what [previous] acted on: "תכבה" after "תדליק את הפנס". */
+    private fun turnsBack(previous: Interpretation, next: Interpretation): Boolean {
+        fun items(reading: Interpretation) =
+            reading.params.mapNotNull { (name, value) -> (value as? SlotValue.Enum)?.let { name to it.id } }.toSet()
+        return next.toolId == previous.toolId && items(next).isNotEmpty() && items(next) != items(previous)
+    }
+
     /** An implicit cut must directly follow a trigger or condition marker cut, or the start of a leading clause. */
     private fun closesClause(chosen: List<Cut>): Boolean {
         val last = chosen.lastOrNull() ?: return false
@@ -1118,6 +1175,13 @@ internal class CompoundRecognizer(
 
         /** What a command inside the free text of a clause costs a way to cut the request, in rank only. */
         const val COMMAND_IN_TEXT = 0.1
+
+        const val MAX_PARTS = 80
+        const val MAX_TOKENS = 45
+        const val MAX_WAYS = 20_000
+
+        /** Ranks this close are about the same: the hour before a command makes its reading no better. */
+        const val NEAR = 0.02
 
         /** Ranks this close are the same. */
         const val TIE = 1e-9

@@ -150,6 +150,18 @@ class ListDestinationTest {
     }
 
     @Test
+    fun `a new list is one of its own beside one that it starts like, with the name that was typed`() {
+        val shopping = list("קניות", "חלב")
+        open(ListsRoute(create = true))
+        waitFor("שמירה")
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("קניות להורים")
+        compose.onNodeWithText("שמירה").performClick()
+        waitForThePage()
+        assertEquals(listOf("קניות", "קניות להורים"), runBlocking { graph.lists.allLists().map { it.name } })
+        assertEquals(listOf("חלב" to false), items(shopping))
+    }
+
+    @Test
     fun `what was cleared is put back also after the page was left`() {
         val shopping = list("קניות", "חלב", "לחם")
         runBlocking { graph.lists.setDone(checkNotNull(graph.lists.get(shopping)).items.first().id, true) }

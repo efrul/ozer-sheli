@@ -25,6 +25,8 @@ class ChannelSource(private val channel: FileChannel) : ZimSource {
     override val size: Long = channel.size()
 
     override fun read(position: Long, target: ByteArray, length: Int) {
+        // A damaged file gives any position, and the channel takes a negative one for a mistake of ours.
+        if (position < 0) throw EOFException("the file has no position $position")
         val buffer = ByteBuffer.wrap(target, 0, length)
         while (buffer.hasRemaining()) {
             val count = channel.read(buffer, position + buffer.position())

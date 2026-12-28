@@ -162,7 +162,7 @@ data class HomeActions(
     val onSetQuick: (List<String>) -> Unit = {},
     val onOpenReminders: () -> Unit = {},
     val onOpenReminder: (Long) -> Unit = {},
-    val onCompleteReminder: (Long) -> Unit = {},
+    val onCompleteReminder: (UpcomingItem) -> Unit = {},
     val onNewReminder: () -> Unit = {},
     val onOpenLists: () -> Unit = {},
     val onOpenList: (Long) -> Unit = {},
@@ -917,7 +917,7 @@ private fun UpcomingRow(item: UpcomingItem, index: Int, count: Int, actions: Hom
                         .size(24.dp),
                 )
             } else {
-                IconButton(onClick = { actions.onCompleteReminder(item.id) }) {
+                IconButton(onClick = { actions.onCompleteReminder(item) }) {
                     Icon(
                         painter = painterResource(OzerIcons.CheckCircle),
                         contentDescription = stringResource(R.string.reminder_mark_done, item.text),

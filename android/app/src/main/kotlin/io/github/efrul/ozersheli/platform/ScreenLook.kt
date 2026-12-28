@@ -96,7 +96,7 @@ class ScreenLook(
             }
             when {
                 // Nobody's window: an automation. What Android gave is not kept for the next one.
-                over == null -> found().also { content.clear() }
+                over == null -> found().also { content.close() }
 
                 // Nothing that is asked for would come: the window has no reason to go.
                 over.given && !rooted -> Look(null, nothing)
