@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.nlu.HeardFix
 import io.github.efrul.ozersheli.nlu.HeardWords
+import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 
 /** The personal hearing fixes that are kept ("תיקוני שמיעה", docs/platform/speech.md §5.2). */
 interface HearingFixes {
@@ -19,8 +20,9 @@ interface HearingFixes {
 
 /**
  * `hearing.fix { heard, meant }` ("אמרתי נועם, לא נועה") → `heard`, `meant`, `text`, and `again`: what was asked last, put
- * right, when it had the wrong words. Words that sound nothing alike are no fix ("אמרתי לך שאני לא בא"). The opposite
- * of a fix that is kept takes that one away, since it was the mistake.
+ * right, when it had the wrong words. Words that sound nothing alike are no fix ("אמרתי לך שאני לא בא"), nor is what
+ * says when: "אמרתי שלוש, לא שש" is about one request, and kept, every alarm for six would be set for three. The
+ * opposite of a fix that is kept takes that one away, since it was the mistake.
  */
 class HearingFix(private val fixes: HearingFixes, private val lastAsked: suspend () -> String?) : Builtin {
     override val id = "hearing.fix"
@@ -34,6 +36,7 @@ class HearingFix(private val fixes: HearingFixes, private val lastAsked: suspend
         if (!HeardWords.soundAlike(fix)) return BuiltinResult.fail("hearing.fix: nothing alike")
         val kept = fixes.all()
         val opposite = kept.firstOrNull { HeardWords.same(it.heard, meant) && HeardWords.same(it.meant, heard) }
+        if (opposite == null && saysWhen(heard)) return BuiltinResult.fail("hearing.fix: a number or a day")
         val before = kept.firstOrNull { HeardWords.same(it.heard, heard) }
         val again = lastAsked()?.let { last -> HeardWords.fix(last, listOf(fix)).takeIf { it != last } }
         if (!context.dryRun) if (opposite != null) fixes.remove(opposite) else fixes.add(fix)
@@ -61,6 +64,16 @@ class HearingFix(private val fixes: HearingFixes, private val lastAsked: suspend
 
     private companion object {
         val MARKS = charArrayOf(' ', '"', '”', '„', '“', '.', ',', '?', '!')
+        val DAYS = setOf(
+            "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "היום", "מחר", "מחרתיים", "אתמול", "בוקר", "ערב",
+        )
+        const val LETTERS = "ולבכמשה"
+
+        /** Whether a word of [text] is a number, a day or a part of one, also after a letter or two ("בשלישי"). */
+        fun saysWhen(text: String): Boolean = text.split(' ', '-').filter { it.isNotEmpty() }.any { word ->
+            word.any(Char::isDigit) || HebrewNumbers.parse(word) != null ||
+                (0..2).any { word.take(it).all(LETTERS::contains) && word.drop(it) in DAYS }
+        }
     }
 }
 

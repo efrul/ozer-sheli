@@ -127,6 +127,16 @@ class MinyanimTest {
     }
 
     @Test
+    fun `an evening prayer after midnight is of the evening before`() {
+        val late = listOf(rule(1, "אוהל משה", Prayer.ARVIT, time = "00:30"))
+        fun after(now: String) =
+            MinyanTimes.after(LocalDateTime.parse(now).atZone(zone), late, place).first().at.toLocalDateTime()
+        // Thursday's, and after Shabbat Sunday's.
+        assertEquals(LocalDateTime.parse("2027-01-01T00:30"), after("2026-12-31T20:00"))
+        assertEquals(LocalDateTime.parse("2027-01-04T00:30"), after("2027-01-02T20:00"))
+    }
+
+    @Test
     fun `with nothing to say it says why`() = runTest {
         suspend fun none(vararg args: Pair<String, Any?>) = next.at("${sunday}T12:00", *args).data
             .also { assertEquals(0L, it["count"]) }["text"]
@@ -153,6 +163,18 @@ class MinyanimTest {
     }
 
     @Test
+    fun `a reminder of days or of many hours before comes at its time`() {
+        val now = LocalDateTime.parse("2026-12-28T10:00").atZone(zone)
+        val days = listOf(rules[0].copy(remindBefore = 2880))
+        val next = checkNotNull(MinyanTimes.nextReminder(now, days, place))
+        assertEquals(LocalDateTime.parse("2026-12-29T06:30"), next.at.toLocalDateTime())
+        assertEquals(listOf(next), MinyanTimes.reminders(now, next.at, days, place))
+        // Ten hours before the prayer of tomorrow morning is before a quarter of an hour before tonight's.
+        val hours = listOf(rules[0].copy(remindBefore = 600), rules[4].copy(remindBefore = 15))
+        assertEquals(LocalTime.of(20, 30), MinyanTimes.nextReminder(now, hours, place)?.at?.toLocalTime())
+    }
+
+    @Test
     fun `the trigger fires before every prayer it waits for`() = runTest {
         val first = trigger.at("${sunday}T12:50", "prayer" to "mincha", "shul" to "אוהל משה", "before" to 900)
         assertEquals("רבע שעה לפני מנחה באוהל משה", first.data["text"])
@@ -166,11 +188,23 @@ class MinyanimTest {
     }
 
     @Test
+    fun `the days of the trigger count a holiday as a Shabbat`() = runTest {
+        // Pesach 5787 begins on the evening of Wednesday, 21 April 2027; its first day is a Thursday.
+        val args = arrayOf<Pair<String, Any?>>("prayer" to "shacharit", "before" to 600)
+        val weekday = trigger.at("2027-04-21T20:00", *args, "days" to "1,2,3,4,5").data
+        assertEquals("2027-04-25T06:20", weekday["next"])
+        assertEquals("בימי חול, 10 דקות לפני שחרית", weekday["text"])
+        assertEquals("2027-04-22T08:20", trigger.at("2027-04-21T20:00", *args, "days" to "7").data["next"])
+    }
+
+    @Test
     fun `a name is said after ב as it is spoken`() {
         assertEquals("באוהל משה", ShulNames.at("אוהל משה"))
         assertEquals("בבית הכנסת הגדול", ShulNames.at("הגדול"))
         assertEquals("ב-Chabad", ShulNames.at("Chabad"))
         assertEquals("אוהל משה", ShulNames.bare("בית הכנסת אוהל משה"))
+        assertEquals("בית הכנסת אוהל משה", ShulNames.place("אוהל משה"))
+        assertEquals("המניין המרכזי", ShulNames.place("המניין המרכזי"))
     }
 
     // One in each of two neighborhoods, about 400 meters and 1.7 kilometers from [here], and one that is far away.

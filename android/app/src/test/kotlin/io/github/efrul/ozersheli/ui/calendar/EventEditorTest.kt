@@ -119,6 +119,21 @@ class EventEditorTest {
     }
 
     @Test
+    fun twoTapsOnSaveSaveOneEvent() {
+        start(0)
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("פגישה עם דני")
+        compose.onNodeWithText("שמירה").performClick()
+        compose.onNodeWithText("שמירה").performClick()
+        compose.waitUntil(10_000) { saved.isNotEmpty() }
+        // The screen is still here, as it is while it fades.
+        compose.onNodeWithText("שמירה").performClick()
+        compose.waitForIdle()
+        assertEquals(1, saved.size)
+        val events = runBlocking { graph.events.between(now.minusDays(1).toInstant(), now.plusDays(1).toInstant()) }
+        assertEquals(listOf("פגישה עם דני"), events.map { it.title })
+    }
+
+    @Test
     fun aNewEventStaysWhenThePhoneIsTurned() {
         val tester = StateRestorationTester(compose)
         start(0, tester)

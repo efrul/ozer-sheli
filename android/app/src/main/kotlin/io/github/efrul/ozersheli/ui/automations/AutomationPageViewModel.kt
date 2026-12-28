@@ -193,6 +193,9 @@ class AutomationPageViewModel(
     private val kept = MutableStateFlow(Draft())
     private val tools = MutableStateFlow<List<AutomationTool>?>(null)
     private val saving = MutableStateFlow(false)
+
+    /** What is on the page was saved and it closes: another tap, while it still fades out, must not save it again. */
+    private var over = false
     private val unclear = MutableStateFlow<String?>(null)
 
     /** The automation as it is saved, for its words ([savedRows]), until the engine said its parts once. */
@@ -649,7 +652,7 @@ class AutomationPageViewModel(
         val phrases = ways?.let(::said).orEmpty()
         val now = if (draft.isCommand) draft.copy(trigger = SaidCommands.trigger(phrases)) else draft
         val trigger = now.trigger?.takeUnless { now.isCommand && phrases.isEmpty() } ?: return
-        if (now.steps.isEmpty() || saving.value) return
+        if (now.steps.isEmpty() || saving.value || over) return
         saving.value = true
         viewModelScope.launch {
             val failed = graph.context.getString(R.string.automation_edit_failed)
@@ -669,7 +672,10 @@ class AutomationPageViewModel(
                     when {
                         saved == null -> say(failed)
 
-                        id == null || leave -> _done.emit(savedMessage(saved))
+                        id == null || leave -> {
+                            over = true
+                            _done.emit(savedMessage(saved))
+                        }
 
                         else -> {
                             kept.value = now
@@ -690,9 +696,10 @@ class AutomationPageViewModel(
     }
 
     private suspend fun store(checked: AutomationCheck.Ok, draft: Draft): SavedAutomation? {
-        val end = draft.how.onEnd.takeIf { state.value.end != null } ?: SavedAutomation.END_KEEP
-        val options = draft.how.copy(onEnd = end)
         val manager = graph.automationManager
+        // Asked for what is saved, and not read off the page: its row comes only after the engine, maybe after "שמירה".
+        val ends = runCatching { manager.end(checked.plan) }.getOrNull()?.restorable.orEmpty().isNotEmpty()
+        val options = draft.how.copy(onEnd = if (ends) draft.how.onEnd else SavedAutomation.END_KEEP)
         val saved = if (id == null) {
             manager.save(checked.plan, checked.text, options)
         } else {

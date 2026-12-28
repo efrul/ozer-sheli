@@ -32,7 +32,8 @@ enum class UpcomingKind { REMINDER, REPEATING, ALARM, EVENT }
 /**
  * A row of "הבא בתור" (docs/design/screens.md §1): the [time] in large type with its [day] under it ("היום", "מחר"),
  * the text, and what it is ([kind]: "תזכורת", "תזכורת חוזרת", "שעון מעורר", "יומן"). An event that starts within the
- * hour says in how many minutes ([minutesAway]: "יומן · בעוד 19 דק׳"), and [event] opens it in the calendar app.
+ * hour says in how many minutes ([minutesAway]: "יומן · בעוד 19 דק׳"), and [event] opens it in the calendar app. A
+ * reminder has the time it is set to ([at], epoch ms), which is what "done" marks.
  */
 @Immutable
 data class UpcomingItem(
@@ -44,6 +45,7 @@ data class UpcomingItem(
     val overdue: Boolean,
     val minutesAway: Long? = null,
     val event: CalendarEventRef? = null,
+    val at: Long? = null,
 ) {
     val repeating: Boolean get() = kind == UpcomingKind.REPEATING
 }
@@ -222,7 +224,8 @@ data class HomeUiState(
             val rows = reminders.map { r ->
                 val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(r.triggerAt), zone)
                 val repeating = r.repeat != io.github.efrul.ozersheli.data.model.ReminderRepeat.NONE
-                at to item(r.id, at, r.text, if (repeating) UpcomingKind.REPEATING else UpcomingKind.REMINDER)
+                val kind = if (repeating) UpcomingKind.REPEATING else UpcomingKind.REMINDER
+                at to item(r.id, at, r.text, kind).copy(at = r.triggerAt)
             } + events.filter { !it.allDay && it.start.isAfter(now) }.map { e ->
                 // Rounded up: 19 minutes and a half is "בעוד 20 דק׳", and half a minute "בעוד דקה".
                 val minutes = (Duration.between(now, e.start).seconds + 59) / 60

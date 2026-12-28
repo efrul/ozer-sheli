@@ -3,6 +3,8 @@ package io.github.efrul.ozersheli.assist
 import io.github.efrul.ozersheli.builtins.PlacePosition
 import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.builtins.SavedPlaces
+import io.github.efrul.ozersheli.builtins.ShulNames
+import io.github.efrul.ozersheli.data.model.Shul
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.data.repo.HebrewText
@@ -49,18 +51,30 @@ fun List<SavedPlace>.names(): Map<KnownKind, List<KnownName>> =
  * Finds a saved place that a request named, so that every tool that takes a place takes it: "נווט לסבתא בגוגל מפות" looks
  * for her address, and still says "סבתא". A place that nothing was saved for is looked for by its name. `point` is there
  * when a position is all there is, also for one that was said or passed as coordinates: some apps take it another way.
+ *
+ * After them come the user's synagogues (ADR-0024), by the name alone or after "בית הכנסת".
  */
-class PlaceResolver(private val places: suspend () -> List<SavedPlace>) : EntityResolver {
+class PlaceResolver(
+    private val shuls: suspend () -> List<Shul> = { emptyList() },
+    private val places: suspend () -> List<SavedPlace>,
+) : EntityResolver {
     override suspend fun resolve(type: SlotType, query: String, context: BuiltinContext): Map<String, Any?>? {
         if (type != SlotType.PLACE) return null
         SavedPosition.parse(query)?.let { return mapOf("point" to it.toString()) }
-        val place = places().called(query) ?: return null
-        val where = place.where ?: return null
+        val place = places().called(query)
+        if (place != null) return found(place.address, place.position)
+        val shul = shuls().firstOrNull { ShulNames.same(it.name, query) } ?: return null
+        val position = shul.latitude?.let { latitude -> shul.longitude?.let { SavedPosition(latitude, it) } }
+        return found(shul.address?.ifBlank { null }, position)
+    }
+
+    private fun found(address: String?, position: SavedPosition?): Map<String, Any?>? {
+        val where = address ?: position?.toString() ?: return null
         return buildMap {
             put("saved", true)
             put(EntityValue.WHERE, where)
-            if (place.address == null) put("point", where)
-            place.position?.let {
+            if (address == null) put("point", where)
+            position?.let {
                 put("lat", it.latitude)
                 put("lon", it.longitude)
             }

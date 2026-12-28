@@ -113,6 +113,9 @@ class EventAlerts(
         reschedule()
     }
 
+    /** Forgets what was put off, after a restore: its events are gone, and their ids may be of others. */
+    suspend fun forgetPutOff() = lock.withLock { store.putOff = emptyList() }
+
     private fun arm(at: Instant?) {
         val operation = PendingIntent.getBroadcast(
             context,

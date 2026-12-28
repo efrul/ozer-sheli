@@ -51,9 +51,10 @@ interface WidgetDependencies {
 
     /**
      * Marks a reminder done from a widget, as the reminders screen does: a repeating reminder moves to its next time
-     * and is armed again, any other one is disarmed, and its notification is cleared.
+     * and is armed again, any other one is disarmed, and its notification is cleared. Nothing changes when it is not at
+     * [at] any more, the time that the widget showed: that time was marked already.
      */
-    suspend fun completeReminder(id: Long)
+    suspend fun completeReminder(id: Long, at: Instant)
 
     /**
      * The calendar's events with a time that start after [now], today and tomorrow, the soonest first: "הבא בתור"
@@ -103,7 +104,7 @@ interface WidgetDependencies {
      */
     suspend fun month(today: LocalDate, offset: Int = 0): WidgetMonth? = null
 
-    /** Changes to what the month shows (our events); the widget is drawn again after each. */
+    /** Changes to our own events, which the month and "הבא בתור" show; both are drawn again after each. */
     val calendarChanges: Flow<Any> get() = flowOf(Unit)
 }
 

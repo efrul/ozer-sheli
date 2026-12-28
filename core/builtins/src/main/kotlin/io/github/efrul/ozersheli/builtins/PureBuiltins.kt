@@ -54,6 +54,7 @@ object PureBuiltins {
         Gematria(),
         TriggerTimeAt(),
         TriggerZmanim(place),
+        TriggerEvery(),
         TriggerBatteryBelow(),
         TriggerCharging(),
         TriggerHeadphones(),
@@ -156,8 +157,8 @@ object BuiltinCatalog {
         spec(
             "calc.percent",
             "אחוזים",
-            mapOf("percent" to p(ParamType.NUMBER, true), "of" to p(ParamType.NUMBER, true)),
-            r("value" to ValueType.NUMBER, TEXT to ValueType.TEXT),
+            mapOf("percent" to p(ParamType.NUMBER), "part" to p(ParamType.TEXT), "of" to p(ParamType.NUMBER, true)),
+            r("value" to ValueType.NUMBER, TEXT to ValueType.TEXT, "said" to ValueType.TEXT),
             ToolKind.QUERY,
             pure = true,
         ),
@@ -226,13 +227,14 @@ object BuiltinCatalog {
         spec(
             "time.now",
             "השעה והתאריך",
-            emptyMap(),
+            mapOf("city" to p(ParamType.TEXT)),
             r(
                 "time" to ValueType.TIME,
                 "date" to ValueType.DATE,
                 "datetime" to ValueType.DATETIME,
                 "weekday" to ValueType.TEXT,
                 TEXT to ValueType.TEXT,
+                "city" to ValueType.TEXT,
             ),
             ToolKind.QUERY,
             pure = true,
@@ -258,7 +260,12 @@ object BuiltinCatalog {
             "hebcal.convert",
             "המרת תאריך",
             mapOf("date" to p(ParamType.DATE, true)),
-            r("hebrew" to ValueType.TEXT, "parsha" to ValueType.TEXT, "holiday" to ValueType.TEXT),
+            r(
+                "hebrew" to ValueType.TEXT,
+                "parsha" to ValueType.TEXT,
+                "parshaText" to ValueType.TEXT,
+                "holiday" to ValueType.TEXT,
+            ),
             ToolKind.QUERY,
             pure = true,
         ),
@@ -320,6 +327,7 @@ object BuiltinCatalog {
                 "name" to ValueType.TEXT,
                 "date" to ValueType.DATE,
                 "city" to ValueType.TEXT,
+                "place" to ValueType.TEXT,
                 "mga" to ValueType.TIME,
                 "gra" to ValueType.TIME,
             ),
@@ -403,6 +411,26 @@ object BuiltinCatalog {
                 description = "event: a zmanim.get id. offset in seconds or ISO-8601, negative is before; " +
                     "or before / after, a duration. Candle lighting on the eve of each Shabbat and holiday, " +
                     "havdalah at its end. until: the zman it lasts to; what the steps changed goes back then.",
+            ),
+            spec(
+                "trigger.every",
+                "כל כמה זמן",
+                mapOf(
+                    "every" to p(ParamType.TEXT, true),
+                    "from" to p(ParamType.TIME),
+                    "to" to p(ParamType.TIME),
+                    "round" to p(ParamType.TEXT),
+                    "days" to p(ParamType.WEEKDAYS),
+                    "time" to p(ParamType.TIME),
+                    "start" to p(ParamType.DATE),
+                ),
+                TRIGGER_RETURNS + r("repeats" to ValueType.BOOLEAN),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description =
+                "Every so long: 30m, 2h (from 08:00 to 22:00, or from/to, or round: day for the night too), " +
+                    "2d, 2w, 3mo (at time, 08:00 by default, counted from the date start). At least 10 minutes.",
             ),
             spec(
                 "trigger.battery.below",
@@ -1356,6 +1384,35 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "bluetooth.battery",
+            "סוללה של מכשיר בלוטות׳",
+            mapOf("device" to p(ParamType.TEXT), "kind" to p(ParamType.TEXT)),
+            r("name" to ValueType.TEXT, "percent" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            permissions = setOf("android.permission.BLUETOOTH_CONNECT"),
+            description = "How much battery a connected Bluetooth device has left, when it tells the phone.",
+            since = "0.5",
+        ),
+        spec(
+            "wifi.network",
+            "השם של הוויפי",
+            emptyMap(),
+            r("connected" to ValueType.BOOLEAN, "name" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            permissions = setOf("android.permission.ACCESS_FINE_LOCATION"),
+            description = "The Wi-Fi that the phone is on. Android tells its name only with location.",
+            since = "0.5",
+        ),
+        spec(
+            "phone.about",
+            "על הטלפון",
+            mapOf("what" to p(ParamType.TEXT, true)),
+            r(TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            description = "The `version` of Android, the `model` of the phone, or since when it is on (`uptime`).",
+            since = "0.5",
+        ),
+        spec(
             "wiki.answer",
             "תשובה מוויקיפדיה",
             mapOf("query" to p(ParamType.TEXT, true)),
@@ -1737,6 +1794,15 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "timers.change",
+            "הוספת זמן לטיימר, השהיה והמשך",
+            mapOf("do" to p(ParamType.TEXT, true), "by" to p(ParamType.DURATION), "label" to p(ParamType.TEXT)),
+            r("changed" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "do: add (by: how long), pause or resume. The one that is named, or the only one it fits.",
+            since = "0.5",
+        ),
+        spec(
             "timers.left",
             "כמה זמן נשאר בטיימר של העוזר",
             mapOf("label" to p(ParamType.TEXT), "duration" to p(ParamType.DURATION)),
@@ -1984,6 +2050,7 @@ object BuiltinCatalog {
                 ),
                 MINYAN_RETURNS + r(
                     "count" to ValueType.INTEGER,
+                    "place" to ValueType.TEXT,
                     "meters" to ValueType.INTEGER,
                     "shulId" to ValueType.TEXT,
                     "at" to ValueType.DATETIME,
@@ -2013,6 +2080,7 @@ object BuiltinCatalog {
                     "before" to p(ParamType.DURATION),
                     "after" to p(ParamType.DURATION),
                     "days" to p(ParamType.WEEKDAYS),
+                    "day" to p(ParamType.TEXT),
                 ),
                 r(
                     "id" to ValueType.TEXT,
@@ -2024,7 +2092,8 @@ object BuiltinCatalog {
                 undoable = true,
                 since = "0.5",
                 description = "Saves a prayer of a synagogue, and the synagogue when there is none of that name: at " +
-                    "time, or at zman (a zmanim.get id), before or after it. Sunday to Thursday without days.",
+                    "time, or at zman (a zmanim.get id), before or after it. On days or on one day, 1 to 7; without " +
+                    "them Sunday to Thursday, or the day of candle_lighting or havdalah.",
             ),
             spec(
                 "minyanim.remind",

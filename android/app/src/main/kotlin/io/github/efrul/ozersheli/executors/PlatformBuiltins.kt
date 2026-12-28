@@ -98,7 +98,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         AppsActions(graph.appIndex::resolve, AppActions(context)::of),
         PhoneDial(context, screens, directCalls),
         PhoneEnd(PhoneCall(context, graph.root, { graph.settings.assistant.first().rootActions }, graph.capabilities)),
-        ContactsFind(ContactsDirectory(context)),
+        ContactsFind(ContactsDirectory(context), graph.lockedPhone::isClosed),
         ContactsNumbers(ContactsDirectory(context)),
         CalendarEvents(plans, dayNames, canConnect = {
             graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
@@ -112,6 +112,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         StopwatchStatus(graph.stopwatch),
         TimersStart(graph.timers, graph.clock),
         TimersStop(graph.timers, graph.clock),
+        TimersChange(graph.timers, graph.clock),
         TimersLeft(graph.timers, graph.clock),
         SmsSend(AndroidSms(context, screens)),
         LocationHere(graph.location, graph.transit),
@@ -141,6 +142,9 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ),
         BluetoothConnect(graph.bluetooth) { SettingsOpen.open(context, screens, "bluetooth") },
         BluetoothList(graph.bluetooth),
+        BluetoothBattery(graph.bluetooth),
+        WifiNetwork(AndroidDeviceState(context, graph.capabilities)),
+        PhoneAbout(),
         WikiAnswer(graph.wiki, wikiTalk),
         WikiFact(graph.wiki, wikiTalk),
         WikiNext(wikiTalk),

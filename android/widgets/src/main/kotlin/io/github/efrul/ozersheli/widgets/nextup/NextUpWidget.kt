@@ -78,6 +78,7 @@ import io.github.efrul.ozersheli.widgets.widgetDependencies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -107,9 +108,13 @@ class NextUpWidget : GlanceAppWidget() {
             val reminders by deps.reminders.pending.collectAsState(initialReminders)
             // Read on every redraw (each update recomposes): the alarm has no flow, and "today" moves on.
             val now = ZonedDateTime.now(deps.clock)
-            // Nor has the calendar: its events are read again when a redraw comes in another minute.
+            // Nor has the phone's calendar: its events are read again when a redraw comes in another minute.
             val minute = now.toLocalDateTime().truncatedTo(ChronoUnit.MINUTES)
-            val events by produceState(initialEvents, minute) { value = deps.upcomingEvents(minute) }
+            val events by produceState(initialEvents, minute) {
+                value = deps.upcomingEvents(minute)
+                // An update that comes while this one is still alive only draws again: what changed is read from here.
+                deps.calendarChanges.drop(1).collect { value = deps.upcomingEvents(minute) }
+            }
             val items = nextUpItems(reminders, deps.nextAlarm(), events)
             WidgetTheme(settings, appearance) { NextUpContent(items, now) }
         }
@@ -155,12 +160,16 @@ class NextUpWidgetReceiver : GlanceAppWidgetReceiver() {
 class CompleteReminderAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[ReminderIdKey] ?: return
-        context.widgetDependencies().completeReminder(id)
+        val at = parameters[ReminderAtKey] ?: return
+        context.widgetDependencies().completeReminder(id, Instant.ofEpochMilli(at))
         NextUpWidget().update(context, glanceId)
     }
 
     companion object {
         val ReminderIdKey = ActionParameters.Key<Long>("reminder_id")
+
+        /** The time that was shown, in epoch milliseconds. */
+        val ReminderAtKey = ActionParameters.Key<Long>("reminder_at")
     }
 }
 
@@ -344,7 +353,7 @@ private fun NextUpRow(item: NextUpItem, first: Boolean, now: ZonedDateTime, form
     }
     val button = @Composable { side: Dp ->
         when (item) {
-            is NextUpItem.Task -> DoneButton(item.id, variant, side)
+            is NextUpItem.Task -> DoneButton(item, variant, side)
             is NextUpItem.Alarm -> Mark(OzerIcons.Alarm, variant, side)
             is NextUpItem.Event -> Mark(OzerIcons.Event, variant, side)
         }
@@ -453,7 +462,7 @@ private fun NextUpLine(item: NextUpItem?, now: ZonedDateTime, size: DpSize) {
                     )
                 }
             }
-            if (item is NextUpItem.Task) DoneButton(item.id, palette.content)
+            if (item is NextUpItem.Task) DoneButton(item, palette.content)
         }
     }
 }
@@ -501,19 +510,22 @@ private fun NextUpFirst(item: NextUpItem?, now: ZonedDateTime, size: DpSize) {
                     maxLines = if (room.line(text) * lines <= left) lines else 1,
                 )
             }
-            if (item is NextUpItem.Task) DoneButton(item.id, palette.content)
+            if (item is NextUpItem.Task) DoneButton(item, palette.content)
         }
     }
 }
 
 /** "Done" on a reminder: a check in a circle, as on the app's home. */
 @Composable
-private fun DoneButton(id: Long, color: ColorProvider, side: Dp = BUTTON) {
+private fun DoneButton(task: NextUpItem.Task, color: ColorProvider, side: Dp = BUTTON) {
     PlainIconButton(
         icon = OzerIcons.CheckCircle,
         description = LocalContext.current.getString(R.string.widget_next_up_done),
         onClick = actionRunCallback<CompleteReminderAction>(
-            actionParametersOf(CompleteReminderAction.ReminderIdKey to id),
+            actionParametersOf(
+                CompleteReminderAction.ReminderIdKey to task.id,
+                CompleteReminderAction.ReminderAtKey to task.at.toEpochMilli(),
+            ),
         ),
         modifier = GlanceModifier.size(side),
         color = color,

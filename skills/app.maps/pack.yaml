@@ -614,15 +614,24 @@ tools:
     run:
       steps:
         - { call: contacts.find, as: c, args: { query: "{contact.query}", require: true } }
-        - { call: location.here, as: h }
+        - { call: location.here, as: h, if: "!c.ambiguous" }
         - call: sms.send
           as: m
           args: { number: "{c.phone}", text: "{h.text} https://maps.google.com/?q={h.lat},{h.lon}", name: "{c.name}" }
+          if: "!c.ambiguous"
+        # "לאיזה נועם?": nothing is sent before it is clear to whom.
+        - { call: contacts.find, as: which, if: "c.ambiguous", args: { query: "{contact.query}" } }
     # Where the user is, sent to another person: always a preview first.
     confirm: always
     say:
-      he: "{m.text}"
+      he: "{result.text}"
       he.fail: "לא הצלחתי לשלוח את המיקום. צריך ש-{contact} יהיה באנשי הקשר, ושהמיקום יהיה מופעל בטלפון."
+    rows:
+      each: result.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "לשלוח את המיקום שלי ל-{item.name}" }
     sentences:
       he:
         - "~send ל{contact} [ב] [<sms_word>] [(עם|את)] <my_location>"

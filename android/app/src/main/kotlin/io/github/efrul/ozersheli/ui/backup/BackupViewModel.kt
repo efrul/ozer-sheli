@@ -37,8 +37,8 @@ internal class BackupViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun open(files: ContentResolver, file: Uri, say: (Int) -> Unit) = run(say, R.string.backup_not_read) {
         val text = withContext(Dispatchers.IO) {
-            checkNotNull(files.openInputStream(file)).use { it.readBytes().decodeToString() }
-        }
+            checkNotNull(files.openInputStream(file)).use { Backup.textOf(it) }
+        } ?: return@run R.string.backup_other_file
         when (val found = withContext(Dispatchers.Default) { Backup.read(text) }) {
             is Backup.Read.Ok -> null.also { read.value = found.backup }
             Backup.Read.NotABackup -> R.string.backup_other_file

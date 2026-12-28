@@ -47,7 +47,7 @@ import io.github.efrul.ozersheli.ui.customize.PresetCard
 
 /** The steps of the onboarding (docs/design/screens.md §11), in order. Every one can be skipped. */
 enum class OnboardingStep(@DrawableRes val icon: Int, @StringRes val title: Int, @StringRes val body: Int) {
-    WELCOME(OzerIcons.Sparkle, R.string.onboarding_welcome_title, R.string.onboarding_welcome_body),
+    WELCOME(OzerIcons.Golem, R.string.onboarding_welcome_title, R.string.onboarding_welcome_body),
     ASSISTANT(OzerIcons.Sparkle, R.string.onboarding_assistant_title, R.string.onboarding_assistant_body),
     ACCESS(OzerIcons.Mic, R.string.onboarding_access_title, R.string.onboarding_access_body),
     MORE(OzerIcons.Person, R.string.onboarding_more_title, R.string.onboarding_more_body),

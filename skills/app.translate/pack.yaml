@@ -105,7 +105,7 @@ tools:
     name: { he: "תרגום לשפה" }
     description: { he: "מתרגם מילה או משפט לשפה שנאמרה, ב-Google Translate. בלי שפה: translate.text. טקסט שכבר מופיע על המסך: translate.screen." }
     params:
-      text: { type: text, required: true, ask: { he: "מה לתרגם?" } }
+      text: { type: text, required: true, as_said: true, ask: { he: "מה לתרגם?" } }
       lang: { type: enum, list: language, required: true, ask: { he: "לאיזו שפה?" }, suggest: ["אנגלית", "עברית", "ערבית"] }
       from: { type: enum, list: language, required: false }
     # No `requires`: without Google Translate, translate.web opens the same translation in the browser.

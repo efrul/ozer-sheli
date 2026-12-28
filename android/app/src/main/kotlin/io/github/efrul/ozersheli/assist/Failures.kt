@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.executors.MediaLatest
 import io.github.efrul.ozersheli.executors.MusicLines
+import io.github.efrul.ozersheli.executors.PhoneDial
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.ScreenLook
 
@@ -36,6 +37,7 @@ internal object Failures {
         reason == null -> null
         reason == MusicLines.UNTRUSTED -> R.string.fail_player_access
         reason == MusicLines.NO_FILES -> R.string.fail_music_access
+        reason == PhoneDial.BAD_DIGITS -> R.string.fail_press_digits
         reason == MediaLatest.NONE -> null
         reason.startsWith(MediaLatest.PREFIX) -> R.string.fail_media_access
         MissingAccess.permission(reason) in LOCATION -> R.string.fail_location_access

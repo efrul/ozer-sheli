@@ -106,8 +106,11 @@ data class ShulPosition(val latitude: Double, val longitude: Double) {
     }
 }
 
-/** One coming of [rule]: [at] is when it starts, on the clock of the phone. */
-data class ComingMinyan(val rule: MinyanRule, val at: ZonedDateTime) {
+/**
+ * One coming of [rule]: [at] is when it starts, on the clock of the phone, and [day] the day that it is a prayer of,
+ * which is the one before when it starts after midnight.
+ */
+data class ComingMinyan(val rule: MinyanRule, val at: ZonedDateTime, val day: LocalDate = at.toLocalDate()) {
     val date: LocalDate get() = at.toLocalDate()
     val time: LocalTime get() = at.toLocalTime()
 }
@@ -153,6 +156,16 @@ object MinyanTimes {
     fun zmanName(id: String): String? = zman(id)?.label
 
     /**
+     * The days of a zman, by its [id], that not every day has: candles are lit on a Friday or an eve, and havdalah
+     * ends a Shabbat or a holiday. Null for any other.
+     */
+    fun daysOfZman(id: String?): Set<Int>? = when (id) {
+        Zman.CANDLE_LIGHTING.id -> setOf(FRIDAY)
+        Zman.HAVDALAH.id -> setOf(SHABBAT)
+        else -> null
+    }
+
+    /**
      * Which weekday's prayers [date] has, 1 (Sunday) to 7: a holiday has those of Shabbat and its eve those of Friday, also
      * when it is on another day (ADR-0024). Every other day is itself, a fast and Chol HaMoed too.
      */
@@ -175,17 +188,19 @@ object MinyanTimes {
         val day = dayOf(date, place)
         val dates = HebrewDates(place.inIsrael)
         return rules.filter { it.days.isEmpty() || day in it.days }.mapNotNull { rule ->
-            val at = rule.time?.let { date.atTime(it).atZone(zone) }
+            // ערבית after midnight is of the evening before it, as Prayer.at reads its hour.
+            val late = rule.prayer == Prayer.ARVIT && rule.time != null && rule.time.hour < NIGHT_ENDS
+            val at = rule.time?.let { date.plusDays(if (late) 1 else 0).atTime(it).atZone(zone) }
                 ?: rule.zman?.let(::zman)?.let { TriggerTimes.zmanOf(it, place, date, dates, opinion = null) }
                     ?.plusMinutes(rule.offsetMinutes.toLong())?.atZone(place.zone)?.withZoneSameInstant(zone)
-            at?.let { ComingMinyan(rule, it) }
+            at?.let { ComingMinyan(rule, it, date) }
         }.sortedWith(compareBy({ it.at }, { it.rule.id }))
     }
 
     /** The prayers of [rules] that start after [after], on its clock, the soonest first, within [MAX_DAYS] days. */
     fun after(after: ZonedDateTime, rules: List<MinyanRule>, place: ZmanimPlace): Sequence<ComingMinyan> {
         val today = after.toLocalDate()
-        // A zman moved past midnight, or the clock of another place, belongs to the day before.
+        // ערבית or a zman moved past midnight, or the clock of another place, belongs to the day before.
         return (-1..MAX_DAYS).asSequence()
             .map { today.plusDays(it) }
             .flatMap { on(it, rules, place, after.zone) }
@@ -202,21 +217,24 @@ object MinyanTimes {
         rules: List<MinyanRule>,
         place: ZmanimPlace,
     ): List<MinyanReminder> = generateSequence(since.toLocalDate().minusDays(1)) { it.plusDays(1) }
-        .takeWhile { it <= until.toLocalDate().plusDays(1) }
+        .takeWhile { it <= until.toLocalDate().plusDays(daysAhead(rules)) }
         .flatMap { remindersOf(it, rules, place, since.zone) }
         .filter { it.at.isAfter(since) && !it.at.isAfter(until) }
         .sortedBy { it.at }.toList()
 
     /** The first of [reminders] after [now]; null when none comes within [MAX_DAYS] days. */
     fun nextReminder(now: ZonedDateTime, rules: List<MinyanRule>, place: ZmanimPlace): MinyanReminder? {
-        val today = now.toLocalDate()
-        return (-1..MAX_DAYS).firstNotNullOfOrNull { ahead ->
-            // A reminder is up to a day before its prayer, so one of the day after can come first.
-            listOf(today.plusDays(ahead), today.plusDays(ahead + 1))
-                .flatMap { remindersOf(it, rules, place, now.zone) }
-                .filter { it.at.isAfter(now) }.minByOrNull { it.at }
-        }
+        val first = generateSequence(now.toLocalDate().minusDays(1)) { it.plusDays(1) }
+            .take((MAX_DAYS + daysAhead(rules)).toInt() + 2)
+            .flatMap { remindersOf(it, rules, place, now.zone) }
+            .firstOrNull { it.at.isAfter(now) } ?: return null
+        // One of a prayer of a later day, with a longer warning, can come before it.
+        return reminders(now, first.at, rules, place).firstOrNull() ?: first
     }
+
+    /** How many days before its prayer the longest reminder of [rules] can be. */
+    private fun daysAhead(rules: List<MinyanRule>): Long =
+        (rules.maxOfOrNull { it.remindBefore ?: 0 } ?: 0) / DAY_MINUTES + 1
 
     private fun remindersOf(date: LocalDate, rules: List<MinyanRule>, place: ZmanimPlace, zone: ZoneId) =
         on(date, rules.filter { it.remindBefore != null }, place, zone).mapNotNull { coming ->
@@ -227,6 +245,10 @@ object MinyanTimes {
 
     private const val FRIDAY = 6
     private const val SHABBAT = 7
+
+    /** The hour from which it is a morning, and not the night of the day before. */
+    private const val NIGHT_ENDS = 4
+    private const val DAY_MINUTES = 24 * 60L
 }
 
 /** How the synagogues are said and found by their names. */
@@ -259,6 +281,11 @@ object ShulNames {
 
         else -> "ב-$name"
     }
+
+    /** The words that a map finds [name] by: with "בית הכנסת", unless the name says by itself what it is. */
+    fun place(name: String): String = if (name.substringBefore(' ') in SAYS_ITSELF) name else "בית הכנסת ${bare(name)}"
+
+    private val SAYS_ITSELF = setOf("בית", "מניין", "המניין", "כולל", "ישיבת", "קהילת", "היכל")
 
     /** "בגבעת הזית", "בהר נוף", "ברובע היהודי": in the neighborhood [area]. */
     fun inArea(area: String): String = when {
@@ -354,6 +381,7 @@ class MinyanNext(
         "shul" to first.rule.shul,
         "shulId" to first.rule.shulId.toString(),
         "where" to ShulNames.at(first.rule.shul),
+        "place" to ShulNames.place(first.rule.shul),
         "time" to Values.hm(first.time),
         "date" to first.date.toString(),
         "at" to ParamValues.formatDateTime(first.at.toLocalDateTime()),
@@ -505,7 +533,8 @@ class MinyanNext(
 
 /**
  * `trigger.minyan { prayer, shul, before, days }`: at each coming prayer of the user's synagogues, `before` (a duration) it
- * starts: every one of `prayer`, or of all; of `shul`, by its id or name, or of any; on `days`, the weekdays of its date.
+ * starts: every one of `prayer`, or of all; of `shul`, by its id or name, or of any; on `days`, as [MinyanTimes.dayOf]
+ * counts them, so that a holiday is a Shabbat here too.
  * Of several prayers at one time it fires once. Answers as [TriggerTimeAt] does, and also `prayer`, `prayerName`, `shul`,
  * `where`, `time` and `date` of the prayer, for the steps' `{trigger.…}`. Fails when there is no such prayer.
  */
@@ -523,8 +552,10 @@ class TriggerMinyan(
         val rules = minyanim.all().let { all -> if (said == null) all else MinyanArgs.of(all, said) }
             .filter { prayer == null || it.prayer == prayer }
         // After the trigger's own last time, so that the prayer it fired for is not the next one.
-        val coming = MinyanTimes.after(context.zoned.plusSeconds(before), rules, place())
-            .firstOrNull { days.isEmpty() || ParamValues.weekdayNumber(it.date.dayOfWeek) in days }
+        val where = place()
+        val coming = MinyanTimes.after(context.zoned.plusSeconds(before), rules, where)
+            // A holiday is a Shabbat here too, and its eve a Friday (ADR-0024).
+            .firstOrNull { days.isEmpty() || MinyanTimes.dayOf(it.day, where) in days }
             ?: throw ArgumentException("no such minyan")
         val shul = coming.rule.shul
         val area = said?.let { MinyanArgs.area(rules, it) }

@@ -27,26 +27,39 @@ class KnownNamesIndexTest {
     }
 
     @Test
-    fun `what the phone keeps is read again after a few minutes, and is not known without access`() = runTest {
+    fun `what the phone keeps is read again after a few minutes`() = runTest {
         var now = 0L
         var reads = 0
-        var contacts: List<String>? = null
+        var contacts: List<String>? = emptyList()
         val names = KnownNamesIndex(
             emptyMap(),
             mapOf(Known.CONTACTS to { contacts.also { reads++ } }, Known.ARTISTS to { error("no music") }),
             backgroundScope,
         ) { now }
         runCurrent()
-        assertNull(names.knows(Known.CONTACTS, "רונית"))
+        assertEquals(false, names.knows(Known.CONTACTS, "רונית"))
         contacts = listOf("רונית לב", "רונית")
         names.known()
         runCurrent()
-        assertEquals(1, reads)
+        assertEquals("and not for the artists, which it may not see", 1, reads)
         now += 5 * 60_000
         names.known()
         runCurrent()
         assertEquals(2, reads)
         assertEquals(true, names.knows(Known.CONTACTS, "רונית"))
         assertNull(names.known()[Known.ARTISTS])
+    }
+
+    @Test
+    fun `without access nothing is known, and access that was just given counts from the next request`() = runTest {
+        var contacts: List<String>? = null
+        val names = KnownNamesIndex(emptyMap(), mapOf(Known.CONTACTS to { contacts }), backgroundScope) { 0L }
+        runCurrent()
+        assertNull(names.knows(Known.CONTACTS, "רונית"))
+        runCurrent()
+        contacts = listOf("רונית לב", "רונית")
+        names.known()
+        runCurrent()
+        assertEquals(true, names.knows(Known.CONTACTS, "רונית"))
     }
 }

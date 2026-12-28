@@ -21,15 +21,35 @@ class CalcEvaluate(private val numbers: (String) -> Double? = { null }) : Builti
     }
 }
 
-/** `calc.percent { percent, of }` → `value` (percent × of / 100) and `text`. */
+/** `calc.percent { percent | part, of }` → `value` (percent × of / 100, or that part of it, `half`), `text` and `said`. */
 class CalcPercent(private val numbers: (String) -> Double? = { null }) : Builtin {
     override val id: String = "calc.percent"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
-        val percent = Args.requireNumber(args, "percent", numbers)
         val of = Args.requireNumber(args, "of", numbers)
-        val value = percent * of / 100
-        BuiltinResult(data = mapOf("value" to Numbers.value(value), "text" to Numbers.format(value)))
+        // "חצי מ-90" is a part of the number, and not half a percent of it.
+        val part = Args.text(args, "part")?.ifBlank { null }
+        if (part != null) {
+            val (said, over, under) = PARTS[part] ?: return@guarded BuiltinResult.fail("bad part")
+            return@guarded answer(of * over / under, said)
+        }
+        val percent = Args.requireNumber(args, "percent", numbers)
+        answer(percent * of / 100, "${Numbers.format(percent)}%")
+    }
+
+    private fun answer(value: Double, said: String) =
+        BuiltinResult(data = mapOf("value" to Numbers.value(value), "text" to Numbers.format(value), "said" to said))
+
+    private companion object {
+        val PARTS = mapOf(
+            "half" to Triple("חצי", 1, 2),
+            "third" to Triple("שליש", 1, 3),
+            "quarter" to Triple("רבע", 1, 4),
+            "fifth" to Triple("חמישית", 1, 5),
+            "tenth" to Triple("עשירית", 1, 10),
+            "two_thirds" to Triple("שני שליש", 2, 3),
+            "three_quarters" to Triple("שלושת רבעי", 3, 4),
+        )
     }
 }
 

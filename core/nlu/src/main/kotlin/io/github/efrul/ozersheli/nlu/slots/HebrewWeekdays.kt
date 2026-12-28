@@ -45,6 +45,8 @@ object HebrewWeekdays {
         listOf("יומי") to allDays,
         listOf("ימי", "חול") to workDays,
         listOf("בימי", "חול") to workDays,
+        listOf("כל", "יום", "חול") to workDays,
+        listOf("בכל", "יום", "חול") to workDays,
         listOf("סופי", "שבוע") to weekend,
         listOf("בסופי", "שבוע") to weekend,
         listOf("כל", "סופ״ש") to weekend,
@@ -61,6 +63,8 @@ object HebrewWeekdays {
     private val leading =
         SlotWords.keys("כל", "בכל", "ימי", "בימי", "יום", "ביום", "ימים", "בימים", "של", "ב", "שבוע", "בשבוע")
     private val until = SlotWords.keys("עד", "ועד")
+    private val except = SlotWords.key("חוץ")
+    private val fromDay = SlotWords.key("מיום")
 
     /** "תמיד" after a day makes it repeat, as "כל" before it does: "ביום שני תמיד" is every Monday. */
     private val always = SlotWords.key("תמיד")
@@ -79,6 +83,14 @@ object HebrewWeekdays {
         if (words.isEmpty()) return null
         val keys = words.map { SlotWords.key(it) }
         for ((ws, days) in phrases) if (ws == keys) return days
+        // "כל יום חוץ משבת", "כל יום חוץ מיום שישי ושבת".
+        val except = keys.indexOf(except)
+        if (except > 0) {
+            val all = parseWords(words.subList(0, except), oneDay) ?: return null
+            val out = words.drop(except + 1).map { if (SlotWords.key(it) == fromDay) "יום" else it }
+            val less = parseWords(out, oneDay = true) ?: return null
+            return (all - less).takeIf { it.isNotEmpty() }
+        }
         val result = LinkedHashSet<DayOfWeek>()
         var i = 0
         var rangeFrom: DayOfWeek? = null
