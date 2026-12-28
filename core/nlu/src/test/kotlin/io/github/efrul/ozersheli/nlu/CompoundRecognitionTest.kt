@@ -279,6 +279,20 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `one day after every few hours is the day of each of them`() {
+        for (every in listOf("כל שעה", "כל חצי שעה", "כל שעתיים")) {
+            val c = compound("$every בשבת תזכיר לי לנוח", Fixtures.counting)
+            assertEquals("trigger.every", c.trigger?.toolId, every)
+            val days = c.trigger!!.params.getValue("days") as SlotValue.Weekdays
+            assertEquals(setOf(DayOfWeek.SATURDAY), days.days, every)
+            assertEquals(mapOf("text" to "לנוח"), c.steps.single().params.mapValues { render(it.value) }, every)
+        }
+        // Nothing repeats: the day is of the reminder.
+        val once = Fixtures.counting.recognize("תזכיר לי בשבת לנוח", context).first()
+        assertEquals("reminders.create", once.toolId)
+    }
+
+    @Test
     fun `a zman trigger without a marker runs once unless it says every time`() {
         val once = compound("חצי שעה לפני כניסת שבת תכבה את הפנס")
         assertEquals("trigger.zmanim", once.trigger?.toolId)

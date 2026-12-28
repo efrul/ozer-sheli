@@ -143,7 +143,8 @@ internal class MatchContext(
         val cached = typedCache[key]
         if (cached != null) return cached as? ParsedSlot
         val words = lattice.spanWords(start, end)
-        val parsed = parse(scope, spec, words, lattice.spanRaw(start, end))
+        val raw = lattice.spanRaw(start, end)
+        val parsed = (parse(scope, spec, words, raw) ?: dayOfHours(spec, start, words, raw))
             ?.takeUnless { spec.type == SlotType.WEEKDAYS && !saysAllDays(words, end) }
             ?.takeUnless { spec.type in NUMBERS && continuesNumber(start, words) }
             ?.takeUnless { spec.type in HOURS && startsWithNumberOfName(start, words) }
@@ -715,6 +716,20 @@ internal class MatchContext(
         return k < lattice.tokens.size && HebrewNormalizer.key(lattice.tokens[k].text) in TIME_UNITS
     }
 
+    /** [words] as the one day whose hours something is in: the "בשבת" of "כל שעה בשבת" is each Shabbat. */
+    private fun dayOfHours(spec: SlotSpec, start: Int, words: List<String>, raw: String): ParsedSlot? {
+        if (spec.type != SlotType.WEEKDAYS || !afterEveryHours(start)) return null
+        return HebrewWeekdays.parseWords(words, oneDay = true)?.let { ParsedSlot(SlotValue.Weekdays(it, raw)) }
+    }
+
+    /** Whether the words before [node] are "כל שעה", "כל חצי שעה", "כל שעתיים" or "כל 20 דקות". */
+    private fun afterEveryHours(node: Int): Boolean {
+        val before = lattice.tokens.take(lattice.tokenOf(node)).filter { it.type != TokenType.PUNCT }
+            .takeLast(MAX_INTERVAL_WORDS + 1).map { HebrewNormalizer.key(it.text) }
+        val every = before.indexOfLast { it in EVERY }
+        return every >= 0 && every < before.size - 1 && before.last().let { it in HOURS_OF_DAY || it in TIME_UNITS }
+    }
+
     /** Whether the two words before [node] are "כל שבוע", "בכל שבוע" or "פעם בשבוע". */
     private fun afterEveryWeek(node: Int): Boolean {
         val tokens = lattice.tokens
@@ -1053,6 +1068,10 @@ internal class MatchContext(
         /** The week of "כל שבוע" and "פעם בשבוע", and the "פעם" of the latter. */
         val WEEK: Set<String> = setOf("שבוע", "בשבוע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
         val ONCE: String = HebrewNormalizer.key("פעם")
+        val HOURS_OF_DAY: Set<String> = setOf("שעה", "שעתיים").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** The most words of an interval: "כל | שעה ועשרים דקות". */
+        const val MAX_INTERVAL_WORDS = 3
 
         /** "כל ערב" and one more word: the shortest capture that starts with a repeat and goes on after it. */
         const val MIN_REPEAT_AND_MORE = 3

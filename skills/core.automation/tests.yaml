@@ -227,5 +227,8 @@ tests:
     plan: { kind: automation, trigger: trigger.every.days, steps: [reminders.create] }
   - text: "כל שלושה ימים בתשע תזכירו לי להשקות עציצים"
     plan: { kind: automation, trigger: trigger.every.days, steps: [reminders.create] }
+  # One day, of every week.
+  - text: "כל שעה בשבת תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.every, steps: [torch.set] }
   - text: "תזכיר לי כל שעה לשתות מים אם אני במשרד"
     plan: { kind: automation, trigger: trigger.every, conditions: [condition.place], steps: [reminders.create] }
