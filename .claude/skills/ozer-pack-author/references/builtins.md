@@ -23,6 +23,8 @@ dry-run stubs.
 | `text.match` | `query`, `items[]`, `limit`: fuzzy Hebrew matching | `matches[]` | 0.1 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
 | `date.add` | `date`, `duration`, `past` (optional: a date after today is the last one before it) | `date` | 0.1 |
+| `time.until` | `when` (an hour, its next one, or a date and time), `from` (optional: from an hour, not from now), `past` (optional: how long since) | `minutes`, `length`, `text` ("עד 06:00: 10 שעות ו-35 דקות.") | 0.5 |
+| `time.change` | `which` (optional: `summer` or `winter`; without it the nearer) | `date`, `time`, `which`, `days`, `text` ("עוברים לשעון קיץ ביום שישי, 26 במרץ 2027, ב-02:00: השעון זז קדימה. עוד 89 ימים."). Fails in a zone without summer time | 0.5 |
 | `time.now` | `city` (optional, 0.5: another place, by name or id) | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר"; with `city`: "בלונדון השעה 17:00, שעתיים פחות מכאן."), `city` | 0.1 |
 | `convert.unit` | `value`, `from`, `to`: length, weight, volume (cups and spoons too), temperature, time. Since 0.5 `signed` in place of `value`, for a number below zero ("מינוס 40"), and the measures of the Sages too (`amah`, `tefach`, `kezayit`, `reviit`…), and then `to` is optional | `value`, `text`; of a measure of the Sages by each opinion with its name, and `opinions`, `said` | 0.1 |
 | `list.filter` | `items[]`, `where` | `items[]` | 0.2 |

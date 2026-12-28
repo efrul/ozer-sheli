@@ -128,12 +128,14 @@ tools:
     sentences:
       he:
         - "{expression}"
+        - "(מה|מהו|כמה) [הוא|זה] {expression}"
         - "(כמה|מה) (זה|יוצא|יהיה|הם|זה יוצא) {expression}"
         - "{expression} [זה|יוצא|שווה] כמה"
         - "~calculate [לי] [את] {expression}"
         - "~calculate [לי] (כמה|מה) (זה|יוצא|יהיה) {expression}"
         - "(מה|מהי) תוצאה של {expression}"
     examples:
+      - "מה השורש של 144"
       - text: "כמה זה 15 כפול 4"
         params: { expression: "15 כפול 4" }
       - text: "כמה זה שלוש ועוד ארבע"

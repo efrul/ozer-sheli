@@ -193,6 +193,91 @@ class TimeNow : Builtin {
 }
 
 /**
+ * `time.until { when, from, past }` → how long it is from now to [when][invoke] (a date and time, or an hour, which is its
+ * next one): `minutes`, `length` ("10 שעות ו-35 דקות") and `text` ("עד 06:00: 10 שעות ו-35 דקות."). With `past` it is
+ * how long ago that hour was last, and with `from`, an hour, how long it is between the two.
+ */
+class TimeUntil : Builtin {
+    override val id: String = "time.until"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val now = context.now.truncatedTo(ChronoUnit.MINUTES)
+        val said = Args.text(args, "when") ?: throw ArgumentException("'when' is missing")
+        val from = Args.text(args, "from")?.let { Values.parseTime(it) ?: throw ArgumentException("bad 'from'") }
+        val past = Values.truthy(args["past"])
+        val hour = Values.parseTime(said)
+        val at = hour?.let {
+            val start = from?.let(now.toLocalDate()::atTime) ?: now
+            val same = start.toLocalDate().atTime(it)
+            when {
+                past -> if (same.isAfter(start)) same.minusDays(1) else same
+                same.isAfter(start) -> same
+                else -> same.plusDays(1)
+            }
+        } ?: Values.parseDateTime(said) ?: throw ArgumentException("bad 'when'")
+        val start =
+            from?.let { at.toLocalDate().atTime(it).let { day -> if (day.isBefore(at)) day else day.minusDays(1) } }
+                ?: now
+        val minutes = kotlin.math.abs(ChronoUnit.MINUTES.between(start, at))
+        val length = if (minutes == 0L) "עכשיו" else HebrewText.duration(minutes * SECONDS_IN_MINUTE)
+        val day = at.toLocalDate().takeIf {
+            from == null &&
+                ChronoUnit.HOURS.between(now, at).let { h -> h >= 24 || h <= -24 }
+        }
+            ?.let { HebrewText.relativeDay(it, now.toLocalDate()) + " " }.orEmpty()
+        val hm = Values.hm(at.toLocalTime())
+        val words = when {
+            from != null -> "מ-${Values.hm(from)} עד $hm"
+            at.isAfter(now) -> if (day.isEmpty()) "עד $hm" else "עד ${day}ב-$hm"
+            else -> if (day.isEmpty()) "מאז $hm" else "מאז ${day}ב-$hm"
+        }
+        BuiltinResult(data = mapOf("minutes" to minutes, "length" to length, "text" to "$words: $length."))
+    }
+
+    private companion object {
+        const val SECONDS_IN_MINUTE = 60L
+    }
+}
+
+/**
+ * `time.change { which }` → when the clock moves next in the phone's zone, to `summer` or to `winter` time (`which`; the
+ * nearer of them without it): `date`, `time`, `which` and `text` ("עוברים לשעון קיץ ביום שישי, 26 במרץ 2027, ב-02:00…").
+ * It fails in a zone that has no summer time.
+ */
+class TimeChange : Builtin {
+    override val id: String = "time.change"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val which = Args.text(args, "which")
+        val rules = context.zone.rules
+        val change = generateSequence(rules.nextTransition(context.now.atZone(context.zone).toInstant())) {
+            rules.nextTransition(it.instant)
+        }.take(2).firstOrNull { which == null || (which == SUMMER) == it.isGap }
+            ?: return@guarded BuiltinResult.fail("no summer time in ${context.zone}")
+        val at = change.dateTimeBefore
+        val date = at.toLocalDate()
+        val days = ChronoUnit.DAYS.between(context.now.toLocalDate(), date)
+        val name = if (change.isGap) "קיץ" else "חורף"
+        val way = if (change.isGap) "קדימה" else "אחורה"
+        BuiltinResult(
+            data = mapOf(
+                "date" to date.toString(),
+                "time" to Values.hm(at.toLocalTime()),
+                "which" to if (change.isGap) SUMMER else "winter",
+                "days" to days,
+                "text" to
+                    "עוברים לשעון $name ביום ${HebrewText.weekday(date)}, ${HebrewText.date(date)} ${date.year}, " +
+                    "ב-${Values.hm(at.toLocalTime())}: השעון זז $way. ${DayCounts.text(days)}.",
+            ),
+        )
+    }
+
+    private companion object {
+        const val SUMMER = "summer"
+    }
+}
+
+/**
  * `date.add { date, duration, past }` → `date` (`yyyy-MM-dd`), and `datetime` when [date] has a time. `duration` is in
  * seconds, or ISO-8601 (`P3D`, `PT2H`, `-P1W`); `date` defaults to now. With `past: true` a [date] after today is the
  * last one before it, for a question about what was (U76): a weekday a week earlier ("כמה צעדים עשיתי ביום ראשון",

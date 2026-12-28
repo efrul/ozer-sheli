@@ -12386,3 +12386,72 @@ calendar.add.weekly_on	תוסיפי מפגש קבוע של הסדנה ביום �
 calendar.add.weekly_on	תקבעו ביקור שבועי אצל סבתא ביום שישי באחת עשרה
 calendar.add.weekly_on	תרשום לי שיעור שבועי בציור ביום חמישי אחרי הצהריים
 calendar.add.weekly_on	תקבעי ארוחה קבועה עם ההורים ביום שלישי בערב
+reminders.before_holiday	שבוע לפני סוכות תזכיר לי לקנות סכך
+reminders.before_holiday	תזכירי לי עשרה ימים לפני פסח להתקשר למנקה
+reminders.before_holiday	כדאי שתזכיר לי שבועיים לפני ראש השנה להזמין דגים
+reminders.before_holiday	תזכורת יומיים לפני חנוכה לקנות שמן
+reminders.before_holiday	תזכיר לי יום לפני פורים בערב לארוז משלוחים
+reminders.before_holiday	תשימו תזכורת שבוע לפני שבועות להזמין עוגה
+reminders.before_holiday	לפני יום כיפור, יומיים קודם, תזכירו לי לכבס
+reminders.before_holiday	תזכירו לי חודש לפני ראש השנה לכתוב ברכות
+reminders.on_holiday	ערב סוכות תזכיר לי לקשט את הסוכה
+reminders.on_holiday	תזכירו לי בערב פסח בשבע לבדוק את הארונות
+reminders.on_holiday	בפורים תזכירי לי לצלם את הילדים
+reminders.on_holiday	תזכיר לי ביום העצמאות להוציא את המנגל
+reminders.on_holiday	תשים לי תזכורת לערב ראש השנה לקנות רימונים
+reminders.on_holiday	תזכירי לי בט״ו בשבט לקנות פירות יבשים
+reminders.on_holiday	בערב יום כיפור תזכיר לי לכבות את השעון המעורר
+reminders.on_holiday	תזכורת לל״ג בעומר לאסוף קרשים
+time.until	כמה עוד יש עד שבע
+time.until	כמה זמן נותר לי עד שמונה בערב
+time.until	אני קם בחמש, כמה שעות אספיק לישון
+time.until	עוד כמה זמן שש
+time.until	כמה שעות שינה נשארו אם השעון מצלצל בשש וחצי
+time.until	תגידו כמה דקות נשארו עד תשע
+time.until	כמה זמן יש לי עד אחת בצהריים
+time.until	אם אני קמה בשש ורבע כמה אני ישנה
+time.since	כמה זמן עברתי מאז שמונה
+time.since	תשע הייתה לפני כמה זמן
+time.since	כמה דקות חלפו מאז שלוש וחצי
+time.since	לפני כמה זמן הייתה השעה עשר
+time.since	כמה שעות אני כבר ער מאז שש
+time.since	משבע בבוקר כמה שעות עברו
+time.between	תחשבי כמה שעות יש מ-7 עד 15:30
+time.between	כמה זמן עבדתי משמונה עד ארבע ורבע
+time.between	משמרת מעשר בלילה עד שבע בבוקר כמה שעות זה
+time.between	כמה דקות בין עשרה לתשע לתשע ועשרים
+time.between	כמה זה יוצא משתים עשרה עד חמש
+time.between	כמה שעות בין שמונה בבוקר לשמונה בערב
+time.change	מתי השעון זז
+time.change	מתי משנים לשעון חורף
+time.change	מתי זה כבר שעון קיץ
+time.change	באיזה לילה מזיזים את השעון
+time.change	מתי מרוויחים שעת שינה
+time.change	מתי עובר השעון לקיץ
+time.change	השנה מתי מתחיל שעון חורף
+time.change	מזיזים את השעון קדימה או אחורה
+alarm.not_shabbat	תעירו אותי בשש כל יום, רק לא בשבת
+alarm.not_shabbat	שעון לכל יום בשבע חוץ משבת
+alarm.not_shabbat	כל יום חוץ משבת אני צריך לקום בשש וחצי, כוון שעון
+alarm.not_shabbat	תכוון שעון מעורר יומי לשש, בלי שבת
+alarm.not_shabbat	תעירי אותי כל בוקר בשבע ורבע ובשבת לא
+reminders.not_shabbat	תזכורת יומית בשמונה בבוקר, חוץ משבת, לקחת ויטמין
+reminders.not_shabbat	תזכיר לי כל יום בארבע להוציא את הכלב, רק לא בשבת
+reminders.not_shabbat	כל יום בתשע תזכירו לי להתקשר לאבא, חוץ משבת
+reminders.not_shabbat	תזכירי לי בכל ערב בעשר לכבות מזגן, אבל לא בשבת
+lists.copy	תעתיקי לי את הקניות
+lists.copy	העתקה של רשימת הסידורים
+lists.copy	אני רוצה להדביק את רשימת הקניות בוואטסאפ, תעתיק אותה
+lists.copy	תעתיק את כל הרשימה
+lists.copy	להעתיק את מה שנשאר לקנות
+reminders.of_note	את הפתק האחרון תזכיר לי בעוד שעתיים
+reminders.of_note	תעשה מהפתק האחרון תזכורת למחר בתשע
+reminders.of_note	תזכירי לי את מה שרשמתי עכשיו בפתק מחר בבוקר
+reminders.of_note	תהפוך את הפתק האחרון לתזכורת לערב
+reminders.of_note	הפתק האחרון, תזכירו לי אותו ביום ראשון
+reminders.again_on	תזכיר לי את זה גם מחר
+reminders.again_on	תחזור על התזכורת מחר בבוקר
+reminders.again_on	תזכירי לי שוב ביום חמישי בערב
+reminders.again_on	עוד פעם מחר באותה שעה
+reminders.again_on	תזכירו לי על זה שוב בשבוע הבא
+reminders.again_on	שיזכיר לי שוב מחר בצהריים
