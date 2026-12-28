@@ -384,6 +384,25 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `undo keeps a new list that got other items since`() = runTest {
+        val lists = ListsRepository(db, clock)
+        val at = BuiltinContext(now)
+        ListsAdd(lists).invoke(mapOf("items" to "אוהל"), at)
+        val undos = listOf(
+            "טיול" to ListsMove(lists).invoke(mapOf("item" to "אוהל", "to" to "טיול"), at).undo!!,
+            "חג" to ListsCreate(lists).invoke(mapOf("name" to "חג: יין"), at).undo!!,
+            "בית" to ListsAdd(lists).invoke(mapOf("list" to "בית", "items" to "נורות"), at).undo!!,
+        )
+        for ((name, undo) in undos) {
+            val id = lists.findExactly(name)!!.id
+            lists.addItems(id, listOf("מפה"))
+            undo()
+            assertEquals(name, listOf("מפה"), lists.get(id)?.items?.map { it.text })
+        }
+        assertEquals(listOf("אוהל"), lists.get(lists.findExactly("קניות")!!.id)!!.items.map { it.text })
+    }
+
+    @Test
     fun `an item moves to a new list whose name starts like the one it is in`() = runTest {
         val lists = ListsRepository(db, clock)
         ListsAdd(lists).invoke(mapOf("items" to "חלב"), BuiltinContext(now))
