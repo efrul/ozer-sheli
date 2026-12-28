@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.nlu
 
 import io.github.efrul.ozersheli.nlu.compound.CompoundRecognizer
+import io.github.efrul.ozersheli.nlu.compound.SeveralPeople
 import io.github.efrul.ozersheli.nlu.lattice.FillerPhrase
 import io.github.efrul.ozersheli.nlu.lattice.Lattice
 import io.github.efrul.ozersheli.nlu.lattice.LatticeBuilder
@@ -205,7 +206,15 @@ class RuleRecognizer @JvmOverloads constructor(
     }
 
     override fun recognize(text: String, context: RecognitionContext): List<Interpretation> {
-        val readings = recognizeSpan(text, context)
+        val readings = recognizeSpan(text, context).map {
+            if (people(it, context) !=
+                null
+            ) {
+                it.copy(mayBeSeveral = true)
+            } else {
+                it
+            }
+        }
         // What a sentence says in full stays, for a name may also be a request of its own: "עזרה", "מחשבון".
         val best = readings.firstOrNull()?.takeIf { it.score >= config.executeThreshold }?.specificity
         if (best != null && best.whole && best.freeWords == 0) return readings
@@ -239,8 +248,21 @@ class RuleRecognizer @JvmOverloads constructor(
         // The compound must beat the best request the text is on its own; a trigger or a condition alone is not one.
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
         val single = if (kinds.isEmpty()) emptyList() else recognize(text, context.copy(kinds = kinds))
-        return compound.recognize(text, context, single.firstOrNull())
+        compound.recognize(text, context, single.firstOrNull())?.let { return it }
+        val reading = single.firstOrNull()?.takeIf { it.score >= config.suggestThreshold } ?: return null
+        val people = people(reading, context) ?: return null
+        return SeveralPeople.each(text, reading, people) {
+            recognizeSpan(it, context.copy(kinds = kinds)).firstOrNull()
+        }
     }
+
+    /** The people that [reading] is to, when they are several and the tool asks before it goes out to them. */
+    private fun people(reading: Interpretation, context: RecognitionContext): List<String>? {
+        if (reading.toolId !in askingFirst) return null
+        return context.names(Known.CONTACTS)?.let { SeveralPeople.names(reading, it) }
+    }
+
+    private val askingFirst: Set<String> = this.intents.filter { it.asksFirst }.mapTo(HashSet()) { it.toolId }
 
     override fun readAs(
         toolId: String,
