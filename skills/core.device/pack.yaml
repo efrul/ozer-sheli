@@ -10,6 +10,7 @@ tags: [device]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions:
+  - android.permission.PACKAGE_USAGE_STATS
   - android.permission.POST_NOTIFICATIONS
   - android.permission.VIBRATE
   - android.permission.ACCESS_NOTIFICATION_POLICY
@@ -64,6 +65,11 @@ lexicon:
       # Marked with "!" below: "תכבו את הטלפון" is not the screen, and "תפתחו את הטלפון" does not lock it.
       the_screen: "(מסך|המסך|מסך הטלפון)"
       lock_it: "~lock"
+      screen_time: "(זמן מסך|זמן המסך)"
+      i_was: "(הייתי|היינו)"
+      i_used: "(השתמשתי|השתמשנו|ביליתי|בילינו|בזבזתי|ביזבזתי|גלשתי)"
+      on_phone: "(בטלפון|על הטלפון|בפלאפון|על הפלאפון|מול המסך|במסך|בנייד)"
+      on_phone_word: "(טלפון|הטלפון|פלאפון|הפלאפון|נייד|הנייד|מכשיר|המכשיר)"
       turn_it: "(תסובב|תסובבי|תסובבו|סובב|סובבי|לסובב|תהפוך|תהפכי|תהפכו|להפוך)"
       screen_word: "(מסך|מסך הטלפון|תצוגה)"
       whether: "האם"
@@ -103,6 +109,11 @@ lexicon:
       brightness_word: "(בהירות|הבהירות|בהירות מסך|בהירות המסך|תאורת מסך|תאורת המסך|בהירות הטלפון|אור המסך|האור של המסך|brightness)"
 
 lists:
+  usage_day:
+    - id: today
+      he: [היום, מהבוקר, עד עכשיו]
+    - id: yesterday
+      he: [אתמול]
   screen_way:
     - id: wide
       he: [לרוחב, רוחב, לרוחבו, אופקי, לאופקי, בשכיבה]
@@ -825,6 +836,63 @@ tools:
       - "תגביר את הצלצול"
       - "מה השעה"
       - "מה מצב הטלפון"
+
+  - id: usage.time
+    kind: query
+    name: { he: "זמן מסך" }
+    description: { he: "כמה זמן הטלפון היה בשימוש היום או אתמול, ובאילו אפליקציות הכי הרבה, או כמה זמן אפליקציה אחת הייתה פתוחה. דורש גישה לנתוני שימוש." }
+    params:
+      app: { type: app, required: false }
+      day: { type: enum, list: usage_day, required: false, default: today }
+    returns:
+      text: { type: text }
+      items: { type: list }
+    requires:
+      builtins: [usage.time]
+    run:
+      builtin: usage.time
+      args: { app: "{app.query|default:}", day: "{day}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app|default:הזה}."
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+    sentences:
+      he:
+        - "[מה|מהו|כמה] <screen_time!> [היה|יש] [לי|שלי] [{day!}]"
+        - "[{day!}] כמה זמן <i_was!> <on_phone!> [{day!}]"
+        - "כמה [זמן] <i_used!> [ב|את ]<on_phone_word!> [{day!}]"
+        - "כמה [זמן] <i_used!> (ב|ב-|עם ){app} [{day!}]"
+        - "(באיזה|באיזו|באילו|איזה) (אפליקציה|אפליקציות) <i_used!> [הכי הרבה] [{day!}]"
+        - "(מה|איזו אפליקציה) (לקחה|תפסה|בזבזה) [לי] הכי הרבה זמן [{day!}]"
+    examples:
+      - text: "כמה זמן מסך היה לי היום"
+        params: { day: today }
+      - text: "מה זמן המסך שלי אתמול"
+        params: { day: yesterday }
+      - "זמן מסך"
+      - "כמה זמן הייתי בטלפון היום"
+      - text: "כמה זמן הייתי על הטלפון אתמול"
+        params: { day: yesterday }
+      - text: "כמה השתמשתי בוואטסאפ"
+        params: { app: "וואטסאפ" }
+      - text: "כמה זמן השתמשתי ביוטיוב היום"
+        params: { app: "יוטיוב", day: today }
+      - "באיזו אפליקציה השתמשתי הכי הרבה"
+      - "כמה השתמשתי בטלפון היום"
+      - "כמה זמן ביליתי בטלפון"
+      - text: "כמה זמן ביליתי בכרום אתמול"
+        params: { app: "כרום", day: yesterday }
+      - "באילו אפליקציות השתמשתי היום"
+    negatives:
+      - "כמה זמן הטלפון דולק"
+      - "כמה זמן הסוללה תחזיק"
+      - "מה השעה"
+      - "כמה זמן דיברתי עם אמא"
+      - "כמה זמן לוקח להגיע לחיפה"
 
   - id: screen.turn
     kind: action

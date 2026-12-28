@@ -74,6 +74,8 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "media.latest",
             "screen.capture",
             "history.last",
+            // Which apps are used, and for how long.
+            "usage.time",
             "automations.list",
             // They do whatever they were built to, reading and sending too. Resuming asks on the tile as well.
             "automations.run",

@@ -1164,6 +1164,16 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "usage.time",
+            "זמן מסך",
+            mapOf("app" to p(ParamType.TEXT), "day" to p(ParamType.TEXT)),
+            r("minutes" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            permissions = setOf(PhoneEvents.USAGE_ACCESS),
+            description = "How long the phone or one app was used `today` or `yesterday`, and which apps the most.",
+            since = "0.5",
+        ),
+        spec(
             "screen.turn",
             "המסך לרוחב או לאורך",
             mapOf("way" to p(ParamType.TEXT)),
