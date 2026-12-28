@@ -25,6 +25,7 @@ class AlarmRestorer(
     private val timers: Timers,
     private val events: suspend () -> Unit,
     private val minyanim: suspend () -> Unit,
+    private val widgets: suspend () -> Unit,
     private val wasForceStopped: () -> Boolean,
 ) {
     /**
@@ -44,6 +45,9 @@ class AlarmRestorer(
                 // process that the system starts again at once can be up before that, and lose the new ones too.
                 delay(CLEARED_WITHIN.toMillis())
                 restore()
+                // A widget that was about to be drawn still shows what was before: a tap on "בוצע" opens a window of the
+                // app for a moment, and the phone stops the app when that closes.
+                part("the widgets") { widgets() }
             }
         }
     }

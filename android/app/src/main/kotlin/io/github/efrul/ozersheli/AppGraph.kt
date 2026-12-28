@@ -170,6 +170,8 @@ import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetEvent
 import io.github.efrul.ozersheli.widgets.WidgetMinyanim
 import io.github.efrul.ozersheli.widgets.WidgetMonth
+import io.github.efrul.ozersheli.widgets.WidgetUpdater
+import io.github.efrul.ozersheli.widgets.config.WidgetKind
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
 import io.github.efrul.ozersheli.wiki.OfflineWiki
@@ -294,6 +296,7 @@ open class AppGraph(
             timers,
             events = { eventAlerts.reschedule() },
             minyanim = { minyanAlerts.reschedule() },
+            widgets = { WidgetUpdater(context, this).refresh(*WidgetKind.entries.toTypedArray()) },
             wasForceStopped = lastExit::wasForceStop,
         )
     }
