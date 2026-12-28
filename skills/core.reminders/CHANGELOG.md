@@ -6,6 +6,7 @@
 
 ### נוסף
 
+- `reminders.not_shabbat`: "תזכירו לי כל יום בשמונה חוץ משבת". `reminders.of_note`: "תזכירו לי את הפתק האחרון מחר בבוקר". `reminders.again_on`: "תזכירו לי שוב מחר".
 - `reminders.steady_on`: "תזכורת קבועה ביום שלישי בעשר להשקות עציצים". `reminders.weekly_on`: גם "תזכירו לנו מדי שבוע ביום חמישי".
 - `reminders.monthly`: "תזכורת כל חודש ב-12 בתשע". `reminders.repeat`: "כל ימי החול", "לכל ימות השבוע".
 - `reminders.move`: "התזכורת על הארנונה, תזיזו אותה ליום ראשון". `reminders.done`: "התזכורת על המוסך טופלה".

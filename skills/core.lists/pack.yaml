@@ -29,6 +29,7 @@ lexicon:
       take_off: "(~delete|~remove)"
       empty_it: "(~empty_out)"
       clear_it: "(~clear)"
+      copy_it: "(תעתיק|תעתיקי|תעתיקו|להעתיק|העתק|העתיקו|תעתק)"
       move_it: "(~move)"
       instead: "(במקום)"
       send_it: "(~send|~share)"
@@ -799,6 +800,46 @@ tools:
       - "תוסיפו חלב לרשימת הסידורים"
       - "תוריד את הנורות מרשימת הבית"
       - "תעביר לי את השיר"
+
+  - id: lists.copy
+    kind: action
+    name: { he: "העתקת רשימה" }
+    description: { he: "מעתיק ללוח את מה שנשאר ברשימה, כדי להדביק בכל אפליקציה: 'תעתיקו את רשימת הקניות'." }
+    tags: [shopping]
+    params:
+      list: { type: list, required: false, default: "קניות" }
+    requires: { builtins: [clipboard.write] }
+    run:
+      steps:
+        - { call: lists.show, args: { list: "{list}" }, as: s }
+        - { call: clipboard.write, args: { text: "{s.summary}" }, if: "s.count > 0" }
+    confirm: never
+    say:
+      he: "העתקתי את רשימת {s.list}. אפשר להדביק."
+      he.fail: "לא מצאתי מה להעתיק ברשימה הזאת."
+    sentences:
+      he:
+        - "<copy_it!> [לי|לנו] [את] <list_word!> {list}"
+        - "<copy_it!> [לי|לנו] [את] (הרשימה|הקניות)"
+        - "<copy_it!> [לי|לנו] [את] [כל] מה [שיש|שנשאר|שכתוב] ב<list_word!> {list}"
+    examples:
+      - text: "תעתיקו את רשימת הקניות"
+        params: { list: { query: "הקניות" } }
+      - text: "תעתיק לי את רשימת הסידורים"
+        params: { list: { query: "הסידורים" } }
+      - "תעתיקי את הרשימה"
+      - "להעתיק את רשימת הציוד"
+      - "תעתיק את הרשימה של הטיול"
+      - "תעתיקו את כל מה שנשאר ברשימת הקניות"
+      - "תעתיקי לי את רשימת המתנות"
+      - "העתיקו את רשימת הקניות"
+      - "תעתיק מה שיש ברשימת הסופר"
+      - "להעתיק לי את רשימת המטלות"
+    negatives:
+      - "תעתיק את התשובה"
+      - "תשלחו את רשימת הקניות לדנה"
+      - "תעבירו את החלב לרשימת הסידורים"
+      - "תעתיקי את המספר של יעל"
 
   - id: lists.share
     kind: action
