@@ -29,6 +29,9 @@ lists:
     - { id: tenth, he: [עשירית] }
     - { id: two_thirds, he: [שני שליש, שני שלישים] }
     - { id: three_quarters, he: [שלושת רבעי, שלושה רבעים] }
+    - { id: percent_and_half, he: [אחוז וחצי] }
+    - { id: percent_and_quarter, he: [אחוז ורבע] }
+    - { id: two_percent_and_half, he: [שני אחוז וחצי, שני אחוזים וחצי] }
   # The measures of the Sages, each with its size by every opinion (convert.unit). "מיל" is one only here: with another
   # unit beside it, it is a mile.
   sages_measure:

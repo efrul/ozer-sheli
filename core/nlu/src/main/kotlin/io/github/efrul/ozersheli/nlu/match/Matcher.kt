@@ -76,7 +76,7 @@ internal class MatchContext(
     val parsers: List<SlotParsers>,
     val fuzzy: HebrewFuzzy,
     /** Future and imperative verb forms (keys): an entity never holds one ("ווליום ותכוון שעון"). */
-    private val commandForms: Set<String> = emptySet(),
+    val commandForms: Set<String> = emptySet(),
     /** Keys of the words that say something in the negative ("לא", "אל"): see [negatesCommand]. */
     private val negations: Set<String> = emptySet(),
     /** The names the device knows, by kind ([Known]), for a slot that takes nothing else ([knownName], [exactNames]). */
@@ -1352,7 +1352,8 @@ internal class Matcher(private val ctx: MatchContext) {
                 val past = if (spec.type.isEntity) pastWhen(node.id, spec.type, k) else null
                 val rest = better(solve(node.id, m), past) ?: continue
                 val cost = edgeFillerCost(spec, l, m)
-                best = offer(best, rest, uT = cost, freeWords = words, capture = CaptureRef(node, l, m, words, null))
+                val free = words - if (spec.asSaid) saidFillers(l, m) else 0
+                best = offer(best, rest, uT = cost, freeWords = free, capture = CaptureRef(node, l, m, words, null))
             } else {
                 if (ctx.weekdayAsNumber(spec.type, l) || ctx.numberBeforeUnit(spec.type, m)) continue
                 val parsed = ctx.parseTyped(scope, l, m, spec) ?: continue
@@ -1616,6 +1617,24 @@ internal class Matcher(private val ctx: MatchContext) {
         }
         return c
     }
+
+    /**
+     * The words of the fillers at the edges of a text that is kept as it was said: any other tool skips them, so they
+     * make this reading no freer ("תכתוב לאמא שאני מגיע עכשיו" is as clear a message as without "עכשיו").
+     */
+    private fun saidFillers(start: Int, end: Int): Int {
+        fun words(from: Int, to: Int) = lattice.tokenOf(to) - lattice.tokenOf(from)
+        val lead = lattice.unitsFrom[start].filter { isSaid(it) && it.to < end }
+            .maxOfOrNull { words(start, it.to) } ?: 0
+        val tail = (start + 1 until end).firstNotNullOfOrNull { n ->
+            lattice.unitsFrom[n].firstOrNull { startsWord(n) && isSaid(it) && it.to == end }?.let { words(n, end) }
+        } ?: 0
+        return lead + tail
+    }
+
+    /** Whether [unit] is a filler, and no command that starts the next part ("כשאומרים זמנים | תגיד מתי השקיעה"). */
+    private fun isSaid(unit: LatticeUnit): Boolean = unit.kind == UnitKind.FILLER && unit.filler!!.ownedBy(scope) &&
+        unit.filler.keys.first() !in ctx.commandForms
 
     /** Whether a word starts at [node], or follows only its ו ("ותודה"): "ברק" in "בני ברק" is a word, not "ב" and "רק". */
     private fun startsWord(node: Int): Boolean {

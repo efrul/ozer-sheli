@@ -372,6 +372,8 @@ class DefaultAssistantEngine(
         val rows = (response as? Response.Done)?.takeIf { it.asksWhich }
         // What asks for one thing more ("עוד משהו?") waits for it, and not for a row ([goOnWith]).
         rowChoice = rows?.takeIf { question?.goesOn != true }?.let { RowChoice.of(it, now) }
+        // "לא הבנתי" answers nothing: "כן" after a cough is still about what was asked before it.
+        if (response is Response.NotUnderstood && openConfirmation() != null) return
         lastOpen = response.takeIf {
             it is Response.NeedsInput || it is Response.NeedsConfirmation || it is Response.DidYouMean || rows != null
         }
@@ -1732,7 +1734,7 @@ class DefaultAssistantEngine(
         // What to remind of and what to write down are things to do: "להתקשר לרופא" after "על מה להזכיר?" calls nobody.
         if (asked.type.slotType == SlotType.TEXT && isInfinitive(text)) return true
         // "תתקשרי אליי" after "מה לכתוב?" is said to who reads it: the assistant calls nobody for "me".
-        if (asked.type.slotType == SlotType.TEXT &&
+        if (asked.type.slotType == SlotType.TEXT && registry.tool(fresh.toolId)?.tool?.kind != ToolKind.QUERY &&
             ParamValues.normalizeText(text).split(' ').any { it.trimEnd('.', '!', '?', ',') in ME }
         ) {
             return true
@@ -2262,9 +2264,11 @@ class DefaultAssistantEngine(
             return Response.Done(Texts.OK)
         }
         val last = Words.beforeEnough(text)
-        val said = last ?: text
-        val least = if (isOrder(said)) config.suggestThreshold else config.executeThreshold
-        if (isCommand(said) && (recognize(said, recognition(now)).firstOrNull()?.score ?: 0.0) >= least) {
+        val reply = last ?: text
+        // "תוסיף חלב" after "מה להוסיף?" is the milk, unless it is a clear request ("תוסיף חלב לרשימת הקניות").
+        val said = addedBy(reply)
+        val least = if (said == reply && isOrder(reply)) config.suggestThreshold else config.executeThreshold
+        if (isCommand(reply) && (recognize(reply, recognition(now)).firstOrNull()?.score ?: 0.0) >= least) {
             question = null
             return null
         }
@@ -2283,6 +2287,16 @@ class DefaultAssistantEngine(
         if (last == null || response !is Response.Done) return response
         question = null
         return response.copy(say = response.say.removeSuffix("\n${response.ask}"), ask = null)
+    }
+
+    /** What [text] adds, when it tells to add it: "חלב" of "תוסיף חלב" after "מה להוסיף?"; else [text] itself. */
+    private fun addedBy(text: String): String {
+        val words = text.trim().split(' ').filter { it.isNotEmpty() }
+        val add = registry.globalLexicon.verbs["add"] ?: return text
+        val first = ParamValues.normalizeText(words.firstOrNull() ?: return text)
+        if (first !in add.fut && first !in add.imp) return text
+        val rest = words.drop(1).dropWhile { ParamValues.normalizeText(it) in ALSO }
+        return if (rest.isEmpty()) text else rest.joinToString(" ")
     }
 
     /** Whether [text] starts with an order: "תמחק את החלב" is asked about when it is unclear, and is no item. */
@@ -2504,6 +2518,9 @@ class DefaultAssistantEngine(
 
         /** Words for the one who speaks, as a message says them: "תתקשרי אליי". */
         val ME = setOf("אליי", "אלי", "אלינו")
+
+        /** Words between "תוסיף" and what is added. */
+        val ALSO = setOf("גם", "עוד", "לי", "לנו", "את")
         const val HELP = "assistant.help"
         const val REPEAT = "assistant.repeat"
         const val WAIT_TOOL = "steps.wait"

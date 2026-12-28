@@ -49,6 +49,7 @@ object HebrewDateTimes {
         "בליל שבת" to DayOfWeek.FRIDAY,
     ).map { (name, day) -> name.split(' ').map(SlotWords::key) to day }
     private const val FIRST_HOUR_OF_DAY = 5
+    private const val NOON = 12
 
     /** A day and one of the months 10 to 12, which could also be the minutes of an hour ("10.12"). */
     private val dayAndMonth = Regex("""\d{1,2}\.1[0-2]""")
@@ -149,7 +150,9 @@ object HebrewDateTimes {
             val at = (0..keys.size - name.size).firstOrNull { keys.subList(it, it + name.size) == name } ?: continue
             val rest = words.subList(0, at) + words.subList(at + name.size, words.size)
             val clock = HebrewTimes.parseClock(rest, 0, rest.size) ?: return null
-            val hour = HebrewTimes.to24(if (clock.period == null) clock.copy(period = PartOfDay.NIGHT) else clock)
+            val night = HebrewTimes.to24(if (clock.period == null) clock.copy(period = PartOfDay.NIGHT) else clock)
+            // "במוצאי שבת בחמש וחצי" in the winter is half past five in the evening: no morning is of that night.
+            val hour = if (clock.period == null && night in FIRST_HOUR_OF_DAY until NOON) night + NOON else night
             val date = now.toLocalDate().with(TemporalAdjusters.nextOrSame(day))
             val said = date.plusDays(if (hour < FIRST_HOUR_OF_DAY) 1 else 0).atTime(hour, clock.minute)
             return SaidDateTime(if (said.isAfter(now)) said else said.plusWeeks(1))
@@ -190,7 +193,8 @@ object HebrewDateTimes {
                 now.plusMonths(d.seconds / HebrewDurations.MONTH)
 
             // "בעוד שבוע וחצי" is ten days, at the same hour.
-            d.largestUnit > HebrewDurations.DAY -> now.plusDays(d.seconds / HebrewDurations.DAY)
+            d.largestUnit > HebrewDurations.DAY && d.seconds % HebrewDurations.DAY == HebrewDurations.DAY / 2 ->
+                now.plusDays(d.seconds / HebrewDurations.DAY)
 
             else -> now.plusSeconds(d.seconds)
         }

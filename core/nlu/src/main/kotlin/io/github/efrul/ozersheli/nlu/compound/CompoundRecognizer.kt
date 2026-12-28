@@ -970,13 +970,12 @@ internal class CompoundRecognizer(
          * מחר בבוקר" is an alarm of tomorrow at seven, and nothing to do tomorrow at eight.
          */
         fun isDayOfHour(segments: List<Segment>): Boolean {
-            val clause = segments.firstOrNull { it.role == Role.UNMARKED } ?: return false
-            if (analysis.repeat || recurs(tokens, clause)) return false
-            return segments.any { s ->
-                s.role == Role.ACTION &&
-                    s.interpretation.params.values.any {
-                        it is SlotValue.Time || (it is SlotValue.DateTime && !it.dayOnly)
-                    }
+            val i = segments.indexOfFirst { it.role == Role.UNMARKED }.takeIf { it >= 0 } ?: return false
+            if (analysis.repeat || recurs(tokens, segments[i])) return false
+            // Before several steps it says when all of them are: "מחר בעשר תדליק את הפנס ותעיר אותי בשבע".
+            val step = if (i > 0) segments[i - 1] else segments.singleOrNull { it.role == Role.ACTION } ?: return false
+            return step.role == Role.ACTION && step.interpretation.params.values.any {
+                it is SlotValue.Time || (it is SlotValue.DateTime && !it.dayOnly)
             }
         }
 

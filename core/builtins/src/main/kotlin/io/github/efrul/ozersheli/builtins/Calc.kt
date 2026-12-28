@@ -48,6 +48,9 @@ class CalcPercent(private val numbers: (String) -> Double? = { null }) : Builtin
             "fifth" to Triple("חמישית", 1, 5),
             "tenth" to Triple("עשירית", 1, 10),
             "two_thirds" to Triple("שני שליש", 2, 3),
+            "percent_and_half" to Triple("אחוז וחצי", 3, 200),
+            "percent_and_quarter" to Triple("אחוז ורבע", 5, 400),
+            "two_percent_and_half" to Triple("שני אחוז וחצי", 5, 200),
             "three_quarters" to Triple("שלושת רבעי", 3, 4),
         )
     }

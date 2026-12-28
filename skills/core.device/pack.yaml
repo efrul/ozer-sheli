@@ -134,7 +134,7 @@ lists:
     - id: vibrate
       he: [רטט, מצב רטט, ויברציה, ויבריישן, vibrate]
     - id: normal
-      he: [צלצול, מצב צלצול, רגיל, מצב רגיל, צליל, קול, רינגטון, הרינגטון, הצלצול]
+      he: [צלצול, מצב צלצול, רגיל, מצב רגיל, צליל, קול, רינגטון, הרינגטון, הצלצול, תגביר, תגבירי, תגבירו, להגביר]
   brightness_direction:
     - id: up
       he: [תגביר, תגבירי, תגבירו, הגבר, הגבירי, להגביר, תעלה, תעלי, תעלו, העלה, העלי, להעלות, תחזק, תחזקי, תחזקו, חזק,
@@ -1056,8 +1056,8 @@ tools:
       he.fail: "לא הצלחתי לשנות את ההגדרה, וגם לא לפתוח אותה."
     sentences:
       he:
-        - "{state!} [את] {setting}"
-        - "{setting} {state!}"
+        - "{state!} [את] {setting!}"
+        - "{setting!} {state!}"
         # "תתחבר לוויפי" turns it on; the device to connect to over Bluetooth is bluetooth.connect.
         - "~link_up (ל|אל ){setting}"
         # "תוציא את הטלפון ממצב טיסה": the verb says off, and it is no list that something is taken out of.
@@ -1500,12 +1500,12 @@ tools:
       he.fail: "כדי להפעיל את נא לא להפריע צריך לאשר לעוזר גישה אליו. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
     sentences:
       he:
-        - "{state} [את] [מצב] <dnd_word>"
-        - "[מצב] <dnd_word> {state}"
+        - "{state} [את] [מצב] <dnd_word!>"
+        - "[מצב] <dnd_word!> {state}"
         - "[מצב] <dnd_word>"
         - "~set [את] <phone_word> (על|ל|ב)[מצב] <dnd_word>"
         - "(תעביר|תעבירי|תעבירו|העבר|להעביר) [את] [<phone_word>] (ל|על) [מצב] <dnd_word>"
-        - "{state} [אותי] [מ] [מצב] <dnd_word>"
+        - "{state} [אותי] [מ] [מצב] <dnd_word!>"
     examples:
       - text: "תפעיל נא לא להפריע"
         params: { state: "on" }
