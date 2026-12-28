@@ -153,24 +153,37 @@ class PhoneDial(
     }
 
     /**
-     * The keys to press in [said], written as digits or said: as one number ("עשרים ושתיים") or key after key ("אחת
-     * שתיים שלוש", "שלוש ואז ארבע", "5 סולמית"). Null when a word of it is no key.
+     * The keys to press in [said], written as digits or said: as a number ("עשרים ושתיים") or key after key ("אחת שתיים
+     * שלוש", "שלוש ואז ארבע", "5 סולמית", "עשרים ושתיים סולמית"). Null when a word of it is no key.
      */
     private fun digits(said: String): String? {
-        if (said.none(Char::isDigit)) whole(said)?.let { return it }
-        val keys = said.split(' ', ',', '.', '-').filter { it.isNotBlank() && it != "ואז" }.map { word ->
-            when {
+        val words = said.split(' ', ',', '.', '-').filter { it.isNotBlank() }
+        val keys = StringBuilder()
+        var at = 0
+        while (at < words.size) {
+            val word = words[at]
+            val key = when {
+                word == "ואז" -> ""
                 word.all { it.isDigit() || it == '*' || it == '#' } -> word
                 word.removePrefix("ו") == "כוכבית" -> "*"
                 word.removePrefix("ו") == "סולמית" -> "#"
-                else -> whole(word) ?: return null
+                else -> null
             }
+            if (key != null) {
+                keys.append(key)
+                at++
+                continue
+            }
+            // The longest number from here: "עשרים ושתיים סולמית" is 22#, and "אחת שתיים" 12.
+            val end = (words.size downTo at + 1).firstOrNull { whole(words.subList(at, it)) != null } ?: return null
+            keys.append(whole(words.subList(at, end)))
+            at = end
         }
-        return keys.joinToString("").ifEmpty { null }
+        return keys.toString().ifEmpty { null }
     }
 
-    private fun whole(said: String): String? =
-        HebrewNumbers.parse(said)?.takeIf { it >= 0 && it % 1 == 0.0 }?.toLong()?.toString()
+    private fun whole(words: List<String>): String? =
+        HebrewNumbers.parse(words.joinToString(" "))?.takeIf { it >= 0 && it % 1 == 0.0 }?.toLong()?.toString()
 
     companion object {
         /** Why a call was not made: what to press was not digits ([io.github.efrul.ozersheli.assist.Failures]). */
