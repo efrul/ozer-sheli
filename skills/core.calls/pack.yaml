@@ -89,6 +89,9 @@ lists:
       he: [פיקוד העורף]
     - id: "1221"
       he: [איחוד הצלה]
+    # The city's own line, from the city where one is.
+    - id: "106"
+      he: [מוקד העירייה, המוקד העירוני, מוקד עירוני, מוקד של העירייה, המוקד של העירייה, מוקד 106]
 
 tools:
   - id: phone.call
@@ -127,8 +130,8 @@ tools:
       request: { he: "{item.request}" }
     sentences:
       he:
-        - "~call ל{contact}"
-        - "~call אל {contact}"
+        - "~call ל{contact} [שוב]"
+        - "~call אל {contact} [שוב]"
         - "~dial (ל|אל ){contact}"
         - "(צור|צרי|תיצור|תיצרי|תיצרו|ליצור) קשר עם {contact}"
         - "(תחבר|תחברי|תחברו|חבר|חברי|לחבר) (אותי|אותנו) (ל|עם ){contact} [בטלפון]"
@@ -155,6 +158,8 @@ tools:
     examples:
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
+      - text: "תתקשר לסבא שוב"
+        params: { contact: "סבא" }
       - text: "תתקשרי לדני כהן"
         params: { contact: "דני כהן" }
       - text: "התקשר לאבא"
@@ -253,6 +258,8 @@ tools:
       - text: "תחייג את המספר 0501234567"
         params: { number: "0501234567" }
       - "התקשר ל-*2700"
+      - text: "תחייג לכוכבית 2700"
+        params: { number: "*2700" }
       - "תחייגו ל 0779998877"
       - text: "תתקשרי ל-0523456789"
         params: { number: "0523456789" }
@@ -919,7 +926,7 @@ tools:
   - id: phone.emergency
     kind: action
     name: { he: "חיוג לחירום" }
-    description: { he: "פותח חיוג למוקד חירום: משטרה 100, מד״א 101, כבאות 102, פיקוד העורף 104, איחוד הצלה 1221. ההתקשרות עצמה בלחיצה." }
+    description: { he: "פותח חיוג למוקד חירום: משטרה 100, מד״א 101, כבאות 102, פיקוד העורף 104, איחוד הצלה 1221, המוקד העירוני 106. ההתקשרות עצמה בלחיצה." }
     params:
       service:
         type: enum
@@ -960,6 +967,8 @@ tools:
         params: { service: "101" }
       - "תתקשרו לכבאות"
       - "חייג למגן דוד אדום"
+      - text: "תתקשרו למוקד העירייה"
+        params: { service: "106" }
       - text: "תתקשר לכיבוי אש"
         params: { service: "102" }
       - text: "תתקשרי לפיקוד העורף"
