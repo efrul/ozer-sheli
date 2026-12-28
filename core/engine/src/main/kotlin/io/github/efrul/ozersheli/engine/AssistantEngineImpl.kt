@@ -874,8 +874,14 @@ class DefaultAssistantEngine(
             if (isByTheSun(top, zman)) return Meant.One(best.text, Decision.Run(top))
         }
         val onlyIf = top != null && saysIf(top)
-        if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks || onlyIf) {
+        val anotherThing = top != null && saysAnotherThing(top)
+        if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks || onlyIf ||
+            anotherThing
+        ) {
             val compound = recognizeCompound(best.text, context)
+            // "תזכיר לי לקנות חלב בשמונה ולהתקשר לאמא בתשע": each of the two has its own hour.
+            val twoHours = anotherThing && compound?.marked == false && compound.steps.size == 2 &&
+                compound.steps.all { it.toolId == top.toolId } && complete(compound)
             val beatsTop = when {
                 top == null -> true
 
@@ -896,12 +902,14 @@ class DefaultAssistantEngine(
                 onlyIf && compound?.repeat == Repeat.ALWAYS && compound.conditions.isNotEmpty() && complete(compound) &&
                     compound.score >= config.executeThreshold -> true
 
+                twoHours -> true
+
                 // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
                 // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
                 else -> compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
             }
             if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
-                val one = if (compound.marked) {
+                val one = if (compound.marked || twoHours) {
                     null
                 } else {
                     reading {
@@ -975,6 +983,11 @@ class DefaultAssistantEngine(
             val at = words.indexOf(IF)
             at > 0 && words.take(at).none { it in ASKED_ABOUT }
         }
+
+    /** Whether [reading] has an hour, and its text says something else to do too: "לקנות חלב בשמונה ולהתקשר לאמא". */
+    private fun saysAnotherThing(reading: Interpretation): Boolean =
+        reading.params.values.any { it is SlotValue.DateTime } &&
+            reading.params.values.any { it is SlotValue.Text && " ול" in it.value }
 
     /** Whether [top], which opens a new command, is a guess, and [compound] is clear and speaks of no command. */
     private fun clearerThan(top: Interpretation, compound: CompoundInterpretation): Boolean =

@@ -60,4 +60,15 @@ class PacksDialogTest {
         packs.say("להתקשר לדני בעשר")
         assertEquals("תזכורת חדשה: להתקשר לדני, מחר ב-10:00", packs.read)
     }
+
+    @Test
+    fun `two things with an hour each are two reminders`() = runTest {
+        val packs = PacksFixture("core.reminders", "core.calls")
+        suspend fun read(text: String) = packs.engine.meaning(text).readings.map { it.summary }
+        assertEquals(
+            listOf("תזכורת חדשה: לקנות חלב, מחר ב-08:00", "תזכורת חדשה: להתקשר לאמא, מחר ב-09:00"),
+            read("תזכיר לי מחר לקנות חלב בשמונה ולהתקשר לאמא בתשע"),
+        )
+        assertEquals(1, read("תזכיר לי מחר לקנות חלב ולהתקשר לאמא בתשע").size)
+    }
 }
