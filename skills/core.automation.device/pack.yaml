@@ -65,6 +65,8 @@ lexicon:
       device_naming: "(בשם|שנקרא|שנקראת|שקוראים לו|שקוראים לה|ששמו|ששמה)"
       # States, as conditions say them ("הסוללה חלשה", "האוזניות מחוברות"). A trigger's change is device_falls, and
       # its list words ("מתחבר"); the triggers also read these states, after "כש".
+      # No percent to wait for, as 0 would be: the builtins' own, 15%.
+      at_minimum: "(במינימום|למינימום|על מינימום|על המינימום)"
       device_low_state: "(חלשה|חלש|נמוכה|נמוך|כמעט ריקה|ריקה|כמעט גמורה|גמורה|קריטית|במצב קריטי|כמעט נגמרה|כמעט נגמרת|עומדת להיגמר|עומד להיגמר)"
       device_connected: "(מחובר|מחוברת|מחוברים|מחוברות)"
       device_car: "(רכב|אוטו|מכונית|מערכת הרכב|מערכת השמע של הרכב|מולטימדיה|מערכת המולטימדיה|דיבורית|אנדרואיד אוטו|android auto) [שלי]"
@@ -265,6 +267,7 @@ tools:
       he:
         - "<device_battery!> <device_falls!> [(עד|אל)] [מתחת] ל{percent}"
         - "<device_battery!> <device_falls!>"
+        - "<device_battery!> [<device_falls!>] [(היא|תהיה|נמצאת|עד|אל|מתחת)] <at_minimum!>"
         - "<device_battery!> [(היא|תהיה|נמצאת)] <under!> ל{percent}"
         - "<device_battery!> <lower_than!> מ{percent}"
         - "<device_battery!> [(היא|תהיה|נמצאת)] ב{percent}"
@@ -297,6 +300,7 @@ tools:
       - "הסוללה מתחילה להיגמר"
       - "הסוללה נחלשת"
       - "הסוללה מתרוקנת"
+      - "הסוללה יורדת למינימום"
     negatives:
       - "הסוללה מלאה"
       - "הסוללה מגיעה ל-80 אחוז"
@@ -1485,6 +1489,7 @@ tools:
         - "(נשאר|נשארו|נשארה) [לי] רק {percent}"
         # No percent: the builtin's own, 15%.
         - "[יש] <device_battery!> <device_low_state!>"
+        - "<device_battery!> [(היא|נמצאת|מתחת)] <at_minimum!>"
         - "(נשאר|נשארו|נשארה|יש) [לי] (מעט|קצת|ממש מעט|מעט מאוד) <device_battery>"
         - "<device_phone> (עומד להיכבות|כמעט נכבה|עומד למות|כמעט מת)"
     examples:
@@ -1510,6 +1515,7 @@ tools:
       - "הבאטרי כמעט ריקה"
       - "נשארה מעט סוללה"
       - "הטלפון עומד להיכבות"
+      - "הסוללה במינימום"
     negatives:
       - "הסוללה יורדת ל-20 אחוז"
       - "הסוללה מלאה"
