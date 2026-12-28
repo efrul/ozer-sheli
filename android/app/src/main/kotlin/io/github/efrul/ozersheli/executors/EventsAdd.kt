@@ -66,8 +66,8 @@ class EventsAdd(
             val last = Args.string(args, "last")?.let(Values::parseDate)
             val from = Args.string(args, "when") ?: last?.let { firstOf(args, it) }
             val one = once(args + ("when" to from), title, context, settings)
+                ?.let { draft -> alertBefore(args, draft)?.let { draft.copy(alerts = listOf(it)) } ?: draft }
                 ?: return BuiltinResult.fail("missing or bad date")
-                    .let { draft -> alertBefore(args, draft)?.let { draft.copy(alerts = listOf(it)) } ?: draft }
             if (last == null) listOf(one) else severalDays(one, last) ?: return BuiltinResult.fail("bad last day")
         }
         val first = drafts.minBy { it.date }
