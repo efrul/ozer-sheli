@@ -462,9 +462,11 @@ class AutomationManager(
     /** Names automation [id] ("מצב לילה"); a blank [name] takes its name away. */
     suspend fun rename(id: String, name: String?): SavedAutomation? = repository.rename(id, name)
 
-    /** Deletes automation [id] with its history, and its alarm. */
+    /** Deletes automation [id] with its history, and its alarm. What it was to put back at its end goes back now. */
     suspend fun delete(id: String) {
         cancelLaterOf(id)
+        // Its end will not come any more: a phone that it made quiet would stay so.
+        if (repository.restores(id).isNotEmpty()) runner()?.let { putBack(id, it) }
         lock.withLock {
             alarms.cancel(id)
             alarms.cancel(END_ALARM + id)

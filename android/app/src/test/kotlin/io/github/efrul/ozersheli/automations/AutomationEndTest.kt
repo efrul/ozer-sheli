@@ -299,6 +299,20 @@ class AutomationEndTest {
         assertTrue(app.repository.restores(saved.id).single().previous.contains("\"off\""))
     }
 
+    @Test
+    fun `deleting it before its end puts back at once what it changed`() = runTest {
+        val saved = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
+        val nine = Instant.parse("2026-12-16T07:00:00Z")
+        app.clock.now = nine
+        app.manager.fire(saved.id, armedAt = nine)
+        assertTrue(torchOn)
+        app.manager.delete(saved.id)
+        assertFalse(torchOn)
+        assertNull(app.repository.get(saved.id))
+        assertTrue(app.repository.restoreEnds().isEmpty())
+        assertFalse(AutomationManager.END_ALARM + saved.id in alarms.set)
+    }
+
     /** One run of the app: the database, the automations and the engine, as a new process builds them. */
     private inner class Process {
         val db = OzerDatabase.create(context)
