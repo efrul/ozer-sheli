@@ -6,6 +6,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.LearnedLayer
 import io.github.efrul.ozersheli.engine.AllCapabilities
+import io.github.efrul.ozersheli.engine.Expected
+import io.github.efrul.ozersheli.engine.Expected.Mark
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.engine.LaunchResult
 import io.github.efrul.ozersheli.engine.Meaning
@@ -58,7 +60,7 @@ class UnderstandingTest {
 
     private fun means(does: Meaning.Does, vararg tools: String) = Meaning(does, tools.map { Understood(it, it, 1.0) })
 
-    private fun viewModel(cases: List<CheckCase> = emptyList(), meaning: suspend (String) -> Meaning?) =
+    private fun viewModel(cases: List<Expected> = emptyList(), meaning: suspend (String) -> Meaning?) =
         UnderstandingViewModel(
             meaning = {
                 asked += it
@@ -70,26 +72,28 @@ class UnderstandingTest {
 
     @Test
     fun `a request is right when what was meant is what is done`() {
-        val cases = CheckCase.parse("תדליק פנס\ttorch.set\nמה דעתך\t\nתדליק ותרשום\t+torch.set,notes.create\n\nלא שורה")
+        val cases = CheckCases.parse(
+            "תדליק פנס\ttorch.set\nמה דעתך\t\nתדליק ותרשום\t+torch.set,notes.create\n\nלא שורה",
+        )
         assertEquals(3, cases.size)
         val (torch, nothing, both) = cases
-        assertEquals(CheckMark.RIGHT, torch.mark(means(Meaning.Does.RUN, "torch.set")))
-        assertEquals(CheckMark.WRONG, torch.mark(means(Meaning.Does.RUN, "notes.create")))
-        assertEquals(CheckMark.WRONG, torch.mark(means(Meaning.Does.SEVERAL, "torch.set", "notes.create")))
-        assertEquals(CheckMark.ASKED, torch.mark(means(Meaning.Does.ASK, "notes.create", "torch.set")))
-        assertEquals(CheckMark.MISSED, torch.mark(means(Meaning.Does.ASK, "notes.create")))
-        assertEquals(CheckMark.MISSED, torch.mark(null))
-        assertEquals(CheckMark.RIGHT, nothing.mark(means(Meaning.Does.ASK)))
-        assertEquals(CheckMark.WRONG, nothing.mark(means(Meaning.Does.RUN, "web.search")))
-        assertEquals(CheckMark.RIGHT, both.mark(means(Meaning.Does.SEVERAL, "torch.set", "notes.create")))
-        assertEquals(CheckMark.WRONG, both.mark(means(Meaning.Does.RUN, "torch.set")))
+        assertEquals(Mark.RIGHT, torch.mark(means(Meaning.Does.RUN, "torch.set")))
+        assertEquals(Mark.WRONG, torch.mark(means(Meaning.Does.RUN, "notes.create")))
+        assertEquals(Mark.WRONG, torch.mark(means(Meaning.Does.SEVERAL, "torch.set", "notes.create")))
+        assertEquals(Mark.ASKED, torch.mark(means(Meaning.Does.ASK, "notes.create", "torch.set")))
+        assertEquals(Mark.MISSED, torch.mark(means(Meaning.Does.ASK, "notes.create")))
+        assertEquals(Mark.MISSED, torch.mark(null))
+        assertEquals(Mark.RIGHT, nothing.mark(means(Meaning.Does.ASK)))
+        assertEquals(Mark.WRONG, nothing.mark(means(Meaning.Does.RUN, "web.search")))
+        assertEquals(Mark.RIGHT, both.mark(means(Meaning.Does.SEVERAL, "torch.set", "notes.create")))
+        assertEquals(Mark.WRONG, both.mark(means(Meaning.Does.RUN, "torch.set")))
     }
 
     @Test
     fun `one miss in a thousand is not a hundred percents`() {
-        val marks = List(999) { CheckMark.RIGHT } + CheckMark.WRONG
+        val marks = List(999) { Mark.RIGHT } + Mark.WRONG
         val result = CheckResult.of(marks, List(1000) { (it + 1) * 100_000L }, emptyList())
-        assertEquals(listOf(99, 0, 0, 1), CheckMark.entries.map(result::percent))
+        assertEquals(listOf(99, 0, 0, 1), Mark.entries.map(result::percent))
         assertEquals(50 to 95, result.usualMillis to result.longMillis)
     }
 
@@ -109,7 +113,7 @@ class UnderstandingTest {
     @Test
     fun `the test counts, names what was missed, and can be stopped`() = scope.runTest {
         var gate: CompletableDeferred<Unit>? = null
-        val cases = CheckCase.parse("א\ta.a\nב\tb.b\nג\t+a.a,b.b")
+        val cases = CheckCases.parse("א\ta.a\nב\tb.b\nג\t+a.a,b.b")
         val vm = viewModel(cases) {
             gate?.await()
             means(Meaning.Does.RUN, "a.a")
@@ -117,7 +121,7 @@ class UnderstandingTest {
         vm.check()
         advanceUntilIdle()
         val result = (vm.state.value.check as CheckState.Done).result
-        assertEquals(1 to 2, result.count(CheckMark.RIGHT) to result.count(CheckMark.WRONG))
+        assertEquals(1 to 2, result.count(Mark.RIGHT) to result.count(Mark.WRONG))
         assertEquals(
             listOf("ב" to "שם של b.b", "ג" to "שם של a.a + שם של b.b"),
             result.misses.map {
@@ -145,11 +149,11 @@ class UnderstandingTest {
         }
         val engine = EngineFactory(assets, PackStore(File(folder.root, "imported")))
             .create(emptyList(), nothing, AllCapabilities, Clock.systemDefaultZone(), learned = layer)
-        val cases = CheckCase.parse(assets.open(CheckCase.ASSET).bufferedReader().use { it.readText() })
+        val cases = CheckCases.parse(assets.open(CheckCases.ASSET).bufferedReader().use { it.readText() })
         assertTrue("${cases.size}", cases.size > 500)
         val marks = runBlocking { cases.map { it to it.mark(engine.meaning(it.text)) } }
         val result = CheckResult.of(marks.map { it.second }, emptyList(), emptyList())
-        assertTrue("${result.counts}", result.percent(CheckMark.WRONG) <= 4)
-        assertTrue("${result.counts}", result.percent(CheckMark.RIGHT) >= 85)
+        assertTrue("${result.counts}", result.percent(Mark.WRONG) <= 4)
+        assertTrue("${result.counts}", result.percent(Mark.RIGHT) >= 85)
     }
 }

@@ -87,6 +87,17 @@ class GuessedToolsTest {
         score = 0.9,
     )
 
+    /** Something to do with milk, and then the torch, said as [next]. */
+    private fun several(first: String, next: String, score: Double) = CompoundInterpretation(
+        CompoundKind.IMMEDIATE,
+        steps = listOf(
+            interpretation(first, (if (first == "web.search") "query" else "text") to milk),
+            interpretation("torch.set", "state" to on, score = 1.0),
+        ),
+        score = score,
+        said = listOf("חלב", next),
+    )
+
     private val recognizer = TableRecognizer(
         single = mapOf(
             "תדליק את הפנס" to listOf(interpretation("torch.set", "state" to on)),
@@ -114,9 +125,25 @@ class GuessedToolsTest {
                 interpretation("notes.create", "text" to SlotValue.Text("מה זה פלא יועץ")),
                 interpretation("web.search", "query" to SlotValue.Text("פלא יועץ"), score = 0.8),
             ),
+            "כמה חלב" to listOf(
+                interpretation("web.search", "query" to milk, score = 0.7).copy(specificity = Specificity(1, 0, 1)),
+                interpretation("notes.create", "text" to milk, score = 0.68),
+            ),
+            "תרשום ששכחתי חלב ותדליק את הפנס" to listOf(
+                interpretation("notes.create", "text" to SlotValue.Text("שכחתי חלב ותדליק את הפנס"), score = 0.98),
+            ),
+            "תזכיר לי מחר לקנות חלב ולהדליק את הפנס" to listOf(
+                interpretation("notes.create", "text" to SlotValue.Text("לקנות חלב ולהדליק את הפנס"), score = 0.98),
+            ),
+            "תחפש חלב על 30 ותדליק את הפנס" to listOf(
+                interpretation("web.search", "query" to SlotValue.Text("חלב"), score = 0.88),
+            ),
             "תתקשר למשטרה" to listOf(interpretation("phone.emergency", "service" to SlotValue.Text("100"))),
         ),
         compound = mapOf(
+            "תרשום ששכחתי חלב ותדליק את הפנס" to several("notes.create", "תדליק את הפנס", 0.94),
+            "תזכיר לי מחר לקנות חלב ולהדליק את הפנס" to several("notes.create", "להדליק את הפנס", 0.94),
+            "תחפש חלב על 30 ותדליק את הפנס" to several("web.search", "תדליק את הפנס", 0.93),
             "מה קורה אם אין חלב" to CompoundInterpretation(
                 CompoundKind.IMMEDIATE,
                 steps = listOf(Interpretation("notes.create", emptyMap(), 0.7, missing = listOf("text"))),
@@ -279,6 +306,38 @@ class GuessedToolsTest {
         // A question about what is missing counts as running it.
         guess = likely("web.search" to 0.95)
         assertEquals(listOf("web.search", "reminders.create"), offered(engine(), request("תזכיר לי לקנות חלב")))
+    }
+
+    @Test
+    fun `what the rules are not sure of runs when the guess is sure of the same`() = runTest {
+        val understood = "כמה חלב"
+        suspend fun does(request: String = understood, recognizer: TableRecognizer = this@GuessedToolsTest.recognizer) =
+            engine(recognizer = recognizer).meaning(request)!!.let { it.does to it.readings.first().toolId }
+        guess = likely("web.search" to 0.8)
+        assertEquals(Meaning.Does.ASK to "web.search", does())
+        guess = likely("web.search" to 0.95)
+        assertEquals(Meaning.Does.RUN to "web.search", does())
+        val read = interpretation("web.search", "query" to milk, score = 0.7).copy(specificity = Specificity(1, 0, 1))
+        val unsure = listOf(
+            // A word that may make it another request, and a value that went nowhere.
+            read.copy(strange = listOf("בסלון")),
+            read.copy(unparsed = listOf("בשמונה")),
+        )
+        for (reading in unsure) {
+            val one = TableRecognizer(single = mapOf(understood to listOf(reading)))
+            assertEquals(Meaning.Does.ASK, does(recognizer = one).first, "$reading")
+        }
+    }
+
+    @Test
+    fun `a request after a clear one is done too`() = runTest {
+        guess = Guess.NOTHING
+        suspend fun does(text: String) = engine().meaning(text)!!.readings.map { it.toolId }
+        // It was left out, or fell into the note.
+        assertEquals(listOf("web.search", "torch.set"), does("תחפש חלב על 30 ותדליק את הפנס"))
+        assertEquals(listOf("notes.create", "torch.set"), does("תרשום ששכחתי חלב ותדליק את הפנס"))
+        // Two things to write down in one.
+        assertEquals(listOf("notes.create"), does("תזכיר לי מחר לקנות חלב ולהדליק את הפנס"))
     }
 
     @Test

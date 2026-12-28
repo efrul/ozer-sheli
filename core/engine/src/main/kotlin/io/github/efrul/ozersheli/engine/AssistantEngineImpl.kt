@@ -889,8 +889,10 @@ class DefaultAssistantEngine(
             // "כל יום חצי שעה לפני השקיעה" says when, and what to do is asked first: with it, it is an automation.
             if (isByTheSun(top, zman)) return Meant.One(best.text, Decision.Run(top))
         }
+        val joined = " ו" in best.text
         val onlyIf = top != null && saysIf(top)
-        if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks || onlyIf) {
+        val several = commandAsked || lacks || joined || onlyIf
+        if (top == null || top.score < config.executeThreshold || top.mayBeSeveral || several) {
             val compound = recognizeCompound(best.text, context)
             val beatsTop = when {
                 top == null -> true
@@ -911,6 +913,10 @@ class DefaultAssistantEngine(
                 // "כל יום בשמונה תזכיר לי לקחת כדור אם אני בבית": the reminder took the condition as a part of its text.
                 onlyIf && compound?.repeat == Repeat.ALWAYS && compound.conditions.isNotEmpty() && complete(compound) &&
                     compound.score >= config.executeThreshold -> true
+
+                // "שימו ווליום על 30 ותנגנו" as one sets the volume, and says nothing of the music.
+                joined && !lacks && top.score >= config.executeThreshold && !top.mayBeSeveral ->
+                    compound != null && isMissedBy(top, compound, best.text)
 
                 // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
                 // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
@@ -991,6 +997,25 @@ class DefaultAssistantEngine(
             val at = words.indexOf(IF)
             at > 0 && words.take(at).none { it in ASKED_ABOUT }
         }
+
+    /**
+     * Whether [top], a clear reading of the whole [text], left out or swallowed a request after an "ו" that [compound] has:
+     * different things to do, all of them clear. What follows in a message may be said to whom it is sent ("תכתבו לדני
+     * שאני מאחר ותתקשר אליי"), so there it stays.
+     */
+    private fun isMissedBy(top: Interpretation, compound: CompoundInterpretation, text: String): Boolean {
+        val steps = compound.steps
+        if (compound.marked || compound.trigger != null || compound.conditions.isNotEmpty()) return false
+        if (steps.distinctBy { it.toolId }.size < maxOf(2, steps.size) || !complete(compound)) return false
+        if (steps.any { it.score < config.executeThreshold || it.unparsed.isNotEmpty() }) return false
+        val next = compound.said.drop(1)
+        if (next.size != steps.size - 1 || next.any { " ו${it.removePrefix("ו")}" !in text }) return false
+        val texts = top.params.values.filterIsInstance<SlotValue.Text>().map { it.value }
+        if (next.none { said -> texts.any { said in it } }) return compound.score > top.score
+        // "לקנות נרות ולנסוע לכותל" is all of it what to be reminded of.
+        if (next.any { it.removePrefix("ו").startsWith("ל") }) return false
+        return top.params.values.none { it is SlotValue.Entity } && steps.drop(1).all { it.score >= SURE_SCORE }
+    }
 
     /** Whether [top], which opens a new command, is a guess, and [compound] is clear and speaks of no command. */
     private fun clearerThan(top: Interpretation, compound: CompoundInterpretation): Boolean =
@@ -2611,6 +2636,9 @@ class DefaultAssistantEngine(
         /** Readings of a chip that is finished by the answer: the one that lacks a value may be behind another. */
         const val GO_ON_RESULTS = 5
         const val MAX_CHOICES = 3
+
+        /** What comes after "ו" is a request of its own, although it may be the rest of a text, from this score. */
+        const val SURE_SCORE = 0.95
 
         /** Values of a step from where things are now, that may be taken again. */
         val STEPS = setOf("up", "down", "next", "previous")

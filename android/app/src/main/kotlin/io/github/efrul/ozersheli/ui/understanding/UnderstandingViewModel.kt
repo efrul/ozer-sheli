@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.ui.understanding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.efrul.ozersheli.engine.Expected
+import io.github.efrul.ozersheli.engine.Expected.Mark
 import io.github.efrul.ozersheli.engine.Meaning
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -17,7 +19,7 @@ import kotlinx.coroutines.launch
 class UnderstandingViewModel(
     private val meaning: suspend (String) -> Meaning?,
     /** The requests of the test, read when it starts. */
-    private val cases: suspend () -> List<CheckCase>,
+    private val cases: suspend () -> List<Expected>,
     /** The name of a tool in Hebrew. */
     private val toolName: suspend (String) -> String,
     private val nanoTime: () -> Long = System::nanoTime,
@@ -46,7 +48,7 @@ class UnderstandingViewModel(
         mutableState.update { it.copy(check = CheckState.Running(0, 0)) }
         checking = viewModelScope.launch {
             val requests = cases()
-            val marks = ArrayList<CheckMark>()
+            val marks = ArrayList<Mark>()
             val nanos = ArrayList<Long>()
             val misses = ArrayList<CheckMiss>()
             // The first request waits for the engine to be built, and that is not the time a request takes.
@@ -57,7 +59,7 @@ class UnderstandingViewModel(
                 nanos += nanoTime() - start
                 val mark = case.mark(got)
                 marks += mark
-                if (mark != CheckMark.RIGHT) misses += CheckMiss(case.text, mark, nameOf(case), got)
+                if (mark != Mark.RIGHT) misses += CheckMiss(case.text, mark, nameOf(case), got)
                 mutableState.update { it.copy(check = CheckState.Running(marks.size, requests.size)) }
             }
             mutableState.update { it.copy(check = CheckState.Done(CheckResult.of(marks, nanos, misses))) }
@@ -69,7 +71,7 @@ class UnderstandingViewModel(
         mutableState.update { it.copy(check = CheckState.Ready) }
     }
 
-    private suspend fun nameOf(case: CheckCase): String? =
+    private suspend fun nameOf(case: Expected): String? =
         case.tools.map { toolName(it) }.takeIf { it.isNotEmpty() }?.joinToString(" + ")
 
     private companion object {

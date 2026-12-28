@@ -29,6 +29,7 @@ import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
 import io.github.efrul.ozersheli.nlu.template.TemplateCompiler
 import io.github.efrul.ozersheli.nlu.template.TemplateSyntaxException
+import io.github.efrul.ozersheli.nlu.text.HebrewLetters
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import io.github.efrul.ozersheli.nlu.text.KeyboardLayout
 import io.github.efrul.ozersheli.nlu.text.TokenType
@@ -325,6 +326,7 @@ class RuleRecognizer @JvmOverloads constructor(
                 r.interpretation.copy(
                     unparsed = r.match.skipped.mapNotNull { meaningful(it) },
                     leftOut = r.match.skippedInside.map { it.joinToString(" ") },
+                    strange = r.match.skipped.flatMap(::strange),
                 ) to r.intent
             }
             .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now, context.zmanim) }
@@ -580,6 +582,27 @@ class RuleRecognizer @JvmOverloads constructor(
         return run.subList(from, from + places.placeAfterFrom(keys, from)).joinToString(" ")
     }
 
+    /**
+     * The words of a skipped [run] that say the request may be about something else: those that no sentence has, "לא"
+     * ("זה לא עובד"), a verb that ends things ("תבטלו" of "תבטלו מצב שקט"), and whose it is ("המיקום של דני").
+     */
+    private fun strange(run: List<String>): List<String> {
+        val keys = run.map { HebrewNormalizer.key(it) }
+        return run.filterIndexed { i, word ->
+            !isKnown(word) || keys[i] in negations || verbsOf[keys[i]].orEmpty().any { it in ENDING } ||
+                keys.getOrNull(i - 1) == OF
+        }
+    }
+
+    /** Whether some sentence or list has [word], as it is or without the letters before it ("לשעון"). */
+    private fun isKnown(word: String): Boolean {
+        val key = HebrewNormalizer.key(word)
+        return (0..MAX_PROCLITICS).any { cut ->
+            key.length - cut >= MIN_KNOWN_LETTERS && key.take(cut).all { it in HebrewLetters.PROCLITIC_LETTERS } &&
+                vocabulary.isKnownStem(key.drop(cut))
+        }
+    }
+
     /** The prefilter of the templates of [kinds], or of all of them. */
     private fun prefilterFor(kinds: Set<IntentKind>?): Prefilter {
         if (kinds == null || intents.all { it.kind in kinds }) return prefilter
@@ -751,6 +774,16 @@ class RuleRecognizer @JvmOverloads constructor(
     }
 
     private companion object {
+        /** The letters that may be before a word ("ולשעון"), and the least that is left without them ([isKnown]). */
+        const val MAX_PROCLITICS = 2
+        const val MIN_KNOWN_LETTERS = 2
+        const val OF = "של"
+
+        /** The verbs of the lexicon that undo what a request without them asks for. */
+        val ENDING = setOf(
+            "cancel", "undo", "turn_off", "stop", "pause", "finish", "close", "disconnect", "delete", "remove", "clear",
+        )
+
         private const val MINUTES_IN_DAY = 24 * 60L
 
         val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)

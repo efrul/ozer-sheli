@@ -339,6 +339,12 @@ data class Interpretation(
      * docs/nlu/stage1-rules.md §3.2): the assistant says what it understood and asks about the rest.
      */
     val unparsed: List<String> = emptyList(),
+    /**
+     * Words of the request that went nowhere and may make it another one: those that no sentence of any tool has ("סלון"
+     * of "תכבו את האור בסלון", which is not about the torch), "לא", "תבטלו", and what comes after "של". A word that
+     * only this tool has no use for ("אפשר לדעת מה השעה") is none.
+     */
+    val strange: List<String> = emptyList(),
     /** How specific the reading is, when the recognizer knows (the rules engine does). */
     val specificity: Specificity? = null,
     /**
@@ -539,8 +545,6 @@ data class NluConfig(
     val alsoOfferThreshold: Double = 0.02,
     /** When a [Guess] is this sure that the reading that would run is not what was meant, the assistant asks ([doubts]). */
     val askThreshold: Double = 0.90,
-    /** An action that a [Guess] is sure of too runs from this score ([agrees]), and one that only answers from [suggestThreshold]. */
-    val agreeThreshold: Double = 0.75,
     /** A whole sentence with no free words is not doubted from this score ([isExact]). */
     val exactThreshold: Double = 0.95,
 ) {
@@ -603,16 +607,16 @@ data class NluConfig(
 
     /**
      * Whether [guess] is so sure of the tool of [top] that it runs, though the sentence alone was not enough: "אפשר לדעת מה
-     * השעה". Two ways of reading a request that agree are more than each of them. Not when words were left out inside the
-     * request ([Interpretation.leftOut]): the guess does not see that "מה השעה בלונדון" asks for more. [asksOnly]: the
-     * tool only answers. One that does something must read more of it, and say where its free words come from.
+     * השעה". Two ways of reading a request that agree are more than each of them. Not when a word that was left out may
+     * make it another request ([Interpretation.strange]): the guess does not see that "מה השעה בלונדון" asks for more.
+     * [asksOnly]: the tool only answers. One that does something must say where its free words come from.
      */
     fun agrees(top: Interpretation, guess: Guess?, asksOnly: Boolean): Boolean {
         val sure = guess?.tools?.firstOrNull()?.takeIf { it.toolId == top.toolId } ?: return false
-        if (sure.probability < askThreshold || top.unparsed.isNotEmpty() || top.leftOut.isNotEmpty()) return false
-        if (asksOnly) return top.score >= suggestThreshold
-        val specificity = top.specificity ?: return false
-        return top.score >= agreeThreshold && (specificity.whole || specificity.freeWords == 0)
+        if (sure.probability < askThreshold || top.score < suggestThreshold) return false
+        if (top.unparsed.isNotEmpty() || top.strange.isNotEmpty()) return false
+        val specificity = top.specificity ?: return asksOnly
+        return asksOnly || specificity.whole || specificity.freeWords == 0
     }
 
     /**
