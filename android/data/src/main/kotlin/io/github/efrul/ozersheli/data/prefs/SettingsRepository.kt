@@ -181,6 +181,8 @@ data class AssistantSettings(
      * numbers always open the dialer.
      */
     val directCalls: Boolean = false,
+    /** "מציאת הטלפון": the third call from one number in five minutes rings loud also on silent. */
+    val findPhone: Boolean = false,
     /** "פעולות רוט": the closed list of device actions may run as root (docs/adr/0017-root-and-secure-settings.md). */
     val rootActions: Boolean = false,
 )
@@ -210,6 +212,7 @@ class SettingsRepository(
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
         val directCalls = booleanPreferencesKey("calls.direct")
+        val findPhone = booleanPreferencesKey("calls.find_phone")
         val homeAddress = stringPreferencesKey("places.home")
         val workAddress = stringPreferencesKey("places.work")
         val homePosition = stringPreferencesKey("places.home.position")
@@ -233,6 +236,7 @@ class SettingsRepository(
         val suggestionRules = stringPreferencesKey("suggestions.when")
         val actionTiles = stringPreferencesKey("actions.tiles")
         val keptAnswers = stringPreferencesKey("assistant.kept_answers")
+        val hearing = stringPreferencesKey("speech.fixes")
         val zmanimCity = stringPreferencesKey("zmanim.city")
         val zmanimByElevation = booleanPreferencesKey("zmanim.by_elevation")
         val zmanimElevation = intPreferencesKey("zmanim.elevation")
@@ -300,6 +304,7 @@ class SettingsRepository(
             privateWhileLocked = p[Keys.privateWhileLocked] ?: false,
             historyEnabled = p[Keys.history] ?: true,
             directCalls = p[Keys.directCalls] ?: false,
+            findPhone = p[Keys.findPhone] ?: false,
             rootActions = p[Keys.rootActions] ?: false,
         )
     }.distinctUntilChanged()
@@ -339,6 +344,12 @@ class SettingsRepository(
     val pinnedSuggestions: Flow<List<String>> = store.data.map { p ->
         p[Keys.pinnedSuggestions]?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
     }.distinctUntilChanged()
+
+    /**
+     * The personal hearing fixes (docs/platform/speech.md §5.2): what speech recognition writes, to what was said. The
+     * newest first.
+     */
+    val hearing: Flow<Map<String, String>> = store.data.map { p -> hearing(p) }.distinctUntilChanged()
 
     /**
      * The answers the user asked to keep for the assistant's questions ("תמיד בפרדס"), by question: the pack and its
@@ -556,6 +567,8 @@ class SettingsRepository(
 
     suspend fun setDirectCalls(enabled: Boolean) = edit { it[Keys.directCalls] = enabled }
 
+    suspend fun setFindPhone(enabled: Boolean) = edit { it[Keys.findPhone] = enabled }
+
     suspend fun setRootActions(enabled: Boolean) = edit { it[Keys.rootActions] = enabled }
 
     /**
@@ -712,6 +725,21 @@ class SettingsRepository(
         }
     }
 
+    /** Keeps [meant] for what is heard as [heard], before the others; null forgets it. */
+    suspend fun setHearing(heard: String, meant: String?) = edit { p ->
+        val words = heard.oneLine()
+        val rest = hearing(p) - words
+        val said = meant?.oneLine().orEmpty()
+        val updated = if (words.isEmpty() || said.isEmpty()) rest else mapOf(words to said) + rest
+        p[Keys.hearing] = updated.entries.take(HEARING_MOST).joinToString("\n") { "${it.key}$BETWEEN${it.value}" }
+    }
+
+    private fun hearing(p: Preferences): Map<String, String> = p[Keys.hearing].orEmpty().lines()
+        .filter { BETWEEN in it }
+        .associate { it.substringBefore(BETWEEN) to it.substringAfter(BETWEEN) }
+
+    private fun String.oneLine(): String = split('\n', BETWEEN).joinToString(" ").trim()
+
     /** Keeps [answer] for [question], in place of the one kept before; null forgets it, and the question is asked. */
     suspend fun setKeptAnswer(question: String, answer: String?) = edit { p ->
         val current = answers(p[Keys.keptAnswers])
@@ -728,6 +756,10 @@ class SettingsRepository(
         private fun answers(text: String?): Map<String, String> = text.orEmpty().lines()
             .filter { '=' in it }
             .associate { it.substringBefore('=') to it.substringAfter('=') }
+
+        /** Between what was heard and what was meant: in no word that is said. */
+        private const val BETWEEN = '\t'
+        private const val HEARING_MOST = 200
 
         /** How many personal Quick Settings tiles there are (ADR-0019: up to three). */
         const val ACTION_TILES = 3

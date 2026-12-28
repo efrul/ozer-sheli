@@ -56,6 +56,36 @@ class WhichContactTest {
         find.invoke(mapOf("query" to query), BuiltinContext(at)).data
 
     @Test
+    fun `the number that was asked for, or the ones that there are`() = runTest {
+        val many = listOf(
+            ContactPhone(1, "נועם לוי", "0521112222", primary = true, kind = "נייד"),
+            ContactPhone(1, "נועם לוי", "035553333", primary = false, kind = "בית"),
+            ContactPhone(2, "נועם כהן", "0533334444", primary = false),
+            ContactPhone(3, "יעל ברק", "0544445555", primary = false, kind = "נייד"),
+            ContactPhone(4, "רונית", "0546667777", primary = false, kind = "נייד"),
+            ContactPhone(5, "רונית בית", "036667777", primary = false, kind = "נייד"),
+        )
+        val contacts = ContactsFind(ContactsDirectory(Contacts(many), Memory()))
+        suspend fun ask(query: String, line: String) =
+            contacts.invoke(mapOf("query" to query, "line" to line), BuiltinContext(now)).data
+
+        assertEquals("only one of them has one", "035553333", ask("נועם", "home")["phone"])
+        assertEquals(false, ask("נועם", "home")["ambiguous"])
+        val mobile = ask("נועם", "mobile")
+        assertEquals(true, mobile["ambiguous"])
+        assertEquals(
+            setOf("להתקשר לנועם לוי בנייד", "להתקשר לנועם כהן בנייד"),
+            (mobile["items"] as List<*>).map { (it as Map<*, *>)["request"] }.toSet(),
+        )
+        assertEquals("a contact whose name says it", "036667777", ask("רונית", "home")["phone"])
+        val none = ask("יעל", "work")
+        assertEquals("nobody is called instead", true, none["ambiguous"])
+        assertEquals("לא מצאתי ליעל ברק מספר בעבודה. יש נייד 054-444-5555.", none["text"])
+        assertEquals("להתקשר ל-054-444-5555", ((none["items"] as List<*>).single() as Map<*, *>)["request"])
+        assertEquals(false, ask("מישהו אחר לגמרי", "home")["found"])
+    }
+
+    @Test
     fun `all the numbers of a name are of everyone with it, a row for each`() = runTest {
         val many = listOf(
             ContactPhone(1, "נועם לוי", "0521112222", primary = false, kind = "נייד"),

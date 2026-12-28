@@ -83,6 +83,9 @@ class ListeningService : Service() {
             DeviceEvents.HEADPHONES to R.string.listening_headphones,
             DeviceEvents.WIFI to R.string.listening_wifi,
             PhoneEvents.SCREEN to R.string.listening_screen,
+            PhoneEvents.MODE to R.string.listening_mode,
+            PhoneEvents.MUSIC to R.string.listening_music,
+            PhoneEvents.INSTALLS to R.string.listening_installs,
             PhoneEvents.APP to R.string.listening_app,
         )
 

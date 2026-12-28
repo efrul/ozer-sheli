@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,6 +32,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -47,6 +49,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -83,6 +86,7 @@ import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.AppEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.skills.ParamValues
+import io.github.efrul.ozersheli.ui.calendar.DatePanel
 import io.github.efrul.ozersheli.ui.common.HoursDialog
 import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.Panel
@@ -124,6 +128,7 @@ fun WhenPanel(
     onDismiss: () -> Unit,
     places: PlacePicks = PlacePicks(),
     picks: AppPicks = AppPicks(),
+    today: LocalDate = LocalDate.now(),
 ) {
     PartPanel(
         title = stringResource(R.string.pick_when),
@@ -134,6 +139,7 @@ fun WhenPanel(
         onDismiss = onDismiss,
         places = places,
         picks = picks,
+        today = today,
     )
 }
 
@@ -150,6 +156,7 @@ fun IfPanel(
     onDismiss: () -> Unit,
     title: String = stringResource(R.string.pick_if),
     places: PlacePicks = PlacePicks(),
+    picks: AppPicks = AppPicks(),
 ) {
     PartPanel(
         title = title,
@@ -159,6 +166,7 @@ fun IfPanel(
         onPick = onPick,
         onDismiss = onDismiss,
         places = places,
+        picks = picks,
     )
 }
 
@@ -187,7 +195,7 @@ fun DoPanel(
     PartPanel(
         title = stringResource(R.string.pick_do),
         tiles = remember(ready.isEmpty()) {
-            listOfNotNull(AutomationTiles.ready.takeIf { ready.isNotEmpty() }) + AutomationTiles.actions
+            if (ready.isEmpty()) AutomationTiles.actions else AutomationTiles.actionsWithReady
         },
         current = current,
         preview = { null },
@@ -227,27 +235,28 @@ fun DoPanel(
 }
 
 /**
- * A [Panel] with [tiles], and after a tap on one of them what it opens. [above] comes over the tiles. While the [tiles] are null it says that they are on their way. A place
- * that is added on the way ([places]) is the one that is picked. [picks] is what the tiles of apps, of the phone's
- * settings and of intents have to choose from.
+ * A [Panel] with [tiles] in their groups, and after a tap on one of them what it opens. [above] comes over the tiles.
+ * While the [tiles] are null it says that they are on their way. A place that is added on the way ([places]) is the one
+ * that is picked. [picks] is what the tiles of apps, of the phone's settings and of intents have to choose from.
  */
 @Composable
 private fun PartPanel(
     title: String,
-    tiles: List<PartTile>?,
+    tiles: List<TileGroup>?,
     current: PlanCall?,
     preview: Preview,
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
     places: PlacePicks = PlacePicks(),
     picks: AppPicks = AppPicks(),
+    today: LocalDate = LocalDate.now(),
     asks: Boolean = false,
     ready: @Composable ColumnScope.() -> Unit = {},
     above: @Composable ColumnScope.() -> Unit = {},
 ) {
     // Only with the tiles is it known what [current] opens, and they may come after the panel.
     var tile by remember(tiles == null) {
-        mutableStateOf(current?.let { call -> tiles?.firstOrNull { it.opens.asksFor(call) } })
+        mutableStateOf(current?.let { call -> tiles?.flatMap { it.tiles }?.firstOrNull { it.opens.asksFor(call) } })
     }
     val open = tile
     // Of the day's times, the one whose form is open. Until one is chosen they are all listed.
@@ -311,17 +320,20 @@ private fun PartPanel(
             null, is Opens.Part -> {
                 above()
                 if (tiles == null) LoadingPage(Modifier.height(LOADING_HEIGHT))
-                TileGrid(
-                    tiles = tiles.orEmpty().map { each ->
-                        PickTile(each.icon, each.label.said()) {
-                            when (val then = each.opens) {
-                                is Opens.Part -> onPick(then.call)
-                                else -> tile = each
+                tiles.orEmpty().forEach { group ->
+                    group.title?.let { GroupTitle(stringResource(it)) }
+                    TileGrid(
+                        tiles = group.tiles.map { each ->
+                            PickTile(each.icon, each.label.said()) {
+                                when (val then = each.opens) {
+                                    is Opens.Part -> onPick(then.call)
+                                    else -> tile = each
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
-                )
+                        },
+                        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                    )
+                }
             }
 
             is Opens.Options -> RowGroup {
@@ -343,7 +355,7 @@ private fun PartPanel(
                 onNew = places.add?.let { { adding = opens.tool } },
             )
 
-            Opens.Clock -> ClockForm(given, preview) { made = it }
+            Opens.Clock -> ClockForm(given, today, preview) { made = it }
 
             Opens.Zman -> when (val event = zman) {
                 null -> ZmanList(preview, onPick = { zman = it })
@@ -354,6 +366,8 @@ private fun PartPanel(
 
             Opens.Days -> DaysForm(given, preview) { made = it }
 
+            Opens.MonthDays -> MonthDaysForm(given, preview) { made = it }
+
             is Opens.Happens ->
                 HappeningForm(opens.what, current?.takeIf(opens.what::holds), picks, preview) { made = it }
 
@@ -363,6 +377,8 @@ private fun PartPanel(
                 val saved by produceState(emptyList<SavedPlace>(), picks) { value = picks.places() }
                 WrittenForm(opens.what, current?.takeIf(opens.what::holds), asks, saved) { made = it }
             }
+
+            Opens.Wait -> WaitForm(given) { made = it }
 
             Opens.Apps -> when (val chosen = app) {
                 null -> AppList(apps, picks, onApp = { app = it })
@@ -471,24 +487,77 @@ private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     is Opens.Text -> what.holds(call)
     is Opens.Happens -> what.holds(call)
     Opens.ByHand -> AppSteps.isByHand(call)
+    Opens.Wait -> call.call == WAIT
+    Opens.MonthDays -> call.call == "condition.monthday"
     else -> false
 }
 
-/** A time, and the days of the week it comes on; without days it is once. */
+/** A time, and the days of the week it comes on, or the one date; without either it is once, the next time it comes. */
 @Composable
-private fun ColumnScope.ClockForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
+private fun ColumnScope.ClockForm(
+    given: Map<String, JsonElement>,
+    today: LocalDate,
+    preview: Preview,
+    onMade: (PlanCall) -> Unit,
+) {
     var time by remember { mutableStateOf(given.time("time") ?: LocalTime.of(7, 0)) }
     var days by remember { mutableStateOf(if (given.isEmpty()) WEEK else given.days("days")) }
+    var date by remember { mutableStateOf(given.text("date")?.takeIf { days.isEmpty() }) }
+    var dating by remember { mutableStateOf(false) }
+    var until by remember { mutableStateOf(given.time("until")) }
+    var asking by remember { mutableStateOf(false) }
     val call = PlanCall(
         "trigger.time.at",
         buildMap {
             put("time", JsonPrimitive(HebrewDates.time(time)))
-            if (days.isNotEmpty()) put("days", days.json()) else given["date"]?.let { put("date", it) }
+            until?.takeIf { it != time }?.let { put("until", JsonPrimitive(HebrewDates.time(it))) }
+            if (days.isNotEmpty()) put("days", days.json()) else date?.let { put("date", JsonPrimitive(it)) }
         },
     )
     Row(Modifier.fillMaxWidth(), Arrangement.Center) { TimeBox(time, onTime = { time = it }, big = true) }
-    WeekdayCircles(days, onDays = { days = it })
+    WeekdayCircles(days, onDays = {
+        days = it
+        if (it.isNotEmpty()) date = null
+    })
+    Spacer(Modifier.height(12.dp))
+    val on = date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    PillRow {
+        FilterPill(
+            on?.let { "${HebrewDates.weekday(it)}, ${HebrewDates.dayMonth(it)}" }
+                ?: stringResource(R.string.pick_on_date),
+            date != null,
+            { dating = true },
+        )
+    }
+    PillRow {
+        FilterPill(stringResource(R.string.until_none), until == null, { until = null })
+        val label = until?.let { stringResource(R.string.until_time, HebrewDates.time(it)) }
+        FilterPill(label ?: stringResource(R.string.until_hour), until != null, { asking = true })
+    }
     Said(call, preview, once = days.isEmpty(), onMade)
+    if (dating) {
+        DatePanel(
+            start = on?.takeIf { it >= today } ?: today,
+            today = today,
+            onDate = {
+                dating = false
+                date = it.toString()
+                days = emptySet()
+            },
+            onDismiss = { dating = false },
+            earliest = today,
+        )
+    }
+    if (asking) {
+        TimeDialog(
+            time = until ?: time.plusHours(NIGHT_HOURS),
+            onTime = {
+                asking = false
+                until = it
+            },
+            onDismiss = { asking = false },
+        )
+    }
 }
 
 @Composable
@@ -542,6 +611,75 @@ private fun ColumnScope.DaysForm(given: Map<String, JsonElement>, preview: Previ
     WeekdayCircles(days, onDays = { if (it.isNotEmpty()) days = it })
     Said(PlanCall("condition.weekday", mapOf("days" to days.json())), preview, once = false, onMade)
 }
+
+/** A part of the month, a day of it, or the days from one until another, which may go over its end (25 to 5). */
+@Composable
+private fun ColumnScope.MonthDaysForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
+    var period by remember {
+        mutableStateOf(given.text("period") ?: MONTH_PERIODS.keys.first().takeIf { "day" !in given })
+    }
+    var from by remember { mutableIntStateOf(given.day("day") ?: 1) }
+    var to by remember { mutableIntStateOf(given.day("to") ?: from) }
+    Choices(MONTH_PERIODS.keys.toList(), period, { stringResource(MONTH_PERIODS.getValue(it)) }) { period = it }
+    MonthDays(from.takeIf { period == null }, to) { day ->
+        if (period != null || from != to) {
+            from = day
+            period = null
+        }
+        // A second day ends the days that the first one began.
+        to = day
+    }
+    FormNote(R.string.pick_month_note)
+    val args = when {
+        period != null -> mapOf("period" to JsonPrimitive(period))
+        from == to -> mapOf("day" to JsonPrimitive(from))
+        else -> mapOf("day" to JsonPrimitive(from), "to" to JsonPrimitive(to))
+    }
+    Said(PlanCall("condition.monthday", args), preview, once = false, onMade)
+}
+
+/** The days of a month in weeks of seven, those [from] one until [to] another chosen; none while [from] is null. */
+@Composable
+private fun MonthDays(from: Int?, to: Int, onDay: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen).padding(bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        (1..LONGEST_MONTH).chunked(WEEK.count()).forEach { week ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                week.forEach { day ->
+                    val on = from != null && if (from <= to) day in from..to else day >= from || day <= to
+                    Surface(
+                        onClick = { onDay(day) },
+                        shape = CircleShape,
+                        color = if (on) colors.primary else colors.surfaceContainer,
+                        contentColor = if (on) colors.onPrimary else colors.onSurface,
+                        modifier = Modifier.size(42.dp).semantics { selected = on },
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("$day", style = rowTitleStyle.copy(fontSize = 14.sp), maxLines = 1)
+                        }
+                    }
+                }
+                // The last week is short, and its days stay under those above them.
+                repeat(WEEK.count() - week.size) { Spacer(Modifier.size(42.dp)) }
+            }
+        }
+    }
+}
+
+private fun Map<String, JsonElement>.day(name: String): Int? =
+    text(name)?.toDoubleOrNull()?.toInt()?.takeIf { it in 1..LONGEST_MONTH }
+
+private const val LONGEST_MONTH = 31
+
+private val MONTH_PERIODS = linkedMapOf(
+    "start" to R.string.pick_month_start,
+    "middle" to R.string.pick_month_middle,
+    "end" to R.string.pick_month_end,
+    "last" to R.string.pick_month_last,
+)
 
 /** The values of a tool of an added pack, by the type of each. */
 @Composable
@@ -818,6 +956,9 @@ private val LOADING_HEIGHT = 180.dp
 
 /** The days as the triggers count them: 1 is Sunday. */
 private val WEEK = (1..7).toSet()
+
+/** How long after it starts an hour is offered as the end, before one is chosen: "מ-23:00 עד 07:00". */
+private const val NIGHT_HOURS = 8L
 private val WORKDAYS = (1..5).toSet()
 private val LETTERS = listOf("א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳")
 

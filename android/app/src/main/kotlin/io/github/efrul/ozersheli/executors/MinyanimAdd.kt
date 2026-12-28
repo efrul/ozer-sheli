@@ -11,9 +11,11 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Values
+import io.github.efrul.ozersheli.minyan.at
 import io.github.efrul.ozersheli.minyan.called
 import io.github.efrul.ozersheli.minyan.daysOf
 import io.github.efrul.ozersheli.minyan.rule
+import io.github.efrul.ozersheli.minyan.whereIs
 import io.github.efrul.ozersheli.skills.ParamValues
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -81,7 +83,7 @@ class MinyanimAdd(private val minyanim: MinyanimRepository, private val changed:
 
 /**
  * `minyanim.remind { prayer, shul, before, off }`: a reminder before every one of the saved prayers, each time it comes: of
- * `prayer`, of `shul`, or of all. `before` is how long before it, a quarter of an hour without one; `off` stops them.
+ * `prayer`, of `shul` (a synagogue or a neighborhood), or of all. `before` is how long before it, a quarter of an hour without one; `off` stops them.
  *
  * → `count` (how many prayers), and `text` ("אזכיר רבע שעה לפני כל מנחה באוהל משה."). When none is saved `count` is 0 and
  * `text` says so. Undo puts back what each had.
@@ -95,10 +97,9 @@ class MinyanimRemind(private val minyanim: MinyanimRepository, private val chang
         val off = args["off"]?.toString() == "true"
         val before = minutes(args, "before").takeIf { it > 0 } ?: DEFAULT_MINUTES
         val all = minyanim.all()
-        val shul = said?.let { all.called(it) }
-        val of = (if (said == null) all else listOfNotNull(shul)).flatMap { it.minyanim }
+        val of = (if (said == null) all else all.at(said)).flatMap { it.minyanim }
             .filter { prayer == null || it.prayer == prayer.id }
-        val where = said?.let { " " + ShulNames.at(shul?.shul?.name ?: it) }.orEmpty()
+        val where = said?.let { " " + all.whereIs(it) }.orEmpty()
         val what = if (prayer == null) "מניין" else prayer.label
         if (of.isEmpty()) {
             val none = when {
@@ -132,7 +133,7 @@ class MinyanimRemind(private val minyanim: MinyanimRepository, private val chang
 }
 
 /** The duration [name], in whole minutes; 0 without one. */
-private fun minutes(args: Map<String, Any?>, name: String): Int {
+internal fun minutes(args: Map<String, Any?>, name: String): Int {
     val value = args[name] ?: return 0
     val element = if (value is Number) JsonPrimitive(value) else JsonPrimitive(value.toString().trim())
     return ((ParamValues.parseDurationSeconds(element) ?: 0L) / 60).toInt()

@@ -39,7 +39,8 @@
     <!-- Automations that wait for an NFC tag to be tapped ("כשאני מצמיד את הטלפון לתג"). Granted without asking. -->
     <uses-permission android:name="android.permission.NFC" />
     <!-- Automations that wait for a call ("כשאמא מתקשרת"): that the phone rings, is answered and hangs up. Asked before
-         such an automation is saved; who calls comes from the call log's permission and the contacts. -->
+         such an automation is saved; who calls comes from the call log's permission and the contacts.
+         Also "מציאת הטלפון" (PhoneCallReceiver), asked when it is turned on in the settings. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- Screen time today, for the tile of "נתונים" on the dashboard (U20). Usage access is turned on by the user in the
          system settings; a tap on the tile opens that screen while it is off. Also automations that wait for an app to be opened (trigger.app). -->
@@ -70,6 +71,10 @@
     <!-- "תנגנו את התיקייה שיעורים" in a player that shows nobody what it has (Samsung Music): the assistant finds the
          folder among the music files and gives the player their list. Asked from the result card, on first use. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- "תראו את התמונה האחרונה" and "תשתפו את הסרטון האחרון": which is the newest. Asked from the result card, on first
+         use, each on its own. READ_MEDIA_AUDIO is also for the newest recording. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -775,6 +780,20 @@
                 <action android:name="android.intent.action.PHONE_STATE" />
             </intent-filter>
         </receiver>
+
+        <!-- Calls that come in, for "מציאת הטלפון" (docs/platform/assistant.md §4.2). Off until it is turned on in the
+             settings. Exported because the system sends it; the broadcast is protected, so no other app can. -->
+        <receiver
+            android:name=".calls.PhoneCallReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".calls.FindPhoneHushReceiver"
+            android:exported="false" />
 
         <!-- The buttons of the stopwatch and timer notifications, and the timers' alarms. -->
         <receiver

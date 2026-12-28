@@ -67,6 +67,7 @@ import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.builtins.PlaceZmanim
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.calls.PhoneCallReceiver
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.DarkMode
@@ -510,6 +511,8 @@ private fun ActionEditDestination(graph: AppGraph, trying: AssistantTry, id: Str
 @Composable
 private fun HistoryDestination(graph: AppGraph, trying: AssistantTry, nav: NavController) {
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val messages = LocalMessages.current
     val vm = viewModel { HistoryViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -518,7 +521,15 @@ private fun HistoryDestination(graph: AppGraph, trying: AssistantTry, nav: NavCo
         actions = HistoryActions(
             onRunAgain = { row -> trying.start { runAgain(row.text, row.toolId) } },
             onFix = { row -> trying.start { startTyping(row.text) } },
-            onDelete = { row -> vm.delete(row.id) },
+            onDelete = { row ->
+                vm.delete(row.id) { undo ->
+                    messages?.show(
+                        resources.getString(R.string.history_deleted_said),
+                        resources.getString(R.string.action_undo),
+                        undo,
+                    )
+                }
+            },
             onExport = { scope.launch { context.startActivity(vm.export()) } },
             onClear = vm::clear,
             onBack = { nav.navigateUp() },
@@ -833,6 +844,19 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
                 AccessPrompt.Next.NOTHING -> Unit
             }
         }
+    // "מציאת הטלפון" needs to know of a call and who calls: all of it is asked together.
+    val findPrompt = remember { AccessPrompt() }
+    val findAccess =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            val next = findPrompt.onResult(PhoneCallReceiver.allowed(context)) { permission ->
+                activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+            }
+            when (next) {
+                AccessPrompt.Next.RERUN -> vm.setFindPhone(true)
+                AccessPrompt.Next.SETTINGS -> SystemSettings.openAppDetails(context)
+                AccessPrompt.Next.NOTHING -> Unit
+            }
+        }
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose { }
@@ -854,6 +878,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onVoiceDevice = vm::setVoiceDevice,
             onGrantBluetooth = { request(Access.BLUETOOTH) },
             onListenAfterQuestion = vm::setListenAfterQuestion,
+            onHearing = vm::setHearing,
             onListeningSound = vm::setListeningSound,
             onListeningVibration = vm::setListeningVibration,
             onHeadset = { press -> graph.headsetButton.choose(context, press) },
@@ -878,6 +903,16 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
                     callPrompt.ask(Manifest.permission.CALL_PHONE) { callAccess.launch(ResultAction.request(it)) }
                 } else {
                     vm.setDirectCalls(on)
+                }
+            },
+            onFindPhone = { on ->
+                if (on && !PhoneCallReceiver.allowed(context)) {
+                    val missing = PhoneCallReceiver.PERMISSIONS.first {
+                        ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+                    }
+                    findPrompt.ask(missing) { findAccess.launch(PhoneCallReceiver.PERMISSIONS.toTypedArray()) }
+                } else {
+                    vm.setFindPhone(on)
                 }
             },
             places = PlaceActions(

@@ -96,10 +96,30 @@ WHAT_IS = re.compile(
 NOT_AN_ARTICLE = re.compile(r"המילה|מילה|מתכון|מחיר|מניי?[הות]|מכירת|אירוע|יריד|הסרט הבא|מזג|(חפש|חפשי|תחפשי?) |גגל|איך עובד")
 
 
+# One thing that is asked of a person or a place (the lists `fact` and `fact_in` of core.wiki).
+A_FACT = re.compile(
+    r"(?<![א-ת])((איפה|היכן|מתי|באיזו (עיר|מדינה|שנה)|באיזה גיל) (נולד|נפטר|מת|קבור|נקבר|נהרג|נרצח|הוקם|הוקמ|נוסד|קם|קמ)ה? "
+    r"|(בן|בת) כמה (?!בחודש)|(מקום|תאריך|שנת) (הלידה|הפטירה|הקבורה|הייסוד) של "
+    r"|(מה|מהי) (בירת|הבירה של|עיר הבירה של) |(מה|מהו|מה היה) (השטח|הגובה|האורך) של |כמה גבוהה? "
+    r"|מה (האוכלוסייה|מספר התושבים) של |מי (כתבה?|חיברה?|הלחינה?|ייסדה?|הקימה?) את (?!ההודע)"
+    r"|(מה|מהו) ההמנון (הלאומי )?של |באיז[הו] יבשת )")
+A_LIFE = re.compile(r"^(מתי|איפה|היכן|באיז[הו] (עיר|מדינה|שנה|תאריך)) .+ (נולדה?|נפטרה?|מתה?|נהרגה?|נרצחה?)\??$")
+A_WAR = re.compile(r"(מתי|באיז[הו] שנה|כמה זמן) (הייתה|היתה|פרצה|התחילה|החלה|נגמרה|הסתיימה|נמשכה|ארכה) מלחמת ")
+OF_A_PLACE = re.compile(r"כמה תושבים (יש )?ב|כמה אנשים (גרים|חיים) ב|איז[הו] שפה מדברים ב")
+
+
 def question(text):
     """What an encyclopedia answers ("מה זה פארסק", "ספר לי על ג'איפור") is wiki.ask, from 2026-12-27 (core.wiki), and
     the meaning of a word, a recipe, a price and any other question are a search. In what the user asked to search
     ("חפש את ההגדרה של שגיאה") the web is what they asked for."""
+    if A_FACT.search(text):
+        return "wiki.detail"
+    if A_LIFE.search(text):
+        return "wiki.life"
+    if A_WAR.search(text):
+        return "wiki.war"
+    if OF_A_PLACE.search(text):
+        return "wiki.place"
     return "wiki.ask" if WHAT_IS.search(text) and not NOT_AN_ARTICLE.search(text) else "web.search"
 
 

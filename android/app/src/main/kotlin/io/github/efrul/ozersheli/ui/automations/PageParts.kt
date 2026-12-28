@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +51,7 @@ import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.RowIcon
 import io.github.efrul.ozersheli.designsystem.component.RowTone
+import io.github.efrul.ozersheli.designsystem.component.isLargeFont
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.Access
@@ -237,6 +239,13 @@ fun NameField(name: String, hint: String, onName: (String) -> Unit, modifier: Mo
 /** "הרצה עכשיו", at the top of a page that is as it was saved. */
 @Composable
 fun RunNowButton(onClick: () -> Unit) {
+    // Beside its words in a large font there is no room for the name of the screen.
+    if (isLargeFont) {
+        FilledTonalIconButton(onClick) {
+            Icon(painterResource(OzerIcons.Run), stringResource(R.string.automation_run_now))
+        }
+        return
+    }
     FilledTonalButton(onClick = onClick, contentPadding = PaddingValues(start = 12.dp, end = 18.dp)) {
         Icon(painterResource(OzerIcons.Run), contentDescription = null, Modifier.size(20.dp))
         Text(stringResource(R.string.automation_run_now), Modifier.padding(start = 6.dp))

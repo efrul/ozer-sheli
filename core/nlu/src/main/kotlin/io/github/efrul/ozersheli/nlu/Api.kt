@@ -140,6 +140,13 @@ object Known {
 
     /** The names of the synagogues the user saved. */
     const val SHULS = "shuls"
+
+    /**
+     * Places that are where to go with no other word beside them: a town, a street and a house, a site by its kind. They
+     * are the same on every phone, so the recognizer knows them itself ([RecognitionContext.known] has none). Only a
+     * sentence with no word of its own ("ל{destination}") asks for one: in any other a place may have any name.
+     */
+    const val ADDRESSES = "addresses"
 }
 
 /** One tool as the recognizer sees it. */
@@ -350,6 +357,16 @@ data class Interpretation(
      * לסבתא" of "תבטל את התזכורת ותתקשר לסבתא".
      */
     val mayBeSeveral: Boolean = false,
+    /**
+     * Words of the request that the sentence does not have, without those that lead into it ("אפשר לדעת מה השעה"): they
+     * may change what is asked ("מה השעה בלונדון").
+     */
+    val leftOut: List<String> = emptyList(),
+    /**
+     * The request is only where to go ([Known.ADDRESSES]): "חיפה", "הרצל 14 חולון", "מחיפה לירושלים". Tools for that are
+     * alike in it, and are what is offered.
+     */
+    val isAddress: Boolean = false,
 )
 
 /**
@@ -415,12 +432,14 @@ data class RecognitionContext(
  * "מחשבון" alone opens the calculator while "עומר אדם" stays no app (docs/nlu/stage1-rules.md §2.3). Without names it
  * matches nothing. Build it once when the list of apps changes, and pass the same instance with every request.
  */
-class InstalledApps(names: Iterable<String>) {
+open class InstalledApps(names: Iterable<String>) {
     private val keys = HashSet<String>()
     private val skeletons = HashSet<String>()
 
     /** Words in the longest name: no longer span is looked up. */
-    val maxWords: Int
+    open val maxWords: Int get() = longest
+
+    private val longest: Int
 
     init {
         var longest = 0
@@ -431,11 +450,11 @@ class InstalledApps(names: Iterable<String>) {
             skeletonOf(words)?.let { skeletons += it }
             longest = maxOf(longest, words.size)
         }
-        maxWords = longest
+        this.longest = longest
     }
 
     /** True when there are no names: the device's apps are not known. */
-    val isEmpty: Boolean get() = keys.isEmpty()
+    open val isEmpty: Boolean get() = keys.isEmpty()
 
     /**
      * How far [words] (as the tokenizer gives them) are from an installed app's name: 0.0 when they are one exactly,
@@ -443,7 +462,7 @@ class InstalledApps(names: Iterable<String>) {
      * ktiv male and haser; only in names of 5 letters or more, each word at least 4), or null when they name no
      * installed app.
      */
-    fun distance(words: List<String>): Double? {
+    open fun distance(words: List<String>): Double? {
         if (words.isEmpty() || words.size > maxWords) return null
         val keyed = words.map { HebrewNormalizer.key(it) }
         val first = keyed[0]
@@ -521,8 +540,8 @@ data class NluConfig(
     val alsoOfferThreshold: Double = 0.02,
     /** When a [Guess] is this sure that the reading that would run is not what was meant, the assistant asks ([doubts]). */
     val askThreshold: Double = 0.90,
-    /** When a [Guess] is this sure of what the rules read, although they are not sure enough to run it, it runs ([agrees]). */
-    val agreeThreshold: Double = 0.90,
+    /** A whole sentence with no free words is not doubted from this score ([isExact]). */
+    val exactThreshold: Double = 0.95,
 ) {
     /**
      * True when [top] can run without asking "did you mean" (docs/nlu/stage1-rules.md §3.2). It must score at least
@@ -568,10 +587,6 @@ data class NluConfig(
         return (leading + (guessed.drop(1) + read.drop(1)).filter(::mayBe)).distinct().take(MAX_OFFERS)
     }
 
-    /** Whether [guess] is sure that a request is about [toolId]. */
-    fun agrees(toolId: String, guess: Guess?): Boolean =
-        (guess?.tools?.firstOrNull { it.toolId == toolId }?.probability ?: 0.0) >= agreeThreshold
-
     /**
      * Whether [guess] is sure that a request is about another tool than [toolId], which the rules are about to run, or
      * about none: "הוסף אירוע לאפליקציית היומן" reads as a list named "אפליקציית היומן", and "תעשה לי כוס קפה" as
@@ -584,6 +599,27 @@ data class NluConfig(
         val none = if (guess.tools.any { it.toolId == toolId }) guess.none else 0.0
         return other + none >= askThreshold
     }
+
+    /**
+     * Whether [guess] is so sure of the tool of [top] that it runs, though the sentence alone was not enough: "אפשר לדעת מה
+     * השעה". Two ways of reading a request that agree are more than each of them. Not when a word that was left out may
+     * make it another request ([Interpretation.strange]): the guess does not see that "מה השעה בלונדון" asks for more.
+     * [asksOnly]: the tool only answers. One that does something must say where its free words come from.
+     */
+    fun agrees(top: Interpretation, guess: Guess?, asksOnly: Boolean): Boolean {
+        val sure = guess?.tools?.firstOrNull()?.takeIf { it.toolId == top.toolId } ?: return false
+        if (sure.probability < askThreshold || top.score < suggestThreshold) return false
+        if (top.unparsed.isNotEmpty() || top.strange.isNotEmpty()) return false
+        val specificity = top.specificity ?: return asksOnly
+        return asksOnly || specificity.whole || specificity.freeWords == 0
+    }
+
+    /**
+     * Whether [reading] is a whole sentence of its tool, word for word, with no free words: "מה חדש בוואטסאפ" is the
+     * messages, whatever the words remind the guess of. It is not doubted ([doubts]).
+     */
+    fun isExact(reading: Interpretation): Boolean = reading.score >= exactThreshold && reading.leftOut.isEmpty() &&
+        reading.specificity?.let { it.whole && it.freeWords == 0 } == true
 
     companion object {
         /** How many tools are offered together. */

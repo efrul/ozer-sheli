@@ -75,6 +75,7 @@ import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.events.AllEvents
 import io.github.efrul.ozersheli.events.EventAlerts
+import io.github.efrul.ozersheli.executors.HearingFixes
 import io.github.efrul.ozersheli.executors.NoteTrash
 import io.github.efrul.ozersheli.executors.SchedulerAlarms
 import io.github.efrul.ozersheli.executors.TorchController
@@ -83,6 +84,7 @@ import io.github.efrul.ozersheli.minyan.MinyanAlerts
 import io.github.efrul.ozersheli.minyan.names
 import io.github.efrul.ozersheli.minyan.rules
 import io.github.efrul.ozersheli.nlu.ActionLabels
+import io.github.efrul.ozersheli.nlu.HeardFix
 import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.packs.PackKeys
 import io.github.efrul.ozersheli.packs.PackReader
@@ -696,6 +698,15 @@ open class AppGraph(
 
     /** Platform builtins (docs/skills-system/builtins.md): notes, reminders, lists, device, apps, phone. */
     val builtins: List<Builtin> by lazy { platformBuiltins(this) }
+
+    /** The words that speech recognition hears wrong from this user (docs/platform/speech.md §5.2). */
+    val hearing: HearingFixes by lazy {
+        object : HearingFixes {
+            override suspend fun all() = settings.hearing.first().map { (heard, meant) -> HeardFix(heard, meant) }
+            override suspend fun add(fix: HeardFix) = settings.setHearing(fix.heard, fix.meant)
+            override suspend fun remove(fix: HeardFix) = settings.setHearing(fix.heard, null)
+        }
+    }
 
     /** The bus stops that were asked about, by their names. */
     val askedStops: AskedStops by lazy { AskedStops(context.askedStopsDataStore) }

@@ -89,6 +89,7 @@ import io.github.efrul.ozersheli.designsystem.component.SearchPill
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.ChoiceStore
+import io.github.efrul.ozersheli.nlu.HeardFix
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
@@ -143,6 +144,8 @@ data class SettingsUiState(
     val alertStyle: AlertStyle = AlertStyle.SOUND,
     val fullScreenAllowed: Boolean = true,
     val voiceDevices: Set<String> = emptySet(),
+    /** "תיקוני שמיעה" (docs/platform/speech.md §5.2), the newest first. */
+    val hearing: List<HeardFix> = emptyList(),
     /** Wired headphones, then the paired Bluetooth devices, each with whether it is connected now. */
     val voiceOutputs: List<VoiceOutput> = emptyList(),
     /** False from Android 12 until Bluetooth access is given: the paired devices cannot be listed. */
@@ -165,6 +168,8 @@ data class SettingsUiState(
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
     val directCalls: Boolean = false,
+    /** "מציאת הטלפון": on only with the setting and its permissions both. */
+    val findPhone: Boolean = false,
     /** Notification access, given in the system settings: notifications.read, notifications.reply, media.session. */
     val notificationAccess: Boolean = false,
     /** Whether the phone has `su`; without it the root row only explains. */
@@ -228,6 +233,8 @@ data class SettingsActions(
     /** Asks for Bluetooth access, so that the paired devices can be listed. */
     val onGrantBluetooth: () -> Unit = {},
     val onListenAfterQuestion: (Boolean) -> Unit = {},
+    /** Keeps a hearing fix in place of another one; null for either is none. */
+    val onHearing: (before: HeardFix?, after: HeardFix?) -> Unit = { _, _ -> },
     val onListeningSound: (Boolean) -> Unit = {},
     val onListeningVibration: (Boolean) -> Unit = {},
     /** Opens what chooses who answers this kind of headset. */
@@ -251,6 +258,7 @@ data class SettingsActions(
     val onClearHistory: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
     val onDirectCalls: (Boolean) -> Unit = {},
+    val onFindPhone: (Boolean) -> Unit = {},
     /** Opens the system screen of notification access. */
     val onNotificationAccess: () -> Unit = {},
     val onRootActions: (Boolean) -> Unit = {},
@@ -310,15 +318,17 @@ fun SettingsScreen(
         }
     }
     BackHandler(enabled = topic != null || query.isNotEmpty(), onBack = back)
-    var explainStop by remember { mutableStateOf(false) }
-    var pickEngine by remember { mutableStateOf(false) }
-    var pickApp by remember { mutableStateOf<DefaultAppKind?>(null) }
-    var pickHeadset by remember { mutableStateOf(false) }
-    var pickCity by remember { mutableStateOf(false) }
-    var pickChip by remember { mutableStateOf(false) }
+    var explainStop by rememberSaveable { mutableStateOf(false) }
+    var pickEngine by rememberSaveable { mutableStateOf(false) }
+    var pickApp by rememberSaveable { mutableStateOf<DefaultAppKind?>(null) }
+    var pickHeadset by rememberSaveable { mutableStateOf(false) }
+    var pickCity by rememberSaveable { mutableStateOf(false) }
+    // What is heard, of the fix that is open; empty for a new one.
+    var openFix by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickChip by rememberSaveable { mutableStateOf(false) }
     var editPlace by rememberSaveable { mutableStateOf<String?>(null) }
-    var showRootLog by remember { mutableStateOf(false) }
-    var confirmClear by remember { mutableStateOf(false) }
+    var showRootLog by rememberSaveable { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
 
     // A topic that is a screen of its own opens it at once; the others are pages here.
     fun open(chosen: SettingsTopic) {
@@ -412,7 +422,12 @@ fun SettingsScreen(
                             actions = actions,
                             onPickEngine = { pickEngine = true },
                             onPickHeadset = { pickHeadset = true },
+                            onHearing = { topic = SettingsTopic.HEARING },
                         )
+                    }
+
+                    SettingsTopic.HEARING -> item("hearing") {
+                        HearingPage(state.hearing) { openFix = it?.heard.orEmpty() }
                     }
 
                     SettingsTopic.DEFAULTS -> item("defaults") {
@@ -424,6 +439,12 @@ fun SettingsScreen(
                                 body = stringResource(R.string.settings_direct_calls_body),
                                 checked = state.directCalls,
                                 onChange = actions.onDirectCalls,
+                            )
+                            SwitchRow(
+                                title = stringResource(R.string.settings_find_phone),
+                                body = stringResource(R.string.settings_find_phone_body),
+                                checked = state.findPhone,
+                                onChange = actions.onFindPhone,
                             )
                         }
                         GroupTitle(stringResource(R.string.settings_places))
@@ -491,6 +512,14 @@ fun SettingsScreen(
             },
             onDismiss = { pickEngine = false },
         )
+    }
+    openFix?.let { heard ->
+        val fix = state.hearing.firstOrNull { it.heard == heard }
+        val keep = { after: HeardFix? ->
+            openFix = null
+            actions.onHearing(fix, after)
+        }
+        HearingDialog(fix, onSave = keep, onDelete = { keep(null) }, onDismiss = { openFix = null })
     }
     if (pickHeadset) {
         // It stays open while Android asks, and then shows who was chosen.
@@ -625,6 +654,7 @@ private fun VoicePage(
     actions: SettingsActions,
     onPickEngine: () -> Unit,
     onPickHeadset: () -> Unit,
+    onHearing: () -> Unit,
 ) {
     RowGroup {
         DefaultAssistantRow(state.isDefaultAssistant, actions.onSetDefaultAssistant)
@@ -673,6 +703,15 @@ private fun VoicePage(
             body = state.engines.firstOrNull { it.flattened == state.engine }?.label
                 ?: stringResource(R.string.settings_engine_default),
             onClick = onPickEngine,
+        )
+        SettingRow(
+            title = stringResource(R.string.hearing_title),
+            body = when (val count = state.hearing.size) {
+                0 -> stringResource(R.string.hearing_none)
+                1 -> stringResource(R.string.hearing_count_one)
+                else -> stringResource(R.string.hearing_count, count)
+            },
+            onClick = onHearing,
         )
     }
     LaunchedEffect(Unit) { actions.onCheckVoice() }

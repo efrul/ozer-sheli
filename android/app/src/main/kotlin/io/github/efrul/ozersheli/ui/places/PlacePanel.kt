@@ -95,7 +95,7 @@ fun PlacePanel(
     var name by rememberSaveable(start.id) { mutableStateOf(start.name) }
     var address by rememberSaveable(start.id) { mutableStateOf(start.address.orEmpty()) }
     var saved by rememberSaveable(start.id) { mutableStateOf(start.position?.toString()) }
-    var deleting by remember { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
     val position = SavedPosition.parse(address) ?: saved?.let(SavedPosition::parse)
     val now = start.copy(
         name = name.trim(),
@@ -171,12 +171,15 @@ fun PlacePanel(
     }
 }
 
-/** Where the place is: saved as where the phone is now, once it was asked, or taken away again. */
+/**
+ * Where a place is: saved as where the phone is now, once it was asked, or taken away again. [why] says what it is for.
+ */
 @Composable
-private fun PositionRow(
+internal fun PositionRow(
     position: SavedPosition?,
     locate: suspend () -> Located,
     onPosition: (SavedPosition?) -> Unit,
+    why: String = stringResource(R.string.place_here_body),
 ) {
     val scope = rememberCoroutineScope()
     var looking by remember { mutableStateOf(false) }
@@ -209,7 +212,7 @@ private fun PositionRow(
             looking -> null
             failed != null -> failed
             position != null -> stringResource(R.string.place_position_body)
-            else -> stringResource(R.string.place_here_body)
+            else -> why
         },
         detailColor = MaterialTheme.colorScheme.run { if (failed != null && !looking) error else onSurfaceVariant },
         plainIcon = if (looking) null else OzerIcons.MyLocation,

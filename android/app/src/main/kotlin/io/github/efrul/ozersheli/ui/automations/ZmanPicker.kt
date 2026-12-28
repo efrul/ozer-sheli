@@ -119,16 +119,20 @@ internal fun ColumnScope.ZmanForm(
         )
     }
     var opinion by remember { mutableStateOf(given.text("opinion") ?: OPINIONS.first().first) }
+    // What was said to end another zman does not end this one.
+    val said = given.text("until")?.takeIf { given.text("event") == event.id }
+    var until by remember { mutableStateOf(said) }
     val call = PlanCall(
         ZmanEvent.TRIGGER,
         // What this form does not ask about (days) goes on as it was said.
-        given - setOf("before", "lead", "after", "offset", "opinion") + ("event" to JsonPrimitive(event.id)) +
+        given - setOf("before", "lead", "after", "offset", "opinion", "until") + ("event" to JsonPrimitive(event.id)) +
             when {
                 before > 0 -> mapOf("before" to JsonPrimitive(before))
                 before < 0 -> mapOf("after" to JsonPrimitive(-before))
                 else -> emptyMap()
             } +
-            if (event.twoOpinions) mapOf("opinion" to JsonPrimitive(opinion)) else emptyMap(),
+            (if (event.twoOpinions) mapOf("opinion" to JsonPrimitive(opinion)) else emptyMap()) +
+            until?.let { mapOf("until" to JsonPrimitive(it)) }.orEmpty(),
     )
     OffsetChoices(before, onBefore = { before = it })
     if (event.twoOpinions) {
@@ -141,6 +145,21 @@ internal fun ColumnScope.ZmanForm(
         ) {
             opinion = it
         }
+    }
+    // Until when it lasts, for a zman that another one ends, or the one that was said.
+    val ends = ZmanEvent.entries.filter { it.id == said || it.id == ENDS[event] }
+    if (ends.isNotEmpty()) {
+        Choices(
+            listOf(null) + ends,
+            ends.firstOrNull { it.id == until },
+            { end ->
+                if (end == null) {
+                    stringResource(R.string.until_none)
+                } else {
+                    stringResource(R.string.until_zman, stringResource(end.label))
+                }
+            },
+        ) { until = it?.id }
     }
     Said(call, preview, once = false, onMade)
 }
@@ -171,3 +190,11 @@ private const val MINUTE = 60
 
 /** The ready times before a zman, in seconds as the trigger takes them; [OffsetDialog] asks for any other. */
 private val BEFORE = listOf(0, 15, 30, 60).map { it * MINUTE }
+
+/** What ends when another begins: a Shabbat, a fast, a night and a day. */
+private val ENDS = mapOf(
+    ZmanEvent.CANDLES to ZmanEvent.HAVDALAH.id,
+    ZmanEvent.FAST_START to ZmanEvent.FAST_END.id,
+    ZmanEvent.SUNSET to ZmanEvent.SUNRISE.id,
+    ZmanEvent.SUNRISE to ZmanEvent.SUNSET.id,
+)

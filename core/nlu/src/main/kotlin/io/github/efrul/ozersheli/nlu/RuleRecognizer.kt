@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.nlu.lattice.LatticeBuilder
 import io.github.efrul.ozersheli.nlu.lattice.Respacer
 import io.github.efrul.ozersheli.nlu.lattice.UnitKind
 import io.github.efrul.ozersheli.nlu.lattice.Vocabulary
+import io.github.efrul.ozersheli.nlu.match.Addresses
 import io.github.efrul.ozersheli.nlu.match.HebrewFuzzy
 import io.github.efrul.ozersheli.nlu.match.MatchContext
 import io.github.efrul.ozersheli.nlu.match.Matcher
@@ -18,6 +19,7 @@ import io.github.efrul.ozersheli.nlu.match.ToolNames
 import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HourByEvent
+import io.github.efrul.ozersheli.nlu.slots.HouseNumbers
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.slots.WhenInText
@@ -31,6 +33,7 @@ import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import io.github.efrul.ozersheli.nlu.text.KeyboardLayout
 import io.github.efrul.ozersheli.nlu.text.TokenType
 import io.github.efrul.ozersheli.nlu.text.Tokenizer
+import java.time.LocalTime
 import java.util.BitSet
 import java.util.concurrent.ConcurrentHashMap
 
@@ -68,6 +71,7 @@ class RuleRecognizer @JvmOverloads constructor(
     private val neededSlots: Map<String, Set<String>>
     private val vocabulary: Vocabulary
     private val places: PlaceNames
+    private val addresses: Addresses
     private val latticeBuilder: LatticeBuilder
     private val respacer: Respacer
     private val prefilter: Prefilter
@@ -160,6 +164,7 @@ class RuleRecognizer @JvmOverloads constructor(
         words += traps
         vocabulary = Vocabulary(words, verbForms, traps)
         places = PlaceNames(lexicon.places)
+        addresses = Addresses(places, fuzzy)
         this.commandForms = commandForms
         this.verbsOf = verbsOf
         latticeBuilder = LatticeBuilder(vocabulary, fillerPhrases(), places)
@@ -187,7 +192,8 @@ class RuleRecognizer @JvmOverloads constructor(
                 val spec = slots[reading.toolId].orEmpty()
                 reading.missing.all { spec[it]?.type == SlotType.DATETIME }
             },
-            recognizeSpan = ::recognizeSpan,
+            // "נווט לסבתא, הרצל 5, ותשלח לה הודעה": an address between two requests is no third one.
+            recognizeSpan = { text, context -> recognizeSpan(text, context).filterNot { it.isAddress } },
             hasTriggers = this.intents.any { it.kind == IntentKind.TRIGGER },
         )
     }
@@ -285,12 +291,11 @@ class RuleRecognizer @JvmOverloads constructor(
             // What was left out is read only for the readings returned: every tool has a best reading, and parsing
             // their skipped words as values for all of them costs more than the matching itself.
             .map { r ->
-                val left = r.match.skipped
-                val read = r.interpretation.copy(
-                    unparsed = left.mapNotNull { meaningful(it) },
-                    strange = left.flatMap(::strange),
-                )
-                read to r.intent
+                r.interpretation.copy(
+                    unparsed = r.match.skipped.mapNotNull { meaningful(it) },
+                    leftOut = r.match.skippedInside.map { it.joinToString(" ") },
+                    strange = r.match.skipped.flatMap(::strange),
+                ) to r.intent
             }
             .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now, context.zmanim) }
     }
@@ -334,7 +339,8 @@ class RuleRecognizer @JvmOverloads constructor(
         }
     }
 
-    private fun matchAll(text: String, context: RecognitionContext): List<Ranked> {
+    private fun matchAll(text: String, said: RecognitionContext): List<Ranked> {
+        val context = said.copy(known = said.known + (Known.ADDRESSES to addresses))
         val lattice = latticeBuilder.build(text)
         if (lattice.tokens.none { it.type != TokenType.PUNCT }) return emptyList()
         val matcher = Matcher(matchContext(lattice, context))
@@ -347,7 +353,8 @@ class RuleRecognizer @JvmOverloads constructor(
             // A template that is only a slot of names reads nothing when the device does not know any.
             val names = t.onlyName?.let { context.names(it)?.isEmpty == false } ?: true
             if ((context.kinds == null || intent.kind in context.kinds) && names) {
-                val m = matcher.match(t)?.let { known(said(it, intent), intent, context) }
+                val m = matcher.match(t)?.takeUnless { isCutVerb(it, intent) }
+                    ?.let { known(said(it, intent), intent, context) }
                 if (m != null) {
                     val prev = bestByIntent[t.intentIndex]
                     if (prev == null || compareMatches(m, prev) < 0) bestByIntent[t.intentIndex] = m
@@ -371,6 +378,14 @@ class RuleRecognizer @JvmOverloads constructor(
         context.zmanim,
     )
 
+    /**
+     * Whether [m] is a verb alone ("~add"), of a request that says more: "תוסיף חלב" has its item, and is not asked for it
+     * (docs/nlu/stage1-rules.md §2.8).
+     */
+    private fun isCutVerb(m: TemplateMatch, intent: IntentSpec): Boolean =
+        m.captures.isEmpty() && m.literalWords == 1 &&
+            m.skippedInside.isNotEmpty() && m.template.neededSlots.isEmpty() && intent.slots.values.any { it.required }
+
     /** [m], lower when it lacks a value that the request has to say, for the tool has no question for it. */
     private fun said(m: TemplateMatch, intent: IntentSpec): TemplateMatch {
         val unsaid = intent.slots.any { (name, spec) ->
@@ -387,10 +402,12 @@ class RuleRecognizer @JvmOverloads constructor(
      * A slot of known names only ([SlotSpec.knownOnly]) has no guess: another name is no match.
      */
     private fun known(m: TemplateMatch, intent: IntentSpec, context: RecognitionContext): TemplateMatch? {
+        if (m.template.onlyName == Known.ADDRESSES) return m.withScore(m.score * ONLY_ADDRESS)
         if (m.template.onlyName != null) return m
         val wordless = m.template.wordless
         var found = 0
         var unknown = 0
+        var addresses = 0
         for (c in m.captures) {
             val spec = intent.slots[c.name] ?: continue
             // No apps means they are not known; a kind given with no names (no automation saved) is known and empty.
@@ -406,8 +423,11 @@ class RuleRecognizer @JvmOverloads constructor(
                 else -> continue
             }
             val words = Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }.map { it.text }
+            val isKnown = names.distance(words) != null
             when {
-                names.distance(words) != null -> found++
+                spec.known == Known.ADDRESSES -> if (wordless) if (isKnown) addresses++ else return null
+
+                isKnown -> found++
 
                 spec.knownOnly -> return null
 
@@ -416,6 +436,12 @@ class RuleRecognizer @JvmOverloads constructor(
                 // Not all music is known, but "השיר הבא שלי יהיה על אהבה" tells something, and names no song.
                 words.any { it in TELLS } -> return m.withScore(m.score * TELLING, unknown = 1)
             }
+        }
+        if (addresses > 0) {
+            // "לחיפה" does not lack where from: it is not asked for that way.
+            if (intent.slots.any { (name, spec) -> spec.required && m.captures.none { it.name == name } }) return null
+            // It has no word that says what to do, and all of it is known.
+            if (m.skipped.isEmpty()) return m.withScore(ONLY_ADDRESS)
         }
         if (found == 0 && unknown == 0) return m
         if (wordless && unknown > 0) {
@@ -427,9 +453,19 @@ class RuleRecognizer @JvmOverloads constructor(
         return m.withScore(if (unknown > 0) m.score * UNKNOWN_NAME else m.score, known = found, unknown = unknown)
     }
 
+    /** An address with the number of its house in digits ([HouseNumbers]); a name that the device knows stays as it is. */
+    private fun withHouseInDigits(value: SlotValue, spec: SlotSpec?, m: TemplateMatch): SlotValue =
+        if (value is SlotValue.Entity && spec?.type == SlotType.PLACE && spec.known != Known.STOPS &&
+            m.knownNames == 0
+        ) {
+            value.copy(query = HouseNumbers.inDigits(value.query))
+        } else {
+            value
+        }
+
     private fun toInterpretation(intent: IntentSpec, m: TemplateMatch): Interpretation {
         val params = LinkedHashMap<String, SlotValue>()
-        for (c in m.captures) params[c.name] = c.value
+        for (c in m.captures) params[c.name] = withHouseInDigits(c.value, intent.slots[c.name], m)
         sharePartOfDay(m.captures, params)
         val missing = intent.slots.filter { (name, spec) -> spec.required && name !in params }.keys.toList()
         return Interpretation(
@@ -451,6 +487,7 @@ class RuleRecognizer @JvmOverloads constructor(
                     intent.slots.values.any { it.type == SlotType.LIST } &&
                         params.values.any { it is SlotValue.Text && holdsCommand(it.value) }
                     ),
+            isAddress = m.template.wordless && m.captures.any { intent.slots[it.name]?.known == Known.ADDRESSES },
         )
     }
 
@@ -465,7 +502,8 @@ class RuleRecognizer @JvmOverloads constructor(
     /**
      * A range of two times with a part of day said once, at its end ("בין שבע לתשע בערב"): the part of day is the
      * first one's too, 19:00 to 21:00, and not 07:00 to 21:00. The first takes the reading that comes closest before
-     * the second ("בין עשר לשתים עשרה בלילה" is 22:00 to midnight).
+     * the second ("בין עשר לשתים עשרה בלילה" is 22:00 to midnight). A second hour that could be either half of the day is
+     * the one that comes first after the first: "מאחת עשרה בלילה עד שבע" ends at 07:00, "מתשע עד חמש" at 17:00.
      */
     private fun sharePartOfDay(captures: List<SlotCapture>, params: MutableMap<String, SlotValue>) {
         val times = captures.filter { it.value is SlotValue.Time }
@@ -473,14 +511,23 @@ class RuleRecognizer @JvmOverloads constructor(
             val first = a.value as SlotValue.Time
             val second = b.value as SlotValue.Time
             val clock = HebrewTimes.parseClock(first.raw) ?: continue
-            if (!clock.ambiguous || HebrewTimes.parseClock(second.raw)?.ambiguous != false) continue
+            val last = HebrewTimes.parseClock(second.raw) ?: continue
+            if (last.ambiguous) {
+                val next = HebrewTimes.candidates(last).minByOrNull { minutesUntil(first.time, it) } ?: continue
+                params[b.name] = second.copy(time = next)
+                continue
+            }
+            if (!clock.ambiguous) continue
             val end = second.time
-            val closest = HebrewTimes.candidates(clock).minByOrNull {
-                val gap = java.time.Duration.between(it, end).toMinutes()
-                if (gap > 0) gap else gap + MINUTES_IN_DAY
-            } ?: continue
+            val closest = HebrewTimes.candidates(clock).minByOrNull { minutesUntil(it, end) } ?: continue
             params[a.name] = first.copy(time = closest)
         }
+    }
+
+    /** From [from] to the next time it is [to]; a whole day when they are the same. */
+    private fun minutesUntil(from: LocalTime, to: LocalTime): Long {
+        val gap = java.time.Duration.between(from, to).toMinutes()
+        return if (gap > 0) gap else gap + MINUTES_IN_DAY
     }
 
     /**
@@ -761,6 +808,12 @@ class RuleRecognizer @JvmOverloads constructor(
 
         /** What is left of a reading by a letter and a name that the device does not know: it is offered, not done. */
         const val GUESSED_NAME = 0.8
+
+        /**
+         * The score of a request that is only an address, with no word left out: enough to run when one tool takes it, and
+         * clearly less than any sentence that has the same words: "בית מרקחת" is what is around here.
+         */
+        const val ONLY_ADDRESS = 0.86
 
         /** The score of a reading that lacks a value which only the request can give ([SlotSpec.asked]). */
         const val UNSAID_VALUE = 0.8

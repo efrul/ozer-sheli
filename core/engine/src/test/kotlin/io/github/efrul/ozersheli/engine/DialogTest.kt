@@ -156,6 +156,23 @@ class DialogTest {
         assertInstanceOf(Response.NeedsConfirmation::class.java, fresh)
     }
 
+    /** Minutes after "מתי להזכיר?" its answer is no request of its own: it is the answer. */
+    @Test
+    fun `an answer after the question closed is still an answer, until something else is asked for`() = runTest {
+        suspend fun answered(minutes: Long, between: String? = null): Int {
+            val before = reminders.calls.size
+            val engine = engine()
+            assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("תזכיר לי לקנות לחם")))
+            if (between != null) engine.handle(request(between, NOW.plusMinutes(2)))
+            engine.handle(request("20:00", NOW.plusMinutes(minutes)))
+            return reminders.calls.size - before
+        }
+        assertEquals(1, answered(4))
+        assertEquals("לקנות לחם", reminders.calls.last()["text"])
+        assertEquals(0, answered(20))
+        assertEquals(0, answered(4, between = "תכוון שעון מעורר לשש"))
+    }
+
     /** "תפתחו" asks what to open, and "את הפתקים" is the notes screen then, and no app of that name. */
     @Test
     fun `an answer to a verb alone may be another request together with it`() = runTest {

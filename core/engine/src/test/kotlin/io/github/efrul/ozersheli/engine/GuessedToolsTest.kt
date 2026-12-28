@@ -105,6 +105,14 @@ class GuessedToolsTest {
                 interpretation("notes.create", "text" to milk, score = 0.8),
                 interpretation("lists.add", "item" to milk, score = 0.75),
             ),
+            "אפשר להאיר פה" to listOf(
+                interpretation("torch.set", "state" to on, score = 0.78)
+                    .copy(specificity = Specificity(typedSlots = 1, literalWords = 1)),
+            ),
+            "תדליקו פנס" to listOf(
+                interpretation("torch.set", "state" to on, score = 1.0)
+                    .copy(specificity = Specificity(typedSlots = 1, literalWords = 1, whole = true)),
+            ),
             "תזכיר לי לקנות חלב" to listOf(
                 Interpretation("reminders.create", mapOf("text" to milk), 0.92, missing = listOf("when")),
             ),
@@ -311,15 +319,13 @@ class GuessedToolsTest {
         assertEquals(Meaning.Does.RUN to "web.search", does())
         val read = interpretation("web.search", "query" to milk, score = 0.7).copy(specificity = Specificity(1, 0, 1))
         val unsure = listOf(
-            // A word that may make it another request, a value that went nowhere, and words that only fell into a text.
+            // A word that may make it another request, and a value that went nowhere.
             read.copy(strange = listOf("בסלון")),
             read.copy(unparsed = listOf("בשמונה")),
-            read.copy(specificity = Specificity(0, 2, 1)),
         )
         for (reading in unsure) {
-            val one = TableRecognizer(single = mapOf(understood to listOf(reading), "חלב" to listOf(read)))
+            val one = TableRecognizer(single = mapOf(understood to listOf(reading)))
             assertEquals(Meaning.Does.ASK, does(recognizer = one).first, "$reading")
-            assertEquals(Meaning.Does.ASK, does("חלב", one).first)
         }
     }
 
@@ -392,6 +398,20 @@ class GuessedToolsTest {
         guess = likely("notes.create" to 0.001).copy(none = 0.95)
         assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
         assertEquals(3, torch.calls.size)
+    }
+
+    @Test
+    fun `a reading that was not sure runs when the guess is sure of it too`() = runTest {
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request("אפשר להאיר פה")))
+        guess = likely("torch.set" to 0.97)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("אפשר להאיר פה")))
+        assertEquals(1, torch.calls.size)
+    }
+
+    @Test
+    fun `a whole sentence of a tool is not doubted`() = runTest {
+        guess = likely("web.search" to 0.99)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליקו פנס")))
     }
 
     @Test

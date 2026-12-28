@@ -39,11 +39,19 @@ class AllEvents(
     }
 
     /** Both are asked once for all the days. */
-    override suspend fun daysWithEvents(from: LocalDate, until: LocalDate): Set<LocalDate> {
+    override suspend fun daysWithEvents(from: LocalDate, until: LocalDate): Set<LocalDate> =
+        daysWith(from, until) { true }
+
+    override suspend fun daysWith(from: LocalDate, until: LocalDate, wanted: (String) -> Boolean): Set<LocalDate> {
         val zone = zone()
         val ours = CalendarModel
-            .occurrences(own.between(dayStart(from, zone), dayStart(until, zone)), from, until, zone).keys
-        val theirs = if (settings().deviceEvents && phone.canRead()) phone.daysWithEvents(from, until) else emptySet()
+            .occurrences(
+                own.between(dayStart(from, zone), dayStart(until, zone)).filter { wanted(it.title) },
+                from,
+                until,
+                zone,
+            ).keys
+        val theirs = if (settings().deviceEvents && phone.canRead()) phone.daysWith(from, until, wanted) else emptySet()
         return ours + theirs
     }
 

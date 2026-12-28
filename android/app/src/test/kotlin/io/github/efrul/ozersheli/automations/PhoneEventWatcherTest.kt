@@ -8,14 +8,17 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.NetworkInfo
+import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Looper
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.DeviceEvents
@@ -46,6 +49,7 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.shadows.ShadowNetworkInfo
 import org.robolectric.shadows.ShadowWifiInfo
 import org.robolectric.util.ReflectionHelpers
+import java.time.Duration
 
 /** The watcher turns what the phone broadcasts into the events automations wait for, and only for what they wait for. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -294,6 +298,72 @@ class PhoneEventWatcherTest {
         app.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
         idle()
         assertEquals(listOf("unlocked", "off"), events.map { it["state"] })
+    }
+
+    @Test
+    fun `airplane mode is an event when it changes, and not what it was`() {
+        fun airplane(on: Boolean) {
+            Settings.Global.putInt(app.contentResolver, Settings.Global.AIRPLANE_MODE_ON, if (on) 1 else 0)
+            app.sendBroadcast(Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED))
+            idle()
+        }
+        start()
+        airplane(true)
+        watch(PhoneEvents.MODE)
+        airplane(true)
+        assertTrue(events.toString(), events.isEmpty())
+        airplane(false)
+        airplane(true)
+        assertEquals(listOf("airplane_off", "airplane_on"), events.map { it["state"] })
+    }
+
+    @Test
+    fun `music that begins and stops, but not a gap between songs`() {
+        val audio = app.getSystemService(AudioManager::class.java)
+        val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
+        val alert = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
+        fun plays(vararg what: AudioAttributes, seconds: Long) {
+            shadowOf(audio).setActivePlaybackConfigurationsFor(what.toList(), true)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
+        }
+        start()
+        plays(media, seconds = 10)
+        watch(PhoneEvents.MUSIC)
+        plays(media, alert, seconds = 10)
+        plays(seconds = 1)
+        plays(media, seconds = 10)
+        assertTrue(events.toString(), events.isEmpty())
+        plays(alert, seconds = 10)
+        plays(media, seconds = 1)
+        plays(seconds = 10)
+        plays(media, seconds = 10)
+        assertEquals(listOf("stopped", "started"), events.map { it["state"] })
+        watch()
+        plays(seconds = 10)
+        assertEquals(2, events.size)
+    }
+
+    @Test
+    fun `an app that is installed or removed, and not one that is updated`() {
+        fun packages(action: String, updates: Boolean = false) {
+            val app = Uri.parse("package:com.film")
+            this.app.sendBroadcast(Intent(action, app).putExtra(Intent.EXTRA_REPLACING, updates))
+            idle()
+        }
+        start()
+        packages(Intent.ACTION_PACKAGE_ADDED)
+        watch(PhoneEvents.INSTALLS)
+        packages(Intent.ACTION_PACKAGE_REMOVED, updates = true)
+        packages(Intent.ACTION_PACKAGE_ADDED, updates = true)
+        assertTrue(events.toString(), events.isEmpty())
+        packages(Intent.ACTION_PACKAGE_ADDED)
+        packages(Intent.ACTION_PACKAGE_REMOVED)
+        assertEquals(
+            listOf("installed" to "com.film", "removed" to "com.film"),
+            events.map {
+                it["state"] to it["app"]
+            },
+        )
     }
 
     @Test

@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.telecom.TelecomManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.engine.BuiltinContext
@@ -79,6 +80,29 @@ class PhoneDialTest {
         val intent = started()
         assertEquals(Intent.ACTION_CALL, intent.action)
         assertEquals("tel:0501234567", intent.dataString)
+    }
+
+    @Test
+    fun `on the speaker when it was asked for`() = runTest {
+        val extra = TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE
+        val result = dial.invoke(mapOf("number" to "0501234567", "name" to "אמא", "speaker" to "true"), context)
+        assertEquals("פתחתי חיוג לאמא ברמקול.", result.data["text"])
+        assertTrue(started().getBooleanExtra(extra, false))
+        dial.invoke(mapOf("number" to "0501234567", "speaker" to "false"), context)
+        assertFalse(started().hasExtra(extra))
+    }
+
+    @Test
+    fun `digits are pressed after a pause, written or said`() = runTest {
+        suspend fun dialed(digits: String): String? {
+            val result = dial.invoke(mapOf("number" to "*2700", "digits" to digits), context)
+            return if (result.ok) started().data!!.schemeSpecificPart else result.error
+        }
+        assertEquals("*2700,,3", dialed("3"))
+        assertEquals("*2700,,012", dialed("012"))
+        assertEquals("*2700,,3", dialed("שלוש"))
+        assertEquals("*2700", dialed(""))
+        assertEquals("bad digits", dialed("משהו"))
     }
 
     @Test

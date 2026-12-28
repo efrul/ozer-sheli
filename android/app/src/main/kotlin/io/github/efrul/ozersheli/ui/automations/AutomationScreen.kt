@@ -502,6 +502,7 @@ private fun PagePanel(
             },
             onDismiss = onDismiss,
             places = PlacePicks(state.places, actions.places, actions.onAddPlace),
+            picks = actions.picks,
         )
 
         Picking.What.DO -> DoPanel(

@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
@@ -109,6 +110,45 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `what was asked before, the last one, of a day or by a word`() = runTest {
+        var at = now.minusDays(1)
+        val ticking = object : java.time.Clock() {
+            override fun getZone(): java.time.ZoneId = java.time.ZoneId.systemDefault()
+
+            override fun withZone(zone: java.time.ZoneId) = this
+
+            override fun instant(): java.time.Instant = at.atZone(zone).toInstant()
+        }
+        val history = HistoryRepository(db.history(), ticking)
+        val last = HistoryLast(history) { true }
+        suspend fun ask(vararg args: Pair<String, Any?>) = last.invoke(mapOf(*args), BuiltinContext(now)).data
+        assertEquals("עוד אין בקשות קודמות.", ask()["text"])
+        assertEquals(
+            "ההיסטוריה כבויה בהגדרות, ולכן הבקשות לא נשמרות.",
+            HistoryLast(history) { false }.invoke(emptyMap(), BuiltinContext(now)).data["text"],
+        )
+
+        history.record("איפה יש פיצה", "text", "done", say = "מצאתי שלוש פיצריות")
+        history.record("כמה סוללה יש לי", "text", "done", say = "הסוללה ב-80%.")
+        at = now.minusMinutes(5)
+        history.record("מה השעה", "text", "done", say = "השעה 11:55.")
+        history.record("מה ביקשתי קודם", "text", "done", toolId = "history.find", say = "…")
+
+        val time = "היום ב-%02d:%02d".format(at.hour, at.minute)
+        assertEquals("ביקשתם $time: \"מה השעה\". עניתי: השעה 11:55.", ask("query" to "", "date" to "")["text"])
+        val yesterday = ask("date" to now.toLocalDate().minusDays(1).toString())
+        assertEquals("2 בקשות אתמול. האחרונה: \"כמה סוללה יש לי\".", yesterday["text"])
+        assertEquals(
+            listOf("כמה סוללה יש לי", "איפה יש פיצה"),
+            (yesterday["items"] as List<*>).map {
+                (it as Map<*, *>)["text"]
+            },
+        )
+        assertEquals("by a word of the answer", 1, ask("query" to "פיצריות")["count"])
+        assertEquals("לא מצאתי בקשה קודמת על מטוס.", ask("query" to "מטוס")["text"])
+    }
+
+    @Test
     fun `notes search finds by a word, and without one lists every note`() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         val search = NotesSearch(notes)
@@ -128,6 +168,26 @@ class BuiltinsTest {
         assertEquals(4, all.data["count"])
         val summary = all.data["summary"].toString()
         assertTrue(summary, summary.startsWith("יש 4 פתקים. האחרונים: "))
+    }
+
+    @Test
+    fun `notes read says the last note, or the one that is named`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val read = NotesRead(notes)
+        assertFalse(read.invoke(emptyMap(), BuiltinContext(now)).ok)
+        notes.create(title = "רעיונות", body = "טיול לכנרת")
+        notes.create(title = "אריזה", body = "", rows = rows("מטען", "כובע"))
+        suspend fun said(vararg args: Pair<String, String>) =
+            read.invoke(mapOf(*args), BuiltinContext(now)).data["summary"]
+        assertEquals("אריזה: מטען וכובע", said())
+        assertEquals("אריזה: מטען וכובע", said("note" to "האחרון"))
+        assertEquals("רעיונות: טיול לכנרת", said("note" to "רעיונות"))
+        assertFalse(read.invoke(mapOf("note" to "ביטוח"), BuiltinContext(now)).ok)
+        // A long one stops at the end of a word, and says that there is more.
+        notes.create(title = "", body = "מילה ".repeat(300).trim())
+        val long = read.invoke(emptyMap(), BuiltinContext(now)).data
+        assertEquals(true, long["more"])
+        assertTrue(long["summary"].toString().endsWith("מילה…"))
     }
 
     @Test

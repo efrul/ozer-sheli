@@ -3309,7 +3309,7 @@
 {"tool": "web.search", "text": "שאל את גוגל כמה קלוריות בפיתה", "values": {"query": "כמה קלוריות בפיתה"}}
 {"tool": "web.search", "text": "תחטט ברשת אחרי ביקורות על מלון בטבריה", "values": {"query": "ביקורות על מלון בטבריה"}}
 {"tool": "web.search", "text": "תעלי בדפדפן אתר ביטוח לאומי", "values": {"query": "אתר ביטוח לאומי"}}
-{"tool": "web.search", "text": "אני רוצה לדעת מה בירת אוסטרליה", "values": {"query": "מה בירת אוסטרליה"}}
+{"tool": "wiki.detail", "text": "אני רוצה לדעת מה בירת אוסטרליה", "values": {"query": "מה בירת אוסטרליה"}}
 {"tool": "web.search", "text": "אפשר לחפש דירות להשכרה בחולון?", "values": {"query": "דירות להשכרה בחולון"}}
 {"tool": "web.search", "text": "יש מצב שתגגלי לי איך קושרים עניבה", "values": {"query": "איך קושרים עניבה"}}
 {"tool": "web.search", "text": "בא לי לקרוא על חורים שחורים", "values": {"query": "חורים שחורים"}}
@@ -3322,7 +3322,7 @@
 {"tool": "web.search", "text": "תחפש בגוגל איך מכינים חומוס בבית", "values": {"query": "איך מכינים חומוס בבית"}}
 {"tool": "web.search", "text": "תגגל לי מספר טלפון של קופת חולים כללית", "values": {"query": "מספר טלפון של קופת חולים כללית"}}
 {"tool": "web.search", "text": "חפש באינטרנת עשרים ואחת דברים לעשות בצפון", "values": {"query": "עשרים ואחת דברים לעשות בצפון"}}
-{"tool": "web.search", "text": "מה בירת אוסטרליה", "values": {"query": "מה בירת אוסטרליה"}}
+{"tool": "wiki.detail", "text": "מה בירת אוסטרליה", "values": {"query": "מה בירת אוסטרליה"}}
 {"tool": "web.search", "text": "כמה אנשים גרים היום בהודו?", "values": {"query": "כמה אנשים גרים היום בהודו"}}
 {"tool": "wiki.ask", "text": "תסביר לי בפשטות מה זה חור שחור", "values": {"query": "תסביר לי בפשטות מה זה חור שחור"}}
 {"tool": "web.search", "text": "איזה הר הכי גבוה בעולם", "values": {"query": "איזה הר הכי גבוה בעולם"}}
@@ -6038,7 +6038,7 @@
 {"tool": "alarm.dismiss", "text": "להוריד את האלרם"}
 {"tool": "alarm.dismiss", "text": "תסגרי את השעון המצלצל"}
 {"tool": "alarm.dismiss", "text": "תעיף את ההשכמה הקרובה"}
-{"tool": "alarm.dismiss", "text": "תדלג על האלרם הבא"}
+{"tool": "alarm.skip", "text": "תדלג על האלרם הבא"}
 {"tool": "alarm.dismiss", "text": "תפסיקו את הצלצול של השעון"}
 {"tool": "alarm.dismiss", "text": "להשבית את המעורר"}
 {"tool": "alarm.dismiss", "text": "בטלי את הקימה של מחר בבוקר"}
@@ -6067,7 +6067,7 @@
 {"tool": "alarm.dismiss", "text": "די, ערתי"}
 {"tool": "alarm.dismiss", "text": "סגור את ההשכמה"}
 {"tool": "alarm.dismiss", "text": "בלי השכמה היום"}
-{"tool": "alarm.dismiss", "text": "דלג על המעורר"}
+{"tool": "alarm.skip", "text": "דלג על המעורר"}
 {"tool": "alarm.dismiss", "text": "תוריד את השעון"}
 {"tool": "alarm.dismiss", "text": "אלארם סטופ"}
 {"tool": "alarm.dismiss", "text": "תכבו את המעורר"}

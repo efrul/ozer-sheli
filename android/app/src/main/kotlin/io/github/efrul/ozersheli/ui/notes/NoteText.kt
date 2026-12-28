@@ -23,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +35,8 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +55,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.ui.common.AddRow
 import io.github.efrul.ozersheli.ui.common.BackspaceAtStart
 import io.github.efrul.ozersheli.ui.common.DictatedText
-import io.github.efrul.ozersheli.ui.common.DoneHeader
+import io.github.efrul.ozersheli.ui.common.DoneFooter
 import io.github.efrul.ozersheli.ui.common.DragHandle
 import io.github.efrul.ozersheli.ui.common.PlainField
 import io.github.efrul.ozersheli.ui.common.TOOLS_ROOM
@@ -170,8 +171,8 @@ private fun NoteDraft.cursorIn(field: NoteField): Int? = writeIn?.takeIf { it.fi
 private fun NoteEditorActions.cursorTaken() = change { it.copy(writeIn = null) }
 
 /**
- * The rows of a checklist: the open ones, which are dragged by their handles, the row that adds, and the checked ones,
- * which fold away. "Enter" in a row starts the next one, and "delete" at its start joins it to the one before.
+ * The rows of a checklist, which are dragged by their handles, and the row that adds. A row that is checked stays where
+ * it is, with a line through it, as in a list, and under them is how many are. "Enter" in a row starts the next one, and "delete" at its start joins it to the one before.
  */
 @Composable
 private fun Checklist(
@@ -186,8 +187,8 @@ private fun Checklist(
     val content = LocalContentColor.current
     val container = content.copy(alpha = 0.07f).compositeOver(paper)
     val held = content.copy(alpha = 0.14f).compositeOver(paper)
-    val open = draft.open.associateBy { it.id }
-    val saved = open.keys.toList()
+    val rows = draft.items.associateBy { it.id }
+    val saved = rows.keys.toList()
     val reorder = rememberReorder(saved)
     val order = reorder.arrange(saved)
     val onDrop = { ids: List<Long> -> actions.change { it.reorder(ids) } }
@@ -204,7 +205,7 @@ private fun Checklist(
                 val dragged = reorder.held == id
                 val before = order.getOrNull(index - 1)
                 ItemRow(
-                    item = open.getValue(id),
+                    item = rows.getValue(id),
                     shape = shape,
                     container = if (dragged) held else container,
                     actions = actions,
@@ -252,33 +253,14 @@ private fun Checklist(
     }
     val done = draft.done
     if (done.isEmpty()) return
-    var shown by rememberSaveable { mutableStateOf(true) }
     val cleared = pluralStringResource(R.plurals.note_done_removed, done.size, done.size)
-    DoneHeader(
+    DoneFooter(
         count = done.size,
-        expanded = shown,
-        onToggle = { shown = !shown },
+        all = draft.open.isEmpty(),
         onClear = { actions.changeRows(cleared, { it.putBack(draft.items) }) { it.removeDone() } }.takeIf { writable },
-        color = content,
-        quiet = content.copy(alpha = 0.75f),
+        color = content.copy(alpha = 0.75f),
+        action = content,
     )
-    if (!shown) return
-    Column(verticalArrangement = Arrangement.spacedBy(GroupGap)) {
-        done.forEachIndexed { index, item ->
-            key(item.id) {
-                ItemRow(
-                    item = item,
-                    shape = rowShape(index, done.size),
-                    container = container,
-                    actions = actions,
-                    fields = fields,
-                    cursor = draft.cursorIn(NoteField.Row(item.id)),
-                    enabled = writable,
-                    onRemove = { actions.change { it.removeRow(item.id) } },
-                )
-            }
-        }
-    }
 }
 
 /** A row: its check, its text, and at its end "×" while it is written in, or else [handle]. */
@@ -299,6 +281,7 @@ private fun ItemRow(
 ) {
     val content = LocalContentColor.current
     val field = NoteField.Row(item.id)
+    val name = item.text.ifBlank { stringResource(R.string.note_item) }
     var writing by remember { mutableStateOf(false) }
     var selection by remember { mutableStateOf(TextRange.Zero) }
     Row(
@@ -307,6 +290,7 @@ private fun ItemRow(
             .padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val name = item.text.ifBlank { stringResource(R.string.note_item) }
         Checkbox(
             checked = item.done,
             onCheckedChange = { done: Boolean ->
@@ -318,7 +302,9 @@ private fun ItemRow(
                 uncheckedColor = content.copy(alpha = 0.8f),
                 checkmarkColor = container,
             ),
-            modifier = if (enabled) Modifier else Modifier.padding(14.dp),
+            modifier = Modifier
+                .semantics { contentDescription = name }
+                .then(if (enabled) Modifier else Modifier.padding(14.dp)),
         )
         CompositionLocalProvider(LocalContentColor provides content.copy(alpha = if (item.done) 0.65f else 1f)) {
             BackspaceAtStart(

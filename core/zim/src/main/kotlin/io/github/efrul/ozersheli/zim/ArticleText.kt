@@ -10,8 +10,39 @@ data class Article(
     /** Set for a page that lists the meanings of a name, in place of an article. */
     val meanings: List<Meaning> = emptyList(),
 ) {
-    /** A paragraph, and the [heading] of the part it is in; null before the first one. */
-    data class Paragraph(val text: String, val heading: String? = null)
+    /**
+     * A paragraph, and the [heading] of the part it is in; null before the first one. [chapter] is the main heading over
+     * it: "היסטוריה" of a paragraph in "התקופה העות'מאנית".
+     */
+    data class Paragraph(val text: String, val heading: String? = null, val chapter: String? = heading)
+
+    /**
+     * What the article says of [subject] in a chapter of its own, "כלכלה" of "יפן", as an article: its title has both
+     * names. Null when no heading has every word of [subject].
+     */
+    fun chapter(subject: String): Article? {
+        val wanted = words(subject)
+        if (wanted.isEmpty()) return null
+        fun first(of: (Paragraph) -> String?) = paragraphs.mapNotNull(of).distinct()
+            .filter { words(it).containsAll(wanted) }
+            .minByOrNull { words(it).size }
+        val main = first { it.chapter }
+        val said = main ?: first { it.heading } ?: return null
+        val part = paragraphs.filter { (if (main != null) it.chapter else it.heading) == said }
+        return Article(
+            title = "$title, $said",
+            // Its own heading was said with the title.
+            paragraphs = part.map { if (it.heading == said) it.copy(heading = null) else it },
+            facts = emptyMap(),
+            meanings = emptyList(),
+        )
+    }
+
+    /** The words of a heading, without the letters that are written with them: "ההיסטוריה" and "והיסטוריה" are one. */
+    private fun words(text: String): Set<String> = text.split(' ', '-', ',').map { it.trim('"', '\'', '(', ')') }
+        .filter { it.isNotEmpty() }
+        .map { word -> word.trimStart('ו', 'ה').ifEmpty { word } }
+        .toSet()
 
     /** One of the meanings of a name: the [path] of its article, its [title], and what the list says of it. */
     data class Meaning(val path: String, val title: String, val text: String)
@@ -30,7 +61,11 @@ object ArticleText {
         private val facts = LinkedHashMap<String, String>()
         private val items = mutableListOf<Article.Meaning>()
         private var heading: String? = null
+        private var chapter: String? = null
         private var over = false
+
+        /** How many items of a list were added to the last paragraph, which announced it: "החברים בה הם:". */
+        private var listed = 0
 
         fun read(): Article {
             val start = listOf("mw-parser-output", "id=\"mw-content-text\"", "<body").firstNotNullOfOrNull { mark ->
@@ -42,23 +77,53 @@ object ArticleText {
                 if (!tag.closing) block(walker, tag)
                 !over && paragraphs.size < MAX_PARAGRAPHS
             })
+            closeList()
             val disambiguation = isDisambiguation()
             return Article(
                 title = title,
-                paragraphs = paragraphs,
+                paragraphs = settled(),
                 facts = facts,
                 meanings = if (disambiguation) items.distinctBy { it.path } else emptyList(),
             )
         }
 
+        /** Without what a page says of today, up to its button: "היום בלוח העברי יום שני [ריענון]", of the day of the file. */
+        private fun settled(): List<Article.Paragraph> {
+            val at = paragraphs.take(FIRST_FEW).indexOfFirst { REFRESH in it.text }
+            if (at < 0) return paragraphs
+            val rest = paragraphs[at].let { it.copy(text = it.text.substringAfter(REFRESH).trim()) }
+            return (listOf(rest) + paragraphs.drop(at + 1)).filter { it.text.length >= SHORTEST }
+        }
+
+        /** [item] of a list that the paragraph before it announced is said with it, and any other list is not. */
+        private fun addToList(item: String) {
+            val last = paragraphs.lastOrNull()?.takeIf { it.heading == heading } ?: return
+            val said = item.trimEnd('.', ';', ',', ' ')
+            if (said.isEmpty() || (listed == 0 && !last.text.endsWith(':')) || last.text.endsWith(AND_MORE)) return
+            val longer = last.text + (if (listed == 0) " " else ", ") + said
+            listed++
+            val full = listed > 1 && longer.length > LONGEST_LIST
+            paragraphs[paragraphs.lastIndex] = last.copy(text = if (full) last.text + AND_MORE else longer)
+        }
+
+        /** What was announced and is not a list that can be read, such as a table, leaves no "הם:" at the end. */
+        private fun closeList() {
+            val last = paragraphs.lastOrNull() ?: return
+            if (listed > 0 || last.text.endsWith(':')) {
+                paragraphs[paragraphs.lastIndex] = last.copy(text = last.text.trimEnd(':', ' ') + ".")
+            }
+            listed = 0
+        }
+
         private fun block(walker: HtmlWalker, tag: HtmlWalker.Tag) {
+            if (tag.name in ENDS_LIST) closeList()
             when {
                 tag.name == "table" && INFOBOX in tag.classes -> if (facts.isEmpty()) box(walker) else walker.skip(tag)
 
                 tag.name in SKIPPED || isLeftOut(tag) -> walker.skip(tag)
 
                 tag.name == "p" -> inline(walker, tag).text.takeIf { it.length >= SHORTEST }?.let {
-                    paragraphs += Article.Paragraph(it, heading)
+                    paragraphs += Article.Paragraph(it, heading, chapter ?: heading)
                 }
 
                 tag.name == "h2" || tag.name == "h3" -> {
@@ -66,10 +131,12 @@ object ArticleText {
                     // What comes after the article: its sources, and where else to read.
                     if (tag.name == "h2" && said in LAST_HEADINGS) over = true
                     heading = said.ifEmpty { null }
+                    if (tag.name == "h2") chapter = heading
                 }
 
                 tag.name == "li" -> {
                     val item = inline(walker, tag)
+                    addToList(item.text)
                     val path = item.link
                     if (path != null && item.text.isNotEmpty() && items.size < MAX_MEANINGS) {
                         // "תות – צמח ממשפחת התותיים": the title, and then what it is.
@@ -188,7 +255,8 @@ object ArticleText {
         // years stay.
         said = PARENTHESES.replace(said) { match ->
             match.value.drop(1).dropLast(1).split(';')
-                .filterNot { part -> part.any { it.isLetter() && it !in 'א'..'ת' } || part.trim() == LISTEN }
+                .filterNot { part -> part.any { it.isLetter() && it !in 'א'..'ת' } }
+                .filterNot { it.isBlank() || LISTEN.matches(it.trim()) }
                 .joinToString(";").trim()
                 .let { if (it.isEmpty()) " " else "($it)" }
         }
@@ -222,13 +290,18 @@ object ArticleText {
     }
 
     /** The name of a recording of how a name is said. */
-    private const val LISTEN = "האזנה"
+    private val LISTEN = Regex("ל?האזנה( כאן)?")
+    private const val REFRESH = "[ריענון]"
+    private const val FIRST_FEW = 5
     private const val INFOBOX = "infobox"
     private const val SHORTEST = 2
     private const val MAX_PARAGRAPHS = 400
+    private const val LONGEST_LIST = 300
+    private const val AND_MORE = " ועוד"
     private const val MAX_FACTS = 60
     private const val MAX_MEANINGS = 60
 
+    private val ENDS_LIST = setOf("p", "h2", "h3")
     private val SKIPPED = setOf(
         "script", "style", "table", "figure", "sup", "noscript", "audio", "video", "header", "footer", "nav", "gallery",
         "details", "math", "blockquote",
@@ -247,7 +320,9 @@ object ArticleText {
     )
     private val HIDDEN = Regex("""display\s*:\s*none""")
     private val INVISIBLE = Regex("[\u00AD\u034F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]")
-    private val PARENTHESES = Regex("""\([^()]{0,300}\)""")
+
+    /** With others inside them: "(ברוסית: Россия, בליטון (רו'): Rossiya)". */
+    private val PARENTHESES = Regex("""\((?:[^()]|\([^()]{0,200}\)){0,600}\)""")
     private val NOTE = Regex("""\[\s*(\d{1,3}|[א-ת]{1,2}|דרוש מקור|דרושה הבהרה)\s*]""")
     private val EMPTY_PARENTHESES = Regex("""\(\s*[,;:–-]?\s*\)""")
     private val COMMAS = Regex(""",(\s*,)+""")

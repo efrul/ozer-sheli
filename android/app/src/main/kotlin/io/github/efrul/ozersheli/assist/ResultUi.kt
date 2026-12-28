@@ -16,6 +16,7 @@ import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.platform.AndroidNotifications
+import io.github.efrul.ozersheli.platform.MediaAccess
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.PhoneSongs
 import io.github.efrul.ozersheli.stt.SpeechError
@@ -46,6 +47,9 @@ enum class ResultAction(
     TYPE_INSTEAD(R.string.action_type_instead, OzerIcons.Keyboard),
     LISTEN_AGAIN(R.string.action_listen_again, OzerIcons.Mic, primary = true),
     SPEECH_SETTINGS(R.string.action_speech_settings, OzerIcons.Settings),
+
+    /** An automation of a place that was not saved ([Failures.isUnknownPlace]): the settings of the places. */
+    PLACES(R.string.action_places, OzerIcons.Place, primary = true),
     GRANT_MIC(R.string.action_grant_mic, OzerIcons.Mic, primary = true),
     GRANT_CONTACTS(
         R.string.action_grant_contacts,
@@ -106,8 +110,15 @@ enum class ResultAction(
         permission = Manifest.permission.BLUETOOTH_CONNECT,
     ),
 
-    /** The music files of the phone, for a player that shows nobody what it has ([PhoneSongs]). */
-    GRANT_MUSIC(R.string.action_grant_music, OzerIcons.Music, primary = true, permission = PhoneSongs.ACCESS),
+    /**
+     * The sound files of the phone, for a player that shows nobody what it has ([PhoneSongs]) and for its recordings.
+     * Until Android 12 it is all the files, the photos too.
+     */
+    GRANT_MUSIC(R.string.action_grant_files, OzerIcons.Music, primary = true, permission = PhoneSongs.ACCESS),
+
+    /** The photos and the videos of the phone, for the newest one ([MediaAccess]). */
+    GRANT_PHOTOS(R.string.action_grant_photos, OzerIcons.Camera, primary = true, permission = MediaAccess.PHOTOS),
+    GRANT_VIDEOS(R.string.action_grant_videos, OzerIcons.Camera, primary = true, permission = MediaAccess.VIDEOS),
 
     /**
      * The name of a Wi-Fi network in the background, after precise location. From Android 11 the request opens the
@@ -148,7 +159,7 @@ enum class ResultAction(
 
     companion object {
         private val SENDS = setOf("sms.compose", "sms.send", "map.send", "notifications.reply")
-        private val DELETES = setOf("notes.delete")
+        private val DELETES = setOf("notes.delete", "automations.delete")
 
         /** The button that lets the tool [toolId] go on, saying what will happen when that is known. */
         fun confirming(toolId: String?): ResultAction = when (toolId) {
@@ -420,6 +431,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
                 when {
                     locked -> ResultAction.UNLOCK
                     Failures.isInTheWords(reason) -> ResultAction.EDIT
+                    Failures.isUnknownPlace(reason) -> ResultAction.PLACES
                     else -> ResultAction.granting(MissingAccess.permission(reason)) ?: ResultAction.RETRY
                 },
             ),

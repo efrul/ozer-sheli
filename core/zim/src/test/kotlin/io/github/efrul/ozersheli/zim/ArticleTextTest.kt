@@ -32,8 +32,18 @@ class ArticleTextTest {
             ArticleText.clean("תאודור הרצל (בגרמנית: Theodor Herzl; 2 במאי 1860 – 3 ביולי 1904) היה עיתונאי."),
         )
         assertEquals("דמוקרטיה היא שיטת משטר.", ArticleText.clean("דמוקרטיה (ביוונית: Δημοκρατία) היא שיטת משטר."))
+        assertEquals("רוסיה, מדינה.", ArticleText.clean("רוסיה (ברוסית: Россия, בליטון (רו'): Rossiya; האזנה), מדינה."))
+        assertEquals("סוקרטס (470 (או 469) – 399) היה.", ArticleText.clean("סוקרטס (470 (או 469) – 399) היה."))
         assertEquals("ירושלים (בירת ישראל), עיר.", ArticleText.clean("ירושלים (בירת ישראל) , עיר."))
         assertEquals("כך נטען.", ArticleText.clean("כך נטען[דרוש מקור] ( )."))
+    }
+
+    @Test
+    fun `what a page says of the day it was packed is left out`() {
+        assertEquals(
+            listOf("הלוח העברי הוא לוח שנה.", "עוד."),
+            paragraphs("<p>היום בלוח העברי</p><p>יום שני <a>[ריענון]</a></p><p>הלוח העברי הוא לוח שנה.</p><p>עוד.</p>"),
+        )
     }
 
     @Test
@@ -45,6 +55,28 @@ class ArticleTextTest {
         assertEquals(
             listOf("פתיחה." to null, "נולד בעיר." to "חייו", "למד." to "ילדותו"),
             article.paragraphs.map { it.text to it.heading },
+        )
+    }
+
+    @Test
+    fun `a list that a paragraph announces is read with it, and another list is not`() {
+        assertEquals(
+            listOf("יש שלושה סוגים: עץ, אבן, ברזל קל.", "ועוד משהו."),
+            paragraphs(
+                "<p>יש שלושה סוגים:</p><ul><li>עץ;</li><li>אבן.</li><li>ברזל קל</li></ul>" +
+                    "<p>ועוד משהו.</p><ul><li>לא</li></ul>",
+            ),
+        )
+        assertEquals(listOf("אלה הנתונים."), paragraphs("<p>אלה הנתונים:</p><table><tr><td>1</td></tr></table>"))
+        val long = paragraphs("<p>החברים:</p><ul>" + "<li>שם ארוך של חבר אחד</li>".repeat(40) + "</ul>").single()
+        assertTrue(long.endsWith("חבר אחד ועוד.") && long.length < 320, long)
+    }
+
+    @Test
+    fun `parentheses keep nothing of a name that was left out`() {
+        assertEquals(
+            listOf("שמעון לוי (2 באוגוסט 1923) היה סופר."),
+            paragraphs("<p>שמעון לוי (<span class=\"noprint\">?</span>; להאזנה כאן; 2 באוגוסט 1923) היה סופר.</p>"),
         )
     }
 

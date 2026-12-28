@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.nlu.ListEntry
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.nlu.Repeat
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.TimePreference
@@ -21,6 +22,7 @@ import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
+import io.github.efrul.ozersheli.nlu.slots.HouseNumbers
 import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.skills.ConfirmPolicy
 import io.github.efrul.ozersheli.skills.ParamSpec
@@ -219,6 +221,9 @@ class DefaultAssistantEngine(
     private var rowChoice: RowChoice? = null
     private var lastTool: Pair<String, LocalDateTime>? = null
     private var lastRun: LastRun? = null
+
+    /** A question that closed with no answer, and what it asked for may still be said ([lateAnswer]). */
+    private var late: Question? = null
     private var lastUndo: UndoStack.Entry? = null
 
     /** The last single action, done or not, until something else runs: what "שוב פעם" and "עוד קצת" are about ([again]). */
@@ -237,6 +242,9 @@ class DefaultAssistantEngine(
 
     /** Whether that is about something private ([PrivacyGate]): said again, it is as private. */
     private var lastSaidPrivate = false
+
+    /** Whether what runs now does something with [lastSaid] ("תעתיקו את התשובה"), which stays the answer after it. */
+    private var aboutSaid = false
 
     /** The last question, confirmation or choice while it is open: "מה אמרת?" asks it again, and it stays open. */
     private var lastOpen: Response? = null
@@ -284,7 +292,7 @@ class DefaultAssistantEngine(
         expire(now)
         val before =
             OpenDialog(question, choice, confirmations.toMap(), lastRun, compoundQuestion, rowChoice, planQuestion)
-        val text = request.text.trim()
+        val text = DialogWords.withoutWhat(request.text.trim())
         // An answer is read together with what was asked about: the hour may be there, and what to do here.
         listenFor(listOf(text) + request.alternatives + listOfNotNull(question?.utterance))
         val response = when {
@@ -306,6 +314,7 @@ class DefaultAssistantEngine(
                 ?: declined(text)
                 ?: again(text, now)
                 ?: followUp(request, text, now)
+                ?: lateAnswer(text, now)
                 ?: understand(request, text, now)
         }
         if (response.isLockedOut()) reopen(before, now)
@@ -347,7 +356,9 @@ class DefaultAssistantEngine(
             is Response.NeedsConfirmation -> response.summary
             is Response.DidYouMean -> null
         }
-        if (!said.isNullOrBlank()) {
+        val kept = aboutSaid && response is Response.Done
+        aboutSaid = false
+        if (!said.isNullOrBlank() && !kept) {
             lastSaid = said
             lastSaidPrivate = aboutPrivate
         }
@@ -622,13 +633,17 @@ class DefaultAssistantEngine(
         rowChoice = before.rowChoice?.again(now)
         confirmations.clear()
         before.confirmations.forEach { (token, pending) -> confirmations[token] = Pending(pending.action, now) }
-        lastRun = before.lastRun?.run { LastRun(interpretation, utterance, now, undo) }
+        lastRun = before.lastRun?.run { LastRun(interpretation, utterance, now, undo, next) }
         compoundQuestion = before.compoundQuestion?.copy(at = now)
         planQuestion = before.planQuestion?.copy(at = now)
     }
 
     private fun expire(now: LocalDateTime) {
-        if (question?.let { it.at.plus(options.dialogTimeout) < now } == true) question = null
+        question?.takeIf { it.at.plus(options.dialogTimeout) < now }?.let {
+            late = it
+            question = null
+        }
+        if (late?.let { it.at.plus(LATE) < now } == true) late = null
         if (compoundQuestion?.let { it.at.plus(options.dialogTimeout) < now } == true) compoundQuestion = null
         if (planQuestion?.let { it.at.plus(options.dialogTimeout) < now } == true) planQuestion = null
         if (choice?.let { it.at.plus(options.dialogTimeout) < now } == true) choice = null
@@ -665,6 +680,21 @@ class DefaultAssistantEngine(
     /** A reply to the pending confirmation, choice or question; null when [text] is a new request. */
     private suspend fun pendingReply(text: String, now: LocalDateTime): Response? {
         val asked = confirmations.values.lastOrNull()
+        // "כן, שלמה ארצי": one of what was asked about, by a value of it.
+        DialogWords.afterYes(text)?.let { name ->
+            val read = (asked?.action as? Action.Proceed)?.interpretation
+            if (asked != null && read != null && says(read, name)) {
+                confirmations.values.removeIf { it.action == asked.action }
+                return runPending(asked, now)
+            }
+            choice?.let { open ->
+                val index = open.indexOf(name) ?: open.options.indexOfFirst { says(it, name) }.takeIf { it >= 0 }
+                if (index != null) {
+                    choice = null
+                    return proceed(open.options[index], open.utterance, now, confirmed = false)
+                }
+            }
+        }
         if (asked != null && (Words.isYes(text) || Words.isNo(text))) {
             // The last one asked, and the same question from before: a request that got no answer is said again.
             confirmations.values.removeIf { it.action == asked.action }
@@ -684,12 +714,23 @@ class DefaultAssistantEngine(
                 return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = false)
             }
             pickedWithValue(pendingChoice, text, now)?.let { return it }
+            pickedWay(pendingChoice, text, now)?.let { return it }
         }
         compoundQuestion?.let { asked -> answerCompound(asked, text, now)?.let { return it } }
         planQuestion?.let { asked -> answerPlan(asked, text, now)?.let { return it } }
         val pendingQuestion = question ?: return null
         if (pendingQuestion.goesOn) return oneMore(pendingQuestion, text, now)
         return answer(pendingQuestion, text, now)
+    }
+
+    /** Whether a value of [read] is [name], as it was said. */
+    private fun says(read: Interpretation, name: String): Boolean = read.params.values.any { value ->
+        val said = when (value) {
+            is SlotValue.Entity -> value.query
+            is SlotValue.Text -> value.value
+            else -> value.raw
+        }
+        ParamValues.normalizeText(said) == ParamValues.normalizeText(name)
     }
 
     /**
@@ -706,6 +747,21 @@ class DefaultAssistantEngine(
         choice = null
         val whole = option.copy(params = option.params + (name to value), missing = option.missing - name)
         return proceed(whole, "${asked.utterance} $rest", now, confirmed = false)
+    }
+
+    /**
+     * How to get to an address that was said alone, after it was asked: "ניווט" and "במפה" by a word of an option's name,
+     * and "באוטובוס" by the request that it makes with the address. Null when it is neither.
+     */
+    private suspend fun pickedWay(asked: Choice, text: String, now: LocalDateTime): Response? {
+        if (asked.options.none { it.isAddress }) return null
+        val option = asked.byWord(text)
+        val whole = "ל${asked.utterance} $text"
+        val read = option ?: recognize(whole, recognition(now)).firstOrNull()?.takeIf {
+            it.score >= config.executeThreshold && it.missing.isEmpty() && it.leftOut.isEmpty() && it.unparsed.isEmpty()
+        } ?: return null
+        choice = null
+        return proceed(read, if (option != null) asked.utterance else whole, now, confirmed = false)
     }
 
     /**
@@ -735,6 +791,7 @@ class DefaultAssistantEngine(
         compoundQuestion = null
         choice = null
         lastRun = null
+        late = null
         val hypotheses = (listOf(text) + request.alternatives.map { it.trim() })
             .filter { it.isNotEmpty() }
             .distinct()
@@ -744,8 +801,17 @@ class DefaultAssistantEngine(
             is Meant.Parts -> handleCompound(meant.compound, meant.said, now)
 
             is Meant.One -> when (val decision = meant.decision) {
-                is Decision.Run -> proceed(decision.reading, meant.said, now, confirmed = false)
+                // "תתקשרו אליו" asks whom to call, and the answer is not read behind "אליו".
+                is Decision.Run -> proceed(
+                    decision.reading,
+                    DialogWords.pointsBack(meant.said)?.takeIf { decision.reading.missing.isNotEmpty() }
+                        ?.let { (verb, _, rest) -> "$verb $rest".trim() } ?: meant.said,
+                    now,
+                    confirmed = false,
+                )
+
                 is Decision.RunPart -> partly(decision.reading, meant.said, now)
+
                 is Decision.Ask -> offer(decision.options, meant.said, now)
             }
         }
@@ -766,6 +832,7 @@ class DefaultAssistantEngine(
         val readings = hypotheses.mapIndexed { i, hypothesis ->
             // "לא תודה" is no undo, whatever else it may be read as (U50).
             val results = recognize(hypothesis, context).filterNot { it.toolId == UNDO && Words.isThanks(hypothesis) }
+                .map(::withoutPronouns)
             Reading(hypothesis, results, results.firstOrNull()?.let { 0.8 * it.score + 0.2 * RANK_WEIGHTS[i] })
         }
         val best = readings.filter { it.rank != null }.maxByOrNull { it.rank!! } ?: readings.first()
@@ -780,7 +847,9 @@ class DefaultAssistantEngine(
             if (isByTheSun(top, zman)) return Meant.One(best.text, Decision.Run(top))
         }
         val joined = " ו" in best.text
-        if (top == null || top.score < config.executeThreshold || commandAsked || top.mayBeSeveral || lacks || joined) {
+        val onlyIf = top != null && saysIf(top)
+        val several = commandAsked || lacks || joined || onlyIf
+        if (top == null || top.score < config.executeThreshold || top.mayBeSeveral || several) {
             val compound = recognizeCompound(best.text, context)
             val beatsTop = when {
                 top == null -> true
@@ -796,6 +865,10 @@ class DefaultAssistantEngine(
 
                 // "תזכיר לי כל יום עשרים דקות לפני השקיעה להתפלל": a reminder without an hour, or an automation that has all.
                 lacks && compound?.kind == CompoundKind.AUTOMATION && complete(compound) &&
+                    compound.score >= config.executeThreshold -> true
+
+                // "כל יום בשמונה תזכיר לי לקחת כדור אם אני בבית": the reminder took the condition as a part of its text.
+                onlyIf && compound?.repeat == Repeat.ALWAYS && compound.conditions.isNotEmpty() && complete(compound) &&
                     compound.score >= config.executeThreshold -> true
 
                 // "שימו ווליום על 30 ותנגנו" as one sets the volume, and says nothing of the music.
@@ -864,10 +937,23 @@ class DefaultAssistantEngine(
 
     /**
      * Whether [compound] is a command said whole: something that is clearly to be done follows its words. "כשאני אומר
-     * לילה טוב" is only the words of one, although "טוב" by itself is a little like "בוקר טוב".
+     * לילה טוב" is only the words of one, although "טוב" by itself is a little like "בוקר טוב". So is "כשאני אומר שלום
+     * בית", although "בית" by itself is the way home: one word at the end is a word of what is said.
      */
     private fun saysCommand(compound: CompoundInterpretation): Boolean = compound.trigger?.toolId == SAID &&
-        complete(compound) && compound.steps.all { it.score >= config.executeThreshold }
+        complete(compound) && compound.steps.all { it.score >= config.executeThreshold } &&
+        compound.said.singleOrNull()?.trim()?.contains(' ') != false
+
+    /**
+     * Whether a text of [reading] has an "אם" that may tell when to do it. What is asked about ("לבדוק אם הדלת נעולה",
+     * "לשאול את אמא אם היא באה") is a part of the text.
+     */
+    private fun saysIf(reading: Interpretation): Boolean =
+        reading.params.values.filterIsInstance<SlotValue.Text>().any { text ->
+            val words = text.value.split(' ')
+            val at = words.indexOf(IF)
+            at > 0 && words.take(at).none { it in ASKED_ABOUT }
+        }
 
     /**
      * Whether [top], a clear reading of the whole [text], left out or swallowed a request after an "ו" that [compound] has:
@@ -1073,7 +1159,9 @@ class DefaultAssistantEngine(
             return ask(tool, param, retry = false)
         }
         if (tool.kind == ToolKind.ACTION) lastAction = LastRun(read, utterance, now, lastUndo)
-        lastRun = if (response is Response.Done) LastRun(interpretation, utterance, now, lastUndo) else null
+        lastRun = (response as? Response.Done)?.let {
+            LastRun(interpretation, utterance, now, lastUndo, it.followUps)
+        }
         return response
     }
 
@@ -1182,8 +1270,236 @@ class DefaultAssistantEngine(
         val tool = registry.tool(last.interpretation.toolId)?.tool ?: return null
         if (Words.isNo(text) || Words.isYes(text)) return null
         DialogWords.correction(text)?.let { rest -> return correct(request, last, tool, rest, now) }
-        val continued = DialogWords.continuation(text) ?: return null
-        return carryOn(last, tool, continued, now)
+        if (DialogWords.asksWhen(text)) return whenIsIt(last, text, now)
+        // "עוד קצת" after turning the volume up, or after the next song: a step that goes on from where it stopped.
+        val isStep = last.interpretation.params.values.any { it is SlotValue.Enum && it.id in STEPS }
+        if (isStep &&
+            DialogWords.asksMore(text)
+        ) {
+            return proceed(last.interpretation, last.utterance, now, confirmed = false)
+        }
+        pointingBack(request, last, tool, text, now)?.let { return it }
+        val continued = DialogWords.continuation(text)
+        return continued?.let { carryOn(last, tool, it, now) }
+            ?: askAbout(last, tool, DialogWords.about(text) ?: text, marked = DialogWords.about(text) != null, now)
+    }
+
+    /**
+     * "ומחר?" after "מה יש לי היום ביומן", "ובתחנה 1234?" after a line at a stop: the last request again, with another
+     * value. Without a mark of its own ([marked]) only a question is asked again, and only by a value that is no
+     * request: "מחר?". Null when [text] is no value of the last tool.
+     */
+    private suspend fun askAbout(
+        last: LastRun,
+        tool: Tool,
+        text: String,
+        marked: Boolean,
+        now: LocalDateTime,
+    ): Response? {
+        if ((!marked && tool.kind != ToolKind.QUERY) || isVerb(text.substringBefore(' '), order = true)) return null
+        val known = last.interpretation.params
+        val fresh = recognize(text, recognition(now, tool.id)).firstOrNull()
+        // "וקו 86?" after a line at a stop reads as another tool of the pack, one that has less to say.
+        val part = fresh?.takeIf { marked && it.toolId != tool.id && it.score >= config.executeThreshold }?.params
+            ?.takeIf { it.isNotEmpty() && it.size < known.size && isPartOf(fresh.toolId, it.keys, tool, known.keys) }
+        // "ולתל אביב?" is where the last trip goes now, and not the way there by itself.
+        val another =
+            fresh?.isAddress == true && known.any { (name, _) -> tool.params[name]?.type?.slotType == SlotType.PLACE }
+        val sure = fresh != null && fresh.score >= config.executeThreshold && fresh.missing.isEmpty() && !another
+        val change = part ?: typedValue(tool, text, known, now)?.takeIf { marked || !sure }?.let { mapOf(it) }
+            ?: namedValue(tool, text, known, now)?.takeIf { (marked && !sure) || another }?.let { mapOf(it) }
+            ?: return if (marked && !sure) askWhole(last, tool, text, now) else null
+        question = null
+        choice = null
+        val next = last.interpretation.copy(params = known + change, missing = emptyList())
+        return proceed(next, "${last.utterance} $text", now, confirmed = false)
+    }
+
+    /**
+     * "ומחר?" after "מה התאריך העברי", whose tool has no day: the two together are a question to another tool of the pack.
+     */
+    private suspend fun askWhole(last: LastRun, tool: Tool, text: String, now: LocalDateTime): Response? {
+        if (tool.kind != ToolKind.QUERY) return null
+        val whole = "${last.utterance.trimEnd('.', '!', '?')} $text"
+        val read = recognize(whole, recognition(now, tool.id)).firstOrNull() ?: return null
+        val pack = registry.tool(tool.id)?.pack?.id
+        val isSure = read.score >= config.executeThreshold && read.missing.isEmpty() && read.unparsed.isEmpty() &&
+            read.leftOut.isEmpty() && registry.tool(read.toolId)?.pack?.id == pack
+        if (!isSure || read.params == last.interpretation.params) return null
+        question = null
+        choice = null
+        return proceed(read, whole, now, confirmed = false)
+    }
+
+    /** Whether [said], the params that [toolId] read, are all params of [tool], of its pack, that have a value in [known]. */
+    private fun isPartOf(toolId: String, said: Set<String>, tool: Tool, known: Set<String>): Boolean {
+        val pack = registry.tool(tool.id)?.pack?.id ?: return false
+        val other = registry.tool(toolId)?.takeIf { it.pack?.id == pack }?.tool ?: return false
+        return said.all { it in known && other.params[it]?.type == tool.params[it]?.type }
+    }
+
+    /** The param of [tool] that [text] is a value for, whole: a day, an hour, a number or an item of a list. */
+    private fun typedValue(
+        tool: Tool,
+        text: String,
+        known: Map<String, SlotValue>,
+        now: LocalDateTime,
+    ): Pair<String, SlotValue>? = tool.params.entries
+        .filter { (_, spec) -> !spec.type.slotType.takesAnyWords }
+        // What was said is what is said otherwise now.
+        .sortedByDescending { (name, _) -> name in known }
+        .firstNotNullOfOrNull { (name, spec) ->
+            val value = corrected(tool, spec, text, known[name], now)
+                ?: DialogWords.leadingPrefix(text)?.let {
+                    corrected(tool, spec, DialogWords.withoutPrefix(text), known[name], now)
+                }
+            value?.takeIf { it != known[name] }?.let { name to it }
+        }
+
+    /**
+     * The one name or text that the last request had, said again with the letter it had: "ולרונית?" after "מה המספר של
+     * דני". Three words at most; more of them say something else.
+     */
+    private suspend fun namedValue(
+        tool: Tool,
+        text: String,
+        known: Map<String, SlotValue>,
+        now: LocalDateTime,
+    ): Pair<String, SlotValue>? {
+        val words = text.split(' ')
+        // "ומחיפה לתל אביב" says where from too.
+        val fromTo = words.size > 1 && words[0].startsWith("מ") && words.drop(1).any { it.startsWith("ל") }
+        if (words.size > MAX_NAME_WORDS || fromTo) return null
+        val (name, spec) = tool.params.entries.singleOrNull { (name, spec) ->
+            spec.type.slotType.takesAnyWords && name in known
+        }?.toPair() ?: return null
+        // "ומאשקלון?" says where from, and "ומודיעין?" is a town.
+        val fresh = if (spec.type.slotType == SlotType.PLACE &&
+            text.startsWith("מ")
+        ) {
+            recognize(text, recognition(now))
+        } else {
+            null
+        }
+        if (fresh != null && fresh.none { it.isAddress }) return null
+        val prefix = DialogWords.leadingPrefix(text)?.takeIf { DialogWords.gluedCount(tool, name, it) > 0 }
+        val said = if (prefix == null) text.removePrefix("של ") else DialogWords.withoutPrefix(text)
+        return parseAnswer(said, spec, listEntries(tool, spec), now)?.let { name to it }
+    }
+
+    /**
+     * "מתי זה?" is about what was just answered: the date of the holiday it was about, when the tool that tells dates can
+     * be asked about it, and otherwise the last answer again.
+     */
+    private suspend fun whenIsIt(last: LastRun, text: String, now: LocalDateTime): Response? {
+        val known = last.interpretation.params
+        val fresh = recognize(text, recognition(now)).firstOrNull { it.score >= config.suggestThreshold }
+        val params = fresh?.let { registry.tool(it.toolId)?.tool?.params }.orEmpty()
+        val mine = registry.tool(last.interpretation.toolId)?.tool?.params.orEmpty()
+        val about = params.filter { (name, spec) ->
+            name in known && spec.list != null && spec.list == mine[name]?.list
+        }.keys
+        if (fresh != null && about.isNotEmpty()) {
+            return proceed(fresh.copy(params = known.filterKeys { it in about }), text, now, confirmed = false)
+        }
+        val said = lastSaid?.takeIf { it.any(Char::isDigit) } ?: return null
+        if (lastSaidPrivate) lockedOut()?.let { return it }
+        aboutPrivate = lastSaidPrivate
+        return Response.Done(said)
+    }
+
+    /**
+     * "תתקשרו אליהם", "תשלחו לה הודעה שאני בדרך", "תנווטו לשם": the person or the place of the last request, or what was
+     * offered to do next with the same verb. Null when nothing before says who or where.
+     */
+    private suspend fun pointingBack(
+        request: Request,
+        last: LastRun,
+        tool: Tool,
+        text: String,
+        now: LocalDateTime,
+    ): Response? {
+        fun named(type: SlotType) = last.interpretation.params.entries
+            .singleOrNull { (name, value) -> tool.params[name]?.type?.slotType == type && value is SlotValue.Entity }
+            ?.let { (it.value as SlotValue.Entity).query }
+        // "כמה זמן לשם?"
+        DialogWords.beforeThere(text)?.let { asked ->
+            val whole = named(SlotType.PLACE)?.let { "$asked ל$it" } ?: return null
+            return understand(request.copy(text = whole, alternatives = emptyList()), whole, now)
+        }
+        val (first, pronoun, rest) = DialogWords.pointsBack(text) ?: return null
+        val verb = first.removePrefix("ו").takeIf { isVerb(it) } ?: first
+        val person = if (DialogWords.isPerson(pronoun)) named(SlotType.CONTACT) else null
+        val whole = person?.let { "$verb ל$it $rest".trim() }
+            ?: last.next.firstOrNull { !it.prefill && rest.isEmpty() && isSameVerb(verb, it.text.substringBefore(' ')) }
+                ?.text
+            ?: named(SlotType.PLACE)?.takeIf { DialogWords.isPlace(pronoun) }?.let { "$verb ל$it $rest".trim() }
+            ?: sameThing(last, verb, pronoun, rest, now)
+            ?: return null
+        return understand(request.copy(text = whole, alternatives = emptyList()), whole, now)
+    }
+
+    /** [read] without a person or a place that only points at one that nobody named: "תתקשרו אליו" asks whom to call. */
+    private fun withoutPronouns(read: Interpretation): Interpretation {
+        val params = params(read.toolId)
+        val unnamed = read.params.filter { (name, value) ->
+            val said = (value as? SlotValue.Entity)?.query ?: return@filter false
+            when (params[name]?.type?.slotType) {
+                SlotType.CONTACT -> DialogWords.isPerson(said)
+                SlotType.PLACE -> DialogWords.isPlace(said)
+                else -> false
+            }
+        }.keys
+        if (unnamed.isEmpty()) return read
+        return read.copy(
+            params = read.params - unnamed,
+            missing =
+            read.missing + unnamed.filter { params[it]?.required == true },
+        )
+    }
+
+    /** "תכבו אותו" after "תדליקו את הפנס" is "תכבו את הפנס", when a tool of the same pack is sure of it. */
+    private suspend fun sameThing(
+        last: LastRun,
+        verb: String,
+        pronoun: String,
+        rest: String,
+        now: LocalDateTime,
+    ): String? {
+        if (!DialogWords.isThing(pronoun)) return null
+        val whole = "$verb ${last.utterance.substringAfter(' ', "")} $rest".trim()
+        val read = recognize(whole, recognition(now)).firstOrNull() ?: return null
+        val pack = registry.tool(last.interpretation.toolId)?.pack?.id
+        return whole.takeIf {
+            read.score >= config.executeThreshold && read.missing.isEmpty() &&
+                registry.tool(read.toolId)?.pack?.id == pack
+        }
+    }
+
+    /** Whether [word] is a verb of requests; an [order] is "תמחקו", and not "למחוק", which may be something to do. */
+    private fun isVerb(word: String, order: Boolean = false): Boolean =
+        registry.globalLexicon.verbs.values.any { word in it.fut || word in it.imp || (!order && word in it.inf) }
+
+    private fun isSameVerb(one: String, other: String): Boolean =
+        registry.globalLexicon.verbs.values.any { one in it.all && other in it.all }
+
+    /**
+     * The value that the last question asked for, said after it closed: "מחר בעשר בבוקר", three minutes after "מתי
+     * להזכיר?". Only when [text] is nothing but a day, an hour, a number or an item of a list, and no request.
+     */
+    private suspend fun lateAnswer(text: String, now: LocalDateTime): Response? {
+        val asked = late?.takeUnless { hasPending() } ?: return null
+        val tool = registry.tool(asked.interpretation.toolId)?.tool ?: return null
+        val spec = tool.params[asked.param]?.takeUnless { it.type.slotType.takesAnyWords } ?: return null
+        parseAnswer(text, spec, listEntries(tool, spec), now) ?: return null
+        val fresh = recognize(text, recognition(now)).firstOrNull()
+        if (fresh != null && fresh.toolId != tool.id && fresh.score >= config.executeThreshold &&
+            fresh.missing.isEmpty()
+        ) {
+            return null
+        }
+        late = null
+        return answer(asked.copy(at = now), text, now)
     }
 
     /**
@@ -1212,7 +1528,8 @@ class DefaultAssistantEngine(
         }
         val typed = tool.params.entries.filter { (_, spec) -> !spec.type.slotType.takesAnyWords }
             .sortedByDescending { (name, _) -> glued.getValue(name) }
-        val free = tool.params.entries.filter { (_, spec) -> spec.type.slotType.takesAnyWords }
+        // A param of names that the phone knows takes no other words.
+        val free = tool.params.entries.filter { (_, spec) -> spec.type.slotType.takesAnyWords && !spec.knownOnly }
         val change = typed.firstNotNullOfOrNull { (name, spec) ->
             val value =
                 (
@@ -1260,6 +1577,12 @@ class DefaultAssistantEngine(
                 )
             }
         }
+        // "ולשמונה" after a clock for seven in the morning is in the morning too.
+        if (old is SlotValue.Time) {
+            (parse(spec.type) as? SlotValue.Time)?.let {
+                return it.copy(time = DialogWords.nearest(it.time, old.time, rest))
+            }
+        }
         if (spec.type.slotType == SlotType.NUMBER &&
             DialogWords.isPercent(rest)
         ) {
@@ -1281,6 +1604,11 @@ class DefaultAssistantEngine(
         now: LocalDateTime,
         from: LocalDateTime = now,
     ): SlotValue? = options.answers.parse(text, spec, list, now)
+        ?.let {
+            // "הרצל ארבע עשרה" after "לאן לנווט?", as in a request.
+            val isAddress = it is SlotValue.Entity && it.type == SlotType.PLACE && spec.known?.key != Known.STOPS
+            if (isAddress) (it as SlotValue.Entity).copy(query = HouseNumbers.inDigits(it.query)) else it
+        }
         ?: zmanim?.takeIf { spec.type.slotType == SlotType.DATETIME }?.let { ZmanTimes.parse(text, from, it) }
             ?.let { SlotValue.DateTime(it, text) }
 
@@ -1319,8 +1647,18 @@ class DefaultAssistantEngine(
             val params = last.interpretation.params.filterKeys { it !in same.params } + same.params
             same.copy(params = params, missing = same.missing.filter { it !in params })
         } else {
-            val (name, spec) = tool.params.entries.filter { (_, spec) -> spec.type.slotType == SlotType.TEXT }
-                .singleOrNull()?.toPair() ?: return null
+            val (name, spec) = tool.params.entries.filter { (_, spec) ->
+                spec.type.slotType == SlotType.TEXT && !spec.knownOnly
+            }.singleOrNull()?.toPair() ?: return null
+            if (isVerb(text.substringBefore(' '), order = true)) return null
+            // "ומה השעה?" after adding to a list is a question, and no item.
+            val other = recognize(text, context).firstOrNull()
+            if (other != null && other.score >= config.executeThreshold &&
+                other.specificity?.literalWords != 0
+            ) {
+                return null
+            }
+            if (typedValue(tool, text, last.interpretation.params, now) != null) return null
             val value = parseAnswer(text, spec, listEntries(tool, spec), now) ?: return null
             last.interpretation.copy(params = last.interpretation.params + (name to value), missing = emptyList())
         }
@@ -1752,15 +2090,15 @@ class DefaultAssistantEngine(
     /** Whether [call], or anything it may call, is private; an answer said again is as private as it was. */
     private fun isPrivate(call: String): Boolean {
         val gate = options.privacy ?: return false
-        return isPrivate(call, gate) || (call == REPEAT && lastSaidPrivate)
+        return mayCall(call) { gate.isPrivate(it) } || (lastSaidPrivate && mayCall(call) { it == REPEAT })
     }
 
-    /** Whether [id], or anything it may call, is private. */
-    private fun isPrivate(id: String, gate: PrivacyGate, seen: Set<String> = emptySet()): Boolean {
-        if (gate.isPrivate(id)) return true
+    /** Whether [id], or anything it may call, is [what]. */
+    private fun mayCall(id: String, seen: Set<String> = emptySet(), what: (String) -> Boolean): Boolean {
+        if (what(id)) return true
         val tool = registry.tool(id)?.tool?.takeIf { id !in seen } ?: return false
         val calls = listOfNotNull(tool.run.builtin) + tool.run.steps.orEmpty().map { it.call } + tool.fallback
-        return calls.any { isPrivate(it, gate, seen + id) }
+        return calls.any { mayCall(it, seen + id, what) }
     }
 
     /**
@@ -1777,6 +2115,7 @@ class DefaultAssistantEngine(
     ): Response {
         heldBack(plan)?.let { return it }
         lastAction = null
+        aboutSaid = plan.steps.singleOrNull()?.let { step -> mayCall(step.call) { it == REPEAT } } == true
         val context = BuiltinContext(now, options.dryRun, options.fields.zone, kept = kept, mayAsk = mayAsk)
         val report = keepLater(runner.run(plan, context), label)
         onRan?.invoke(report)
@@ -1965,7 +2304,7 @@ class DefaultAssistantEngine(
         override val id: String = REPEAT
 
         override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-            val said = lastSaid ?: return BuiltinResult.fail("nothing to repeat")
+            val said = context.said ?: lastSaid ?: return BuiltinResult.fail("nothing to repeat")
             return BuiltinResult(data = mapOf("text" to said))
         }
     }
@@ -2009,6 +2348,14 @@ class DefaultAssistantEngine(
             options.indexOfFirst { it.toolId == text.trim() }.takeIf { it >= 0 }?.let { return it }
             labels.indexOfFirst { isNamed(it, text) }.takeIf { it >= 0 }?.let { return it }
             return Words.ordinal(normalized)?.takeIf { it < options.size }
+        }
+
+        /** The one option that has the word [text] in its name, also after ב: "במפה" and "מפה" are "מקום במפה". */
+        fun byWord(text: String): Interpretation? {
+            val said = words(text).singleOrNull()?.removePrefix("ב") ?: return null
+            return options.filterIndexed { i, _ ->
+                nameOf(labels[i]).any { it.removePrefix("ב") == said }
+            }.singleOrNull()
         }
 
         /** The option whose name [text] says, and what it says after the name: "שלמה ארצי" of "ניגון לפי שם שלמה ארצי". */
@@ -2075,6 +2422,8 @@ class DefaultAssistantEngine(
         val utterance: String,
         val at: LocalDateTime,
         val undo: UndoStack.Entry?,
+        /** What was offered to do next, for a request that points back at it ("תתקשרו אליהם"). */
+        val next: List<FollowUp> = emptyList(),
     )
 
     private companion object {
@@ -2103,12 +2452,34 @@ class DefaultAssistantEngine(
         /** What comes after "ו" is a request of its own, although it may be the rest of a text, from this score. */
         const val SURE_SCORE = 0.95
 
-        /** Weight of each speech hypothesis by rank (docs/platform/speech.md §5). */
+        /** Values of a step from where things are now, that may be taken again. */
+        val STEPS = setOf("up", "down", "next", "previous")
 
+        /** The most words of a name that is said in place of the last one ("ולאשר לוי?"). */
+        const val MAX_NAME_WORDS = 3
+
+        /** How long after a question its answer is still one, when the words are nothing but the value it asked for. */
+        val LATE: Duration = Duration.ofMinutes(10)
+
+        /** Weight of each speech hypothesis by rank (docs/platform/speech.md §5). */
         val RANK_WEIGHTS = listOf(1.0, 0.8, 0.6, 0.4, 0.2)
 
         /** What a request on its own can be. */
         val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
+
+        const val IF = "אם"
+
+        /** What an "אם" after it tells what to find out, and not when to do something ([saysIf]). */
+        val ASKED_ABOUT = setOf(
+            "לבדוק",
+            "לשאול",
+            "לראות",
+            "לברר",
+            "לוודא",
+            "לדעת",
+            "להחליט",
+            "לחשוב",
+        )
 
         /** The time an automation fires, for a step's date and time that was not said. */
         const val NOW = "{now}"

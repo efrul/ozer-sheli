@@ -37,6 +37,7 @@ class AgainTest {
                 "מה הסוללה" to listOf(interpretation("battery.status")),
                 "שוב פעם" to again,
                 "עוד פעם" to again,
+                "תעתיקו את זה" to listOf(interpretation("answer.copy")),
             ),
         ),
         SkillRegistry.build(
@@ -45,7 +46,8 @@ class AgainTest {
             },
             builtins = EngineFixtures.specs,
         ),
-        listOf("volume.adjust", "volume.set", "brightness.set", "battery.status").map(::builtin),
+        listOf("volume.adjust", "volume.set", "brightness.set", "battery.status", "clipboard.write")
+            .map(::builtin),
         RecordingLauncher(),
     )
 
@@ -94,5 +96,14 @@ class AgainTest {
         ask("עוד קצת")
         assertEquals("volume.adjust down", moved[1])
         assertEquals(listOf("brightness.set down", "brightness.set down"), moved.drop(2))
+    }
+
+    @Test
+    fun `the answer is copied, and stays the answer`() = runTest {
+        assertInstanceOf(Response.Failed::class.java, ask("תעתיקו את זה"))
+        val answer = assertInstanceOf(Response.Done::class.java, ask("מה הסוללה")).say
+        assertEquals("העתקתי את התשובה.", assertInstanceOf(Response.Done::class.java, ask("תעתיקו את זה")).say)
+        ask("תעתיקו את זה")
+        assertEquals(List(2) { "clipboard.write $answer" }, moved.filter { it.startsWith("clipboard") })
     }
 }

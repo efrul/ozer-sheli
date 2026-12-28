@@ -1,5 +1,7 @@
 package io.github.efrul.ozersheli.builtins
 
+import com.kosherjava.zmanim.hebrewcalendar.JewishCalendar
+import com.kosherjava.zmanim.hebrewcalendar.JewishDate
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
@@ -98,6 +100,48 @@ class ConditionWeekday : Builtin {
             "saturday" to setOf(SHABBAT),
             "weekdays" to setOf(1, 2, 3, 4, 5),
             "weekend" to setOf(6, SHABBAT),
+        )
+    }
+}
+
+/**
+ * `condition.monthday { day, to, period }`: whether today is day `day` of the month (1–31), or one of the days from
+ * `day` until `to`, both in: 25 to 5 holds over the end of the month. `period` names a part of the month instead
+ * ([PERIODS]: `start` 1–10, `middle` 11–20, `end` 21 and on, `last` the last day). A day that a short month does not
+ * have does not come in it.
+ */
+class ConditionMonthDay : Builtin {
+    override val id: String = "condition.monthday"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val today = context.now.toLocalDate()
+        Args.text(args, "period")?.lowercase()?.let { name ->
+            val (days, text) = PERIODS[name]
+                ?: throw ArgumentException("unknown period '$name' (${PERIODS.keys.joinToString(", ")})")
+            val value = if (days == null) today.dayOfMonth == today.lengthOfMonth() else today.dayOfMonth in days
+            return@guarded BuiltinResult(data = mapOf("value" to value, "text" to text))
+        }
+        val from = day(args, "day") ?: throw ArgumentException("'day' is missing")
+        val to = day(args, "to") ?: from
+        val value = if (from <= to) today.dayOfMonth in from..to else today.dayOfMonth >= from || today.dayOfMonth <= to
+        val text = if (from == to) "ב-$from לחודש" else "בין ה-$from ל-$to לחודש"
+        BuiltinResult(data = mapOf("value" to value, "text" to text))
+    }
+
+    private fun day(args: Map<String, Any?>, name: String): Int? = Args.text(args, name)?.let { said ->
+        said.toDoubleOrNull()?.takeIf { it % 1 == 0.0 }?.toInt()?.takeIf { it in 1..LONGEST_MONTH }
+            ?: throw ArgumentException("'$name' is not a day of a month: $said")
+    }
+
+    companion object {
+        private const val LONGEST_MONTH = 31
+
+        /** The parts of the month `period` names, and how the card says each; the last day has no days of its own. */
+        val PERIODS: Map<String, Pair<IntRange?, String>> = mapOf(
+            "start" to (1..10 to "בתחילת החודש"),
+            "middle" to (11..20 to "באמצע החודש"),
+            "end" to (21..LONGEST_MONTH to "בסוף החודש"),
+            "last" to (null to "ביום האחרון של החודש"),
         )
     }
 }
@@ -220,6 +264,115 @@ class ConditionZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPla
         val LIGHT = mapOf(
             "dark" to Triple(Zman.TZEIT, Zman.SUNRISE, "כשחשוך בחוץ"),
             "light" to Triple(Zman.SUNRISE, Zman.SUNSET, "באור יום"),
+        )
+    }
+}
+
+/**
+ * `condition.date { day, month, kind, city }`: whether today is in `month`, on its day `day`, or a day of `kind`; with
+ * both, both. For a day of any month there is [ConditionMonthDay]. `month` is one of [MONTHS] (`december`) or [HEBREW_MONTHS] (`elul`), and `day` is of the
+ * Hebrew month with one of those. `kind` is one of [KINDS]: `rosh_chodesh`, `fast`, `chol_hamoed`, `holiday_eve`,
+ * `chanukah`, `purim` (the 14th of Adar, and in Jerusalem the 15th too) or `omer`. By the date on the clock, so an evening is still the day it began on; for
+ * Shabbat and holidays themselves there is [ConditionIsShabbat]. Answers `value` and `text` ("ב-15 בדצמבר", "בראש חודש").
+ */
+class ConditionDate(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) : Builtin {
+    override val id: String = "condition.date"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val day = Args.text(args, "day")?.let {
+            it.toDoubleOrNull()?.toInt()?.takeIf { number -> number in 1..31 }
+                ?: throw ArgumentException("'day' is 1 to 31, not '$it'")
+        }
+        val month = Args.text(args, "month")?.lowercase()
+        val civil = MONTHS.keys.indexOf(month) + 1
+        val hebrew = HEBREW_MONTHS[month]
+        if (month != null && civil == 0 && hebrew == null) throw ArgumentException("unknown month '$month'")
+        val kind = Args.text(args, "kind")?.lowercase()?.also {
+            if (it !in KINDS) throw ArgumentException("'kind' is ${KINDS.keys.joinToString(", ")}, not '$it'")
+        }
+        if (month == null && kind == null) throw ArgumentException("'month' or 'kind' is missing")
+        if (day != null &&
+            month == null
+        ) {
+            throw ArgumentException("'day' is of a 'month'; for any month, condition.monthday")
+        }
+        val today = context.now.toLocalDate()
+        val where = ZmanimPlaces.named(Args.text(args, "city"), place)
+        val dates = HebrewDates(where.inIsrael)
+        val calendar = dates.calendar(today)
+        val value = when {
+            hebrew != null -> calendar.jewishMonth in hebrew.first && (day == null || calendar.jewishDayOfMonth == day)
+            else -> (civil == 0 || today.monthValue == civil) && (day == null || today.dayOfMonth == day)
+        } && (kind == null || isKind(kind, calendar, where))
+        val on = when {
+            hebrew != null -> if (day == null) "בחודש ${hebrew.second}" else "ב${dates.number(day)} ב${hebrew.second}"
+            month != null -> MONTHS.getValue(month).let { if (day == null) "בחודש $it" else "ב-$day ב$it" }
+            else -> null
+        }
+        val text = listOfNotNull(kind?.let(KINDS::getValue), on).joinToString(", ")
+        BuiltinResult(data = mapOf("value" to value, "text" to text))
+    }
+
+    private fun isKind(kind: String, calendar: JewishCalendar, where: ZmanimPlace): Boolean = when (kind) {
+        "rosh_chodesh" -> calendar.isRoshChodesh
+
+        "fast" -> calendar.isTaanis
+
+        "chol_hamoed" -> calendar.isCholHamoed
+
+        "holiday_eve" -> calendar.isErevYomTov
+
+        "chanukah" -> calendar.isChanukah
+
+        "purim" ->
+            calendar.yomTovIndex == JewishCalendar.PURIM ||
+                (where == ZmanimPlaces.JERUSALEM && calendar.yomTovIndex == JewishCalendar.SHUSHAN_PURIM)
+
+        else -> calendar.dayOfOmer > 0
+    }
+
+    companion object {
+        /** The months of the civil calendar, January first, and their names. */
+        val MONTHS: Map<String, String> = linkedMapOf(
+            "january" to "ינואר",
+            "february" to "פברואר",
+            "march" to "מרץ",
+            "april" to "אפריל",
+            "may" to "מאי",
+            "june" to "יוני",
+            "july" to "יולי",
+            "august" to "אוגוסט",
+            "september" to "ספטמבר",
+            "october" to "אוקטובר",
+            "november" to "נובמבר",
+            "december" to "דצמבר",
+        )
+
+        /** The Hebrew months, by the numbers the calendar gives them, and their names. "אדר" is either of a leap year's. */
+        val HEBREW_MONTHS: Map<String, Pair<Set<Int>, String>> = linkedMapOf(
+            "tishrei" to (setOf(JewishDate.TISHREI) to "תשרי"),
+            "cheshvan" to (setOf(JewishDate.CHESHVAN) to "חשוון"),
+            "kislev" to (setOf(JewishDate.KISLEV) to "כסלו"),
+            "tevet" to (setOf(JewishDate.TEVES) to "טבת"),
+            "shevat" to (setOf(JewishDate.SHEVAT) to "שבט"),
+            "adar" to (setOf(JewishDate.ADAR, JewishDate.ADAR_II) to "אדר"),
+            "nisan" to (setOf(JewishDate.NISSAN) to "ניסן"),
+            "iyar" to (setOf(JewishDate.IYAR) to "אייר"),
+            "sivan" to (setOf(JewishDate.SIVAN) to "סיוון"),
+            "tammuz" to (setOf(JewishDate.TAMMUZ) to "תמוז"),
+            "av" to (setOf(JewishDate.AV) to "אב"),
+            "elul" to (setOf(JewishDate.ELUL) to "אלול"),
+        )
+
+        /** The kinds of days, and how the card says each. */
+        val KINDS: Map<String, String> = linkedMapOf(
+            "rosh_chodesh" to "בראש חודש",
+            "fast" to "ביום צום",
+            "chol_hamoed" to "בחול המועד",
+            "holiday_eve" to "בערב חג",
+            "chanukah" to "בחנוכה",
+            "purim" to "בפורים",
+            "omer" to "בימי ספירת העומר",
         )
     }
 }

@@ -36,8 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +52,7 @@ import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.PillRow
 import io.github.efrul.ozersheli.designsystem.component.SearchPill
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
+import io.github.efrul.ozersheli.designsystem.component.twoTilesFit
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.HebrewDates
@@ -429,9 +428,8 @@ private fun Cards(
         )
     }
     // With a very large font on a small screen, half of the width breaks words in the middle.
-    val room = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale
     LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Fixed(if (state.asList || room < TWO_CARDS) 1 else 2),
+        columns = StaggeredGridCells.Fixed(if (state.asList || !twoTilesFit()) 1 else 2),
         contentPadding = PaddingValues(
             start = OzerTheme.spacing.screen,
             end = OzerTheme.spacing.screen,
@@ -637,6 +635,3 @@ private fun ChosenTools(
 
 /** How much of a card is shown in one column: the lines of a note, the rows of a list. */
 private const val LIST_ROWS = 3
-
-/** The least width of a screen, in dp for a font of the usual size, that has room for two cards side by side. */
-private const val TWO_CARDS = 200f

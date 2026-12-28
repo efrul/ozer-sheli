@@ -1,5 +1,8 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.builtins.ConditionAlert
+import io.github.efrul.ozersheli.builtins.ConditionApp
+import io.github.efrul.ozersheli.builtins.ConditionEvent
 import io.github.efrul.ozersheli.builtins.ConditionPlace
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.DeviceState
@@ -8,6 +11,7 @@ import io.github.efrul.ozersheli.builtins.Minyanim
 import io.github.efrul.ozersheli.builtins.MonthDays
 import io.github.efrul.ozersheli.builtins.PhoneApps
 import io.github.efrul.ozersheli.builtins.PhonePlace
+import io.github.efrul.ozersheli.builtins.PhoneScreen
 import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.TriggerApp
@@ -55,7 +59,8 @@ object DryRun {
         val real = DeviceConditions.all(DeviceState.NONE) + TriggerPlace(SavedPlaces.ANY) +
             TriggerApp(PhoneApps.ANY) + TriggerNotification(PhoneApps.ANY) +
             TriggerCalendarEvent() + TriggerCalendarChange() + TriggerNfc() +
-            ConditionPlace(SavedPlaces.ANY, PhonePlace.NONE) +
+            ConditionPlace(SavedPlaces.ANY, PhonePlace.NONE) + ConditionEvent() +
+            ConditionAlert(PhoneApps.ANY, PhoneScreen.NONE) + ConditionApp(PhoneApps.ANY, PhoneScreen.NONE) +
             MinyanNext(Minyanim.SAMPLE) + TriggerMinyan(Minyanim.SAMPLE)
         val skip = pure + ENGINE_BUILTINS + real.map { it.id }
         return catalog.values.filter { it.id !in skip }.map(::Stub) + real
@@ -122,6 +127,15 @@ object DryRun {
     private fun sample(spec: BuiltinSpec, args: Map<String, Any?>): Map<String, Any?> = when (spec.id) {
         "contacts.find" -> mapOf("found" to true) + contact(Values.text(args["query"]))
 
+        "contacts.numbers" -> contact(Values.text(args["query"])).let { c ->
+            mapOf(
+                "count" to 1L,
+                "name" to c["name"],
+                "text" to "המספר של ${c["name"]}: ${c["phone"]}.",
+                "items" to emptyList<Any>(),
+            )
+        }
+
         "lists.add" -> mapOf("list" to Values.text(args["to"]).ifEmpty { Values.text(args["list"]) })
 
         "lists.create" -> Values.text(args["name"]).let {
@@ -138,14 +152,17 @@ object DryRun {
 
         "notes.append" -> mapOf("title" to Values.text(args["note"]))
 
-        "contacts.numbers" -> contact(Values.text(args["query"])).let { c ->
-            mapOf(
-                "count" to 1L,
-                "name" to c["name"],
-                "text" to "המספר של ${c["name"]}: ${c["phone"]}.",
-                "items" to emptyList<Any>(),
-            )
+        "notes.read" -> Values.text(args["note"]).ifEmpty { "רעיונות" }.let {
+            mapOf("title" to it, "text" to "טיול לכנרת", "summary" to "$it: טיול לכנרת", "more" to false)
         }
+
+        "alarm.next" -> mapOf(
+            "found" to true,
+            "time" to "06:30",
+            "day" to "מחר",
+            "in" to "11 שעות",
+            "text" to "השעון המעורר הבא: מחר ב-06:30, בעוד 11 שעות.",
+        )
 
         "battery.status" -> mapOf("percent" to 80L, "charging" to false)
 

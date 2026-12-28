@@ -22,6 +22,7 @@ import io.github.efrul.ozersheli.stt.SpeechInput
 import io.github.efrul.ozersheli.stt.SpeechPort
 import io.github.efrul.ozersheli.tts.AndroidSpeaker
 import io.github.efrul.ozersheli.ui.AddressedStrings
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
 import kotlinx.coroutines.CancellationException
@@ -48,6 +49,7 @@ fun AppGraph.newAssistantController(
     speakReplies = ::voiceReplies,
     listenAfterQuestion = { settings.assistant.first().listenAfterQuestion },
     byName = { runByName(context, it) },
+    hearing = hearing::all,
 )
 
 /** The microphone, with the sound and the vibration that say when it opens and closes (docs/platform/speech.md §4.1). */
@@ -62,7 +64,10 @@ fun AppGraph.speechInput(context: Context, long: Boolean = false): SpeechPort {
  * read is left out, not the rest.
  */
 suspend fun AppGraph.speechBiasing(): List<String> = SpeechHints.merge(
-    own = hint { saidCommands.all().flatMap { it.phrases } + personalActions.all().map { it.label } },
+    own = hint {
+        saidCommands.all().flatMap { it.phrases } + personalActions.all().map { it.label } +
+            hearing.all().map { it.meant }
+    },
     lists = hint { lists.allLists().map { it.name } },
     places = hint { settings.places.first().filter { it.isKnown }.map { it.words.name } },
     contacts = hint { SpeechHints.contactNames(context) },
@@ -222,6 +227,12 @@ fun openIntentFor(context: Context, place: AnswerPlace?): Intent {
         null -> screen(Intent.ACTION_MAIN)
     }
 }
+
+/** Where the saved places are, and where a place is added. */
+fun placesIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
+    .setAction(MainActivity.ACTION_OPEN_SETTINGS)
+    .putExtra(MainActivity.EXTRA_TOPIC, SettingsTopic.DEFAULTS.name)
+    .toScreen()
 
 fun speechSettingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
     .setAction(MainActivity.ACTION_OPEN_SETTINGS)

@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
 /**
  * The topics of settings (docs/design/screens.md §12, "הגדרות לפי נושאים", U27), in the order of the list. [HOME],
  * [DASHBOARD], [ICONS], [AUTOMATIONS] and [SKILLS] open screens of their own; the others are pages of settings.
- * [ADVANCED] is a page inside [PRIVACY], and is not in the list.
+ * [ADVANCED] is a page inside [PRIVACY] and [HEARING] inside [VOICE], and they are not in the list.
  */
 enum class SettingsTopic(@DrawableRes val icon: Int, @StringRes val title: Int, val parent: SettingsTopic? = null) {
     VOICE(OzerIcons.Mic, R.string.settings_topic_voice),
@@ -35,6 +35,7 @@ enum class SettingsTopic(@DrawableRes val icon: Int, @StringRes val title: Int, 
     PRIVACY(OzerIcons.Shield, R.string.settings_topic_privacy),
     ABOUT(OzerIcons.Info, R.string.settings_topic_about),
     ADVANCED(OzerIcons.Shield, R.string.settings_advanced, parent = PRIVACY),
+    HEARING(OzerIcons.Mic, R.string.hearing_title, parent = VOICE),
     ;
 
     companion object {
@@ -134,12 +135,14 @@ val SETTINGS_SEARCH: List<SettingsSearchEntry> = listOf(
     ),
     SettingsSearchEntry(R.string.settings_headset, null, SettingsTopic.VOICE),
     SettingsSearchEntry(R.string.settings_mic, R.string.settings_mic_body, SettingsTopic.VOICE),
+    SettingsSearchEntry(R.string.hearing_title, R.string.hearing_what_body, SettingsTopic.HEARING),
     SettingsSearchEntry(R.string.settings_default_navigation, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_default_music, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_default_music_kind, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_default_messages, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_default_calendar, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_direct_calls, R.string.settings_direct_calls_body, SettingsTopic.DEFAULTS),
+    SettingsSearchEntry(R.string.settings_find_phone, R.string.settings_find_phone_body, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_place_home, R.string.settings_places, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_place_work, R.string.settings_places, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.place_add, R.string.settings_places, SettingsTopic.DEFAULTS),
