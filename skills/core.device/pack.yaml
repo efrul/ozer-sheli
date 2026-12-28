@@ -1252,7 +1252,8 @@ tools:
     name: { he: "הגדרות" }
     description: { he: "פותח מסך של הגדרות הטלפון (וויפי, בלוטות', מיקום, נגישות, מקלדת, אבטחה…), בלי לשנות דבר. הדלקה וכיבוי הם setting.switch." }
     params:
-      setting: { type: enum, list: settings_screen, required: true, ask: { he: "איזו הגדרה לפתוח?" } }
+      # "תפתחו את ההגדרות" alone is all of them.
+      setting: { type: enum, list: settings_screen, required: false, default: settings }
     run:
       builtin: settings.open
       args: { panel: "{setting}" }
@@ -1261,8 +1262,8 @@ tools:
       he: "פתחתי את ההגדרות."
     sentences:
       he:
-        - "~open [את] הגדרות [של|ל] {setting}"
-        - "הגדרות [של|ל] {setting}"
+        - "~open [את] הגדרות [[של|ל] {setting}]"
+        - "[מסך] הגדרות [[של|ל] {setting}]"
         - "(איפה|איך (מגיעים|נכנסים|מגיע|מגיעה|נכנס|נכנסת) ל) הגדרות [של|ל] {setting}"
         # "תתחבר לרשת של הבית": the user chooses a network there, since Android lets no app do it.
         - "~link_up (ל|אל ){setting!} <whose_net!>"
@@ -1292,6 +1293,10 @@ tools:
       - text: "איפה ההגדרות של נא לא להפריע"
         params: { setting: do_not_disturb }
       - text: "תפתחו את ההגדרות של הטלפון"
+        params: { setting: settings }
+      - text: "תפתחו את ההגדרות"
+        params: { setting: settings }
+      - text: "הגדרות"
         params: { setting: settings }
       - text: "תתחבר לרשת של הבית"
         params: { setting: internet }
