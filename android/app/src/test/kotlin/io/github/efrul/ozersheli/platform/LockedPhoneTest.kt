@@ -201,7 +201,7 @@ class LockedPhoneTest {
             "wiki.answer", "wiki.fact", "wiki.next",
             "apps.open", "apps.find", "apps.actions", "contacts.find", "phone.dial", "phone.end", "phone.answer",
             "screen.off", "media.seek",
-            "location.here", "places.saved", "places.remember", "alarm.next",
+            "location.here", "compass.read", "places.saved", "places.remember", "alarm.next",
             "transit.departures", "transit.nearby", "transit.route", "transit.line", "transit.dial",
             "app.query", "content.query", "stopwatch.start", "stopwatch.stop", "stopwatch.status",
             "timers.change", "timers.start", "timers.stop", "timers.left",

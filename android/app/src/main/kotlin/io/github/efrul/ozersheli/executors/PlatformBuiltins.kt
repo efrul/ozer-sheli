@@ -34,6 +34,7 @@ import io.github.efrul.ozersheli.platform.AppActions
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.platform.PhoneCall
+import io.github.efrul.ozersheli.platform.PhoneHeading
 import io.github.efrul.ozersheli.platform.WhereNow
 import io.github.efrul.ozersheli.tts.PhoneVoice
 import kotlinx.coroutines.flow.first
@@ -140,6 +141,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TimersLeft(graph.timers, graph.clock),
         SmsSend(AndroidSms(context, screens)),
         LocationHere(graph.location, graph.transit),
+        CompassRead(PhoneHeading(context), graph.location),
         TransitDepartures(graph.transit, graph.askedStops::add),
         TransitNearby(graph.transit),
         TransitRoute(graph.transit),
