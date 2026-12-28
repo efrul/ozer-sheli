@@ -387,7 +387,7 @@ class AutomationPageViewModel(
             ),
             conditions = parts.condition.parts(),
             steps = parts.steps.map { Draft.Step(it.step, it.summary) },
-            how = AutomationManager.byDefault(trigger, parts.putBack),
+            how = AutomationManager.byDefault(trigger, parts.putBack).copy(askFirst = parts.askFirst),
         )
     }
 

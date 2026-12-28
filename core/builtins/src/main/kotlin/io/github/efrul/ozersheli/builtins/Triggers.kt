@@ -198,13 +198,17 @@ internal object TriggerArgs {
  * חול ב-07:00"; without days just "ב-07:00", which the automation's `repeat` makes once or every day) and `nextText`
  * ("מחר ב-07:00"). Fails when it does not fire again, as with a date that has passed. Daylight saving time as in
  * [TriggerTimes.at]. With `until`, an hour, it lasts until the first time it is that hour after that ("מ-23:00 עד
- * 07:00"), and answers it as `end` (`at`, `text`).
+ * 07:00"), and answers it as `end` (`at`, `text`). With `night`, the hour of going to bed, seven to twelve are of the
+ * evening: "בעשר" is 22:00.
  */
 class TriggerTimeAt : Builtin {
     override val id: String = "trigger.time.at"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
-        val time = TriggerArgs.time(args, "time")
+        val time = TriggerArgs.time(args, "time").let {
+            // Nobody goes to bed at ten in the morning.
+            if (args["night"]?.toString() == "true" && it.hour in EVENING_HOURS) it.plusHours(HALF_A_DAY) else it
+        }
         val days = TriggerArgs.days(args)
         val date = Args.date(args, "date", context.now)
         val at = TriggerTimes.at(time, days, date, context.zoned)
@@ -220,6 +224,12 @@ class TriggerTimeAt : Builtin {
         }
         val ends = end?.let { mapOf(TriggerArgs.end(it, "ב-${Values.hm(until)}")) }.orEmpty()
         TriggerArgs.answer(at, context.now, text, ends)
+    }
+
+    private companion object {
+        /** Hours that a clock of twelve hours says of the evening: seven to midnight. */
+        val EVENING_HOURS = 7..12
+        const val HALF_A_DAY = 12L
     }
 }
 
