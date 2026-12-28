@@ -1119,7 +1119,21 @@ class DefaultAssistantEngine(
 
     /** [text] as a request of several parts, or as an automation; null when it is neither. */
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
-        reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)?.let(::puttingBack)
+        reading { recognizer.recognizeCompound(text, context) }?.let(::fromAnyone)?.let(::withWhom)?.let(::puttingBack)
+
+    /**
+     * [compound] with a trigger that names nobody in particular ("כשמישהו מתקשר") as one that names nobody: it waits for
+     * whoever calls, and not for a contact of that name.
+     */
+    private fun fromAnyone(compound: CompoundInterpretation): CompoundInterpretation {
+        val trigger = compound.trigger ?: return compound
+        val specs = params(trigger.toolId)
+        val anyone = trigger.params.filter { (name, value) ->
+            value is SlotValue.Entity && value.type == SlotType.CONTACT && specs[name]?.required == false &&
+                DialogWords.isAnyone(value.query)
+        }
+        return compound.copy(trigger = trigger.copy(params = trigger.params - anyone.keys))
+    }
 
     /**
      * [compound] with what its own steps changed put back, in place of "ביטול" of what came before the request: "תשתיק את

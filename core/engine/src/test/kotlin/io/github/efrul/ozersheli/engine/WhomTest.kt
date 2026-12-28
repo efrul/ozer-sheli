@@ -43,6 +43,16 @@ class WhomTest {
     }
 
     @Test
+    fun `whoever it is, is no name to wait for`() = runTest {
+        val (call, message) = calls("כשמישהו מתקשר תשלח לו שאני עסוק")
+        assertEquals("trigger.call.incoming", call.call)
+        assertEquals(emptyMap<String, Any>(), call.args.filterKeys { it == "from" || it == "caller" })
+        assertEquals("""{"query":"{trigger.from}"}""", message.whom("contact"))
+        val (_, answer) = calls("כשמישהו שולח הודעה תענה לו שאני נוהג")
+        assertEquals(""""{trigger.from}"""", answer.whom("from"))
+    }
+
+    @Test
     fun `waking is a step of an automation, and by itself asks for an hour`() = runTest {
         assertEquals(
             listOf("trigger.time.at", "alarm.wake"),
