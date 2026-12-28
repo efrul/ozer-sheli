@@ -80,7 +80,7 @@ data class SlotSpec(
      * Whether the value must be one of the [known] names: a reading whose value is none of them is none at all, also
      * when the device does not say which names there are. For a sentence that would take anything ("תפעילו {artist}"),
      * or with the name next to a free text, without a word that says what it is: "תוסיפו לסידורים לקנות מתנה" is the list
-     * "סידורים" and what goes into it.
+     * "סידורים" and what goes into it. One name may be new, that of a list before a colon ("לרשימה סידורים: …").
      */
     val knownOnly: Boolean = false,
     /**

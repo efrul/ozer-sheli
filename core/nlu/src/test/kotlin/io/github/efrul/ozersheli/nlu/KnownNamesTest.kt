@@ -149,6 +149,50 @@ class KnownNamesTest {
         )
     }
 
+    @Test
+    fun `before a colon the name of a list may be new`() {
+        val lists = RuleRecognizer(
+            listOf(
+                IntentSpec(
+                    "lists.add",
+                    sentences = listOf(
+                        "(תוסיף|תוסיפו) (לרשימה|לרשימת) {to!} [שלי] {item}",
+                        "(תוסיף|תוסיפו) (לרשימה|לרשימת הקניות) {item}",
+                        "(תוסיף|תוסיפו) ל{to!} {item}",
+                    ),
+                    slots = mapOf(
+                        "to" to SlotSpec(SlotType.TEXT, known = Known.LISTS, knownOnly = true),
+                        "item" to SlotSpec(SlotType.TEXT, required = true),
+                    ),
+                ),
+            ),
+            global,
+            config,
+        )
+        val named = RecognitionContext(NOW, known = mapOf(Known.LISTS to InstalledApps(listOf("קניות", "סידורים"))))
+        fun values(text: String, context: RecognitionContext = named) =
+            lists.recognize(text, context).firstOrNull()?.params?.mapValues { (_, v) -> (v as SlotValue.Text).value }
+        val bulb = mapOf("to" to "גינה", "item" to "לקנות נורה")
+        assertEquals(bulb, values("תוסיפו לרשימה גינה: לקנות נורה"))
+        assertEquals(bulb, values("תוסיפו לרשימה גינה: לקנות נורה", RecognitionContext(NOW)), "no list is known")
+        assertEquals(
+            mapOf("to" to "ציוד לים", "item" to "מגבת, כובע"),
+            values("תוסיפו לרשימת ציוד לים: מגבת, כובע"),
+        )
+        assertEquals("סידורים", values("תוסיפו לרשימה סידורים: לקנות נורה")?.get("to"))
+        // With no name before the colon, or no colon, or another word than "לרשימה", no list is opened.
+        assertEquals(mapOf("item" to "חלב"), values("תוסיפו לרשימה: חלב"))
+        for (text in listOf(
+            "תוסיפו לרשימה גינה לקנות נורה",
+            "תוסיפו לרשימה את הדברים הבאים: חלב, ביצים",
+            "תוסיפו לרשימה חלב, ביצים: שישה",
+            "תוסיפו לרשימה חלב:",
+            "תוסיפו למקרר: חלב",
+        )) {
+            assertEquals(null, values(text)?.get("to"), text)
+        }
+    }
+
     private val bus = RuleRecognizer(
         listOf(
             IntentSpec(

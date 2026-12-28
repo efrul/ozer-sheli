@@ -234,6 +234,9 @@ class DefaultAssistantEngine(
     /** The last single action, done or not, until something else runs: what "שוב פעם" and "עוד קצת" are about ([again]). */
     private var lastAction: LastRun? = null
 
+    /** Whether the last thing heard did [lastAction]; not when a request that did nothing came after it ([again]). */
+    private var heardLastAction = false
+
     /** [UndoStack.justDone] as the call that is being handled found it: what "בטל" in it may undo at once. */
     private var undoWindow: UndoStack.Entry? = null
 
@@ -295,6 +298,7 @@ class DefaultAssistantEngine(
         aboutPrivate = false
         openUndoWindow()
         expire(now)
+        val actionBefore = lastAction
         val before =
             OpenDialog(question, choice, confirmations.toMap(), lastRun, compoundQuestion, rowChoice, planQuestion)
         val text = DialogWords.withoutWhat(request.text.trim())
@@ -328,6 +332,7 @@ class DefaultAssistantEngine(
                 ?: lateAnswer(text, now)
                 ?: understand(request, text, now)
         }
+        heardLastAction = lastAction !== actionBefore
         if (response.isLockedOut()) reopen(before, now)
         // "תודה" after an action is about it: "בטל" right after still undoes it.
         if (Words.isThanks(text) && undoStack.justDone == null) undoStack.justDone = undoWindow
@@ -340,7 +345,11 @@ class DefaultAssistantEngine(
         openUndoWindow()
         expire(now)
         val pending = confirmations.remove(token) ?: return@withLock Response.Failed(Texts.EXPIRED, "unknown token")
-        runPending(pending, now).also { rememberSaid(it, now) }
+        val actionBefore = lastAction
+        runPending(pending, now).also {
+            heardLastAction = lastAction !== actionBefore
+            rememberSaid(it, now)
+        }
     }
 
     /** True when [text] asks to hear the last answer again ("מה אמרת?"), and nothing else. */
@@ -1459,13 +1468,20 @@ class DefaultAssistantEngine(
 
     /**
      * "שוב פעם" after an action does it once more, rather than say its answer again, and "עוד קצת", "יותר" and "פחות"
-     * after the volume or the brightness move it another step. An action that always asks first asks again. Null for any
-     * other text, and after anything that is not an action: there "שוב פעם" is `assistant.repeat`.
+     * after the volume or the brightness move it another step. An action that always asks first asks again, and so does
+     * a call when a request that was not understood came between ([askOnceMore]). Null for any other text, and after
+     * anything that is not an action: there "שוב פעם" is `assistant.repeat`.
      */
     private suspend fun again(text: String, now: LocalDateTime): Response? {
         val last = lastAction?.takeUnless { it.at.plus(options.confirmationTimeout).isBefore(now) } ?: return null
         val tool = registry.tool(last.interpretation.toolId)?.tool ?: return null
-        if (DialogWords.isAgain(text)) return proceed(last.interpretation, last.utterance, now, confirmed = false)
+        if (DialogWords.isAgain(text)) {
+            return if (heardLastAction || !asksWhenUnsure(tool)) {
+                proceed(last.interpretation, last.utterance, now, confirmed = false)
+            } else {
+                askOnceMore(last, now)
+            }
+        }
         val step = DialogWords.step(text) ?: return null
         // "עוצמה 50" is another tool of the pack than the one that moves it, by convention "<what>.adjust".
         val moves = listOfNotNull(tool, registry.tool(tool.id.substringBeforeLast('.') + ADJUST)?.tool)
@@ -1480,6 +1496,29 @@ class DefaultAssistantEngine(
         }
         val moved = Interpretation(mover.id, mapOf(name to SlotValue.Enum(direction, text)), score = 1.0)
         return proceed(moved, text, now, confirmed = false)
+    }
+
+    /** Whether [tool] is asked about when it may not have been meant: `confirm: ambiguous`, or it calls somebody. */
+    private fun asksWhenUnsure(tool: Tool): Boolean = when (tool.effectiveConfirm) {
+        ConfirmPolicy.AMBIGUOUS -> true
+
+        // [proceed] asks about it anyway.
+        ConfirmPolicy.ALWAYS -> false
+
+        ConfirmPolicy.NEVER -> mayCall(tool.id) { it in REACH_SOMEBODY }
+    }
+
+    /**
+     * Asks before [last] is done once more: "שוב פעם" after "לא הבנתי" may be about what was not understood, and not
+     * about the call before it.
+     */
+    private suspend fun askOnceMore(last: LastRun, now: LocalDateTime): Response {
+        val read = last.interpretation
+        remember(read, now)
+        heldBack(listOf(read.toolId))?.let { return it }
+        val summary = texts.interpretation(read, now)
+        val token = remember(Action.Proceed(read, last.utterance), now)
+        return Response.NeedsConfirmation(Texts.confirm(summary), texts.card(read.toolId, summary), token)
     }
 
     /** Whether a list says which way to move something: it has "up" and "down" among its ids. */
@@ -2894,6 +2933,9 @@ class DefaultAssistantEngine(
         /** The answer to a message that does not say whose, which asks first, and the one that does. */
         const val REPLY_LATEST = "notifications.reply_latest"
         const val REPLY = "notifications.reply"
+
+        /** What reaches another person at once, and is not undone. */
+        val REACH_SOMEBODY = setOf("phone.dial", "sms.send", REPLY)
 
         /** "תודיע לי" and "תגיד לי" with nothing to say but what happened ([telling]), and what does it. */
         const val TELL = "notify.tell"

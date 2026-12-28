@@ -50,7 +50,8 @@ tools:
     params:
       item: { type: text, required: true, ask: { he: "מה להוסיף?" } }
       list: { type: list, required: false, default: "קניות" }
-      # A list that there is, by its name alone: "תוסיפו לסידורים לקנות מתנה", also after "לרשימה".
+      # A list that there is, by its name alone: "תוסיפו לסידורים לקנות מתנה", also after "לרשימה". A new one only before
+      # a colon: "תוסיפו לרשימה גינה: לקנות נורה".
       to: { type: text, required: false, known: lists, known_only: true }
     run:
       builtin: lists.add
@@ -136,6 +137,8 @@ tools:
         params: { item: "סוכר והקמח" }
       - text: "תוסיפו לרשימה סידורים: לקנות מתנה לדנה"
         params: { to: "סידורים", item: "לקנות מתנה לדנה" }
+      - text: "תוסיפו לרשימה גינה: לקנות נורה"
+        params: { to: "גינה", item: "לקנות נורה" }
       - text: "תוסיף לסידורים להחזיר את הספר"
         params: { to: "סידורים", item: "להחזיר את הספר" }
       - text: "תכתבי ברשימה ציוד לטיול פנס ומפה"
