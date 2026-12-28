@@ -277,7 +277,7 @@ interface ReminderDao {
 }
 
 /** The columns of [TaskList], and which notes are lists: the checklists that were neither put away nor thrown out. */
-private const val A_LIST = "SELECT id, title AS name, pinned, createdAt, updatedAt FROM notes "
+private const val A_LIST = "SELECT id, trim(title) AS name, pinned, createdAt, updatedAt FROM notes "
 private const val A_LIST_OR_PUT_AWAY = "checklist = 1 AND deletedAt IS NULL"
 private const val LISTS = "$A_LIST_OR_PUT_AWAY AND archivedAt IS NULL"
 private const val IN_ORDER = "ORDER BY pinned DESC, createdAt, id"
@@ -286,7 +286,7 @@ private const val IN_ORDER = "ORDER BY pinned DESC, createdAt, id"
 @Dao
 interface ListDao {
     @Query(
-        "SELECT n.id AS id, n.title AS title, n.pinned AS pinned, " +
+        "SELECT n.id AS id, trim(n.title) AS title, n.pinned AS pinned, " +
             "(SELECT text FROM note_items WHERE noteId = n.id ORDER BY position, id LIMIT 1) AS firstItem, " +
             "COUNT(i.id) AS total, COALESCE(SUM(i.done), 0) AS doneCount " +
             "FROM notes n LEFT JOIN note_items i ON i.noteId = n.id " +

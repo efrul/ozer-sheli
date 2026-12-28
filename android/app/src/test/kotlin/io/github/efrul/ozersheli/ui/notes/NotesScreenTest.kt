@@ -228,6 +228,9 @@ class NotesScreenTest {
         assertEquals(shown.sorted(), shown)
         box("א6").assertDoesNotExist()
         compose.onNodeWithText("ועוד 2", useUnmergedTree = true).assertExists()
+        rows = rows.map { it.copy(done = true) }
+        compose.waitForIdle()
+        compose.onNodeWithText("ועוד 2 מסומנים", useUnmergedTree = true).assertExists()
     }
 
     @Test

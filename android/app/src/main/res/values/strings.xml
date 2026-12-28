@@ -372,6 +372,10 @@
     <string name="note_item_done">סומן</string>
     <string name="note_item_open">לא סומן</string>
     <string name="note_more_items">ועוד %1$d</string>
+    <plurals name="note_more_checked">
+        <item quantity="one">ועוד אחד מסומן</item>
+        <item quantity="other">ועוד %1$d מסומנים</item>
+    </plurals>
     <string name="note_reminder_add">תזכורת</string>
     <string name="note_reminder_remove">מחיקת התזכורת</string>
     <string name="note_has_reminder">עם תזכורת</string>

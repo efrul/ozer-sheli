@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -107,10 +108,19 @@ fun NoteCard(
                     }
                 }
                 val more = items.count { !it.done } - shown.count { !it.done }
+                val checked = items.size - shown.size
                 val end = Modifier.padding(horizontal = SIDE)
                 when {
                     items.isEmpty() -> Text(stringResource(R.string.list_empty_title), end, style = rowDetailStyle)
+
                     more > 0 -> MoreRows(more, end)
+
+                    // Nothing is left to do here, and still the card does not show all that there is.
+                    checked > 0 -> Text(
+                        pluralStringResource(R.plurals.note_more_checked, checked, checked),
+                        end,
+                        style = rowDetailStyle,
+                    )
                 }
             }
             if (chosen == true) ChosenMark(Modifier.align(Alignment.TopEnd))

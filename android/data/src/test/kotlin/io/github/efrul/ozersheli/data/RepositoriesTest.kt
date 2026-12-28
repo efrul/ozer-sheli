@@ -180,6 +180,17 @@ class RepositoriesTest {
         assertEquals(listOf("ביצים", "לחם", "חלב"), repo.get(list.id)!!.sortedItems.map { it.text })
     }
 
+    /** The editor keeps the title as it is typed, and what is said of a list is "ברשימת סידורים: …". */
+    @Test
+    fun `a space at the end of a title is no part of the name of a list`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val repo = ListsRepository(db, clock)
+        val id = repo.createList("סידורים").id
+        notes.write(id, "סידורים ", "", null, pinned = false, rows = emptyList())
+        assertEquals("סידורים", repo.all.first().single().list.name)
+        assertEquals("סידורים", repo.summaries.first().single().name)
+    }
+
     @Test
     fun lists_aChecklistNoteIsAList() = runTest {
         val repo = ListsRepository(db, clock)
