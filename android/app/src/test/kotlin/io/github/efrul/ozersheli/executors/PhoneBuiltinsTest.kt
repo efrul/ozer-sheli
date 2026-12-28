@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import android.media.AudioManager
 import android.os.Build
+import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
@@ -135,6 +136,31 @@ class PhoneBuiltinsTest {
         shadowOf(app).grantPermissions(Manifest.permission.ANSWER_PHONE_CALLS)
         enabled = false
         assertTrue("by the permission", call.allowed())
+    }
+
+    /** The phone's sound says nothing of a call that rings without one: "אין שיחה עכשיו" was said while it rang. */
+    @Test
+    fun `on silent the state of the calls tells of one that rings, and without it the call is tried`() = runTest {
+        val root = Root()
+        val call = PhoneCall(app, root, { true })
+        app.getSystemService(AudioManager::class.java).ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        assertEquals(OngoingCall.State.UNHEARD, call.state())
+        // The keys that root presses do another thing when there is no call.
+        assertFalse(call.end())
+        assertFalse(call.answer())
+        assertEquals(emptyList<String>(), root.ran)
+
+        shadowOf(app).grantPermissions(Manifest.permission.READ_PHONE_STATE)
+        assertEquals(OngoingCall.State.NONE, call.state())
+        shadowOf(app.getSystemService(TelephonyManager::class.java)).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        assertEquals(OngoingCall.State.RINGING, call.state())
+
+        val unheard = Call(OngoingCall.State.UNHEARD)
+        assertEquals("עניתי לשיחה.", PhoneAnswer(unheard).invoke(emptyMap(), now).text)
+        assertEquals("דחיתי את השיחה.", PhoneEnd(unheard).invoke(emptyMap(), now).text)
+        unheard.ends = false
+        assertEquals("אין שיחה שמצלצלת עכשיו.", PhoneAnswer(unheard).invoke(emptyMap(), now).text)
+        assertEquals("אין שיחה עכשיו.", PhoneEnd(unheard).invoke(emptyMap(), now).text)
     }
 
     @Test
