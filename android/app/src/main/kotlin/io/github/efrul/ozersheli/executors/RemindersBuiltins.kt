@@ -215,8 +215,8 @@ private fun nextOn(at: LocalDateTime, days: Set<DayOfWeek>): LocalDateTime {
 private fun LocalDateTime.millis(zone: ZoneId): Long = atZone(zone).toInstant().toEpochMilli()
 
 /**
- * `reminders.list`: the reminders of `range`: `today`, `tomorrow`, `week` (the default: today and the seven days after
- * it) or `all`. → `count`, `items` and `days` for the card ([planData]; an item has its words in `text` too), and
+ * `reminders.list`: the reminders of `range`: `today`, `tomorrow`, `two_days` (both), `week` (the default: today and the
+ * seven days after it) or `all`. → `count`, `items` and `days` for the card ([planData]; an item has its words in `text` too), and
  * `summary`, the first of them in one sentence, only when there are any.
  */
 class RemindersList(private val plans: DayPlans, private val names: suspend () -> DayNames) : Builtin {
@@ -227,6 +227,7 @@ class RemindersList(private val plans: DayPlans, private val names: suspend () -
         val days = when (Args.string(args, "range")?.lowercase()) {
             "today" -> listOf(plans.day(today, withEvents = false))
             "tomorrow" -> listOf(plans.day(today.plusDays(1), withEvents = false))
+            "two_days" -> plans.days(today, today.plusDays(1), withEvents = false)
             "all" -> plans.reminders()
             else -> plans.days(today, today.plusDays(DAYS_AHEAD), withEvents = false)
         }

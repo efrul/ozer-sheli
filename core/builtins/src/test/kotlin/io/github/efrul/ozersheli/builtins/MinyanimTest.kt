@@ -160,6 +160,7 @@ class MinyanimTest {
         val answer = next.at("${sunday}T13:05", "shul" to "אוהל משה", "before" to 900).data
         assertEquals("20:15", answer["time"])
         assertEquals("2026-12-20T20:00", answer["remindAt"])
+        assertEquals("כיוונתי השכמה: היום ב-20:00, רבע שעה לפני ערבית באוהל משה.", answer["wakeText"])
     }
 
     @Test

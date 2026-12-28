@@ -48,6 +48,26 @@ LATER = {
     # Events that repeat, since the calendar has tools of their own for them.
     **dict.fromkeys((7152, 7955, 7956, 8294, 8436, 8453), "calendar.add.weekly"),
     8366: "calendar.add.yearly",
+    # Lists as a whole, since core.lists has tools for them (2026-12-28): the list itself and not something in it, and
+    # which lists there are. "Clear the list" is lists.clear_done, as the pack decided.
+    **dict.fromkeys(
+        (
+            10471, 10472, 10513, 10563, 10636, 10712, 10792, 10858, 10893, 10915, 10940, 11140, 11157, 11238,
+        ),
+        "lists.create",
+    ),
+    **dict.fromkeys((10577, 10684, 10851, 10909, 10957, 11075, 11081, 11172, 11174), "lists.all"),
+    **dict.fromkeys(
+        (
+            10433, 10527, 10568, 10655, 10673, 10674, 10755, 10786, 10827, 10848, 10887, 10936, 10985, 11023, 11024,
+            11098, 11133, 11168,
+        ),
+        "lists.delete",
+    ),
+    **dict.fromkeys((10427, 10756, 10824, 10825), "lists.clear_done"),
+    10579: "lists.empty",
+    # The time in another place, since time.in.
+    **dict.fromkeys((686, 3566, 4183), "time.in"),
 }
 
 REMIND = re.compile(r"תזכ|להזכיר|הזכר")

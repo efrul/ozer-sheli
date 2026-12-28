@@ -95,9 +95,26 @@ EVENTS = {
     **dict.fromkeys("7048 7050 7051 7519".split(), "calendar.add.google"),
 }
 # Requests that MASSIVE has under a wider intent, and that a tool of ours answers by itself: a new list, an alarm on days,
-# one event by its name, birthdays.
+# one event by its name, birthdays, a list as a whole, a free hour, the time in a city.
 NARROWER = {
     **dict.fromkeys("95 1720 3218 6310".split(), "alarm.set_days"),
+    "8305": "calendar.add.range",
+    **dict.fromkeys("6780 6796 7744 8092 8213 8400 8566".split(), "calendar.free"),
+    **dict.fromkeys("10456 10803".split(), "lists.has"),
+    **dict.fromkeys("1150 4367 5193 5543".split(), "time.in"),
+    **dict.fromkeys(
+        """
+        10504 10509 10510 10650 10681 10762 10794 10818 10840 10852 10914 10946 11173 11225 11233 11234
+        """.split(),
+        "lists.all",
+    ),
+    **dict.fromkeys(
+        """
+        10428 10432 10464 10564 10567 10583 10656 10735 10736 10785 10802 10849 10873 10874 10882 10935 10986 10987
+        11025 11043 11132 11138 11150 11197 11206 11222 11223
+        """.split(),
+        "lists.delete",
+    ),
     **dict.fromkeys("7722 8219".split(), "calendar.birthdays"),
     **dict.fromkeys("6740 7187 7604 7813 8031 8338 8717 8940 9125".split(), "calendar.find"),
     **dict.fromkeys(

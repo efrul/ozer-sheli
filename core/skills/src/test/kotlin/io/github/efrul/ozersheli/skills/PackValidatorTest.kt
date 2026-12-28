@@ -409,7 +409,7 @@ class PackValidatorTest {
 
     @Test
     fun `known_only needs the names it is one of`() {
-        fun issues(param: String) = validator
+        fun issues(param: String, type: String = "text") = validator
             .validate(
                 TestEnv.parse(
                     """
@@ -423,7 +423,7 @@ class PackValidatorTest {
                       - id: test.names.run
                         name: { he: "כלי" }
                         params:
-                          name: { type: text, required: true, $param }
+                          name: { type: $type, required: true, $param }
                         run: { builtin: test.echo }
                     """.trimIndent(),
                 ),
@@ -432,6 +432,7 @@ class PackValidatorTest {
 
         assertEquals(emptyList<String>(), issues("known: artists, known_only: true"))
         assertEquals(listOf("param"), issues("known_only: true"))
+        assertEquals(emptyList<String>(), issues("known_only: true", type = "app"), "the installed apps")
     }
 
     @Test
