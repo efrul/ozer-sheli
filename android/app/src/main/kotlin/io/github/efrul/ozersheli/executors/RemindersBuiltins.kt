@@ -215,8 +215,8 @@ private fun nextOn(at: LocalDateTime, days: Set<DayOfWeek>): LocalDateTime {
 private fun LocalDateTime.millis(zone: ZoneId): Long = atZone(zone).toInstant().toEpochMilli()
 
 /**
- * `reminders.list`: the reminders of `range`: `today`, `tomorrow`, `week` (the default: today and the seven days after
- * it) or `all`. → `count`, `items` and `days` for the card ([planData]; an item has its words in `text` too), and
+ * `reminders.list`: the reminders of `range`: `today`, `tomorrow`, `two_days` (both), `week` (the default: today and the
+ * seven days after it) or `all`. → `count`, `items` and `days` for the card ([planData]; an item has its words in `text` too), and
  * `summary`, the first of them in one sentence, only when there are any.
  */
 class RemindersList(private val plans: DayPlans, private val names: suspend () -> DayNames) : Builtin {
@@ -227,6 +227,7 @@ class RemindersList(private val plans: DayPlans, private val names: suspend () -
         val days = when (Args.string(args, "range")?.lowercase()) {
             "today" -> listOf(plans.day(today, withEvents = false))
             "tomorrow" -> listOf(plans.day(today.plusDays(1), withEvents = false))
+            "two_days" -> plans.days(today, today.plusDays(1), withEvents = false)
             "all" -> plans.reminders()
             else -> plans.days(today, today.plusDays(DAYS_AHEAD), withEvents = false)
         }
@@ -286,7 +287,19 @@ internal suspend fun RemindersRepository.findPending(args: Map<String, Any?>, zo
             HebrewText.normalize(it.text).contains(key) ||
                 key.contains(HebrewText.normalize(it.text))
         }
+        ?: found.firstOrNull { it.isAbout(HebrewText.contentWords(key)) }
 }
+
+/** "לכביסה" and "הכביסה" are about "להוציא כביסה": every one of [words] is in the reminder, with or without a "ל". */
+private fun Reminder.isAbout(words: List<String>): Boolean {
+    val own = HebrewText.contentWords(text)
+    return words.isNotEmpty() && words.all { word ->
+        own.any { HebrewText.saysWord(it, word) || (it.length >= WHOLE_WORD && HebrewText.saysWord(word, it)) }
+    }
+}
+
+/** A shorter word begins too many others. */
+private const val WHOLE_WORD = 3
 
 private const val HALF_DAY = 12L
 private const val EVENING = 19
@@ -294,6 +307,9 @@ private const val EVENING = 19
 /**
  * `reminders.complete`: `id`, or `text`, the hour `at` (`HH:mm`) and the `day` → `id`, `text`. A repeating reminder moves to
  * its next time. Undo puts the reminder back as it was.
+ *
+ * With `all` (true): every one that waits, or that comes next on `day` → `count` and `text`. Then a repeating one ends too,
+ * but for a `day`, where only that time of it is left out. They stay among the reminders that are done.
  */
 class RemindersComplete(
     private val reminders: RemindersRepository,
@@ -303,6 +319,7 @@ class RemindersComplete(
     override val id = "reminders.complete"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        if (Args.bool(args, "all") == true) return all(args, context)
         val target = reminders.findPending(args, zone()) ?: return BuiltinResult.fail("reminder not found")
         if (context.dryRun) return BuiltinResult(data = target.toData(zone()))
         val updated = reminders.complete(target.id) ?: return BuiltinResult.fail("reminder not found")
@@ -312,6 +329,38 @@ class RemindersComplete(
             undo = {
                 reminders.restore(target)
                 alarms.schedule(target)
+            },
+        )
+    }
+
+    private suspend fun all(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val day = Args.string(args, "day")?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+        val targets = reminders.pendingNow().filter { day == null || it.at(zone()).toLocalDate() == day }
+        if (targets.isEmpty()) return BuiltinResult.fail("no reminders")
+        // "של מחר", "של יום ראשון".
+        val label = day?.let { Agenda.dayLabel(it, context.now.toLocalDate()).removePrefix("ב-").removePrefix("ב") }
+        val of = label?.let { " של $it" }.orEmpty()
+        val data = mapOf(
+            "count" to targets.size,
+            "text" to if (targets.size == 1) "ביטלתי תזכורת אחת$of." else "ביטלתי ${targets.size} תזכורות$of.",
+        )
+        if (context.dryRun) return BuiltinResult(data = data)
+        for (target in targets) {
+            val next = if (day == null) null else reminders.complete(target.id)?.takeUnless { it.done }
+            if (next != null) {
+                alarms.schedule(next)
+            } else {
+                reminders.restore(target.copy(done = true, doneAt = context.now.millis(zone())))
+                alarms.cancel(target.id)
+            }
+        }
+        return BuiltinResult(
+            data = data,
+            undo = {
+                targets.forEach {
+                    reminders.restore(it)
+                    alarms.schedule(it)
+                }
             },
         )
     }
@@ -346,3 +395,73 @@ class RemindersSnooze(
         )
     }
 }
+
+/**
+ * `reminders.move`: another time for a reminder: the one that `id`, `text`, `at` or `day` finds, or with `which: rang` the
+ * last one that came and was not done. The new time is `in` (seconds from now), `by` (seconds later than it was, or than now
+ * when it has come), or `date` and `time`: without `time` its hour stays, and without `date` its day, or the next time that
+ * hour comes when that is over → as `reminders.snooze`, and `once` (true) when it repeats and only this time moved. Undo
+ * restores it.
+ */
+class RemindersMove(
+    private val reminders: RemindersRepository,
+    private val alarms: ReminderAlarms,
+    private val zone: () -> ZoneId,
+) : Builtin {
+    override val id = "reminders.move"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val target = find(args, context.now) ?: return BuiltinResult.fail("reminder not found")
+        val at = newTime(args, target.at(zone()), context.now) ?: return BuiltinResult.fail("missing or bad time")
+        if (at.isBefore(context.now)) return BuiltinResult.fail("time is in the past")
+        val once = mapOf("once" to (target.repeat != ReminderRepeat.NONE))
+        if (context.dryRun) {
+            return BuiltinResult(
+                data = target.copy(triggerAt = at.millis(zone())).toData(zone()) + once,
+            )
+        }
+        // Another day or hour is in place of the coming time, also when it is earlier. "in" may be of a time that rang.
+        val instead = listOf("date", "time").any { Args.string(args, it) != null }
+        val changed = reminders.remindAgain(target.id, at.atZone(zone()).toInstant(), instead)
+        val moved = changed.firstOrNull() ?: return BuiltinResult.fail("reminder not found")
+        changed.forEach(alarms::schedule)
+        return BuiltinResult(
+            data = moved.toData(zone()) + once,
+            undo = {
+                if (moved.id != target.id) {
+                    alarms.cancel(moved.id)
+                    reminders.delete(moved.id)
+                }
+                reminders.restore(target)
+                alarms.schedule(target)
+            },
+        )
+    }
+
+    private suspend fun find(args: Map<String, Any?>, now: LocalDateTime): Reminder? {
+        if (Args.string(args, "which") != RANG) return reminders.findPending(args, zone())
+        return reminders.pendingNow().lastOrNull { !it.at(zone()).isAfter(now) }
+    }
+
+    private fun newTime(args: Map<String, Any?>, was: LocalDateTime, now: LocalDateTime): LocalDateTime? {
+        Args.long(args, "in")?.let { return if (it > 0) now.plusSeconds(it) else null }
+        Args.long(args, "by")?.let { return if (it > 0) maxOf(was, now).plusSeconds(it) else null }
+        val date = Args.string(args, "date")?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+        val time = Args.string(args, "time")?.let { ParamValues.parseTime(it) }
+        if (date != null) return date.atTime(time ?: was.toLocalTime())
+        if (time == null) return null
+        val sameDay = was.toLocalDate().atTime(time)
+        val today = now.toLocalDate().atTime(time)
+        return when {
+            sameDay.isAfter(now) -> sameDay
+            today.isAfter(now) -> today
+            else -> today.plusDays(1)
+        }
+    }
+
+    private companion object {
+        const val RANG = "rang"
+    }
+}
+
+private fun Reminder.at(zone: ZoneId): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(triggerAt), zone)

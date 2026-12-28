@@ -86,6 +86,10 @@ class ResultUiTest {
             day.rows,
         )
         assertEquals("a list is looked at for as long as it takes", false, day.autoClose)
+        // One time by two opinions.
+        val prayer = Response.Done("סוף זמן תפילה מחר לפי המג״א: 09:34, ולפי הגר״א: 10:00.", null).toResultUi("אחר")
+        assertEquals("סוף זמן תפילה מחר", prayer.title)
+        assertEquals(listOf("לפי המג״א" to "09:34", "לפי הגר״א" to "10:00"), prayer.rows.map { it.title to it.value })
         // Two times without a title take the tool's name.
         val shabbat = Response.Done("הדלקת נרות ב-16:03, צאת השבת ב-17:20.", ResultCard("זמני שבת")).toResultUi("אחר")
         assertEquals("זמני שבת", shabbat.title)
@@ -233,6 +237,17 @@ class ResultUiTest {
         assertEquals(null, help.body)
     }
 
+    /** screens.md §7, "מהקול": what waits to be saved can be changed in the editor first. */
+    @Test
+    fun `an automation can be edited before it is saved`() {
+        val question = "לשמור אוטומציה? כשמחברים אוזניות: להדליק פנס"
+        val asked = Response.NeedsConfirmation(question, ResultCard("אוטומציה חדשה", question), "t", saves = true)
+        assertEquals(
+            listOf(ResultAction.CANCEL, ResultAction.EDIT_AUTOMATION, ResultAction.CONFIRM),
+            asked.toResultUi("אחר").actions,
+        )
+    }
+
     /** The answer sketches: who gets it and what it says are apart, and the button says what will happen. */
     @Test
     fun `a message is read before it goes out`() {
@@ -256,7 +271,18 @@ class ResultUiTest {
         assertEquals(null, delete.outgoing)
         assertEquals(ResultAction.DELETE, delete.actions.last())
         assertEquals(ResultAction.DELETE, ask("minyan.remove", "prayer" to "arvit").actions.last())
+        assertEquals(ResultAction.DELETE, ask("lists.delete", "list" to "קניות").actions.last())
         assertEquals(ResultAction.CONFIRM, ask("translate.screen").actions.last())
+    }
+
+    @Test
+    fun `an action that found nothing to do has no check of something done`() {
+        val card = ResultCard("", toolId = "timer.add", done = true)
+        fun done(say: String) = Response.Done(say, card).toResultUi("אחר").done
+        assertTrue(done("הוספתי 5 דקות לטיימר."))
+        listOf("אין טיימר פעיל.", "לא מצאתי טיימר בשם \"פסטה\".", "כבר יש רשימה בשם סופר.").forEach {
+            assertEquals(it, false, done(it))
+        }
     }
 
     @Test

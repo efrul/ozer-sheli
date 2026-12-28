@@ -13,6 +13,16 @@ class FactTest {
     private fun Fact.said(article: Article) = of(article, today)?.text
 
     @Test
+    fun `a day of somebody known is when they were born or died, and of the family it is not`() {
+        assertEquals(Fact.DIED_WHEN to "הרמב״ם", Fact.ofDay("יארצייט של הרמב״ם"))
+        assertEquals(Fact.DIED_WHEN to "רבי נחמן מברסלב", Fact.ofDay("ההילולה של רבי נחמן מברסלב"))
+        assertEquals(Fact.BORN_WHEN to "חיים נחמן ביאליק", Fact.ofDay("יום ההולדת של חיים נחמן ביאליק"))
+        for (said in listOf("אזכרה של סבא", "יום ההולדת של דנה", "חתונה של דנה כהן", "יום הנישואין שלנו")) {
+            assertEquals(null, Fact.ofDay(said), said)
+        }
+    }
+
+    @Test
     fun `where and when are told apart in one row of the box`() {
         val herzl = article(
             "עיתונאי.",
@@ -91,6 +101,12 @@ class FactTest {
         val land = article("היא מדינה באפריקה, לחוף הים.")
         assertEquals("היא מדינה באפריקה, לחוף הים.", Fact.CONTINENT.said(land))
         assertEquals(null, Fact.ANTHEM.said(land))
+        val state = article("מדינה.", "הקמה" to "עצמאות מהאימפריה", "עצמאות מהאימפריה" to "25 במאי 1946")
+        assertEquals("25 במאי 1946", Fact.FOUNDED.said(state))
+        val declared = article("המדינה הוקמה בלב הים. היא הכריזה על עצמאותה ב-14 במאי 1948.")
+        assertEquals("היא הכריזה על עצמאותה ב-14 במאי 1948.", Fact.FOUNDED.said(declared))
+        val lived = article("משורר.", "לידה" to "3 במרץ 1850, צפת", "פטירה" to "7 ביוני 1920, יפו")
+        assertEquals("3 במרץ 1850 – 7 ביוני 1920", Fact.LIVED.said(lived))
         assertEquals("דוד", Fact.FATHER.said(article("מלך.", "אב" to "דוד", "אם" to "בת שבע")))
     }
 

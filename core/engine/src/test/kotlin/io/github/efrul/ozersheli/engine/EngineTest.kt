@@ -576,7 +576,8 @@ class EngineTest {
             return engine(recognizer = TableRecognizer(mapOf(text to listOf(reading)), compounds)).handle(request(text))
         }
 
-        assertInstanceOf(Response.Done::class.java, handle(one.copy(mayBeSeveral = true), two))
+        val done = assertInstanceOf(Response.Done::class.java, handle(one.copy(mayBeSeveral = true), two))
+        assertTrue("חלב. הפנס" in done.say, "a full stop between what the two say: ${done.say}")
         assertEquals("חלב", notes.calls.single()["text"])
         assertEquals("on", torch.calls.single()["state"])
 
@@ -671,7 +672,7 @@ class EngineTest {
     fun `a single medium candidate is confirmed first`() = runTest {
         val engine = engine()
         val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("פנס")))
-        assertEquals("התכוונתם לזה: פנס?", asked.summary)
+        assertEquals("התכוונתם לזה: פנס: תדליק?", asked.summary)
         assertEquals("off", torchState)
         assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
         assertEquals("on", torchState)
@@ -717,6 +718,12 @@ class EngineTest {
         assertEquals("off", torchState)
         val nothing = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בטל את הפעולה")))
         assertEquals("אין פעולה שאפשר לבטל.", nothing.say)
+    }
+
+    @Test
+    fun `to undo a deletion says that it is back`() {
+        assertEquals("החזרתי את מה שבוטל: כל התזכורות.", Texts.undone("ביטול כל התזכורות"))
+        assertEquals("החזרתי את מה שנמחק: רשימה (קניות).", Texts.undone("מחיקת רשימה (קניות)"))
     }
 
     @Test
@@ -941,6 +948,24 @@ class EngineTest {
         val noSink = engine()
         val token = (noSink.handle(request("כשאגיע הביתה תדליק את הפנס")) as Response.NeedsConfirmation).token
         assertEquals("עוד אי אפשר לשמור אוטומציות בגרסה הזו.", (noSink.confirm(token) as Response.Failed).say)
+    }
+
+    @Test
+    fun `an automation that waits to be saved goes to the editor once, and is not saved by a yes`() = runTest {
+        val saved = mutableListOf<Plan>()
+        val engine = engine(EngineOptions(automations = { plan -> saved.add(plan) }))
+        val text = "כשאגיע הביתה תדליק את הפנס"
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text)))
+        assertTrue(asked.saves)
+
+        val parts = engine.toEdit(asked.token)!!
+        assertEquals("trigger.location.arrive", parts.trigger?.call)
+        assertEquals(listOf("torch.set"), parts.steps.map { it.step.call })
+        assertEquals(engine.draft(text)?.steps, parts.steps)
+        assertNull(engine.toEdit(asked.token))
+        engine.handle(request("כן"))
+        assertInstanceOf(Response.Failed::class.java, engine.confirm(asked.token))
+        assertEquals(emptyList<Plan>(), saved)
     }
 
     @Test

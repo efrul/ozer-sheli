@@ -7,6 +7,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.stringResource
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.automations.SaidCommands
+import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.HebrewText
@@ -60,8 +61,14 @@ sealed interface Opens {
     /** Words that are kept as they are written, and what is chosen next to them. */
     data class Text(val what: Written) : Opens
 
-    /** `steps.wait`: how long. */
-    data object Wait : Opens
+    /** [tool] for a while (`steps.wait`, `timer.set`): one of [ready], in seconds, or another; [note] is under them. */
+    data class Length(val tool: String, val ready: List<Int>, @param:StringRes val note: Int? = null) : Opens
+
+    /** [tool] at a level, in percent. */
+    data class Level(val tool: String) : Opens
+
+    /** A personal action of the user's: its steps ([DoPanel]). */
+    data class Mine(val action: Action) : Opens
 
     /** A tool of an added pack, without a look of its own here: its params, one under another. */
     data class Values(val tool: AutomationTool) : Opens
@@ -183,6 +190,20 @@ object AutomationTiles {
             R.string.pick_group_time,
             Own(PartTile(TileLabel(R.string.pick_zman), OzerIcons.Candle, Opens.Zman), "trigger.zmanim"),
             happens(R.string.pick_every, OzerIcons.Timer, Happening.EVERY),
+            Own(
+                PartTile(
+                    TileLabel(R.string.pick_alarm),
+                    OzerIcons.Alarm,
+                    Opens.Options(
+                        listOf(
+                            option(R.string.pick_alarm_rings, call(ALARM), OzerIcons.Alarm),
+                            option(R.string.pick_alarm_before, call(ALARM, "before" to 600), OzerIcons.Alarm, 10),
+                            option(R.string.pick_alarm_before, call(ALARM, "before" to 1800), OzerIcons.Alarm, 30),
+                        ),
+                    ),
+                ),
+                ALARM,
+            ),
             happens(R.string.pick_minyan, OzerIcons.Synagogue, Happening.MINYAN),
         ),
         OwnGroup(
@@ -215,6 +236,13 @@ object AutomationTiles {
                 R.string.pick_disconnect,
             ),
             connection(
+                R.string.pick_internet,
+                OzerIcons.Wifi,
+                "trigger.internet",
+                R.string.pick_internet_back,
+                R.string.pick_internet_gone,
+            ),
+            connection(
                 R.string.automation_bluetooth,
                 OzerIcons.Bluetooth,
                 "trigger.bluetooth",
@@ -233,17 +261,23 @@ object AutomationTiles {
                     TileLabel(R.string.pick_battery),
                     OzerIcons.Battery,
                     Opens.Options(
-                        listOf(10, 20, 30).map {
+                        listOf(10, 15, 20, 30, 50).map {
                             option(
                                 R.string.pick_battery_to,
                                 call("trigger.battery.below", "percent" to it),
                                 OzerIcons.Battery,
                                 it,
                             )
-                        } + option(R.string.pick_battery_full, call("trigger.battery.full"), OzerIcons.Charging),
+                        } + option(
+                            R.string.pick_battery_up,
+                            call("trigger.battery.above", "percent" to CHARGED_ENOUGH),
+                            OzerIcons.Charging,
+                            CHARGED_ENOUGH,
+                        ) + option(R.string.pick_battery_full, call("trigger.battery.full"), OzerIcons.Charging),
                     ),
                 ),
                 "trigger.battery.below",
+                "trigger.battery.above",
                 "trigger.battery.full",
             ),
         ),
@@ -365,11 +399,12 @@ object AutomationTiles {
             R.string.pick_group_connection,
             condition(R.string.pick_headphones, OzerIcons.Headphones, "condition.headphones"),
             condition(R.string.automation_wifi, OzerIcons.Wifi, "condition.wifi"),
+            condition(R.string.pick_internet, OzerIcons.Wifi, "condition.internet"),
             condition(R.string.automation_bluetooth, OzerIcons.Bluetooth, "condition.bluetooth"),
             condition(R.string.pick_charging, OzerIcons.Charging, "condition.charging"),
             Own(
                 PartTile(
-                    TileLabel(R.string.pick_battery_low),
+                    TileLabel(R.string.pick_battery),
                     OzerIcons.Battery,
                     Opens.Options(
                         listOf(20, 40).map {
@@ -379,10 +414,16 @@ object AutomationTiles {
                                 OzerIcons.Battery,
                                 it,
                             )
-                        },
+                        } + option(
+                            R.string.pick_battery_over,
+                            call("condition.battery.above", "percent" to HALF_FULL),
+                            OzerIcons.Battery,
+                            HALF_FULL,
+                        ),
                     ),
                 ),
                 "condition.battery.below",
+                "condition.battery.above",
             ),
         ),
         OwnGroup(
@@ -441,6 +482,7 @@ object AutomationTiles {
     private const val MODE = "trigger.mode"
     private const val MUSIC = "trigger.music"
     private const val INSTALLS = "trigger.installs"
+    private const val ALARM = "trigger.alarm"
     private const val DATE = "condition.date"
     private const val SCREEN = "trigger.screen.state"
 
@@ -451,9 +493,16 @@ object AutomationTiles {
         "trigger.place.toward",
         "condition.place.new",
         "trigger.charged",
-        "trigger.battery.above",
-        "condition.battery.above",
+        "trigger.battery.reach",
+        "trigger.sleep",
+        "trigger.shabbat.before",
+        "trigger.shabbat.after",
+        "trigger.shabbat.during",
     )
+
+    /** Where one unplugs it to spare the battery. */
+    private const val CHARGED_ENOUGH = 80
+    private const val HALF_FULL = 50
 
     /** "הדלקה" and "כיבוי" of [tool]. */
     private fun switch(@StringRes label: Int, icon: Int, tool: String, vararg args: Pair<String, Any>) = PartTile(
@@ -465,12 +514,6 @@ object AutomationTiles {
                 option(R.string.pick_turn_off, call(tool, *args, "state" to "off"), icon),
             ),
         ),
-    )
-
-    private fun level(@StringRes label: Int, icon: Int, tool: String, vararg levels: Int) = PartTile(
-        TileLabel(label),
-        icon,
-        Opens.Options(levels.map { option(R.string.pick_percent, call(tool, "level" to it), icon, it) }),
     )
 
     /** How long, in [minutes]; the tool takes seconds. */
@@ -507,8 +550,17 @@ object AutomationTiles {
                 written(R.string.pick_navigate, OzerIcons.Navigation, Written.NAVIGATE),
                 written(R.string.pick_music, OzerIcons.Music, Written.MUSIC),
                 written(R.string.pick_note, OzerIcons.Note, Written.NOTE),
-                PartTile(TileLabel(R.string.pick_wait), OzerIcons.Timer, Opens.Wait),
-                minutes(R.string.pick_timer, OzerIcons.Timer, "timer.set", 3, 5, 10, 30, 60),
+                PartTile(
+                    TileLabel(R.string.pick_wait),
+                    OzerIcons.Timer,
+                    Opens.Length(WAIT, listOf(10, 30, 60, 5 * 60, 10 * 60, 30 * 60, 60 * 60), R.string.pick_wait_note),
+                ),
+                PartTile(
+                    TileLabel(R.string.pick_timer),
+                    OzerIcons.Timer,
+                    Opens.Length("timer.set", listOf(3, 5, 10, 20, 30, 45, 60).map { it * 60 }),
+                ),
+                PartTile(TileLabel(R.string.pick_restore), OzerIcons.Undo, Opens.Part(call("steps.restore"))),
             ),
         ),
         TileGroup(
@@ -527,8 +579,8 @@ object AutomationTiles {
                         ),
                     ),
                 ),
-                level(R.string.pick_volume, OzerIcons.Volume, "volume.set", 20, 40, 80),
-                level(R.string.pick_brightness, OzerIcons.Brightness, "brightness.set", 30, 60, 100),
+                PartTile(TileLabel(R.string.pick_volume), OzerIcons.Volume, Opens.Level("volume.set")),
+                PartTile(TileLabel(R.string.pick_brightness), OzerIcons.Brightness, Opens.Level("brightness.set")),
                 switch(R.string.automation_torch, OzerIcons.Torch, "torch.set"),
                 written(R.string.pick_copy, OzerIcons.Copy, Written.COPY),
                 PartTile(TileLabel(R.string.pick_buzz), OzerIcons.Smartphone, Opens.Part(PlanCall("phone.vibrate"))),
@@ -561,11 +613,13 @@ object AutomationTiles {
     /** Says the message that started the automation, and so only after one of [HEARS]. */
     private val aloud = PartTile(TileLabel(R.string.pick_aloud), OzerIcons.Speak, Opens.Part(PlanCall(ALOUD)))
 
-    /** [actions] for an automation that [trigger] starts. */
-    fun actions(trigger: PlanCall?): List<TileGroup> = if (trigger?.call !in HEARS) {
-        actions
-    } else {
-        actions.map { if (it.title == R.string.pick_group_tell) it.copy(tiles = listOf(aloud) + it.tiles) else it }
+    /** [actions] for an automation that [trigger] starts, and then the user's own that it can do too ([mine]). */
+    fun actions(trigger: PlanCall?, mine: List<Action> = emptyList()): List<TileGroup> {
+        val hears = trigger?.call in HEARS
+        val own = mine.map { PartTile(TileLabel(text = it.label), OzerIcons.byName(it.icon), Opens.Mine(it)) }
+        return actions.map {
+            if (hears && it.title == R.string.pick_group_tell) it.copy(tiles = listOf(aloud) + it.tiles) else it
+        } + listOfNotNull(TileGroup(R.string.pick_group_mine, own).takeIf { own.isNotEmpty() })
     }
 
     val actionsWithReady: List<TileGroup> =

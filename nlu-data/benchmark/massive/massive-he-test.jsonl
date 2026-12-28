@@ -1779,36 +1779,36 @@
 {"id": "massive-12073", "text": "התייחס לאירועים מקומיים נוכחיים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12098", "text": "תראי לי מחזות זמר באזור", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12104", "text": "קונג פו פנדה שלוש", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12121", "text": "תזמין לי מונית לאשדוד לעוד חצי שעה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12121", "text": "תזמין לי מונית לאשדוד לעוד חצי שעה", "tool": "taxi.open", "tags": []}
 {"id": "massive-12127", "text": "אני צריך לנסוע לאשדוד בחמש בבוקר ביום ראשון ברכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12150", "text": "הולי תזמיני לי כרטיס לתל אביב ברכבת ישראל בסוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12159", "text": "תוכל להזמין מונית למעני", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12160", "text": "תוכל להזמין מונית מחר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12161", "text": "תוכל להזמין מונית אחרי שיצאתי למשרד", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12159", "text": "תוכל להזמין מונית למעני", "tool": "taxi.open", "tags": []}
+{"id": "massive-12160", "text": "תוכל להזמין מונית מחר", "tool": "taxi.open", "tags": []}
+{"id": "massive-12161", "text": "תוכל להזמין מונית אחרי שיצאתי למשרד", "tool": "taxi.open", "tags": []}
 {"id": "massive-12162", "text": "תוכל להזמין כרטיס רכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12166", "text": "תזמין את כרטיס הרכבת שלי מלאס וגאס ללוס אנג'לס", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12182", "text": "מה תנאי התנועה במאה ואחת", "tool": "map.traffic", "tags": []}
-{"id": "massive-12212", "text": "קרה למונית לשדה התעופה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12213", "text": "מצא מונית מפה לשדה תעופה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12212", "text": "קרה למונית לשדה התעופה", "tool": "taxi.open", "tags": []}
+{"id": "massive-12213", "text": "מצא מונית מפה לשדה תעופה", "tool": "taxi.open", "tags": []}
 {"id": "massive-12233", "text": "גוגל כרטיסי רכבת לירושלים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12235", "text": "תזמיני בבקשה כרטיס רכבת לסוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12244", "text": "תזמיני מונית ללכת לסרטים באחד", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12248", "text": "olly מצאי את המונית הקרובה ביותר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12244", "text": "תזמיני מונית ללכת לסרטים באחד", "tool": "taxi.open", "tags": []}
+{"id": "massive-12248", "text": "olly מצאי את המונית הקרובה ביותר", "tool": "taxi.open", "tags": []}
 {"id": "massive-12254", "text": "דווחי לי על התנועה בעיר", "tool": "map.traffic", "tags": []}
 {"id": "massive-12256", "text": "איך התנועה כרגע קרוב לרחוב הרצל", "tool": "map.traffic", "tags": []}
 {"id": "massive-12281", "text": "תזמיני בבקשה כרטיס רכבת מתל אביב לאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12289", "text": "האם יש פקק תנועה במסלול שלי", "tool": "map.traffic", "tags": []}
 {"id": "massive-12291", "text": "כרטיס לאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12293", "text": "כרטיס לאשדוד", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12299", "text": "קרה למונית בשבילי olly", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12299", "text": "קרה למונית בשבילי olly", "tool": "taxi.open", "tags": []}
 {"id": "massive-12306", "text": "הזמן כרטיס מחלקה ראשונה לרכבת הבאה לאילת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12308", "text": "תזמין לי כרטיס רכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12329", "text": "הזמן מוניות הדרום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12339", "text": "הזמן כרטיס רכבת ליחיד כיוון אחד ליום שלישי בתשע בבוקר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12340", "text": "אתה יכול להזמין בבקשה כרטיסי רכבת לשניים ליום שישי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12377", "text": "תביא לי מונית", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12377", "text": "תביא לי מונית", "tool": "taxi.open", "tags": []}
 {"id": "massive-12381", "text": "תזמיני כרטיס רכבת מתל אביב ישראל לחיפה ישראל", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12383", "text": "מצא מונית להזמין", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12383", "text": "מצא מונית להזמין", "tool": "taxi.open", "tags": []}
 {"id": "massive-12409", "text": "איפה תחנת הדלק הכי קרובה", "tool": "map.fuel", "tags": []}
 {"id": "massive-12413", "text": "מהו מצב התנועה הנוכחי", "tool": "map.traffic", "tags": []}
 {"id": "massive-12442", "text": "מה מצב התנועה ב כביש תשעים", "tool": "map.traffic", "tags": []}
@@ -1820,31 +1820,31 @@
 {"id": "massive-12536", "text": "תזמיני לי כרטיס רכבת לאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12537", "text": "מצא לי את כרטיס לרכבת הזול ביותר לבאר שבע", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12548", "text": "אני צריך הסעה הביתה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12553", "text": "תזמיני לי מונית שהולך למיקום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12558", "text": "תזמיני לי בבקשה מונית בגט טקסי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12553", "text": "תזמיני לי מונית שהולך למיקום", "tool": "taxi.open", "tags": []}
+{"id": "massive-12558", "text": "תזמיני לי בבקשה מונית בגט טקסי", "tool": "taxi.open", "tags": []}
 {"id": "massive-12606", "text": "אני צריך להביא כרטיס דרך רכבת ליבנה מאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12607", "text": "אני צריך לקנות כרטיס רכבת לאשדוד מחיפה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12608", "text": "קבע איסוף מונית ליום שני בצהריים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12608", "text": "קבע איסוף מונית ליום שני בצהריים", "tool": "taxi.open", "tags": []}
 {"id": "massive-12672", "text": "איך התנועה בעיר", "tool": "map.traffic", "tags": []}
 {"id": "massive-12675", "text": "האם תנועה קלה", "tool": "map.traffic", "tags": []}
 {"id": "massive-12685", "text": "איך התנועה עכשיו", "tool": "map.traffic", "tags": []}
 {"id": "massive-12689", "text": "הזמן כרטיס רכבת מכאן ליבנה לשמונה בבוקר היום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12693", "text": "איך נראית התנועה בדרך רגילה שלי לעבודה", "tool": "map.eta_saved", "tags": []}
-{"id": "massive-12710", "text": "קרה למונית", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12716", "text": "הזמן גט טקסי שתביא אותי למסעדת השף", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12710", "text": "קרה למונית", "tool": "taxi.open", "tags": []}
+{"id": "massive-12716", "text": "הזמן גט טקסי שתביא אותי למסעדת השף", "tool": "taxi.open", "tags": []}
 {"id": "massive-12717", "text": "איך התנועה עכשיו", "tool": "map.traffic", "tags": []}
 {"id": "massive-12722", "text": "תזמיני כרטיס רכבת ליבנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12723", "text": "קנה לי כרטיס ליבנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12724", "text": "תמצאי לי כרטיס רכבת ליבנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12736", "text": "תנועת כבישים", "tool": "map.traffic", "tags": []}
-{"id": "massive-12745", "text": "הזמן מונית להסוף אותי עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12745", "text": "הזמן מונית להסוף אותי עכשיו", "tool": "taxi.open", "tags": []}
 {"id": "massive-12779", "text": "תזמיני את האובר הכי קרובה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12789", "text": "אתה יכול לספר לי מה קורה עם התנועה", "tool": "map.traffic", "tags": []}
 {"id": "massive-12802", "text": "תזמין כרטיס לתל אביב ברכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12813", "text": "בקשה הזמן כרטיס רכבת של רכבת ישראל מאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12814", "text": "בקשה הזמן כרטיס יבנה לאשדוד ביום שלישי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12838", "text": "איך התנועה כרגע", "tool": "map.traffic", "tags": []}
-{"id": "massive-12844", "text": "הזמן מונית למשרד למעני", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12844", "text": "הזמן מונית למשרד למעני", "tool": "taxi.open", "tags": []}
 {"id": "massive-12846", "text": "בקשה הזמן כרטיס רכבת מאשדוד לחיפה למחר בבוקר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12869", "text": "מצב התנועה", "tool": "map.traffic", "tags": []}
 {"id": "massive-12873", "text": "כרטיס רכבת", "tool": null, "tags": ["out-of-scope"]}
@@ -1874,7 +1874,7 @@
 {"id": "massive-13077", "text": "מתי יום ההולדת של רן דנקר", "tool": "web.search", "tags": []}
 {"id": "massive-13078", "text": "תגיד לי מה הכתובת של אלי יצפאן", "tool": "web.search", "tags": []}
 {"id": "massive-13083", "text": "תנהגי ברכב ותביאי את החברים שלי לכאן", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13099", "text": "מי ראש הממשלה הנוכחי של בריטניה", "tool": "web.search", "tags": []}
+{"id": "massive-13099", "text": "מי ראש הממשלה הנוכחי של בריטניה", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13101", "text": "כמה זה אחד ועוד אחד", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13102", "text": "כמה שווה אחד ועוד אחד", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13115", "text": "מהי בירת ישראל", "tool": "wiki.detail", "tags": []}
@@ -1911,7 +1911,7 @@
 {"id": "massive-13310", "text": "כמה זה שתיים ועוד שתיים", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13312", "text": "אלקסה קיבלתי דולרים להחודש כמה אני יכול לבזבז בכל יום החודש", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13318", "text": "אני רוצה לדעת באיזה סופר קרוב יש את המחיר הכי טוב ללחם ללא גלוטן", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13330", "text": "מה הגודל של ראשתן גדול ראש", "tool": "web.search", "tags": []}
+{"id": "massive-13330", "text": "מה הגודל של ראשתן גדול ראש", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13340", "text": "הייתי רוצה לחשב את התשובה הנכונה מתוצאות חיפוש כמו וולפראם אלפא.", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13341", "text": "אני רוצה שזה יזכור את ההעדפות שלי וימליץ לי על דברים בהתבסס עליהן כאשר אני שואל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13342", "text": "אני רוצה שיהיה אפשרי לומר לי סטטיסטיקה על דברים שעשיתי למשל באיזו תדירות אכלתי בחוץ החודש הזה", "tool": null, "tags": ["out-of-scope"]}
@@ -1978,7 +1978,7 @@
 {"id": "massive-13693", "text": "איפה זה המרידיאן הראשי", "tool": "web.search", "tags": []}
 {"id": "massive-13694", "text": "ביוגרפיה של איש", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13705", "text": "מה היא מערכת פליטות אלקטרונית", "tool": "web.search", "tags": []}
-{"id": "massive-13706", "text": "תתאר רוטור", "tool": "web.search", "tags": []}
+{"id": "massive-13706", "text": "תתאר רוטור", "tool": "wiki.ask", "tags": []}
 {"id": "massive-13714", "text": "מה זה מנגו", "tool": "wiki.ask", "tags": []}
 {"id": "massive-13717", "text": "האם באמת אתה יכול לראות את רוסיה מאלסקה", "tool": "web.search", "tags": []}
 {"id": "massive-13722", "text": "תני לי מידע על שערי המרה להיום מדולר אמריקאי לין יפני", "tool": "web.rates", "tags": []}
@@ -2027,11 +2027,11 @@
 {"id": "massive-13984", "text": "השלכות למעשים", "tool": "web.search", "tags": []}
 {"id": "massive-13986", "text": "מכונית מובילה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13997", "text": "כמה הבית הממוצע", "tool": "web.search", "tags": []}
-{"id": "massive-14000", "text": "תתארי עצלן", "tool": "web.search", "tags": []}
-{"id": "massive-14001", "text": "תגידי לי את כל מה שאת יודעת על עצלנים", "tool": "web.search", "tags": []}
+{"id": "massive-14000", "text": "תתארי עצלן", "tool": "wiki.ask", "tags": []}
+{"id": "massive-14001", "text": "תגידי לי את כל מה שאת יודעת על עצלנים", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14011", "text": "מתי יום ההולדת של חוה אלברשטיין", "tool": "web.search", "tags": []}
 {"id": "massive-14015", "text": "מה נקודות הציון של קו המשווה", "tool": "web.search", "tags": []}
-{"id": "massive-14023", "text": "תאר גיהנום", "tool": "web.search", "tags": []}
+{"id": "massive-14023", "text": "תאר גיהנום", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14025", "text": "אחד ועוד שתיים שווה", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-14026", "text": "אם עיפרון עולה ארבע דולר וספר עשר דולר כמה אני צריך לשלם אם אני קונה שני עפרונות ושלושה ספרים", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-14029", "text": "מה שער ההמרה של דולר אמריקאי ויורו", "tool": "web.rates", "tags": []}
@@ -2048,7 +2048,7 @@
 {"id": "massive-14096", "text": "איפה הרי הגולן", "tool": "web.search", "tags": []}
 {"id": "massive-14101", "text": "מה דוד לוי מתכנן", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14115", "text": "תן לי פרטים על חול סלעים", "tool": "wiki.ask", "tags": []}
-{"id": "massive-14116", "text": "תאר חול סלעים", "tool": "web.search", "tags": []}
+{"id": "massive-14116", "text": "תאר חול סלעים", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14117", "text": "איפה ממוקמות הפירמידות", "tool": "web.search", "tags": []}
 {"id": "massive-14118", "text": "הצג פרטים גאוגרפים על פירמידות", "tool": "web.search", "tags": []}
 {"id": "massive-14126", "text": "הצג ביוגרפיה של שרית חדד", "tool": "web.search", "tags": []}
@@ -2081,7 +2081,7 @@
 {"id": "massive-14308", "text": "מה השווי של ליאונרדו דיקאפריו", "tool": "web.search", "tags": []}
 {"id": "massive-14315", "text": "הרגע הזה הכי חשוב או הכי פחות חשוב בהיסטוריה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14316", "text": "כמה גדולה אלסקה", "tool": "web.search", "tags": []}
-{"id": "massive-14317", "text": "מה הגודל של ארצות הברית", "tool": "web.search", "tags": []}
+{"id": "massive-14317", "text": "מה הגודל של ארצות הברית", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14323", "text": "מה הצבע של פיטאיה", "tool": "web.search", "tags": []}
 {"id": "massive-14330", "text": "איפה סטיב ג'ובס נולד", "tool": "wiki.life", "tags": []}
 {"id": "massive-14339", "text": "ספרי לי על כלכלה ותמג בהודו מול סין", "tool": null, "tags": ["out-of-scope"]}
@@ -2095,11 +2095,11 @@
 {"id": "massive-14368", "text": "מה יהיה אוכלוסיית העולם בעוד עשרים שנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14370", "text": "תגיד לי מה המקצוע של סלבריטי", "tool": "web.search", "tags": []}
 {"id": "massive-14378", "text": "הגדרה של מהירות", "tool": "wiki.ask", "tags": []}
-{"id": "massive-14382", "text": "מה הגודל של עזריאלי", "tool": "web.search", "tags": []}
+{"id": "massive-14382", "text": "מה הגודל של עזריאלי", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14395", "text": "מה הנקודה הכי עמוקה בעולם", "tool": "web.search", "tags": []}
 {"id": "massive-14406", "text": "תני לי מידע על המנייה של מוטורולה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14412", "text": "תתארי לי את חוקי משחק הפוטבול החדשים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-14414", "text": "תאר כונן קשיח של מחשב", "tool": "web.search", "tags": []}
+{"id": "massive-14414", "text": "תאר כונן קשיח של מחשב", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14417", "text": "איזה אוקיינוס נמצא ביבשת שלנו", "tool": "web.search", "tags": []}
 {"id": "massive-14418", "text": "מה לפיד עושה ביום יום שלו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14419", "text": "האם יש לגל סרט חדש השנה", "tool": "web.search", "tags": []}
@@ -2118,7 +2118,7 @@
 {"id": "massive-14490", "text": "מתי נבנה תיאטרון הבימה", "tool": "web.search", "tags": []}
 {"id": "massive-14498", "text": "תני לי את התיאור של סמארטפון", "tool": "web.search", "tags": []}
 {"id": "massive-14504", "text": "אולי בכמה פגישות מהטמה גנדי השתתף", "tool": "web.search", "tags": []}
-{"id": "massive-14505", "text": "מי ראש הממשלה הנוכחי של ישראל", "tool": "web.search", "tags": []}
+{"id": "massive-14505", "text": "מי ראש הממשלה הנוכחי של ישראל", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14508", "text": "סכמי לי את הספר האחרון בסדרה סיפור על אש וקרח של ג'ורג' אר אר מרטין", "tool": "web.search", "tags": []}
 {"id": "massive-14509", "text": "איפה הבאבא סאלי נולד", "tool": "wiki.life", "tags": []}
 {"id": "massive-14526", "text": "מהו מחיר הדולר", "tool": "web.rates", "tags": []}
@@ -2148,13 +2148,13 @@
 {"id": "massive-14653", "text": "מהי אוכלוסיית ישראל", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14658", "text": "מה שער החליפים של יורו ודולר", "tool": "web.rates", "tags": []}
 {"id": "massive-14661", "text": "מה שנת הלידה של בנימין נתניהו", "tool": "wiki.detail", "tags": []}
-{"id": "massive-14668", "text": "תתארי מוצר xy", "tool": "web.search", "tags": []}
+{"id": "massive-14668", "text": "תתארי מוצר xy", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14673", "text": "ספר לי בבקשה על ממלכת החיות ביער האמזונס", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14683", "text": "מה התחביב של ביבי נתניהו", "tool": "web.search", "tags": []}
-{"id": "massive-14684", "text": "מי ראש ממשלת רוסיה", "tool": "web.search", "tags": []}
+{"id": "massive-14684", "text": "מי ראש ממשלת רוסיה", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14690", "text": "אוקיי גוגל מהו נשיא", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14700", "text": "מה זה בדיוק סתימה לבנה", "tool": "wiki.ask", "tags": []}
-{"id": "massive-14701", "text": "תאר את משחק הקלפים מלחמה", "tool": "web.search", "tags": []}
+{"id": "massive-14701", "text": "תאר את משחק הקלפים מלחמה", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14705", "text": "אוקיי גוגל איפה גל גדות גרה", "tool": "web.search", "tags": []}
 {"id": "massive-14706", "text": "איפה גל גדות גרה", "tool": "web.search", "tags": []}
 {"id": "massive-14742", "text": "מה שער היורו והדולר האמריקאי עכשיו", "tool": "web.rates", "tags": []}
@@ -2179,7 +2179,7 @@
 {"id": "massive-14877", "text": "מה התנאים האקלימים באזור הזה", "tool": "web.search", "tags": []}
 {"id": "massive-14879", "text": "המשמעות של", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14884", "text": "מה המדינה הכי פחות מועדת לטורנדו בכל ארצות הברית", "tool": "web.search", "tags": []}
-{"id": "massive-14889", "text": "בבקשה תאר את הפרויקט הזה למעני", "tool": "web.search", "tags": []}
+{"id": "massive-14889", "text": "בבקשה תאר את הפרויקט הזה למעני", "tool": "wiki.ask", "tags": []}
 {"id": "massive-14891", "text": "באיזה אזור האדם הזה מצטיין", "tool": "web.search", "tags": []}
 {"id": "massive-14904", "text": "המניות עלו או ירדו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14912", "text": "מתי הנשיא יצחק שמיר נולד", "tool": "wiki.life", "tags": []}
@@ -2205,7 +2205,7 @@
 {"id": "massive-15056", "text": "בן כמה החבר החדש של יעל בר זוהר", "tool": "wiki.detail", "tags": []}
 {"id": "massive-15062", "text": "מידע על ליסה אן בבקשה", "tool": "web.search", "tags": []}
 {"id": "massive-15075", "text": "סירי איפה האמריקנים הראשונים התיישבו", "tool": "web.search", "tags": []}
-{"id": "massive-15092", "text": "תתארי טלוויזיית סמסונג", "tool": "web.search", "tags": []}
+{"id": "massive-15092", "text": "תתארי טלוויזיית סמסונג", "tool": "wiki.ask", "tags": []}
 {"id": "massive-15094", "text": "חפש את מספר האנשים החיים בתל אביב", "tool": "web.search", "tags": []}
 {"id": "massive-15095", "text": "באיזה אזור ממוקמת אילת", "tool": "web.search", "tags": []}
 {"id": "massive-15109", "text": "סירי בבקשה תבדקי שערי חליפין", "tool": "web.rates", "tags": []}

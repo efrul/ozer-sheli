@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.automations
 
 import android.app.Application
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.EngineFactory
@@ -18,6 +19,7 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.FireOutcome
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.engine.LaunchResult
+import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.ResolvedIntent
@@ -92,6 +94,27 @@ class AutomationEndTest {
         assertNull("a time has no end", app.manager.end(PlanJson.parse(daily.plan)))
         val unplugged = app.confirm("כשאני מנתק אוזניות תדליק את הפנס")
         assertNull("disconnecting has no end", app.manager.end(PlanJson.parse(unplugged.plan)))
+    }
+
+    @Test
+    fun `what is asked for a while goes back when the time is over, also after the process was killed`() = runTest {
+        val request = Request("תדליק את הפנס ואחרי עשרים דקות תחזיר", now = now)
+        val done = app.engine.handle(request) as Response.Done
+        assertTrue(done.say, done.say.endsWith("בעוד 20 דקות הכול יחזור למה שהיה."))
+        assertTrue(torchOn)
+        val (id, at) = alarms.set.entries.single()
+        assertEquals(clock.instant().plusSeconds(1200), at)
+        app.db.close()
+        app = Process()
+        app.clock.now = at
+        assertEquals(FireOutcome.RAN, app.manager.fire(id)?.outcome)
+        assertFalse("the torch is back off", torchOn)
+
+        // "ביטול" puts it back at once, and nothing waits.
+        app.engine.handle(request)
+        app.engine.undo()
+        assertFalse(torchOn)
+        assertTrue(alarms.set.toString(), alarms.set.keys.none { it != id })
     }
 
     @Test
@@ -177,6 +200,13 @@ class AutomationEndTest {
     }
 
     @Test
+    fun `all of Shabbat puts back what it changed, and an hour before it does not`() {
+        fun end(tool: String) = AutomationManager.byDefault(PlanCall(tool)).onEnd
+        assertEquals(SavedAutomation.END_RESTORE, end("trigger.shabbat.during"))
+        assertEquals(SavedAutomation.END_KEEP, end("trigger.shabbat.before"))
+    }
+
+    @Test
     fun `an automation that lasts until an hour puts back at an alarm of its own`() = runTest {
         val saved = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
         assertEquals("it was asked for", SavedAutomation.END_RESTORE, saved.onEnd)
@@ -234,12 +264,13 @@ class AutomationEndTest {
             alarms = alarms,
             notifier = { _, run -> notified += run },
             clock = clock,
+            laters = PrefsLaterRuns(context.getSharedPreferences("later_end_test", Context.MODE_PRIVATE)),
         )
 
         init {
             val store = PackStore(File(folder.root, "imported"))
             engine = EngineFactory(context.assets, store)
-                .create(listOf(Torch()), NoLauncher, AllCapabilities, clock, automations = manager)
+                .create(listOf(Torch()), NoLauncher, AllCapabilities, clock, automations = manager, later = manager)
         }
 
         /** Says [text], confirms the automation the assistant offers, and returns it as it was saved. */

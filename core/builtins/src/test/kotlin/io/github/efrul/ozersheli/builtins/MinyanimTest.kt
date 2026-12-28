@@ -160,6 +160,7 @@ class MinyanimTest {
         val answer = next.at("${sunday}T13:05", "shul" to "אוהל משה", "before" to 900).data
         assertEquals("20:15", answer["time"])
         assertEquals("2026-12-20T20:00", answer["remindAt"])
+        assertEquals("כיוונתי השכמה: היום ב-20:00, רבע שעה לפני ערבית באוהל משה.", answer["wakeText"])
     }
 
     @Test
@@ -183,7 +184,7 @@ class MinyanimTest {
         // Asked when it fired, it is tomorrow's.
         val second = trigger.at("${sunday}T13:00", "prayer" to "mincha", "shul" to "אוהל משה", "before" to 900)
         assertEquals("2026-12-21T13:00", second.data["next"])
-        assertEquals("בשעה של כל מניין", trigger.at("${sunday}T12:50").data["text"])
+        assertEquals("בשעה של מניין", trigger.at("${sunday}T12:50").data["text"])
         assertFalse(TriggerMinyan({ emptyList() }).at("${sunday}T12:50").ok)
     }
 
@@ -201,8 +202,11 @@ class MinyanimTest {
     fun `a name is said after ב as it is spoken`() {
         assertEquals("באוהל משה", ShulNames.at("אוהל משה"))
         assertEquals("בבית הכנסת הגדול", ShulNames.at("הגדול"))
+        assertEquals("במניין המרכזי", ShulNames.at("המניין המרכזי"))
         assertEquals("ב-Chabad", ShulNames.at("Chabad"))
         assertEquals("אוהל משה", ShulNames.bare("בית הכנסת אוהל משה"))
+        assertEquals("בית הכנסת אוהל משה", ShulNames.place("אוהל משה"))
+        assertEquals("המניין המרכזי", ShulNames.place("המניין המרכזי"))
     }
 
     // One in each of two neighborhoods, about 400 meters and 1.7 kilometers from [here], and one that is far away.
@@ -214,6 +218,32 @@ class MinyanimTest {
             it.copy(area = "הרובע הצפוני", position = ShulPosition(31.7836, 35.2000))
         }
     } + rule(7, "היכל שלום", Prayer.MINCHA, time = "12:55").copy(position = ShulPosition(32.8, 35.0))
+
+    @Test
+    fun `the times of a synagogue are as they were saved`() = runTest {
+        val times = MinyanimTimes { rules.map { it.copy(note = "פרטי") } }
+        val one = times.at("${sunday}T12:50", "shul" to "אוהל משה").data
+        assertEquals(
+            "זמני התפילות באוהל משה:\nשחרית: בימי חול ב-06:30\nמנחה: בימי חול ב-13:15\nערבית: בימי חול ב-20:15",
+            one["text"],
+        )
+        assertEquals(3L, one["count"])
+        val all = times.at("${sunday}T12:50").data["text"] as String
+        assertEquals(2, all.split("\n\n").size, all)
+        assertTrue("מנחה: כל יום חוץ משבת 20 דקות לפני השקיעה" in all, all)
+        assertEquals(0L, times.at("${sunday}T12:50", "shul" to "היכל שלום").data["count"])
+        assertEquals(0L, MinyanimTimes { emptyList() }.at("${sunday}T12:50").data["count"])
+    }
+
+    @Test
+    fun `the last one of the day`() = runTest {
+        val answer = next.at("${sunday}T12:50", "prayer" to "arvit", "last" to "true").data
+        assertEquals("ערבית האחרונה: היום ב-21:30, בבית הכנסת הגדול, בעוד 8 שעות ו-40 דקות.", answer["text"])
+        assertEquals("21:30", answer["time"])
+        assertEquals(1L, answer["count"])
+        val all = next.at("${sunday}T12:50", "last" to "true").data["text"] as String
+        assertTrue(all.startsWith("המניין האחרון: ערבית היום ב-21:30"), all)
+    }
 
     @Test
     fun `a neighborhood is all the synagogues in it`() = runTest {

@@ -234,6 +234,15 @@ fun placesIntent(context: Context): Intent = Intent(context, MainActivity::class
     .putExtra(MainActivity.EXTRA_TOPIC, SettingsTopic.DEFAULTS.name)
     .toScreen()
 
+/** The editor with the automation that [asked] ([AssistantController.lastAsked]) waits to save under [token]. */
+fun editAutomationIntent(context: Context, token: String?, asked: String?): Intent =
+    Intent(context, MainActivity::class.java)
+        .setAction(MainActivity.ACTION_OPEN_AUTOMATIONS)
+        .putExtra(WidgetIntents.EXTRA_CREATE, true)
+        .putExtra(MainActivity.EXTRA_WAITING, token)
+        .putExtra(MainActivity.EXTRA_TEXT, asked)
+        .toScreen()
+
 fun speechSettingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
     .setAction(MainActivity.ACTION_OPEN_SETTINGS)
     .toScreen()

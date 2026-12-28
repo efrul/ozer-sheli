@@ -69,6 +69,14 @@ class HebrewNumbersTest {
     }
 
     @Test
+    fun `reads a number below zero only where it may be one`() {
+        assertEquals(-40.0, HebrewNumbers.parseSignedWords(listOf("מינוס", "ארבעים")))
+        assertEquals(40.0, HebrewNumbers.parseSignedWords(listOf("ארבעים")))
+        assertNull(HebrewNumbers.parseSignedWords(listOf("מינוס")))
+        assertNull(HebrewNumbers.parse("מינוס ארבעים"))
+    }
+
+    @Test
     fun `rejects what is not a number`() {
         for (t in listOf("שלום", "עשרים שלום", "", "אחת אחת")) assertNull(HebrewNumbers.parse(t), t)
     }
@@ -275,10 +283,14 @@ class HebrewDatesTest {
             "ביום שלישי|2026-12-22", "שלישי הבא|2026-12-22", "ביום רביעי|2026-12-16", "רביעי הבא|2026-12-23",
             "ביום שישי|2026-12-18",
             "בשבת|2026-12-19", "ב-15 בינואר|2027-01-15", "15/1|2027-01-15", "1.5.2027|2027-05-01",
+            "5 באוקטובר 1990|1990-10-05", "14 במאי שנת 1948|1948-05-14", "5.10.90|1990-10-05", "5.10.35|2035-10-05",
             "20 בדצמבר|2026-12-20", "בעוד שבוע|2026-12-23", "בעוד יומיים|2026-12-18",
             "ראש חודש|2027-01-09", "בראש חודש שבט|2027-01-09", "ביום האחרון של החודש|2026-12-31",
-            "בסוף החודש|2026-12-31", "בסוף החודש העברי|2027-01-08", "היום האחרון של טבת|2027-01-08",
+            "בסוף החודש|2026-12-31", "באמצע החודש|2027-01-15",
+            "בסוף החודש העברי|2027-01-08", "היום האחרון של טבת|2027-01-08",
             "ביום האחרון של שבט|2027-02-07",
+            "לפני שלושה ימים|2026-12-13", "לפני שבוע|2026-12-09", "לפני שנה|2025-12-16", "לפני 45 יום|2026-11-01",
+            "בתחילת החודש|2027-01-01", "שנה מהיום|2027-12-16", "עשרה ימים מהיום|2026-12-26",
         ],
     )
     fun `parses dates`(text: String, expected: String) {
@@ -293,6 +305,8 @@ class HebrewDatesTest {
             "ראש חודש ינואר",
             "היום האחרון",
             "סוף",
+            "לפני יום שני",
+            "לפני שעה",
         )) {
             assertNull(HebrewDates.parse(t, today), t)
         }
@@ -457,6 +471,8 @@ class HebrewWeekdaysTest {
     fun `parses day sets`() {
         assertEquals(DayOfWeek.entries.toSet(), HebrewWeekdays.parse("כל יום"))
         assertEquals(HebrewWeekdays.parse("בימי חול"), HebrewWeekdays.parse("כל יום חול"))
+        assertEquals(HebrewWeekdays.parse("בימי חול"), HebrewWeekdays.parse("כל ימי החול"))
+        assertEquals(HebrewWeekdays.parse("כל יום"), HebrewWeekdays.parse("לכל ימות השבוע"))
         assertEquals(DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY, HebrewWeekdays.parse("כל יום חוץ משבת"))
         assertEquals(HebrewWeekdays.parse("בימי חול"), HebrewWeekdays.parse("כל יום חוץ מיום שישי ושבת"))
         assertEquals(
@@ -535,7 +551,7 @@ class SimpleSlotsTest {
         delimiter = '|',
         value = [
             "054-1234567|0541234567", "0541234567|0541234567", "+972541234567|+972541234567", "03-1234567|031234567",
-            "*2700|*2700", "101|101", "1-800-222-333|1800222333",
+            "*2700|*2700", "כוכבית 2700|*2700", "כוכבית שתיים שבע אפס אפס|*2700", "101|101", "1-800-222-333|1800222333",
             "אפס חמש ארבע שש שבע שמונה תשע אפס אחת שתיים|0546789012", "מאה ואחת|101",
         ],
     )
@@ -639,6 +655,15 @@ class HebrewExpressionsTest {
         assertNotNull(match, text)
         assertEquals(text, match!!.text)
         assertEquals(0.0, match.penalty)
+    }
+
+    @Test
+    fun `a percentage is of what it is added to or taken from`() {
+        for (text in listOf("240 פחות 15 אחוז", "240 ועוד 18%", "100 פחות עשרה אחוזים ועוד 5")) {
+            assertEquals(text, parse(text)?.text, text)
+        }
+        // These are of calc.percent, and "10 אחוז" is a number of its own.
+        for (text in listOf("15 אחוז מ-240", "10 אחוז", "8 כפול 10 אחוז")) assertNull(parse(text), text)
     }
 
     @Test

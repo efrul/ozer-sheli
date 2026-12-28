@@ -31,7 +31,7 @@ ozer bench --data nlu-data/benchmark/massive                         # מול ה
 | `lists_createoradd`, `lists_query`, `lists_remove` | `lists.add`, `lists.show`, `lists.remove`. כשמדובר ברשימה עצמה ולא במה שבה, 46 שורות שנקראו אחת אחת (`LATER`): `lists.create`, `lists.all`, `lists.delete`, `lists.clear_done` ו-`lists.empty` |
 | `play_music`, `play_podcasts`, `play_audiobook` | `music.play` (בלי שיר או אמן מסוים: `media.control`) |
 | `music_query` | `media.now` |
-| `qa_factoid`, `qa_definition`, `qa_maths` | `wiki.ask` ("מה זה", "ספר לי על"), `wiki.detail` ("בן כמה", "מה בירת") ו-`wiki.place` ("כמה תושבים יש ב"; `question` ב-`massive.py`, מ-2026-12-27), אחרת `web.search`; `calc.evaluate` |
+| `qa_factoid`, `qa_definition`, `qa_maths` | `wiki.ask` ("מה זה", "ספר לי על"), `wiki.detail` ("בן כמה", "מה בירת", "מי נשיא"), `wiki.life` ("מתי X נולד") ו-`wiki.place` ("כמה תושבים יש ב"; `question` ב-`massive.py`, מ-2026-12-27, ומ-2026-12-28 גם "תאר את"), אחרת `web.search`; `calc.evaluate` |
 | `email_querycontact` עם "מספר" או "טלפון" | `contacts.number` |
 | `weather_query`, `news_query`, `qa_currency` | `web.weather`, `web.news`, `web.rates` (מ-#113: תשובה שאין אינטרנט, והצעה לחפש ברשת) |
 | המלצות, תנועה והוספת איש קשר, 42 שורות שנקראו אחת אחת (`LATER` ב-`massive.py`) | `map.nearby` ו-`map.fuel` (סוג של מקום בסביבה או ביישוב), `map.traffic`, `map.eta_saved`, `contacts.new` |

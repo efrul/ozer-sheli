@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,6 +38,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.builtins.ConditionTimeBetween
 import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
@@ -174,7 +178,9 @@ fun IfPanel(
  * "מה לעשות?": a request in words, which [onWords] adds when it is understood as one step, and tiles for what is done
  * most, and for what the phone's apps and settings open ([picks]). With [start] it opens on words that were not
  * understood, to be put another way, and with [current] on the step that is being changed, when it was written by hand.
- * [trigger] is what starts the automation: a message can be read aloud. [ready] is what the app itself does, for the page of a personal action, which alone can open a screen or listen.
+ * [trigger] is what starts the automation: a message can be read aloud. [mine] are the personal actions whose steps it
+ * can do. [ready] is what the app itself does, for the page of a personal action, which alone can open a screen or
+ * listen.
  */
 @Composable
 fun DoPanel(
@@ -189,14 +195,18 @@ fun DoPanel(
     onReady: (Action) -> Unit = {},
     asks: Boolean = false,
     trigger: PlanCall? = null,
+    mine: List<Action> = emptyList(),
+    onMine: (Action) -> Unit = {},
 ) {
-    var words by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
-    var unclear by remember { mutableStateOf(startUnclear) }
+    var words by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(start, TextRange(start.length)))
+    }
+    var unclear by rememberSaveable { mutableStateOf(startUnclear) }
     val scope = rememberCoroutineScope()
     PartPanel(
         title = stringResource(R.string.pick_do),
-        tiles = remember(ready.isEmpty(), trigger) {
-            if (ready.isEmpty()) AutomationTiles.actions(trigger) else AutomationTiles.actionsWithReady
+        tiles = remember(ready.isEmpty(), trigger, mine) {
+            if (ready.isEmpty()) AutomationTiles.actions(trigger, mine) else AutomationTiles.actionsWithReady
         },
         current = current,
         preview = { null },
@@ -205,6 +215,7 @@ fun DoPanel(
         picks = picks,
         ready = { ReadyActions(ready, onReady) },
         asks = asks,
+        onMine = onMine,
     ) {
         WordsField(
             value = words,
@@ -235,6 +246,12 @@ fun DoPanel(
     }
 }
 
+/** Keeps the tile that is open when the phone is turned, by its place among [tiles]. */
+private fun tileSaver(tiles: List<TileGroup>?): Saver<MutableState<PartTile?>, Int> {
+    val all = tiles.orEmpty().flatMap { it.tiles }
+    return Saver(save = { all.indexOf(it.value) }, restore = { mutableStateOf(all.getOrNull(it)) })
+}
+
 /**
  * A [Panel] with [tiles] in their groups, and after a tap on one of them what it opens. [above] comes over the tiles.
  * While the [tiles] are null it says that they are on their way. A place that is added on the way ([places]) is the one
@@ -252,16 +269,17 @@ private fun PartPanel(
     picks: AppPicks = AppPicks(),
     today: LocalDate = LocalDate.now(),
     asks: Boolean = false,
+    onMine: (Action) -> Unit = {},
     ready: @Composable ColumnScope.() -> Unit = {},
     above: @Composable ColumnScope.() -> Unit = {},
 ) {
     // Only with the tiles is it known what [current] opens, and they may come after the panel.
-    var tile by remember(tiles == null) {
+    var tile by rememberSaveable(tiles == null, saver = tileSaver(tiles)) {
         mutableStateOf(current?.let { call -> tiles?.flatMap { it.tiles }?.firstOrNull { it.opens.asksFor(call) } })
     }
     val open = tile
     // Of the day's times, the one whose form is open. Until one is chosen they are all listed.
-    var zman by remember(tiles == null) { mutableStateOf(ZmanEvent.of(current)) }
+    var zman by rememberSaveable(tiles == null) { mutableStateOf(ZmanEvent.of(current)) }
     val listed = open?.opens == Opens.Zman && zman == null
     // Of the apps, the one whose page is open, and where their list was left.
     var app by remember { mutableStateOf<AppEntry?>(null) }
@@ -318,7 +336,7 @@ private fun PartPanel(
     ) {
         val given = current?.takeIf { open?.opens?.asksFor(it) == true }?.args.orEmpty()
         when (val opens = open?.opens) {
-            null, is Opens.Part -> {
+            null, is Opens.Part, is Opens.Mine -> {
                 above()
                 if (tiles == null) LoadingPage(Modifier.height(LOADING_HEIGHT))
                 tiles.orEmpty().forEach { group ->
@@ -328,6 +346,7 @@ private fun PartPanel(
                             PickTile(each.icon, each.label.said()) {
                                 when (val then = each.opens) {
                                     is Opens.Part -> onPick(then.call)
+                                    is Opens.Mine -> onMine(then.action)
                                     else -> tile = each
                                 }
                             }
@@ -379,7 +398,9 @@ private fun PartPanel(
                 WrittenForm(opens.what, current?.takeIf(opens.what::holds), asks, saved) { made = it }
             }
 
-            Opens.Wait -> WaitForm(given) { made = it }
+            is Opens.Length -> LengthForm(opens, given) { made = it }
+
+            is Opens.Level -> LevelForm(opens.tool, given) { made = it }
 
             Opens.Apps -> when (val chosen = app) {
                 null -> AppList(apps, picks, onApp = { app = it })
@@ -475,22 +496,35 @@ private fun ReadyActions(actions: List<Action>, onPick: (Action) -> Unit) {
 /** Whether what this opens is a form, which "אישור" picks as it is filled, and not a list, where a touch picks. */
 private val Opens.hasForm: Boolean
     get() = when (this) {
-        is Opens.Options, is Opens.Place, Opens.Apps, Opens.Settings, Opens.Ready -> false
+        is Opens.Options, is Opens.Mine, is Opens.Place, Opens.Apps, Opens.Settings, Opens.Ready -> false
         else -> true
     }
 
 /** Whether this asks for the values of [call], and so changes it in place of starting anew. */
 private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     Opens.Clock -> call.call == "trigger.time.at"
+
     Opens.Zman -> ZmanEvent.of(call) != null
+
     Opens.Hours -> call.call == "condition.time.between" && "period" !in call.args
+
     Opens.Days -> call.call == "condition.weekday" && "day" !in call.args
+
     is Opens.Values -> call.call == tool.id
+
     is Opens.Text -> what.holds(call)
+
     is Opens.Happens -> what.holds(call)
+
     Opens.ByHand -> AppSteps.isByHand(call)
-    Opens.Wait -> call.call == WAIT
+
+    // One with a name, or for a level that is said ("עוד קצת"), is more than the form shows.
+    is Opens.Length -> call.call == tool && call.args.keys == setOf("duration") && call.args.seconds("duration") > 0
+
+    is Opens.Level -> call.call == tool && call.args.keys == setOf("level") && call.args.percent("level") != null
+
     Opens.MonthDays -> call.call == "condition.monthday"
+
     else -> false
 }
 
@@ -564,8 +598,10 @@ private fun ColumnScope.ClockForm(
 
 @Composable
 private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
-    var from by remember { mutableStateOf(given.time("from") ?: LocalTime.of(17, 0)) }
-    var to by remember { mutableStateOf(given.time("to") ?: LocalTime.of(22, 0)) }
+    // "אחרי שמונה בערב" has one hour, and the day says the other.
+    val hours = ConditionTimeBetween.ends(given.time("from"), given.time("to"))
+    var from by remember { mutableStateOf(hours?.first ?: LocalTime.of(17, 0)) }
+    var to by remember { mutableStateOf(hours?.second ?: LocalTime.of(22, 0)) }
     val call = PlanCall(
         "condition.time.between",
         mapOf("from" to JsonPrimitive(HebrewDates.time(from)), "to" to JsonPrimitive(HebrewDates.time(to))),

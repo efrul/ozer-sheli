@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.nlu
 
 import io.github.efrul.ozersheli.nlu.compound.CompoundRecognizer
+import io.github.efrul.ozersheli.nlu.compound.SeveralPeople
 import io.github.efrul.ozersheli.nlu.lattice.FillerPhrase
 import io.github.efrul.ozersheli.nlu.lattice.Lattice
 import io.github.efrul.ozersheli.nlu.lattice.LatticeBuilder
@@ -186,6 +187,7 @@ class RuleRecognizer @JvmOverloads constructor(
             commandForms = commandForms,
             infinitives = verbForms - commandForms,
             startWords = startWords,
+            restorable = this.intents.filter { it.restorable }.mapTo(HashSet()) { it.toolId },
             kindOf = { toolId -> kinds[toolId] ?: IntentKind.ACTION },
             needsSlot = { reading -> needed(reading).isNotEmpty() },
             leavesOutItem = { reading ->
@@ -210,7 +212,15 @@ class RuleRecognizer @JvmOverloads constructor(
     }
 
     override fun recognize(text: String, context: RecognitionContext): List<Interpretation> {
-        val readings = recognizeSpan(text, context)
+        val readings = recognizeSpan(text, context).map {
+            if (people(it, context) !=
+                null
+            ) {
+                it.copy(mayBeSeveral = true)
+            } else {
+                it
+            }
+        }
         // What a sentence says in full stays, for a name may also be a request of its own: "עזרה", "מחשבון".
         val best = readings.firstOrNull()?.takeIf { it.score >= config.executeThreshold }?.specificity
         if (best != null && best.whole && best.freeWords == 0) return readings
@@ -241,11 +251,30 @@ class RuleRecognizer @JvmOverloads constructor(
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? {
         if (text.isBlank()) return null
+        compound.withAsking(text) { recognizeCompound(it, context) }?.let { return it }
         // The compound must beat the best request the text is on its own; a trigger or a condition alone is not one.
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
-        val single = if (kinds.isEmpty()) emptyList() else recognize(text, context.copy(kinds = kinds))
-        return compound.recognize(text, context, single.firstOrNull())
+        fun best(said: String) =
+            if (kinds.isEmpty()) null else recognize(said, context.copy(kinds = kinds)).firstOrNull()
+        compound.putBackLater(text, context, ::best)?.let { return it }
+        compound.withPutBack(text, context, ::best)?.let { return it }
+        compound.forSoLong(text, context, ::best)?.let { return it }
+        val single = best(text)
+        compound.recognize(text, context, single)?.let { return it }
+        val reading = single?.takeIf { it.score >= config.suggestThreshold } ?: return null
+        val people = people(reading, context) ?: return null
+        return SeveralPeople.each(text, reading, people) {
+            recognizeSpan(it, context.copy(kinds = kinds)).firstOrNull()
+        }
     }
+
+    /** The people that [reading] is to, when they are several and the tool asks before it goes out to them. */
+    private fun people(reading: Interpretation, context: RecognitionContext): List<String>? {
+        if (reading.toolId !in askingFirst) return null
+        return context.names(Known.CONTACTS)?.let { SeveralPeople.names(reading, it) }
+    }
+
+    private val askingFirst: Set<String> = this.intents.filter { it.asksFirst }.mapTo(HashSet()) { it.toolId }
 
     override fun readAs(
         toolId: String,
@@ -514,13 +543,15 @@ class RuleRecognizer @JvmOverloads constructor(
      * A range of two times with a part of day said once, at its end ("בין שבע לתשע בערב"): the part of day is the
      * first one's too, 19:00 to 21:00, and not 07:00 to 21:00. The first takes the reading that comes closest before
      * the second ("בין עשר לשתים עשרה בלילה" is 22:00 to midnight). A second hour that could be either half of the day is
-     * the one that comes first after the first: "מאחת עשרה בלילה עד שבע" ends at 07:00, "מתשע עד חמש" at 17:00.
+     * the one that comes first after the first: "מאחת עשרה בלילה עד שבע" ends at 07:00, "מתשע עד חמש" at 17:00. With a day
+     * of its own the second is no end of the first: "בחמש … ומחר בתשע" is 09:00.
      */
     private fun sharePartOfDay(captures: List<SlotCapture>, params: MutableMap<String, SlotValue>) {
-        val times = captures.filter { it.value is SlotValue.Time }
+        val times = captures.filter { it.value is SlotValue.Time || it.value is SlotValue.Date }
         for ((a, b) in times.zipWithNext()) {
-            val first = a.value as SlotValue.Time
-            val second = b.value as SlotValue.Time
+            if (a.value !is SlotValue.Time || b.value !is SlotValue.Time) continue
+            val first = a.value
+            val second = b.value
             val clock = HebrewTimes.parseClock(first.raw) ?: continue
             val last = HebrewTimes.parseClock(second.raw) ?: continue
             if (last.ambiguous) {

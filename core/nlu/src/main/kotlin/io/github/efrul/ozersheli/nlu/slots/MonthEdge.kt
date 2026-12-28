@@ -6,6 +6,7 @@ import java.time.LocalDate
 
 /**
  * The first and the last day of a month, which people name and do not count: "ראש חודש שבט", "ביום האחרון של החודש",
+ * "באמצע החודש" (the 15th), "בתחילת החודש" (the next 1st),
  * and every month, "בסוף כל חודש עברי", "כל ראש חודש" (docs/nlu/stage1-rules.md §4). The last day is of the Gregorian
  * month unless "עברי" or a Hebrew month is said.
  */
@@ -33,6 +34,15 @@ internal object MonthEdge {
         "יום אחרון של",
         "היום האחרון",
         "ביום האחרון",
+    )
+    private val middle = phrases("אמצע החודש", "באמצע החודש", "לאמצע החודש")
+    private val beginning = phrases(
+        "תחילת החודש הבא",
+        "בתחילת החודש הבא",
+        "לתחילת החודש הבא",
+        "תחילת החודש",
+        "בתחילת החודש",
+        "לתחילת החודש",
     )
     private val endOfMonth = phrases("סוף החודש", "בסוף החודש", "לסוף החודש")
     private val month = SlotWords.keys("החודש", "חודש", "בחודש")
@@ -66,6 +76,12 @@ internal object MonthEdge {
             // "ראש חודש שבט", with its year or without: the 1st of Shevat.
             return HebrewCalendarDates.parse(listOf("1") + words.subList(from, words.size), 0, today)
         }
+        middle.at(keys, p)?.let { size ->
+            return if (p + size == words.size) DateMatch(middleOfMonth(today), said = SaidCalendar.GREGORIAN) else null
+        }
+        beginning.at(keys, p)?.let { size ->
+            return if (p + size == words.size) DateMatch(nextFirst(today), said = SaidCalendar.GREGORIAN) else null
+        }
         val named = endOfMonth.at(keys, p)?.let { p + it }
             ?: lastDay.at(keys, p)?.let { p + it }?.takeIf { keys.getOrNull(it) in month }?.let { it + 1 }
         if (named != null) {
@@ -84,6 +100,13 @@ internal object MonthEdge {
         return DateMatch(hebrewMonthEnd(first.date), said = SaidCalendar.HEBREW)
     }
 
+    /** The 15th: of this month, or of the next one when it is past. */
+    private fun middleOfMonth(today: LocalDate): LocalDate =
+        today.withDayOfMonth(MIDDLE).let { if (it.isBefore(today)) it.plusMonths(1) else it }
+
+    private fun nextFirst(today: LocalDate): LocalDate =
+        if (today.dayOfMonth == 1) today else today.withDayOfMonth(1).plusMonths(1)
+
     private fun monthEnd(today: LocalDate): LocalDate = today.withDayOfMonth(today.lengthOfMonth())
 
     private fun firstOfMonth(today: LocalDate): LocalDate =
@@ -96,4 +119,5 @@ internal object MonthEdge {
 
     /** Days since the 1st of a month whose last day may still come. */
     private const val LONGEST_MONTH = 29L
+    private const val MIDDLE = 15
 }

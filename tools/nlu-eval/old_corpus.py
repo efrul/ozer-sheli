@@ -55,6 +55,9 @@ def rosh_chodesh(text):
 
 
 def call(text):
+    """Whoever called ("תתקשר למי שהתקשר") is told and offered to call back by calls.last, from 2026-12-28."""
+    if "למי שהתקשר" in text:
+        return "calls.last"
     return "phone.dial_number" if re.search(r"\d{3}", text) else "phone.call"
 
 
@@ -81,6 +84,11 @@ def reminder(text):
     return "reminders.repeat" if re.search(r"\bכל (יום|בוקר|ערב|שבוע)", text) else "reminders.create"
 
 
+def reminder_delete(text):
+    """All of them at once is reminders.cancel_all, from 2026-12-28 (core.reminders)."""
+    return "reminders.cancel_all" if "כל התזכורות" in text else "reminders.cancel"
+
+
 def alarms(text):
     return "alarm.next" if ("לאיזו שעה" in text or "מכוון" in text) else "alarms.show"
 
@@ -103,7 +111,12 @@ def silent(text):
 
 
 def app_open(text):
-    """"פתח את השעון" opens the alarms ("alarms.show"), as the clock pack decides."""
+    """"פתח את השעון" opens the alarms ("alarms.show"), as the clock pack decides, and "תפתח את ההגדרות" the settings.
+    "תפעיל וואטסאפ", without "את", is apps.start from 2026-12-28 (core.apps), which opens it as apps.open does."""
+    if "ההגדרות" in words(text):
+        return "settings.open"
+    if re.fullmatch(r"(הפעל|[הת]פעיל[יו]?) \S+", text):
+        return "apps.start"
     return "alarms.show" if "השעון" in words(text) else "apps.open"
 
 
@@ -138,7 +151,7 @@ def out_of_scope(text):
     2026-12-28 (core.hebcal)."""
     if text.startswith("תתרגם "):
         return "translate.to"
-    if re.search(r"מזג האוויר|גשם", text):
+    if re.search(r"מזג האוויר|גשם|הטמפרטורה", text):
         return "web.weather"
     if re.search(r"החדשות|מי ניצח", text):
         return "web.news"
@@ -174,7 +187,8 @@ LABELS = {
     "emergency": ("phone.emergency", None),
     "sms": ("sms.compose", None),
     "whatsapp": ("whatsapp.send", None),
-    "reply_msg": ("notifications.reply", None),
+    # None of them says whose message it is ("תענה לו שאני בדרך"), so it is the newest one, from 2026-12-28.
+    "reply_msg": ("notifications.reply_latest", None),
     "messages_read": (messages, None),
     "notifs_read": ("notifications.read", None),
     "contact_number": ("contacts.number", None),
@@ -183,7 +197,7 @@ LABELS = {
     "where_am_i": ("location.here", None),
     "reminder_add": (reminder, None),
     "reminders_list": ("reminders.list", None),
-    "reminder_delete": ("reminders.cancel", None),
+    "reminder_delete": (reminder_delete, None),
     "alarm_set": ("alarm.set", None),
     "alarms_show": (alarms, None),
     "timer": ("timer.set", None),

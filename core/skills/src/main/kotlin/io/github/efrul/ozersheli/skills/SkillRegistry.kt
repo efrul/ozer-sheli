@@ -101,6 +101,8 @@ class SkillRegistry private constructor(
                 priority = registered.priority,
                 lexicon = packLexicon(registered.pack!!.id),
                 names = listOfNotNull(tool.name.he),
+                asksFirst = tool.confirm == ConfirmPolicy.ALWAYS,
+                restorable = tool.run.builtin?.let { builtins[it] }?.restorable == true,
             )
         }
 

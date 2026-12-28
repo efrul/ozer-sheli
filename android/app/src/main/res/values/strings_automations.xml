@@ -115,11 +115,13 @@
     <string name="automation_add_if">תנאי</string>
     <string name="automation_add_do">פעולה</string>
     <string name="automation_change">שינוי</string>
+    <string name="automation_removed">הסרתי את „%1$s”</string>
     <string name="automation_remove">הסרה: %1$s</string>
     <string name="automation_restore">להחזיר למה שהיה</string>
     <!-- %1$s: "כשמנתקים אוזניות", %2$s: "תזכורת: לקחת כביסה". -->
     <string name="automation_restore_not">%1$s. לא יחזור: %2$s</string>
     <string name="automation_wait">להמתין %1$s</string>
+    <string name="automation_wait_until">להמתין עד %1$s</string>
     <string name="automation_speak">לומר בקול: %1$s</string>
     <string name="automation_alert">התראה: %1$s</string>
     <string name="automation_aloud">להקריא את ההודעה</string>
@@ -159,6 +161,10 @@
     <string name="page_leave_go">יציאה</string>
     <string name="automation_try">ניסיון עכשיו</string>
     <string name="automation_try_remove">הסרה</string>
+
+    <!-- "לשאול קודם" of an automation that comes by itself. -->
+    <string name="automation_page_before">לפני ההרצה</string>
+    <string name="automation_ask_first_body">בהתראה. בלי תשובה בתוך שעתיים היא לא תרוץ</string>
 
     <!-- The page of a command: an automation that runs when its words are said to the assistant. -->
     <string name="command_new">פקודה חדשה</string>
@@ -201,6 +207,7 @@
     <string name="pick_group_connection">חיבורים וסוללה</string>
     <string name="pick_group_phone">בטלפון</string>
     <string name="pick_group_tell">להודיע</string>
+    <string name="pick_group_mine">הפעולות שלי</string>
     <string name="pick_group_open">לפתוח</string>
     <string name="pick_group_more">מחבילות אחרות</string>
     <string name="pick_said">אומרים לעוזר</string>
@@ -208,6 +215,9 @@
     <string name="pick_clock_title">באיזו שעה?</string>
     <string name="pick_zman">זמני היום</string>
     <string name="pick_every">כל כמה זמן</string>
+    <string name="pick_alarm">השעון המעורר</string>
+    <string name="pick_alarm_rings">כשהוא מצלצל</string>
+    <string name="pick_alarm_before">%1$d דקות לפניו</string>
     <string name="pick_every_15m">כל רבע שעה</string>
     <string name="pick_every_30m">כל חצי שעה</string>
     <string name="pick_every_1h">כל שעה</string>
@@ -230,10 +240,14 @@
     <string name="pick_plug">מחברים</string>
     <string name="pick_unplug">מנתקים</string>
     <string name="pick_wifi_join">מתחברים לרשת</string>
+    <string name="pick_internet">אינטרנט</string>
+    <string name="pick_internet_back">יש אינטרנט</string>
+    <string name="pick_internet_gone">אין אינטרנט</string>
     <string name="pick_connect">מתחברים</string>
     <string name="pick_disconnect">מתנתקים</string>
     <string name="pick_battery">סוללה</string>
     <string name="pick_battery_to">יורדת ל-%1$d%%</string>
+    <string name="pick_battery_up">עולה ל-%1$d%%</string>
     <string name="pick_battery_full">מלאה</string>
     <string name="pick_charger">מטען</string>
     <string name="pick_hours">בין שעות</string>
@@ -260,6 +274,7 @@
     <string name="pick_alert_note">מספיק אחד מהשניים.</string>
     <string name="pick_call_any">כל שיחה נכנסת</string>
     <string name="pick_call_who">מי מתקשר?</string>
+    <string name="pick_call_with">עם מי? (לא חובה)</string>
     <string name="pick_call_stranger">מספר לא מוכר</string>
     <string name="pick_call_ended">השיחה נגמרת</string>
     <string name="pick_call_missed">לא נענתה</string>
@@ -305,6 +320,7 @@
     <string name="pick_mode_saver_on">חיסכון בסוללה נדלק</string>
     <string name="pick_mode_saver_off">חיסכון בסוללה נכבה</string>
     <string name="pick_wait">המתנה</string>
+    <string name="pick_restore">להחזיר למה שהיה</string>
     <string name="pick_wait_note">הפעולות שאחריה באות כשהזמן עובר.</string>
     <string name="pick_speak">אמירה בקול</string>
     <string name="pick_speak_text">מה לומר?</string>
@@ -340,8 +356,8 @@
     <string name="pick_purim">פורים</string>
     <string name="pick_omer">ספירת העומר</string>
     <string name="pick_charging">בטעינה</string>
-    <string name="pick_battery_low">סוללה נמוכה</string>
     <string name="pick_battery_under">פחות מ-%1$d%%</string>
+    <string name="pick_battery_over">יותר מ-%1$d%%</string>
     <string name="pick_in_car">ברכב</string>
     <string name="pick_ringer">צלצול</string>
     <string name="pick_silent">שקט</string>
@@ -455,6 +471,7 @@
     <string name="automation_runs_title">הרצות אחרונות</string>
     <string name="automation_gone">האוטומציה הזו נמחקה.</string>
     <string name="automation_outcome_ran">רצה</string>
+    <string name="automation_outcome_asked">שאלתי אם להפעיל</string>
     <string name="automation_outcome_failed">רצה, וצעד נכשל</string>
     <string name="automation_outcome_conditions_not_met">התנאים לא התקיימו</string>
     <string name="automation_outcome_restored">הוחזר למה שהיה</string>

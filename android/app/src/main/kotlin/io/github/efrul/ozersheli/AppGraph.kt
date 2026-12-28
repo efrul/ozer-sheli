@@ -26,6 +26,7 @@ import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.AutomationQueue
 import io.github.efrul.ozersheli.automations.BackgroundListening
 import io.github.efrul.ozersheli.automations.CalendarFollower
+import io.github.efrul.ozersheli.automations.LaterRuns
 import io.github.efrul.ozersheli.automations.NfcTags
 import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.PlaceAlerts
@@ -118,7 +119,9 @@ import io.github.efrul.ozersheli.platform.MoovidosApi
 import io.github.efrul.ozersheli.platform.MusicNames
 import io.github.efrul.ozersheli.platform.MusicPlayers
 import io.github.efrul.ozersheli.platform.NotificationSource
+import io.github.efrul.ozersheli.platform.OngoingCall
 import io.github.efrul.ozersheli.platform.PhoneBluetooth
+import io.github.efrul.ozersheli.platform.PhoneCall
 import io.github.efrul.ozersheli.platform.PhoneMusicPlayers
 import io.github.efrul.ozersheli.platform.PhoneSongs
 import io.github.efrul.ozersheli.platform.PositionSource
@@ -204,8 +207,9 @@ open class AppGraph(
     override val clock: Clock = DeviceClock,
     databaseFactory: (Context) -> OzerDatabase = OzerDatabase::create,
 ) : WidgetDependencies {
-    /** Lives as long as the process: reminders re-arming, widget refreshes, history writes. */
-    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** Lives as long as the process ([OzerApp.work]): reminders re-arming, widget refreshes, history writes. */
+    val appScope: CoroutineScope =
+        CoroutineScope(SupervisorJob((context.applicationContext as? OzerApp)?.work) + Dispatchers.Default)
 
     val database: OzerDatabase by lazy { databaseFactory(context) }
     override val notes: NotesRepository by lazy { NotesRepository(database.notes(), clock) }
@@ -303,6 +307,11 @@ open class AppGraph(
      */
     private val zone: () -> ZoneId = { clock.zone }
 
+    /** The steps that wait for their time (ADR-0027). */
+    val laterRuns: LaterRuns by lazy {
+        PrefsLaterRuns(context.getSharedPreferences("later_runs", Context.MODE_PRIVATE))
+    }
+
     /** Saves, arms and runs automations (docs/platform/automation.md); the engine saves confirmed ones through it. */
     val automationManager: AutomationManager by lazy {
         AutomationManager(
@@ -312,7 +321,7 @@ open class AppGraph(
             alarms = AutomationAlarmScheduler(context),
             notifier = AutomationNotifications(context),
             clock = clock,
-            laters = PrefsLaterRuns(context.getSharedPreferences("later_runs", Context.MODE_PRIVATE)),
+            laters = laterRuns,
             zone = zone,
         )
     }
@@ -484,6 +493,11 @@ open class AppGraph(
 
     /** Wikipedia from a file on the phone, for "מי היה הרמב״ם" (ADR-0023). */
     val wiki: OfflineWiki by lazy { OfflineWiki(context, settings) }
+
+    /** The call that goes on or rings now, for "לסיים את השיחה" and "תענו לשיחה". */
+    val call: OngoingCall by lazy {
+        PhoneCall(context, root, rootEnabled = { settings.assistant.first().rootActions }, capabilities)
+    }
 
     /** The paired Bluetooth devices, for "תתחברו לאוזניות". */
     val bluetooth: BluetoothDevices by lazy {
@@ -823,7 +837,11 @@ open class AppGraph(
         choices = SettingsChoices(settings),
         privacy = lockedPhone,
         learned = learnedLayer,
-        entities = PlaceResolver({ contactAddresses.of(it) }, settings.places::first),
+        entities = PlaceResolver(
+            address = { contactAddresses.of(it) },
+            shuls = { minyanim.all().map { it.shul } },
+            places = settings.places::first,
+        ),
     )
 }
 

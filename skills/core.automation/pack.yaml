@@ -34,10 +34,20 @@ lexicon:
         inf: [לחדש]
     rules:
       automations_word: "אוטומציות"
+      goes_to: "(הולך|הולכת|הולכים|הולכות|אלך|נלך|נכנס|נכנסת|נכנסים|אכנס|ניכנס|שוכב|שוכבת|שוכבים)"
+      to_sleep: "(לישון|למיטה|לשינה|לשנ״צ)"
+      falls_asleep: "(ישן|ישנה|ישנים|נרדם|נרדמת|נרדמים)"
+      sleep_time: "((מגיע|מגיעה) (הזמן|זמן|שעת) (לישון|השינה|שינה)|(זמן|שעת) (השינה|שינה))"
+      shabbat_named: "(שבת|השבת|חג|החג|שבת וחג|שבת או חג|שבת ובחג|השבת והחג)"
+      shabbats: "(שבתות|השבתות|חגים|שבתות וחגים|שבתות ובחגים|שבתות ובחג)"
       every_week: "((כל|בכל|מדי) שבוע|[מ] שבוע לשבוע)"
       # "כל שעה", "פעם בשעתיים", "אחת לשבועיים": before an interval.
       each_time: "(כל|בכל|מדי|[(רק)] (פעם|אחת) (ב|ל))"
       between: "בין"
+      # The alarm clock (trigger.alarm), and getting up with it.
+      wake_alarm: "(שעון [מעורר|המעורר]|השכמה|אזעקה|אלרם|מעורר)"
+      alarm_rings: "(מצלצל|מצלצלת|יצלצל|תצלצל|צלצל|צלצלה|מעיר|מעירה|יעיר|מתחיל לצלצל|מתחילה לצלצל|פועל|פועלת)"
+      wakes_up: "(קם|קמה|קמים|קמות|מתעורר|מתעוררת|מתעוררים|מתעוררות|אקום|נקום|אתעורר|נתעורר)"
       changes: "(משתנה|השתנה|שינוי|מתעדכן)"
       # An event of the calendar, one or any: "פגישה", "כל אירוע ביומן", "הפגישה הבאה". Birthdays and holidays have no hour.
       # Being at one (condition.event).
@@ -117,10 +127,10 @@ lists:
     - { id: last, he: [היום האחרון של החודש, היום האחרון בחודש, יום אחרון בחודש, האחרון לחודש, אחרון לחודש] }
   # Parts of the day, as condition.time.between takes them.
   day_period:
-    - { id: morning, he: [בוקר, הבוקר] }
-    - { id: noon, he: [צהריים, הצהריים, אחר הצהריים, אחה״צ] }
-    - { id: evening, he: [ערב, הערב] }
-    - { id: night, he: [לילה, הלילה, אמצע הלילה] }
+    - { id: morning, he: [בוקר, הבוקר, שעות הבוקר, בקרים] }
+    - { id: noon, he: [צהריים, הצהריים, אחר הצהריים, אחה״צ, שעות הצהריים] }
+    - { id: evening, he: [ערב, הערב, שעות הערב, ערבים] }
+    - { id: night, he: [לילה, הלילה, אמצע הלילה, שעות הלילה, לילות] }
 
   # How often, as trigger.every takes it. Closed, so that "כל יום" stays the days of trigger.time.at.
   interval:
@@ -234,18 +244,20 @@ tools:
     kind: action
     category: automation
     name: { he: "המתנה" }
-    description: { he: "מחכה בין צעד לצעד: 'תדליקו את הפנס, תחכו דקה ותכבו אותו', 'ואחרי חמש דקות'. עד יום אחד. לבקשה אחת לשעה אחרת יש תזכורת או אוטומציה, ולספירה לאחור יש טיימר." }
+    description: { he: "מחכה בין צעד לצעד: 'תדליקו את הפנס, תחכו דקה ותכבו אותו', 'ואחרי חמש דקות'. עד יום אחד, או עד שעה שאומרים: 'תחכו עד שמונה'. לבקשה אחת לשעה אחרת יש תזכורת או אוטומציה, ולספירה לאחור יש טיימר." }
     tags: [time]
     params:
-      duration: { type: duration, required: true, ask: { he: "כמה זמן לחכות?" }, suggest: ["דקה", "חמש דקות"] }
+      duration: { type: duration, required: false }
+      until: { type: datetime, required: false }
     confirm: never
-    run: { builtin: steps.wait, args: { duration: "{duration}" } }
+    run: { builtin: steps.wait, args: { duration: "{duration}", until: "{until}" } }
     say:
       he: "{result.text}"
       he.fail: "אחרי ההמתנה צריך לבוא עוד משהו, עד יום אחד אחריה. למשל: \"תדליקו את הפנס, תחכו דקה ותכבו אותו\"."
     sentences:
       he:
         - "~wait_for [עוד] {duration}"
+        - "~wait_for עד [ל] {until}"
         - "(אחרי|לאחר|כעבור|בעוד|תוך) {duration}"
         - "(המתנה|השהיה|הפסקה) [של] {duration}"
     examples:
@@ -265,6 +277,9 @@ tools:
         params: { duration: 7200 }
       - text: "בעוד עשרים דקות"
         params: { duration: 1200 }
+      - text: "תחכה עד שמונה בערב"
+        now: "2026-12-16T14:00"
+        params: { until: "2026-12-16T20:00" }
       - "המתנה של דקה"
       - "להמתין שלושים שניות"
       - "השהיה של 5 שניות"
@@ -273,6 +288,19 @@ tools:
       - "תזכיר לי בעוד שעה"
       - "כמה זמן לחכות לאוטובוס"
       - "תעיר אותי בעוד שעה"
+
+  - id: steps.restore
+    kind: action
+    category: automation
+    name: { he: "להחזיר למה שהיה" }
+    description: { he: "מחזיר את מה שהצעדים שלפניו שינו, גם אחרי המתנה: 'תשתיקו את הטלפון לעשרים דקות', 'ואחרי שעה תחזירו למה שהיה'. רק מה שאפשר להחזיר: צלצול, נא לא להפריע, עוצמה, פנס ודומיהם." }
+    tags: [time]
+    params: {}
+    confirm: never
+    run: { builtin: steps.restore }
+    say:
+      he: "{result.text}"
+      he.fail: "לא היה מה להחזיר, או שהטלפון לא נתן לשנות את זה."
 
   - id: trigger.event.start
     kind: trigger
@@ -364,6 +392,47 @@ tools:
       - "הצום נגמר"
       - "עשר דקות לפני כל פגישה"
       - "השיחה מסתיימת"
+
+  - id: trigger.alarm
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהשעון המעורר מצלצל" }
+    description: { he: "מפעיל אוטומציה כשהשעון המעורר של הטלפון מצלצל, או זמן לפניו ('כשהשעון המעורר מצלצל', 'רבע שעה לפני השעון המעורר'). השעון של כל אפליקציה. לשעה קבועה יש את trigger.time.at." }
+    tags: [time]
+    params:
+      before: { type: duration, required: false }
+    run: { builtin: trigger.alarm, args: { before: "{before}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לראות מתי השעון המעורר."
+    sentences:
+      he:
+        - "(ה) <wake_alarm!> [שלי|שלנו] <alarm_rings!> [אותי|אותנו] [בבוקר]"
+        - "<alarm_rings!> [לי|לנו] (ה) <wake_alarm!> [שלי|שלנו] [בבוקר]"
+        - "{before!} לפני (ה) <wake_alarm!> [שלי|שלנו] [של הבוקר|של מחר]"
+        - "{before!} לפני ש (ה) <wake_alarm!> [שלי|שלנו] <alarm_rings!> [אותי|אותנו] [בבוקר]"
+        - "[אני|אנחנו] <wakes_up!> [בבוקר|מהשינה|משינה|עם השעון המעורר]"
+    examples:
+      - "השעון המעורר מצלצל"
+      - "מצלצל השעון המעורר"
+      - "השעון המעורר שלי מצלצל בבוקר"
+      - "השעון מעורר מעיר אותי"
+      - text: "רבע שעה לפני השעון המעורר"
+        params: { before: 900 }
+      - text: "חצי שעה לפני שהשעון המעורר מצלצל"
+        params: { before: 1800 }
+      - "האזעקה מצלצלת"
+      - "ההשכמה מצלצלת"
+      - "אני מתעורר בבוקר"
+      - "אני קמה בבוקר"
+      - "השעון המעורר מתחיל לצלצל"
+      - "אנחנו מתעוררים"
+    negatives:
+      - "הטלפון מצלצל"
+      - "אמא מצלצלת"
+      - "שעון מעורר לשבע"
+      - "מתי השעון המעורר הבא"
+      - "כל בוקר בשבע"
 
   - id: trigger.calendar.change
     kind: trigger
@@ -579,6 +648,149 @@ tools:
       - "בעוד יומיים"
       - "כל יום ראשון בשמונה"
       - "לפני שבועיים"
+
+  - id: trigger.sleep
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהולכים לישון" }
+    description: { he: "מפעיל אוטומציה בכל לילה בשעה שהולכים לישון ('כשאני הולך לישון תשתיק את הטלפון'). הטלפון לא יודע מתי זה, ולכן העוזר שואל באיזו שעה. לקימה בבוקר יש את trigger.alarm, ולשעה שנאמרה את trigger.time.at." }
+    tags: [time, night]
+    params:
+      at: { type: time, required: true, ask: { he: "באיזו שעה הולכים לישון?" }, suggest: ["22:30", "23:00", "00:00"] }
+    run: { builtin: trigger.time.at, args: { time: "{at}", days: [1, 2, 3, 4, 5, 6, 7], night: true } }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "[אני|אנחנו] <goes_to!> [כבר|סוף סוף] <to_sleep!> [{at}]"
+        - "[אני|אנחנו] <falls_asleep!> [{at}]"
+        - "<sleep_time!> [שלי|שלנו] [{at}]"
+    examples:
+      - "אני הולך לישון"
+      - "אני הולכת לישון"
+      - "אנחנו הולכים לישון"
+      - "אני נכנסת למיטה"
+      - "אני נכנס למיטה"
+      - "אלך לישון"
+      - "אני שוכב לישון"
+      - "אני נרדמת"
+      - "מגיע הזמן לישון"
+      - text: "אני הולך לישון באחת עשרה בלילה"
+        params: { at: "23:00" }
+    negatives:
+      - "אני הולך לסופר"
+      - "אני קם בבוקר"
+      - "כל לילה באחת עשרה"
+
+  # Shabbat by its name, which is said of its start, its end and all of it: "שעתיים לפני שבת", "שעה אחרי שבת", "בשבת".
+  # What it is by the hour is trigger.zmanim.
+  - id: trigger.shabbat.before
+    kind: trigger
+    category: automation/triggers
+    name: { he: "זמן לפני שבת או חג" }
+    description: { he: "מפעיל אוטומציה זמן מסוים לפני שבת או חג, לפי הדלקת הנרות ('שעתיים לפני שבת', 'כל שבוע חצי שעה לפני שבת'). לזמנים בשמם יש את trigger.zmanim." }
+    tags: [shabbat, hebcal]
+    params:
+      by: { type: duration, required: true, ask: { he: "כמה זמן לפני?" } }
+      days: { type: weekdays, required: false }
+    run: { builtin: trigger.zmanim, args: { event: candle_lighting, before: "{by}" } }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "[({days} [(בוקר|ערב)]|<every_week>)] {by} לפני [(כל|תחילת)] <shabbat_named!>"
+    examples:
+      - text: "שעתיים לפני שבת"
+        params: { by: 7200 }
+      - text: "כל יום שישי שעתיים לפני שבת"
+        params: { by: 7200 }
+      - text: "חצי שעה לפני השבת"
+        params: { by: 1800 }
+      - text: "שעה לפני כל שבת"
+        params: { by: 3600 }
+      - text: "כל שבוע שעה לפני שבת"
+        params: { by: 3600 }
+      - text: "שלוש שעות לפני החג"
+        params: { by: 10800 }
+      - text: "ארבעים דקות לפני שבת"
+        params: { by: 2400 }
+      - "שעה וחצי לפני שבת"
+      - "רבע שעה לפני כל שבת"
+      - "עשרים דקות לפני שבת וחג"
+    negatives:
+      - "שעה לפני הדלקת נרות"
+      - "שעה אחרי שבת"
+      - "כל שבת בשמונה בבוקר"
+
+  - id: trigger.shabbat.after
+    kind: trigger
+    category: automation/triggers
+    name: { he: "זמן אחרי שבת או חג" }
+    description: { he: "מפעיל אוטומציה זמן מסוים אחרי שבת או חג, לפי צאת השבת ('שעה אחרי שבת'). לזמנים בשמם יש את trigger.zmanim." }
+    tags: [shabbat, hebcal]
+    params:
+      # Without it: when Shabbat is over.
+      by: { type: duration, required: false }
+    run: { builtin: trigger.zmanim, args: { event: havdalah, after: "{by}" } }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "[<every_week>] {by} (אחרי|לאחר) [(כל|סוף)] <shabbat_named!>"
+        - "(אחרי|לאחר) [(כל|סוף)] <shabbat_named!>"
+    examples:
+      - text: "שעה אחרי שבת"
+        params: { by: 3600 }
+      - text: "חצי שעה אחרי השבת"
+        params: { by: 1800 }
+      - text: "שעתיים אחרי שבת"
+        params: { by: 7200 }
+      - text: "רבע שעה אחרי כל שבת"
+        params: { by: 900 }
+      - text: "שעה אחרי החג"
+        params: { by: 3600 }
+      - text: "כל שבוע שעה אחרי שבת"
+        params: { by: 3600 }
+      - "עשר דקות אחרי שבת"
+      - "שעה וחצי אחרי שבת"
+      - "ארבעים דקות אחרי השבת"
+      - "חצי שעה לאחר החג"
+      - "אחרי שבת"
+    negatives:
+      - "שעה אחרי צאת השבת"
+      - "שעה לפני שבת"
+      - "אחרי השקיעה"
+
+  - id: trigger.shabbat.during
+    kind: trigger
+    category: automation/triggers
+    name: { he: "בשבת ובחג" }
+    description: { he: "מפעיל אוטומציה מהדלקת נרות עד צאת השבת או החג, ומה שהשתנה חוזר בסוף ('כל שבת תשתיק את הטלפון', 'במשך השבת תפעיל נא לא להפריע'). ליום שבת בשעה מסוימת יש את trigger.time.at." }
+    tags: [shabbat, hebcal]
+    params: {}
+    run: { builtin: trigger.zmanim, args: { event: candle_lighting, until: havdalah } }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "(ב|במשך|לאורך|בזמן|במהלך) [כל] <shabbat_named!>"
+        - "[(כל|בכל)] <shabbat_named!>"
+        - "[ב] <shabbats!>"
+    examples:
+      - "כל שבת"
+      - "בשבת"
+      - "בכל שבת"
+      - "במשך השבת"
+      - "במהלך השבת"
+      - "בשבתות"
+      - "בשבתות וחגים"
+      - "בזמן שבת"
+      - "לאורך כל השבת"
+      - "בשבת ובחג"
+    negatives:
+      - "כל שבת בשמונה בבוקר"
+      - "בצאת השבת"
+      - "שעה לפני שבת"
 
   - id: trigger.zmanim
     kind: trigger
@@ -904,7 +1116,7 @@ tools:
     kind: condition
     category: automation/conditions
     name: { he: "בין שעות" }
-    description: { he: "מתקיים בין שתי שעות ('בין שמונה לעשר', גם בטווח שעובר את חצות), או בחלק של היום: בבוקר, בצהריים, בערב, בלילה." }
+    description: { he: "מתקיים בין שתי שעות ('בין שמונה לעשר', גם בטווח שעובר את חצות), אחרי שעה או לפניה, או בחלק של היום: בבוקר, בצהריים, בערב, בלילה." }
     tags: [time]
     params:
       from: { type: time, required: false, prefer: daytime }
@@ -917,6 +1129,8 @@ tools:
     sentences:
       he:
         - "[(השעה|זה|עכשיו)] בין {from} (ל|עד) {to}"
+        - "[(השעה|זה|עכשיו)] [כבר] (אחרי|לאחר|מאוחר מ|יותר מאוחר מ) [השעה] {from!}"
+        - "[(השעה|זה|עכשיו)] [עדיין|עוד] (לפני|מוקדם מ|יותר מוקדם מ) [השעה] {to!}"
         - "[(זה|עכשיו|כבר)] [(ב|באמצע)] {period}"
     examples:
       - text: "השעה בין שמונה לעשר"
@@ -939,6 +1153,18 @@ tools:
         params: { period: noon }
       - "בין חצות לחמש בבוקר"
       - "באמצע הלילה"
+      - text: "השעה אחרי שמונה בערב"
+        params: { from: "20:00" }
+      - text: "זה כבר אחרי עשר בלילה"
+        params: { from: "22:00" }
+      - text: "עכשיו לפני שבע בבוקר"
+        params: { to: "07:00" }
+      - text: "זה עוד לפני שמונה בערב"
+        params: { to: "20:00" }
+      - text: "זה אחרי הצהריים"
+        params: { from: "12:00" }
+      - text: "זה בשעות הלילה"
+        params: { period: night }
     negatives:
       - "כל ערב בתשע"
       - "בשבע בבוקר"

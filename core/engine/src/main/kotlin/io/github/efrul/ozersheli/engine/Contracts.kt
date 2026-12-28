@@ -60,6 +60,10 @@ data class BuiltinContext(
      * answer, and not about the one before the request. Null in the first step.
      */
     val said: String? = null,
+    /** What the steps of the plan before a long wait changed, for a step after it that puts it back. */
+    val changed: List<Restore> = emptyList(),
+    /** The tool of the step after this one, which a wait tells of ("הכול יחזור למה שהיה"); null in the last step. */
+    val next: String? = null,
 ) {
     /** [now] in [zone], at [offset] in the hour that repeats; without [offset], the first of the two. */
     val zoned: ZonedDateTime get() = ZonedDateTime.ofLocal(now, zone, offset)
@@ -95,6 +99,8 @@ data class BuiltinResult(
      * run later ([LaterSteps]).
      */
     val pause: Duration? = null,
+    /** What the steps before this one changed is put back now (`steps.restore`), by whoever runs the plan. */
+    val putsBack: Boolean = false,
 ) {
     companion object {
         fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)
@@ -248,8 +254,16 @@ sealed interface Response {
         }
     }
 
-    /** Show a preview; call [AssistantEngine.confirm] with [token] to run it. */
-    data class NeedsConfirmation(val summary: String, val card: ResultCard?, val token: String) : Response
+    /**
+     * Show a preview; call [AssistantEngine.confirm] with [token] to run it. It [saves] when what waits is an automation
+     * or a command to save, which can be changed first ([AssistantEngine.toEdit]).
+     */
+    data class NeedsConfirmation(
+        val summary: String,
+        val card: ResultCard?,
+        val token: String,
+        val saves: Boolean = false,
+    ) : Response
 
     /** A required parameter is missing; the next request answers [question]. */
     data class NeedsInput(val question: String, val param: String, val suggestions: List<String> = emptyList()) :
@@ -314,6 +328,13 @@ interface AssistantEngine {
      * idea fills the editor with (U44). Null when it is not understood as one, or a part lacks a value.
      */
     suspend fun draft(text: String): AutomationDraftParts? = null
+
+    /**
+     * The automation or the command that waits to be saved under [token] ([Response.NeedsConfirmation.saves]), for the
+     * editor to go on with it ("עריכה"). It is not asked about anymore, and a "כן" does not save it. Null when nothing
+     * like it waits: it was answered, or too long ago.
+     */
+    suspend fun toEdit(token: String): AutomationDraftParts? = null
 
     /**
      * Whether [plan], an automation built by hand, can be saved, as a request for one is checked: its trigger and

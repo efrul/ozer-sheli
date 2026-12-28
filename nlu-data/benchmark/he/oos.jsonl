@@ -1,5 +1,5 @@
 {"id": "oos-0001", "text": "מה דעתך על הסרט החדש של נטפליקס", "tool": null, "tags": ["out-of-scope"]}
-{"id": "oos-0002", "text": "תזמיני לי מונית לשדה התעופה", "tool": null, "tags": ["out-of-scope", "fem"]}
+{"id": "oos-0002", "text": "תזמיני לי מונית לשדה התעופה", "tool": "taxi.open", "tags": ["fem"]}
 {"id": "oos-0003", "text": "מה מזג האויר מחר בתל אביב", "tool": null, "tags": ["out-of-scope", "typo"]}
 {"id": "oos-0004", "text": "ספר לי בדיחה", "tool": null, "tags": ["out-of-scope", "masc", "short"]}
 {"id": "oos-0005", "text": "את ממש חמודה, ידעת?", "tool": null, "tags": ["out-of-scope", "fem"]}
@@ -26,7 +26,7 @@
 {"id": "oos-0034", "text": "תדליק את המזגן על 24", "tool": null, "tags": ["near-miss", "masc", "digits"]}
 {"id": "oos-0035", "text": "תכבה את האור ב סלון", "tool": null, "tags": ["near-miss", "masc", "asr"]}
 {"id": "oos-0036", "text": "תכבי את המחשב", "tool": null, "tags": ["near-miss", "fem"]}
-{"id": "oos-0037", "text": "תוריד את האפליקציה של הבנק", "tool": null, "tags": ["near-miss", "masc"]}
+{"id": "oos-0037", "text": "תוריד את האפליקציה של הבנק", "tool": "apps.install", "tags": ["masc"]}
 {"id": "oos-0038", "text": "תעלי תמונה לאינסטגרם", "tool": null, "tags": ["near-miss", "fem"]}
 {"id": "oos-0039", "text": "מה הבטריה הכי טובה לאוטו", "tool": null, "tags": ["near-miss", "slang"]}
 {"id": "oos-0040", "text": "אני בדרך הביתה", "tool": null, "tags": ["near-miss"]}
@@ -65,17 +65,17 @@
 {"id": "oos-0079", "text": "של מי המספר 052-9988776", "tool": "contacts.who", "tags": ["digits"]}
 {"id": "oos-0080", "text": "כמה זמן נשאר לסוף הסרט", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0081", "text": "החג הזה היה ממש כיף", "tool": null, "tags": ["near-miss"]}
-{"id": "oos-0082", "text": "שבת שלום", "tool": null, "tags": ["near-miss", "short"]}
+{"id": "oos-0082", "text": "שבת שלום", "tool": "assistant.shabbat", "tags": ["short"]}
 {"id": "oos-0083", "text": "יש סיכוי שירד גשם בשבת?", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0084", "text": "כמה עולה כרטיס לרכבת", "tool": null, "tags": ["near-miss"]}
-{"id": "oos-0085", "text": "תכתבי לי מייל לבוס שאני חולה", "tool": null, "tags": ["near-miss", "fem", "english-mix"]}
+{"id": "oos-0085", "text": "תכתבי לי מייל לבוס שאני חולה", "tool": "mail.write", "tags": ["fem", "english-mix"]}
 {"id": "oos-0087", "text": "תפתח את הדלת של האוטו", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0088", "text": "תזמין לי פיצה", "tool": null, "tags": ["out-of-scope", "masc", "short"]}
 {"id": "oos-0089", "text": "תשלם את החשבון של הארנונה", "tool": null, "tags": ["out-of-scope", "masc"]}
 {"id": "oos-0091", "text": "תספר לי סיפור לפני השינה", "tool": null, "tags": ["out-of-scope", "masc"]}
 {"id": "oos-0092", "text": "lol זה היה מצחיק", "tool": null, "tags": ["out-of-scope", "english-mix", "slang"]}
 {"id": "oos-0093", "text": "אני מרגיש בודד היום", "tool": null, "tags": ["out-of-scope", "first-person"]}
-{"id": "oos-0094", "text": "מי ראש הממשלה של צרפת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "oos-0094", "text": "מי ראש הממשלה של צרפת", "tool": "wiki.detail", "tags": []}
 {"id": "oos-0095", "text": "יש לי כאב ראש, מה לקחת?", "tool": null, "tags": ["out-of-scope"]}
 {"id": "oos-0096", "text": "איפה אפשר לקנות מטרייה", "tool": null, "tags": ["near-miss", "out-of-scope"]}
 {"id": "oos-0097", "text": "תוציא את הפקק של האמבטיה", "tool": null, "tags": ["near-miss", "out-of-scope"]}

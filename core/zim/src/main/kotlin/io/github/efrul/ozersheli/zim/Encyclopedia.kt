@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.zim
 
 import java.io.Closeable
 import java.time.LocalDate
+import kotlin.random.Random
 
 /** What was found for a name that was said. */
 sealed interface Lookup {
@@ -100,6 +101,21 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
     /** The article at [path], as a link or a meaning gives it. */
     fun open(path: String): Lookup = zim.find(path)?.let(::read) ?: Lookup.Nothing
 
+    /**
+     * An article to read for its own sake, by [random]: one whose opening says something, and not a list, a year or a day.
+     * It is read aloud to who did not choose it, so not of sex or of violence either.
+     */
+    fun any(random: Random): Lookup {
+        repeat(MAX_TRIES) {
+            val entry = zim.any(random)?.let(zim::resolve)?.takeIf { it.isArticle } ?: return@repeat
+            if (LISTED.any(entry.title::startsWith) || entry.title.any(Char::isDigit)) return@repeat
+            val found = read(entry) as? Lookup.Found ?: return@repeat
+            val opening = found.article.paragraphs.first().text
+            if (opening.length >= WORTH_READING && !UNASKED.containsMatchIn(opening)) return found
+        }
+        return Lookup.Nothing
+    }
+
     private fun read(entry: ZimEntry): Lookup = follow(entry, MAX_LISTS)
 
     /** [lists]: how many lists of one meaning may lead on. In a damaged file they can lead to each other for ever. */
@@ -157,6 +173,13 @@ class Encyclopedia(private val zim: ZimFile) : Closeable by zim {
 
     companion object {
         private const val OF = " של "
+
+        /** Most of the entries of a file are redirects and pictures. */
+        private const val MAX_TRIES = 500
+        private const val WORTH_READING = 120
+        private val UNASKED =
+            Regex("סקס|פורנו|ארוטי|אורגזמ|אברי? המין|יחסי מין|זנות|אונס|אינוס|רצח|טבח|התאבד|עינוי")
+        private val LISTED = listOf("רשימת ", "רשימה ", "קטגוריה:", "פורטל:", "עזרה:", "תבנית:")
         private const val MOST_WORDS = 3
         private const val SHORTEST_GUESS = 5
         private const val LONG_NAME = 9

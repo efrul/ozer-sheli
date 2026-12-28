@@ -25,8 +25,9 @@
 | יום ושעה | **יש** | `trigger.time.at` |
 | מרווח קבוע | **יש** (0.6), מ-10 דקות | `trigger.every`. בטלפון ישן אנדרואיד מעיר בערך פעם ב-9 דקות |
 | זריחה ושקיעה | **יש**, וכל זמני היום | `trigger.zmanim` |
-| סוללה, חשמל, אוזניות | **יש** | `trigger.battery.below`, `trigger.charging`, `trigger.headphones` |
+| סוללה, חשמל, אוזניות | **יש**, ומ-0.6 גם סוללה שעולה | `trigger.battery.below`, `trigger.battery.above`, `trigger.charging`, `trigger.headphones` |
 | בלוטות', וויפי, שם רשת | **יש** | `trigger.bluetooth`, `trigger.wifi` |
+| יש או אין אינטרנט | **יש** (0.6) | `trigger.internet`, `condition.internet` |
 | אזור (geofence) | **יש** | `trigger.place` |
 | קיצור דרך, ווידג'ט, אריח | **יש** כקיצור וכפעולה בווידג'ט | קיצור במסך הבית |
 | הטלפון נפתח, המסך נדלק או נכבה | **יש** (0.6) | `trigger.screen` |
@@ -35,6 +36,7 @@
 | SMS נכנס | **יש** (0.6), דרך ההתראה שלו | בלי הרשאת SMS נוספת, ואותו דבר לוואטסאפ |
 | שיחה נכנסת, נענתה, נגמרה, לא נענתה | **יש** (0.6) | `trigger.call` |
 | שיחה יוצאת | **יש** (0.6) בעורך | `trigger.call`, `outgoing`. בלי צלצול לפניה היא יוצאת |
+| השעון המעורר מצלצל | **יש** (0.6), וגם קצת לפני | `trigger.alarm` |
 | אירוע ביומן מתחיל או נגמר | **יש** (0.6), וגם קצת לפני | `trigger.calendar.event` |
 | שינוי ביומן | **יש** (0.6) | `trigger.calendar.change` |
 | תג NFC | **יש** (0.6) | `trigger.nfc` |

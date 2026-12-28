@@ -19,6 +19,26 @@ class CalcAndUnitsTest {
         CalcEvaluate().invoke(mapOf("expression" to expression), context)
 
     @Test
+    fun `a percent that is added or taken is of the number before it`() = runTest {
+        val calculator = Calculator()
+        assertEquals(204.0, calculator.evaluate("240 פחות 15 אחוז"))
+        assertEquals(118.0, calculator.evaluate("100 ועוד 18%"), 1e-9)
+        assertEquals(95.0, calculator.evaluate("100 פחות 10 אחוז ועוד 5"))
+        // Still a part of the other number.
+        assertEquals(124.0, calculator.evaluate("100 ועוד 10 אחוז מ-240"))
+        assertEquals(0.8, calculator.evaluate("8 כפול 10 אחוז"), 1e-9)
+    }
+
+    @Test
+    fun `a temperature below zero`() = runTest {
+        val cold = mapOf("value" to -40, "from" to "c", "to" to "f")
+        assertEquals(
+            "-40 מעלות פרנהייט",
+            ConvertUnit().invoke(cold, BuiltinContext(LocalDateTime.of(2026, 12, 28, 10, 0))).data["text"],
+        )
+    }
+
+    @Test
     fun `spoken arithmetic`() {
         assertEquals(60.0, calculator.evaluate("15 כפול 4"))
         assertEquals(7.0, calculator.evaluate("שלוש ועוד ארבע"))
@@ -118,6 +138,8 @@ class CalcAndUnitsTest {
         assertEquals("37 מעלות צלזיוס", convert(98.6, "°F", "°C").data["text"])
         assertEquals("273.15 קלווין", convert(0, "C", "kelvin").data["text"])
         assertEquals("2.2 פאונד", convert(1, "קילו", "פאונד").data["text"])
+        assertEquals("3000 מטרים רבועים", convert(3, "דונם", "מ\"ר").data["text"])
+        assertEquals("168 שעות", convert(1, "week", "h").data["text"])
         assertEquals("90 דקות", convert(1.5, "שעות", "דקות").data["text"])
         assertEquals("1 שנה", convert(365.2425, "ימים", "שנים").data["text"])
         assertEquals(30.48, convert(1, "רגל", "ס\"מ").data["value"])

@@ -36,6 +36,9 @@ enum class ResultAction(
 ) {
     UNDO(R.string.action_undo, OzerIcons.Undo, back = true),
     EDIT(R.string.action_edit, OzerIcons.Edit),
+
+    /** The automation that waits to be saved, in the editor (docs/design/screens.md §7, "מהקול"). */
+    EDIT_AUTOMATION(R.string.action_edit, OzerIcons.Edit),
     OPEN(R.string.action_open, OzerIcons.OpenInNew),
     CANCEL(R.string.action_cancel, OzerIcons.Close, back = true),
     CONFIRM(R.string.action_confirm, OzerIcons.Check, primary = true),
@@ -159,7 +162,7 @@ enum class ResultAction(
 
     companion object {
         private val SENDS = setOf("sms.compose", "sms.send", "map.send", "notifications.reply")
-        private val DELETES = setOf("notes.delete", "automations.delete", "minyan.remove")
+        private val DELETES = setOf("notes.delete", "automations.delete", "minyan.remove", "lists.delete")
 
         /** The button that lets the tool [toolId] go on, saying what will happen when that is known. */
         fun confirming(toolId: String?): ResultAction = when (toolId) {
@@ -284,6 +287,9 @@ private const val READING_PER_CHAR_MS = 100L
  * other part, and not one block of text. An answer of one sentence is one part.
  */
 object AnswerParts {
+    /** How an action begins to say that there was nothing to do. */
+    val NOTHING_DONE = listOf("אין ", "לא ", "עוד אין ", "עוד לא ", "כבר יש ")
+
     /** The dot of an initial ("א. ב. יהושע") ends no sentence. */
     private val SENTENCE_END = Regex("""(?<=[.!?])(?<!(?:^|[\s.(])\p{L}\.)\s+""")
 
@@ -338,8 +344,9 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         val told = ask?.let { say.removeSuffix(it).trimEnd() } ?: say
         val words = if (agenda == null || agenda.isEmpty) told else told.replace(agenda.told, "").trim()
         val parts = AnswerParts.of(words)
-        // An action that asks which one was meant ("לאיזה נועם?") did nothing yet.
-        val done = card?.done == true && rows.isEmpty() && !parts.first().endsWith("?")
+        // An action that asks which one was meant ("לאיזה נועם?") did nothing yet, and "אין טיימר פעיל" did nothing.
+        val done = card?.done == true && rows.isEmpty() && !parts.first().endsWith("?") &&
+            AnswerParts.NOTHING_DONE.none { parts.first().startsWith(it) }
         val times = if (!done && rows.isEmpty() && agenda == null) {
             parts.singleOrNull()?.let(TimesInText::of)
         } else {
@@ -384,7 +391,11 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         title = summary.removeSuffix(CONFIRM_QUESTION).trimEnd(),
         body = card?.body?.takeUnless { summary.contains(it) },
         outgoing = Outgoing.of(card),
-        actions = listOf(ResultAction.CANCEL, ResultAction.confirming(card?.toolId)),
+        actions = listOfNotNull(
+            ResultAction.CANCEL,
+            ResultAction.EDIT_AUTOMATION.takeIf { saves },
+            ResultAction.confirming(card?.toolId),
+        ),
         token = token,
         editable = true,
         toolId = card?.toolId,

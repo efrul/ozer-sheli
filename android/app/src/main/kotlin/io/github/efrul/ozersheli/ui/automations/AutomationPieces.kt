@@ -130,6 +130,9 @@ class AutomationPieces(
 
             "steps.wait" -> args.seconds("duration").takeIf { it > 0 }
                 ?.let { string(R.string.automation_wait, HebrewText.duration(it.toLong())) }
+                ?: (args["until"] as? JsonObject)?.text(SAID)?.let { string(R.string.automation_wait_until, it) }
+
+            "steps.restore" -> string(R.string.pick_restore)
 
             "speech.say" -> args.plain("text")?.let { string(R.string.automation_speak, it) }
 
@@ -225,7 +228,7 @@ class AutomationPieces(
 
             "whatsapp.send" -> message(R.string.automation_whatsapp, args)
 
-            AppSteps.OPEN -> args.plain("app")?.let { string(R.string.automation_open, it) }
+            AppSteps.OPEN, AppSteps.START -> args.plain("app")?.let { string(R.string.automation_open, it) }
 
             AppSteps.SETTING -> when (val setting = setting(args)) {
                 null -> null
@@ -366,6 +369,8 @@ class AutomationPieces(
 
             "trigger.every", "trigger.every.days" -> OzerIcons.Timer
 
+            "trigger.alarm" -> OzerIcons.Alarm
+
             SaidCommands.TOOL -> OzerIcons.Voice
 
             else -> deviceIcon(call.call)
@@ -388,7 +393,7 @@ class AutomationPieces(
             tool.endsWith(".headphones") -> OzerIcons.Headphones
             tool.endsWith(".car") -> OzerIcons.Car
             tool.endsWith(".bluetooth") -> OzerIcons.Bluetooth
-            tool.endsWith(".wifi") -> OzerIcons.Wifi
+            tool.endsWith(".wifi") || tool.endsWith(".internet") -> OzerIcons.Wifi
             tool == "trigger.message" -> OzerIcons.Chat
             tool == "trigger.alert" -> OzerIcons.Notifications
             tool.startsWith("trigger.call") -> OzerIcons.Call
@@ -401,6 +406,8 @@ class AutomationPieces(
             tool.startsWith("trigger.event") || tool.startsWith("trigger.calendar") -> OzerIcons.Today
             tool == "condition.place" -> OzerIcons.Place
             tool == "condition.zmanim" -> OzerIcons.Sun
+            tool == "trigger.sleep" -> OzerIcons.Moon
+            tool.startsWith("trigger.shabbat") -> OzerIcons.Candle
             else -> OzerIcons.Bolt
         }
 
@@ -415,6 +422,7 @@ class AutomationPieces(
             step.call.startsWith("dnd.") -> OzerIcons.DoNotDisturb
             step.call.startsWith("brightness.") -> OzerIcons.Brightness
             step.call == "steps.wait" -> OzerIcons.Timer
+            step.call == "steps.restore" -> OzerIcons.Undo
             step.call == "speech.say" || step.call == "notifications.aloud" -> OzerIcons.Speak
             step.call == "notify.show" -> OzerIcons.Notifications
             step.call == "clipboard.copy" -> OzerIcons.Copy
@@ -484,4 +492,4 @@ class AutomationPieces(
 /** The value of [name] as text; null when it is missing or not a single value. */
 internal fun Map<String, JsonElement>.text(name: String): String? = (get(name) as? JsonPrimitive)?.contentOrNull
 
-private fun Map<String, JsonElement>.percent(name: String): Int? = text(name)?.toDoubleOrNull()?.toInt()
+internal fun Map<String, JsonElement>.percent(name: String): Int? = text(name)?.toDoubleOrNull()?.toInt()

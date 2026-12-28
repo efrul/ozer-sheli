@@ -165,6 +165,10 @@ data class IntentSpec(
     val lexicon: Lexicon = Lexicon(),
     /** What the tool is called: said alone, a name is a request for it ("ניווט ליעד", docs/nlu/stage1-rules.md §2.8). */
     val names: List<String> = emptyList(),
+    /** The tool never runs before the user agrees to it, as one that sends a message: it can be one for each person. */
+    val asksFirst: Boolean = false,
+    /** What it changes can be put back later: it may be asked for a while ("לעשרים דקות", "עד שש", §5). */
+    val restorable: Boolean = false,
 )
 
 data class VerbForms(
@@ -354,7 +358,7 @@ data class Interpretation(
      * What goes into a list holds the command of another request: "חלב ותתקשר" of "תוסיף חלב ותתקשר לאמא". A list takes
      * any words, so this reading is as clear as that of one item, and the parts of the request are to be looked for as
      * well ([Recognizer.recognizeCompound], docs/nlu/stage1-rules.md §5). So is a text that starts with one: "ותתקשר
-     * לסבתא" of "תבטל את התזכורת ותתקשר לסבתא".
+     * לסבתא" of "תבטל את התזכורת ותתקשר לסבתא", and a message to two people ("לאמא ולאבא").
      */
     val mayBeSeveral: Boolean = false,
     /**
@@ -513,6 +517,10 @@ enum class Repeat { ONCE, ALWAYS }
  * only read that way: that "תדליק את הפנס בשבע" waits for an hour, or that a "ו" starts another request.
  *
  * [said]: the words of each of [steps], when they are known.
+ *
+ * [putBack]: when the trigger is over, what the steps changed goes back to what it was ("ותחזיר כשאני יוצא").
+ *
+ * [askFirst]: the automation asks each time before its steps run ("תשאל אותי אם להדליק את הפנס").
  */
 data class CompoundInterpretation(
     val kind: CompoundKind,
@@ -523,6 +531,8 @@ data class CompoundInterpretation(
     val score: Double,
     val marked: Boolean = false,
     val said: List<String> = emptyList(),
+    val putBack: Boolean = false,
+    val askFirst: Boolean = false,
 )
 
 data class NluConfig(

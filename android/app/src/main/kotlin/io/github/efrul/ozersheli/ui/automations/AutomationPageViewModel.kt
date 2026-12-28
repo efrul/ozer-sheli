@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.actions.asks
 import io.github.efrul.ozersheli.actions.stepsOf
 import io.github.efrul.ozersheli.assist.sayText
@@ -17,6 +18,7 @@ import io.github.efrul.ozersheli.assist.words
 import io.github.efrul.ozersheli.automations.AutomationManager
 import io.github.efrul.ozersheli.automations.AutomationShortcuts
 import io.github.efrul.ozersheli.automations.SaidCommands
+import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.model.AutomationOptions
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -25,6 +27,7 @@ import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.engine.AutomationCheck
+import io.github.efrul.ozersheli.engine.AutomationDraftParts
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
 import io.github.efrul.ozersheli.engine.ConditionNode
@@ -62,6 +65,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -139,6 +143,10 @@ data class AutomationPage(
     val tools: List<AutomationTool>? = null,
     /** The places a trigger can wait for. */
     val places: List<SavedPlace> = emptyList(),
+    /** The personal actions whose steps it can do. */
+    val mine: List<Action> = emptyList(),
+    /** The condition or the step that was removed last, in its words, while it can still be put back. */
+    val removed: String? = null,
 ) {
     /** It has a trigger and something to do. */
     val complete: Boolean get() = trigger != null && steps.isNotEmpty()
@@ -148,7 +156,8 @@ data class AutomationPage(
  * The page of one automation, to see and to change (docs/design/screens.md §7): automation [id], or a new one, empty or
  * from a [sentence] that is understood as a request for an automation. With [command] it is a new command of the
  * user's own: empty, or from what was said after "כשאני אומר", as far as that is understood. With [action] a new one does
- * what that personal action does ("להפעיל לבד"), and only waits for its "מתי". What is changed here is
+ * what that personal action does ("להפעיל לבד"), and only waits for its "מתי". With [waiting] it is the one that the
+ * assistant asked whether to save ([io.github.efrul.ozersheli.engine.AssistantEngine.toEdit]). What is changed here is
  * kept in a draft until [save], which checks it as the engine checks such a request
  * ([io.github.efrul.ozersheli.engine.AssistantEngine.check]); only the switch, a run by hand and deleting take effect at
  * once.
@@ -159,6 +168,7 @@ class AutomationPageViewModel(
     private val sentence: String? = null,
     private val command: String? = null,
     private val action: String? = null,
+    private val waiting: String? = null,
 ) : ViewModel() {
     /** The parts as they are on the page now. */
     private data class Draft(
@@ -173,6 +183,9 @@ class AutomationPageViewModel(
         /** A step, and how the engine said it when it was understood. */
         data class Step(val step: PlanStep, val said: String? = null)
     }
+
+    /** What was removed, by the [words] of its row, and the parts before that. */
+    private data class Removed(val words: String, val conditions: List<ConditionNode>, val steps: List<Draft.Step>)
 
     /** The rows of a [Draft]. */
     private data class Rows(
@@ -193,6 +206,7 @@ class AutomationPageViewModel(
     private val kept = MutableStateFlow(Draft())
     private val tools = MutableStateFlow<List<AutomationTool>?>(null)
     private val saving = MutableStateFlow(false)
+    private val removed = MutableStateFlow<Removed?>(null)
 
     /** What is on the page was saved and it closes: another tap, while it still fades out, must not save it again. */
     private var over = false
@@ -270,6 +284,14 @@ class AutomationPageViewModel(
         emit(said)
     }.onStart { emit(null) }
 
+    /** The personal actions with steps that ask nothing: nobody is there to answer when an automation runs. */
+    private val mine: Flow<List<Action>> = graph.personalActions.actions.map { all ->
+        all.filter { action -> stepsOf(action)?.all { (step, _) -> graph.asks(step).isEmpty() } == true }
+    }.onStart { emit(emptyList()) }
+
+    private suspend fun stepsOf(action: Action): List<Pair<PlanStep, String?>>? =
+        runCatching { graph.stepsOf(action.does, open = false) }.getOrNull()?.ifEmpty { null }
+
     val state: StateFlow<AutomationPage> = combine(
         rows,
         combine(kept, saving, tools, ::Triple),
@@ -306,6 +328,8 @@ class AutomationPageViewModel(
     }.combine(places) { page, places -> page.copy(places = places) }
         .combine(note) { page, note -> page.copy(note = note.takeIf { page.command }) }
         .combine(unclear) { page, words -> page.copy(unclear = words) }
+        .combine(mine) { page, mine -> page.copy(mine = mine) }
+        .combine(removed) { page, removed -> page.copy(removed = removed?.words) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AutomationPage())
 
@@ -346,12 +370,15 @@ class AutomationPageViewModel(
         }
         if (command != null) return newCommand(command)
         if (action != null) return byItself(action)
+        waiting?.let { token -> runCatching { graph.engine.toEdit(token) }.getOrNull() }?.let { return of(it) }
         return sentence?.let { understood(it) } ?: Draft()
     }
 
     /** What the request [text] for an automation says, or null when it is not understood as one. */
-    private suspend fun understood(text: String): Draft? {
-        val parts = runCatching { graph.engine.draft(text) }.getOrNull() ?: return null
+    private suspend fun understood(text: String): Draft? =
+        runCatching { graph.engine.draft(text) }.getOrNull()?.let(::of)
+
+    private fun of(parts: AutomationDraftParts): Draft {
         val trigger = parts.trigger
         return Draft(
             trigger = trigger,
@@ -360,7 +387,7 @@ class AutomationPageViewModel(
             ),
             conditions = parts.condition.parts(),
             steps = parts.steps.map { Draft.Step(it.step, it.summary) },
-            how = AutomationManager.byDefault(trigger),
+            how = AutomationManager.byDefault(trigger, parts.putBack).copy(askFirst = parts.askFirst),
         )
     }
 
@@ -538,7 +565,25 @@ class AutomationPageViewModel(
         show(now.with(index, text))
     }
 
-    private fun change(change: (Draft) -> Draft) = draft.update { it?.let(change) }
+    private fun change(change: (Draft) -> Draft) {
+        val old = draft.value ?: return
+        val new = draft.updateAndGet { it?.let(change) } ?: return
+        // Once other parts are there, what was removed before does not come back into them.
+        if (new.conditions != old.conditions || new.steps != old.steps) removed.value = null
+    }
+
+    private fun remove(words: String?, change: (Draft) -> Draft) {
+        val before = draft.value ?: return
+        change(change)
+        if (words != null) removed.value = Removed(words, before.conditions, before.steps)
+    }
+
+    /** "ביטול" of the last [removeStep] or [removeCondition]. */
+    fun putBack() = removed.value?.let { was -> change { it.copy(conditions = was.conditions, steps = was.steps) } }
+
+    fun forgetRemoved() {
+        removed.value = null
+    }
 
     fun setTrigger(call: PlanCall) {
         val command = call.call == SaidCommands.TOOL
@@ -571,7 +616,7 @@ class AutomationPageViewModel(
     fun setCondition(index: Int?, node: ConditionNode) =
         change { it.copy(conditions = it.conditions.with(index, node)) }
 
-    fun removeCondition(index: Int) = change { d ->
+    fun removeCondition(index: Int) = remove(state.value.conditions.getOrNull(index)?.piece?.text) { d ->
         d.copy(conditions = d.conditions.filterIndexed { i, _ -> i != index })
     }
 
@@ -590,6 +635,20 @@ class AutomationPageViewModel(
         }
     }
 
+    /** Adds the steps of the personal action [action], as they are now, or puts them in the place of the one at [index]. */
+    fun addSteps(index: Int?, action: Action) {
+        viewModelScope.launch {
+            val own = stepsOf(action) ?: return@launch
+            if (index == null) unclear.value = null
+            change { d ->
+                val last = d.steps.mapNotNull { it.step.number }.maxOrNull() ?: 0
+                val added = own.mapIndexed { i, (step, said) -> Draft.Step(step.copy(id = "s${last + i + 1}"), said) }
+                val at = index ?: d.steps.size
+                d.copy(steps = d.steps.take(at) + added + d.steps.drop(at + 1))
+            }
+        }
+    }
+
     private val PlanStep.number: Int? get() = id.removePrefix("s").toIntOrNull()
 
     /** A request in words as a step ("תשלחו לאמא שיצאתי"). Returns whether it was understood as one. */
@@ -599,7 +658,9 @@ class AutomationPageViewModel(
         return true
     }
 
-    fun removeStep(index: Int) = change { d -> d.copy(steps = d.steps.filterIndexed { i, _ -> i != index }) }
+    fun removeStep(index: Int) = remove(state.value.steps.getOrNull(index)?.piece?.text) { d ->
+        d.copy(steps = d.steps.filterIndexed { i, _ -> i != index })
+    }
 
     /** The steps by their [ids], in the order they were dragged into. */
     fun moveSteps(ids: List<String>) = change { d -> d.copy(steps = d.steps.sortedBy { ids.indexOf(it.step.id) }) }
@@ -613,8 +674,14 @@ class AutomationPageViewModel(
     /** Whether a notification tells of every run, and not only of one that failed. */
     fun setNotify(notify: Boolean) = change { it.copy(how = it.how.copy(notifyAfterRun = notify)) }
 
-    /** Whether the command waits for an approval each time it is said. */
-    fun setAskFirst(ask: Boolean) = change { it.copy(how = it.how.copy(askFirst = ask)) }
+    /**
+     * Whether it waits for an approval each time. Returns false when an automation is to [ask] and cannot yet: its
+     * question is a notification, and the app may not show any.
+     */
+    fun setAskFirst(ask: Boolean): Boolean {
+        change { it.copy(how = it.how.copy(askFirst = ask)) }
+        return !ask || state.value.command || granted(Access.NOTIFICATIONS)
+    }
 
     /**
      * The step at [index] as a plan of its own and what it is called, to be tried in the assistant: there it can ask to
@@ -622,6 +689,13 @@ class AutomationPageViewModel(
      */
     fun stepToTry(index: Int): Pair<Plan, String>? =
         state.value.steps.getOrNull(index)?.let { Plan(steps = listOf(it.step)) to it.piece.text }
+
+    /** All the steps as they are on the page, and what they are called: "ניסיון", without the trigger and conditions. */
+    fun toTry(): Pair<Plan, String>? {
+        val steps = state.value.steps.map { it.step to it.piece.text }.ifEmpty { return null }
+        val plan = ActionPlans.of(steps, askFirst = state.value.askFirst)
+        return plan to name.trim().ifEmpty { AutomationPieces.joined(steps.map { it.second }) }
+    }
 
     /** Saves a new place, for the trigger to wait for. */
     suspend fun addPlace(place: SavedPlace): SavedPlace = graph.savePlace(place)

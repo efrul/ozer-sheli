@@ -17,7 +17,15 @@ lexicon:
         fut: [תשיב, תשיבי, תשיבו]
         inf: [להשיב]
     rules:
+      # Marked with "!": who is answered when nobody is named.
+      to_them: "(לו|לה|להם|להן)"
+      to_last: "(להודעה|להודעה האחרונה|על ההודעה|על ההודעה האחרונה|להתראה האחרונה|לאחרון|לאחרונה)"
+      the_notif_of: "להתראה של"
+      in_words: "במילים"
       notif_word: "(התראות|התראה|הודעות|הודעה|נוטיפיקציות)"
+      # Marked with "!" below: "תנקה את הרשימה" is not about them.
+      all_notifs: "(התראות|נוטיפיקציות)"
+      clear_them: "(תנקה|תנקי|תנקו|נקה|נקי|לנקות|ניקוי|~delete|~remove|~clear|~close)"
       new_word: "(חדשות|חדשה|חדש|שלא קראתי|שלא נקראו)"
       wrote: "(כתב|כתבה|כתבו|שלח|שלחה|שלחו|רצה|רצתה|רצו)"
       # "תשמיע לי את ההודעות" too: core.music reads "תשמיע לי את…" as a song, and these words are more exact (U64).
@@ -170,6 +178,8 @@ tools:
         - "(~answer|~reply|~respond) ל{from} ש{text}"
         - "(~answer|~reply|~respond) ל{from} (בהודעה|בתשובה) ש{text}"
         - "(~answer|~reply|~respond) ל{from}: {text}"
+        # What the button of notifications.reply_latest says: the name is as it is written, and may have "ש" in it.
+        - "(~answer|~reply|~respond) <the_notif_of!> {from} <in_words!> {text}"
     examples:
       - text: "תענה לאמא שאני בדרך"
         params: { from: "אמא", text: "אני בדרך" }
@@ -185,8 +195,105 @@ tools:
       - "תענה לבוס שאני חולה היום"
       - "ענה לאמא שאני כבר יוצא"
       - "תענה לקבוצה של המשפחה שאני מגיע"
+      - text: "לענות להתראה של אמא שלי במילים אני בדרך"
+        params: { from: "אמא שלי", text: "אני בדרך" }
+      - text: "לענות להתראה של שרה ושמשון במילים שיהיה בהצלחה"
+        params: { from: "שרה ושמשון", text: "שיהיה בהצלחה" }
     negatives:
       - "תשלח לאמא הודעה שאני בדרך"
       - "תשלח לדני בוואטסאפ שאגיע בשמונה"
       - "מה כתבה לי אמא"
       - "תתקשר לאבא"
+
+  # "תענה לו": the message that was just heard. It says whose that is, and "כן" is notifications.reply, which asks too.
+  - id: notifications.reply_latest
+    kind: query
+    name: { he: "תשובה להודעה האחרונה" }
+    description: { he: "כשלא נאמר למי לענות: אומר ממי ההודעה האחרונה ומה כתוב בה, ושואל אם לענות לה. התשובה עצמה היא notifications.reply, אחרי אישור." }
+    params:
+      text: { type: text, required: true, as_said: true, ask: { he: "מה לענות?" } }
+    returns:
+      text: { type: text }
+      from: { type: text }
+      request: { type: text }
+    requires:
+      builtins: [notifications.latest]
+    run:
+      builtin: notifications.latest
+      args: { text: "{text}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי התראה שאפשר לענות עליה מכאן."
+    ask: { he: "לענות: {text}?" }
+    followups:
+      - label: { he: "לענות" }
+        request: { he: "{result.request}" }
+    sentences:
+      he:
+        - "(~answer|~reply|~respond) <to_them!> [בחזרה|בהודעה] [ש]{text}"
+        - "(~answer|~reply|~respond) <to_last!> [ש|ב]{text}"
+        - "(~answer|~reply|~respond) ש{text}"
+        - "(~answer|~reply|~respond) <to_last!>"
+    examples:
+      - text: "תענה לו שאני בדרך"
+        params: { text: "אני בדרך" }
+      - text: "תעני לה שאגיע בשמונה"
+        params: { text: "אגיע בשמונה" }
+      - text: "תענה שאני בדרך"
+        params: { text: "אני בדרך" }
+      - text: "תענו להודעה האחרונה שהכול בסדר"
+        params: { text: "הכול בסדר" }
+      - text: "תענה להודעה האחרונה תודה רבה"
+        params: { text: "תודה רבה" }
+      - text: "תגיב להודעה שזה מעולה"
+        params: { text: "זה מעולה" }
+      - text: "תשיבי להם שנבוא בשבת"
+        params: { text: "נבוא בשבת" }
+      - text: "לענות לו שלא היום"
+        params: { text: "לא היום" }
+      - text: "תענו לה בחזרה שכן"
+        params: { text: "כן" }
+      - text: "תגיבי לו שאני מאחרת קצת"
+        params: { text: "אני מאחרת קצת" }
+      - "תענה להודעה האחרונה"
+    negatives:
+      - "תענה לאמא שאני בדרך"
+      - "תענה לשיחה"
+      - "תשלח לו הודעה שאני בדרך"
+      - "תענה"
+
+  - id: notifications.clear
+    kind: action
+    name: { he: "ניקוי ההתראות" }
+    description: { he: "מנקה את כל ההתראות שאפשר להחליק. התראות קבועות, כמו שיחה או ניווט, נשארות. דורש גישה להתראות." }
+    params: {}
+    requires:
+      builtins: [notifications.clear]
+    run:
+      builtin: notifications.clear
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לנקות את ההתראות צריך לתת לעוזר גישה להתראות."
+    sentences:
+      he:
+        # "… ואז את ההתראות" goes on with reading them: clearing has to be said.
+        - "<clear_them!> [לי] [את] [כל] [ה]<all_notifs!> [שלי|מהטלפון|בטלפון]"
+    examples:
+      - "תנקה את ההתראות"
+      - "תנקי התראות"
+      - "תנקו את כל ההתראות"
+      - "תמחק את ההתראות"
+      - "לנקות את ההתראות"
+      - "תסגור את כל ההתראות"
+      - "ניקוי התראות"
+      - "תורידו את כל ההתראות"
+      - "תמחקי לי את כל ההתראות"
+      - "נקה את הנוטיפיקציות"
+    negatives:
+      - "מה ההתראות שלי"
+      - "תכבה את ההתראות"
+      - "תפתח הגדרות התראות"
+      - "תמחק את הפתק"
+      - "תנקה את הרשימה"

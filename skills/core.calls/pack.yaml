@@ -3,7 +3,7 @@ id: core.calls
 version: 0.7.0
 engine: ">=0.5.0"
 name: { he: "שיחות", en: "Calls" }
-description: { he: "חיוג לאנשי קשר, למספרים ולמוקדי חירום, המספר של איש קשר, מי התקשר לאחרונה, וסיום של שיחה. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
+description: { he: "חיוג לאנשי קשר, למספרים ולמוקדי חירום, המספר של איש קשר, מי התקשר לאחרונה, ומענה וסיום של שיחה. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
 summary: { he: "להתקשר, ולשאול מי התקשר, מתי מישהו התקשר ולמי לא חזרתם" }
 category: communication/calls
 tags: [calls, needs-contact]
@@ -27,11 +27,25 @@ lexicon:
         imp: [דחה, דחי, דחו, סרב, סרבי, סרבו]
         inf: [לדחות, לסרב]
     rules:
+      the_calls: "(השיחות|השיחות האחרונות|שיחות)"
       # Marked with "!" below: "תסיימו את הטיימר" ends no call, and "תענו לשיחה" is not "אל תענו".
-      the_call: "(שיחה|השיחה|שיחת הטלפון|השיחה הזאת|השיחה הנוכחית|השיחה הנכנסת)"
+      the_call: "(שיחה|השיחה|שיחת הטלפון|השיחה הזאת|השיחה הנוכחית|השיחה הנכנסת|שיחה הנכנסת)"
       hang_up: "~disconnect"
+      all_numbers: "(המספרים|הטלפונים)"
+      blocked: "(מספרים חסומים|המספרים החסומים|רשימת החסומים|רשימת המספרים החסומים|חסימת מספרים|אנשי קשר חסומים)"
+      block_it: "(תחסום|תחסמי|תחסמו|חסום|חסמי|חסמו|לחסום)"
+      unblock: "(תשחרר|תשחררי|תשחררו|לשחרר|תבטל|תבטלי|תבטלו|לבטל|תסיר|תסירי|תסירו|להסיר)"
+      somebody: "את"
+      is_blocked: "(חסום|חסומים)"
+      the_block: "(החסימה|חסימה)"
+      a_number: "(מספר|המספר|מספר טלפון|מספר הטלפון|הטלפון)"
+      who_called: "(מי שהתקשר|מי שצלצל|מי שהתקשרה|זה שהתקשר|המספר שהתקשר)"
+      copy_it: "(תעתיק|תעתיקי|תעתיקו|העתק|העתיקי|העתיקו|להעתיק)"
+      his_number: "(המספר של|מספר הטלפון של|הטלפון של|המספר טלפון של|הנייד של)"
       the_numbers: "(המספרים|מספרי הטלפון|מספרי טלפון|הטלפונים)"
       dont_answer: "אל (תענה|תעני|תענו)"
+      a_phone: "(טלפון|טלפון שמצלצל)"
+      pick_up: "(תענה|תעני|תענו|ענה|עני|ענו|לענות|תקבל|תקבלי|תקבלו|קבל|קבלי|לקבל|תרים|תרימי|תרימו|הרם|הרימי|להרים)"
       then_press: "[ואז|ואחרי זה] (ותקיש|ותקישי|ותקישו|ולהקיש|תקיש|תקישי|תקישו|להקיש|ותלחץ|ותלחצי|ותלחצו|ותלחץ על|ותלחצו על|שלוחה)"
       once_answered: "(אחרי שעונים|כשעונים|אחרי שיענו|כשיענו|אחרי שענו|אחרי המענה)"
       # Without it "מתי פרשת שמות" would be about the calls of someone by that name.
@@ -44,9 +58,9 @@ lists:
     # And who called whom, as "מי התקשר אליי" and "למי התקשרתי" say it.
     - id: incoming
       he: [נכנסות, נכנסת, הנכנסת, הנכנסות, התקשר, התקשרה, צלצל, צלצלה, חיפש, חיפשה, להתקשר, לצלצל, לחפש, שהתקשר,
-           שהתקשרה, שצלצל, שצלצלה, שחיפש, שחיפשה]
+           שהתקשרה, שהתקשרו, שצלצל, שצלצלה, שחיפש, שחיפשה, שחיפשו]
     - id: outgoing
-      he: [יוצאות, יוצאת, היוצאת, היוצאות, שעשיתי, שהתקשרתי, התקשרתי, חייגתי, צלצלתי]
+      he: [שוב, עוד פעם, שוב פעם, יוצאות, יוצאת, היוצאת, היוצאות, שעשיתי, שהתקשרתי, התקשרתי, חייגתי, צלצלתי]
   # Which number of the contact: "תתקשרו לאמא בנייד".
   phone_line:
     - id: mobile
@@ -76,6 +90,18 @@ lists:
     - id: yesterday
       he: [אתמול, אתמול בערב, אמש]
   # Israeli emergency numbers; the value is the number to dial. Checked against published lists of them.
+  # What happened, by the service that comes for it.
+  emergency_case:
+    - id: "102"
+      he: [שריפה, דליקה, הבית נשרף, הבית בוער, יש שריפה, פרצה שריפה, יש ריח של גז, אנחנו תקועים במעלית, אני תקוע במעלית,
+           אני תקועה במעלית]
+    - id: "101"
+      he: [הוא לא נושם, היא לא נושמת, מישהו לא נושם, מישהו התעלף, מישהי התעלפה, הוא התעלף, היא התעלפה, הוא נחנק, היא נחנקת,
+           מישהו נחנק, הוא מחוסר הכרה, היא מחוסרת הכרה, יש פצוע, יש פצועים, מישהו נפצע, הייתה תאונה, קרתה תאונה, הייתה תאונת
+           דרכים, יש לי התקף לב, יש לו התקף לב, יש לה התקף לב]
+    - id: "100"
+      he: [פרצו לי לבית, פורצים לי לבית, פרצו לבית, פורצים לבית, פרצו לנו לבית, יש גנב בבית, יש פורץ בבית, תוקפים אותי, תקפו
+           אותי, שדדו אותי, מישהו עוקב אחריי, גנבו לי את האוטו, גנבו לי את הרכב, גנבו לנו את האוטו]
   emergency_service:
     - id: "101"
       he: [מד״א, מדא, מגן דוד אדום, אמבולנס, אמבולנס דחוף]
@@ -87,6 +113,9 @@ lists:
       he: [פיקוד העורף]
     - id: "1221"
       he: [איחוד הצלה]
+    # The city's own line, from the city where one is.
+    - id: "106"
+      he: [מוקד העירייה, המוקד העירוני, מוקד עירוני, מוקד של העירייה, המוקד של העירייה, מוקד 106]
 
 tools:
   - id: phone.call
@@ -126,8 +155,8 @@ tools:
     sentences:
       he:
         - "(~give|תעביר|תעבירי|תעבירו) [לי|לנו|אותי|אותנו] לדבר עם {contact}"
-        - "~call ל{contact}"
-        - "~call אל {contact}"
+        - "~call ל{contact} [שוב]"
+        - "~call אל {contact} [שוב]"
         - "~dial (ל|אל ){contact}"
         - "(צור|צרי|תיצור|תיצרי|תיצרו|ליצור) קשר עם {contact}"
         - "(תחבר|תחברי|תחברו|חבר|חברי|לחבר) (אותי|אותנו) (ל|עם ){contact} [בטלפון]"
@@ -139,7 +168,7 @@ tools:
         - "חיוג {contact}"
         - "{contact} (חיוג|תחייג|תחייגי|תחייגו|חייג|חייגי)"
         - "~call [ל]{contact} [בטלפון|בסלולרי]"
-        - "(לדבר|לשוחח) [בטלפון] עם {contact}"
+        - "[~give [לי|לנו]] (לדבר|לשוחח) [בטלפון] עם {contact}"
         - "~do [לי] (טלפון|שיחה|צלצול) ל{contact}"
         # Which number, and on the speaker. Marked with "!", since without them the sentences above are enough.
         - "(~call|~dial) (ל|אל ){contact} {line!} [{speaker!}]"
@@ -157,6 +186,10 @@ tools:
       - "תנו לי לדבר עם יעל"
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
+      - text: "תתקשר לסבא שוב"
+        params: { contact: "סבא" }
+      - text: "תני לי לדבר עם סבתא"
+        params: { contact: "סבתא" }
       - text: "תתקשרי לדני כהן"
         params: { contact: "דני כהן" }
       - text: "התקשר לאבא"
@@ -255,6 +288,10 @@ tools:
       - text: "תחייג את המספר 0501234567"
         params: { number: "0501234567" }
       - "התקשר ל-*2700"
+      - text: "תחייג לכוכבית 2700"
+        params: { number: "*2700" }
+      - text: "תחייגי כוכבית 5 1 0 0"
+        params: { number: "*5100" }
       - "תחייגו ל 0779998877"
       - text: "תתקשרי ל-0523456789"
         params: { number: "0523456789" }
@@ -317,6 +354,46 @@ tools:
       - "תכבה את הטלפון"
       - "תסיים את הטיימר"
       - "תתקשר לאמא"
+
+  - id: phone.answer
+    kind: action
+    name: { he: "מענה לשיחה" }
+    description: { he: "עונה לשיחת הטלפון שמצלצלת עכשיו." }
+    params: {}
+    requires:
+      builtins: [phone.answer]
+    run:
+      builtin: phone.answer
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לענות לשיחה העוזר צריך הרשאה לזה."
+    sentences:
+      he:
+        - "<pick_up!> [לי] (ל|את )<the_call!>"
+        - "<pick_up!> <the_call!>"
+        - "(תענה|תעני|תענו|ענה|עני|ענו|לענות) ל<a_phone!>"
+        # Alone, while it rings. "תענה לו ש…" is a message (notifications.reply_latest).
+        - "(תענה|תעני|תענו|לענות)"
+        - "(מענה|קבלת) [ל]<the_call!>"
+    examples:
+      - "תענה לשיחה"
+      - "תענה"
+      - "תעני לשיחה"
+      - "תענו לטלפון"
+      - "לענות לשיחה"
+      - "תקבל את השיחה"
+      - "תענה לשיחה הנכנסת"
+      - "מענה לשיחה"
+      - "קבל שיחה"
+      - "אפשר לענות לטלפון"
+      - "תרימי את השיחה"
+    negatives:
+      - "אל תענה לשיחה"
+      - "תענה לאמא שאני בדרך"
+      - "לסיים את השיחה"
+      - "תרים טלפון לאמא"
+      - "שיחות שלא עניתי"
 
   - id: calls.log
     kind: action
@@ -401,6 +478,11 @@ tools:
         - "(~call|~dial) [בחזרה] (ל|אל )(השיחה האחרונה|שיחה אחרונה|המספר האחרון|מספר אחרון) [שהתקשר|שהתקשרה] [אליי|אלי]"
         - "(תחזור|תחזרי|תחזרו|לחזור) (ל|אל )(השיחה האחרונה|שיחה אחרונה|המספר האחרון|המספר האחרונה|מספר אחרון|מספר אחרונה) [שהתקשר|שהתקשרה] [אליי|אלי]"
         - "חיוג חוזר"
+        # "תחזרו למי שהתקשר", "תתקשרו שוב": the same, by which way the call went.
+        - "(תחזור|תחזרי|תחזרו|לחזור) (ל|אל )מי {type!} [אליי|אלי] [אחרון|אחרונה|עכשיו|קודם]"
+        - "(~call|~dial) (ל|אל )מי {type!} [אליי|אלי] [אחרון|אחרונה|עכשיו|קודם]"
+        - "~call [אליו|אליה] {type!}"
+        - "(~call|~dial) [אליו|אליה] (בחזרה|חזרה)"
     examples:
       - text: "מי התקשר אליי"
         params: { type: incoming }
@@ -426,6 +508,14 @@ tools:
       - "תתקשר לשיחה האחרונה"
       - "תחזור למספר האחרון"
       - "חיוג חוזר"
+      - text: "תחזור למי שהתקשר"
+        params: { type: incoming }
+      - text: "תתקשרו למי שהתקשר אליי אחרון"
+        params: { type: incoming }
+      - text: "תתקשר שוב"
+        params: { type: outgoing }
+      - text: "תתקשרי אליו שוב"
+        params: { type: outgoing }
       - text: "מה השיחות האחרונות שלי"
         params: { many: "true" }
       - text: "מה היו השיחות האחרונות"
@@ -473,7 +563,7 @@ tools:
         # can be skipped, and "מתי ראש חודש טבת" was then a call with "ראש חודש טבת".
         - "מתי [בפעם האחרונה] {way!} (ל|אל |עם ){contact} [בפעם האחרונה|לאחרונה]"
         - "כמה (פעמים|שיחות) {way!} (ל|אל |עם ){contact}"
-        - "(~show|~give) [לי|לנו] [את] (השיחות|השיחות האחרונות|שיחות) (עם|של|מ|ל){contact}"
+        - "(~show|~give) [לי|לנו] [את] <the_calls!> (עם|של|מ|ל){contact}"
         - "(מה|אילו|איזה|כמה) (שיחות|השיחות) (היו|היו לי|היו לנו) (עם|מ){contact}"
     examples:
       - text: "מתי התקשרתי לאורי"
@@ -495,6 +585,7 @@ tools:
       - "מה השיחות שהיו לי מדני"
       - "כמה שיחות היו לי עם שירה"
     negatives:
+      - "תן לי לדבר עם סבתא"
       - "מתי פרשת שמות"
       - "מתי החתונה של דנה"
       - "מתי ראש חודש טבת"
@@ -592,7 +683,7 @@ tools:
       he:
         - "(מי|מי זה|מי עוד) {way} [אליי|אלי|לי|אלינו|לנו|אותי|אותנו] [בטלפון] {day}"
         - "{day} (מי|מי עוד) {way} [אליי|אלי|לי|אלינו|לנו|אותי|אותנו] [בטלפון]"
-        - "(למי|אל מי) {way} {day}"
+        - "(למי|אל מי|עם מי) {way} [בטלפון] {day}"
         - "(אילו|איזה|מה|כמה) (שיחות|השיחות) (היו|היו לי|היו לנו|יש לי) {day}"
         - "(~show|~give|~read) [לי|לנו] [את] (השיחות|שיחות|השיחות שהיו) [של|מ]{day}"
         - "(השיחות|שיחות) (של|מ){day}"
@@ -617,6 +708,8 @@ tools:
         params: { day: yesterday }
       - text: "למי חייגתי אתמול"
         params: { day: yesterday, way: to }
+      - text: "עם מי דיברתי היום"
+        params: { day: today, way: any }
     negatives:
       - "מי התקשר אליי"
       - "מה יש לי היום ביומן"
@@ -684,20 +777,28 @@ tools:
     run:
       steps:
         - call: contacts.find
-          args: { query: "{contact.query}", require: true }
+          args: { query: "{contact.query}" }
           as: c
         # The calls with them, when the call log can be read; without it, the card alone.
         - call: calllog.find
           args: { contact: "{c.name}" }
-          if: "!c.ambiguous"
+          if: "c.found && !c.ambiguous"
           onError: continue
           as: l
         - call: contacts.find
           args: { query: "{contact.query}" }
           if: "c.ambiguous"
           as: which
+        # "מי זה הרצל": no contact, and the file of Wikipedia has them. A name does not go to the web unasked.
+        - call: wiki.answer
+          args: { query: "{contact.query}" }
+          if: "!c.found"
+          as: w
+        - call: contacts.find
+          args: { query: "{contact.query}", require: true }
+          if: "!c.found && !w.found"
     say:
-      he: "{which.text|default:}{c.card|default:} {l.text|default:}"
+      he: "{which.text|default:}{c.card|default:} {l.text|default:}{w.text|default:}"
       he.fail: "לא מצאתי את {contact} באנשי הקשר. כדי לחפש ברשת אפשר לומר \"תחפש ברשת {contact}\"."
     rows:
       each: result.items
@@ -708,11 +809,13 @@ tools:
     followups:
       - label: { he: "להתקשר" }
         request: { he: "להתקשר ל{c.name}" }
-        if: "!c.ambiguous"
+        if: "c.found && !c.ambiguous"
       - label: { he: "לשלוח הודעה" }
         request: { he: "לשלוח הודעה ל{c.name}" }
         prefill: true
-        if: "!c.ambiguous"
+        if: "c.found && !c.ambiguous"
+      - label: { he: "המשך" }
+        if: "w.more"
     sentences:
       he:
         # A name from the contacts and nothing else: the card, with a call and a message a tap away.
@@ -782,6 +885,7 @@ tools:
         - "(מספר|מספר טלפון|טלפון) (של|אצל) {contact} [בבקשה]"
         - "(~search|~find) [לי] (באנשי הקשר|בקשרים) [את] {contact}"
         - "איך (משיגים|להשיג|אפשר להשיג) את {contact}"
+        - "~read [לי|לנו] [את] <his_number!> {contact}"
         # "אורי שגיא מספר", "נועה ברק טלפון": the name, then what of it (U70).
         - "{contact} (מספר|מספר טלפון|טלפון|נייד|הטלפון|המספר)"
         - "(~tell|~say|~bring) [לי|לנו] [את] (המספר|הטלפון|מספר הטלפון|מספר) של {contact}"
@@ -806,6 +910,8 @@ tools:
       - "המספר של אחי בבקשה"
       - "תחפש באנשי הקשר את יוסי"
       - "איך משיגים את משה"
+      - text: "תקריא לי את המספר של דני"
+        params: { contact: "דני" }
       - text: "אורי שגיא מספר"
         params: { contact: "אורי שגיא" }
       - text: "נועה ברק טלפון"
@@ -838,9 +944,12 @@ tools:
       request: { he: "{item.request}" }
     sentences:
       he:
-        - "[מה|מהם|אילו|איזה] [את] כל <the_numbers> (של|אצל) {contact}"
-        - "(~show|~find|~give|~search|~read) [לי|לנו] [את] [כל] <the_numbers> (של|אצל) {contact}"
-        - "(מה|מהם) <the_numbers> (של|אצל) {contact}"
+        - "[מה|מהם|אילו|איזה] [את] כל <the_numbers!> (של|אצל) {contact}"
+        - "(~show|~find|~give|~search|~read) [לי|לנו] [את] כל <the_numbers> (של|אצל) {contact}"
+        # Not "מספרי הטלפון" here: it is one letter from "מספר הטלפון", which contacts.number answers.
+        - "(~show|~find|~give|~search|~read) [לי|לנו] [את] <all_numbers!> (של|אצל) {contact}"
+        - "מה <all_numbers!> (של|אצל) {contact}"
+        - "מהם <the_numbers!> (של|אצל) {contact}"
         - "(אילו|איזה) (מספרים|מספרי טלפון|טלפונים) (יש|יש לי) (ל|של ){contact}"
         - "כל (אנשי הקשר|הקשרים) (בשם|שקוראים להם) {contact}"
         - "(~show|~find) [לי|לנו] [את] [כל] (אנשי הקשר|הקשרים) (בשם|שקוראים להם) {contact}"
@@ -868,10 +977,161 @@ tools:
       - "תראה לי את השיחות של אמא"
       - "תשמור את המספר 0521234567 בשם נועם"
 
+  - id: contacts.copy
+    kind: action
+    name: { he: "העתקת מספר של איש קשר" }
+    description: { he: "מעתיק ללוח את מספר הטלפון של איש קשר, כדי להדביק אותו באפליקציה אחרת." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "את המספר של מי?" } }
+    run:
+      steps:
+        - call: contacts.find
+          args: { query: "{contact.query}", require: true }
+          as: c
+        - call: clipboard.copy
+          args: { text: "{c.phone}" }
+          if: "!c.ambiguous"
+          as: copied
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          if: "c.ambiguous"
+          as: which
+    confirm: never
+    say:
+      he: "{which.text|default:העתקתי ללוח את המספר.}"
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    rows:
+      each: which.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "להעתיק {item.dial}" }
+    sentences:
+      he:
+        - "<copy_it!> [לי] [את] <his_number!> {contact} [ללוח]"
+        - "<copy_it!> [לי] [ללוח] [את] <his_number!> {contact}"
+    examples:
+      - text: "תעתיק את המספר של דני"
+        params: { contact: "דני" }
+      - text: "תעתיקי לי את מספר הטלפון של אמא"
+        params: { contact: "אמא" }
+      - text: "תעתיקו את הטלפון של דוד משה ללוח"
+        params: { contact: "דוד משה" }
+      - "להעתיק את המספר של יעל"
+      - "העתק את הנייד של רונית"
+      - "תעתיק ללוח את המספר של הרופא"
+      - "תעתיקי את הטלפון של נועם"
+      - "תעתיקו לי את המספר של סבתא"
+      - "תעתיק את המספר של האינסטלטור"
+      - "אפשר להעתיק את המספר של שירה"
+    negatives:
+      - "תעתיק שלום עולם"
+      - "מה המספר של דני"
+      - "תשלח לדני את המספר של יעל"
+
+  - id: calls.blocked
+    kind: action
+    name: { he: "מספרים חסומים" }
+    description: { he: "פותח את המסך של אנדרואיד עם המספרים החסומים, שבו חוסמים מספר או משחררים אותו. העוזר עצמו לא חוסם." }
+    params:
+      # Whom to block is chosen on Android's own screen.
+      whom: { type: contact, required: false }
+      phone: { type: phone, required: false }
+    run:
+      intent:
+        action: android.telecom.action.MANAGE_BLOCKED_NUMBERS
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את המספרים החסומים. שם חוסמים ומשחררים."
+      he.fail: "לא מצאתי כאן מסך של מספרים חסומים. אפשר לחסום מיומן השיחות, בלחיצה ארוכה על השיחה."
+    sentences:
+      he:
+        - "[~open|~show] [לי] [את] <blocked!>"
+        - "(אילו|איזה|מה|מי) <blocked!> [אצלי|בטלפון]"
+        - "<block_it!> [לי] [את] <a_number!> [הזה]"
+        - "<block_it!> [לי] [את] <a_number!> (של|של ){whom}"
+        - "<block_it!> [לי] [את] [<a_number>] {phone!}"
+        - "(מי|מה) <is_blocked!> [אצלי|אצלנו|בטלפון|בטלפון שלי]"
+        - "<unblock!> [את] <the_block!>"
+        - "<block_it!> [לי] [את] (שיחות|השיחות) (מ|של |מאת ){whom}"
+        - "<block_it!> [לי] את <who_called!>"
+        # "תחסום פרסומות" is nobody: without "את" it is not a person.
+        - "<block_it!> [לי] <somebody!> {whom}"
+        - "<unblock!> [את] (מספר חסום|המספר החסום) [של {whom}]"
+        - "<unblock!> [את] (החסימה|חסימה) (של|מ) {whom}"
+    examples:
+      - "מספרים חסומים"
+      - "תפתח את המספרים החסומים"
+      - "תחסום מספר"
+      - "תחסמי את המספר הזה"
+      - "תחסום את המספר 0501234567"
+      - "מי חסום אצלי"
+      - text: "תחסמו את המספר של דני"
+        params: { whom: "דני" }
+      - text: "לחסום שיחות מיוסי"
+        params: { whom: "יוסי" }
+      - "תחסום את מי שהתקשר"
+      - text: "תחסום את רונית"
+        params: { whom: "רונית" }
+      - "תראי לי את רשימת החסומים"
+      - "תשחרר מספר חסום"
+      - "תבטל את החסימה של דני"
+      - "אילו מספרים חסומים"
+    negatives:
+      - "מה המספר של דני"
+      - "תתקשר לדני"
+      - "תחסום פרסומות"
+      - "אני חסום בכביש"
+
+  - id: phone.emergency_case
+    kind: action
+    name: { he: "מקרה חירום" }
+    description: { he: "כשאומרים מה קרה (\"יש שריפה\", \"הוא לא נושם\", \"פרצו לי לבית\"), פותח חיוג למוקד שמטפל בזה. בלי חיוג ישיר: לוחצים על החיוג. מוקד שנאמר בשמו: phone.emergency." }
+    params:
+      case: { type: enum, list: emergency_case, required: true }
+    run:
+      builtin: phone.dial
+      args: { number: "{case}", direct: false }
+    confirm: never
+    say:
+      he: "פתחתי חיוג ל-{case}. לחיצה על החיוג מתקשרת."
+      he.fail: "לא הצלחתי לפתוח חיוג. חייגו ל-{case} מהחייגן."
+    followups:
+      - label: { he: "מד״א" }
+        request: { he: "להתקשר למד״א" }
+      - label: { he: "משטרה" }
+        request: { he: "להתקשר למשטרה" }
+      - label: { he: "כבאות" }
+        request: { he: "להתקשר לכבאות" }
+    sentences:
+      he:
+        - "[הצילו] [(יש|יש פה|יש כאן|יש לי|יש לנו|פרצה)] {case!} [(פה|כאן|עכשיו|מהר|דחוף|בבית)] [הצילו]"
+    examples:
+      - text: "יש שריפה"
+        params: { case: "102" }
+      - text: "הוא לא נושם"
+        params: { case: "101" }
+      - text: "פרצו לי לבית"
+        params: { case: "100" }
+      - "הצילו יש שריפה"
+      - "יש פה שריפה"
+      - "הייתה תאונה"
+      - "מישהו התעלף"
+      - "היא לא נושמת"
+      - "יש גנב בבית"
+      - "אנחנו תקועים במעלית"
+      - "יש פצועים"
+    negatives:
+      - "תתקשר לכבאות"
+      - "מה זה שריפה"
+      - "יש תאונה בכביש 2"
+      - "תזכיר לי לבדוק את גלאי השריפה"
+
   - id: phone.emergency
     kind: action
     name: { he: "חיוג לחירום" }
-    description: { he: "פותח חיוג למוקד חירום: משטרה 100, מד״א 101, כבאות 102, פיקוד העורף 104, איחוד הצלה 1221. ההתקשרות עצמה בלחיצה." }
+    description: { he: "פותח חיוג למוקד חירום: משטרה 100, מד״א 101, כבאות 102, פיקוד העורף 104, איחוד הצלה 1221, המוקד העירוני 106. ההתקשרות עצמה בלחיצה." }
     params:
       service:
         type: enum
@@ -912,6 +1172,8 @@ tools:
         params: { service: "101" }
       - "תתקשרו לכבאות"
       - "חייג למגן דוד אדום"
+      - text: "תתקשרו למוקד העירייה"
+        params: { service: "106" }
       - text: "תתקשר לכיבוי אש"
         params: { service: "102" }
       - text: "תתקשרי לפיקוד העורף"

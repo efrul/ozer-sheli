@@ -143,7 +143,9 @@ internal class MatchContext(
         val cached = typedCache[key]
         if (cached != null) return cached as? ParsedSlot
         val words = lattice.spanWords(start, end)
-        val parsed = parse(scope, spec, words, lattice.spanRaw(start, end))
+        val raw = lattice.spanRaw(start, end)
+        val below = spec.type in SIGNED && lattice.minusBefore(start)
+        val parsed = (if (below) parse(scope, spec, listOf(MINUS) + words, "-$raw") else parse(scope, spec, words, raw))
             ?.takeUnless { spec.type == SlotType.WEEKDAYS && !saysAllDays(words, end) }
             ?.takeUnless { spec.type in NUMBERS && continuesNumber(start, words) }
             ?.takeUnless { spec.type in HOURS && startsWithNumberOfName(start, words) }
@@ -1039,6 +1041,10 @@ internal class MatchContext(
 
         /** Punctuation that ends a sentence: an entity does not run on past it. */
         val SENTENCE_END: Set<Char> = setOf('.', '?', '!')
+
+        /** What a minus sign before it belongs to: "-40 מעלות", "-5 כפול 2". */
+        private val SIGNED = setOf(SlotType.NUMBER, SlotType.EXPRESSION)
+        private const val MINUS = "מינוס"
 
         /** Slots of a number, which do not start in the middle of one ([MatchContext.parseTyped]). */
         val NUMBERS: Set<SlotType> = setOf(SlotType.NUMBER, SlotType.INTEGER, SlotType.PERCENT)
