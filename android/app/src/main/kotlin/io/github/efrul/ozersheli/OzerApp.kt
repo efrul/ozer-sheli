@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.calls.PhoneCallReceiver
 import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.reminders.SystemEventReceiver
 import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
+import io.github.efrul.ozersheli.surfaces.followDictationPlaces
 import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
@@ -52,6 +53,8 @@ class OzerApp :
         graph.appScope.launch { graph.alarmRestorer.onProcessStart() }
         // Notes that have been in the trash long enough.
         graph.appScope.launch { graph.notes.purge() }
+        // The icons that dictate into a list or a note, also when it was deleted or renamed by voice.
+        graph.appScope.launch { graph.followDictationPlaces() }
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }
         }

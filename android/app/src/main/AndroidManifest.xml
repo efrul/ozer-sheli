@@ -75,6 +75,9 @@
          use, each on its own. READ_MEDIA_AUDIO is also for the newest recording. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Since Android 14 only some of them may be chosen. Without this the two above seem to be given then, and the newest
+         of a few would be called the last one. It is never asked for by itself. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />

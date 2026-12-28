@@ -28,6 +28,10 @@ import io.github.efrul.ozersheli.data.model.options
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Duration
@@ -808,6 +812,35 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     /** Takes away what was kept for automation [id]: it was put back, or is no longer to be. */
     suspend fun dropRestores(id: String) = dao.deleteRestores(id)
 
+    /**
+     * Takes away what was kept for automation [id], now that it ended, and returns what is to be put back. What another
+     * automation changed after it, and has not ended yet, stays as that one set it: the phone does not ring in the
+     * middle of the second of two quiet times. The value of before goes on to that one, to put back at its own end.
+     */
+    suspend fun takeRestores(id: String): List<AutomationRestore> = db.withTransaction {
+        val own = restores(id)
+        dao.deleteRestores(id)
+        val others = dao.allRestores()
+        own.groupBy(::changed).flatMap { (what, rows) ->
+            val next = others.firstOrNull { it.id > rows.last().id && changed(it) == what }
+                ?: return@flatMap rows
+            // What was there before the next one is not what this one set: it was changed by hand between them.
+            val set = arguments(rows.last())[FROM]
+            val before = arguments(next)
+            if (set == null || set in (before - FROM).values) {
+                val previous = arguments(rows.first()) - FROM + before.filterKeys { it == FROM }
+                dao.updateRestore(next.copy(previous = JsonObject(previous).toString()))
+            }
+            emptyList()
+        }
+    }
+
+    private fun arguments(row: AutomationRestore): Map<String, JsonElement> =
+        Json.parseToJsonElement(row.previous).jsonObject
+
+    /** What [row] puts back, whatever the value: the volumes of music and of calls are two things. */
+    private fun changed(row: AutomationRestore) = row.toolId to arguments(row)["stream"]
+
     /** The ends that automations wait for to put values back ([AutomationRestore.END] rows), the oldest first. */
     suspend fun restoreEnds(): List<AutomationRestore> = dao.restoreEnds()
 
@@ -959,6 +992,9 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     companion object {
         /** How many runs the history shows. */
         const val RUNS_SHOWN = 50
+
+        /** Of what is put back: what the step set, so that a change by hand since is seen. */
+        private const val FROM = "from"
 
         private fun SavedAutomation.armedFor(next: Arming?): SavedAutomation {
             val armed = next?.takeIf { enabled }

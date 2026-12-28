@@ -309,6 +309,27 @@ class AutomationEndTest {
     }
 
     @Test
+    fun `the end of one leaves what another holds, and the last of them puts it back`() = runTest {
+        val headphones = app.confirm("כשאני מחבר אוזניות תדליק את הפנס")
+        app.manager.setOnEnd(headphones.id, SavedAutomation.END_RESTORE)
+        val daily = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
+        app.manager.fire(headphones.id, event = connected)
+        val nine = Instant.parse("2026-12-16T07:00:00Z")
+        app.clock.now = nine
+        assertEquals(FireOutcome.RAN, app.manager.fire(daily.id, armedAt = nine)?.outcome)
+
+        assertNull(app.manager.fire(headphones.id, event = disconnected))
+        assertTrue("it is on until five", torchOn)
+        val five = Instant.parse("2026-12-16T15:00:00Z")
+        app.clock.now = five
+        assertEquals(
+            FireOutcome.RESTORED,
+            app.manager.fire(AutomationManager.END_ALARM + daily.id, armedAt = five)?.outcome,
+        )
+        assertFalse("as it was before the first of them", torchOn)
+    }
+
+    @Test
     fun `deleting it before its end puts back at once what it changed`() = runTest {
         val saved = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
         val nine = Instant.parse("2026-12-16T07:00:00Z")

@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.engine
 
+import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.NluConfig
+import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.RuleRecognizer
 import io.github.efrul.ozersheli.nlu.lexicon.LexiconYaml
 import io.github.efrul.ozersheli.skills.BuiltinSpec
@@ -33,14 +35,19 @@ internal class PacksFixture(
     )
     private val names = known.mapValues { InstalledApps(it.value) }
 
+    private val recognizer = RuleRecognizer(registry.intentSpecs(), lexicon, NluConfig())
+
     val engine = DefaultAssistantEngine(
-        RuleRecognizer(registry.intentSpecs(), lexicon, NluConfig()),
+        recognizer,
         registry,
         builtins,
         RecordingLauncher(),
         clock = Clock.fixed(NOW.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault()),
         options = EngineOptions(known = { names }, automations = automations),
     )
+
+    /** The parts of [text], as they are read before the engine asks or runs anything. */
+    fun parts(text: String): CompoundInterpretation? = recognizer.recognizeCompound(text, RecognitionContext(now = NOW))
 
     suspend fun say(text: String): Response = engine.handle(Request(text, now = NOW))
 

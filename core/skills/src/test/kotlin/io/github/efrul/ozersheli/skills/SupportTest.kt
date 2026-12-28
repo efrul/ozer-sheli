@@ -177,6 +177,11 @@ class ParamValuesTest {
     @Test
     fun `slot values become plan arguments`() {
         assertEquals(JsonPrimitive("07:30"), ParamValues.toJson(SlotValue.Time(LocalTime.of(7, 30), "שבע וחצי")))
+        val eight = SlotValue.Time(LocalTime.of(8, 0), "לשמונה", other = LocalTime.of(20, 0))
+        assertEquals(JsonPrimitive("08:00/20:00"), ParamValues.toJson(eight))
+        assertEquals(listOf(LocalTime.of(8, 0), LocalTime.of(20, 0)), ParamValues.parseTimes("08:00/20:00"))
+        assertEquals(LocalTime.of(8, 0), ParamValues.parseTime("08:00/20:00"))
+        assertEquals(null, ParamValues.parseTime("08:00/"))
         assertEquals(JsonPrimitive("2026-12-17"), ParamValues.toJson(SlotValue.Date(LocalDate.of(2026, 12, 17), "מחר")))
         assertEquals(
             JsonPrimitive("2026-12-17T08:00"),

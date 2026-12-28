@@ -11,10 +11,11 @@ import io.github.efrul.ozersheli.engine.Template
 import io.github.efrul.ozersheli.executors.IntentSend
 import io.github.efrul.ozersheli.platform.AndroidIntentLauncher
 import io.github.efrul.ozersheli.platform.IntentText
+import java.io.Serializable
 
 /**
  * An intent as it is written by hand, each part as text: what other automation apps call by the same names, and what the
- * documentation of an app gives. [how] it goes is one of [IntentSend]'s.
+ * documentation of an app gives. [how] it goes is one of [IntentSend]'s. The form keeps it when the phone is turned.
  */
 @Immutable
 data class IntentDraft(
@@ -33,7 +34,7 @@ data class IntentDraft(
     /** The names of the flags, or their number. */
     val flags: String = "",
     val extras: List<Extra> = emptyList(),
-) {
+) : Serializable {
     /** The types of extras that an intent keeps as text ([IntentText]). */
     enum class Kind(@param:StringRes val label: Int) {
         TEXT(R.string.intent_extra_text),
@@ -45,7 +46,7 @@ data class IntentDraft(
     }
 
     @Immutable
-    data class Extra(val name: String = "", val value: String = "", val kind: Kind = Kind.TEXT) {
+    data class Extra(val name: String = "", val value: String = "", val kind: Kind = Kind.TEXT) : Serializable {
         /** Puts it into [intent]; false when the value is not of its [kind]. */
         internal fun putInto(intent: Intent): Boolean {
             val said = value.trim()

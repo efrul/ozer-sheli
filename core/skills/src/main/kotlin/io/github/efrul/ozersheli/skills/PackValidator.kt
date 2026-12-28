@@ -681,7 +681,8 @@ class PackValidator(
                     error("param", at.key("known_only"), "`known_only` needs `known`, the names the value is one of")
                 }
                 if (spec.asSaid && spec.type !in AS_SAID_TYPES) {
-                    warning("param", at.key("as_said"), "`as_said` only affects datetime, text and weekdays params")
+                    val message = "`as_said` only affects datetime, time, text and weekdays params"
+                    warning("param", at.key("as_said"), message)
                 }
                 if (spec.required && spec.default != null) {
                     warning("param", at.key("default"), "a required param with a default is never asked")
@@ -929,7 +930,7 @@ class PackValidator(
         private val KNOWN_SINCE = SemVer(0, 5, 0)
 
         /** The types of a param that `as_said` changes. */
-        private val AS_SAID_TYPES = setOf(ParamType.DATETIME, ParamType.TEXT, ParamType.WEEKDAYS)
+        private val AS_SAID_TYPES = setOf(ParamType.DATETIME, ParamType.TIME, ParamType.TEXT, ParamType.WEEKDAYS)
 
         /** The engine that knows a param's `as_said`. */
         private val AS_SAID_SINCE = SemVer(0, 5, 0)

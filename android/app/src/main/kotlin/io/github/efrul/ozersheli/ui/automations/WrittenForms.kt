@@ -12,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,6 +31,7 @@ import io.github.efrul.ozersheli.engine.Template
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.common.OffsetDialog
 import io.github.efrul.ozersheli.ui.common.TimeDialog
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -132,15 +135,15 @@ internal fun WrittenForm(
     }
     val args = given?.args.orEmpty()
     // The values that are left to be asked about.
-    var open by remember {
+    var open by rememberSaveable {
         mutableStateOf(
             if (given == null) emptySet() else what.fields.filterTo(mutableSetOf()) { it !in args }.toSet(),
         )
     }
-    var text by remember { mutableStateOf(args[what.field]?.written().orEmpty()) }
-    var contact by remember { mutableStateOf(args[Written.CONTACT]?.written().orEmpty()) }
+    var text by rememberSaveable { mutableStateOf(args[what.field]?.written().orEmpty()) }
+    var contact by rememberSaveable { mutableStateOf(args[Written.CONTACT]?.written().orEmpty()) }
     // A message that was said without its app goes by the one in "ברירות מחדל", and has none chosen here.
-    var whatsapp by remember {
+    var whatsapp by rememberSaveable {
         mutableStateOf(
             when {
                 given == null -> false
@@ -150,7 +153,7 @@ internal fun WrittenForm(
             },
         )
     }
-    var time by remember { mutableStateOf(args["when"] ?: ReminderTimes.NOW) }
+    var time by rememberSaveable(stateSaver = timeSaver) { mutableStateOf(args["when"] ?: ReminderTimes.NOW) }
     val call = PlanCall(
         call = if (what == Written.MESSAGE && whatsapp == true) Written.WHATSAPP else what.tools.first(),
         // What the form does not ask about (a kind of music) goes on as it was said.
@@ -216,13 +219,16 @@ private fun LeftToAsk(what: Written, open: Set<String>, onAsk: (String) -> Unit)
     }
 }
 
+/** When a reminder comes, as it is in the step. */
+private val timeSaver = Saver<JsonElement, String>({ it.toString() }, Json::parseToJsonElement)
+
 /** Where to: a saved place, words for the map app to look for, or whatever is answered each time. */
 @Composable
 private fun NavigateForm(given: PlanCall?, asks: Boolean, places: List<SavedPlace>, onMade: (PlanCall?) -> Unit) {
     val args = given?.args.orEmpty()
-    var place by remember { mutableStateOf(args.text(Written.PLACE)) }
-    var open by remember { mutableStateOf(given != null && place == null && Written.NAVIGATE.field !in args) }
-    var text by remember { mutableStateOf(args[Written.NAVIGATE.field]?.written().orEmpty()) }
+    var place by rememberSaveable { mutableStateOf(args.text(Written.PLACE)) }
+    var open by rememberSaveable { mutableStateOf(given != null && place == null && Written.NAVIGATE.field !in args) }
+    var text by rememberSaveable { mutableStateOf(args[Written.NAVIGATE.field]?.written().orEmpty()) }
     val saved = place
     // The app that it was said with goes on.
     val kept = args - Written.NAVIGATE.field - Written.PLACE

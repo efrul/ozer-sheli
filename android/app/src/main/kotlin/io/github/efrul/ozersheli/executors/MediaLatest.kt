@@ -101,7 +101,9 @@ class MediaLatest(
         val said = Args.string(args, "kind")
         val kind = Kind.entries.firstOrNull { it.id == said } ?: return BuiltinResult.fail("unknown kind: $said")
         if (!capabilities.hasPermission(kind.access)) {
-            return BuiltinResult.fail(PREFIX + MissingAccess.reason(kind.access))
+            // The newest of the few that were chosen is not the newest there is.
+            val some = kind != Kind.RECORDING && capabilities.hasPermission(MediaAccess.SOME)
+            return BuiltinResult.fail((if (some) PREFIX_SOME else PREFIX) + MissingAccess.reason(kind.access))
         }
         val found = withContext(Dispatchers.IO) { kind.where.firstNotNullOfOrNull { newest(kind, it) } }
             ?: return BuiltinResult.fail(NONE)
@@ -188,6 +190,7 @@ class MediaLatest(
     companion object {
         /** What a failure for want of access begins with, for its own words ([io.github.efrul.ozersheli.assist.Failures]). */
         const val PREFIX = "latest: "
+        const val PREFIX_SOME = "latest: of some, "
         const val NONE = "latest: none"
         private const val PATH = "_data"
         private const val CAMERA = "$PATH LIKE '%/DCIM/%'"

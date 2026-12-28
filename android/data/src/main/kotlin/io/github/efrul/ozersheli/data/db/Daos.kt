@@ -361,6 +361,13 @@ interface AutomationDao {
     @Query("SELECT * FROM automation_restores WHERE automationId = :id ORDER BY id")
     suspend fun restores(id: String): List<AutomationRestore>
 
+    /** What all of them keep, without the ends, in the order that it was changed in. */
+    @Query("SELECT * FROM automation_restores WHERE toolId != :end ORDER BY id")
+    suspend fun allRestores(end: String = AutomationRestore.END): List<AutomationRestore>
+
+    @Update
+    suspend fun updateRestore(restore: AutomationRestore)
+
     @Query("DELETE FROM automation_restores WHERE automationId = :id")
     suspend fun deleteRestores(id: String)
 

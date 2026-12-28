@@ -49,6 +49,9 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
     /** A note is created once, even when two changes come before the first creation returns. */
     private val creating = Mutex()
 
+    /** One save at a time: only once it is over is it known what the next one has to change ([kept]). */
+    private val writing = Mutex()
+
     init {
         if (noteId != 0L) follow(noteId)
     }
@@ -346,13 +349,14 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
         write(mutableDraft.value)
     }
 
-    private suspend fun write(draft: NoteDraft) {
+    private suspend fun write(draft: NoteDraft) = writing.withLock {
         val content = draft.content
-        if (content == kept) return
-        // Typing on cancels the save, and what it has written is still known here.
-        withContext(NonCancellable) {
-            stored = with(content) { graph.notes.write(draft.id, title, body, color, pinned, rows) } ?: stored
-            kept = content
+        if (content != kept) {
+            // Typing on cancels the save, and what it has written is still known here.
+            withContext(NonCancellable) {
+                stored = with(content) { graph.notes.write(draft.id, title, body, color, pinned, rows) } ?: stored
+                kept = content
+            }
         }
     }
 

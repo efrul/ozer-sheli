@@ -503,6 +503,44 @@ class RepositoriesTest {
     }
 
     @Test
+    fun automations_theEndOfOneLeavesWhatAnotherChangedAfterIt() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        suspend fun keep(id: String, builtin: String, args: String) {
+            if (repo.get(id) == null) repo.add("{}", "אוטומציה", id = id)
+            repo.keepRestores(id, """{"at":"later"}""", listOf(Triple("$builtin $args", builtin, args)))
+        }
+        suspend fun taken(id: String) = repo.takeRestores(id).map { it.previous }
+
+        // Quiet from eight to ten, and on vibration from nine to eleven.
+        keep("a", "ringer.set", """{"mode":"normal","from":"silent"}""")
+        keep("a", "torch.set", """{"state":"off"}""")
+        keep("b", "ringer.set", """{"mode":"silent","from":"vibrate"}""")
+        assertEquals("only the torch", listOf("""{"state":"off"}"""), taken("a"))
+        assertEquals(listOf("""{"mode":"normal","from":"vibrate"}"""), taken("b"))
+        assertEquals(emptyList<String>(), taken("b"))
+
+        // The second one ends first, or alone.
+        keep("a", "ringer.set", """{"mode":"normal","from":"silent"}""")
+        keep("b", "ringer.set", """{"mode":"silent","from":"vibrate"}""")
+        assertEquals(listOf("""{"mode":"silent","from":"vibrate"}"""), taken("b"))
+        assertEquals(listOf("""{"mode":"normal","from":"silent"}"""), taken("a"))
+
+        // It was put back by hand between them: that is what goes back.
+        keep("a", "ringer.set", """{"mode":"vibrate","from":"silent"}""")
+        keep("b", "ringer.set", """{"mode":"normal","from":"silent"}""")
+        assertEquals(emptyList<String>(), taken("a"))
+        assertEquals(listOf("""{"mode":"normal","from":"silent"}"""), taken("b"))
+
+        // Two volumes are two things.
+        keep("a", "volume.set", """{"level":80,"stream":"music"}""")
+        keep("b", "volume.set", """{"level":50,"stream":"ring"}""")
+        keep("c", "volume.set", """{"level":10,"stream":"music"}""")
+        assertEquals(emptyList<String>(), taken("a"))
+        assertEquals(listOf("""{"level":50,"stream":"ring"}"""), taken("b"))
+        assertEquals(listOf("""{"level":80,"stream":"music"}"""), taken("c"))
+    }
+
+    @Test
     fun automations_oldRunsArePruned() = runTest {
         val repo = AutomationsRepository(db, clock)
         repo.add("{}", "אוטומציה", id = "a1")

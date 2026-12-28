@@ -22,6 +22,7 @@ import io.github.efrul.ozersheli.assist.toResultUi
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.platform.MediaAccess
 import io.github.efrul.ozersheli.platform.Unattended
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -184,6 +185,21 @@ class MediaLatestTest {
             Response.Failed("", video.error).toResultUi("אחר").actions,
         )
         assertEquals("latest: permission android.permission.READ_MEDIA_AUDIO", ask("recording").error)
+    }
+
+    /** Android 14 lets some of the photos be chosen: the newest of them was told as the last one. */
+    @Test
+    fun `of some of the photos there is no telling which is the last`() = runTest {
+        allow(MediaAccess.SOME)
+        file("images", 2, "DCIM/Camera/2.jpg", now.minusDays(9), "image/jpeg")
+        val photo = ask("photo")
+        assertEquals(R.string.fail_media_some, Failures.text(photo.error))
+        assertEquals(
+            listOf(ResultAction.GRANT_PHOTOS),
+            Response.Failed("", photo.error).toResultUi("אחר").actions,
+        )
+        assertEquals(R.string.fail_media_access, Failures.text(ask("recording").error))
+        assertNull(opened())
     }
 
     private companion object {

@@ -11,8 +11,9 @@ import io.github.efrul.ozersheli.platform.RootShell
 
 /**
  * `phone.end`: ends the call that goes on, or turns down the one that rings → `done` and `text` ("סיימתי את השיחה.").
- * With no call it says so, and that is no failure. Without ANSWER_PHONE_CALLS it fails, and the card asks for it. A call
- * of another app, such as WhatsApp, may not let others end it: then the answer says to end it there.
+ * With no call it says so, and that is no failure; on silent, where a call may ring unheard, only once it tried. Without
+ * ANSWER_PHONE_CALLS it fails, and the card asks for it. A call of another app, such as WhatsApp, may not let others end
+ * it: then the answer says to end it there.
  */
 class PhoneEnd(private val call: OngoingCall) : Builtin {
     override val id = "phone.end"
@@ -21,11 +22,11 @@ class PhoneEnd(private val call: OngoingCall) : Builtin {
         if (context.dryRun) return result(true, ENDED)
         val state = call.state()
         return when {
-            state == OngoingCall.State.NONE -> result(false, "אין שיחה עכשיו.")
+            state == OngoingCall.State.NONE -> result(false, NO_CALL)
             !call.allowed() -> BuiltinResult.fail(MissingAccess.reason(Manifest.permission.ANSWER_PHONE_CALLS))
-            !call.end() -> result(false, "לא הצלחתי לסיים את השיחה. שיחה באפליקציה כמו וואטסאפ מסיימים במסך שלה.")
-            state == OngoingCall.State.RINGING -> result(true, "דחיתי את השיחה.")
-            else -> result(true, ENDED)
+            call.end() -> result(true, if (state == OngoingCall.State.TALKING) ENDED else "דחיתי את השיחה.")
+            state == OngoingCall.State.UNHEARD -> result(false, NO_CALL)
+            else -> result(false, "לא הצלחתי לסיים את השיחה. שיחה באפליקציה כמו וואטסאפ מסיימים במסך שלה.")
         }
     }
 
@@ -33,23 +34,26 @@ class PhoneEnd(private val call: OngoingCall) : Builtin {
 
     private companion object {
         const val ENDED = "סיימתי את השיחה."
+        const val NO_CALL = "אין שיחה עכשיו."
     }
 }
 
 /**
- * `phone.answer`: answers the call that rings → `done` and `text` ("עניתי לשיחה."). With nothing ringing it says so.
- * Without ANSWER_PHONE_CALLS it fails, and the card asks for it.
+ * `phone.answer`: answers the call that rings → `done` and `text` ("עניתי לשיחה."). With nothing ringing it says so, on
+ * silent only once it tried, as in [PhoneEnd]. Without ANSWER_PHONE_CALLS it fails, and the card asks for it.
  */
 class PhoneAnswer(private val call: OngoingCall) : Builtin {
     override val id = "phone.answer"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         if (context.dryRun) return result(true, ANSWERED)
+        val state = call.state()
         return when {
-            call.state() != OngoingCall.State.RINGING -> result(false, "אין שיחה שמצלצלת עכשיו.")
+            state == OngoingCall.State.NONE || state == OngoingCall.State.TALKING -> result(false, NOT_RINGING)
             !call.allowed() -> BuiltinResult.fail(MissingAccess.reason(Manifest.permission.ANSWER_PHONE_CALLS))
-            !call.answer() -> result(false, "לא הצלחתי לענות. לשיחה באפליקציה כמו וואטסאפ עונים במסך שלה.")
-            else -> result(true, ANSWERED)
+            call.answer() -> result(true, ANSWERED)
+            state == OngoingCall.State.UNHEARD -> result(false, NOT_RINGING)
+            else -> result(false, "לא הצלחתי לענות. לשיחה באפליקציה כמו וואטסאפ עונים במסך שלה.")
         }
     }
 
@@ -57,6 +61,7 @@ class PhoneAnswer(private val call: OngoingCall) : Builtin {
 
     private companion object {
         const val ANSWERED = "עניתי לשיחה."
+        const val NOT_RINGING = "אין שיחה שמצלצלת עכשיו."
     }
 }
 

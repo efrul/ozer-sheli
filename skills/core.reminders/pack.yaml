@@ -75,11 +75,16 @@ lexicon:
       weekday_name: "(יום ראשון|יום שני|יום שלישי|יום רביעי|יום חמישי|יום שישי|שבת)"
       # What no reminder repeats by yet. Every two days or every few hours is an automation (trigger.every).
       other_repeat: "[ב]<weekday_name> (הראשון|הראשונה|השני|השנייה|השלישי|השלישית|הרביעי|הרביעית|האחרון|האחרונה) (של|ב) [כל] חודש"
+      # Neither at which hours nor on which days: only "פעמיים ביום" and "שלוש פעמים ביום" have hours of their own.
+      many_times: "((ארבע|חמש|שש|4|5|6) פעמים (ביום|בכל יום)|(פעמיים|2 פעמים|שלוש פעמים|3 פעמים|ארבע פעמים|4 פעמים|חמש פעמים|5 פעמים) (בשבוע|בכל שבוע))"
 
 lists:
   twice_daily:
     - id: daily
       he: [פעמיים ביום, פעמיים בכל יום, כל יום פעמיים, 2 פעמים ביום, כל בוקר וכל ערב, בכל בוקר ובכל ערב, כל בוקר וערב, כל יום בבוקר ובערב]
+  thrice_daily:
+    - id: daily
+      he: [שלוש פעמים ביום, שלוש פעמים בכל יום, כל יום שלוש פעמים, 3 פעמים ביום, כל יום 3 פעמים, "כל יום בוקר, צהריים וערב", "כל יום בבוקר, בצהריים ובערב", כל בוקר צהריים וערב]
   # One day of the week, and no date: "תזכורת קבועה ב-5 בינואר" is not of every week.
   one_weekday:
     - { id: "1", he: [ביום ראשון, ליום ראשון] }
@@ -1251,21 +1256,29 @@ tools:
   - id: reminders.thrice
     kind: action
     name: { he: "תזכורת בשלוש שעות" }
-    description: { he: "אותה תזכורת בשלוש שעות של אותו יום: 'תזכירו לי מחר בעשר, באחת ובשלוש לשתות'. לכל יום בשלוש שעות: תזכורת קבועה." }
+    description: { he: "מכוון אותה תזכורת לשלוש שעות של אותו יום, פעם אחת או בימים קבועים ('מחר בעשר, באחת ובשלוש', 'כל יום בשמונה, בשתיים ובשמונה', 'שלוש פעמים ביום')." }
     params:
       text: { type: text, required: true, ask: { he: "על מה להזכיר?" } }
       date: { type: date, required: false }
-      first: { type: time, required: true, prefer: daytime, ask: { he: "באיזו שעה?" } }
-      second: { type: time, required: true, prefer: daytime, ask: { he: "ובאיזו שעה אחר כך?" } }
-      third: { type: time, required: true, prefer: daytime, ask: { he: "ובאיזו שעה בסוף?" } }
+      days: { type: weekdays, required: false }
+      first: { type: time, required: false, default: "08:00", prefer: daytime }
+      second: { type: time, required: false, default: "14:00", prefer: daytime }
+      third: { type: time, required: false, default: "20:00", prefer: daytime }
+      daily: { type: enum, list: thrice_daily, required: false }
     run:
       steps:
         - { call: reminders.create, args: { text: "{text}", when: "{date}T{first}" }, if: "date" }
         - { call: reminders.create, args: { text: "{text}", when: "{date}T{second}" }, if: "date" }
         - { call: reminders.create, args: { text: "{text}", when: "{date}T{third}" }, if: "date" }
-        - { call: reminders.create, args: { text: "{text}", when: "{first}" }, if: "!date" }
-        - { call: reminders.create, args: { text: "{text}", when: "{second}" }, if: "!date" }
-        - { call: reminders.create, args: { text: "{text}", when: "{third}" }, if: "!date" }
+        - { call: reminders.create, args: { text: "{text}", when: "{first}" }, if: "!date && !days && !daily" }
+        - { call: reminders.create, args: { text: "{text}", when: "{second}" }, if: "!date && !days && !daily" }
+        - { call: reminders.create, args: { text: "{text}", when: "{third}" }, if: "!date && !days && !daily" }
+        - { call: reminders.repeat, args: { text: "{text}", days: "{days}", at: "{first}" }, if: "days" }
+        - { call: reminders.repeat, args: { text: "{text}", days: "{days}", at: "{second}" }, if: "days" }
+        - { call: reminders.repeat, args: { text: "{text}", days: "{days}", at: "{third}" }, if: "days" }
+        - { call: reminders.repeat, args: { text: "{text}", days: [1, 2, 3, 4, 5, 6, 7], at: "{first}" }, if: "daily" }
+        - { call: reminders.repeat, args: { text: "{text}", days: [1, 2, 3, 4, 5, 6, 7], at: "{second}" }, if: "daily" }
+        - { call: reminders.repeat, args: { text: "{text}", days: [1, 2, 3, 4, 5, 6, 7], at: "{third}" }, if: "daily" }
     confirm: never
     say:
       he: "כיוונתי תזכורות ב-{first}, ב-{second} וב-{third}: {text}"
@@ -1275,6 +1288,14 @@ tools:
         - "~remind [לי|לנו] [{date}] ב{first!} ב{second!} <and_at!> [ב]{third!} [ש]{text:to_do!}"
         - "~remind [לי|לנו] [ש]{text:to_do!} [{date}] ב{first!} ב{second!} <and_at!> [ב]{third!}"
         - "[{date}] ב{first!} ב{second!} <and_at!> [ב]{third!} ~remind [לי|לנו] [ש]{text:to_do!}"
+        - "~remind [לי|לנו] {days!} ב{first!} ב{second!} <and_at!> [ב]{third!} [ש]{text}"
+        - "~remind [לי|לנו] [ש]{text} {days!} ב{first!} ב{second!} <and_at!> [ב]{third!}"
+        - "~remind [לי|לנו] {days!} [ש]{text} ב{first!} ב{second!} <and_at!> [ב]{third!}"
+        - "{days!} ב{first!} ב{second!} <and_at!> [ב]{third!} ~remind [לי|לנו] [ש]{text}"
+        - "~remind [לי|לנו] {daily!} [ש]{text}"
+        - "~remind [לי|לנו] [ש]{text} {daily!}"
+        - "~remind [לי|לנו] {daily!} ב{first!} ב{second!} <and_at!> [ב]{third!} [ש]{text}"
+        - "{daily!} ~remind [לי|לנו] [ש]{text}"
     examples:
       - text: "תזכיר לי מחר בעשר, באחת ובשלוש לשתות"
         now: "2026-12-16T14:00"
@@ -1289,10 +1310,24 @@ tools:
       - "תזכיר לי בעשר, בשתיים ובשש לאכול משהו"
       - "תזכיר לי מחרתיים בשמונה, בשתיים ובשמונה בערב לתת לכלב כדור"
       - "תזכירי לי למתוח את הגב מחר בעשר, בשתים עשרה ובשלוש"
+      - text: "תזכיר לי לקחת כדור כל יום בשמונה, בשתיים ובשמונה"
+        params: { text: "לקחת כדור", first: "08:00", second: "14:00", third: "20:00" }
+      - text: "תזכירו לי כל יום בשבע, באחת ובשבע בערב לקחת אנטיביוטיקה"
+        params: { text: "לקחת אנטיביוטיקה", first: "07:00", second: "13:00", third: "19:00" }
+      - text: "תזכירי לי לקחת כדור כל יום ב-8:00, ב-14:00 וב-20:00"
+        params: { text: "לקחת כדור", first: "08:00", second: "14:00", third: "20:00" }
+      - text: "תזכיר לי שלוש פעמים ביום לקחת כדור"
+        params: { text: "לקחת כדור", daily: daily }
+      - text: "תזכירו לי לטפטף טיפות 3 פעמים ביום"
+        params: { text: "לטפטף טיפות", daily: daily }
+      - text: "כל יום בעשר, בשתיים ובשש תזכיר לי לקום מהכיסא"
+        params: { text: "לקום מהכיסא", first: "10:00", second: "14:00", third: "18:00" }
     negatives:
       - "תזכיר לי מחר בעשר ובשלוש לשתות"
       - "תזכיר לי מחר בעשר לשתות"
       - "תזכירו לי בשמונה להתקשר לדנה"
+      - "תזכיר לי כל יום בשמונה ובשתיים לקחת כדור"
+      - "תזכיר לי פעמיים ביום לקחת כדור"
 
   - id: reminders.move
     kind: action
@@ -1689,13 +1724,13 @@ tools:
   - id: reminders.other_repeat
     kind: query
     name: { he: "תזכורת שחוזרת אחרת" }
-    description: { he: "אומר שתזכורת ביום חמישי הראשון של כל חודש עוד אין, ומציע את מה שיש." }
+    description: { he: "אומר שתזכורת ביום חמישי הראשון של כל חודש, 'ארבע פעמים ביום' או 'פעמיים בשבוע' עוד אין, ומציע את מה שיש." }
     params:
       text: { type: text, required: false }
     run:
       builtin: assistant.say
     say:
-      he: "תזכורת שחוזרת כך עוד אין. אפשר כל יום, בימים קבועים בשבוע, או ביום קבוע בחודש."
+      he: "תזכורת שחוזרת כך עוד אין. אפשר כל יום, גם בשלוש שעות, בימים קבועים בשבוע, או ביום קבוע בחודש."
     followups:
       - label: { he: "כל יום" }
         request: { he: "להזכיר לי כל יום {text}" }
@@ -1708,6 +1743,9 @@ tools:
         - "~remind [לי|לנו] <other_repeat!> [ש]{text}"
         - "~remind [לי|לנו] [ש]{text} <other_repeat!>"
         - "<other_repeat!> ~remind [לי|לנו] [ש]{text}"
+        - "~remind [לי|לנו] <many_times!> [ש]{text}"
+        - "~remind [לי|לנו] [ש]{text} <many_times!>"
+        - "<many_times!> ~remind [לי|לנו] [ש]{text}"
     examples:
       - text: "תזכיר לי ביום חמישי הראשון של כל חודש לשלם שכירות"
         params: { text: "לשלם שכירות" }
@@ -1721,7 +1759,14 @@ tools:
       - "תזכיר לי לבדוק את החשבון ביום ראשון הראשון של כל חודש"
       - "תזכירו לי ביום חמישי האחרון בחודש לשלוח שעות"
       - "הזכר לי ביום שני הרביעי של כל חודש לגבות כסף"
+      - text: "תזכיר לי ארבע פעמים ביום לקחת כדור"
+        params: { text: "לקחת כדור" }
+      - text: "תזכירי לי להתעמל שלוש פעמים בשבוע"
+        params: { text: "להתעמל" }
+      - "תזכירו לי פעמיים בשבוע להשקות את העציצים"
     negatives:
       - "תזכיר לי כל יום להשקות"
       - "תזכיר לי ב-10 בכל חודש לשלם שכירות"
       - "תזכיר לי כל יום ראשון להוציא את הפח"
+      - "תזכיר לי שלוש פעמים ביום לקחת כדור"
+      - "תזכיר לי פעמיים ביום לשתות מים"

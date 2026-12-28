@@ -1,5 +1,7 @@
 package io.github.efrul.ozersheli.engine
 
+import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
+
 /** Other words for what an automation waits for, before the request is read (docs/platform/automation.md §3.1). */
 internal object SaidTrigger {
     /** A request that runs [length] after its trigger, and [rest]: the same request, when the trigger happens. */
@@ -64,6 +66,30 @@ internal object SaidTrigger {
         return text.replaceRange(on.groups[REST]!!.range, SWITCHED.replaceFirst(rest, "$1 את $thing"))
     }
 
+    /**
+     * [text] with two hours that one thing is between in the words of a condition: "אחרי שמונה ולפני עשר" is "בין שמונה
+     * לעשר", and not eight minutes later. The same [text] when it says no such hours.
+     */
+    fun between(text: String): String {
+        val words = text.trim().split(SPACES)
+        for (at in words.indices.filter { words[it].removePrefix("ו") in AFTER }) {
+            val from = hourAt(words, at + 1) ?: continue
+            if (words.getOrNull(from) !in ENDS) continue
+            val to = hourAt(words, from + 1) ?: continue
+            val last = words[from + 1].let { if (it.first().isDigit()) "ל-$it" else "ל$it" }
+            val and = if (words[at].startsWith("ו")) "ו" else ""
+            return (
+                words.take(at) + "${and}בין" + words.subList(at + 1, from) + last + words.subList(from + 2, to) +
+                    words.drop(to)
+                ).joinToString(" ")
+        }
+        return text
+    }
+
+    /** Where the hour that starts at [from] ends, the longest one; null when none does. */
+    private fun hourAt(words: List<String>, from: Int): Int? = (minOf(words.size, from + HOUR_WORDS) downTo from + 1)
+        .firstOrNull { HebrewTimes.parseClock(words.subList(from, it).joinToString(" ").trimEnd(',')) != null }
+
     private val SPACES = Regex("\\s+")
     private val AFTER = setOf("אחרי", "לאחר")
 
@@ -71,6 +97,10 @@ internal object SaidTrigger {
     private val NOT_THAT =
         setOf("שבת", "שקיעה", "שמונה", "שבע", "שתיים", "שלוש", "שעה", "שיחה", "שיעור", "שחרית", "שינה")
     private const val SHORT = 2
+
+    /** What the later of two hours comes after ([between]), and the most words of an hour ("שמונה וחצי בערב"). */
+    private val ENDS = setOf("ולפני", "לפני", "ועד", "עד")
+    private const val HOUR_WORDS = 4
     private const val LONGEST = 5
 
     private val EVERY = setOf("כל", "מדי")

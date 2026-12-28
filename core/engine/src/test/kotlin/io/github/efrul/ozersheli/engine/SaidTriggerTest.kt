@@ -45,6 +45,26 @@ class SaidTriggerTest {
     }
 
     @Test
+    fun `after one hour and before another is between them`() {
+        assertEquals(
+            "כשאני מגיע הביתה בין שמונה לעשר תדליק את הפנס",
+            SaidTrigger.between("כשאני מגיע הביתה אחרי שמונה ולפני עשר תדליק את הפנס"),
+        )
+        assertEquals(
+            "כשאני מגיע הביתה בין שמונה וחצי בערב לעשר בלילה תדליק את הפנס",
+            SaidTrigger.between("כשאני מגיע הביתה אחרי שמונה וחצי בערב ולפני עשר בלילה תדליק את הפנס"),
+        )
+        assertEquals("כשאבא מתקשר בין 8:00 ל-10:00 תענה", SaidTrigger.between("כשאבא מתקשר אחרי 8:00 ועד 10:00 תענה"))
+        for (text in listOf(
+            "כשאני מגיע הביתה אחרי שמונה תדליק את הפנס",
+            "אחרי שמונה דקות ולפני עשר תדליק את הפנס",
+            "אחרי השקיעה ולפני עשר תדליק את הפנס",
+        )) {
+            assertEquals(text, SaidTrigger.between(text))
+        }
+    }
+
+    @Test
     fun `what is on or off is named in place of its pronoun`() {
         assertEquals("אם הוויפי דלוק תכבה את הוויפי", SaidTrigger.named("אם הוויפי דלוק תכבה אותו"))
         assertEquals(

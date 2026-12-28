@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
@@ -33,7 +34,6 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
-import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.widgets.R
@@ -140,13 +140,13 @@ private fun CommandBarContent() {
 }
 
 private val MARK = 40.dp
+private val MARK_ICON = 24.dp
 private val BUTTON = 48.dp
 
-/** The app's mark, "ע" in an M3E Cookie, as in the sketches. */
+/** The app's mark, of its icon, in an M3E Cookie. */
 @Composable
 private fun AppMark(onClick: Action, description: String) {
     val palette = widgetPalette
-    val room = rememberTextRoom()
     Box(
         modifier = GlanceModifier
             .size(MARK)
@@ -158,9 +158,12 @@ private fun AppMark(onClick: Action, description: String) {
             .tapTarget(onClick, description),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = LocalContext.current.getString(R.string.widget_mark),
-            style = WidgetText.title(palette.onAccent, largestText(9, 18) { room.line(it, FontWeight.Bold) <= MARK }),
+        // The box is named by what a tap on it does.
+        Image(
+            provider = ImageProvider(DsR.drawable.ic_golem),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(palette.onAccent),
+            modifier = GlanceModifier.size(MARK_ICON),
         )
     }
 }
