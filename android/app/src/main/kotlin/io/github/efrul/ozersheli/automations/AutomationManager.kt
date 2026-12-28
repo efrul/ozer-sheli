@@ -308,10 +308,13 @@ class AutomationManager(
             step.restore.map { Triple(step.id, it.builtin, Values.toJson(it.args).toString()) }
         }
         lock.withLock {
-            // An end that passed unheard, with the alarm lost: what it was to put back waits for this end instead.
-            val unheard = endAt(id)?.takeIf { it <= clock.instant() }?.let { repository.restores(id) }.orEmpty()
-            if (unheard.isNotEmpty()) repository.dropRestores(id)
-            val before = unheard.map { Triple(it.stepId, it.toolId, it.previous) }
+            // An end that passed unheard, with the alarm lost: what it was to put back waits for this end instead. So
+            // does that of an end before this one: a meeting that began during another one, and lasts longer.
+            val until = timeOf(end)
+            val moved = endAt(id)?.takeIf { it <= clock.instant() || (until != null && until > it) }
+                ?.let { repository.restores(id) }.orEmpty()
+            if (moved.isNotEmpty()) repository.dropRestores(id)
+            val before = moved.map { Triple(it.stepId, it.toolId, it.previous) }
             val again = before.map { it.first }.toSet()
             val all = before + values.filter { it.first !in again }
             repository.keepRestores(id, Values.toJson(end).toString(), all)
@@ -323,7 +326,10 @@ class AutomationManager(
     private suspend fun endAt(id: String): Instant? =
         repository.restoreEnds().firstOrNull { it.automationId == id }?.let(::endTime)
 
-    private fun endTime(end: AutomationRestore): Instant? = (data(end.previous)?.get("at") as? String)?.let {
+    private fun endTime(end: AutomationRestore): Instant? = data(end.previous)?.let(::timeOf)
+
+    /** When [end], a trigger's answer for its end, comes, or null when it is an event. */
+    private fun timeOf(end: Map<String, Any?>): Instant? = (end["at"] as? String)?.let {
         runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull()
     }
 

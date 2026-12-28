@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.model.AutomationOptions
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
@@ -239,6 +240,31 @@ class AutomationEndTest {
         assertTrue(torchOn)
         app.manager.delete(saved.id)
         assertFalse(alarm in alarms.set)
+    }
+
+    @Test
+    fun `a time that begins during another one and lasts longer puts back at its own end`() = runTest {
+        val saved = app.confirm("כל יום מתשע בבוקר עד חמש אחר הצהריים תדליק את הפנס")
+        val nine = Instant.parse("2026-12-16T07:00:00Z")
+        app.clock.now = nine
+        app.manager.fire(saved.id, armedAt = nine)
+        // As a second meeting in the calendar does: from 16:00 to 18:00.
+        val four = Instant.parse("2026-12-16T14:00:00Z")
+        val answer = """{"end":{"at":"2026-12-16T18:00+02:00","text":"ב-18:00"}}"""
+        app.repository.armed(saved.id, Arming(four.toEpochMilli(), "ב-16:00", answer))
+        app.clock.now = four
+        assertEquals(FireOutcome.RAN, app.manager.fire(saved.id, armedAt = four)?.outcome)
+        val alarm = AutomationManager.END_ALARM + saved.id
+        val six = Instant.parse("2026-12-16T16:00:00Z")
+        assertEquals(six, alarms.set[alarm])
+        assertTrue(app.repository.restores(saved.id).single().previous.contains("\"off\""))
+
+        app.clock.now = Instant.parse("2026-12-16T15:00:00Z")
+        assertNull("the first one ended, and the second goes on", app.manager.fire(alarm))
+        assertTrue(torchOn)
+        app.clock.now = six
+        assertEquals(FireOutcome.RESTORED, app.manager.fire(alarm)?.outcome)
+        assertFalse(torchOn)
     }
 
     /** One run of the app: the database, the automations and the engine, as a new process builds them. */
