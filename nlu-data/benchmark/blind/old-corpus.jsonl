@@ -364,7 +364,7 @@
 {"id": "old-o373", "text": "בטל את התזכורת הראשונה", "tool": "reminders.cancel", "tags": []}
 {"id": "old-o374", "text": "תמחקי את התזכורת של מחר", "tool": "reminders.cancel", "tags": []}
 {"id": "old-o375", "text": "תסיר את התזכורת לקנות לחם", "tool": "reminders.cancel", "tags": []}
-{"id": "old-o376", "text": "תבטל את כל התזכורות", "tool": "reminders.cancel", "tags": []}
+{"id": "old-o376", "text": "תבטל את כל התזכורות", "tool": "reminders.cancel_all", "tags": []}
 {"id": "old-o377", "text": "רשום פתק: לקנות נורות", "tool": "notes.create", "tags": []}
 {"id": "old-o378", "text": "תרשום שהקוד של השער הוא 1234", "tool": "notes.create", "tags": ["digits"]}
 {"id": "old-o379", "text": "תכתוב פתק לקנות מתנה לאמא", "tool": "notes.create", "tags": []}
