@@ -17,6 +17,7 @@ lexicon:
       mail_word: "(מייל|אימייל|דוא״ל|דואל|דואר אלקטרוני|הודעת מייל|mail|email)"
       pass_on: "(~send|תעביר|תעבירי|תעבירו|להעביר)"
       number_of: "(המספר|הטלפון|הנייד|הסלולרי|מספר הטלפון|מספר הנייד|מספר) (של|אצל)"
+      address_of: "[ה]כתובת (של|אצל)"
       about: "(בנושא|על|בעניין|עם הנושא|שהנושא שלו)"
       whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
       that: "ש"
@@ -255,6 +256,55 @@ tools:
       - "תשלח לדני הודעה שהמספר השתנה"
       - "תן לי את המספר של דני"
       - "תשלח לאמא את המיקום שלי"
+
+  - id: contacts.send_address
+    kind: action
+    name: { he: "שליחת כתובת של איש קשר" }
+    description: { he: "שולח לאיש קשר ב-SMS את הכתובת של איש קשר אחר, אחרי אישור. רק לשמוע את הכתובת: contacts.address. המיקום הנוכחי: map.send." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "למי לשלוח?" } }
+      whose: { type: contact, required: true, known: contacts, known_only: true, ask: { he: "הכתובת של מי?" } }
+    run:
+      steps:
+        - { call: contacts.address, as: w, args: { contact: "{whose.query}" } }
+        - { call: contacts.find, as: c, args: { query: "{contact.query}", require: true } }
+        - call: sms.send
+          args: { number: "{c.phone}", name: "{c.name}", text: "{w.text}" }
+          if: "!c.ambiguous"
+        - { call: contacts.find, as: which, if: "c.ambiguous", args: { query: "{contact.query}" } }
+    # Where someone lives, sent to another person: always a preview first.
+    confirm: always
+    say:
+      he: "{result.text|default:שלחתי את הכתובת.}"
+      he.fail: "לא מצאתי באנשי הקשר את {contact}, או כתובת של {whose}."
+    rows:
+      each: which.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "לשלוח ל{item.name} את הכתובת של {whose}" }
+    sentences:
+      he:
+        - "<pass_on!> ל{contact} [ב][<sms_word>] [עם] [את] <address_of!> {whose!}"
+        - "<pass_on!> [<sms_word>] [עם] [את] <address_of!> {whose!} ל{contact!}"
+    examples:
+      - text: "תשלחו לדני את הכתובת של רונית"
+        params: { contact: "דני", whose: "רונית" }
+      - text: "תשלח לאמא את הכתובת של דוד משה"
+        params: { contact: "אמא", whose: "דוד משה" }
+      - text: "תעבירי את הכתובת של רונית לאבא"
+        params: { contact: "אבא", whose: "רונית" }
+      - "אפשר לשלוח לדני את הכתובת של אמא"
+      - "שלח לאחותי את הכתובת של רונית לב"
+      - "תשלח לסבא הודעה עם הכתובת של רונית"
+      - "תשלחי את הכתובת של אמא לדני"
+      - "לשלוח לאבא את הכתובת של דוד משה"
+      - "תעביר לדני את הכתובת של רונית"
+      - "תשלחו לסבתא את הכתובת של אמא"
+    negatives:
+      - "מה הכתובת של רונית"
+      - "תשלח לדני את המיקום שלי"
+      - "תשלח לדני את המספר של רונית"
 
   # A call in WhatsApp opens the row that it keeps for the number in the contacts (after 0.5.0-beta.2).
   - id: whatsapp.call

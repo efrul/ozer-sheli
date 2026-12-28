@@ -17,6 +17,7 @@ lexicon:
         fut: [תשיב, תשיבי, תשיבו]
         inf: [להשיב]
     rules:
+      that: "ש"
       notif_word: "(התראות|התראה|הודעות|הודעה|נוטיפיקציות)"
       new_word: "(חדשות|חדשה|חדש|שלא קראתי|שלא נקראו)"
       wrote: "(כתב|כתבה|כתבו|שלח|שלחה|שלחו|רצה|רצתה|רצו)"
@@ -168,6 +169,8 @@ tools:
         - "(~answer|~reply|~respond) ל{from} ש{text}"
         - "(~answer|~reply|~respond) ל{from} (בהודעה|בתשובה) ש{text}"
         - "(~answer|~reply|~respond) ל{from}: {text}"
+        # "תענו שאני בפגישה": to whom is asked, and nobody is called "שאני".
+        - "(~answer|~reply|~respond) <that!>{text!}"
     examples:
       - text: "תענה לאמא שאני בדרך"
         params: { from: "אמא", text: "אני בדרך" }
