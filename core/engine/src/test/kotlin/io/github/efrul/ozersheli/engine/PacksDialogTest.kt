@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.engine
 
 import io.github.efrul.ozersheli.nlu.Known
+import io.github.efrul.ozersheli.nlu.SlotValue
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -219,6 +220,28 @@ class PacksDialogTest {
         val asked = packs.say("כשאני מגיע הביתה בבוקר ובערב תדליק את הפנס")
         assertInstanceOf(Response.NeedsConfirmation::class.java, asked, "$asked")
         assertTrue("אבל לא את \"בבוקר ובערב\"" in (asked as Response.NeedsConfirmation).summary, asked.summary)
+    }
+
+    @Test
+    fun `an hour after a thing that said a day is of that day, and near its hour`() = runTest {
+        val packs = PacksFixture("core.reminders", "core.calendar", "core.time.alarms", "core.device", "core.calls")
+        fun second(text: String, at: String) {
+            val step = checkNotNull(packs.parts(text)) { text }.steps.last()
+            assertEquals("reminders.create", step.toolId, text)
+            assertEquals(at, (step.params.getValue("when") as SlotValue.DateTime).dateTime.toString(), text)
+        }
+        // It is Wednesday, 14:00: tonight at nine, and tomorrow at nine.
+        second("תקבעו פגישה עם דני מחר בעשר ותזכירו לי בתשע לצאת", "2026-12-17T09:00")
+        second("תקבעו פגישה עם דני מחר בשמונה בערב ותזכירו לי בשבע לצאת", "2026-12-17T19:00")
+        second("תקבעו פגישה עם דני ביום ראשון בעשר, תדליקו את הפנס ותזכירו לי בתשע לצאת", "2026-12-20T09:00")
+        second("תשימו שעון למחר בשבע ותזכירו לי בשמונה לקחת כדור", "2026-12-17T08:00")
+        second("תזכיר לי מחר לקנות חלב ותזכיר לי בחמש להתקשר לדני", "2026-12-17T17:00")
+        second("תזכיר לי מחר בעשר בלילה לכבות את הדוד ותזכיר לי באחת בלילה לישון", "2026-12-18T01:00")
+        // A day or a time of its own, a day that is today, and a question about a day change nothing.
+        second("תקבעו פגישה עם דני ביום ראשון בעשר ותזכירו לי מחר בתשע להתקשר אליו", "2026-12-17T09:00")
+        second("תקבעו פגישה עם דני מחר בעשר ותזכירו לי בעוד שעה להתקשר אליו", "2026-12-16T15:00")
+        second("תקבעו פגישה עם דני היום בשמונה בערב ותזכירו לי בשבע לצאת", "2026-12-16T19:00")
+        second("מה יש לי מחר ותזכיר לי בתשע לצאת", "2026-12-16T21:00")
     }
 
     @Test

@@ -34,6 +34,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -129,7 +130,8 @@ class ListDestinationTest {
         isOnLists()
         goBack()
         compose.waitForIdle()
-        compose.onNodeWithText("הכול").assertDoesNotExist()
+        // Nothing is left under it: this is the dashboard, which has an "הכול" of its own once it is filled.
+        assertFalse(back.hasEnabledCallbacks())
     }
 
     @Test

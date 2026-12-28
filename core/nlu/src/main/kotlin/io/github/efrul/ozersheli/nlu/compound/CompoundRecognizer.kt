@@ -779,7 +779,7 @@ internal class CompoundRecognizer(
                 plan.cuts.all { it.hard } && !(swallowed && judged.any { isNoCommand(tokens, it) })
             if (!strong && single != null && plan.score <= single.score && !fills(plan, single)) return null
         }
-        return build(plan, analysis.repeat, tokens, normalized)
+        return build(plan, analysis.repeat, tokens, normalized, SameDay(context.now))
     }
 
     /**
@@ -1684,6 +1684,7 @@ internal class CompoundRecognizer(
         repeat: Boolean,
         tokens: List<Token>,
         normalized: NormalizedText,
+        sameDay: SameDay,
     ): CompoundInterpretation {
         var trigger: Interpretation? = null
         val conditions = ArrayList<Interpretation>()
@@ -1706,17 +1707,23 @@ internal class CompoundRecognizer(
             }
         }
         val automation = trigger != null || repeat || triggerMarker
+        val said = plan.segments.filter { it.role == Role.ACTION }.map { s ->
+            normalized.originalSpan(tokens[s.start.token].startOf(s.start.offset), tokens[s.end - 1].end)
+        }
         return CompoundInterpretation(
             kind = if (automation) CompoundKind.AUTOMATION else CompoundKind.IMMEDIATE,
             trigger = trigger,
             conditions = conditions,
-            steps = steps,
+            // A question about a day is no plan for it: "מה יש לי מחר ותזכיר לי בתשע…".
+            steps = if (automation || steps.any { kindOf(it.toolId) != IntentKind.ACTION }) {
+                steps
+            } else {
+                steps.zip(said, sameDay::of)
+            },
             repeat = if (recurs && automation) Repeat.ALWAYS else Repeat.ONCE,
             score = plan.score,
             marked = repeat || plan.segments.any { it.role != Role.ACTION && it.role != Role.UNMARKED },
-            said = plan.segments.filter { it.role == Role.ACTION }.map { s ->
-                normalized.originalSpan(tokens[s.start.token].startOf(s.start.offset), tokens[s.end - 1].end)
-            },
+            said = said,
         )
     }
 
