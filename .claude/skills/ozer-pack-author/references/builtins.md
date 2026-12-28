@@ -146,7 +146,8 @@ negation holds, no step runs, and the user is told.
 | `phone.vibrate` | – | – | `android.permission.VIBRATE` | 0.5 |
 | `notify.show` | `text`: a notification that says it, with a sound | `text` | `android.permission.POST_NOTIFICATIONS` | 0.5 |
 | `clipboard.copy` | `text` | `text` | – | 0.5 |
-| `battery.status` | – | `percent`, `charging` | – | 0.1 |
+| `battery.status` | – | `percent`, `charging`, `text` (since 0.5; also how long is left, when Android can tell) | – | 0.1 |
+| `text.size` | `change`* (`bigger`, `smaller`, `normal`) | `percent`, `text`; undoable | "modify system settings" | 0.5 |
 | `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
 | `bluetooth.battery` | `device`, `kind` | battery of the connected device, or of each: `name`, `percent`, `text` | `BLUETOOTH_CONNECT` | 0.5 |
 | `wifi.network` | – | `connected`, `name`, `text`; no name while location is off | `ACCESS_FINE_LOCATION` | 0.5 |

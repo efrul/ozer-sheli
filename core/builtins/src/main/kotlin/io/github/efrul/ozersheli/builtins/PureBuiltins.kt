@@ -981,10 +981,19 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "text.size",
+            "גודל הטקסט",
+            mapOf("change" to p(ParamType.TEXT, true)),
+            r("percent" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "The size of the text on the whole phone: a step `bigger` or `smaller`, or `normal`.",
+            since = "0.5",
+        ),
+        spec(
             "battery.status",
             "סוללה",
             emptyMap(),
-            r("percent" to ValueType.INTEGER, "charging" to ValueType.BOOLEAN),
+            r("percent" to ValueType.INTEGER, "charging" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
             ToolKind.QUERY,
         ),
         spec(

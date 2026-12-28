@@ -164,7 +164,7 @@ object DryRun {
             "text" to "השעון המעורר הבא: מחר ב-06:30, בעוד 11 שעות.",
         )
 
-        "battery.status" -> mapOf("percent" to 80L, "charging" to false)
+        "battery.status" -> mapOf("percent" to 80L, "charging" to false, "text" to "הסוללה ב-80%.")
 
         else -> spec.returns.mapValues { (_, value) -> sample(value.type) }
     }

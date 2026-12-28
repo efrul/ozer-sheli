@@ -203,7 +203,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `notify.show` | `text` → `text`: התראה עם המילים האלה, בערוץ "התראות שביקשתם" | `POST_NOTIFICATIONS` | 0.5 |
 | `clipboard.copy` | `text` → `text`: מותר גם מהרקע | – | 0.5 |
 | `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS`; מ-0.3 גם `hotspot` (`android.settings.TETHER_SETTINGS`, שאין לו קבוע ציבורי, ואחריו `ACTION_WIRELESS_SETTINGS`). מ-0.5 `panel` הוא כל מזהה של `PhoneSetting`, כ-40 מסכים (נגישות, מקלדת, שפה, VPN, סים, הדפסה ועוד), וכל מה שלא מוכר, או שאין בטלפון הזה, פותח את מסך ההגדרות הראשי. מאוטומציה שרצה ברקע המסך יכול לחכות בהתראה ([automation.md §9](../platform/automation.md#9-מסך-שאוטומציה-פותחת)) | וויפי, NFC, אינטרנט ועוצמה נפתחים כלוח באנדרואיד 10 ומעלה | 0.1 |
-| `battery.status` | `BatteryManager` | – | 0.1 |
+| `battery.status` | `BatteryManager` → `percent`, `charging`, `text` ("הסוללה ב-40%, בטעינה. היא תתמלא בעוד בערך 50 דקות."; `text` מ-0.5). כמה זמן נשאר נאמר כשאנדרואיד יודע: עד מלאה מאנדרואיד 9, ועד ריקה מאנדרואיד 12 | – | 0.1 |
+| `text.size` | גודל הטקסט בכל הטלפון: `change` הוא `bigger`, `smaller` (צעד אחד) או `normal` → `percent`, `text`. אפשר לבטל | "שינוי הגדרות מערכת" (`WRITE_SETTINGS`), כמו `brightness.set` | 0.5 |
 | `storage.status` | `StatFs` → `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` ("יש 42 ג׳יגה פנויים מתוך 128 ג׳יגה. 67% תפוסים.") | – | 0.5 |
 | `bluetooth.battery` | הסוללה של מכשיר הבלוטות׳ שמחובר, לפי `device` או `kind` (כמו ב-`bluetooth.connect`), או של כל המחוברים → `name`, `percent`, `text`. האחוז נקרא ב-`getBatteryLevel`, שאינו ב-SDK ופתוח לאפליקציות. מכשיר שלא מוסר אותו: `text` אומר זאת | `BLUETOOTH_CONNECT` | 0.5 |
 | `wifi.network` | השם של רשת הוויפי → `connected`, `name`, `text`. בלי מיקום דלוק אין שם, ו-`text` אומר זאת | `ACCESS_FINE_LOCATION` | 0.5 |

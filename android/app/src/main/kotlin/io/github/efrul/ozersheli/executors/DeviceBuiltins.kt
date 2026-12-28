@@ -14,7 +14,9 @@ import android.view.KeyEvent
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Restore
+import io.github.efrul.ozersheli.platform.BatteryStatus
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.PhoneSetting
 import io.github.efrul.ozersheli.platform.Screens
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import java.time.Duration
 import kotlin.math.roundToInt
 
 /**
@@ -235,16 +238,41 @@ class VolumeSound(private val context: Context) : Builtin {
     }
 }
 
-/** `battery.status` → `percent`, `charging`, `summary` ("הסוללה ב-76%, בטעינה"). */
-class BatteryStatusBuiltin(private val device: DeviceInfo) : Builtin {
+/**
+ * `battery.status` → `percent`, `charging`, `summary` ("הסוללה ב-76%, בטעינה") and `text`, which says also how long until
+ * it is full, or how long it will last, when Android can tell.
+ */
+class BatteryStatusBuiltin(private val battery: () -> BatteryStatus) : Builtin {
     override val id = "battery.status"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val battery = device.battery()
+        val battery = battery()
         val summary = "הסוללה ב-${battery.percent}%" + if (battery.charging) ", בטעינה" else ""
+        val left = battery.left?.takeIf { it >= Duration.ofMinutes(1) }?.let(::rounded)
+        val text = when {
+            left == null -> "$summary."
+            battery.charging -> "$summary. היא תתמלא בעוד בערך $left."
+            else -> "$summary. לפי השימוש עד עכשיו היא תספיק לעוד בערך $left."
+        }
         return BuiltinResult(
-            data = mapOf("percent" to battery.percent, "charging" to battery.charging, "summary" to summary),
+            data = mapOf(
+                "percent" to battery.percent,
+                "charging" to battery.charging,
+                "summary" to summary,
+                "text" to text,
+            ),
         )
+    }
+
+    /** An estimate is said to five minutes, and to an hour from half a day. */
+    private fun rounded(left: Duration): String {
+        val step = if (left < HALF_DAY) 5L else 60L
+        val minutes = maxOf(1, (left.toMinutes() + step / 2) / step) * step
+        return HebrewText.duration(minutes * 60)
+    }
+
+    private companion object {
+        val HALF_DAY: Duration = Duration.ofHours(12)
     }
 }
 
