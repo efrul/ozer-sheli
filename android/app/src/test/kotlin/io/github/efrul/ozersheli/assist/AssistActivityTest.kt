@@ -249,7 +249,7 @@ class AssistActivityTest {
     }
 
     private fun controller(window: ActivityController<AssistActivity>) =
-        ViewModelProvider(window.get())[AssistantViewModel::class.java].controller
+        ViewModelProvider(window.get(), AssistantViewModel.FACTORY)[AssistantViewModel::class.java].controller
 
     private fun phase(window: ActivityController<AssistActivity>) = controller(window).state.value.phase
 
