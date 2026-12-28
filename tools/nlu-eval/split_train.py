@@ -56,7 +56,7 @@ def local(repo, file):
 def loaded(model, device):
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    dtype = torch.float32 if model["way"] == "full" else torch.float16
+    dtype = torch.float32 if model["way"] == "full" or device == "cpu" else torch.float16
     if "hub" in model:
         words = AutoTokenizer.from_pretrained(model["hub"])
         return words, AutoModelForCausalLM.from_pretrained(model["hub"], dtype=dtype).to(device)
@@ -198,6 +198,9 @@ def main():
         for weight in net.parameters():
             if weight.requires_grad:
                 weight.data = weight.data.float()
+        # Qwen3.5 reads a request word by word in some layers, and what every word leaves for the way back fills the GPU.
+        net.enable_input_require_grads()
+        net.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     rows = [pairs.ids(row) for row in read("pairs.jsonl") + read("written.jsonl") * WRITTEN]
     dev = {file.stem: read(file.name) for file in sorted(args.data.glob("dev-*.jsonl"))}
     todo = [batch for _ in range(math.ceil(args.epochs)) for batch in batches(rows, args.batch, rnd)]
