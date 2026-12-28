@@ -97,7 +97,8 @@ class AutomationEndTest {
 
     @Test
     fun `what is asked for a while goes back when the time is over, also after the process was killed`() = runTest {
-        val done = app.engine.handle(Request("תדליק את הפנס לעשרים דקות", now = now)) as Response.Done
+        val request = Request("תדליק את הפנס ואחרי עשרים דקות תחזיר", now = now)
+        val done = app.engine.handle(request) as Response.Done
         assertTrue(done.say, done.say.endsWith("בעוד 20 דקות הכול יחזור למה שהיה."))
         assertTrue(torchOn)
         val (id, at) = alarms.set.entries.single()
@@ -109,7 +110,7 @@ class AutomationEndTest {
         assertFalse("the torch is back off", torchOn)
 
         // "ביטול" puts it back at once, and nothing waits.
-        app.engine.handle(Request("תדליק את הפנס לעשרים דקות", now = now))
+        app.engine.handle(request)
         app.engine.undo()
         assertFalse(torchOn)
         assertTrue(alarms.set.toString(), alarms.set.keys.none { it != id })

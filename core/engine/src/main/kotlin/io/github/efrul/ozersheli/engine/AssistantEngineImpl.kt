@@ -891,8 +891,9 @@ class DefaultAssistantEngine(
         }
         val joined = " ו" in best.text
         val onlyIf = top != null && saysIf(top)
-        // "תשלח לי התראה כשהסוללה חלשה" is not a notification that says "כשהסוללה חלשה".
-        val onlyWhen = top?.toolId == NOTIFY && top.params[NOTIFY_TEXT].let {
+        // "תשלח לי התראה כשהסוללה חלשה" is not a notification that says "כשהסוללה חלשה", and "תזכיר לי כשאני מגיע הביתה
+        // בלילה לקחת כביסה" is no reminder of tonight.
+        val onlyWhen = (top?.toolId == NOTIFY || top?.toolId == REMIND) && top?.params?.get(NOTIFY_TEXT).let {
             it is SlotValue.Text && (it.value.startsWith(WHEN) || it.value.startsWith("$IF "))
         }
         val several = commandAsked || lacks || joined || onlyIf || onlyWhen
@@ -2822,6 +2823,9 @@ class DefaultAssistantEngine(
         const val TELL = "notify.tell"
         val TELLS = setOf("notify.event", TELL)
         const val NOTIFY = "notify.show"
+        const val REMIND = "reminders.create"
+
+        /** What [NOTIFY] and [REMIND] say. */
         const val NOTIFY_TEXT = "text"
         const val MESSAGE = "trigger.message"
         const val ALOUD = "notifications.aloud"

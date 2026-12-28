@@ -20,9 +20,10 @@ import java.time.LocalTime
 
 /**
  * `condition.time.between { from, to, period }`: whether it is now from `from` until `to` (`to` itself is out). A range
- * that crosses midnight (22:00 to 06:00) holds at night; `from` equal to `to` holds all day. `period` names a part of
- * the day instead ([PERIODS]: `morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00);
- * `from` or `to` given with it replace that end.
+ * that crosses midnight (22:00 to 06:00) holds at night; `from` equal to `to` holds all day. One of them alone takes the
+ * other end from the day ([ends]): "אחרי שמונה בערב", "לפני שבע בבוקר". `period` names a part of the day instead
+ * ([PERIODS]: `morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00); `from` or `to`
+ * given with it replace that end.
  */
 class ConditionTimeBetween : Builtin {
     override val id: String = "condition.time.between"
@@ -31,22 +32,23 @@ class ConditionTimeBetween : Builtin {
         val period = Args.text(args, "period")?.lowercase()?.let {
             PERIODS[it] ?: throw ArgumentException("unknown period '$it' (${PERIODS.keys.joinToString(", ")})")
         }
-        val from = if (period != null &&
-            Args.text(args, "from") == null
-        ) {
-            period.from
-        } else {
-            TriggerArgs.time(args, "from")
-        }
-        val to = if (period != null && Args.text(args, "to") == null) period.to else TriggerArgs.time(args, "to")
+        fun end(name: String) = if (Args.text(args, name) == null) null else TriggerArgs.time(args, name)
+        val after = end("from")
+        val before = end("to")
+        val (from, to) = ends(after ?: period?.from, before ?: period?.to)
+            ?: throw ArgumentException("'from' is missing")
         val now = context.now.toLocalTime()
         val value = when {
             from == to -> true
             from.isBefore(to) -> !now.isBefore(from) && now.isBefore(to)
             else -> !now.isBefore(from) || now.isBefore(to)
         }
-        val text =
-            period?.takeIf { it.from == from && it.to == to }?.text ?: "בין ${Values.hm(from)} ל-${Values.hm(to)}"
+        val text = when {
+            period != null && period.from == from && period.to == to -> period.text
+            period == null && before == null -> "אחרי ${Values.hm(from)}"
+            period == null && after == null -> "לפני ${Values.hm(to)}"
+            else -> "בין ${Values.hm(from)} ל-${Values.hm(to)}"
+        }
         BuiltinResult(data = mapOf("value" to value, "text" to text))
     }
 
@@ -54,6 +56,22 @@ class ConditionTimeBetween : Builtin {
     class Period(val from: LocalTime, val to: LocalTime, val text: String)
 
     companion object {
+        /** When a night is over, and a day starts. */
+        private val MORNING = LocalTime.of(6, 0)
+        private val EVENING = LocalTime.of(17, 0)
+
+        /**
+         * The two ends of the hours after [from], or before [to], when only one is said: after an hour of the evening or the
+         * night until the morning, and after another until midnight; before an hour of the morning from midnight, and
+         * before another from the morning. Null when neither is.
+         */
+        fun ends(from: LocalTime?, to: LocalTime?): Pair<LocalTime, LocalTime>? = when {
+            from != null && to != null -> from to to
+            from != null -> from to if (from < MORNING || from >= EVENING) MORNING else LocalTime.MIDNIGHT
+            to != null -> (if (to > MORNING && to <= LocalTime.NOON) LocalTime.MIDNIGHT else MORNING) to to
+            else -> null
+        }
+
         /** The parts of the day `period` names. */
         val PERIODS: Map<String, Period> = mapOf(
             "morning" to Period(LocalTime.of(6, 0), LocalTime.NOON, "בבוקר"),
