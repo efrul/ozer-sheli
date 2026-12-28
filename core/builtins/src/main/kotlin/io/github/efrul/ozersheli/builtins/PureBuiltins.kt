@@ -1090,6 +1090,7 @@ object BuiltinCatalog {
             mapOf(
                 "direction" to p(ParamType.TEXT, true),
                 "steps" to p(ParamType.INTEGER),
+                "by" to p(ParamType.PERCENT),
                 "stream" to p(ParamType.TEXT),
             ),
             undoable = true,
@@ -1183,7 +1184,12 @@ object BuiltinCatalog {
         spec(
             "brightness.set",
             "בהירות",
-            mapOf("level" to p(ParamType.PERCENT), "direction" to p(ParamType.TEXT)),
+            mapOf(
+                "level" to p(ParamType.PERCENT),
+                "direction" to p(ParamType.TEXT),
+                "steps" to p(ParamType.INTEGER),
+                "by" to p(ParamType.PERCENT),
+            ),
             r("level" to ValueType.INTEGER, "auto" to ValueType.BOOLEAN, "text" to ValueType.TEXT),
             undoable = true,
             restorable = true,
@@ -2768,7 +2774,7 @@ object BuiltinCatalog {
                 ToolKind.CONDITION,
                 since = "0.5",
                 description = "Whether the phone is in state: locked, unlocked, screen_on, screen_off, call, music, " +
-                    "airplane, saver or dnd.",
+                    "airplane, saver, dnd, wifi_on, wifi_off, bluetooth_on or bluetooth_off.",
             ),
         )
 }

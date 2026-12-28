@@ -847,6 +847,8 @@ class DefaultAssistantEngine(
             .distinct()
             .take(RANK_WEIGHTS.size)
         twoAutomations(text, now)?.let { return it }
+        // Not one reminder of 9:52: "תזכיר לי לשתות מים כל חצי שעה בין שמונה לעשר".
+        everyBetween(text, recognition(now))?.let { return handleCompound(it, text, now) }
         val meant = meant(hypotheses, recognition(now, lastTool?.first))
         return when (meant) {
             is Meant.Parts -> handleCompound(meant.compound, meant.said, now)
@@ -1138,6 +1140,42 @@ class DefaultAssistantEngine(
 
     /** [text] as a request of several parts, or as an automation; null when it is neither. */
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
+        SaidTrigger.named(text).let { said ->
+            everyBetween(said, context) ?: whileAfter(said, context) ?: compound(said, context)
+        }
+
+    /** An automation of every while between hours that end the request ([SaidTrigger.hoursFirst]). */
+    private suspend fun everyBetween(text: String, context: RecognitionContext): CompoundInterpretation? =
+        SaidTrigger.hoursFirst(text).firstNotNullOfOrNull { said ->
+            compound(said, context)?.takeIf {
+                val every = it.trigger
+                every?.toolId == EVERY && EVERY_FROM in every.params && every.unparsed.isEmpty() && complete(it) &&
+                    it.score >= config.executeThreshold && it.steps.all { step -> step.unparsed.isEmpty() }
+            }
+        }
+
+    /**
+     * An automation that runs a while after its trigger ("חמש דקות אחרי שאני יוצא מהבית"): it waits first, and then does
+     * the rest. A time of the day counts it by itself ("שעה אחרי שיוצאת שבת"). Null when [text] says none.
+     */
+    private suspend fun whileAfter(text: String, context: RecognitionContext): CompoundInterpretation? =
+        SaidTrigger.after(text).firstNotNullOfOrNull { said ->
+            val wait = steps("$WAIT_VERB ${said.length}", context).firstOrNull()?.takeIf {
+                it.toolId == WAIT_TOOL && it.unparsed.isEmpty() && it.params.keys == setOf(WAIT_FOR) &&
+                    it.score >= config.executeThreshold
+            } ?: return@firstNotNullOfOrNull null
+            compound(said.rest, context)
+                ?.takeIf { it.trigger != null && complete(it) && it.score >= config.executeThreshold }
+                ?.let { read ->
+                    val zman = read.trigger?.takeIf { it.toolId == ZMANIM }
+                    if (zman == null) return@let read.copy(steps = listOf(wait) + read.steps)
+                    read.copy(
+                        trigger = zman.copy(params = zman.params + (ZMAN_AFTER to wait.params.getValue(WAIT_FOR))),
+                    )
+                }
+        }
+
+    private suspend fun compound(text: String, context: RecognitionContext): CompoundInterpretation? =
         reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)?.let(::puttingBack)
             ?.let { telling(it, context.now) }
             // "כשאני הולך לישון" is every night.
@@ -2957,6 +2995,9 @@ class DefaultAssistantEngine(
         const val NOTIFY_TEXT = "text"
         const val MESSAGE = "trigger.message"
         const val ZMANIM = "trigger.zmanim"
+        const val ZMAN_AFTER = "after"
+        const val EVERY = "trigger.every"
+        const val EVERY_FROM = "from"
         const val SLEEP = "trigger.sleep"
         const val ALL_SHABBAT = "trigger.shabbat.during"
         const val ALOUD = "notifications.aloud"
@@ -3549,6 +3590,10 @@ private val SlotType.takesAnyWords: Boolean
 
 /** The step that waits before the ones after it (ADR-0027). */
 private const val WAIT_TOOL = "steps.wait"
+
+/** What [WAIT_TOOL] is asked with, and its param of how long. */
+private const val WAIT_VERB = "תחכה"
+private const val WAIT_FOR = "duration"
 
 /** The step that puts back what the steps before it changed. */
 private const val RESTORE = "steps.restore"

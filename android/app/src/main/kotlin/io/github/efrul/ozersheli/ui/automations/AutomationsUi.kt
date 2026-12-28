@@ -141,6 +141,8 @@ data class AutomationsUiState(
             val name = automation.name
             val fires = AutomationPieces.fires(automation)
             val parts = pieces.of(automation)
+            // The question before it runs is a notification; a command asks in the assistant.
+            val asks = Access.NOTIFICATIONS.takeIf { automation.askFirst && !SaidCommands.isCommand(automation) }
             return AutomationCard(
                 id = automation.id,
                 title = name ?: SaidCommands.phrases(automation).firstOrNull() ?: fires ?: automation.title,
@@ -151,7 +153,8 @@ data class AutomationsUiState(
                 icon = parts.icon,
                 enabled = automation.enabled,
                 status = strings.status(automation, paused, now, zone),
-                missing = parts.access.firstOrNull { !allowed(it) }.takeIf { automation.enabled },
+                missing = (parts.access + listOfNotNull(asks)).firstOrNull { !allowed(it) }
+                    .takeIf { automation.enabled },
             )
         }
     }

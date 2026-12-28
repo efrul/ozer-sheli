@@ -26,6 +26,7 @@ lexicon:
       card_field: "(מספר|מספר טלפון|כתובת|מייל)"
       his_field: "(המספר של|הטלפון של|מספר הטלפון של|הכתובת של|המייל של|השם של)"
       his_card: "(איש הקשר|אשת הקשר|הכרטיס של|כרטיס איש הקשר|הפרטים של|פרטי הקשר של)"
+      my_contacts: "(אנשי הקשר|אנשי הקשר שלי|אנשי הקשר שלנו|רשימת אנשי הקשר|רשימת אנשי הקשר שלי|ספר הטלפונים|ספר הטלפונים שלי)"
       new_contact: "(איש קשר|איש קשר חדש|אשת קשר|אשת קשר חדשה|קשר חדש)"
       to_contacts: "(לאנשי הקשר|באנשי הקשר|לאנשי קשר|באנשי קשר|לרשימת אנשי הקשר|לרשימת אנשי הקשר שלי|לאנשי הקשר שלי|כאיש קשר|כאשת קשר)"
       last_caller: "(המספר שהתקשר|המספר האחרון שהתקשר|המספר שהתקשר אחרון|המספר שהתקשר אליי|המספר שהתקשר עכשיו|המספר שצלצל|מי שהתקשר|מי שהתקשר אליי|מי שהתקשר עכשיו|מי שצלצל|המספר מהשיחה האחרונה|המספר של השיחה האחרונה)"
@@ -245,6 +246,101 @@ tools:
       - "תשנה את השם של הרשימה"
       - "תוסיף כתובת לרשימה"
 
+  - id: contacts.remove
+    kind: action
+    name: { he: "מחיקה של איש קשר" }
+    description: { he: "פותח את הכרטיס של איש קשר, והמחיקה עצמה בתפריט שלו. עריכה: contacts.edit." }
+    params:
+      contact: { type: contact, required: true, known: contacts, known_only: true, ask: { he: "את מי?" } }
+    run:
+      steps:
+        - { call: contacts.find, args: { query: "{contact.query}", require: true }, as: c }
+        - { call: contacts.open_card, args: { uri: "{c.uri}" }, if: "!c.ambiguous" }
+    # Nothing is deleted here: the contacts app asks, on a press there.
+    confirm: never
+    say:
+      he: "{c.text|default:פתחתי את הכרטיס. המחיקה בתפריט שלו.}"
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    rows:
+      each: c.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "למחוק את איש הקשר {item.name}" }
+    sentences:
+      he:
+        - "(~delete|~remove) [את] <his_card!> {contact!}"
+        - "(~delete|~remove) [את] {contact!} (מאנשי הקשר|מאנשי קשר|מרשימת אנשי הקשר|מהטלפונים)"
+    examples:
+      - text: "תמחק את איש הקשר רונית"
+        params: { contact: "רונית" }
+      - text: "תמחקו את רונית לב מאנשי הקשר"
+        params: { contact: "רונית לב" }
+      - text: "למחוק את הכרטיס של דוד משה"
+        params: { contact: "דוד משה" }
+      - "תמחקי את איש הקשר דוד משה"
+      - "תסיר את רונית מאנשי הקשר"
+      - "מחק את איש הקשר רונית לב"
+      - "תמחקו את אשת הקשר רונית"
+      - "אפשר למחוק את איש הקשר רונית"
+      - "תמחק את דוד משה מאנשי הקשר"
+      - "תסירי את איש הקשר רונית"
+    negatives:
+      - "תמחק את הפתק על רונית"
+      - "תערוך את איש הקשר רונית"
+      - "תמחק חלב מהרשימה"
+
+  - id: contacts.open_card
+    kind: action
+    name: { he: "הכרטיס של איש קשר" }
+    description: { he: "פנימי: פותח את הכרטיס של איש קשר באפליקציה של הטלפון. contacts.remove קורא לו." }
+    params:
+      uri: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "{uri}"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he.fail: "לא מצאתי אפליקציה של אנשי קשר."
+
+  - id: contacts.all
+    kind: action
+    name: { he: "כל אנשי הקשר" }
+    description: { he: "פותח את רשימת אנשי הקשר של הטלפון. איש קשר אחד: contacts.show." }
+    params: {}
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "content://com.android.contacts/contacts"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את אנשי הקשר."
+      he.fail: "לא מצאתי אפליקציה של אנשי קשר."
+    sentences:
+      he:
+        - "(~show|~open) [כל] <my_contacts!>"
+        - "(מי|מה|איפה) [כל] <my_contacts!>"
+        - "כמה אנשי קשר [יש] [שמורים]"
+        - "[כל] <my_contacts!>"
+    examples:
+      - "תראה לי את אנשי הקשר"
+      - "תפתח את רשימת אנשי הקשר"
+      - "תראו לנו את כל אנשי הקשר"
+      - "כמה אנשי קשר יש לי"
+      - "אנשי הקשר שלי"
+      - "תפתחי את אנשי הקשר שלי"
+      - "איפה אנשי הקשר שלי"
+      - "רשימת אנשי הקשר"
+      - "להראות את כל אנשי הקשר"
+      - "תפתחו לי את ספר הטלפונים"
+    negatives:
+      - "תוסיף את רונית לאנשי הקשר"
+      - "מה המספר של רונית"
+      - "תראה לי את הרשימות"
+
   - id: contacts.edit_card
     kind: action
     name: { he: "הכרטיס לעריכה" }
@@ -276,7 +372,7 @@ tools:
         - call: calllog.last
           args: { type: incoming }
           as: l
-        - call: contacts.card
+        - call: contacts.new_card
           args: { phone: "{l.number}", name: "{name|default:}" }
           if: "l.number && !l.saved"
         - call: contacts.who
@@ -312,7 +408,7 @@ tools:
       - "תשמור את המספר 0521234567 בשם דני"
       - "תתקשר למי שהתקשר"
 
-  - id: contacts.card
+  - id: contacts.new_card
     kind: action
     name: { he: "כרטיס חדש עם מספר" }
     description: { he: "כלי פנימי: פותח כרטיס של איש קשר חדש עם המספר, ועם השם אם נאמר." }

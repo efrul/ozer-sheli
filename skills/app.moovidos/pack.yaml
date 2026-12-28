@@ -885,6 +885,8 @@ tools:
         - "[<look>] [<times_of>] <lines_word!> {lines} (ב|מ|ל|של) <stop_word!> [מספר] {code}"
         - "[<look>] [<times_of>] <lines_word!> {lines} (ב|מ|ל|של) {code:3-6!}"
     examples:
+      - text: "מתי האוטובוס הבא בתחנה 2186"
+        params: { code: 2186 }
       - text: "2186"
         params: { code: 2186 }
       - text: "קווים 71 ו-74 בתחנה 2186"
@@ -892,8 +894,6 @@ tools:
       - text: "קווים 18 32 ב2186"
         params: { code: 2186, lines: "18 32" }
       - text: "תחנה 2 186"
-        params: { code: 2186 }
-      - text: "מתי האוטובוס הבא בתחנה 2186"
         params: { code: 2186 }
       - text: "כל הקווים בתחנה 2186"
         params: { code: 2186 }
@@ -1322,10 +1322,10 @@ tools:
         - "[האם] <line_word> {line} (עוד|עדיין) (פועל|נוסע|עובר|עובד) [<from_now>|בשעה (הזאת|הזו|כזאת|כזו)]"
         - "(~show|~check|~find) [לי] <when_word> [<comes>] <line_word> {line} [<next_word>] [<comes>] [<from_here>]"
     examples:
-      - text: "מתי מגיע קו 5 לתחנה שלי"
-        params: { line: 5 }
       - text: "מתי 71 מגיע"
         params: { line: 71 }
+      - text: "מתי מגיע קו 5 לתחנה שלי"
+        params: { line: 5 }
       - text: "מתי יוצא קו 71"
         params: { line: 71 }
       - text: "עוד כמה זמן מגיע קו 4"

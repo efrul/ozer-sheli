@@ -1,5 +1,5 @@
 {"id": "oos-0001", "text": "מה דעתך על הסרט החדש של נטפליקס", "tool": null, "tags": ["out-of-scope"]}
-{"id": "oos-0002", "text": "תזמיני לי מונית לשדה התעופה", "tool": null, "tags": ["out-of-scope", "fem"]}
+{"id": "oos-0002", "text": "תזמיני לי מונית לשדה התעופה", "tool": "taxi.open", "tags": ["fem"]}
 {"id": "oos-0003", "text": "מה מזג האויר מחר בתל אביב", "tool": null, "tags": ["out-of-scope", "typo"]}
 {"id": "oos-0004", "text": "ספר לי בדיחה", "tool": null, "tags": ["out-of-scope", "masc", "short"]}
 {"id": "oos-0005", "text": "את ממש חמודה, ידעת?", "tool": null, "tags": ["out-of-scope", "fem"]}

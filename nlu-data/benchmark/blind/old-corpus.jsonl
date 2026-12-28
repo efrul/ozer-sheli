@@ -122,7 +122,7 @@
 {"id": "old-o131", "text": "מה הפגישה הבאה שלי", "tool": "calendar.events", "tags": []}
 {"id": "old-o132", "text": "מה יש לי השבוע", "tool": "calendar.events", "tags": []}
 {"id": "old-o133", "text": "תקריא לי את היומן", "tool": "calendar.events", "tags": []}
-{"id": "old-o134", "text": "אני פנוי מחר בבוקר?", "tool": "calendar.events", "tags": []}
+{"id": "old-o134", "text": "אני פנוי מחר בבוקר?", "tool": "calendar.free", "tags": []}
 {"id": "old-o135", "text": "מתי הפגישה הבאה", "tool": "calendar.events", "tags": []}
 {"id": "old-o136", "text": "מה בלוח השנה שלי מחר", "tool": "calendar.events", "tags": []}
 {"id": "old-o137", "text": "יש לי משהו ביום חמישי", "tool": "calendar.events", "tags": []}
@@ -628,7 +628,7 @@
 {"id": "old-o683", "text": "מה החדשות", "tool": "web.news", "tags": ["short"]}
 {"id": "old-o684", "text": "מה שער הדולר", "tool": "web.rates", "tags": []}
 {"id": "old-o685", "text": "ספר לי בדיחה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o686", "text": "תזמין לי מונית", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o686", "text": "תזמין לי מונית", "tool": "taxi.open", "tags": []}
 {"id": "old-o687", "text": "תזמין פיצה", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "old-o688", "text": "מה המצב בבורסה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o689", "text": "מי ניצח במשחק אתמול", "tool": "web.news", "tags": []}
