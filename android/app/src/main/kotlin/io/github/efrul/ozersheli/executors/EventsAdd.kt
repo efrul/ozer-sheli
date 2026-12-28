@@ -206,13 +206,13 @@ class EventsAdd(
         }
     }
 
-    /** The numbers of a `weekdays` param: Sunday = 1. */
-    private companion object {
-        const val DAYS_IN_WEEK = 7
-        const val SECONDS_IN_DAY = 24 * 3600L
-        const val MOST_DAYS = 31L
-        const val MINUTES_IN_DAY = 24 * 60
-        const val NINE_IN_THE_MORNING = 9 * 60
+    internal companion object {
+        /** The numbers of a `weekdays` param: Sunday = 1. */
+        private const val DAYS_IN_WEEK = 7
+        private const val SECONDS_IN_DAY = 24 * 3600L
+        private const val MOST_DAYS = 31L
+        private const val MINUTES_IN_DAY = 24 * 60
+        private const val NINE_IN_THE_MORNING = 9 * 60
 
         /** "מיום ראשון, 3 בינואר עד יום חמישי, 7 בינואר". */
         fun fromTo(first: LocalDate, last: LocalDate, today: LocalDate): String {
@@ -231,7 +231,7 @@ class EventsAdd(
         }
 
         /** "מחר ב-10:00", "בי״ז בתמוז, יום חמישי", "כל שנה בי״ז בתמוז", "כל יום שלישי ב-17:00". */
-        fun whenText(draft: EventDraft, days: Set<Int>, said: SaidCalendar?, today: LocalDate): String {
+        private fun whenText(draft: EventDraft, days: Set<Int>, said: SaidCalendar?, today: LocalDate): String {
             val time = hours(draft)
             if (days.isNotEmpty()) return HebrewText.everyDays(days) + time
             val hebrew = "ב" + HebrewDates(true).format(draft.date, withYear = false)
@@ -256,7 +256,7 @@ class EventsAdd(
             return day + time + again
         }
 
-        fun weekday(date: LocalDate): String =
+        private fun weekday(date: LocalDate): String =
             HebrewText.weekday(date).let { if (date.dayOfWeek == DayOfWeek.SATURDAY) it else "יום $it" }
     }
 }

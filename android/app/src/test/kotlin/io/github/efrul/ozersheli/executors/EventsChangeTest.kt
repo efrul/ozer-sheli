@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.EventRepeat
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.repo.EventsRepository
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
@@ -145,5 +146,55 @@ class EventsChangeTest {
         assertEquals("ביום שישי", change("do" to "move", "text" to "טיול", "by" to 86_400L).data["when"])
         assertEquals("ביום שישי ב-08:00", change("do" to "move", "text" to "טיול", "time" to "08:00").data["when"])
         assertFalse(events.get(trip.id)!!.allDay)
+    }
+
+    @Test
+    fun `an hour that may be of the morning or the evening is the one near the hour of the event`() = runTest {
+        val meeting = event("פגישה", "2026-12-23T16:00")
+        suspend fun movesTo(at: String, time: String, vararg more: Pair<String, Any?>) {
+            assertTrue(change("text" to "פגישה", "time" to time, *more).ok)
+            assertEquals(at, startOf(meeting.id))
+        }
+        movesTo("2026-12-23T20:00", "08:00/20:00", "do" to "move")
+        movesTo("2026-12-23T09:00", "09:00/21:00", "do" to "earlier")
+        movesTo("2026-12-23T08:00", "08:00/20:00", "do" to "move")
+        // Said with a part of the day, or for another day, it is as it was said.
+        movesTo("2026-12-23T20:00", "20:00", "do" to "move")
+        movesTo("2026-12-24T08:00", "08:00/20:00", "do" to "move", "date" to "2026-12-24")
+    }
+
+    @Test
+    fun `days that were written at once are cancelled and moved together, but for a day that is said`() = runTest {
+        suspend fun days() = events.between(Instant.EPOCH, Instant.ofEpochMilli(Long.MAX_VALUE))
+            .filter { it.title == "חופשה" }.map { startOf(it.id).substringBefore('T').substringAfterLast('-') }.sorted()
+        val add = EventsAdd(events, { CalendarSettings() }, { zone }) {}
+        suspend fun write() = add.invoke(
+            mapOf("title" to "חופשה", "when" to "2026-12-21", "last" to "2026-12-24"),
+            BuiltinContext(LocalDateTime.parse("2026-12-20T10:00")),
+        )
+        assertTrue(write().ok)
+        assertEquals(listOf("21", "22", "23", "24"), days())
+        // It is the 22nd: what is over stays.
+        val moved = change("do" to "move", "text" to "חופשה", "by" to 86_400L)
+        assertEquals("ממחר עד יום שישי, 25 בדצמבר", moved.data["when"])
+        assertEquals(listOf("21", "23", "24", "25"), days())
+        moved.undo!!.invoke()
+        val thursday = change("do" to "delete", "text" to "חופשה", "day" to "2026-12-24")
+        assertEquals("מחרתיים, י״ד בטבת", thursday.data["when"])
+        assertEquals(listOf("21", "22", "23"), days())
+        val gone = change("do" to "delete", "text" to "חופשה")
+        assertEquals("מהיום עד יום רביעי, 23 בדצמבר", gone.data["when"])
+        assertEquals(listOf("21"), days())
+        gone.undo!!.invoke()
+        assertEquals(listOf("21", "22", "23"), days())
+    }
+
+    @Test
+    fun `the same name on the next day is another event when it was written another time`() = runTest {
+        val first = event("חוג", "2026-12-23T17:00")
+        val aMinuteLater = first.createdAt + 60_000
+        db.events().insert(first.copy(id = 0, startAt = millis("2026-12-24T17:00"), createdAt = aMinuteLater))
+        assertEquals("מחר ב-17:00", change("do" to "delete", "text" to "חוג").data["when"])
+        assertEquals("מחרתיים ב-17:00", change("do" to "delete", "text" to "חוג").data["when"])
     }
 }

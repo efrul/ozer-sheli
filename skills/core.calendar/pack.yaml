@@ -1378,7 +1378,8 @@ tools:
       # The hour it is at now: "הפגישה של עשר".
       at: { type: time, required: false, prefer: daytime }
       date: { type: date, required: false }
-      time: { type: time, required: false, prefer: daytime }
+      # As said: the hour of the event tells whether "לשמונה" is in the morning.
+      time: { type: time, as_said: true, required: false, prefer: daytime }
       by: { type: duration, required: false }
       way: { type: enum, list: sooner, required: false }
     requires: { builtins: [events.change] }
@@ -1427,6 +1428,8 @@ tools:
         now: "2026-12-20T14:00"
         params: { what: "אימון", day: "2026-12-22", date: "2026-12-24" }
       - "הפגישה עם נועה צריכה לעבור ליום שני"
+      - text: "תדחו את הפגישה עם דני לשמונה"
+        params: { what: "פגישה עם דני", time: "08:00" }
       - text: "תזיזו את הפגישה עם הרופא לשעה אחת עשרה"
         params: { what: "פגישה עם הרופא", time: "11:00" }
       - text: "הפגישה עם יואב נדחתה למחר בארבע"

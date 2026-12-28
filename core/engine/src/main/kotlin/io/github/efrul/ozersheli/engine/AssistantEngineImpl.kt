@@ -1919,7 +1919,7 @@ class DefaultAssistantEngine(
         // "ולשמונה" after a clock for seven in the morning is in the morning too.
         if (old is SlotValue.Time) {
             (parse(spec.type) as? SlotValue.Time)?.let {
-                return it.copy(time = DialogWords.nearest(it.time, old.time, rest))
+                return it.copy(time = DialogWords.nearest(it.time, old.time, rest), other = null)
             }
         }
         if (spec.type.slotType == SlotType.NUMBER &&

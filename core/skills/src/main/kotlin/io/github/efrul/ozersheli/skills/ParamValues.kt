@@ -23,7 +23,8 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
 /**
- * The plan-argument form of slot values (docs/skills-system/pack-format.md §5.1): time `HH:mm`, date `yyyy-MM-dd`,
+ * The plan-argument form of slot values (docs/skills-system/pack-format.md §5.1): time `HH:mm` (of an `as_said` param
+ * that may be of the morning or of the evening, both: `08:00/20:00`), date `yyyy-MM-dd`,
  * datetime ISO-8601 local (of an `as_said` param: a day alone when no time was said, and the calendar it was said by as
  * the tag of RFC 9557, `2027-01-05[u-ca=hebrew]`), duration in seconds, weekdays as numbers (Sunday = 1), entities as `{query}` objects.
  * Also compares expected values of examples, tests and the benchmark with recognized values.
@@ -33,7 +34,7 @@ object ParamValues {
         is SlotValue.Text -> JsonPrimitive(value.value)
         is SlotValue.Number -> number(value.value)
         is SlotValue.Duration -> JsonPrimitive(value.seconds)
-        is SlotValue.Time -> JsonPrimitive(formatTime(value.time))
+        is SlotValue.Time -> JsonPrimitive(formatTime(value.time) + value.other?.let { "/${formatTime(it)}" }.orEmpty())
         is SlotValue.Date -> JsonPrimitive(value.date.toString())
         is SlotValue.DateTime -> JsonPrimitive(formatSaid(value))
         is SlotValue.Weekdays -> JsonArray(value.days.map { weekdayNumber(it) }.sorted().map { JsonPrimitive(it) })
@@ -84,7 +85,16 @@ object ParamValues {
 
     fun weekdayOf(number: Int): DayOfWeek = DayOfWeek.of((number + 5) % 7 + 1)
 
-    fun parseTime(text: String): LocalTime? {
+    /** `HH:mm`, or the first of the two hours of an `as_said` param (`08:00/20:00`, [parseTimes]). */
+    fun parseTime(text: String): LocalTime? = parseTimes(text).firstOrNull()
+
+    /** The hours that a value of a time may be: two when an `as_said` param was said without a part of the day. */
+    fun parseTimes(text: String): List<LocalTime> {
+        val times = text.split('/').map(::oneTime)
+        return if (times.size > 2 || null in times) emptyList() else times.filterNotNull()
+    }
+
+    private fun oneTime(text: String): LocalTime? {
         val m = Regex("^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$").matchEntire(text.trim()) ?: return null
         val (h, min, s) = m.destructured
         return runCatching { LocalTime.of(h.toInt(), min.toInt(), s.ifEmpty { "0" }.toInt()) }.getOrNull()

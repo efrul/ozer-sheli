@@ -88,6 +88,8 @@ data class SlotSpec(
      * [SlotValue.DateTime.calendar]. For what differs without a time, like an event of a calendar. For [SlotType.TEXT]:
      * the value is every word of it, with the fillers at its edges that a text otherwise goes without ("שלום" of
      * "כשאני אומר שלום בית"). For words that are kept to be said again.
+     * For [SlotType.TIME]: the value also says which other hour it may be, [SlotValue.Time.other]. For an hour that what is
+     * there already tells: a meeting at four that is put off to eight.
      * For [SlotType.WEEKDAYS]: only days said without a word that repeats them ("כל", "בימי").
      */
     val asSaid: Boolean = false,
@@ -308,7 +310,9 @@ sealed interface SlotValue {
     data class Text(val value: String, override val raw: String = value) : SlotValue
     data class Number(val value: Double, override val raw: String) : SlotValue
     data class Duration(val seconds: Long, override val raw: String) : SlotValue
-    data class Time(val time: LocalTime, override val raw: String) : SlotValue
+
+    /** With [SlotSpec.asSaid], [other] is the hour that was as much said: "לשמונה" is 08:00 and 20:00. */
+    data class Time(val time: LocalTime, override val raw: String, val other: LocalTime? = null) : SlotValue
     data class Date(val date: LocalDate, override val raw: String) : SlotValue
 
     /**
