@@ -56,6 +56,7 @@ class BuiltinsTest {
         val scheduled = mutableListOf<Reminder>()
         val cancelled = mutableListOf<Long>()
         val closed = mutableListOf<Long>()
+        var shown: Pair<Long, Instant>? = null
 
         override fun schedule(reminder: Reminder) {
             scheduled += reminder
@@ -68,6 +69,8 @@ class BuiltinsTest {
         override fun close(id: Long) {
             closed += id
         }
+
+        override fun shown() = shown
     }
 
     private fun trash(notes: NotesRepository) =
@@ -546,10 +549,12 @@ class BuiltinsTest {
         assertEquals(listOf(AlertStyle.FULL, AlertStyle.FULL), reminders.pending.first().map { it.alertStyle })
         assertFalse(create.invoke(mapOf("text" to "א", "when" to "08:00", "style" to "loud"), BuiltinContext(now)).ok)
 
-        val complete = RemindersComplete(reminders, FakeAlarms()) { zone }
+        val alarms = FakeAlarms()
+        val complete = RemindersComplete(reminders, alarms) { zone }
         val seven = mapOf("text" to "שעון מעורר", "at" to "07:00")
         assertTrue(complete.invoke(seven, BuiltinContext(now)).ok)
         assertEquals("06:30", local(reminders.pending.first().single().triggerAt).substringAfter('T'))
+        assertEquals("its alert closes with it", 1, alarms.closed.size)
         assertFalse("there is none at seven any more", complete.invoke(seven, BuiltinContext(now)).ok)
         assertTrue(complete.invoke(mapOf("text" to "שעון מעורר", "at" to null), BuiltinContext(now)).ok)
     }
@@ -750,6 +755,7 @@ class BuiltinsTest {
         assertEquals(ReminderRepeat.NONE, copy.repeat)
         assertEquals(daily, series)
         assertEquals(listOf(copy.id), alarms.scheduled.map { it.id })
+        assertEquals("its alert closes", listOf(daily.id), alarms.closed)
 
         result.undo!!.invoke()
         assertEquals(listOf(daily), reminders.pending.first())
@@ -772,7 +778,8 @@ class BuiltinsTest {
     @Test
     fun `a reminder moves to another day or hour, or later, and undo brings it back`() = runTest {
         val reminders = RemindersRepository(db.reminders(), clock)
-        val move = RemindersMove(reminders, FakeAlarms()) { zone }
+        val alarms = FakeAlarms()
+        val move = RemindersMove(reminders, alarms) { zone }
         val doctor = reminders.create("להתקשר לרופא", Instant.parse("2026-12-16T14:00:00Z"))
 
         suspend fun moved(vararg args: Pair<String, Any?>): String {
@@ -793,8 +800,10 @@ class BuiltinsTest {
         assertFalse("no time said", move.invoke(mapOf("text" to "רופא"), context).ok)
         assertFalse(move.invoke(mapOf("date" to "2026-12-01"), context).ok)
         assertFalse("nothing rang", move.invoke(mapOf("which" to "rang", "in" to 600L), context).ok)
-        reminders.create("כביסה", Instant.parse("2026-12-16T09:00:00Z"))
+        assertTrue("none of these rang", alarms.closed.isEmpty())
+        val laundry = reminders.create("כביסה", Instant.parse("2026-12-16T09:00:00Z"))
         assertEquals("כביסה", move.invoke(mapOf("which" to "rang", "in" to 600L), context).data["text"])
+        assertEquals("its alert closes", listOf(laundry.id), alarms.closed)
     }
 
     @Test
@@ -814,6 +823,28 @@ class BuiltinsTest {
             listOf("2026-12-17T07:00", "2026-12-18T08:00"),
             reminders.pending.first().map { local(it.triggerAt) },
         )
+    }
+
+    @Test
+    fun `again is about the repeating reminder that rang now, and not about an older one`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val milk = reminders.create("לקנות חלב", Instant.parse("2026-12-10T09:00:00Z"))
+        // It rang now, and went on to its next time.
+        val pill = reminders.create("לקחת כדור", Instant.parse("2026-12-17T10:00:00Z"), ReminderRepeat.DAILY)
+        val alarms = FakeAlarms().apply { shown = pill.id to Instant.parse("2026-12-16T10:00:00Z") }
+        val move = RemindersMove(reminders, alarms) { zone }
+        val again = mapOf("which" to "rang", "in" to 600L)
+        val result = move.invoke(again, context)
+        assertEquals("לקחת כדור", result.data["text"])
+        assertEquals("12:10", result.data["time"])
+        assertEquals("its own time stays", pill, reminders.get(pill.id))
+        assertEquals(milk, reminders.get(milk.id))
+        assertEquals(listOf(pill.id), alarms.closed)
+        result.undo!!.invoke()
+
+        // One that rang after it, whose alert was swiped away.
+        alarms.shown = pill.id to Instant.parse("2026-12-09T10:00:00Z")
+        assertEquals("לקנות חלב", move.invoke(again, context).data["text"])
     }
 
     @Test

@@ -41,17 +41,23 @@ class HoldBuiltinsTest {
     private val holdable = Holdable(ringer, dnd, torch, wifi)
 
     private val waiting = linkedMapOf<String, Pair<LaterSteps, String>>()
+    private var kept = 0
     private val hold = ChangeHold(
         holdable,
         later = { later, label ->
-            val id = "later-${waiting.size}"
+            val id = "later-${kept++}"
             waiting[id] = later to label
             { waiting.remove(id) }
         },
         waiting = { waiting.mapNotNull { (id, run) -> WaitingBack.of(id, run.first.plan) } },
-        cancel = { waiting.remove(it) },
+        cancel = ::cancel,
         zone = { ZoneId.of("Asia/Jerusalem") },
     )
+
+    private fun cancel(id: String): () -> Unit {
+        val run = waiting.remove(id) ?: return {}
+        return { waiting[id] = run }
+    }
 
     private suspend fun ask(what: String, value: String, time: Pair<String, Any?> = "duration" to 3600L) =
         hold.invoke(mapOf("what" to what, "value" to value, time), now)
@@ -126,6 +132,16 @@ class HoldBuiltinsTest {
         ask("torch", "on").undo!!.invoke()
         assertEquals("off", torch.state)
         assertTrue(waiting.isEmpty())
+    }
+
+    @Test
+    fun `undo of a new time brings back the end of the earlier one`() = runTest {
+        ask("ringer", "silent")
+        ask("ringer", "silent", "duration" to 7200L).undo!!.invoke()
+        assertEquals("silent", ringer.state)
+        assertEquals(Duration.ofHours(1), waiting.values.single().first.after)
+        end()
+        assertEquals("normal", ringer.state)
     }
 
     @Test
