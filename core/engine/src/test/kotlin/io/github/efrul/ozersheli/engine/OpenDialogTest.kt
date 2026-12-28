@@ -15,8 +15,10 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
+import java.time.Clock
 import java.time.Duration
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /** What is still open after an answer, and what the next words are about, with the project's own packs. */
 class OpenDialogTest {
@@ -76,6 +78,8 @@ class OpenDialogTest {
             ),
             RecordingLauncher(),
             options = EngineOptions(privacy = privacy),
+            // [NOW] here too: by the real clock, a confirmation is too old to approve five minutes after that hour.
+            clock = Clock.fixed(NOW.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault()),
         )
     }
 
