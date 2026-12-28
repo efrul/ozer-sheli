@@ -672,7 +672,7 @@ class EngineTest {
     fun `a single medium candidate is confirmed first`() = runTest {
         val engine = engine()
         val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("פנס")))
-        assertEquals("התכוונתם לזה: פנס?", asked.summary)
+        assertEquals("התכוונתם לזה: פנס: תדליק?", asked.summary)
         assertEquals("off", torchState)
         assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
         assertEquals("on", torchState)
@@ -942,6 +942,24 @@ class EngineTest {
         val noSink = engine()
         val token = (noSink.handle(request("כשאגיע הביתה תדליק את הפנס")) as Response.NeedsConfirmation).token
         assertEquals("עוד אי אפשר לשמור אוטומציות בגרסה הזו.", (noSink.confirm(token) as Response.Failed).say)
+    }
+
+    @Test
+    fun `an automation that waits to be saved goes to the editor once, and is not saved by a yes`() = runTest {
+        val saved = mutableListOf<Plan>()
+        val engine = engine(EngineOptions(automations = { plan -> saved.add(plan) }))
+        val text = "כשאגיע הביתה תדליק את הפנס"
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text)))
+        assertTrue(asked.saves)
+
+        val parts = engine.toEdit(asked.token)!!
+        assertEquals("trigger.location.arrive", parts.trigger?.call)
+        assertEquals(listOf("torch.set"), parts.steps.map { it.step.call })
+        assertEquals(engine.draft(text)?.steps, parts.steps)
+        assertNull(engine.toEdit(asked.token))
+        engine.handle(request("כן"))
+        assertInstanceOf(Response.Failed::class.java, engine.confirm(asked.token))
+        assertEquals(emptyList<Plan>(), saved)
     }
 
     @Test

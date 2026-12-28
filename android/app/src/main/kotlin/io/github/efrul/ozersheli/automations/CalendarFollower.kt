@@ -228,9 +228,9 @@ class CalendarFollower(
         const val TITLES = 5
         private const val SETTLE_MS = 500L
 
-        /** Whether [saved]'s trigger answered that it follows the calendar ([CalendarWatch.FOLLOWS]). */
-        fun follows(saved: SavedAutomation): Boolean =
-            saved.nextData?.let(AutomationManager::data)?.get(CalendarWatch.FOLLOWS) == CalendarWatch.CALENDAR
+        /** Whether [saved]'s trigger answered that it follows [what], the calendar ([CalendarWatch.FOLLOWS]). */
+        fun follows(saved: SavedAutomation, what: String = CalendarWatch.CALENDAR): Boolean =
+            saved.nextData?.let(AutomationManager::data)?.get(CalendarWatch.FOLLOWS) == what
 
         /** An occurrence of an event, and what it says: "own:3|1766070000000|-12345". */
         private fun mark(entry: CalendarEntry): String {

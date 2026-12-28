@@ -151,13 +151,14 @@ class DateDiff : Builtin {
 }
 
 /**
- * `assistant.say {}` → nothing, and changes nothing. A tool that only answers, with its `say`, runs it: "מה מזג האוויר" is
+ * `assistant.say {}` → `nothing`: it changes nothing, so a card is not "בוצע" when this is what its action came to. A tool that only answers, with its `say`, runs it: "מה מזג האוויר" is
  * answered that the assistant has no internet, with a chip that searches the web (the use review, U74).
  */
 class AssistantSay : Builtin {
     override val id: String = "assistant.say"
 
-    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = BuiltinResult()
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult =
+        BuiltinResult(data = mapOf("nothing" to true))
 }
 
 /**

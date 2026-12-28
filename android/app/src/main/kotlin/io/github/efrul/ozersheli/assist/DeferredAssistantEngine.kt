@@ -83,6 +83,8 @@ class DeferredAssistantEngine(
 
     override suspend fun draft(text: String): AutomationDraftParts? = engine().draft(text)
 
+    override suspend fun toEdit(token: String): AutomationDraftParts? = engine().toEdit(token)
+
     override suspend fun check(plan: Plan, steps: List<String>): AutomationCheck = engine().check(plan, steps)
 
     override suspend fun automations(): AutomationRunner? = engine().automations()

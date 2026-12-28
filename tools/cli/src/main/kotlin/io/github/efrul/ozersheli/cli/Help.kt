@@ -127,7 +127,8 @@ object Help {
               --pack ID        only the lines of one pack's tools (and every out-of-scope line)
               --noise          add a noisy variant of every line (typos and speech errors; intent only)
               --learned DIR    also report what the assistant does with the learned layer (docs/nlu/learned-layer.md
-                               §6), and how often it finds the free text of a request: DIR is what `ozer learn` wrote
+                               §6), how often it finds the free text of a request, and what the app would do with
+                               every line: DIR is what `ozer learn` wrote
               --decisions DIR  write what the assistant does with every line but the compound ones, as JSONL: with the
                                rules alone, and with the learned layer
               --guesses DIR    and also with guesses that were made elsewhere, a file for each guesser

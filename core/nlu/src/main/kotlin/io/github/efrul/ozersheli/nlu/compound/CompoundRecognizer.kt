@@ -194,6 +194,22 @@ internal class CompoundRecognizer(
         }
     }
 
+    /**
+     * The automation of a request that ends by asking to put back what it changed ([Ending.putBack]), read without those
+     * words; [single] is the best reading of a text as one request. Null when it does not end so, or is no automation.
+     */
+    fun withPutBack(
+        text: String,
+        context: RecognitionContext,
+        single: (String) -> Interpretation?,
+    ): CompoundInterpretation? {
+        val normalized = HebrewNormalizer.normalize(text)
+        val tokens = Tokenizer.tokenize(normalized)
+        val at = Ending.putBack(tokens) ?: return null
+        val rest = normalized.originalSpan(tokens[0].start, tokens[at - 1].end)
+        return recognize(rest, context, single(rest))?.takeIf { it.trigger != null }?.copy(putBack = true)
+    }
+
     /** The compound reading of [text], or null when a single-tool reading ([single]) is better. */
     fun recognize(text: String, context: RecognitionContext, single: Interpretation?): CompoundInterpretation? {
         val normalized = HebrewNormalizer.normalize(text)
@@ -204,10 +220,87 @@ internal class CompoundRecognizer(
         val clear = inOrder != null && inOrder.steps.all(isWhole) &&
             (listOfNotNull(inOrder.trigger) + inOrder.conditions + inOrder.steps)
                 .all { it.score >= config.executeThreshold }
+        if (!clear || endsInValue(inOrder, normalized, tokens)) {
+            lastsUntil(normalized, tokens, context, single)?.let { return it }
+        }
+        if (!clear) during(normalized, tokens, context, single)?.let { return it }
         val found = inOrder.takeIf { clear }
             ?: (if (lacks(single)) inside(normalized, tokens, context) else null)
             ?: inOrder
         return found?.let { eachTime(it, context) ?: it }
+    }
+
+    /**
+     * A request that starts with its hour and says at its end until when ([Ending.until]), read as if both were said
+     * together: "כל לילה באחת עשרה תשתיק את הטלפון עד שש בבוקר" is "כל לילה באחת עשרה עד שש בבוקר | תשתיק את הטלפון".
+     * Null when it is not such a request, or as one request ([single]) it reads well: "עד שש" is then a part of it.
+     */
+    private fun lastsUntil(
+        normalized: NormalizedText,
+        tokens: List<Token>,
+        context: RecognitionContext,
+        single: Interpretation?,
+    ): CompoundInterpretation? {
+        if (single != null && !lacks(single) && single.score >= config.executeThreshold) return null
+        val until = Ending.until(tokens) ?: return null
+        val verb = (1 until until).firstOrNull { isCommand(tokens[it]) } ?: return null
+        val said = listOf(
+            normalized.originalSpan(tokens[0].start, tokens[verb - 1].end),
+            normalized.originalSpan(tokens[until].start, tokens.last().end),
+            normalized.originalSpan(tokens[verb].start, tokens[until - 1].end),
+        ).joinToString(" ")
+        val together = HebrewNormalizer.normalize(said)
+        return inOrder(together, Tokenizer.tokenize(together), context, null)?.takeIf { found ->
+            found.trigger?.params?.containsKey(UNTIL_PARAM) == true &&
+                (listOf(found.trigger) + found.steps).all { it.unparsed.isEmpty() && it.missing.isEmpty() }
+        }
+    }
+
+    /**
+     * Whether the "עד …" that the automation [found] ends with is a value of its last step ("תשתיק את הטלפון עד שש" is a
+     * quiet until six) and not of its words ("להזכיר לי לעבוד עד שש"): then it may as well be when the trigger is over,
+     * which the automation shows and puts back.
+     */
+    private fun endsInValue(found: CompoundInterpretation?, normalized: NormalizedText, tokens: List<Token>): Boolean {
+        val until = Ending.until(tokens) ?: return false
+        val said = normalized.originalSpan(tokens[until].start, tokens.last().end)
+        return found?.trigger != null &&
+            found.steps.last().params.values.none { it is SlotValue.Text && said in it.raw }
+    }
+
+    /**
+     * A request that says during what it is so ([Ending.during]), at its start or at its end: "בזמן פגישות תשתיק את
+     * הטלפון". It is an automation with that condition and no trigger, as "כשאני בפגישה תשתיק את הטלפון" is. Null when
+     * the words are no clear condition, or as one request ([single]) it reads well.
+     */
+    private fun during(
+        normalized: NormalizedText,
+        tokens: List<Token>,
+        context: RecognitionContext,
+        single: Interpretation?,
+    ): CompoundInterpretation? {
+        if (single != null && !lacks(single) && single.score >= config.executeThreshold) return null
+        if (context.kinds?.contains(IntentKind.CONDITION) == false) return null
+        val at = if (Ending.startsDuring(tokens)) 0 else Ending.during(tokens) ?: return null
+        val verb = if (at == 0) (2 until tokens.size).firstOrNull { isCommand(tokens[it]) } ?: return null else 0
+        fun read(from: Int, to: Int, kinds: Set<IntentKind>): Interpretation? = recognizeSpan(
+            normalized.originalSpan(tokens[from].start, tokens[to - 1].end),
+            context.copy(kinds = kinds, maxResults = 1),
+        )
+            .firstOrNull()
+            ?.takeIf { it.score >= config.executeThreshold && it.unparsed.isEmpty() && it.missing.isEmpty() }
+        val clause = read(at, if (at == 0) verb else tokens.size, setOf(IntentKind.CONDITION)) ?: return null
+        val to = if (at == 0) tokens.size else at
+        val step = read(verb, to, setOf(IntentKind.ACTION, IntentKind.QUERY)) ?: return null
+        return CompoundInterpretation(
+            kind = CompoundKind.AUTOMATION,
+            conditions = listOf(clause),
+            steps = listOf(step),
+            repeat = Repeat.ALWAYS,
+            score = (clause.score + step.score) / 2 - config.splitPenalty,
+            marked = true,
+            said = listOf(normalized.originalSpan(tokens[verb].start, tokens[to - 1].end)),
+        )
     }
 
     /**
@@ -326,14 +419,21 @@ internal class CompoundRecognizer(
         val marker = markers.filter { it.type == MarkerType.TRIGGER }.firstNotNullOfOrNull { matchAt(tokens, from, it) }
         val start = marker ?: Pos(from, 0)
         val whole = insideWhole(tokens)
-        val clauses = (start.token + 1 until tokens.size).mapNotNull { end ->
+        val clauses = (start.token + 1..tokens.size).mapNotNull { end ->
             if (end in whole || tokens[end - 1].type == TokenType.PUNCT) return@mapNotNull null
             clause(normalized, tokens, start, end, marked = marker != null, context)?.let { it to end }
         }
         for ((trigger, end) in clauses.sortedWith(compareBy({ -it.first.score }, { -it.second }))) {
             val head = normalized.originalSpan(tokens[0].start, tokens[from - 1].end)
-            val rest = (end until tokens.size).firstOrNull { tokens[it].type != TokenType.PUNCT } ?: continue
-            val action = "$head ${normalized.originalSpan(tokens[rest].start, tokens.last().end)}"
+            // "תעיר אותי | כל יום שעה לפני הנץ": what to do may be all said before the clause.
+            val rest = (end until tokens.size).firstOrNull { tokens[it].type != TokenType.PUNCT }
+            val action = if (rest ==
+                null
+            ) {
+                head
+            } else {
+                "$head ${normalized.originalSpan(tokens[rest].start, tokens.last().end)}"
+            }
             val kinds = setOf(IntentKind.ACTION, IntentKind.QUERY)
             val step = recognizeSpan(action, context.copy(kinds = kinds, maxResults = 1)).firstOrNull() ?: continue
             if (step.score < config.executeThreshold || step.unparsed.isNotEmpty() || !isWhole(step)) continue
@@ -690,7 +790,12 @@ internal class CompoundRecognizer(
                 val allowed = context.kinds?.let { kinds intersect it } ?: kinds
                 if (allowed.isEmpty()) return@cached null
                 // Without a marker only a clear trigger makes a clause: "בשבע" alone is not one.
-                val threshold = if (role == Role.UNMARKED) config.executeThreshold else config.suggestThreshold
+                // And a clause that is mostly about something else is none: "כשיורד גשם" is not when the battery falls.
+                val threshold = when (role) {
+                    Role.UNMARKED -> config.executeThreshold
+                    Role.ACTION -> config.suggestThreshold
+                    else -> maxOf(config.suggestThreshold, CLAUSE)
+                }
                 val readings = recognizeSpan(text, context.copy(kinds = allowed, maxResults = READINGS))
                     .filter { it.score >= threshold && (role != Role.UNMARKED || saysWhen(tokens, s.token, e, it)) }
                 marked(readings, role)
@@ -952,11 +1057,15 @@ internal class CompoundRecognizer(
 
     /**
      * Whether the negation word of the trigger clause [said] is a part of what happens and not its opposite: without it
-     * the clause is another trigger than [reading], which is a clear one, or none. "מתקשר מספר לא מוכר" is; "אמא לא מתקשרת" is not.
+     * the clause is another trigger than [reading], which is a clear one, or none. "מתקשר מספר לא מוכר" is, and so is
+     * "אמא מתקשרת ולא עניתי"; "אמא לא מתקשרת" is not.
      */
     private fun saidWith(said: String, reading: Interpretation, context: RecognitionContext): Boolean {
         if (reading.score < config.executeThreshold || reading.missing.isNotEmpty()) return false
-        val without = said.split(' ').filter { HebrewNormalizer.key(it) !in negations }.joinToString(" ")
+        // "אמא מתקשרת ולא עניתי" too, whose word is joined to what comes before it.
+        val without = said.split(' ').filterNot { word ->
+            HebrewNormalizer.key(word).let { it in negations || it.removePrefix("ו") in negations }
+        }.joinToString(" ")
         if (without.isBlank()) return false
         return recognizeSpan(without, context.copy(maxResults = 1)).firstOrNull()?.toolId != reading.toolId
     }
@@ -1175,6 +1284,12 @@ internal class CompoundRecognizer(
 
         /** What a command inside the free text of a clause costs a way to cut the request, in rank only. */
         const val COMMAND_IN_TEXT = 0.1
+
+        /** The param of a trigger tool that says until when it lasts. */
+        const val UNTIL_PARAM = "until"
+
+        /** What a trigger or a condition clause scores at least. */
+        const val CLAUSE = 0.7
 
         const val MAX_PARTS = 80
         const val MAX_TOKENS = 45

@@ -82,6 +82,31 @@ class CalendarEventsTest {
     private fun Map<String, Any?>.days() = (this["days"] as List<*>).map { it as Map<*, *> }
 
     @Test
+    fun `when a day is free, between its events`() = runTest {
+        val calendar = FakeCalendar(true, mapOf(tomorrow to events))
+        suspend fun free(date: LocalDate, time: String = "") = tool(
+            calendar,
+        ).invoke(mapOf("range" to "free", "date" to date.toString(), "time" to time), context).data["text"]
+        assertEquals("מחר פנוי עד 10:00 ומ-11:00 עד 19:30.\nכל היום: יום הולדת לדנה.", free(tomorrow))
+        assertEquals("היום אין אירועים ביומן.", free(today))
+        assertEquals(
+            "מחר ב-10:30 יש ביומן: פגישה עם רונית, עד 11:00.",
+            free(tomorrow, "10:30").toString().lines().first(),
+        )
+        assertEquals(
+            "מחר ב-17:00 אין כלום ביומן. ב-19:30 יש: ארוחת שישי.",
+            free(tomorrow, "17:00").toString().lines().first(),
+        )
+    }
+
+    @Test
+    fun `today is free from now, and an event with no end takes an hour`() = runTest {
+        val day = mapOf(today to listOf(CalendarEntry("רופא", today.atTime(16, 0))))
+        val text = tool(FakeCalendar(true, day)).invoke(mapOf("range" to "free"), context).data["text"]
+        assertEquals("היום פנוי עד 16:00 ומ-17:00.", text)
+    }
+
+    @Test
     fun `an event is found by its name, the next one or else the last one`() = runTest {
         val wedding = LocalDate.parse("2027-01-19")
         val flight = LocalDate.parse("2026-12-01")

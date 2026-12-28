@@ -6,6 +6,7 @@ import android.content.Context
 import android.media.AudioManager
 import android.os.Build
 import android.telecom.TelecomManager
+import kotlinx.coroutines.delay
 
 /** The call that goes on now, and ending it: the phone's, or a fake in tests. */
 interface OngoingCall {
@@ -18,6 +19,9 @@ interface OngoingCall {
 
     /** Ends the call, or turns down the one that rings; whether Android did it. */
     suspend fun end(): Boolean
+
+    /** Answers the call that rings; whether it was answered. */
+    suspend fun answer(): Boolean
 }
 
 /**
@@ -56,18 +60,49 @@ class PhoneCall(
         return asRoot() && root.run(PhoneKeys.END_CALL).ok
     }
 
+    @SuppressLint("MissingPermission")
+    override suspend fun answer(): Boolean {
+        if (capabilities.hasPermission(Manifest.permission.ANSWER_PHONE_CALLS)) {
+            try {
+                @Suppress("DEPRECATION") // Its replacement is only for the phone app itself.
+                context.getSystemService(TelecomManager::class.java)?.acceptRingingCall()
+            } catch (_: SecurityException) {
+                return false
+            }
+            if (answered()) return true
+        }
+        return asRoot() && root.run(PhoneKeys.ANSWER_CALL).ok && answered()
+    }
+
+    /** Android does not say whether it answered; the phone's sound does, a moment later. */
+    private suspend fun answered(): Boolean {
+        repeat(ANSWER_STEPS) {
+            if (state() == OngoingCall.State.TALKING) return true
+            delay(ANSWER_STEP_MS)
+        }
+        return state() == OngoingCall.State.TALKING
+    }
+
     private fun sound(): Int = context.getSystemService(AudioManager::class.java).mode
 
     private fun byTelecom() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
         capabilities.hasPermission(Manifest.permission.ANSWER_PHONE_CALLS)
 
     private suspend fun asRoot() = rootEnabled() && root.available()
+
+    private companion object {
+        const val ANSWER_STEPS = 15
+        const val ANSWER_STEP_MS = 200L
+    }
 }
 
 /** The keys of the phone that root presses for the assistant (ADR-0017), and no others. */
 object PhoneKeys {
     /** KEYCODE_ENDCALL */
     const val END_CALL = "input keyevent 6"
+
+    /** KEYCODE_CALL: answers the call that rings. */
+    const val ANSWER_CALL = "input keyevent 5"
 
     /** KEYCODE_SLEEP: turns the screen off, and never on, as the power button would. */
     const val SCREEN_OFF = "input keyevent 223"

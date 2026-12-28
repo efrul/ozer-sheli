@@ -97,7 +97,9 @@ fun AutomationPageDestination(
     new: AutomationEditRoute = AutomationEditRoute(),
 ) {
     val vm =
-        viewModel(key = "automation-$id-$new") { AutomationPageViewModel(graph, id, new.idea, new.command, new.action) }
+        viewModel(key = "automation-$id-$new") {
+            AutomationPageViewModel(graph, id, new.idea, new.command, new.action, new.waiting)
+        }
     val state by vm.state.collectAsStateWithLifecycle()
     val grant = rememberAccessRequest(onAnswer = vm::refresh)
     val context = LocalContext.current
@@ -122,6 +124,7 @@ fun AutomationPageDestination(
                 onRemoveCondition = vm::removeCondition,
                 onStep = { index, step -> vm.setStep(index, step) },
                 onWords = vm::setWords,
+                onMine = vm::addSteps,
                 onRemoveStep = vm::removeStep,
                 onMoveSteps = vm::moveSteps,
                 onTryStep = { index ->
