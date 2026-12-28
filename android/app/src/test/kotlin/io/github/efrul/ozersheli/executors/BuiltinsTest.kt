@@ -260,6 +260,31 @@ class BuiltinsTest {
         assertEquals(null, lists.findList("קניות"))
     }
 
+    /** "הרשימה ריקה" was said of all three, also of a list whose items were all bought. */
+    @Test
+    fun `a list with all checked, an empty one and one there is not are told apart`() = runTest {
+        val lists = ListsRepository(db, clock)
+        ListsAdd(lists).invoke(mapOf("list" to "סלט", "items" to "2 חסה, מלפפון"), BuiltinContext(now))
+        lists.setDone(lists.get(lists.findList("סלט")!!.id)!!.items, done = true)
+        lists.createList("טיול")
+        suspend fun read(list: String) = ListsShow(lists).invoke(mapOf("list" to list), BuiltinContext(now)).data
+        assertEquals("ברשימת סלט הכול כבר מסומן: 2 חסה ומלפפון", read("סלט")["summary"])
+        assertEquals(0, read("סלט")["count"])
+        assertEquals("רשימת טיול ריקה", read("טיול")["summary"])
+        assertEquals("לא מצאתי רשימה בשם כביסה", read("הכביסה")["summary"])
+    }
+
+    /** A note with check boxes is a list, whoever made it. */
+    @Test
+    fun `the rows of a note are read as a list`() = runTest {
+        val note = NotesRepository(db.notes(), clock).create("לבית הספר", "")
+        val lists = ListsRepository(db, clock)
+        db.notes().update(note.copy(checklist = true))
+        lists.addItems(note.id, listOf("מחברות", "עטים"))
+        val shown = ListsShow(lists).invoke(mapOf("list" to "לבית הספר"), BuiltinContext(now)).data
+        assertEquals("ברשימת לבית הספר: מחברות ועטים", shown["summary"])
+    }
+
     @Test
     fun `a list said by its name alone goes before the usual one`() = runTest {
         val lists = ListsRepository(db, clock)

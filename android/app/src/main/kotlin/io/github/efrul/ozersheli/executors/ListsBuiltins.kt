@@ -99,8 +99,8 @@ class ListsRemove(private val lists: ListsRepository) : Builtin {
 }
 
 /**
- * `lists.show`: `list` → `list`, `listId`, `count` (open items), `total`, `items` (open), `done`, and `summary`
- * when there are open items ("ברשימת קניות: 2 חלב, ביצים ולחם").
+ * `lists.show`: `list` → `list`, `listId`, `count` (open items), `total`, `items` (open), `done`, and `summary`: the open
+ * items ("ברשימת קניות: 2 חלב, ביצים ולחם"), or that all are checked, that the list is empty, or that there is none.
  */
 class ListsShow(private val lists: ListsRepository) : Builtin {
     override val id = "lists.show"
@@ -108,19 +108,32 @@ class ListsShow(private val lists: ListsRepository) : Builtin {
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val name = listName(args) ?: ListsAdd.DEFAULT_LIST
         val list = lists.resolve(args)?.let { lists.get(it.id) }
-            ?: return BuiltinResult(data = mapOf("list" to name, "count" to 0, "total" to 0))
+            ?: return BuiltinResult(
+                data = mapOf(
+                    "list" to name,
+                    "count" to 0,
+                    "total" to 0,
+                    "summary" to "לא מצאתי רשימה בשם ${HebrewText.listDisplayName(name)}",
+                ),
+            )
         val open = list.sortedItems.filterNot { it.done }.map(ItemQuantity::inline)
         val done = list.sortedItems.filter { it.done }.map(ItemQuantity::inline)
-        val data = mutableMapOf<String, Any?>(
-            "list" to list.list.name,
-            "listId" to list.list.id,
-            "count" to open.size,
-            "total" to list.items.size,
-            "items" to open,
-            "done" to done,
+        val summary = when {
+            open.isNotEmpty() -> "ברשימת ${list.list.name}: ${hebrewJoin(open)}"
+            done.isNotEmpty() -> "ברשימת ${list.list.name} הכול כבר מסומן: ${hebrewJoin(done)}"
+            else -> "רשימת ${list.list.name} ריקה"
+        }
+        return BuiltinResult(
+            data = mapOf(
+                "list" to list.list.name,
+                "listId" to list.list.id,
+                "count" to open.size,
+                "total" to list.items.size,
+                "items" to open,
+                "done" to done,
+                "summary" to summary,
+            ),
         )
-        if (open.isNotEmpty()) data["summary"] = "ברשימת ${list.list.name}: ${hebrewJoin(open)}"
-        return BuiltinResult(data = data)
     }
 }
 
