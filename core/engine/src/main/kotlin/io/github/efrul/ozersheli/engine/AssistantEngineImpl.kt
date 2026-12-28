@@ -64,9 +64,15 @@ fun interface AutomationSink {
      */
     suspend fun save(plan: Plan, text: AutomationText): Boolean = save(plan)
 
-    /** [save], and when [putBack], what the automation changes goes back when its trigger is over ("ותחזיר כשאני יוצא"). */
-    suspend fun save(plan: Plan, text: AutomationText, putBack: Boolean): Boolean = save(plan, text)
+    /** [save], with [how] it was said to run. */
+    suspend fun save(plan: Plan, text: AutomationText, how: AutomationHow): Boolean = save(plan, text)
 }
+
+/**
+ * How a request said that its automation runs. [putBack]: what it changes goes back when its trigger is over ("ותחזיר
+ * כשאני יוצא"). [askFirst]: it asks each time before it runs ("תשאל אותי אם להדליק את הפנס").
+ */
+data class AutomationHow(val putBack: Boolean = false, val askFirst: Boolean = false)
 
 /** Keeps the steps of a request that come after a long wait, and runs them then (ADR-0027). */
 fun interface LaterSink {
@@ -487,6 +493,7 @@ class DefaultAssistantEngine(
         condition = plan.conditions,
         repeat = plan.options.repeat,
         putBack = compound.putBack,
+        askFirst = compound.askFirst,
     )
 
     override suspend fun describe(call: PlanCall): String? = mutex.withLock {
@@ -2183,9 +2190,15 @@ class DefaultAssistantEngine(
             return Response.Failed(Texts.NOTHING_TO_PUT_BACK, "no step can be put back")
         }
         val question = asked + texts.automation(saved, compound, now, data, conditions).title +
-            back?.let(Texts::putBack).orEmpty()
+            back?.let(Texts::putBack).orEmpty() + if (compound.askFirst) Texts.ASKED_FIRST else ""
         val text = texts.automation(saved, compound, now, data, conditions, next = false)
-        val save = Action.Save(saved, text, command, parts(saved, compound, now), putBack = back != null)
+        val save = Action.Save(
+            saved,
+            text,
+            command,
+            parts(saved, compound, now),
+            AutomationHow(back != null, compound.askFirst),
+        )
         val token = remember(save, now)
         val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
         return Response.NeedsConfirmation(question, ResultCard(title, question), token, saves = true)
@@ -2242,7 +2255,7 @@ class DefaultAssistantEngine(
         return when {
             sink == null -> Response.Failed(Texts.NO_AUTOMATIONS, "no automation sink")
 
-            !sink.save(automation.plan, automation.text, automation.putBack) ->
+            !sink.save(automation.plan, automation.text, automation.how) ->
                 Response.Failed(Texts.AUTOMATION_FAILED, "the automation was not saved")
 
             // The chip says the words of the command, to try it at once.
@@ -2602,15 +2615,14 @@ class DefaultAssistantEngine(
         data class Proceed(val interpretation: Interpretation, val utterance: String) : Action
 
         /**
-         * [command] is what is said to run it, when it is a command ([Commands]); [parts] are for the editor, and
-         * [putBack] is when what it changes goes back at its end.
+         * [command] is what is said to run it, when it is a command ([Commands]); [parts] are for the editor.
          */
         data class Save(
             val plan: Plan,
             val text: AutomationText,
             val command: String?,
             val parts: AutomationDraftParts,
-            val putBack: Boolean = false,
+            val how: AutomationHow = AutomationHow(),
         ) : Action
 
         /** "בטל" asked about [entry] first: it was no longer the last thing that happened. */
@@ -2976,6 +2988,9 @@ internal object Texts {
 
     /** After what an automation does: ", וכשיוצאים מהעבודה להחזיר למה שהיה". */
     fun putBack(end: String): String = ", ו$end להחזיר למה שהיה"
+
+    /** After what an automation does, when it asks each time before it does it. */
+    const val ASKED_FIRST = ", רק אחרי אישור"
 
     const val AUTOMATION_NEVER = "לא מצאתי מתי האוטומציה תופעל: אולי הזמן שלה כבר עבר."
     const val LOCKED = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה."

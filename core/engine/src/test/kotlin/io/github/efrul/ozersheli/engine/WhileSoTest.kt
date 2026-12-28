@@ -113,6 +113,25 @@ class WhileSoTest {
     }
 
     @Test
+    fun `one may be said to ask first, and the question before it is saved says so`() = runTest {
+        for (text in listOf(
+            "כשאני מגיע לעבודה תשאל אותי אם להשתיק את הטלפון",
+            "כשאני מגיע לעבודה תציע לי להשתיק את הטלפון",
+            "כשאני מגיע לעבודה תשתיק את הטלפון אבל תשאל אותי קודם",
+        )) {
+            assertTrue(draft(text).askFirst, text)
+            assertDraft(text, "trigger.place.arrive", putBack = false, "ringer.set")
+        }
+        val both = draft("כשאני מגיע לעבודה תשתיק את הטלפון ותחזיר כשאני יוצא ותשאל אותי קודם")
+        assertTrue(both.askFirst && both.putBack)
+        assertFalse(draft("כשאני מגיע לעבודה תשתיק את הטלפון").askFirst)
+
+        val asked = ask("כשאני מגיע לעבודה תשאל אותי אם להשתיק את הטלפון")
+        assertTrue(asked is Response.NeedsConfirmation, asked.toString())
+        assertTrue((asked as Response.NeedsConfirmation).summary.endsWith(": שקט, רק אחרי אישור"), asked.summary)
+    }
+
+    @Test
     fun `until when can be said at the end`() = runTest {
         val night = draft("כל לילה באחת עשרה תשתיק את הטלפון עד שש בבוקר")
         assertEquals("trigger.time.at", night.trigger?.call)

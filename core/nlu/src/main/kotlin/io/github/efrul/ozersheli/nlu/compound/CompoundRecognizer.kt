@@ -123,7 +123,7 @@ internal class CompoundRecognizer(
         add(lexicon.conditionMarkers, MarkerType.CONDITION)
         add(lexicon.unlessMarkers, MarkerType.UNLESS)
         add(lexicon.repeatMarkers, MarkerType.REPEAT)
-        add(listOf("אז", "אזי"), MarkerType.THEN)
+        add(listOf(THEN, "אזי"), MarkerType.THEN)
     }.sortedByDescending { it.keys.size + (if (it.glued != null) 1 else 0) }
 
     /** Keys of the words that make a trigger clause repeat ("כל", "בכל", "בימי"), with and without a leading ו. */
@@ -210,6 +210,33 @@ internal class CompoundRecognizer(
         val at = Ending.putBack(tokens) ?: return null
         val rest = normalized.originalSpan(tokens[0].start, tokens[at - 1].end)
         return recognize(rest, context, single(rest))?.takeIf { it.trigger != null }?.copy(putBack = true)
+    }
+
+    /**
+     * The automation of a request that asks to be asked first ([Asking]), read by [read] without those words. Null when
+     * there are none, or when the rest is no automation that is clear: they are then words like any others.
+     */
+    fun withAsking(text: String, read: (String) -> CompoundInterpretation?): CompoundInterpretation? {
+        val normalized = HebrewNormalizer.normalize(text)
+        val tokens = Tokenizer.tokenize(normalized)
+        val words = Asking.words(tokens) ?: return null
+        val next = words.last + 1
+        val before = if (words.first >
+            0
+        ) {
+            normalized.originalSpan(tokens[0].start, tokens[words.first - 1].end)
+        } else {
+            null
+        }
+        val after = if (next < tokens.size) normalized.originalSpan(tokens[next].start, tokens.last().end) else null
+        // What to do is in the infinitive now, which by itself does not end the clause before it.
+        val rest = if (before != null && after != null) "$before $THEN $after" else before ?: after ?: return null
+        return read(rest)?.takeIf { found ->
+            found.kind == CompoundKind.AUTOMATION &&
+                (listOfNotNull(found.trigger) + found.conditions + found.steps).all {
+                    it.score >= config.executeThreshold && it.unparsed.isEmpty()
+                }
+        }?.copy(askFirst = true)
     }
 
     /** The compound reading of [text], or null when a single-tool reading ([single]) is better. */
@@ -1227,6 +1254,9 @@ internal class CompoundRecognizer(
     }
 
     private companion object {
+        /** What may come between a clause and what to do ("כשאני מגיע הביתה אז תדליק"). */
+        const val THEN = "אז"
+
         /** The value for [key], computed once: a null one too, which getOrPut would compute again on every call. */
         inline fun <K, V> HashMap<K, V?>.cached(key: K, compute: () -> V?): V? {
             if (containsKey(key)) return get(key)

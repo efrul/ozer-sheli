@@ -50,6 +50,8 @@ data class AutomationDraftParts(
     val repeat: RepeatOption = RepeatOption.Once,
     /** What it changes goes back when its trigger is over: "ותחזיר כשאני יוצא". */
     val putBack: Boolean = false,
+    /** It asks each time before it runs: "תשאל אותי אם…". */
+    val askFirst: Boolean = false,
 )
 
 /**

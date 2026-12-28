@@ -404,7 +404,8 @@
 - [x] "עריכה" בכרטיס "לשמור אוטומציה?" (screens.md §7, "מהקול"), בכל המקומות שהעוזר נפתח בהם. נבדק ב-`EngineTest`, ב-`AutomationFlowTest`
   מהבקשה ועד השמירה, ובצילום.
 - [x] "לשאול קודם" גם באוטומציה (screens.md §7): התראה עם "הפעלה" ו"לא הפעם" ([automation.md §3.4](../platform/automation.md#34-לשאול-קודם)).
-  נבדק ב-`AutomationsTest`, ב-`AutomationManagerTest`, ב-`AutomationNotificationsTest` ובצילום. **עוד לא:** טלפון, ובקול ("תשאל אותי אם…").
+  נבדק ב-`AutomationsTest`, ב-`AutomationManagerTest`, ב-`AutomationNotificationsTest` ובצילום. גם בקול, "תשאל אותי אם…" ו"תציע לי…" (`Asking` ב-`core/nlu`): נבדק ב-`AskingTest`, ב-`WhileSoTest` ובבדיקות החבילה. **עוד
+  לא:** טלפון.
 - [x] שני דברים מהתכנון של העורך: "ביטול" אחרי הסרה של צעד או תנאי, ו"ניסיון" של כל הצעדים לפני השמירה. נבדק ב-`AutomationFlowTest`,
   ב-`ActionEditTest` ובצילומים.
 - [x] בדיקה מקצה לקצה באפליקציה עם הניווט, המנוע והנתונים שלה (`AutomationFlowTest`): אוטומציה שנבנית רק בנגיעות, נשמרת ורצה, ופעולה
