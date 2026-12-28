@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.zim
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 class EncyclopediaTest {
     private fun page(body: String) = "<html><head><script>var x = '<p>לא</p>'</script></head><body><h1>כותרת</h1>" +
@@ -129,6 +130,23 @@ class EncyclopediaTest {
         assertEquals("כלכלת טוניס", parts("הכלכלה של טוניס")?.first)
         assertEquals(null, parts("המטבח של לוביה"))
         assertEquals(null, parts("הכלכלה של ארץ אחרת"))
+    }
+
+    @Test
+    fun `who directed it is asked of the film, and not of the ship`() {
+        fun film(by: String) = page("""<table class="infobox"><tr><th>בימוי</th><td>$by</td></tr></table><p>סרט.</p>""")
+        val file = ZimWriter().article("ספינה", article("ספינה")).article("ספינה (סרט, 1997)", film("דוד לוי"))
+            .article(
+                "מגדל",
+                article("מגדל"),
+            ).article("מגדל (סרט)", film("דנה כהן")).article("מגדל (סרט, 1950)", film("רון"))
+        val wiki = Encyclopedia(ZimFile.open(BytesSource(file.bytes())))
+        val today = LocalDate.of(2026, 12, 27)
+        fun title(found: Lookup) = (found as? Lookup.Found)?.article?.title
+        assertEquals("ספינה (סרט, 1997)", title(wiki.find("ספינה", Fact.DIRECTOR, today)))
+        assertEquals("ספינה", title(wiki.find("ספינה", Fact.COUNTRY, today)))
+        assertEquals("ספינה", title(wiki.find("ספינה", Fact.PAINTER, today)))
+        assertEquals(2, (wiki.find("המגדל", Fact.DIRECTOR, today) as Lookup.Which).options.size)
     }
 
     @Test

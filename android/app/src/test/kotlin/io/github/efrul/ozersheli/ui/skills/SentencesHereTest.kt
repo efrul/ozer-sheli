@@ -81,7 +81,13 @@ class SentencesHereTest {
             RecognitionContext(
                 PackTester.DEFAULT_NOW,
                 kinds = setOf(IntentKind.ACTION, IntentKind.QUERY),
-                known = KnownInExamples.known(mapOf(Known.AUTOMATIONS to automations, Known.LISTS to listOf("מכולת"))),
+                known = KnownInExamples.known(
+                    mapOf(
+                        Known.AUTOMATIONS to automations,
+                        Known.LISTS to listOf("מכולת"),
+                        Known.CONTACTS to listOf("דני כהן"),
+                    ),
+                ),
             ),
         ).firstOrNull()?.takeIf { it.toolId == toolId && it.score >= NluConfig().suggestThreshold }
 

@@ -20,14 +20,20 @@ class MapsPackTest {
 
     /** The latest first, as the app returns them. */
     private val notes = mutableListOf<String>()
+    private val titles = mutableMapOf<String, String>()
     private val places = mutableMapOf<String, String>()
 
     private val builtins = listOf(
         FakeBuiltin("location.here") {
-            BuiltinResult(data = mapOf("lat" to here.first, "lon" to here.second, "text" to "המיקום: ירושלים."))
+            if (here.first.isEmpty()) {
+                BuiltinResult.fail("no location")
+            } else {
+                BuiltinResult(data = mapOf("lat" to here.first, "lon" to here.second, "text" to "המיקום: ירושלים."))
+            }
         },
         FakeBuiltin("notes.create") { args ->
             notes.add(0, args["text"] as String)
+            titles[notes[0]] = args["title"] as String
             BuiltinResult()
         },
         // Like the app: the query as it is, then all of its words in any order.
@@ -35,7 +41,7 @@ class MapsPackTest {
             val query = args["query"] as String
             val words = query.split(Regex("[^\\p{L}\\d]+")).filter { it.isNotEmpty() }
             val found = notes.filter { query in it }.ifEmpty { notes.filter { note -> words.all { it in note } } }
-            val items = found.map { mapOf("title" to "", "text" to it) }
+            val items = found.map { mapOf("title" to titles[it].orEmpty(), "text" to it) }
             BuiltinResult(data = mapOf("count" to found.size, "items" to items))
         },
         FakeBuiltin("places.remember") { args ->
@@ -73,6 +79,23 @@ class MapsPackTest {
         val opened = launcher.launched.single()
         assertEquals("geo:0,0?q=32.08530,34.78180(מיקום החניה)", opened.data)
         assertEquals(ORGANIC, opened.packageName)
+    }
+
+    @Test
+    fun `what was said of the parking spot is said back, with a location or without one`() = runTest {
+        val maps = invoker(ORGANIC, GOOGLE)
+        assertTrue(maps.run("parking.save", "detail" to "ליד הסופר").ok)
+        assertEquals("החניה: ליד הסופר.", maps.run("parking.find").say)
+        assertEquals("geo:0,0?q=31.77421,35.21763(מיקום החניה)", launcher.launched.single().data)
+
+        // Under the ground the phone does not know where it is.
+        here = "" to ""
+        assertTrue(maps.run("parking.save", "detail" to "בקומה מינוס 3").ok)
+        val found = maps.run("parking.find")
+        assertTrue(found.ok)
+        assertEquals("החניה: בקומה מינוס 3.", found.say)
+        assertEquals(1, launcher.launched.size)
+        assertFalse(maps.run("parking.save").ok, "there is nothing to keep")
     }
 
     @Test

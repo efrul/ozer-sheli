@@ -167,6 +167,12 @@ class HappeningFormsTest {
             mapOf("prayer" to words("mincha"), "shul" to words("אוהל משה"), "before" to JsonPrimitive(1800)),
             ok().args,
         )
+        // Every day is without days, and some of them are said.
+        listOf("יום שישי", "יום שבת").forEach {
+            compose.onNodeWithContentDescription(it).performScrollTo().performClick()
+        }
+        compose.captureScreen("automation_when_minyan_days")
+        assertEquals(JsonArray((1..5).map(::JsonPrimitive)), ok().args["days"])
     }
 
     @Test
@@ -199,6 +205,18 @@ class HappeningFormsTest {
         openWhen(PlanCall("trigger.minyan"))
         compose.onNodeWithText("בזמן עצמו").assertIsSelected()
         assertEquals(PlanCall("trigger.minyan"), ok())
+    }
+
+    @Test
+    fun anIntervalIsOfHoursOfTheDay_orOfDaysAtAnHour() {
+        openWhen()
+        tap("כל כמה זמן")
+        val hours = mapOf("from" to words("08:00"), "to" to words("22:00"), "every" to words("1h"))
+        assertEquals(PlanCall("trigger.every", hours), ok())
+        compose.captureScreen("automation_when_every")
+        tap("כל שבועיים")
+        val weeks = mapOf("time" to words("08:00"), "every" to words("2w"))
+        assertEquals(PlanCall("trigger.every.days", weeks), ok())
     }
 
     @Test

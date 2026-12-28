@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.wiki.WikiSource
 import io.github.efrul.ozersheli.zim.Article
+import io.github.efrul.ozersheli.zim.Encyclopedia
 import io.github.efrul.ozersheli.zim.Fact
 import io.github.efrul.ozersheli.zim.Lookup
 import io.github.efrul.ozersheli.zim.Reading
@@ -60,17 +61,18 @@ sealed class WikiLookup(private val wiki: WikiSource, protected val talk: WikiTa
 
     /**
      * Looks [query] up, and answers with [say] of its article; of a name with a few meanings it asks which was meant, and
-     * [request] is what a tap on one of them sends.
+     * [request] is what a tap on one of them sends. [find] is for one that looks for more than a name.
      */
     protected suspend fun look(
         query: String,
         context: BuiltinContext,
         request: (String) -> String,
+        find: (Encyclopedia) -> Lookup = { it.find(query) },
         say: (Article, String) -> BuiltinResult,
     ): BuiltinResult {
         val picked = talk.picked(query, context.now)
         val read = try {
-            wiki.read { Read(it.title ?: WIKIPEDIA, if (picked != null) it.open(picked.path) else it.find(query)) }
+            wiki.read { Read(it.title ?: WIKIPEDIA, if (picked != null) it.open(picked.path) else find(it)) }
         } catch (_: ZimException) {
             return none("קובץ ויקיפדיה שבטלפון פגום. אפשר לבחור קובץ אחר בהגדרות.")
         } catch (_: IOException) {
@@ -164,9 +166,12 @@ class WikiFact(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
         val query = Args.string(args, "query")?.removeSuffix(" היום") ?: return BuiltinResult.fail("missing query")
         val what = Args.string(args, "what") ?: return BuiltinResult.fail("missing what")
         val fact = Fact.of(what) ?: return BuiltinResult.fail("unknown fact: $what")
-        val answer = look(query, context, request = { fact.question(it) }) { article, source ->
-            say(fact, article, source, context)
-        }
+        val answer = look(
+            query,
+            context,
+            request = { fact.question(it) },
+            find = { it.find(query, fact, context.now.toLocalDate()) },
+        ) { article, source -> say(fact, article, source, context) }
         return answer.copy(data = mapOf("question" to fact.question(query.trim())) + answer.data)
     }
 
@@ -184,7 +189,7 @@ class WikiFact(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
                 "more" to reading.parts.isNotEmpty(),
                 "question" to fact.question(article.title),
                 "text" to when {
-                    said == null -> "${fact.question(article.title)} לא כתוב בערך שבקובץ."
+                    said == null -> "בערך שבקובץ לא מצאתי את ${fact.question(article.title)}."
                     said.whole -> "${article.title}, מתוך $source.\n${said.text}"
                     else -> "${fact.question(article.title)}, מתוך $source.\n${said.text.trimEnd('.')}."
                 },

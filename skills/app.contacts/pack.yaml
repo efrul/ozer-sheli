@@ -1,25 +1,215 @@
 format: ozer-pack/1
 id: app.contacts
-version: 0.1.2
+version: 0.2.0
 engine: ">=0.5.0"
-name: { he: "איש קשר חדש", en: "New contact" }
-description: { he: "פותח כרטיס של איש קשר חדש באפליקציית אנשי הקשר, עם השם והמספר שנאמרו. השמירה עצמה נעשית שם. חיוג ומספר של איש קשר קיים: החבילה \"שיחות\"." }
-summary: { he: "לשמור איש קשר חדש, עם השם והמספר שנאמרו" }
+name: { he: "אנשי קשר", en: "Contacts" }
+description: { he: "איש קשר חדש ועריכה של קיים, באפליקציית אנשי הקשר (שם גם שומרים), הכתובת של איש קשר, ושל מי מספר טלפון. חיוג ומספר של איש קשר: החבילה \"שיחות\"." }
+summary: { he: "לשמור ולערוך איש קשר, לשאול מה הכתובת שלו ושל מי מספר" }
 category: communication/contacts
 tags: [contacts, phone]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
+permissions: [android.permission.READ_CONTACTS]
 
 lexicon:
   he:
+    verbs:
+      repair:
+        fut: [תתקן, תתקני, תתקנו]
+        imp: [תקן, תקני, תקנו]
+        inf: [לתקן]
     # Skipped, not matched: in a template, "את" would count as a word that fits, and "תמצא את רות" is not a new contact.
     fillers: [לי, לנו, את]
     rules:
+      edit_it: "(~edit|~change|~update|~repair)"
+      card_field: "(מספר|מספר טלפון|כתובת|מייל|יום הולדת)"
+      his_field: "(המספר של|הטלפון של|מספר הטלפון של|הכתובת של|המייל של|השם של)"
+      his_card: "(איש הקשר|אשת הקשר|הכרטיס של|כרטיס איש הקשר|הפרטים של|פרטי הקשר של)"
       new_contact: "(איש קשר|איש קשר חדש|אשת קשר|אשת קשר חדשה|קשר חדש)"
       to_contacts: "(לאנשי הקשר|באנשי הקשר|לאנשי קשר|באנשי קשר|לרשימת אנשי הקשר|לרשימת אנשי הקשר שלי|לאנשי הקשר שלי|כאיש קשר|כאשת קשר)"
       number_word: "(המספר|מספר|מספר טלפון|הטלפון|טלפון|הנייד|נייד)"
 
 tools:
+  - id: contacts.address
+    kind: query
+    name: { he: "הכתובת של איש קשר" }
+    description: { he: "אומר את הכתובת ששמורה אצל איש קשר ('מה הכתובת של דני', 'איפה דני גר'). כתובת של מקום או עסק: map.show." }
+    params:
+      # Only someone who is in the contacts: "מה הכתובת של העירייה" is a place on the map.
+      contact: { type: contact, required: true, known: contacts, known_only: true, ask: { he: "של מי הכתובת?" } }
+    run:
+      builtin: contacts.address
+      args: { query: "{contact.query}" }
+    say:
+      he: "{result.text}"
+      he.fail: "אין כתובת של {contact} באנשי הקשר. אפשר להוסיף אותה שם: \"לערוך את איש הקשר {contact}\"."
+    rows:
+      each: result.items
+      icon: home
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "לנווט לשם" }
+        request: { he: "לנווט ל{result.address}" }
+        if: "result.address"
+      - label: { he: "להראות במפה" }
+        request: { he: "להראות במפה את {result.address}" }
+        if: "result.address"
+    sentences:
+      he:
+        - "(מה|מהי) [ה]כתובת (של|אצל) {contact!}"
+        - "(~give|~show|~find|~tell|~search) [לי|לנו] [את] [ה]כתובת (של|אצל) {contact!}"
+        - "(כתובת|הכתובת) (של|אצל) {contact!}"
+        - "(צריך|צריכה|צריכים) [את] [ה]כתובת (של|אצל) {contact!}"
+        - "(איפה|היכן) {contact!} (גר|גרה|גרים|מתגורר|מתגוררת)"
+        - "(איפה|היכן) (גר|גרה|גרים|מתגורר|מתגוררת) {contact!}"
+        - "[מה|איפה] הבית של {contact!}"
+    examples:
+      - text: "מה הכתובת של רונית"
+        params: { contact: "רונית" }
+      - text: "איפה רונית לב גרה"
+        params: { contact: "רונית לב" }
+      - text: "איפה גר דוד משה"
+        params: { contact: "דוד משה" }
+      - "תן לי את הכתובת של אמא"
+      - "תגידו לי את הכתובת של רונית"
+      - "תוכל להגיד לי את הכתובת של דוד משה"
+      - "הכתובת של רונית לב"
+      - "אני צריכה את הכתובת של אמא"
+      - "תמצאי לי את הכתובת של רונית"
+      - "איפה הבית של דוד משה"
+    negatives:
+      - "מה הכתובת של העירייה"
+      - "מה המספר של רונית"
+      - "איפה רונית"
+      - "תנווט לאמא"
+      - "איפה גר נשיא המדינה"
+
+  - id: contacts.who
+    kind: query
+    name: { he: "של מי המספר" }
+    description: { he: "אומר של מי מספר טלפון, לפי אנשי הקשר שבטלפון. המספר של איש קשר: contacts.number." }
+    params:
+      phone: { type: phone, required: true, ask: { he: "איזה מספר לחפש?" } }
+    run:
+      builtin: contacts.who
+      args: { number: "{phone}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחפש את המספר באנשי הקשר."
+    followups:
+      - label: { he: "להתקשר ל-{result.name}" }
+        request: { he: "להתקשר ל{result.name}" }
+        if: "result.found"
+      - label: { he: "לשמור באנשי הקשר" }
+        request: { he: "לשמור את המספר {phone} באנשי הקשר" }
+        if: "!result.found"
+      - label: { he: "להתקשר" }
+        request: { he: "להתקשר ל-{phone}" }
+        if: "!result.found"
+    sentences:
+      he:
+        - "(מי זה|מי זאת|של מי|שלמי) [ה][מספר|טלפון] {phone!}"
+        - "(של מי|למי) (המספר|הטלפון|מספר הטלפון|שייך המספר|שייך הטלפון) [הזה] {phone!}"
+        - "(~search|~find|~check) [לי] [של מי|את] [המספר|מספר הטלפון|מספר] {phone!} [(באנשי הקשר|בקשרים)]"
+        - "(אצל מי|למי יש) [את] [המספר|מספר] {phone!}"
+        - "[את] המספר {phone!} (מוכר|שמור) [אצלי|לי] [באנשי הקשר|בקשרים]"
+    examples:
+      - text: "מי זה 0501234567"
+        params: { phone: "0501234567" }
+      - text: "של מי המספר 0501234567"
+        params: { phone: "0501234567" }
+      - text: "של מי הטלפון 03-1234567"
+        params: { phone: "031234567" }
+      - "למי שייך המספר 0521234567"
+      - "תבדקי של מי המספר 0501234567"
+      - "תחפש את המספר 0541234567 באנשי הקשר"
+      - "מי זאת 0531234567"
+      - "תמצאו לי של מי 0501234567"
+      - "המספר 0501234567 שמור אצלי"
+      - "למי יש את המספר 0501234567"
+    negatives:
+      - "תתקשר ל-0501234567"
+      - "0501234567"
+      - "מה המספר של רונית"
+      - "מי התקשר"
+      - "תשמור את המספר 0501234567 בשם יוסי"
+
+  - id: contacts.edit
+    kind: action
+    name: { he: "עריכה של איש קשר" }
+    description: { he: "פותח לעריכה את הכרטיס של איש קשר קיים, ואפשר עם מספר חדש. איש קשר חדש: contacts.new." }
+    params:
+      contact: { type: contact, required: true, known: contacts, known_only: true, ask: { he: "את מי לערוך?" } }
+      phone: { type: phone, required: false }
+    run:
+      steps:
+        - { call: contacts.find, args: { query: "{contact.query}", require: true }, as: c }
+        # Which of them is asked with the full names: the card has to be the right one.
+        - { call: contacts.edit_card, args: { uri: "{c.uri}", phone: "{phone|default:}" }, if: "!c.ambiguous" }
+    confirm: never
+    say:
+      he: "{c.text|default:פתחתי את הכרטיס לעריכה. נשאר לשמור אותו.}"
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    rows:
+      each: c.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "לערוך את איש הקשר {item.name}" }
+    sentences:
+      he:
+        - "<edit_it!> [את] <his_card!> {contact}"
+        - "<edit_it!> [את] <his_field!> {contact!} [ל{phone}]"
+        - "(~add|~save) ל{contact!} <card_field!> [נוסף|חדש|חדשה] [{phone}]"
+        - "(~add|~save) [את] (המספר|מספר|הטלפון|מספר הטלפון) {phone} ל(איש הקשר|אשת הקשר|כרטיס של) {contact}"
+        - "(~add|~save) <card_field!> [נוסף|חדש|חדשה] ל{contact!}"
+    examples:
+      - text: "תערוך את איש הקשר רונית"
+        params: { contact: "רונית" }
+      - text: "תשנו את המספר של רונית לב ל-0501234567"
+        params: { contact: "רונית לב", phone: "0501234567" }
+      - text: "תעדכני את הכתובת של אמא"
+        params: { contact: "אמא" }
+      - text: "לערוך את איש הקשר דוד משה"
+        params: { contact: "דוד משה" }
+      - text: "תעדכן את המספר של רונית"
+        params: { contact: "רונית" }
+      - text: "תוסיף לאמא מספר טלפון חדש"
+        params: { contact: "אמא" }
+      - text: "תוסיפו את המספר 0521234567 לאיש הקשר דוד משה"
+        params: { contact: "דוד משה", phone: "0521234567" }
+      - "תוסיפי כתובת לרונית"
+      - "תשני את הפרטים של רונית לב"
+      - "תתקן את השם של אמא"
+    negatives:
+      - "תוסיף איש קשר חדש"
+      - "תוסיף ליומן יום הולדת של רונית"
+      - "מה הכתובת של רונית"
+      - "תוסיף את רונית לאנשי הקשר"
+      - "תשנה את השעה של התזכורת"
+      - "תשנה את השם של הרשימה"
+      - "תוסיף כתובת לרשימה"
+
+  - id: contacts.edit_card
+    kind: action
+    name: { he: "הכרטיס לעריכה" }
+    description: { he: "פנימי: פותח את הכרטיס של איש קשר לעריכה. contacts.edit קורא לו." }
+    params:
+      uri: { type: text, required: true }
+      phone: { type: text, required: false }
+    run:
+      intent:
+        action: android.intent.action.EDIT
+        data: "{uri}"
+        extras:
+          phone: "{phone|default:}"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he.fail: "לא מצאתי אפליקציה של אנשי קשר."
+
   - id: contacts.new
     kind: action
     name: { he: "איש קשר חדש" }

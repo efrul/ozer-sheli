@@ -35,6 +35,9 @@ lexicon:
     rules:
       automations_word: "אוטומציות"
       every_week: "((כל|בכל|מדי) שבוע|[מ] שבוע לשבוע)"
+      # "כל שעה", "פעם בשעתיים", "אחת לשבועיים": before an interval.
+      each_time: "(כל|בכל|מדי|[(רק)] (פעם|אחת) (ב|ל))"
+      between: "בין"
       changes: "(משתנה|השתנה|שינוי|מתעדכן)"
       # An event of the calendar, one or any: "פגישה", "כל אירוע ביומן", "הפגישה הבאה". Birthdays and holidays have no hour.
       # Being at one (condition.event).
@@ -119,6 +122,72 @@ lists:
     - { id: evening, he: [ערב, הערב] }
     - { id: night, he: [לילה, הלילה, אמצע הלילה] }
 
+  # How often, as trigger.every takes it. Closed, so that "כל יום" stays the days of trigger.time.at.
+  interval:
+    - id: 10m
+      he: [10 דקות, עשר דקות]
+    - id: 15m
+      he: [רבע שעה, 15 דקות, חמש עשרה דקות]
+    - id: 20m
+      he: [20 דקות, עשרים דקות]
+    - id: 30m
+      he: [חצי שעה, 30 דקות, שלושים דקות]
+    - id: 40m
+      he: [40 דקות, ארבעים דקות]
+    - id: 45m
+      he: [45 דקות, ארבעים וחמש דקות, שלושת רבעי שעה]
+    - id: 1h
+      he: [שעה, שעה עגולה, 60 דקות]
+    - id: 90m
+      he: [שעה וחצי, 90 דקות]
+    - id: 2h
+      he: [שעתיים, שעתים, 2 שעות, שתי שעות]
+    - id: 3h
+      he: [3 שעות, שלוש שעות]
+    - id: 4h
+      he: [4 שעות, ארבע שעות]
+    - id: 5h
+      he: [5 שעות, חמש שעות]
+    - id: 6h
+      he: [6 שעות, שש שעות]
+    - id: 8h
+      he: [8 שעות, שמונה שעות]
+    - id: 10h
+      he: [10 שעות, עשר שעות]
+    - id: 12h
+      he: [12 שעות, שתים עשרה שעות]
+  interval_days:
+    - id: 2d
+      he: [יומיים, 2 ימים, שני ימים]
+    - id: 3d
+      he: [3 ימים, שלושה ימים]
+    - id: 4d
+      he: [4 ימים, ארבעה ימים]
+    - id: 5d
+      he: [5 ימים, חמישה ימים]
+    - id: 6d
+      he: [6 ימים, שישה ימים]
+    - id: 10d
+      he: [10 ימים, עשרה ימים]
+    - id: 2w
+      he: [שבועיים, שבועים, 2 שבועות, שני שבועות, 14 ימים]
+    - id: 3w
+      he: [3 שבועות, שלושה שבועות]
+    - id: 4w
+      he: [4 שבועות, ארבעה שבועות]
+    - id: 6w
+      he: [6 שבועות, שישה שבועות]
+    - id: 2mo
+      he: [חודשיים, 2 חודשים, שני חודשים]
+    - id: 3mo
+      he: [3 חודשים, שלושה חודשים]
+    - id: 4mo
+      he: [4 חודשים, ארבעה חודשים]
+    - id: 6mo
+      he: [חצי שנה, 6 חודשים, שישה חודשים]
+  whole_day:
+    - id: day
+      he: [גם בלילה, ביום ובלילה, יומם ולילה, מסביב לשעון, כל היממה, 24 שעות]
   # Months, as condition.date takes them: of the civil calendar, and of the Hebrew one.
   month:
     - { id: january, he: [ינואר, חודש ינואר] }
@@ -405,6 +474,111 @@ tools:
       - "שעה לפני השקיעה"
       - "בין שמונה לעשר"
       - "זה בלילה"
+
+  - id: trigger.every
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כל כמה דקות או שעות" }
+    description: { he: "מפעיל אוטומציה שוב ושוב במשך היום: 'כל שעה', 'כל חצי שעה בין תשע לחמש', 'פעם בשעתיים'. בלי שעות זה מ-8:00 עד 22:00, ו'גם בלילה' הוא כל היממה. לכל היותר פעם ב-10 דקות. לימים קבועים יש את 'בשעה מסוימת', ולכל כמה ימים או שבועות את 'כל כמה ימים'." }
+    tags: [time, interval]
+    params:
+      every: { type: enum, list: interval, required: true, ask: { he: "כל כמה זמן?" }, suggest: [1h, 2h] }
+      from: { type: time, required: false, prefer: daytime }
+      to: { type: time, required: false, prefer: daytime }
+      round: { type: enum, list: whole_day, required: false }
+      days: { type: weekdays, required: false }
+    run: { builtin: trigger.every }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי להבין כל כמה זמן."
+    sentences:
+      he:
+        - "<each_time!> {every!} [{round}]"
+        - "<each_time!> {every!} [{days}] <between!> {from} (ל|עד) {to} [{days}]"
+        - "<each_time!> {every!} [{days}] [החל] מ{from} [ו]עד [ל] {to} [{days}]"
+        - "[{days}] <between!> {from} (ל|עד) {to} <each_time!> {every!}"
+        - "[{days}] מ{from} [ו]עד [ל] {to} <each_time!> {every!}"
+        - "<each_time!> {every!} {days}"
+        - "{days} <each_time!> {every!}"
+    examples:
+      - text: "כל שעה"
+        params: { every: 1h }
+      - text: "כל חצי שעה"
+        params: { every: 30m }
+      - text: "פעם בשעתיים"
+        params: { every: 2h }
+      - text: "כל שלוש שעות גם בלילה"
+        params: { every: 3h, round: day }
+      - text: "כל שעה בין תשע לחמש"
+        params: { every: 1h, from: "09:00", to: "17:00" }
+      - text: "כל רבע שעה מעשר עד שתים עשרה"
+        params: { every: 15m, from: "10:00", to: "12:00" }
+      - text: "כל שעתיים בימי חול"
+        params: { every: 2h }
+      - text: "אחת לשעה"
+        params: { every: 1h }
+      - text: "מדי 20 דקות"
+        params: { every: 20m }
+      - text: "בין שמונה לשמונה כל שעה"
+        params: { every: 1h, from: "08:00", to: "20:00" }
+      - "כל 45 דקות"
+      - "כל שעה עגולה"
+      - "כל שעה וחצי"
+    negatives:
+      - "כל יום בשבע"
+      - "בעוד שעה"
+      - "שעה לפני השקיעה"
+      - "כל יומיים"
+      - "כל שבוע"
+
+  - id: trigger.every.days
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כל כמה ימים או שבועות" }
+    description: { he: "מפעיל אוטומציה כל כמה ימים, שבועות או חודשים: 'כל יומיים בשמונה', 'כל שבועיים ביום ראשון בשבע', 'פעם בשלושה חודשים'. הספירה מתחילה מהפעם הקרובה. בלי שעה זה ב-8:00. לכל יום או כל שבוע יש את 'בשעה מסוימת'." }
+    tags: [time, interval]
+    params:
+      every: { type: enum, list: interval_days, required: true, ask: { he: "כל כמה זמן?" }, suggest: [2d, 2w] }
+      start: { type: date, required: false }
+      time: { type: time, required: false, prefer: daytime }
+    run: { builtin: trigger.every }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי להבין כל כמה זמן."
+    sentences:
+      he:
+        - "<each_time!> {every!} [[החל] [מ] {start}] [{time}]"
+        - "<each_time!> {every!} {time} [החל] [מ] {start}"
+        - "{start} <each_time!> {every!} [{time}]"
+        - "{time} <each_time!> {every!} [{start}]"
+    examples:
+      - text: "כל יומיים"
+        params: { every: 2d }
+      - text: "כל יומיים בשמונה בבוקר"
+        params: { every: 2d, time: "08:00" }
+      - text: "כל שבועיים ביום ראשון בשבע בערב"
+        params: { every: 2w, time: "19:00" }
+      - text: "פעם בשבועיים"
+        params: { every: 2w }
+      - text: "אחת לשלושה חודשים"
+        params: { every: 3mo }
+      - text: "כל 3 ימים בתשע"
+        params: { every: 3d, time: "09:00" }
+      - text: "כל חצי שנה"
+        params: { every: 6mo }
+      - text: "כל שלושה שבועות ביום שישי"
+        params: { every: 3w }
+      - text: "ביום ראשון כל שבועיים"
+        params: { every: 2w }
+      - text: "בעשר בבוקר כל ארבעה ימים"
+        params: { every: 4d, time: "10:00" }
+      - "מדי חודשיים"
+    negatives:
+      - "כל יום בשבע"
+      - "כל שעתיים"
+      - "בעוד יומיים"
+      - "כל יום ראשון בשמונה"
+      - "לפני שבועיים"
 
   - id: trigger.zmanim
     kind: trigger

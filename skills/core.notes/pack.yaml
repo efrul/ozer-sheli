@@ -19,9 +19,11 @@ tools:
     tags: [capture, hands-free]
     params:
       text: { type: text, required: true, ask: { he: "מה לרשום?" } }
+      # Never said: for a tool that keeps something in a note of its own (parking.save).
+      title: { type: text, required: false }
     run:
       builtin: notes.create
-      args: { text: "{text}" }
+      args: { text: "{text}", title: "{title|default:}" }
     confirm: never
     say:
       he: "רשמתי: {text}"
