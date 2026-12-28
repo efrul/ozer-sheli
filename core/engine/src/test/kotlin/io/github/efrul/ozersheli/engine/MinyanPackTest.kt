@@ -29,6 +29,7 @@ class MinyanPackTest {
             reminders += args["text"] as String
             BuiltinResult()
         },
+        FakeBuiltin("minyanim.times") { BuiltinResult(data = next) },
         FakeBuiltin("minyanim.next") { args ->
             asked = args
             BuiltinResult(data = next)
@@ -88,6 +89,17 @@ class MinyanPackTest {
         next = mapOf("count" to 0L, "text" to "עוד לא שמורים מניינים.", "remindText" to "עוד לא שמורים מניינים.")
         assertEquals("עוד לא שמורים מניינים.", run("minyan.remind").say)
         assertEquals(1, reminders.size)
+    }
+
+    @Test
+    fun `the times are shared as they are said, and nothing is shared without any`() = runTest {
+        next = mapOf("count" to 1L, "text" to "זמני התפילות באוהל משה:\nמנחה: כל יום ב-13:15")
+        run("minyan.share").let { assertTrue(it.ok, it.toString()) }
+        assertEquals("android.intent.action.SEND", launcher.launched.single().action)
+        launcher.launched.clear()
+        next = mapOf("count" to 0L, "text" to "עוד לא שמורים מניינים.")
+        run("minyan.share").let { assertTrue(it.ok, it.toString()) }
+        assertEquals(0, launcher.launched.size)
     }
 
     @Test

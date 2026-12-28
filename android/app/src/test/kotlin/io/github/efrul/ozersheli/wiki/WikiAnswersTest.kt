@@ -93,6 +93,7 @@ class WikiAnswersTest {
         file = ZimWriter()
             .metadata("Title", "ויקיפדיה")
             .article("פוטוסינתזה", "<p>פוטוסינתזה היא תהליך שבו צמח מייצר סוכר.</p><p>${long.repeat(4)}</p>")
+            .article("כלורופיל", "<p>${long.repeat(6)}</p>")
             .article("תות (פרי)", "<p>תות הוא פרי.</p>")
             .article("תות (סדרה)", "<p>תות היא סדרה.</p>")
             .writeTo(folder.newFile("wiki.zim"))
@@ -115,6 +116,17 @@ class WikiAnswersTest {
         while (last.followUps.any { it.label == "המשך" }) last = ask("תמשיכי לקרוא")
         assertEquals("זה כל מה שיש בקובץ על פוטוסינתזה.", ask("ספר לי עוד").say)
         assertEquals(emptyList<Any?>(), searched + played)
+    }
+
+    @Test
+    fun `something interesting is an article to read, and then another`() = runTest {
+        assertEquals("פתחתי חיפוש ברשת.", ask("ספר לי משהו מעניין").say)
+        choose()
+        val answer = ask("תספרי לי עובדה מעניינת")
+        assertTrue(answer.say, answer.say.startsWith("כלורופיל, מתוך ויקיפדיה."))
+        assertEquals(listOf("המשך", "משהו אחר"), answer.followUps.map { it.label })
+        assertTrue(ask("המשך").say.startsWith("כלורופיל, המשך."))
+        assertEquals(listOf<String?>("עובדה מעניינת"), searched)
     }
 
     @Test

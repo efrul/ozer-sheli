@@ -4,8 +4,10 @@ import android.content.ClipData
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.IntentSender
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.engine.Builtin
@@ -17,14 +19,16 @@ import io.github.efrul.ozersheli.platform.MediaAccess
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.PhoneSongs
 import io.github.efrul.ozersheli.platform.Screens
+import io.github.efrul.ozersheli.platform.Unattended
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
  * `media.latest { kind, share? }`: opens the newest photo, screenshot, video or recording of the phone in the app that
- * shows it, or with `share` the system's share menu with it → `text`, `what` ("התמונה האחרונה"), `when` ("היום
+ * shows it, with `share` the system's share menu with it, or with `trash` Android's question whether to move it there → `text`, `what` ("התמונה האחרונה"), `when` ("היום
  * ב-14:32") and `name`. A photo is one that the camera took, when there is any, and not a picture that an app saved. Fails with [NONE] when there is nothing of the
  * kind, and for want of access to it with [MissingAccess.reason], which is asked for then: of photos, of videos and of
  * sounds each on its own, since Android 13.
@@ -33,6 +37,14 @@ class MediaLatest(
     private val context: Context,
     private val capabilities: CapabilityChecker = CapabilityChecker(context),
     private val screens: Screens = Screens(context, capabilities),
+    /** Android's own question whether the file may go to the trash; null before Android 11, which has none. */
+    private val trashing: (Uri) -> IntentSender? = { uri ->
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            null
+        } else {
+            MediaStore.createTrashRequest(context.contentResolver, listOf(uri), true).intentSender
+        }
+    },
 ) : Builtin {
     override val id = "media.latest"
 
@@ -103,6 +115,7 @@ class MediaLatest(
             "פתחתי את ${kind.said}, $whenTaken."
         }
         val data = mapOf("what" to kind.said, "name" to found.name, "when" to whenTaken, "text" to text)
+        if (Args.bool(args, "trash") == true) return trash(found, data, context.dryRun)
         if (context.dryRun) return BuiltinResult(data = data)
         val intent = if (share) sending(found) else showing(found)
         return try {
@@ -111,6 +124,30 @@ class MediaLatest(
             throw e
         } catch (e: Exception) {
             BuiltinResult.fail("cannot open ${kind.id}: ${e.message}")
+        }
+    }
+
+    /**
+     * Android asks, with the picture before the eyes, and nothing moves before the answer. So there is no question of the
+     * assistant's own, and no automation can do it. Before Android 11 the file is only opened, to be deleted there.
+     */
+    private suspend fun trash(found: Found, data: Map<String, Any?>, dryRun: Boolean): BuiltinResult {
+        if (currentCoroutineContext()[Unattended] != null) return BuiltinResult.fail("media.latest: trash unattended")
+        val what = "${data["what"]}, ${data["when"]}"
+        val asks = data + ("text" to "$what: אנדרואיד שואל אם להעביר לאשפה.")
+        if (dryRun) return BuiltinResult(data = asks)
+        return try {
+            val sender = withContext(Dispatchers.IO) { trashing(found.uri) }
+            if (sender == null) {
+                screens.open(showing(found), null, data + ("text" to "פתחתי את $what. למחוק אפשר משם."))
+            } else {
+                screens.ask(sender)
+                BuiltinResult(data = asks)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            BuiltinResult.fail("cannot trash: ${e.message}")
         }
     }
 

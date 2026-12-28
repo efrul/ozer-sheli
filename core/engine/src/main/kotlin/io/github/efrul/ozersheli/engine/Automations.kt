@@ -206,7 +206,7 @@ class AutomationRunner(
     suspend fun putBack(automationId: String, restores: List<Restore>, now: ZonedDateTime): AutomationRun {
         val context = BuiltinContext(now.toLocalDateTime(), dryRun = false, now.zone, now.offset)
         val steps = restores.asReversed().map { restore ->
-            val outcome = invoker.invoke(restore.builtin, restore.args, context)
+            val outcome = invoker.putBack(restore, context)
             StepReport(
                 id = restore.builtin,
                 call = restore.builtin,

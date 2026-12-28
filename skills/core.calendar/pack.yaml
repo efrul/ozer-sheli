@@ -16,7 +16,7 @@ lexicon:
     rules:
       cal_word: "(יומן|היומן|לוח השנה|לוח שנה|קלנדר|הקלנדר|calendar) [שלי|שלנו]"
       # A calendar named in the request is that app's (calendar.add.google), whatever "ברירות מחדל" says.
-      google_word: "(יומן גוגל|היומן של גוגל|גוגל קלנדר|google calendar)"
+      google_word: "(יומן גוגל|היומן של גוגל|יומן של גוגל|יומן בגוגל|היומן בגוגל|קלנדר של גוגל|לוח השנה של גוגל|גוגל קלנדר|google calendar)"
       # The assistant's own calendar screen. "יומן גוגל" and "אפליקציית היומן" are apps (apps.open).
       # Without the article: "הלוח" as a word of its own would weigh on "מה התאריך לפי הלוח העברי" (core.hebcal).
       month_word: "(לוח שנה [[ה] עברי]|לוח השנה [[ה] עברי]|לוח [ה] עברי|לוח [ה] חודשי)"
@@ -34,6 +34,14 @@ lexicon:
       # The first word of what is written after its time: the name of an event, or something to do.
       named_or_do: "(פגישה|פגישת|ישיבה|ישיבת|אסיפה|אסיפת|מפגש|שיחה|שיחת|ביקור|שיעור|אימון|מבחן|ראיון|הרצאה|תור|חתונה|מסיבה|טיול|כנס|להתקשר|לשלוח|לשלם|לקנות|להזמין|להכין|להביא|לקחת|להחזיר|לאסוף|להגיש|לבדוק|ללכת|לנסוע|לסיים|לקבוע|לתקן|לבקר)"
       # What comes every year on its date.
+      # An event of every week, by its first two words: "פגישה שבועית עם המנהלת".
+      weekly_name: "(פגישה שבועית|פגישה קבועה|ישיבה שבועית|ישיבה קבועה|שיחה שבועית|שיחה קבועה|אסיפה שבועית|אסיפה קבועה|ארוחה שבועית|ארוחה קבועה|סדנה שבועית|סדנה קבועה|\
+        מפגש שבועי|מפגש קבוע|שיעור שבועי|שיעור קבוע|אימון שבועי|אימון קבוע|ביקור שבועי|ביקור קבוע|חוג שבועי|חוג קבוע)"
+      # Said of an event that somebody else moved or called off.
+      moved: "(נדחה|נדחתה|נדחית|הוקדם|הוקדמה|עבר|עברה|עובר|עוברת|זז|זזה)"
+      called_off: "(התבטל|התבטלה|בוטל|בוטלה|מבוטל|מבוטלת)"
+      did_we: "(קבענו|קבעתי|סגרנו)"
+      the_calendar: "(היומן|לוח השנה) [שלי|שלנו]"
       yearly_name: "(יום הולדת|יומולדת|יום נישואין|יום נישואים|יום השנה|אזכרה|יארצייט|יאהרצייט|יורצייט)"
       events_word: "(אירועים|האירועים|פגישות|הפגישות|תורים|התורים)"
       what_word: "(מה|מה יש|מה כתוב|מה רשום|מה מחכה|מה קורה)"
@@ -61,6 +69,9 @@ lists:
       he: [החודש, החודש הזה, לחודש הזה, של החודש, החודש הקרוב, בחודש הקרוב, לחודש הקרוב]
     - id: next
       he: [הבא, הבאה, הקרוב, הקרובה]
+  free_range:
+    - id: free_week
+      he: [השבוע, השבוע הזה, השבוע הקרוב, בשבוע הקרוב, בימים הקרובים, באיזה יום, באיזה ימים, באילו ימים, איזה יום]
   # Where a new event goes, chosen in the assistant's settings ("ברירות מחדל"): the assistant's own calendar, the
   # calendar app Android opens, or one app. The ids of the apps are their packages.
   cal_app:
@@ -382,7 +393,10 @@ tools:
         - "<event_word> (קבוע|קבועה|שבועי|שבועית) (ל|ב) <cal_word> {title} {days} [{time}]"
         - "(~add|~write|<fix_verb>) <event_word> (קבוע|קבועה|שבועי|שבועית) [ל|ב] [<cal_word>] {title} {days} [{time}]"
         - "(<fix_verb>|~schedule|~add|~write|~put) [לי|לנו] {title:event_noun} {days} [{time}]"
+        - "[<write_it>] [לי|לנו] [<to_cal>] {title:weekly_name!} {days!} [ב{time}] [<to_cal>]"
     examples:
+      - text: "תקבע לי פגישה שבועית עם המעצבת כל יום שני באחת עשרה"
+        params: { title: "פגישה שבועית עם המעצבת", days: [2], time: "11:00" }
       - text: "תוסיף ליומן חוג ציור כל יום שלישי בחמש"
         params: { title: "חוג ציור", days: [3], time: "17:00" }
       - text: "תרשמי ביומן שיעור גמרא כל יום ראשון בשמונה בערב"
@@ -476,7 +490,12 @@ tools:
         - "(~add|~write|~put|<fix_verb>) {title} (ל|ב|אל ) <google_word> {when}"
         - "(~add|~write|~put|<fix_verb>) {title} {when} (ל|ב|אל ) <google_word>"
         - "<event_word> (חדש|חדשה) (ל|ב) <google_word> {title} {when}"
+        - "<google_word!> {title} {when!}"
+        - "ל<google_word!> {title} {when!}"
     examples:
+      - text: "יומן גוגל, בדיקת עיניים מחר בארבע"
+        now: "2026-12-16T14:00"
+        params: { title: "בדיקת עיניים", when: "2026-12-17T16:00" }
       - text: "תוסיף בבקשה ליומן גוגל טיסה לאילת ב-3 בפברואר בשש בבוקר"
         now: "2026-12-16T10:00"
         params: { title: "טיסה לאילת", when: "2027-02-03T06:00" }
@@ -951,7 +970,11 @@ tools:
         - "(~delete|~cancel|~remove) [לי|לנו] [את] <event_word!> [של] {day!} [ב{at}] [מ<cal_word>]"
         - "(~delete|~cancel|~remove) [לי|לנו] מ<cal_word!> [את] {what} [{day}]"
         - "(~delete|~cancel|~remove) [לי|לנו] [את] {what} מ<cal_word!>"
+        - "{what:event_name!} <called_off!>"
+        - "{what:event_name!} [של] {day!} [ב{at}] <called_off!>"
     examples:
+      - "הפגישה עם יואב התבטלה"
+      - "השיעור של מחר בוטל"
       - text: "תבטלו את הפגישה עם דני"
         params: { what: "פגישה עם דני" }
       - text: "תמחקי מהיומן את השיעור נהיגה"
@@ -1010,7 +1033,18 @@ tools:
         - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} של {day!} ל({date!}|{time!})"
         - "(~move|~snooze|~change) [לי|לנו] [את] <event_word!> של {day!} ל({date!}|{time!})"
         - "(~move|~snooze) [לי|לנו] [את] {what:event_name!} ב{by!}"
+        - "{what:event_name!} <moved!> (ל|אל ){date!} [ב{time}]"
+        - "{what:event_name!} <moved!> ל{time!}"
+        - "{what:event_name!} <moved!> ב{by!}"
+        - "{what:event_name!} של {day!} <moved!> ל({date!}|{time!})"
     examples:
+      - text: "תזיזו את הפגישה עם הרופא לשעה אחת עשרה"
+        params: { what: "פגישה עם הרופא", time: "11:00" }
+      - text: "הפגישה עם יואב נדחתה למחר בארבע"
+        now: "2026-12-16T14:00"
+        params: { what: "פגישה עם יואב", date: "2026-12-17", time: "16:00" }
+      - "הישיבה עברה ליום שלישי"
+      - "השיעור עם נגה נדחה בחצי שעה"
       - text: "תעבירו את הפגישה עם דני ליום חמישי"
         now: "2026-12-16T14:00"
         params: { what: "פגישה עם דני", date: "2026-12-17" }
@@ -1041,13 +1075,14 @@ tools:
   - id: calendar.free
     kind: query
     name: { he: "מתי פנוי" }
-    description: { he: "מתי אין אירועים ביומן באותו יום, בין שמונה בבוקר לעשר בלילה: 'מתי אני פנוי מחר'. ועם שעה, אם יש בה משהו." }
+    description: { he: "מתי אין אירועים ביומן ביום או בשבוע הקרוב, בין שמונה בבוקר לעשר בלילה: 'מתי אני פנוי מחר'. ועם שעה, אם יש בה משהו." }
     params:
       date: { type: date, required: false }
       time: { type: time, required: false, prefer: daytime }
+      range: { type: enum, list: free_range, required: false }
     run:
       builtin: calendar.events
-      args: { range: free, date: "{date|default:}", time: "{time|default:}" }
+      args: { range: "{range|default:free}", date: "{date|default:}", time: "{time|default:}" }
     say:
       he: "{result.text}"
       he.fail: "לא הצלחתי לקרוא את היומן."
@@ -1058,12 +1093,19 @@ tools:
     sentences:
       he:
         - "(מתי|איפה|באיזו שעה|באיזה שעה) (אני|אנחנו) <free!> [{date}]"
+        - "(מתי|איפה) (אני|אנחנו) <free!> {range!}"
+        - "(מתי|איפה) יש (לי|לנו) (זמן|חור|חלון|יום) [<free>] [ביומן] {range!}"
+        - "יש (לי|לנו) (זמן|חור|חלון|יום) <free!> [ביומן] {range!}"
+        # "באיזה יום" is itself of the whole week.
+        - "{range!} (אני|אנחנו) <free!> [השבוע|בשבוע הקרוב]"
         - "[האם] (אני|אנחנו) <free!> {date} [ב{time}]"
         - "[האם] (אני|אנחנו) <free!> ב{time} [{date}]"
         - "(מתי|איפה|באיזו שעה|באיזה שעה) יש (לי|לנו) (זמן|חור|חלון|שעה) <free> [ביומן] [{date}]"
         - "(מתי|איפה) יש (לי|לנו) (זמן|חור|חלון) ([ביומן] {date!}|ביומן)"
         - "יש (לי|לנו) (זמן|חור|חלון) <free!> [ביומן] [{date}] [ב{time}]"
+        - "[האם] <the_calendar!> <free!> [ל]{date} [ב{time}]"
     examples:
+      - "האם היומן שלי פנוי ביום חמישי"
       - text: "מתי אני פנוי מחר"
         now: "2026-12-16T14:00"
         params: { date: "2026-12-17" }
@@ -1080,6 +1122,12 @@ tools:
         now: "2026-12-16T14:00"
         params: { date: "2026-12-17" }
       - "מתי אני פנויה"
+      - text: "מתי אני פנוי השבוע"
+        params: { range: free_week }
+      - text: "באיזה יום אנחנו פנויים השבוע"
+        params: { range: free_week }
+      - text: "יש לי יום פנוי בשבוע הקרוב"
+        params: { range: free_week }
       - "האם אני פנוי מחר בעשר"
       - "מתי יש לנו זמן ביומן"
       - "באיזו שעה אני פנוי היום"
@@ -1220,7 +1268,10 @@ tools:
         # "סדר יום" of tomorrow, as people also call it.
         - "[מה|~show [לי] [את]|~read [לי] [את]] סדר יום [שלי|שלנו] [[של|ל]({date}|{range})]"
         - "(מה|מה עוד) <have_to!> <do_it!> [[ל]{date}|{range}]"
+        # A question, and no event to write.
+        - "[האם] <did_we!> [לי|לנו] (<event_word>|<event_noun>) ({date}|{range})"
     examples:
+      - "האם קבענו ארוחה בשבת"
       - "תזכיר לי מה יש לי מחר"
       - "איזה תזכורות יש לי ביום ראשון"
       - "ספרי לי על היום שלי"

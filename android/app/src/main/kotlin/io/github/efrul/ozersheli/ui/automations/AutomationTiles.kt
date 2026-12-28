@@ -533,6 +533,7 @@ object AutomationTiles {
                     OzerIcons.Timer,
                     Opens.Length("timer.set", listOf(3, 5, 10, 20, 30, 45, 60).map { it * 60 }),
                 ),
+                PartTile(TileLabel(R.string.pick_restore), OzerIcons.Undo, Opens.Part(call("steps.restore"))),
             ),
         ),
         TileGroup(

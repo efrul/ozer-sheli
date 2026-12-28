@@ -220,8 +220,9 @@ class VolumeSound(private val context: Context) : Builtin {
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val sound = Args.string(args, "sound")
         val name = NAMES[sound] ?: return BuiltinResult.fail("unknown sound: $sound")
-        val builtin = if (Args.double(args, "level") != null) VolumeSet(this.context) else VolumeAdjust(this.context)
-        val result = builtin.invoke(args + mapOf("stream" to sound, "steps" to STEPS), context)
+        val level = Args.double(args, "level") ?: EXTREMES[Args.string(args, "extreme")]
+        val builtin = if (level != null) VolumeSet(this.context) else VolumeAdjust(this.context)
+        val result = builtin.invoke(args + mapOf("stream" to sound, "steps" to STEPS, "level" to level), context)
         if (!result.ok) return result
         return result.copy(data = result.data + ("text" to "עוצמת $name עכשיו ${result.data["level"]}%."))
     }
@@ -229,6 +230,9 @@ class VolumeSound(private val context: Context) : Builtin {
     private companion object {
         /** The phone has only a few steps for these, and one of them is hardly heard. */
         const val STEPS = 2
+
+        /** The lowest is still heard: to silence the phone there is `ringer.set`. */
+        val EXTREMES = mapOf("max" to 100.0, "half" to 50.0, "min" to 10.0)
         val NAMES = mapOf(
             "ring" to "הצלצול",
             "alarm" to "השעון המעורר",

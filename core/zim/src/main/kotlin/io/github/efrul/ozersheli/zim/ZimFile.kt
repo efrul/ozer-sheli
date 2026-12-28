@@ -7,6 +7,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.random.Random
 
 /** The file is not a ZIM file, is damaged, or was packed in a way that this reader does not know. */
 class ZimException(message: String, cause: Throwable? = null) : IOException(message, cause)
@@ -100,6 +101,13 @@ class ZimFile private constructor(private val source: ZimSource, private val hea
             .map(::entry)
             .takeWhile { it.namespace == namespace && it.path.startsWith(prefix) }
             .toList()
+    }
+
+    /** An entry of the articles' namespace, any of them: also a picture or a redirect. Null when it has none. */
+    fun any(random: Random): ZimEntry? {
+        val first = firstAtOrAfter(articles, "")
+        val end = firstAtOrAfter(articles + 1, "")
+        return if (first < end) entry(random.nextInt(first, end)) else null
     }
 
     /** The entry with exactly this [title], which in some files is not its path, or null. */
