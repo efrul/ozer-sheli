@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -128,8 +129,11 @@ class ListDestinationTest {
         waitFor("לשלוח דוח")
         isOnLists()
         goBack()
-        compose.waitForIdle()
-        compose.onNodeWithText("הכול").assertDoesNotExist()
+        // The dashboard, where a section can also have a button "הכול", but no pill that is chosen.
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasText("רשימות") and isSelected()).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithContentDescription("פריט חדש").assertDoesNotExist()
     }
 
     @Test
