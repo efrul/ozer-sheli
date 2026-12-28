@@ -1117,9 +1117,13 @@ object BuiltinCatalog {
         spec(
             "media.latest",
             "התמונה או ההקלטה האחרונה",
-            mapOf("kind" to p(ParamType.TEXT, true), "share" to p(ParamType.BOOLEAN)),
+            mapOf(
+                "kind" to p(ParamType.TEXT, true),
+                "share" to p(ParamType.BOOLEAN),
+                "trash" to p(ParamType.BOOLEAN),
+            ),
             r("what" to ValueType.TEXT, "name" to ValueType.TEXT, "when" to ValueType.TEXT, TEXT to ValueType.TEXT),
-            description = "Opens the newest `photo`, `screenshot`, `video` or `recording` of the phone, or shares it.",
+            description = "Opens the newest `photo`, `screenshot`, `video` or `recording`, shares or trashes it.",
             since = "0.5",
         ),
         spec(

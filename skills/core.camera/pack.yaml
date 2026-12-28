@@ -259,6 +259,54 @@ tools:
       - "תמחק את הפתק האחרון"
       - "מה בתמונה"
 
+  - id: camera.delete_latest
+    kind: action
+    name: { he: "מחיקת התמונה האחרונה" }
+    description: { he: "מראה את השאלה של אנדרואיד אם להעביר לאשפה את התמונה, הסרטון או צילום המסך האחרונים. שום דבר לא נמחק בלי אישור שם." }
+    params:
+      kind: { type: enum, list: latest, required: true }
+    requires:
+      builtins: [media.latest]
+    run:
+      builtin: media.latest
+      args: { kind: "{kind}", trash: true }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי דבר כזה בטלפון."
+    sentences:
+      he:
+        - "(~delete|~remove) [לי] [את] {kind!}"
+        - "(תזרוק|תזרקי|תזרקו|לזרוק) [את] {kind!} [לאשפה|לפח]"
+        - "(תעביר|תעבירי|תעבירו|להעביר) [את] {kind!} (לאשפה|לפח)"
+        - "מחיקת {kind!}"
+    examples:
+      - text: "תמחק את התמונה האחרונה"
+        params: { kind: photo }
+      - text: "תמחקי את צילום המסך האחרון"
+        params: { kind: screenshot }
+      - text: "תמחקו את הסרטון האחרון"
+        params: { kind: video }
+      - text: "למחוק את התמונה שצילמתי"
+        params: { kind: photo }
+      - text: "תזרוק את התמונה האחרונה לפח"
+        params: { kind: photo }
+      - text: "תעבירו את צילום המסך האחרון לאשפה"
+        params: { kind: screenshot }
+      - text: "מחיקת התמונה האחרונה"
+        params: { kind: photo }
+      - text: "אפשר למחוק את הצילום האחרון"
+        params: { kind: photo }
+      - text: "תמחק את הווידאו האחרון"
+        params: { kind: video }
+      - text: "אני רוצה למחוק את הסרטון שצילמתי"
+        params: { kind: video }
+    negatives:
+      - "תמחק את הפתק האחרון"
+      - "תראה לי את התמונה האחרונה"
+      - "תשתף את התמונה האחרונה"
+      - "תמחק חלב מהרשימה"
+
   - id: camera.share_latest
     kind: action
     name: { he: "שיתוף התמונה האחרונה" }
