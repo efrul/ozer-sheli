@@ -83,6 +83,8 @@ tools:
         - "~write <sms_word> ל{contact} [ש]{text}"
         - "~write ב <sms_word> ל{contact} [ש]{text}"
         - "(תודיע|תודיעי|תודיעו|הודע|להודיע) ל{contact} ש{text}"
+        # Without "ש", or to the user ("תגידו לי ש…"), it is no message.
+        - "~tell ל{contact!} <that!>{text!}"
         - "(תעדכן|תעדכני|תעדכנו|עדכן|לעדכן) את {contact} ש{text}"
         - "~write (הודעה|<sms_word>) ל{contact} [ש]{text}"
         # "תשלח הודעה שאני מאחר": to whom is asked, and nobody is called "שאני".
@@ -97,6 +99,8 @@ tools:
       - text: "תכתוב לאבא שאני אגיע בשמונה"
         params: { contact: "אבא", text: "אני אגיע בשמונה" }
       - "הודעה לשרה שהפגישה בוטלה"
+      - text: "תגידו לאמא שאני בדרך"
+        params: { contact: "אמא", text: "אני בדרך" }
       - text: "תשלח לאמא שבת שלום"
         params: { contact: "אמא", text: "שבת שלום" }
       - text: "תשלח הודעה לאמא שאני מגיע עכשיו"
