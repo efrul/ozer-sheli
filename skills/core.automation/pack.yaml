@@ -179,6 +179,9 @@ lists:
       he: [6 ימים, שישה ימים]
     - id: 10d
       he: [10 ימים, עשרה ימים]
+    # Without it "כל שבוע" was read as every two.
+    - id: 1w
+      he: [שבוע]
     - id: 2w
       he: [שבועיים, שבועים, 2 שבועות, שני שבועות, 14 ימים]
     - id: 3w
@@ -621,6 +624,8 @@ tools:
         - "{start} <each_time!> {every!} [{time}]"
         - "{time} <each_time!> {every!} [{start}]"
     examples:
+      - text: "כל שבוע בעשר"
+        params: { every: 1w, time: "10:00" }
       - text: "כל יומיים"
         params: { every: 2d }
       - text: "כל יומיים בשמונה בבוקר"
