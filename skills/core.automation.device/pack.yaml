@@ -273,6 +273,8 @@ tools:
       he:
         - "<device_battery!> <device_falls!> [(עד|אל)] [מתחת] ל{percent}"
         - "<device_battery!> <device_falls!>"
+        - "<device_phone!> [שלי] <device_falls!> [(עד|אל)] [מתחת] ל{percent!}"
+        - "<device_phone!> [שלי] [(נמצא|עומד)] (על|מתחת ל) {percent!} [סוללה]"
         - "<device_falls!> <battery_itself!> [[מתחת] ל{percent}]"
         - "<device_battery!> [(היא|תהיה|נמצאת)] <under!> ל{percent}"
         - "<device_battery!> <lower_than!> מ{percent}"

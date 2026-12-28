@@ -16,7 +16,7 @@ class WhileSoTest {
         "core.messages",
         "core.reminders",
         restorable = listOf("ringer.set", "volume.adjust"),
-        builtins = listOf(Place, Event),
+        builtins = listOf(Place, Event, Hour),
     )
 
     /** Arriving is over when one leaves, and leaving is never over. */
@@ -29,6 +29,14 @@ class WhileSoTest {
             val text = if (arrives) "כשמגיעים לעבודה" else "כשיוצאים מהעבודה"
             return BuiltinResult(data = mapOf("watch" to "place", "text" to text, "end" to end))
         }
+    }
+
+    private object Hour : Builtin {
+        override val id = "trigger.time.at"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext) = BuiltinResult(
+            data = mapOf("at" to "2026-12-16T23:30:00+02:00", "text" to "ב-${args["time"]}", "nextText" to "היום"),
+        )
     }
 
     private object Event : Builtin {
@@ -54,6 +62,25 @@ class WhileSoTest {
             assertDraft(text, "trigger.shabbat.during", putBack = false, "ringer.set")
         }
         assertNull(packs.engine.draft("כל שבת תזכיר לי לקרוא תהילים"))
+    }
+
+    @Test
+    fun `dark is at nightfall, every day`() = runTest {
+        for (text in listOf("תדליק את הפנס כשחשוך", "כשחשוך בחוץ תדליק את הפנס")) {
+            assertDraft(text, "trigger.zmanim", putBack = false, "torch.set")
+            assertEquals(""""tzeit"""", draft(text).trigger!!.args.getValue("event").toString())
+            assertEquals("Always", draft(text).repeat.toString())
+        }
+    }
+
+    @Test
+    fun `a trigger that lacks an hour asks it, and the answer goes on with the automation`() = runTest {
+        for (text in listOf("כשאני הולך לישון תשתיק את הטלפון", "תשתיק את הטלפון כשאני הולך לישון")) {
+            assertEquals("at", (ask(text) as? Response.NeedsInput)?.param, text)
+            val asked = ask("באחת עשרה וחצי בלילה")
+            assertTrue(asked is Response.NeedsConfirmation && "ב-23:30" in asked.summary, "$text: $asked")
+        }
+        assertEquals("by", (ask("לפני שבת תשתיק את הטלפון") as? Response.NeedsInput)?.param)
     }
 
     private suspend fun ask(text: String): Response = packs.engine.handle(Request(text))

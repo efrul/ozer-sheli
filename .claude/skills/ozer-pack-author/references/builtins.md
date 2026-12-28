@@ -55,7 +55,7 @@ as a `weekdays` param gives them.
 
 | Id | Args | Returns | Since |
 |---|---|---|---|
-| `trigger.time.at` | `time`, `days` (none: every day), `date` (once, on that date), `until` (since 0.6: the hour it lasts to) | `at` (ISO-8601 with the offset), `next`, `text` ("בימי חול ב-07:00"), `nextText` ("מחר ב-07:00"), `end` with `until`; fails when it never fires again | 0.4 |
+| `trigger.time.at` | `night` (`true`: 7 to 12 are of the evening), `time`, `days` (none: every day), `date` (once, on that date), `until` (since 0.6: the hour it lasts to) | `at` (ISO-8601 with the offset), `next`, `text` ("בימי חול ב-07:00"), `nextText` ("מחר ב-07:00"), `end` with `until`; fails when it never fires again | 0.4 |
 | `trigger.zmanim` | `event` (a `zmanim.get` id), `offset` (seconds or ISO-8601, negative is before) or `before` / `after` (a duration, as a `duration` param gives it), `days`, `date` (since 0.5: the zman of that date, once), `city`, `opinion` (`mga` or `gra`), `until` (since 0.6: the zman it lasts to) | as `trigger.time.at`, plus `time` and `date` of the zman itself, `name`, `event`, `city` | 0.4 |
 | `trigger.every` | `every`: `30m`, `2h`, `2d`, `2w` or `3mo`, at least 10 minutes. Minutes and hours: `from` and `to` (08:00 to 22:00), `round: day` (the night too), `days`. Days, weeks and months: `time` (08:00), `start` (the date it is counted from) | as `trigger.time.at`, plus `repeats`, and `keep` (`start`): values the engine saves in the automation | 0.5 |
 | `trigger.alarm` | `before` (a duration) | as `trigger.time.at`, for the phone's next alarm clock, whichever app set it; plus `repeats`, `follows: alarm`; `watch: alarm.next` when none is set | 0.5 |
