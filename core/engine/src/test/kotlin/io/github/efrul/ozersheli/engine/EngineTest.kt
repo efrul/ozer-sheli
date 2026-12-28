@@ -944,6 +944,24 @@ class EngineTest {
     }
 
     @Test
+    fun `an automation that waits to be saved goes to the editor once, and is not saved by a yes`() = runTest {
+        val saved = mutableListOf<Plan>()
+        val engine = engine(EngineOptions(automations = { plan -> saved.add(plan) }))
+        val text = "כשאגיע הביתה תדליק את הפנס"
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text)))
+        assertTrue(asked.saves)
+
+        val parts = engine.toEdit(asked.token)!!
+        assertEquals("trigger.location.arrive", parts.trigger?.call)
+        assertEquals(listOf("torch.set"), parts.steps.map { it.step.call })
+        assertEquals(engine.draft(text)?.steps, parts.steps)
+        assertNull(engine.toEdit(asked.token))
+        engine.handle(request("כן"))
+        assertInstanceOf(Response.Failed::class.java, engine.confirm(asked.token))
+        assertEquals(emptyList<Plan>(), saved)
+    }
+
+    @Test
     fun `a trigger that cannot be saved says why in its tool's words`() = runTest {
         val unsaved = FakeBuiltin("trigger.location.arrive") { BuiltinResult.fail("no position saved for home") }
         val engine = engine(EngineOptions(automations = { true }), builtins = listOf(unsaved))

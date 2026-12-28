@@ -166,6 +166,9 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_AUTOMATIONS = WidgetIntents.ACTION_OPEN_AUTOMATIONS
         const val EXTRA_AUTOMATION_ID = "io.github.efrul.ozersheli.extra.AUTOMATION_ID"
 
+        /** For [ACTION_OPEN_AUTOMATIONS]: the token of an automation that waits to be saved, to change it first. */
+        const val EXTRA_WAITING = "io.github.efrul.ozersheli.extra.WAITING"
+
         // The stopwatch screen, on the tab in EXTRA_TAB (0 the stopwatch, 1 the timers), and its timers by name.
         const val ACTION_OPEN_STOPWATCH = WidgetIntents.ACTION_OPEN_STOPWATCH
         const val ACTION_OPEN_TIMERS = WidgetIntents.ACTION_OPEN_TIMERS
@@ -224,11 +227,19 @@ class MainActivity : ComponentActivity() {
 
             ACTION_OPEN_SKILLS -> SkillsRoute
 
-            // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification); with EXTRA_CREATE, a new one.
+            // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification); with EXTRA_CREATE, a new
+            // one, empty or the one that EXTRA_WAITING waits to save.
             ACTION_OPEN_AUTOMATIONS -> {
                 val create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false)
                 intent.getStringExtra(EXTRA_AUTOMATION_ID)?.let(::AutomationRoute)
-                    ?: if (create) AutomationEditRoute() else AutomationsRoute
+                    ?: if (create) {
+                        AutomationEditRoute(
+                            idea = intent.getStringExtra(EXTRA_TEXT),
+                            waiting = intent.getStringExtra(EXTRA_WAITING),
+                        )
+                    } else {
+                        AutomationsRoute
+                    }
             }
 
             ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)

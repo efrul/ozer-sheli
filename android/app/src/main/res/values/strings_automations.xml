@@ -201,6 +201,7 @@
     <string name="pick_group_connection">חיבורים וסוללה</string>
     <string name="pick_group_phone">בטלפון</string>
     <string name="pick_group_tell">להודיע</string>
+    <string name="pick_group_mine">הפעולות שלי</string>
     <string name="pick_group_open">לפתוח</string>
     <string name="pick_group_more">מחבילות אחרות</string>
     <string name="pick_said">אומרים לעוזר</string>

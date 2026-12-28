@@ -483,6 +483,21 @@ class AssistantScreenshotTest {
         )
     }
 
+    /** An automation that was asked for: it is saved, or opened in the editor first (screens.md §7, "מהקול"). */
+    @Test
+    fun saveAutomation() {
+        val question = "לשמור אוטומציה? בכל פעם שמחברים אוזניות: פנס: תדליק, ואז עוצמה: 40%"
+        overlay(
+            "assistant_save_automation",
+            AssistantUiState(
+                phase = AssistantPhase.RESULT,
+                heard = "כשמחברים אוזניות תדליק את הפנס ואז תשים עוצמה על 40",
+                result = Response.NeedsConfirmation(question, ResultCard("אוטומציה חדשה", question), "t", saves = true)
+                    .toResultUi(OTHER),
+            ),
+        )
+    }
+
     /** A question of a spoken conversation, while its answer is listened to (the use review, U10). */
     @Test
     fun question() = overlay(
@@ -565,6 +580,10 @@ class AssistantScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneIdle() = idle()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSaveAutomation() = saveAutomation()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

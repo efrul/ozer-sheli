@@ -462,16 +462,26 @@ class DefaultAssistantEngine(
         val plan = whenFired(PlanBuilder.compound(compound, text), compound.steps, now)
         if (PlanValidator(registry, options.filters).validate(plan).isNotEmpty()) return@withLock null
         if (plan.steps.size != compound.steps.size) return@withLock null
-        AutomationDraftParts(
-            trigger = plan.trigger,
-            conditions = plan.conditions?.calls().orEmpty(),
-            steps = plan.steps.zip(compound.steps) { step, read ->
-                AutomationStep(step, texts.named(told(read, now), now))
-            },
-            condition = plan.conditions,
-            repeat = plan.options.repeat,
-        )
+        parts(plan, compound, now)
     }
+
+    override suspend fun toEdit(token: String): AutomationDraftParts? = mutex.withLock {
+        expire(LocalDateTime.now(clock))
+        val waiting = confirmations[token]?.action as? Action.Save ?: return@withLock null
+        confirmations.remove(token)
+        waiting.parts
+    }
+
+    /** [plan], which [compound] was understood as at [now], for the editor. */
+    private fun parts(plan: Plan, compound: CompoundInterpretation, now: LocalDateTime) = AutomationDraftParts(
+        trigger = plan.trigger,
+        conditions = plan.conditions?.calls().orEmpty(),
+        steps = plan.steps.zip(compound.steps) { step, read ->
+            AutomationStep(step, texts.named(told(read, now), now))
+        },
+        condition = plan.conditions,
+        repeat = plan.options.repeat,
+    )
 
     override suspend fun describe(call: PlanCall): String? = mutex.withLock {
         val outcome = runCatching { dryRun(call, LocalDateTime.now(clock)) }.getOrNull() ?: return@withLock null
@@ -2040,9 +2050,9 @@ class DefaultAssistantEngine(
         val asked = if (command != null) Texts.SAVE_COMMAND else Texts.SAVE_AUTOMATION
         val question = asked + texts.automation(saved, compound, now, data, conditions).title
         val text = texts.automation(saved, compound, now, data, conditions, next = false)
-        val token = remember(Action.Save(saved, text, command), now)
+        val token = remember(Action.Save(saved, text, command, parts(saved, compound, now)), now)
         val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
-        return Response.NeedsConfirmation(question, ResultCard(title, question), token)
+        return Response.NeedsConfirmation(question, ResultCard(title, question), token, saves = true)
     }
 
     /**
@@ -2455,8 +2465,13 @@ class DefaultAssistantEngine(
 
         data class Proceed(val interpretation: Interpretation, val utterance: String) : Action
 
-        /** [command] is what is said to run it, when it is a command ([Commands]). */
-        data class Save(val plan: Plan, val text: AutomationText, val command: String?) : Action
+        /** [command] is what is said to run it, when it is a command ([Commands]); [parts] are for the editor. */
+        data class Save(
+            val plan: Plan,
+            val text: AutomationText,
+            val command: String?,
+            val parts: AutomationDraftParts,
+        ) : Action
 
         /** "בטל" asked about [entry] first: it was no longer the last thing that happened. */
         class Undo(val entry: UndoStack.Entry) : Action
