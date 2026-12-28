@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,6 +38,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -190,8 +193,10 @@ fun DoPanel(
     asks: Boolean = false,
     trigger: PlanCall? = null,
 ) {
-    var words by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
-    var unclear by remember { mutableStateOf(startUnclear) }
+    var words by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(start, TextRange(start.length)))
+    }
+    var unclear by rememberSaveable { mutableStateOf(startUnclear) }
     val scope = rememberCoroutineScope()
     PartPanel(
         title = stringResource(R.string.pick_do),
@@ -235,6 +240,12 @@ fun DoPanel(
     }
 }
 
+/** Keeps the tile that is open when the phone is turned, by its place among [tiles]. */
+private fun tileSaver(tiles: List<TileGroup>?): Saver<MutableState<PartTile?>, Int> {
+    val all = tiles.orEmpty().flatMap { it.tiles }
+    return Saver(save = { all.indexOf(it.value) }, restore = { mutableStateOf(all.getOrNull(it)) })
+}
+
 /**
  * A [Panel] with [tiles] in their groups, and after a tap on one of them what it opens. [above] comes over the tiles.
  * While the [tiles] are null it says that they are on their way. A place that is added on the way ([places]) is the one
@@ -256,12 +267,12 @@ private fun PartPanel(
     above: @Composable ColumnScope.() -> Unit = {},
 ) {
     // Only with the tiles is it known what [current] opens, and they may come after the panel.
-    var tile by remember(tiles == null) {
+    var tile by rememberSaveable(tiles == null, saver = tileSaver(tiles)) {
         mutableStateOf(current?.let { call -> tiles?.flatMap { it.tiles }?.firstOrNull { it.opens.asksFor(call) } })
     }
     val open = tile
     // Of the day's times, the one whose form is open. Until one is chosen they are all listed.
-    var zman by remember(tiles == null) { mutableStateOf(ZmanEvent.of(current)) }
+    var zman by rememberSaveable(tiles == null) { mutableStateOf(ZmanEvent.of(current)) }
     val listed = open?.opens == Opens.Zman && zman == null
     // Of the apps, the one whose page is open, and where their list was left.
     var app by remember { mutableStateOf<AppEntry?>(null) }

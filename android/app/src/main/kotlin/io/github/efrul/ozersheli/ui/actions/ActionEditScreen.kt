@@ -85,6 +85,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import java.io.Serializable
 
 /** What the page does. An index is of the part that is changed, or null for one that is added. */
 class ActionEditActions(
@@ -122,7 +123,7 @@ class ActionEditActions(
 )
 
 /** The panel of what happens: [index] is of the part it is for, or null for a new one; first [menu], or the tiles. */
-private data class Doing(val index: Int? = null, val menu: Boolean = false)
+private data class Doing(val index: Int? = null, val menu: Boolean = false) : Serializable
 
 /**
  * The page of a personal action (U17, docs/design/screens.md §17), made as that of an automation: its name with its
@@ -137,10 +138,10 @@ fun ActionEditScreen(
     tools: List<AutomationTool>? = null,
     messages: Flow<String> = emptyFlow(),
 ) {
-    var doing by remember { mutableStateOf<Doing?>(null) }
+    var doing by rememberSaveable { mutableStateOf<Doing?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
-    var ruling by remember { mutableStateOf(false) }
+    var ruling by rememberSaveable { mutableStateOf(false) }
     var drawing by rememberSaveable { mutableStateOf(false) }
     val saved = draft.id != null
     val back = { if (draft.changed && draft.loaded) leaving = true else actions.onClose() }

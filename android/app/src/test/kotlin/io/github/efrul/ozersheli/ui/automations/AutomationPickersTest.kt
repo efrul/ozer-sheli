@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -21,6 +22,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
 import io.github.efrul.ozersheli.engine.ConditionNode
@@ -202,5 +205,26 @@ class AutomationPickersTest {
         compose.onNodeWithText("שינוי").performClick()
         compose.onNodeWithText("אישור").performClick()
         assertEquals(listOf<ConditionNode>(not), changed)
+    }
+
+    /** Turning the phone while a trigger is being chosen left the page without the panel. */
+    @Test
+    fun turningThePhoneLeavesTheTileOpen() {
+        val tester = StateRestorationTester(compose)
+        tester.setContent {
+            OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
+                AutomationScreen(
+                    AutomationPage(loading = false, tools = loaded),
+                    name = "",
+                    actions = AutomationActions(onTrigger = { picked = it }),
+                )
+            }
+        }
+        compose.onNodeWithText("זמן, מקום או חיבור").performClick()
+        compose.onNodeWithText("אוזניות").performScrollTo().performClick()
+        compose.onNodeWithText("מחברים").assertIsDisplayed()
+        tester.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("מחברים").assertIsDisplayed().performClick()
+        assertEquals("trigger.headphones", picked?.call)
     }
 }

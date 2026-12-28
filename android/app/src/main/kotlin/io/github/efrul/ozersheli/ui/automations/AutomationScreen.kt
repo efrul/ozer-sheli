@@ -67,6 +67,7 @@ import io.github.efrul.ozersheli.ui.icons.IconPanel
 import io.github.efrul.ozersheli.ui.places.PlaceActions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import java.io.Serializable
 
 /** What the page of an automation can do. An index is of the part that is changed, or null for one that is added. */
 class AutomationActions(
@@ -106,7 +107,7 @@ class AutomationActions(
 )
 
 /** The panel that is open over the page: what is picked, which part it changes, and the words it starts from. */
-private data class Picking(val what: What, val index: Int? = null, val start: String = "") {
+private data class Picking(val what: What, val index: Int? = null, val start: String = "") : Serializable {
     enum class What { WHEN, IF, DO, CONDITION, STEP }
 }
 
@@ -126,7 +127,7 @@ fun AutomationScreen(
     ways: List<String> = emptyList(),
     messages: Flow<String> = emptyFlow(),
 ) {
-    var picking by remember { mutableStateOf<Picking?>(null) }
+    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var pinning by rememberSaveable { mutableStateOf(false) }
