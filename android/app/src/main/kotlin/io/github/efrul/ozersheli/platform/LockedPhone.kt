@@ -39,6 +39,10 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "reminders.list",
             "reminders.complete",
             "reminders.snooze",
+            "lists.all",
+            "lists.has",
+            // Deleting, as of a note.
+            "lists.change",
             "lists.show",
             "calendar.events",
             // Deleting, as of a note; the times themselves are on the synagogue's door.
@@ -48,6 +52,8 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "calllog.find",
             "contacts.number",
             "contacts.numbers",
+            "contacts.address",
+            "contacts.who",
             // It says a number, like contacts.number, and not only through the call log it reads.
             "contacts.show",
             "notifications.read",

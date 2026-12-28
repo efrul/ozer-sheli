@@ -83,7 +83,7 @@ class PlaceNamesTest {
             Shul(3, "הגדול", createdAt = 0, updatedAt = 0),
             Shul(4, "בית ספר", address = "אחרת", createdAt = 0, updatedAt = 0),
         )
-        val resolver = PlaceResolver({ shuls }) { places }
+        val resolver = PlaceResolver(shuls = { shuls }) { places }
         suspend fun at(said: String) = resolver.resolve(SlotType.PLACE, said, context)
         assertEquals("הדקל 5, חולון", at("בית הכנסת אוהל משה")?.get(EntityValue.WHERE))
         assertEquals("31.5,35.0", at("היכל שלום")?.get("point"))

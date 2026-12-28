@@ -53,7 +53,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `notes.read` | 0.5 |
 | `reminders.create`, `reminders.list`, `reminders.complete`, `reminders.snooze`, `reminder.notify` | 0.1 |
 
-`notes.create` מקבל `text`, או `title` ו-`body`. בלי `title`, המילים שלפני נקודתיים הן הכותרת: "קוד הכניסה: 4821" הוא פתק
+`notes.create` מקבל `text`, או `title` עם `text` או `body`. בלי `title`, המילים שלפני נקודתיים הן הכותרת: "קוד הכניסה: 4821" הוא פתק
 בשם "קוד הכניסה" (0.5). שעה ("ב-08:30") ומשפט ארוך עם נקודתיים בסופו נשארים כמו שהם.
 
 `reminders.create` מקבל `text` ו-`when` (תאריך ושעה, או `HH:mm` לפעם הבאה של השעה). `style` (0.5, רשות) אומר איך היא
@@ -140,7 +140,12 @@ Waze (`navigate.saved` ב-`core.navigation`).
 לשאול אחרי זה). ל-`lists.add` ול-`lists.show` יש מ-0.5 גם `to`: שם של רשימה שיש, שקודם ל-`list`. כך כלי נותן את
 שניהם, `list` עם ברירת המחדל ו-`to` כשנאמר שם מוכר (`known: lists`).
 
+`lists.all` מחזיר `count`, `text` ו-`items` (`name`, `detail`, `show`: הבקשה שמקריאה את הרשימה). `lists.has` אומר אם `item` ברשימה:
+`found` ו-`text`. `lists.change` עושה `do` לרשימה `list`: ‏`empty` (כל הפריטים), `delete` (גם הרשימה) או `rename` (לשם `name`), ורק
+כשזה השם שלה בדיוק. `lists.move` מעביר `item` מ-`list` (או מכל רשימה שהוא בה) לרשימה `to`. ל-`lists.clear_done` יש מ-0.5 גם `text`.
+
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
+| `lists.all`, `lists.has`, `lists.change`, `lists.move` | 0.5 |
 | `assistant.undo`, `assistant.help` | 0.1 |
 | `assistant.repeat` | 0.3 |
 | `hearing.fix`, `hearing.list`, `hearing.forget` | 0.5 |
@@ -283,6 +288,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `phone.end` | `TelecomManager.endCall` (מאנדרואיד 9): מסיים את השיחה שמתנהלת, או דוחה שיחה שמצלצלת → `done`, `text` ("סיימתי את השיחה.", "דחיתי את השיחה.", "אין שיחה עכשיו."). כש"פעולות רוט" מופעלות הוא עובד גם בלי ההרשאה ולפני אנדרואיד 9 (`input keyevent 6`). שיחה באפליקציה אחרת, כמו וואטסאפ, לא תמיד אפשר לסיים מבחוץ, ואז התשובה אומרת לסיים אותה במסך שלה | `ANSWER_PHONE_CALLS`: בלעדיה נכשל עם `permission android.permission.ANSWER_PHONE_CALLS`, והכרטיס מבקש אותה | 0.5 |
 | `sms.send` | `SmsManager.sendMultipartTextMessage`: `number`, `text`, `name` (לתשובה) → `sent`, `opened`, `text` ("שלחתי לאמא: אני בדרך"). מחכה עד 20 שניות לאישור שההודעה יצאה. בלי ההרשאה, או כשהשליחה נכשלת, פותח את ההודעה מוכנה באפליקציית ההודעות (`SENDTO smsto:`). בקטלוג `confirm: always` | `SEND_SMS` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP) | 0.3 |
 | `calllog.last` | `CallLog.Calls`: `type` (`any`, ברירת המחדל, `missed`, `incoming`: גם מה שלא נענה או נדחה, `outgoing`), ומ-0.5 `many` ("השיחות האחרונות": עשר האחרונות מהסוג הזה) → `found`, `name` (איש הקשר, או המספר בקבוצות: "050-123-4567"), `number`, `callback`, `callTo` ("לאמא"; אין למספר חסוי), `kind`, `time`, `day`, `count`, `items`, `text`, ומ-0.5 `rows`: השיחות כמו ב-`items` של `calllog.find`, לשורות שמתקשרות בחזרה, כשיש כמה (`many` או `missed`), ו-`ask`: מה לשאול בסוף, "להתקשר לאמא?" כשיש רק למי אחד, או "לחייג לאחת מהן?" (ריק כשאין למי). ב-`missed` השיחות שלא נענו בשבוע האחרון, עד 3, שורה לכל אחת; אחרת השיחה האחרונה מהסוג הזה, עם משך השיחה. השם מהמטמון של החייגן, בלי הרשאה לאנשי הקשר | `READ_CALL_LOG` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP; בלעדיו הכרטיס מבקש אותה) | 0.3 |
+| `contacts.address` | הכתובת שבכרטיס של איש קשר (`StructuredPostal`): `query` → `count`, `name`, `address` (רק כשיש אחת), `text` ("הכתובת של דני לוי: הרצל 10, חולון."), ו-`items` לשורות כשיש כמה (`name` הכתובת, `detail` של מי, `request` "לנווט ל…"). מי שהשם מתאים לו באותה מידה ואין לו כתובת לא נחשב. בלי כתובת הוא נכשל | `READ_CONTACTS` | 0.5 |
+| `contacts.who` | של מי מספר: `number`, בכל צורה שהוא כתוב → `found`, `name`, `number` (בקבוצות) ו-`text`, גם כשהוא לא באנשי הקשר | `READ_CONTACTS` | 0.5 |
 | `contacts.numbers` | כל המספרים: `query`, `all` (רשות) → `count`, `name`, `items` לשורות (`name`, `detail` "נייד · 052-111-2222", `request` "להתקשר ל…", כשיש יותר ממספר אחד) ו-`text`. בלי `all` של איש הקשר שהתכוונו אליו, ושל כולם כשהשם מתאים לכמה באותה מידה. עם `all`, של כל מי שהשם הזה בשמו. כשאין התאמה, נכשל | `READ_CONTACTS` | 0.5 |
 | `calllog.find` | `CallLog.Calls` ([המסכים §18](../design/screens.md#18-תשובות-עם-שורות-מתוכנן), U32): `contact` (רשות: השיחות עם מישהו, לפי השם שהחייגן שמר, בדירוג של `contacts.find`), `type` (`any`, ברירת המחדל, `from`: נכנסות, שלא נענו ונדחו; `to`: יוצאות; `missed`; `unreturned`: מספר שהשיחה האחרונה שלו בשבוע האחרון לא נענתה או נדחתה, ואין אחריה שום שיחה), `day` (`any`, `today`, `yesterday`) → `found`, `count`, `name`, `number`, `callback`, `callTo`, `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`, ו-`detail` לשורה: "היום ב-14:32 · לא נענתה", ומ-0.5 `icon` ו-`request` "להתקשר ליעל כהן"; עד 20, מהחדשה לישנה), ומ-0.5 `ask` כמו ב-`calllog.last`, `text` (שורת פתיחה, עד 3 שורות, ו"ועוד N."). כשלא נמצא כלום זה לא כישלון | `READ_CALL_LOG` | 0.4 |
 | `calendar.events` | `date` (רשות; בלעדיו היום), ומ-0.5 `range` (רשות: `week`, שבעת הימים מהתאריך, `month`, החודש שמתחיל בתאריך, `two_days`, התאריך והיום שאחריו, `next`, האירוע הבא, או `birthdays`, חמשת ימי ההולדת הקרובים שרשומים ביומן), ו-`text` (רשות: חיפוש לפי השם באירועים ובתזכורות, הקרוב בשנה הבאה ואם אין אז האחרון בשנה שעברה; "החתונה של דנה" מוצא את "חתונה של דנה ומיכאל") → `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `date`, `day` ("מחר", "ביום שלישי"), `text` (משפט עם המספר ושורה לכל דבר, של כל היום קודם, עד 8). מ-0.5 גם התזכורות של אותם ימים (`reminders`, כמה הן, ו-`kind` לכל פריט: `event`, `phone` או `reminder`) ו-`days`, הימים לכרטיס. האירועים הם משני היומנים יחד (`AllEvents`): של העוזר תמיד, ושל הטלפון (`CalendarContract.Instances`, לפי יום, כך שאירוע חוזר מופיע כמו ביומן; רק יומנים מוצגים, בלי הזמנות שנדחו) כשיש גישה אליו ו"אירועים מיומן הטלפון" דלוק. אירוע שרשום בשניהם נאמר פעם אחת | רשות: `READ_CALENDAR`, ליומן הטלפון | 0.3 |
