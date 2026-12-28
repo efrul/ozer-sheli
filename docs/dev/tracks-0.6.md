@@ -665,7 +665,7 @@ U45 מ"ל-0.5".
 - [ ] **לא נכנס:** "תשלחו הודעת וואצאפ לשירה ותגידו לה ש…" נקרא כשתי הודעות, והעוזר עונה שלא הבין את כל חלקי הבקשה. לא נשלח כלום.
 
 **נבדק,** אחרי המיזוג האחרון של `claude/ui-next`: הבדיקות של `core/nlu`, ‏`core/skills`, ‏`core/engine` ו-`tools/cli`, ‏`ktlintCheck`, ‏`UnderstandingTest`
-ו-`DeferredAssistantEngineTest`, ‏`ozer validate --strict`, ‏`ozer test` ‏(8,664 בקשות, הכול עובר), docs-check, ו-`ozer bench` על ארבעת המבחנים.
+ו-`DeferredAssistantEngineTest`, ‏`ozer validate --strict`, ‏`ozer test` ‏(8,695 בקשות, הכול עובר), docs-check, ו-`ozer bench` על ארבעת המבחנים.
 המסך לא השתנה מאז הצילומים שלו. כללים בלבד, והבסיס בסוגריים:
 
 | באחוזים | `he` | `blind` | `transit` | MASSIVE |
