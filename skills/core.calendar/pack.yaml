@@ -921,11 +921,14 @@ tools:
       letters: { type: integer, required: false }
       from: { type: time, required: false, prefer: daytime }
       until: { type: time, required: false, prefer: daytime }
-      last: { type: date, required: true, ask: { he: "עד מתי?" } }
+      last: { type: date, required: false }
+      # The last day after a day that is a number alone, as it was said: by it "מ-10 עד 15 בניסן" is of the Hebrew month,
+      # and "מ-3 עד 7 בפברואר" is not.
+      end: { type: datetime, as_said: true, required: false }
     run:
       steps:
         - call: events.add
-          args: { title: "{title}", when: "{date|default:}", day: "{day|default:}", last: "{last}" }
+          args: { title: "{title}", when: "{date|default:}", day: "{day|default:}", last: "{last|default:}{end|default:}" }
           if: "!from && !letters"
         - call: events.add
           args: { title: "{title}", when: "{date}T{from}", until: "{until}", last: "{last}" }
@@ -944,8 +947,8 @@ tools:
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <to_cal!> {title} מ{date!} [ו]עד {last!}"
         - "(~add|~write|~put|<fix_verb>) [לי|לנו] <to_cal!> מ{date!} [ו]עד {last!} {title}"
         - "מ{date!} [ו]עד {last!} {title:days_name!}"
-        - "[<write_it>] [לי|לנו] [<to_cal>] {title:days_name!} מ{day!} [ו]עד {last!} [<to_cal>]"
-        - "<write_it!> [לי|לנו] <to_cal!> {title} מ{day!} [ו]עד {last!}"
+        - "[<write_it>] [לי|לנו] [<to_cal>] {title:days_name!} מ{day!} [ו]עד {end!} [<to_cal>]"
+        - "<write_it!> [לי|לנו] <to_cal!> {title} מ{day!} [ו]עד {end!}"
         - "[<write_it>] [לי|לנו] [<to_cal>] {title:event_name!} מ{date!} [ו]עד {last!}"
         - "[<write_it>] [לי|לנו] [<to_cal>] {title:days_name!} בין {date!} ל{last!}"
         - "<write_it!> [לי|לנו] <to_cal!> {title} בין {date!} ל{last!}"
@@ -970,13 +973,16 @@ tools:
         params: { title: "מילואים", date: "2027-01-03", last: "2027-01-14" }
       - text: "תוסיפו ליומן חופשה מ-3 עד 7 בפברואר"
         now: "2026-12-16T14:00"
-        params: { title: "חופשה", day: 3, last: "2027-02-07" }
+        params: { title: "חופשה", day: 3, end: "2027-02-07" }
       - text: "נופש באילת מיום שני עד יום רביעי"
         now: "2026-12-16T14:00"
         params: { title: "נופש באילת" }
       - text: "תקבעו לנו טיול בין יום ראשון ליום שלישי"
         now: "2026-12-28T10:00"
         params: { title: "טיול", date: "2027-01-03" }
+      - text: "תוסיפו ליומן טיול מ-10 עד 15 בניסן"
+        now: "2026-12-28T10:00"
+        params: { title: "טיול", day: 10, end: "2027-04-22" }
       - text: "קייטנה מי״ז עד כ״א בתמוז"
         now: "2026-12-28T10:00"
         params: { title: "קייטנה", letters: 17, last: "2027-07-26" }
@@ -1193,6 +1199,8 @@ tools:
     params:
       what: { type: text, required: false }
       day: { type: date, required: false }
+      # The hour it is at now: "הפגישה של עשר".
+      at: { type: time, required: false, prefer: daytime }
       date: { type: date, required: false }
       time: { type: time, required: false, prefer: daytime }
       by: { type: duration, required: false }
@@ -1203,6 +1211,7 @@ tools:
         do: move
         text: "{what|default:}"
         day: "{day|default:}"
+        at: "{at|default:}"
         date: "{date|default:}"
         time: "{time|default:}"
         by: "{by|default:}"
@@ -1217,6 +1226,8 @@ tools:
         - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} [של] מ{day!} (ל|אל ){date!} [ב{time}]"
         - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} של {day!} ל({date!}|{time!})"
         - "(~move|~snooze|~change) [לי|לנו] [את] <event_word!> של {day!} ל({date!}|{time!})"
+        - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} (של |מ|ב){at!} ל{time!}"
+        - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} (של |מ|ב){at!} (ל|אל ){date!} [ב{time}]"
         - "(~move|~snooze) [לי|לנו] [את] {what:event_name!} ב{by!}"
         - "{what:event_name!} <moved!> (ל|אל ){date!} [ב{time}]"
         - "{what:event_name!} <moved!> ל{time!}"
@@ -1246,6 +1257,11 @@ tools:
       - text: "תשנה את הפגישה של מחר לשעה 11"
         now: "2026-12-16T14:00"
         params: { day: "2026-12-17", time: "11:00" }
+      - text: "תדחה את הפגישה של עשר לאחת עשרה"
+        params: { what: "פגישה", at: "10:00", time: "11:00" }
+      - text: "תעביר את הפגישה בעשר ליום ראשון"
+        now: "2026-12-28T10:00"
+        params: { what: "פגישה", at: "10:00", date: "2027-01-03" }
       - "לדחות את התור לרופא למחר"
       - "תעבירו את האסיפה לשעה שבע בערב"
       - "תדחה את הארוחה עם ההורים ליום שישי"

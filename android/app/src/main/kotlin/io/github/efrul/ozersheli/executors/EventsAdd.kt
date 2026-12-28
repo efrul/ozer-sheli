@@ -66,7 +66,8 @@ class EventsAdd(
             val hebrew = monthly != MonthDays.MONTH_END
             listOf(newEvent(date, settings, time).copy(title = title, hebrew = hebrew, repeat = monthly))
         } else {
-            val last = Args.string(args, "last")?.let(Values::parseDate)
+            val last = Args.string(args, "last")
+                ?.let { Values.parseDate(it) ?: Values.parseDateTime(it)?.toLocalDate() }
             val from = Args.string(args, "when") ?: last?.let { firstOf(args, it) }
             val said = once(args + ("when" to from), title, context, settings)
                 ?: return BuiltinResult.fail("missing or bad date")

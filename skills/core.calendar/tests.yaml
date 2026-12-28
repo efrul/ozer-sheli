@@ -34,7 +34,7 @@ tests:
   - text: "תוסיף ליומן נופש מ-3 עד 7 בפברואר"
     now: "2026-12-28T10:00"
     tool: calendar.add.days
-    params: { title: "נופש", day: 3, last: "2027-02-07" }
+    params: { title: "נופש", day: 3, end: "2027-02-07" }
   - text: "תוסיף ליומן אימון ביום שני ורביעי בשבע"
     tool: calendar.add.each
     params: { title: "אימון", days: [2, 4], time: "07:00" }
