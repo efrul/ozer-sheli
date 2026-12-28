@@ -767,8 +767,16 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
     /**
      * Runs [plan]. [trigger] is the data of the trigger that fired an automation (`{trigger.x}`). Validate plans
      * first ([PlanValidator]); the runner reports problems as failed steps instead of throwing.
+     *
+     * With [ask] no step runs: when the conditions hold all of them are left in [RunReport.later], for whoever asks the
+     * user to [resume] once they approve.
      */
-    suspend fun run(plan: Plan, context: BuiltinContext, trigger: Map<String, Any?>? = null): RunReport {
+    suspend fun run(
+        plan: Plan,
+        context: BuiltinContext,
+        trigger: Map<String, Any?>? = null,
+        ask: Boolean = false,
+    ): RunReport {
         val base = trigger?.let { mapOf("trigger" to it) }.orEmpty()
         val scope = Scope.of(base, context.now, fields)
         val conditions = plan.conditions?.let { test(it, scope, context) }
@@ -785,8 +793,20 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
                 error = conditions.error,
             )
         }
+        if (ask) {
+            return RunReport(
+                plan,
+                ok = true,
+                steps = plan.steps.map { StepReport(it.id, it.call, StepStatus.LATER) },
+                later = LaterSteps(Duration.ZERO, plan.left(plan.steps), trigger = trigger),
+            )
+        }
         return steps(plan, scope, context, trigger, emptyMap())
     }
+
+    /** What is left of this plan when only [steps] are: its trigger came and its conditions were checked. */
+    private fun Plan.left(steps: List<PlanStep>) =
+        copy(kind = PlanKind.IMMEDIATE, trigger = null, conditions = null, steps = steps)
 
     /**
      * Runs the steps that waited ([later]) when their time has come, with [context] of that moment: they read the
@@ -815,8 +835,7 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
             .reduceOrNull { all, next -> if (all.last() in SENTENCE_ENDS) "$all $next" else "$all. $next" }
             .orEmpty()
         val later = result.later?.let { (after, left) ->
-            val rest = plan.copy(kind = PlanKind.IMMEDIATE, trigger = null, conditions = null, steps = left)
-            LaterSteps(after, rest, before + result.values, trigger, result.changed)
+            LaterSteps(after, plan.left(left), before + result.values, trigger, result.changed)
         }
         return RunReport(
             plan,

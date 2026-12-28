@@ -35,6 +35,10 @@ class HeadlineTest {
         assertEquals(Headline("חולין מ״ב", "הדף היומי היום"), answer("הדף היומי היום: חולין מ״ב."))
         assertEquals(Headline("052-123-4567", "המספר של נועם"), answer("המספר של נועם: 052-123-4567."))
         assertFalse(answer("הדף היומי היום: חולין מ״ב.").isFigure)
+        assertEquals(
+            Headline("מה אומרים היום בתפילה", "ביקשתם היום ב-01:25"),
+            answer("ביקשתם היום ב-01:25: \"מה אומרים היום בתפילה\"."),
+        )
     }
 
     @Test

@@ -162,6 +162,10 @@
     <string name="automation_try">ניסיון עכשיו</string>
     <string name="automation_try_remove">הסרה</string>
 
+    <!-- "לשאול קודם" of an automation that comes by itself. -->
+    <string name="automation_page_before">לפני ההרצה</string>
+    <string name="automation_ask_first_body">בהתראה. בלי תשובה בתוך שעתיים היא לא תרוץ</string>
+
     <!-- The page of a command: an automation that runs when its words are said to the assistant. -->
     <string name="command_new">פקודה חדשה</string>
     <string name="command_when">כשאומרים</string>
@@ -467,6 +471,7 @@
     <string name="automation_runs_title">הרצות אחרונות</string>
     <string name="automation_gone">האוטומציה הזו נמחקה.</string>
     <string name="automation_outcome_ran">רצה</string>
+    <string name="automation_outcome_asked">שאלתי אם להפעיל</string>
     <string name="automation_outcome_failed">רצה, וצעד נכשל</string>
     <string name="automation_outcome_conditions_not_met">התנאים לא התקיימו</string>
     <string name="automation_outcome_restored">הוחזר למה שהיה</string>

@@ -10,6 +10,7 @@ tags: [device]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions:
+  - android.permission.PACKAGE_USAGE_STATS
   - android.permission.POST_NOTIFICATIONS
   - android.permission.VIBRATE
   - android.permission.ACCESS_NOTIFICATION_POLICY
@@ -77,6 +78,13 @@ lexicon:
       # Marked with "!" below: "תכבו את הטלפון" is not the screen, and "תפתחו את הטלפון" does not lock it.
       the_screen: "(מסך|המסך|מסך הטלפון)"
       lock_it: "~lock"
+      which_way: "(לאיזה כיוון|באיזה כיוון|לאן|איזה כיוון)"
+      compass_word: "(מצפן|קומפס)"
+      screen_time: "(זמן מסך|זמן המסך)"
+      i_was: "(הייתי|היינו)"
+      i_used: "(השתמשתי|השתמשנו|ביליתי|בילינו|בזבזתי|ביזבזתי|גלשתי)"
+      on_phone: "(בטלפון|על הטלפון|בפלאפון|על הפלאפון|מול המסך|במסך|בנייד)"
+      on_phone_word: "(טלפון|הטלפון|פלאפון|הפלאפון|נייד|הנייד|מכשיר|המכשיר)"
       turn_it: "(תסובב|תסובבי|תסובבו|סובב|סובבי|לסובב|תהפוך|תהפכי|תהפכו|להפוך)"
       screen_word: "(מסך|מסך הטלפון|תצוגה)"
       whether: "האם"
@@ -116,6 +124,20 @@ lexicon:
       brightness_word: "(בהירות|הבהירות|בהירות מסך|בהירות המסך|תאורת מסך|תאורת המסך|בהירות הטלפון|אור המסך|האור של המסך|brightness)"
 
 lists:
+  wind:
+    - id: north
+      he: [צפון, הצפון]
+    - id: east
+      he: [מזרח, המזרח]
+    - id: south
+      he: [דרום, הדרום]
+    - id: west
+      he: [מערב, המערב]
+  usage_day:
+    - id: today
+      he: [היום, מהבוקר, עד עכשיו]
+    - id: yesterday
+      he: [אתמול]
   screen_way:
     - id: wide
       he: [לרוחב, רוחב, לרוחבו, אופקי, לאופקי, בשכיבה]
@@ -838,6 +860,164 @@ tools:
       - "תגביר את הצלצול"
       - "מה השעה"
       - "מה מצב הטלפון"
+
+  - id: compass.prayer
+    kind: query
+    name: { he: "כיוון התפילה" }
+    description: { he: "לאיזה כיוון ירושלים והר הבית מהמקום שבו הטלפון נמצא, וכמה להסתובב אליו, לפי המצפן שבטלפון ובלי רשת. לצפון ולשאר הרוחות יש את compass.north." }
+    params: {}
+    returns:
+      text: { type: text }
+    requires:
+      builtins: [compass.read]
+    run:
+      builtin: compass.read
+      args: { to: jerusalem }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לדעת לאיזה כיוון ירושלים צריך הרשאת מיקום."
+    followups:
+      - label: { he: "שוב" }
+        request: { he: "לאיזה כיוון מתפללים" }
+    sentences:
+      he:
+        - "<which_way!> [(אני|אנחנו)] [(צריך|צריכה|צריכים|אפשר)] (מתפלל|מתפללת|מתפללים|להתפלל|התפילה|לפנות בתפילה|עומדים בתפילה)"
+        - "<which_way!> [(נמצאת|נמצא)] (ירושלים|הר הבית|הכותל|בית המקדש|המקדש) [(מכאן|מפה)]"
+        - "[מה|מהו] כיוון (התפילה|התפילות|ירושלים|הר הבית|הכותל)"
+        - "[(~show|מה|מהו)] [לי] [את] (הכיוון|כיוון) (של התפילה|לתפילה|לירושלים|של ירושלים|להר הבית|של הר הבית|לכותל|של הכותל) [(מכאן|מפה)]"
+    examples:
+      - "לאיזה כיוון מתפללים"
+      - "לאיזה כיוון להתפלל"
+      - "כיוון התפילה"
+      - "מה כיוון התפילה"
+      - "באיזה כיוון ירושלים"
+      - "לאן מתפללים"
+      - "לאיזה כיוון אני צריך להתפלל"
+      - "תראה לי את הכיוון לירושלים"
+      - "באיזה כיוון הר הבית"
+      - "לאן צריך להתפלל"
+      - "כיוון ירושלים"
+      - "לאיזה כיוון נמצאת ירושלים"
+      - "מה הכיוון לכותל"
+      - "איזה כיוון ירושלים מפה"
+      - "מה הכיוון של ירושלים"
+      - "באיזה כיוון צריך להתפלל"
+    negatives:
+      - "מתי התפילה הבאה"
+      - "תנווט לירושלים"
+      - "מה השעה בירושלים"
+      - "איפה הצפון"
+
+  - id: compass.north
+    kind: query
+    name: { he: "מצפן" }
+    description: { he: "לאן הטלפון פונה, או איפה הצפון, הדרום, המזרח או המערב, לפי המצפן שבטלפון ובלי רשת. לכיוון של ירושלים יש את compass.prayer." }
+    params:
+      wind: { type: enum, list: wind, required: false }
+    returns:
+      text: { type: text }
+    requires:
+      builtins: [compass.read]
+    run:
+      builtin: compass.read
+      args: { to: "{wind|default:}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "אין בטלפון הזה מצפן."
+    sentences:
+      he:
+        - "(איפה|היכן|<which_way>) [(נמצא|זה)] [ה]{wind!}"
+        - "<which_way!> (אני|אנחנו|הטלפון) [(פונה|פונים|מסתכל|מסתכלת|מסתכלים|עומד|עומדת|מביט|מביטה|מצביע)]"
+        - "<which_way!> (פונה הטלפון|זה)"
+        - "[~open|~show] [לי] [את] [ה]<compass_word!>"
+        - "[מה] (מראה|אומר) ה<compass_word!>"
+    examples:
+      - text: "איפה הצפון"
+        params: { wind: north }
+      - text: "איפה המזרח"
+        params: { wind: east }
+      - text: "לאיזה כיוון הדרום"
+        params: { wind: south }
+      - text: "היכן המערב"
+        params: { wind: west }
+      - "לאיזה כיוון אני פונה"
+      - "מצפן"
+      - "תפתח מצפן"
+      - "תראי לי את המצפן"
+      - "לאן הטלפון פונה"
+      - "לאיזה כיוון אני מסתכל"
+      - text: "באיזה כיוון צפון"
+        params: { wind: north }
+      - "מה מראה המצפן"
+      - "תראו לי מצפן"
+      - "לאיזה כיוון אני עומדת"
+      - text: "באיזה כיוון נמצא המערב"
+        params: { wind: west }
+      - "איזה כיוון זה"
+    negatives:
+      - "איפה אני"
+      - "לאיזה כיוון מתפללים"
+      - "איפה הטלפון"
+      - "מזג האוויר בצפון"
+
+  - id: usage.time
+    kind: query
+    name: { he: "זמן מסך" }
+    description: { he: "כמה זמן הטלפון היה בשימוש היום או אתמול, ובאילו אפליקציות הכי הרבה, או כמה זמן אפליקציה אחת הייתה פתוחה. דורש גישה לנתוני שימוש." }
+    params:
+      app: { type: app, required: false }
+      day: { type: enum, list: usage_day, required: false, default: today }
+    returns:
+      text: { type: text }
+      items: { type: list }
+    requires:
+      builtins: [usage.time]
+    run:
+      builtin: usage.time
+      args: { app: "{app.query|default:}", day: "{day}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי אפליקציה בשם {app|default:הזה}."
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+    sentences:
+      he:
+        - "[מה|מהו|כמה] <screen_time!> [היה|יש] [לי|שלי] [{day!}]"
+        - "[{day!}] כמה זמן <i_was!> <on_phone!> [{day!}]"
+        - "כמה [זמן] <i_used!> [ב|את ]<on_phone_word!> [{day!}]"
+        - "כמה [זמן] <i_used!> (ב|ב-|עם ){app} [{day!}]"
+        - "(באיזה|באיזו|באילו|איזה) (אפליקציה|אפליקציות) <i_used!> [הכי הרבה] [{day!}]"
+        - "(מה|איזו אפליקציה) (לקחה|תפסה|בזבזה) [לי] הכי הרבה זמן [{day!}]"
+    examples:
+      - text: "כמה זמן מסך היה לי היום"
+        params: { day: today }
+      - text: "מה זמן המסך שלי אתמול"
+        params: { day: yesterday }
+      - "זמן מסך"
+      - "כמה זמן הייתי בטלפון היום"
+      - text: "כמה זמן הייתי על הטלפון אתמול"
+        params: { day: yesterday }
+      - text: "כמה השתמשתי בוואטסאפ"
+        params: { app: "וואטסאפ" }
+      - text: "כמה זמן השתמשתי ביוטיוב היום"
+        params: { app: "יוטיוב", day: today }
+      - "באיזו אפליקציה השתמשתי הכי הרבה"
+      - "כמה השתמשתי בטלפון היום"
+      - "כמה זמן ביליתי בטלפון"
+      - text: "כמה זמן ביליתי בכרום אתמול"
+        params: { app: "כרום", day: yesterday }
+      - "באילו אפליקציות השתמשתי היום"
+    negatives:
+      - "כמה זמן הטלפון דולק"
+      - "כמה זמן הסוללה תחזיק"
+      - "מה השעה"
+      - "כמה זמן דיברתי עם אמא"
+      - "כמה זמן לוקח להגיע לחיפה"
 
   - id: screen.turn
     kind: action

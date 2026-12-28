@@ -892,8 +892,9 @@ class DefaultAssistantEngine(
         }
         val joined = " ו" in best.text
         val onlyIf = top != null && saysIf(top)
-        // "תשלח לי התראה כשהסוללה חלשה" is not a notification that says "כשהסוללה חלשה".
-        val onlyWhen = top?.toolId == NOTIFY && top.params[NOTIFY_TEXT].let {
+        // "תשלח לי התראה כשהסוללה חלשה" is not a notification that says "כשהסוללה חלשה", and "תזכיר לי כשאני מגיע הביתה
+        // בלילה לקחת כביסה" is no reminder of tonight.
+        val onlyWhen = (top?.toolId == NOTIFY || top?.toolId == REMIND) && top?.params?.get(NOTIFY_TEXT).let {
             it is SlotValue.Text && (it.value.startsWith(WHEN) || it.value.startsWith("$IF "))
         }
         val several = commandAsked || lacks || joined || onlyIf || onlyWhen
@@ -942,7 +943,9 @@ class DefaultAssistantEngine(
                         (complete(it) || top.missing.isNotEmpty() || (partly && asksOfTrigger(it)))
                 } == true
             }
-            if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
+            if (compound != null && compound.steps.isNotEmpty() && beatsTop &&
+                reading { decisions.isNoCompound(best.text, compound, best.results, recognition(context.now)) } != true
+            ) {
                 val one = if (compound.marked) {
                     null
                 } else {
@@ -2916,10 +2919,17 @@ class DefaultAssistantEngine(
         const val WAKE = "alarm.wake"
         const val WAKE_AT = "alarm.set"
 
+        /** The answer to a message that does not say whose, which asks first, and the one that does. */
+        const val REPLY_LATEST = "notifications.reply_latest"
+        const val REPLY = "notifications.reply"
+
         /** "תודיע לי" and "תגיד לי" with nothing to say but what happened ([telling]), and what does it. */
         const val TELL = "notify.tell"
         val TELLS = setOf("notify.event", TELL)
         const val NOTIFY = "notify.show"
+        const val REMIND = "reminders.create"
+
+        /** What [NOTIFY] and [REMIND] say. */
         const val NOTIFY_TEXT = "text"
         const val MESSAGE = "trigger.message"
         const val ZMANIM = "trigger.zmanim"
@@ -2932,10 +2942,6 @@ class DefaultAssistantEngine(
 
         /** How a trigger's text starts: "כשהסוללה יורדת ל-20%". */
         const val WHEN = "כש"
-
-        /** The answer to a message that does not say whose, which asks first, and the one that does. */
-        const val REPLY_LATEST = "notifications.reply_latest"
-        const val REPLY = "notifications.reply"
 
         /** The param of a trigger that is a person, and how a step reads who the event is from. */
         const val FROM = "from"
@@ -3171,6 +3177,8 @@ internal object Texts {
     const val DONE = "בוצע."
     const val FAILED = "לא הצלחתי לבצע את הבקשה."
     const val EXPIRED = "הבקשה כבר לא בתוקף. אפשר לבקש שוב."
+    private const val CANCEL_NAME = "ביטול "
+    private const val DELETE_NAME = "מחיקת "
     const val RETRY = "לא הבנתי."
     const val WHICH_ROW = "איזה מהם? אפשר לומר שם, או \"הראשון\"."
     const val NOTHING_TO_UNDO = "אין פעולה שאפשר לבטל."
@@ -3237,7 +3245,12 @@ internal object Texts {
         ". לא הבנתי את " + unparsed.joinToString(" ואת ") { "\"$it\"" }
     }
 
-    fun undone(label: String): String = "ביטלתי: $label."
+    /** To undo a cancellation is to bring back: "ביטלתי: ביטול תזכורת" can be read either way. */
+    fun undone(label: String): String = when {
+        label.startsWith(CANCEL_NAME) -> "החזרתי את מה שבוטל: ${label.removePrefix(CANCEL_NAME)}."
+        label.startsWith(DELETE_NAME) -> "החזרתי את מה שנמחק: ${label.removePrefix(DELETE_NAME)}."
+        else -> "ביטלתי: $label."
+    }
 
     fun askUndo(label: String): String = "הפעולה האחרונה שאפשר לבטל: $label. לבטל אותה?"
 

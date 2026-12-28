@@ -219,6 +219,14 @@ class BrightnessSet(
                     Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, mode)
                     Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, current)
                 },
+                restore = Restore(
+                    id,
+                    if (mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) {
+                        mapOf("direction" to "auto")
+                    } else {
+                        mapOf("level" to position)
+                    },
+                ),
             )
         } catch (e: SecurityException) {
             BuiltinResult.fail(NO_ACCESS)

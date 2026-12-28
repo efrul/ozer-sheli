@@ -598,17 +598,10 @@ private fun ColumnScope.ClockForm(
 
 @Composable
 private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
-    var from by remember {
-        val start = if ("to" in given) LocalTime.MIDNIGHT else LocalTime.of(17, 0)
-        mutableStateOf(given.time("from") ?: start)
-    }
-    var to by remember {
-        mutableStateOf(
-            given.time("to")
-                ?: given.time("from")?.let { ConditionTimeBetween.until(it) }
-                ?: LocalTime.of(22, 0),
-        )
-    }
+    // "אחרי שמונה בערב" has one hour, and the day says the other.
+    val hours = ConditionTimeBetween.ends(given.time("from"), given.time("to"))
+    var from by remember { mutableStateOf(hours?.first ?: LocalTime.of(17, 0)) }
+    var to by remember { mutableStateOf(hours?.second ?: LocalTime.of(22, 0)) }
     val call = PlanCall(
         "condition.time.between",
         mapOf("from" to JsonPrimitive(HebrewDates.time(from)), "to" to JsonPrimitive(HebrewDates.time(to))),

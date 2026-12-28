@@ -19,6 +19,7 @@ import io.github.efrul.ozersheli.engine.AutomationRun
 import io.github.efrul.ozersheli.engine.FireOutcome
 import io.github.efrul.ozersheli.engine.Values
 import io.github.efrul.ozersheli.widgets.WidgetIntents.toScreen
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
@@ -62,14 +63,7 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
     /** "ממשיך ב-20:25", with what waits and "ביטול", until the steps run. */
     override fun waiting(later: LaterRun) {
         val at = Instant.ofEpochMilli(later.at).atZone(ZoneId.systemDefault()).toLocalTime()
-        val cancel = PendingIntent.getBroadcast(
-            context,
-            0,
-            Intent(context, AutomationReceiver::class.java)
-                .setAction(AutomationReceiver.ACTION_CANCEL)
-                .setData(AutomationAlarmScheduler.automationUri(later.id)),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val cancel = toReceiver(cancelling(later.id))
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_automation)
             .setContentTitle(context.getString(R.string.automation_waiting, Values.hm(at)))
@@ -83,6 +77,55 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
             .build()
         post(later.id.hashCode(), notification)
     }
+
+    /**
+     * "להפעיל אוטומציה?", with the automation as it was confirmed, "הפעלה" and "לא הפעם". It is heard, on the channel of
+     * what the user asked to be told, since it waits for an answer; swiping it away is "לא הפעם". On a locked phone the
+     * phone is opened first, so that only its owner says yes.
+     */
+    override fun asks(later: LaterRun, automation: SavedAutomation, within: Duration) {
+        val name = automation.name
+        val run = NotificationCompat.Action
+            .Builder(
+                0,
+                context.getString(R.string.automation_asks_yes),
+                toReceiver(AutomationReceiver.intent(context, later.id, at = null)),
+            )
+            .setAuthenticationRequired(true)
+            .build()
+        val no = toReceiver(cancelling(later.id))
+        val notification = NotificationCompat.Builder(context, MESSAGES)
+            .setSmallIcon(R.drawable.ic_stat_automation)
+            .setContentTitle(
+                if (name == null) {
+                    context.getString(R.string.automation_asks)
+                } else {
+                    context.getString(R.string.automation_asks_named, name)
+                },
+            )
+            .setContentText(automation.title)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(automation.title))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setOnlyAlertOnce(true)
+            .setTimeoutAfter(within.toMillis())
+            .setContentIntent(open(later.id, automation.id))
+            .setDeleteIntent(no)
+            .addAction(run)
+            .addAction(0, context.getString(R.string.automation_asks_no), no)
+            .build()
+        post(later.id.hashCode(), notification)
+    }
+
+    private fun cancelling(id: String): Intent = Intent(context, AutomationReceiver::class.java)
+        .setAction(AutomationReceiver.ACTION_CANCEL)
+        .setData(AutomationAlarmScheduler.automationUri(id))
+
+    private fun toReceiver(intent: Intent): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        0,
+        intent,
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     override fun waited(id: String) = NotificationManagerCompat.from(context).cancel(TAG, id.hashCode())
 

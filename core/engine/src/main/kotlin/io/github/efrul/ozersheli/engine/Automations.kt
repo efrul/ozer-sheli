@@ -32,6 +32,9 @@ enum class FireOutcome(val key: String) {
     /** The steps ran and one of them failed. */
     FAILED("failed"),
 
+    /** The conditions held, and the user is asked before any step runs ("לשאול קודם"). This is counted as a run. */
+    ASKED("asked"),
+
     /** The conditions did not hold, so no step ran. This is not counted as a run. */
     CONDITIONS_NOT_MET("conditions_not_met"),
 
@@ -93,7 +96,10 @@ data class AutomationRun(
     /** The combined `say` of the steps that ran, for a notification. */
     val say: String = "",
     val error: String? = null,
-    /** The steps after a long wait, for the app to keep and run then ([AutomationRunner.resume]). */
+    /**
+     * The steps after a long wait, for the app to keep and run then ([AutomationRunner.resume]), or all of them, when
+     * the user is [FireOutcome.ASKED] about them.
+     */
     val later: LaterSteps? = null,
 )
 
@@ -218,12 +224,17 @@ class AutomationRunner(
     /**
      * [automation]'s trigger fired at [firedAt] with [trigger] data ([NextFire.At.data] for a time trigger). Runs the
      * plan when the rules above allow, with [firedAt] as `now`; [paused] is the "pause all automations" switch.
+     *
+     * With [ask] the steps do not run: when the conditions hold the outcome is [FireOutcome.ASKED], with the steps in
+     * [AutomationRun.later], for [resume] to run once the user approves. Being asked is what is counted and what starts
+     * the cooldown, so that nobody is asked about the same thing again and again.
      */
     suspend fun fire(
         automation: Automation,
         firedAt: ZonedDateTime,
         trigger: Map<String, Any?> = emptyMap(),
         paused: Boolean = false,
+        ask: Boolean = false,
     ): Fired {
         val at = firedAt.toInstant()
         fun skipped(outcome: FireOutcome) = Fired(automation, AutomationRun(automation.id, at, outcome, trigger))
@@ -239,7 +250,9 @@ class AutomationRunner(
                 return skipped(FireOutcome.COOLDOWN)
         }
         val context = BuiltinContext(firedAt.toLocalDateTime(), dryRun = false, firedAt.zone, firedAt.offset)
-        return fired(automation, at, trigger, runner.run(automation.plan, context, trigger))
+        val report = runner.run(automation.plan, context, trigger, ask)
+        val fired = fired(automation, at, trigger, report)
+        return if (ask && report.conditionsMet) fired.copy(run = fired.run.copy(outcome = FireOutcome.ASKED)) else fired
     }
 
     /**
@@ -283,7 +296,8 @@ class AutomationRunner(
     /**
      * Runs what was left of a run after a long wait ([AutomationRun.later], [RunReport.later]), now that its time has
      * come. It is the same run going on, so it is not counted again and no rule is checked; the entry is of its own.
-     * [automationId] is blank for steps that a request asked for.
+     * [automationId] is blank for steps that a request asked for. The steps that the user was asked about and approved
+     * ([FireOutcome.ASKED]) run by it too.
      */
     suspend fun resume(automationId: String, later: LaterSteps, now: ZonedDateTime): AutomationRun {
         val context = BuiltinContext(now.toLocalDateTime(), dryRun = false, now.zone, now.offset)

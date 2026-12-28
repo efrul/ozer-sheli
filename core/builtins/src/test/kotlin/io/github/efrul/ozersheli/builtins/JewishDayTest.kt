@@ -47,6 +47,19 @@ class JewishDayTest {
     }
 
     @Test
+    fun `all that is said on a day, and nothing of what is not`() = runTest {
+        suspend fun all(date: String) = prayer("all", date)["text"].toString().lines()
+        val rain = "אומרים \"משיב הרוח ומוריד הגשם\", עד מוסף של א׳ בפסח. " +
+            "בברכת השנים: \"ותן טל ומטר לברכה\", עד ערב פסח."
+        assertEquals(listOf("ב-5 בינואר 2027 אומרים תחנון.", rain), all("2027-01-05"))
+        assertEquals(
+            listOf("ב-9 בינואר 2027 לא אומרים תחנון (ראש חודש שבט).", "אומרים חצי הלל.", "אומרים יעלה ויבוא.", rain),
+            all("2027-01-09"),
+        )
+        assertTrue("אומרים על הניסים." in all("2027-03-23"), "Purim")
+    }
+
+    @Test
     fun `which rain is said, and until when`() = runTest {
         assertEquals(
             "היום אומרים \"משיב הרוח ומוריד הגשם\", עד מוסף של א׳ בפסח. " +

@@ -63,6 +63,33 @@ internal object Ending {
         return at.takeIf { isTime }
     }
 
+    /**
+     * The request [tokens] with the time to put back what it changes said as for how long it is changed: "תעביר לשקט | ובעוד
+     * שעה תחזיר" and "תעביר לשקט | ותחזיר אחרי שעה" are "תעביר לשקט לשעה", and "ובשמונה תחזיר למה שהיה" is "עד שמונה". Null
+     * when it says no such time, or names what comes back ("ואחרי שעה תחזיר את הצלצול"), which is a request of its own.
+     */
+    fun putBackLater(tokens: List<Token>): String? {
+        val words = tokens.filter { it.type != TokenType.PUNCT }
+        val keys = words.map { it.key }
+        val verb = keys.indices.lastOrNull { it > 0 && keys[it].removePrefix("ו") in VERBS } ?: return null
+        val at = (verb + 1 until keys.size).firstOrNull { keys[it] !in BACK } ?: keys.size
+        val before = at == keys.size
+        val first = if (before) {
+            (verb - 1 downTo maxOf(1, verb - MAX_UNTIL)).firstOrNull { keys[it].startsWith("ו") } ?: return null
+        } else {
+            at
+        }
+        val time = (first until if (before) verb else keys.size).map { words[it].text }
+        val start = if (before) time[0].drop(1) else time[0]
+        val rest = time.drop(1)
+        val long = when {
+            HebrewNormalizer.key(start) in AFTER_THAT && rest.isNotEmpty() -> "ל${rest.joinToString(" ")}"
+            start.startsWith("ב") && start.length > 2 -> (listOf(UNTIL, start.drop(1)) + rest).joinToString(" ")
+            else -> return null
+        }
+        return (words.take(if (before) first else verb).map { it.text } + long).joinToString(" ")
+    }
+
     /** For how long something is asked: the words from [first] to [last], and the [param] of the wait that they say. */
     class ForSoLong(val first: Int, val last: Int, val param: String, val value: SlotValue)
 
@@ -146,6 +173,7 @@ internal object Ending {
         "הצליל", "הצלצול", "הקול", "העוצמה", "הווליום", "הטלפון", "הפנס", "הבהירות", "לצלצול", "לצליל",
     )
 
+    private val AFTER_THAT = keys("בעוד", "אחרי", "לאחר", "כעבור", "עוד")
     private val LINKS = keys("ואז", "ואחר", "אחר", "כך", "ואחרי", "זה")
     private val AFTER = keys("בסוף", "בסיום") + setOf("אחר כך", "אחרי זה", "אחר כן").map(::spaced)
     private val WHEN = listOf("וכש", "כש", "ולכש", "לכש")
