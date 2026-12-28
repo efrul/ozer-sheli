@@ -60,6 +60,9 @@ fun interface AutomationNotifier {
     /** Steps wait for their time ([LaterRun]), and can be cancelled until then. */
     fun waiting(later: LaterRun) = Unit
 
+    /** Asks whether to run steps that wait for an answer ([LaterRun.ask]) of [automation], for [within] at most. */
+    fun asks(later: LaterRun, automation: SavedAutomation, within: Duration) = Unit
+
     /** They wait no more: they run now, or were cancelled. */
     fun waited(id: String) = Unit
 
@@ -88,6 +91,9 @@ fun interface AutomationNotifier {
  * - The steps after a long wait (`steps.wait`, ADR-0027) are kept in [laters] with an alarm of their own, whose id starts
  *   with [LaterRun.PREFIX]: [keep] for a request, and [fire] for an automation. Turning an automation off, deleting it
  *   or the end of its trigger takes them away, and so does [cancelLater].
+ * - One that asks first ([SavedAutomation.askFirst]) keeps all its steps in [laters] when it fires, and a notification
+ *   asks about them: [fire] with the question's id runs them, and [cancelLater] is "לא הפעם". After [ASKED_FOR] the
+ *   question goes away.
  * - [restoreAlarms] sets again the alarms that are stored, without the engine, and [rearmAll] arms every automation
  *   anew: alarms do not survive a reboot or a force stop, and a change of clock or time zone moves them. [missed] tells
  *   whether one lost its alarm before it went off.
@@ -171,7 +177,7 @@ class AutomationManager(
      * not read, or it is no longer armed for this alarm or this event.
      */
     suspend fun fire(id: String, armedAt: Instant? = null, event: Map<String, Any?>? = null): AutomationRun? {
-        if (LaterRun.isLater(id)) return goOn(id)
+        if (LaterRun.isLater(id) || LaterRun.isAsk(id)) return goOn(id)
         if (id.startsWith(END_ALARM)) return ended(id.removePrefix(END_ALARM))
         val runner = runner() ?: return null
         val saved = lock.withLock {
@@ -194,7 +200,8 @@ class AutomationManager(
         val trigger = if (event != null) armed + event else armed
         // Nobody may be looking at the assistant now, so a screen that a step opens may have to wait for a tap.
         val fired = withContext(Unattended(saved.name ?: saved.whenText ?: saved.title)) {
-            runner.fire(plan.automation(saved), ZonedDateTime.ofInstant(now, zone()), trigger, paused())
+            val at = ZonedDateTime.ofInstant(now, zone())
+            runner.fire(plan.automation(saved), at, trigger, paused(), ask = saved.askFirst)
         }
         val state = fired.automation
         val run = fired.run
@@ -211,7 +218,17 @@ class AutomationManager(
             if (saved.onEnd == SavedAutomation.END_RESTORE) keepRestores(id, armed, run)
             // Turned off while it ran, and not by its own last run: the rest does not come either.
             val stopped = state.enabled && !recorded.enabled
-            if (!stopped) run.later?.let { keepLater(it, id, saved.name ?: saved.title) }
+            if (!stopped) {
+                run.later?.let {
+                    if (run.outcome ==
+                        FireOutcome.ASKED
+                    ) {
+                        ask(it, saved)
+                    } else {
+                        keepLater(it, id, saved.name ?: saved.title)
+                    }
+                }
+            }
             // Whoever asked not to hear of every run still hears of one that failed. A run that only left a screen
             // waiting for a tap has its notification already.
             val told = run.outcome != FireOutcome.RAN || (saved.notifyAfterRun && !run.onlyWaits())
@@ -235,6 +252,15 @@ class AutomationManager(
         return kept
     }
 
+    /** Asks whether to run [steps], all those of [automation]. */
+    private fun ask(steps: LaterSteps, automation: SavedAutomation) {
+        val until = clock.instant().plus(ASKED_FOR).toEpochMilli()
+        val asked =
+            LaterRun(LaterRun.ask(automation.id), automation.id, automation.name ?: automation.title, until, steps)
+        laters.add(asked)
+        notifier.asks(asked, automation, ASKED_FOR)
+    }
+
     /** Takes back the steps that wait with [id]: they will not run. */
     fun cancelLater(id: String) {
         laters.take(id) ?: return
@@ -247,7 +273,8 @@ class AutomationManager(
 
     /**
      * The wait of the steps kept with [id] is over: runs them, unless they were taken back or all automations were
-     * paused meanwhile. Those of an automation are recorded in its history as a run of their own.
+     * paused meanwhile. Those of an automation are recorded in its history as a run of their own. Of steps that waited
+     * for an answer it is the yes, unless it came too late.
      */
     private suspend fun goOn(id: String): AutomationRun? {
         val runner = runner() ?: return null
@@ -255,7 +282,11 @@ class AutomationManager(
         val kept = laters.take(id) ?: return null
         notifier.waited(id)
         val saved = kept.automationId?.let { repository.get(it) ?: return null }
-        if (saved != null && paused()) return null
+        if (LaterRun.isAsk(id)) {
+            if (kept.at < clock.millis()) return null
+        } else if (saved != null && paused()) {
+            return null
+        }
         val run = withContext(Unattended(kept.title)) {
             val now = ZonedDateTime.ofInstant(clock.instant(), zone())
             runner.resume(kept.automationId.orEmpty(), kept.later, now)
@@ -358,7 +389,20 @@ class AutomationManager(
         val now = clock.millis()
         // Steps that waited while the phone was off go on now: what began is better finished late ("ואחרי שעה להחזיר
         // צלצול"). Setting an alarm that is in the past sends it at once.
-        for (later in laters.all()) alarms.set(later.id, Instant.ofEpochMilli(later.at))
+        val (asked, waiting) = laters.all().partition { LaterRun.isAsk(it.id) }
+        for (later in waiting) alarms.set(later.id, Instant.ofEpochMilli(later.at))
+        // A question is asked again, for the time that is left of it: a reboot takes notifications away.
+        for (later in asked) {
+            val left = later.at - now
+            val about = later.automationId?.let { repository.get(it) }
+            if (left > 0 &&
+                about != null
+            ) {
+                notifier.asks(later, about, Duration.ofMillis(left))
+            } else {
+                laters.take(later.id)
+            }
+        }
         // So does what was to be put back at a time that passed.
         for (end in repository.restoreEnds()) endTime(end)?.let { alarms.set(END_ALARM + end.automationId, it) }
         repository.all().count { saved ->
@@ -494,6 +538,9 @@ class AutomationManager(
 
         /** A wait from this long is shown while it lasts, with a button that cancels it. */
         private val TOLD_FROM: Duration = Duration.ofMinutes(1)
+
+        /** How long an automation that asks first waits for an answer: what it is about is over by then. */
+        internal val ASKED_FOR: Duration = Duration.ofHours(2)
 
         /** How long the run history is kept. */
         const val RUNS_KEPT_DAYS = 90L

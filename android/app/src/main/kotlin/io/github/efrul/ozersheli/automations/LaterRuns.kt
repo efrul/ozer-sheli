@@ -14,6 +14,9 @@ import java.time.Duration
 /**
  * Steps that wait for their time ([later], ADR-0027): of automation [automationId], or of a request when it is null,
  * which [title] says in words. They run at [at] (milliseconds), by the alarm called [id].
+ *
+ * The steps of an automation that asks before it runs ([FireOutcome.ASKED][io.github.efrul.ozersheli.engine.FireOutcome])
+ * are kept as one too, with an id of [ask]: they wait for an answer and have no alarm, and after [at] it is too late.
  */
 data class LaterRun(
     val id: String,
@@ -27,6 +30,13 @@ data class LaterRun(
         const val PREFIX = "later-"
 
         fun isLater(id: String): Boolean = id.startsWith(PREFIX)
+
+        private const val ASK = "ask-"
+
+        /** The id of the question about automation [automationId]: one at a time, the newest. */
+        fun ask(automationId: String): String = ASK + automationId
+
+        fun isAsk(id: String): Boolean = id.startsWith(ASK)
     }
 }
 

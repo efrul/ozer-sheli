@@ -13,7 +13,7 @@ import java.time.Instant
 /**
  * An automation's alarm went off: hands the run to WorkManager ([AutomationQueue.fire]), since it waits for the engine,
  * which may take longer to build than a broadcast is allowed to last. The run records itself and arms the next time.
- * It also gets the button that cancels steps that wait ([LaterRun]).
+ * It also gets the button that cancels steps that wait ([LaterRun]), and the answer to one that asks first.
  */
 class AutomationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

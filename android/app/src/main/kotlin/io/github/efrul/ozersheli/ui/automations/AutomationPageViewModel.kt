@@ -674,8 +674,14 @@ class AutomationPageViewModel(
     /** Whether a notification tells of every run, and not only of one that failed. */
     fun setNotify(notify: Boolean) = change { it.copy(how = it.how.copy(notifyAfterRun = notify)) }
 
-    /** Whether the command waits for an approval each time it is said. */
-    fun setAskFirst(ask: Boolean) = change { it.copy(how = it.how.copy(askFirst = ask)) }
+    /**
+     * Whether it waits for an approval each time. Returns false when an automation is to [ask] and cannot yet: its
+     * question is a notification, and the app may not show any.
+     */
+    fun setAskFirst(ask: Boolean): Boolean {
+        change { it.copy(how = it.how.copy(askFirst = ask)) }
+        return !ask || state.value.command || granted(Access.NOTIFICATIONS)
+    }
 
     /**
      * The step at [index] as a plan of its own and what it is called, to be tried in the assistant: there it can ask to

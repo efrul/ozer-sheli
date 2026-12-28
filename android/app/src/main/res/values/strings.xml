@@ -464,6 +464,11 @@
     <string name="channel_automations_description">התראה שקטה כשאוטומציה רצה, או כשלא הצלחתי להריץ אותה</string>
     <!-- Steps that come after a wait: until when they wait, and that they failed then. -->
     <string name="automation_waiting">ההמשך ב-%1$s</string>
+    <!-- Of an automation that asks before it runs. %1$s: its name. -->
+    <string name="automation_asks">להפעיל אוטומציה?</string>
+    <string name="automation_asks_named">להפעיל את „%1$s”?</string>
+    <string name="automation_asks_yes">הפעלה</string>
+    <string name="automation_asks_no">לא הפעם</string>
     <string name="later_failed">ההמשך לא הצליח</string>
     <string name="automation_ran">הפעלתי אוטומציה</string>
     <string name="automation_failed">לא הצלחתי להפעיל אוטומציה</string>
