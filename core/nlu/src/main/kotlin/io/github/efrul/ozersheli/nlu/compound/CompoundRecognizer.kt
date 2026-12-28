@@ -252,9 +252,15 @@ internal class CompoundRecognizer(
                 said = listOf(rest, words(long.first, long.last + 1), ""),
             )
         }
-        if (long.last < tokens.size - 1) return whileThen(normalized, tokens, long, context) { clear(it) }
+        // "תשתיק את הטלפון | בלילה | עד שש": when to start, and until when, and not six at night.
+        val part = (0 until long.first).firstOrNull { WhenWords.isPartOfDay(SlotWords.words(words(it, long.first))) }
+        val leads = part == 0 && tokens.getOrNull(long.last + 1)?.let(::isCommand) == true
+        if (long.last < tokens.size - 1 && !leads) {
+            return whileThen(normalized, tokens, long, context) { clear(it) }
+        }
         // "כל לילה באחת עשרה תשתיק את הטלפון עד שש" is all said by its trigger, which lasts until six.
         val plain = recognize(text, context, whole)
+            ?.takeIf { part == null || it.trigger?.params?.containsKey(UNTIL_PARAM) == true }
         if (plain != null && (listOfNotNull(plain.trigger) + plain.steps).all { clear(it) }) return null
         val several = recognize(rest, context, single(rest)) ?: return null
         // "תשתיק את הטלפון ותפעיל חיסכון בסוללה לשעה" is both for an hour, and a message among them would not be.

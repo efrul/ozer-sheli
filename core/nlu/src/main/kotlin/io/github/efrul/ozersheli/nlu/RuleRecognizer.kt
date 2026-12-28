@@ -586,7 +586,7 @@ class RuleRecognizer @JvmOverloads constructor(
                 val words = run.subList(from, from + len)
                 val text = words.joinToString(" ")
                 val told = MeaningfulWords.isValue(text) || MeaningfulWords.isRepeat(words) ||
-                    (len > 1 && WhenWords.say(words))
+                    (if (len > 1) WhenWords.say(words) else WhenWords.isPartOfThisDay(words[0]))
                 if (told) return text
             }
         }

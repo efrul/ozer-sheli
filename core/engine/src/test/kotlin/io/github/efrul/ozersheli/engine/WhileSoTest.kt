@@ -146,6 +146,12 @@ class WhileSoTest {
         val shabbat = draft("בכניסת שבת תשתיק את הטלפון עד צאת השבת")
         assertEquals("trigger.zmanim", shabbat.trigger?.call)
         assertEquals(""""havdalah"""", shabbat.trigger!!.args.getValue("until").toString())
+        for (text in listOf("בלילה תשתיק את הטלפון עד שש", "תשתיק את הטלפון בלילה עד שש")) {
+            assertDraft(text, "trigger.time.at", putBack = false, "ringer.set", "steps.wait", "steps.restore")
+            assertEquals(""""22:00"""", draft(text).trigger!!.args.getValue("time").toString(), text)
+            val wait = draft(text).steps[1].step
+            assertEquals("""{"said":"שש"}""", wait.args.getValue("until").toString(), "from then on")
+        }
         // A part of what to remember.
         val said = packs.engine.meaning("תזכיר לי מחר בשמונה לעבוד עד שש").readings.first()
         assertEquals("reminders.create", said.toolId)
