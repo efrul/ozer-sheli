@@ -1953,6 +1953,10 @@ class DefaultAssistantEngine(
             return asOne(compound, broken = true, emptyList(), utterance, now)
                 ?: Response.NotUnderstood(Texts.PARTS_MISSING)
         }
+        // "תעבירו לשקט ובעוד שעה תחזירו": by then there is nothing to undo, and the phone would stay silent.
+        if (plan.steps.dropWhile { it.call != WAIT_TOOL }.any { it.call == UNDO }) {
+            return Response.Failed(Texts.UNDO_AFTER_WAIT, "an undo after a wait")
+        }
         // An automation too: once saved it also runs while the phone is locked, so saving it takes an unlocked one.
         heldBack(plan)?.let { return it }
         if (automation) return askToSave(plan, compound.copy(steps = compound.steps.map { told(it, now) }), now)
@@ -2781,6 +2785,8 @@ internal object Texts {
     const val RETRY = "לא הבנתי."
     const val WHICH_ROW = "איזה מהם? אפשר לומר שם, או \"הראשון\"."
     const val NOTHING_TO_UNDO = "אין פעולה שאפשר לבטל."
+    const val UNDO_AFTER_WAIT = "לא עשיתי כלום, כי צריך לומר מה להחזיר אחרי ההמתנה. " +
+        "למשל: תעבירו לשקט ובעוד שעה תחזירו את הצלצול."
     const val UNDO_FAILED = "לא הצלחתי לבטל את הפעולה."
     const val ASKING_EACH_TIME = "בסדר, אשאל בכל פעם."
     const val CORRECTED = "תיקנתי. "

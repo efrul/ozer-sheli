@@ -112,4 +112,15 @@ class PacksDialogTest {
         tells("מחר בשמונה ובעשר", "בעשר")
         assertEquals(emptyList<Any>(), reminders.calls)
     }
+
+    @Test
+    fun `an undo after a wait says that it needs what to turn back, and does nothing`() = runTest {
+        val ringer = FakeBuiltin("ringer.set")
+        val packs = PacksFixture("core.device", "core.automation", "core.assistant", builtins = listOf(ringer))
+        for (text in listOf("תעביר לשקט ובעוד שעה תחזיר", "תעביר לרטט ואחרי שעה תבטל")) {
+            val said = assertInstanceOf(Response.Failed::class.java, packs.say(text), text).say
+            assertTrue(said.startsWith("לא עשיתי כלום"), said)
+        }
+        assertEquals(emptyList<Any>(), ringer.calls)
+    }
 }
