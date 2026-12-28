@@ -8,6 +8,9 @@ import io.github.efrul.ozersheli.R
 enum class SpeechError(@StringRes val message: Int, val offerTyping: Boolean, val offerSettings: Boolean) {
     NO_MATCH(R.string.speech_error_no_match, offerTyping = true, offerSettings = false),
     NETWORK(R.string.speech_error_network, offerTyping = true, offerSettings = true),
+
+    /** The engine, or the connection to it, broke. It says nothing of the internet: an offline engine does it too. */
+    DISCONNECTED(R.string.speech_error_disconnected, offerTyping = true, offerSettings = false),
     LANGUAGE(R.string.speech_error_language, offerTyping = true, offerSettings = true),
     PERMISSION(R.string.speech_error_permission, offerTyping = true, offerSettings = false),
     ENGINE_PERMISSION(R.string.speech_error_engine_permission, offerTyping = true, offerSettings = true),
@@ -20,12 +23,12 @@ enum class SpeechError(@StringRes val message: Int, val offerTyping: Boolean, va
         fun fromCode(code: Int): SpeechError = when (code) {
             SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> NO_MATCH
 
-            SpeechRecognizer.ERROR_NETWORK,
-            SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> NETWORK
+
             SpeechRecognizer.ERROR_SERVER,
             SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
             SpeechRecognizer.ERROR_TOO_MANY_REQUESTS,
-            -> NETWORK
+            -> DISCONNECTED
 
             SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> LANGUAGE
 
