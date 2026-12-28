@@ -597,7 +597,7 @@ tools:
     sentences:
       he:
         - "[~tell [לי]] כמה <battery_word> [יש|נשאר|נשארה|נשארו] (ל|ב|של ){kind!} [שלי|שלנו]"
-        - "[~tell [לי]] כמה <battery_word> [יש|נשאר|נשארה|נשארו] (ל|ב|של ){kind!} [של] {device}"
+        - "[~tell [לי]] כמה <battery_word> [יש|נשאר|נשארה|נשארו] (ל|ב|של ){kind!} (של|שנקרא|שנקראות|בשם) {device}"
         - "כמה (אחוז|אחוזים|אחוזי <battery_word>) (יש|נשאר|נשארו) (ל|ב){kind!} [שלי|שלנו]"
         - "(מה|איך) [(מצב|אחוז|אחוזי|רמת)] <battery_word> (של |ב|ל){kind!} [שלי|שלנו]"
         - "[(מצב|אחוז|אחוזי|רמת)] <battery_word> (של |ב){kind!} [שלי|שלנו]"
@@ -1730,6 +1730,8 @@ tools:
     params:
       level: { type: percent, required: false }
       direction: { type: enum, list: brightness_direction, required: false }
+      # "בעשרים אחוז" is by how much. Not passed on: the brightness moves by one step, and never to 20.
+      by: { type: percent, required: false }
     run:
       builtin: brightness.set
       args: { level: "{level|default:}", direction: "{direction|default:}" }
@@ -1753,6 +1755,8 @@ tools:
         - "<brightness_word> (על|ל){level} [אחוז]"
         # "תעלו את הבהירות למקסימום": to a level, whichever way it is from here.
         - "(~raise|~lower) [את] <brightness_word> (ל|עד |עד ה|על ){level} [אחוז]"
+        - "{direction} [לי] [קצת|טיפה|עוד] [את] <brightness_word!> <by_how_much!>{by!} [אחוז]"
+        - "{direction} <by_how_much!>{by!} [אחוז] [את] <brightness_word!>"
     examples:
       - text: "בהירות 50"
         params: { level: 50 }
@@ -1770,6 +1774,12 @@ tools:
         params: { level: 0 }
       - text: "תורידו את הבהירות ל-20 אחוז"
         params: { level: 20 }
+      - text: "תוריד את הבהירות ב-20 אחוז"
+        params: { direction: down, by: 20 }
+      - text: "תעלה את הבהירות בעשרים אחוז"
+        params: { direction: up, by: 20 }
+      - text: "תעלו את הבהירות בעשר אחוז"
+        params: { direction: up, by: 10 }
       - "תעביר את בהירות המסך ל-30"
       - "בהירות על חצי"
       - "תגבירי את הבהירות"
