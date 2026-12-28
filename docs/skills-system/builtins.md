@@ -23,7 +23,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 |---|---|---|---|
 | `calc.evaluate` | `expression` (עם מילים: ועוד, פחות, כפול, חלקי, בחזקת, שורש, אחוז). מ-0.5 אחוז שמוסיפים או מורידים הוא מהמספר שלפניו: "240 פחות 15 אחוז" הוא 204 | `value`, `text` | 0.1 |
 | `calc.percent` | `percent`, או מ-0.5 `part`, חלק מהמספר (`half`, `third`, `quarter`, `fifth`, `tenth`, `two_thirds`, `three_quarters`); `of` | `value`, `text`, ומ-0.5 `said` ("15%", "חצי") | 0.1 |
-| `convert.unit` | `value`, `from`, `to` (אורך, משקל, נפח כולל כוס/כף/כפית, טמפרטורה, זמן). מ-0.5 גם מידות חז״ל (`etzba`, `tefach`, `zeret`, `amah`, `mil`, `parsa`, `kezayit`, `kebeitza`, `reviit`, `log`, `kav`, `seah`), ואז `to` רשות: בלעדיו היחידה של היום שמתאימה לגודל | `value`, `text`. עם מידת חז״ל `text` אומר את הגודל לפי כל שיטה בשמה, `opinions` הוא הרשימה (`name`, `value`, `text`), `value` הוא לפי ר׳ חיים נאה, ו-`said` המידה שנשאלה ("4 אמות") | 0.1 |
+| `convert.unit` | `value`, `from`, `to` (אורך, שטח (`sqm`, `dunam`, `ha`, `sqkm`, מ-0.5), משקל, נפח כולל כוס/כף/כפית, טמפרטורה, זמן). מ-0.5 גם מידות חז״ל (`etzba`, `tefach`, `zeret`, `amah`, `mil`, `parsa`, `kezayit`, `kebeitza`, `reviit`, `log`, `kav`, `seah`), ואז `to` רשות: בלעדיו היחידה של היום שמתאימה לגודל | `value`, `text`. עם מידת חז״ל `text` אומר את הגודל לפי כל שיטה בשמה, `opinions` הוא הרשימה (`name`, `value`, `text`), `value` הוא לפי ר׳ חיים נאה, ו-`said` המידה שנשאלה ("4 אמות") | 0.1 |
 | `calc.gematria` | `text` (מילה או ביטוי בעברית) | `value`, `word`, `text` ("שלום בגימטריה: 376"). אות סופית שווה כמו הרגילה, ותווים שאינם אותיות לא נספרים | 0.3 |
 | `text.match` | `query`, `items[]`, `limit` (התאמה עמומה בעברית) | `matches[]` | 0.1 |
 | `list.filter` | `items[]`, `where` (ביטוי) | `items[]` | 0.2 |
