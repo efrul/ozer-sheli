@@ -223,6 +223,16 @@ tests:
     plan: { kind: automation, trigger: trigger.every, steps: [reminders.create] }
   - text: "כל שעתיים בין שמונה לשמונה תזכירי לי לקום מהכיסא"
     plan: { kind: automation, trigger: trigger.every, steps: [reminders.create] }
+  # Every week, and not every two; every two years, and not every two hours. With its day and its hour it is a reminder.
+  - text: "כל שבוע תזכיר לי לקנות חלב"
+    plan: { kind: automation, trigger: trigger.every.days, steps: [reminders.create] }
+  - text: "כל שנתיים תזכיר לי להחליף מסנן"
+    plan: { kind: automation, trigger: trigger.every.days, steps: [reminders.create] }
+  - text: "כל שבוע ביום ראשון בשמונה תזכיר לי להוציא זבל"
+    tool: reminders.repeat
+    params: { text: "להוציא זבל", at: "08:00" }
+  - text: "תזכירי לי פעם בשבוע להשקות"
+    tool: reminders.repeat
   - text: "תזכיר לי כל שבועיים ביום ראשון בשבע להוציא מיחזור"
     plan: { kind: automation, trigger: trigger.every.days, steps: [reminders.create] }
   - text: "כל שלושה ימים בתשע תזכירו לי להשקות עציצים"
