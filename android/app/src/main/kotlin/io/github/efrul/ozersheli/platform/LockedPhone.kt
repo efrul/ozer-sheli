@@ -38,6 +38,7 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "notes.delete",
             "reminders.list",
             "reminders.complete",
+            "reminders.move",
             "reminders.snooze",
             "lists.all",
             "lists.has",

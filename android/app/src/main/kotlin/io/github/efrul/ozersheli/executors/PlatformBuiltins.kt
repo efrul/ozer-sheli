@@ -67,6 +67,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         RemindersCreate(graph.reminders, alarms, zone),
         RemindersList(plans, dayNames),
         RemindersComplete(graph.reminders, alarms, zone),
+        RemindersMove(graph.reminders, alarms, zone),
         RemindersSnooze(graph.reminders, alarms, zone),
         ListsAdd(graph.lists),
         ListsRemove(graph.lists),
