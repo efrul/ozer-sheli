@@ -31,6 +31,8 @@ lexicon:
       free: "(פנוי|פנויה|פנויים|פנויות)"
       # What takes some days, and is not one event of a day.
       days_name: "(חופשה|חופש|חופשת|נופש|מילואים|טיול|קייטנה|סמינר|כנס|השתלמות|נסיעה|שמירה|תורנות|משמרת|מחנה|אירוח|תערוכה|פסטיבל)"
+      # What is cancelled or moved: also a holiday, which is written for some days.
+      written_event: "(<event_name!>|<days_name!>|חוג)"
       # The first word of what is written after its time: the name of an event, or something to do.
       named_or_do: "(פגישה|פגישת|ישיבה|ישיבת|אסיפה|אסיפת|מפגש|שיחה|שיחת|ביקור|שיעור|אימון|מבחן|ראיון|הרצאה|תור|חתונה|מסיבה|טיול|כנס|להתקשר|לשלוח|לשלם|לקנות|להזמין|להכין|להביא|לקחת|להחזיר|לאסוף|להגיש|לבדוק|ללכת|לנסוע|לסיים|לקבוע|לתקן|לבקר)"
       # What comes every year on its date.
@@ -1280,14 +1282,14 @@ tools:
       he.fail: "לא מצאתי ביומן של העוזר אירוע אחד כזה. אירוע שחוזר מוחקים בלוח השנה, ואירוע של יומן הטלפון באפליקציה שלו."
     sentences:
       he:
-        - "<take_off!> [לי|לנו] [את] {what:event_name!} [מ<cal_word>]"
-        - "<take_off!> [לי|לנו] [את] {what:event_name!} [של] {day!} [ב{at}] [מ<cal_word>]"
-        - "<take_off!> [לי|לנו] [את] {what:event_name!} [של] ב{at!} [מ<cal_word>]"
+        - "<take_off!> [לי|לנו] [את] {what:written_event!} [מ<cal_word>]"
+        - "<take_off!> [לי|לנו] [את] {what:written_event!} [של] {day!} [ב{at}] [מ<cal_word>]"
+        - "<take_off!> [לי|לנו] [את] {what:written_event!} [של] ב{at!} [מ<cal_word>]"
         - "<take_off!> [לי|לנו] [את] <event_word!> [של] {day!} [ב{at}] [מ<cal_word>]"
         - "<take_off!> [לי|לנו] מ<cal_word!> [את] {what} [{day}]"
         - "<take_off!> [לי|לנו] [את] {what} מ<cal_word!>"
-        - "{what:event_name!} <called_off!>"
-        - "{what:event_name!} [של] {day!} [ב{at}] <called_off!>"
+        - "{what:written_event!} <called_off!>"
+        - "{what:written_event!} [של] {day!} [ב{at}] <called_off!>"
     examples:
       - "הפגישה עם יואב התבטלה"
       - "השיעור של מחר בוטל"
@@ -1310,6 +1312,11 @@ tools:
       - "תורידו מהיומן את האסיפה"
       - "בטל את האימון ביום ראשון"
       - "תבטלו לי את הארוחה עם ההורים"
+      - text: "תבטלו את החופשה"
+        params: { what: "חופשה" }
+      - text: "תמחקו את הנופש באילת"
+        params: { what: "נופש באילת" }
+      - "המשמרת של מחר בוטלה"
     negatives:
       - "תבטל את התזכורת של הפגישה"
       - "תבטלו את הטיימר"
@@ -1342,10 +1349,10 @@ tools:
       he.fail: "לא מצאתי ביומן של העוזר אירוע אחד כזה עם שעה, או שהאורך לא אפשרי. אירוע שחוזר משנים בלוח השנה."
     sentences:
       he:
-        - "{way!} [לי|לנו] [את] {what:event_name!} [של {day}] ב{by!}"
-        - "{way!} [לי|לנו] [את] {what:event_name!} [של {day}] ל{length!}"
-        - "{what:event_name!} [של {day}] {way!} ב{by!}"
-        - "{what:event_name!} [של {day}] <will_last!> {length!}"
+        - "{way!} [לי|לנו] [את] {what:written_event!} [של {day}] ב{by!}"
+        - "{way!} [לי|לנו] [את] {what:written_event!} [של {day}] ל{length!}"
+        - "{what:written_event!} [של {day}] {way!} ב{by!}"
+        - "{what:written_event!} [של {day}] <will_last!> {length!}"
     examples:
       - text: "תאריכו את הפגישה עם יואב בחצי שעה"
         params: { what: "פגישה עם יואב", way: longer, by: 1800 }
@@ -1399,23 +1406,23 @@ tools:
       he.fail: "לא מצאתי ביומן של העוזר אירוע אחד כזה, או שהזמן החדש כבר עבר. אירוע שחוזר, או של יומן הטלפון, מעבירים שם."
     sentences:
       he:
-        - "<shift_it!> [לי|לנו] [את] {what:event_name!} (ל|אל ){date!} [ב{time}]"
-        - "<shift_it!> [לי|לנו] [את] {what:event_name!} ל{time!}"
-        - "<shift_it!> [לי|לנו] [את] {what:event_name!} [של] מ{day!} (ל|אל ){date!} [ב{time}]"
-        - "<shift_it!> [לי|לנו] [את] {what:event_name!} של {day!} ל({date!}|{time!})"
+        - "<shift_it!> [לי|לנו] [את] {what:written_event!} (ל|אל ){date!} [ב{time}]"
+        - "<shift_it!> [לי|לנו] [את] {what:written_event!} ל{time!}"
+        - "<shift_it!> [לי|לנו] [את] {what:written_event!} [של] מ{day!} (ל|אל ){date!} [ב{time}]"
+        - "<shift_it!> [לי|לנו] [את] {what:written_event!} של {day!} ל({date!}|{time!})"
         - "<shift_it!> [לי|לנו] [את] <event_word!> של {day!} ל({date!}|{time!})"
-        - "<shift_it!> [לי|לנו] [את] {what:event_name!} ב{by!}"
-        - "<shift_it!> [לי|לנו] [את] {what:event_name!} (של |מ|ב){at!} ל{time!}"
-        - "<shift_it!> [לי|לנו] [את] {what:event_name!} (של |מ|ב){at!} (ל|אל ){date!} [ב{time}]"
-        - "{what:event_name!} <moved!> (ל|אל ){date!} [ב{time}]"
-        - "{what:event_name!} <moved!> ל{time!}"
-        - "{what:event_name!} <moved!> מ{day!} (ל|אל ){date!} [ב{time}]"
-        - "{what:event_name!} <put_off!> ב{by!}"
-        - "{what:event_name!} {way!} ב{by!}"
-        - "{way!} [לי|לנו] [את] {what:event_name!} [של {day}] ב{by!}"
-        - "{way!} [לי|לנו] [את] {what:event_name!} [של {day}] ל{time!}"
-        - "{way!} [לי|לנו] [את] {what:event_name!} (ל|אל ){date!} [ב{time}]"
-        - "{what:event_name!} של {day!} <moved!> ל({date!}|{time!})"
+        - "<shift_it!> [לי|לנו] [את] {what:written_event!} ב{by!}"
+        - "<shift_it!> [לי|לנו] [את] {what:written_event!} (של |מ|ב){at!} ל{time!}"
+        - "<shift_it!> [לי|לנו] [את] {what:written_event!} (של |מ|ב){at!} (ל|אל ){date!} [ב{time}]"
+        - "{what:written_event!} <moved!> (ל|אל ){date!} [ב{time}]"
+        - "{what:written_event!} <moved!> ל{time!}"
+        - "{what:written_event!} <moved!> מ{day!} (ל|אל ){date!} [ב{time}]"
+        - "{what:written_event!} <put_off!> ב{by!}"
+        - "{what:written_event!} {way!} ב{by!}"
+        - "{way!} [לי|לנו] [את] {what:written_event!} [של {day}] ב{by!}"
+        - "{way!} [לי|לנו] [את] {what:written_event!} [של {day}] ל{time!}"
+        - "{way!} [לי|לנו] [את] {what:written_event!} (ל|אל ){date!} [ב{time}]"
+        - "{what:written_event!} של {day!} <moved!> ל({date!}|{time!})"
     examples:
       - text: "תקדימו את הפגישה עם דני בחצי שעה"
         params: { what: "פגישה עם דני", by: 1800, way: earlier }
@@ -1459,6 +1466,9 @@ tools:
         now: "2026-12-28T10:00"
         params: { what: "פגישה", at: "10:00", date: "2027-01-03" }
       - "לדחות את התור לרופא למחר"
+      - text: "תעבירו את החופשה ליום שני"
+        now: "2026-12-16T14:00"
+        params: { what: "חופשה", date: "2026-12-21" }
       - "תעבירו את האסיפה לשעה שבע בערב"
       - "תדחה את הארוחה עם ההורים ליום שישי"
       - "דחה את הפגישה בחצי שעה"
