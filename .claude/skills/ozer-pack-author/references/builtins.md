@@ -150,7 +150,7 @@ negation holds, no step runs, and the user is told.
 | `torch.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` (the new state, "כיביתי את הפנס.") | – | 0.1 |
 | `volume.set` | `level`: 0–100 | – | – | 0.1 |
 | `volume.adjust` | `direction`: `up` \| `down` | – | – | 0.1 |
-| `volume.sound` | `sound`* (`ring`, `alarm`, `notification`, `call`), `direction` or `level` | `level`, `text`; undoable | – | 0.5 |
+| `volume.sound` | `sound`* (`ring`, `alarm`, `notification`, `call`), `direction`, `level` or `extreme` (`max`, `half`, `min`) | `level`, `text`; undoable | – | 0.5 |
 | `ringer.set` | `mode`: `silent` \| `vibrate` \| `normal` | `mode`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
@@ -161,13 +161,14 @@ negation holds, no step runs, and the user is told.
 | `clipboard.copy` | `text` | `text` | – | 0.5 |
 | `battery.status` | – | `percent`, `charging`, `text` (since 0.5; also how long is left, when Android can tell) | – | 0.1 |
 | `text.size` | `change`* (`bigger`, `smaller`, `normal`) | `percent`, `text`; undoable | "modify system settings" | 0.5 |
+| `screen.turn` | `way` (`wide`, `tall`; without it, the other one) | `way`, `text`; undoable | "modify system settings" | 0.5 |
 | `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
 | `bluetooth.battery` | `device`, `kind` | battery of the connected device, or of each: `name`, `percent`, `text` | `BLUETOOTH_CONNECT` | 0.5 |
 | `wifi.network` | – | `connected`, `name`, `text`; no name while location is off | `ACCESS_FINE_LOCATION` | 0.5 |
 | `phone.about` | `what`* (`version`, `model`, `uptime`) | `text` | – | 0.5 |
 | `clipboard.read` | – (what is marked as sensitive, such as a password, is not said) | `found`, `copied`, `text` | – | 0.5 |
 | `clipboard.write` | `text`* | `copied` | – | 0.5 |
-| `media.latest` | `kind`* (`photo`, `screenshot`, `video`, `recording`), `share` (opens the share menu instead) | opens the newest one; `text`, `what`, `name`, `when` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or `READ_MEDIA_AUDIO`, by the kind: the pack declares what it needs | 0.5 |
+| `media.latest` | `kind`* (`photo`, `screenshot`, `video`, `recording`), `share` (opens the share menu instead), `trash` (Android's own question whether to move it to the trash) | opens the newest one; `text`, `what`, `name`, `when` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or `READ_MEDIA_AUDIO`, by the kind: the pack declares what it needs | 0.5 |
 | `history.last` | `query`, `date` | `count`, `text`, `items` (`text`, `detail`): what was asked before | – | 0.5 |
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`; since 0.5 about 40 screens (`accessibility`, `keyboard`, `language`, `vpn`, `sim`, `storage`, `developer`…), as in the list `settings_screen` of `core.device` | `panel` | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |

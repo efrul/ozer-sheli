@@ -1034,11 +1034,12 @@ object BuiltinCatalog {
                 "sound" to p(ParamType.TEXT, true),
                 "direction" to p(ParamType.TEXT),
                 "level" to p(ParamType.PERCENT),
+                "extreme" to p(ParamType.TEXT),
             ),
             r("level" to ValueType.PERCENT, TEXT to ValueType.TEXT),
             undoable = true,
             restorable = true,
-            description = "The volume of `ring`, `alarm`, `notification` or `call`: to a level, or `up` or `down`.",
+            description = "The volume of `ring`, `alarm`, `notification` or `call`: a level, an extreme or a way.",
             since = "0.5",
         ),
         spec(
@@ -1163,6 +1164,15 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "screen.turn",
+            "המסך לרוחב או לאורך",
+            mapOf("way" to p(ParamType.TEXT)),
+            r("way" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "Turns the screen `wide` or `tall` and holds it; without `way`, to the other of the two.",
+            since = "0.5",
+        ),
+        spec(
             "text.size",
             "גודל הטקסט",
             mapOf("change" to p(ParamType.TEXT, true)),
@@ -1194,9 +1204,13 @@ object BuiltinCatalog {
         spec(
             "media.latest",
             "התמונה או ההקלטה האחרונה",
-            mapOf("kind" to p(ParamType.TEXT, true), "share" to p(ParamType.BOOLEAN)),
+            mapOf(
+                "kind" to p(ParamType.TEXT, true),
+                "share" to p(ParamType.BOOLEAN),
+                "trash" to p(ParamType.BOOLEAN),
+            ),
             r("what" to ValueType.TEXT, "name" to ValueType.TEXT, "when" to ValueType.TEXT, TEXT to ValueType.TEXT),
-            description = "Opens the newest `photo`, `screenshot`, `video` or `recording` of the phone, or shares it.",
+            description = "Opens the newest `photo`, `screenshot`, `video` or `recording`, shares or trashes it.",
             since = "0.5",
         ),
         spec(

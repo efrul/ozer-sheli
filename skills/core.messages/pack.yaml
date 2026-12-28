@@ -16,6 +16,7 @@ lexicon:
     rules:
       whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
       that: "ש"
+      number_of: "(המספר של|מספר הטלפון של|מספר של|הטלפון של|הנייד של|הסלולרי של|מספר הנייד של)"
       sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
       # A person that was named before, or in the trigger of an automation.
       to_them: "(לו|לה|להם|להן|אליו|אליה)"
@@ -202,6 +203,64 @@ tools:
       - "תתקשר לאמא בוואטסאפ"
 
   # To a number that was said, and not to a contact (after 0.5.0-beta.2: the filter "intl").
+  # The number is found when it is asked for, and the message opens or goes as any other (sms.compose).
+  - id: sms.contact
+    kind: action
+    name: { he: "שליחת מספר של איש קשר" }
+    description: { he: "שולח לאיש קשר אחד, ב-SMS, את השם והמספר של איש קשר אחר. תמיד אחרי אישור." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "למי לשלוח?" } }
+      whose: { type: contact, required: true, ask: { he: "המספר של מי?" } }
+    run:
+      steps:
+        - call: contacts.find
+          args: { query: "{whose.query}", require: true }
+          as: w
+        - call: contacts.find
+          args: { query: "{contact.query}", require: true }
+          as: c
+        - call: sms.send
+          args: { number: "{c.phone}", text: "{w.name}: {w.phone}", name: "{c.name}" }
+          if: "!c.ambiguous && !w.ambiguous"
+        # "לאיזה נועם?": nothing is sent before it is clear whose number, and to whom.
+        - call: contacts.find
+          args: { query: "{whose.query}" }
+          if: "w.ambiguous"
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          if: "c.ambiguous && !w.ambiguous"
+    confirm: always
+    say:
+      he: "{result.text}"
+      he.fail: "לא מצאתי את שניהם באנשי הקשר."
+    sentences:
+      he:
+        - "~send [לי] (ל|אל ){contact} [את] <number_of!> {whose}"
+        - "~send [את] <number_of!> {whose} (ל|אל ){contact!}"
+    examples:
+      - text: "תשלח לדני את המספר של יעל"
+        params: { contact: "דני", whose: "יעל" }
+      - text: "תשלחי לאמא את הטלפון של דוד משה"
+        params: { contact: "אמא", whose: "דוד משה" }
+      - text: "תשלחו לשירה את מספר הטלפון של הרופא"
+        params: { contact: "שירה", whose: "הרופא" }
+      - text: "שלח ליוסי את המספר של רונית"
+        params: { contact: "יוסי", whose: "רונית" }
+      - text: "לשלוח לאבא את הנייד של נועם"
+        params: { contact: "אבא", whose: "נועם" }
+      - text: "תשלח את המספר של יעל לדני"
+        params: { contact: "דני", whose: "יעל" }
+      - text: "תשלחי את הטלפון של סבתא לרחל"
+        params: { contact: "רחל", whose: "סבתא" }
+      - "תשלח לנועה את הטלפון של האינסטלטור"
+      - "תשלחו לסבא את המספר של משה כהן"
+      - "אפשר לשלוח לדינה את המספר של בית הספר"
+    negatives:
+      - "תשלח לאמא את המיקום שלי"
+      - "תשלח לדני שאני בדרך"
+      - "מה המספר של יעל"
+      - "תשלח הודעה ל0501234567 שאני בדרך"
+
   - id: sms.to_number
     kind: action
     name: { he: "הודעה למספר" }
