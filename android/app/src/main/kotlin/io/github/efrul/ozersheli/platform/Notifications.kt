@@ -12,10 +12,12 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
+import java.time.Duration
 
 /** A notification another app shows, as the assistant reads it. */
 data class ActiveNotification(
@@ -54,11 +56,20 @@ interface NotificationSource {
     /** Replies [text] through the notification's reply action; false when it has none or is gone. */
     fun reply(key: String, text: String): Boolean
 
+    /** Dismisses what the user could swipe away, and tells how many there were; null without access. */
+    fun clear(): Int? = null
+
     /** The players with a media session, the one playing first; null without access. */
     fun players(): List<NowPlaying>?
 
     /** Sends [command] (`play`, `pause`, `next`, `previous`, `stop`) to the player of [packageName]. */
     fun control(packageName: String, command: String): Boolean
+
+    /**
+     * Moves what the player of [packageName] plays by [by], back when it is negative, or with null to its beginning;
+     * false when the player lets nobody do it.
+     */
+    fun seek(packageName: String, by: Duration?): Boolean = false
 }
 
 /**
@@ -156,6 +167,19 @@ class AndroidNotifications(private val context: Context) : NotificationSource {
         )
     }
 
+    override fun clear(): Int? {
+        if (!allowed()) return null
+        val listener = OzerNotificationListener.current ?: return null.also { rebind() }
+        return try {
+            val all = listener.activeNotifications.orEmpty().filter { it.isClearable }
+            listener.cancelAllNotifications()
+            // The heading of a group is a notification of its own, and not one that the user counts.
+            all.count { it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
     override fun reply(key: String, text: String): Boolean {
         val listener = OzerNotificationListener.current ?: return false
         val sbn = listener.activeNotifications.orEmpty().firstOrNull { it.key == key } ?: return false
@@ -215,6 +239,23 @@ class AndroidNotifications(private val context: Context) : NotificationSource {
             else -> return false
         }
         return true
+    }
+
+    override fun seek(packageName: String, by: Duration?): Boolean {
+        val controller = controllers()?.firstOrNull { it.packageName == packageName } ?: return false
+        val now = controller.playbackState ?: return false
+        if (now.actions and PlaybackState.ACTION_SEEK_TO == 0L) return false
+        val to = by?.let { positionOf(now) + it.toMillis() } ?: 0
+        val length = controller.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.takeIf { it > 0 }
+        controller.transportControls.seekTo(to.coerceIn(0, length ?: Long.MAX_VALUE))
+        return true
+    }
+
+    /** A player tells where it was when it last changed, and how fast it goes since then. */
+    private fun positionOf(state: PlaybackState): Long {
+        if (state.state != PlaybackState.STATE_PLAYING) return state.position
+        val since = SystemClock.elapsedRealtime() - state.lastPositionUpdateTime
+        return state.position + (since * state.playbackSpeed).toLong()
     }
 
     private fun label(packageName: String): String = try {

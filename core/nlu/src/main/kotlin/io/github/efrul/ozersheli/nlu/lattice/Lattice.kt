@@ -123,6 +123,13 @@ internal class Lattice internal constructor(
     /** The original text of the span (what the user typed or said). */
     fun spanRaw(start: Int, end: Int): String = normalized.originalSpan(startChar(start), endChar(end))
 
+    /** Whether a minus sign is written right before the span: "-40", and not "ב-40", "10-40" or a dash between words. */
+    fun minusBefore(start: Int): Boolean {
+        val at = startChar(start)
+        return at > 0 && at < normalized.text.length && normalized.text[at - 1] == '-' &&
+            (at == 1 || normalized.text[at - 2].isWhitespace())
+    }
+
     /** The normalized text of the span. */
     fun spanText(start: Int, end: Int): String {
         val a = startChar(start)

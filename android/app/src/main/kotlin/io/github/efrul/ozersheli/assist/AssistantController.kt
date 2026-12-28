@@ -119,6 +119,9 @@ class AssistantController(
     /** The request the card on screen answers, for a host that runs it again elsewhere ([AccessHandoff]). */
     val lastAsked: Request? get() = lastRequest
 
+    /** What the answer on the sheet waits to be confirmed with ([Response.NeedsConfirmation.token]). */
+    val waitingToken: String? get() = state.value.result?.token
+
     /**
      * Whether the card can be seen, for a host that goes on living behind another screen or app: the microphone does
      * not open by itself after a question there.
@@ -364,6 +367,7 @@ class AssistantController(
             ResultAction.EDIT -> edit()
 
             ResultAction.OPEN,
+            ResultAction.EDIT_AUTOMATION,
             ResultAction.SPEECH_SETTINGS,
             ResultAction.PLACES,
             ResultAction.GRANT_MIC,

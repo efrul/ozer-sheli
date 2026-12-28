@@ -1,0 +1,112 @@
+package io.github.efrul.ozersheli.nlu.compound
+
+import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
+import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
+import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
+import io.github.efrul.ozersheli.nlu.text.Token
+import io.github.efrul.ozersheli.nlu.text.TokenType
+
+/**
+ * What the end of a request says about how it ends (docs/nlu/stage1-rules.md §5): to put back what it changed ("תשתיק
+ * את הטלפון כשאני מגיע לעבודה | ותחזיר כשאני יוצא"), or until when ("כל לילה באחת עשרה תשתיק את הטלפון | עד שש בבוקר").
+ */
+internal object Ending {
+    /**
+     * The token that the words to put back start at, when they are all that the request ends with: a verb ("ותחזיר"),
+     * what comes back ("את הצליל", "למה שהיה"), and when: nothing, "אחר כך", or a clause that says an end and not
+     * what of ("כשאני יוצא", "כשזה נגמר"). The clause may also come first ("וכשאני יוצא תחזיר"). Null without them.
+     */
+    fun putBack(tokens: List<Token>): Int? {
+        val words = tokens.map { if (it.type == TokenType.PUNCT) "" else it.key }
+        val verb = words.indices.lastOrNull { it > 0 && words[it].removePrefix("ו") in VERBS } ?: return null
+        var at = verb + 1
+        while (at < words.size && (words[at].isEmpty() || words[at] in BACK || words[at] in THINGS)) at++
+        if (at < words.size && !isEnd(words, at, words.size)) return null
+        var start = verb
+        if (at == words.size) {
+            // "וכשאני יוצא תחזיר": the clause is the words before the verb.
+            (verb - 1 downTo maxOf(1, verb - MAX_CLAUSE)).firstOrNull { isEnd(words, it, verb) }?.let { start = it }
+        }
+        // "ותחזיר את הצלצול" alone may be what to do then, and not the end of it.
+        if (at == words.size && start == verb && words.drop(verb + 1).any { it in THINGS }) return null
+        while (start > 1 && (words[start - 1].isEmpty() || words[start - 1] in LINKS)) start--
+        return start.takeIf { it > 0 }
+    }
+
+    /** Whether the words from [from] to [to] are all when it ends: "בסוף", or "כשאני יוצא". */
+    private fun isEnd(words: List<String>, from: Int, to: Int): Boolean {
+        val said = words.subList(from, to).filter { it.isNotEmpty() }.toMutableList()
+        if (said.joinToString(" ").removePrefix("ו") in AFTER) return true
+        val first = said.firstOrNull() ?: return false
+        val marker = WHEN.firstOrNull { first.startsWith(it) && first.length > it.length } ?: return false
+        said[0] = first.removePrefix(marker)
+        return said.last() in ENDS && said.dropLast(1).all { it in WHO }
+    }
+
+    /**
+     * The token of an "עד" that the request ends with, before an hour or a time of the day, and nothing after it: "עד שש
+     * בבוקר", "עד צאת השבת". Null when it says something else ("עד הסוף"), or starts the request.
+     */
+    fun until(tokens: List<Token>): Int? {
+        val at = tokens.indexOfLast { it.key == UNTIL }
+        val end = tokens.indices.lastOrNull { tokens[it].type != TokenType.PUNCT }?.plus(1) ?: return null
+        if (at <= 0 || at + 1 >= end) return null
+        val said = tokens.subList(at + 1, end).map { it.text }
+        val isTime = HebrewTimes.parseClock(said, 0, said.size) != null ||
+            ZmanTimes.phrases(said).any { it.first == 0 && it.last == said.size - 1 }
+        return at.takeIf { isTime }
+    }
+
+    /**
+     * The token of a "בזמן" that says during what, to the end of the request: "תשתיק את הטלפון | בזמן פגישות". Null when
+     * nothing comes after it ("להגיע בזמן"), or it starts the request.
+     */
+    fun during(tokens: List<Token>): Int? = tokens.indexOfLast { it.key in DURING }.takeIf {
+        it > 0 && it < tokens.size - 1 &&
+            tokens[it + 1].type == TokenType.WORD
+    }
+
+    /** Whether the request starts by saying during what ("בזמן פגישות תשתיק את הטלפון"). */
+    fun startsDuring(tokens: List<Token>): Boolean = tokens.size > 2 && tokens[0].key in DURING
+
+    private val DURING = keys("בזמן", "במהלך", "באמצע")
+
+    private const val MAX_CLAUSE = 4
+
+    private fun keys(vararg words: String): Set<String> = words.map(HebrewNormalizer::key).toSet()
+
+    private val UNTIL = HebrewNormalizer.key("עד")
+
+    private val VERBS = keys(
+        "תחזיר", "תחזירי", "תחזירו", "החזר", "החזירי", "החזירו", "להחזיר", "שתחזיר", "שתחזירי", "שתחזירו",
+        "תשחזר", "תשחזרי", "תשחזרו", "לשחזר",
+    )
+
+    /** What comes back. A thing with a place of its own is none of these: "ותחזיר את הספר לספרייה". */
+    private val BACK = keys(
+        "לי", "לנו", "את", "אותו", "אותה", "אותם", "זה", "הכל", "הכול", "המצב", "חזרה", "בחזרה", "למה", "שהיה", "כמו",
+        "למצב", "הקודם", "הרגיל", "לרגיל", "לקדמותו",
+    )
+    private val THINGS = keys(
+        "הצליל", "הצלצול", "הקול", "העוצמה", "הווליום", "הטלפון", "הפנס", "הבהירות", "לצלצול", "לצליל",
+    )
+
+    private val LINKS = keys("ואז", "ואחר", "אחר", "כך", "ואחרי", "זה")
+    private val AFTER = keys("בסוף", "בסיום") + setOf("אחר כך", "אחרי זה", "אחר כן").map(::spaced)
+    private val WHEN = listOf("וכש", "כש", "ולכש", "לכש")
+    private val WHO =
+        keys(
+            "אני", "אנחנו", "הוא", "היא", "הם", "זה", "הטלפון", "האירוע", "הפגישה", "השיחה",
+            "אותן", "אותם", "אותו", "אותה",
+        )
+
+    /** An end of what started: leaving, disconnecting, or being over. Going home is the start of something else. */
+    private val ENDS = keys(
+        "יוצא", "יוצאת", "יוצאים", "יוצאות", "אצא", "נצא", "עוזב", "עוזבת", "עוזבים", "עוזבות", "אעזוב", "נעזוב",
+        "מתנתק", "מתנתקת", "מתנתקים", "אתנתק", "יתנתק", "מנתק", "מנתקת", "מנתקים", "אנתק", "ננתק",
+        "נגמר", "נגמרת", "ייגמר", "תיגמר", "מסתיים", "מסתיימת", "יסתיים", "תסתיים", "סוגר", "סוגרת", "אסגור",
+        "מסיים", "מסיימת", "מסיימים", "אסיים", "נסיים",
+    )
+
+    private fun spaced(text: String): String = text.split(' ').joinToString(" ") { HebrewNormalizer.key(it) }
+}

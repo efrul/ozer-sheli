@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.automations
 
 import android.database.SQLException
+import io.github.efrul.ozersheli.builtins.CalendarWatch
 import io.github.efrul.ozersheli.builtins.DeviceEvents
 import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.model.AutomationOptions
@@ -110,11 +111,16 @@ class AutomationManager(
 
     override suspend fun save(plan: Plan): Boolean = save(plan, AutomationWords(""))
 
-    override suspend fun save(plan: Plan, text: AutomationText): Boolean =
-        save(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool))
+    override suspend fun save(plan: Plan, text: AutomationText): Boolean = save(plan, text, putBack = false)
 
-    private suspend fun save(plan: Plan, words: AutomationWords): Boolean =
-        add(plan, words, byDefault(plan.trigger)) != null
+    override suspend fun save(plan: Plan, text: AutomationText, putBack: Boolean): Boolean = save(
+        plan,
+        AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool),
+        putBack,
+    )
+
+    private suspend fun save(plan: Plan, words: AutomationWords, putBack: Boolean = false): Boolean =
+        add(plan, words, byDefault(plan.trigger, putBack)) != null
 
     /**
      * Saves a confirmed automation from the editor with how it runs ([options]: "בסיום" and the rest of its page's
@@ -385,11 +391,12 @@ class AutomationManager(
     }
 
     /**
-     * Arms anew the automations whose trigger follows the calendar ([CalendarFollower.follows]), now that it changed.
+     * Arms anew the automations whose trigger follows [what] ([CalendarFollower.follows]), the calendar or the phone's
+     * next alarm clock ([AlarmClockReceiver]), now that it changed.
      * One whose time has come is left to its alarm, which arms it again after it ran.
      */
-    suspend fun rearmFollowing() {
-        val follow = repository.all().filter { it.enabled && CalendarFollower.follows(it) }
+    suspend fun rearmFollowing(what: String = CalendarWatch.CALENDAR) {
+        val follow = repository.all().filter { it.enabled && CalendarFollower.follows(it, what) }
         if (follow.isEmpty()) return
         val runner = runner()
         for (saved in follow) {
@@ -483,10 +490,10 @@ class AutomationManager(
 
         /**
          * How an automation on [trigger] runs unless something else was chosen: one said to last until a time ("מ-23:00 עד 07:00") puts back
-         * then what it changed, for that is what was asked.
+         * then what it changed, for that is what was asked, and so does one said to put it back ([putBack]).
          */
-        internal fun byDefault(trigger: PlanCall?): AutomationOptions = AutomationOptions(
-            onEnd = if (lasts(trigger)) SavedAutomation.END_RESTORE else SavedAutomation.END_KEEP,
+        internal fun byDefault(trigger: PlanCall?, putBack: Boolean = false): AutomationOptions = AutomationOptions(
+            onEnd = if (putBack || lasts(trigger)) SavedAutomation.END_RESTORE else SavedAutomation.END_KEEP,
         )
 
         /** Whether [trigger] was said to last until a time. */

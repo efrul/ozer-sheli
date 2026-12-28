@@ -103,6 +103,8 @@ class HappeningFormsTest {
         assertEquals(PlanCall("trigger.call.stranger"), ok())
         tap("לא נענתה")
         compose.captureScreen("automation_when_call")
+        assertEquals(PlanCall("trigger.call.over", mapOf("state" to words("missed"), "from" to named("דני"))), ok())
+        write("עם מי? (לא חובה)", "")
         assertEquals(PlanCall("trigger.call.over", mapOf("state" to words("missed"))), ok())
     }
 

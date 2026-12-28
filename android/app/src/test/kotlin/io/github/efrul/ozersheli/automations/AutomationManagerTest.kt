@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.builtins.AlarmWatch
+import io.github.efrul.ozersheli.builtins.TriggerAlarm
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
@@ -68,6 +70,7 @@ class AutomationManagerTest {
     private val laters = PrefsLaterRuns(context.getSharedPreferences("later_test", Context.MODE_PRIVATE))
     private var paused = false
     private var deviceZone = zone
+    private var alarmClock: LocalDateTime? = LocalDateTime.of(2026, 12, 17, 6, 30)
 
     @Before
     fun setUp() {
@@ -85,7 +88,20 @@ class AutomationManagerTest {
         )
         val store = PackStore(File(folder.root, "imported"))
         engine = EngineFactory(context.assets, store)
-            .create(listOf(torch, settings), NoLauncher, AllCapabilities, clock, automations = manager, later = manager)
+            .create(
+                listOf(
+                    torch,
+                    settings,
+                    TriggerAlarm {
+                        alarmClock
+                    },
+                ),
+                NoLauncher,
+                AllCapabilities,
+                clock,
+                automations = manager,
+                later = manager,
+            )
     }
 
     @After
@@ -121,6 +137,37 @@ class AutomationManagerTest {
         val history = repository.runs(saved.id).first().single()
         assertEquals("ran", history.outcome)
         assertTrue(history.steps.orEmpty(), history.steps.orEmpty().contains("torch.set"))
+    }
+
+    @Test
+    fun `an automation of the alarm clock moves with it, and waits for the next one`() = runTest {
+        val saved = confirm("כשהשעון המעורר מצלצל תדליק את הפנס")
+        assertEquals("בכל פעם שהשעון המעורר מצלצל: פנס: תדליק", saved.title)
+        assertEquals(Instant.parse("2026-12-17T04:30:00Z"), alarms.armed[saved.id])
+
+        alarmClock = LocalDateTime.of(2026, 12, 17, 5, 45)
+        manager.rearmFollowing()
+        assertEquals("the calendar is something else", Instant.parse("2026-12-17T04:30:00Z"), alarms.armed[saved.id])
+        manager.rearmFollowing(AlarmWatch.ALARM)
+        val early = Instant.parse("2026-12-17T03:45:00Z")
+        assertEquals(early, alarms.armed[saved.id])
+
+        clock.now = early
+        assertEquals(FireOutcome.RAN, manager.fire(saved.id, early)?.outcome)
+        assertNull("the phone still tells of the alarm that rings", alarms.armed[saved.id])
+        assertTrue(repository.get(saved.id)!!.enabled)
+        alarmClock = LocalDateTime.of(2026, 12, 18, 6, 30)
+        manager.rearmFollowing(AlarmWatch.ALARM)
+        assertEquals(Instant.parse("2026-12-18T04:30:00Z"), alarms.armed[saved.id])
+    }
+
+    @Test
+    fun `one said to put back what it changed is saved so`() = runTest {
+        val saved = confirm("כשאני מחבר אוזניות תדליק את הפנס ותחזיר כשאני מנתק")
+        assertEquals("trigger.headphones", saved.triggerTool)
+        assertEquals("פנס: תדליק", saved.thenText)
+        assertEquals(SavedAutomation.END_RESTORE, saved.onEnd)
+        assertEquals(SavedAutomation.END_KEEP, confirm("כשאני מחבר אוזניות תדליק את הפנס").onEnd)
     }
 
     @Test
