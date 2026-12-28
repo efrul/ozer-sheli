@@ -28,12 +28,12 @@ from pathlib import Path
 
 from split_requests import ANSWER, ROOT, accepted, mark_automation, mark_parts, mark_whole, readings, table, whole
 
-# As `llama-server -hf` takes them. SmartiLM is under the Gemma terms, the others are Apache 2.0. The name of the DictaLM
-# files was not checked: its page only says that there are eight quantized versions.
+# As `llama-server -hf` takes them. SmartiLM is under the Gemma terms, the others are Apache 2.0. Dicta publishes GGUF files
+# of the 1.7B that thinks, and not of the one that follows instructions, so its file is one that somebody else made.
 MODELS = {
     "smartilm": "EMD123/SmartiLM-Nano-176M-GGUF:Q8_0",
     "qwen3.5-0.8b": "unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M",
-    "dictalm-1.7b": "dicta-il/DictaLM-3.0-1.7B-Instruct-GGUF:Q4_K_M",
+    "dictalm-1.7b": "EMD123/DictaLM-3.0-1.7B-Instruct-Q4_K_M-GGUF",
     "gemma4-e2b": "google/gemma-4-E2B-it-qat-q4_0-gguf",
 }
 PORT = 8177
@@ -104,7 +104,10 @@ def tools():
     return found
 
 
-def split_messages(line):
+def split_messages(line, taught=False):
+    """The instructions, the examples and the request. A model that `split_train.py` taught gets the request alone."""
+    if taught:
+        return [{"role": "user", "content": line["text"]}], SPLIT_SCHEMA
     messages = [{"role": "system", "content": SPLIT}]
     for text, when, parts in SPLIT_EXAMPLES:
         messages += [{"role": "user", "content": text},
@@ -153,18 +156,20 @@ def ask(args):
     args.out.mkdir(parents=True, exist_ok=True)
     server = None
     if not args.no_server:
-        # Without --no-mmproj, the part that reads pictures comes down too, and counts in the memory.
-        command = [args.server, *source, "--no-mmproj", "--jinja", "-c", "4096", "-np", "1", "-t", str(args.threads),
-                   "--port", str(PORT)]
+        # Without --no-mmproj, the part that reads pictures comes down too, and counts in the memory. Without --cache-ram 0,
+        # the server keeps every request that it answered, and the memory grows with their number. What the requests of one
+        # run share is still read once.
+        command = [args.server, *source, "--no-mmproj", "--cache-ram", "0", "--jinja", "-c", "4096", "-np", "1",
+                   "-t", str(args.threads), "--port", str(PORT)]
         server = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=(args.out / f"{name}.log").open("w"))
     try:
         ready(server)
-        for way in args.ways.split(","):
+        for way in ["split"] if args.taught else args.ways.split(","):
             rows = []
             for line in lines:
                 if way == "plan" and line["cat"] in SKIPPED:
                     continue
-                messages, schema = split_messages(line) if way == "split" else plan_messages(line, known)
+                messages, schema = split_messages(line, args.taught) if way == "split" else plan_messages(line, known)
                 try:
                     text, seconds, usage = answer(messages, schema)
                 except OSError as error:
@@ -284,6 +289,7 @@ def main():
     one.add_argument("--out", type=Path, required=True)
     one.add_argument("--name", help="what to call its answers")
     one.add_argument("--ways", default="split,plan")
+    one.add_argument("--taught", action="store_true", help="a model of split_train.py: only split, and only the request")
     one.add_argument("--threads", type=int, default=4)
     one.add_argument("--server", default="llama-server", help="the llama-server program")
     one.add_argument("--no-server", action="store_true", help=f"one already listens on port {PORT}")
