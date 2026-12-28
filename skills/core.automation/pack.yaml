@@ -38,8 +38,6 @@ lexicon:
       # "כל שעה", "פעם בשעתיים", "אחת לשבועיים": before an interval.
       each_time: "(כל|בכל|מדי|[(רק)] (פעם|אחת) (ב|ל))"
       between: "בין"
-      # Must be said (<automations_word!>): "תגיד לי" alone asks for no list of them.
-      automations_word: "(אוטומציות|האוטומציות)"
       # The alarm clock (trigger.alarm), and getting up with it.
       wake_alarm: "(שעון [מעורר|המעורר]|השכמה|אזעקה|אלרם|מעורר)"
       alarm_rings: "(מצלצל|מצלצלת|יצלצל|תצלצל|צלצל|צלצלה|מעיר|מעירה|יעיר|מתחיל לצלצל|מתחילה לצלצל|פועל|פועלת)"
