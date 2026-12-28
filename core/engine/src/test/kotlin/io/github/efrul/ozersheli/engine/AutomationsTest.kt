@@ -283,6 +283,21 @@ class AutomationsTest {
     }
 
     @Test
+    fun `one that asks first runs nothing until it is approved, and is asked about once`() = runTest {
+        val at = at("2026-12-17T07:00")
+        val asked = runner.fire(automation(), at, trigger = mapOf("text" to "כל יום ב-07:00"), ask = true)
+        assertEquals(FireOutcome.ASKED, asked.run.outcome)
+        assertEquals(listOf(StepStatus.LATER), asked.run.steps.map { it.status })
+        assertTrue(notes.calls.isEmpty())
+        assertEquals(1, asked.automation.runs)
+        assertEquals(FireOutcome.COOLDOWN, runner.fire(asked.automation, at, ask = true).run.outcome)
+
+        val run = runner.resume("a1", asked.run.later!!, at("2026-12-17T07:20"))
+        assertEquals(FireOutcome.RAN, run.outcome)
+        assertEquals(mapOf("text" to "בוקר: כל יום ב-07:00"), notes.calls.single())
+    }
+
+    @Test
     fun `a trigger that fires again within the cooldown runs once`() = runTest {
         val first = runner.fire(automation(), at("2026-12-17T07:00")).automation
         assertEquals(FireOutcome.COOLDOWN, runner.fire(first, at("2026-12-17T07:00:59")).run.outcome)
@@ -380,6 +395,7 @@ class AutomationsTest {
             setOf(
                 "ran",
                 "failed",
+                "asked",
                 "conditions_not_met",
                 "conditions_failed",
                 "paused",

@@ -215,8 +215,8 @@ private fun nextOn(at: LocalDateTime, days: Set<DayOfWeek>): LocalDateTime {
 private fun LocalDateTime.millis(zone: ZoneId): Long = atZone(zone).toInstant().toEpochMilli()
 
 /**
- * `reminders.list`: the reminders of `range`: `today`, `tomorrow`, `week` (the default: today and the seven days after
- * it) or `all`. → `count`, `items` and `days` for the card ([planData]; an item has its words in `text` too), and
+ * `reminders.list`: the reminders of `range`: `today`, `tomorrow`, `two_days` (both), `week` (the default: today and the
+ * seven days after it) or `all`. → `count`, `items` and `days` for the card ([planData]; an item has its words in `text` too), and
  * `summary`, the first of them in one sentence, only when there are any.
  */
 class RemindersList(private val plans: DayPlans, private val names: suspend () -> DayNames) : Builtin {
@@ -227,6 +227,7 @@ class RemindersList(private val plans: DayPlans, private val names: suspend () -
         val days = when (Args.string(args, "range")?.lowercase()) {
             "today" -> listOf(plans.day(today, withEvents = false))
             "tomorrow" -> listOf(plans.day(today.plusDays(1), withEvents = false))
+            "two_days" -> plans.days(today, today.plusDays(1), withEvents = false)
             "all" -> plans.reminders()
             else -> plans.days(today, today.plusDays(DAYS_AHEAD), withEvents = false)
         }
@@ -306,6 +307,9 @@ private const val EVENING = 19
 /**
  * `reminders.complete`: `id`, or `text`, the hour `at` (`HH:mm`) and the `day` → `id`, `text`. A repeating reminder moves to
  * its next time. Undo puts the reminder back as it was.
+ *
+ * With `all` (true): every one that waits, or that comes next on `day` → `count` and `text`. Then a repeating one ends too,
+ * but for a `day`, where only that time of it is left out. They stay among the reminders that are done.
  */
 class RemindersComplete(
     private val reminders: RemindersRepository,
@@ -315,6 +319,7 @@ class RemindersComplete(
     override val id = "reminders.complete"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        if (Args.bool(args, "all") == true) return all(args, context)
         val target = reminders.findPending(args, zone()) ?: return BuiltinResult.fail("reminder not found")
         if (context.dryRun) return BuiltinResult(data = target.toData(zone()))
         val updated = reminders.complete(target.id) ?: return BuiltinResult.fail("reminder not found")
@@ -324,6 +329,38 @@ class RemindersComplete(
             undo = {
                 reminders.restore(target)
                 alarms.schedule(target)
+            },
+        )
+    }
+
+    private suspend fun all(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val day = Args.string(args, "day")?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+        val targets = reminders.pendingNow().filter { day == null || it.at(zone()).toLocalDate() == day }
+        if (targets.isEmpty()) return BuiltinResult.fail("no reminders")
+        // "של מחר", "של יום ראשון".
+        val label = day?.let { Agenda.dayLabel(it, context.now.toLocalDate()).removePrefix("ב-").removePrefix("ב") }
+        val of = label?.let { " של $it" }.orEmpty()
+        val data = mapOf(
+            "count" to targets.size,
+            "text" to if (targets.size == 1) "ביטלתי תזכורת אחת$of." else "ביטלתי ${targets.size} תזכורות$of.",
+        )
+        if (context.dryRun) return BuiltinResult(data = data)
+        for (target in targets) {
+            val next = if (day == null) null else reminders.complete(target.id)?.takeUnless { it.done }
+            if (next != null) {
+                alarms.schedule(next)
+            } else {
+                reminders.restore(target.copy(done = true, doneAt = context.now.millis(zone())))
+                alarms.cancel(target.id)
+            }
+        }
+        return BuiltinResult(
+            data = data,
+            undo = {
+                targets.forEach {
+                    reminders.restore(it)
+                    alarms.schedule(it)
+                }
             },
         )
     }

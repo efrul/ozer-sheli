@@ -60,10 +60,12 @@ object PureBuiltins {
         TriggerZmanim(place),
         TriggerEvery(),
         TriggerBatteryBelow(),
+        TriggerBatteryAbove(),
         TriggerCharging(),
         TriggerHeadphones(),
         TriggerBluetooth(),
         TriggerWifi(),
+        TriggerInternet(),
         TriggerSaid(),
         TriggerScreen(),
         TriggerCall(),
@@ -373,7 +375,8 @@ object BuiltinCatalog {
             since = "0.5",
             description =
             "Whether tachanun, hallel or yaale (Yaaleh Veyavo) is said on a day, or what rain is said in " +
-                "the Amidah and until when. said is null where communities differ, and text says so.",
+                "the Amidah and until when; part all is all that is said that day. said is null where communities " +
+                "differ, and text says so.",
         ),
         spec(
             "hebcal.month",
@@ -509,6 +512,17 @@ object BuiltinCatalog {
                     "Answers what the app watches.",
             ),
             spec(
+                "trigger.battery.above",
+                "סוללה שעולה",
+                mapOf("percent" to p(ParamType.PERCENT), "reaches" to p(ParamType.BOOLEAN)),
+                DEVICE_RETURNS + r("percent" to ValueType.INTEGER),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "When the battery rises to percent (default 80). reaches: under 50 it falls to it, as " +
+                    "trigger.battery.below.",
+            ),
+            spec(
                 "trigger.charging",
                 "טעינה",
                 mapOf("state" to p(ParamType.TEXT)),
@@ -551,6 +565,16 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "state: connected (default) or disconnected. network: the network's name, which " +
                     "Android gives only with location permission.",
+            ),
+            spec(
+                "trigger.internet",
+                "אינטרנט",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: connected (default) or disconnected. Over Wi-Fi or mobile data.",
             ),
             spec(
                 "trigger.said",
@@ -1134,6 +1158,7 @@ object BuiltinCatalog {
             ),
             r("level" to ValueType.INTEGER, "auto" to ValueType.BOOLEAN, "text" to ValueType.TEXT),
             undoable = true,
+            restorable = true,
             since = "0.2",
         ),
         spec(
@@ -1177,6 +1202,22 @@ object BuiltinCatalog {
             undoable = true,
             restorable = true,
             description = "How long the screen stays on untouched, from 15 seconds to 30 minutes.",
+            since = "0.5",
+        ),
+        spec(
+            "compass.read",
+            "מצפן",
+            mapOf("to" to p(ParamType.TEXT)),
+            r(
+                "heading" to ValueType.INTEGER,
+                "bearing" to ValueType.INTEGER,
+                "turn" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description =
+            "Which way the phone points, and the way to `north`, `east`, `south`, `west`, `jerusalem` or a " +
+                "locality of the bundled list. Only a place takes the position.",
             since = "0.5",
         ),
         spec(
@@ -1472,7 +1513,7 @@ object BuiltinCatalog {
         ),
         spec(
             "events.change",
-            "ביטול או העברה של אירוע ביומן",
+            "ביטול, העברה או אורך של אירוע ביומן",
             mapOf(
                 "do" to p(ParamType.TEXT, true),
                 "text" to p(ParamType.TEXT),
@@ -1481,19 +1522,22 @@ object BuiltinCatalog {
                 "date" to p(ParamType.DATE),
                 "time" to p(ParamType.TIME),
                 "by" to p(ParamType.DURATION),
+                "length" to p(ParamType.DURATION),
             ),
             r(
                 "id" to ValueType.TEXT,
                 "title" to ValueType.TEXT,
                 "date" to ValueType.DATE,
                 "time" to ValueType.TIME,
+                "until" to ValueType.TIME,
                 "when" to ValueType.TEXT,
             ),
             undoable = true,
             description =
             "Cancels an event of the assistant's own calendar (do: delete) or moves it (do: move) to date " +
-                "and time, or later by a duration. It is the next one whose name is text, or the only one of its day " +
-                "and hour (at). An event that repeats, and one of the phone's calendars, are not changed.",
+                "and time, or later by a duration (sooner with do: earlier). do: longer and do: shorter change how " +
+                "long it is, by that duration or to length. It is the next one whose name is text, or the only one " +
+                "of its day and hour (at). An event that repeats, and one of the phone's calendars, are not changed.",
             since = "0.5",
         ),
         spec(
@@ -2011,22 +2055,6 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
-            "compass.read",
-            "מצפן",
-            mapOf("toward" to p(ParamType.TEXT)),
-            r(
-                "heading" to ValueType.INTEGER,
-                "side" to ValueType.TEXT,
-                "bearing" to ValueType.INTEGER,
-                TEXT to ValueType.TEXT,
-            ),
-            ToolKind.QUERY,
-            description =
-            "Which way the phone faces and where the north is, or where a locality of the bundled list is " +
-                "from there. Only that takes the position.",
-            since = "0.5",
-        ),
-        spec(
             "transit.departures",
             "זמני יציאה בתחנה",
             mapOf("stop" to p(ParamType.TEXT, true), "line" to p(ParamType.TEXT)),
@@ -2492,6 +2520,7 @@ object BuiltinCatalog {
                     "at" to ValueType.DATETIME,
                     "remindAt" to ValueType.DATETIME,
                     "remindText" to ValueType.TEXT,
+                    "wakeText" to ValueType.TEXT,
                     "items" to ValueType.LIST,
                     "none" to ValueType.TEXT,
                     TEXT to ValueType.TEXT,
@@ -2502,9 +2531,9 @@ object BuiltinCatalog {
                 "The coming prayers of the user's own synagogues, on the first day that has any. prayer: shacharit, " +
                     "mincha or arvit. shul: one of them, by its id or name, or the neighborhood of some. after and " +
                     "until: hours. before: how long before the prayer remindAt is, and remindText says that a " +
-                    "reminder was set for it. last: only the last one of the day. lat and lon: the next one in " +
-                    "each that is near there, nearest first. " +
-                    "With none, count is 0 and text says why.",
+                    "reminder was set for it, and wakeText an alarm. last: only the last one of the day. lat and " +
+                    "lon: the next one in each that is near there, nearest first. With none, count is 0 and text " +
+                    "says why.",
             ),
             spec(
                 "minyanim.times",
@@ -2637,6 +2666,15 @@ object BuiltinCatalog {
                     "level read.",
             ),
             spec(
+                "condition.battery.above",
+                "כשהסוללה מעל אחוז",
+                mapOf("percent" to p(ParamType.PERCENT)),
+                CONDITION_RETURNS + r("level" to ValueType.INTEGER),
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether the battery is above percent (default 50).",
+            ),
+            spec(
                 "condition.charging",
                 "בזמן טעינה",
                 emptyMap(),
@@ -2675,6 +2713,15 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "Whether the phone is on Wi-Fi, or on the network named network, which Android tells " +
                     "only with location permission.",
+            ),
+            spec(
+                "condition.internet",
+                "כשיש אינטרנט",
+                emptyMap(),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether there is internet, over Wi-Fi or mobile data.",
             ),
             spec(
                 "condition.ringer",

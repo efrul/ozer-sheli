@@ -126,6 +126,15 @@ class QuietBuiltinsTest {
             Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE),
         )
 
+        // As a value, for the end of an automation: adaptive again, or the place it was at.
+        assertEquals(mapOf("direction" to "auto"), half.restore?.args)
+        assertEquals(
+            mapOf("level" to 50),
+            brightness.invoke(mapOf("level" to 50), now).let {
+                brightness.invoke(mapOf("direction" to "up"), now).restore?.args
+            },
+        )
+
         brightness.invoke(mapOf("level" to 50), now)
         val some = BuiltinContext(now.now, dryRun = true)
         assertEquals(80, brightness.invoke(mapOf("direction" to "up", "steps" to "2"), some).data["level"])

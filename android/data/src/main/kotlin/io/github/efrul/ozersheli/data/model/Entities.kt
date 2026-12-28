@@ -243,8 +243,8 @@ data class HistoryEntry(
  *
  * Since version 7 (ADR-0019, docs/design/screens.md §7): [onEnd] is what happens when a trigger that has an end ends
  * (disconnecting, leaving a place, the end of a time range): [END_KEEP] or [END_RESTORE]. [notifyAfterRun] shows the
- * notification after it runs, as before version 7; one that failed is always told. [askFirst] asks before a command
- * runs what it does. An automation whose plan has no trigger is the steps of a personal action
+ * notification after it runs, as before version 7; one that failed is always told. [askFirst] asks before it runs
+ * what it does: a command on the assistant, and any other in a notification. An automation whose plan has no trigger is the steps of a personal action
  * ([PersonalAction.automationId]).
  */
 @Entity(tableName = "automations")
