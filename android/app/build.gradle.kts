@@ -138,6 +138,9 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxHeapSize = "2g"
+                // Robolectric keeps the app of every test that opened it, each with an engine of its own (about 20 MB of
+                // templates), so one JVM for all the classes runs out of memory and hangs in garbage collection.
+                it.setForkEvery(60)
                 it.systemProperty("user.timezone", "Asia/Jerusalem")
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 // A dialog gets the size it asks for, as on a phone. Without this Robolectric gives it the whole width
