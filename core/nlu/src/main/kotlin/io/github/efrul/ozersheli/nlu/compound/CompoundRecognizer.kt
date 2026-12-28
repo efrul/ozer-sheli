@@ -209,8 +209,13 @@ internal class CompoundRecognizer(
         val normalized = HebrewNormalizer.normalize(text)
         val tokens = Tokenizer.tokenize(normalized)
         val at = Ending.putBack(tokens) ?: return null
+        // "ובעוד שעה תחזיר" is a wait and then to put back, and the hour is not when to start.
+        if ((1 until at).any { waitAt(tokens, it, afterTrigger = true)?.next?.token == at }) return null
         val rest = normalized.originalSpan(tokens[0].start, tokens[at - 1].end)
-        return recognize(rest, context, single(rest))?.takeIf { it.trigger != null }?.copy(putBack = true)
+        // "כשאני בעבודה" is only a condition here: what is so is over when it ends, as its trigger is.
+        return recognize(rest, context, single(rest))
+            ?.takeIf { it.trigger != null || (it.kind == CompoundKind.AUTOMATION && it.conditions.isNotEmpty()) }
+            ?.copy(putBack = true)
     }
 
     /**
@@ -250,9 +255,15 @@ internal class CompoundRecognizer(
                 said = listOf(rest, words(long.first, long.last + 1), ""),
             )
         }
-        if (long.last < tokens.size - 1) return whileThen(normalized, tokens, long, context) { clear(it) }
+        // "תשתיק את הטלפון | בלילה | עד שש": when to start, and until when, and not six at night.
+        val part = (0 until long.first).firstOrNull { WhenWords.isPartOfDay(SlotWords.words(words(it, long.first))) }
+        val leads = part == 0 && tokens.getOrNull(long.last + 1)?.let(::isCommand) == true
+        if (long.last < tokens.size - 1 && !leads) {
+            return whileThen(normalized, tokens, long, context) { clear(it) }
+        }
         // "כל לילה באחת עשרה תשתיק את הטלפון עד שש" is all said by its trigger, which lasts until six.
         val plain = recognize(text, context, whole)
+            ?.takeIf { part == null || it.trigger?.params?.containsKey(UNTIL_PARAM) == true }
         if (plain != null && (listOfNotNull(plain.trigger) + plain.steps).all { clear(it) }) return null
         val several = recognize(rest, context, single(rest)) ?: return null
         // "תשתיק את הטלפון ותפעיל חיסכון בסוללה לשעה" is both for an hour, and a message among them would not be.
@@ -371,7 +382,11 @@ internal class CompoundRecognizer(
         val kinds = setOf(IntentKind.ACTION, IntentKind.QUERY)
         val single = recognizeSpan(text, context.copy(kinds = kinds, maxResults = 1)).firstOrNull()
         val base = parts(restOf, Tokenizer.tokenize(restOf), context, single) ?: return null
-        val trigger = base.trigger?.takeUnless(::isTime) ?: return null
+        if (base.trigger == null) {
+            val said = spans.filter { it.from in out }.map { span -> (span.from until span.to).map { tokens[it].text } }
+            return heldWhile(base, found, conditions, said)
+        }
+        val trigger = base.trigger.takeUnless(::isTime) ?: return null
         // "כשמגיע יום שישי": without the day it waits for an hour that nobody said.
         if (trigger.missing.any { it !in found?.trigger?.missing.orEmpty() }) return null
         if (found?.trigger?.let(::isTime) == true) {
@@ -398,6 +413,27 @@ internal class CompoundRecognizer(
             repeat = if (found?.repeat == Repeat.ALWAYS) Repeat.ALWAYS else base.repeat,
             leftOut = leftOut,
         )
+    }
+
+    /**
+     * [base], of what is so for a while ("כשאני בבית"), with the words that say when it holds too ([said]): days are a
+     * condition of when it starts, and a part of the day is not ("בלילה" may come when one is home already), so it is
+     * told as left out. Null when [base] is no such request, or [found] does something else.
+     */
+    private fun heldWhile(
+        base: CompoundInterpretation,
+        found: CompoundInterpretation?,
+        conditions: List<Interpretation>,
+        said: List<List<String>>,
+    ): CompoundInterpretation? {
+        if (base.kind != CompoundKind.AUTOMATION || base.conditions.isEmpty()) return null
+        if (found != null && found.steps.map { it.toolId } != base.steps.map { it.toolId }) return null
+        val days = conditions.size == said.size && said.all(HeldWhen::isDays)
+        return if (days) {
+            base.copy(conditions = base.conditions + conditions)
+        } else {
+            base.copy(leftOut = said.map { it.joinToString(" ") })
+        }
     }
 
     /** The conditions that [words], when something holds, say: one, or two ("ביום שישי בערב"); null for none. */
@@ -1476,6 +1512,7 @@ internal class CompoundRecognizer(
 
         /** What words that were left out cost a reading, at the least. */
         const val LEFT_OUT = 0.005
+
         /** The tool that puts back what the steps before it changed. */
         const val RESTORE_TOOL = "steps.restore"
         val WAITS: Set<String> = setOf(

@@ -1119,13 +1119,31 @@ class DefaultAssistantEngine(
 
     /** [text] as a request of several parts, or as an automation; null when it is neither. */
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
-        reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)?.let(::puttingBack)
+        reading { recognizer.recognizeCompound(text, context) }?.let(::fromAnyone)?.let(::withWhom)?.let(::puttingBack)
+
+    /**
+     * [compound] with a trigger that names nobody in particular ("כשמישהו מתקשר") as one that names nobody: it waits for
+     * whoever calls, and not for a contact of that name.
+     */
+    private fun fromAnyone(compound: CompoundInterpretation): CompoundInterpretation {
+        val trigger = compound.trigger ?: return compound
+        val specs = params(trigger.toolId)
+        val anyone = trigger.params.filter { (name, value) ->
+            value is SlotValue.Entity && value.type == SlotType.CONTACT && specs[name]?.required == false &&
+                DialogWords.isAnyone(value.query)
+        }
+        return compound.copy(trigger = trigger.copy(params = trigger.params - anyone.keys))
+    }
 
     /**
      * [compound] with what its own steps changed put back, in place of "ביטול" of what came before the request: "תשתיק את
-     * הטלפון ואחרי שעה תחזיר למה שהיה".
+     * הטלפון ואחרי שעה תחזיר למה שהיה". What ends by itself is back then: "תשתיק את הטלפון לשעה ותחזיר" is only that.
      */
-    private fun puttingBack(compound: CompoundInterpretation): CompoundInterpretation {
+    private fun puttingBack(said: CompoundInterpretation): CompoundInterpretation {
+        val (undo, others) = said.steps.partition { it.toolId == UNDO }
+        val isOver = others.isNotEmpty() && others.all { step -> mayCall(step.toolId) { it == HOLD } } &&
+            said.steps.first().toolId != UNDO && (undo.isNotEmpty() || said.putBack)
+        val compound = if (isOver) said.copy(steps = others, putBack = false) else said
         val change = compound.steps.indexOfFirst { invoker.restorable(it.toolId) }
         if (change < 0 || compound.steps.drop(change + 1).none { it.toolId == UNDO }) return compound
         return compound.copy(
@@ -2087,6 +2105,10 @@ class DefaultAssistantEngine(
         // "תעבירו לשקט ובעוד שעה תחזירו": by then there is nothing to undo, and the phone would stay silent.
         if (plan.steps.dropWhile { it.call != WAIT_TOOL }.any { it.call == UNDO }) {
             return Response.Failed(Texts.UNDO_AFTER_WAIT, "an undo after a wait")
+        }
+        // What the plan does is not there to undo until all of it is done: this would undo what came before the request.
+        if (plan.steps.drop(1).any { it.call == UNDO }) {
+            return Response.Failed(Texts.NOTHING_TO_PUT_BACK, "an undo of its own plan")
         }
         // An automation too: once saved it also runs while the phone is locked, so saving it takes an unlocked one.
         heldBack(plan)?.let { return it }
@@ -3348,3 +3370,6 @@ private const val WAIT_TOOL = "steps.wait"
 
 /** The step that puts back what the steps before it changed. */
 private const val RESTORE = "steps.restore"
+
+/** The builtin of what is so for a while, and then is put back by itself: `quiet.hold`, `setting.hold`. */
+private const val HOLD = "change.hold"
