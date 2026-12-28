@@ -278,3 +278,5 @@ tests:
     plan: { kind: automation, trigger: trigger.place.leave, conditions: [condition.phone], steps: [setting.switch] }
   - text: "כשאני מגיעה לעבודה ואני בשיחה תעבירי לרטט"
     plan: { kind: automation, trigger: trigger.place.arrive, conditions: [condition.phone], steps: [ringer.set] }
+  - text: "כשאני מסיימת לדבר בטלפון תגבירי את הווליום"
+    plan: { kind: automation, trigger: trigger.call.over, steps: [volume.adjust] }

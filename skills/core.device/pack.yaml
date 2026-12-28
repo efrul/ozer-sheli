@@ -500,9 +500,9 @@ tools:
         - "<torch_word> (עכשיו|מהר|דחוף)"
         - "~do [לי|לנו] אור [עם <phone_word>]"
     examples:
-      - "תעשו אור עם הטלפון"
       - text: "תדליק את הפנס"
         params: { state: "on" }
+      - "תעשו אור עם הטלפון"
       - text: "תכבי את הפנס"
         params: { state: "off" }
       - text: "פנס כבוי"
@@ -613,15 +613,15 @@ tools:
         - "(תשקיט|תשקיטי|תשקיטו|השקט|השקיטי|להשקיט) [את] [<volume_word>|<media_word>|<speakers>]"
         # "תפסיק לדבר" is of the assistant's own voice (assistant.quiet).
         - "(תפסיק|תפסיקי|תפסיקו|הפסק|הפסיקי|להפסיק) (להרעיש|לעשות רעש)"
-        - "אל (תדבר|תדברי|תדברו|תעשה רעש|תעשי רעש|תעשו רעש)"
+        - "אל (תעשה רעש|תעשי רעש|תעשו רעש)"
         - "~do (מיוט|השתקה)"
         - "(מיוט|השתקה)"
         - "בלי (סאונד|קול|צלילים)"
     examples:
+      - "תשתיק"
       - "תכבו את הרמקול"
       - "להשקיט את המוזיקה"
       - "תפסיקי להרעיש"
-      - "תשתיק"
       - "השתק את המוזיקה"
       - "תשתיקי את הקול"
       - "מיוט"
@@ -664,14 +664,14 @@ tools:
         - "(תדבר|תדברי|תדברו|דבר|דברי|לדבר) [אליי|איתי] [קצת|טיפה] {direction} [קצת|טיפה]"
         - "{direction} [קצת|טיפה|עוד] [את] [<volume_word> של] <speakers!> [קצת|טיפה]"
     examples:
+      - text: "תגביר את הווליום"
+        params: { direction: up }
       - text: "אנחנו רוצים שתדבר קצת חזק יותר"
         params: { direction: up }
       - text: "אני בקושי שומעת"
         params: { direction: up }
       - text: "תנמיכו את הרמקולים"
         params: { direction: down }
-      - text: "תגביר את הווליום"
-        params: { direction: up }
       - text: "תנמיכי את הקול"
         params: { direction: down }
       - text: "המוזיקה חזקה מדי"
@@ -1192,8 +1192,8 @@ tools:
         - "(מתי|תוך כמה זמן|בעוד כמה זמן|עוד כמה זמן) <battery_word!> (תתמלא|תהיה מלאה|תיגמר|נגמרת)"
         - "(מתי|תוך כמה זמן|בעוד כמה זמן|עוד כמה זמן) (הטלפון|טלפון|המכשיר) (ייטען|יהיה טעון|יסיים להיטען|נטען)"
     examples:
-      - "כמה זמן עוד תחזיק הסוללה"
       - "כמה סוללה יש לי"
+      - "כמה זמן עוד תחזיק הסוללה"
       - "מה מצב הסוללה"
       - "כמה בטריה נשארה"
       - "כמה אחוז סוללה יש"
@@ -2268,12 +2268,12 @@ tools:
         - "~do [לי] {command} [ל|על] [<media_word>] [הזה]"
         - "(תחזור|תחזרי|תחזרו|חזור|חזרי|תחזיר|תחזירי) [ל|אל ]{command}"
     examples:
+      - text: "השיר הבא"
+        params: { command: next }
       - text: "תעבירי לשיר הקודם"
         params: { command: previous }
       - text: "תכבו לי את המוזיקה"
         params: { command: pause }
-      - text: "השיר הבא"
-        params: { command: next }
       - text: "תעצור את המוזיקה"
         params: { command: pause }
       - "תמשיך לנגן"
@@ -2361,10 +2361,10 @@ tools:
         - "~move_over (ל|על){mode}"
         - "(שקט|סיילנט)"
     examples:
-      - text: "אפשר לשים לרטט"
-        params: { mode: vibrate }
       - text: "תעביר לשקט"
         params: { mode: silent }
+      - text: "אפשר לשים לרטט"
+        params: { mode: vibrate }
       - text: "תשימי את הטלפון על רטט"
         params: { mode: vibrate }
       - text: "תחזיר את הטלפון לצלצול"
@@ -2651,11 +2651,11 @@ tools:
         # "תעלו את הבהירות למקסימום": to a level, whichever way it is from here.
         - "(~raise|~lower) [את] <brightness_word> (ל|עד |עד ה|על ){level} [אחוז]"
     examples:
+      - text: "בהירות 50"
+        params: { level: 50 }
       - text: "תעמעמו את המסך"
         params: { direction: down }
       - "המסך כהה מדי, תאירי אותו קצת"
-      - text: "בהירות 50"
-        params: { level: 50 }
       - text: "תעלה את הבהירות"
         params: { direction: up }
       - text: "תורידי קצת את הבהירות"

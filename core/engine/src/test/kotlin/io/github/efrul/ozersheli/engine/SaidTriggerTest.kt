@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.engine
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Other words for what an automation waits for (docs/platform/automation.md §3.1). */
@@ -21,6 +22,25 @@ class SaidTriggerTest {
             "תכבה וויפי",
         )) {
             assertEquals(emptyList<Any>(), SaidTrigger.after(text), text)
+        }
+    }
+
+    @Test
+    fun `hours at the end go before the every`() {
+        assertEquals(
+            listOf("בין שמונה לעשר כל שעה תזכיר לי לשתות"),
+            SaidTrigger.hoursFirst("כל שעה תזכיר לי לשתות בין שמונה לעשר"),
+        )
+        assertTrue(
+            "בין שמונה לעשר כל שעה תזכיר לי לשתות" in SaidTrigger.hoursFirst("תזכיר לי לשתות כל שעה בין שמונה לעשר"),
+        )
+        // "מים עד" is no hour, so both ways are tried.
+        assertTrue(
+            "משמונה בבוקר עד שש כל שעה תזכיר לי לשתות מים" in
+                SaidTrigger.hoursFirst("כל שעה תזכיר לי לשתות מים עד שש"),
+        )
+        for (text in listOf("תזכיר לי לשתות בין שמונה לעשר", "כל שעה תזכיר לי לשתות מים")) {
+            assertEquals(emptyList<String>(), SaidTrigger.hoursFirst(text), text)
         }
     }
 
