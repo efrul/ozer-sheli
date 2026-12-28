@@ -55,6 +55,13 @@ lists:
     - { id: painter, he: [מי צייר את, מי ציירה את, מי הצייר של, הצייר או הציירת של] }
     - { id: country, he: [באיזו מדינה נמצא, באיזו מדינה נמצאת, באיזו מדינה נמצאים, באיזה מדינה נמצא, באיזה מדינה נמצאת, באיזו ארץ נמצא, באיזו ארץ נמצאת, המדינה של] }
     - { id: happened, he: [התאריכים של] }
+    - { id: prime_minister, he: [מי ראש הממשלה של, מי ראש הממשלה הנוכחי של, מי ראש ממשלת, מיהו ראש הממשלה של, מי הקנצלר של, מי קנצלר, ראש הממשלה של] }
+    - { id: president, he: [מי הנשיא של, מי הנשיא הנוכחי של, מי הנשיאה של, מי נשיא, מי נשיאת, מיהו נשיא, מיהו הנשיא של, מי המלך של, מי מלך, מי ראש המדינה של, ראש המדינה של] }
+    - { id: mayor, he: [מי ראש העיר של, מי ראשת העיר של, מי ראש עיריית, מי ראשת עיריית, מיהו ראש העיר של, ראש העיר של] }
+  # Of the state that is not named, since it is this one: "מי ראש הממשלה".
+  fact_here:
+    - { id: prime_minister, he: [ראש הממשלה, ראש ממשלת ישראל, ראש הממשלה של ישראל, ראש הממשלה שלנו] }
+    - { id: president, he: [הנשיא, הנשיאה, נשיא המדינה, נשיאת המדינה, נשיא ישראל, נשיא מדינת ישראל, הנשיא של ישראל, הנשיא שלנו] }
   # The two halves of an id of wiki.fact, for "מתי הרצל נולד": when and where, and what happened.
   fact_ask:
     - { id: when, he: [מתי, באיזו שנה, באיזה שנה, באיזה תאריך] }
@@ -252,6 +259,12 @@ tools:
         params: { what: painter, query: "המונה ליזה" }
       - text: "באיזו מדינה נמצאת פראג"
         params: { what: country, query: "פראג" }
+      - text: "מי ראש הממשלה של איטליה"
+        params: { what: prime_minister, query: "איטליה" }
+      - text: "מי נשיא צרפת"
+        params: { what: president, query: "צרפת" }
+      - text: "מי ראש עיריית לונדון"
+        params: { what: mayor, query: "לונדון" }
       - text: "מה ההמנון של צרפת"
         params: { what: anthem, query: "צרפת" }
     negatives:
@@ -320,6 +333,60 @@ tools:
       - "איזו שפה מוגדרת בטלפון"
       - "מה בירת ברזיל"
       - "איפה נולד ברל כצנלסון"
+
+  - id: wiki.leader
+    kind: query
+    name: { he: "ראש הממשלה והנשיא" }
+    description: { he: "אומר מי ראש הממשלה או הנשיא של ישראל, כשלא אומרים של איזו מדינה, מקובץ ויקיפדיה שבטלפון ועם החודש שהקובץ נכון לו. של מדינה אחרת זה wiki.detail. בלי קובץ נפתח חיפוש ברשת." }
+    params:
+      what: { type: enum, list: fact_here, required: true }
+    run:
+      steps:
+        - call: wiki.fact
+          args: { query: "ישראל", what: "{what}" }
+          as: w
+        - call: web.search
+          args: { query: "{w.question}" }
+          if: "!w.file"
+        - call: assistant.say
+          if: "w.file"
+    say:
+      he: "{w.text|default:פתחתי חיפוש ברשת.}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אפשר לבחור בהגדרות קובץ של ויקיפדיה, והתשובה תהיה כאן, בלי רשת."
+    rows:
+      each: w.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "עוד על זה" }
+        if: "w.more"
+      - label: { he: "לחפש ברשת" }
+        request: { he: "לחפש בגוגל {w.question}" }
+        if: "w.file"
+    sentences:
+      he:
+        - "[~tell [לי|לנו]] (מי|מיהו|מיהי|מי זה|מי זאת) [הוא|היא] {what} [היום|עכשיו|כרגע|הנוכחי|הנוכחית]"
+    examples:
+      - text: "מי ראש הממשלה"
+        params: { what: prime_minister }
+      - text: "מי הנשיא"
+        params: { what: president }
+      - "מיהו ראש הממשלה היום?"
+      - "מי נשיא המדינה"
+      - "מי זה ראש הממשלה"
+      - "תגיד לי מי ראש הממשלה"
+      - text: "מי נשיא ישראל"
+        params: { what: president }
+      - "מי הוא הנשיא הנוכחי"
+      - "אממ מי ראש ממשלת ישראל"
+      - "מי ראש הממשלה עכשיו בבקשה"
+      - "מי ראש הממשלה שלנו"
+    negatives:
+      - "מי היה ראש הממשלה הראשון"
+      - "מי נשיא צרפת"
+      - "להתקשר לראש הממשלה"
+      - "מי זה אלון"
 
   - id: wiki.life
     kind: query

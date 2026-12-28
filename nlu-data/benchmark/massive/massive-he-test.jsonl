@@ -1874,7 +1874,7 @@
 {"id": "massive-13077", "text": "מתי יום ההולדת של רן דנקר", "tool": "web.search", "tags": []}
 {"id": "massive-13078", "text": "תגיד לי מה הכתובת של אלי יצפאן", "tool": "web.search", "tags": []}
 {"id": "massive-13083", "text": "תנהגי ברכב ותביאי את החברים שלי לכאן", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13099", "text": "מי ראש הממשלה הנוכחי של בריטניה", "tool": "web.search", "tags": []}
+{"id": "massive-13099", "text": "מי ראש הממשלה הנוכחי של בריטניה", "tool": "wiki.detail", "tags": []}
 {"id": "massive-13101", "text": "כמה זה אחד ועוד אחד", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13102", "text": "כמה שווה אחד ועוד אחד", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13115", "text": "מהי בירת ישראל", "tool": "wiki.detail", "tags": []}
@@ -2118,7 +2118,7 @@
 {"id": "massive-14490", "text": "מתי נבנה תיאטרון הבימה", "tool": "web.search", "tags": []}
 {"id": "massive-14498", "text": "תני לי את התיאור של סמארטפון", "tool": "web.search", "tags": []}
 {"id": "massive-14504", "text": "אולי בכמה פגישות מהטמה גנדי השתתף", "tool": "web.search", "tags": []}
-{"id": "massive-14505", "text": "מי ראש הממשלה הנוכחי של ישראל", "tool": "web.search", "tags": []}
+{"id": "massive-14505", "text": "מי ראש הממשלה הנוכחי של ישראל", "tool": "wiki.detail", "tags": []}
 {"id": "massive-14508", "text": "סכמי לי את הספר האחרון בסדרה סיפור על אש וקרח של ג'ורג' אר אר מרטין", "tool": "web.search", "tags": []}
 {"id": "massive-14509", "text": "איפה הבאבא סאלי נולד", "tool": "web.search", "tags": []}
 {"id": "massive-14526", "text": "מהו מחיר הדולר", "tool": "web.rates", "tags": []}

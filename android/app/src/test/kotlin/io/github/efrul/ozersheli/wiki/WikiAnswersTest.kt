@@ -186,6 +186,35 @@ class WikiAnswersTest {
     }
 
     @Test
+    fun `who has a role is said with the month that the file is of`() = runTest {
+        fun state(vararg rows: Pair<String, String>) = "<table class='infobox'>" +
+            rows.joinToString("") { (name, said) -> "<tr><th>$name</th><td>$said</td></tr>" } + "</table><p>מדינה.</p>"
+        file = ZimWriter()
+            .metadata("Title", "ויקיפדיה")
+            .metadata("Date", "2026-10-31")
+            .article("לוביה", state("ראש המדינה" to "מלך לוביה", "מלך לוביה" to "דוד השלישי"))
+            .article(
+                "ישראל",
+                state(
+                    "ראש המדינה" to "נשיא המדינה",
+                    "נשיא המדינה" to "דנה כהן",
+                    "ראש הרשות המבצעת" to "ראש הממשלה",
+                    "ראש הממשלה" to "רון לוי",
+                ),
+            )
+            .writeTo(folder.newFile("states.zim"))
+        assertEquals(
+            "ראש המדינה של לוביה, מתוך ויקיפדיה.\nמלך לוביה: דוד השלישי, נכון לאוקטובר 2026.",
+            ask("מי הנשיא של לוביה").say,
+        )
+        assertEquals("בערך שבקובץ לא מצאתי את ראש הממשלה של לוביה.", ask("מי ראש ממשלת לוביה").say)
+        assertEquals(
+            "ראש הממשלה של ישראל, מתוך ויקיפדיה.\nראש הממשלה: רון לוי, נכון לאוקטובר 2026.",
+            ask("מי ראש הממשלה").say,
+        )
+    }
+
+    @Test
     fun `every fact can be asked by its label, as the row of a meaning asks it`() = runTest {
         choose()
         Fact.entries.forEach { fact ->

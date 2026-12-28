@@ -11,7 +11,11 @@ import io.github.efrul.ozersheli.zim.Lookup
 import io.github.efrul.ozersheli.zim.Reading
 import io.github.efrul.ozersheli.zim.ZimException
 import java.io.IOException
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Locale
 
 /**
  * What was read last, for "המשך" and for the answer to "לאיזו משמעות של תות הכוונה?". In memory only: it is what the user
@@ -56,8 +60,10 @@ class WikiTalk {
 
 /** What the two tools that look a name up in the file share: the file, the meanings of a name, and why there is no answer. */
 sealed class WikiLookup(private val wiki: WikiSource, protected val talk: WikiTalk) : Builtin {
-    /** What was found for a name, and what the file calls itself: "ויקיפדיה". */
-    private class Read(val source: String, val found: Lookup)
+    /** What the file calls itself, "ויקיפדיה", and the month it is of, "אוקטובר 2026". */
+    protected class Source(val title: String, val month: String?)
+
+    private class Read(val source: Source, val found: Lookup)
 
     /**
      * Looks [query] up, and answers with [say] of its article; of a name with a few meanings it asks which was meant, and
@@ -68,11 +74,14 @@ sealed class WikiLookup(private val wiki: WikiSource, protected val talk: WikiTa
         context: BuiltinContext,
         request: (String) -> String,
         find: (Encyclopedia) -> Lookup = { it.find(query) },
-        say: (Article, String) -> BuiltinResult,
+        say: (Article, Source) -> BuiltinResult,
     ): BuiltinResult {
         val picked = talk.picked(query, context.now)
         val read = try {
-            wiki.read { Read(it.title ?: WIKIPEDIA, if (picked != null) it.open(picked.path) else find(it)) }
+            wiki.read {
+                val found = if (picked != null) it.open(picked.path) else find(it)
+                Read(Source(it.title ?: WIKIPEDIA, month(it.date)), found)
+            }
         } catch (_: ZimException) {
             return none("קובץ ויקיפדיה שבטלפון פגום. אפשר לבחור קובץ אחר בהגדרות.")
         } catch (_: IOException) {
@@ -81,12 +90,18 @@ sealed class WikiLookup(private val wiki: WikiSource, protected val talk: WikiTa
         return when (val found = read.found) {
             is Lookup.Found -> say(found.article, read.source)
             is Lookup.Which -> which(found, context, request)
-            Lookup.Nothing -> none("אין ערך על \"${query.trim()}\" ${inside(read.source)} שבטלפון.")
+            Lookup.Nothing -> none("אין ערך על \"${query.trim()}\" ${inside(read.source.title)} שבטלפון.")
         }
     }
 
     /** "בוויקיפדיה": inside a word its first ו is written twice. */
     private fun inside(source: String): String = hebrewPrefix(if (source.startsWith("ו")) "בו" else "ב", source)
+
+    private fun month(date: String?): String? = try {
+        date?.let { MONTH.format(LocalDate.parse(it)) }
+    } catch (_: DateTimeParseException) {
+        null
+    }
 
     private fun none(why: String) = BuiltinResult(
         data = mapOf("file" to true, "found" to false, "more" to false, "text" to why),
@@ -117,6 +132,7 @@ sealed class WikiLookup(private val wiki: WikiSource, protected val talk: WikiTa
 
     private companion object {
         const val WIKIPEDIA = "ויקיפדיה"
+        val MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag("he"))
 
         /** What a card shows (pack-format.md §5.10), and how many of them are said. */
         const val MAX_OPTIONS = 20
@@ -139,7 +155,7 @@ class WikiAnswer(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
         return look(query, context, request = { "מה זה $it" }) { article, source -> article(article, source, context) }
     }
 
-    private fun article(article: Article, source: String, context: BuiltinContext): BuiltinResult {
+    private fun article(article: Article, source: Source, context: BuiltinContext): BuiltinResult {
         val reading = Reading.of(article)
         if (!context.dryRun) talk.read(reading, context.now)
         return BuiltinResult(
@@ -148,7 +164,7 @@ class WikiAnswer(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
                 "found" to true,
                 "title" to reading.title,
                 "more" to (reading.parts.size > 1),
-                "text" to "${reading.title}, מתוך $source.\n${reading.parts.first()}",
+                "text" to "${reading.title}, מתוך ${source.title}.\n${reading.parts.first()}",
             ),
         )
     }
@@ -177,7 +193,7 @@ class WikiFact(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
 
     private fun Fact.question(name: String) = "$label של $name"
 
-    private fun say(fact: Fact, article: Article, source: String, context: BuiltinContext): BuiltinResult {
+    private fun say(fact: Fact, article: Article, source: Source, context: BuiltinContext): BuiltinResult {
         val reading = Reading.of(article)
         if (!context.dryRun) talk.read(reading, context.now, next = 0)
         val said = fact.of(article, context.now.toLocalDate())
@@ -190,8 +206,13 @@ class WikiFact(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
                 "question" to fact.question(article.title),
                 "text" to when {
                     said == null -> "בערך שבקובץ לא מצאתי את ${fact.question(article.title)}."
-                    said.whole -> "${article.title}, מתוך $source.\n${said.text}"
-                    else -> "${fact.question(article.title)}, מתוך $source.\n${said.text.trimEnd('.')}."
+
+                    said.whole -> "${article.title}, מתוך ${source.title}.\n${said.text}"
+
+                    fact.changes && source.month != null ->
+                        "${fact.question(article.title)}, מתוך ${source.title}.\n${said.text}, נכון ל${source.month}."
+
+                    else -> "${fact.question(article.title)}, מתוך ${source.title}.\n${said.text.trimEnd('.')}."
                 },
             ),
         )

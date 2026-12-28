@@ -106,6 +106,9 @@ enum class Fact(
         "ציירה?|ציורו|ציורה|פרי מכחולו|פרי מכחולה",
         listOf("ציור"),
     ),
+    PRIME_MINISTER("prime_minister", "ראש הממשלה", listOf("ראש הרשות המבצעת"), NEVER),
+    PRESIDENT("president", "ראש המדינה", listOf("ראש המדינה"), NEVER),
+    MAYOR("mayor", "ראש העיר", listOf("ראש העיר", "ראש העירייה", "ראשת העיר"), NEVER),
     HAPPENED(
         "happened",
         "התאריכים",
@@ -113,6 +116,9 @@ enum class Fact(
         "פרצה?|התרחשה?|נמשכה?|התחוללה?|נערכה?|התקיימה?|החלה?|הסתיימה?",
     ),
     ;
+
+    /** Whether it is of now, and so is only as true as the file is new. */
+    val changes: Boolean get() = this in setOf(PRIME_MINISTER, PRESIDENT, MAYOR)
 
     /** What [article] says of it as of [today], and whether it is a whole sentence of the article; null when nothing. */
     fun of(article: Article, today: LocalDate): Said? =
@@ -124,12 +130,23 @@ enum class Fact(
 
     private fun value(article: Article, today: LocalDate): String? = when (this) {
         BORN_WHERE, DIED_WHERE -> row(article)?.let(::place)
+
         BORN_WHEN -> date(article, this)
+
         DIED_WHEN -> date(article, this)
+
         AGE -> age(article, today)
+
         CAPITAL -> row(article)?.replace(COORDINATES, "")?.replace(BIGGEST, "")?.trim(' ', ',')
+
         POPULATION, AREA, HEIGHT, LENGTH -> row(article)?.replace(RANK, "")?.replace(TWICE, "$1")?.trim()
+
         FOUNDED, HAPPENED -> row(article)?.takeIf { it.any(Char::isDigit) }
+
+        // The box says what the role is called, and in a row of that name who has it: "ראש המדינה: מלך ספרד", and then
+        // "מלך ספרד: פליפה השישי".
+        PRIME_MINISTER, PRESIDENT -> row(article)?.let { role -> article.facts[role]?.let { "$role: $it" } }
+
         else -> row(article)
     }
 
@@ -237,3 +254,6 @@ enum class Fact(
         }
     }
 }
+
+/** Of what only the box is asked about: who has a role now is not in the sentences on who had it. */
+private const val NEVER = "(?!)"
