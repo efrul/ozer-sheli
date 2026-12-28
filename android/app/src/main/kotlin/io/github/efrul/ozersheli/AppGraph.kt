@@ -266,7 +266,7 @@ open class AppGraph(
     /** Everything that the user made here, to a file and from it (docs/platform/backup.md). */
     val backups: AppBackups by lazy {
         AppBackups(
-            Backups(database, context.settingsDataStore, clock, AndroidInstalledApp(context).versionName),
+            Backups(database, context.settingsDataStore, clock, AndroidInstalledApp(context).versionName, nfcTags),
             before = File(context.noBackupFilesDir, "before-restore.json"),
             reminders = { reminders.pendingNow().map { it.id } },
             onRestored = { replaced, rangUntil ->

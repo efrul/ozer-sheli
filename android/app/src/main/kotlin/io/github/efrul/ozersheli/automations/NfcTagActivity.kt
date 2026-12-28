@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.automations.AutomationManager.Companion.watched
 import io.github.efrul.ozersheli.builtins.PhoneEvents
+import io.github.efrul.ozersheli.data.backup.Backups
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.engine.Values
 import kotlinx.coroutines.Dispatchers
@@ -24,12 +25,13 @@ import kotlinx.coroutines.withContext
  * The NFC tags that automations wait for, each by the name the user gave it in the request ("כשאני מצמיד את הטלפון לתג של
  * המטבח"). Which tag that is becomes known when an unknown one is tapped while an automation waits for a name that no
  * tag has yet: the tag gets the name. A name that no automation has any more is forgotten, so its tag can get another.
+ * They are in the backup too (docs/platform/backup.md).
  */
 class NfcTags(
     private val prefs: SharedPreferences,
     private val automations: suspend () -> List<SavedAutomation>,
     private val dispatch: suspend (Map<String, Any?>) -> List<String>,
-) {
+) : Backups.NfcTagNames {
     /** What a tap came to. */
     sealed interface Tapped {
         /** The tag has just got its [name], and its automations run. */
@@ -66,12 +68,25 @@ class NfcTags(
 
     private suspend fun ran(name: String?) = dispatch(mapOf("watch" to PhoneEvents.NFC, "tag" to name)).isNotEmpty()
 
-    /** Forgets the tags whose name is in no automation of [all], those that are off included. */
+    override suspend fun names(): Map<String, String> = called(automations())
+
+    override fun replace(names: Map<String, String>) = prefs.edit {
+        clear()
+        names.forEach { (id, name) -> putString(id, name) }
+    }
+
+    /** Forgets the tags whose name is in no automation of [all]. */
     private fun forget(all: List<SavedAutomation>) {
+        val gone = prefs.all.keys - called(all).keys
+        if (gone.isNotEmpty()) prefs.edit { gone.forEach(::remove) }
+    }
+
+    /** The names of the tags that an automation of [all] calls, one that is off included. */
+    private fun called(all: List<SavedAutomation>): Map<String, String> {
         val named = all.mapNotNull { AutomationManager.plan(it)?.trigger?.args?.get("tag") }
             .mapNotNull { Values.fromJson(it)?.toString() }
-        val gone = prefs.all.filterValues { name -> named.none { PhoneEvents.isTag(it, name.toString()) } }.keys
-        if (gone.isNotEmpty()) prefs.edit { gone.forEach(::remove) }
+        return prefs.all.mapValues { (_, name) -> name.toString() }
+            .filterValues { name -> named.any { PhoneEvents.isTag(it, name) } }
     }
 
     /** ISO 14443-3: an id of 4 bytes that starts with 08 is made up at each tap. */

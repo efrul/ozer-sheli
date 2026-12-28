@@ -32,6 +32,10 @@ class Backup internal constructor(internal val content: JsonObject) {
 
     internal val settings: JsonObject? = content[SETTINGS] as? JsonObject
 
+    /** The names of the NFC tags, by their ids; null in a file from before they were in it. */
+    internal val nfcTags: Map<String, String>? = (content[NFC_TAGS] as? JsonObject)
+        ?.mapNotNull { (id, name) -> name.text()?.let { id to it } }?.toMap()
+
     val notes: Int get() = count("notes")
     val lists: Int get() = count("lists")
     val reminders: Int get() = count("reminders")
@@ -51,6 +55,7 @@ class Backup internal constructor(internal val content: JsonObject) {
         internal const val DATABASE = "database"
         internal const val TABLES = "tables"
         internal const val SETTINGS = "settings"
+        internal const val NFC_TAGS = "nfc_tags"
 
         private val JSON = Json { prettyPrint = true }
 

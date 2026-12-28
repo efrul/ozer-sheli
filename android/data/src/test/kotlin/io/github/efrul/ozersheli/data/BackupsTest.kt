@@ -57,7 +57,16 @@ class BackupsTest {
         val notes = NotesRepository(db.notes(), clock)
         val reminders = RemindersRepository(db.reminders(), clock)
         val lists = ListsRepository(db, clock)
-        val backups = Backups(db, store, clock, app = "0.6.0")
+        val tags = Tags()
+        val backups = Backups(db, store, clock, app = "0.6.0", nfcTags = tags)
+    }
+
+    private class Tags(var saved: Map<String, String> = emptyMap()) : Backups.NfcTagNames {
+        override suspend fun names() = saved
+
+        override fun replace(names: Map<String, String>) {
+            saved = names
+        }
     }
 
     private val from = Installation("from")
@@ -156,9 +165,11 @@ class BackupsTest {
             override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
                 throw IOException("no space left")
         }
-        val backups = Backups(to.db, full, clock, app = "0.6.0")
+        to.tags.saved = mapOf("04010203" to "המטבח")
+        val backups = Backups(to.db, full, clock, app = "0.6.0", nfcTags = to.tags)
         assertThrows(IOException::class.java) { runBlocking { backups.restore(backup) } }
         assertEquals(listOf("פתק"), to.notes.search("").map { it.title })
+        assertEquals(mapOf("04010203" to "המטבח"), to.tags.saved)
     }
 
     @Test
@@ -183,6 +194,38 @@ class BackupsTest {
         to.backups.restore(read(backup))
         assertEquals(listOf("ringer.set"), automations.restores(saved.id).map { it.toolId })
         assertEquals("and not of one that did not come back", 1, automations.restoreEnds().size)
+    }
+
+    @Test
+    fun `the NFC tags come back in place of those that were there`() = runBlocking {
+        from.tags.saved = mapOf("04010203" to "המטבח", "0499aabb" to "מיטה")
+        to.tags.saved = mapOf("04777777" to "אוטו")
+        val backup = read(from.backups.make().text())
+        to.backups.restore(backup)
+        assertEquals(from.tags.saved, to.tags.saved)
+        from.tags.saved = emptyMap()
+        to.backups.restore(read(from.backups.make().text()))
+        assertEquals("a phone that had none", emptyMap<String, String>(), to.tags.saved)
+    }
+
+    /** A name is of the tag and not of a row, so the ones of here stay right with the automations of an older file. */
+    @Test
+    fun `an older backup without the NFC tags leaves those that are here`() = runBlocking {
+        to.tags.saved = mapOf("04010203" to "המטבח")
+        to.backups.restore(read("""{"format": "ozer-backup/1", "database": 11, "tables": {"notes": []}}"""))
+        assertEquals(mapOf("04010203" to "המטבח"), to.tags.saved)
+        val edited = """{"format": "ozer-backup/1", "database": 11, "nfc_tags": {"04010203": [1], "04aa": "מיטה"}}"""
+        to.backups.restore(read(edited))
+        assertEquals("what is not a name is left out", mapOf("04aa" to "מיטה"), to.tags.saved)
+    }
+
+    /** As an app of before the tags reads a file of today: the rest comes, and a newer field is no newer format. */
+    @Test
+    fun `a field that is not known is passed over`() = runBlocking {
+        from.notes.create("בגיבוי", "")
+        val text = from.backups.make().text().replaceFirst("{", "{ \"later\": {\"a\": 1},")
+        to.backups.restore(read(text))
+        assertEquals(listOf("בגיבוי"), to.notes.search("").map { it.title })
     }
 
     @Test
