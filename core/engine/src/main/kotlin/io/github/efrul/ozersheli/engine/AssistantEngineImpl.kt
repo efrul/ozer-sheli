@@ -906,7 +906,9 @@ class DefaultAssistantEngine(
                 // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
                 else -> compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
             }
-            if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
+            if (compound != null && compound.steps.isNotEmpty() && beatsTop &&
+                reading { decisions.isNoCompound(best.text, compound, best.results, recognition(context.now)) } != true
+            ) {
                 val one = if (compound.marked) {
                     null
                 } else {

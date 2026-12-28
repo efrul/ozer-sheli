@@ -533,6 +533,45 @@ class GuessedToolsTest {
     }
 
     @Test
+    fun `a weak part that the guess does not have by its words is no part`() = runTest {
+        val text = "בעוד חמש דקות לבדוק את האורז"
+        val weak = interpretation("torch.set", "state" to on, score = 0.67)
+        val parts = CompoundInterpretation(
+            CompoundKind.IMMEDIATE,
+            steps = listOf(interpretation("notes.create", "text" to milk), weak),
+            score = 0.7,
+            said = listOf("בעוד חמש דקות", "לבדוק את האורז"),
+        )
+        val known = TableRecognizer(emptyMap(), mapOf(text to parts))
+        val other = ToolGuesser { said -> likely((if (said == text) "web.search" else "apps.open") to 0.8) }
+        assertEquals(listOf("web.search"), engine(other, known).meaning(text).readings.map { it.toolId })
+        // Its own words are the torch to the guess too, or there is no guess: the parts are offered.
+        val same = ToolGuesser { said -> if (said == text) likely("web.search" to 0.5) else likely("torch.set" to 0.9) }
+        for (guesser in listOf(same, null)) {
+            assertEquals(Meaning.Does.SEVERAL, engine(guesser, known).meaning(text).does)
+        }
+    }
+
+    @Test
+    fun `parts are not offered instead of the one request that both readings have`() = runTest {
+        val text = "שיהיה פה אור, תדליק את הפנס"
+        val parts = CompoundInterpretation(
+            CompoundKind.IMMEDIATE,
+            steps = listOf(
+                interpretation("web.search", "query" to SlotValue.Text("פה אור"), score = 0.62),
+                interpretation("torch.set", "state" to on, score = 1.0),
+            ),
+            score = 0.76,
+            said = listOf("שיהיה פה אור", "תדליק את הפנס"),
+        )
+        val one = interpretation("torch.set", "state" to on, score = 0.67)
+        val known = TableRecognizer(mapOf(text to listOf(one)), mapOf(text to parts))
+        guess = likely("torch.set" to 0.99)
+        val meaning = engine(recognizer = known).meaning(text)
+        assertEquals(listOf("torch.set"), meaning.readings.map { it.toolId })
+    }
+
+    @Test
     fun `the speech hypothesis that is the most like a request is offered`() = runTest {
         val guesser = ToolGuesser { text ->
             if (text == "אני חייבת לקום בשש") likely("alarm.set" to 0.9) else likely("torch.set" to 0.3)
