@@ -723,6 +723,53 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `a reminder moves to another day or hour, or later, and undo brings it back`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val move = RemindersMove(reminders, FakeAlarms()) { zone }
+        val doctor = reminders.create("להתקשר לרופא", Instant.parse("2026-12-16T14:00:00Z"))
+
+        suspend fun moved(vararg args: Pair<String, Any?>): String {
+            val result = move.invoke(mapOf(*args), context)
+            assertTrue(result.error, result.ok)
+            val at = local(reminders.pending.first().first().triggerAt)
+            result.undo!!.invoke()
+            assertEquals(listOf(doctor), reminders.pending.first())
+            return at
+        }
+        assertEquals("its hour stays", "2026-12-18T16:00", moved("text" to "רופא", "date" to "2026-12-18"))
+        assertEquals("its day stays", "2026-12-16T18:00", moved("time" to "18:00", "by" to ""))
+        assertEquals("an hour that is over", "2026-12-17T09:00", moved("time" to "09:00"))
+        assertEquals("2026-12-18T10:30", moved("date" to "2026-12-18", "time" to "10:30"))
+        assertEquals("later than it was", "2026-12-16T16:30", moved("by" to 1800L))
+        assertEquals("from now", "2026-12-16T12:10", moved("in" to 600L))
+
+        assertFalse("no time said", move.invoke(mapOf("text" to "רופא"), context).ok)
+        assertFalse(move.invoke(mapOf("date" to "2026-12-01"), context).ok)
+        assertFalse("nothing rang", move.invoke(mapOf("which" to "rang", "in" to 600L), context).ok)
+        reminders.create("כביסה", Instant.parse("2026-12-16T09:00:00Z"))
+        assertEquals("כביסה", move.invoke(mapOf("which" to "rang", "in" to 600L), context).data["text"])
+    }
+
+    @Test
+    fun `of a repeating reminder only the next time moves`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        reminders.create("לקחת כדור", Instant.parse("2026-12-17T06:00:00Z"), ReminderRepeat.DAILY)
+        val result = RemindersMove(reminders, FakeAlarms()) { zone }.invoke(mapOf("time" to "10:00"), context)
+        assertEquals(true, result.data["once"])
+        val (copy, series) = reminders.pending.first()
+        assertEquals("2026-12-17T10:00", local(copy.triggerAt))
+        assertEquals("2026-12-18T08:00", local(series.triggerAt))
+
+        result.undo!!.invoke()
+        RemindersMove(reminders, FakeAlarms()) { zone }.invoke(mapOf("time" to "07:00"), context)
+        assertEquals(
+            "moved to an earlier hour, it does not come at its own hour too",
+            listOf("2026-12-17T07:00", "2026-12-18T08:00"),
+            reminders.pending.first().map { local(it.triggerAt) },
+        )
+    }
+
+    @Test
     fun `a day past the end of a short month is its last day`() {
         val february = LocalDateTime.of(2027, 2, 3, 10, 0)
         assertEquals("2027-02-28T08:00", onDayOfMonth(31, LocalTime.of(8, 0), february).toString())

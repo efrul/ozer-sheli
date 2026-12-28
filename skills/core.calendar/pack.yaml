@@ -27,6 +27,10 @@ lexicon:
       # An event that is said by its name alone, with its day ("ארוחה אצל דנה ביום רביעי בערב"). Here "תור" too: we only
       # write it down.
       event_name: "(<event_noun!>|תור|קידוש|אירוסין|שבע ברכות|בר מצווה|בת מצווה|חינה|תספורת|חלאקה|סדר|ועד|חזרה|שיפוץ|בדיקה|בדיקת|ניתוח|אירוע)"
+      write_it: "(~add|~write|~put|<fix_verb>|~schedule)"
+      free: "(פנוי|פנויה|פנויים|פנויות)"
+      # What takes some days, and is not one event of a day.
+      days_name: "(חופשה|חופש|חופשת|נופש|מילואים|טיול|קייטנה|סמינר|כנס|השתלמות|נסיעה|שמירה|מחנה|אירוח|תערוכה|פסטיבל)"
       # The first word of what is written after its time: the name of an event, or something to do.
       named_or_do: "(פגישה|פגישת|ישיבה|ישיבת|אסיפה|אסיפת|מפגש|שיחה|שיחת|ביקור|שיעור|אימון|מבחן|ראיון|הרצאה|תור|חתונה|מסיבה|טיול|כנס|להתקשר|לשלוח|לשלם|לקנות|להזמין|להכין|להביא|לקחת|להחזיר|לאסוף|להגיש|לבדוק|ללכת|לנסוע|לסיים|לקבוע|לתקן|לבקר)"
       # What comes every year on its date.
@@ -562,6 +566,193 @@ tools:
       - "מתי הפגישה עם יוסי"
       - "יום הולדת לרותם בכ״ג בשבט"
 
+  - id: calendar.add.range
+    kind: action
+    name: { he: "אירוע משעה עד שעה" }
+    description: { he: "רושם ביומן אירוע שנאמר גם מתי הוא נגמר: 'תוסיפו ליומן ישיבה מחר מעשר עד אחת עשרה', או כמה זמן הוא נמשך." }
+    params:
+      title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
+      date: { type: date, required: false }
+      from: { type: time, required: false, prefer: daytime }
+      until: { type: time, required: false, prefer: daytime }
+      when: { type: datetime, required: false, prefer: daytime }
+      length: { type: duration, required: false }
+    run:
+      steps:
+        - call: events.add
+          args: { title: "{title}", when: "{date}T{from}", until: "{until|default:}", length: "{length|default:}" }
+          if: "date && from"
+        - call: events.add
+          args: { title: "{title}", when: "{from}", until: "{until|default:}", length: "{length|default:}" }
+          if: "!date && from"
+        - call: events.add
+          args: { title: "{title}", when: "{when}", until: "{until|default:}", length: "{length|default:}" }
+          if: "when"
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לרשום את האירוע."
+    followups:
+      - label: { he: "לפתוח את היומן" }
+        request: { he: "לפתוח את היומן {result.date|day}" }
+    sentences:
+      he:
+        - "<write_it!> [לי|לנו] [<to_cal>] {title} [{date}] מ{from!} עד {until!}"
+        - "<write_it!> [לי|לנו] [<to_cal>] [{date}] מ{from!} עד {until!} {title}"
+        - "<write_it!> [לי|לנו] {title} [{date}] מ{from!} עד {until!} <to_cal>"
+        - "<write_it!> [לי|לנו] [<to_cal>] {title} [{date}] בין {from!} ל{until!}"
+        - "<write_it!> [לי|לנו] [<to_cal>] {title} {when!} (למשך|לאורך) {length!}"
+    examples:
+      - text: "תוסיפו ליומן ישיבה מחר מעשר עד אחת עשרה"
+        now: "2026-12-16T14:00"
+        params: { title: "ישיבה", date: "2026-12-17", from: "10:00", until: "11:00" }
+      - text: "תקבע לי פגישה עם יעל ביום ראשון משתיים עד שלוש וחצי"
+        now: "2026-12-16T14:00"
+        params: { title: "פגישה עם יעל", date: "2026-12-20", from: "14:00", until: "15:30" }
+      - text: "תרשמי ביומן מחר משמונה עד תשע אסיפת הורים"
+        now: "2026-12-16T14:00"
+        params: { title: "אסיפת הורים", from: "08:00", until: "09:00" }
+      - text: "תוסיף ליומן שיעור נהיגה מחר בארבע למשך שעה"
+        now: "2026-12-16T14:00"
+        params: { title: "שיעור נהיגה", when: "2026-12-17T16:00", length: 3600 }
+      - text: "תקבעי פגישה עם הרואה חשבון ביום שני בתשע למשך שעתיים"
+        now: "2026-12-16T14:00"
+        params: { title: "פגישה עם הרואה חשבון", length: 7200 }
+      - text: "תוסיפי אימון מחר בין שש לשבע"
+        now: "2026-12-16T14:00"
+        params: { title: "אימון", from: "18:00", until: "19:00" }
+      - text: "לקבוע פגישת צוות מחר בעשר למשך שעה"
+        now: "2026-12-16T14:00"
+        params: { title: "פגישת צוות", length: 3600 }
+      - "תרשמו ליומן הרצאה ביום רביעי משבע בערב עד תשע"
+      - "קבע ישיבה מחר מ-14:00 עד 15:00"
+      - "תוסיף ליומן ביקור אצל סבתא בשבת מארבע עד שש"
+    negatives:
+      - "תוסיפו ליומן פגישה עם יעל מחר בעשר"
+      - "תקבע לי פגישה עם רונית מחר בעשר"
+      - "מחר מעשר עד שתיים תשתיק את הטלפון"
+      - "מה יש לי ביומן מחר מעשר עד שתיים"
+      - "כמה זמן מעשר עד שתיים"
+
+  - id: calendar.add.named_range
+    kind: action
+    name: { he: "לרשום ביומן, משעה עד שעה" }
+    description: { he: "אירוע שנאמר בשם שלו ובשעות שלו, בלי 'תוסיפו': 'פגישה מחר מעשר עד אחת עשרה'. לפני שהוא נרשם יש שאלה אחת." }
+    params:
+      title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
+      date: { type: date, required: false }
+      from: { type: time, required: false, prefer: daytime }
+      until: { type: time, required: false, prefer: daytime }
+      when: { type: datetime, required: false, prefer: daytime }
+      length: { type: duration, required: false }
+    run:
+      steps:
+        - call: events.add
+          args: { title: "{title}", when: "{date}T{from}", until: "{until|default:}", length: "{length|default:}" }
+          if: "date && from"
+        - call: events.add
+          args: { title: "{title}", when: "{from}", until: "{until|default:}", length: "{length|default:}" }
+          if: "!date && from"
+        - call: events.add
+          args: { title: "{title}", when: "{when}", until: "{until|default:}", length: "{length|default:}" }
+          if: "when"
+    confirm: always
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לרשום את האירוע."
+    followups:
+      - label: { he: "לפתוח את היומן" }
+        request: { he: "לפתוח את היומן {result.date|day}" }
+    sentences:
+      he:
+        - "{title:event_name!} [{date}] מ{from!} עד {until!}"
+        - "{title:event_name!} [{date}] בין {from!} ל{until!}"
+        - "{date} מ{from!} עד {until!} {title:event_name!}"
+        - "{title:event_name!} {when!} (למשך|לאורך) {length!}"
+    examples:
+      - text: "פגישה מחר מעשר עד אחת עשרה"
+        now: "2026-12-16T14:00"
+        params: { title: "פגישה", date: "2026-12-17", from: "10:00", until: "11:00" }
+      - text: "ישיבת צוות ביום ראשון משתיים עד ארבע"
+        now: "2026-12-16T14:00"
+        params: { title: "ישיבת צוות", date: "2026-12-20", from: "14:00", until: "16:00" }
+      - text: "שיעור גיטרה מחר בחמש למשך שעה"
+        now: "2026-12-16T14:00"
+        params: { title: "שיעור גיטרה", when: "2026-12-17T17:00", length: 3600 }
+      - text: "מחר מתשע עד עשר ראיון עבודה"
+        now: "2026-12-16T14:00"
+        params: { title: "ראיון עבודה", from: "09:00", until: "10:00" }
+      - text: "אימון ביום שלישי בין שבע לשמונה"
+        now: "2026-12-16T14:00"
+        params: { title: "אימון" }
+      - "הרצאה בכ״ו בטבת משבע בערב עד תשע"
+      - "ביקור אצל סבתא בשבת מארבע עד שש"
+      - "מבחן בנהיגה מחר מ-08:00 עד 09:30"
+      - "חתונה של נועה ב-20 בינואר משבע בערב עד חצות"
+      - "ארוחת צהריים עם אורי מחר משתיים עד שלוש"
+    negatives:
+      - "פגישה מחר בעשר"
+      - "מחר מעשר עד אחת עשרה"
+      - "מתי הפגישה עם יוסי"
+
+  - id: calendar.add.days
+    kind: action
+    name: { he: "כמה ימים ביומן" }
+    description: { he: "רושם דבר שנמשך כמה ימים ('חופשה מיום ראשון עד יום חמישי'), אירוע לכל היום בכל יום מהם." }
+    params:
+      title: { type: text, required: true, ask: { he: "מה לרשום ביומן?" } }
+      date: { type: date, required: false }
+      # "מ-3 עד 7 בפברואר": the month is said once, with the last day.
+      day: { type: number, required: false }
+      last: { type: date, required: true, ask: { he: "עד מתי?" } }
+    run:
+      builtin: events.add
+      args: { title: "{title}", when: "{date|default:}", day: "{day|default:}", last: "{last}" }
+    confirm: ambiguous
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לרשום. אפשר עד 31 ימים, מהראשון לאחרון."
+    followups:
+      - label: { he: "לפתוח את היומן" }
+        request: { he: "לפתוח את היומן {result.date|day}" }
+    sentences:
+      he:
+        - "[(~add|~write|~put|<fix_verb>)] [לי|לנו] [<to_cal>] {title:days_name!} מ{date!} [ו]עד {last!} [<to_cal>]"
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו] <to_cal!> {title} מ{date!} [ו]עד {last!}"
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו] <to_cal!> מ{date!} [ו]עד {last!} {title}"
+        - "מ{date!} [ו]עד {last!} {title:days_name!}"
+        - "[<write_it>] [לי|לנו] [<to_cal>] {title:days_name!} מ{day!} [ו]עד {last!} [<to_cal>]"
+        - "<write_it!> [לי|לנו] <to_cal!> {title} מ{day!} [ו]עד {last!}"
+    examples:
+      - text: "חופשה מיום ראשון עד יום חמישי"
+        now: "2026-12-16T14:00"
+        params: { title: "חופשה", date: "2026-12-20" }
+      - text: "תוסיפו ליומן חופשה מיום ראשון עד יום חמישי"
+        now: "2026-12-16T14:00"
+        params: { title: "חופשה", date: "2026-12-20" }
+      - text: "תרשום ביומן שמירה ממחר עד יום שישי"
+        now: "2026-12-16T14:00"
+        params: { title: "שמירה", date: "2026-12-17", last: "2026-12-18" }
+      - text: "מילואים מ-3 בינואר עד 14 בינואר"
+        now: "2026-12-16T14:00"
+        params: { title: "מילואים", date: "2027-01-03", last: "2027-01-14" }
+      - text: "תוסיפו ליומן חופשה מ-3 עד 7 בפברואר"
+        now: "2026-12-16T14:00"
+        params: { title: "חופשה", day: 3, last: "2027-02-07" }
+      - text: "נופש באילת מיום שני עד יום רביעי"
+        now: "2026-12-16T14:00"
+        params: { title: "נופש באילת" }
+      - "תוסיפי ליומן סמינר מיום ראשון עד יום שלישי"
+      - "טיול לצפון מיום חמישי עד יום שבת"
+      - "קייטנה מ-5 ביולי עד 20 ביולי"
+      - "תרשמו ליומן מיום ראשון עד יום רביעי ועידה"
+      - "מיום שני עד יום חמישי כנס בחיפה"
+    negatives:
+      - "תוסיפו ליומן חופשה ביום ראשון"
+      - "כמה ימים מיום ראשון עד יום חמישי"
+      - "תשתיקו את הטלפון מיום ראשון עד יום חמישי"
+      - "מה יש לי מיום ראשון עד יום חמישי"
+
   - id: calendar.add.birthday
     kind: action
     name: { he: "לרשום ביומן, לכל שנה" }
@@ -688,6 +879,169 @@ tools:
       - "מתי האוטובוס הבא"
       - "מה יש לי מחר ביומן"
 
+  - id: calendar.cancel
+    kind: action
+    name: { he: "ביטול אירוע ביומן" }
+    description: { he: "מוחק אירוע מהיומן של העוזר: לפי השם שלו ('תבטלו את הפגישה עם דני') או לפי היום. לפני המחיקה יש שאלה אחת. אירוע שחוזר מוחקים בלוח השנה." }
+    params:
+      what: { type: text, required: false }
+      day: { type: date, required: false }
+      at: { type: time, required: false, prefer: daytime }
+    requires: { builtins: [events.change] }
+    run:
+      builtin: events.change
+      args: { do: delete, text: "{what|default:}", day: "{day|default:}", at: "{at|default:}" }
+    confirm: always
+    say:
+      he: "מחקתי מהיומן: {result.title}, {result.when}."
+      he.fail: "לא מצאתי ביומן של העוזר אירוע אחד כזה. אירוע שחוזר מוחקים בלוח השנה, ואירוע של יומן הטלפון באפליקציה שלו."
+    sentences:
+      he:
+        - "(~delete|~cancel|~remove) [לי|לנו] [את] {what:event_name!} [מ<cal_word>]"
+        - "(~delete|~cancel|~remove) [לי|לנו] [את] {what:event_name!} [של] {day!} [ב{at}] [מ<cal_word>]"
+        - "(~delete|~cancel|~remove) [לי|לנו] [את] {what:event_name!} [של] ב{at!} [מ<cal_word>]"
+        - "(~delete|~cancel|~remove) [לי|לנו] [את] <event_word!> [של] {day!} [ב{at}] [מ<cal_word>]"
+        - "(~delete|~cancel|~remove) [לי|לנו] מ<cal_word!> [את] {what} [{day}]"
+        - "(~delete|~cancel|~remove) [לי|לנו] [את] {what} מ<cal_word!>"
+    examples:
+      - text: "תבטלו את הפגישה עם דני"
+        params: { what: "פגישה עם דני" }
+      - text: "תמחקי מהיומן את השיעור נהיגה"
+        params: { what: "השיעור נהיגה" }
+      - text: "תבטל את הישיבה של מחר"
+        now: "2026-12-16T14:00"
+        params: { what: "ישיבה", day: "2026-12-17" }
+      - text: "תמחקו את האירוע של יום שלישי"
+        now: "2026-12-16T14:00"
+        params: { day: "2026-12-22" }
+      - text: "תבטלי את הפגישה מחר בעשר"
+        now: "2026-12-16T14:00"
+        params: { day: "2026-12-17", at: "10:00" }
+      - text: "תמחק את החתונה של נועה מהיומן"
+        params: { what: "החתונה של נועה" }
+      - "לבטל את התור לרופא שיניים"
+      - "תורידו מהיומן את האסיפה"
+      - "בטל את האימון ביום ראשון"
+      - "תבטלו לי את הארוחה עם ההורים"
+    negatives:
+      - "תבטל את התזכורת של הפגישה"
+      - "תבטלו את הטיימר"
+      - "תבטל את השעון של מחר"
+      - "תמחקו חלב מהרשימה"
+      - "תבטל את האוטומציה"
+
+  - id: calendar.move
+    kind: action
+    name: { he: "אירוע בזמן אחר" }
+    description: { he: "מעביר אירוע שיש ביומן של העוזר ליום או לשעה אחרים, או דוחה אותו: 'תעבירו את הפגישה עם דני ליום חמישי'." }
+    params:
+      what: { type: text, required: false }
+      day: { type: date, required: false }
+      date: { type: date, required: false }
+      time: { type: time, required: false, prefer: daytime }
+      by: { type: duration, required: false }
+    requires: { builtins: [events.change] }
+    run:
+      builtin: events.change
+      args:
+        do: move
+        text: "{what|default:}"
+        day: "{day|default:}"
+        date: "{date|default:}"
+        time: "{time|default:}"
+        by: "{by|default:}"
+    confirm: ambiguous
+    say:
+      he: "העברתי ביומן: {result.title}, {result.when}."
+      he.fail: "לא מצאתי ביומן של העוזר אירוע אחד כזה, או שהזמן החדש כבר עבר. אירוע שחוזר, או של יומן הטלפון, מעבירים שם."
+    sentences:
+      he:
+        - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} (ל|אל ){date!} [ב{time}]"
+        - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} ל{time!}"
+        - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} [של] מ{day!} (ל|אל ){date!} [ב{time}]"
+        - "(~move|~snooze|~change) [לי|לנו] [את] {what:event_name!} של {day!} ל({date!}|{time!})"
+        - "(~move|~snooze|~change) [לי|לנו] [את] <event_word!> של {day!} ל({date!}|{time!})"
+        - "(~move|~snooze) [לי|לנו] [את] {what:event_name!} ב{by!}"
+    examples:
+      - text: "תעבירו את הפגישה עם דני ליום חמישי"
+        now: "2026-12-16T14:00"
+        params: { what: "פגישה עם דני", date: "2026-12-17" }
+      - text: "תדחי את הישיבה לשעה ארבע"
+        params: { what: "ישיבה", time: "16:00" }
+      - text: "תעביר את השיעור נהיגה ליום ראשון בחמש"
+        now: "2026-12-16T14:00"
+        params: { what: "שיעור נהיגה", date: "2026-12-20", time: "17:00" }
+      - text: "תדחו את האימון בשעה"
+        params: { what: "אימון", by: 3600 }
+      - text: "תעבירי את הפגישה עם הרואה חשבון מיום ראשון ליום שלישי"
+        now: "2026-12-16T14:00"
+        params: { day: "2026-12-20", date: "2026-12-22" }
+      - text: "תשנה את הפגישה של מחר לשעה 11"
+        now: "2026-12-16T14:00"
+        params: { day: "2026-12-17", time: "11:00" }
+      - "לדחות את התור לרופא למחר"
+      - "תעבירו את האסיפה לשעה שבע בערב"
+      - "תדחה את הארוחה עם ההורים ליום שישי"
+      - "דחה את הפגישה בחצי שעה"
+    negatives:
+      - "תדחו את התזכורת של הפגישה למחר"
+      - "תעבירו לשיר הבא"
+      - "תעביר את החלב לרשימת קניות"
+      - "תדחי את השעון המעורר בעשר דקות"
+      - "תשנו את עוצמת הקול ל-5"
+
+  - id: calendar.free
+    kind: query
+    name: { he: "מתי פנוי" }
+    description: { he: "מתי אין אירועים ביומן באותו יום, בין שמונה בבוקר לעשר בלילה: 'מתי אני פנוי מחר'. ועם שעה, אם יש בה משהו." }
+    params:
+      date: { type: date, required: false }
+      time: { type: time, required: false, prefer: daytime }
+    run:
+      builtin: calendar.events
+      args: { range: free, date: "{date|default:}", time: "{time|default:}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לקרוא את היומן."
+    followups:
+      - label: { he: "להוסיף ליומן" }
+        request: { he: "להוסיף ליומן" }
+        prefill: true
+    sentences:
+      he:
+        - "(מתי|איפה|באיזו שעה|באיזה שעה) (אני|אנחנו) <free!> [{date}]"
+        - "[האם] (אני|אנחנו) <free!> {date} [ב{time}]"
+        - "[האם] (אני|אנחנו) <free!> ב{time} [{date}]"
+        - "(מתי|איפה|באיזו שעה|באיזה שעה) יש (לי|לנו) (זמן|חור|חלון|שעה) <free> [ביומן] [{date}]"
+        - "(מתי|איפה) יש (לי|לנו) (זמן|חור|חלון) ([ביומן] {date!}|ביומן)"
+        - "יש (לי|לנו) (זמן|חור|חלון) <free!> [ביומן] [{date}] [ב{time}]"
+    examples:
+      - text: "מתי אני פנוי מחר"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-17" }
+      - text: "אני פנויה ביום ראשון בחמש?"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-20", time: "17:00" }
+      - text: "מתי יש לי זמן פנוי ביום שלישי"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-22" }
+      - text: "אנחנו פנויים בשבת?"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-19" }
+      - text: "יש לי חלון פנוי מחר"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-17" }
+      - "מתי אני פנויה"
+      - "האם אני פנוי מחר בעשר"
+      - "מתי יש לנו זמן ביומן"
+      - "באיזו שעה אני פנוי היום"
+      - "מתי יש לי חור ביומן מחר"
+    negatives:
+      - "מה יש לי מחר"
+      - "מתי הפגישה עם דני"
+      - "כמה מקום פנוי יש לי"
+      - "מה השעה"
+
   - id: calendar.birthdays
     kind: query
     name: { he: "ימי ההולדת הקרובים" }
@@ -781,6 +1135,7 @@ tools:
         # "מה יש לי מחר" is everything of that day, the reminders too, with or without the calendar's name.
         - "(מה|מה עוד) (יש|נשאר|מתוכנן) (לי|לנו) [לעשות] ([ל]{date}|{range})"
         - "(מה|מה עוד) (יש|נשאר) (לי|לנו) לעשות"
+        - "מה היה (לי|לנו) {date!}"
         - "(~show|~read|תגיד|תגידי|תגידו) [לי|לנו] מה (יש|נשאר|מתוכנן) (לי|לנו) [לעשות] ([ל]{date}|{range})"
         # A question, and no reminder called "מה יש לי".
         - "~remind [לי|לנו] מה (יש|מתוכנן) (לי|לנו) [לעשות] ([ל]{date}|{range})"
@@ -809,6 +1164,7 @@ tools:
         - "~tell [לי|לנו] על (היום|<events_word>) (שלי|שלנו) [{date}|{range}]"
         - "(מה|מתי) [<event_word>|התור|הישיבה] {range} [שלי|שלנו] [ב<cal_word>]"
         - "(<event_word>|התור|הישיבה) {range} [שלי|שלנו]"
+        - "מה הדבר {range!} [שלי|שלנו|שיש לי] [ב<cal_word>]"
         - "(מה|מה יש) (מתוכנן|בתוכנית) [לי|לנו] ([ל]{date}|{range})"
         # Without "לי" too, as one asks of a day.
         - "מה יש ([ל]{date}|{range})"

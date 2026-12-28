@@ -265,7 +265,8 @@ class ResultUiTest {
 
     @Test
     fun `an action that found nothing to do has no check of something done`() {
-        fun done(say: String) = Response.Done(say, ResultCard("", toolId = "timer.add", done = true)).toResultUi("אחר").done
+        val card = ResultCard("", toolId = "timer.add", done = true)
+        fun done(say: String) = Response.Done(say, card).toResultUi("אחר").done
         assertTrue(done("הוספתי 5 דקות לטיימר."))
         listOf("אין טיימר פעיל.", "לא מצאתי טיימר בשם \"פסטה\".", "כבר יש רשימה בשם סופר.").forEach {
             assertEquals(it, false, done(it))
