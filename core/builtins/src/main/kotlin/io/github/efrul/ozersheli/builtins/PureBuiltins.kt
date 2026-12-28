@@ -1492,7 +1492,7 @@ object BuiltinCatalog {
         spec(
             "wiki.answer",
             "תשובה מוויקיפדיה",
-            mapOf("query" to p(ParamType.TEXT, true)),
+            mapOf("query" to p(ParamType.TEXT), "random" to p(ParamType.BOOLEAN)),
             r(
                 "file" to ValueType.BOOLEAN,
                 "found" to ValueType.BOOLEAN,
@@ -1504,7 +1504,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             description = "What the opening of an article says, by its name, out of the file of Wikipedia (ZIM) that " +
                 "the user chose in the settings. Without a file there is no text. Several meanings are items to " +
-                "choose from.",
+                "choose from. With random it is any article.",
             since = "0.5",
         ),
         spec(
