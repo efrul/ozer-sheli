@@ -242,8 +242,6 @@ tools:
         params: { contact: "בית" }
       - "תתקשרו"
       - "להתקשר"
-      - text: "call לסבתא"
-        params: { contact: "סבתא" }
     negatives:
       - "מד״א חיוג"
       - "חיוג למשטרה"
