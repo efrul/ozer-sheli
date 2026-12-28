@@ -126,6 +126,9 @@ fun AutomationPageDestination(
                 onWords = vm::setWords,
                 onMine = vm::addSteps,
                 onRemoveStep = vm::removeStep,
+                onPutBack = vm::putBack,
+                onRemovedGone = vm::forgetRemoved,
+                onTry = { vm.toTry()?.let { (plan, said) -> trying.start { runPlan(plan, said) } } },
                 onMoveSteps = vm::moveSteps,
                 onTryStep = { index ->
                     vm.stepToTry(index)?.let { (plan, said) -> trying.start { runPlan(plan, said) } }
