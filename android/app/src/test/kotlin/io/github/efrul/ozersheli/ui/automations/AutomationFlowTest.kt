@@ -249,6 +249,30 @@ class AutomationFlowTest {
         assertEquals(listOf("torch.set", "notes.create", "volume.set"), plan.steps.map { it.call })
     }
 
+    /** What was removed comes back with "ביטול", and "ניסיון" does the steps without saving anything. */
+    @Test
+    fun `a step is put back, and all of them are tried before the page is saved`() {
+        open(AutomationEditRoute())
+        for (text in listOf("ראשון", "שני")) {
+            tap("פעולה")
+            tap("פתק")
+            write("מה לרשום?", text)
+            tap("אישור")
+            waitFor("פתק: $text")
+        }
+        compose.onNode(hasContentDescription("הסרה: פתק: ראשון")).performClick()
+        waitFor("הסרתי את „פתק: ראשון”")
+        compose.onAllNodes(hasText("פתק: ראשון")).assertCountEquals(0)
+        tap("ביטול")
+        waitFor("פתק: ראשון")
+        compose.onAllNodes(hasText("הסרתי את „פתק: ראשון”")).assertCountEquals(0)
+
+        tap("ניסיון")
+        until("both notes are written") { notes().size == 2 }
+        assertEquals(setOf("ראשון", "שני"), runBlocking { notes() }.toSet())
+        assertEquals(emptyList<Any>(), runBlocking { graph.automations.all() })
+    }
+
     private companion object {
         const val WAIT_MS = 15_000L
     }

@@ -216,7 +216,7 @@
 {"id": "old-o225", "text": "תתקשר למי שהתקשר", "tool": "calls.last", "tags": []}
 {"id": "old-o226", "text": "תחזור לשיחה האחרונה", "tool": "phone.call", "tags": []}
 {"id": "old-o227", "text": "תחזיר צלצול", "tool": "phone.call", "tags": ["short"]}
-{"id": "old-o228", "text": "תתקשר לאמא בוואטסאפ", "tool": "phone.call", "tags": []}
+{"id": "old-o228", "text": "תתקשר לאמא בוואטסאפ", "tool": "whatsapp.call", "tags": []}
 {"id": "old-o229", "text": "תתקשר לאבא בטלפון", "tool": "phone.call", "tags": []}
 {"id": "old-o230", "text": "תתקשר לבית", "tool": "phone.call", "tags": ["short"]}
 {"id": "old-o231", "text": "מה המספר של משה", "tool": "contacts.number", "tags": []}
@@ -603,7 +603,7 @@
 {"id": "old-o648", "text": "תפתח את הספוטיפיי", "tool": "apps.open", "tags": []}
 {"id": "old-o649", "text": "תריץ את הרדיו", "tool": "apps.open", "tags": []}
 {"id": "old-o650", "text": "תפתח את הווטסאפ", "tool": "apps.open", "tags": []}
-{"id": "old-o651", "text": "תפתח את ההגדרות", "tool": "apps.open", "tags": []}
+{"id": "old-o651", "text": "תפתח את ההגדרות", "tool": "settings.open", "tags": []}
 {"id": "old-o652", "text": "עזרה", "tool": "assistant.help", "tags": ["short"]}
 {"id": "old-o653", "text": "מה אתה יודע לעשות", "tool": "assistant.help", "tags": []}
 {"id": "old-o654", "text": "מה את יודעת לעשות", "tool": "assistant.help", "tags": []}
@@ -632,7 +632,7 @@
 {"id": "old-o687", "text": "תזמין פיצה", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "old-o688", "text": "מה המצב בבורסה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o689", "text": "מי ניצח במשחק אתמול", "tool": "web.news", "tags": []}
-{"id": "old-o690", "text": "תשלח מייל לבוס", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o690", "text": "תשלח מייל לבוס", "tool": "mail.write", "tags": []}
 {"id": "old-o691", "text": "תפרסם בפייסבוק", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "old-o692", "text": "תמליץ לי על סרט", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o693", "text": "איך מכינים שקשוקה", "tool": null, "tags": ["out-of-scope"]}
@@ -643,7 +643,7 @@
 {"id": "old-o698", "text": "שחק איתי משחק", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o699", "text": "אתה אוהב אותי?", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o700", "text": "תתרגם לאנגלית שלום", "tool": "translate.to", "tags": []}
-{"id": "old-o701", "text": "מה הטמפרטורה בחוץ", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o701", "text": "מה הטמפרטורה בחוץ", "tool": "web.weather", "tags": []}
 {"id": "old-o702", "text": "יש התרעות צבע אדום?", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o703", "text": "מתי האוטובוס הבא בקו 480", "tool": null, "tags": ["out-of-scope", "digits"]}
 {"id": "old-o704", "text": "כמה עולה ביטקוין", "tool": null, "tags": ["out-of-scope"]}

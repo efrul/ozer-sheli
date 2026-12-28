@@ -1,14 +1,20 @@
 package io.github.efrul.ozersheli.nlu.compound
 
+import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.TimePreference
+import io.github.efrul.ozersheli.nlu.Zmanim
+import io.github.efrul.ozersheli.nlu.slots.HebrewDateTimes
+import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.ZmanTimes
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import io.github.efrul.ozersheli.nlu.text.Token
 import io.github.efrul.ozersheli.nlu.text.TokenType
+import java.time.LocalDateTime
 
 /**
  * What the end of a request says about how it ends (docs/nlu/stage1-rules.md §5): to put back what it changed ("תשתיק
- * את הטלפון כשאני מגיע לעבודה | ותחזיר כשאני יוצא"), or until when ("כל לילה באחת עשרה תשתיק את הטלפון | עד שש בבוקר").
+ * את הטלפון כשאני מגיע לעבודה | ותחזיר כשאני יוצא"), or until when ("כל לילה באחת עשרה תשתיק את הטלפון | עד שש בבוקר"), or for how long ("תשתיק את הטלפון | לעשרים דקות").
  */
 internal object Ending {
     /**
@@ -57,6 +63,50 @@ internal object Ending {
         return at.takeIf { isTime }
     }
 
+    /** For how long something is asked: the words from [first] to [last], and the [param] of the wait that they say. */
+    class ForSoLong(val first: Int, val last: Int, val param: String, val value: SlotValue)
+
+    /**
+     * The words that say for how long, or until when, wherever they are in the request: "תשתיק את הטלפון | לעשרים דקות",
+     * "תשתיק | עד שש | את הטלפון", "בשעה הקרובה | תשתיק…". Until when is after [now]. Null when there are none.
+     */
+    fun forSoLong(tokens: List<Token>, now: LocalDateTime, zmanim: Zmanim?): ForSoLong? {
+        val words = tokens.map { it.text }
+        for (i in tokens.indices) {
+            val key = tokens[i].key
+            if (key == UNTIL) {
+                (minOf(words.size, i + 1 + MAX_UNTIL) downTo i + 2)
+                    .firstNotNullOfOrNull { end -> until(words.subList(i + 1, end), now, zmanim)?.let { end to it } }
+                    ?.let { (end, at) -> return ForSoLong(i, end - 1, UNTIL_PARAM, at) }
+                continue
+            }
+            val named = key in FOR
+            val from = if (named) i + 1 else i
+            if (from >= words.size) continue
+            val length = HebrewDurations.parsePrefix(words, from) ?: continue
+            val coming = words.getOrNull(length.end)?.let(HebrewNormalizer::key) in COMING
+            val last = if (coming) length.end else length.end - 1
+            // "לשעה", and "בשעה" only when it is "בשעה הקרובה".
+            if (!named && !key.startsWith("ל") && !(coming && key.startsWith("ב"))) continue
+            val raw = words.subList(from, length.end).joinToString(" ").let { if (named) it else it.drop(1).trim() }
+            return ForSoLong(i, last, DURATION_PARAM, SlotValue.Duration(length.seconds, raw))
+        }
+        return null
+    }
+
+    /**
+     * The time after [now] that all of [words] say, after "עד"; null when they say none, or only a day. A zman is kept with
+     * its ב ("בשקיעה"), as it is read again when an automation runs.
+     */
+    private fun until(words: List<String>, now: LocalDateTime, zmanim: Zmanim?): SlotValue.DateTime? {
+        val said = HebrewDateTimes.saidWords(words, now, TimePreference.FUTURE)?.takeIf { !it.dayOnly }?.at
+        if (said != null) return SlotValue.DateTime(said, words.joinToString(" ")).takeIf { said.isAfter(now) }
+        val at = listOf("ב" + words[0]) + words.drop(1)
+        return listOf(at, words).firstNotNullOfOrNull { read ->
+            zmanim?.let { ZmanTimes.parseWords(read, now, it) }?.let { SlotValue.DateTime(it, read.joinToString(" ")) }
+        }
+    }
+
     /**
      * The token of a "בזמן" that says during what, to the end of the request: "תשתיק את הטלפון | בזמן פגישות". Null when
      * nothing comes after it ("להגיע בזמן"), or it starts the request.
@@ -72,10 +122,15 @@ internal object Ending {
     private val DURING = keys("בזמן", "במהלך", "באמצע")
 
     private const val MAX_CLAUSE = 4
+    private const val MAX_UNTIL = 6
+    private const val UNTIL_PARAM = "until"
+    private const val DURATION_PARAM = "duration"
 
     private fun keys(vararg words: String): Set<String> = words.map(HebrewNormalizer::key).toSet()
 
     private val UNTIL = HebrewNormalizer.key("עד")
+    private val FOR = keys("למשך", "במשך", "לעוד")
+    private val COMING = keys("הקרוב", "הקרובה", "הקרובות", "הקרובים", "הבאה", "הבאות")
 
     private val VERBS = keys(
         "תחזיר", "תחזירי", "תחזירו", "החזר", "החזירי", "החזירו", "להחזיר", "שתחזיר", "שתחזירי", "שתחזירו",

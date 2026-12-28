@@ -11145,6 +11145,22 @@ minyan.navigate	אני מאחר למנחה, תנווט
 minyan.navigate	תראו לי איך להגיע למניין
 minyan.navigate	קחו אותי לשחרית
 minyan.navigate	לנסוע לערבית הבאה
+minyan.share	תעביר לחברים את הזמנים של בית הכנסת
+minyan.share	אני רוצה לשלוח למישהו מתי מתפללים אצלנו
+minyan.share	תשלח לאח שלי מתי יש מניינים
+minyan.share	תכין לי הודעה עם זמני התפילה
+minyan.share	תפיץ את לוח התפילות
+minyan.share	שיתוף לוח תפילות
+minyan.share	תעבירי לשכן את שעות התפילה
+minyan.share	תשלח את לוח הזמנים של בית הכנסת
+minyan.share	תן לי לשתף את המניינים שלי
+minyan.share	לשלוח לקבוצה את זמני בית הכנסת
+minyan.share	תוציא את זמני התפילות לוואטסאפ
+minyan.share	שלחו לאורח מתי מתפללים
+minyan.share	רוצה לשתף מתי מנחה וערבית אצלנו
+minyan.share	תשתפו עם המשפחה את לוח המניינים
+minyan.share	אפשר להעביר למישהו את המניינים ששמרתי
+minyan.share	שתף לוח זמנים של בית כנסת
 alarm.set_days	כל בוקר בשש ורבע תעיר אותי
 alarm.set_days	אני עובדת ראשון עד חמישי, תעירי אותי בשש
 alarm.set_days	השכמה יומית ב-6:30
@@ -11714,3 +11730,37 @@ wiki.ask	על מה הסרט ההתחלה
 wiki.ask	על מה הספר שר הטבעות
 wiki.ask	תגיד על מה הסדרה הכתר
 wiki.ask	על מה המחזה המלט
+wiki.detail	לאיזו מפלגה שייכת גולדה מאיר
+wiki.detail	מה הדת של אינדונזיה
+wiki.detail	מהי הדת של נורווגיה
+wiki.detail	כמה ארוכה החומה הסינית
+wiki.detail	כמה ארוך נהר הדנובה
+wiki.detail	באיזו שנה קמה אוניברסיטת בר אילן
+wiki.detail	באיזו שנה הוקמה פתח תקווה
+wiki.detail	מתי קמה מדינת קוסובו
+wiki.detail	מה מספר הילדים של מנחם בגין
+wiki.place	כמה ילדים היו למוצרט
+wiki.place	כמה ילדים יש לביונסה
+wiki.place	מה מספר התושבים באילת
+wiki.place	כמה תושבים יש לפתח תקווה
+wiki.place	מה הדת הרשמית באיראן
+wiki.random	ספר לי משהו שלא ידעתי
+wiki.random	תפתיעי אותי בעובדה מעניינת
+wiki.random	משעמם לי, ספרי לי משהו מעניין
+wiki.random	איזו עובדה מעניינת יש לך בשבילי
+wiki.random	תקריא ערך אקראי מוויקיפדיה
+wiki.random	בא לי ללמוד משהו חדש
+wiki.random	תגידי משהו מעניין לילדים
+wiki.random	עוד עובדה מעניינת בבקשה
+wiki.random	ספרו לנו עובדה אחת מעניינת
+wiki.random	תן לי משהו מעניין לקרוא
+wiki.random	יש לך משהו מעניין לספר לי
+wiki.random	אפשר לשמוע עובדה מעניינת
+wiki.random	תלמדי אותי משהו שאני לא יודע
+wiki.random	ערך כלשהו מוויקיפדיה
+wiki.random	אהה תספר משהו מעניין
+wiki.random	תפתח לי ערך אקראי
+wiki.random	מה העובדה המעניינת של היום
+wiki.random	תגיד לי עובדה מפתיעה
+wiki.random	רוצה לשמוע משהו מעניין
+wiki.random	תקריאי לנו משהו מעניין מוויקיפדיה

@@ -112,6 +112,7 @@ class RequestThings(
             "reminders.move" to listOf("text" to Thing.REMINDER),
             "places.saved" to listOf("place" to Thing.PLACE),
             "minyanim.next" to listOf("shul" to Thing.SHUL),
+            "minyanim.times" to listOf("shul" to Thing.SHUL),
             "minyanim.remind" to listOf("shul" to Thing.SHUL),
             "minyanim.change" to listOf("shul" to Thing.SHUL),
             "minyanim.remove" to listOf("shul" to Thing.SHUL),

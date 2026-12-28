@@ -60,6 +60,10 @@ data class BuiltinContext(
      * answer, and not about the one before the request. Null in the first step.
      */
     val said: String? = null,
+    /** What the steps of the plan before a long wait changed, for a step after it that puts it back. */
+    val changed: List<Restore> = emptyList(),
+    /** The tool of the step after this one, which a wait tells of ("הכול יחזור למה שהיה"); null in the last step. */
+    val next: String? = null,
 ) {
     /** [now] in [zone], at [offset] in the hour that repeats; without [offset], the first of the two. */
     val zoned: ZonedDateTime get() = ZonedDateTime.ofLocal(now, zone, offset)
@@ -95,6 +99,8 @@ data class BuiltinResult(
      * run later ([LaterSteps]).
      */
     val pause: Duration? = null,
+    /** What the steps before this one changed is put back now (`steps.restore`), by whoever runs the plan. */
+    val putsBack: Boolean = false,
 ) {
     companion object {
         fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)

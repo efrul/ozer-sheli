@@ -72,6 +72,7 @@ object PureBuiltins {
         TriggerMusic(),
         TriggerInstalls(),
         StepsWait(),
+        StepsRestore(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionMonthDay(),
@@ -597,12 +598,21 @@ object BuiltinCatalog {
             spec(
                 "steps.wait",
                 "המתנה",
-                mapOf("duration" to p(ParamType.DURATION, true)),
+                mapOf("duration" to p(ParamType.DURATION), "until" to p(ParamType.DATETIME)),
                 r("seconds" to ValueType.DURATION, "long" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
                 pure = true,
                 since = "0.5",
-                description = "The steps after it come only after the duration, up to a day. Not inside a tool's own " +
-                    "steps, but for 10 seconds or less.",
+                description = "The steps after it come only after the duration, up to a day, or at `until`, up to a " +
+                    "week from now. Not inside a tool's own steps, but for 10 seconds or less.",
+            ),
+            spec(
+                "steps.restore",
+                "להחזיר למה שהיה",
+                emptyMap(),
+                r(TEXT to ValueType.TEXT),
+                pure = true,
+                since = "0.5",
+                description = "Puts back what the steps before it changed (the ringer, the torch), also after a wait.",
             ),
             spec(
                 "trigger.mode",
@@ -1035,11 +1045,12 @@ object BuiltinCatalog {
                 "sound" to p(ParamType.TEXT, true),
                 "direction" to p(ParamType.TEXT),
                 "level" to p(ParamType.PERCENT),
+                "extreme" to p(ParamType.TEXT),
             ),
             r("level" to ValueType.PERCENT, TEXT to ValueType.TEXT),
             undoable = true,
             restorable = true,
-            description = "The volume of `ring`, `alarm`, `notification` or `call`: to a level, or `up` or `down`.",
+            description = "The volume of `ring`, `alarm`, `notification` or `call`: a level, an extreme or a way.",
             since = "0.5",
         ),
         spec(
@@ -1164,6 +1175,15 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "screen.turn",
+            "המסך לרוחב או לאורך",
+            mapOf("way" to p(ParamType.TEXT)),
+            r("way" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "Turns the screen `wide` or `tall` and holds it; without `way`, to the other of the two.",
+            since = "0.5",
+        ),
+        spec(
             "text.size",
             "גודל הטקסט",
             mapOf("change" to p(ParamType.TEXT, true)),
@@ -1195,9 +1215,13 @@ object BuiltinCatalog {
         spec(
             "media.latest",
             "התמונה או ההקלטה האחרונה",
-            mapOf("kind" to p(ParamType.TEXT, true), "share" to p(ParamType.BOOLEAN)),
+            mapOf(
+                "kind" to p(ParamType.TEXT, true),
+                "share" to p(ParamType.BOOLEAN),
+                "trash" to p(ParamType.BOOLEAN),
+            ),
             r("what" to ValueType.TEXT, "name" to ValueType.TEXT, "when" to ValueType.TEXT, TEXT to ValueType.TEXT),
-            description = "Opens the newest `photo`, `screenshot`, `video` or `recording` of the phone, or shares it.",
+            description = "Opens the newest `photo`, `screenshot`, `video` or `recording`, shares or trashes it.",
             since = "0.5",
         ),
         spec(
@@ -1294,6 +1318,38 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf(READ_CONTACTS),
             description = "Whose number it is in the contacts, or that it is not there.",
+            since = "0.5",
+        ),
+        spec(
+            "contacts.mail",
+            "המייל של איש קשר",
+            mapOf("query" to p(ParamType.TEXT, true), "optional" to p(ParamType.BOOLEAN)),
+            r(
+                "count" to ValueType.INTEGER,
+                "name" to ValueType.TEXT,
+                "mail" to ValueType.TEXT,
+                "ambiguous" to ValueType.BOOLEAN,
+                "question" to ValueType.TEXT,
+                "note" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CONTACTS),
+            description = "The mail address on the contact's card, or a row for each contact that the name fits as " +
+                "well. No address is a failure, unless optional.",
+            since = "0.5",
+        ),
+        spec(
+            "contacts.whatsapp",
+            "שורת השיחה של וואטסאפ",
+            mapOf("number" to p(ParamType.PHONE, true), "video" to p(ParamType.BOOLEAN)),
+            r("uri" to ValueType.TEXT, "type" to ValueType.TEXT),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CONTACTS),
+            description =
+            "The row that WhatsApp keeps in the contacts to call the number, for an intent. A number that " +
+                "is not in WhatsApp is a failure.",
             since = "0.5",
         ),
         spec(
@@ -1738,7 +1794,7 @@ object BuiltinCatalog {
         spec(
             "wiki.answer",
             "תשובה מוויקיפדיה",
-            mapOf("query" to p(ParamType.TEXT, true)),
+            mapOf("query" to p(ParamType.TEXT), "random" to p(ParamType.BOOLEAN)),
             r(
                 "file" to ValueType.BOOLEAN,
                 "found" to ValueType.BOOLEAN,
@@ -1750,7 +1806,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             description = "What the opening of an article says, by its name, out of the file of Wikipedia (ZIM) that " +
                 "the user chose in the settings. Without a file there is no text. Several meanings are items to " +
-                "choose from.",
+                "choose from. With random it is any article.",
             since = "0.5",
         ),
         spec(
@@ -1926,6 +1982,22 @@ object BuiltinCatalog {
             description = "The position from GPS (offline) and the locality it is in or nearest to, from the bundled " +
                 "GeoNames list (Localities).",
             since = "0.3",
+        ),
+        spec(
+            "compass.read",
+            "מצפן",
+            mapOf("toward" to p(ParamType.TEXT)),
+            r(
+                "heading" to ValueType.INTEGER,
+                "side" to ValueType.TEXT,
+                "bearing" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description =
+            "Which way the phone faces and where the north is, or where a locality of the bundled list is " +
+                "from there. Only that takes the position.",
+            since = "0.5",
         ),
         spec(
             "transit.departures",
@@ -2406,6 +2478,17 @@ object BuiltinCatalog {
                     "reminder was set for it. last: only the last one of the day. lat and lon: the next one in " +
                     "each that is near there, nearest first. " +
                     "With none, count is 0 and text says why.",
+            ),
+            spec(
+                "minyanim.times",
+                "זמני התפילות",
+                mapOf("shul" to p(ParamType.TEXT)),
+                r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+                ToolKind.QUERY,
+                since = "0.5",
+                description =
+                "The times of the prayers as they were saved, a line for each, to read or to share: of the synagogue " +
+                    "or the neighborhood shul, or of all. With none, count is 0 and text says why.",
             ),
             spec(
                 "minyanim.add",

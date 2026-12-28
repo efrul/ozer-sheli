@@ -427,6 +427,78 @@ class ContactsAddress(private val contacts: ContactsDirectory) : Builtin {
 }
 
 /**
+ * `contacts.mail { query, optional? }` → `count`, `name`, `mail`, `ambiguous`, `items` and `text`: the mail address of
+ * the contact that `query` names ("המייל של דני לוי: dani@example.com."), and of one who has several, their main one is
+ * `mail`. When several people fit the name as well it is `ambiguous`, there is no `mail`, and `items` has a row for each
+ * (`name`, `detail`, `request`, a mail to them), with a `question`, "לאיזה רונית? רונית גל או רונית שמש?". With
+ * `optional: true` no address is no failure: `count` is 0, and `note` says that there is none.
+ */
+class ContactsMail(private val contacts: ContactsDirectory) : Builtin {
+    override val id = "contacts.mail"
+    override val permissions: Set<String> = setOf(Manifest.permission.READ_CONTACTS)
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val query = Args.string(args, "query") ?: return BuiltinResult.fail("missing query")
+        if (!contacts.canRead()) return BuiltinResult.fail("permission READ_CONTACTS")
+        val people = contacts.mails(query).groupBy { it.contactId }.values
+        if (people.isEmpty() && Args.bool(args, "optional") != true) return BuiltinResult.fail("no mail for $query")
+        val meant = people.singleOrNull()?.first()
+        return BuiltinResult(
+            data = mapOf(
+                "count" to people.sumOf { it.size },
+                "name" to people.firstOrNull()?.first()?.name,
+                "mail" to meant?.mail,
+                "ambiguous" to (people.size > 1),
+                "question" to people.takeIf { it.size > 1 }?.map { it.first().name }?.let { names ->
+                    "לאיזה ${query.trim()}? ${names.dropLast(1).joinToString(", ")} או ${names.last()}?"
+                },
+                "note" to if (people.isEmpty()) "אין כתובת מייל של ${query.trim()} באנשי הקשר." else null,
+                "items" to if (people.size < 2) {
+                    emptyList()
+                } else {
+                    people.map { of ->
+                        val name = of.first().name
+                        mapOf(
+                            "name" to name,
+                            "detail" to of.joinToString(" · ") { it.mail },
+                            "request" to "לכתוב מייל ${hebrewPrefix("ל", name)}",
+                        )
+                    }
+                },
+                "text" to people.joinToString("\n") { of ->
+                    val mails = of.joinToString("; ") { mail ->
+                        listOfNotNull(mail.kind.takeIf { of.size > 1 }, mail.mail).joinToString(" ")
+                    }
+                    "המייל של ${of.first().name}: $mails."
+                }.ifEmpty { null },
+            ),
+        )
+    }
+}
+
+/**
+ * `contacts.whatsapp { number, video? }` → `uri` and `type`, the row that WhatsApp keeps in the contacts to call the
+ * number, for an intent that opens it. A number that is not in WhatsApp, or not in the contacts, is a failure.
+ */
+class ContactsWhatsApp(private val contacts: ContactsDirectory) : Builtin {
+    override val id = "contacts.whatsapp"
+    override val permissions: Set<String> = setOf(Manifest.permission.READ_CONTACTS)
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val number = Args.string(args, "number") ?: return BuiltinResult.fail("missing number")
+        if (!contacts.canRead()) return BuiltinResult.fail("permission READ_CONTACTS")
+        val video = Args.bool(args, "video") == true
+        val call = contacts.whatsappCall(number, video) ?: return BuiltinResult.fail("the number is not in WhatsApp")
+        return BuiltinResult(
+            data = mapOf(
+                "uri" to ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, call.id).toString(),
+                "type" to if (video) ContactsDirectory.WHATSAPP_VIDEO else ContactsDirectory.WHATSAPP_VOICE,
+            ),
+        )
+    }
+}
+
+/**
  * `contacts.who { number }` → `found`, `name`, `number` (in groups) and `text`: whose number it is in the contacts
  * ("050-123-4567 הוא המספר של דני לוי (נייד)."), or that it is not there.
  */
