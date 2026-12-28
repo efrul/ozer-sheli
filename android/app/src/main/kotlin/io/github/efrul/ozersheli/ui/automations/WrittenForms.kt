@@ -269,12 +269,18 @@ private fun NavigateForm(given: PlanCall?, asks: Boolean, places: List<SavedPlac
 /** For how long [what] is, from a second to a day, in seconds as its tool takes it. */
 @Composable
 internal fun LengthForm(what: Opens.Length, given: Map<String, JsonElement>, onMade: (PlanCall?) -> Unit) {
-    var seconds by remember { mutableIntStateOf(given.seconds("duration").takeIf { it > 0 } ?: what.ready.first()) }
+    // A wait until an hour ("עד שש") stays so until a time is picked here.
+    val untilTime = "until" in given
+    var seconds by remember {
+        mutableIntStateOf(given.seconds("duration").takeIf { it > 0 } ?: if (untilTime) 0 else what.ready.first())
+    }
     var asking by remember { mutableStateOf(false) }
-    LaunchedEffect(seconds) { onMade(PlanCall(what.tool, mapOf("duration" to JsonPrimitive(seconds)))) }
+    LaunchedEffect(seconds) {
+        onMade(PlanCall(what.tool, if (seconds > 0) mapOf("duration" to JsonPrimitive(seconds)) else given))
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Choices(what.ready, seconds, { HebrewText.duration(it.toLong()) }, more = {
-            val other = seconds !in what.ready
+            val other = seconds > 0 && seconds !in what.ready
             val label = if (other) HebrewText.duration(seconds.toLong()) else stringResource(R.string.offset_other)
             FilterPill(label, other, { asking = true })
         }) { seconds = it }

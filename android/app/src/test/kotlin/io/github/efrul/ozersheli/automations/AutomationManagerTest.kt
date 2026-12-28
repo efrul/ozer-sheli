@@ -92,6 +92,7 @@ class AutomationManagerTest {
                 listOf(
                     torch,
                     settings,
+                    Recording("notify.show"),
                     TriggerAlarm {
                         alarmClock
                     },
@@ -464,6 +465,18 @@ class AutomationManagerTest {
         clock.now = Instant.parse("2026-12-17T06:00:00Z")
         manager.fire(both.id, armedAt = clock.now)
         assertEquals(1, notified.size)
+    }
+
+    @Test
+    fun `a run that only shows a notification is not told of in another one`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תראה התראה לקחת את התרופה")
+        val both = confirm("כל יום בשמונה בבוקר תדליק את הפנס ותראה התראה לקחת את התרופה")
+        clock.now = Instant.parse("2026-12-17T05:00:00Z")
+        assertEquals(FireOutcome.RAN, manager.fire(saved.id, armedAt = clock.now)?.outcome)
+        assertTrue(notified.isEmpty())
+        clock.now = Instant.parse("2026-12-17T06:00:00Z")
+        manager.fire(both.id, armedAt = clock.now)
+        assertEquals("the torch is news", 1, notified.size)
     }
 
     /** Says [text], confirms the automation the assistant offers, and returns it as it was saved. */

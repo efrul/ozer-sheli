@@ -32,13 +32,15 @@ class DeviceInfo(private val context: Context) {
         return BatteryStatus(percent.coerceIn(0, 100), charging, if (charging) untilFull(manager) else untilEmpty())
     }
 
-    private fun untilFull(manager: BatteryManager?): Duration? = manager
-        ?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.P }
-        ?.computeChargeTimeRemaining()?.takeIf { it > 0 }?.let(Duration::ofMillis)
+    private fun untilFull(manager: BatteryManager?): Duration? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
+        return manager?.computeChargeTimeRemaining()?.takeIf { it > 0 }?.let(Duration::ofMillis)
+    }
 
-    private fun untilEmpty(): Duration? = context.getSystemService(PowerManager::class.java)
-        ?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
-        ?.batteryDischargePrediction
+    private fun untilEmpty(): Duration? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        return context.getSystemService(PowerManager::class.java)?.batteryDischargePrediction
+    }
 
     fun storage(): StorageStatus {
         val stat = StatFs(Environment.getDataDirectory().path)

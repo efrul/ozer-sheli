@@ -539,8 +539,35 @@ class MinyanNext(
         private const val SPOKEN = 2
         private const val NO_POSITION =
             "עוד לא שמור איפה נמצאים בתי הכנסת. שומרים את זה בעריכה של בית הכנסת, במסך המניינים, כשנמצאים שם."
-        private const val NOTHING_SAVED = "עוד לא שמורים מניינים. אפשר לומר למשל: להוסיף מנחה באוהל משה ב-13:15."
+        internal const val NOTHING_SAVED = "עוד לא שמורים מניינים. אפשר לומר למשל: להוסיף מנחה באוהל משה ב-13:15."
     }
+}
+
+/**
+ * `minyanim.times { shul }`: when the prayers are, as they were saved and not the next of them: a line for each, under the
+ * name of its synagogue. Of one synagogue, of those of a neighborhood, or of all. With none, `count` is 0 and `text` says
+ * why. The notes are the user's own, so they are not in it: the text is also what is shared with others.
+ */
+class MinyanimTimes(private val minyanim: Minyanim) : Builtin {
+    override val id: String = "minyanim.times"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val said = Args.text(args, "shul")
+        val all = minyanim.all()
+        val rules = if (said == null) all else MinyanArgs.of(all, said)
+        val text = when {
+            all.isEmpty() -> MinyanNext.NOTHING_SAVED
+            rules.isEmpty() -> "${ShulNames.at(said.orEmpty())} לא שמורות תפילות."
+            else -> rules.groupBy { it.shulId }.values.joinToString("\n\n", transform = ::times)
+        }
+        BuiltinResult(data = mapOf("count" to rules.size.toLong(), "text" to text))
+    }
+
+    private fun times(rules: List<MinyanRule>): String = rules
+        .sortedWith(compareBy({ it.prayer }, { it.days.minOrNull() ?: 0 }, { it.time ?: LocalTime.MAX }))
+        .joinToString("\n", prefix = "זמני התפילות ${ShulNames.at(rules.first().shul)}:\n") {
+            "${it.prayer.label}: ${it.daysText} ${it.timeText}"
+        }
 }
 
 /**
@@ -571,7 +598,7 @@ class TriggerMinyan(
             ?: throw ArgumentException("no such minyan")
         val shul = coming.rule.shul
         val area = said?.let { MinyanArgs.area(rules, it) }
-        val what = (prayer?.label ?: if (said == null) "כל מניין" else "תפילה") +
+        val what = (prayer?.label ?: if (said == null) "מניין" else "תפילה") +
             (if (said != null) " " + (area?.let(ShulNames::inArea) ?: ShulNames.at(shul)) else "")
         val on = if (days.isEmpty() || days.size == 7) "" else "${HebrewText.everyDays(days)}, "
         val text = on + if (before == 0L) "בשעה של $what" else "${HebrewText.duration(before)} לפני $what"

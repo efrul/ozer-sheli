@@ -17,6 +17,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
+import kotlin.random.Random
 
 /**
  * What was read last, for "המשך" and for the answer to "לאיזו משמעות של תות הכוונה?". In memory only: it is what the user
@@ -142,16 +143,22 @@ sealed class WikiLookup(private val wiki: WikiSource, protected val talk: WikiTa
 }
 
 /**
- * `wiki.answer { query }`: what the file of Wikipedia that was chosen in the settings says of a name (ADR-0023) → `file`
+ * `wiki.answer { query | random }`: what the file of Wikipedia that was chosen in the settings says of a name (ADR-0023) → `file`
  * (whether one was chosen: without one there is no `text`, and the pack searches the web), `found`, `title` (as the article
  * is called), `more` (whether "המשך" has more of it) and `text` ("פוטוסינתזה, מתוך ויקיפדיה. פוטוסינתזה היא…", or why there
  * is no answer). A name with a few meanings asks which: `text` "לאיזו משמעות של תות הכוונה?" and `items` to choose from
- * (`name`, `detail`, and the `request` that opens it).
+ * (`name`, `detail`, and the `request` that opens it). With `random` it is any article, of what is worth reading.
  */
-class WikiAnswer(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
+class WikiAnswer(wiki: WikiSource, talk: WikiTalk, private val random: Random = Random.Default) :
+    WikiLookup(wiki, talk) {
     override val id = "wiki.answer"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        if (Args.bool(args, "random") == true) {
+            return look(ANY, context, request = { "מה זה $it" }, find = { it.any(random) }) { article, source ->
+                article(article, source, context)
+            }
+        }
         val query = Args.string(args, "query") ?: return BuiltinResult.fail("missing query")
         return look(query, context, request = { "מה זה $it" }) { article, source -> article(article, source, context) }
     }
@@ -168,6 +175,10 @@ class WikiAnswer(wiki: WikiSource, talk: WikiTalk) : WikiLookup(wiki, talk) {
                 "text" to "${reading.title}, מתוך ${source.title}.\n${reading.parts.first()}",
             ),
         )
+    }
+
+    private companion object {
+        const val ANY = "משהו מעניין"
     }
 }
 

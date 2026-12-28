@@ -65,8 +65,6 @@ lexicon:
       # Marked with "!" below: "תכבו את הטלפון" is not the screen, and "תפתחו את הטלפון" does not lock it.
       the_screen: "(מסך|המסך|מסך הטלפון)"
       lock_it: "~lock"
-      which_way: "(לאיזה כיוון|באיזה כיוון|לאן|איזה כיוון)"
-      compass_word: "(מצפן|קומפס)"
       screen_time: "(זמן מסך|זמן המסך)"
       i_was: "(הייתי|היינו)"
       i_used: "(השתמשתי|השתמשנו|ביליתי|בילינו|בזבזתי|ביזבזתי|גלשתי)"
@@ -111,15 +109,6 @@ lexicon:
       brightness_word: "(בהירות|הבהירות|בהירות מסך|בהירות המסך|תאורת מסך|תאורת המסך|בהירות הטלפון|אור המסך|האור של המסך|brightness)"
 
 lists:
-  wind:
-    - id: north
-      he: [צפון, הצפון]
-    - id: east
-      he: [מזרח, המזרח]
-    - id: south
-      he: [דרום, הדרום]
-    - id: west
-      he: [מערב, המערב]
   usage_day:
     - id: today
       he: [היום, מהבוקר, עד עכשיו]
@@ -848,96 +837,6 @@ tools:
       - "מה השעה"
       - "מה מצב הטלפון"
 
-  - id: compass.prayer
-    kind: query
-    name: { he: "כיוון התפילה" }
-    description: { he: "לאיזה כיוון ירושלים והר הבית מהמקום שבו הטלפון נמצא, וכמה להסתובב אליו, לפי המצפן שבטלפון ובלי רשת. לצפון ולשאר הרוחות יש את compass.north." }
-    params: {}
-    returns:
-      text: { type: text }
-    requires:
-      builtins: [compass.read]
-    run:
-      builtin: compass.read
-      args: { to: jerusalem }
-    confirm: never
-    say:
-      he: "{result.text}"
-      he.fail: "כדי לדעת לאיזה כיוון ירושלים צריך הרשאת מיקום."
-    followups:
-      - label: { he: "שוב" }
-        request: { he: "לאיזה כיוון מתפללים" }
-    sentences:
-      he:
-        - "<which_way!> (מתפללים|להתפלל|אני צריך להתפלל|אני צריכה להתפלל|צריך להתפלל|התפילה|לפנות בתפילה|עומדים בתפילה)"
-        - "<which_way!> (ירושלים|הר הבית|הכותל|בית המקדש|המקדש)"
-        - "[מה|מהו] כיוון (התפילה|התפילות|ירושלים|הר הבית|הכותל)"
-        - "[~show] [לי] [את] (הכיוון|כיוון) (של התפילה|לתפילה|לירושלים|להר הבית)"
-    examples:
-      - "לאיזה כיוון מתפללים"
-      - "לאיזה כיוון להתפלל"
-      - "כיוון התפילה"
-      - "מה כיוון התפילה"
-      - "באיזה כיוון ירושלים"
-      - "לאן מתפללים"
-      - "לאיזה כיוון אני צריך להתפלל"
-      - "תראה לי את הכיוון לירושלים"
-      - "באיזה כיוון הר הבית"
-      - "לאן צריך להתפלל"
-      - "כיוון ירושלים"
-    negatives:
-      - "מתי התפילה הבאה"
-      - "תנווט לירושלים"
-      - "מה השעה בירושלים"
-      - "איפה הצפון"
-
-  - id: compass.north
-    kind: query
-    name: { he: "מצפן" }
-    description: { he: "לאן הטלפון פונה, או איפה הצפון, הדרום, המזרח או המערב, לפי המצפן שבטלפון ובלי רשת. לכיוון של ירושלים יש את compass.prayer." }
-    params:
-      wind: { type: enum, list: wind, required: false }
-    returns:
-      text: { type: text }
-    requires:
-      builtins: [compass.read]
-    run:
-      builtin: compass.read
-      args: { to: "{wind|default:}" }
-    confirm: never
-    say:
-      he: "{result.text}"
-      he.fail: "אין בטלפון הזה מצפן."
-    sentences:
-      he:
-        - "(איפה|היכן|<which_way>) [ה|זה ]{wind!}"
-        - "<which_way!> (אני פונה|אני מסתכל|אני מסתכלת|אני עומד|אני עומדת|הטלפון פונה|פונה הטלפון|הטלפון מצביע)"
-        - "[~open|~show] [לי] [את] [ה]<compass_word!>"
-        - "[מה] (מראה|אומר) ה<compass_word!>"
-    examples:
-      - text: "איפה הצפון"
-        params: { wind: north }
-      - text: "איפה המזרח"
-        params: { wind: east }
-      - text: "לאיזה כיוון הדרום"
-        params: { wind: south }
-      - text: "היכן המערב"
-        params: { wind: west }
-      - "לאיזה כיוון אני פונה"
-      - "מצפן"
-      - "תפתח מצפן"
-      - "תראי לי את המצפן"
-      - "לאן הטלפון פונה"
-      - "לאיזה כיוון אני מסתכל"
-      - text: "באיזה כיוון צפון"
-        params: { wind: north }
-      - "מה מראה המצפן"
-    negatives:
-      - "איפה אני"
-      - "לאיזה כיוון מתפללים"
-      - "איפה הטלפון"
-      - "מזג האוויר בצפון"
-
   - id: usage.time
     kind: query
     name: { he: "זמן מסך" }
@@ -1421,7 +1320,8 @@ tools:
     name: { he: "הגדרות" }
     description: { he: "פותח מסך של הגדרות הטלפון (וויפי, בלוטות', מיקום, נגישות, מקלדת, אבטחה…), בלי לשנות דבר. הדלקה וכיבוי הם setting.switch." }
     params:
-      setting: { type: enum, list: settings_screen, required: true, ask: { he: "איזו הגדרה לפתוח?" } }
+      # "תפתחו את ההגדרות" alone is all of them.
+      setting: { type: enum, list: settings_screen, required: false, default: settings }
     run:
       builtin: settings.open
       args: { panel: "{setting}" }
@@ -1430,8 +1330,8 @@ tools:
       he: "פתחתי את ההגדרות."
     sentences:
       he:
-        - "~open [את] הגדרות [של|ל] {setting}"
-        - "הגדרות [של|ל] {setting}"
+        - "~open [את] הגדרות [[של|ל] {setting}]"
+        - "[מסך] הגדרות [[של|ל] {setting}]"
         - "(איפה|איך (מגיעים|נכנסים|מגיע|מגיעה|נכנס|נכנסת) ל) הגדרות [של|ל] {setting}"
         # "תתחבר לרשת של הבית": the user chooses a network there, since Android lets no app do it.
         - "~link_up (ל|אל ){setting!} <whose_net!>"
@@ -1461,6 +1361,10 @@ tools:
       - text: "איפה ההגדרות של נא לא להפריע"
         params: { setting: do_not_disturb }
       - text: "תפתחו את ההגדרות של הטלפון"
+        params: { setting: settings }
+      - text: "תפתחו את ההגדרות"
+        params: { setting: settings }
+      - text: "הגדרות"
         params: { setting: settings }
       - text: "תתחבר לרשת של הבית"
         params: { setting: internet }
