@@ -1099,12 +1099,17 @@ object BuiltinCatalog {
                 "days" to p(ParamType.WEEKDAYS),
                 "day" to p(ParamType.INTEGER),
                 "time" to p(ParamType.TIME),
+                "end" to p(ParamType.TIME),
+                "also" to p(ParamType.DATE),
+                "until" to p(ParamType.DATE),
+                "hebrew" to p(ParamType.BOOLEAN),
             ),
             r(
                 "id" to ValueType.TEXT,
                 "title" to ValueType.TEXT,
                 "date" to ValueType.DATE,
                 "time" to ValueType.TIME,
+                "end" to ValueType.TIME,
                 "allDay" to ValueType.BOOLEAN,
                 "hebrew" to ValueType.BOOLEAN,
                 "when" to ValueType.TEXT,
@@ -1114,8 +1119,11 @@ object BuiltinCatalog {
             description = "A new event in the assistant's own calendar, with no calendar app, account or permission. " +
                 "A day without an hour (an as_said param) is an event of the whole day, and one said by its Hebrew " +
                 "date is kept and repeats by it. repeat: yearly, monthly, weekly or daily; or days with an optional " +
-                "time, for an event of every week; or repeat: month_end, hebrew_month_end or hebrew_monthly (with " +
-                "day) and an optional time.",
+                "time, for an event of every week, or once on each of them with repeat: none; or repeat: month_end, " +
+                "hebrew_month_end or hebrew_monthly (with day) and an optional time. With when: time is the hour on " +
+                "its day, and also is one more day. end is the hour it ends at. until is the date it goes on to: it " +
+                "is on its first day, and its title says until when; without when, that is the day of its month, " +
+                "or of its Hebrew one (hebrew).",
             since = "0.5",
         ),
         spec(
