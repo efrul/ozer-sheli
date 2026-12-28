@@ -183,6 +183,7 @@ class RuleRecognizer @JvmOverloads constructor(
             commandForms = commandForms,
             infinitives = verbForms - commandForms,
             startWords = startWords,
+            restorable = this.intents.filter { it.restorable }.mapTo(HashSet()) { it.toolId },
             kindOf = { toolId -> kinds[toolId] ?: IntentKind.ACTION },
             needsSlot = { reading -> needed(reading).isNotEmpty() },
             leavesOutItem = { reading ->
@@ -251,6 +252,7 @@ class RuleRecognizer @JvmOverloads constructor(
         fun best(said: String) =
             if (kinds.isEmpty()) null else recognize(said, context.copy(kinds = kinds)).firstOrNull()
         compound.withPutBack(text, context, ::best)?.let { return it }
+        compound.forSoLong(text, context, ::best)?.let { return it }
         val single = best(text)
         compound.recognize(text, context, single)?.let { return it }
         val reading = single?.takeIf { it.score >= config.suggestThreshold } ?: return null

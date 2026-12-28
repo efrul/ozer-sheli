@@ -121,6 +121,7 @@
     <!-- %1$s: "כשמנתקים אוזניות", %2$s: "תזכורת: לקחת כביסה". -->
     <string name="automation_restore_not">%1$s. לא יחזור: %2$s</string>
     <string name="automation_wait">להמתין %1$s</string>
+    <string name="automation_wait_until">להמתין עד %1$s</string>
     <string name="automation_speak">לומר בקול: %1$s</string>
     <string name="automation_alert">התראה: %1$s</string>
     <string name="automation_aloud">להקריא את ההודעה</string>
@@ -311,6 +312,7 @@
     <string name="pick_mode_saver_on">חיסכון בסוללה נדלק</string>
     <string name="pick_mode_saver_off">חיסכון בסוללה נכבה</string>
     <string name="pick_wait">המתנה</string>
+    <string name="pick_restore">להחזיר למה שהיה</string>
     <string name="pick_wait_note">הפעולות שאחריה באות כשהזמן עובר.</string>
     <string name="pick_speak">אמירה בקול</string>
     <string name="pick_speak_text">מה לומר?</string>

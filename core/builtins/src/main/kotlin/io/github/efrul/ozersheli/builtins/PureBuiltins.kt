@@ -72,6 +72,7 @@ object PureBuiltins {
         TriggerMusic(),
         TriggerInstalls(),
         StepsWait(),
+        StepsRestore(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionMonthDay(),
@@ -596,12 +597,21 @@ object BuiltinCatalog {
             spec(
                 "steps.wait",
                 "המתנה",
-                mapOf("duration" to p(ParamType.DURATION, true)),
+                mapOf("duration" to p(ParamType.DURATION), "until" to p(ParamType.DATETIME)),
                 r("seconds" to ValueType.DURATION, "long" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
                 pure = true,
                 since = "0.5",
-                description = "The steps after it come only after the duration, up to a day. Not inside a tool's own " +
-                    "steps, but for 10 seconds or less.",
+                description = "The steps after it come only after the duration, up to a day, or at `until`, up to a " +
+                    "week from now. Not inside a tool's own steps, but for 10 seconds or less.",
+            ),
+            spec(
+                "steps.restore",
+                "להחזיר למה שהיה",
+                emptyMap(),
+                r(TEXT to ValueType.TEXT),
+                pure = true,
+                since = "0.5",
+                description = "Puts back what the steps before it changed (the ringer, the torch), also after a wait.",
             ),
             spec(
                 "trigger.mode",
