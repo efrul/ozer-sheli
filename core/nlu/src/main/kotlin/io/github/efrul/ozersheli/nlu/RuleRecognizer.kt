@@ -860,9 +860,12 @@ class RuleRecognizer @JvmOverloads constructor(
             return listItems(b).compareTo(listItems(a))
         }
 
-        /** Typed values that are items of a closed list (a holiday by its name ranks above a date that reads it), and known names. */
+        /**
+         * Typed values that are items of a closed list (a holiday by its name ranks above a date that reads it), known
+         * names, and free texts that start with a word that the template gives.
+         */
         fun listItems(m: TemplateMatch): Int =
-            m.captures.count { !it.free && it.value is SlotValue.Enum } + m.knownNames
+            m.captures.count { it.headed || (!it.free && it.value is SlotValue.Enum) } + m.knownNames
 
         /** The score of a reading whose value is no name of its kind, of those the device knows (U64). */
         const val UNKNOWN_NAME = 0.95

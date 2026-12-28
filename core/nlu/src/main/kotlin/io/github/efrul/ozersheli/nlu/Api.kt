@@ -389,7 +389,10 @@ data class Specificity(
     val typedSlots: Int = 0,
     val freeWords: Int = 0,
     val literalWords: Int = 0,
-    /** Typed values that are items of a closed list ("שבת", "ט״ו בשבט" of the holidays), among [typedSlots]. */
+    /**
+     * Typed values that are items of a closed list ("שבת", "ט״ו בשבט" of the holidays), among [typedSlots]; and free texts
+     * that start with a word that the template gives ("{text:to_do}").
+     */
     val listItems: Int = 0,
     /** All of the tool's sentence was said: no word, letter or value that it must have is missing. */
     val whole: Boolean = false,
@@ -401,7 +404,8 @@ data class Specificity(
      * True when this reading is more specific than [other]: it leaves no more words to free text, accounts for at
      * least as many itself, and is ahead on one of these, or else matches more of them as the template's own words
      * ("מה התאריך העברי היום": the word "היום" written in the template beats a date slot that happens to read it), or
-     * as items of a closed list ("מתי ט״ו בשבט": the holiday by its name beats a date slot that reads its date).
+     * as items of a closed list ("מתי ט״ו בשבט": the holiday by its name beats a date slot that reads its date). "שעתיים
+     * לפני הטיסה לצאת" is an event and what to do before it, and not an event of the name "טיסה לצאת".
      */
     fun dominates(other: Specificity): Boolean {
         if (!covers(other)) return false

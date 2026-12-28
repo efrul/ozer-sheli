@@ -43,6 +43,8 @@ internal class SlotCapture(
     val words: Int,
     /** [ParsedSlot.isNewName] */
     val isNewName: Boolean = false,
+    /** A free text that starts with a word that the template gives: "{text:to_do}". */
+    val headed: Boolean = false,
 )
 
 /** The best reading of the input by one template. */
@@ -1628,7 +1630,7 @@ internal class Matcher(private val ctx: MatchContext) {
         } else {
             SlotValue.Text(raw, raw)
         }
-        return SlotCapture(c.node.slotName, value, free = true, words = c.words)
+        return SlotCapture(c.node.slotName, value, free = true, words = c.words, headed = c.node.headed)
     }
 
     /** Where the name of a place starts that is read from [start]: after "כיוון" of "לכיוון ירושלים", which is no part of it. */
@@ -1662,6 +1664,7 @@ internal class Matcher(private val ctx: MatchContext) {
                 SlotValue.Text("${text.value} $date", "${text.raw} ${lattice.spanRaw(next.start, next.end)}"),
                 free = true,
                 words = capture.words + SlotWords.words(date).size,
+                headed = capture.headed,
             )
         }
         if (HebrewNormalizer.key(last) !in CONSTRUCT_NOUNS) return null
@@ -1672,6 +1675,7 @@ internal class Matcher(private val ctx: MatchContext) {
             SlotValue.Text("${text.value} $weekday", "${text.raw} $weekday"),
             free = true,
             words = capture.words + 1,
+            headed = capture.headed,
         )
     }
 
