@@ -507,6 +507,9 @@ enum class Repeat { ONCE, ALWAYS }
  * only read that way: that "תדליק את הפנס בשבע" waits for an hour, or that a "ו" starts another request.
  *
  * [said]: the words of each of [steps], when they are known.
+ *
+ * [leftOut]: words that say when the automation holds, and that no condition says ("מחר" of "כשאמא מתקשרת מחר תדליק את
+ * הפנס"). As with [Interpretation.unparsed], it is not saved as it is: the assistant asks whether to do without them.
  */
 data class CompoundInterpretation(
     val kind: CompoundKind,
@@ -517,6 +520,7 @@ data class CompoundInterpretation(
     val score: Double,
     val marked: Boolean = false,
     val said: List<String> = emptyList(),
+    val leftOut: List<String> = emptyList(),
 )
 
 data class NluConfig(

@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.Fixtures.asking
 import io.github.efrul.ozersheli.nlu.Fixtures.context
 import io.github.efrul.ozersheli.nlu.Fixtures.recognizer
 import io.github.efrul.ozersheli.nlu.RuleRecognizerTest.Companion.render
+import io.github.efrul.ozersheli.nlu.lexicon.LexiconYaml
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -589,6 +590,153 @@ class CompoundRecognitionTest {
         assertEquals("תדליק אור", render(c.trigger!!.params.getValue("phrase")))
         assertEquals(listOf("torch.set"), c.steps.map { it.toolId })
         assertEquals("true", render(c.steps.single().params.getValue("state")))
+    }
+
+    /** The fixtures, with a part of the day as a condition, a place by its name, a call and an agenda. */
+    private val holding: RuleRecognizer by lazy {
+        val pack = LexiconYaml.parse(
+            """
+            lists:
+              day_period:
+                - { id: morning, he: [בוקר, הבוקר] }
+                - { id: evening, he: [ערב, הערב] }
+                - { id: night, he: [לילה, הלילה] }
+            """.trimIndent(),
+        )
+        val more = listOf(
+            IntentSpec(
+                "condition.part_of_day",
+                kind = IntentKind.CONDITION,
+                sentences = listOf("[(זה|עכשיו)] [(ב|באמצע)] {period}"),
+                slots = mapOf("period" to SlotSpec(SlotType.ENUM, required = false, list = "day_period")),
+                lexicon = pack,
+            ),
+            IntentSpec(
+                "trigger.place.new",
+                kind = IntentKind.TRIGGER,
+                sentences = listOf("(אני|אנחנו) (מגיע|מגיעה|מגיעים) ל{name}"),
+                slots = mapOf("name" to SlotSpec(SlotType.TEXT)),
+            ),
+            IntentSpec(
+                "trigger.call",
+                kind = IntentKind.TRIGGER,
+                sentences = listOf("{from} (מתקשר|מתקשרת)"),
+                slots = mapOf("from" to SlotSpec(SlotType.CONTACT)),
+            ),
+            IntentSpec(
+                "trigger.said",
+                kind = IntentKind.TRIGGER,
+                sentences = listOf("[(אני|אנחנו)] (אומר|אומרת|אומרים) {phrase}"),
+                slots = mapOf("phrase" to SlotSpec(SlotType.TEXT, asSaid = true)),
+            ),
+            IntentSpec(
+                "agenda.today",
+                kind = IntentKind.QUERY,
+                sentences = listOf("[~tell [לי]] מה יש [לי] היום"),
+            ),
+        )
+        RuleRecognizer(Fixtures.intents + more, Fixtures.global)
+    }
+
+    private fun CompoundInterpretation.held(): List<String> =
+        conditions.map { c -> (listOf(c.toolId) + c.params.values.map(::render)).joinToString(" ") }
+
+    @Test
+    fun `when an automation holds is its condition`() {
+        val night = "condition.part_of_day night"
+        val evening = "condition.part_of_day evening"
+        val workDays = "condition.weekday MONDAY,TUESDAY,WEDNESDAY,THURSDAY,SUNDAY"
+        val weekend = "condition.weekday FRIDAY,SATURDAY"
+        val home = "trigger.location.arrive"
+        for ((text, trigger, held) in listOf(
+            Triple("כשאני מגיע הביתה בלילה תדליק את הפנס", home, listOf(night)),
+            Triple("כשאני מגיע הביתה תדליק את הפנס רק בלילה", home, listOf(night)),
+            Triple("תדליק את הפנס כשאני מגיע הביתה רק בלילה", home, listOf(night)),
+            Triple("רק בלילה כשאני מגיע הביתה תדליק את הפנס", home, listOf(night)),
+            Triple("כשאני מגיע הביתה בשעות הערב תדליק את הפנס", home, listOf(evening)),
+            Triple("כשאמא מתקשרת רק בסופי שבוע תדליק את הפנס", "trigger.call", listOf(weekend)),
+            Triple("כשאני מגיע הביתה בשבת תדליק את הפנס", home, listOf("condition.is_shabbat")),
+            Triple(
+                "כשאני מגיע הביתה בין שמונה לעשר בערב תדליק את הפנס",
+                home,
+                listOf("condition.time.between 20:00 22:00"),
+            ),
+            // The days are no part of the name of the place, whether it is known or not.
+            Triple("כשאני מגיע לעבודה בימי ראשון עד חמישי תדליק את הפנס", home, listOf(workDays)),
+            Triple("כשאני מגיע לעבודה מיום ראשון עד יום חמישי תדליק את הפנס", home, listOf(workDays)),
+            Triple("כשאני מגיע לקניון בימי חול תדליק את הפנס", "trigger.place.new", listOf(workDays)),
+            // Two of them, and one beside another condition.
+            Triple("כשאני מגיע לעבודה בימי חול בערב תדליק את הפנס", home, listOf(workDays, evening)),
+            Triple(
+                "כשאני מגיע הביתה בלילה תדליק את הפנס אם הסוללה חלשה",
+                home,
+                listOf("condition.battery.below", night),
+            ),
+        )) {
+            val c = compound(text, holding)
+            assertEquals(CompoundKind.AUTOMATION, c.kind, text)
+            assertEquals(trigger, c.trigger?.toolId, text)
+            assertEquals(held, c.held(), text)
+            assertEquals(listOf("torch.set"), c.steps.map { it.toolId }, text)
+            assertTrue(c.leftOut.isEmpty(), text)
+            assertTrue(c.score >= NluConfig().executeThreshold, "$text: ${c.score}")
+        }
+        val mall = compound("כשאני מגיע לקניון בימי חול תדליק את הפנס", holding).trigger!!
+        assertEquals("קניון", render(mall.params.getValue("name")))
+        // Before the command it is when the automation holds, and not when to remind.
+        val reminder = compound("כשאני מגיע הביתה בלילה תזכיר לי להוציא את הזבל", holding)
+        assertEquals(listOf(night), reminder.held())
+        assertEquals(setOf("text"), reminder.steps.single().params.keys)
+    }
+
+    @Test
+    fun `when an automation holds is told when no condition says it`() {
+        for ((text, leftOut) in listOf(
+            "כשאמא מתקשרת מחר תדליק את הפנס" to "מחר",
+            "כשאני מגיע הביתה הערב תדליק את הפנס" to "הערב",
+            "כשאני מגיע הביתה בשבע בערב תדליק את הפנס" to "בשבע בערב",
+            "כשאני מגיע הביתה 20 דקות אחרי השקיעה תדליק את הפנס" to "20 דקות אחרי השקיעה",
+            // Neither the opposite, nor one of the two.
+            "כשאני מגיע הביתה תדליק את הפנס חוץ משבת" to "חוץ משבת",
+            "כשאני מגיע הביתה בבוקר ובערב תדליק את הפנס" to "בבוקר ובערב",
+        )) {
+            val c = compound(text, holding)
+            assertEquals(listOf(leftOut), c.leftOut, text)
+            assertTrue(c.conditions.isEmpty(), "$text: ${c.held()}")
+            assertEquals(listOf("torch.set"), c.steps.map { it.toolId }, text)
+        }
+        assertNull(holding.recognizeCompound("כשאני מגיע הביתה תדליק את הפנס אבל לא בשבת", context))
+    }
+
+    @Test
+    fun `words of time that have a use are no condition`() {
+        for ((text, trigger, step) in listOf(
+            // Triggers that are times.
+            Triple("כל יום בשמונה בבוקר תדליק את הפנס", "trigger.time.at", "torch.set"),
+            Triple("בכל לילה ב-23:00 תדליק את הפנס", "trigger.time.at", "torch.set"),
+            Triple("כשהשעה עשר בלילה תכבה את הפנס", "trigger.time.at", "torch.set"),
+            Triple("כשיוצאת שבת בלילה תדליק את הפנס", "trigger.zmanim", "torch.set"),
+            // The words of a command.
+            Triple("כשאני אומר לילה טוב תכבה את הפנס", "trigger.said", "torch.set"),
+            Triple("כשאני אומר נתראה בערב תכבה את הפנס", "trigger.said", "torch.set"),
+            // What the step says.
+            Triple("כשאני מגיע הביתה תעיר אותי בשבע בבוקר", "trigger.location.arrive", "alarm.set"),
+            Triple("כשאני מגיע הביתה תזכיר לי בלילה להוציא את הזבל", "trigger.location.arrive", "reminders.create"),
+            Triple("כשאני מגיע הביתה תזכיר לי מחר לקנות חלב", "trigger.location.arrive", "reminders.create"),
+            Triple("כשאני מגיע הביתה תגיד לי מה יש היום", "trigger.location.arrive", "agenda.today"),
+            // "בוקר" is of the name of a place.
+            Triple("כשאני מגיע לשדה בוקר תדליק את הפנס", "trigger.place.new", "torch.set"),
+        )) {
+            val c = compound(text, holding)
+            assertEquals(trigger, c.trigger?.toolId, text)
+            assertEquals(listOf(step), c.steps.map { it.toolId }, text)
+            assertTrue(c.conditions.isEmpty(), "$text: ${c.held()}")
+            assertTrue(c.leftOut.isEmpty(), "$text: ${c.leftOut}")
+        }
+        val said = compound("כשאני אומר נתראה בערב תכבה את הפנס", holding)
+        assertEquals("נתראה בערב", render(said.trigger!!.params.getValue("phrase")))
+        val reminder = compound("כשאני מגיע הביתה תזכיר לי בלילה להוציא את הזבל", holding)
+        assertEquals("2026-12-16T22:00", render(reminder.steps.single().params.getValue("when")))
     }
 
     @Test

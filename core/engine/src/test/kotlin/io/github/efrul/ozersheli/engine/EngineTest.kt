@@ -1094,6 +1094,37 @@ class EngineTest {
     }
 
     @Test
+    fun `an automation that holds at a time no condition says is asked about without it`() = runTest {
+        val arrive = FakeBuiltin("trigger.location.arrive") {
+            BuiltinResult(data = mapOf("watch" to "place", "text" to "כשמגיעים הביתה"))
+        }
+        val home = interpretation(
+            "trigger.location.arrive",
+            "place" to SlotValue.Entity(SlotType.PLACE, "הביתה"),
+        )
+        val text = "כשאני מגיע הביתה מחר תדליק את הפנס"
+        val tomorrow = CompoundInterpretation(
+            CompoundKind.AUTOMATION,
+            home,
+            steps = listOf(interpretation("torch.set", "state" to on)),
+            score = 0.9,
+            leftOut = listOf("מחר"),
+        )
+        val saved = mutableListOf<Plan>()
+        val engine = engine(
+            EngineOptions(automations = { plan -> saved.add(plan) }),
+            TableRecognizer(single, mapOf(text to tomorrow)),
+            builtins = listOf(arrive),
+        )
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text)))
+        assertEquals("הבנתי: בכל פעם שמגיעים הביתה: פנס: תדליק, אבל לא את \"מחר\". לשמור בלי זה?", asked.summary)
+        assertTrue(saved.isEmpty())
+        assertEquals(Response.Done("שמרתי את האוטומציה."), engine.confirm(asked.token))
+        assertEquals("trigger.location.arrive", saved.single().trigger?.call)
+        assertNull(engine.draft(text), "no page opens as if it had not been said")
+    }
+
+    @Test
     fun `a condition said in the negative runs the steps when it does not hold`() = runTest {
         var low = true
         val battery = FakeBuiltin("condition.battery.below") { BuiltinResult(data = mapOf("value" to low)) }
