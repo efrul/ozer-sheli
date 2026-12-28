@@ -450,6 +450,7 @@ tools:
         request: { he: "לפתוח את היומן {result.date|day}" }
     sentences:
       he:
+        - "(~add|~write|~put|<fix_verb>) [לי|לנו] <to_cal!> {days!} {title} ב{time!}"
         - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {title} {days} [{time}]"
         - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {days} [{time}] [את] {title}"
         - "(~add|~write|~put|<fix_verb>) (ל|ב|אל ) <cal_word> {title} {time} {days}"
@@ -459,6 +460,8 @@ tools:
         - "[<write_it>] [לי|לנו] [<to_cal>] {title:weekly_name!} {days!} [ב{time}] [<to_cal>]"
         - "<write_it!> [לי|לנו] {title} {days!} [ב{time}] <to_cal!>"
     examples:
+      - text: "תוסיפו ליומן כל יום שני חוג ציור בארבע"
+        params: { title: "חוג ציור", time: "16:00" }
       - text: "תקבע לי פגישה שבועית עם המעצבת כל יום שני באחת עשרה"
         params: { title: "פגישה שבועית עם המעצבת", days: [2], time: "11:00" }
       - text: "תוסיף ליומן חוג ציור כל יום שלישי בחמש"

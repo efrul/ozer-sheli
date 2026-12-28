@@ -30,6 +30,9 @@ lexicon:
       empty_it: "(~empty_out)"
       clear_it: "(~clear)"
       copy_it: "(תעתיק|תעתיקי|תעתיקו|להעתיק|העתק|העתיקו|תעתק)"
+      swap_it: "(תחליף|תחליפי|תחליפו|להחליף|החלף|החליפו)"
+      in_place: "(במקום)"
+      new_list: "(רשימה חדשה)"
       move_it: "(~move)"
       instead: "(במקום)"
       send_it: "(~send|~share)"
@@ -232,6 +235,7 @@ tools:
         prefill: true
     sentences:
       he:
+        - "~do [לי|לנו] <new_list!> [בשם|של|על|ל] {name}"
         - "רשימה חדשה [בשם|של|על] {name}"
         - "רשימה חדשה ל{name}"
         - "(~create|~open|~write|~add) [לי|לנו] רשימה חדשה [בשם|של|על] {name}"
@@ -241,6 +245,8 @@ tools:
         - "~create [לי|לנו] רשימת {name}"
         - "[~create|~open|~write|~add] [לי|לנו] רשימה חדשה"
     examples:
+      - text: "תעשה לי רשימה חדשה בשם טיול"
+        params: { name: "טיול" }
       - text: "רשימה חדשה ציוד לטיול"
         params: { name: "ציוד לטיול" }
       - text: "תפתחו רשימה חדשה בשם סידורים לחג"
@@ -823,6 +829,52 @@ tools:
       - "תוסיפו חלב לרשימת הסידורים"
       - "תוריד את הנורות מרשימת הבית"
       - "תעביר לי את השיר"
+
+  - id: lists.swap
+    kind: action
+    name: { he: "החלפת פריט ברשימה" }
+    description: { he: "מוריד פריט מהרשימה ורושם אחר במקומו: 'תחליפו ברשימת הקניות חלב בחלב סויה'." }
+    tags: [shopping]
+    params:
+      old: { type: text, required: true, ask: { he: "מה להוריד מהרשימה?" } }
+      new: { type: text, required: true, ask: { he: "מה לרשום במקומו?" } }
+      list: { type: list, required: false, default: "קניות" }
+    run:
+      steps:
+        - { call: lists.remove, args: { list: "{list}", item: "{old}" } }
+        - { call: lists.add, args: { list: "{list}", item: "{new}" } }
+    confirm: never
+    say:
+      he: "במקום {old} רשמתי {new}."
+      he.fail: "לא מצאתי את {old} ברשימה."
+    sentences:
+      he:
+        - "<swap_it!> [לי|לנו] [את] {old} ב{new} ב<list_word!> {list}"
+        - "<swap_it!> [לי|לנו] [את] {old} ב{new} <in_list!>"
+        - "<swap_it!> [לי|לנו] <in_list!> [את] {old} ב{new}"
+        - "<swap_it!> [לי|לנו] ב<list_word!> {list} [את] {old} ב{new}"
+        - "(תרשום|תרשמי|תרשמו|תכתוב|תכתבי|תכתבו|לרשום|תוסיף|תוסיפי|תוסיפו) ב<list_word!> {list} {new} <in_place!> {old}"
+        - "(תרשום|תרשמי|תרשמו|תכתוב|תכתבי|תכתבו|לרשום|תוסיף|תוסיפי|תוסיפו) {new} <in_place!> {old} ב<list_word!> {list}"
+        - "(תרשום|תרשמי|תרשמו|תכתוב|תכתבי|תכתבו|לרשום|תוסיף|תוסיפי|תוסיפו) <in_list!> {new} <in_place!> {old}"
+        - "(תרשום|תרשמי|תרשמו|תכתוב|תכתבי|תכתבו|לרשום|תוסיף|תוסיפי|תוסיפו) {new} <in_place!> {old} <in_list!>"
+    examples:
+      - text: "תחליף חלב בחלב סויה ברשימה"
+        params: { old: "חלב", new: "חלב סויה" }
+      - text: "תחליפו את הבורקס בפיתות ברשימת הקניות"
+        params: { old: "הבורקס", new: "פיתות" }
+      - text: "תרשום ברשימה אורז במקום פסטה"
+        params: { old: "פסטה", new: "אורז" }
+      - "תחליפי ברשימת הקניות עגבניות בגמבות"
+      - "להחליף סוכר בדבש ברשימה"
+      - "תרשמי תפוחים במקום אגסים ברשימת הקניות"
+      - "תחליפו קמח לבן בקמח מלא ברשימת המכולת"
+      - "תכתבו ברשימת הקניות לבן במקום יוגורט"
+      - "תחליף לי את הגבינה בקוטג׳ ברשימה"
+      - "להחליף שמנת במעדן ברשימת הסופר"
+    negatives:
+      - "תחליף סים"
+      - "תוסיף חלב סויה לרשימה"
+      - "תעביר את החלב לרשימת הסידורים"
 
   - id: lists.copy
     kind: action
