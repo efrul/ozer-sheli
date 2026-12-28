@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.automations
 
 import android.database.SQLException
+import io.github.efrul.ozersheli.builtins.CalendarWatch
 import io.github.efrul.ozersheli.builtins.DeviceEvents
 import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.model.AutomationOptions
@@ -381,11 +382,12 @@ class AutomationManager(
     }
 
     /**
-     * Arms anew the automations whose trigger follows the calendar ([CalendarFollower.follows]), now that it changed.
+     * Arms anew the automations whose trigger follows [what] ([CalendarFollower.follows]), the calendar or the phone's
+     * next alarm clock ([AlarmClockReceiver]), now that it changed.
      * One whose time has come is left to its alarm, which arms it again after it ran.
      */
-    suspend fun rearmFollowing() {
-        val follow = repository.all().filter { it.enabled && CalendarFollower.follows(it) }
+    suspend fun rearmFollowing(what: String = CalendarWatch.CALENDAR) {
+        val follow = repository.all().filter { it.enabled && CalendarFollower.follows(it, what) }
         if (follow.isEmpty()) return
         val runner = runner()
         for (saved in follow) {

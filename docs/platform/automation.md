@@ -89,6 +89,7 @@ flowchart LR
 | שיחה: מצלצלת, נענתה, נגמרה, לא נענתה, יוצאת (`trigger.call`) | `PHONE_STATE` (מניפסט, דלוק רק כשאוטומציה מחכה) | `READ_PHONE_STATE`, ועם אדם גם `READ_CALL_LOG` ו-`READ_CONTACTS` | 0.6 |
 | הודעה מאדם, גם SMS, או התראה של אפליקציה (`trigger.notification`) | `NotificationListenerService` | גישה להתראות (הגדרה מוגבלת) | 0.6 |
 | אפליקציה נפתחה או נסגרה (`trigger.app`) | `UsageStatsManager`, דגימה כל 2 שניות כשהמסך דלוק | מנוע רץ, וגישה לנתוני שימוש | 0.6 |
+| השעון המעורר מצלצל, או זמן לפניו (`trigger.alarm`) | alarm לשעה של `getNextAlarmClock`, ו-`AlarmClockReceiver` (`NEXT_ALARM_CLOCK_CHANGED`) שמעדכן אותו כשמכוונים שעון אחר. נודניק הוא עוד צלצול; שעון שכובה מראש לא מפעיל | – | 0.6 |
 | אירוע ביומן מתחיל או נגמר, או קצת לפני (`trigger.calendar.event`) | alarm לאירוע הבא, ו-`CalendarFollower` שמעדכן אותו כשהיומן משתנה | `READ_CALENDAR`, ליומן הטלפון | 0.6 |
 | שינוי ביומן (`trigger.calendar.change`) | `CalendarFollower`: WorkManager `addContentUriTrigger` ליומן הטלפון, ו-Room לשלנו | `READ_CALENDAR`, ליומן הטלפון | 0.6 |
 | מצב טיסה, חיסכון בסוללה או צלצול השתנו (`trigger.mode`) | השידורים שלהם, מקוד רץ. מה שהיה כשמתחילים להאזין אינו שינוי | – | 0.6 |

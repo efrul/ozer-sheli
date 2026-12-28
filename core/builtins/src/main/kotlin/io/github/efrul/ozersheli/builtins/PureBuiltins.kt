@@ -1845,6 +1845,15 @@ object BuiltinCatalog {
     private val PLACE_TRIGGERS: List<BuiltinSpec>
         get() = listOf(
             spec(
+                "trigger.alarm",
+                "השעון המעורר מצלצל",
+                mapOf("before" to p(ParamType.DURATION)),
+                TRIGGER_RETURNS + r("repeats" to ValueType.BOOLEAN),
+                ToolKind.TRIGGER,
+                since = "0.5",
+                description = "The phone's next alarm clock, whichever app set it, or before (a duration) it.",
+            ),
+            spec(
                 "trigger.calendar.event",
                 "אירוע ביומן",
                 mapOf("edge" to p(ParamType.TEXT), "before" to p(ParamType.DURATION), "words" to p(ParamType.TEXT)),

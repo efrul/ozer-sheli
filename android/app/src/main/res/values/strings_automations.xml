@@ -200,6 +200,9 @@
     <string name="pick_clock_title">באיזו שעה?</string>
     <string name="pick_zman">זמני היום</string>
     <string name="pick_every">כל כמה זמן</string>
+    <string name="pick_alarm">השעון המעורר</string>
+    <string name="pick_alarm_rings">כשהוא מצלצל</string>
+    <string name="pick_alarm_before">%1$d דקות לפניו</string>
     <string name="pick_every_15m">כל רבע שעה</string>
     <string name="pick_every_30m">כל חצי שעה</string>
     <string name="pick_every_1h">כל שעה</string>

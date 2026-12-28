@@ -60,6 +60,7 @@ class HappeningPacksTest {
             call("trigger.calendar.change", "state" to "removed"),
             call("trigger.every", "every" to "1h", "from" to "08:00", "to" to "22:00"),
             call("trigger.every.days", "every" to "2w", "time" to "08:00"),
+            call("trigger.alarm", "before" to 600),
             call("trigger.nfc"),
             call("trigger.nfc", "tag" to "מיטה"),
             call("trigger.screen.unlock"),

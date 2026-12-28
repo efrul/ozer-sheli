@@ -695,7 +695,12 @@ internal class CompoundRecognizer(
                 val allowed = context.kinds?.let { kinds intersect it } ?: kinds
                 if (allowed.isEmpty()) return@cached null
                 // Without a marker only a clear trigger makes a clause: "בשבע" alone is not one.
-                val threshold = if (role == Role.UNMARKED) config.executeThreshold else config.suggestThreshold
+                // And a clause that is mostly about something else is none: "כשיורד גשם" is not when the battery falls.
+                val threshold = when (role) {
+                    Role.UNMARKED -> config.executeThreshold
+                    Role.ACTION -> config.suggestThreshold
+                    else -> maxOf(config.suggestThreshold, CLAUSE)
+                }
                 val readings = recognizeSpan(text, context.copy(kinds = allowed, maxResults = READINGS))
                     .filter { it.score >= threshold && (role != Role.UNMARKED || saysWhen(tokens, s.token, e, it)) }
                 marked(readings, role)
@@ -1116,6 +1121,9 @@ internal class CompoundRecognizer(
 
         /** What a command inside the free text of a clause costs a way to cut the request, in rank only. */
         const val COMMAND_IN_TEXT = 0.1
+
+        /** What a trigger or a condition clause scores at least. */
+        const val CLAUSE = 0.7
 
         /** Ranks this close are about the same: the hour before a command makes its reading no better. */
         const val NEAR = 0.02
