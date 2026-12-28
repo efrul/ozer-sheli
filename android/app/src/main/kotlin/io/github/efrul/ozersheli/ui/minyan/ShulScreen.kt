@@ -272,18 +272,29 @@ private fun MinyanForm(
     val inset = Modifier
         .fillMaxWidth()
         .padding(horizontal = OzerTheme.spacing.screen)
+    val done = {
+        val said = minyan.copy(note = minyan.note?.trim()?.ifEmpty { null })
+        onDone(if (byZman) said else said.copy(zman = null, offset = 0))
+    }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    if (leaving) {
+        LeaveDialog(
+            title = stringResource(R.string.minyan_leave_title),
+            onSave = done,
+            onDiscard = onDismiss,
+            onDismiss = { leaving = false },
+        )
+    }
     Panel(
         onDismiss = onDismiss,
         full = true,
+        asks = { leaving = true }.takeIf { minyan != start },
         title = stringResource(if (isNew) R.string.minyan_new else R.string.minyan_edit),
         footer = {
             PanelButtons(
                 confirm = stringResource(R.string.action_ok),
                 dismiss = stringResource(if (isNew) R.string.action_cancel else R.string.minyan_remove),
-                onConfirm = {
-                    val done = minyan.copy(note = minyan.note?.trim()?.ifEmpty { null })
-                    onDone(if (byZman) done else done.copy(zman = null, offset = 0))
-                },
+                onConfirm = done,
                 onDismiss = if (isNew) onDismiss else onRemove,
             )
         },

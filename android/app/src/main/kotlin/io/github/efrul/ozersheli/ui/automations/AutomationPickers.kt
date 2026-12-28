@@ -93,6 +93,7 @@ import io.github.efrul.ozersheli.skills.ParamValues
 import io.github.efrul.ozersheli.ui.calendar.DatePanel
 import io.github.efrul.ozersheli.ui.common.HoursDialog
 import io.github.efrul.ozersheli.ui.common.LoadingPage
+import io.github.efrul.ozersheli.ui.common.LeaveDialog
 import io.github.efrul.ozersheli.ui.common.Panel
 import io.github.efrul.ozersheli.ui.common.PanelButtons
 import io.github.efrul.ozersheli.ui.common.TimeDialog
@@ -302,6 +303,14 @@ private fun PartPanel(
     }
     // What the form of a step was last made of; "אישור" picks it.
     var made by rememberSaveable(open, zman, stateSaver = callSaver) { mutableStateOf<PlanCall?>(null) }
+    // And what it opened with, which is not worth asking about.
+    var opened by rememberSaveable(open, zman, stateSaver = callSaver) { mutableStateOf<PlanCall?>(null) }
+    var touched by rememberSaveable(open, zman) { mutableStateOf(false) }
+    val make = { call: PlanCall? ->
+        made = call
+        if (!touched) opened = call
+        touched = true
+    }
     // What the form starts from: once the phone was turned, what it was left with there.
     val start = remember(open, zman) { made?.takeIf { open?.opens?.asksFor(it) == true } } ?: current
     val form = open != null && open.opens.hasForm && !listed
@@ -310,8 +319,18 @@ private fun PartPanel(
     // The trigger that a new place is being added for.
     var adding by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    if (leaving) {
+        LeaveDialog(
+            title = stringResource(R.string.automation_leave_title),
+            onSave = { made?.let(onPick) },
+            onDiscard = onDismiss,
+            onDismiss = { leaving = false },
+        )
+    }
     Panel(
         onDismiss = onDismiss,
+        asks = { leaving = true }.takeIf { form && made != null && made != opened },
         title = when (open?.opens) {
             null -> title
             Opens.Clock -> stringResource(R.string.pick_clock_title)
@@ -386,32 +405,32 @@ private fun PartPanel(
                 onNew = places.add?.let { { adding = opens.tool } },
             )
 
-            Opens.Clock -> ClockForm(given, today, preview) { made = it }
+            Opens.Clock -> ClockForm(given, today, preview) { make(it) }
 
             Opens.Zman -> when (val event = zman) {
                 null -> ZmanList(preview, onPick = { zman = it })
-                else -> key(event) { ZmanForm(event, given, preview) { made = it } }
+                else -> key(event) { ZmanForm(event, given, preview) { make(it) } }
             }
 
-            Opens.Hours -> HoursForm(given, preview) { made = it }
+            Opens.Hours -> HoursForm(given, preview) { make(it) }
 
-            Opens.Days -> DaysForm(given, preview) { made = it }
+            Opens.Days -> DaysForm(given, preview) { make(it) }
 
-            Opens.MonthDays -> MonthDaysForm(given, preview) { made = it }
+            Opens.MonthDays -> MonthDaysForm(given, preview) { make(it) }
 
             is Opens.Happens ->
-                HappeningForm(opens.what, start?.takeIf(opens.what::holds), picks, preview) { made = it }
+                HappeningForm(opens.what, start?.takeIf(opens.what::holds), picks, preview) { make(it) }
 
-            is Opens.Values -> ValuesForm(opens.tool, given, preview) { made = it }
+            is Opens.Values -> ValuesForm(opens.tool, given, preview) { make(it) }
 
             is Opens.Text -> {
                 val saved by produceState(emptyList<SavedPlace>(), picks) { value = picks.places() }
-                WrittenForm(opens.what, start?.takeIf(opens.what::holds), asks, saved) { made = it }
+                WrittenForm(opens.what, start?.takeIf(opens.what::holds), asks, saved) { make(it) }
             }
 
-            is Opens.Length -> LengthForm(opens, given) { made = it }
+            is Opens.Length -> LengthForm(opens, given) { make(it) }
 
-            is Opens.Level -> LevelForm(opens.tool, given) { made = it }
+            is Opens.Level -> LevelForm(opens.tool, given) { make(it) }
 
             Opens.Apps -> when (val chosen = app) {
                 null -> AppList(apps, picks, onApp = { app = it })
@@ -423,7 +442,7 @@ private fun PartPanel(
             Opens.Ready -> ready()
 
             Opens.ByHand -> IntentForm(start?.takeIf(AppSteps::isByHand), picks, failed) {
-                made = it
+                make(it)
                 failed = null
             }
         }

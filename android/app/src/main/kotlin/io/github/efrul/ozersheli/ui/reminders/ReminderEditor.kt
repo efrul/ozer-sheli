@@ -159,7 +159,12 @@ fun ReminderEditorDialog(
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        // It fills the screen, and what is left beside it on some phones (a cutout) is no way to lose what was written.
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
         SystemBarsOverSurface()
         ReminderEditor(initial, now, onSave, onDismiss)
