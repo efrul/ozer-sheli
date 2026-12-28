@@ -124,6 +124,41 @@ class NotificationsReply(private val source: NotificationSource) : Builtin {
 }
 
 /**
+ * `notifications.latest { text }`: who `text` would answer when nobody is named ("תענה לו שאני בדרך"): the newest
+ * notification that takes a written reply → `from`, `app`, `message` (its last line), `text`, and `request`, which
+ * answers it by name. It sends nothing: `notifications.reply` does, and asks first. Fails with
+ * `notifications.latest: not_found` when there is no such notification.
+ */
+class NotificationsLatest(private val source: NotificationSource) : Builtin {
+    override val id = "notifications.latest"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val answer = Args.string(args, "text") ?: return BuiltinResult.fail("missing text")
+        if (!source.allowed()) return noAccess
+        val all = source.active() ?: return BuiltinResult.fail("notifications.latest: not_ready")
+        val newest = all.filter { it.canReply }.firstNotNullOfOrNull { n -> name(n.title)?.let { it to n } }
+            ?: return BuiltinResult.fail("notifications.latest: not_found")
+        val (from, notification) = newest
+        val message = notification.text?.lineSequence()?.lastOrNull { it.isNotBlank() }?.trim()
+        val quoted = message?.let { ": \"$it\"" }.orEmpty()
+        return BuiltinResult(
+            data = mapOf(
+                "from" to from,
+                "app" to notification.app,
+                "message" to message,
+                "text" to
+                    "ההודעה האחרונה היא ${hebrewPrefix("מ", from)}, ${hebrewPrefix("ב", notification.app)}$quoted.",
+                "request" to "לענות להתראה של $from במילים $answer",
+            ),
+        )
+    }
+
+    /** "משפחה" of "משפחה (3 הודעות)" and "אמא" of "אמא ❤": a part of the title that can be said, or null. */
+    private fun name(title: String?): String? = title?.let(ContactName::said)?.substringBefore(" (")
+        ?.trimEnd { !it.isLetterOrDigit() }?.takeIf { it.isNotBlank() }
+}
+
+/**
  * `media.session { command?, app? }`: the players with a media session. Without `command`, what is playing →
  * `playing`, `title`, `artist`, `app`, `package` and `text` ("מתנגן עכשיו ב-Samsung Music: ירושלים של זהב, נעמי שמר.",
  * or "אף נגן לא מנגן עכשיו."). With `command` (`play`, `pause`, `next`, `previous`, `stop`), sends it to the player of

@@ -334,9 +334,12 @@ tools:
         - "<pick_up!> [לי] (ל|את )<the_call!>"
         - "<pick_up!> <the_call!>"
         - "(תענה|תעני|תענו|ענה|עני|ענו|לענות) ל<a_phone!>"
+        # Alone, while it rings. "תענה לו ש…" is a message (notifications.reply_latest).
+        - "(תענה|תעני|תענו|לענות)"
         - "(מענה|קבלת) [ל]<the_call!>"
     examples:
       - "תענה לשיחה"
+      - "תענה"
       - "תעני לשיחה"
       - "תענו לטלפון"
       - "לענות לשיחה"

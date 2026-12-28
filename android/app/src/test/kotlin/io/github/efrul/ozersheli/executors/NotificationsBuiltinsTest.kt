@@ -146,6 +146,35 @@ class NotificationsBuiltinsTest {
     }
 
     @Test
+    fun `an answer to nobody by name says whose the newest message is, and sends nothing`() = runTest {
+        val phone = Phone(
+            notifications = listOf(
+                ActiveNotification("k4", "com.bank", "הבנק", "הבנק", "בוצעה עסקה", at("20:01"), false),
+                ActiveNotification(
+                    "k3",
+                    whatsapp,
+                    "WhatsApp",
+                    "משפחה (2 הודעות) ",
+                    "אבא: בדרך\nרונית: מתי?",
+                    at("20:00"),
+                    true,
+                ),
+                ActiveNotification("k2", whatsapp, "WhatsApp", "אמא", "מתי באים?", at("19:40"), true),
+            ),
+        )
+        val told = NotificationsLatest(phone).invoke(mapOf("text" to "אנחנו בדרך"), context)
+        assertEquals("ההודעה האחרונה היא ממשפחה, ב-WhatsApp: \"רונית: מתי?\".", told.data["text"])
+        assertEquals("לענות להתראה של משפחה במילים אנחנו בדרך", told.data["request"])
+        assertTrue(phone.replies.isEmpty())
+        // And what the request says is what notifications.reply finds.
+        NotificationsReply(phone).invoke(mapOf("from" to told.data["from"], "text" to "אנחנו בדרך"), context)
+        assertEquals("k3" to "אנחנו בדרך", phone.replies.single())
+
+        val none = NotificationsLatest(Phone()).invoke(mapOf("text" to "כן"), context)
+        assertEquals("notifications.latest: not_found", none.error)
+    }
+
+    @Test
     fun `what is playing, and a command to a player by name`() = runTest {
         val music = Phone(
             playing = listOf(

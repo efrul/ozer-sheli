@@ -142,6 +142,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ContentQuery(ResolverRows(context.contentResolver)),
         NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
         NotificationsReply(graph.notifications),
+        NotificationsLatest(graph.notifications),
         MediaSession(graph.notifications),
         MediaSeek(graph.notifications),
         NotificationsClear(graph.notifications),

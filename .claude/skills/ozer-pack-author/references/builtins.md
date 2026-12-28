@@ -192,6 +192,7 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `notifications.aloud` | – ; reads aloud the message the automation ran on (`trigger.notification`), or the newest notification | `spoken` (false in silent mode without headphones), `from`, `text` | notification access | 0.5 |
 | `speech.say` | `text`: said aloud, and the next step waits for it | `spoken`, `text`; fails with `no_voice` without a Hebrew voice | – | 0.5 |
 | `notifications.reply` | `from`, `text`, `app` | `to`, `app`, `text`; `confirm: always` (it sends a message) | notification access | 0.3 |
+| `notifications.latest` | `text`* | `from`, `app`, `message`, `text`, `request` (answers the newest message by name) | notification access | 0.5 |
 | `notifications.clear` | – (dismisses what the user could swipe away) | `count`, `text` | notification access | 0.5 |
 
 Declare every permission a builtin needs in the pack's `permissions`, or validation fails. A builtin that lacks a

@@ -306,6 +306,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `notifications.aloud` | מקריא בקול את ההודעה שהפעילה את האוטומציה (`trigger.notification`), ובלי אחת כזאת את ההתראה החדשה ביותר. מחזיר `spoken`, `from`, `text`. במצב שקט או רטט, בלי אוזניות, לא מקריא, ו-`spoken` הוא `false`. נכשל ב-`no_voice` כשאין בטלפון קול בעברית | 0.5 |
 | `speech.say` | `text`: אומר אותו בקול, ומחכה עד שנאמר. מחזיר `spoken`, `text`, ובאותם כללים | 0.5 |
 | `notifications.reply` | הפעולה עם `RemoteInput` שבהתראה: `from`, `text`, `app` → עונה להתראה החדשה ביותר מ-`from` (הכותרת שלה, או מי שכתב בקבוצה, ולא מי שרק הוזכר בהודעה) שיש בה תשובה בכתב, והאפליקציה שלה שולחת → `to`, `app`, `text`. בקטלוג `confirm: always`. בלי התראה כזו נכשל עם `notifications.reply: not_found` | גישה להתראות | 0.3 |
+| `notifications.latest` | למי עונים כשלא נאמר שם ("תענה לו שאני בדרך"): ההתראה החדשה ביותר שיש בה תשובה בכתב. `text` (מה לענות) → `from`, `app`, `message` (השורה האחרונה), `text` ("ההודעה האחרונה היא מאמא, ב-WhatsApp: …") ו-`request`, הבקשה שעונה לה בשם. לא שולח דבר: `notifications.reply` שולח, אחרי אישור. בלי התראה כזו נכשל עם `notifications.latest: not_found` | גישה להתראות | 0.5 |
 | `notifications.clear` | מנקה את ההתראות שאפשר להחליק → `count`, `text` ("ניקיתי 5 התראות.") | גישה להתראות | 0.5 |
 
 ## תחבורה ציבורית (פלטפורמה)

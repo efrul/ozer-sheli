@@ -1409,6 +1409,21 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "notifications.latest",
+            "למי עונים",
+            mapOf("text" to p(ParamType.TEXT, true)),
+            r(
+                "from" to ValueType.TEXT,
+                "app" to ValueType.TEXT,
+                "message" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+                "request" to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "The newest notification that takes a reply, and the request that answers it with `text`.",
+            since = "0.5",
+        ),
+        spec(
             "notifications.clear",
             "ניקוי ההתראות",
             emptyMap(),
