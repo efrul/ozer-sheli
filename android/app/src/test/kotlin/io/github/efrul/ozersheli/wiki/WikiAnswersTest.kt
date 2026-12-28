@@ -72,13 +72,35 @@ class WikiAnswersTest {
         }
     }
 
+    /** Whom `contacts.find` finds; null when the contacts have nobody. */
+    private var contact: String? = null
+
+    private val contacts = object : Builtin {
+        override val id = "contacts.find"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+            val name = contact
+            if (name == null && args["require"] == true) return BuiltinResult.fail("no contact")
+            val card = name?.let { "$it: נייד 050-123-4567." }
+            return BuiltinResult(
+                data = mapOf("found" to (name != null), "name" to name, "ambiguous" to false, "card" to card),
+            )
+        }
+    }
+
+    private val calls = object : Builtin {
+        override val id = "calllog.find"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext) = BuiltinResult.fail("no log")
+    }
+
     private val engine: AssistantEngine by lazy {
         val talk = WikiTalk()
         EngineFactory(
             ApplicationProvider.getApplicationContext<Application>().assets,
             PackStore(File(folder.root, "imported")),
         ).create(
-            listOf(WikiAnswer(source, talk), WikiFact(source, talk), WikiNext(talk), player),
+            listOf(WikiAnswer(source, talk), WikiFact(source, talk), WikiNext(talk), player, contacts, calls),
             launcher,
             AllCapabilities,
             Clock.fixed(Instant.parse("2026-12-27T18:00:00Z"), ZoneId.of("Asia/Jerusalem")),
@@ -87,6 +109,9 @@ class WikiAnswersTest {
 
     private suspend fun ask(text: String) =
         engine.handle(Request(text, now = LocalDateTime.parse("2026-12-27T20:00"))) as Response.Done
+
+    private suspend fun failed(text: String) =
+        (engine.handle(Request(text, now = LocalDateTime.parse("2026-12-27T20:00"))) as Response.Failed).say
 
     private fun choose() {
         val long = "הסוכר שנוצר משמש את הצמח לגדילה, והחמצן נפלט לאוויר דרך הפיוניות שבעלים. "
@@ -127,6 +152,24 @@ class WikiAnswersTest {
         assertEquals(listOf("המשך", "משהו אחר"), answer.followUps.map { it.label })
         assertTrue(ask("המשך").say.startsWith("כלורופיל, המשך."))
         assertEquals(listOf<String?>("עובדה מעניינת"), searched)
+    }
+
+    @Test
+    fun `who someone is comes from the contacts, and from the file when they are not there`() = runTest {
+        val nobody = "לא מצאתי את פוטוסינתזה באנשי הקשר."
+        assertTrue(failed("מי זה פוטוסינתזה").startsWith(nobody))
+        choose()
+        val answer = ask("מי זה פוטוסינתזה")
+        assertTrue(answer.say, answer.say.startsWith("פוטוסינתזה, מתוך ויקיפדיה."))
+        assertEquals(listOf("המשך"), answer.followUps.map { it.label })
+        val which = ask("מי זה תות")
+        assertEquals(listOf("תות (סדרה)", "תות (פרי)"), which.rows.map { it.title })
+        assertTrue(failed("מי זה אלון").startsWith("לא מצאתי את אלון באנשי הקשר."))
+        contact = "פוטוסינתזה לוי"
+        val card = ask("מי זה פוטוסינתזה")
+        assertEquals("פוטוסינתזה לוי: נייד 050-123-4567.", card.say.trim())
+        assertEquals(listOf("להתקשר", "לשלוח הודעה"), card.followUps.map { it.label })
+        assertEquals(emptyList<Any?>(), searched + played)
     }
 
     @Test

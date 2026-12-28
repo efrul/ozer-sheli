@@ -484,6 +484,7 @@
     <string name="listening_power">טעינה</string>
     <string name="listening_headphones">אוזניות</string>
     <string name="listening_wifi">וויפי</string>
+    <string name="listening_internet">אינטרנט</string>
     <string name="listening_screen">פתיחת הטלפון</string>
     <string name="listening_mode">מצב טיסה, חיסכון וצלצול</string>
     <string name="listening_music">מוזיקה</string>

@@ -14,7 +14,8 @@ import java.time.LocalDateTime
 
 /**
  * `hebcal.prayer { part, date }` → `said` and `text`: whether a [part] of the prayers is said on a day (today by default):
- * `tachanun`, `hallel`, `yaale` ("יעלה ויבוא") or `rain` ("משיב הרוח", "ותן טל ומטר", and until when). By KosherJava's
+ * `tachanun`, `hallel`, `yaale` ("יעלה ויבוא"), `rain` ("משיב הרוח", "ותן טל ומטר", and until when) or `all`: Tachanun,
+ * the rain, and whichever of the others is said, with "על הניסים". By KosherJava's
  * rules for [place]'s calendar, in Israel or abroad. Where communities differ (Tachanun in the week after Shavuot, Hallel
  * on Independence Day) it says that they do, and `said` is null.
  */
@@ -38,6 +39,8 @@ class HebcalPrayer(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces
             }
 
             "rain" -> null to rain(where, dates, date, day)
+
+            "all" -> null to all(dates.calendar(date), day, why, rain(where, dates, date, ""))
 
             else -> throw ArgumentException("unknown part '$part'")
         }
@@ -66,6 +69,15 @@ class HebcalPrayer(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces
             else -> false to answer(label, false, "הלל", why)
         }
     }
+
+    /** Hallel and the like are told of only on a day that they may be said on, and the day is named once. */
+    private fun all(day: JewishCalendar, label: String, why: String, rain: String): String = listOfNotNull(
+        tachanun(day, label, why).second,
+        hallel(day, "", "").takeIf { it.first != false }?.second,
+        answer("", true, "יעלה ויבוא", "").takeIf { rules.isYaalehVeyavoRecited(day) },
+        answer("", true, "על הניסים", "").takeIf { rules.isAlHanissimRecited(day) },
+        rain,
+    ).joinToString("\n") { it.trim() }
 
     private fun answer(label: String, said: Boolean, what: String, why: String): String =
         "$label ${if (said) "אומרים" else "לא אומרים"} $what$why."

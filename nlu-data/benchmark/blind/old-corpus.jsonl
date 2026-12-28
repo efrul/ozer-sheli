@@ -212,7 +212,7 @@
 {"id": "old-o221", "text": "חייג 050-1234567", "tool": "phone.dial_number", "tags": ["short", "digits"]}
 {"id": "old-o222", "text": "תחייג אפס חמש אפס אחת שתיים שלוש ארבע חמש שש שבע", "tool": "phone.call", "tags": []}
 {"id": "old-o223", "text": "תחזור אליו", "tool": "phone.call", "tags": ["short"]}
-{"id": "old-o224", "text": "תתקשר בחזרה", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o224", "text": "תתקשר בחזרה", "tool": "calls.last", "tags": ["short"]}
 {"id": "old-o225", "text": "תתקשר למי שהתקשר", "tool": "calls.last", "tags": []}
 {"id": "old-o226", "text": "תחזור לשיחה האחרונה", "tool": "phone.call", "tags": []}
 {"id": "old-o227", "text": "תחזיר צלצול", "tool": "phone.call", "tags": ["short"]}
@@ -364,7 +364,7 @@
 {"id": "old-o373", "text": "בטל את התזכורת הראשונה", "tool": "reminders.cancel", "tags": []}
 {"id": "old-o374", "text": "תמחקי את התזכורת של מחר", "tool": "reminders.cancel", "tags": []}
 {"id": "old-o375", "text": "תסיר את התזכורת לקנות לחם", "tool": "reminders.cancel", "tags": []}
-{"id": "old-o376", "text": "תבטל את כל התזכורות", "tool": "reminders.cancel", "tags": []}
+{"id": "old-o376", "text": "תבטל את כל התזכורות", "tool": "reminders.cancel_all", "tags": []}
 {"id": "old-o377", "text": "רשום פתק: לקנות נורות", "tool": "notes.create", "tags": []}
 {"id": "old-o378", "text": "תרשום שהקוד של השער הוא 1234", "tool": "notes.create", "tags": ["digits"]}
 {"id": "old-o379", "text": "תכתוב פתק לקנות מתנה לאמא", "tool": "notes.create", "tags": []}

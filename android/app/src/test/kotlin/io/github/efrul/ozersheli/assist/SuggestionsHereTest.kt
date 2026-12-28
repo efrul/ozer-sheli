@@ -67,5 +67,12 @@ class SuggestionsHereTest {
         // Without access to the contacts nothing says that this one is not there.
         assertTrue(here.fits(learned("תתקשר לאמא", "phone.call")))
         assertFalse("its pack is gone", here.fits(learned("מה השעה", "clock.old")))
+        for (gone in listOf(
+            learned("תבטל את כל התזכורות", "reminders.cancel_all"),
+            learned("תמחק את הפתק האחרון", "notes.delete"),
+        )) {
+            assertEquals("deleting is no habit", false, here.known(gone))
+            assertFalse(here.fits(gone))
+        }
     }
 }

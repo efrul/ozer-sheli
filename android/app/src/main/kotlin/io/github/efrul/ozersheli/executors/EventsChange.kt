@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.ui.calendar.draftOf
 import io.github.efrul.ozersheli.ui.calendar.eventOf
 import io.github.efrul.ozersheli.ui.calendar.forWholeDay
 import io.github.efrul.ozersheli.ui.calendar.startingAt
+import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -25,7 +26,8 @@ import java.time.ZoneId
  * `events.change`: cancels an event of the assistant's own calendar (`do: delete`) or moves it (`do: move`). It is found
  * by its name (`text`, [SaidName]), its day (`day`) and its hour (`at`), any of them, and is the next one of that name; by
  * its day alone it has to be the only one there. `date` and `time` are when it moves to, and `by` (seconds) how much
- * later. It stays as long as it was, with its alerts.
+ * later, or sooner (`do: earlier`). It stays as long as it was, with its alerts. `do: longer` and `do: shorter` change
+ * how long it is, by `by` or to `length` (seconds), also while it goes on.
  *
  * It fails, and says so, for what it can't change alone: an event that repeats (one day of it, or all?), and an event of
  * the phone's calendars, which are only read (ADR-0020). Undo brings the event back.
@@ -38,19 +40,23 @@ class EventsChange(
     override val id = "events.change"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val found = find(args, context.now) ?: return BuiltinResult.fail("no such event")
+        val doing = Args.string(args, "do")
+        val length = doing in LENGTHS
+        val found = find(args, context.now, length) ?: return BuiltinResult.fail("no such event")
         if (found.repeat != EventRepeat.NONE) return BuiltinResult.fail("a repeating event")
         val was = draftOf(found, zone())
-        if (Args.string(args, "do") == DELETE) {
+        if (doing == DELETE) {
             if (!context.dryRun) {
                 events.delete(found.id)
                 changed()
             }
             return result(was, context) { events.restore(found) }
         }
-        val draft = moved(was, args) ?: return BuiltinResult.fail("missing or bad time")
+        val draft = (if (length) lasting(was, args, doing) else moved(was, args, doing))
+            ?: return BuiltinResult.fail("missing or bad time")
         val start = draft.date.atTime(if (draft.allDay) LocalTime.MAX else draft.start)
-        if (start.isBefore(context.now)) return BuiltinResult.fail("time is in the past")
+        val last = if (length) start + lengthOf(draft) else start
+        if (last.isBefore(context.now)) return BuiltinResult.fail("time is in the past")
         if (!context.dryRun) {
             events.save(eventOf(draft, found, zone()))
             changed()
@@ -58,7 +64,7 @@ class EventsChange(
         return result(draft, context) { events.save(found) }
     }
 
-    private suspend fun find(args: Map<String, Any?>, now: LocalDateTime): CalendarEvent? {
+    private suspend fun find(args: Map<String, Any?>, now: LocalDateTime, length: Boolean): CalendarEvent? {
         val text = Args.string(args, "text")
         val at = Args.string(args, "at")?.let(Values::parseTime)
         val day = Args.string(args, "day")?.let(Values::parseDate)
@@ -71,20 +77,41 @@ class EventsChange(
             (text == null || SaidName.isIn(text, event.title)) &&
                 (at == null || (!event.allDay && draft.start == at)) &&
                 // What was this morning is not the next one, unless it was asked for by its day.
-                (day != null || event.repeat != EventRepeat.NONE || !isOver(draft, now))
+                (day != null || event.repeat != EventRepeat.NONE || !isOver(draft, now, length))
         }
         val days = CalendarModel.occurrences(wanted, from, until, zone).toSortedMap()
         val first = days.values.firstOrNull() ?: return null
         return if (text == null) first.singleOrNull() else first.minBy { it.startAt }
     }
 
-    private fun isOver(draft: EventDraft, now: LocalDateTime): Boolean =
-        !draft.allDay && draft.date.atTime(draft.start).isBefore(now)
+    /** Whether it has begun, or, to change how long it is ([length]), has ended. */
+    private fun isOver(draft: EventDraft, now: LocalDateTime, length: Boolean): Boolean {
+        if (draft.allDay) return false
+        val start = draft.date.atTime(draft.start)
+        return (if (length) start + lengthOf(draft) else start).isBefore(now)
+    }
 
-    private fun moved(was: EventDraft, args: Map<String, Any?>): EventDraft? {
+    /** How long it is, also past midnight; an hour when no end was written, as `range: free` takes it to be. */
+    private fun lengthOf(draft: EventDraft): Duration {
+        val length = draft.end?.let { Duration.between(draft.start, it) } ?: return Duration.ofHours(1)
+        return if (length.isNegative) length.plusDays(1) else length
+    }
+
+    private fun lasting(was: EventDraft, args: Map<String, Any?>, doing: String?): EventDraft? {
+        if (was.allDay) return null
+        val by = Args.long(args, "by")?.takeIf { it > 0 }
+        val seconds = when {
+            by == null -> Args.long(args, "length") ?: return null
+            doing == SHORTER -> lengthOf(was).seconds - by
+            else -> lengthOf(was).seconds + by
+        }
+        return if (seconds in 1 until DAY) was.copy(end = was.start.plusSeconds(seconds)) else null
+    }
+
+    private fun moved(was: EventDraft, args: Map<String, Any?>, doing: String?): EventDraft? {
         val date = Args.string(args, "date")?.let(Values::parseDate)
         val time = Args.string(args, "time")?.let(Values::parseTime)
-        val by = Args.long(args, "by")?.takeIf { it > 0 }
+        val by = Args.long(args, "by")?.takeIf { it > 0 }?.let { if (doing == EARLIER) -it else it }
         return when {
             by != null -> {
                 val start = was.date.atTime(if (was.allDay) LocalTime.MIDNIGHT else was.start).plusSeconds(by)
@@ -104,7 +131,7 @@ class EventsChange(
         }
     }
 
-    /** → `id`, `title`, `date`, `time`, and `when` ("מחר ב-10:00", "ביום חמישי"). */
+    /** → `id`, `title`, `date`, `time`, `until`, and `when` ("מחר ב-10:00", "ביום חמישי"). */
     private fun result(draft: EventDraft, context: BuiltinContext, back: suspend () -> Unit): BuiltinResult {
         val at = if (draft.allDay) "" else " ב-${Values.hm(draft.start)}"
         val day = HebrewText.relativeDay(draft.date, context.now.toLocalDate())
@@ -115,6 +142,7 @@ class EventsChange(
                 "title" to draft.title,
                 "date" to draft.date.toString(),
                 "time" to if (draft.allDay) null else Values.hm(draft.start),
+                "until" to if (draft.allDay) null else draft.end?.let(Values::hm),
                 "when" to day + hebrew + at,
             ),
             undo = if (context.dryRun) {
@@ -130,6 +158,10 @@ class EventsChange(
 
     private companion object {
         const val DELETE = "delete"
+        const val EARLIER = "earlier"
+        const val SHORTER = "shorter"
+        val LENGTHS = setOf("longer", SHORTER)
+        const val DAY = 86_400L
 
         /** A year and a leap month, as `calendar.events` looks. */
         const val LOOK_FOR_DAYS = 400L

@@ -236,6 +236,13 @@ object AutomationTiles {
                 R.string.pick_disconnect,
             ),
             connection(
+                R.string.pick_internet,
+                OzerIcons.Wifi,
+                "trigger.internet",
+                R.string.pick_internet_back,
+                R.string.pick_internet_gone,
+            ),
+            connection(
                 R.string.automation_bluetooth,
                 OzerIcons.Bluetooth,
                 "trigger.bluetooth",
@@ -261,10 +268,16 @@ object AutomationTiles {
                                 OzerIcons.Battery,
                                 it,
                             )
-                        } + option(R.string.pick_battery_full, call("trigger.battery.full"), OzerIcons.Charging),
+                        } + option(
+                            R.string.pick_battery_up,
+                            call("trigger.battery.above", "percent" to CHARGED_ENOUGH),
+                            OzerIcons.Charging,
+                            CHARGED_ENOUGH,
+                        ) + option(R.string.pick_battery_full, call("trigger.battery.full"), OzerIcons.Charging),
                     ),
                 ),
                 "trigger.battery.below",
+                "trigger.battery.above",
                 "trigger.battery.full",
             ),
         ),
@@ -386,11 +399,12 @@ object AutomationTiles {
             R.string.pick_group_connection,
             condition(R.string.pick_headphones, OzerIcons.Headphones, "condition.headphones"),
             condition(R.string.automation_wifi, OzerIcons.Wifi, "condition.wifi"),
+            condition(R.string.pick_internet, OzerIcons.Wifi, "condition.internet"),
             condition(R.string.automation_bluetooth, OzerIcons.Bluetooth, "condition.bluetooth"),
             condition(R.string.pick_charging, OzerIcons.Charging, "condition.charging"),
             Own(
                 PartTile(
-                    TileLabel(R.string.pick_battery_low),
+                    TileLabel(R.string.pick_battery),
                     OzerIcons.Battery,
                     Opens.Options(
                         listOf(20, 40).map {
@@ -400,10 +414,16 @@ object AutomationTiles {
                                 OzerIcons.Battery,
                                 it,
                             )
-                        },
+                        } + option(
+                            R.string.pick_battery_over,
+                            call("condition.battery.above", "percent" to HALF_FULL),
+                            OzerIcons.Battery,
+                            HALF_FULL,
+                        ),
                     ),
                 ),
                 "condition.battery.below",
+                "condition.battery.above",
             ),
         ),
         OwnGroup(
@@ -473,9 +493,15 @@ object AutomationTiles {
         "trigger.place.toward",
         "condition.place.new",
         "trigger.charged",
-        "trigger.battery.above",
-        "condition.battery.above",
+        "trigger.battery.reach",
+        "trigger.shabbat.before",
+        "trigger.shabbat.after",
+        "trigger.shabbat.during",
     )
+
+    /** Where one unplugs it to spare the battery. */
+    private const val CHARGED_ENOUGH = 80
+    private const val HALF_FULL = 50
 
     /** "הדלקה" and "כיבוי" of [tool]. */
     private fun switch(@StringRes label: Int, icon: Int, tool: String, vararg args: Pair<String, Any>) = PartTile(

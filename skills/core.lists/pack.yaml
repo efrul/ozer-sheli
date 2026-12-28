@@ -16,10 +16,23 @@ lexicon:
     rules:
       list_word: "(רשימת|רשימה של|הרשימה של)"
       in_list: "(ברשימה|לרשימה|ברשימות)"
+      # Whole words: a prefix of its own is let go ("יש לי רשימה של ספרים" has nothing in a list).
+      in_list_of: "(ברשימת|ברשימה של|לרשימת|לרשימה של)"
+      from_list_of: "(מרשימת|מהרשימה של)"
+      from_list: "(מהרשימה)"
+      rename_it: "(~change)"
       wrote: "(כתבתי|כתבנו|רשמתי|רשמנו|הוספתי|הוספנו|שמתי|שמנו)"
       # What is checked, or was bought or done already.
       checked: "(מה שסימנתי|מה שסימנו|מה שסומן|מה שמסומן|מה שכבר סומן|המסומנים|הפריטים המסומנים|מה שכבר קניתי|מה שכבר קנינו|מה שכבר עשיתי|מה שכבר עשינו|מה שקניתי|מה שקנינו)"
       all_items: "(כל הפריטים|כל מה שיש|כל הדברים)"
+      # Must be said (!): what deletes or changes something is never read into a request that has no such verb.
+      take_off: "(~delete|~remove)"
+      empty_it: "(~empty_out)"
+      clear_it: "(~clear)"
+      move_it: "(~move)"
+      instead: "(במקום)"
+      send_it: "(~send|~share)"
+      everything: "(הכל|הכול|<all_items>)"
       ran_out: "(נגמר|נגמרה|נגמרו)"
       # Must be said (<to_buy!>): "אני צריך להגיע לרחובות" has the rest of it.
       to_buy: "לקנות"
@@ -63,6 +76,8 @@ tools:
         - "~write [את] {item} ב <list_word> {list}"
         - "~put [את] {item} ב <list_word> {list}"
         - "{item} ל <list_word> {list}"
+        # "רשימת קניות: אורז", of a list that there is.
+        - "<list_word!> {to!} {item!}"
         - "[אני|אנחנו] (צריך|צריכה|צריכים|צריכות|חייב|חייבת|חייבים|חייבות) <to_buy!> [את] {item}"
         - "<to_buy!> {item}"
         - "(~write|~put) ב <list_word> {list} [את] {item}"
@@ -79,6 +94,8 @@ tools:
         # Nothing but the verb: what is missing is asked.
         - "~add"
     examples:
+      - text: "רשימת קניות: אורז ופסטה"
+        params: { item: "אורז ופסטה" }
       - text: "תוסיף חלב לרשימת קניות"
         params: { item: "חלב", list: "קניות" }
       - text: "תוסיפי חלב וביצים לרשימת הקניות"
@@ -330,7 +347,12 @@ tools:
         - "(קניתי|קנינו) כבר [את] {item}"
         - "[את] {item} (כבר קניתי|כבר קנינו|קניתי כבר|קנינו כבר)"
         - "(סמן|סמני|סמנו|תסמן|תסמני|תסמנו) וי (על|ליד) {item} [ב <list_word> {list}]"
+        - "(~remove|~delete) <from_list_of!> (קניות|הקניות|המכולת|הסופר) [את] {item!}"
+        - "(~remove|~delete) <from_list_of!> {list} לקנות {item!}"
+        - "(~remove|~delete) <from_list_of!> {list}"
+        - "(~remove|~delete) <from_list!>"
     examples:
+      - "תוריד מרשימת הקניות תפוחי אדמה"
       - text: "תמחק חלב מהרשימה"
         params: { item: "חלב" }
       - text: "תוריד את הלחם מרשימת הקניות"
@@ -408,7 +430,11 @@ tools:
         - "(מה|מה יש|מה כתוב|יש משהו) (ברשימה|ב){to!}"
         # The name of a list and nothing else.
         - "{list}"
+        - "[האם] יש [לי|לנו] משהו ברשימה"
+        - "[האם] יש [לי|לנו] <list_word!> {list!}"
     examples:
+      - "האם יש לי משהו ברשימה"
+      - "יש לי רשימה של ספרים?"
       - text: "מה ברשימת הקניות"
         params: { list: "הקניות" }
       - "מה יש ברשימה"
@@ -470,11 +496,15 @@ tools:
     sentences:
       he:
         - "(אילו|איזה|אלו|כמה) רשימות [יש] [לי|לנו] [כאן|שמורות]"
+        - "~remind [לי|לנו] (אילו|איזה|אלו|כמה) רשימות [יש] [לי|לנו]"
         - "[מה] שמות הרשימות [שלי|שלנו]"
         - "מה הרשימות (שלי|שלנו|שיש)"
         - "[האם] יש [לי|לנו] רשימות"
         - "(~read|~show) [לי|לנו] [את] שמות הרשימות"
+        - "(~tell|~say|תגיד|תגידי|תגידו) [לי|לנו] [את|מה] (השם|השמות|שמות) [של] הרשימות [שלי|שלנו]"
+        - "(~read|~show|~give|~tell) [לי|לנו] [את] [כל] הרשימות [שלי|שלנו|שיש|שיש לי|שיש לנו]"
     examples:
+      - "תגיד לי את השמות של הרשימות שלי"
       - "אילו רשימות יש לי"
       - "איזה רשימות יש לנו"
       - "כמה רשימות יש לי"
@@ -485,6 +515,10 @@ tools:
       - "איזה רשימות שמורות"
       - "תקראי לי את שמות הרשימות"
       - "מה שמות הרשימות שלנו"
+      - "תראו לי את כל הרשימות שיש לי"
+      - "תזכירי לי אילו רשימות יש לי"
+      - "תקריאי לי את הרשימות שלי"
+      - "תני לי את כל הרשימות"
     negatives:
       - "מה יש ברשימה"
       - "תפתחו את הרשימות"
@@ -511,9 +545,9 @@ tools:
     sentences:
       he:
         - "[האם] (יש|כתוב|רשום|נמצא|<wrote>) [לנו|לי|כבר] [את] {item!} <in_list!>"
-        - "[האם] (יש|כתוב|רשום|נמצא|<wrote>) [לנו|לי|כבר] [את] {item!} ב <list_word!> {list}"
-        - "[האם] {item!} (כבר|נמצא|נמצאת|נמצאים|רשום|כתוב) <in_list!>"
-        - "[האם] {item!} (כבר|נמצא|נמצאת|נמצאים|רשום|כתוב) ב <list_word!> {list}"
+        - "[האם] (יש|כתוב|רשום|נמצא|<wrote>) [לנו|לי|כבר] [את] {item!} <in_list_of!> {list}"
+        - "[האם] {item!} (כבר|נמצא|נמצאת|נמצאים|מופיע|מופיעה) <in_list!>"
+        - "[האם] {item!} (כבר|נמצא|נמצאת|נמצאים|מופיע|מופיעה) <in_list_of!> {list}"
     examples:
       - text: "האם יש חלב ברשימה"
         params: { item: "חלב" }
@@ -533,6 +567,8 @@ tools:
       - "שמנו נייר סופג ברשימה?"
       - "יש לנו קמח ברשימת הסופר?"
     negatives:
+      - "האם יש לי משהו ברשימה"
+      - "האם יש לי רשימה של ספרים"
       - "מה יש ברשימה"
       - "יש משהו ברשימה"
       - "תוסיפו חלב לרשימה"
@@ -557,8 +593,8 @@ tools:
         - "(~remove|~delete|~clear) [לי|לנו] [מהרשימה] [את] [כל] <checked!> [מהרשימה|ברשימה]"
         - "(~remove|~delete|~clear) [לי|לנו] [את] [כל] <checked!> (מ|ב) <list_word> {list}"
         - "(~remove|~delete|~clear) [לי|לנו] מ <list_word!> {list} [את] [כל] <checked!>"
-        - "~clear [לי|לנו] [את] (הרשימה|הקניות)"
-        - "~clear [לי|לנו] [את] <list_word> {list}"
+        - "<clear_it!> [לי|לנו] [את] (הרשימה|הקניות)"
+        - "<clear_it!> [לי|לנו] [את] <list_word> {list}"
     examples:
       - "תורידו את כל מה שסימנתי"
       - "תמחק את כל מה שסימנתי ברשימה"
@@ -595,11 +631,11 @@ tools:
       he.fail: "לא מצאתי את הרשימה הזאת."
     sentences:
       he:
-        - "~empty_out [לי|לנו] [את] (הרשימה|הקניות)"
-        - "~empty_out [לי|לנו] [את] <list_word> {list}"
-        - "(~remove|~delete) [לי|לנו] [את] (הכל|הכול|<all_items>) (מהרשימה|ברשימה)"
-        - "(~remove|~delete) [לי|לנו] [את] (הכל|הכול|<all_items>) (מ|ב) <list_word> {list}"
-        - "(~remove|~delete) (מהרשימה|ברשימה) [את] (הכל|הכול|<all_items>)"
+        - "<empty_it!> [לי|לנו] [את] (הרשימה|הקניות)"
+        - "<empty_it!> [לי|לנו] [את] <list_word> {list}"
+        - "<take_off!> [לי|לנו] [את] <everything!> (מהרשימה|ברשימה)"
+        - "<take_off!> [לי|לנו] [את] <everything!> (מ|ב) <list_word> {list}"
+        - "<take_off!> (מהרשימה|ברשימה) [את] <everything!>"
     examples:
       - "תרוקנו את הרשימה"
       - text: "תרוקן את רשימת הקניות"
@@ -637,9 +673,10 @@ tools:
       he.fail: "לא מצאתי רשימה בשם הזה."
     sentences:
       he:
-        - "(~delete|~remove) [לי|לנו] [את] <list_word!> {list!}"
-        - "(~delete|~remove) [לי|לנו] [את] הרשימה [כולה|כולו|לגמרי]"
-        - "(~delete|~remove) [לי|לנו] [את] כל <list_word!> {list!}"
+        - "<take_off!> [לי|לנו] [את] <list_word!> {list!}"
+        - "<take_off!> [לי|לנו] [את] הרשימה [כולה|כולו|לגמרי|הזאת|הזו|הנוכחית]"
+        - "<take_off!> [לי|לנו] [את] הרשימה (בשם|שנקראת|שקוראים לה) {list!}"
+        - "<take_off!> [לי|לנו] [את] כל <list_word!> {list!}"
     examples:
       - text: "תמחקו את רשימת הסידורים"
         params: { list: "הסידורים" }
@@ -653,6 +690,9 @@ tools:
         params: { list: "המתנות" }
       - "תמחקו את הרשימה"
       - "תמחק את הרשימה כולה"
+      - "תמחקו את הרשימה הזאת"
+      - text: "תמחקי את הרשימה שנקראת טיול לצפון"
+        params: { list: "טיול לצפון" }
       - text: "תסירו את רשימת המטלות"
         params: { list: "המטלות" }
       - text: "תוכלי למחוק את רשימת הספרים?"
@@ -660,6 +700,8 @@ tools:
       - text: "תמחקו את כל רשימת הסופר"
         params: { list: "הסופר" }
     negatives:
+      - "תמחקי מרשימת המטלות לקנות ביצים"
+      - "תוציא מהרשימה"
       - "תמחקו חלב מהרשימה"
       - "תמחק את הפתק"
       - "תמחקו הכול מהרשימה"
@@ -682,11 +724,11 @@ tools:
       he.fail: "לא מצאתי רשימה בשם הזה."
     sentences:
       he:
-        - "~change [לי|לנו] [את] [ה]שם [של] <list_word!> {list} (ל|אל ){name}"
-        - "~change [לי|לנו] [את] [ה]שם [של] <list_word!> {list}"
-        - "~change [לי|לנו] ל <list_word!> {list} [את] [ה]שם (ל|אל ){name}"
+        - "<rename_it!> [לי|לנו] [את] [ה]שם [של] <list_word!> {list} (ל|אל ){name}"
+        - "<rename_it!> [לי|לנו] [את] [ה]שם [של] <list_word!> {list}"
+        - "<rename_it!> [לי|לנו] ל <list_word!> {list} [את] [ה]שם (ל|אל ){name}"
         - "(תקרא|תקראי|תקראו|לקרוא) ל <list_word!> {list} (בשם|מעכשיו) {name}"
-        - "~change [לי|לנו] [את] שם הרשימה"
+        - "<rename_it!> [לי|לנו] [את] שם הרשימה"
     examples:
       - text: "תשנו את השם של רשימת סידורים למטלות"
         params: { list: "סידורים", name: "מטלות" }
@@ -732,12 +774,19 @@ tools:
         request: { he: "מה יש ברשימת {result.list}" }
     sentences:
       he:
-        - "~move [לי|לנו] [את] {item} ל <list_word!> {to}"
-        - "~move [לי|לנו] [את] {item} מ <list_word!> {list} ל <list_word!> {to}"
-        - "~move [לי|לנו] [את] {item} מ <list_word!> {list} ל{to}"
-        - "~move [לי|לנו] ל <list_word!> {to} [את] {item}"
-        - "~move [לי|לנו] [את] {item} לרשימה אחרת"
+        - "<move_it!> [לי|לנו] [את] {item} ל <list_word!> {to}"
+        - "<move_it!> [לי|לנו] [את] {item} מ <list_word!> {list} ל <list_word!> {to}"
+        - "<move_it!> [לי|לנו] [את] {item} מ <list_word!> {list} ל{to}"
+        - "<move_it!> [לי|לנו] ל <list_word!> {to} [את] {item}"
+        - "<move_it!> [לי|לנו] [את] {item} לרשימה אחרת"
+        # "את השמשייה תעבירו לרשימה של הים".
+        - "[את] {item} <move_it!> [אותו|אותה|אותם] ל <list_word!> {to}"
+        - "(~put|~write|~add) [את] {item} (ב|ל) <list_word!> {to} <instead!> (ב|ל) <list_word!> {list}"
     examples:
+      - text: "תשימו את המגבת ברשימת הים במקום ברשימת הקניות"
+        params: { item: "המגבת", to: { query: "הים" }, list: { query: "הקניות" } }
+      - text: "את השמשייה תעבירו לרשימה של הים"
+        params: { item: "השמשייה", to: { query: "הים" } }
       - text: "תעבירו את החלב לרשימת הסידורים"
         params: { item: "החלב", to: "הסידורים" }
       - text: "תעבירי את הנורות מרשימת הקניות לרשימת הבית"
@@ -780,10 +829,10 @@ tools:
       he.fail: "לא מצאתי מה לשלוח ברשימה הזאת."
     sentences:
       he:
-        - "(~send|~share) [לי|לנו] [את] <list_word!> {list} [(ל|עם){who}]"
-        - "(~send|~share) [לי|לנו] [את] (הרשימה|הקניות) [(ל|עם){who}]"
-        - "(~send|~share) ל{who} [את] <list_word!> {list}"
-        - "(~send|~share) ל{who} [את] הרשימה"
+        - "<send_it!> [לי|לנו] [את] <list_word!> {list} [(ל|עם){who}]"
+        - "<send_it!> [לי|לנו] [את] (הרשימה|הקניות) [(ל|עם){who}]"
+        - "<send_it!> ל{who} [את] <list_word!> {list}"
+        - "<send_it!> ל{who} [את] הרשימה"
     examples:
       - text: "תשלחו את רשימת הקניות לדנה"
         params: { list: "הקניות", who: "דנה" }

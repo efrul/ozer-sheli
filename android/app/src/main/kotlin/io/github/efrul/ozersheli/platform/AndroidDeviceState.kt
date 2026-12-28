@@ -119,6 +119,16 @@ class AndroidDeviceState(
         return Read.Value(any)
     }
 
+    /** Whether a default network of these [capabilities] reaches the internet; null is no network. */
+    fun online(capabilities: NetworkCapabilities?): Boolean =
+        capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+
+    override suspend fun internet(): Read<Boolean> {
+        val connectivity =
+            context.getSystemService(ConnectivityManager::class.java) ?: return Read.Unknown("no connectivity service")
+        return Read.Value(online(connectivity.activeNetwork?.let(connectivity::getNetworkCapabilities)))
+    }
+
     // ACCESS_BACKGROUND_LOCATION is only a name before Android 10, where the capability checker counts it as granted.
     @SuppressLint("InlinedApi")
     override suspend fun wifiNetwork(): Read<String?> {

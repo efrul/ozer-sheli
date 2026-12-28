@@ -898,7 +898,12 @@ class DefaultAssistantEngine(
         }
         val joined = " ו" in best.text
         val onlyIf = top != null && saysIf(top)
-        val several = commandAsked || lacks || joined || onlyIf
+        // "תשלח לי התראה כשהסוללה חלשה" is not a notification that says "כשהסוללה חלשה", and "תזכיר לי כשאני מגיע הביתה
+        // בלילה לקחת כביסה" is no reminder of tonight.
+        val onlyWhen = (top?.toolId == NOTIFY || top?.toolId == REMIND) && top?.params?.get(NOTIFY_TEXT).let {
+            it is SlotValue.Text && (it.value.startsWith(WHEN) || it.value.startsWith("$IF "))
+        }
+        val several = commandAsked || lacks || joined || onlyIf || onlyWhen
         val unsure = top == null || top.score < config.executeThreshold || top.mayBeSeveral || several
         // What can be put back may be asked for a while, whose words read as a value too: "ווליום לחמש דקות" is no 5%.
         if (unsure || invoker.restorable(top!!.toolId)) {
@@ -908,6 +913,9 @@ class DefaultAssistantEngine(
 
                 // "תשתיק את הטלפון לעשרים דקות": what is changed is also put back, and nothing was left out.
                 compound != null && compound.steps.lastOrNull()?.toolId == RESTORE -> complete(compound)
+
+                // "בשבתות תפעיל נא לא להפריע": when to do it was not a part of what was read.
+                compound?.kind == CompoundKind.AUTOMATION && compound.score > top.score -> complete(compound)
 
                 !unsure -> false
 
@@ -928,6 +936,8 @@ class DefaultAssistantEngine(
                 onlyIf && compound?.repeat == Repeat.ALWAYS && compound.conditions.isNotEmpty() && complete(compound) &&
                     compound.score >= config.executeThreshold -> true
 
+                onlyWhen && compound?.kind == CompoundKind.AUTOMATION && complete(compound) -> true
+
                 // "שימו ווליום על 30 ותנגנו" as one sets the volume, and says nothing of the music.
                 joined && !lacks && top.score >= config.executeThreshold && !top.mayBeSeveral ->
                     compound != null && isMissedBy(top, compound, best.text)
@@ -936,7 +946,9 @@ class DefaultAssistantEngine(
                 // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
                 else -> compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
             }
-            if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
+            if (compound != null && compound.steps.isNotEmpty() && beatsTop &&
+                reading { decisions.isNoCompound(best.text, compound, best.results, recognition(context.now)) } != true
+            ) {
                 val one = if (compound.marked) {
                     null
                 } else {
@@ -1113,7 +1125,7 @@ class DefaultAssistantEngine(
      * request ("כל יום בשבע תעביר לשקט"); "כל יום בשבע" on its own is not something to run.
      */
     private suspend fun recognize(text: String, context: RecognitionContext): List<Interpretation> =
-        steps(text, context).filterNot { it.toolId == WAKE }
+        steps(text, context).filterNot { it.toolId == WAKE || it.toolId in TELLS }
 
     /** [recognize] of what an automation does, which can also be to wake up when it runs. */
     private suspend fun steps(text: String, context: RecognitionContext): List<Interpretation> = reading {
@@ -1123,6 +1135,68 @@ class DefaultAssistantEngine(
     /** [text] as a request of several parts, or as an automation; null when it is neither. */
     private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
         reading { recognizer.recognizeCompound(text, context) }?.let(::withWhom)?.let(::puttingBack)
+            ?.let { telling(it, context.now) }
+            // All of Shabbat is a time for what goes back after it. A reminder "כל שבת" wants an hour.
+            ?.takeUnless { c -> c.trigger?.toolId == ALL_SHABBAT && c.steps.none { invoker.restorable(it.toolId) } }
+
+    /**
+     * [compound] with what a step tells that only says "תודיע לי": what its trigger waited for ("הסוללה יורדת ל-20%"), in
+     * a notification. What came in one already, a message, is read aloud. "תודיע לי אם אני מתחבר לוויפי" waits for it, as
+     * "כש" does; "תגיד לי אם אני מחובר" asks, and is answered at once ([answerWhether]). An hour tells nothing, and the
+     * step lacks its text.
+     */
+    private suspend fun telling(compound: CompoundInterpretation, now: LocalDateTime): CompoundInterpretation {
+        fun tells(step: Interpretation) = step.toolId in TELLS || (step.toolId == NOTIFY && NOTIFY_TEXT in step.missing)
+        if (compound.steps.none(::tells)) return compound
+        val waits =
+            compound.takeIf { it.kind != CompoundKind.IMMEDIATE || compound.steps.any { s -> s.toolId == TELL } }
+                ?: whileSo(compound.copy(kind = CompoundKind.AUTOMATION, repeat = Repeat.ALWAYS))
+                ?: compound
+        val trigger = waits.trigger ?: whileSo(waits)?.trigger
+        if (trigger == null && compound.steps.any { it.toolId == TELL }) return compound
+        val aloud = trigger?.toolId == MESSAGE && registry.tool(ALOUD) != null
+        val what = trigger?.takeIf { it.toolId !in HOURS }?.let { read ->
+            val told = dryRun(PlanCall(read.toolId, PlanBuilder.args(read)), now)
+            (told.data["text"]?.let { Values.text(it) }?.ifBlank { null } ?: texts.toolName(read.toolId))
+                .removePrefix(WHEN)
+        }
+        return waits.copy(
+            steps = waits.steps.map { step ->
+                when {
+                    !tells(step) -> step
+
+                    aloud -> step.copy(toolId = ALOUD, params = emptyMap(), missing = emptyList())
+
+                    what == null -> step.copy(toolId = NOTIFY, missing = listOf(NOTIFY_TEXT))
+
+                    else -> step.copy(
+                        toolId = NOTIFY,
+                        params = mapOf(NOTIFY_TEXT to SlotValue.Text(what, what)),
+                        missing = emptyList(),
+                    )
+                }
+            },
+        )
+    }
+
+    /**
+     * The answer to "תגיד לי אם הטלפון מחובר לוויפי": "כן, הטלפון מחובר לוויפי." or "לא.". Null when [compound] does
+     * something else too, or asks about several things.
+     */
+    private suspend fun answerWhether(compound: CompoundInterpretation, now: LocalDateTime): Response? {
+        if (compound.kind != CompoundKind.IMMEDIATE || compound.steps.any { it.toolId != TELL }) return null
+        val asked = compound.conditions.singleOrNull()?.takeIf { it.missing.isEmpty() } ?: return null
+        if (lockedOut() != null && isPrivate(asked.toolId)) return lockedOut()
+        val call = PlanCall(asked.toolId, PlanBuilder.args(asked))
+        val scope = Scope.of(emptyMap(), now, options.fields)
+        val args = call.args.mapValues { (_, value) -> invoker.renderArg(value, scope) }
+        val outcome = invoker.invoke(call.call, args, BuiltinContext(now, options.dryRun, options.fields.zone))
+        if (!outcome.ok) return Response.Failed(outcome.say?.ifBlank { null } ?: Texts.CONDITION_FAILED, outcome.error)
+        val text = outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null }?.removePrefix(WHEN)
+        val holds = (outcome.data["value"] as? Boolean)?.let { it != asked.negated }
+            ?: return Response.Done("$text?")
+        return Response.Done(Texts.whether(holds, text.takeIf { !asked.negated }))
+    }
 
     /**
      * [compound] with what its own steps changed put back, in place of "ביטול" of what came before the request: "תשתיק את
@@ -2053,6 +2127,7 @@ class DefaultAssistantEngine(
         utterance: String,
         now: LocalDateTime,
     ): Response {
+        answerWhether(compound, now)?.let { return it }
         whileSo(compound)?.let { return handleCompound(it, utterance, now) }
         triggerChoice(compound, utterance, now)?.let { return it }
         val automation = compound.kind == CompoundKind.AUTOMATION
@@ -2081,20 +2156,24 @@ class DefaultAssistantEngine(
 
     /**
      * An automation for as long as something is so ("כשאני בעבודה תשתיק את הטלפון", "בזמן פגישות…"), by what starts it:
-     * arriving at work, and what can be put back is put back when it is over. Null when it has a trigger, or what is so
+     * arriving at work, and what can be put back is put back when it is over. What is not so ("כשאין אינטרנט", "כשאני לא
+     * בבית") starts when it stops being so. Null when it has a trigger, or what is so
      * starts with nothing that the assistant can wait for ([STARTS]).
      */
     private fun whileSo(compound: CompoundInterpretation): CompoundInterpretation? {
         if (compound.kind != CompoundKind.AUTOMATION || compound.trigger != null) return null
-        val so = compound.conditions.firstOrNull { !it.negated && it.toolId in STARTS } ?: return null
-        val (starts, always) = STARTS.getValue(so.toolId)
+        val so = compound.conditions.firstOrNull { !it.negated && it.toolId in STARTS }
+            ?: compound.conditions.firstOrNull { it.negated && it.toolId in STOPS }
+            ?: return null
+        val (starts, always) = (if (so.negated) STOPS else STARTS).getValue(so.toolId)
         val tool = registry.tool(starts)?.tool ?: return null
         val params = so.params.filterKeys { it in tool.params } +
             always.mapValues { (_, id) -> SlotValue.Enum(id, id) }
         return compound.copy(
-            trigger = so.copy(toolId = starts, params = params),
+            trigger = so.copy(toolId = starts, params = params, negated = false),
             conditions = compound.conditions - so,
-            putBack = compound.steps.any { invoker.restorable(it.toolId) },
+            // Leaving a place and disconnecting have no end (docs/platform/automation.md §3.1), so nothing goes back.
+            putBack = compound.steps.any { invoker.restorable(it.toolId) } && (!so.negated || so.toolId == ONLINE),
         )
     }
 
@@ -2735,8 +2814,22 @@ class DefaultAssistantEngine(
             "condition.car" to ("trigger.car" to mapOf("state" to "connected")),
             "condition.bluetooth" to ("trigger.bluetooth" to mapOf("state" to "connected")),
             "condition.wifi" to ("trigger.wifi" to mapOf("state" to "connected")),
+            ONLINE to ("trigger.internet" to mapOf("state" to "connected")),
             "condition.app" to ("trigger.app.open" to emptyMap<String, String>()),
         )
+
+        const val ONLINE = "condition.internet"
+
+        /** What starts it when a condition is no longer so: "כשאין אינטרנט", "כשאני לא בבית". */
+        val STOPS = STARTS.mapNotNull { (condition, starts) ->
+            val (trigger, always) = starts
+            when {
+                always["state"] == "connected" -> condition to (trigger to mapOf("state" to "disconnected"))
+                condition == "condition.place" -> condition to ("trigger.place.leave" to emptyMap())
+                condition == "condition.app" -> condition to ("trigger.app.close" to emptyMap())
+                else -> null
+            }
+        }.toMap()
 
         /** What wakes up at the moment it runs: a step of an automation, and never a request by itself. */
         const val WAKE = "alarm.wake"
@@ -2745,6 +2838,24 @@ class DefaultAssistantEngine(
         /** The answer to a message that does not say whose, which asks first, and the one that does. */
         const val REPLY_LATEST = "notifications.reply_latest"
         const val REPLY = "notifications.reply"
+
+        /** "תודיע לי" and "תגיד לי" with nothing to say but what happened ([telling]), and what does it. */
+        const val TELL = "notify.tell"
+        val TELLS = setOf("notify.event", TELL)
+        const val NOTIFY = "notify.show"
+        const val REMIND = "reminders.create"
+
+        /** What [NOTIFY] and [REMIND] say. */
+        const val NOTIFY_TEXT = "text"
+        const val MESSAGE = "trigger.message"
+        const val ALL_SHABBAT = "trigger.shabbat.during"
+        const val ALOUD = "notifications.aloud"
+
+        /** Triggers that are an hour, which is nothing to tell about. */
+        val HOURS = setOf("trigger.time.at", "trigger.every")
+
+        /** How a trigger's text starts: "כשהסוללה יורדת ל-20%". */
+        const val WHEN = "כש"
 
         /** The param of a trigger that is a person, and how a step reads who the event is from. */
         const val FROM = "from"
@@ -2980,6 +3091,8 @@ internal object Texts {
     const val DONE = "בוצע."
     const val FAILED = "לא הצלחתי לבצע את הבקשה."
     const val EXPIRED = "הבקשה כבר לא בתוקף. אפשר לבקש שוב."
+    private const val CANCEL_NAME = "ביטול "
+    private const val DELETE_NAME = "מחיקת "
     const val RETRY = "לא הבנתי."
     const val WHICH_ROW = "איזה מהם? אפשר לומר שם, או \"הראשון\"."
     const val NOTHING_TO_UNDO = "אין פעולה שאפשר לבטל."
@@ -2988,6 +3101,14 @@ internal object Texts {
     const val CORRECTED = "תיקנתי. "
     const val CORRECTION_UNCLEAR = "לא הבנתי מה לתקן. אפשר לומר למשל \"לא, בתשע\", או לבקש מחדש."
     const val CANNOT_CORRECT = "את הפעולה הזו אי אפשר לתקן. אפשר לבקש מחדש."
+
+    /** The answer to whether something is so: "כן, הטלפון מחובר לוויפי.". */
+    fun whether(holds: Boolean, text: String?): String = when {
+        !holds -> "לא."
+        text == null -> "כן."
+        else -> "כן, $text."
+    }
+
     const val CONDITION_NOT_MET = "התנאי לא התקיים, ולכן לא עשיתי כלום."
     const val CONDITION_FAILED = "לא הצלחתי לבדוק את התנאי, ולכן לא עשיתי כלום."
     const val CONDITION_NEVER = "לא הצלחתי להבין איך לבדוק את התנאי, ולכן לא שמרתי את האוטומציה."
@@ -3036,7 +3157,12 @@ internal object Texts {
         ". לא הבנתי את " + unparsed.joinToString(" ואת ") { "\"$it\"" }
     }
 
-    fun undone(label: String): String = "ביטלתי: $label."
+    /** To undo a cancellation is to bring back: "ביטלתי: ביטול תזכורת" can be read either way. */
+    fun undone(label: String): String = when {
+        label.startsWith(CANCEL_NAME) -> "החזרתי את מה שבוטל: ${label.removePrefix(CANCEL_NAME)}."
+        label.startsWith(DELETE_NAME) -> "החזרתי את מה שנמחק: ${label.removePrefix(DELETE_NAME)}."
+        else -> "ביטלתי: $label."
+    }
 
     fun askUndo(label: String): String = "הפעולה האחרונה שאפשר לבטל: $label. לבטל אותה?"
 
