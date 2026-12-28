@@ -96,6 +96,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         RotationSet(context),
         ScreenTimeout(context),
         TextSize(context),
+        ScreenTurn(context),
         PhoneVibrate(context),
         NotifyShow(context),
         ClipboardCopy(context),

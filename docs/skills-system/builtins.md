@@ -198,7 +198,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 |---|---|---|---|
 | `torch.set` | `CameraManager.setTorchMode`. `state`: ‏`on`, ‏`off` או `toggle` (מחליף את המצב), ו-`text` אומר את המצב החדש ("כיביתי את הפנס.") | נכשל אם המצלמה בשימוש | 0.1 |
 | `volume.set` / `volume.adjust` | `AudioManager` | אנדרואיד 17: לא ברקע בלי שירות חזית | 0.1 |
-| `volume.sound` | העוצמה של `sound`: `ring`, `alarm`, `notification` או `call`. עם `level` לרמה הזאת, ועם `direction` (`up`, `down`) שני צעדים → `level`, `text` ("עוצמת הצלצול עכשיו 70%."). אפשר לבטל | כמו `volume.set`; ב"נא לא להפריע" אנדרואיד עלול לסרב | 0.5 |
+| `volume.sound` | העוצמה של `sound`: `ring`, `alarm`, `notification` או `call`. עם `level` לרמה הזאת, עם `extreme` ל-`max`, ל-`half` או ל-`min` (10%, שעוד נשמע), ועם `direction` (`up`, `down`) שני צעדים → `level`, `text` ("עוצמת הצלצול עכשיו 70%."). אפשר לבטל | כמו `volume.set`; ב"נא לא להפריע" אנדרואיד עלול לסרב | 0.5 |
 | `ringer.set` | `AudioManager.setRingerMode`: `mode` (`silent`, `vibrate`, `normal`) → `mode`, `text` | שקט, ויציאה משקט, דורשים גישת "נא לא להפריע"; רטט לא | 0.2 |
 | `dnd.set` | `NotificationManager.setInterruptionFilter`: `state` (`on`, `off`, `toggle`) → `state`, `text`. "מופעל" הוא הכללים שהמשתמש הגדיר (`PRIORITY`) | דורש גישת "נא לא להפריע" | 0.2 |
 | `brightness.set` | `Settings.System`: `level` (0–100, מיקום המחוון) או `direction` (`up`, `down`, `auto`) → `level`, `auto`, `text` | דורש `WRITE_SETTINGS` | 0.2 |
@@ -210,6 +210,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS`; מ-0.3 גם `hotspot` (`android.settings.TETHER_SETTINGS`, שאין לו קבוע ציבורי, ואחריו `ACTION_WIRELESS_SETTINGS`). מ-0.5 `panel` הוא כל מזהה של `PhoneSetting`, כ-40 מסכים (נגישות, מקלדת, שפה, VPN, סים, הדפסה ועוד), וכל מה שלא מוכר, או שאין בטלפון הזה, פותח את מסך ההגדרות הראשי. מאוטומציה שרצה ברקע המסך יכול לחכות בהתראה ([automation.md §9](../platform/automation.md#9-מסך-שאוטומציה-פותחת)) | וויפי, NFC, אינטרנט ועוצמה נפתחים כלוח באנדרואיד 10 ומעלה | 0.1 |
 | `battery.status` | `BatteryManager` → `percent`, `charging`, `text` ("הסוללה ב-40%, בטעינה. היא תתמלא בעוד בערך 50 דקות."; `text` מ-0.5). כמה זמן נשאר נאמר כשאנדרואיד יודע: עד מלאה מאנדרואיד 9, ועד ריקה מאנדרואיד 12 | – | 0.1 |
 | `text.size` | גודל הטקסט בכל הטלפון: `change` הוא `bigger`, `smaller` (צעד אחד) או `normal` → `percent`, `text`. אפשר לבטל | "שינוי הגדרות מערכת" (`WRITE_SETTINGS`), כמו `brightness.set` | 0.5 |
+| `screen.turn` | מסובב את המסך לרוחב (`way: wide`) או לאורך (`tall`), ובלי `way` לאחר מבין השניים, ומשאיר אותו כך → `way`, `text`. `rotation.set` מחזיר את הסיבוב האוטומטי. אפליקציה שקבעה כיוון לעצמה נשארת בו. אפשר לבטל | "שינוי הגדרות מערכת" (`WRITE_SETTINGS`), כמו `rotation.set` | 0.5 |
 | `storage.status` | `StatFs` → `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` ("יש 42 ג׳יגה פנויים מתוך 128 ג׳יגה. 67% תפוסים.") | – | 0.5 |
 | `bluetooth.battery` | הסוללה של מכשיר הבלוטות׳ שמחובר, לפי `device` או `kind` (כמו ב-`bluetooth.connect`), או של כל המחוברים → `name`, `percent`, `text`. האחוז נקרא ב-`getBatteryLevel`, שאינו ב-SDK ופתוח לאפליקציות. מכשיר שלא מוסר אותו: `text` אומר זאת | `BLUETOOTH_CONNECT` | 0.5 |
 | `wifi.network` | השם של רשת הוויפי → `connected`, `name`, `text`. בלי מיקום דלוק אין שם, ו-`text` אומר זאת | `ACCESS_FINE_LOCATION` | 0.5 |

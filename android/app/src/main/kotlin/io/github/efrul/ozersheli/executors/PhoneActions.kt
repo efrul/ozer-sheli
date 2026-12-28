@@ -6,12 +6,16 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.hardware.display.DisplayManager
 import android.media.AudioAttributes
 import android.os.Build
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.Settings
+import android.view.Display
+import android.view.Surface
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
@@ -157,6 +161,51 @@ class RotationSet(
                 undo = { Settings.System.putInt(resolver, name, before) },
                 restore = Restore(id, mapOf("state" to if (before == 1) "on" else "off")),
             )
+        }
+    }
+}
+
+/**
+ * `screen.turn { way? }` → `way`, `text`: turns the screen `wide` or `tall`, or without `way` to the other of the two,
+ * and holds it so however the phone is held. An app that chose its own way keeps it. Undo puts back what was, and
+ * `rotation.set` lets it turn with the phone again. Needs "modify system settings" (`WRITE_SETTINGS`).
+ */
+class ScreenTurn(
+    private val context: Context,
+    private val canWrite: (Context) -> Boolean = { Settings.System.canWrite(it) },
+    private val rotation: (Context) -> Int = {
+        it.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: 0
+    },
+) : Builtin {
+    override val id = "screen.turn"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val now = rotation(this.context)
+        val wideNow = this.context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val way = Args.string(args, "way") ?: if (wideNow) "tall" else "wide"
+        if (way != "wide" && way != "tall") return BuiltinResult.fail("screen.turn: unknown way '$way'")
+        val text = if (way == "wide") "סובבתי את המסך לרוחב." else "סובבתי את המסך לאורך."
+        val data = mapOf("way" to way, "text" to "$text הוא יישאר כך עד \"תפעילו סיבוב אוטומטי\".")
+        if (context.dryRun) return BuiltinResult(data = data)
+        // A tablet may be wide as it was made, so the turn is counted from how the screen is now.
+        val turned = if ((way == "wide") ==
+            wideNow
+        ) {
+            now
+        } else if (now % 2 == 0) {
+            Surface.ROTATION_90
+        } else {
+            Surface.ROTATION_0
+        }
+        val resolver = this.context.contentResolver
+        val auto = Settings.System.getInt(resolver, Settings.System.ACCELEROMETER_ROTATION, 1)
+        val before = Settings.System.getInt(resolver, Settings.System.USER_ROTATION, Surface.ROTATION_0)
+        fun put(auto: Int, rotation: Int) {
+            Settings.System.putInt(resolver, Settings.System.USER_ROTATION, rotation)
+            Settings.System.putInt(resolver, Settings.System.ACCELEROMETER_ROTATION, auto)
+        }
+        return this.context.writeSettings(canWrite, { put(0, turned) }) {
+            BuiltinResult(data = data, undo = { put(auto, before) })
         }
     }
 }

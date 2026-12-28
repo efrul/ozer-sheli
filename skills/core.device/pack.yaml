@@ -64,6 +64,8 @@ lexicon:
       # Marked with "!" below: "תכבו את הטלפון" is not the screen, and "תפתחו את הטלפון" does not lock it.
       the_screen: "(מסך|המסך|מסך הטלפון)"
       lock_it: "~lock"
+      turn_it: "(תסובב|תסובבי|תסובבו|סובב|סובבי|לסובב|תהפוך|תהפכי|תהפכו|להפוך)"
+      screen_word: "(מסך|מסך הטלפון|תצוגה)"
       whether: "האם"
       on_which: "(על איזה מצב|באיזה מצב|על איזה צלצול|באיזה מצב צלצול)"
       or_not: "(או כבוי|או דלוק|או מכובה|או לא)"
@@ -101,6 +103,18 @@ lexicon:
       brightness_word: "(בהירות|הבהירות|בהירות מסך|בהירות המסך|תאורת מסך|תאורת המסך|בהירות הטלפון|אור המסך|האור של המסך|brightness)"
 
 lists:
+  screen_way:
+    - id: wide
+      he: [לרוחב, רוחב, לרוחבו, אופקי, לאופקי, בשכיבה]
+    - id: tall
+      he: [לאורך, אורך, לאורכו, אנכי, לאנכי, בעמידה]
+  loudness:
+    - id: max
+      he: [מקסימום, המקסימום, הכי חזק, הכי חזק שאפשר, המקסימלי, מקסימלי, מקסימלית, הכי גבוה, פול ווליום]
+    - id: half
+      he: [חצי, אמצע, האמצע]
+    - id: min
+      he: [מינימום, המינימום, הכי חלש, הכי נמוך, מינימלי, מינימלית]
   text_change:
     - id: bigger
       he: [תגדיל, תגדילי, תגדילו, הגדל, הגדילי, להגדיל, גדול יותר, גדולות יותר, יותר גדול, יותר גדולות, קטן מדי, קטנות מדי, קטן מידי, קטנות מידי]
@@ -637,11 +651,16 @@ tools:
       sound: { type: enum, list: phone_sound, required: true }
       direction: { type: enum, list: direction, required: false }
       level: { type: percent, required: false }
+      extreme: { type: enum, list: loudness, required: false }
     requires:
       builtins: [volume.sound]
     run:
       builtin: volume.sound
-      args: { sound: "{sound}", direction: "{direction|default:}", level: "{level|default:}" }
+      args:
+        sound: "{sound}"
+        direction: "{direction|default:}"
+        level: "{level|default:}"
+        extreme: "{extreme|default:}"
     confirm: never
     say:
       he: "{result.text}"
@@ -654,6 +673,8 @@ tools:
         # With the word for a volume: "תשימו שעון מעורר לשבע" is an alarm.
         - "~set [את] <volume_of!> {sound!} (ל|על ){level!} [אחוז]"
         - "<volume_of!> {sound!} (ל|על ){level!} [אחוז]"
+        - "(~set|~raise|~lower) [לי] [את] [<volume_of!>] {sound!} [ל|על |עד ]{extreme!}"
+        - "[<volume_of!>] {sound!} [ל|על |ב]{extreme!}"
     examples:
       - text: "תגביר את הצלצול"
         params: { sound: ring, direction: up }
@@ -664,7 +685,15 @@ tools:
       - text: "תוריד את עוצמת ההתראות"
         params: { sound: notification, direction: down }
       - text: "תעלה את הצלצול למקסימום"
-        params: { sound: ring, level: 100 }
+        params: { sound: ring, extreme: max }
+      - text: "תשים את הצלצול על מקסימום"
+        params: { sound: ring, extreme: max }
+      - text: "צלצול מקסימלי"
+        params: { sound: ring, extreme: max }
+      - text: "תשימו את השעון המעורר הכי חזק"
+        params: { sound: alarm, extreme: max }
+      - text: "תנמיך את ההתראות למינימום"
+        params: { sound: notification, extreme: min }
       - text: "תשים את עוצמת הצלצול על חמישים אחוז"
         params: { sound: ring, level: 50 }
       - text: "הצלצול חלש מדי"
@@ -790,6 +819,54 @@ tools:
       - "תגביר את הצלצול"
       - "מה השעה"
       - "מה מצב הטלפון"
+
+  - id: screen.turn
+    kind: action
+    name: { he: "המסך לרוחב או לאורך" }
+    description: { he: "מסובב את המסך לרוחב או לאורך ומשאיר אותו כך, גם כשמטים את הטלפון. לסיבוב האוטומטי יש את rotation.set." }
+    params:
+      way: { type: enum, list: screen_way, required: false }
+    requires:
+      builtins: [screen.turn]
+    run:
+      builtin: screen.turn
+      args: { way: "{way|default:}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לסובב את המסך צריך לאשר לעוזר לשנות הגדרות מערכת. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
+    followups:
+      - label: { he: "סיבוב אוטומטי" }
+        request: { he: "להפעיל סיבוב אוטומטי" }
+    sentences:
+      he:
+        - "<turn_it!> [לי] [את] [ה]<screen_word!> [{way!}]"
+        - "(~set|תעביר|תעבירי|תעבירו|להעביר) [לי] [את] [ה]<screen_word!> {way!}"
+        - "[ה]<screen_word!> {way!}"
+    examples:
+      - text: "תסובב את המסך"
+      - text: "תסובבי את המסך לרוחב"
+        params: { way: wide }
+      - text: "תסובבו את המסך לאורך"
+        params: { way: tall }
+      - text: "מסך לרוחב"
+        params: { way: wide }
+      - text: "תעביר את המסך לרוחב"
+        params: { way: wide }
+      - text: "תשימי את המסך לאורך"
+        params: { way: tall }
+      - "לסובב את המסך"
+      - text: "סובב מסך לרוחב"
+        params: { way: wide }
+      - text: "תהפוך את המסך לרוחב"
+        params: { way: wide }
+      - text: "תסובב לי את המסך לאורך"
+        params: { way: tall }
+    negatives:
+      - "תפעיל סיבוב מסך"
+      - "תכבה את המסך"
+      - "תצלם מסך"
+      - "תנעל את הסיבוב"
 
   - id: text.size
     kind: action
