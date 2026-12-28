@@ -106,7 +106,9 @@ def silent(text):
 
 
 def app_open(text):
-    """"פתח את השעון" opens the alarms ("alarms.show"), as the clock pack decides."""
+    """"פתח את השעון" opens the alarms ("alarms.show"), as the clock pack decides, and "תפתח את ההגדרות" the settings."""
+    if "ההגדרות" in words(text):
+        return "settings.open"
     return "alarms.show" if "השעון" in words(text) else "apps.open"
 
 

@@ -603,7 +603,7 @@
 {"id": "old-o648", "text": "תפתח את הספוטיפיי", "tool": "apps.open", "tags": []}
 {"id": "old-o649", "text": "תריץ את הרדיו", "tool": "apps.open", "tags": []}
 {"id": "old-o650", "text": "תפתח את הווטסאפ", "tool": "apps.open", "tags": []}
-{"id": "old-o651", "text": "תפתח את ההגדרות", "tool": "apps.open", "tags": []}
+{"id": "old-o651", "text": "תפתח את ההגדרות", "tool": "settings.open", "tags": []}
 {"id": "old-o652", "text": "עזרה", "tool": "assistant.help", "tags": ["short"]}
 {"id": "old-o653", "text": "מה אתה יודע לעשות", "tool": "assistant.help", "tags": []}
 {"id": "old-o654", "text": "מה את יודעת לעשות", "tool": "assistant.help", "tags": []}
