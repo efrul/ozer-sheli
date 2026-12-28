@@ -34,6 +34,7 @@ import io.github.efrul.ozersheli.platform.AppActions
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.platform.PhoneCall
+import io.github.efrul.ozersheli.platform.PhoneHeading
 import io.github.efrul.ozersheli.platform.WhereNow
 import io.github.efrul.ozersheli.tts.PhoneVoice
 import kotlinx.coroutines.flow.first
@@ -99,6 +100,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         RotationSet(context),
         ScreenTimeout(context),
         TextSize(context),
+        ScreenTurn(context),
         PhoneVibrate(context),
         NotifyShow(context),
         ClipboardCopy(context),
@@ -120,6 +122,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ContactsNumbers(ContactsDirectory(context)),
         ContactsAddress(ContactsDirectory(context)),
         ContactsWho(ContactsDirectory(context)),
+        ContactsMail(ContactsDirectory(context)),
+        ContactsWhatsApp(ContactsDirectory(context)),
         CalendarEvents(plans, dayNames, canConnect = {
             graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
         }),
@@ -137,6 +141,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TimersLeft(graph.timers, graph.clock),
         SmsSend(AndroidSms(context, screens)),
         LocationHere(graph.location, graph.transit),
+        CompassRead(PhoneHeading(context), graph.location),
         TransitDepartures(graph.transit, graph.askedStops::add),
         TransitNearby(graph.transit),
         TransitRoute(graph.transit),

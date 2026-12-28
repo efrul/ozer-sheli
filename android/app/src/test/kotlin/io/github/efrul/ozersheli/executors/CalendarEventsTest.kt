@@ -107,6 +107,25 @@ class CalendarEventsTest {
     }
 
     @Test
+    fun `when the coming week is free, the days with nothing first`() = runTest {
+        suspend fun free(byDay: Map<LocalDate, List<CalendarEntry>>) =
+            tool(FakeCalendar(true, byDay)).invoke(mapOf("range" to "free_week"), context).data
+        remind("רופא שיניים", "2026-12-17T08:30")
+        assertEquals("בשבוע הקרוב אין אירועים ביומן.", free(emptyMap())["text"])
+
+        val after = tomorrow.plusDays(1)
+        val vacation = listOf(CalendarEntry("חופשה", after.atStartOfDay(), allDay = true))
+        val week = free(mapOf(tomorrow to events, after to vacation))
+        val lines = week["text"].toString().lines()
+        assertTrue(lines[0], lines[0].startsWith("אין אירועים היום, ב"))
+        assertEquals(
+            listOf("מחר פנוי עד 10:00 ומ-11:00 עד 19:30 (כל היום: יום הולדת לדנה).", "מחרתיים כל היום: חופשה."),
+            lines.drop(1),
+        )
+        assertEquals(listOf(tomorrow, after).map { it.toString() }, week.days().map { it["date"] })
+    }
+
+    @Test
     fun `an event is found by its name, the next one or else the last one`() = runTest {
         val wedding = LocalDate.parse("2027-01-19")
         val flight = LocalDate.parse("2026-12-01")

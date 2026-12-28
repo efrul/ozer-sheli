@@ -7,6 +7,7 @@
 ### נוסף
 
 - `recorder.latest`: "תשמיעו את ההקלטה האחרונה".
+- `recorder.delete_latest`: "תמחקו את ההקלטה האחרונה". קודם היא הושמעה.
 - `recorder.share_latest`: "תשתפו את ההקלטה האחרונה".
 - `recorder.start`: "תקליטו אותי".
 

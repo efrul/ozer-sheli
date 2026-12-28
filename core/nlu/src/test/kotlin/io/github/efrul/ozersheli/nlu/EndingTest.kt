@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.nlu.text.Tokenizer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import java.time.LocalDateTime
 
 class EndingTest {
     private fun tokens(text: String) = Tokenizer.tokenize(HebrewNormalizer.normalize(text))
@@ -39,6 +40,35 @@ class EndingTest {
             "תשתיק ותחזיר את הצלצול",
         )
         for (text in others) assertNull(Ending.putBack(tokens(text)), text)
+    }
+
+    private fun forSoLong(text: String) = Ending.forSoLong(tokens(text), LocalDateTime.parse("2026-12-16T14:00"), null)
+
+    @Test
+    fun `for how long, wherever it is said`() {
+        fun assertLength(text: String, seconds: Long, words: IntRange, raw: String) {
+            val found = requireNotNull(forSoLong(text)) { text }
+            assertEquals(SlotValue.Duration(seconds, raw), found.value, text)
+            assertEquals(words, found.first..found.last, text)
+        }
+        assertLength("תשתיק את הטלפון לעשרים דקות", 1200, 3..4, "עשרים דקות")
+        assertLength("תשתיק לשעה את הטלפון", 3600, 1..1, "שעה")
+        assertLength("תשתיק את הטלפון למשך שעתיים", 7200, 3..4, "שעתיים")
+        assertLength("בשעה הקרובה תשתיק את הטלפון", 3600, 0..1, "שעה")
+        assertLength("תדליק פנס ל-30 שניות", 30, 2..4, "30 שניות")
+        // When, a value without a unit, and a length that is of something else.
+        for (text in listOf("תשתיק בעוד שעה", "תגביר לעשרים", "תשתיק בשעה שמונה", "טיימר עשר דקות", "תשתיק")) {
+            assertNull(forSoLong(text), text)
+        }
+    }
+
+    @Test
+    fun `until when, wherever it is said`() {
+        fun until(text: String) = (forSoLong(text)?.value as? SlotValue.DateTime)?.dateTime?.toString()
+        assertEquals("2026-12-16T18:00", until("תשתיק את הטלפון עד שש"))
+        assertEquals("2026-12-17T06:00", until("תשתיק עד שש בבוקר את הטלפון"))
+        assertEquals("2026-12-17T08:00", until("תשתיק את הטלפון עד מחר בשמונה"))
+        for (text in listOf("תקרא עד הסוף", "תשתיק עד מחר", "תגביר עד שמונים אחוז")) assertNull(until(text), text)
     }
 
     @Test

@@ -130,6 +130,9 @@ class AutomationPieces(
 
             "steps.wait" -> args.seconds("duration").takeIf { it > 0 }
                 ?.let { string(R.string.automation_wait, HebrewText.duration(it.toLong())) }
+                ?: (args["until"] as? JsonObject)?.text(SAID)?.let { string(R.string.automation_wait_until, it) }
+
+            "steps.restore" -> string(R.string.pick_restore)
 
             "speech.say" -> args.plain("text")?.let { string(R.string.automation_speak, it) }
 
@@ -417,6 +420,7 @@ class AutomationPieces(
             step.call.startsWith("dnd.") -> OzerIcons.DoNotDisturb
             step.call.startsWith("brightness.") -> OzerIcons.Brightness
             step.call == "steps.wait" -> OzerIcons.Timer
+            step.call == "steps.restore" -> OzerIcons.Undo
             step.call == "speech.say" || step.call == "notifications.aloud" -> OzerIcons.Speak
             step.call == "notify.show" -> OzerIcons.Notifications
             step.call == "clipboard.copy" -> OzerIcons.Copy

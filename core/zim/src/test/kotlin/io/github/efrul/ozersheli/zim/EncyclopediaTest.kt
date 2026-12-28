@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
+import kotlin.random.Random
 
 class EncyclopediaTest {
     private fun page(body: String) = "<html><head><script>var x = '<p>לא</p>'</script></head><body><h1>כותרת</h1>" +
@@ -147,6 +148,24 @@ class EncyclopediaTest {
         assertEquals("ספינה", title(wiki.find("ספינה", Fact.COUNTRY, today)))
         assertEquals("ספינה", title(wiki.find("ספינה", Fact.PAINTER, today)))
         assertEquals(2, (wiki.find("המגדל", Fact.DIRECTOR, today) as Lookup.Which).options.size)
+    }
+
+    @Test
+    fun `any article is one worth reading`() {
+        val long = "הוא כתב ספרים רבים שלומדים בהם עד היום, והיה גם רופא בחצר המלך ומנהיג הקהילה. " +
+            "הוא עסק גם באסטרונומיה ובמתמטיקה ובעוד תחומים."
+        val file = ZimWriter()
+            .article("קצר", article("קצר"))
+            .article("רשימת ספרים", page("<p>$long</p>"))
+            .article("1948", page("<p>$long</p>"))
+            .article("רוצח", page("<p>$long נרצח.</p>"))
+            .article("רמב\"ם", page("<p>$long</p>"))
+            .redirect("הנשר הגדול", "רמב\"ם")
+        val wiki = Encyclopedia(ZimFile.open(BytesSource(file.bytes())))
+        val titles = (1..20).map { (wiki.any(Random(it)) as Lookup.Found).article.title }
+        assertEquals(setOf("רמב\"ם"), titles.toSet())
+        val short = Encyclopedia(ZimFile.open(BytesSource(ZimWriter().article("קצר", article("קצר")).bytes())))
+        assertEquals(Lookup.Nothing, short.any(Random(1)))
     }
 
     @Test
