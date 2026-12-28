@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDateTime
+import kotlin.math.roundToInt
 
 /** "תגבירו את הצלצול" changes the volume of the ring, and not of the media (`volume.sound`). */
 @RunWith(RobolectricTestRunner::class)
@@ -31,6 +32,24 @@ class VolumeSoundTest {
         assertEquals(4, audio.getStreamVolume(AudioManager.STREAM_RING))
         result.undo!!.invoke()
         assertEquals(2, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    @Test
+    fun `the media goes by the steps or the percent that were said`() = runTest {
+        val media = AudioManager.STREAM_MUSIC
+        suspend fun ask(vararg args: Pair<String, Any?>) = VolumeAdjust(app).invoke(mapOf(*args), context)
+        audio.setStreamVolume(media, 2, 0)
+        ask("direction" to "up", "by" to "", "steps" to "1")
+        assertEquals(3, audio.getStreamVolume(media))
+        val moved = ask("direction" to "up", "by" to "", "steps" to "2")
+        assertEquals(5, audio.getStreamVolume(media))
+        moved.undo!!.invoke()
+        assertEquals(3, audio.getStreamVolume(media))
+        // A fifth of the whole range, and not down to 20.
+        val fifth = (audio.getStreamMaxVolume(media) * 0.2).roundToInt()
+        audio.setStreamVolume(media, fifth + 2, 0)
+        ask("direction" to "down", "by" to 20.0, "steps" to "1")
+        assertEquals(2, audio.getStreamVolume(media))
     }
 
     @Test

@@ -1779,36 +1779,36 @@
 {"id": "massive-12073", "text": "התייחס לאירועים מקומיים נוכחיים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12098", "text": "תראי לי מחזות זמר באזור", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12104", "text": "קונג פו פנדה שלוש", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12121", "text": "תזמין לי מונית לאשדוד לעוד חצי שעה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12121", "text": "תזמין לי מונית לאשדוד לעוד חצי שעה", "tool": "taxi.open", "tags": []}
 {"id": "massive-12127", "text": "אני צריך לנסוע לאשדוד בחמש בבוקר ביום ראשון ברכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12150", "text": "הולי תזמיני לי כרטיס לתל אביב ברכבת ישראל בסוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12159", "text": "תוכל להזמין מונית למעני", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12160", "text": "תוכל להזמין מונית מחר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12161", "text": "תוכל להזמין מונית אחרי שיצאתי למשרד", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12159", "text": "תוכל להזמין מונית למעני", "tool": "taxi.open", "tags": []}
+{"id": "massive-12160", "text": "תוכל להזמין מונית מחר", "tool": "taxi.open", "tags": []}
+{"id": "massive-12161", "text": "תוכל להזמין מונית אחרי שיצאתי למשרד", "tool": "taxi.open", "tags": []}
 {"id": "massive-12162", "text": "תוכל להזמין כרטיס רכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12166", "text": "תזמין את כרטיס הרכבת שלי מלאס וגאס ללוס אנג'לס", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12182", "text": "מה תנאי התנועה במאה ואחת", "tool": "map.traffic", "tags": []}
-{"id": "massive-12212", "text": "קרה למונית לשדה התעופה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12213", "text": "מצא מונית מפה לשדה תעופה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12212", "text": "קרה למונית לשדה התעופה", "tool": "taxi.open", "tags": []}
+{"id": "massive-12213", "text": "מצא מונית מפה לשדה תעופה", "tool": "taxi.open", "tags": []}
 {"id": "massive-12233", "text": "גוגל כרטיסי רכבת לירושלים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12235", "text": "תזמיני בבקשה כרטיס רכבת לסוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12244", "text": "תזמיני מונית ללכת לסרטים באחד", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12248", "text": "olly מצאי את המונית הקרובה ביותר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12244", "text": "תזמיני מונית ללכת לסרטים באחד", "tool": "taxi.open", "tags": []}
+{"id": "massive-12248", "text": "olly מצאי את המונית הקרובה ביותר", "tool": "taxi.open", "tags": []}
 {"id": "massive-12254", "text": "דווחי לי על התנועה בעיר", "tool": "map.traffic", "tags": []}
 {"id": "massive-12256", "text": "איך התנועה כרגע קרוב לרחוב הרצל", "tool": "map.traffic", "tags": []}
 {"id": "massive-12281", "text": "תזמיני בבקשה כרטיס רכבת מתל אביב לאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12289", "text": "האם יש פקק תנועה במסלול שלי", "tool": "map.traffic", "tags": []}
 {"id": "massive-12291", "text": "כרטיס לאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12293", "text": "כרטיס לאשדוד", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12299", "text": "קרה למונית בשבילי olly", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12299", "text": "קרה למונית בשבילי olly", "tool": "taxi.open", "tags": []}
 {"id": "massive-12306", "text": "הזמן כרטיס מחלקה ראשונה לרכבת הבאה לאילת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12308", "text": "תזמין לי כרטיס רכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12329", "text": "הזמן מוניות הדרום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12339", "text": "הזמן כרטיס רכבת ליחיד כיוון אחד ליום שלישי בתשע בבוקר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12340", "text": "אתה יכול להזמין בבקשה כרטיסי רכבת לשניים ליום שישי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12377", "text": "תביא לי מונית", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12377", "text": "תביא לי מונית", "tool": "taxi.open", "tags": []}
 {"id": "massive-12381", "text": "תזמיני כרטיס רכבת מתל אביב ישראל לחיפה ישראל", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12383", "text": "מצא מונית להזמין", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12383", "text": "מצא מונית להזמין", "tool": "taxi.open", "tags": []}
 {"id": "massive-12409", "text": "איפה תחנת הדלק הכי קרובה", "tool": "map.fuel", "tags": []}
 {"id": "massive-12413", "text": "מהו מצב התנועה הנוכחי", "tool": "map.traffic", "tags": []}
 {"id": "massive-12442", "text": "מה מצב התנועה ב כביש תשעים", "tool": "map.traffic", "tags": []}
@@ -1820,31 +1820,31 @@
 {"id": "massive-12536", "text": "תזמיני לי כרטיס רכבת לאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12537", "text": "מצא לי את כרטיס לרכבת הזול ביותר לבאר שבע", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12548", "text": "אני צריך הסעה הביתה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12553", "text": "תזמיני לי מונית שהולך למיקום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12558", "text": "תזמיני לי בבקשה מונית בגט טקסי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12553", "text": "תזמיני לי מונית שהולך למיקום", "tool": "taxi.open", "tags": []}
+{"id": "massive-12558", "text": "תזמיני לי בבקשה מונית בגט טקסי", "tool": "taxi.open", "tags": []}
 {"id": "massive-12606", "text": "אני צריך להביא כרטיס דרך רכבת ליבנה מאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12607", "text": "אני צריך לקנות כרטיס רכבת לאשדוד מחיפה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12608", "text": "קבע איסוף מונית ליום שני בצהריים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12608", "text": "קבע איסוף מונית ליום שני בצהריים", "tool": "taxi.open", "tags": []}
 {"id": "massive-12672", "text": "איך התנועה בעיר", "tool": "map.traffic", "tags": []}
 {"id": "massive-12675", "text": "האם תנועה קלה", "tool": "map.traffic", "tags": []}
 {"id": "massive-12685", "text": "איך התנועה עכשיו", "tool": "map.traffic", "tags": []}
 {"id": "massive-12689", "text": "הזמן כרטיס רכבת מכאן ליבנה לשמונה בבוקר היום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12693", "text": "איך נראית התנועה בדרך רגילה שלי לעבודה", "tool": "map.eta_saved", "tags": []}
-{"id": "massive-12710", "text": "קרה למונית", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12716", "text": "הזמן גט טקסי שתביא אותי למסעדת השף", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12710", "text": "קרה למונית", "tool": "taxi.open", "tags": []}
+{"id": "massive-12716", "text": "הזמן גט טקסי שתביא אותי למסעדת השף", "tool": "taxi.open", "tags": []}
 {"id": "massive-12717", "text": "איך התנועה עכשיו", "tool": "map.traffic", "tags": []}
 {"id": "massive-12722", "text": "תזמיני כרטיס רכבת ליבנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12723", "text": "קנה לי כרטיס ליבנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12724", "text": "תמצאי לי כרטיס רכבת ליבנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12736", "text": "תנועת כבישים", "tool": "map.traffic", "tags": []}
-{"id": "massive-12745", "text": "הזמן מונית להסוף אותי עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12745", "text": "הזמן מונית להסוף אותי עכשיו", "tool": "taxi.open", "tags": []}
 {"id": "massive-12779", "text": "תזמיני את האובר הכי קרובה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12789", "text": "אתה יכול לספר לי מה קורה עם התנועה", "tool": "map.traffic", "tags": []}
 {"id": "massive-12802", "text": "תזמין כרטיס לתל אביב ברכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12813", "text": "בקשה הזמן כרטיס רכבת של רכבת ישראל מאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12814", "text": "בקשה הזמן כרטיס יבנה לאשדוד ביום שלישי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12838", "text": "איך התנועה כרגע", "tool": "map.traffic", "tags": []}
-{"id": "massive-12844", "text": "הזמן מונית למשרד למעני", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12844", "text": "הזמן מונית למשרד למעני", "tool": "taxi.open", "tags": []}
 {"id": "massive-12846", "text": "בקשה הזמן כרטיס רכבת מאשדוד לחיפה למחר בבוקר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12869", "text": "מצב התנועה", "tool": "map.traffic", "tags": []}
 {"id": "massive-12873", "text": "כרטיס רכבת", "tool": null, "tags": ["out-of-scope"]}
