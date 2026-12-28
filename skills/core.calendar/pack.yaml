@@ -56,7 +56,7 @@ lexicon:
       called_off: "(התבטל|התבטלה|בוטל|בוטלה|מבוטל|מבוטלת)"
       did_we: "(קבענו|קבעתי|סגרנו)"
       the_calendar: "(היומן|לוח השנה) [שלי|שלנו]"
-      yearly_name: "(יום הולדת|יומולדת|יום נישואין|יום נישואים|יום השנה|אזכרה|יארצייט|יאהרצייט|יורצייט)"
+      yearly_name: "(יום הולדת|יומולדת|יום נישואין|יום נישואים|יום השנה|אזכרה|יארצייט|יאהרצייט|יורצייט|הילולה|יום הפטירה)"
       events_word: "(אירועים|האירועים|פגישות|הפגישות|תורים|התורים)"
       what_word: "(מה|מה יש|מה כתוב|מה רשום|מה מחכה|מה קורה)"
       birthdays: "(ימי הולדת|ימי ההולדת|יומולדות|היומולדות)"
@@ -957,19 +957,31 @@ tools:
     params:
       what: { type: text, required: true, ask: { he: "איזה אירוע לחפש ביומן?" } }
     run:
-      builtin: calendar.events
-      args: { text: "{what}" }
+      steps:
+        - call: calendar.lookup
+          args: { what: "{what}" }
+          as: c
+        # "יארצייט של הרמב״ם", "יום ההולדת של ביאליק": what is not in the calendar may be in the file of Wikipedia.
+        - call: wiki.fact
+          args: { query: "{what}", what: day }
+          if: "c.count == 0 && c.reminders == 0"
+          onError: continue
+          as: w
+        # One of the last steps has to run, and the card shows what it found.
+        - call: calendar.lookup
+          args: { what: "{what}" }
+          if: "c.count > 0 || c.reminders > 0"
     say:
-      he: "{result.text}"
+      he: "{c.text}\n{w.text|default:}"
       he.fail: "לא הצלחתי לחפש ביומן."
     followups:
       - label: { he: "לפתוח את היומן" }
-        request: { he: "לפתוח את היומן {result.date|day}" }
-        if: "result.count > 0"
+        request: { he: "לפתוח את היומן {c.date|day}" }
+        if: "c.count > 0"
       - label: { he: "להוסיף ליומן" }
         request: { he: "להוסיף ליומן {what}" }
         prefill: true
-        if: "result.count == 0 && result.reminders == 0"
+        if: "c.count == 0 && c.reminders == 0 && !w.found"
     sentences:
       he:
         - "(מתי|באיזה תאריך|באיזה יום|באיזו שעה|באיזה שעה) [יש] [לי|לנו] {what:event_name}"
@@ -1010,6 +1022,10 @@ tools:
         params: { what: "פגישה עם יוסי" }
       - text: "מתי יום ההולדת של רותם"
         params: { what: "יום ההולדת של רותם" }
+      - text: "מתי היארצייט של הרמב״ם"
+        params: { what: "יארצייט של הרמב״ם" }
+      - text: "מתי ההילולה של רשב״י"
+        params: { what: "הילולה של רשב״י" }
       - text: "באיזה תאריך האזכרה של סבא"
         params: { what: "אזכרה של סבא" }
       - text: "תחפשו ביומן ביקור בית"
@@ -1030,6 +1046,20 @@ tools:
       - "תחפשו בפתקים חתונה"
       - "מתי האוטובוס הבא"
       - "מה יש לי מחר ביומן"
+
+  # The step of calendar.find that looks in the calendar: in steps, "calendar.events" is the tool of that name.
+  - id: calendar.lookup
+    kind: query
+    name: { he: "חיפוש ביומן" }
+    description: { he: "כלי פנימי של calendar.find." }
+    params:
+      what: { type: text, required: true }
+    run:
+      builtin: calendar.events
+      args: { text: "{what}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחפש ביומן."
 
   - id: calendar.cancel
     kind: action

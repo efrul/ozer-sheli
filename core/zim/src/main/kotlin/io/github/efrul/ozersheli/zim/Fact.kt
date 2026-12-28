@@ -212,6 +212,21 @@ enum class Fact(
     companion object {
         fun of(id: String): Fact? = entries.firstOrNull { it.id == id }
 
+        /**
+         * What a day of somebody's is a fact of, and whose it is: "יארצייט של הרמב״ם", "יום ההולדת של ביאליק". Null when it
+         * is no such day, or when the name is one that a family says: "אזכרה של סבא", "יום ההולדת של דנה".
+         */
+        fun ofDay(said: String): Pair<Fact, String>? {
+            val (day, name) = DAY_OF.matchEntire(said.trim())?.destructured ?: return null
+            val known = ' ' in name || name.any { it in "\"״" }
+            return if (known) (if ("הולדת" in day) BORN_WHEN else DIED_WHEN) to name else null
+        }
+
+        private val DAY_OF = Regex(
+            "ה?(יום ה?הולדת|יומולדת|יארצייט|יאהרצייט|יורצייט|הילולה|הילולת|אזכרה|יום השנה|יום ה?פטירה)" +
+                "(?: של)? (.+)",
+        )
+
         private const val LONGEST = 300
 
         private val NUMBERS =

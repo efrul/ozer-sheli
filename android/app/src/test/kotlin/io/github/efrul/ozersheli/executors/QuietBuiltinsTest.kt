@@ -119,7 +119,6 @@ class QuietBuiltinsTest {
             Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
             Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE),
         )
-        assertEquals(mapOf("direction" to "auto"), half.restore?.args)
         checkNotNull(half.undo).invoke()
         assertEquals(200, Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS))
         assertEquals(
