@@ -955,9 +955,27 @@ object BuiltinCatalog {
         spec(
             "volume.adjust",
             "שינוי עוצמה",
-            mapOf("direction" to p(ParamType.TEXT, true)),
+            mapOf(
+                "direction" to p(ParamType.TEXT, true),
+                "steps" to p(ParamType.INTEGER),
+                "stream" to p(ParamType.TEXT),
+            ),
             undoable = true,
             restorable = true,
+        ),
+        spec(
+            "volume.sound",
+            "עוצמת הצלצול והשעון המעורר",
+            mapOf(
+                "sound" to p(ParamType.TEXT, true),
+                "direction" to p(ParamType.TEXT),
+                "level" to p(ParamType.PERCENT),
+            ),
+            r("level" to ValueType.PERCENT, TEXT to ValueType.TEXT),
+            undoable = true,
+            restorable = true,
+            description = "The volume of `ring`, `alarm`, `notification` or `call`: to a level, or `up` or `down`.",
+            since = "0.5",
         ),
         spec(
             "ringer.set",
@@ -976,6 +994,58 @@ object BuiltinCatalog {
             undoable = true,
             restorable = true,
             since = "0.2",
+        ),
+        spec(
+            "setting.state",
+            "האם הגדרה דלוקה",
+            mapOf("setting" to p(ParamType.TEXT, true)),
+            r(
+                "known" to ValueType.BOOLEAN,
+                "on" to ValueType.BOOLEAN,
+                TEXT to ValueType.TEXT,
+                "label" to ValueType.TEXT,
+                "change" to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "Whether a setting of device.toggle, `torch` or `dnd` is on, or how it rings (`ringer`).",
+            since = "0.5",
+        ),
+        spec(
+            "sound.status",
+            "מצב הצלצול והעוצמות",
+            mapOf("sound" to p(ParamType.TEXT)),
+            r("mode" to ValueType.TEXT, "level" to ValueType.PERCENT, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            description = "How loud `media`, `ring`, `alarm` or `call` is; without one, how the phone rings and all.",
+            since = "0.5",
+        ),
+        spec(
+            "change.hold",
+            "שינוי לזמן קצוב",
+            mapOf(
+                "what" to p(ParamType.TEXT, true),
+                "value" to p(ParamType.TEXT, true),
+                "duration" to p(ParamType.DURATION),
+                "until" to p(ParamType.DATETIME),
+            ),
+            r("until" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            undoable = true,
+            description =
+            "Changes `ringer`, `dnd`, `torch` or a setting of device.toggle for a duration or until a time, " +
+                "at most a week, and puts back then what was before (change.back).",
+            since = "0.5",
+        ),
+        spec(
+            "change.back",
+            "חזרה אחרי זמן קצוב",
+            mapOf(
+                "what" to p(ParamType.TEXT, true),
+                "to" to p(ParamType.TEXT, true),
+                "from" to p(ParamType.TEXT),
+            ),
+            r(TEXT to ValueType.TEXT),
+            description = "The end of change.hold, which keeps this call for its time. Not for packs.",
+            since = "0.5",
         ),
         spec(
             "brightness.set",
@@ -1029,10 +1099,19 @@ object BuiltinCatalog {
             since = "0.5",
         ),
         spec(
+            "text.size",
+            "גודל הטקסט",
+            mapOf("change" to p(ParamType.TEXT, true)),
+            r("percent" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "The size of the text on the whole phone: a step `bigger` or `smaller`, or `normal`.",
+            since = "0.5",
+        ),
+        spec(
             "battery.status",
             "סוללה",
             emptyMap(),
-            r("percent" to ValueType.INTEGER, "charging" to ValueType.BOOLEAN),
+            r("percent" to ValueType.INTEGER, "charging" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
             ToolKind.QUERY,
         ),
         spec(
@@ -1052,7 +1131,7 @@ object BuiltinCatalog {
             "media.latest",
             "התמונה או ההקלטה האחרונה",
             mapOf("kind" to p(ParamType.TEXT, true), "share" to p(ParamType.BOOLEAN)),
-            r("name" to ValueType.TEXT, "when" to ValueType.TEXT),
+            r("what" to ValueType.TEXT, "name" to ValueType.TEXT, "when" to ValueType.TEXT, TEXT to ValueType.TEXT),
             description = "Opens the newest `photo`, `screenshot`, `video` or `recording` of the phone, or shares it.",
             since = "0.5",
         ),
@@ -1210,6 +1289,15 @@ object BuiltinCatalog {
             description =
             "Ends the call that goes on, or turns down the one that rings (needs ANSWER_PHONE_CALLS, or " +
                 "root). With no call, done is false and text says so.",
+            since = "0.5",
+        ),
+        spec(
+            "phone.answer",
+            "מענה לשיחה",
+            emptyMap(),
+            r("done" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+            description =
+            "Answers the call that rings (needs ANSWER_PHONE_CALLS, or root). With none, done is false and text says so.",
             since = "0.5",
         ),
         spec(
@@ -1378,6 +1466,39 @@ object BuiltinCatalog {
             confirm = ConfirmPolicy.ALWAYS,
             description = "Replies through the reply action of the newest notification from someone; sends a message.",
             since = "0.3",
+        ),
+        spec(
+            "notifications.latest",
+            "למי עונים",
+            mapOf("text" to p(ParamType.TEXT, true)),
+            r(
+                "from" to ValueType.TEXT,
+                "app" to ValueType.TEXT,
+                "message" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+                "request" to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "The newest notification that takes a reply, and the request that answers it with `text`.",
+            since = "0.5",
+        ),
+        spec(
+            "notifications.clear",
+            "ניקוי ההתראות",
+            emptyMap(),
+            r("count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            description = "Dismisses the notifications that the user could swipe away; needs notification access.",
+            since = "0.5",
+        ),
+        spec(
+            "media.seek",
+            "מעבר בתוך מה שמתנגן",
+            mapOf("way" to p(ParamType.TEXT, true), "by" to p(ParamType.DURATION)),
+            r("done" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+            description =
+            "Moves what is playing `forward` or `back` by a duration (half a minute without one), or to " +
+                "its `start`; needs notification access.",
+            since = "0.5",
         ),
         spec(
             "media.session",

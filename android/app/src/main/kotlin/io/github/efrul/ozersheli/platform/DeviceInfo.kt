@@ -5,10 +5,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.os.StatFs
+import java.time.Duration
 
-data class BatteryStatus(val percent: Int, val charging: Boolean)
+/** [left] is how long until it is full while [charging], or empty otherwise, when Android can tell. */
+data class BatteryStatus(val percent: Int, val charging: Boolean, val left: Duration? = null)
 
 data class StorageStatus(val usedPercent: Int, val freeBytes: Long, val totalBytes: Long)
 
@@ -25,8 +29,16 @@ class DeviceInfo(private val context: Context) {
         }
         val status = sticky?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-        return BatteryStatus(percent.coerceIn(0, 100), charging)
+        return BatteryStatus(percent.coerceIn(0, 100), charging, if (charging) untilFull(manager) else untilEmpty())
     }
+
+    private fun untilFull(manager: BatteryManager?): Duration? = manager
+        ?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.P }
+        ?.computeChargeTimeRemaining()?.takeIf { it > 0 }?.let(Duration::ofMillis)
+
+    private fun untilEmpty(): Duration? = context.getSystemService(PowerManager::class.java)
+        ?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+        ?.batteryDischargePrediction
 
     fun storage(): StorageStatus {
         val stat = StatFs(Environment.getDataDirectory().path)

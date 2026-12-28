@@ -144,6 +144,7 @@ negation holds, no step runs, and the user is told.
 | `torch.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` (the new state, "כיביתי את הפנס.") | – | 0.1 |
 | `volume.set` | `level`: 0–100 | – | – | 0.1 |
 | `volume.adjust` | `direction`: `up` \| `down` | – | – | 0.1 |
+| `volume.sound` | `sound`* (`ring`, `alarm`, `notification`, `call`), `direction` or `level` | `level`, `text`; undoable | – | 0.5 |
 | `ringer.set` | `mode`: `silent` \| `vibrate` \| `normal` | `mode`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
@@ -152,14 +153,15 @@ negation holds, no step runs, and the user is told.
 | `phone.vibrate` | – | – | `android.permission.VIBRATE` | 0.5 |
 | `notify.show` | `text`: a notification that says it, with a sound | `text` | `android.permission.POST_NOTIFICATIONS` | 0.5 |
 | `clipboard.copy` | `text` | `text` | – | 0.5 |
-| `battery.status` | – | `percent`, `charging` | – | 0.1 |
+| `battery.status` | – | `percent`, `charging`, `text` (since 0.5; also how long is left, when Android can tell) | – | 0.1 |
+| `text.size` | `change`* (`bigger`, `smaller`, `normal`) | `percent`, `text`; undoable | "modify system settings" | 0.5 |
 | `storage.status` | – | `free`, `total` ("42 ג׳יגה"), `usedPercent`, `text` | – | 0.5 |
 | `bluetooth.battery` | `device`, `kind` | battery of the connected device, or of each: `name`, `percent`, `text` | `BLUETOOTH_CONNECT` | 0.5 |
 | `wifi.network` | – | `connected`, `name`, `text`; no name while location is off | `ACCESS_FINE_LOCATION` | 0.5 |
 | `phone.about` | `what`* (`version`, `model`, `uptime`) | `text` | – | 0.5 |
 | `clipboard.read` | – (what is marked as sensitive, such as a password, is not said) | `found`, `copied`, `text` | – | 0.5 |
 | `clipboard.write` | `text`* | `copied` | – | 0.5 |
-| `media.latest` | `kind`* (`photo`, `screenshot`, `video`, `recording`), `share` (opens the share menu instead) | opens the newest one; `name`, `when` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or `READ_MEDIA_AUDIO`, by the kind: the pack declares what it needs | 0.5 |
+| `media.latest` | `kind`* (`photo`, `screenshot`, `video`, `recording`), `share` (opens the share menu instead) | opens the newest one; `text`, `what`, `name`, `when` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or `READ_MEDIA_AUDIO`, by the kind: the pack declares what it needs | 0.5 |
 | `history.last` | `query`, `date` | `count`, `text`, `items` (`text`, `detail`): what was asked before | – | 0.5 |
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`; since 0.5 about 40 screens (`accessibility`, `keyboard`, `language`, `vpn`, `sim`, `storage`, `developer`…), as in the list `settings_screen` of `core.device` | `panel` | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |
@@ -178,6 +180,7 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `contacts.find` | `query`: a name or nickname ("אמא"); `limit` (1–20, default 5); since 0.3 `require: true` makes "no match" a failure, so the tool says its `he.fail`; since 0.5 `line` (`mobile`, `home`, `work`): that number of theirs, and without one, `ambiguous` with the numbers that there are | `found`, `name`, `phone`, `phoneDigits`, `intl` (972…), `ambiguous`, `text` ("לאיזה נועם? …"), `items` (rows to ask with), `card` ("יעל כהן: נייד 052-111-2222."; since 0.5) | `android.permission.READ_CONTACTS` | 0.1 |
 | `phone.dial` | `number`; `direct`: `true` calls right away, `false` always opens the dialer (emergency numbers); without it the user's "חיוג ישיר" setting decides; since 0.5 `name`, for `text`, `speaker` (starts on the speaker) and `digits` ("3", pressed once it is answered) | `number`, `direct`, `action` ("התקשרתי" or "פתחתי חיוג", for `say`), `text` ("פתחתי חיוג לנועם לוי."; since 0.5) | none for the dialer; `android.permission.CALL_PHONE` for a direct call (without it the tool fails and the card asks for it) | 0.1 |
 | `phone.end` | – (ends the call that goes on, or turns down the one that rings) | `done`, `text` | `android.permission.ANSWER_PHONE_CALLS`; not needed with root actions on | 0.5 |
+| `phone.answer` | – (answers the call that rings) | `done`, `text` | `android.permission.ANSWER_PHONE_CALLS`; not needed with root actions on | 0.5 |
 | `sms.send` | `number`, `text`, `name` (for the answer). Opens the message in the SMS app when it cannot send. `confirm: always` | `sent`, `opened`, `text` | `android.permission.SEND_SMS` | 0.3 |
 | `calllog.last` | `type`: `any` (default), `missed`, `incoming`, `outgoing` | `found`, `name`, `number`, `callTo` ("לאמא"), `time`, `day`, `count`, `items`, `ask` ("לחייג לאחת מהן?", empty when there is nobody to call), `text` | `android.permission.READ_CALL_LOG` | 0.3 |
 | `contacts.address` | `query` | `count`, `name`, `address` (when there is one), `items[]` (`name`, `detail`, `request`), `text`; fails without an address | – | 0.5 |
@@ -191,6 +194,8 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `notifications.aloud` | – ; reads aloud the message the automation ran on (`trigger.notification`), or the newest notification | `spoken` (false in silent mode without headphones), `from`, `text` | notification access | 0.5 |
 | `speech.say` | `text`: said aloud, and the next step waits for it | `spoken`, `text`; fails with `no_voice` without a Hebrew voice | – | 0.5 |
 | `notifications.reply` | `from`, `text`, `app` | `to`, `app`, `text`; `confirm: always` (it sends a message) | notification access | 0.3 |
+| `notifications.latest` | `text`* | `from`, `app`, `message`, `text`, `request` (answers the newest message by name) | notification access | 0.5 |
+| `notifications.clear` | – (dismisses what the user could swipe away) | `count`, `text` | notification access | 0.5 |
 
 Declare every permission a builtin needs in the pack's `permissions`, or validation fails. A builtin that lacks a
 runtime permission fails with `permission <name>`, and the answer card offers a button that asks for it.
@@ -212,7 +217,12 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 | `minyanim.change` | `prayer`, `shul`, `time`, or `zman` with `before` or `after`; `days` | moves a saved prayer; `count` is 0 and `text` says why when none, or several, fit; undo | - | 0.5 |
 | `minyanim.remove` | `prayer` (without it the whole synagogue), `shul`, `time` (which of several) | deletes: `count`, `removed`, `text`; undo | - | 0.5 |
 | `media.session` | `command` (`play`, `pause`, `next`, `previous`, `stop`), `app` | without `command`: `playing`, `title`, `artist`, `app`, `text` ("מתנגן עכשיו ב-…"); with it: `done`, `app` | notification access | 0.3 |
+| `media.seek` | `way`* (`forward`, `back`, `start`), `by` (duration, 30 seconds without it) | `done`, `text` | notification access | 0.5 |
 | `device.toggle` | `setting` (`wifi`, `internet`, `bluetooth`, `airplane`, `location`, `dark_mode`, `battery_saver`, `nfc`, `night_light`), `on` (`on`/`off`, or `toggle` from 0.4: reads the current state and switches it over; opens the panel when it can't be read) | `via` (`secure`, `root` or `panel`), `label`, `text`. Switches it with secure settings or root when the user allowed them; otherwise opens its panel | none to declare | 0.3 |
+| `setting.state` | `setting`* (of `device.toggle`, `torch`, `dnd`, `ringer`) | `known`, `on`, `text`, `label`, `change` (a request that turns it over) | – | 0.5 |
+| `sound.status` | `sound` (`media`, `ring`, `alarm`, `call`) | `mode`, `level`, `text` | – | 0.5 |
+| `change.hold` | `what`* (`ringer`, `dnd`, `torch`, or a setting of `device.toggle`), `value`* (`silent`, `vibrate`, `normal` for the ringer, else `on`, `off`), `duration` or `until` | `text`, `until`; puts back what was before at the end; undoable | as what it changes | 0.5 |
+| `change.back` | `what`*, `to`*, `from` | the end of `change.hold`, which calls it itself; not for packs | – | 0.5 |
 | `music.find` | `name`, `kind` (as said or kept: `song`, `artist`, `album`, `playlist`, `folder`), `order`, `player` | what the name is of: `kind`, or `search` (true) when only the player can tell. What the player has decides for a name alone; then the kept answer, and then it asks the tool's param `kind` | `android.permission.READ_MEDIA_AUDIO`, as `music.start` | 0.5 |
 | `music.start` | `name`, `kind` (`artist`, `album`, `playlist`, `folder`), `order` (`shuffle`, `in_order`), `player` (a package) | plays it from the library that the player shows, with no screen: `done`, `kind`, `title`, `player`, `items` to choose from when several fit or none does (`name`, `detail`, `request`), `ask`, `text`. A player that shows no library is given the songs out of the phone's music files (Samsung Music) or is asked in words; a folder that it has no way to is played by another player, and `text` says so. For a `name` alone it only returns `text`, and the pack sends the name (`MEDIA_PLAY_FROM_SEARCH`) | notification access for many players; `android.permission.READ_MEDIA_AUDIO` in the pack's `permissions`, asked only for a player that hides its library | 0.5 |
 | `music.library` | `kind`, `by` (an artist), `name` (is there one of that name?), `player` | `count`, `player` (another one, when the one asked shows none), `items` as above, `ask`, `text` | `android.permission.READ_MEDIA_AUDIO`, as above | 0.5 |

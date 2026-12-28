@@ -105,7 +105,9 @@ class MediaLatestTest {
         file("images", 2, "DCIM/Camera/2.jpg", now.minusDays(1).withHour(14).withMinute(32), "image/jpeg")
         file("images", 3, "DCIM/Screenshots/3.png", now.minusHours(2), "image/png")
         file("images", 4, "Pictures/Chat/4.jpg", now.minusHours(1), "image/jpeg")
-        assertEquals("אתמול ב-14:32", ask("photo").data["when"])
+        val photo = ask("photo").data
+        assertEquals("אתמול ב-14:32", photo["when"])
+        assertEquals("פתחתי את התמונה האחרונה, אתמול ב-14:32.", photo["text"])
         val shown = opened()!!
         assertEquals(Intent.ACTION_VIEW, shown.action)
         assertEquals("content://media/external/images/media/2", shown.dataString)
