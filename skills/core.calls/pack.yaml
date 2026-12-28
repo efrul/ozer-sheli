@@ -31,6 +31,16 @@ lexicon:
       the_call: "(שיחה|השיחה|שיחת הטלפון|השיחה הזאת|השיחה הנוכחית|השיחה הנכנסת|שיחה הנכנסת)"
       hang_up: "~disconnect"
       all_numbers: "(המספרים|הטלפונים)"
+      blocked: "(מספרים חסומים|המספרים החסומים|רשימת החסומים|רשימת המספרים החסומים|חסימת מספרים|אנשי קשר חסומים)"
+      block_it: "(תחסום|תחסמי|תחסמו|חסום|חסמי|חסמו|לחסום)"
+      unblock: "(תשחרר|תשחררי|תשחררו|לשחרר|תבטל|תבטלי|תבטלו|לבטל|תסיר|תסירי|תסירו|להסיר)"
+      somebody: "את"
+      is_blocked: "(חסום|חסומים)"
+      the_block: "(החסימה|חסימה)"
+      a_number: "(מספר|המספר|מספר טלפון|מספר הטלפון|הטלפון)"
+      who_called: "(מי שהתקשר|מי שצלצל|מי שהתקשרה|זה שהתקשר|המספר שהתקשר)"
+      copy_it: "(תעתיק|תעתיקי|תעתיקו|העתק|העתיקי|העתיקו|להעתיק)"
+      his_number: "(המספר של|מספר הטלפון של|הטלפון של|המספר טלפון של|הנייד של)"
       the_numbers: "(המספרים|מספרי הטלפון|מספרי טלפון|הטלפונים)"
       dont_answer: "אל (תענה|תעני|תענו)"
       a_phone: "(טלפון|טלפון שמצלצל)"
@@ -840,6 +850,7 @@ tools:
         - "(מספר|מספר טלפון|טלפון) (של|אצל) {contact} [בבקשה]"
         - "(~search|~find) [לי] (באנשי הקשר|בקשרים) [את] {contact}"
         - "איך (משיגים|להשיג|אפשר להשיג) את {contact}"
+        - "~read [לי|לנו] [את] <his_number!> {contact}"
         # "אורי שגיא מספר", "נועה ברק טלפון": the name, then what of it (U70).
         - "{contact} (מספר|מספר טלפון|טלפון|נייד|הטלפון|המספר)"
     examples:
@@ -862,6 +873,8 @@ tools:
       - "המספר של אחי בבקשה"
       - "תחפש באנשי הקשר את יוסי"
       - "איך משיגים את משה"
+      - text: "תקריא לי את המספר של דני"
+        params: { contact: "דני" }
       - text: "אורי שגיא מספר"
         params: { contact: "אורי שגיא" }
       - text: "נועה ברק טלפון"
@@ -926,6 +939,113 @@ tools:
       - "תתקשר לנועם"
       - "תראה לי את השיחות של אמא"
       - "תשמור את המספר 0521234567 בשם נועם"
+
+  - id: contacts.copy
+    kind: action
+    name: { he: "העתקת מספר של איש קשר" }
+    description: { he: "מעתיק ללוח את מספר הטלפון של איש קשר, כדי להדביק אותו באפליקציה אחרת." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "את המספר של מי?" } }
+    run:
+      steps:
+        - call: contacts.find
+          args: { query: "{contact.query}", require: true }
+          as: c
+        - call: clipboard.copy
+          args: { text: "{c.phone}" }
+          if: "!c.ambiguous"
+          as: copied
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          if: "c.ambiguous"
+          as: which
+    confirm: never
+    say:
+      he: "{which.text|default:העתקתי ללוח את המספר.}"
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    rows:
+      each: which.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "להעתיק {item.dial}" }
+    sentences:
+      he:
+        - "<copy_it!> [לי] [את] <his_number!> {contact} [ללוח]"
+        - "<copy_it!> [לי] [ללוח] [את] <his_number!> {contact}"
+    examples:
+      - text: "תעתיק את המספר של דני"
+        params: { contact: "דני" }
+      - text: "תעתיקי לי את מספר הטלפון של אמא"
+        params: { contact: "אמא" }
+      - text: "תעתיקו את הטלפון של דוד משה ללוח"
+        params: { contact: "דוד משה" }
+      - "להעתיק את המספר של יעל"
+      - "העתק את הנייד של רונית"
+      - "תעתיק ללוח את המספר של הרופא"
+      - "תעתיקי את הטלפון של נועם"
+      - "תעתיקו לי את המספר של סבתא"
+      - "תעתיק את המספר של האינסטלטור"
+      - "אפשר להעתיק את המספר של שירה"
+    negatives:
+      - "תעתיק שלום עולם"
+      - "מה המספר של דני"
+      - "תשלח לדני את המספר של יעל"
+
+  - id: calls.blocked
+    kind: action
+    name: { he: "מספרים חסומים" }
+    description: { he: "פותח את המסך של אנדרואיד עם המספרים החסומים, שבו חוסמים מספר או משחררים אותו. העוזר עצמו לא חוסם." }
+    params:
+      # Whom to block is chosen on Android's own screen.
+      whom: { type: contact, required: false }
+      phone: { type: phone, required: false }
+    run:
+      intent:
+        action: android.telecom.action.MANAGE_BLOCKED_NUMBERS
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את המספרים החסומים. שם חוסמים ומשחררים."
+      he.fail: "לא מצאתי כאן מסך של מספרים חסומים. אפשר לחסום מיומן השיחות, בלחיצה ארוכה על השיחה."
+    sentences:
+      he:
+        - "[~open|~show] [לי] [את] <blocked!>"
+        - "(אילו|איזה|מה|מי) <blocked!> [אצלי|בטלפון]"
+        - "<block_it!> [לי] [את] <a_number!> [הזה]"
+        - "<block_it!> [לי] [את] <a_number!> (של|של ){whom}"
+        - "<block_it!> [לי] [את] [<a_number>] {phone!}"
+        - "(מי|מה) <is_blocked!> [אצלי|אצלנו|בטלפון|בטלפון שלי]"
+        - "<unblock!> [את] <the_block!>"
+        - "<block_it!> [לי] [את] (שיחות|השיחות) (מ|של |מאת ){whom}"
+        - "<block_it!> [לי] את <who_called!>"
+        # "תחסום פרסומות" is nobody: without "את" it is not a person.
+        - "<block_it!> [לי] <somebody!> {whom}"
+        - "<unblock!> [את] (מספר חסום|המספר החסום) [של {whom}]"
+        - "<unblock!> [את] (החסימה|חסימה) (של|מ) {whom}"
+    examples:
+      - "מספרים חסומים"
+      - "תפתח את המספרים החסומים"
+      - "תחסום מספר"
+      - "תחסמי את המספר הזה"
+      - "תחסום את המספר 0501234567"
+      - "מי חסום אצלי"
+      - text: "תחסמו את המספר של דני"
+        params: { whom: "דני" }
+      - text: "לחסום שיחות מיוסי"
+        params: { whom: "יוסי" }
+      - "תחסום את מי שהתקשר"
+      - text: "תחסום את רונית"
+        params: { whom: "רונית" }
+      - "תראי לי את רשימת החסומים"
+      - "תשחרר מספר חסום"
+      - "תבטל את החסימה של דני"
+      - "אילו מספרים חסומים"
+    negatives:
+      - "מה המספר של דני"
+      - "תתקשר לדני"
+      - "תחסום פרסומות"
+      - "אני חסום בכביש"
 
   - id: phone.emergency
     kind: action

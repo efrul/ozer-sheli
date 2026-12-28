@@ -1868,6 +1868,7 @@ object BuiltinCatalog {
                 "found" to ValueType.BOOLEAN,
                 "name" to ValueType.TEXT,
                 "number" to ValueType.TEXT,
+                "saved" to ValueType.BOOLEAN,
                 "kind" to ValueType.TEXT,
                 "time" to ValueType.TEXT,
                 "day" to ValueType.TEXT,

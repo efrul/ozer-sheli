@@ -18,6 +18,8 @@ lexicon:
       that: "ש"
       number_of: "(המספר של|מספר הטלפון של|מספר של|הטלפון של|הנייד של|הסלולרי של|מספר הנייד של)"
       sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
+      chat: "(צ'אט|הצ'אט|צאט|הצאט)"
+      new_one: "חדשה"
       # A person that was named before, or in the trigger of an automation.
       to_them: "(לו|לה|להם|להן|אליו|אליה)"
 
@@ -96,6 +98,9 @@ tools:
         - "~send <sms_word> <that!>{text}"
         # Nothing but the verb: what is missing is asked.
         - "~send [<sms_word>]"
+        # A message and to whom, with no words yet: "תפתח הודעה לאמא" is no app of that name.
+        - "~open <sms_word!> [חדשה] [ל{contact!}]"
+        - "[~write|~send] <sms_word!> <new_one!> [ל{contact!}]"
     examples:
       - text: "תשלח לאמא הודעה שאני בדרך"
         params: { contact: "אמא", text: "אני בדרך" }
@@ -125,6 +130,11 @@ tools:
       - "תכתוב הודעה לרחל שאני מאחרת"
       - "תשלחי"
       - "תשלח הודעה"
+      - text: "תפתח הודעה לאמא"
+        params: { contact: "אמא" }
+      - text: "הודעה חדשה לדני"
+        params: { contact: "דני" }
+      - "תכתוב הודעה חדשה"
       - text: "תשלח הודעה שאני מאחר"
         params: { text: "אני מאחר" }
     negatives:
@@ -204,6 +214,66 @@ tools:
 
   # To a number that was said, and not to a contact (after 0.5.0-beta.2: the filter "intl").
   # The number is found when it is asked for, and the message opens or goes as any other (sms.compose).
+  - id: whatsapp.chat
+    kind: action
+    name: { he: "צ'אט בוואטסאפ" }
+    description: { he: "פותח את הצ'אט בוואטסאפ עם איש קשר, בלי הודעה מוכנה. להודעה: whatsapp.send." }
+    requires:
+      apps: [com.whatsapp]
+    params:
+      contact: { type: contact, required: true, ask: { he: "עם מי?" } }
+    run:
+      steps:
+        - call: contacts.find
+          args: { query: "{contact.query}", require: true }
+          as: c
+        - call: whatsapp.open_chat
+          args: { phone: "{c.intl}" }
+          if: "!c.ambiguous"
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          if: "c.ambiguous"
+    confirm: never
+    say:
+      he: "{result.text|default:פתחתי את הצ'אט.}"
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    rows:
+      each: result.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "לפתוח וואטסאפ עם {item.name}" }
+    sentences:
+      he:
+        - "~open [את] <chat!> עם {contact} [ב <whatsapp>]"
+        - "~open [את] <whatsapp!> (ל|אל |עם |של ){contact}"
+        - "~open [את] (שיחה|השיחה|התכתבות|ההתכתבות) (עם |של ){contact} (ב|ב-|דרך )<whatsapp!>"
+        - "~open [את] (שיחת|שיחה|שיחה ב) <whatsapp!> (ל|אל |עם ){contact}"
+        - "<chat!> עם {contact} [ב <whatsapp>]"
+    examples:
+      - text: "תפתח וואטסאפ לאמא"
+        params: { contact: "אמא" }
+      - text: "תפתחי את הצ'אט עם דני"
+        params: { contact: "דני" }
+      - text: "תפתחו שיחה עם יעל בוואטסאפ"
+        params: { contact: "יעל" }
+      - text: "תפתח וואטסאפ עם רונית"
+        params: { contact: "רונית" }
+      - text: "לפתוח את הוואטסאפ של נועם"
+        params: { contact: "נועם" }
+      - text: "פתח צ'אט עם שרה בווטסאפ"
+        params: { contact: "שרה" }
+      - "תפתחי שיחת וואטסאפ עם סבתא"
+      - "תפתחו את השיחה עם משה בווצאפ"
+      - "צ'אט עם אבא"
+      - "תפתח את הוואצאפ עם דוד משה"
+      - "תפתחו צ'אט עם המורה של יוסי"
+    negatives:
+      - "תפתח וואטסאפ"
+      - "תשלח לאמא בוואטסאפ שאני בדרך"
+      - "תפתח את וויז"
+      - "תתקשר לדני"
+
   - id: sms.contact
     kind: action
     name: { he: "שליחת מספר של איש קשר" }
