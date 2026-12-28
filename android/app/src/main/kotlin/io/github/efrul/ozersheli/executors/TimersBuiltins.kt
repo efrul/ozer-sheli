@@ -131,8 +131,11 @@ class TimersChange(private val timers: Timers, private val clock: Clock) : Built
         }
         return said(text, 1).copy(
             undo = {
-                timers.cancel(before.id)
-                timers.putBack(before)
+                // One that was stopped since stays stopped.
+                if (timers.timers.value.any { it.id == before.id }) {
+                    timers.cancel(before.id)
+                    timers.putBack(before)
+                }
             },
         )
     }
