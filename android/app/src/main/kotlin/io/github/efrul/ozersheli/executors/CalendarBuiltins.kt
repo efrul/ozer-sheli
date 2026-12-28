@@ -19,17 +19,20 @@ import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.skills.ParamValues
 import io.github.efrul.ozersheli.ui.calendar.DayEntry
 import io.github.efrul.ozersheli.ui.calendar.EntrySource
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 import io.github.efrul.ozersheli.builtins.HebrewDates as KosherDates
 
 /**
  * `calendar.events`: what there is on a day (docs/design/screens.md §18), the events of both calendars and the
  * reminders. `date` is the day (today by default); `range: week` is the seven days from it, `range: two_days` it and the
- * day after it, and `range: next` the first event after now. A day that is past has only its events: a reminder that came is not one any more.
+ * day after it, and `range: next` the first event after now. `next_week` is the seven days from the coming Sunday, and
+ * `next_month` the calendar month after this one, whatever `date` is. A day that is past has only its events: a reminder that came is not one any more.
  * `range: free` says when the day is free ([FreeTime]), or at `time` if that is given.
  * `text` instead looks for what has that name ([SaidName]): the next one, or else the last one that was.
  *
@@ -73,6 +76,18 @@ class CalendarEvents(
                 val month = plans.days(day, day.plusMonths(1))
                 val label = if (day == today) COMING_MONTH else "בחודש מ-" + HebrewDates.dayMonth(day)
                 result(month, day, label, Agenda.days(month, label, now), now)
+            }
+
+            NEXT_WEEK -> {
+                val from = today.with(TemporalAdjusters.next(DayOfWeek.SUNDAY))
+                val week = plans.days(from, from.plusDays(DAYS_IN_WEEK))
+                result(week, from, "בשבוע הבא", Agenda.days(week, "בשבוע הבא", now), now)
+            }
+
+            NEXT_MONTH -> {
+                val from = today.with(TemporalAdjusters.firstDayOfNextMonth())
+                val month = plans.days(from, from.plusMonths(1))
+                result(month, from, "בחודש הבא", Agenda.days(month, "בחודש הבא", now), now)
             }
 
             BIRTHDAYS -> {
@@ -134,6 +149,8 @@ class CalendarEvents(
         const val NEXT = "next"
         const val WEEK = "week"
         const val MONTH = "month"
+        const val NEXT_WEEK = "next_week"
+        const val NEXT_MONTH = "next_month"
         const val TWO_DAYS = "two_days"
         const val BIRTHDAYS = "birthdays"
         const val FREE = "free"
