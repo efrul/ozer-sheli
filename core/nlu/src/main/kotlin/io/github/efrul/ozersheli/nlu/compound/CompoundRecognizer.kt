@@ -283,10 +283,11 @@ internal class CompoundRecognizer(
         if (rest.isEmpty()) return null
         fun clear(reading: Interpretation?) = reading != null && !lacks(reading) && isWhole(reading) &&
             reading.score >= config.executeThreshold
+        val wait = Interpretation(WAIT_TOOL, mapOf(long.param to long.value), 1.0)
+        playsForSoLong(rest, words(long.first, long.last + 1), wait, context, single) { clear(it) }?.let { return it }
         val whole = single(text)
         val isValue = clear(whole) && (whole!!.toolId !in restorable || long.value !is SlotValue.Duration)
         if (isValue && !always) return null
-        val wait = Interpretation(WAIT_TOOL, mapOf(long.param to long.value), 1.0)
         val after = listOf(wait, Interpretation(RESTORE_TOOL, emptyMap(), 1.0))
         val one = single(rest)?.takeIf { clear(it) }
         if (one != null) {
@@ -321,6 +322,43 @@ internal class CompoundRecognizer(
         val all = several.kind == CompoundKind.AUTOMATION || several.steps.all { it.toolId in restorable }
         if (!all || several.steps.lastOrNull()?.toolId !in restorable || !several.steps.all { clear(it) }) return null
         return several.copy(steps = several.steps + after, marked = true, said = emptyList())
+    }
+
+    /**
+     * "תנגן שיר | לשעה", and "כל יום בשבע תנגן מוזיקה | לשעה": [rest] plays, and after [wait] ([long]) it stops. Null when it
+     * does not play, or nothing here stops it.
+     */
+    private fun playsForSoLong(
+        rest: String,
+        long: String,
+        wait: Interpretation,
+        context: RecognitionContext,
+        single: (String) -> Interpretation?,
+        clear: (Interpretation) -> Boolean,
+    ): CompoundInterpretation? {
+        val one = single(rest)
+        val playing = one?.takeIf { clear(it) && plays(it) }
+        val starts = if (playing == null && hasTriggers) recognize(rest, context, one) else null
+        val automation = starts?.takeIf { it.kind == CompoundKind.AUTOMATION }
+            ?.takeIf { found -> found.steps.singleOrNull()?.let { clear(it) && plays(it) } == true }
+        if (playing == null && automation == null) return null
+        val stop = recognizeSpan(STOP_PLAYING, context.copy(kinds = SINGLE, maxResults = 1)).firstOrNull()
+            ?.takeIf { it.toolId == MEDIA_TOOL } ?: return null
+        automation?.let { return it.copy(steps = it.steps + wait + stop, marked = true, said = emptyList()) }
+        return CompoundInterpretation(
+            kind = CompoundKind.IMMEDIATE,
+            steps = listOf(playing!!, wait, stop),
+            score = playing.score - config.splitPenalty,
+            marked = true,
+            said = listOf(rest, long, STOP_PLAYING),
+        )
+    }
+
+    /** Whether [reading] starts music, by its name or of the player as it is. */
+    private fun plays(reading: Interpretation): Boolean = when (reading.toolId) {
+        PLAY_TOOL -> true
+        MEDIA_TOOL -> (reading.params["command"] as? SlotValue.Enum)?.let { it.id == "play" } ?: true
+        else -> false
     }
 
     /** Whether [step] is a tool that itself does something for a while: "תשתיק את הטלפון לשעה" of a pack. */
@@ -1775,6 +1813,11 @@ internal class CompoundRecognizer(
 
         /** The tool of a wait between the steps (ADR-0027), which is no action by itself. */
         const val WAIT_TOOL = "steps.wait"
+
+        /** The tools of core.music and core.device that play, and what stops both. */
+        const val PLAY_TOOL = "music.play"
+        const val MEDIA_TOOL = "media.control"
+        const val STOP_PLAYING = "תעצור את המוזיקה"
 
         /** The triggers of places (core.automation.device), some of which take a name that is not known yet. */
         const val PLACE_TRIGGERS = "trigger.place."

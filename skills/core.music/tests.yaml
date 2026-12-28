@@ -1,0 +1,13 @@
+# Cross-tool tests for core.music: music for so long, which core.device stops.
+tests:
+  - text: "תנגן שיר לדקה"
+    plan: { steps: [media.control, steps.wait, media.control] }
+  - text: "תפעילי מוזיקה למשך עשרים דקות"
+    plan: { steps: [media.control, steps.wait, media.control] }
+  - text: "תנגנו את עומר אדם לשעה"
+    plan: { steps: [music.play, steps.wait, media.control] }
+  - text: "כל יום בשבע תנגן מוזיקה לעשר דקות"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [media.control, steps.wait, media.control] }
+  - text: "תנגן שיר לשבת"
+    tool: music.play
+    params: { query: "לשבת" }

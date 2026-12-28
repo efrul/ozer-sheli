@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.time.LocalDateTime
 
 /** Short conversations with the project's packs: what is missing is asked, and the answer is read with what it answers. */
@@ -71,6 +72,42 @@ class PacksDialogTest {
         }
         packs.say("לקנות מחברת")
         assertEquals("הוספה לפתק: לקנות מחברת, רעיונות", packs.read)
+    }
+
+    private val player = mutableListOf<String>()
+
+    private val music = PacksFixture(
+        "core.music",
+        "core.device",
+        "core.automation",
+        builtins = listOf(
+            FakeBuiltin("music.find") { BuiltinResult(data = mapOf("ask" to "song")) },
+            FakeBuiltin("music.search"),
+            FakeBuiltin("music.start") { args ->
+                player += "play ${args["name"]}"
+                BuiltinResult()
+            },
+            FakeBuiltin("media.control") { args ->
+                player += args["command"]?.toString() ?: "play"
+                BuiltinResult()
+            },
+            FakeBuiltin("steps.wait") { BuiltinResult(pause = Duration.ofMillis(10)) },
+        ),
+    )
+
+    /** "תנגן שיר לדקה" looked for a song by the name of "לדקה". */
+    @Test
+    fun `music for so long plays and then stops`() = runTest {
+        val said = mapOf(
+            "תנגן שיר לדקה" to listOf("play", "pause"),
+            "תנגן את עומר אדם לחצי שעה" to listOf("play עומר אדם", "pause"),
+            "תנגן שיר לשבת" to listOf("play לשבת"),
+        )
+        for ((text, does) in said) {
+            player.clear()
+            music.say(text)
+            assertEquals(does, player, text)
+        }
     }
 
     @Test

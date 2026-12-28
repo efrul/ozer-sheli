@@ -923,13 +923,15 @@ class DefaultAssistantEngine(
         val several = commandAsked || lacks || joined || onlyIf || onlyWhen
         val unsure = top == null || top.score < config.executeThreshold || top.mayBeSeveral || several
         // What can be put back may be asked for a while, whose words read as a value too: "ווליום לחמש דקות" is no 5%.
-        if (unsure || invoker.restorable(top!!.toolId)) {
+        // So may music, which stops then: "תנגן שיר לשעה" is no song of that name.
+        if (unsure || invoker.restorable(top!!.toolId) || top.toolId == PLAY) {
             val compound = recognizeCompound(best.text, context)
             val beatsTop = when {
                 top == null -> true
 
                 // "תשתיק את הטלפון לעשרים דקות": what is changed is also put back, and nothing was left out.
-                compound != null && compound.steps.lastOrNull()?.toolId == RESTORE -> complete(compound)
+                compound != null && (compound.steps.lastOrNull()?.toolId == RESTORE || playsAndStops(compound)) ->
+                    complete(compound)
 
                 // "בשבתות תפעיל נא לא להפריע": when to do it was not a part of what was read.
                 !unsure -> compound?.kind == CompoundKind.AUTOMATION && compound.score > top.score && complete(compound)
@@ -1043,6 +1045,13 @@ class DefaultAssistantEngine(
             val at = words.indexOf(IF)
             at > 0 && words.take(at).none { it in ASKED_ABOUT }
         }
+
+    /** Whether [compound] plays something for a while: it plays, waits and stops, as in "תנגן שיר לשעה". */
+    private fun playsAndStops(compound: CompoundInterpretation): Boolean {
+        val tools = compound.steps.map { it.toolId }
+        return compound.marked && compound.kind == CompoundKind.IMMEDIATE && tools.size == 3 &&
+            tools[0] in setOf(PLAY, MEDIA) && tools[1] == WAIT_TOOL && tools[2] == MEDIA
+    }
 
     /**
      * Whether [top], a clear reading of the whole [text], left out or swallowed a request after an "ו" that [compound] has:
@@ -2225,8 +2234,10 @@ class DefaultAssistantEngine(
             }
         }
         if (value == null) {
-            question = pending.copy(at = now)
-            return ask(tool, pending.param, retry = true)
+            // "תדליק את השיר ואחרי דקה תעצור" after "שיר, אמן, אלבום או תיקייה?" is none of them: it is two other things to do.
+            val several = recognizeCompound(text, context)?.takeIf { it.steps.size > 1 && complete(it) }
+            question = if (several != null && several.score >= config.executeThreshold) null else pending.copy(at = now)
+            return if (question == null) null else ask(tool, pending.param, retry = true)
         }
         question = null
         val known = pending.interpretation.params
@@ -3094,6 +3105,8 @@ class DefaultAssistantEngine(
 
         /** What is said beside them before the thing itself: "תכתוב לי ככה". */
         val LEADING = ALSO + setOf("ככה", "כך", "ש", "זה", "רגע", "אז", "טוב", "בבקשה", "שם", "בפנים", "אהה", "אה")
+        const val PLAY = "music.play"
+        const val MEDIA = "media.control"
         const val HELP = "assistant.help"
         const val REPEAT = "assistant.repeat"
 
