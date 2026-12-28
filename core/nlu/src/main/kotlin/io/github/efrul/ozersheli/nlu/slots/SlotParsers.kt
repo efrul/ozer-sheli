@@ -73,10 +73,18 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
                 ?.takeIf { it.calendar || spec.prefer != TimePreference.CALENDAR }
                 ?.let { ParsedSlot(SlotValue.Date(it.date, raw)) }
 
-            SlotType.DATETIME -> HebrewDateTimes.saidWords(words, now, spec.prefer)
-                ?.let { ParsedSlot(it.value(raw, spec.asSaid)) }
+            SlotType.DATETIME -> (
+                if (spec.dayAlone) {
+                    HebrewDateTimes.dayWords(words, now)
+                } else {
+                    HebrewDateTimes.saidWords(words, now, spec.prefer)
+                }
+                )?.let { ParsedSlot(it.value(raw, spec.asSaid)) }
 
-            SlotType.WEEKDAYS -> HebrewWeekdays.parseWords(words)?.let { ParsedSlot(SlotValue.Weekdays(it, raw)) }
+            // As they were said: "בימי שני ורביעי" is every week, and "ביום שני ורביעי" does not say so.
+            SlotType.WEEKDAYS -> HebrewWeekdays.parseWords(words)
+                ?.takeIf { !spec.asSaid || !HebrewWeekdays.saysRepeat(words) }
+                ?.let { ParsedSlot(SlotValue.Weekdays(it, raw)) }
 
             SlotType.BOOLEAN -> HebrewBooleans.parseWords(words, onWords, offWords)
                 ?.let { ParsedSlot(SlotValue.Bool(it, raw)) }

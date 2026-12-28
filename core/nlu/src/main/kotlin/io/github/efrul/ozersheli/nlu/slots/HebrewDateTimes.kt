@@ -124,6 +124,22 @@ object HebrewDateTimes {
         return null
     }
 
+    /** [words] as a day, or a part of one ("מחר", "ביום שלישי בערב", "הלילה"), and not when an hour is said. */
+    internal fun dayWords(words: List<String>, now: LocalDateTime): SaidDateTime? {
+        val base = now.truncatedTo(ChronoUnit.MINUTES)
+        val today = base.toLocalDate()
+        HebrewDates.parseWords(words, today)?.let {
+            return SaidDateTime(it.date.atTime(DEFAULT_TIME), dayOnly = true, calendar = it.said)
+        }
+        for (k in words.indices) {
+            val (period, end) = HebrewTimes.periodAt(words, k) ?: continue
+            if (end != words.size) continue
+            val date = if (k == 0) null else HebrewDates.parseWords(words.subList(0, k), today) ?: continue
+            return said(date, TimePart.Period(period), base, TimePreference.DAYTIME)
+        }
+        return null
+    }
+
     /**
      * An hour of a night that has a name: "במוצאי שבת בתשע" is 21:00 on Saturday, "בליל שבת בעשר" 22:00 on Friday, and one
      * after midnight is of the next day. The night without an hour is a zman ([ZmanTimes]), and not read here.
