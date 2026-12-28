@@ -331,6 +331,7 @@ class RemindersComplete(
         if (context.dryRun) return BuiltinResult(data = target.toData(zone()))
         val updated = reminders.complete(target.id) ?: return BuiltinResult.fail("reminder not found")
         if (updated.done) alarms.cancel(updated.id) else alarms.schedule(updated)
+        alarms.close(target.id)
         return BuiltinResult(
             data = target.toData(zone()),
             undo = {
@@ -356,6 +357,7 @@ class RemindersSnooze(
         val changed = reminders.snooze(target.id, minutes)
         val snoozed = changed.firstOrNull() ?: return BuiltinResult.fail("reminder not found")
         changed.forEach(alarms::schedule)
+        alarms.close(target.id)
         return BuiltinResult(
             data = snoozed.toData(zone()),
             undo = {
@@ -400,6 +402,9 @@ class RemindersMove(
         val changed = reminders.remindAgain(target.id, at.atZone(zone()).toInstant(), instead)
         val moved = changed.firstOrNull() ?: return BuiltinResult.fail("reminder not found")
         changed.forEach(alarms::schedule)
+        // It rang: its alert would stay, with buttons that are about the new time now.
+        val rang = Args.string(args, "which") == RANG || !target.at(zone()).isAfter(context.now)
+        if (rang) alarms.close(target.id)
         return BuiltinResult(
             data = moved.toData(zone()) + once,
             undo = {
