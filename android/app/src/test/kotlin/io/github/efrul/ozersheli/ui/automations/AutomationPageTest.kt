@@ -334,6 +334,17 @@ class AutomationPageTest {
         assertTrue("Wi-Fi opens a panel here", vm.state.value.steps.single().opensPanel)
     }
 
+    /** A reminder at a place is of the next time there, and the page says so and keeps it. */
+    @Test
+    fun aReminderAtAPlaceIsOfTheNextTime() {
+        val once = page(sentence = "תזכירו לי כשאגיע הביתה לקנות חלב")
+        idleUntil { once.state.value.complete }
+        assertEquals("פעם אחת, כשמגיעים הביתה", once.state.value.trigger!!.piece.text)
+        val always = page(sentence = "תזכירו לי בכל פעם שאני מגיע הביתה לקנות חלב")
+        idleUntil { always.state.value.complete }
+        assertEquals("כשמגיעים הביתה", always.state.value.trigger!!.piece.text)
+    }
+
     /** "בסיום" (U42): a trigger with an end offers it, one without does not, and "להחזיר למה שהיה" is saved. */
     @Test
     fun anEndIsOfferedAndSaved() {

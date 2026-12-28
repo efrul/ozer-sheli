@@ -36,6 +36,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Clock
@@ -483,7 +484,7 @@ class DefaultAssistantEngine(
         if (compound.trigger?.toolId == SAID && !saysCommand(compound)) return@withLock null
         // The editor has no place to ask about "מחר": it would open as if that had not been said.
         if (compound.leftOut.isNotEmpty()) return@withLock null
-        val plan = whenFired(PlanBuilder.compound(compound, text), compound.steps, now)
+        val plan = nextTime(whenFired(PlanBuilder.compound(compound, text), compound.steps, now))
         if (PlanValidator(registry, options.filters).validate(plan).isNotEmpty()) return@withLock null
         if (plan.steps.size != compound.steps.size) return@withLock null
         parts(plan, compound, now)
@@ -539,7 +540,7 @@ class DefaultAssistantEngine(
         val data = trigger?.data.orEmpty()
         val saved = toSave(plan, data)
         val fires = data["text"]?.let { Values.text(it) }?.ifBlank { null }
-            ?.let { if (saved.options.repeat == RepeatOption.Once) texts.once(it) else it }
+            ?.let { if (saved.options.repeat.single) texts.once(it) else it }
             ?: plan.trigger?.let { texts.toolName(it.call) }
             ?: Texts.NO_TRIGGER
         AutomationCheck.Ok(
@@ -2477,7 +2478,7 @@ class DefaultAssistantEngine(
      * that cannot be checked ("אם הסוללה מתחת ל-150 אחוז"); either says why in its tool's `he.fail`. A trigger that needs a permission to see its event, or a
      * condition that needs one to read the phone (`permissions` in their answers), fails with "missing permissions: …"
      * until it is granted, which the app turns into a button that asks for it. An automation whose trigger waits for an
-     * event (`watch`) repeats: "כשמחברים אוזניות" is a rule, not a single time. One that waits for words is a command
+     * event (`watch`) repeats: "כשמחברים אוזניות" is a rule, not a single time, but for a reminder at a place ([nextTime]). One that waits for words is a command
      * ([Commands]), and is asked about and saved as one.
      */
     private suspend fun askToSave(plan: Plan, compound: CompoundInterpretation, now: LocalDateTime): Response {
@@ -2501,7 +2502,7 @@ class DefaultAssistantEngine(
             val missing = MissingCapability(MissingCapability.Kind.PERMISSIONS, denied)
             return Response.Failed(Texts.missing(missing) ?: Texts.FAILED, missing.toString())
         }
-        val saved = toSave(plan, data)
+        val saved = toSave(nextTime(plan), data)
         val conditions = checks.map { outcome -> outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null } }
         val command = phrase(data)
         val asked = if (command != null) Texts.SAVE_COMMAND else Texts.SAVE_AUTOMATION
@@ -2530,6 +2531,20 @@ class DefaultAssistantEngine(
         val token = remember(save, now)
         val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
         return Response.NeedsConfirmation(question, ResultCard(title, question), token, saves = true)
+    }
+
+    /**
+     * [plan] for the next time only when all it does is remind once a place is reached or left: "תזכירו לי כשאגיע הביתה
+     * לקנות חלב" is about the milk of today, and not of every day. As a [RepeatOption.Times] of one, since [toSave] makes
+     * a rule of an event with [RepeatOption.Once], which is also what a plan says that says nothing. "בכל פעם שאני
+     * מגיע", and "בימי חול", are every time.
+     */
+    private fun nextTime(plan: Plan): Plan {
+        val place = plan.trigger?.call?.startsWith(AT_PLACE) == true
+        val reminds = plan.steps.isNotEmpty() && plan.steps.all { it.call == REMIND }
+        val days = plan.conditions?.calls().orEmpty().any { (it.args[DAYS] as? JsonArray).orEmpty().size > 1 }
+        if (!place || !reminds || days || plan.options.repeat != RepeatOption.Once) return plan
+        return plan.copy(options = plan.options.copy(repeat = RepeatOption.Times(1)))
     }
 
     /**
@@ -3103,6 +3118,10 @@ class DefaultAssistantEngine(
         const val NOTIFY = "notify.show"
         const val REMIND = "reminders.create"
 
+        /** The triggers of a place that is reached or left. */
+        const val AT_PLACE = "trigger.place."
+        const val DAYS = "days"
+
         /** What [NOTIFY] and [REMIND] say. */
         const val NOTIFY_TEXT = "text"
         const val MESSAGE = "trigger.message"
@@ -3569,7 +3588,7 @@ internal class Summaries(private val registry: SkillRegistry) {
     ): AutomationText {
         val text = trigger["text"]?.let { Values.text(it) }?.ifBlank { null }
         val nextText = trigger["nextText"]?.let { Values.text(it) }?.ifBlank { null }?.takeIf { next }
-        val repeats = plan.options.repeat != RepeatOption.Once
+        val repeats = !plan.options.repeat.single
         val fires = buildString {
             when {
                 text == null -> {
