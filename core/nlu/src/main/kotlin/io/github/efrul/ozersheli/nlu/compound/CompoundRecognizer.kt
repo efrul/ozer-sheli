@@ -1622,7 +1622,8 @@ internal class CompoundRecognizer(
      */
     private fun commandsInText(tokens: List<Token>, segment: Segment): Int {
         if (segment.role == Role.ACTION) return 0
-        val free = segment.interpretation.specificity?.freeWords ?: 0
+        // The words that a text must start with are the template's: in "בקניון תעבירו" the free one is only "תעבירו".
+        val free = segment.interpretation.specificity?.let { it.freeWords + if (it.headed > 0) 1 else 0 } ?: 0
         return (segment.start.token until segment.end).filter { tokens[it].type != TokenType.PUNCT }
             .takeLast(free).drop(1).count { tokens[it].key in commandForms }
     }

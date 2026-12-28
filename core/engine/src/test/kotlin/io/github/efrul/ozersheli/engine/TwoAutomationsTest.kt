@@ -17,7 +17,12 @@ class TwoAutomationsTest {
         "core.device",
         "core.reminders",
         restorable = listOf("ringer.set", "volume.adjust"),
-        builtins = listOf("trigger.place", "trigger.headphones", "trigger.zmanim").map(::Event),
+        builtins = listOf(
+            "trigger.place",
+            "trigger.headphones",
+            "trigger.zmanim",
+            "condition.time.between",
+        ).map(::Event),
         automations = object : AutomationSink {
             override suspend fun save(plan: Plan): Boolean = (saved.size < room).also { if (it) saved += plan }
         },
@@ -27,7 +32,8 @@ class TwoAutomationsTest {
     private class Event(override val id: String) : Builtin {
         override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
             val state = args["state"] ?: args["event"]
-            return BuiltinResult(data = mapOf("watch" to id, "text" to "כש-$state"))
+            val end = mapOf("state" to "ended", "text" to "כשזה נגמר").takeIf { state in listOf("arrive", "connected") }
+            return BuiltinResult(data = mapOf("watch" to id, "text" to "כש-$state", "end" to end))
         }
     }
 
@@ -60,6 +66,46 @@ class TwoAutomationsTest {
                 },
                 text,
             )
+        }
+    }
+
+    @Test
+    fun `one that starts at either of two is saved for each of them`() = runTest {
+        suspend fun either(text: String, param: String, vararg values: String) {
+            assertTrue(save(text) is Response.Done, text)
+            assertEquals(values.map { "\"$it\"" }, saved.map { it.trigger!!.args[param].toString() }, text)
+            assertEquals(1, saved.map { plan -> plan.steps.map { it.call to it.args } }.distinct().size, text)
+        }
+        either("כשאני מגיע הביתה או לעבודה תדליק את הוויפי", "place", "home", "work")
+        either("תעבירו לשקט כשאני בבית או בעבודה", "place", "home", "work")
+        // What goes back in one does in each of the two, and the question says so.
+        val silent = packs.say("כשאני בעבודה או בבית תעבירו לשקט") as Response.NeedsConfirmation
+        assertEquals(2, silent.summary.split("להחזיר למה שהיה").size - 1, silent.summary)
+        save("כשאני בעבודה או בבית הכנסת תעבירו לשקט")
+        assertEquals(listOf("trigger.place.arrive", "trigger.place.new"), triggers())
+        assertEquals(""""בית הכנסת"""", saved.last().trigger!!.args["name"].toString())
+        save("כשהאוזניות מתחברות או כשאני מגיע לעבודה תעביר לשקט")
+        assertEquals(listOf("trigger.headphones", "trigger.place.arrive"), triggers())
+        // Not both in the morning and in the evening, which is never.
+        save("כשאני מגיע הביתה בבוקר או בערב תדליק את הפנס")
+        assertEquals(listOf(1, 1), saved.map { it.conditions!!.calls().size })
+        assertEquals(2, saved.map { it.conditions }.distinct().size)
+    }
+
+    @Test
+    fun `what does not go back after Shabbat is done as it starts`() = runTest {
+        for (text in listOf("כשנכנסת שבת או חג תכבה את הוויפי", "בשבת תכבה את הוויפי")) {
+            val asked = packs.say(text) as Response.NeedsConfirmation
+            assertTrue(asked.summary.startsWith("לשמור אוטומציה?"), asked.summary)
+            assertTrue("candle_lighting: הדלקה וכיבוי" in asked.summary, asked.summary)
+        }
+    }
+
+    @Test
+    fun `an or that is in what is done is no second automation`() = runTest {
+        for (text in listOf("כשאני מגיע הביתה תזכיר לי לקנות חלב או לחם", "כשנכנסת שבת או חג תעביר לשקט")) {
+            val asked = packs.say(text) as Response.NeedsConfirmation
+            assertTrue(asked.summary.startsWith("לשמור אוטומציה?"), asked.summary)
         }
     }
 

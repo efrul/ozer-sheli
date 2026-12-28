@@ -1195,8 +1195,19 @@ class DefaultAssistantEngine(
             ?.let { telling(it, context.now) }
             // "כשאני הולך לישון" is every night.
             ?.let { if (it.trigger?.toolId == SLEEP) it.copy(repeat = Repeat.ALWAYS) else it }
-            // All of Shabbat is a time for what goes back after it. A reminder "כל שבת" wants an hour.
-            ?.takeUnless { c -> c.trigger?.toolId == ALL_SHABBAT && c.steps.none { invoker.restorable(it.toolId) } }
+            ?.let(::asShabbatStarts)
+
+    /**
+     * All of Shabbat is a time for what goes back after it, and what does not is done as it starts: "בשבת תכבו את
+     * הוויפי". Null for a reminder "כל שבת", which wants an hour.
+     */
+    private fun asShabbatStarts(compound: CompoundInterpretation): CompoundInterpretation? {
+        val trigger = compound.trigger?.takeIf { it.toolId == ALL_SHABBAT } ?: return compound
+        if (compound.steps.any { invoker.restorable(it.toolId) }) return compound
+        if (registry.tool(ZMANIM) == null || compound.steps.any { it.toolId.startsWith(REMINDERS) }) return null
+        val starts = mapOf("event" to SlotValue.Enum("candle_lighting", ""))
+        return compound.copy(trigger = trigger.copy(toolId = ZMANIM, params = starts))
+    }
 
     /**
      * [compound] with what a step tells that only says "תודיע לי": what its trigger waited for ("הסוללה יורדת ל-20%"), in
@@ -2326,23 +2337,27 @@ class DefaultAssistantEngine(
      * הטלפון, וכשאני יוצא תגביר". Null when [text] is not two that are clear; and why, when one of them cannot be saved.
      */
     private suspend fun twoAutomations(text: String, now: LocalDateTime): Response? {
-        val halves = TwoAutomations.halves(text).ifEmpty { return null }
+        val halves = TwoAutomations.halves(text)
+        val ways = TwoAutomations.either(text)
+        if (halves.isEmpty() && ways.isEmpty()) return null
         val context = recognition(now)
         // "…וכשאני יוצא תחזיר" is one, which puts back what it changed.
         if (recognizeCompound(text, context)?.putBack == true) return null
+        // What the first changes stays, for the second says what comes after it.
+        suspend fun staying(said: String) = automation(said, context)?.copy(putBack = false)
         val (first, second) = halves.firstNotNullOfOrNull { half ->
-            val first = automation(half.first, context) ?: return@firstNotNullOfOrNull null
+            val first = staying(half.first) ?: return@firstNotNullOfOrNull null
             val thing = first.said.singleOrNull()?.substringAfter(' ', "")
             val action = TwoAutomations.named(half.action, thing)
             val second = if (TwoAutomations.isOnlyBack(half.clause)) {
                 val back = first.trigger?.let(TwoAutomations::opposite) ?: return@firstNotNullOfOrNull null
                 val clause = first.said.fold(half.first) { rest, said -> rest.replace(said, " ") }.trim()
-                automation("$clause $action", context)?.copy(trigger = back)
+                staying("$clause $action")?.copy(trigger = back)
             } else {
-                automation("${half.clause} $action", context)
+                staying("${half.clause} $action")
             } ?: return@firstNotNullOfOrNull null
             (first to half.first) to (second to half.second)
-        } ?: return null
+        } ?: atEither(text, ways, context) ?: return null
         val asked = listOf(first, second).map { (compound, said) -> handleCompound(compound, said, now) }
         asked.firstOrNull { it is Response.Failed }?.let { return it }
         val saves = asked.map { response ->
@@ -2351,18 +2366,37 @@ class DefaultAssistantEngine(
         }
         compoundQuestion = null
         val (one, other) = saves.takeIf { null !in it }?.filterNotNull() ?: return null
-        val question = Texts.saveTwo(one.text.title, other.text.title)
+        val question = Texts.saveTwo(one.told, other.told)
         val token = remember(Action.SaveTwo(one, other), now)
         return Response.NeedsConfirmation(question, ResultCard(Texts.TWO_TITLE, question), token)
     }
 
-    /** [text] as an automation that is clear and lacks nothing, and what it changes stays; null when it is none. */
+    /**
+     * The two automations of [ways] that do the same, each at one of the two things that "או" is between. Null when
+     * [text] is one that has a use for the "או" ("כשנכנסת שבת או חג"), or no way to cut it gives two that are clear.
+     */
+    private suspend fun atEither(
+        text: String,
+        ways: List<Pair<String, String>>,
+        context: RecognitionContext,
+    ): Pair<Pair<CompoundInterpretation, String>, Pair<CompoundInterpretation, String>>? {
+        if (ways.isEmpty() || automation(text, context)?.let(TwoAutomations::missesOr) == false) return null
+        return ways.groupBy({ it.first }, { it.second }).firstNotNullOfOrNull { (one, others) ->
+            val first = automation(one, context)?.takeIf { !TwoAutomations.missesOr(it) }
+            // "כשאמא שולחת הודעה או מתקשרת": when she calls, and not when anyone does.
+            val second = first?.let { others.mapNotNull { said -> automation(said, context)?.let { it to said } } }
+                ?.filter { (read, _) -> !TwoAutomations.missesOr(read) && TwoAutomations.sameAtTwo(first, read) }
+                ?.maxByOrNull { (read, _) -> read.trigger?.params.orEmpty().size }
+            second?.let { (first to one) to it }
+        }
+    }
+
+    /** [text] as an automation that is clear and lacks nothing; null when it is none. */
     private suspend fun automation(text: String, context: RecognitionContext): CompoundInterpretation? =
         recognizeCompound(text, context)
             ?.let { whileSo(it) ?: it }
             ?.takeIf { it.kind == CompoundKind.AUTOMATION && it.trigger != null && complete(it) }
             ?.takeIf { it.score >= config.executeThreshold && it.steps.all { step -> step.unparsed.isEmpty() } }
-            ?.copy(putBack = false)
 
     /**
      * An automation for as long as something is so ("כשאני בעבודה תשתיק את הטלפון", "בזמן פגישות…"), by what starts it:
@@ -2534,6 +2568,7 @@ class DefaultAssistantEngine(
             command,
             parts(saved, compound, now),
             AutomationHow(back != null, compound.askFirst),
+            told,
         )
         val token = remember(save, now)
         val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
@@ -2999,6 +3034,8 @@ class DefaultAssistantEngine(
             val command: String?,
             val parts: AutomationDraftParts,
             val how: AutomationHow = AutomationHow(),
+            /** What was asked about it, with what the list of automations says apart: when it is put back. */
+            val told: String = text.title,
         ) : Action
 
         /** Two automations that one request asked for. */
@@ -3084,6 +3121,8 @@ class DefaultAssistantEngine(
         /** The trigger that starts what a condition says, and the item of its choice that does ([whileSo]). */
         val STARTS = mapOf(
             "condition.place" to ("trigger.place.arrive" to emptyMap()),
+            // Arriving there says how to save the place, as "כשאני מגיע לבית הכנסת" does.
+            "condition.place.new" to ("trigger.place.new" to emptyMap()),
             "condition.event" to ("trigger.event.start" to emptyMap()),
             "condition.charging" to ("trigger.charging" to mapOf("state" to "connected")),
             "condition.headphones" to ("trigger.headphones" to mapOf("state" to "connected")),
@@ -3138,6 +3177,7 @@ class DefaultAssistantEngine(
         const val EVERY_FROM = "from"
         const val SLEEP = "trigger.sleep"
         const val ALL_SHABBAT = "trigger.shabbat.during"
+        const val REMINDERS = "reminders."
         const val ALOUD = "notifications.aloud"
 
         /** Triggers that are an hour, which is nothing to tell about. */
