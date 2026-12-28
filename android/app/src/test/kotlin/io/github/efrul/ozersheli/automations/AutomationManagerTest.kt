@@ -427,8 +427,8 @@ class AutomationManagerTest {
 
     @Test
     fun `one that asks first runs only once it is approved`() = runTest {
-        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס")
-        repository.setOptions(saved.id) { it.copy(askFirst = true) }
+        val saved = confirm("כל יום בשבע בבוקר תשאל אותי אם להדליק את הפנס")
+        assertTrue(saved.askFirst)
         val tomorrow = Instant.parse("2026-12-17T05:00:00Z")
         clock.now = tomorrow
         assertEquals(FireOutcome.ASKED, manager.fire(saved.id, armedAt = tomorrow)?.outcome)

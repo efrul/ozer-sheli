@@ -408,6 +408,8 @@ internal class CompoundRecognizer(
             if (without.trigger?.let(::isClear) != true || !isLeftOut(said, found, without)) continue
             // In the order that they are said in, after those that have an "אם" of their own.
             val (own, more) = narrowed.conditions.withIndex().partition { it.index < without.conditions.size }
+            // "בבוקר ובערב" is each of the two, and conditions are both at once: said as they are, it would never run.
+            if (more.any { (_, it) -> it.toolId == clause.toolId && it.params.keys == clause.params.keys }) return null
             return narrowed.copy(conditions = own.map { it.value } + clause + more.map { it.value }, marked = true)
         }
         return null

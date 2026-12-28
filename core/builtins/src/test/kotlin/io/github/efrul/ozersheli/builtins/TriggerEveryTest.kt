@@ -73,8 +73,6 @@ class TriggerEveryTest {
         val weeks = arrayOf("every" to "2w", "start" to "2026-12-20")
         assertEquals(listOf("2026-12-20T08:00", "2027-01-03T08:00"), times("2026-12-16T18:00", 2, *weeks))
         assertEquals("כל שבועיים ביום ראשון, ב-08:00", ask("2026-12-16T18:00", *weeks).data["text"])
-        val week = ask("2026-12-16T18:00", "every" to "1w", "start" to "2026-12-20").data
-        assertEquals("כל שבוע ביום ראשון, ב-08:00", week["text"])
         assertEquals("כל שנתיים, ב-08:00", ask("2026-12-16T18:00", "every" to "24mo").data["text"])
 
         val week = arrayOf("every" to "1w", "start" to "2026-12-20")

@@ -184,8 +184,6 @@ tools:
     examples:
       - text: "תתקשר לאמא"
         params: { contact: "אמא" }
-      - text: "call לסבתא"
-        params: { contact: "סבתא" }
       - text: "תנו לי לדבר עם יעל"
         params: { contact: "יעל" }
       - text: "תתקשר לסבא שוב"
@@ -243,6 +241,8 @@ tools:
         params: { contact: "בית" }
       - "תתקשרו"
       - "להתקשר"
+      - text: "call לסבתא"
+        params: { contact: "סבתא" }
     negatives:
       - "מד״א חיוג"
       - "חיוג למשטרה"

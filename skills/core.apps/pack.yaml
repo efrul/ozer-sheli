@@ -84,8 +84,6 @@ tools:
         params: { app: "וייז" }
       - text: "תיכנסי לאפליקציה של פייסבוק"
         params: { app: "פייסבוק" }
-      - text: "open spotify"
-        params: { app: "spotify" }
       - text: "תפעיל את וייז"
         params: { app: "וייז" }
       - text: "תפתחי וואטסאפ"
@@ -120,6 +118,8 @@ tools:
       - "ספוטיפי"
       - "תפתחו"
       - "תפתחי לי"
+      - text: "open spotify"
+        params: { app: "spotify" }
     negatives:
       - "תפעיל את עידן רייכל"
       - "תפתח הגדרות וויפי"
