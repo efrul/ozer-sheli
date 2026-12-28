@@ -814,57 +814,67 @@ internal class CompoundRecognizer(
             return if (e > s.token) s to e else null
         }
 
+        /** The part from [s] to [e], which [segment] keeps. */
+        fun read(s: Pos, e: Int, role: Role, negation: Negation): Interpretation? {
+            // The clause without its negation words: "זה לא שבת" is recognized as "זה שבת", and "לא שבת ולא חג"
+            // as "שבת או חג", which is what it says is not so.
+            val parts = ArrayList<String>()
+            var k = s.token
+            while (k < e) {
+                when (k) {
+                    in negation.drop -> k++
+
+                    in negation.or -> {
+                        parts += OR
+                        k++
+                    }
+
+                    else -> {
+                        val first = k
+                        while (k < e && k !in negation.drop && k !in negation.or) k++
+                        val a = if (first == s.token) tokens[first].startOf(s.offset) else tokens[first].start
+                        parts += normalized.originalSpan(a, tokens[k - 1].end)
+                    }
+                }
+            }
+            val said = parts.joinToString(" ")
+            if (said.isBlank()) return null
+            val text = if (role == Role.ACTION) said else withMidnight(said, tokens)
+            val kinds = when {
+                negation.negated -> setOf(IntentKind.CONDITION)
+                role == Role.ACTION -> setOf(IntentKind.ACTION, IntentKind.QUERY)
+                role == Role.UNMARKED -> setOf(IntentKind.TRIGGER)
+                else -> setOf(IntentKind.TRIGGER, IntentKind.CONDITION)
+            }
+            val allowed = context.kinds?.let { kinds intersect it } ?: kinds
+            if (allowed.isEmpty()) return null
+            // Without a marker only a clear trigger makes a clause: "בשבע" alone is not one.
+            // And a clause that is mostly about something else is none: "כשיורד גשם" is not when the battery falls.
+            val threshold = when (role) {
+                Role.UNMARKED -> config.executeThreshold
+                Role.ACTION -> config.suggestThreshold
+                else -> maxOf(config.suggestThreshold, CLAUSE)
+            }
+            val readings = recognizeSpan(text, context.copy(kinds = allowed, maxResults = READINGS))
+                .filter { it.score >= threshold && (role != Role.UNMARKED || saysWhen(tokens, s.token, e, it)) }
+            return marked(readings, role)
+                ?.takeIf { !emptyCondition(it) }
+                ?.takeIf { role != Role.ACTION || !runsByDefault(it) }
+                ?.takeIf { !negation.inside || saidWith(said, it, context.copy(kinds = allowed)) }
+                ?.let { if (negation.negated) it.copy(negated = true) else it }
+        }
+
         fun segment(start: Pos, end: Int, role: Role): Interpretation? {
             val (s, e) = trim(start, end) ?: return EMPTY
             return memo.cached(Triple(s, e, role)) {
                 if (memo.size >= MAX_PARTS) return@cached null
-                val negation = negation(tokens, s, e, role) ?: return@cached null
-                // The clause without its negation words: "זה לא שבת" is recognized as "זה שבת", and "לא שבת ולא חג"
-                // as "שבת או חג", which is what it says is not so.
-                val parts = ArrayList<String>()
-                var k = s.token
-                while (k < e) {
-                    when (k) {
-                        in negation.drop -> k++
-
-                        in negation.or -> {
-                            parts += OR
-                            k++
-                        }
-
-                        else -> {
-                            val first = k
-                            while (k < e && k !in negation.drop && k !in negation.or) k++
-                            val a = if (first == s.token) tokens[first].startOf(s.offset) else tokens[first].start
-                            parts += normalized.originalSpan(a, tokens[k - 1].end)
-                        }
-                    }
-                }
-                val said = parts.joinToString(" ")
-                if (said.isBlank()) return@cached null
-                val text = if (role == Role.ACTION) said else withMidnight(said, tokens)
-                val kinds = when {
-                    negation.negated -> setOf(IntentKind.CONDITION)
-                    role == Role.ACTION -> setOf(IntentKind.ACTION, IntentKind.QUERY)
-                    role == Role.UNMARKED -> setOf(IntentKind.TRIGGER)
-                    else -> setOf(IntentKind.TRIGGER, IntentKind.CONDITION)
-                }
-                val allowed = context.kinds?.let { kinds intersect it } ?: kinds
-                if (allowed.isEmpty()) return@cached null
-                // Without a marker only a clear trigger makes a clause: "בשבע" alone is not one.
-                // And a clause that is mostly about something else is none: "כשיורד גשם" is not when the battery falls.
-                val threshold = when (role) {
-                    Role.UNMARKED -> config.executeThreshold
-                    Role.ACTION -> config.suggestThreshold
-                    else -> maxOf(config.suggestThreshold, CLAUSE)
-                }
-                val readings = recognizeSpan(text, context.copy(kinds = allowed, maxResults = READINGS))
-                    .filter { it.score >= threshold && (role != Role.UNMARKED || saysWhen(tokens, s.token, e, it)) }
-                marked(readings, role)
-                    ?.takeIf { !emptyCondition(it) }
-                    ?.takeIf { role != Role.ACTION || !runsByDefault(it) }
-                    ?.takeIf { !negation.inside || saidWith(said, it, context.copy(kinds = allowed)) }
-                    ?.let { if (negation.negated) it.copy(negated = true) else it }
+                negation(tokens, s, e, role)?.let { read(s, e, role, it) }
+                    // "כשאין אינטרנט" and "כשאני לא בבית" are no trigger of the opposite, and say what is not so: the
+                    // engine starts it when that is over.
+                    ?: negation(tokens, s, e, Role.CONDITION)
+                        ?.takeIf { role == Role.TRIGGER && it.negated }
+                        ?.let { read(s, e, role, it) }
+                        ?.takeIf { it.score >= config.executeThreshold && it.missing.isEmpty() }
             }
         }
 

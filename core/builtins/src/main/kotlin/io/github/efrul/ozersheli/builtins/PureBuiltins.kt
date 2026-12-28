@@ -60,6 +60,7 @@ object PureBuiltins {
         TriggerHeadphones(),
         TriggerBluetooth(),
         TriggerWifi(),
+        TriggerInternet(),
         TriggerSaid(),
         TriggerScreen(),
         TriggerCall(),
@@ -487,6 +488,16 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "state: connected (default) or disconnected. network: the network's name, which " +
                     "Android gives only with location permission.",
+            ),
+            spec(
+                "trigger.internet",
+                "אינטרנט",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "state: connected (default) or disconnected. Over Wi-Fi or mobile data.",
             ),
             spec(
                 "trigger.said",
@@ -2322,6 +2333,15 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "Whether the phone is on Wi-Fi, or on the network named network, which Android tells " +
                     "only with location permission.",
+            ),
+            spec(
+                "condition.internet",
+                "כשיש אינטרנט",
+                emptyMap(),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                since = "0.5",
+                description = "Whether there is internet, over Wi-Fi or mobile data.",
             ),
             spec(
                 "condition.ringer",

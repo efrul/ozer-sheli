@@ -136,6 +136,17 @@ class DeviceTriggersTest {
     }
 
     @Test
+    fun `the internet is back or gone, each the end of the other`() = runTest {
+        val gone = TriggerInternet().answer("state" to "disconnected").data
+        assertEquals("כשאין אינטרנט", gone["text"])
+        assertEquals(mapOf("watch" to "internet", "state" to "connected", "text" to "כשיש אינטרנט"), gone["end"])
+        assertEquals("כשיש אינטרנט", TriggerInternet().answer().data["text"])
+        assertTrue(DeviceEvents.matches(gone, mapOf("watch" to "internet", "state" to "disconnected")))
+        assertFalse(DeviceEvents.matches(gone, mapOf("watch" to "internet", "state" to "connected")))
+        assertFalse(TriggerInternet().answer("state" to "full").ok)
+    }
+
+    @Test
     fun `every device trigger is pure, in the catalog, and declares the permissions it answers`() = runTest {
         val all = PureBuiltins.all().associateBy { it.id }
         val ids =
@@ -145,11 +156,12 @@ class DeviceTriggersTest {
                 "trigger.headphones",
                 "trigger.bluetooth",
                 "trigger.wifi",
+                "trigger.internet",
             )
         for (id in ids) {
             val spec = PureBuiltins.catalog.getValue(id)
             assertTrue(spec.pure, id)
-            assertEquals("0.4", spec.since, id)
+            assertEquals(if (id == "trigger.internet") "0.5" else "0.4", spec.since, id)
             assertTrue(id in all, id)
         }
         assertEquals(

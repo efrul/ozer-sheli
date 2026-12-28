@@ -382,6 +382,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.headphones` | `state`: `connected` (בלי) או `disconnected` | `watch: headphones`, `state`, `text` ("כשמחברים אוזניות"). אוזניות חוטיות, USB או בלוטות', אבל לא רכב או רמקול בבלוטות' (ראו "אוזניות" למטה) | 0.4 |
 | `trigger.bluetooth` | `state`, `kind` (`car`, `speaker`, `watch`, `headphones`, לפי הסוג שהמכשיר מדווח), `device` (חלק משם המכשיר; גובר על `kind`) | `watch: bluetooth`, `state`, `kind`, `device`, `text` ("כשהטלפון מתחבר לרכב בבלוטות'"), `permissions`: `BLUETOOTH_CONNECT`, שאנדרואיד 12 ומעלה דורש כדי לראות חיבורי בלוטות' | 0.4 |
 | `trigger.wifi` | `state`, `network` (שם הרשת) | `watch: wifi`, `state`, `network`, `text` ("כשהטלפון מתחבר לרשת Home"); עם `network` גם `permissions`: מיקום מדויק ומיקום ברקע, כי רק איתם אנדרואיד נותן את שם הרשת | 0.4 |
+| `trigger.internet` | `state`: `connected` (בלי: האינטרנט חזר) או `disconnected` | `watch: internet`, `state`, `text` ("כשאין אינטרנט"), ו-`end`: כל אחד הוא הסוף של השני. בוויפי או בנתונים ניידים. `disconnected` מופעל אחרי 30 שניות בלי אינטרנט, כדי שמעבר מוויפי לסלולר לא ייחשב | 0.5 |
 | `trigger.said` | `phrase` (מה אומרים), `also` (עוד דרכים לומר את זה, אחת בכל שורה) | `watch: said`, `phrases` (כל הדרכים, כל אחת פעם אחת, בלי סימני הפיסוק שמסביב), `text` (`כשאומרים "לילה טוב"`). נכשל כשאין ב-`phrase` אף מילה | 0.5 |
 | `trigger.screen` | `state`: `unlocked` (בלי: פתיחה של הנעילה), `on` או `off` (המסך) | `watch: screen`, `state`, `text` ("כשפותחים את הטלפון") | 0.5 |
 | `trigger.call` | `state`: `ringing` (בלי), `answered`, `ended`, `missed` (צלצל ולא נענה) או `outgoing`; `from` (שם: "אבא" הוא גם "אבא 💙" ו-Dad, ולא "אבי לוי" או "אבא של יונתן") ו-`number`, לאדם אחד; `who: unknown`, למספר חסוי או כזה שאינו באנשי הקשר, ולא למספר שאי אפשר היה לבדוק | `watch: call`, מה שנאמר, `text` ("כשיש שיחה נכנסת מאמא"), `permissions`: `READ_PHONE_STATE`, ועם אדם גם `READ_CALL_LOG` ו-`READ_CONTACTS`. באירוע יש `from` ו-`number`. שיחה שצלצלה בזמן שיחה אחרת לא מגיעה כ-`answered`, כי הטלפון לא אומר אם ענו לה | 0.5 |
@@ -414,6 +415,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `condition.headphones` | – | `value` (אוזניות מחוברות: חוטיות, USB או בלוטות'), `text` ("כשאוזניות מחוברות") | 0.4 |
 | `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (חלק משם המכשיר; גובר על `kind`) | `value` (מכשיר כזה מחובר; בלי שניהם, כל מכשיר), `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions`: `BLUETOOTH_CONNECT` | 0.4 |
 | `condition.wifi` | `network` (שם הרשת) | `value` (מחובר לוויפי, או לרשת הזו), `text` ("כשהטלפון מחובר לרשת Home"); עם `network` גם `permissions`: מיקום מדויק ומיקום ברקע | 0.4 |
+| `condition.internet` | – | `value` (יש אינטרנט עכשיו, בוויפי או בנתונים ניידים), `text` ("כשיש אינטרנט") | 0.5 |
 | `condition.ringer` | `mode`: `silent`, `vibrate` או `normal`, כמו ב-`ringer.set` | `value`, `text` ("במצב שקט", "במצב רטט", "במצב צלצול"). רטט אינו שקט | 0.4 |
 | `condition.phone` | `state`: `locked`, `unlocked`, `screen_on`, `screen_off`, `call` (גם שיחה באפליקציה), `music`, `airplane`, `saver` או `dnd` | `value`, `text` ("כשהטלפון נעול", "בזמן שיחה"). בלי הרשאה | 0.5 |
 

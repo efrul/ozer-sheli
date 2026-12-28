@@ -31,6 +31,9 @@ object DeviceEvents {
     /** The phone joins or leaves Wi-Fi: `state`, and `network` to keep to one network. */
     const val WIFI = "wifi"
 
+    /** The internet comes back or is gone, over Wi-Fi or mobile data: `state`. */
+    const val INTERNET = "internet"
+
     /** The phone arrives at a saved place or leaves it ([TriggerPlace]): `place` and `state`. */
     const val PLACE = "place"
 
@@ -125,7 +128,7 @@ object DeviceEvents {
         }
         if ((text(event["state"]) ?: return false) != (text(armed["state"]) ?: CONNECTED)) return false
         return when (watch) {
-            POWER, HEADPHONES -> true
+            POWER, HEADPHONES, INTERNET -> true
 
             BLUETOOTH -> isBluetoothDevice(
                 name = text(event["device"]),
@@ -340,4 +343,27 @@ class TriggerWifi : Builtin {
             end,
         )
     }
+}
+
+/**
+ * `trigger.internet { state }`: when the internet comes back (`connected`, the default) or is gone (`disconnected`),
+ * over Wi-Fi or mobile data. Each is the end of the other. Answers `watch: internet`, `state` and `text`
+ * ("כשאין אינטרנט").
+ */
+class TriggerInternet : Builtin {
+    override val id: String = "trigger.internet"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val state = DeviceArgs.state(args, DeviceEvents.CONNECTED, DeviceEvents.DISCONNECTED)
+        val connected = state == DeviceEvents.CONNECTED
+        val other = if (connected) DeviceEvents.DISCONNECTED else DeviceEvents.CONNECTED
+        DeviceArgs.answer(
+            DeviceEvents.INTERNET,
+            text(connected),
+            mapOf("state" to state),
+            end = DeviceArgs.TriggerEnd(other, text(!connected)),
+        )
+    }
+
+    private fun text(connected: Boolean) = if (connected) "כשיש אינטרנט" else "כשאין אינטרנט"
 }

@@ -246,6 +246,38 @@ class PhoneEventWatcherTest {
     }
 
     @Test
+    fun `the internet is gone after half a minute without it, and back at once`() {
+        fun online(on: Boolean): NetworkCapabilities = ShadowNetworkCapabilities.newInstance().also {
+            if (on) shadowOf(it).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        }
+        val manager = app.getSystemService(ConnectivityManager::class.java)
+        val connectivity = shadowOf(manager)
+        connectivity.setNetworkCapabilities(manager.activeNetwork, online(true))
+        start()
+        watch(DeviceEvents.INTERNET)
+        val callback = connectivity.networkCallbacks.single()
+        val home = ShadowNetwork.newInstance(7)
+        // Registering tells the network the phone is on, and going from Wi-Fi to mobile data is no event.
+        callback.onCapabilitiesChanged(home, online(true))
+        callback.onLost(home)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+        callback.onCapabilitiesChanged(ShadowNetwork.newInstance(8), online(true))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(60))
+        idle()
+        assertTrue(events.toString(), events.isEmpty())
+
+        // A network without internet behind it is none.
+        callback.onCapabilitiesChanged(home, online(false))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(40))
+        callback.onCapabilitiesChanged(home, online(true))
+        idle()
+        assertEquals(listOf("disconnected", "connected"), events.map { it["state"] })
+
+        watch()
+        assertTrue(connectivity.networkCallbacks.isEmpty())
+    }
+
+    @Test
     fun `Wi-Fi the phone is on when listening starts is no event`() {
         wifi(on = true, ssid = "Home")
         start()

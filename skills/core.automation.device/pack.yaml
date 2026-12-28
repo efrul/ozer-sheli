@@ -65,6 +65,7 @@ lexicon:
       # States, as conditions say them ("הסוללה חלשה", "האוזניות מחוברות"). A trigger's change is device_falls, and
       # its list words ("מתחבר"); the triggers also read these states, after "כש".
       device_low_state: "(חלשה|חלש|נמוכה|נמוך|כמעט ריקה|ריקה|כמעט גמורה|גמורה|קריטית|במצב קריטי|כמעט נגמרה|כמעט נגמרת|עומדת להיגמר|עומד להיגמר)"
+      the_net: "(אינטרנט|חיבור לאינטרנט|חיבור אינטרנט|אינטרנט סלולרי|רשת סלולרית|גלישה)"
       device_connected: "(מחובר|מחוברת|מחוברים|מחוברות)"
       device_car: "(רכב|אוטו|מכונית|מערכת הרכב|מערכת השמע של הרכב|מולטימדיה|מערכת המולטימדיה|דיבורית|אנדרואיד אוטו|android auto) [שלי]"
       # Arriving at a saved place, leaving it, and leaving for one (trigger.place.*). "חוזר" arrives ("חוזר הביתה") and
@@ -113,6 +114,12 @@ lists:
            יוצאים, יצא, יצאה, מפסיק, מפסיקה, מפסיקים, הפסיק, הפסיקה, נפסקת, נפסקה, נפסק, נעצרת, נעצרה]
   # Connecting and disconnecting headphones, a Bluetooth device or Wi-Fi, said of the device or of what the person
   # does with it. Getting in and out of the car is car_state.
+  # The internet coming back or going (trigger.internet).
+  net_state:
+    - id: connected
+      he: [חוזר, חזר, חוזרת, חזרה, יחזור, שב, מתחבר, מתחברת, מתחברים, התחבר, מתחדש, מגיע, הגיע]
+    - id: disconnected
+      he: [נופל, נפל, נופלת, נפלה, ייפול, מתנתק, מתנתקת, מתנתקים, התנתק, מנותק, נותק, נגמר, נעלם, נעלמת, הולך, נתקע, מפסיק לעבוד]
   link_state:
     - id: connected
       he: [מחבר, מחברת, מחברים, מחברות, אחבר, נחבר, חיבר, חיברה, חיברו, חיברתי, חיברנו, מתחבר, מתחברת, מתחברים,
@@ -690,6 +697,49 @@ tools:
       - "הטלפון מתחבר לרכב"
       - "מחברים אוזניות"
       - "אני מגיע הביתה"
+
+  # The internet itself, over Wi-Fi or mobile data. "כשאין אינטרנט" and "כשיש אינטרנט" are condition.internet, which the
+  # engine turns into this trigger.
+  - id: trigger.internet
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשיש או אין אינטרנט" }
+    description: { he: "מפעיל אוטומציה כשהאינטרנט חוזר או נופל, בוויפי או בנתונים ניידים ('כשהאינטרנט חוזר', 'כשנופל האינטרנט'). נפילה היא חצי דקה בלי אינטרנט, כדי שמעבר מוויפי לסלולר לא ייחשב. לחיבור לוויפי עצמו יש את trigger.wifi." }
+    tags: [internet, network]
+    params:
+      state: { type: enum, list: net_state, required: true, ask: { he: "כשיש אינטרנט או כשאין?" } }
+    run: { builtin: trigger.internet, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "[<device_phone>] {state} [לי|לנו] [את|ל|מ|אל] <the_net!>"
+        - "<the_net!> {state} [לי|לנו]"
+    examples:
+      - text: "האינטרנט חוזר"
+        params: { state: connected }
+      - text: "חוזר האינטרנט"
+        params: { state: connected }
+      - text: "נופל האינטרנט"
+        params: { state: disconnected }
+      - text: "האינטרנט נופל"
+        params: { state: disconnected }
+      - text: "נגמר לי האינטרנט"
+        params: { state: disconnected }
+      - text: "הטלפון מתנתק מהאינטרנט"
+        params: { state: disconnected }
+      - text: "אני מתחבר לאינטרנט"
+        params: { state: connected }
+      - "האינטרנט חזר"
+      - "החיבור לאינטרנט מתנתק"
+      - "הרשת הסלולרית חוזרת"
+      - "האינטרנט נעלם לי"
+    negatives:
+      - "הטלפון מתחבר לוויפי"
+      - "הוויפי מתנתק"
+      - "אני מתחבר לאינטרנט האלחוטי"
+      - "אני חוזר הביתה"
+      - "הסוללה נגמרת"
 
   # Saved places: arriving at home or work, leaving, and leaving for the other one. Three tools, one for each way the
   # place is said ("הביתה", "מהבית", "לעבודה" of leaving home).
@@ -1771,6 +1821,40 @@ tools:
       - "הוויפי מתנתק"
       - "הטלפון מחובר לבלוטות׳"
       - "מתחברים לרשת בשם Home"
+
+  - id: condition.internet
+    kind: condition
+    category: automation/conditions
+    name: { he: "כשיש אינטרנט" }
+    description: { he: "מתקיים כשיש אינטרנט, בוויפי או בנתונים ניידים ('אם יש אינטרנט', 'אם אין לי אינטרנט'). לרגע שבו הוא חוזר או נופל יש את trigger.internet, ולחיבור לוויפי את condition.wifi." }
+    tags: [internet, network]
+    params: {}
+    run: { builtin: condition.internet }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק אם יש אינטרנט."
+    sentences:
+      he:
+        # Also "אם אין אינטרנט": the negation leaves "אינטרנט".
+        - "[יש] [לי|לנו|לטלפון] <the_net!>"
+        - "<the_net!> (עובד|עובדת|מחובר|מחוברת|זמין|פעיל)"
+        - "[<device_phone>] <device_connected> (ל|אל) <the_net!>"
+    examples:
+      - "יש אינטרנט"
+      - "יש לי אינטרנט"
+      - "יש לנו חיבור לאינטרנט"
+      - "האינטרנט עובד"
+      - "אני מחובר לאינטרנט"
+      - "הטלפון מחובר לאינטרנט"
+      - "אנחנו מחוברים לאינטרנט"
+      - "האינטרנט מחובר"
+      - "יש לטלפון אינטרנט"
+      - "אני מחוברת לרשת הסלולרית"
+    negatives:
+      - "יש וויפי"
+      - "אני מחובר לאינטרנט האלחוטי"
+      - "האינטרנט נופל"
+      - "תדליק את האינטרנט"
 
   - id: condition.ringer
     kind: condition
