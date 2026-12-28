@@ -279,6 +279,7 @@ internal object TransitText {
                 val times = (direction.optJSONArray("departures") ?: JSONArray()).let { list ->
                     (0 until list.length()).mapNotNull { list.optJSONObject(it) }
                         .map { Departure(it.optString("time"), it.optInt("in_minutes")) }
+                        .let(::inOrder)
                 }
                 if (times.isEmpty()) continue
                 rows += Row(number, direction.optString("headsign"), times[0], times.getOrNull(1), times)
@@ -296,7 +297,11 @@ internal object TransitText {
             }
         } else {
             "בתחנה $name:\n" + rows.take(MAX_ROWS).joinToString("\n") { row ->
-                val then = row.next?.let { ", ואחריו ב-${it.time}" }.orEmpty()
+                // "מחר" once: after a last bus today at 14:33, "ב-12:43" alone would be earlier than it.
+                val then = row.next?.let { next ->
+                    val tomorrow = if (row.first.inMinutes <= minutesLeft && next.inMinutes > minutesLeft) "מחר " else ""
+                    ", ואחריו ${tomorrow}ב-${next.time}"
+                }.orEmpty()
                 "קו ${row.line} ${hebrewPrefix("ל", row.headsign)}: ${whenLeaves(row.first, minutesLeft)}$then"
             }
         }
@@ -320,7 +325,7 @@ internal object TransitText {
                     "headsign" to row.headsign,
                     "to" to hebrewPrefix("ל", row.headsign),
                     "eta" to eta(row.first, minutesLeft),
-                    "detail" to listOfNotNull("לפי הלוח", later(row.all)).joinToString(" · "),
+                    "detail" to listOfNotNull("לפי הלוח", later(row.all, minutesLeft)).joinToString(" · "),
                     // What is asked by a tap, when it is one of several, and by its call button.
                     "request" to "קו ${row.line} תחנה $code".takeIf { of.size != 1 },
                     "call" to code.takeIf { dial != null }?.let { Transit.callFor(it, row.line) },
@@ -345,11 +350,23 @@ internal object TransitText {
         )
     }
 
-    /** "ואז 08:19", or for one line "ואז 08:19, 08:34, 08:49". */
-    private fun later(departures: List<Departure>): String? =
-        departures.drop(1).takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "ואז ") { it.time }
+    /** They come one after the other, so one that is said to be sooner than the one before it is the day after. */
+    private fun inOrder(departures: List<Departure>): List<Departure> = departures.fold(emptyList()) { before, next ->
+        val last = before.lastOrNull()?.inMinutes ?: 0
+        val days = if (next.inMinutes >= last || before.isEmpty()) 0 else (last - next.inMinutes + DAY - 1) / DAY
+        before + next.copy(inMinutes = next.inMinutes + days * DAY)
+    }
+
+    /** "ואז 08:19", or for one line "ואז 08:19, 08:34, 08:49"; and "ואז מחר 05:42" after the last one today. */
+    private fun later(departures: List<Departure>, minutesLeft: Int): String? {
+        val tomorrow = departures.firstOrNull { it.inMinutes > minutesLeft }?.takeIf { it !== departures.first() }
+        return departures.drop(1).takeIf { it.isNotEmpty() }
+            ?.joinToString(", ", prefix = "ואז ") { if (it === tomorrow) "מחר ${it.time}" else it.time }
+    }
 
     private const val DEPARTURES_PER_DIRECTION = 3
+
+    private const val DAY = 24 * 60
 
     /** At a row's end: "עכשיו", "4 דק׳", "09:52", "מחר 05:42". */
     private fun eta(departure: Departure, minutesLeft: Int): String = when {

@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.automations
 
 import android.app.Application
+import android.content.pm.PackageInfo
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,6 +13,8 @@ import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.engine.RepeatOption
+import io.github.efrul.ozersheli.engine.Request
+import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.screenshots.WidgetShots
 import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
 import kotlinx.coroutines.CoroutineScope
@@ -121,6 +124,20 @@ class CommandPageTest {
         assertEquals("תבשלו לי מרק עדשים", vm.state.value.unclear)
         assertTrue(runBlocking { vm.setWords(null, "תזכיר לי לבשל מרק") })
         idleUntil { vm.state.value.unclear == null && vm.state.value.complete }
+    }
+
+    /** A number that was said in two breaths, on its way through the page. */
+    @Test
+    fun aNumberSaidInPartsIsSavedWhole() {
+        shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "ari.moovidos.com" })
+        val words = "כשאני אומר שלום בית תחייג לתחנה שתיים אחד שמונה. שש שבע"
+        val asked = runBlocking { graph.engine.handle(Request(words)) } as Response.NeedsConfirmation
+        val vm = AutomationPageViewModel(graph, null, null, null, null, asked.token).also { vm ->
+            scope.launch { vm.state.collect {} }
+            idleUntil { !vm.state.value.loading && vm.state.value.complete }
+        }
+        val (command, _) = saved(vm)
+        assertEquals(JsonPrimitive(21867), PlanJson.parse(command.plan).steps.single().args["code"])
     }
 
     @Test

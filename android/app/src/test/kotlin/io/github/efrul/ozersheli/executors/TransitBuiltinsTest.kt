@@ -100,6 +100,26 @@ class TransitBuiltinsTest {
         assertEquals(2, moovidos.asked.single().getInt("departures"))
     }
 
+    /** "ב-14:33, ואחריו ב-12:43": the last bus of today, and the first of tomorrow, which was not said. */
+    @Test
+    fun `after today's last departure the next is tomorrow's`() = runTest {
+        fun answer(next: Int) = """
+            {"ok":true,"data":{"code":"2186","name":"הדקל","lines":[
+             {"line":"53","directions":[{"headsign":"רמות","departures":[
+              {"time":"09:33","in_minutes":93},{"time":"07:43","in_minutes":$next},{"time":"08:13","in_minutes":${next + 30}}]}]}]}}
+        """.trimIndent()
+        // Counted from now, or as if it had been this morning.
+        for (minutes in listOf(1423, -17)) {
+            val moovidos = FakeMoovidos(mapOf("stop" to answer(minutes)))
+            val result = TransitDepartures(moovidos).invoke(mapOf("stop" to "2186"), context)
+            assertEquals("בתחנה הדקל:\nקו 53 לרמות: ב-09:33, ואחריו מחר ב-07:43", result.data["text"])
+            val row = (result.data["items"] as List<*>).single() as Map<*, *>
+            assertEquals("לפי הלוח · ואז מחר 07:43, 08:13", row["detail"])
+            val all = result.data["departures"] as List<*>
+            assertEquals(listOf("09:33", "מחר 07:43", "מחר 08:13"), all.map { (it as Map<*, *>)["eta"] })
+        }
+    }
+
     @Test
     fun `one line's departures, and a stop found by its name`() = runTest {
         val search = """{"ok":true,"data":{"stops":[{"code":"2186","name":"סילבר/הדקל"}]}}"""
