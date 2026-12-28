@@ -82,7 +82,8 @@ internal object Json {
 
 /** A short list as lines of text: "{{name}}, {{distance_m}} מ׳" per item. */
 internal object RowText {
-    private val FIELD = Regex("""\{([A-Za-z_][A-Za-z0-9_.]*)}""")
+    // The last brace is escaped for Android, whose regular expressions refuse one that is not.
+    private val FIELD = Regex("""\{([A-Za-z_][A-Za-z0-9_.]*)\}""")
 
     fun render(rows: List<*>, line: String?, title: String?, limit: Int): String {
         val lines = rows.take(limit).map { row ->
