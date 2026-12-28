@@ -80,6 +80,7 @@ lexicon:
       lock_it: "~lock"
       which_way: "(לאיזה כיוון|באיזה כיוון|לאן|איזה כיוון)"
       compass_word: "(מצפן|קומפס)"
+      a_step: "(דרגות|שלבים|צעדים|רמות)"
       screen_time: "(זמן מסך|זמן המסך)"
       i_was: "(הייתי|היינו)"
       i_used: "(השתמשתי|השתמשנו|ביליתי|בילינו|בזבזתי|ביזבזתי|גלשתי)"
@@ -90,7 +91,8 @@ lexicon:
       whether: "האם"
       on_which: "(על איזה מצב|באיזה מצב|על איזה צלצול|באיזה מצב צלצול)"
       or_not: "(או כבוי|או דלוק|או מכובה|או לא)"
-      is_so: "(דלוק|דלוקה|דולק|דולקת|פועל|פועלת|מופעל|מופעלת|פעיל|פעילה|כבוי|כבויה|מכובה|מחובר|מחוברת)"
+      is_so: "(דלוק|דלוקה|דלוקים|דולק|דולקת|דולקים|פועל|פועלת|פועלים|מופעל|מופעלת|מופעלים|פעיל|פעילה|פעילים|\
+        כבוי|כבויה|כבויים|מכובה|מחובר|מחוברת|מחוברים)"
       torch_word: "(פנס|הפנס|פלאש|פלאשלייט|פלאש לייט|אור הפנס|flashlight)"
       volume_word: "(עוצמה|עוצמת קול|עוצמת שמע|ווליום|וולום|קול|סאונד|volume)"
       text_word: "(טקסט|הטקסט|כתב|הכתב|אותיות|האותיות|גופן|הגופן|פונט|הפונט)"
@@ -104,6 +106,7 @@ lexicon:
       # "תעלה את הקול בעשרים אחוז" is by how much, and "לעשרים" to where: without the letter it set the volume to 20.
       up_to: "(ל|עד )"
       by_how_much: "ב"
+      speakers: "(רמקול|הרמקול|רמקולים|הרמקולים)"
       media_word: "(שיר|השיר|שירים|מוזיקה|המוזיקה|מוסיקה|המוסיקה|נגינה|הנגינה|מדיה|נגן|הנגן)"
       the_space: "(מקום|מקום אחסון|אחסון|זיכרון|זכרון|שטח אחסון|נפח|ג׳יגה|ג׳יגות)"
       in_phone: "(בטלפון|במכשיר|בפלאפון|בנייד|בזיכרון|באחסון|בזיכרון של הטלפון|של הטלפון)"
@@ -134,6 +137,11 @@ lists:
       he: [דרום, הדרום]
     - id: west
       he: [מערב, המערב]
+  volume_steps:
+    - { id: "2", he: [שתי, שני, שתיים, "2"] }
+    - { id: "3", he: [שלוש, שלושה, "3"] }
+    - { id: "4", he: [ארבע, ארבעה, "4"] }
+    - { id: "5", he: [חמש, חמישה, "5"] }
   usage_day:
     - id: today
       he: [היום, מהבוקר, עד עכשיו]
@@ -289,7 +297,8 @@ lists:
     - id: up
       he: [תגביר, תגבירי, תגבירו, הגבר, הגבירי, להגביר, תעלה, תעלי, תעלו, העלה, העלי, להעלות, תרים, תרימי, תרימו, הרם,
            הרימי, להרים, תחזק, תחזקי, תחזקו, חזק, חזקי, לחזק, יותר חזק, חזק יותר,
-           אני לא שומע, אני לא שומעת, לא שומעים, אני לא שומע אותך, אני לא שומעת אותך, חלש מדי, חלשה מדי,
+           אני לא שומע, אני לא שומעת, לא שומעים, אני בקושי שומע, אני בקושי שומעת, בקושי שומעים,
+           אני בקושי שומע אותך, אני בקושי שומעת אותך, אני לא יכול לשמוע אותך, אני לא יכולה לשמוע אותך, אני לא שומע אותך, אני לא שומעת אותך, חלש מדי, חלשה מדי,
            נמוך מדי, נמוכה מדי, שקט מדי, שקטה מדי]
     - id: down
       he: [תנמיך, תנמיכי, תנמיכו, הנמך, הנמיכי, להנמיך, תוריד, תורידי, תורידו, הורד, הורידי, להוריד, תחליש, תחלישי, תחלישו,
@@ -489,7 +498,9 @@ tools:
         # Asking for it says "on", even with no verb; only the name alone switches it over (torch.toggle).
         - "(אפשר|אני רוצה|תן לי|תני לי|תנו לי) [את] <torch_word>"
         - "<torch_word> (עכשיו|מהר|דחוף)"
+        - "~do [לי|לנו] אור [עם <phone_word>]"
     examples:
+      - "תעשו אור עם הטלפון"
       - text: "תדליק את הפנס"
         params: { state: "on" }
       - text: "תכבי את הפנס"
@@ -597,11 +608,19 @@ tools:
       he: "השתקתי."
     sentences:
       he:
-        - "~mute [את] [<volume_word>|<media_word>|הסרטון|המדיה]"
+        - "~mute [את] [<volume_word>|<media_word>|הסרטון|המדיה|<speakers>]"
+        - "(~turn_off|~close|~stop) [לי|לנו] [את] (<speakers!>|השמע|הסאונד)"
+        - "(תשקיט|תשקיטי|תשקיטו|השקט|השקיטי|להשקיט) [את] [<volume_word>|<media_word>|<speakers>]"
+        # "תפסיק לדבר" is of the assistant's own voice (assistant.quiet).
+        - "(תפסיק|תפסיקי|תפסיקו|הפסק|הפסיקי|להפסיק) (להרעיש|לעשות רעש)"
+        - "אל (תדבר|תדברי|תדברו|תעשה רעש|תעשי רעש|תעשו רעש)"
         - "~do (מיוט|השתקה)"
         - "(מיוט|השתקה)"
         - "בלי (סאונד|קול|צלילים)"
     examples:
+      - "תכבו את הרמקול"
+      - "להשקיט את המוזיקה"
+      - "תפסיקי להרעיש"
       - "תשתיק"
       - "השתק את המוזיקה"
       - "תשתיקי את הקול"
@@ -621,14 +640,15 @@ tools:
   - id: volume.adjust
     kind: action
     name: { he: "הגברה והנמכה" }
-    description: { he: "מגביר או מנמיך את עוצמת המדיה בצעד אחד." }
+    description: { he: "מגביר או מנמיך את עוצמת המדיה: בדרגה אחת, בכמה דרגות שנאמר, או בכמה אחוזים." }
     params:
       direction: { type: enum, list: direction, required: true, ask: { he: "להגביר או להנמיך?" } }
-      # "בעשרים אחוז" is by how much. Not passed on: the player moves by one step, and never to 20.
+      # "בעשרים אחוז" is by how much, and never to 20.
       by: { type: percent, required: false }
+      steps: { type: enum, list: volume_steps, required: false }
     run:
       builtin: volume.adjust
-      args: { direction: "{direction}" }
+      args: { direction: "{direction}", by: "{by|default:}", steps: "{steps|default:}" }
     confirm: never
     say:
       he: "בוצע."
@@ -639,7 +659,17 @@ tools:
         - "{direction} [לי] [את] <volume_word!> <by_how_much!>{by!} [אחוז]"
         - "{direction} <by_how_much!>{by!} [אחוז] [את] <volume_word!>"
         - "[קצת|טיפה|עוד] {direction} [קצת|טיפה|עוד]"
+        - "{direction} [לי] [את] [<volume_word>|<media_word>] (ב|ב-|עוד |עד ){steps!} <a_step!>"
+        - "{direction} [לי] [את] [<volume_word>|<media_word>] {steps!} <a_step!>"
+        - "(תדבר|תדברי|תדברו|דבר|דברי|לדבר) [אליי|איתי] [קצת|טיפה] {direction} [קצת|טיפה]"
+        - "{direction} [קצת|טיפה|עוד] [את] [<volume_word> של] <speakers!> [קצת|טיפה]"
     examples:
+      - text: "אנחנו רוצים שתדבר קצת חזק יותר"
+        params: { direction: up }
+      - text: "אני בקושי שומעת"
+        params: { direction: up }
+      - text: "תנמיכו את הרמקולים"
+        params: { direction: down }
       - text: "תגביר את הווליום"
         params: { direction: up }
       - text: "תנמיכי את הקול"
@@ -674,7 +704,14 @@ tools:
         params: { direction: up }
       - "הקול חלש מדי"
       - "אני לא שומע אותך"
+      - text: "תגביר שתי דרגות"
+        params: { direction: up, steps: "2" }
+      - text: "תנמיכי את הווליום בשלושה שלבים"
+        params: { direction: down, steps: "3" }
+      - text: "תגבירו את המוזיקה בשני שלבים"
+        params: { direction: up, steps: "2" }
     negatives:
+      - "תגביר את הבהירות בשתי דרגות"
       - "תעביר את הווליום לחמישים"
       - "תן לי מוזיקה"
       - "תוריד את החלב מהרשימה"
@@ -2584,9 +2621,11 @@ tools:
     params:
       level: { type: percent, required: false }
       direction: { type: enum, list: brightness_direction, required: false }
+      by: { type: percent, required: false }
+      steps: { type: enum, list: volume_steps, required: false }
     run:
       builtin: brightness.set
-      args: { level: "{level|default:}", direction: "{direction|default:}" }
+      args: { level: "{level|default:}", direction: "{direction|default:}", by: "{by|default:}", steps: "{steps|default:}" }
     confirm: never
     say:
       he: "{result.text}"
@@ -2599,6 +2638,8 @@ tools:
         - "<brightness_word> {level} [אחוז]"
         - "{direction} [קצת|טיפה|עוד] [את] <brightness_word>"
         - "<brightness_word> {direction}"
+        - "{direction} [את] <brightness_word!> [ב]{steps!} <a_step!>"
+        - "{direction} [את] <brightness_word!> <by_how_much!>{by!} [אחוז]"
         - "~set [את] <brightness_word> (ל|על){direction}"
         - "~turn_on [את] <brightness_word> {direction}"
         - "(המסך|מסך) {direction} (מדי|מידי|מדיי)"
@@ -2631,6 +2672,10 @@ tools:
         params: { level: 20 }
       - "תעביר את בהירות המסך ל-30"
       - "בהירות על חצי"
+      - text: "תגביר את הבהירות בשתי דרגות"
+        params: { direction: up, steps: "2" }
+      - text: "תורידו את הבהירות בעשרים אחוז"
+        params: { direction: down, by: 20 }
       - "תגבירי את הבהירות"
       - "הבהירות למטה"
       - "תפעיל בהירות אוטומטית"

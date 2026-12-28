@@ -13,6 +13,16 @@ class FactTest {
     private fun Fact.said(article: Article) = of(article, today)?.text
 
     @Test
+    fun `a day of somebody known is when they were born or died, and of the family it is not`() {
+        assertEquals(Fact.DIED_WHEN to "הרמב״ם", Fact.ofDay("יארצייט של הרמב״ם"))
+        assertEquals(Fact.DIED_WHEN to "רבי נחמן מברסלב", Fact.ofDay("ההילולה של רבי נחמן מברסלב"))
+        assertEquals(Fact.BORN_WHEN to "חיים נחמן ביאליק", Fact.ofDay("יום ההולדת של חיים נחמן ביאליק"))
+        for (said in listOf("אזכרה של סבא", "יום ההולדת של דנה", "חתונה של דנה כהן", "יום הנישואין שלנו")) {
+            assertEquals(null, Fact.ofDay(said), said)
+        }
+    }
+
+    @Test
     fun `where and when are told apart in one row of the box`() {
         val herzl = article(
             "עיתונאי.",

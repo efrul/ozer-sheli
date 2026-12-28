@@ -88,6 +88,21 @@ class WikiAnswersTest {
         }
     }
 
+    /** What the calendar says of what is looked for in it; null when it is not there. */
+    private var event: String? = null
+
+    private val calendar = object : Builtin {
+        override val id = "calendar.events"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext) = BuiltinResult(
+            data = mapOf(
+                "count" to if (event == null) 0 else 1,
+                "reminders" to 0,
+                "text" to (event ?: "לא מצאתי ביומן \"${args["text"]}\"."),
+            ),
+        )
+    }
+
     private val calls = object : Builtin {
         override val id = "calllog.find"
 
@@ -100,7 +115,7 @@ class WikiAnswersTest {
             ApplicationProvider.getApplicationContext<Application>().assets,
             PackStore(File(folder.root, "imported")),
         ).create(
-            listOf(WikiAnswer(source, talk), WikiFact(source, talk), WikiNext(talk), player, contacts, calls),
+            listOf(WikiAnswer(source, talk), WikiFact(source, talk), WikiNext(talk), player, contacts, calls, calendar),
             launcher,
             AllCapabilities,
             Clock.fixed(Instant.parse("2026-12-27T18:00:00Z"), ZoneId.of("Asia/Jerusalem")),
@@ -170,6 +185,24 @@ class WikiAnswersTest {
         assertEquals("פוטוסינתזה לוי: נייד 050-123-4567.", card.say.trim())
         assertEquals(listOf("להתקשר", "לשלוח הודעה"), card.followUps.map { it.label })
         assertEquals(emptyList<Any?>(), searched + played)
+    }
+
+    @Test
+    fun `the day of somebody known is in the file when it is not in the calendar`() = runTest {
+        val asked = "מתי היארצייט של דוד לוי"
+        val missing = "לא מצאתי ביומן \"יארצייט של דוד לוי\"."
+        assertEquals(missing, ask(asked).say)
+        val box = "<tr><th>פטירה</th><td>13 בדצמבר 1904, ה' בטבת ה'תרס\"ה, צפת</td></tr>"
+        file = ZimWriter()
+            .metadata("Title", "ויקיפדיה")
+            .article("דוד לוי", "<table class='infobox'>$box</table><p>דוד לוי היה צייר.</p>")
+            .writeTo(folder.newFile("people.zim"))
+        val day = "תאריך הפטירה של דוד לוי, מתוך ויקיפדיה.\n13 בדצמבר 1904, ה' בטבת ה'תרס\"ה."
+        assertEquals("$missing\n$day", ask(asked).say)
+        assertEquals("לא מצאתי ביומן \"אזכרה של סבא\".", ask("מתי האזכרה של סבא").say)
+        event = "יארצייט של דוד לוי: מחר"
+        assertEquals("יארצייט של דוד לוי: מחר", ask(asked).say)
+        assertEquals(emptyList<String?>(), searched)
     }
 
     @Test

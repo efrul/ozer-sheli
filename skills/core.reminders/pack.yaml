@@ -48,6 +48,9 @@ lexicon:
       of_month: "(לכל חודש|בכל חודש)"
       # Must be said: "שוב בשש" is six o'clock, and not six minutes.
       from_now: "(בעוד|עוד)"
+      ahead: "(לפני)"
+      in_advance: "(מראש|לפני כן|קודם)"
+      put_off: "(תדחה|תדחי|תדחו|לדחות|דחה|דחו)"
       once_more: "(שוב|עוד פעם)"
       steady_one: "(תזכורת|רימיינדר) (חוזרת|חוזר|קבועה|קבוע)"
       # Must be said: "ב-26 כל חודש" is the 26th of a month as it is.
@@ -65,6 +68,9 @@ lexicon:
       # "התזכורת לספרייה צריכה להיות מחר" moves the one that there is.
       should_be: "(צריכה להיות|צריכה לעבור|אמורה להיות|שתהיה|תהיה|עוברת|עברה)"
       another_one: "(ועוד אחת|ואחת|ועוד תזכורת|ותזכורת)"
+      # What is mostly reminded of. "קניתי" is of the shopping list, and "לקחתי" alone is too near "לקחת", which only asks.
+      i_took: "(כבר (לקחתי|לקחנו|שילמתי|שילמנו|השקיתי|השקינו|הוצאתי|הוצאנו)|(לקחתי|לקחנו|שילמתי|שילמנו|השקיתי|השקינו|הוצאתי|הוצאנו) כבר)"
+      that: "(זה|אותו|אותה)"
       i_did: "[כבר] (סיימתי|סיימנו|הספקתי|הספקנו|גמרתי|גמרנו|עשיתי|עשינו|סימנתי|סימנו) [כבר]"
       weekday_name: "(יום ראשון|יום שני|יום שלישי|יום רביעי|יום חמישי|יום שישי|שבת)"
       # What no reminder repeats by yet. Every two days or every few hours is an automation (trigger.every).
@@ -208,10 +214,15 @@ tools:
         - "[(<have_to>|אני רוצה|אנחנו רוצים)] (תזכורת|רימיינדר) [חדשה] [ל]{when!}"
         # Nothing but the verb: what is missing is asked.
         - "~remind"
+        # With the English verb, as it is typed.
+        - "remind me [ל]{when} [ש]{text}"
+        - "remind me [ש]{text} {when}"
     examples:
       - text: "תזכיר לי מחר בשבע בבוקר לקחת את המטריה"
         now: "2026-12-16T14:00"
         params: { when: "2026-12-17T07:00", text: "לקחת את המטריה" }
+      - text: "remind me מחר בעשר לשלם ארנונה"
+        params: { text: "לשלם ארנונה" }
       - text: "אני צריכה להתקשר לרופא מחר בעשר"
         now: "2026-12-16T14:00"
         params: { text: "להתקשר לרופא", when: "2026-12-17T10:00" }
@@ -381,6 +392,7 @@ tools:
       he.fail: "לא הצלחתי לכוון את התזכורת."
     sentences:
       he:
+        - "~remind [לי|לנו|אותי|אותנו] {days!} [ב]{at!}"
         - "~remind [לי|לנו|אותי|אותנו] {days} {at} [ש]{text}"
         - "~remind [לי|לנו|אותי|אותנו] {days} {at} על {text}"
         - "~remind [לי|לנו|אותי|אותנו] [ש]{text} {days} {at}"
@@ -412,6 +424,8 @@ tools:
         # Without a word for a reminder: what is to be done, and the days of it.
         - "{days!} [{at}] {text:by_hand!}"
     examples:
+      - text: "תזכיר לי בכל שני וחמישי בשמונה"
+        params: { days: [2, 5], at: "08:00" }
       - "תזכורת שבועית לשטוף את הרכב כל יום חמישי בחמש"
       - "כל יום חמישי לקנות פרחים בעשר בבוקר"
       - "כל יום בשמונה לקחת כדור"
@@ -1106,11 +1120,14 @@ tools:
     run:
       steps:
         - { call: calendar.find, args: { what: "{what}" }, as: e }
-        - { call: date.add, args: { date: "{e.date}", duration: "-{before}" }, as: d, if: "e.count > 0 || e.reminders > 0" }
+        # Hours before it are counted from its hour, and days from its date: "שעה לפני הפגישה", "יומיים לפני החתונה".
+        - { call: date.add, args: { date: "{e.date}T{e.items.0.time}", duration: "-{before}" }, as: h, if: "before < 86400 && e.items.0.time" }
+        - { call: date.add, args: { date: "{e.date}", duration: "-{before}" }, as: d, if: "before >= 86400 && (e.count > 0 || e.reminders > 0)" }
+        - { call: reminders.create, args: { text: "{text}", when: "{h.datetime}" }, if: "h.datetime" }
         - { call: reminders.create, args: { text: "{text}", when: "{d.date}T{at}" }, if: "d.date" }
     confirm: never
     say:
-      he: "כיוונתי תזכורת {d.date|day} ב-{at}: {text}"
+      he: "כיוונתי תזכורת {result.date|day} ב-{result.time}: {text}"
       he.fail: "לא מצאתי ביומן אירוע כזה, או שהמועד לפניו כבר עבר."
     sentences:
       he:
@@ -1134,6 +1151,91 @@ tools:
       - "תזכיר לי שעה לפני השקיעה להדליק נרות"
       - "תזכיר לי בעוד שבוע לקנות מתנה"
       - "תזכיר לי שבוע לפני פסח לקנות מצות"
+
+  - id: reminders.event
+    kind: action
+    name: { he: "תזכורת לפני אירוע מהיומן" }
+    description: { he: "מזכיר אירוע שכבר רשום ביומן, כמה זמן לפניו: 'תזכירו לי חצי שעה לפני הפגישה עם דנה'. לתזכורת על משהו אחר לפני אירוע: תזכורת לפני אירוע." }
+    params:
+      what: { type: text, required: true, ask: { he: "לפני איזה אירוע?" } }
+      before: { type: duration, required: true, ask: { he: "כמה זמן לפני?" } }
+    run:
+      steps:
+        - { call: calendar.find, args: { what: "{what}" }, as: e }
+        - { call: date.add, args: { date: "{e.date}T{e.items.0.time}", duration: "-{before}" }, as: d, if: "e.items.0.time" }
+        - { call: reminders.create, args: { text: "{e.items.0.title}", when: "{d.datetime}" }, if: "d.datetime" }
+    confirm: never
+    say:
+      he: "כיוונתי תזכורת {d.datetime|relative}: {e.items.0.title}"
+      he.fail: "לא מצאתי ביומן אירוע כזה עם שעה, או שהמועד לפניו כבר עבר."
+    sentences:
+      he:
+        - "~remind [לי|לנו] {before!} <ahead!> {what:dated!}"
+        - "~remind [לי|לנו] [על] {what:dated!} {before!} <in_advance!>"
+    examples:
+      - text: "תזכיר לי חצי שעה לפני הפגישה עם דנה"
+        params: { what: "פגישה עם דנה", before: 1800 }
+      - text: "תזכירי לי שעתיים לפני הטיסה"
+        params: { what: "טיסה", before: 7200 }
+      - text: "תזכיר לי על התור לרופא שעה מראש"
+        params: { what: "תור לרופא", before: 3600 }
+      - "תזכירו לנו יום לפני החתונה של נעמה"
+      - "להזכיר לי שעה לפני הראיון"
+      - "תזכיר לי רבע שעה לפני המבחן"
+      - "תזכירי לי על הפגישה עם המורה שעתיים מראש"
+      - "תזכיר לי יומיים לפני האזכרה של סבא"
+      - "תזכירו לי ארבעים דקות לפני התור"
+      - "תזכיר לי שעה וחצי לפני ההופעה"
+    negatives:
+      - "תזכיר לי יומיים לפני החתונה של דנה לקנות מתנה"
+      - "תזכיר לי חצי שעה לפני השקיעה להתפלל"
+      - "תזכיר לי מחר על הפגישה"
+
+  - id: reminders.thrice
+    kind: action
+    name: { he: "תזכורת בשלוש שעות" }
+    description: { he: "אותה תזכורת בשלוש שעות של אותו יום: 'תזכירו לי מחר בעשר, באחת ובשלוש לשתות'. לכל יום בשלוש שעות: תזכורת קבועה." }
+    params:
+      text: { type: text, required: true, ask: { he: "על מה להזכיר?" } }
+      date: { type: date, required: false }
+      first: { type: time, required: true, prefer: daytime, ask: { he: "באיזו שעה?" } }
+      second: { type: time, required: true, prefer: daytime, ask: { he: "ובאיזו שעה אחר כך?" } }
+      third: { type: time, required: true, prefer: daytime, ask: { he: "ובאיזו שעה בסוף?" } }
+    run:
+      steps:
+        - { call: reminders.create, args: { text: "{text}", when: "{date}T{first}" }, if: "date" }
+        - { call: reminders.create, args: { text: "{text}", when: "{date}T{second}" }, if: "date" }
+        - { call: reminders.create, args: { text: "{text}", when: "{date}T{third}" }, if: "date" }
+        - { call: reminders.create, args: { text: "{text}", when: "{first}" }, if: "!date" }
+        - { call: reminders.create, args: { text: "{text}", when: "{second}" }, if: "!date" }
+        - { call: reminders.create, args: { text: "{text}", when: "{third}" }, if: "!date" }
+    confirm: never
+    say:
+      he: "כיוונתי תזכורות ב-{first}, ב-{second} וב-{third}: {text}"
+      he.fail: "לא הצלחתי לכוון את שלוש התזכורות. אולי אחת השעות כבר עברה."
+    sentences:
+      he:
+        - "~remind [לי|לנו] [{date}] ב{first!} ב{second!} <and_at!> [ב]{third!} [ש]{text}"
+        - "~remind [לי|לנו] [ש]{text} [{date}] ב{first!} ב{second!} <and_at!> [ב]{third!}"
+        - "[{date}] ב{first!} ב{second!} <and_at!> [ב]{third!} ~remind [לי|לנו] [ש]{text}"
+    examples:
+      - text: "תזכיר לי מחר בעשר, באחת ובשלוש לשתות"
+        now: "2026-12-16T14:00"
+        params: { text: "לשתות", date: "2026-12-17", first: "10:00", second: "13:00", third: "15:00" }
+      - text: "תזכירי לי לטפטף טיפות בשמונה, בשתיים ובשש"
+        params: { text: "לטפטף טיפות", first: "08:00", second: "14:00", third: "18:00" }
+      - "תזכירו לי מחר בתשע, בשתים עשרה ובחמש לבדוק את התנור"
+      - "תזכיר לי ביום ראשון בשמונה, באחת ובשבע לקחת תרופה"
+      - "להזכיר לי מחר בעשר, באחת עשרה ובשתים עשרה לקום מהכיסא"
+      - "תזכירי לי לשתות מים מחר בתשע, באחת ובארבע"
+      - "תזכירו לנו להשקות את העציצים מחר בשבע, באחת ובשש"
+      - "תזכיר לי בעשר, בשתיים ובשש לאכול משהו"
+      - "תזכיר לי מחרתיים בשמונה, בשתיים ובשמונה בערב לתת לכלב כדור"
+      - "תזכירי לי למתוח את הגב מחר בעשר, בשתים עשרה ובשלוש"
+    negatives:
+      - "תזכיר לי מחר בעשר ובשלוש לשתות"
+      - "תזכיר לי מחר בעשר לשתות"
+      - "תזכירו לי בשמונה להתקשר לדנה"
 
   - id: reminders.move
     kind: action
@@ -1267,9 +1369,13 @@ tools:
       he.fail: "לא מצאתי תזכורת שהגיעה ועוד לא בוצעה."
     sentences:
       he:
+        - "<put_off!> [לי|לנו] [את] <that!> ל{when!}"
         - "~remind [לי|לנו] [את זה|על זה] <once_more!> [את זה|על זה] {when!}"
         - "~remind [לי|לנו] [את זה|על זה] {when!} <once_more!>"
     examples:
+      - text: "תדחה לי את זה לערב"
+        now: "2026-12-16T14:00"
+        params: { when: "2026-12-16T19:00" }
       - text: "תזכירו לי שוב מחר"
         now: "2026-12-16T14:00"
         params: { when: "2026-12-17T09:00" }
@@ -1352,12 +1458,19 @@ tools:
       he.fail: "לא מצאתי תזכורת כזאת."
     sentences:
       he:
+        - "<i_did!> [את] <that!>"
+        - "<i_took!> [את] {text}"
         - "<i_did!> {text:to_do!}"
         - "<i_did!> [את|עם] <reminder!> [של|על|ש]{text}"
         - "~mark [לי|לנו] [ש|את|על] <reminder!> [של|על|ש]{text} (כבוצעה|כבוצע|שבוצעה|בוצעה|כנעשתה)"
         - "~mark [לי|לנו] [ש|את|על] <reminder!> [הזאת|הזו|הקרובה] (כבוצעה|כבוצע|שבוצעה|בוצעה|כנעשתה)"
         - "<reminder!> [של|על|ש]{text} <was_done!>"
     examples:
+      - text: "כבר לקחתי את התרופה"
+        params: { text: "התרופה" }
+      - "עשיתי את זה"
+      - text: "שילמתי כבר את הארנונה"
+        params: { text: "הארנונה" }
       - text: "סיימתי לקחת את התרופה"
         params: { text: "לקחת את התרופה" }
       - text: "תסמנו את התזכורת של הרופא כבוצעה"
@@ -1377,6 +1490,7 @@ tools:
       - text: "סיימתי לשלם את הארנונה"
         params: { text: "לשלם את הארנונה" }
     negatives:
+      - "אפשר לקחת את השולחן מפה"
       - "תזכיר לי לקחת את התרופה"
       - "תבטלו את התזכורת של הרופא"
       - "קניתי כבר את העגבניות"
