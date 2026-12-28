@@ -846,6 +846,7 @@ class DefaultAssistantEngine(
             .filter { it.isNotEmpty() }
             .distinct()
             .take(RANK_WEIGHTS.size)
+        twoAutomations(text, now)?.let { return it }
         val meant = meant(hypotheses, recognition(now, lastTool?.first))
         return when (meant) {
             is Meant.Parts -> handleCompound(meant.compound, meant.said, now)
@@ -2182,6 +2183,49 @@ class DefaultAssistantEngine(
     }
 
     /**
+     * Two automations of one request ([TwoAutomations]), saved together after one question: "כשאני מגיע לעבודה תשתיק את
+     * הטלפון, וכשאני יוצא תגביר". Null when [text] is not two that are clear; and why, when one of them cannot be saved.
+     */
+    private suspend fun twoAutomations(text: String, now: LocalDateTime): Response? {
+        val halves = TwoAutomations.halves(text).ifEmpty { return null }
+        val context = recognition(now)
+        // "…וכשאני יוצא תחזיר" is one, which puts back what it changed.
+        if (recognizeCompound(text, context)?.putBack == true) return null
+        val (first, second) = halves.firstNotNullOfOrNull { half ->
+            val first = automation(half.first, context) ?: return@firstNotNullOfOrNull null
+            val thing = first.said.singleOrNull()?.substringAfter(' ', "")
+            val action = TwoAutomations.named(half.action, thing)
+            val second = if (TwoAutomations.isOnlyBack(half.clause)) {
+                val back = first.trigger?.let(TwoAutomations::opposite) ?: return@firstNotNullOfOrNull null
+                val clause = first.said.fold(half.first) { rest, said -> rest.replace(said, " ") }.trim()
+                automation("$clause $action", context)?.copy(trigger = back)
+            } else {
+                automation("${half.clause} $action", context)
+            } ?: return@firstNotNullOfOrNull null
+            (first to half.first) to (second to half.second)
+        } ?: return null
+        val asked = listOf(first, second).map { (compound, said) -> handleCompound(compound, said, now) }
+        asked.firstOrNull { it is Response.Failed }?.let { return it }
+        val saves = asked.map { response ->
+            val token = (response as? Response.NeedsConfirmation)?.token
+            confirmations.remove(token)?.action as? Action.Save
+        }
+        compoundQuestion = null
+        val (one, other) = saves.takeIf { null !in it }?.filterNotNull() ?: return null
+        val question = Texts.saveTwo(one.text.title, other.text.title)
+        val token = remember(Action.SaveTwo(one, other), now)
+        return Response.NeedsConfirmation(question, ResultCard(Texts.TWO_TITLE, question), token)
+    }
+
+    /** [text] as an automation that is clear and lacks nothing, and what it changes stays; null when it is none. */
+    private suspend fun automation(text: String, context: RecognitionContext): CompoundInterpretation? =
+        recognizeCompound(text, context)
+            ?.let { whileSo(it) ?: it }
+            ?.takeIf { it.kind == CompoundKind.AUTOMATION && it.trigger != null && complete(it) }
+            ?.takeIf { it.score >= config.executeThreshold && it.steps.all { step -> step.unparsed.isEmpty() } }
+            ?.copy(putBack = false)
+
+    /**
      * An automation for as long as something is so ("כשאני בעבודה תשתיק את הטלפון", "בזמן פגישות…"), by what starts it:
      * arriving at work, and what can be put back is put back when it is over. What is not so ("כשאין אינטרנט", "כשאני לא
      * בבית") starts when it stops being so. Null when it has a trigger, or what is so
@@ -2398,6 +2442,8 @@ class DefaultAssistantEngine(
 
             is Action.Save -> heldBack(action.plan) ?: save(action)
 
+            is Action.SaveTwo -> heldBack(action.first.plan) ?: heldBack(action.second.plan) ?: saveTwo(action)
+
             // Asked about while it was still the last one: anything undone since leaves nothing to undo here.
             is Action.Undo -> if (undoStack.remove(action.entry)) undone(action.entry) else nothing()
         }
@@ -2417,6 +2463,18 @@ class DefaultAssistantEngine(
             )
 
             else -> Response.Done(Texts.AUTOMATION_SAVED)
+        }
+    }
+
+    /** Saves both; when only the first was, the answer says so. */
+    private suspend fun saveTwo(two: Action.SaveTwo): Response {
+        val first = save(two.first)
+        if (first !is Response.Done) return first
+        val second = save(two.second)
+        return if (second is Response.Done) {
+            Response.Done(Texts.TWO_SAVED)
+        } else {
+            Response.Failed(Texts.ONE_SAVED, "the second automation was not saved")
         }
     }
 
@@ -2776,6 +2834,9 @@ class DefaultAssistantEngine(
             val parts: AutomationDraftParts,
             val how: AutomationHow = AutomationHow(),
         ) : Action
+
+        /** Two automations that one request asked for. */
+        data class SaveTwo(val first: Save, val second: Save) : Action
 
         /** "בטל" asked about [entry] first: it was no longer the last thing that happened. */
         class Undo(val entry: UndoStack.Entry) : Action
@@ -3167,6 +3228,11 @@ internal object Texts {
     const val SAVE_COMMAND = "לשמור פקודה? "
     const val SEQUENCE_TITLE = "כמה פעולות"
     const val AUTOMATION_SAVED = "שמרתי את האוטומציה."
+    const val TWO_TITLE = "שתי אוטומציות"
+    const val TWO_SAVED = "שמרתי את שתי האוטומציות."
+    const val ONE_SAVED = "שמרתי רק את הראשונה. את השנייה לא הצלחתי."
+
+    fun saveTwo(first: String, second: String): String = "לשמור שתי אוטומציות? הראשונה $first. השנייה $second"
     const val AUTOMATION_FAILED = "לא הצלחתי לשמור את האוטומציה."
     const val NO_AUTOMATIONS = "עוד אי אפשר לשמור אוטומציות בגרסה הזו."
 

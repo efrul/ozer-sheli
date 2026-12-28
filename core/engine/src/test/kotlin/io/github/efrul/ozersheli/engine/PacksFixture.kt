@@ -9,7 +9,9 @@ import io.github.efrul.ozersheli.skills.InstalledPack
 import io.github.efrul.ozersheli.skills.PackLoader
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import java.nio.file.Path
+import java.time.Clock
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
  * The project's own packs with the real recognizer: a dialog as the phone has it, with nothing run but [builtins].
@@ -20,6 +22,7 @@ internal class PacksFixture(
     known: Map<String, List<String>> = emptyMap(),
     restorable: List<String> = emptyList(),
     builtins: List<Builtin> = emptyList(),
+    automations: AutomationSink? = null,
 ) {
     private val lexicon = LexiconYaml.loadDir(Path.of("../../nlu-data/he"))
     private val registry = SkillRegistry.build(
@@ -35,7 +38,8 @@ internal class PacksFixture(
         registry,
         builtins,
         RecordingLauncher(),
-        options = EngineOptions(known = { names }),
+        clock = Clock.fixed(NOW.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault()),
+        options = EngineOptions(known = { names }, automations = automations),
     )
 
     suspend fun say(text: String): Response = engine.handle(Request(text, now = NOW))
