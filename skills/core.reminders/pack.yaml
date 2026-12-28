@@ -50,6 +50,7 @@ lexicon:
       from_now: "(בעוד|עוד)"
       ahead: "(לפני)"
       in_advance: "(מראש|לפני כן|קודם)"
+      put_off: "(תדחה|תדחי|תדחו|לדחות|דחה|דחו)"
       once_more: "(שוב|עוד פעם)"
       steady_one: "(תזכורת|רימיינדר) (חוזרת|חוזר|קבועה|קבוע)"
       # Must be said: "ב-26 כל חודש" is the 26th of a month as it is.
@@ -67,6 +68,9 @@ lexicon:
       # "התזכורת לספרייה צריכה להיות מחר" moves the one that there is.
       should_be: "(צריכה להיות|צריכה לעבור|אמורה להיות|שתהיה|תהיה|עוברת|עברה)"
       another_one: "(ועוד אחת|ואחת|ועוד תזכורת|ותזכורת)"
+      # What is mostly reminded of. "קניתי" is of the shopping list, and "לקחתי" alone is too near "לקחת", which only asks.
+      i_took: "(כבר (לקחתי|לקחנו|שילמתי|שילמנו|השקיתי|השקינו|הוצאתי|הוצאנו)|(לקחתי|לקחנו|שילמתי|שילמנו|השקיתי|השקינו|הוצאתי|הוצאנו) כבר)"
+      that: "(זה|אותו|אותה)"
       i_did: "[כבר] (סיימתי|סיימנו|הספקתי|הספקנו|גמרתי|גמרנו|עשיתי|עשינו|סימנתי|סימנו) [כבר]"
       weekday_name: "(יום ראשון|יום שני|יום שלישי|יום רביעי|יום חמישי|יום שישי|שבת)"
       # What no reminder repeats by yet. Every two days or every few hours is an automation (trigger.every).
@@ -210,10 +214,15 @@ tools:
         - "[(<have_to>|אני רוצה|אנחנו רוצים)] (תזכורת|רימיינדר) [חדשה] [ל]{when!}"
         # Nothing but the verb: what is missing is asked.
         - "~remind"
+        # With the English verb, as it is typed.
+        - "remind me [ל]{when} [ש]{text}"
+        - "remind me [ש]{text} {when}"
     examples:
       - text: "תזכיר לי מחר בשבע בבוקר לקחת את המטריה"
         now: "2026-12-16T14:00"
         params: { when: "2026-12-17T07:00", text: "לקחת את המטריה" }
+      - text: "remind me מחר בעשר לשלם ארנונה"
+        params: { text: "לשלם ארנונה" }
       - text: "אני צריכה להתקשר לרופא מחר בעשר"
         now: "2026-12-16T14:00"
         params: { text: "להתקשר לרופא", when: "2026-12-17T10:00" }
@@ -383,6 +392,7 @@ tools:
       he.fail: "לא הצלחתי לכוון את התזכורת."
     sentences:
       he:
+        - "~remind [לי|לנו|אותי|אותנו] {days!} [ב]{at!}"
         - "~remind [לי|לנו|אותי|אותנו] {days} {at} [ש]{text}"
         - "~remind [לי|לנו|אותי|אותנו] {days} {at} על {text}"
         - "~remind [לי|לנו|אותי|אותנו] [ש]{text} {days} {at}"
@@ -414,6 +424,8 @@ tools:
         # Without a word for a reminder: what is to be done, and the days of it.
         - "{days!} [{at}] {text:by_hand!}"
     examples:
+      - text: "תזכיר לי בכל שני וחמישי בשמונה"
+        params: { days: [2, 5], at: "08:00" }
       - "תזכורת שבועית לשטוף את הרכב כל יום חמישי בחמש"
       - "כל יום חמישי לקנות פרחים בעשר בבוקר"
       - "כל יום בשמונה לקחת כדור"
@@ -1357,9 +1369,13 @@ tools:
       he.fail: "לא מצאתי תזכורת שהגיעה ועוד לא בוצעה."
     sentences:
       he:
+        - "<put_off!> [לי|לנו] [את] <that!> ל{when!}"
         - "~remind [לי|לנו] [את זה|על זה] <once_more!> [את זה|על זה] {when!}"
         - "~remind [לי|לנו] [את זה|על זה] {when!} <once_more!>"
     examples:
+      - text: "תדחה לי את זה לערב"
+        now: "2026-12-16T14:00"
+        params: { when: "2026-12-16T19:00" }
       - text: "תזכירו לי שוב מחר"
         now: "2026-12-16T14:00"
         params: { when: "2026-12-17T09:00" }
@@ -1442,12 +1458,19 @@ tools:
       he.fail: "לא מצאתי תזכורת כזאת."
     sentences:
       he:
+        - "<i_did!> [את] <that!>"
+        - "<i_took!> [את] {text}"
         - "<i_did!> {text:to_do!}"
         - "<i_did!> [את|עם] <reminder!> [של|על|ש]{text}"
         - "~mark [לי|לנו] [ש|את|על] <reminder!> [של|על|ש]{text} (כבוצעה|כבוצע|שבוצעה|בוצעה|כנעשתה)"
         - "~mark [לי|לנו] [ש|את|על] <reminder!> [הזאת|הזו|הקרובה] (כבוצעה|כבוצע|שבוצעה|בוצעה|כנעשתה)"
         - "<reminder!> [של|על|ש]{text} <was_done!>"
     examples:
+      - text: "כבר לקחתי את התרופה"
+        params: { text: "התרופה" }
+      - "עשיתי את זה"
+      - text: "שילמתי כבר את הארנונה"
+        params: { text: "הארנונה" }
       - text: "סיימתי לקחת את התרופה"
         params: { text: "לקחת את התרופה" }
       - text: "תסמנו את התזכורת של הרופא כבוצעה"
@@ -1467,6 +1490,7 @@ tools:
       - text: "סיימתי לשלם את הארנונה"
         params: { text: "לשלם את הארנונה" }
     negatives:
+      - "אפשר לקחת את השולחן מפה"
       - "תזכיר לי לקחת את התרופה"
       - "תבטלו את התזכורת של הרופא"
       - "קניתי כבר את העגבניות"

@@ -429,12 +429,13 @@ internal class CompoundRecognizer(
     }
 
     /**
-     * Whether what to do starts at token [i]: a command, or, when it was said [afterCommand], what it is about ("תזכיר לי
-     * כשאני מגיע הביתה בלילה | לקחת את הכביסה").
+     * Whether what to do starts at token [i]: a command, the word before it ("אז"), or, when it was said [afterCommand],
+     * what it is about ("תזכיר לי כשאני מגיע הביתה בלילה | לקחת את הכביסה").
      */
     private fun startsPart(tokens: List<Token>, i: Int, afterCommand: Boolean): Boolean {
         val key = tokens[i].key
-        return isCommand(tokens[i]) || startsCommand(key) || (afterCommand && key.length > 3 && key.startsWith("ל"))
+        return isCommand(tokens[i]) || startsCommand(key) || (afterCommand && key.length > 3 && key.startsWith("ל")) ||
+            markers.any { it.type == MarkerType.THEN && matchAt(tokens, i, it) != null }
     }
 
     private fun startsTrigger(tokens: List<Token>, i: Int): Boolean =
