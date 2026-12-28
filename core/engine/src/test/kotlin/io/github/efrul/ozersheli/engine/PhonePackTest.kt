@@ -65,6 +65,17 @@ class PhonePackTest {
     }
 
     @Test
+    fun `the number that called is copied, and a hidden one is said to be hidden`() = runTest {
+        val call = mapOf("found" to true, "number" to "0501234567", "text" to "השיחה האחרונה")
+        assertEquals("העתקתי ללוח את המספר שהתקשר.", run("calls.copy_last", call = call, args = emptyMap()).say)
+        assertEquals("0501234567", clipboard.calls.single()["text"])
+
+        val hidden = mapOf("found" to true, "number" to null, "text" to "ממספר חסוי.")
+        assertEquals("ממספר חסוי.", run("calls.copy_last", call = hidden, args = emptyMap()).say)
+        assertEquals(1, clipboard.calls.size)
+    }
+
+    @Test
     fun `who called is saved with the name that was said, unless the number is already there`() = runTest {
         val stranger = mapOf("found" to true, "number" to "0501234567", "saved" to false, "text" to "השיחה האחרונה")
         val card = run("contacts.save_caller", call = stranger, args = mapOf("name" to "האינסטלטור"))

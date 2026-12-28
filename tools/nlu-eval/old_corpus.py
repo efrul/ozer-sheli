@@ -106,7 +106,10 @@ def music(text):
 
 
 def silent(text):
-    """"תשתיק" alone mutes the media, as in the main benchmark (dev-0058); with the phone it is silent mode."""
+    """"תשתיק" alone mutes the media, as in the main benchmark (dev-0058); with the phone it is silent mode. To end it is
+    ringer.normal, from 2026-12-28 (core.device)."""
+    if text.startswith("תבטל"):
+        return "ringer.normal"
     return "volume.mute" if text.strip() in ("תשתיק", "השתק") else "ringer.set"
 
 
@@ -118,6 +121,11 @@ def app_open(text):
     if re.fullmatch(r"(הפעל|[הת]פעיל[יו]?) \S+", text):
         return "apps.start"
     return "alarms.show" if "השעון" in words(text) else "apps.open"
+
+
+def agenda(text):
+    """Whether one is free is calendar.free, from 2026-12-28 (core.calendar)."""
+    return "calendar.free" if "פנוי" in text else "calendar.events"
 
 
 def calc(text):
@@ -229,7 +237,7 @@ LABELS = {
     "units": ("convert.unit", None),
     "calc": (calc, None),
     "gematria": ("calc.gematria", None),
-    "agenda": ("calendar.events", None),
+    "agenda": (agenda, None),
     "event_add": ("calendar.add", None),
     "daily": ("assistant.morning", None),
     "help": ("assistant.help", None),

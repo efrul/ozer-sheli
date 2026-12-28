@@ -126,7 +126,7 @@ class CalendarScreenshotTest {
     fun list() {
         compose.setThemed { Month(MonthBasis.GREGORIAN) }
         val down = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-        compose.onNode(hasScrollToNodeAction() and down).performScrollToNode(hasText("ישיבת צוות"))
+        compose.onNode(hasScrollToNodeAction() and down).performScrollToNode(hasText("ארוחה אצל סבתא"))
         compose.captureScreen("calendar_day")
     }
 

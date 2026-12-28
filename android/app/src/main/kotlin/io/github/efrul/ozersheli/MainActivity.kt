@@ -57,7 +57,7 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
  * opened with the app or shared to it goes to the import review in settings (docs/platform/updates.md §8).
  */
 class MainActivity : ComponentActivity() {
-    private val assistant: AssistantViewModel by viewModels()
+    private val assistant: AssistantViewModel by viewModels { AssistantViewModel.Factory }
     private var pendingImport by mutableStateOf<Uri?>(null)
 
     // A file that was opened with the app is not reviewed later, when an editor stayed open instead of its screen.
