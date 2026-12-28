@@ -25,6 +25,23 @@
 - **ביטויים רגולריים:** המנוע של אנדרואיד (ICU) דוחה ביטויים שהמחשב מקבל, למשל `}` בלי `\` לפניו, והאפליקציה קורסת רק בטלפון.
   `AndroidRegexTest` קורא את כל ה-`Regex(…)` שבקוד של האפליקציה ובודק אותם לפי הכללים שלו.
 - בדיקות לא תלויות בשעון אמיתי, באזור זמן או ברשת: `Clock` מוזרק, אזור הזמן קבוע (`Asia/Jerusalem`).
+  `now` קבוע בבקשה לא מספיק: אישור, ביטול ושאלה פתוחה נמדדים לפי ה-`clock` של המנוע, ובדיקה שלא נותנת לו אחד נופלת כמה דקות אחרי
+  השעה שכתובה בה, ומאז תמיד. כדי למצוא כאלה, מריצים את הבדיקות עם שעון של יום אחר:
+
+  ```bash
+  apt-get install -y faketime
+  cat > /tmp/clock.init.gradle.kts <<'EOF'
+  allprojects {
+      tasks.withType<Test>().configureEach {
+          environment("LD_PRELOAD", "/usr/lib/x86_64-linux-gnu/faketime/libfaketimeMT.so.1")
+          environment("FAKETIME", "@2027-01-01 17:40:00")
+          environment("FAKETIME_DONT_FAKE_MONOTONIC", "1")
+          environment("TZ", "Asia/Jerusalem")
+      }
+  }
+  EOF
+  ./gradlew -I /tmp/clock.init.gradle.kts --continue :core:engine:test :core:builtins:test :android:app:testDebugUnitTest
+  ```
 
 ## 3. צילומי מסך (Roborazzi)
 
