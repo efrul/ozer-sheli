@@ -162,6 +162,15 @@ class AutomationManagerTest {
     }
 
     @Test
+    fun `one said to put back what it changed is saved so`() = runTest {
+        val saved = confirm("כשאני מחבר אוזניות תדליק את הפנס ותחזיר כשאני מנתק")
+        assertEquals("trigger.headphones", saved.triggerTool)
+        assertEquals("פנס: תדליק", saved.thenText)
+        assertEquals(SavedAutomation.END_RESTORE, saved.onEnd)
+        assertEquals(SavedAutomation.END_KEEP, confirm("כשאני מחבר אוזניות תדליק את הפנס").onEnd)
+    }
+
+    @Test
     fun `while automations are paused a firing is recorded and runs nothing`() = runTest {
         val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס")
         paused = true

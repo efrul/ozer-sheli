@@ -671,7 +671,7 @@ class EngineTest {
     fun `a single medium candidate is confirmed first`() = runTest {
         val engine = engine()
         val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("פנס")))
-        assertEquals("התכוונתם לזה: פנס?", asked.summary)
+        assertEquals("התכוונתם לזה: פנס: תדליק?", asked.summary)
         assertEquals("off", torchState)
         assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
         assertEquals("on", torchState)

@@ -209,7 +209,7 @@ class GuessedToolsTest {
         guess = likely("torch.set" to 0.97, "alarm.set" to 0.01)
         val engine = engine()
         val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("חשוך לי פה")))
-        assertEquals("התכוונתם לזה: פנס?", asked.summary)
+        assertEquals("התכוונתם לזה: פנס: תדליק?", asked.summary)
         assertTrue(torch.calls.isEmpty())
         assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
         assertEquals(1, torch.calls.size)
