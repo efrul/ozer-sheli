@@ -122,6 +122,9 @@ data class MinyanReminder(val minyan: ComingMinyan, val at: ZonedDateTime)
 fun interface Minyanim {
     suspend fun all(): List<MinyanRule>
 
+    /** The name of the synagogue with [id], also of one with no prayers, which [all] does not have; null for no such id. */
+    suspend fun name(id: String): String? = null
+
     companion object {
         /** What `ozer` runs with: the synagogues of `nlu-data/he/known.yaml`. */
         val SAMPLE = Minyanim {
@@ -333,7 +336,9 @@ class MinyanNext(
         val all = minyanim.all()
         // Of none too, so that another app can be asked in its place: with the hours that were meant ("ערבית אחרי תשע" is
         // 21:00), and with a name and not the id of a saved synagogue.
-        val wanted = said?.let { MinyanArgs.area(all, it) ?: MinyanArgs.of(all, it).firstOrNull()?.shul ?: it }
+        val wanted = said?.let {
+            MinyanArgs.area(all, it) ?: MinyanArgs.of(all, it).firstOrNull()?.shul ?: minyanim.name(it) ?: it
+        }
         fun none(text: String, why: String) = none(text, why, from, until, wanted)
 
         if (all.isEmpty()) return@guarded none(NOTHING_SAVED, "empty")
@@ -342,7 +347,7 @@ class MinyanNext(
             if (here == null) rules else rules.filter { it.position != null }
         }
         if (here != null && ofShul.isEmpty()) return@guarded none(NO_POSITION, "position")
-        if (ofShul.isEmpty()) return@guarded none("${ShulNames.at(said.orEmpty())} לא שמורות תפילות.", "shul")
+        if (ofShul.isEmpty()) return@guarded none("${ShulNames.at(wanted.orEmpty())} לא שמורות תפילות.", "shul")
         if (here != null) return@guarded near(ofShul, here, prayer, from, until, date, count, context)
         val rules = ofShul.filter { prayer == null || it.prayer == prayer }
         // Of a neighborhood each prayer is said with its synagogue, and of one synagogue without it.
@@ -569,7 +574,7 @@ class MinyanimTimes(private val minyanim: Minyanim) : Builtin {
         val rules = if (said == null) all else MinyanArgs.of(all, said)
         val text = when {
             all.isEmpty() -> MinyanNext.NOTHING_SAVED
-            rules.isEmpty() -> "${ShulNames.at(said.orEmpty())} לא שמורות תפילות."
+            rules.isEmpty() -> "${ShulNames.at(said?.let { minyanim.name(it) } ?: said.orEmpty())} לא שמורות תפילות."
             else -> rules.groupBy { it.shulId }.values.joinToString("\n\n", transform = ::times)
         }
         BuiltinResult(data = mapOf("count" to rules.size.toLong(), "text" to text))

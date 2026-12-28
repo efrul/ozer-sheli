@@ -2585,7 +2585,7 @@ object BuiltinCatalog {
                 "minyanim.add",
                 "הוספת תפילה בבית כנסת",
                 mapOf(
-                    "prayer" to p(ParamType.TEXT, true),
+                    "prayer" to p(ParamType.TEXT),
                     "shul" to p(ParamType.TEXT, true),
                     "time" to p(ParamType.TIME),
                     "zman" to p(ParamType.TEXT),
@@ -2605,7 +2605,7 @@ object BuiltinCatalog {
                 since = "0.5",
                 description = "Saves a prayer of a synagogue, and the synagogue when there is none of that name: at " +
                     "time, or at zman (a zmanim.get id), before or after it. On days or on one day, 1 to 7; without " +
-                    "them Sunday to Thursday, or the day of candle_lighting or havdalah.",
+                    "them Sunday to Thursday, or the day of candle_lighting or havdalah. shul alone saves the synagogue.",
             ),
             spec(
                 "minyanim.remind",

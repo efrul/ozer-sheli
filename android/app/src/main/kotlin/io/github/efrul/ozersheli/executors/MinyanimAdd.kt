@@ -26,6 +26,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * `before` or `after` it. `day` is one day of the week ("ביום שישי"). Without `days` or `day` it is Sunday to Thursday,
  * or the day of a zman that only some days have ([MinyanTimes.daysOfZman]), and the answer says so.
  *
+ * With `shul` alone it saves the synagogue, still with no prayers.
+ *
  * → `id`, `shul`, `shulId`, `added` (false when it was there already) and `text` ("הוספתי: מנחה באוהל משה, בימי חול
  * ב-13:15."). Undo removes the prayer, and the synagogue when it came with it.
  */
@@ -33,8 +35,9 @@ class MinyanimAdd(private val minyanim: MinyanimRepository, private val changed:
     override val id = "minyanim.add"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val prayer = Args.string(args, "prayer")?.let(Prayer::of) ?: return BuiltinResult.fail("missing prayer")
         val said = Args.string(args, "shul") ?: return BuiltinResult.fail("missing shul")
+        if (PRAYER.none { Args.string(args, it) != null }) return addShul(said, context)
+        val prayer = Args.string(args, "prayer")?.let(Prayer::of) ?: return BuiltinResult.fail("missing prayer")
         val time = Args.string(args, "time")?.let(Values::parseTime)?.let(prayer::at)
         val zman = Args.string(args, "zman")?.takeIf { it in MinyanTimes.ZMANIM }
         if (time == null && zman == null) return BuiltinResult.fail("missing time")
@@ -67,6 +70,23 @@ class MinyanimAdd(private val minyanim: MinyanimRepository, private val changed:
         }
     }
 
+    private suspend fun addShul(said: String, context: BuiltinContext): BuiltinResult {
+        val there = minyanim.all().called(said)
+        if (there != null) return answer(0, there.shul, added = false, "${name(there.shul)} כבר שמור.")
+        val shul = Shul(name = ShulNames.bare(said), createdAt = 0, updatedAt = 0)
+        val text = "הוספתי את ${name(shul)}, עוד בלי תפילות. " +
+            "אפשר לומר למשל: להוסיף מנחה ${ShulNames.at(shul.name)} ב-13:15."
+        if (context.dryRun) return answer(0, shul, added = true, text)
+        val saved = minyanim.save(shul, emptyList()).shul
+        changed()
+        return answer(0, saved, added = true, text) {
+            minyanim.delete(saved.id)
+            changed()
+        }
+    }
+
+    private fun name(shul: Shul) = "בית הכנסת ${ShulNames.bare(shul.name)}"
+
     private fun answer(id: Long, shul: Shul, added: Boolean, text: String, undo: (suspend () -> Unit)? = null) =
         BuiltinResult(
             data = mapOf(
@@ -81,6 +101,9 @@ class MinyanimAdd(private val minyanim: MinyanimRepository, private val changed:
 
     private companion object {
         val WEEKDAYS = (1..5).toSet()
+
+        /** What is said of a prayer, and not of the synagogue alone. */
+        val PRAYER = listOf("prayer", "time", "zman", "days", "day")
     }
 }
 

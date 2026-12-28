@@ -4,13 +4,12 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.MinyanNext
-import io.github.efrul.ozersheli.builtins.Minyanim
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.repo.MinyanimRepository
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.minyan.SavedMinyanim
 import io.github.efrul.ozersheli.minyan.names
-import io.github.efrul.ozersheli.minyan.rules
 import io.github.efrul.ozersheli.skills.KnownKind
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -60,6 +59,27 @@ class MinyanimBuiltinsTest {
     }
 
     @Test
+    fun `a synagogue is saved with no prayers yet, once, and undo takes it`() = runTest {
+        val answer = add.call("shul" to "בית הכנסת אהבת חסד")
+        assertEquals(
+            "הוספתי את בית הכנסת אהבת חסד, עוד בלי תפילות. אפשר לומר למשל: להוסיף מנחה באהבת חסד ב-13:15.",
+            answer.data["text"],
+        )
+        assertTrue(minyanim.all().single().minyanim.isEmpty())
+        // Asked about, it is told, and sent to another app, by its name: the packs know it by its id.
+        val id = minyanim.all().names().getValue(KnownKind.SHULS).single().id
+        val next = MinyanNext(SavedMinyanim(minyanim)).call("prayer" to "mincha", "shul" to id)
+        assertEquals("אהבת חסד" to 0L, next.data["wanted"] to next.data["count"])
+        assertEquals("בית הכנסת אהבת חסד כבר שמור.", add.call("shul" to "אהבת חסד").data["text"])
+        assertEquals(1, minyanim.all().size)
+        // Its first prayer goes to it.
+        add.call("prayer" to "mincha", "shul" to "אהבת חסד", "time" to "13:15")
+        assertEquals(1, minyanim.all().single().minyanim.size)
+        answer.undo?.invoke()
+        assertTrue(minyanim.all().isEmpty())
+    }
+
+    @Test
     fun `another one goes to the synagogue that is there, and the same one is not saved twice`() = runTest {
         add.call("prayer" to "mincha", "shul" to "אוהל משה", "time" to "13:15")
         val evening = add.call(
@@ -88,7 +108,7 @@ class MinyanimBuiltinsTest {
         assertEquals(setOf(7), minyanim.all().single().minyanim.single().weekdays)
         assertTrue(answer.data["text"].toString(), answer.data["text"].toString().contains("כל שבת"))
         // It used to be of the weekdays, which have no havdalah, and never came.
-        val next = MinyanNext(Minyanim { minyanim.all().rules() }).call("prayer" to "arvit")
+        val next = MinyanNext(SavedMinyanim(minyanim)).call("prayer" to "arvit")
         assertEquals(1L, next.data["count"])
 
         add.call("prayer" to "mincha", "shul" to "אוהל משה", "time" to "13:15")
@@ -99,7 +119,7 @@ class MinyanimBuiltinsTest {
     @Test
     fun `what was added is what is asked for`() = runTest {
         add.call("prayer" to "mincha", "shul" to "אוהל משה", "time" to "13:15")
-        val next = MinyanNext(Minyanim { minyanim.all().rules() }).call("prayer" to "mincha")
+        val next = MinyanNext(SavedMinyanim(minyanim)).call("prayer" to "mincha")
         assertEquals("מנחה הקרובה: היום ב-13:15, באוהל משה, בעוד 25 דקות.", next.data["text"])
         assertEquals(listOf("אוהל משה"), minyanim.all().names().getValue(KnownKind.SHULS).map { it.name })
     }

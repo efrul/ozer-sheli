@@ -152,6 +152,17 @@ class MinyanimTest {
         assertEquals("היכל דוד", next.at("${sunday}T12:00", "shul" to "היכל דוד").data["wanted"])
     }
 
+    /** One that was saved with no prayers is in the packs' list, and its id must not go to the other app as its name. */
+    @Test
+    fun `a synagogue with no prayers is told by its name`() = runTest {
+        val saved = object : Minyanim {
+            override suspend fun all() = rules
+            override suspend fun name(id: String) = "מצפה רמות".takeIf { id == "99" }
+        }
+        val none = MinyanNext(saved) { place }.at("${sunday}T12:00", "shul" to "99").data
+        assertEquals("מצפה רמות" to "במצפה רמות לא שמורות תפילות.", none["wanted"] to none["text"])
+    }
+
     @Test
     fun `with nothing to say it says why`() = runTest {
         suspend fun none(vararg args: Pair<String, Any?>) = next.at("${sunday}T12:00", *args).data

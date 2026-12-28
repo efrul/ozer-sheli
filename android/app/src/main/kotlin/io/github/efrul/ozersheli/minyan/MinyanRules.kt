@@ -1,12 +1,14 @@
 package io.github.efrul.ozersheli.minyan
 
 import io.github.efrul.ozersheli.builtins.MinyanRule
+import io.github.efrul.ozersheli.builtins.Minyanim
 import io.github.efrul.ozersheli.builtins.Prayer
 import io.github.efrul.ozersheli.builtins.ShulNames
 import io.github.efrul.ozersheli.builtins.ShulPosition
 import io.github.efrul.ozersheli.data.model.Minyan
 import io.github.efrul.ozersheli.data.model.Shul
 import io.github.efrul.ozersheli.data.model.ShulWithMinyanim
+import io.github.efrul.ozersheli.data.repo.MinyanimRepository
 import io.github.efrul.ozersheli.skills.KnownKind
 import io.github.efrul.ozersheli.skills.KnownName
 import java.time.LocalTime
@@ -33,6 +35,13 @@ fun Minyan.rule(shul: Shul): MinyanRule? {
 
 /** All the prayers of these synagogues, for `MinyanTimes`. */
 fun List<ShulWithMinyanim>.rules(): List<MinyanRule> = flatMap { of -> of.minyanim.mapNotNull { it.rule(of.shul) } }
+
+/** What the user saved, for the core. A synagogue with no prayers yet has a name too. */
+class SavedMinyanim(private val saved: MinyanimRepository) : Minyanim {
+    override suspend fun all() = saved.all().rules()
+
+    override suspend fun name(id: String) = saved.all().firstOrNull { it.shul.id.toString() == id }?.shul?.name
+}
 
 /**
  * The synagogues as the packs' lists take them: "מתי מנחה באוהל משה" names one of them, and "מתי מנחה בגבעת הזית" the

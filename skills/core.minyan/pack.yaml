@@ -34,7 +34,7 @@ lexicon:
       prayer_times: "(זמני התפילות|זמני תפילות|זמני התפילה|זמני תפילה|שעות התפילה|שעות התפילות|זמני המניינים|שעות המניינים)"
       wake_clock: "(שעון [מעורר]|השכמה|אלרם|אלארם|מעורר)"
       nedarim: "(נדרים פלוס|נדרים+|נדרים +)"
-      near_me: "((קרוב|קרובה|הקרוב|הקרובה|הכי קרוב|הכי קרובה) (אליי|אלי|אלינו|לכאן|לפה|למקום שלי|למיקום שלי|למיקום הנוכחי)|הכי קרוב|הכי קרובה|לידי|לידינו|לידנו|בסביבה|באזור|באזור שלי|בשכונה|פה בסביבה|כאן בסביבה|ליד המקום שלי|במרחק הליכה)"
+      near_me: "((קרוב|קרובה|הקרוב|הקרובה|הכי קרוב|הכי קרובה) (אליי|אלי|אלינו|לכאן|לפה|למקום שלי|למיקום שלי|למיקום הנוכחי)|במיקום שלי|במיקום הנוכחי|במקום שלי|במקום שאני בו|איפה שאני|הכי קרוב|הכי קרובה|לידי|לידינו|לידנו|בסביבה|באזור|באזור שלי|בשכונה|פה בסביבה|כאן בסביבה|ליד המקום שלי|במרחק הליכה)"
 
 lists:
   prayer:
@@ -49,6 +49,13 @@ lists:
     - known: shuls
       # Also the neighborhoods of the synagogues: "מתי מנחה בגבעת הזית".
       he: ["ב{name}", "בבית הכנסת {name}", "בית הכנסת {name}", "אצל {name}", "בשכונת {name}", "באזור {name}"]
+  near_place:
+    - id: home
+      he: [ליד הבית, קרוב לבית, באזור הבית, ליד הבית שלי, ליד הבית שלנו, קרוב הביתה]
+    - id: work
+      he: [ליד העבודה, קרוב לעבודה, באזור העבודה, ליד המשרד, קרוב למשרד, ליד העבודה שלי]
+    - known: places
+      he: ["ליד {name}", "על יד {name}", "קרוב ל{name}", "באזור {name}"]
   remind_off:
     - id: "true"
       he: [תבטל, תבטלי, תבטלו, בטל, בטלי, בטלו, לבטל, תפסיק, תפסיקי, תפסיקו, הפסק, הפסיקי, להפסיק, תוריד, תורידי, תורידו, תכבה, תכבי, תכבו, לכבות, אל, בלי, די עם]
@@ -350,6 +357,77 @@ tools:
       - "בית כנסת קרוב אליי"
 
   # Only with the app "מניינים": without it these words are what they were.
+  - id: minyan.near_place
+    kind: query
+    name: { he: "מניין ליד מקום ששמרתם" }
+    description: { he: "התפילה הבאה בבתי הכנסת ששמרתם ליד הבית, העבודה או מקום אחר ששמור בהגדרות, מהקרוב לרחוק. כשאין כזה, מה שהאפליקציה 'מניינים' מוצאת שם. ליד הטלפון עכשיו: מניין קרוב אליי." }
+    params:
+      place: { type: enum, list: near_place, required: true }
+      prayer: { type: enum, list: prayer, required: false }
+      after: { type: time, required: false }
+    run:
+      steps:
+        - { call: places.saved, as: p, args: { place: "{place}" } }
+        # An address alone is no position to measure from.
+        - call: minyanim.next
+          as: c
+          if: "p.latitude"
+          args: { prayer: "{prayer|default:}", after: "{after|default:}", lat: "{p.latitude}", lon: "{p.longitude}" }
+        - call: minyan.app_ask
+          as: a
+          if: "p.latitude && c.count == 0"
+          args: { prayer: "{prayer}", after: "{c.after}", lat: "{p.latitude}", lon: "{p.longitude}", order: distance, one_each: true }
+          onError: continue
+        - call: assistant.say
+          if: "!p.latitude"
+          args: { text: "של {p.label} שמורה רק הכתובת. כדי לחפש לידו צריך גם את המיקום: כשנמצאים שם אפשר לומר 'תזכור שזה {p.label}'." }
+        - { call: assistant.say, if: "p.latitude && !(a.count > 0)", args: { text: "{c.text}" } }
+        - { call: assistant.say, if: "a.count > 0", args: { text: "{a.text}" } }
+    say:
+      he: "{result.text}"
+      he.fail: "המקום הזה עוד לא שמור בהגדרות, בקטע \"מקומות\". אפשר לשאול גם לפי שכונה, או 'מניין קרוב אליי'."
+    rows:
+      each: c.items
+      icon: synagogue
+      title: { he: "{item.title}" }
+      detail: { he: "{item.detail}" }
+      value: { he: "{item.time}" }
+      request: { he: "מתי {item.prayerName} {item.where}" }
+    sentences:
+      he:
+        - "[(איפה|מתי|מה|איזה|אילו)] [יש|אפשר להתפלל|מתפללים] [ה](<minyan_word>|{prayer}) [<coming>] {place!}"
+        - "[(איפה|מתי|מה|איזה|אילו)] [יש|אפשר להתפלל|מתפללים] {place!} [ה](<minyan_word>|{prayer})"
+        - "[(איפה|מתי)] [יש|אפשר להתפלל|מתפללים] [ה](<minyan_word>|{prayer}) {place!} (אחרי|החל מ) [השעה] {after!}"
+        - "(מה|איזה|איזו|אילו) (<minyan_word>|{prayer}) יש {place!}"
+        - "(~find|~search) [לי|לנו] (מניין|מנין|{prayer}) {place!}"
+    examples:
+      - text: "מתי מנחה ליד הבית"
+        params: { prayer: mincha, place: home }
+      - text: "מניין ליד העבודה"
+        params: { place: work }
+      - text: "איפה יש ערבית קרוב לבית אחרי תשע"
+        now: "2026-12-16T14:00"
+        params: { prayer: arvit, place: home, after: "21:00" }
+      - text: "תמצאו לנו מניין ליד המשרד"
+        params: { place: work }
+      - text: "אילו מניינים יש באזור הבית"
+        params: { place: home }
+      - text: "איפה אפשר להתפלל שחרית ליד הבית"
+        params: { prayer: shacharit, place: home }
+      - text: "מתי מנחה ליד הסטודיו"
+        params: { prayer: mincha, place: "הסטודיו" }
+      - text: "איזו שחרית יש ליד המשרד"
+        params: { prayer: shacharit, place: work }
+      - text: "מניין קרוב לסבא וסבתא"
+        params: { place: "סבא וסבתא" }
+      - text: "תחפשי מעריב ליד הבית"
+        params: { prayer: arvit, place: home }
+    negatives:
+      - "מניין קרוב אליי"
+      - "מתי מנחה באוהל משה"
+      - "איפה יש חניה ליד הבית"
+      - "מתי המניין הקרוב"
+
   - id: minyan.at
     kind: query
     name: { he: "מניינים במקום אחר" }
@@ -384,6 +462,9 @@ tools:
         - "<where!> [יש|אפשר להתפלל|מתפללים] [עוד|עכשיו] [ה]{prayer!} [<coming>] [{date}] ב{where}"
         - "[(מתי|איפה)] [יש|מתפללים] [ה](<minyan_word>|{prayer}) [{date}] ב{where} (עד|לפני) [השעה] {until!}"
         - "[(מתי|איפה)] [יש|מתפללים] [ה](<minyan_word>|{prayer}) [{date}] ב{where} (אחרי|החל מ) [השעה] {after!}"
+        # An address, or a place that is not saved (minyan.near_place is of the saved ones).
+        - "[(מתי|איפה|היכן|איזה|אילו)] [יש|אפשר להתפלל|מתפללים] [ה](<minyan_word!>|{prayer!}) [<coming>] [{date}] (ליד |על יד |קרוב ל){where}"
+        - "[(מתי|איפה|היכן|איזה|אילו)] [יש|אפשר להתפלל|מתפללים] (ליד |על יד |קרוב ל){where} [ה](<minyan_word!>|{prayer!}) [{date}]"
     examples:
       - text: "מנחה בבני ברק עד שתיים"
         now: "2026-12-16T11:00"
@@ -411,6 +492,12 @@ tools:
         params: { prayer: arvit, where: "רחובות" }
       - text: "מתי מנחה הבאה בקרית ספר"
         params: { prayer: mincha, where: "קרית ספר" }
+      - text: "מניין ליד רחוב הגפן 20"
+        params: { where: "רחוב הגפן 20" }
+      - text: "מתי מנחה ליד הכולל"
+        params: { prayer: mincha, where: "הכולל" }
+      - text: "איפה יש ערבית קרוב לכיכר השעון"
+        params: { prayer: arvit, where: "כיכר השעון" }
     negatives:
       - "מתי מנחה בתל אביב"
       - "מתי מנחה באוהל משה"
@@ -965,6 +1052,51 @@ tools:
       - "תבטל את התזכורת לקנות חלב"
       - "תזכיר לי כל יום בשמונה לקחת כדור"
       - "תבטל את כל התזכורות"
+
+  - id: minyan.add_shul
+    kind: action
+    name: { he: "הוספת בית כנסת" }
+    description: { he: "שומר בית כנסת ברשימת המניינים, עוד בלי תפילות. לתפילה, שמוסיפה גם את בית הכנסת שלה: הוספת מניין." }
+    params:
+      name: { type: text, required: true }
+    run:
+      builtin: minyanim.add
+      args: { shul: "{name}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי להוסיף את בית הכנסת."
+    followups:
+      - label: { he: "לפתוח את המניינים" }
+    sentences:
+      he:
+        - "(~add|~save|~write) [לי|לנו] [את] (בית הכנסת|בית כנסת) [חדש] [(בשם|שנקרא|שקוראים לו)] {name!}"
+        - "(~add|~save|~write) [לי|לנו] [את] (בית הכנסת|בית כנסת) {name!} (למניינים|במניינים|לרשימת המניינים|ברשימת המניינים|לבתי הכנסת [שלי|שלנו])"
+    examples:
+      - text: "תוסיף את בית הכנסת אהבת חסד"
+        params: { name: "אהבת חסד" }
+      - text: "תוסיפו בית כנסת בשם אהבת חסד"
+        params: { name: "אהבת חסד" }
+      - text: "לשמור לנו בית כנסת חדש שנקרא שערי תפילה"
+        params: { name: "שערי תפילה" }
+      - text: "תוסיפי את בית הכנסת שערי תפילה לרשימת המניינים"
+        params: { name: "שערי תפילה" }
+      - text: "תשמרו לי את בית הכנסת בית יוסף"
+        params: { name: "בית יוסף" }
+      - text: "להוסיף בית כנסת שקוראים לו אהבת חסד"
+        params: { name: "אהבת חסד" }
+      - text: "תרשום את בית הכנסת אהבת חסד במניינים"
+        params: { name: "אהבת חסד" }
+      - text: "הוסף בית כנסת אהבת חסד"
+        params: { name: "אהבת חסד" }
+      - text: "אפשר להוסיף את בית הכנסת אהבת חסד?"
+        params: { name: "אהבת חסד" }
+      - text: "תוסיף לנו בית כנסת בשם זכור לאברהם"
+        params: { name: "זכור לאברהם" }
+    negatives:
+      - "תוסיפו בית כנסת חדש"
+      - "תוסיפו שחרית בבית הכנסת אהבת חסד בשעה 07:00"
+      - "נווט לבית הכנסת אהבת חסד"
 
   - id: minyan.change
     kind: action

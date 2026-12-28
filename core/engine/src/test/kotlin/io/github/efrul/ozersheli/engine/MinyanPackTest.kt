@@ -22,6 +22,7 @@ class MinyanPackTest {
     private val queries = mutableListOf<Map<String, Any?>>()
     private var answers: (Map<String, Any?>) -> BuiltinResult = { BuiltinResult.fail("app.query: internal") }
     private val reminders = mutableListOf<String>()
+    private var saved = BuiltinResult.fail("places.saved: none")
     private val builtins = listOf(
         FakeBuiltin("location.here") {
             BuiltinResult(
@@ -34,6 +35,7 @@ class MinyanPackTest {
                 ),
             )
         },
+        FakeBuiltin("places.saved") { saved },
         FakeBuiltin("assistant.say") { args ->
             BuiltinResult(data = mapOf("nothing" to true, "text" to args["text"]))
         },
@@ -80,6 +82,24 @@ class MinyanPackTest {
 
     private suspend fun run(tool: String, vararg args: Pair<String, Any?>) =
         invoker.invoke(tool, args.toMap(), BuiltinContext(EngineFixtures.NOW))
+
+    @Test
+    fun `a minyan by a saved place is by its position, and an address alone has none`() = runTest {
+        next = mapOf("count" to 0L, "text" to "אין מניין שמור קרוב.", "after" to "13:00")
+        saved = BuiltinResult(data = mapOf("label" to "הסטודיו", "latitude" to 32.1, "longitude" to 34.9))
+        answers = { found(1) }
+        val near = ask("minyan.near_place", "place" to "הסטודיו", "prayer" to "mincha")
+        assertEquals("32.1", asked["lat"].toString())
+        assertEquals("34.9", queries.single()["lon"].toString())
+        assertEquals("ב'מניינים' מצאתי:", near.data["text"])
+
+        asked = emptyMap()
+        saved = BuiltinResult(data = mapOf("label" to "הסטודיו", "address" to "הדקל 3"))
+        val address = ask("minyan.near_place", "place" to "הסטודיו")
+        assertTrue(asked.isEmpty())
+        assertTrue(address.data["text"].toString().startsWith("של הסטודיו שמורה רק הכתובת."), address.toString())
+        assertEquals(1, queries.size)
+    }
 
     @Test
     fun `the way to the next minyan is to its synagogue, and there is none without one`() = runTest {
