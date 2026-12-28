@@ -240,11 +240,17 @@ class AutomationManager(
         return kept
     }
 
-    /** Takes back the steps that wait with [id]: they will not run. */
-    fun cancelLater(id: String) {
-        laters.take(id) ?: return
+    /** Takes back the steps that wait with [id]: they will not run. Returns what brings them back. */
+    fun cancelLater(id: String): () -> Unit {
+        val taken = laters.take(id) ?: return {}
         alarms.cancel(id)
         notifier.waited(id)
+        return {
+            laters.add(taken)
+            // One whose time passed meanwhile comes at once.
+            alarms.set(taken.id, Instant.ofEpochMilli(taken.at))
+            if (taken.later.after >= TOLD_FROM) notifier.waiting(taken)
+        }
     }
 
     /** Takes back what waits of automation [id]: it was turned off or deleted, or its trigger ended. */
