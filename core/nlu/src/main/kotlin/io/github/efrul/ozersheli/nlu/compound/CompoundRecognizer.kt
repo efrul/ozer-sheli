@@ -259,7 +259,7 @@ internal class CompoundRecognizer(
             val steps = found?.steps.orEmpty().filter { step -> step.params.values.any { says(it, words) } }
             val ofTrigger = found?.trigger?.params?.values.orEmpty().filter { says(it, words) }
             if (steps.any { step -> step.params.values.any { it is SlotValue.Text && says(it, words) } }) continue
-            val apart = span.only || span.start >= clause.token && span.to <= clauseEnd
+            val apart = span.only || (span.start >= clause.token && span.to <= clauseEnd)
             if (steps.isNotEmpty() && (said == null || !apart)) continue
             // The name of a place has no time in it ("לעבודה בימי חול"), and what is said may ("כשאני אומר נתראה מחר").
             if (ofTrigger.any { it is SlotValue.Text } && found?.trigger?.let(::isPlace) != true) continue

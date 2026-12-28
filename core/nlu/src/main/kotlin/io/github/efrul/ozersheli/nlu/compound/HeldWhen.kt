@@ -75,7 +75,7 @@ internal object HeldWhen {
 
     private fun phrases(words: List<String>): List<String>? {
         val first = SlotWords.key(words[0])
-        if (first in ONCE || first.startsWith("ל") && first !in AROUND) return null
+        if (first in ONCE || (first.startsWith("ל") && first !in AROUND)) return null
         val said = words.joinToString(" ")
         val rest = words.drop(1)
         return when {

@@ -2846,12 +2846,10 @@ internal object Texts {
     fun commandSaved(phrase: String): String = "שמרתי את הפקודה. אפשר לנסות: \"$phrase\"."
 
     /** What was understood of a request and the part that was not (U12): "…, אבל לא את "לעשרים דקות". לעשות בלי זה?" */
-    fun partly(summary: String, unparsed: List<String>): String =
-        understood(summary, unparsed) + " לעשות בלי זה?"
+    fun partly(summary: String, unparsed: List<String>): String = understood(summary, unparsed) + " לעשות בלי זה?"
 
     /** An automation that says when it holds in words that no condition says: "…, אבל לא את "מחר". לשמור בלי זה?" */
-    fun savePartly(summary: String, leftOut: List<String>): String =
-        understood(summary, leftOut) + " לשמור בלי זה?"
+    fun savePartly(summary: String, leftOut: List<String>): String = understood(summary, leftOut) + " לשמור בלי זה?"
 
     private fun understood(summary: String, but: List<String>): String =
         "הבנתי: $summary, אבל לא את " + but.joinToString(" ואת ") { "\"$it\"" } + "."
