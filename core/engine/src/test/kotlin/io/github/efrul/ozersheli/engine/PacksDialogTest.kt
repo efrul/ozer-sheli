@@ -171,4 +171,18 @@ class PacksDialogTest {
         sets("תזכיר לי שעתיים לפני הטיסה לצאת")
         sets("תזכיר לי יומיים לפני הטיסה לארוז", "2026-12-29T09:00")
     }
+
+    @Test
+    fun `two hours with no day are each its next time, as in one reminder`() = runTest {
+        val reminders = FakeBuiltin("reminders.create")
+        val packs = PacksFixture("core.reminders", "core.calls", builtins = listOf(reminders))
+        suspend fun sets(text: String, vararg times: String) {
+            reminders.calls.clear()
+            packs.say(text)
+            assertEquals(times.toList(), reminders.calls.map { it["when"].toString() }, text)
+        }
+        sets("תזכיר לי לקנות חלב בשמונה ולהתקשר לאמא בתשע", "2026-12-16T20:00", "2026-12-16T21:00")
+        sets("תזכיר לי לקחת כדור בשמונה ובתשע", "2026-12-16T20:00", "2026-12-16T21:00")
+        sets("תזכיר לי מחר לקנות חלב בשמונה ולהתקשר לאמא בתשע", "2026-12-17T08:00", "2026-12-17T09:00")
+    }
 }
